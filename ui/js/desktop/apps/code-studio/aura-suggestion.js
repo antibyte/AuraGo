@@ -60,11 +60,7 @@
         }
         const tab = suggestion.tab;
         if (activeTab() !== tab) activateTab(state.openTabs.indexOf(tab));
-        if (tab.view && tab.view.state && tab.view.state.doc) {
-            tab.view.dispatch({ changes: { from: suggestion.from, to: suggestion.to, insert: suggestion.text }, userEvent: 'input' });
-        } else if (tab.view && tab.view.textarea) {
-            tab.view.setValue(tab.content.slice(0, suggestion.from) + suggestion.text + tab.content.slice(suggestion.to));
-        }
+        applyTabChanges(tab, { from: suggestion.from, to: suggestion.to, insert: suggestion.text }, 'input.ai');
         suggestion.applied = true;
         renderTabs();
         renderStatus();

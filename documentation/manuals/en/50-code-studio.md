@@ -92,6 +92,9 @@ Everything in `/workspace` stays. Running programs end, and what you installed o
 AuraGo keeps the password or key in its vault. When a known computer answers with another key, Code Studio does not open it and shows how to
 forget the old key if you know the reason.
 
+Until the connection stands you go on working in the old workspace, or call it off with **Cancel**. A file from the desktop or the file manager
+always opens in a window with the files of this computer.
+
 In an SSH folder, Git, language servers and tools come from the other computer. Code Studio cannot use what is missing there.
 
 ## One Search Field for Everything
@@ -182,7 +185,20 @@ question before a deletion tells you in advance what **cannot** come back:
 - **Formatting:** **Shift+Alt+F** for Go, JavaScript, TypeScript and WasBas.
 
 A dot on the tab means: not saved yet. When a file has changed on disk while you are writing in it, Code Studio overwrites nothing. A bar above the text
-lets you choose whether to load the version from disk or to overwrite it. A window with unsaved files asks before it closes.
+lets you compare both versions, load the one from disk or overwrite it. A window with unsaved files asks before it closes.
+
+### Unsaved Text
+
+When the browser crashes or you load the page again, your text is back: about a second after you type, the browser keeps a copy, also of the
+message for a commit. The text comes back as unsaved, and a message offers **Discard**. When the file has changed in the meantime, Code Studio
+asks you as it always does.
+
+- The copies are only in this browser. They go as soon as you save or discard, at the latest after 30 days. Together they take 50 MB at most;
+  above that the oldest go first.
+- They stay when you sign out. On a computer that is not yours, delete them first: **Settings → Files → Delete all drafts**. You also switch them
+  off there.
+- Files with secrets, for example `.env` or private keys, get **no** copy. Save them before you leave the page.
+- In a private window the browser keeps nothing. The settings say so.
 
 ### Understanding Code
 
@@ -206,7 +222,7 @@ You switch hints and numbers off under **View** or in the settings.
 and regular expressions. Behind the three dots you limit the search to certain files or leave some out, for example `*.go` or `docs/`.
 
 **Ctrl+Shift+H** opens the field for replacing. You see beforehand what changes, and replace one hit, one file or everything. In open files Code
-Studio only changes the text in the editor, and you save them yourself. It leaves out files that have changed since the search, and names them.
+Studio only changes the text in the editor. Without automatic saving you save them yourself. It leaves out files that have changed since the search, and names them.
 
 ### Tasks in the Code
 
@@ -293,7 +309,7 @@ The page runs isolated: it reaches neither your login nor other windows. A singl
 |---|---|
 | Appearance | color theme of the code, font, size, line height and density |
 | Editor | indentation, tab size, word wrap, marks for changed lines, who wrote a line, code intelligence, hints in the code and the number of references |
-| Files | auto save, format on save, trim whitespace at line ends, finish the last line, tags of tasks in the code, local history, SVG files, the background of pictures and scrolling together |
+| Files | auto save, keeping unsaved text, format on save, trim whitespace at line ends, finish the last line, tags of tasks in the code, local history, SVG files, the background of pictures and scrolling together |
 | AI | the language model of Aura, and what she gets to see |
 | Keyboard | the overview of all keyboard shortcuts |
 
@@ -365,6 +381,7 @@ Alt still work there. On a Mac, use the Command key where Ctrl stands here.
   sees them too. The file tools do not hand out files with credentials, for example `.env` or private keys. A shell command that Aura runs can still print them.
   What she must never see does not belong in the workspace.
 - **Credentials** for SSH are in the vault of AuraGo, not in the browser.
+- **Unsaved text** is in your browser as a copy (see [Unsaved Text](#unsaved-text)). Whoever uses your browser can read it.
 - **Read-only:** In a read-only Virtual Desktop you can read and search. Saving, the terminal, running, Aura and everything that changes Git are locked.
 
 ## When Something Goes Wrong

@@ -5,8 +5,8 @@
         const changed = () => Object.assign(new Error(tr('codeStudio.fileChangedSince', 'The file has changed since.')), { code: 'file_changed' });
         return window.CodeStudioUndoModel.bringBack(records, record => ask(() => {
             if (!record.tab) return apiClient.writeFile(record.path, record.content, false, record.sha);
-            if (!state.openTabs.includes(record.tab) || projectReplaceTabText(record.tab) !== record.after) throw changed();
-            return applyProjectReplaceToTab(record.tab, { changes: record.changes, content: record.before }, projectReplaceSnapshot(record.tab));
+            if (!state.openTabs.includes(record.tab) || editorValue(record.tab) !== record.after) throw changed();
+            return applyTabChanges(record.tab, record.changes, 'input.replace');
         }));
     }
 
@@ -29,7 +29,7 @@
     function finishProjectReplace(report) {
         state.projectReplaceReport = report;
         const summary = replaceSummary(report);
-        const unsaved = report.buffers ? countedText('codeStudio.replaceUnsavedNote', ['1 open file was changed in the editor and is not saved yet.', '{{count}} open files were changed in the editor and are not saved yet.', '{{count}} open files were changed in the editor and are not saved yet.'], report.buffers, 0) : '';
+        const unsaved = report.buffers && editorSettings().autoSave !== 'afterDelay' ? countedText('codeStudio.replaceUnsavedNote', ['1 open file was changed in the editor and is not saved yet.', '{{count}} open files were changed in the editor and are not saved yet.', '{{count}} open files were changed in the editor and are not saved yet.'], report.buffers, 0) : '';
         const skipped = report.skipped.length ? tr('codeStudio.replaceSkipped', 'Files left out: {{count}}.', { count: report.skipped.length }) : '';
         if (report.mode !== 'one' || report.skipped.length) {
             appendOutput([summary, unsaved, ...report.skipped].filter(Boolean).join('\n'), tr('codeStudio.replaceOne', 'Replace'));

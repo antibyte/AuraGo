@@ -36,8 +36,8 @@
 .cs-modal.cs-wsd {
     display: grid;
     grid-template-rows: auto minmax(0, 1fr) auto;
-    width: min(900px, calc(100vw - 32px));
-    height: min(620px, calc(100vh - 48px));
+    width: min(900px, calc(100cqw - 32px));
+    height: min(620px, calc(100cqh - 24px));
     padding: 0;
     overflow: hidden;
 }
@@ -167,8 +167,8 @@
 .cs-wsd-form-trouble > strong { font-weight: 600; }
 
 /* No room for two columns: one step after the other. */
-@media (max-width: 720px) {
-    .cs-modal.cs-wsd { width: calc(100vw - 16px); height: calc(100dvh - 24px); }
+@container cs-modal (max-width: 720px) {
+    .cs-modal.cs-wsd { width: calc(100cqw - 16px); height: calc(100cqh - 16px); }
     .cs-wsd-body { grid-template-columns: minmax(0, 1fr); }
     .cs-wsd[data-step="list"] .cs-wsd-browser,
     .cs-wsd[data-step="folder"] .cs-wsd-hosts { display: none; }

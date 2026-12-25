@@ -202,6 +202,7 @@
     // the one before waits there.
     function switchGitRepository(path) {
         const { found } = state.gitReview;
+        leaveCommitDraft();
         found.shots.set(state.gitRepository, {
             review: state.gitReview, isRepo: state.gitIsRepo, branch: state.gitBranch, changes: state.gitChanges, log: state.gitLog, message: state.gitCommitMessage || ''
         });
@@ -214,6 +215,7 @@
         state.gitLog = shot ? shot.log : [];
         state.gitCommitMessage = shot ? shot.message : '';
         state.gitIdentityPrompt = false;
+        if (!state.gitCommitMessage) takeCommitDraft(state);
     }
 
     function selectGitRepository(path) {

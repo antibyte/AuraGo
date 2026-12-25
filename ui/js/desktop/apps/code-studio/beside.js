@@ -239,6 +239,10 @@
         state.openTabs.filter(isBesideTab).forEach(tab => {
             const path = remap(tab.path);
             if (!path || path === tab.path) return;
+            // The file takes the place of another one that has a page, too. One of the two goes, not the one in front.
+            const old = besideTabOf(path);
+            if (old) takeTabsOut([tab === activeTab() ? old : tab]);
+            if (!state.openTabs.includes(tab)) return;
             const mode = VIEWER.besideOf(tab.path);
             tab.path = tab.key = path;
             if (VIEWER.besideOf(path) === mode && tab.viewPage) tab.viewPage.element.setAttribute('aria-label', besideTitle(path));

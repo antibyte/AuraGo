@@ -4,18 +4,19 @@
     // document-notice.js.
     //
     // A file tab has: path, content (the text, always with "\n"), text (the same, as string or as document of CodeMirror),
-    //   saved     the text that is on disk, null when there is none,
+    //   saved     the text that is on disk, null when there is none or nobody knows,
+    //   sent      a text that is on its way to the disk, or that may have arrived although no answer came,
     //   sha       the version on disk that this text comes from; undefined when the server did not say,
     //   eol       the line end on disk, mixed for a file with several,
     //   problem   { kind, size, limit } instead of a text: this tab shows a page and is never saved. The kind 'unread' is a
     //             file of last time whose tab was not opened yet, see tab-restore.js,
     //   conflict  { kind: 'changed' | 'deleted', sha, kept } while the user has to decide; no save happens until then,
     //   saveError the kind of the last failed save,
+    //   draft     the copy of the unsaved text in this browser, restored { at } when the text came from it, see drafts.js,
     //   preview   true for a tab that the next preview replaces.
 
     const DOC = window.CodeStudioDocumentModel;
     const DISK_CHECK_GAP_MS = 2500;
-    const CLOSE_SAVE_WAIT_MS = 2000;
 
     /* ---- The text of a tab ---- */
 
@@ -44,7 +45,11 @@
         const was = tab.modified;
         updateTabModified(tab);
         if (tab.modified) tab.preview = false;
-        else if (was && tab.conflict) setTimeout(bind(() => { reloadCleanTabFromDisk(state, tab); }), 0); // Nothing of the user is left to protect.
+        if (tab.restored) {
+            tab.restored = null; // Whoever goes on typing has taken the text back.
+            renderTabNotice(tab);
+        }
+        if (was && !tab.modified && tab.conflict) setTimeout(bind(() => { reloadCleanTabFromDisk(state, tab); }), 0); // Nothing of the user is left to protect.
         if (!tab.secondaryView) tab.secondaryEditorSnapshot = null;
         updateSuggestionStatus();
         scheduleDocumentCheck();
@@ -55,9 +60,18 @@
         if (tab.content !== content) noteTabText(tab, content);
     }
 
+    // While a save is on its way, or may have arrived without an answer, the disk has one of two texts. The tab is only
+    // saved when it holds both.
     function updateTabModified(tab) {
-        tab.modified = !DOC.sameText(tab.text, tab.saved);
+        const uncertain = tab.sent !== undefined && tab.sent !== null && !DOC.sameText(tab.text, tab.sent);
+        tab.modified = uncertain || !DOC.sameText(tab.text, tab.saved);
         if (!tab.modified) tab.saved = tab.text; // From now on both share their parts, which makes the next comparison cheap.
+        followDraft(tab);
+    }
+
+    // Everything that writes the file of a tab, renames it or takes it away just now: promises that end without an error.
+    function tabWork(tab) {
+        return [tab.saving, tab.savingLater, tab.pendingSave, tab.pathMutation].filter(Boolean);
     }
 
     // The document of an open editor, else the text of the tab.
@@ -66,7 +80,7 @@
     }
 
     function tabHasLocalState(tab) {
-        return !tab || isVirtualTab(tab) || tab.modified || !!tab.pathMutation || !!tab.pendingSave;
+        return !tab || isVirtualTab(tab) || tab.modified || tabWork(tab).length > 0;
     }
 
     // Paths are the same in every workspace. What began in one must not go on in another: ask here() again after every await.
@@ -175,8 +189,15 @@
         if (DOC.joinDiskText(tab.content, tab.eol) === disk) {
             applyDiskText(tab, read.file);
         } else if (read.file.sha === tab.sha) {
-            tab.stamp = DOC.fileStamp(read.file.entry);
+            tab.sent = tab.unconfirmed = null; // It did not arrive.
+            const saved = takeFileVersion(tab, read.file);
+            if (tab.saved === null) tab.saved = typeof tab.text === 'string' ? saved : state.cmModule.Text.of(saved.split('\n'));
+            updateTabModified(tab);
             if (tab.conflict) setTabConflict(tab, null); // Somebody put the old version back.
+            else {
+                renderTabs();
+                renderTabNotice(tab);
+            }
         } else if (!tab.conflict || tab.conflict.sha !== read.file.sha) {
             setTabConflict(tab, { kind: 'changed', sha: read.file.sha, kept: null });
         }
@@ -187,7 +208,7 @@
         const mixed = tab.mixed;
         const text = takeFileVersion(tab, file);
         const waited = !!(tab.conflict || tab.saveError);
-        tab.conflict = tab.saveError = tab.unconfirmed = null;
+        tab.conflict = tab.saveError = tab.unconfirmed = tab.sent = null;
         tab.saved = text;
         if (tab.mixed !== mixed) {
             // How the editor splits lines is fixed when it is built.
@@ -225,7 +246,7 @@
 
     function setTabConflict(tab, conflict) {
         tab.conflict = conflict;
-        tab.saveError = null;
+        tab.saveError = tab.sent = null; // The answer is known: the disk has something else.
         // Without a file on disk every text is unsaved, also the one that was never touched here.
         if (conflict && conflict.kind === 'deleted') tab.saved = null;
         updateTabModified(tab);
@@ -263,13 +284,15 @@
 
     on('editor-focus', () => { checkShownTabs(); });
 
-    // The other windows show the file that was just saved here.
-    on('file-save', ({ path }, instance) => {
-        Array.from(instances.values()).forEach(other => {
-            if (other === instance || other.workspaceId !== instance.workspaceId) return;
-            other.openTabs.filter(tab => isSourceTab(tab) && tab.path === path).forEach(tab => { reloadCleanTabFromDisk(other, tab); });
+    // Something else than a tab has written the file. Every window with the workspace shows it, or asks where text is unsaved.
+    function lookAgainEverywhere(workspaceId, path, except = null) {
+        windowsOnWorkspace(workspaceId).filter(instance => instance !== except).forEach(instance => {
+            instance.openTabs.filter(tab => isSourceTab(tab) && tab.path === path).forEach(tab => { reloadCleanTabFromDisk(instance, tab); });
         });
-    });
+    }
+
+    // The other windows show the file that was just saved here.
+    on('file-save', ({ path }, instance) => lookAgainEverywhere(instance.workspaceId, path, instance));
 
     on('workspace', (_detail, instance) => {
         if (instance.fileGuards) return;
@@ -284,6 +307,7 @@
         window.addEventListener('focus', look);
         window.addEventListener('beforeunload', leave);
         addDisposer(instance, () => {
+            runWithInstance(instance, settleDraftsOfWindow);
             window.removeEventListener('focus', look);
             window.removeEventListener('beforeunload', leave);
         });
@@ -295,13 +319,16 @@
     // { overwrite: true } replaces the version the user was asked about.
     function saveTab(target, tab, options) {
         const overwrite = !!(options && options.overwrite);
-        if (!canWrite(target) || !tab || isVirtualTab(tab) || !target.openTabs.includes(tab) || tab.pathMutation || tab.problem) return Promise.resolve(false);
+        if (!canWrite(target) || !tab || isVirtualTab(tab) || !target.openTabs.includes(tab) || tab.problem) return Promise.resolve(false);
         if (tab.conflict && !overwrite) return Promise.resolve(false);
+        if (tab.pathMutation) return saveAfterMove(target, tab, options);
         const text = tabDocument(tab);
         const path = tab.path;
         const mine = () => canWrite(target) && target.openTabs.includes(tab) && tab.path === path;
         const pending = (tab.pendingSave || Promise.resolve()).then(async () => {
             if (!mine() || (tab.conflict && !overwrite)) return false;
+            tab.sent = text;
+            runWithInstance(target, () => updateTabModified(tab));
             const outcome = await writeTabFile(target, tab, path, text, overwrite && tab.conflict ? tab.conflict.sha : tab.sha);
             if (!mine()) return false;
             return runWithInstance(target, () => {
@@ -313,6 +340,17 @@
         tab.pendingSave = pending;
         pending.finally(() => { if (tab.pendingSave === pending) tab.pendingSave = null; }).catch(() => {});
         return pending;
+    }
+
+    // The file gets another name or goes just now. What is in the tab afterwards is saved then, under the name it has by then.
+    function saveAfterMove(target, tab, options) {
+        const here = sameWorkspace(target);
+        if (!tab.savingLater) {
+            runWithInstance(target, () => flashStatus(tr('codeStudio.savesAfterMove', '{{name}} is saved as soon as it has its new place.', { name: baseName(tab.path) }), 4000));
+            tab.savingLater = tab.pathMutation.then(() => (here() ? runWithInstance(target, () => saveTab(target, tab, options)) : false))
+                .finally(() => { tab.savingLater = null; });
+        }
+        return tab.savingLater;
     }
 
     // Writes one version of the text: { file } with the new marks, { conflict } or { error, limit }.
@@ -355,7 +393,7 @@
         tab.size = Number(file.size) || 0;
         tab.stamp = DOC.fileStamp(file.entry) || (tab.sha ? 'saved' : ''); // The next look at the folder learns the time.
         tab.saved = text;
-        tab.conflict = tab.saveError = tab.unconfirmed = null;
+        tab.conflict = tab.saveError = tab.unconfirmed = tab.sent = null;
         updateTabModified(tab);
         tab.preview = false;
         scheduleGitRefresh();
@@ -374,6 +412,8 @@
         if (outcome.conflict) setTabConflict(tab, outcome.conflict);
         else {
             tab.saveError = outcome.error;
+            if (!tab.unconfirmed) tab.sent = null;
+            updateTabModified(tab);
             renderTabs();
             renderTabNotice(tab);
             renderStatus();
@@ -430,10 +470,4 @@
             if (tab.conflict.kept === false) return false;
         }
         return runWithInstance(target, () => saveTab(target, tab, { overwrite: true }));
-    }
-
-    // Waits a moment for a save that is on its way, so that closing does not ask about text that is just being saved.
-    function settleSave(tab) {
-        if (!tab.pendingSave) return Promise.resolve();
-        return Promise.race([tab.pendingSave, new Promise(resolve => setTimeout(resolve, CLOSE_SAVE_WAIT_MS))]).catch(() => {});
     }

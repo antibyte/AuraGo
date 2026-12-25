@@ -39,14 +39,14 @@
         const running = state.gitReview.syncing;
         const waiting = `${plan.ahead ? ' ↑' + plan.ahead : ''}${plan.behind ? ' ↓' + plan.behind : ''}`;
         const { kind, target, remote } = plan;
-        const text = kind === 'publish' ? tr('codeStudio.gitPublishShort', 'Publish') : kind === 'fetch' ? tr('codeStudio.gitFetch', 'Fetch') : tr('codeStudio.gitSync', 'Sync') + waiting;
+        const text = kind === 'publish' ? tr('codeStudio.gitPublishShort', 'Publish') : kind === 'fetch' ? tr('codeStudio.gitFetch', 'Fetch') : tr('codeStudio.gitSync', 'Sync');
         const title = kind === 'publish' ? (plan.gone ? tr('codeStudio.gitPublishAgain', '{{target}} is gone on the server. Push to create it again.', { target }) : tr('codeStudio.gitPublishTitle', 'Push this branch as {{target}} for the first time', { target }))
             : kind === 'fetch' ? tr('codeStudio.gitFetchTitle', 'Look for new commits on {{remote}}', { remote })
             : waiting ? tr('codeStudio.gitSyncTitle', 'Sync with {{target}}: {{ahead}} to push, {{behind}} to pull', { target, ahead: plan.ahead, behind: plan.behind })
             : tr('codeStudio.gitSyncEven', 'Sync with {{target}}', { target });
         const reason = plan.blocked ? gitPushReason() : gitLastingReason();
         return {
-            id: 'git-sync', text: running || text, title: running || [title, reason].filter(Boolean).join('\n'),
+            id: 'git-sync', icon: 'sync', text: running || text, more: running ? '' : waiting.trim(), title: running || [title, reason].filter(Boolean).join('\n'),
             disabled: !running && !!reason, run: () => synchronizeGit()
         };
     }

@@ -23,21 +23,25 @@
             async send({ item, to, replaces }) {
                 const path = joinPath(folder, to);
                 const move = { from: item.path, to: path, name: item.name, type: item.type, path: item.path, replaced: '' };
-                const arrived = ({ kept = [], not_kept } = {}) => {
-                    done.push(move);
-                    if (kept.length) move.replaced = kept[0].id;
-                    lost.push({ not_kept });
-                    if (replaces) dropReplacedTabs(workspaceId, item.path, path);
-                    pathHasMoved(workspaceId, item, path);
-                    if (replaces) filesWereReplaced(workspaceId, [path]);
-                };
+                let answer = null;
+                let moved = false;
                 try {
-                    let answer;
-                    await changePath(target, item, async () => { answer = await ask(() => apiClient.renamePath(item.path, path, !!replaces)); });
-                    arrived(answer);
-                } catch (err) {
-                    if (err.code === 'workspace_changed' && err.sent) arrived(err.answer);
-                    throw err;
+                    await changePath(target, item, async () => {
+                        try {
+                            answer = await ask(() => apiClient.renamePath(item.path, path, !!replaces));
+                        } catch (err) {
+                            answer = err.answer;
+                            throw err;
+                        }
+                    }, { replaces: replaces ? path : '', follow: () => { moved = true; pathHasMoved(workspaceId, item, path); } });
+                } finally {
+                    if (moved) {
+                        const { kept = [], not_kept } = answer || {};
+                        if (kept.length) move.replaced = kept[0].id;
+                        lost.push({ not_kept });
+                        done.push(move);
+                        if (replaces) filesWereReplaced(workspaceId, [path]);
+                    }
                 }
             },
             failed({ item }, error) { failed.push({ path: item.path, error }); }
@@ -74,13 +78,6 @@
         });
     }
 
-    // Two tabs cannot show the same file. When the moved one is open, the tab of the one it replaced goes.
-    function dropReplacedTabs(workspaceId, from, to) {
-        windowsOnWorkspace(workspaceId).forEach(instance => {
-            if (instance.openTabs.some(tab => tab.path === from)) runWithInstance(instance, () => closeTabsOf([{ path: to, type: 'file' }]));
-        });
-    }
-
     // The way back: the file returns to its old place, and what it had replaced to its own. A place that is taken by now stays.
     async function bringMovedBack(ask, items) {
         const target = state;
@@ -89,10 +86,12 @@
         for (const [index, item] of items.entries()) {
             let isBack = false;
             try {
-                await changePath(target, { path: item.to, name: item.name, type: item.type }, () => ask(() => apiClient.renamePath(item.to, item.from)));
-                pathHasMoved(workspaceId, { path: item.to, type: item.type }, item.from);
-                result.restored.push({ path: item.from });
-                isBack = true;
+                const entry = { path: item.to, name: item.name, type: item.type };
+                await changePath(target, entry, () => ask(() => apiClient.renamePath(item.to, item.from)), { follow: () => {
+                    pathHasMoved(workspaceId, entry, item.from);
+                    result.restored.push({ path: item.from });
+                    isBack = true;
+                } });
                 if (item.replaced) {
                     await ask(() => apiClient.restoreVersion({ id: item.replaced, sha: '' }));
                     filesWereReplaced(workspaceId, [item.to]);

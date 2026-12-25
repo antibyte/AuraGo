@@ -14090,6 +14090,8 @@ void main(){
             const requestedPath = normalizeDesktopPath(context.path);
             return win.context && normalizeDesktopPath(win.context.path) === requestedPath;
         }
+        // A file of the desktop belongs to this computer, so a window that shows another one over SSH does not take it.
+        if (appId === 'code-studio' && context && context.path != null) return window.CodeStudio?.showsThisComputer?.(win.id) !== false;
         if (appId === 'homedash') {
             const want = context && context.dashboard_id;
             if (!want) return true;
@@ -22154,6 +22156,7 @@ function wireWindow(win, id) {
             applyChatLaunchContext(windowId, { chat_files: [{ path: entry.path, name: entry.name }], chat_source_app: 'desktop-drop' });
             return true;
         }
+        if (appId === 'code-studio' && window.CodeStudio?.passOnToThisComputer?.(windowId, path)) return true;
         updateWindowContext(windowId, { path });
         if (appId === 'code-studio' && window.CodeStudio && typeof window.CodeStudio.openFile === 'function') {
             await window.CodeStudio.openFile(path, true, windowId);
@@ -31709,7 +31712,7 @@ if (appId === 'system-info') {
             if (typeof window.Viewer3DApp.render === 'function') return window.Viewer3DApp.render(contentEl(id), id, withDesktopFileDialogs(context, { esc, api, t, iconMarkup, notify: showDesktopNotification, setWindowMenus, clearWindowMenus, wireContextMenuBoundary, openApp }));
         } if (appId === 'quick-connect') return renderQuickConnect(id, context);
         if (appId === 'code-studio' && window.CodeStudio && typeof window.CodeStudio.render === 'function') {
-            return window.CodeStudio.render(contentEl(id), id, officeAppContext(context));
+            return window.CodeStudio.render(contentEl(id), id, Object.assign(officeAppContext(context), { focusWindow, openApp }));
         }
         if (appId === 'terminal') {
             if (!window.TerminalApp) {

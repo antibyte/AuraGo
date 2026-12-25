@@ -26,7 +26,7 @@
     const LIMITS = {
         left: { min: 200, max: 520 },
         right: { min: 280, max: 640 },
-        bottom: { min: 120, maxShare: 0.7 },
+        bottom: { min: 120, least: 76, maxShare: 0.7 }, // least: its head and two lines, in a very low window
         editor: { min: 320 }
     };
     const FRAME = { rail: 44, gap: 6 };
@@ -61,6 +61,15 @@
     function maxSize(dock, height) {
         if (dock !== 'bottom') return LIMITS[dock].max;
         return finite(height) && Number(height) > 0 ? Math.floor(Number(height) * LIMITS.bottom.maxShare) : Infinity;
+    }
+
+    // bounds.editorHeight: what the code needs to be readable. The dock gives way to it, below its usual minimum too.
+    function bottomRange(bounds) {
+        const { min, least } = LIMITS.bottom;
+        const own = maxSize('bottom', bounds.height);
+        const beside = Number.isFinite(own) && finite(bounds.editorHeight) ? Number(bounds.height) - Number(bounds.editorHeight) - frameOf(bounds).gap : own;
+        const max = Math.max(least, Math.floor(Math.min(own, beside)));
+        return { min: Math.min(min, max), max };
     }
 
     function defaultDock(layout, dock, width) {
@@ -202,8 +211,9 @@
     // its minimum. Used by the resizers (aria-valuemin, aria-valuemax) and by setSize().
     function sizeRange(model, dock, bounds = {}) {
         const min = LIMITS[dock].min;
-        const own = maxSize(dock, bounds.height);
-        if (dock === 'bottom' || !(Number(bounds.width) > 0)) return { min, max: own };
+        if (dock === 'bottom') return bottomRange(bounds);
+        const own = maxSize(dock);
+        if (!(Number(bounds.width) > 0)) return { min, max: own };
         const windowMode = mode(bounds.width);
         const frame = frameOf(bounds);
         if (overlays(windowMode, dock)) {
@@ -282,11 +292,12 @@
         return withDock(model, dock, { open: visible });
     }
 
-    // Opens a dock with this view. Without a view the dock comes back with the last one.
+    // Opens a dock with this view. Without a view the dock comes back with the last one. In a narrow window a dock that lies
+    // over the others closes when the one that opens is below it: who asks for a view sees it.
     function show(model, dock, view, windowMode) {
         if (!DOCKS.includes(dock)) return model;
         const next = typeof view === 'string' && VIEW_ID.test(view) ? withDock(model, dock, { view }) : model;
-        return setVisible(next, dock, true, windowMode);
+        return setVisible(overlays(windowMode, dock) ? next : closeOverlays(next), dock, true, windowMode);
     }
 
     function hide(model, dock, windowMode) {
@@ -301,7 +312,7 @@
         return model.overlay.left || model.overlay.right ? { ...model, overlay: { left: false, right: false } } : model;
     }
 
-    // bounds: { width, height, rail, gap } of the app; without them only the fixed limits apply.
+    // bounds: { width, height, rail, gap, editorHeight } of the app; without them only the fixed limits apply.
     function setSize(model, dock, size, bounds = {}) {
         if (!DOCKS.includes(dock) || !finite(size)) return model;
         const range = sizeRange(model, dock, bounds);

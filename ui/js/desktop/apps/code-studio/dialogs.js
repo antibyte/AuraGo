@@ -1,4 +1,4 @@
-    // Small shared dialogs and the focus trap they use. They are mounted on document.body and close with their window.
+    // Small shared dialogs and the focus trap they use. They lie over their window and close with it, see dialog-layer.js.
     //
     //   promptValue(title, value)      => the text, '' when given up
     //   confirmValue(message, options) => true or false
@@ -9,7 +9,8 @@
 
     let dialogSerial = 0;
 
-    // markup: the inside of the box. wire(box, close) connects it. Everything that is no answer closes with cancelValue.
+    // markup: the inside of the box. wire(box, close) connects it and returns the element that gets the first focus.
+    // Everything that is no answer closes with cancelValue.
     function openStudioDialog({ tag = 'div', role = 'dialog', className = '', label = '', markup, wire, cancelValue }) {
         return new Promise(resolve => {
             const instance = state;
@@ -27,30 +28,34 @@
             else if (label) box.setAttribute('aria-label', label);
             if (text) { text.id = id + '-text'; box.setAttribute(title || label ? 'aria-describedby' : 'aria-labelledby', text.id); }
             overlay.append(box);
-            document.body.appendChild(overlay);
-            const releaseFocus = trapDialogFocus(overlay);
             let settled = false;
+            let layer = null;
             let unregister = () => {};
             const close = result => {
                 if (settled) return;
                 settled = true;
                 unregister();
-                overlay.remove();
-                releaseFocus();
+                instance.questions.delete(cancel);
+                layer.release();
                 resolve(result);
             };
-            runWithInstance(instance, () => { unregister = registerDisposer(() => close(cancelValue)); });
+            const cancel = () => close(cancelValue);
+            instance.questions = instance.questions || new Set();
+            instance.questions.add(cancel);
+            unregister = registerDisposer(cancel);
             // A press that starts on the text and ends beside the box is no click beside it.
             let pressedBeside = false;
             overlay.addEventListener('pointerdown', event => { pressedBeside = event.target === overlay; });
-            overlay.addEventListener('click', event => { if (event.target === overlay && pressedBeside) close(cancelValue); });
+            overlay.addEventListener('click', event => { if (event.target === overlay && pressedBeside) cancel(); });
             overlay.addEventListener('keydown', event => {
                 if (event.key !== 'Escape' || event.isComposing) return;
                 event.preventDefault();
                 event.stopPropagation();
-                close(cancelValue);
+                cancel();
             });
-            wire(box, close);
+            const first = wire(box, close) || box.querySelector('input, [data-cancel], button');
+            layer = mountDialogLayer(overlay, () => first);
+            if (first && first.select) first.select();
         });
     }
 
@@ -69,8 +74,7 @@
                     close(input.value);
                 });
                 form.querySelector('[data-cancel]').addEventListener('click', () => close(''));
-                input.focus();
-                input.select();
+                return input;
             }
         });
     }
@@ -93,7 +97,7 @@
                 const cancel = box.querySelector('[data-cancel]');
                 confirm.addEventListener('click', () => close(true));
                 cancel.addEventListener('click', () => close(false));
-                (danger ? cancel : confirm).focus();
+                return danger ? cancel : confirm;
             }
         });
     }
@@ -124,7 +128,7 @@
                 const usable = choices.filter(choice => !choice.disabled);
                 const first = focus !== 'cancel' && (usable.find(choice => choice.id === focus && choice.kind !== 'danger') || usable.find(choice => choice.kind !== 'danger'));
                 const buttons = Array.from(box.querySelectorAll('[data-choice]'));
-                (buttons.find(button => button.dataset.choice === (first ? first.id : 'cancel')) || buttons[buttons.length - 1]).focus();
+                return buttons.find(button => button.dataset.choice === (first ? first.id : 'cancel')) || buttons[buttons.length - 1];
             }
         });
     }

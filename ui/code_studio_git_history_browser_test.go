@@ -126,12 +126,19 @@ func TestCodeStudioGitHistoryBrowser(t *testing.T) {
 	step("a tag is made from a commit, refused twice and deleted with a question", `async()=>{
         const name=async value=>{lab.run('git-new-tag');const form=await lab.dialog('input[name="tag"]').then(input=>input.form);form.elements.tag.value=value;form.requestSubmit();return form;};
         await name('v2.0');await lab.wait('its label',()=>lab.row('map3')?.querySelector('[data-git-ref="tag"],.is-rest')?.outerHTML.includes('v2.0'));await lab.still();
+        // A dialog has the keyboard as soon as it is there, and gives it back.
+        const held=[];
+        for(const command of ['git-new-tag','git-tags','git-remotes']){
+            lab.run(command);const box=await lab.dialog('[data-cancel]').then(button=>button.closest('.cs-modal'));
+            await lab.wait('the keyboard in the dialog of '+command,()=>box.contains(document.activeElement));held.push(document.activeElement.name||document.activeElement.tagName);
+            csKey(document.activeElement,{key:'Escape'});await lab.wait('that it is closed',()=>!document.querySelector('.cs-modal'));
+        }
         const form=await name('v2.0');const alert=await lab.wait('the reason',()=>form.querySelector('[role="alert"]:not([hidden])'));
         const says=alert.textContent;form.querySelector('[data-cancel]').click();await csFrame();
         lab.run('git-tags');const row=await lab.dialog('[data-git-tag="v2.0"]');[...row.querySelectorAll('button')].pop().click();
         (await lab.wait('the question',()=>document.querySelector('[data-confirm]'))).click();
         await lab.wait('that it is gone',()=>!lab.refs.some(ref=>ref.name==='v2.0')&&!document.querySelector('[data-git-tag="v2.0"]'));
-        return {ok:!!says&&!says.includes('refused')&&lab.posts('git/tag').map(body=>body.action).join()==='create,create,delete',says,posts:lab.posts('git/tag')};
+        return {ok:!!says&&held[0]==='tag'&&!says.includes('refused')&&lab.posts('git/tag').map(body=>body.action).join()==='create,create,delete',says,held,posts:lab.posts('git/tag')};
     }`)
 
 	if raw := page.MustEval(`()=>JSON.stringify(window.fixtureErrors)`).Str(); raw != "[]" {

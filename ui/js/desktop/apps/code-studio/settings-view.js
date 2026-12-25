@@ -112,6 +112,7 @@
             {
                 id: 'files', icon: 'save', title: tr('codeStudio.files', 'Files'), rows: [
                     settingRow('autoSave', { label: tr('codeStudio.settingsAutoSave', 'Auto save'), hint: tr('codeStudio.settingsAutoSaveHint', 'Writes a changed file one second after the last key.') }, switchSetting('afterDelay', 'off')),
+                    ...draftSettingRows(),
                     settingRow('formatOnSave', { label: tr('codeStudio.settingsFormatOnSave', 'Format on save'), hint: tr('codeStudio.settingsFormatOnSaveHint', 'Runs the formatter of the language when you save. Auto save leaves the text as it is.') }, switchSetting()),
                     settingRow('trimTrailingWhitespace', { label: tr('codeStudio.settingsTrimWhitespace', 'Trim trailing whitespace on save'), hint: tr('codeStudio.settingsTrimWhitespaceHint', 'Removes spaces and tabs at the end of every line.') }, switchSetting()),
                     settingRow('insertFinalNewline', { label: tr('codeStudio.settingsFinalNewline', 'Insert final newline on save'), hint: tr('codeStudio.settingsFinalNewlineHint', 'The last line ends with a line break, as many tools expect it.') }, switchSetting()),
@@ -140,7 +141,7 @@
         page.dataset.csSettings = '';
         const search = tr('codeStudio.settingsSearch', 'Search settings');
         const sections = settingsSections();
-        page.innerHTML = `<header class="cs-settings-head">
+        page.innerHTML = `<div class="cs-settings-frame"><header class="cs-settings-head">
                 <h2>${esc(tr('desktop.app_settings', 'Settings'))}</h2>
                 <div class="cs-field">${csIcon('search', 14)}<input type="text" data-settings-search placeholder="${esc(search)}" aria-label="${esc(search)}" autocomplete="off" spellcheck="false" inputmode="search" enterkeyhint="search">
                     <button type="button" class="cs-iconbtn is-small" data-settings-clear title="${esc(tr('desktop.gallery_search_clear', 'Clear search'))}" aria-label="${esc(tr('desktop.gallery_search_clear', 'Clear search'))}" hidden>${csIcon('close', 13)}</button></div>
@@ -149,10 +150,10 @@
             <div class="cs-settings-body">
                 <nav class="cs-settings-nav" aria-label="${esc(tr('codeStudio.settingsSections', 'Sections'))}"></nav>
                 <div class="cs-settings-list cs-scroll" tabindex="-1"></div>
-            </div>
+            </div></div>
             <div class="cs-sr" role="status" data-settings-count></div>`;
         const view = {
-            page, sections, tab, input: page.querySelector('input'), list: page.querySelector('.cs-settings-list'), nav: page.querySelector('nav'),
+            page, sections, tab, frame: page.firstChild, input: page.querySelector('input'), list: page.querySelector('.cs-settings-list'), nav: page.querySelector('nav'),
             remembered: tab.settingsPage || { query: '', top: 0 }
         };
         sections.forEach(section => buildSettingsSection(view, section));
@@ -168,7 +169,7 @@
         state.settingsPage = view;
         view.input.value = view.remembered.query;
         refreshSettingsPage();
-        view.list.scrollTop = view.remembered.top;
+        settingsScroller(view).scrollTop = view.remembered.top;
         markSettingsSection(view);
         return {
             focus: () => view.input.focus({ preventScroll: true }),
@@ -177,7 +178,7 @@
                 view.input.select();
             },
             dispose: () => {
-                tab.settingsPage = { query: view.input.value, top: view.list.scrollTop };
+                tab.settingsPage = { query: view.input.value, top: settingsScroller(view).scrollTop };
                 sections.forEach(section => { if (section.content && section.content.dispose) section.content.dispose(); });
                 restoreAppearance(); // A preview of a colour theme ends with its page.
                 if (state.settingsPage === view) state.settingsPage = null;
@@ -199,12 +200,21 @@
         if (section.content) element.append(section.content.element);
         view.list.append(element);
         const link = section.link = studioButton('cs-row', () => {
-            const { list } = view; // scrollIntoView() would also move the parts around the list.
-            list.scrollTop += element.getBoundingClientRect().top - list.getBoundingClientRect().top;
+            const scroller = settingsScroller(view); // scrollIntoView() would also move the parts around it.
+            scroller.scrollTop += element.getBoundingClientRect().top - settingsTop(view, scroller);
             markSettingsSection(view, section);
         });
         link.innerHTML = `${csIcon(section.icon, 15)}<span class="cs-row-label">${esc(section.title)}</span>`;
         view.nav.append(link);
+    }
+
+    // In a low window the head scrolls away with the list, see code-studio-settings.css.
+    function settingsScroller(view) { return getComputedStyle(view.frame).overflowY === 'auto' ? view.frame : view.list; }
+
+    // Where a section begins to be read: below the strip of the sections when that stays at the top.
+    function settingsTop(view, scroller) {
+        const strip = scroller === view.frame && getComputedStyle(view.nav).display === 'flex' ? view.nav.offsetHeight : 0;
+        return scroller.getBoundingClientRect().top + strip;
     }
 
     function buildSettingRow(row) {
@@ -317,7 +327,8 @@
     // reach the top.
     function markSettingsSection(view, chosen) {
         const shown = view.sections.filter(section => !section.element.hidden);
-        const edge = view.list.getBoundingClientRect().top + 48;
+        const scroller = settingsScroller(view);
+        const edge = settingsTop(view, scroller) + 48;
         const passed = shown.filter(section => section.element.getBoundingClientRect().top <= edge);
         const current = chosen || passed[passed.length - 1] || shown[0];
         view.sections.forEach(section => {
@@ -330,20 +341,22 @@
             const [strip, link] = [nav, current.link].map(element => element.getBoundingClientRect());
             nav.scrollLeft += link.left + link.width / 2 - strip.left - strip.width / 2;
         }
-        view.chosenAt = chosen ? view.list.scrollTop : null;
+        view.chosenAt = chosen ? scroller.scrollTop : null;
         keepOneTabStop(view.nav, '.cs-row', '[aria-current="true"]');
     }
 
     function wireSettings(view) {
-        const { page, input, list, nav } = view;
+        const { page, input, list, frame, nav } = view;
         input.addEventListener('input', bind(() => {
             filterSettings(view);
-            list.scrollTop = 0;
+            settingsScroller(view).scrollTop = 0;
             markSettingsSection(view);
         }));
         page.querySelector('[data-settings-clear]').addEventListener('click', bind(() => clearSettingsSearch(view)));
         page.querySelector('[data-settings-reset]').addEventListener('click', bind(() => resetAllSettings(view)));
-        list.addEventListener('scroll', bind(() => { if (view.chosenAt !== Math.round(list.scrollTop) && view.chosenAt !== list.scrollTop) markSettingsSection(view); }), { passive: true });
+        [list, frame].forEach(scroller => scroller.addEventListener('scroll', bind(() => {
+            if (![scroller.scrollTop, Math.round(scroller.scrollTop)].includes(view.chosenAt)) markSettingsSection(view);
+        }), { passive: true }));
         nav.addEventListener('keydown', bind(event => moveInToolbar(event, nav, '.cs-row')));
         page.addEventListener('keydown', bind(event => {
             if (event.key !== 'Escape' || event.defaultPrevented || !input.value) return;

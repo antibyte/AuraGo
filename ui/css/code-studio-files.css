@@ -235,7 +235,7 @@
 
 /* ---- A name that is taken ------------------------------------------------------------------------------------------- */
 
-.cs-modal.cs-ask.cs-taken { width: min(500px, calc(100vw - 32px)); }
+.cs-modal.cs-ask.cs-taken { width: min(500px, calc(100cqw - 32px)); }
 .cs-taken-facts { display: grid; gap: 4px; margin: 4px 0 0; padding: 9px 12px; border-radius: min(8px, var(--cs-corner)); background: var(--cs-isle); color: var(--cs-soft); }
 .cs-taken-facts > div { display: flex; gap: 12px; }
 .cs-taken-facts dt { flex: none; min-width: 84px; color: var(--cs-muted); }
