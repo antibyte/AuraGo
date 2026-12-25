@@ -101,8 +101,8 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
 - The container is renewed only after the question of `askToRenewWorkspace()`, and without `update_available` there is no button.
   `container-start.js` hands the job of every status answer to `noteRenewal()`. The event `container` has `{ back: true }` when the
   container is there again, perhaps another one, and `{ back: false }` while a renewal goes on.
-- Verify `TestCodeStudio{Publish,PublishTrouble,Missing,Tools}Browser` and `node --test` for `publish-model`, `tools-model`, `tools-list-model`,
-  `container-update-model`, `container-start`.
+- Verify `TestCodeStudio{Publish,PublishTrouble,Missing,MissingWindows,Tools}Browser` and `node --test` for `publish-model`,
+  `tools-model`, `tools-list-model`, `container-update-model`, `container-start`.
 
 ### Tests
 
