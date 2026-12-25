@@ -248,7 +248,8 @@ among them, and the view tells you so. You choose the tags in the settings under
   change you stage exactly this one, unstage it or bring back the old lines. **Alt+F5** goes to the next change, and at the end of a file to the next
   file. Equal lines are folded, a click shows them. Under **Git** in the settings you choose how comparisons look and whether white space counts.
 - **Other comparisons:** **Compare with…** in the menu of a file sets two files side by side. **Compare with saved** in the menu of a tab shows what
-  you have changed since the last save.
+  you have changed since the last save. When something else has changed the file, **Compare** in the message leads there: bring single
+  places from the disk into your text, then overwrite.
 - **Changed lines:** In the editor, marks beside the line numbers show what differs from the last commit: green for new lines, blue for changed ones and
   a small wedge where lines were deleted. Staged changes are drawn hollow. A click on the mark or **Alt+F5** shows the old lines in place. From there you
   stage or discard exactly this change. **Ctrl+Z** brings back what you discarded. Code Studio saves the file before it stages a change.

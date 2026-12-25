@@ -161,3 +161,41 @@ func TestCodeStudioDiffOfAReplacedFileBrowser(t *testing.T) {
 	lab.is("every text is in its own tab", texts+`===JSON.stringify(['new docs # Docs\n','root # Orbit\n'])`)
 	lab.is("no error", `!window.fixtureErrors.length`)
 }
+
+// The comparison took the text of an SVG from its tab. That tab is closed, and the file is opened again as a picture beside the
+// comparison: what is typed there then turns the picture into the editor of this text.
+func TestCodeStudioDiffBesideAPictureKeepsTextBrowser(t *testing.T) {
+	lab := newCodeStudioTextLab(t)
+	const files = `ks.windows()[0].openTabs.filter(tab=>!tab.kind&&tab.path==='/workspace/mark.svg')`
+	const diff = `ks.windows()[0].openTabs.find(tab=>tab.kind==='diff').diff`
+	const shown = diff + `?.surface?.editors.b.state.doc.toString()`
+	lab.write("local", codeStudioMark, codeStudioMarkText)
+	lab.show(codeStudioMark)
+	lab.click(`ks.root(0).querySelector('.cs-viewer [data-tool="source"]')`)
+	lab.until("its source", `ks.editor(0)&&`+files+`[0].content.startsWith('<svg')`)
+	lab.open(0, "/workspace/README.md")
+	lab.open(0, "/workspace/go.mod")
+	lab.do(`ks.command(0,'compare-with')`)
+	lab.until("the list of files", `document.querySelector('.cs-command-palette input')`)
+	lab.keys("mark.svg")
+	lab.until("the file in it", `document.querySelector('.cs-cp-item')?.innerText.includes('mark.svg')`)
+	lab.press(0, input.Enter)
+	lab.until("the comparison", shown+`?.startsWith('<svg')`)
+	lab.do(`ks.command(0,'split-right')`)
+	lab.until("two halves", `ks.root(0).querySelectorAll('.code-studio-split-pane').length===2`)
+	lab.do(`ks.command(0,'closeTab',ks.windows()[0].openTabs.indexOf(` + files + `[0]))`)
+	lab.until("the tab to be closed", files+`.length===0&&`+diff+`&&ks.windows()[0].splitMode==='right'`)
+	lab.click(`ks.root(0).querySelector('[data-split-pane="primary"] .cm-content')`)
+	lab.do(`await CodeStudioApp.openFile('/workspace/mark.svg',true,ks.windows()[0].windowId)`)
+	lab.until("the picture beside the comparison", `ks.root(0).querySelector('[data-split-pane="primary"] .cs-viewer .cs-picture')&&`+diff+`.surface`)
+	lab.shot("picture")
+	lab.click(diff + `.surface.editors.b.contentDOM`)
+	lab.press(input.ControlLeft, input.Home)
+	lab.keys("<!-- typed -->")
+	const typed = "`<!-- typed -->" + codeStudioMarkText + "`"
+	lab.until("the editor of the typed text beside it", files+`.length===1&&`+files+`[0].content===`+typed+`&&`+files+`[0].modified&&`+shown+`===`+typed+`&&ks.root(0).querySelector('[data-split-pane="primary"] .cm-content')`)
+	lab.shot("typed")
+	lab.reload()
+	lab.until("the typed text after a reload", files+`.length===1&&`+files+`[0].content===`+typed+`&&`+files+`[0].modified`)
+	lab.is("no error", `!window.fixtureErrors.length`)
+}

@@ -262,7 +262,8 @@ unter **Dateien** ein.
   **Alt+F5** geht zur nächsten Änderung, am Ende einer Datei zur nächsten Datei. Gleiche Zeilen sind eingeklappt, ein Klick zeigt sie.
   Unter **Git** in den Einstellungen wählst du, wie Vergleiche aussehen und ob Leerraum zählt.
 - **Andere Vergleiche:** **Vergleichen mit…** im Menü einer Datei stellt zwei Dateien gegenüber. **Mit gespeichertem Stand vergleichen** im
-  Menü eines Tabs zeigt, was du seit dem Speichern geändert hast.
+  Menü eines Tabs zeigt, was du seit dem Speichern geändert hast. Hat etwas anderes die Datei geändert, führt **Vergleichen** in der
+  Meldung dorthin: Du holst einzelne Stellen von der Festplatte in deinen Text und überschreibst dann.
 - **Geänderte Zeilen:** Im Editor steht neben den Zeilennummern, was vom letzten Commit abweicht: grün für neue, blau für geänderte
   Zeilen und ein kleiner Keil, wo Zeilen gelöscht wurden. Vorgemerktes ist hohl gezeichnet. Ein Klick auf die Marke oder **Alt+F5** zeigt die
   alten Zeilen an Ort und Stelle. Von dort merkst du genau diese Änderung vor oder verwirfst sie. **Strg+Z** holt Verworfenes zurück.

@@ -40,7 +40,9 @@
         let passed = [];     // The changes that the tab has taken over from there.
         let twins = [];      // Two documents with the same text, that of the comparison and that of the tab.
         let look = null;
-        let read = null;     // What a tab that is in no strip was made from.
+        // What a tab that is in no strip was made from. It is there whenever putInStrip() finds a picture: a tab only leaves the
+        // strip or enters it together with renderEditor(), which mounts the comparison anew, so its text was read here.
+        let read = null;
         let later = 0;
         const alive = () => !gone && ask.here();
         const inStrip = () => !!live.tab && target.openTabs.includes(live.tab);
