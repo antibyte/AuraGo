@@ -272,8 +272,10 @@ func TestCodeStudioContainerOffAndOnAgain(t *testing.T) {
 			if w := u.send(http.MethodPost, "start", "", nil); w.Code != http.StatusAccepted {
 				t.Fatalf("start = %d %s", w.Code, w.Body)
 			}
-			if changes, _ := u.seen(); len(changes) > 0 {
-				t.Errorf("the next container does not wait: %q", changes)
+			time.Sleep(500 * time.Millisecond) // the job goes on in the background
+			start, _ := u.call(t, http.MethodGet, "status", http.StatusOK)["start"].(map[string]any)
+			if changes, _ := u.seen(); len(changes) > 0 || start["ended_at"] != nil {
+				t.Errorf("the next container does not wait: %v, %q", start, changes)
 			}
 			release() // the program ends with its container
 			stopped.Do(func() { close(stop) })
