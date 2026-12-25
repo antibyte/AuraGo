@@ -37,7 +37,7 @@ The controller hides the header button for any theme without a pack. The button 
 6. Rebuild the chat runtime bundle with `npm run build:ui`, because `soundscape.js` is part of it. Engine edits (`soundscape-engine.js`) need no rebuild.
 7. Run the tests in [Testing](#testing).
 
-A new soundscape is data: a folder, a manifest and the registry line. The engine itself does not change. One exception exists in the controller: the status line names a sound only for the ids `whale`, `dolphin`, `bubbles`, `school`, `swim`, `duel`, `probe`, `flare`, `wave`, `star`, `hull` and `signal` (the `SOUNDS` list in `soundscape.js`). The name comes from `random[].id`, `events.<name>.name` or, without those, the file name of a random or scene sound. Any other name is announced as "ambient sounds". A new sound name therefore also needs an entry in `SOUNDS` and a `chat.soundscape_sound_<name>` key in every `ui/lang/chat/*.json` file.
+A new soundscape is data: a folder, a manifest and the registry line. The engine itself does not change. One exception exists in the controller: the status line names a sound only for the ids `whale`, `dolphin`, `bubbles`, `school`, `swim`, `duel`, `probe`, `flare`, `wave`, `star`, `hull`, `signal`, `whistle`, `train`, `arrive`, `sprinkles`, `plop`, `giggle`, `boing` and `yawn` (the `SOUNDS` list in `soundscape.js`). The name comes from `random[].id`, `events.<name>.name` or, without those, the file name of a random or scene sound. Any other name is announced as "ambient sounds". A new sound name therefore also needs an entry in `SOUNDS` and a `chat.soundscape_sound_<name>` key in every `ui/lang/chat/*.json` file.
 
 ### Manifest schema
 
@@ -194,6 +194,20 @@ The shipped values, read from `manifest.json`:
 - Scene events: `scene:probe`, `scene:flare`, `scene:wave` and `scene:star`, each with its own name in the status line. `scene:wave` and `scene:star` set `priority`.
 - The masters of `wave` are almost pure sub bass. Overtones were added so that small speakers can play them.
 - Size: the `files` entries add up to about 9.0 MB of the 9,500,000 byte budget.
+
+### Lollipop pack
+
+The Lollipop pack (`ui/img/soundscapes/lollipop/`, registry key `lollipop`) is the fourth shipped pack, for the candy valley theme. It uses the same schema and file set. Its `LICENSE.txt` names one origin for all files: ElevenLabs generations made by the account holder, with no third-party recordings. The masters are not part of the repository.
+
+The shipped values, read from `manifest.json`:
+
+- Pack `gainDb` 8, `sceneGapS` 0.2, `space` decay 2.2 s, low pass 5200 Hz, wet 0.28.
+- Beds: `valley` at -9 dB, `chocolate` at -14 dB and `toy` at -15 dB, silent unless the chat is busy (`busy.bed` is `toy`).
+- Music: two tracks of 180 s at -13 dB, shuffled, with an 8 s fade and 20 to 60 s of silence between tracks.
+- Random: `whistle` (the distant train, every 150 to 340 s) and `giggle` (every 80 to 210 s). Both reuse files of the scene events.
+- Chat events: `enter`, `sent`, `start`, `received`, `done`, `error`, levels -13 to -18 dB.
+- Scene events: `scene:whistle`, `scene:train`, `scene:arrive`, `scene:sprinkles`, `scene:plop`, `scene:giggle`, `scene:boing` and `scene:yawn`, each with its own name in the status line. The first five set `priority`.
+- Size: the `files` entries add up to about 8.2 MB of the 9,500,000 byte budget.
 
 ### Size and hash rule
 

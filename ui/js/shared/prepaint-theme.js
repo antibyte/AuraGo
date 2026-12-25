@@ -10,10 +10,10 @@
             if (theme) theme = (theme === 'light' || theme === 'papyrus' || theme === 'lollipop') ? 'light' : 'dark';
         }
         if (theme) document.documentElement.setAttribute('data-theme', theme);
-        if (theme === 'galaxy') {
+        if (theme === 'galaxy' || theme === 'lollipop') {
             var size = window.innerWidth < 768 ? 'mobile' : window.innerWidth >= 1600 ? '4k' : '2k';
             var version = new URL(document.currentScript.src).search;
-            document.documentElement.style.setProperty('--galaxy-poster', 'url("/img/galaxy/poster-' + size + '.webp' + version + '")');
+            document.documentElement.style.setProperty('--' + theme + '-poster', 'url("/img/' + theme + '/poster-' + size + '.webp' + version + '")');
         }
     } catch (_) { }
 })();
