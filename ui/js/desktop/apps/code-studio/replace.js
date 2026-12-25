@@ -208,7 +208,7 @@
     // Diff and commit tabs carry the path of a file too; they are never replace targets.
     function projectReplaceIsVirtual(tab) {
         if (typeof isVirtualTab === 'function') return isVirtualTab(tab);
-        return !!tab && (tab.kind === 'diff' || tab.kind === 'commit');
+        return !!tab && !!tab.kind;
     }
 
     function projectReplaceTab(path) {

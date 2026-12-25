@@ -397,8 +397,8 @@
 
     // A file that is opened: { read, draft }, what is on disk and the unsaved text of last time. That one needs a text to be
     // compared with, also when the file is usually seen as a picture.
-    async function readWithDraft(target, path) {
-        const [read, drafts] = await Promise.all([runWithInstance(target, () => readTabFile(target, path)), draftsFor(target, 'file', [path])]);
+    async function readWithDraft(target, path, asText = false) {
+        const [read, drafts] = await Promise.all([runWithInstance(target, () => readTabFile(target, path, asText)), draftsFor(target, 'file', [path])]);
         const draft = drafts.get(path);
         const isView = !!draft && !!read && !!read.problem && read.problem.kind === 'view';
         return { read: isView ? await readTabFile(target, path, true) : read, draft };
@@ -440,8 +440,10 @@
         const tabs = runWithInstance(target, () => Array.from(found.values()).filter(({ draft }) => !state.openTabs.some(tab => tab.path === draft.path && tab.modified)).map(item => {
             let tab = state.openTabs.find(other => other.path === item.draft.path && !isVirtualTab(other));
             if (tab && (tab.view || tab.viewPage)) return null; // It is on screen as it is on disk. The copy waits until it is opened again.
-            if (!tab) state.openTabs.push(tab = newFileTab(item.draft.path, ''));
+            const open = !!tab;
+            if (!open) state.openTabs.push(tab = newFileTab(item.draft.path, ''));
             takeDraft(tab, item);
+            emit(open ? 'file-change' : 'file-open', { tab, path: tab.path, restored: true }); // A comparison may show the file.
             return tab;
         }).filter(Boolean));
         if (!tabs.length) return;

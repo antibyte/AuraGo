@@ -31,7 +31,7 @@
     }
 
     const noTabOpen = () => tr('codeStudio.noTabOpen', 'No tab is open');
-    const editorCommand = (name, options) => Object.assign({ needsFile: true, writes: true, scope: 'editor', run: () => runEditorCommand(name) }, options);
+    const editorCommand = (name, options) => Object.assign({ needsFile: true, tabAction: 'editor', writes: true, scope: 'editor', run: () => runEditorCommand(name) }, options);
 
     registerStudioCommands('file', [
         ['new-file', () => tr('codeStudio.newFile', 'New File'), { icon: 'file-plus', shortcut: 'Ctrl+Alt+N', moreShortcuts: ['Ctrl+N'], run: () => createNewFile() }],
@@ -88,7 +88,7 @@
         ['undo', () => tr('codeStudio.undo', 'Undo'), editorCommand('undo', { icon: 'undo', shortcut: 'Ctrl+Z' })],
         ['redo', () => tr('codeStudio.redo', 'Redo'), editorCommand('redo', { icon: 'redo', shortcut: 'Ctrl+Y', moreShortcuts: ['Ctrl+Shift+Z'], mac: 'Ctrl+Shift+Z', repeats: true })],
         ['find', () => tr('codeStudio.findInFile', 'Find in File'), { icon: 'find', shortcut: 'Ctrl+F', needsFile: true, tabAction: 'find', run: () => (tabOffers('find') ? activeTab().kindHandle.call('find') : openFindWidget(false)) }],
-        ['replace', () => tr('codeStudio.replaceInFile', 'Replace in File'), { icon: 'replace', shortcut: 'Ctrl+H', mac: 'Ctrl+Alt+F', needsFile: true, run: () => openFindWidget(true) }],
+        ['replace', () => tr('codeStudio.replaceInFile', 'Replace in File'), { icon: 'replace', shortcut: 'Ctrl+H', mac: 'Ctrl+Alt+F', needsFile: true, tabAction: 'replace', run: () => (tabOffers('replace') ? activeTab().kindHandle.call('replace') : openFindWidget(true)) }],
         ['find-next', () => tr('codeStudio.findNext', 'Next match'), {
             icon: 'change-next', shortcut: 'F3', mac: ['Ctrl+G', 'F3'], repeats: true, why: nothingSearched, when: () => state.findOpen, run: () => refreshFindMatches('next')
         }],
@@ -244,9 +244,10 @@
         ['view', () => tr('desktop.menu_view', 'View'), ['command-palette', 'home', '-', 'layout-code', '?layout-debug', 'layout-review', '-', 'sidebar', 'bottom-dock', 'right-dock', '-', 'outline', 'git-panel', 'tasks-panel',
             'agent-panel', 'html-preview', '?preview-browser-tab', '?view-source', '?view-picture', '?view-bytes', '-', 'panel-terminal', 'panel-problems', 'panel-output', '-', 'split-right', 'split-down', 'toggle-split', 'zen', '-',
             [() => tr('codeStudio.menuInEditor', 'In the editor'), ['toggle-minimap', 'toggle-sticky-scroll', 'toggle-indent-guides', 'toggle-bracket-colors', 'toggle-color-swatches', '-', 'change-marks', 'blame-line', '?git-toggle-blame', '-',
-                'toggle-code-hints', 'toggle-reference-counts', 'toggle-snippets']], '-', 'zoom-in', 'zoom-out', 'zoom-reset']],
+                'toggle-code-hints', 'toggle-reference-counts', 'toggle-snippets']],
+            [() => tr('codeStudio.menuComparison', 'Comparison'), ['diff-file', 'compare-saved', 'compare-with', '-', 'diff-mode', 'diff-fold', 'diff-blank']], '-', 'zoom-in', 'zoom-out', 'zoom-reset']],
         ['go', () => tr('codeStudio.menuGo', 'Go to'), ['navigate-back', 'navigate-forward', 'switch-tab', '-', 'go-to-file', 'go-to-symbol', 'go-to-project-symbol', 'go-to-line', '-', 'lsp-definition', 'lsp-implementation', 'lsp-type-definition', 'lsp-references', 'lsp-call-hierarchy', '-', '?git-file-history', '-', 'filter-files', '?reveal-file', '-',
-            'next-problem', 'previous-problem', 'next-change', 'previous-change', '?next-conflict', '?previous-conflict', '?search-next', '?search-previous', '?task-next', '?task-previous']],
+            'next-problem', 'previous-problem', 'next-change', 'previous-change', '?next-changed-file', '?previous-changed-file', '?next-conflict', '?previous-conflict', '?search-next', '?search-previous', '?task-next', '?task-previous']],
         ['run', () => tr('desktop.menu_run', 'Run'), ['run-entry', 'run-current', 'stop-run', '-', 'run-checks', '-', 'new-terminal', 'terminal-split', 'terminal-find', 'terminal-clear']]
     ];
 

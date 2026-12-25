@@ -11,35 +11,39 @@
     };
     const onChange = run => () => { const chosen = chosenChange(); return chosen ? run(chosen) : false; };
     const onConflict = run => () => { const chosen = chosenConflict(); return chosen ? run(chosen) : false; };
+    // In a comparison the same commands work on the change of the caret there.
+    const alsoInDiff = (id, options) => ({
+        ...options, tabAction: 'step', when: () => (activeDiff() ? diffCan(id) : options.when()), why: () => (activeDiff() ? diffWhy(id) : options.why()), run: () => (activeDiff() ? runInDiff(id) : options.run())
+    });
     const canStageHere = test => () => chosenIs(test) && !changeWhy();
 
     registerStudioCommands('git', [
         ['next-change', () => tr('codeStudio.nextChange', 'Next change'), {
-            icon: 'change-next', shortcut: 'Alt+F5', needsFile: true, repeats: true, words: ['next diff', 'next hunk', 'go to next change', 'nächste änderung', 'geänderte zeilen'],
-            why: () => tr('codeStudio.changeNone', 'Nothing differs from the last commit'), when: () => tabChanges(activeSource()).length > 0, run: () => goToChange(1)
+            icon: 'change-next', shortcut: 'Alt+F5', needsFile: true, tabAction: 'step', repeats: true, words: ['next diff', 'next hunk', 'go to next change', 'nächste änderung', 'geänderte zeilen'],
+            why: () => tr('codeStudio.changeNone', 'Nothing differs from the last commit'), when: () => !!activeDiff() || tabChanges(activeSource()).length > 0, run: () => (activeDiff() ? stepInDiff(activeDiff(), 1) : goToChange(1))
         }],
         ['previous-change', () => tr('codeStudio.previousChange', 'Previous change'), {
-            icon: 'change-previous', shortcut: 'Shift+Alt+F5', needsFile: true, repeats: true, words: ['previous diff', 'previous hunk', 'go to previous change', 'vorherige änderung', 'vorige änderung'],
-            why: () => tr('codeStudio.changeNone', 'Nothing differs from the last commit'), when: () => tabChanges(activeSource()).length > 0, run: () => goToChange(-1)
+            icon: 'change-previous', shortcut: 'Shift+Alt+F5', needsFile: true, tabAction: 'step', repeats: true, words: ['previous diff', 'previous hunk', 'go to previous change', 'vorherige änderung', 'vorige änderung'],
+            why: () => tr('codeStudio.changeNone', 'Nothing differs from the last commit'), when: () => !!activeDiff() || tabChanges(activeSource()).length > 0, run: () => (activeDiff() ? stepInDiff(activeDiff(), -1) : goToChange(-1))
         }],
         ['change-show', () => tr('codeStudio.changeShow', 'Show the old lines'), {
             icon: 'diff', needsFile: true, words: ['peek change', 'show diff here', 'inline diff', 'alte fassung', 'was stand hier'],
             why: noChangeHere, when: () => chosenIs(() => true), run: onChange(({ tab, view, change }) => openChangePeek(tab, view, change))
         }],
-        ['change-stage', () => tr('codeStudio.changeStage', 'Stage this change'), {
+        ['change-stage', () => tr('codeStudio.changeStage', 'Stage this change'), alsoInDiff('stage', {
             icon: 'stage', needsFile: true, writes: true, words: ['stage hunk', 'stage selected lines', 'git add -p', 'block vormerken', 'zeilen vormerken'],
             why: () => changeWhy() || tr('codeStudio.changeAlreadyStaged', 'This change is staged already'), when: canStageHere(change => change.base === 'head' && change.state !== 'staged'),
             run: onChange(({ tab, change }) => stageChange(tab, change, true))
-        }],
-        ['change-unstage', () => tr('codeStudio.changeUnstage', 'Unstage this change'), {
+        })],
+        ['change-unstage', () => tr('codeStudio.changeUnstage', 'Unstage this change'), alsoInDiff('unstage', {
             icon: 'unstage', needsFile: true, writes: true, words: ['unstage hunk', 'unstage selected lines', 'block nicht mehr vormerken', 'vormerkung aufheben'],
             why: () => changeWhy() || tr('codeStudio.changeNotStaged', 'This change is not staged'), when: canStageHere(change => change.state !== 'open'),
             run: onChange(({ tab, change }) => stageChange(tab, change, false))
-        }],
-        ['change-discard', () => tr('codeStudio.changeDiscardThis', 'Discard this change'), {
+        })],
+        ['change-discard', () => tr('codeStudio.changeDiscardThis', 'Discard this change'), alsoInDiff('revert', {
             icon: 'discard', needsFile: true, writes: true, words: ['revert hunk', 'restore old lines', 'git restore', 'zeilen zurücksetzen', 'änderung verwerfen'],
             why: noChangeHere, when: () => chosenIs(change => change.base === 'head'), run: onChange(({ tab, view, change }) => discardChange(tab, view, change))
-        }],
+        })],
         ['change-marks', () => tr('codeStudio.settingsChangeMarks', 'Marks for changed lines'), {
             icon: 'diff', words: ['git gutter', 'change bars', 'dirty diff', 'randmarken', 'änderungen am rand'], checked: () => changeMarksOn(), run: () => updateEditorSettings({ changeMarks: !changeMarksOn() })
         }],

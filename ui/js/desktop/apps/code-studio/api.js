@@ -158,7 +158,6 @@
         // Without a file: the patch of all files.
         gitDiff: (file, staged, untracked, repository) =>
             gitApi('/api/code-studio/git/diff', { file, staged: String(!!staged), untracked: String(!!untracked) }, undefined, repository),
-        gitHunk: (selection, repository) => gitApi('/api/code-studio/git/hunk', null, selection, repository),
         gitSync: target => gitApi('/api/code-studio/git/sync', null, target),
         gitStashes: () => gitApi('/api/code-studio/git/stash'),
         gitStashDiff: (hash, repository) => gitApi('/api/code-studio/git/stash', { hash }, undefined, repository),

@@ -109,7 +109,7 @@
 .code-studio .cs-editor .cs-gutter-bar .cm-gutterElement:is(.cs-peek-old, .cs-peek-new) { background: none; }
 .code-studio .cs-editor .cm-lineNumbers .cm-gutterElement.cs-peek-old::before { content: "\2212"; color: var(--cs-del); font-weight: 600; }
 /* Pale colours are too pale on a coloured ground, and on a strong one all of them. */
-.code-studio :is(.cs-editor, .cs-conflict-compare) {
+.code-studio .cs-editor {
     --cs-strong-keyword: color-mix(in srgb, var(--cs-syn-keyword) 64%, var(--cs-text));
     --cs-strong-function: color-mix(in srgb, var(--cs-syn-function) 64%, var(--cs-text));
     --cs-strong-type: color-mix(in srgb, var(--cs-syn-type) 64%, var(--cs-text));
@@ -117,8 +117,8 @@
     --cs-strong-number: color-mix(in srgb, var(--cs-syn-number) 64%, var(--cs-text));
     --cs-strong-punct: color-mix(in srgb, var(--cs-syn-punct) 64%, var(--cs-text));
 }
-:is(.cs-peek-row, .cs-peek-new, .cs-conflict-line, .cs-conflict-compare :is(.cm-changedLine, .cm-deletedChunk)) { --cs-syn-comment: var(--cs-soft); }
-:is(.cs-peek-part, .cs-conflict-line, .cs-conflict-compare :is(.cm-changedLine, .cm-deletedChunk)) {
+:is(.cs-peek-row, .cs-peek-new, .cs-conflict-line, .cs-diff-add, .cs-diff-del) { --cs-syn-comment: var(--cs-soft); }
+:is(.cs-peek-part, .cs-conflict-line, .cs-diff-part, .cs-diff-add, .cs-diff-del, .cs-diff-old) {
     --cs-syn-keyword: var(--cs-strong-keyword);
     --cs-syn-function: var(--cs-strong-function);
     --cs-syn-type: var(--cs-strong-type);
@@ -262,25 +262,3 @@
     .cs-conflict-ways > :is([data-conflict-bar="previous"], [data-conflict-bar="next"]) > span { display: none; }
     .cs-conflict-ways > [aria-disabled="true"] { display: none; }
 }
-
-/* Both versions beside each other. */
-.cs-conflict-compare { display: flex; flex-direction: column; height: 100%; outline: 0; }
-.cs-conflict-compare-head { display: grid; flex: none; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--cs-line); color: var(--cs-soft); font: 500 var(--cs-ui-small)/28px var(--cs-ui-font); }
-.cs-conflict-compare-head > span { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 14px; }
-.cs-conflict-compare-head > span > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cs-conflict-compare-head > span + span { border-left: 1px solid var(--cs-line); }
-.cs-conflict-compare-body { min-height: 0; }
-.cs-conflict-compare-body > .cm-mergeView { height: 100%; }
-.cs-conflict-compare-body .cm-mergeViewEditor + .cm-mergeViewEditor { border-left: 1px solid var(--cs-line); }
-.code-studio .cs-conflict-compare-body :is(.cm-merge-a, .cm-merge-b) .cm-changedLine { background: var(--cs-side-soft); }
-.code-studio .cs-conflict-compare-body .cm-deletedChunk { padding-left: 0; background: var(--cs-add-soft); }
-.code-studio .cs-conflict-compare-body .cm-merge-a { --cs-side: var(--cs-add); --cs-side-soft: var(--cs-add-soft); }
-.code-studio .cs-conflict-compare-body .cm-merge-b { --cs-side: var(--cs-info); --cs-side-soft: color-mix(in srgb, var(--cs-info) 9%, transparent); }
-.code-studio .cs-conflict-compare-body .cm-changedText { border-radius: 2px; background: color-mix(in srgb, var(--cs-side) 21%, transparent); }
-.code-studio .cs-conflict-compare-body .cm-deletedChunk .cm-deletedText { background: color-mix(in srgb, var(--cs-add) 21%, transparent); }
-.code-studio .cs-conflict-compare-body .cm-lineNumbers .cm-gutterElement { min-width: 34px; padding: 0 10px 0 6px; }
-.code-studio .cs-conflict-compare-body .cm-content { padding-left: 8px; }
-.code-studio .cs-conflict-compare-body .cm-changeGutter { width: 3px; padding: 0; }
-.code-studio .cs-conflict-compare-body .cm-changedLineGutter { background: var(--cs-side); }
-.code-studio .cs-conflict-compare-body .cm-deletedLineGutter { background: var(--cs-add); }
-.code-studio .cs-conflict-compare-body .cm-collapsedLines { padding: 4px 14px; background: var(--cs-raise); color: var(--cs-soft); font: 400 var(--cs-ui-small)/1.5 var(--cs-ui-font); }

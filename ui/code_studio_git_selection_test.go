@@ -57,7 +57,7 @@ func TestCodeStudioGitStagingSourceAndLocales(t *testing.T) {
 		return values
 	}
 	english := load("en")
-	keys := []string{"codeStudio.gitStageHunk", "codeStudio.gitNotCommitted", "codeStudio.gitDeleteBranchConfirm", "codeStudio.gitTargetChanged", "codeStudio.replaceAllConfirm"}
+	keys := []string{"codeStudio.gitNotCommitted", "codeStudio.gitDeleteBranchConfirm", "codeStudio.gitTargetChanged", "codeStudio.replaceAllConfirm"}
 	for _, lang := range []string{"cs", "da", "de", "el", "en", "es", "fr", "hi", "it", "ja", "nl", "no", "pl", "pt", "sv", "zh"} {
 		values := load(lang)
 		for _, key := range keys {

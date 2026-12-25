@@ -134,6 +134,10 @@
 .cs-git-row:hover > .cs-git-row-actions { background: var(--cs-hover); }
 .cs-git-row:is(.is-active, [aria-selected="true"]) > .cs-git-row-actions { background: var(--cs-active); }
 .cs-git-row:is(:hover, :focus-within) > .cs-git-row-actions { opacity: 1; pointer-events: auto; }
+/* Numbers of four digits are wider than the actions over them. */
+@media (hover: hover) {
+    .cs-git-row:is(:hover, :focus-within):has(> .cs-git-row-actions > *) > :is(.cs-git-numbers, .cs-git-status) { visibility: hidden; }
+}
 .cs-git-row-actions > .cs-iconbtn { width: 20px; height: 20px; }
 .cs-git-row-actions > .cs-iconbtn:hover:not(:disabled) { background: var(--cs-line-2); }
 

@@ -15724,8 +15724,6 @@
   "codeStudio.gitStashApply": "应用",
   "codeStudio.gitNoStashes": "暂无贮藏",
   "codeStudio.gitConflicts": "合并冲突",
-  "codeStudio.gitStageHunk": "暂存此块",
-  "codeStudio.gitUnstageHunk": "取消暂存此块",
   "codeStudio.gitBinary": "二进制文件",
   "codeStudio.gitBranchMenu": "切换、创建或删除分支",
   "codeStudio.gitDetached": "分离的 HEAD",

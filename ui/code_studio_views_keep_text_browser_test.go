@@ -230,8 +230,8 @@ func TestCodeStudioOldVersionKeepsTextBrowser(t *testing.T) {
 	time.Sleep(600 * time.Millisecond) // The commits come a moment later and move it.
 	lab.click(row)
 	lab.until("the comparison", `ks.front(0).kind==='diff'&&ks.front(0).left.type==='history'`)
-	lab.until("both texts", `ks.root(0).querySelectorAll('.cs-conflict-compare .cm-content').length`)
-	lab.is("nobody can type into it", `[...ks.root(0).querySelectorAll('.cs-conflict-compare .cm-content')].every(element=>element.getAttribute('contenteditable')==='false')`)
+	lab.until("both texts", `ks.front(0).diff?.surface&&ks.front(0).diff.left.doc.toString()==='module before\n'`)
+	lab.is("only the file can be edited", `[...ks.root(0).querySelectorAll('.cs-diff [contenteditable="true"]')].join()===String(ks.front(0).diff.surface.editors.b.contentDOM)&&ks.root(0).querySelector('.cs-diff-old').closest('[contenteditable]').contentEditable==='false'`)
 
 	// In an open file the old version is one step of undo over the text that nobody has saved.
 	lab.do(`await ks.command(0,'history-restore')`)

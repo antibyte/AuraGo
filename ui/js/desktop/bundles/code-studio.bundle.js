@@ -603,7 +603,7 @@
         if (id === 'run-current') id = 'run';
         const writes = ['new-file', 'new-folder', 'save', 'save-all', 'upload', 'rename', 'delete', 'run', 'run-entry', 'new-terminal', 'comments', 'tests', 'refactor'];
         if (!canWrite() && (writes.includes(id) || !!commandTable.get(id)?.writes)) return true;
-        return ['save', 'run', 'explain', 'comments', 'tests', 'refactor'].includes(id) && (!tab || isVirtualTab(tab));
+        return ['save', 'run', 'explain', 'comments', 'tests', 'refactor'].includes(id) && (!tab || isVirtualTab(id === 'save' && comparedTab(tab) || tab));
     }
 
     // Why a command cannot run now, for its tooltip.
@@ -631,7 +631,7 @@
         state.context.readonly = readOnly;
         if (state.containerInfo) state.containerInfo.read_only = readOnly;
         state.openTabs.forEach(tab => (tab.views || []).forEach(view => {
-            if (view.csPolicy) view.dispatch({ effects: view.csPolicy.reconfigure(editorPolicyExtensions(state.cmModule)) });
+            if (view.csPolicy) view.dispatch({ effects: view.csPolicy.reconfigure(view.csPolicyOf ? view.csPolicyOf() : editorPolicyExtensions(state.cmModule)) });
             if (view.textarea) view.textarea.readOnly = readOnly;
         }));
         lspApplyAvailability(); // A read-only desktop turns LSP off; the bridge would refuse it anyway
@@ -829,7 +829,6 @@
         // Without a file: the patch of all files.
         gitDiff: (file, staged, untracked, repository) =>
             gitApi('/api/code-studio/git/diff', { file, staged: String(!!staged), untracked: String(!!untracked) }, undefined, repository),
-        gitHunk: (selection, repository) => gitApi('/api/code-studio/git/hunk', null, selection, repository),
         gitSync: target => gitApi('/api/code-studio/git/sync', null, target),
         gitStashes: () => gitApi('/api/code-studio/git/stash'),
         gitStashDiff: (hash, repository) => gitApi('/api/code-studio/git/stash', { hash }, undefined, repository),
@@ -1259,7 +1258,7 @@
     // start page and the event bus. The parts of the bundle register here while it loads, so every table is complete
     // before the first window opens. A part that fails is reported once in the console and left out; it never takes the
     // window down with it.
-    const STUDIO_EVENTS = new Set(['file-open', 'file-save', 'file-change', 'editor-mount', 'editor-marks', 'editor-focus', 'selection', 'git-status', 'problems', 'workspace',
+    const STUDIO_EVENTS = new Set(['file-open', 'file-save', 'file-change', 'file-disk', 'editor-mount', 'editor-marks', 'editor-focus', 'selection', 'git-status', 'problems', 'workspace',
         'layout', 'run-start', 'run-exit', 'tests', 'ports', 'debug-state', 'agent-turn', 'settings', 'drafts', 'lsp', 'symbols']);
     const STUDIO_DOCKS = ['left', 'right', 'bottom'];
     // These fields of an editor tab belong to the studio; the data of openEditorKind cannot replace them.
@@ -1515,10 +1514,11 @@
         return value;
     }
 
-    // For createCodeMirrorEditor: the extensions go into the new editor, attach(view) makes them switchable afterwards.
-    function mountEditorExtensions(cm, tab) {
+    // For createCodeMirrorEditor: the extensions go into the new editor, attach(view) makes them switchable afterwards. names:
+    // an editor that is no editor of a file (a comparison) takes only these.
+    function mountEditorExtensions(cm, tab, names) {
         const compartments = new Map();
-        const extensions = byExtensionOrder(editorExtensionTable).map(entry => {
+        const extensions = byExtensionOrder(editorExtensionTable).filter(entry => !names || names.includes(entry.name)).map(entry => {
             const compartment = new cm.Compartment();
             compartments.set(entry.name, compartment);
             return compartment.of(editorExtensionValue(entry, tab, cm));
@@ -4705,6 +4705,7 @@
     const MAX_TABS = 200;
     const MAX_FOLDERS = 200;
     const MAX_RECENT = 20;
+    const MAX_DIFFS = 40;
 
     function isObject(value) { return !!value && typeof value === 'object' && !Array.isArray(value); }
     function timeValue(value) {
@@ -4747,6 +4748,10 @@
         // Older builds did not store these. Then nothing is known, which is not the same as "no folder is open".
         if (Array.isArray(raw.folders)) session.folders = paths(raw.folders, MAX_FOLDERS);
         if (isObject(raw.layout)) session.layout = raw.layout;
+        // The comparisons among the tabs, checked by those who open them again (diff-open.js).
+        const diffs = (Array.isArray(raw.diffs) ? raw.diffs : []).filter(isObject).slice(0, MAX_DIFFS);
+        if (diffs.length) session.diffs = diffs;
+        if (raw.diffMode === 'split' || raw.diffMode === 'unified') session.diffMode = raw.diffMode;
         if (raw.start === true && !openTabs.length) session.start = true; // The start page without the docks.
         return session;
     }
@@ -5058,6 +5063,8 @@
         state.openTabs = (session ? session.openTabs : []).map(path => Object.assign(newUnreadTab(path), { pinned: session.pinnedTabs.includes(path) }));
         state.activeTabIndex = session ? session.activeTabIndex : -1;
         restoreBesideTabs(session);
+        restoreDiffs(session && session.diffs); // Their places count the tabs beside a text.
+        if (session && session.diffMode) state.diffMode = session.diffMode;
         state.foldersWait = session && session.folders && session.folders.length ? session.folders : null;
         takeRecentFiles(state, SESSION_MODEL.readRecent(localStorage, id));
         restoreSplitPreference(session && session.split);
@@ -5110,11 +5117,12 @@
     function saveWorkspaceSession() {
         if (!state.sessionPlace) return;
         const files = state.openTabs.filter(isSourceTab);
+        const diffs = storedDiffs();
         const session = {
             ...besideSession(),
             openTabs: files.map(tab => tab.path), pinnedTabs: files.filter(tab => tab.pinned).map(tab => tab.path),
-            activeTabIndex: files.length ? Math.max(0, files.indexOf(activeTab())) : -1, split: splitStatePayload(),
-            layout: LAYOUT_MODEL.serialize(state.layout), start: !files.length && state.layout.scene === 'start', folders: [...new Set([...state.expandedDirs, ...(state.foldersWait || [])])]
+            activeTabIndex: files.length ? Math.max(0, files.indexOf(activeTab())) : -1, split: splitStatePayload(), diffs, diffMode: state.diffMode,
+            layout: LAYOUT_MODEL.serialize(state.layout), start: !files.length && !diffs.length && state.layout.scene === 'start', folders: [...new Set([...state.expandedDirs, ...(state.foldersWait || [])])]
         };
         const written = JSON.stringify(session);
         if (written === state.sessionWritten) return;
@@ -6295,7 +6303,8 @@
     }
 
     // The tab got another text. It is unsaved while the text differs from the one on disk: undoing every change clears the mark.
-    function noteTabText(tab, text) {
+    // changes: what has led there, for whoever follows the text step by step; without them it is another text.
+    function noteTabText(tab, text, changes) {
         tab.revision = (tab.revision || 0) + 1;
         tab.text = text;
         const was = tab.modified;
@@ -6309,7 +6318,7 @@
         if (!tab.secondaryView) tab.secondaryEditorSnapshot = null;
         updateSuggestionStatus();
         scheduleDocumentCheck();
-        emit('file-change', { tab, path: tab.path });
+        emit('file-change', { tab, path: tab.path, changes });
     }
 
     function updateTabContent(tab, content) {
@@ -6426,6 +6435,7 @@
             return;
         }
         if (read.gone) {
+            tab.stamp = tab.stamp || 'gone';
             if (!tab.conflict || tab.conflict.kind !== 'deleted') setTabConflict(tab, { kind: 'deleted', sha: '', kept: true });
             return;
         }
@@ -6453,15 +6463,17 @@
             else {
                 renderTabs();
                 renderTabNotice(tab);
+                emit('file-disk', { tab, path: tab.path, ends: false });
             }
-        } else if (!tab.conflict || tab.conflict.sha !== read.file.sha) {
-            setTabConflict(tab, { kind: 'changed', sha: read.file.sha, kept: null });
+        } else {
+            tab.stamp = DOC.fileStamp(read.file.entry) || 'other'; // The next look only reads what came after it. Text of last time had none.
+            if (!tab.conflict || tab.conflict.sha !== read.file.sha) setTabConflict(tab, { kind: 'changed', sha: read.file.sha, kept: null });
         }
     }
 
     // The text on disk becomes the text of the tab.
     function applyDiskText(tab, file) {
-        const mixed = tab.mixed;
+        const { mixed, eol } = tab;
         const text = takeFileVersion(tab, file);
         const waited = !!(tab.conflict || tab.saveError);
         tab.conflict = tab.saveError = tab.unconfirmed = tab.sent = null;
@@ -6475,6 +6487,7 @@
         }
         const changed = applyTabText(tab, text);
         updateTabModified(tab);
+        emit('file-disk', { tab, path: tab.path, ends: tab.eol !== eol });
         if (!changed && !waited) return;
         renderTabs();
         renderTabNotice(tab);
@@ -6510,6 +6523,7 @@
         renderTabs();
         renderTabNotice(tab);
         renderStatus();
+        emit('file-disk', { tab, path: tab.path, ends: false });
     }
 
     // Looks whether the files on screen were written by something else: a command in the terminal, Git, another window. One
@@ -6518,7 +6532,7 @@
         const target = state;
         if (!isLiveInstance(target) || !target.booted || document.hidden || target.workspaceSwitching) return;
         const now = Date.now();
-        const tabs = target.openTabs.filter(tab => isSourceTab(tab) && tabIsShown(tab) && tab.stamp && !tab.pendingSave && !tab.pathMutation && !(now - tab.checkedAt < DISK_CHECK_GAP_MS));
+        const tabs = target.openTabs.filter(tab => isSourceTab(tab) && (tabIsShown(tab) || tabIsCompared(tab)) && tab.stamp && !tab.pendingSave && !tab.pathMutation && !(now - tab.checkedAt < DISK_CHECK_GAP_MS));
         const folders = new Set(tabs.map(tab => parentPath(tab.path)));
         tabs.forEach(tab => { tab.checkedAt = now; });
         for (const folder of folders) {
@@ -6881,7 +6895,7 @@
                     : tab.conflict.kept ? tr('codeStudio.conflictKept', 'Your changes are not saved. If you overwrite, the other version stays in the timeline.')
                         : tr('codeStudio.conflictText', 'Your changes are not saved.')) + typed,
                 actions: [
-                    { id: 'compare', label: tr('codeStudio.compare', 'Compare'), run: () => compareWithDisk(tab) },
+                    ...(diskIsCompared(tab) ? [] : [{ id: 'compare', label: tr('codeStudio.compare', 'Compare'), run: () => compareWithSaved(tab) }]),
                     { id: 'reload', label: tr('codeStudio.reloadFromDisk', 'Load from disk'), run: () => reloadConflictedTab(tab) },
                     { id: 'overwrite', label: tr('codeStudio.overwrite', 'Overwrite'), danger: lost, disabled: locked, reason, run: () => overwriteConflictedTab(tab) }
                 ]
@@ -6898,7 +6912,7 @@
             return {
                 key: 'restored', icon: 'history', tone: 'quiet', title: tr('codeStudio.draftBack', 'Your unsaved text is back'), text: typed.trim(),
                 actions: [
-                    ...(tab.saved === null ? [] : [{ id: 'compare', label: tr('codeStudio.compare', 'Compare'), run: () => compareWithDisk(tab) }]),
+                    ...(tab.saved === null || diskIsCompared(tab) ? [] : [{ id: 'compare', label: tr('codeStudio.compare', 'Compare'), run: () => compareWithSaved(tab) }]),
                     { id: 'discard', label: tr('codeStudio.discard', 'Discard'), run: () => discardDraft(tab) }
                 ],
                 close: () => {
@@ -6910,13 +6924,10 @@
         return null;
     }
 
-    // The file on disk beside the text in the tab, as both are now.
-    function compareWithDisk(tab) {
-        const label = tr('codeStudio.compareMine', 'Your text');
-        openEditorKind('conflict-compare', {
-            key: 'disk:' + tab.path, path: tab.path, language: tab.language, find: '',
-            left: { type: 'disk', path: tab.path, name: tr('codeStudio.compareDisk', 'On disk') }, right: { type: 'text', text: tab.content, label, name: label }
-        });
+    // The comparison of a file with the disk shows this notice too. It does not lead to itself.
+    function diskIsCompared(tab) {
+        const front = activeTab();
+        return !!front && front.kind === 'diff' && front.left.type === 'disk' && front.left.path === tab.path;
     }
 
     const activeConflict = () => activeTab() && activeTab().conflict;
@@ -6944,7 +6955,7 @@
             if (focused) focusEditor();
             return;
         }
-        const drawn = notice.key + '/' + (tab.restored ? tab.restored.at : '') + '/' + (tab.saved === null) + '/' + baseName(tab.path) + '/' + canWrite() + '/' + (tab.saveLimit || 0);
+        const drawn = notice.key + '/' + (tab.restored ? tab.restored.at : '') + '/' + (tab.saved === null) + '/' + diskIsCompared(tab) + '/' + baseName(tab.path) + '/' + canWrite() + '/' + (tab.saveLimit || 0);
         if (element && element.dataset.drawn === drawn) return;
         if (!element) {
             element = document.createElement('div');
@@ -7446,8 +7457,8 @@
 
     // A file that is opened: { read, draft }, what is on disk and the unsaved text of last time. That one needs a text to be
     // compared with, also when the file is usually seen as a picture.
-    async function readWithDraft(target, path) {
-        const [read, drafts] = await Promise.all([runWithInstance(target, () => readTabFile(target, path)), draftsFor(target, 'file', [path])]);
+    async function readWithDraft(target, path, asText = false) {
+        const [read, drafts] = await Promise.all([runWithInstance(target, () => readTabFile(target, path, asText)), draftsFor(target, 'file', [path])]);
         const draft = drafts.get(path);
         const isView = !!draft && !!read && !!read.problem && read.problem.kind === 'view';
         return { read: isView ? await readTabFile(target, path, true) : read, draft };
@@ -7489,8 +7500,10 @@
         const tabs = runWithInstance(target, () => Array.from(found.values()).filter(({ draft }) => !state.openTabs.some(tab => tab.path === draft.path && tab.modified)).map(item => {
             let tab = state.openTabs.find(other => other.path === item.draft.path && !isVirtualTab(other));
             if (tab && (tab.view || tab.viewPage)) return null; // It is on screen as it is on disk. The copy waits until it is opened again.
-            if (!tab) state.openTabs.push(tab = newFileTab(item.draft.path, ''));
+            const open = !!tab;
+            if (!open) state.openTabs.push(tab = newFileTab(item.draft.path, ''));
             takeDraft(tab, item);
+            emit(open ? 'file-change' : 'file-open', { tab, path: tab.path, restored: true }); // A comparison may show the file.
             return tab;
         }).filter(Boolean));
         if (!tabs.length) return;
@@ -7981,7 +7994,7 @@
 
     async function saveCurrentFile() {
         const target = state;
-        const tab = activeTab();
+        const tab = comparedTab(activeTab()) || activeTab(); // A comparison saves the file it edits.
         if (!tab) return false;
         if (!canWrite(target)) {
             flashStatus(tr('codeStudio.readOnlyReason', 'The desktop is read-only.'));
@@ -8909,6 +8922,7 @@
             { id: 'pin-tab', label: pinTabLabel(tab), icon: tab.pinned ? 'unpin' : 'pin', hidden: !file, action: bind(() => toggleTabPin(tab)) },
             { id: 'save', label: tr('codeStudio.save', 'Save'), icon: 'save', shortcut: 'Ctrl+S', hidden: !file, disabled: !tab.modified || !canWrite(), reason: canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.'), action: bind(() => { activateTab(at()); saveCurrentFile(); }) },
             { id: 'copy-path', label: tr('codeStudio.copyPath', 'Copy path'), icon: 'copy-path', hidden: !file, action: bind(() => copyTextToClipboard(tab.path)) },
+            { id: 'compare-saved', label: tr('codeStudio.diffWithSaved', 'Compare with saved'), icon: 'compare', hidden: !file || !tab.modified, action: bind(() => compareWithSaved(tab)) },
             { id: 'git-file-history', label: tr('codeStudio.gitFileHistoryShort', 'File history'), icon: 'git-history', hidden: !file || !commandAvailable('git-file-history'), action: bind(() => showGitFileHistory(tab.path)) },
             { separator: true },
             { id: 'close', label: tr('codeStudio.closeTab', 'Close tab'), icon: 'close', action: bind(() => closeTab(at())) },
@@ -10189,13 +10203,16 @@
         return true;
     }
 
-    // The changes that turn the text of the tab into another one ("\n" between the lines): line by line, and inside of a line
-    // only the part that differs.
+    // The changes that turn the text of the tab into another one ("\n" between the lines).
     function textChanges(tab, text) {
-        const cm = state.cmModule;
         const before = tabDoc(tab);
         if (!before) return editorValue(tab) === text ? [] : [differingPart(editorValue(tab), text)];
-        const after = cm.Text.of(String(text).split('\n'));
+        return docChanges(before, state.cmModule.Text.of(String(text).split('\n')));
+    }
+
+    // The same for two documents: line by line, and inside of a line only the part that differs.
+    function docChanges(before, after) {
+        const cm = state.cmModule;
         const changes = [];
         for (const chunk of cm.Chunk.build(before, after, { scanLimit: 500, timeout: 200 })) {
             // A part at the end of the text has no line break behind it: the one in front of it belongs to it then.
@@ -10640,19 +10657,21 @@
         return registerExtensionPoint(docSourceTable, 'document source', type, { load }, ['load']);
     }
 
-    async function loadDocSource(source, { signal } = {}) {
+    // known: what this source has answered before. A source that finds it unchanged can hand out the same object again.
+    async function loadDocSource(source, { signal, known } = {}) {
         const type = source && source.type;
         const entry = docSourceTable.get(type);
         if (!entry) throw new Error(`There is no document source "${type}"`);
-        const answer = await runAsyncStep(state, () => entry.load(source, { signal })) || {};
+        const answer = await runAsyncStep(state, () => entry.load(source, { signal, known })) || {};
         if (signal) signal.throwIfAborted();
+        if (answer === known) return known;
         return {
             label: '', binary: false, truncated: false, readOnly: true, ...answer,
             text: DOC.plainText(answer.text).text, missing: !!answer.missing
         };
     }
 
-    registerDocSource('text', async ({ text, label }) => ({ text, label }));
+    registerDocSource('text', async ({ text, label, name }) => ({ text, label: name || label }));
 
     registerDocSource('file', async ({ path }) => {
         const label = tr('codeStudio.fileNow', 'File now');
@@ -10669,14 +10688,21 @@
         throw new Error(runWithInstance(target, () => readProblemLine({ path }, read.problem)));
     });
 
-    // What is on disk, also while the file is open here with another text.
+    // What is on disk, also while the file is open here with another text. Its tab knows that text, unless somebody else has
+    // written the file, a save has not been answered or nobody has looked yet.
     registerDocSource('disk', async ({ path }) => {
         const label = tr('codeStudio.compareDisk', 'On disk');
         const target = state;
+        const tab = openFileTab(path);
+        if (tab && !tab.problem && !tab.conflict && [undefined, null].includes(tab.sent) && tab.saved !== null) {
+            const text = String(tab.saved);
+            return { label, text, raw: DOC.joinDiskText(text, tab.eol) };
+        }
         const read = await readTabFile(target, path, true);
         if (!read || read.gone) return { label, missing: true };
-        if (!read.problem) return { text: read.file.content, label };
+        if (!read.problem) return { label, text: read.file.content, raw: read.file.content };
         if (read.problem.kind === 'binary') return { label, binary: true };
+        if (read.problem.kind === 'too-large') return { label, truncated: true };
         throw new Error(runWithInstance(target, () => readProblemLine({ path }, read.problem)));
     });
 
@@ -11010,7 +11036,7 @@
     // What follows from every change of a text, in an editor or behind it.
     function noteTabChange(tab, changes, doc) {
         mapTabLocations(tab, changes);
-        noteTabText(tab, doc);
+        noteTabText(tab, doc, changes);
         scheduleAutoSave(tab);
         drawEditorState(tab);
     }
@@ -11160,6 +11186,7 @@
 
     function runEditorCommand(name) {
         const tab = activeTab();
+        if (!isSourceTab(tab) && tabOffers('editor')) return tab.kindHandle.call('editor', false, name);
         const view = focusedEditorView(tab);
         const cm = state.cmModule;
         if (!isSourceTab(tab) || !view || !view.state || !cm || !EDITOR_COMMANDS.includes(name) || typeof cm[name] !== 'function') return false;
@@ -11499,6 +11526,7 @@
         renderTabs();
         renderBreadcrumbs();
         renderStatus();
+        syncFindWidget(); // The editor had the focus before its half did.
         saveState();
     }
 
@@ -11529,9 +11557,14 @@
         }
         const primary = state.splitPrimaryTab;
         const secondary = state.splitSecondaryTab;
-        const kept = tab => (isSourceTab(tab) || isBesideTab(tab)) && state.openTabs.includes(tab);
-        if (!state.splitMode || !kept(primary) || !kept(secondary)) return null;
-        return { mode: state.splitMode, ratio, primary: primary.path, secondary: secondary.path, primaryBeside: isBesideTab(primary), secondaryBeside: isBesideTab(secondary), focus };
+        if (!state.splitMode || !splitTabName(primary) || !splitTabName(secondary) || !state.openTabs.includes(primary) || !state.openTabs.includes(secondary)) return null;
+        return { mode: state.splitMode, ratio, primary: splitTabName(primary), secondary: splitTabName(secondary), focus };
+    }
+
+    // What a tab in a pane is found by after a reload: files, the page beside a text and comparisons come back.
+    function splitTabName(tab) {
+        if (isSourceTab(tab)) return tab.path;
+        return isBesideTab(tab) ? 'beside:' + tab.path : tab && tab.kind === 'diff' && DIFF.storedTab(tab) ? 'diff:' + tab.key : '';
     }
 
     // loadState: remember the saved split until restoreTabs has reopened the files.
@@ -11550,10 +11583,8 @@
         state.splitMode = mode;
         state.splitRatio = Math.max(0.2, Math.min(0.8, Number(split.ratio) || 0.5));
         state.splitFocus = split.focus === 'secondary' ? 'secondary' : 'primary';
-        state.splitRestore = {
-            primary: normalizeCodeStudioPath(split.primary), secondary: normalizeCodeStudioPath(split.secondary),
-            primaryBeside: split.primaryBeside === true, secondaryBeside: split.secondaryBeside === true
-        };
+        const [primary, secondary] = [split.primary, split.secondary].map(name => (/^(?:beside|diff):/.test(name) ? name : normalizeCodeStudioPath(name)));
+        state.splitRestore = { primary, secondary };
     }
 
     // restoreTabs: map the saved paths onto the reopened tabs; without both files the split is dropped.
@@ -11561,8 +11592,9 @@
         const saved = state.splitRestore;
         state.splitRestore = null;
         if (!state.splitMode || !saved) return;
-        const primary = saved.primaryBeside ? besideTabOf(saved.primary) : textTabOf(saved.primary);
-        const secondary = saved.secondaryBeside ? besideTabOf(saved.secondary) : textTabOf(saved.secondary);
+        const find = name => state.openTabs.find(tab => splitTabName(tab) === name) || null;
+        const primary = find(saved.primary);
+        const secondary = find(saved.secondary);
         if (!primary || !secondary) {
             resetSplitState();
             return;
@@ -11932,6 +11964,21 @@
             showTabAnew(tab);
             if (activeTab() !== tab) activateTab(state.openTabs.indexOf(tab));
         });
+    }
+
+    // The source of a picture is being changed in a comparison: the tab is the editor of that text from now on. Only its own
+    // place on screen is built anew, somebody is typing in the other one.
+    function showSourceInPlace(tab, read) {
+        const host = tabIsShown(tab) ? tab.hosts.find(element => element.isConnected && !element.closest('.cs-diff')) : null;
+        destroyTabView(tab, true);
+        tab.asText = true;
+        takeReadResult(tab, read);
+        tab.revision = (tab.revision || 0) + 1;
+        if (host) {
+            host.replaceChildren();
+            mountTabEditor(host, tab);
+        }
+        renderTabs();
     }
 
     // The tab reads its file again, as if it was opened just now.
@@ -18095,6 +18142,7 @@
     // except: the editor that is searched from now on.
     function clearFindMarks(except) {
         const parts = findMarkParts(state.cmModule);
+        state.openTabs.forEach(({ diff }) => { if (diff && diff.surface && diff.surface.editors.b !== except) clearDiffFind(diff); });
         state.openTabs.filter(isSourceTab).forEach(tab => {
             const kept = except ? except.state : null;
             updateEditorStates(tab, editorState => {
@@ -18137,8 +18185,10 @@
     // Button in the field: its state, and its key together with Alt.
     const FIND_OPTIONS = { case: ['findCaseSensitive', 'KeyC'], whole: ['findWholeWord', 'KeyW'], regex: ['findRegex', 'KeyR'] };
 
+    // What is searched. A comparison answers for itself (diff-find.js): there matches have a second place, the one in their text.
     function findTarget() {
         const tab = activeTab();
+        if (tab && tab.diff) return diffFindTarget(tab.diff);
         const part = isSourceTab(tab) && tabView(tab) && viewPageOf(tab); // The first part of a file that is too long.
         const view = part ? part.editor || null : isSourceTab(tab) ? focusedEditorView(tab) : null;
         if (!view) return null;
@@ -18170,7 +18220,7 @@
     function findScroll(view, from, to) {
         const { EditorView } = state.cmModule;
         const start = view.coordsAtPos(from);
-        const box = view.scrollDOM.getBoundingClientRect();
+        const box = (view.csScroller || view.scrollDOM).getBoundingClientRect();
         const bar = shellPart('[data-find-widget]').getBoundingClientRect();
         const line = view.defaultLineHeight;
         const seen = !!start && start.top >= Math.max(box.top + stickyHeight(view), bar.bottom) + line && start.bottom <= box.bottom - 2 * line;
@@ -18193,8 +18243,7 @@
             renderFindWidget();
             return;
         }
-        const part = findPartOf(target.view);
-        const result = findMatches(target.text(), state.findQuery, findOptions(), part);
+        const result = target.find ? target.find(state.findQuery, findOptions()) : findMatches(target.text(), state.findQuery, findOptions(), findPartOf(target.view));
         state.findMatches = result.matches;
         state.findResult = { invalid: result.invalid, more: result.more, pattern: result.pattern };
         const { matches } = result;
@@ -18205,14 +18254,17 @@
             if (how !== 'type') state.findStart = matches[index].from;
         }
         state.findIndex = findSelected(matches, target.selection());
-        if (target.view.state) showFindMarks(target.view, { matches, current: matches[state.findIndex] || null });
+        const current = matches[state.findIndex] || null;
+        if (target.marks) target.marks(result, current);
+        else if (target.view.state) showFindMarks(target.view, { matches, current });
         renderFindWidget();
     }
 
     function selectFindMatch(target, match) {
         state.findMoves = true; // The selection is ours and not a new place to begin.
         try {
-            target.select(match.from, match.to);
+            if (target.selectMatch) target.selectMatch(match);
+            else target.select(match.from, match.to);
         } finally {
             state.findMoves = false;
         }
@@ -18276,7 +18328,7 @@
         const target = findTarget();
         const { invalid } = state.findResult || {};
         const total = state.findMatches.length;
-        const locked = canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        const locked = target.locked !== undefined ? target.locked : canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
         const write = (input, value) => { if (input !== document.activeElement && input.value !== value) input.value = value; };
         const input = part('[data-find-input]');
         write(input, state.findQuery || '');
@@ -18294,7 +18346,7 @@
         ['[data-find-prev]', '[data-find-next]'].forEach(selector => { part(selector).disabled = !total; });
         const limit = part('[data-find-part]');
         const limited = !!findPartOf(target.view);
-        limit.hidden = !target.view.state;
+        limit.hidden = !target.view.state || !!target.find;
         limit.classList.toggle('is-active', limited);
         limit.disabled = !limited && !findLinesSelected(target);
         setAttribute(limit, 'aria-pressed', String(limited));
@@ -18318,7 +18370,7 @@
         state.findPane = pane;
         if (!pane) return;
         const left = pane === editor ? 0 : pane.offsetLeft;
-        const top = editor.offsetTop + (pane === editor ? 0 : pane.offsetTop);
+        const top = editor.offsetTop + (pane === editor ? 0 : pane.offsetTop) + (target.head || 0);
         widget.style.top = top + FIND_GAP + 'px';
         widget.style.right = editor.clientWidth - left - pane.clientWidth + minimapWidth(target.view) + 14 + 'px';
         widget.style.maxWidth = Math.max(200, pane.clientWidth - 24) + 'px';
@@ -18343,7 +18395,7 @@
         if (room) pane.dataset.findRoom = room;
         else delete pane.dataset.findRoom;
         pane.style.setProperty('--cs-find-room', room + 'px');
-        const scroller = pane.querySelector('.cm-scroller');
+        const scroller = pane.querySelector('[data-diff-mode="split"] > .cs-diff-scroll, .cm-scroller');
         if (scroller) scroller.scrollTop += room - before;
         measureVisibleEditors();
     }
@@ -18430,7 +18482,7 @@
     /* ---- Only in the marked lines ---- */
 
     function findLinesSelected(target) {
-        if (!target.view.state) return false;
+        if (!target.view.state || target.find) return false;
         const { from, to } = target.selection();
         return target.view.state.doc.lineAt(from).number !== target.view.state.doc.lineAt(to).number;
     }
@@ -18469,9 +18521,9 @@
             state.findStart = from;
             if (findLinesSelected(target)) limitFindToSelection(target);
             else if (to > from) {
-                const text = target.text().slice(from, to);
-                state.findQuery = state.findRegex ? escapeRegExp(text) : text;
-                seeded = true;
+                const text = target.selected ? target.selected() : target.text().slice(from, to);
+                if (text) state.findQuery = state.findRegex ? escapeRegExp(text) : text;
+                seeded = !!text;
             }
         }
         renderFindWidget();
@@ -18525,9 +18577,10 @@
     // replace what he has not seen.
     function replaceCurrentMatch() {
         const target = findTarget();
-        if (!target || !canWrite()) return;
+        if (!target || target.locked || !canWrite()) return;
         refreshFindMatches();
-        const match = state.findMatches[state.findIndex];
+        const found = state.findMatches[state.findIndex];
+        const match = found && target.place ? target.place(found) : found;
         if (!match) {
             refreshFindMatches('next');
             return;
@@ -18540,17 +18593,17 @@
         } finally {
             state.findMoves = false;
         }
-        state.findStart = match.from + insert.length;
+        state.findStart = findTarget().selection().from;
         refreshFindMatches('type');
     }
 
     // One step for "undo". The text may have changed since the last search, so it is searched again first.
     function replaceAllMatches() {
         const target = findTarget();
-        if (!target || !canWrite()) return;
+        if (!target || target.locked || !canWrite()) return;
         rememberFindQuery();
         refreshFindMatches();
-        const matches = state.findMatches;
+        const matches = target.place ? state.findMatches.map(target.place).filter(Boolean) : state.findMatches;
         if (!matches.length) return;
         const text = target.text();
         const { pattern, more } = state.findResult;
@@ -18566,6 +18619,10 @@
         if (!target || !target.view.state || !matches.length) return;
         if (matches.length > FIND_SELECT_LIMIT) {
             flashStatus(tr('codeStudio.findSelectLimit', 'Too many matches to select at once. Narrow the search down.'), 5000);
+            return;
+        }
+        if (target.selectAll) {
+            target.selectAll(matches);
             return;
         }
         const { EditorSelection } = state.cmModule;
@@ -18930,6 +18987,10 @@
             // Git in the editor: the bar beside changed lines, and who wrote the line of the caret.
             changeMarks: value.changeMarks !== false,
             blameLine: value.blameLine !== false,
+            // Comparisons: how a new window begins, and what is left out.
+            diffMode: value.diffMode === 'unified' ? 'unified' : 'split',
+            diffFold: value.diffFold !== false,
+            diffBlank: value.diffBlank === true,
             codeFont: EDITOR_FONTS.some(font => font.id === value.codeFont) ? value.codeFont : EDITOR_FONTS[0].id,
             // The history of Git: the lines of the branches, and what a click on a commit opens.
             gitGraph: value.gitGraph !== false,
@@ -19618,7 +19679,16 @@
                 id: 'git', icon: 'git', title: 'Git', words: ['git', 'commit', 'branch'], rows: [
                     settingRow('gitGraph', { label: tr('codeStudio.settingsGitGraph', 'Branch lines in the history'), hint: tr('codeStudio.settingsGitGraphHint', 'Shows which commits belong together. Without them the history is a plain list.'), words: ['graph'] }, switchSetting()),
                     settingRow('gitCommitOpen', { label: tr('codeStudio.settingsGitOpen', 'A click on a commit opens'), hint: tr('codeStudio.settingsGitOpenHint', 'The details stand beside the list. A tab shows all changes at once.') }, choiceSetting([
-                        { value: 'details', label: tr('codeStudio.settingsGitDetails', 'Details') }, { value: 'tab', label: tr('codeStudio.settingsGitTab', 'Tab') }]))
+                        { value: 'details', label: tr('codeStudio.settingsGitDetails', 'Details') }, { value: 'tab', label: tr('codeStudio.settingsGitTab', 'Tab') }])),
+                    settingRow('diffMode', {
+                        label: tr('codeStudio.settingsDiffMode', 'Comparisons'), hint: tr('codeStudio.settingsDiffModeHint', 'How two versions stand in a new window. In narrow windows they always stand in one column.'), words: ['diff', 'split', 'inline', 'vergleich', 'nebeneinander']
+                    }, choiceSetting([{ value: 'unified', label: tr('codeStudio.diffUnified', 'Unified') }, { value: 'split', label: tr('codeStudio.diffSplit', 'Side by side') }])),
+                    settingRow('diffFold', {
+                        label: tr('codeStudio.settingsDiffFold', 'Hide unchanged lines'), hint: tr('codeStudio.settingsDiffFoldHint', 'A comparison shows the changes with some lines around them. A click brings the others back.'), words: ['diff', 'collapse', 'vergleich', 'einklappen']
+                    }, switchSetting()),
+                    settingRow('diffBlank', {
+                        label: tr('codeStudio.settingsDiffBlank', 'Ignore white space'), hint: tr('codeStudio.settingsDiffBlankHint', 'Lines that differ only in spaces and tabs do not count as changed in a comparison.'), words: ['diff', 'whitespace', 'vergleich', 'leerzeichen']
+                    }, switchSetting())
                 ]
             },
             { id: 'ai', icon: 'spark', title: tr('codeStudio.settingsAI', 'AI'), words: ['AI', 'KI', 'Aura', 'agent'], rows: auraSettingRows(), extra: auraSettingsText },
@@ -21823,7 +21893,8 @@
     function treeFileMenu(file, item) {
         const items = [
             treeMenuItem('open', tr('desktop.file_dialog_open', 'Open'), 'file', () => openFile(file.path)),
-            treeMenuItem('open-to-side', tr('codeStudio.openToSide', 'Open to the Side'), 'split-right', () => openToSide(file.path), { shortcut: 'Ctrl+Enter' })
+            treeMenuItem('open-to-side', tr('codeStudio.openToSide', 'Open to the Side'), 'split-right', () => openToSide(file.path), { shortcut: 'Ctrl+Enter' }),
+            treeMenuItem('compare-with', tr('codeStudio.diffCompareWith', 'Compare with…'), 'compare', () => chooseFileToCompare(file.path))
         ];
         if (VIEWER.besideOf(file.path)) items.push(treeMenuItem('view-beside', tr('codeStudio.previewOpenMenu', 'Open Preview'), 'preview', () => openBeside(file.path)));
         else if (isPreviewablePath(file.path)) {
@@ -21866,6 +21937,7 @@
         return [
             { header: tr('codeStudio.chosenCount', '{{count}} chosen', { count }) },
             treeMenuItem('open', tr('desktop.file_dialog_open', 'Open'), 'file', () => openTreeFiles(files), { hidden: !files.length }),
+            treeMenuItem('compare', tr('codeStudio.diffCompareTwo', 'Compare the two files'), 'compare', () => compareFiles(files[0].path, files[1].path), { hidden: files.length !== 2 || targets.length !== 2 }),
             cutMenuItem(item),
             treeMenuItem('download', tr('codeStudio.download', 'Download'), 'download', () => downloadFiles(files), {
                 disabled: files.length < targets.length, reason: tr('codeStudio.downloadNoFolders', 'Folders cannot be downloaded, only files.')
@@ -22207,6 +22279,7 @@
                 tab.language = languageForPath(tab.path);
                 followDraft(tab);
             });
+            const compared = diffsFollowFile(from, to);
             moveTimeline(from, to);
             Object.keys(state.treeCache).filter(path => FILE_MOVES.isWithin(path, from)).forEach(path => {
                 // The listings hold the old paths.
@@ -22221,7 +22294,8 @@
             if (tabs.length) fileTree().revealed = activeTab() ? activeTab().path : '';
             // Colours and language server belong to the path, so the editors are built again. Their text, their cursor and
             // what they can undo stay.
-            if (tabs.some(tab => tab.view)) renderEditor();
+            if (tabs.some(tab => tab.view) || compared) renderEditor();
+            diffsLookAgain(path => FILE_MOVES.isWithin(path, to)); // Another file may have been there before, and its tab has a free name now.
             renderTabs();
             renderBreadcrumbs();
             renderStatus();
@@ -22333,6 +22407,7 @@
         lspNotifyFilesChanged(entries.map(entry => ({ path: entry.path, type: 3 })));
         entries.forEach(entry => codeTaskPathMoved(state.workspaceId, entry.path));
         if (removed.length) takeTabsOut(removed);
+        diffsLookAgain(path => entries.some(entry => FILE_MOVES.isWithin(path, entry.path)));
         saveState();
     }
 
@@ -23690,6 +23765,7 @@
     // open is written by the server, which keeps what was there before.
 
     const HISTORY_SETTING = 'code_studio.local_history'; // of the desktop: it counts for all workspaces and all windows
+    const VERSION_GONE = ['history_not_found', 'history_content_lost'];
 
     function newVersionList() { return { path: '', list: null, enabled: true, skipped: '', error: '', loading: false, stale: true }; }
 
@@ -23727,32 +23803,26 @@
 
     function versionTime(version) { return gitAbsoluteDate(version.created_at); }
 
-    registerDocSource('history', async ({ id, name }, { signal }) => {
-        const version = await apiClient.historyVersion(id, signal);
-        return { text: version.content, label: name || runWithInstance(state, () => versionTime(version)) };
+    // gone: the history was cleared, or the version was older than what is kept.
+    registerDocSource('history', async ({ id, name }, { signal, known }) => {
+        if (known && !known.gone) return known; // A version never changes.
+        const target = state;
+        try {
+            const version = await apiClient.historyVersion(id, signal);
+            return { text: version.content, raw: version.content, label: name || runWithInstance(target, () => versionTime(version)) };
+        } catch (err) {
+            if (!VERSION_GONE.includes(err.code)) throw err;
+            return { missing: true, gone: true, label: name };
+        }
     });
 
-    function versionSide(path, version) {
-        return version ? { type: 'history', id: version.id, path, name: versionTime(version) } : { type: 'file', path, name: tr('codeStudio.fileNow', 'File now') };
-    }
+    function versionSide(path, version) { return { type: 'history', id: version.id, path, name: versionTime(version) }; }
 
-    // left and right: versions, null for the file as it is now. The tab gives way to the next version that is only looked at.
+    // left: a version. right: a newer one, null for the file as it is now, which can be edited there. The tab gives way to the
+    // next version that is only looked at.
     function compareVersions(path, left, right = null) {
-        const key = ['history', path, left.id, right ? right.id : ''].join('\n');
-        const tabs = state.openTabs.filter(tab => tab.kind === 'diff');
-        const open = tabs.find(tab => tab.key === key);
-        const reuse = !open && tabs.find(tab => tab.preview && !tab.pinned);
-        if (reuse) reuse.key = key;
-        closeDockOverlays();
-        return openEditorKind('diff', {
-            key, title: `${baseName(path)} (${versionTime(left)})`, path, language: languageForPath(path),
-            left: open ? open.left : versionSide(path, left), right: open ? open.right : versionSide(path, right),
-            commitHash: '', gitPath: '', stashHash: '', preview: !open || !!open.preview
-        });
+        return openDiff(versionSide(path, left), right ? versionSide(path, right) : { type: 'file', path }, { path, preview: true });
     }
-
-    // Asked by the kind "diff" as long as it has no editor of its own for two versions.
-    function tabComparesHistory(tab) { return [tab.left, tab.right].some(source => !!source && source.type === 'history'); }
 
     function openTimelineVersion(path, row) {
         const tab = textTabOf(path);
@@ -23760,11 +23830,27 @@
         compareVersions(path, left.id === row.version.id ? row.version : row.before);
     }
 
+    // The versions in a comparison, first the one it is about: beside the file the older one, of two versions the newer one.
+    function comparedVersions(tab) {
+        if (!tab || tab.kind !== 'diff') return [];
+        return [tab.right, tab.left].filter(side => side && side.type === 'history').map(({ id, name = '' }) => ({ version: { id }, path: tab.path, time: name }));
+    }
+
     // The version in the tab in front, for the commands.
-    function versionInFront() {
-        const tab = activeTab();
-        const side = tab && tab.kind === 'diff' && [tab.left, tab.right].find(source => source && source.type === 'history');
-        return side ? { version: { id: side.id }, path: side.path || tab.path, time: side.name || '' } : null;
+    function versionInFront() { return comparedVersions(activeTab())[0] || null; }
+
+    // For the menu of a comparison.
+    function comparedVersionItems(tab, reason) {
+        const versions = comparedVersions(tab);
+        const restore = ({ path, version, time }) => ({
+            label: versions.length > 1 ? tr('codeStudio.historyRestoreTime', 'Restore the version of {{time}}', { time }) : tr('codeStudio.historyRestore', 'Restore this version'),
+            icon: 'file-restore', disabled: !!reason, reason, run: () => restoreFileVersion(path, version, time || undefined)
+        });
+        const [newest] = versions;
+        return [
+            ...versions.map(restore),
+            versions.length > 1 && { label: tr('codeStudio.historyCompare', 'Compare with the file now'), icon: 'compare', run: () => openDiff(tab.right, { type: 'file', path: newest.path }, { path: newest.path, preview: true }) }
+        ].filter(Boolean);
     }
 
     /* ---- Bringing back ---- */
@@ -23893,7 +23979,7 @@
         ['timeline', () => tr('codeStudio.timelineShow', 'Show the timeline'), { icon: 'history', needsFile: false, why: () => tr('codeStudio.noFileOpen', 'No file open'), when: () => !!timelinePath(), run: () => showTimeline() }],
         ['history-restore', () => tr('codeStudio.historyRestore', 'Restore this version'), {
             icon: 'file-restore', writes: true, why: () => tr('codeStudio.historyNoVersion', 'Open a version from the timeline first.'), when: () => !!versionInFront(),
-            run: () => { const { path, version, time } = versionInFront(); restoreFileVersion(path, version, time); }
+            run: () => { const { path, version, time } = versionInFront(); restoreFileVersion(path, version, time || undefined); }
         }],
         ['history-delete', () => tr('codeStudio.historyDeleteFile', 'Delete the history of this file\u2026'), {
             icon: 'trash', writes: true, why: () => tr('codeStudio.historyNothing', 'The timeline shows no versions of this file.'), when: () => versionsInTimeline(), run: () => deleteHistory(timelinePath())
@@ -25275,7 +25361,7 @@
     // Diff and commit tabs carry the path of a file too; they are never replace targets.
     function projectReplaceIsVirtual(tab) {
         if (typeof isVirtualTab === 'function') return isVirtualTab(tab);
-        return !!tab && (tab.kind === 'diff' || tab.kind === 'commit');
+        return !!tab && !!tab.kind;
     }
 
     function projectReplaceTab(path) {
@@ -26446,7 +26532,6 @@
             if (!state.gitIsRepo || state.gitReview.error) return;
             refreshGitDetails();
             refreshGitHistory();
-            refreshGitReviews();
         });
     }
 
@@ -26698,9 +26783,9 @@
     //   git-sync.js        fetch, pull, push, publish git-branches.js    branch menu
     //   git-remotes.js     dialog of the remotes      git-tags.js        tags, their dialog
     //   git-stash.js       changes put aside          git-operations.js  merge and rebase that wait
-    //   git-review.js      tabs with changes          git-history.js     bottom view with the commits
+    //   git-patch.js       patches of several files   git-history.js     bottom view with the commits
     //   git-commit-tab.js  tab of a commit            git-tree.js        marks in the file tree
-    //   git-blame.js       authors beside the lines
+    //   git-blame.js       authors beside the lines   diff-open.js       the changes of a file, see diff-editor.js
 
     const GIT_STATUS_AGE = 3000;
 
@@ -27057,6 +27142,7 @@
             bar.hidden = !running;
             setText(shellPart('[data-git-progress]'), running);
         }
+        state.openTabs.forEach(({ diff }) => { if (diff) refreshDiffActs(diff); });
         refreshHeads();
     }
 
@@ -27611,7 +27697,7 @@
         buildGitStashes(host);
         host.addEventListener('dblclick', bind(event => {
             // A second click keeps the tab with the changes; the next file opens in one of its own.
-            if (event.target.closest('[data-git-file]') && !event.target.closest('button')) keepGitReview();
+            if (event.target.closest('[data-git-file]') && !event.target.closest('button') && activeDiff()) keepTab(activeTab());
         }));
     }
 
@@ -27785,7 +27871,7 @@
         const renamed = change.original && staged ? change.original : '';
         const text = gitStatusText(change, code);
         const numbers = kind === 'conflicts' ? null : state.gitReview.numbers[kind].get(change.path);
-        row.classList.toggle('is-active', gitRowIsOpen(tab => tab.kind === 'diff' && !tab.stashHash && tab.gitPath === change.path && tab.staged === staged));
+        row.classList.toggle('is-active', gitRowIsOpen(tab => tab.kind === 'diff' && tab.gitPath === change.path && tab.staged === staged));
         setAttribute(row, 'data-git-file', change.path);
         setAttribute(row, 'data-git-staged', staged ? 'true' : 'false');
         setAttribute(row, 'data-git-kind', GIT_MODEL.statusKind(code));
@@ -28667,7 +28753,7 @@
 
     function updateGitStashRow(row, { entry }) {
         row.csEntry = entry;
-        row.classList.toggle('is-active', gitRowIsOpen(tab => tab.kind === 'diff' && tab.stashHash === entry.hash));
+        row.classList.toggle('is-active', gitRowIsOpen(tab => tab.kind === 'stash' && tab.stashHash === entry.hash));
         setAttribute(row, 'data-git-stash-view', entry.hash);
         setAttribute(row, 'title', `${entry.message}\n${gitAbsoluteDate(entry.date)}`);
         setText(row.querySelector('.cs-git-name'), GIT_MODEL.stashName(entry.message));
@@ -29222,12 +29308,12 @@
     }
 
 ;
-/* ui/js/desktop/apps/code-studio/git-review.js */
-    // Tabs with the changes of a file or of a stash. Their only write operation moves a hunk into or out of the index, with the
-    // revision the server gave out and the number of the hunk, counted from one. A tab belongs to the repository it was opened
-    // from and stays with it when another one is chosen.
+/* ui/js/desktop/apps/code-studio/git-patch.js */
+    // Patches as Git writes them, for what is more than one file: a stash, and a commit (git-commit-tab.js). The versions of one
+    // file are compared in diff-editor.js. A tab belongs to the repository it was opened from and stays with it when another
+    // one is chosen.
 
-    const DIFF_LINES = 12000; // longer patches are shown without marks and buttons
+    const PATCH_LINES = 12000; // longer patches are shown without marks
 
     // path is relative to the repository.
     function openGitSource(path, line, repository = state.gitRepository) {
@@ -29241,15 +29327,11 @@
 
     // Below 640 pixels the list and the tab do not fit side by side. The button leads back to the list.
     function gitBackButton() {
-        const label = tr('codeStudio.gitPanel', 'Source control');
+        const label = tr('codeStudio.gitPanel', 'Source Control');
         return `<button type="button" class="cs-git-back cs-iconbtn is-small" data-git-back title="${esc(label)}" aria-label="${esc(label)}">${csIcon('back', 14)}</button>`;
     }
 
-    registerEditorKind('diff', {
-        title: tab => (gitTabShowsVersions(tab) || tabComparesHistory(tab) ? tab.title : tab.stashHash ? GIT_MODEL.stashName(tab.path) : tr('codeStudio.gitDiffTab', '{{name}} (changes)', { name: baseName(tab.path) })),
-        icon: tab => (tab.stashHash ? 'stash' : 'diff'),
-        mount: (host, tab) => (tabComparesHistory(tab) ? mountConflictCompare(host, tab) : gitTabShowsVersions(tab) ? mountGitVersionDiff(host, tab) : mountGitPatch(host, tab, renderGitDiffTab))
-    });
+    registerEditorKind('stash', { title: tab => GIT_MODEL.stashName(tab.path), icon: () => 'stash', mount: (host, tab) => mountGitPatch(host, tab, renderGitStash) });
 
     // Both kinds of tabs draw into their host again when something changed. The place in the patch stays.
     function mountGitPatch(host, tab, render) {
@@ -29258,16 +29340,9 @@
             const view = place();
             const top = view ? view.scrollTop : tab.scrollTop || 0;
             const inside = view && view.contains(document.activeElement);
-            const hunk = inside && document.activeElement.closest('[data-diff-hunk]');
             render(host, tab);
-            const next = place();
-            next.scrollTop = top;
-            if (!inside) return;
-            // The hunk that was staged is gone, the one after it has its number now.
-            const hunks = next.querySelectorAll('[data-diff-hunk]');
-            const target = hunk && hunks[Math.min(hunks.length - 1, Number(hunk.dataset.diffHunk) - 1)];
-            if (target) target.focus({ preventScroll: true });
-            else focusGitPatch(host);
+            place().scrollTop = top;
+            if (inside) focusGitPatch(host);
         };
         tab.redraw();
         return {
@@ -29286,76 +29361,26 @@
         view.focus({ preventScroll: true });
     }
 
-    function openGitDiff(path, staged = false, options) {
-        const change = state.gitReview.files.get(GIT_MODEL.workspacePath(state.gitRepository, path));
-        return openGitReview({ gitPath: path, staged, untracked: !staged && !!change && GIT_MODEL.isUntracked(change), path: GIT_MODEL.workspacePath(state.gitRepository, path), stashHash: '' }, options);
-    }
-
-    function openGitStash(entry) {
-        return openGitReview({ gitPath: '', staged: false, untracked: false, path: entry.message, stashHash: entry.hash });
-    }
-
-    // preview: the tab gives way to the next file that is only looked at, until a double click keeps it.
-    function openGitReview(fields, { preview = false } = {}) {
-        revealGitEditor();
+    async function openGitStash(entry) {
         const target = state;
         const repository = target.gitRepository;
-        const diffs = target.openTabs.filter(item => item.kind === 'diff' && !gitTabShowsVersions(item));
-        let tab = diffs.find(item => item.path === fields.path && item.stashHash === fields.stashHash && item.repository === repository);
-        if (tab) {
-            if (!preview) tab.preview = false;
-        } else {
-            tab = preview && diffs.find(item => item.preview && !item.pinned);
-            if (!tab) {
-                tab = { kind: 'diff', modified: false };
-                target.openTabs.push(tab);
-            }
-            tab.preview = preview;
-        }
-        const same = tab.path === fields.path && tab.staged === fields.staged && tab.patch;
-        Object.assign(tab, fields, { repository });
-        if (!same) Object.assign(tab, { content: '', error: '', patch: null, loading: true, scrollTop: 0 });
-        activateTab(target.openTabs.indexOf(tab));
+        const tab = openEditorKind('stash', { key: [repository, entry.hash].join('\n'), path: entry.message, stashHash: entry.hash, repository });
+        revealGitEditor();
         refreshGitRows();
-        return loadGitReview(tab);
-    }
-
-    function keepGitReview() {
-        const tab = activeTab();
-        if (!tab || tab.kind !== 'diff' || !tab.preview) return;
-        tab.preview = false;
-        renderTabs();
-    }
-
-    async function loadGitReview(tab) {
-        const target = state;
-        const request = tab.diffRequest = Symbol();
-        const change = tab.repository === target.gitRepository && target.gitReview.files.get(tab.path);
-        if (change) tab.untracked = !tab.staged && GIT_MODEL.isUntracked(change);
-        let patch = null;
-        let error = '';
+        if (!tab || (tab.content && !tab.error)) return; // What a stash holds never changes.
+        const request = tab.stashRequest = Symbol();
+        Object.assign(tab, { error: '', loading: true });
+        if (tab.redraw) tab.redraw();
+        const answer = {};
         try {
-            patch = await requestsOf(target)(() => (tab.stashHash ? apiClient.gitStashDiff(tab.stashHash, tab.repository)
-                : apiClient.gitDiff(tab.gitPath, tab.staged, tab.untracked, tab.repository)));
+            const { diff = '', truncated = false, binary = false } = await requestsOf(target)(() => apiClient.gitStashDiff(entry.hash, repository)) || {};
+            Object.assign(answer, { content: diff, truncated, binary });
         } catch (err) {
-            error = runWithInstance(target, () => errorText(err));
+            answer.error = runWithInstance(target, () => errorText(err));
         }
-        if (!isLiveInstance(target) || !target.openTabs.includes(tab) || tab.diffRequest !== request) return;
-        runWithInstance(target, () => {
-            const old = tab.patch || {};
-            const next = patch || {};
-            const changed = tab.loading || tab.error !== error || tab.content !== (next.diff || '') || ['revision', 'truncated', 'binary'].some(name => old[name] !== next[name]);
-            Object.assign(tab, { content: next.diff || '', error, patch, loading: false, stale: false });
-            if (changed && tab.redraw) tab.redraw();
-        });
-    }
-
-    function refreshGitReviews() {
-        state.openTabs.forEach(tab => {
-            if (tab.kind !== 'diff' || tab.stashHash || tab.loading || gitTabShowsVersions(tab)) return;
-            if (tab.redraw) loadGitReview(tab);
-            else tab.stale = true;
-        });
+        if (!isLiveInstance(target) || !target.openTabs.includes(tab) || tab.stashRequest !== request) return;
+        Object.assign(tab, answer, { loading: false });
+        if (tab.redraw) runWithInstance(target, tab.redraw);
     }
 
     /* ---- Drawing a patch ---- */
@@ -29378,19 +29403,14 @@
 
     // Keep patch bytes out of attributes. Count the two columns of line numbers independently, including additions that begin
     // with "++" and removals with "--".
-    function diffLinesHtml(text, tab) {
+    function diffLinesHtml(text) {
         const lines = String(text || '').split('\n');
-        if (lines.length > DIFF_LINES) return `<pre class="cs-diff-plain">${esc(text)}</pre>`;
-        let oldLine = 0, newLine = 0, hunk = 0, file = 0, inHunk = false;
-        const selectable = tab?.patch?.revision && !tab.patch.truncated && tab.patch.hunks > 0;
-        const label = tab?.staged ? tr('codeStudio.gitUnstageHunk', 'Unstage hunk') : tr('codeStudio.gitStageHunk', 'Stage hunk');
-        const open = tr('codeStudio.gitOpenLine', 'Open the file at this line');
+        if (lines.length > PATCH_LINES) return `<pre class="cs-diff-plain">${esc(text)}</pre>`;
+        let oldLine = 0, newLine = 0, file = 0, inHunk = false;
         const words = { new: tr('codeStudio.gitStateNew', 'new'), deleted: tr('codeStudio.gitStateDeleted', 'deleted') };
         return lines.map((line, index) => {
             if (line.startsWith('diff --')) {
                 inHunk = false;
-                // The head of the tab already names the only file of this patch.
-                if (tab?.gitPath) return '';
                 const word = words[(/^(new|deleted) file mode/.exec(lines[index + 1]) || [])[1]];
                 return `<span class="cs-diff-line cs-diff-file" data-diff-file="${file++}">${esc(GIT_MODEL.patchFile(line))}${word ? `<em>${esc(word)}</em>` : ''}</span>`;
             }
@@ -29399,14 +29419,9 @@
             const header = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line);
             if (header) {
                 inHunk = true;
-                hunk++;
                 oldLine = Number(header[1]);
                 newLine = Number(header[2]);
-                const action = selectable && hunk <= tab.patch.hunks
-                    ? `<button type="button" class="cs-btn is-small" data-git-write data-git-hunk="${hunk}">${csIcon(tab.staged ? 'unstage' : 'stage', 13)}${esc(label)}</button>` : '';
-                const jump = tab?.gitPath && !tab.staged && newLine
-                    ? `<button type="button" class="cs-btn is-small is-ghost" data-diff-line="${newLine}" title="${esc(open)}">${csIcon('goto-line', 13)}${newLine}</button>` : '';
-                return `<div class="cs-diff-line context" data-diff-hunk="${hunk}" tabindex="-1">${action}${jump}<span>${esc(line)}</span></div>`;
+                return `<div class="cs-diff-line context"><span>${esc(line)}</span></div>`;
             }
             const normal = inHunk && ['+', '-', ' '].includes(line.charAt(0));
             const style = !normal ? 'meta' : line[0] === '+' ? 'added' : line[0] === '-' ? 'removed' : '';
@@ -29415,17 +29430,6 @@
             const gutter = normal ? `<i aria-hidden="true">${left}</i><i aria-hidden="true">${right}</i>` : '';
             return `<span class="cs-diff-line ${style}">${gutter}${esc(line)}</span>`;
         }).join('');
-    }
-
-    function gitJumpHunk(view, direction) {
-        const hunks = Array.from(view.querySelectorAll('[data-diff-hunk]'));
-        if (!hunks.length) return;
-        const current = hunks.findIndex(element => element.classList.contains('is-current'));
-        const next = current < 0 && direction < 0 ? hunks.length - 1 : (current + direction + hunks.length) % hunks.length;
-        hunks.forEach((element, index) => element.classList.toggle('is-current', index === next));
-        hunks[next].focus({ preventScroll: true });
-        hunks[next].scrollIntoView({ block: 'center', inline: 'nearest' });
-        view.querySelector('[data-diff-position]').textContent = (next + 1) + '/' + hunks.length;
     }
 
     // Head of both kinds of tabs. title: what is shown, facts: HTML behind it, tools: HTML at the end.
@@ -29443,111 +29447,14 @@
         host.querySelector('[data-git-back]').addEventListener('click', bind(() => showView('git', { focus: true })));
     }
 
-    function renderGitDiffTab(host, tab) {
-        const stats = gitPatchStats(tab.content || '');
-        const title = tab.stashHash ? GIT_MODEL.stashName(tab.path) : baseName(tab.path);
-        const folder = tab.stashHash ? '' : GIT_MODEL.splitPath(tab.gitPath).folder;
-        const source = tab.stashHash ? '' : `<select class="cs-field" data-diff-source aria-label="${esc(tr('codeStudio.gitDiffWhich', 'Which changes'))}"><option value="worktree"${tab.staged ? '' : ' selected'}>${esc(tr('codeStudio.gitUnstagedTitle', 'Not staged'))}</option><option value="index"${tab.staged ? ' selected' : ''}>${esc(tr('codeStudio.gitStagedTitle', 'Staged'))}</option></select>`;
-        const step = (direction, icon, label) => `<button type="button" class="cs-iconbtn is-small" data-diff-step="${direction}" title="${esc(label)}" aria-label="${esc(label)}">${csIcon(icon, 14)}</button>`;
-        const navigation = stats.hunks && tab.content.split('\n').length <= DIFF_LINES ? `<div class="cs-diff-nav">${step(-1, 'change-previous', tr('codeStudio.gitPreviousChange', 'Previous change'))}
-            <span data-diff-position>${stats.hunks}</span>${step(1, 'change-next', tr('codeStudio.gitNextChange', 'Next change'))}</div>` : '';
-        const waiting = tab.loading ? `<span class="cs-git-waiting" role="status"><span class="cs-loader" aria-hidden="true"></span></span>` : '';
-        const notice = tab.error || (tab.patch?.binary ? tr('codeStudio.gitBinary', 'Binary file') : '');
-        const clipped = tab.patch?.truncated ? `<div class="cs-git-truncated">${esc(tr('codeStudio.gitDiffTruncated', 'The diff is too large and was cut off.'))}</div>` : '';
-        const quiet = text => emptyPage('git', '', text);
-        const content = waiting || (tab.error ? emptyPage('error', '', tab.error, { role: 'alert' }) : notice ? quiet(notice) : tab.content ? diffLinesHtml(tab.content, tab) : clipped ? '' : quiet(tr('codeStudio.noChanges', 'No changes')));
-        host.innerHTML = `<div class="cs-diff-view">${gitPatchHead(title, tab.stashHash ? tab.path : searchResultLabel(tab.path), (folder ? `<span class="cs-git-folder">${esc(folder)}</span>` : '') + gitDiffStatsHtml(stats), navigation + source)}
-            <div class="cs-diff-content" dir="ltr">${content}${clipped}</div></div>`;
-        wireGitPatchHead(host, tab);
-        const choice = host.querySelector('[data-diff-source]');
-        if (choice) choice.addEventListener('change', bind(() => {
-            Object.assign(tab, { staged: choice.value === 'index', loading: true, content: '', patch: null });
-            loadGitReview(tab);
-        }));
-        const view = host.querySelector('.cs-diff-view');
-        view.addEventListener('click', bind(event => {
-            const button = event.target.closest('button');
-            if (!button || button.disabled) return;
-            if (button.dataset.diffStep) gitJumpHunk(view, Number(button.dataset.diffStep));
-            if (button.dataset.diffLine) openGitSource(tab.gitPath, Number(button.dataset.diffLine), tab.repository);
-            if (button.dataset.gitHunk && tab.patch?.revision) {
-                button.closest('[data-diff-hunk]').focus({ preventScroll: true });
-                tab.preview = false;
-                const body = { path: tab.gitPath, staged: tab.staged, revision: tab.patch.revision, hunk: Number(button.dataset.gitHunk) };
-                gitMutation(tab.staged ? tr('codeStudio.gitUnstaging', 'Unstaging') : tr('codeStudio.gitStaging', 'Staging'), () => apiClient.gitHunk(body, tab.repository));
-            }
-        }));
-        updateGitControls();
-        if (tab.stale) loadGitReview(tab);
-    }
-
-;
-/* ui/js/desktop/apps/code-studio/git-version-diff.js */
-    // The change of one file in a commit as text, for tabs of the kind "diff" that name two versions (openGitCommitFile). It
-    // stands in for the diff editor and goes with it: the call that opens the tab stays the same.
-
-    function gitTabShowsVersions(tab) { return !!tab.commitHash; }
-
-    function mountGitVersionDiff(host, tab) {
-        const mounted = mountGitPatch(host, tab, renderGitVersionDiff);
-        if (tab.versionKey !== tab.key) loadGitVersionDiff(tab);
-        return mounted;
-    }
-
-    // The part of a patch that belongs to one file. An empty text when it is not in it.
-    function gitPatchOfFile(diff, path) {
-        const lines = String(diff || '').split('\n');
-        const heads = lines.reduce((found, line, index) => (line.startsWith('diff --') ? [...found, index] : found), []);
-        const at = heads.findIndex(index => GIT_MODEL.patchFile(lines[index]) === path);
-        return at < 0 ? '' : lines.slice(heads[at], heads[at + 1]).join('\n').replace(/\n$/, '');
-    }
-
-    async function loadGitVersionDiff(tab) {
-        const target = state;
-        const { key, commitHash, gitPath, repository } = tab;
-        const known = target.gitRepository === repository && target.gitReview.history.commits.get(commitHash);
-        Object.assign(tab, { versionKey: key, versionText: '', versionError: '', versionCut: false, loading: true, scrollTop: 0 });
-        const live = () => isLiveInstance(target) && target.openTabs.includes(tab) && tab.key === key;
-        let commit = known && known.commit;
-        if (tab.redraw) tab.redraw();
-        try {
-            if (!commit) commit = await requestsOf(target)(() => apiClient.gitShow(commitHash, repository));
-            if (!live()) return;
-            tab.versionText = gitPatchOfFile(commit.diff, gitPath);
-            tab.versionCut = !!commit.truncated && !tab.versionText;
-        } catch (err) {
-            if (!live()) return;
-            tab.versionError = runWithInstance(target, () => errorText(err));
-            tab.versionKey = ''; // Opening it again tries again.
-        }
-        tab.loading = false;
-        if (tab.redraw) runWithInstance(target, tab.redraw);
-    }
-
-    function renderGitVersionDiff(host, tab) {
-        const { folder } = GIT_MODEL.splitPath(tab.gitPath);
-        const short = tab.commitHash.slice(0, 7);
-        const stats = gitPatchStats(tab.versionText || '');
-        const quiet = text => emptyPage('git', '', text);
+    function renderGitStash(host, tab) {
+        const text = tab.content || '';
+        const quiet = message => emptyPage('git', '', message);
         const content = tab.loading ? '<span class="cs-git-waiting" role="status"><span class="cs-loader" aria-hidden="true"></span></span>'
-            : tab.versionError ? emptyPage('error', '', tab.versionError, { role: 'alert' })
-            : tab.versionCut ? quiet(tr('codeStudio.gitVersionCut', 'This commit is too large to show the change of this file.'))
-            : /^Binary files /m.test(tab.versionText) ? quiet(tr('codeStudio.gitBinary', 'Binary file'))
-            : stats.hunks ? diffLinesHtml(tab.versionText, { gitPath: tab.gitPath, staged: true }) : quiet(tr('codeStudio.gitVersionSame', 'The text is the same. Only the name or the mode changed.'));
-        const facts = (folder ? `<span class="cs-git-folder">${esc(folder)}</span>` : '') + gitDiffStatsHtml(stats)
-            + `<button type="button" class="cs-btn is-small is-ghost cs-git-details-hash" data-version-commit title="${esc(tr('codeStudio.gitShowDetails', 'Show details'))}">${csIcon('commit', 13)}${esc(short)}</button>`;
-        const step = (direction, icon, label) => `<button type="button" class="cs-iconbtn is-small" data-diff-step="${direction}" title="${esc(label)}" aria-label="${esc(label)}">${csIcon(icon, 14)}</button>`;
-        const steps = stats.hunks > 1 ? `<div class="cs-diff-nav">${step(-1, 'change-previous', tr('codeStudio.gitPreviousChange', 'Previous change'))}<span data-diff-position>${stats.hunks}</span>${step(1, 'change-next', tr('codeStudio.gitNextChange', 'Next change'))}</div>` : '';
-        host.innerHTML = `<div class="cs-diff-view">${gitPatchHead(baseName(tab.gitPath), `${searchResultLabel(tab.path)}\n${tab.commitHash}`, facts, steps)}<div class="cs-diff-content" dir="ltr">${content}</div></div>`;
+            : tab.error ? emptyPage('error', '', tab.error, { role: 'alert' }) : text ? diffLinesHtml(text) : tab.binary ? quiet(tr('codeStudio.gitBinary', 'Binary file')) : quiet(tr('codeStudio.noChanges', 'No changes'));
+        const cut = tab.truncated ? `<div class="cs-git-truncated">${esc(tr('codeStudio.gitDiffTruncated', 'The diff is too large and was cut off.'))}</div>` : '';
+        host.innerHTML = `<div class="cs-diff-view">${gitPatchHead(GIT_MODEL.stashName(tab.path), tab.path, gitDiffStatsHtml(gitPatchStats(text)), '')}<div class="cs-diff-content" dir="ltr">${content}${cut}</div></div>`;
         wireGitPatchHead(host, tab);
-        const view = host.querySelector('.cs-diff-view');
-        view.querySelectorAll('[data-diff-step]').forEach(button => button.addEventListener('click', () => gitJumpHunk(view, Number(button.dataset.diffStep))));
-        view.querySelector('[data-version-commit]').addEventListener('click', bind(() => {
-            if (state.gitRepository !== tab.repository && !selectGitRepository(tab.repository)) return;
-            showView('git-history');
-            selectGitCommit(tab.commitHash);
-            showGitCommitInHistory(tab.commitHash, { focus: true });
-        }));
     }
 
 ;
@@ -29556,7 +29463,7 @@
     // it. This part builds the view and reads the list. The rest:
     //   git-graph-model.js     lanes, labels            git-history-pages.js    rows that come and go
     //   git-history-rows.js    drawing a row, its menu  git-history-filter.js   text, author, branch, file
-    //   git-history-details.js the chosen commit        git-version-diff.js     the change of one file in a commit
+    //   git-history-details.js the chosen commit        diff-open.js            the change of one file in a commit
     //
     // Only the pages around the visible rows are kept. Every answer of the server names the revision of all branches and tags;
     // when it is another one, the list is read again behind the scenes and takes the place of the old one without moving.
@@ -31025,26 +30932,6 @@
         ];
     }
 
-    // The change of one file as a tab, in the form of the diff editor: what it was before the commit, and after it. preview:
-    // the next file that is only looked at takes the same tab.
-    function openGitCommitFile(commit, file, { preview = false } = {}) {
-        const { hash, parents = [] } = commit;
-        const repository = state.gitRepository;
-        const key = ['commit', repository, hash, file.path].join('\n');
-        const old = file.old_path || file.path;
-        const side = (ref, path) => ({ type: 'git', ref, path: GIT_MODEL.workspacePath(repository, path), repository });
-        const short = hash.slice(0, 7);
-        const open = state.openTabs.find(tab => tab.kind === 'diff' && tab.key === key);
-        const reuse = !open && preview && state.openTabs.find(tab => tab.kind === 'diff' && tab.commitHash && tab.preview && !tab.pinned);
-        if (reuse) reuse.key = key;
-        revealGitEditor();
-        return openEditorKind('diff', {
-            key, title: `${baseName(file.path)} (${short})`, path: GIT_MODEL.workspacePath(repository, file.path),
-            left: parents.length ? side(hash + '^', old) : { type: 'text', text: '', label: tr('codeStudio.gitNoVersionBefore', 'Not there before') }, right: side(hash, file.path),
-            repository, commitHash: hash, gitPath: file.path, preview: preview && (!open || !!open.preview)
-        });
-    }
-
 ;
 /* ui/js/desktop/apps/code-studio/git-commit-tab.js */
     // The tab of a commit: who, when, why, the changed files and the patch below them.
@@ -31789,11 +31676,17 @@
         }
     }
 
-    registerDocSource('git', async ({ ref, path, repository = gitBaseRepository(path) }) => {
-        const label = gitVersionLabel(ref);
-        if (repository === null) return { label, missing: true };
-        const answer = await apiClient.gitFile(gitFileIn(repository, path), ref, '', repository);
-        return { label, text: answer.content, missing: answer.missing || answer.submodule, binary: answer.binary, truncated: answer.truncated };
+    // known: an answer of before; when Git still has the same text it is not sent again and the same answer comes back. Beyond
+    // what every source says there are the text as Git has it (raw), its blob, the mode and whether it is a submodule.
+    // first: the commit has none before it, so the file was not there.
+    registerDocSource('git', async ({ ref, path, repository = gitBaseRepository(path), renamed, first }, { known } = {}) => {
+        const label = first ? tr('codeStudio.gitNoVersionBefore', 'Not there before') : gitVersionLabel(ref);
+        if (repository === null || first) return { label, path, missing: true };
+        const same = known && known.blob && known.path === path ? known : null;
+        const { content, blob, mode, commit, size, missing, binary, truncated, submodule, conflicted, unchanged } = await apiClient.gitFile(gitFileIn(repository, path), ref, same ? same.blob : '', repository);
+        const facts = { label, path, renamed: !!renamed, mode, commit, size, conflicted: !!conflicted };
+        if (unchanged && same) return Object.assign(same, facts);
+        return { ...facts, text: content, raw: typeof content === 'string' ? content : '', blob: missing ? '' : blob, missing, binary, truncated, submodule: !!submodule };
     });
 
 ;
@@ -32534,32 +32427,52 @@
         // The first lines of an empty file, and the last ones that leave a new file: Git knows better which line ends it wants
         // and that the file is not in the index any more.
         const whole = on ? !base.index.raw.includes('\n') && tabChanges(tab).length === 1 : base.head.missing;
-        const label = on ? tr('codeStudio.gitStaging', 'Staging') : tr('codeStudio.gitUnstaging', 'Unstaging');
-        const send = () => (whole ? (on ? apiClient.gitStage([base.file], base.repository) : apiClient.gitUnstage([base.file], base.repository))
-            : apiClient.gitStageContent(base.file, base.index.blob, text, base.repository));
         const same = sameChange(tab, change);
+        const { done, refused } = await sendIndexText({ repository: base.repository, file: base.file, blob: base.index.blob, text, whole, on });
+        if (refused && refused !== 'git_filtered_file' && isLiveInstance(target)) runWithInstance(target, () => tellIndexMoved(tab, same, on));
+        return done && !refused;
+    }
+
+    // Hands over the text that the index gets, made from the one with this blob; whole leaves it to Git. Everybody who shows
+    // the index learns the new text at once, the look at Git that follows says the same. Answers { done, refused, blob }:
+    // refused is the reason of the server when somebody else has written the index, or when the file can only go as a whole.
+    async function sendIndexText({ repository, file, blob, text, whole, on }) {
+        const target = state;
+        const ask = requestsOf(target);
+        const label = on ? tr('codeStudio.gitStaging', 'Staging') : tr('codeStudio.gitUnstaging', 'Unstaging');
         let refused = null;
+        let answer = null;
         const done = await gitMutation(label, async () => {
             try {
-                return await send();
+                if (whole) await ask(() => (on ? apiClient.gitStage([file], repository) : apiClient.gitUnstage([file], repository)));
+                else answer = await ask(() => apiClient.gitStageContent(file, blob, text, repository));
             } catch (err) {
-                // These have their own answer below.
+                // These have their own answer.
                 if (!['git_diff_changed', 'git_file_conflicted', 'git_filtered_file'].includes(GIT_MODEL.errorCode(err))) throw err;
                 refused = GIT_MODEL.errorCode(err);
-                return null;
             }
-        }, answer => {
-            if (!answer || whole || tab.gitBase !== base) return;
-            // The bar changes at once; the look at Git that follows says the same.
-            tab.gitBaseRead = null; // What is on its way may still have the index of before.
-            const index = answer.blob === base.head.blob ? base.head : { ...gitBaseSide({ content: text, blob: answer.blob }) };
-            takeGitBase(tab, { ...base, index });
-        });
-        if (!isLiveInstance(target)) return false;
-        if (refused) runWithInstance(target, () => (refused === 'git_filtered_file' ? offerWholeFile(tab, base) : tellIndexMoved(tab, same, on)));
+        }, () => { if (answer) takeIndexText({ repository, file, blob, next: answer.blob, text }); });
+        if (!isLiveInstance(target)) return { done: false, refused: null };
+        if (refused === 'git_filtered_file') runWithInstance(target, () => offerWholeFile(repository, file));
         // A repository that is not the shown one is not read again by gitMutation().
-        if (done && !refused && base.repository !== target.gitRepository) runWithInstance(target, () => { tab.gitBaseRead = null; loadGitBase(tab); });
-        return done && !refused;
+        if (done && !refused && repository !== target.gitRepository) runWithInstance(target, () => {
+            target.openTabs.forEach(tab => {
+                if (!tab.gitBase || tab.gitBase.repository !== repository || tab.gitBase.file !== file) return;
+                tab.gitBaseRead = null;
+                loadGitBase(tab);
+            });
+        });
+        return { done, refused, blob: answer ? answer.blob : '' };
+    }
+
+    function takeIndexText({ repository, file, blob, next, text }) {
+        state.openTabs.forEach(tab => {
+            const base = tab.gitBase;
+            if (!base || base.repository !== repository || base.file !== file || !base.index || base.index.blob !== blob) return;
+            tab.gitBaseRead = null; // What is on its way may still have the index of before.
+            takeGitBase(tab, { ...base, index: next === base.head.blob ? base.head : gitBaseSide({ content: text, blob: next }) });
+        });
+        diffsTakeIndex({ repository, file, blob, next, text });
     }
 
     async function tellIndexMoved(tab, same, on) {
@@ -32577,11 +32490,11 @@
     }
 
     // Git changes such a file on its way into the index (Git LFS, another encoding): a part of it cannot be put together here.
-    function offerWholeFile(tab, base) {
-        const { name } = GIT_MODEL.splitPath(base.file);
+    function offerWholeFile(repository, file) {
+        const { name } = GIT_MODEL.splitPath(file);
         showNotice({
             tone: 'warning', text: tr('codeStudio.changeWholeOnly', 'Git converts {{name}} when it is staged. Only the whole file can be staged.', { name }),
-            actions: [{ id: 'whole', label: tr('codeStudio.changeStageFile', 'Stage the whole file'), run: () => gitMutation(tr('codeStudio.gitStaging', 'Staging'), () => apiClient.gitStage([base.file], base.repository)) }]
+            actions: [{ id: 'whole', label: tr('codeStudio.changeStageFile', 'Stage the whole file'), run: () => gitMutation(tr('codeStudio.gitStaging', 'Staging'), () => apiClient.gitStage([file], repository)) }]
         });
     }
 
@@ -33654,120 +33567,3611 @@
     on('git-status', () => { state.openTabs.forEach(tab => { if (editorViewsOf(tab).length) showTabConflicts(tab); }); });
 
 ;
-/* ui/js/desktop/apps/code-studio/conflict-compare.js */
-    // Both versions of a file with conflicts, whole and side by side; below each other where there is little room. Only to look
-    // at: what counts is decided in the file.
+/* ui/js/desktop/apps/code-studio/diff-model.js */
+// What a comparison of two texts means, without drawing it: which lines belong together, which of them are hidden, what a pair
+// of versions offers, why there is nothing to show, and which change or file comes next. Pure; lines count from zero and the
+// end of a range is not included.
+//
+// A change is { a0, a1, b0, b1, key }: old lines a0 to a1 became the new lines b0 to b1. key is the same object while nothing
+// inside of the change was touched, also when it moves up or down.
+//
+//   followRows(old, chunks, linesOf, shift)      the changes after an edit, without looking at those far from it
+//   roughEdit(list, edit)                        the same at once, for the moment until somebody has compared
+//   lineAcross(list, line, 'a' or 'b')           the same line on the other side
+//   foldsOf(list, lines), openFold(...), foldsAfter(...)     the unchanged lines that are out of sight: { id, a0, b0, size }
+//   pairKind(left, right), pairOffers(...)       'unstaged', 'staged', 'commit', ... and what can be done there
+//   emptyReason(left, right, ...)                why no line differs or can be shown
+(function (root, factory) {
+    const model = factory();
+    if (typeof module === 'object' && module.exports) module.exports = model;
+    else root.CodeStudioDiffModel = model;
+})(typeof self !== 'undefined' ? self : this, function () {
+    const FOLD_MARGIN = 3;     // unchanged lines that stay beside a change
+    const FOLD_LEAST = 4;      // fewer lines are not worth a row that says so
+    const FOLD_STEP = 20;
+    const MOST_LINES = 20000;  // changed lines, more is only shown as the text of Git
+    const MOST_LENGTH = 2 * 1024 * 1024;
+    const isHash = value => typeof value === 'string' && /^[0-9a-f]{7,64}$/.test(value);
+    const SOURCE_TYPES = ['git', 'file', 'disk', 'history'];
+
+    /* ---- Changes ---- */
+
+    // rows has one entry for each chunk of the diff, null for one that has no lines of its own. linesOf(chunk) works out the
+    // lines of a new one. shift: by how many lines everything behind the edit has moved on the side that was edited.
+    function followRows(old, chunks, linesOf, shift = 0, side = 'b') {
+        const [was, rows] = [old ? old.chunks : [], old ? old.rows : []];
+        const next = new Array(chunks.length);
+        const least = Math.min(was.length, chunks.length);
+        let head = 0;
+        while (head < least && was[head] === chunks[head]) { next[head] = rows[head]; head += 1; }
+        let tail = 0;
+        while (tail < least - head && was[was.length - 1 - tail].changes === chunks[chunks.length - 1 - tail].changes) {
+            next[chunks.length - 1 - tail] = moved(rows[was.length - 1 - tail], shift, side);
+            tail += 1;
+        }
+        for (let index = head; index < chunks.length - tail; index += 1) {
+            const lines = linesOf(chunks[index]);
+            next[index] = lines && { ...lines, key: chunks[index].changes };
+        }
+        return next;
+    }
+
+    // The changes after an edit without comparing anything: the edited lines and the changes they touch are one change. It is
+    // right, only not as small as it could be; followRows() makes it exact later. The same array when the edit lies inside of
+    // a change and moves nothing. edit: the lines from to end were replaced, and everything behind them moved by shift.
+    function roughEdit(list, { from, end, shift }) {
+        let place = 0;
+        for (let high = list.length; place < high;) {
+            const middle = (place + high) >> 1;
+            if (list[middle].b1 < from) place = middle + 1;
+            else high = middle;
+        }
+        let next = place;
+        while (next < list.length && list[next].b0 <= end) next += 1;
+        const offset = change => (change ? change.a1 - change.b1 : 0);
+        const [first, last] = [list[place], next > place ? list[next - 1] : list[place - 1]];
+        const touched = next > place;
+        const b0 = touched ? Math.min(from, first.b0) : from;
+        const b1 = touched ? Math.max(end, last.b1) : end;
+        if (next - place === 1 && !shift && b0 === first.b0 && b1 === first.b1) return list;
+        const change = { a0: b0 + offset(list[place - 1]), a1: b1 + offset(last), b0, b1: b1 + shift, key: {}, rough: true };
+        return [...list.slice(0, place), change, ...(shift ? list.slice(next).map(item => moved(item, shift)) : list.slice(next))];
+    }
+
+    function moved(row, shift, side = 'b') {
+        return row && shift ? { ...row, [side + '0']: row[side + '0'] + shift, [side + '1']: row[side + '1'] + shift } : row;
+    }
+
+    function countsOf(list) {
+        let [added, removed] = [0, 0];
+        list.forEach(change => { added += change.b1 - change.b0; removed += change.a1 - change.a0; });
+        return { added, removed };
+    }
+
+    function kindOf({ a0, a1, b0, b1 }) {
+        return a0 === a1 ? 'add' : b0 === b1 ? 'del' : 'mod';
+    }
+
+    // The place of the first change that ends behind this line, or stands right in front of it without lines of its own.
+    function firstFrom(list, line, side) {
+        const [from, to] = [side + '0', side + '1'];
+        let low = 0;
+        for (let high = list.length; low < high;) {
+            const middle = (low + high) >> 1;
+            if (Math.max(list[middle][to], list[middle][from] + 1) <= line) low = middle + 1;
+            else high = middle;
+        }
+        return low;
+    }
+
+    // The change that has this line. For lines that are gone the one right behind them stands for the change, at the end of the
+    // text the last one.
+    function changeAt(list, line, side, lines) {
+        const at = list[firstFrom(list, line, side)];
+        if (at && at[side + '0'] <= line) return at;
+        const last = list[list.length - 1];
+        return last && last[side + '0'] === last[side + '1'] && last[side + '0'] >= lines && line === lines - 1 ? last : null;
+    }
+
+    // The line on the other side that stands beside this one. For a changed line the one at the same height, if there is one,
+    // else the last of the change.
+    function lineAcross(list, line, side) {
+        const other = side === 'a' ? 'b' : 'a';
+        const place = firstFrom(list, line, side);
+        const at = list[place];
+        if (at && at[side + '0'] <= line && line < at[side + '1']) {
+            return Math.min(at[other + '0'] + line - at[side + '0'], Math.max(at[other + '0'], at[other + '1'] - 1));
+        }
+        const before = at && at[side + '0'] === at[side + '1'] && at[side + '0'] <= line ? at : list[place - 1];
+        return before ? line - before[side + '1'] + before[other + '1'] : line;
+    }
+
+    // Whether the line stands on both sides.
+    function isCommon(list, line, side) {
+        const at = list[firstFrom(list, line, side)];
+        return !(at && at[side + '0'] <= line && line < at[side + '1']);
+    }
+
+    // From a line to the next change (step 1) or to the one before it (step -1): its place in the list, -1 when there is none.
+    // Whoever stands in a change has seen it.
+    function stepFrom(list, line, step, side, lines) {
+        const here = changeAt(list, line, side, lines);
+        const place = here ? list.indexOf(here) : firstFrom(list, line, side);
+        if (step < 0) return place - 1;
+        const next = here ? place + 1 : place;
+        return next < list.length ? next : -1;
+    }
+
+    /* ---- White space ---- */
+
+    // For the comparison without white space: indentation and what stands at the end of a line do not count, several blanks are
+    // one. The number of lines stays, so a line of the result is a line of the text.
+    function plainLine(line) {
+        return line.trim().replace(/\s+/g, ' ');
+    }
+
+    /* ---- Lines that are out of sight ---- */
+
+    // lines: { b } the number of lines of the new side.
+    function foldsOf(list, lines, { margin = FOLD_MARGIN, least = FOLD_LEAST, from = 1 } = {}) {
+        const folds = [];
+        if (!list.length) return folds;
+        let [a, b, above] = [0, 0, 0]; // The first lines of a text have no change above them that wants company.
+        const add = (end, below) => {
+            const [start, stop] = [b + above, end - below];
+            if (stop - start >= least) folds.push({ id: from + folds.length, a0: a + above, b0: start, size: stop - start });
+        };
+        list.forEach(change => {
+            add(change.b0, margin);
+            [a, b, above] = [change.a1, change.b1, margin];
+        });
+        add(lines.b, 0);
+        return folds;
+    }
+
+    // way: 'up' shows more lines at the upper end, 'down' at the lower end, 'all' everything.
+    function openFold(folds, id, way, { step = FOLD_STEP, least = FOLD_LEAST } = {}) {
+        return folds.flatMap(fold => {
+            if (fold.id !== id) return [fold];
+            if (way === 'all' || fold.size - step < least) return [];
+            const by = way === 'up' ? step : 0;
+            return [{ ...fold, a0: fold.a0 + by, b0: fold.b0 + by, size: fold.size - step }];
+        });
+    }
+
+    // Somebody goes to a line that is hidden: it and what stands around it come into sight.
+    function showLine(folds, line, side, { around = 6, least = FOLD_LEAST } = {}) {
+        const start = side + '0';
+        if (!folds.some(fold => fold[start] <= line && line < fold[start] + fold.size)) return folds;
+        const nextId = folds.reduce((id, fold) => Math.max(id, fold.id), 0) + 1;
+        return folds.flatMap(fold => {
+            const at = line - fold[start];
+            return at < 0 || at >= fold.size ? [fold] : piecesOf(fold, [[at - around, at + around + 1]], least, nextId);
+        });
+    }
+
+    // What is left of a fold when parts of it are taken out: holes [from, to] in its own lines. The first piece keeps the name.
+    function piecesOf(fold, holes, least, nextId) {
+        const pieces = [];
+        let start = 0;
+        const add = end => {
+            if (end - start >= least) pieces.push({ id: pieces.length ? nextId + pieces.length - 1 : fold.id, a0: fold.a0 + start, b0: fold.b0 + start, size: end - start });
+        };
+        holes.forEach(([from, to]) => {
+            add(Math.min(from, fold.size));
+            start = Math.max(start, to);
+        });
+        add(fold.size);
+        return pieces;
+    }
+
+    // The folds after an edit on the new side that replaced the lines from to end (old numbers) and moved the rest by shift;
+    // without an edit after the old side was another one. What has become a change comes into sight with the lines around it,
+    // lines that were in sight stay there. The same array when no fold is another one.
+    function foldsAfter(folds, list, edit, { margin = FOLD_MARGIN, least = FOLD_LEAST } = {}) {
+        let nextId = folds.reduce((id, fold) => Math.max(id, fold.id), 0) + 1;
+        let place = 0;
+        const next = [];
+        folds.forEach(fold => {
+            const [b0, b1] = edit ? movedRange(fold, edit) : [fold.b0, fold.b0 + fold.size];
+            if (b1 - b0 < least) return;
+            while (place < list.length && list[place].b1 <= b0 && !(list[place].b0 === list[place].b1 && list[place].b0 === b0)) place += 1;
+            const before = list[place - 1];
+            const a0 = before ? b0 - before.b1 + before.a1 : b0;
+            const holes = [];
+            for (let index = place; index < list.length && list[index].b0 < b1; index += 1) holes.push(list[index]);
+            if (!holes.length) {
+                next.push(a0 === fold.a0 && b0 === fold.b0 && b1 - b0 === fold.size ? fold : { id: fold.id, a0, b0, size: b1 - b0 });
+                return;
+            }
+            const pieces = piecesOf({ id: fold.id, a0, b0, size: b1 - b0 }, holes.map(change => [change.b0 - margin - b0, change.b1 + margin - b0]), least, nextId);
+            pieces.forEach(piece => {
+                const last = holes.filter(change => change.b1 <= piece.b0).pop();
+                if (last) piece.a0 = piece.b0 - last.b1 + last.a1;
+            });
+            nextId += pieces.length;
+            next.push(...pieces);
+        });
+        return next.length === folds.length && next.every((fold, index) => fold === folds[index]) ? folds : next;
+    }
+
+    function movedRange({ b0, size }, { from, end, shift }) {
+        const last = b0 + size;
+        if (last <= from) return [b0, last];
+        if (b0 >= end) return [b0 + shift, last + shift];
+        return [from >= b0 ? b0 : end + shift, end <= last ? last + shift : from];
+    }
+
+    /* ---- Pairs of versions ---- */
+
+    // 'unstaged'  the index and the file          'staged'  the last commit and the index
+    // 'commit'    a commit and the one before     'conflict'  the two versions of a merge
+    // 'head'      the last commit and the file    'saved'  the disk and the editor
+    // 'history'   an earlier version and the file 'versions'  two earlier versions
+    // 'files'     two files                       'other'  two texts
+    function pairKind(left, right) {
+        const [from, to] = [left && left.type, right && right.type];
+        if (from === 'git' && to === 'file') return left.ref === ':0' ? 'unstaged' : left.ref === 'HEAD' ? 'head' : 'other';
+        if (from === 'git' && to === 'git') {
+            if (left.ref === 'HEAD' && right.ref === ':0') return 'staged';
+            if (left.ref === ':2' && right.ref === ':3') return 'conflict';
+            return 'commit';
+        }
+        if (from === 'history') return to === 'file' ? 'history' : to === 'history' ? 'versions' : 'other';
+        if (from === 'file' && to === 'file') return 'files';
+        if (from === 'disk' && to === 'file') return 'saved';
+        return 'other';
+    }
+
+    // What a single change can be asked for. live: the right side is a file that can be written.
+    function pairOffers(kind, live) {
+        return { stage: kind === 'unstaged', unstage: kind === 'staged', revert: live };
+    }
+
+    // Which comparison of the lists of Git this is: { repository, path, list } or null.
+    function gitPlaceOf(left, right) {
+        const kind = pairKind(left, right);
+        if (kind !== 'unstaged' && kind !== 'staged') return null;
+        return { path: right.path, repository: left.repository, list: kind === 'staged' ? 'staged' : 'changes' };
+    }
+
+    // Two comparisons with the same name are the same one: the tab comes to the front instead of a second one.
+    function pairKey(left, right) {
+        const name = source => (!source ? '' : source.type === 'git' ? ['git', source.repository === undefined ? '?' : source.repository, source.ref, source.path]
+            : source.type === 'history' ? ['history', source.id] : source.type === 'text' ? ['text', source.label || ''] : [source.type, source.path]);
+        return JSON.stringify([name(left), name(right)]);
+    }
+
+    /* ---- Why there is nothing to compare ---- */
+
+    // A side is what the source has answered: { text, missing, binary, truncated, submodule, mode, commit }. equal: no line
+    // differs; blank: only because white space does not count. Returns { why, side }, null when the lines can be shown.
+    function emptyReason(left, right, { equal, blank } = {}) {
+        const sides = [['left', left], ['right', right]];
+        const find = name => sides.find(([, side]) => side[name]);
+        if (find('gone')) return { why: 'no-version', side: find('gone')[0] }; // Not kept any more, which says nothing about the file.
+        if (left.missing && right.missing && !find('submodule')) return { why: 'gone' };
+        if (find('submodule')) return { why: 'submodule', side: find('submodule')[0] };
+        if (find('binary')) return { why: 'binary', side: find('binary')[0], changed: !(left.blob && left.blob === right.blob) };
+        if (find('truncated')) return { why: 'large', side: find('truncated')[0] };
+        if (!equal) return null;
+        if (blank) return { why: 'blank' };
+        // A file that comes or goes without a single character in it.
+        if (left.missing !== right.missing) return { why: left.missing ? 'new-empty' : 'gone-empty' };
+        if (typeof left.raw === 'string' && typeof right.raw === 'string' && left.raw !== right.raw) return { why: 'ends', from: endName(left.raw), to: endName(right.raw) };
+        if (left.mode && right.mode && left.mode !== right.mode) return { why: 'mode', from: left.mode, to: right.mode };
+        if (left.path && right.path && left.path !== right.path && left.renamed) return { why: 'renamed', from: left.path, to: right.path };
+        return { why: 'same' };
+    }
+
+    function endName(raw) {
+        const pairs = (raw.match(/\r\n/g) || []).length;
+        const all = (raw.match(/\n/g) || []).length;
+        return !all ? '' : pairs === all ? 'CRLF' : pairs ? 'mixed' : 'LF';
+    }
+
+    // More than this is shown as the text of Git.
+    function isTooMuch(list, lengthA, lengthB) {
+        const { added, removed } = countsOf(list);
+        return added + removed > MOST_LINES || lengthA > MOST_LENGTH || lengthB > MOST_LENGTH;
+    }
+
+    /* ---- Tabs that come back ---- */
+
+    function cleanSource(raw) {
+        if (!raw || typeof raw !== 'object' || !SOURCE_TYPES.includes(raw.type)) return null;
+        const text = name => (typeof raw[name] === 'string' && raw[name].length <= 4096 ? raw[name] : '');
+        const named = names => Object.fromEntries(names.filter(text).map(name => [name, text(name)]));
+        if (raw.type === 'history') return text('id') ? { type: 'history', id: text('id'), ...named(['path', 'name']) } : null;
+        if (!text('path')) return null;
+        if (raw.type === 'file' || raw.type === 'disk') return { type: raw.type, path: text('path') };
+        if (!/^(HEAD|:[0-3]|[0-9a-f]{7,64}\^?)$/.test(text('ref'))) return null;
+        const flags = ['renamed', 'first'].filter(name => raw[name] === true).map(name => [name, true]);
+        return {
+            type: 'git', ref: text('ref'), path: text('path'), ...(typeof raw.repository === 'string' ? { repository: text('repository') } : {}), ...Object.fromEntries(flags),
+            // The versions of a merge are called by their branches.
+            ...(/^:[123]$/.test(raw.ref) ? named(['name']) : {})
+        };
+    }
+
+    // For the memory of a window: only what can be read again. null for texts that nobody keeps.
+    function storedTab(tab) {
+        const [left, right] = [cleanSource(tab && tab.left), cleanSource(tab && tab.right)];
+        return left && right ? { left, right, ...(tab.pinned ? { pinned: true } : {}) } : null;
+    }
+
+    return {
+        FOLD_MARGIN, FOLD_LEAST, FOLD_STEP, MOST_LINES, MOST_LENGTH, followRows, roughEdit, countsOf, kindOf, firstFrom, changeAt, lineAcross, isCommon, stepFrom, plainLine,
+        foldsOf, openFold, showLine, foldsAfter, pairKind, pairOffers, gitPlaceOf, pairKey, emptyReason, isTooMuch, cleanSource, storedTab, isHash
+    };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/diff-live.js */
+    // The side of a comparison that is a file: it is the text of the file's tab and not a copy of it. What is typed in the
+    // comparison goes into the tab in the same step and comes back from there when somebody else changes it: the editor beside
+    // it, a save that formats, "replace in all files", undo. The history of undo is the one of the tab.
     //
-    // The data of the tab has the form of the contract for comparisons: { key, title, path, left, right, reveal }, left and
-    // right are document sources (doc-sources.js), reveal is a line of the left text.
+    //   const live = createDiffLive(path, { take(doc, changes, undone), reload() });
+    //   live.known()               the same as load() where the file is open and nothing has to be read, else null
+    //   await live.load()          { doc } or what the source of a comparison answers when there is no text
+    //   live.edit(transaction)     a change that was made in the comparison
+    //   live.undo(), live.redo()   as in the editor of the file
+    //   live.tab                   the tab; a file that is not open has one that is in no strip
+    //
+    // Without a tab in the strip the text is only looked at. The first edit puts the tab there, in the background: from then on
+    // there is text of the user, and everything that looks after such text (unsaved mark, question before closing, conflict with
+    // the disk) sees it. take() is never called for a change that came from the comparison itself.
 
-    const COMPARE_NARROW = 640; // pixels
+    function openFileTab(path) {
+        return state.openTabs.find(tab => isSourceTab(tab) && tab.path === path) || null;
+    }
 
-    registerEditorKind('conflict-compare', {
-        title: tab => tr('codeStudio.conflictCompareTab', '{{name}} (both versions)', { name: baseName(tab.path) }),
-        icon: () => 'compare',
-        mount: mountConflictCompare
+    // The tab with the text of a file. One that shows its source as a picture has none, so the text is read for the comparison
+    // alone, until somebody types there.
+    function comparableTab(path) {
+        const tab = openFileTab(path);
+        return tab && tab.problem && tab.problem.kind === 'view' && VIEWER.hasSource(path) ? null : tab;
+    }
+
+    // The file that a comparison edits, for commands that work on a file: saving, undo. null for every other tab.
+    function comparedTab(tab) {
+        const live = tab && tab.kind === 'diff' && tab.diff && tab.diff.live;
+        return live && live.tab && state.openTabs.includes(live.tab) ? live.tab : null;
+    }
+
+    function createDiffLive(path, { take, reload }) {
+        const target = state;
+        const ask = requestsOf(target);
+        const offs = [];
+        let gone = false;
+        let own = false;     // The change that is on its way comes from the comparison.
+        let undone = false;  // It is an undo or redo that was asked for there.
+        let passed = [];     // The changes that the tab has taken over from there.
+        let twins = [];      // Two documents with the same text, that of the comparison and that of the tab.
+        let look = null;
+        // What a tab that is in no strip was made from. It is there whenever putInStrip() finds a picture: a tab only leaves the
+        // strip or enters it together with renderEditor(), which mounts the comparison anew, so its text was read here.
+        let read = null;
+        let later = 0;
+        const alive = () => !gone && ask.here();
+        const inStrip = () => !!live.tab && target.openTabs.includes(live.tab);
+
+        // What this side is for the comparison.
+        function answerOf(tab) {
+            const label = tr('codeStudio.fileNow', 'File now');
+            if (tab.problem) {
+                const { kind } = tab.problem;
+                if (kind === 'gone') return { label, missing: true };
+                if (kind === 'binary' || kind === 'view') return { label, binary: true, size: tab.size };
+                if (kind === 'too-large') return { label, truncated: true, size: tab.size };
+                throw new Error(readProblemLine(tab, tab.problem));
+            }
+            return { label, doc: tabDoc(tab), raw: savedBytes(tab), mixed: !!tab.mixed, tab };
+        }
+
+        // The answer that is there without asking anybody: the text of an open tab. null when it has to be read first.
+        function known() {
+            const open = comparableTab(live.path);
+            if (!open || tabIsUnread(open) || !tabDoc(open)) return null;
+            live.tab = open;
+            lookAgain(); // A tab behind the others may be older than the disk.
+            return answerOf(open);
+        }
+
+        async function load() {
+            const open = comparableTab(live.path);
+            if (open && tabIsUnread(open)) await readUnreadTab(target, open);
+            else if (!open) {
+                const from = live.path;
+                const { read: answer, draft } = await readWithDraft(target, from, true);
+                if (!alive() || !answer) throw new DOMException('The comparison is gone', 'AbortError');
+                if (from !== live.path) return load(); // The file was renamed meanwhile.
+                return runWithInstance(target, () => {
+                    // It was opened in the meantime, or somebody has typed in the text of before.
+                    const now = comparableTab(from);
+                    if (now) live.tab = now;
+                    else if (draft) takeUnsaved(from, answer, draft);
+                    else takeRead(from, answer.gone ? { gone: true } : answer);
+                    return tabIsUnread(live.tab) ? load() : answerOf(live.tab);
+                });
+            }
+            if (!alive()) throw new DOMException('The comparison is gone', 'AbortError');
+            return runWithInstance(target, () => {
+                live.tab = comparableTab(live.path);
+                return live.tab ? answerOf(live.tab) : load();
+            });
+        }
+
+        function takeRead(from, answer) {
+            read = answer;
+            live.tab = tabFromRead(from, answer);
+        }
+
+        // Text of last time that was never saved is the one of the file, and it gets its tab at once: nobody shall find it by
+        // accident, and nothing that is typed here may take the place of its copy.
+        function takeUnsaved(from, answer, draft) {
+            const picture = openFileTab(from);
+            if (!picture) {
+                live.tab = tabFromDraft(from, answer, draft);
+                putInStrip();
+                return;
+            }
+            takeDraft(picture, draft);
+            takeDiskState(picture, answer);
+            showReplacedTab(picture);
+            live.tab = picture;
+        }
+
+        // Whoever has this comparison open in another window or pane, and the strip itself, learn about the tab.
+        function putInStrip() {
+            const { tab } = live;
+            const other = openFileTab(tab.path);
+            if (other && other !== tab && !comparableTab(tab.path)) {
+                showSourceInPlace(other, read);
+                live.tab = other;
+                emit('file-open', { tab: other, path: other.path, restored: true });
+                return;
+            }
+            if (other) {
+                live.tab = other;
+                return;
+            }
+            tab.preview = false;
+            if (VIEWER.hasSource(tab.path)) tab.asText = true;
+            target.openTabs.push(tab);
+            rememberRecentFile(tab.path);
+            renderTabs();
+            saveState();
+            emit('file-open', { tab, path: tab.path, restored: true });
+        }
+
+        // transactions: those of the editor in the comparison, in their order. Each stays one, so typing is one step of undo and
+        // a paste another.
+        function edit(transactions, doc) {
+            const cm = target.cmModule;
+            if (!live.tab) return false;
+            putInStrip();
+            const { tab } = live;
+            const steps = transactions.filter(transaction => transaction.docChanged);
+            own = true;
+            passed = [];
+            try {
+                if (isSame(transactions[0].startState.doc, tabDoc(tab))) steps.forEach(transaction => {
+                    const annotations = [cm.isolateHistory, cm.Transaction.addToHistory].flatMap(type => {
+                        const value = transaction.annotation(type);
+                        return value === undefined ? [] : [type.of(value)];
+                    });
+                    applyTabChanges(tab, transaction.changes, transaction.annotation(cm.Transaction.userEvent) || 'input', { joined: true, annotations });
+                });
+            } finally {
+                own = false;
+            }
+            // The same changes in the same text: nothing has to be compared, which would take longer than the key itself.
+            if (passed.length === steps.length && steps.every((transaction, index) => transaction.changes === passed[index])) twins = [doc, tabDoc(tab)];
+            else keepSame(doc);
+            return true;
+        }
+
+        function isSame(doc, now) {
+            if (doc === now || (doc === twins[0] && now === twins[1])) return true;
+            if (!doc || !now || !doc.eq(now)) return false;
+            twins = [doc, now];
+            return true;
+        }
+
+        // A change that somebody asks for beside the text (the old lines come back): one step of undo, and the comparison takes
+        // it over like every change of the tab.
+        function change(changes, userEvent) {
+            if (!live.tab || live.tab.problem) return false;
+            putInStrip();
+            return applyTabChanges(live.tab, changes, userEvent);
+        }
+
+        // Both texts have to be the same after every step. Something in the tab that changes an edit on its way wins.
+        function keepSame(doc) {
+            const now = tabDoc(live.tab);
+            if (now && !isSame(doc, now)) take(now, null, false);
+        }
+
+        function history(name) {
+            if (!inStrip()) return false;
+            undone = true;
+            try {
+                return (name === 'undo' ? undoTab : redoTab)(live.tab);
+            } finally {
+                undone = false;
+            }
+        }
+
+        // A file that nobody has open is looked at again when Git was, or when the window comes to the front.
+        async function lookAgain() {
+            if (inStrip()) {
+                // The disk is not asked twice in a row, but the last word of Git is followed.
+                clearTimeout(later);
+                later = setTimeout(bind(() => { if (alive() && inStrip()) checkShownTabs(); }), Math.max(0, (live.tab.checkedAt || 0) + DISK_CHECK_GAP_MS - Date.now()));
+            }
+            if (!live.tab || inStrip() || look) return;
+            const { tab } = live;
+            const mine = look = Symbol();
+            try {
+                const answer = await readTabFile(target, tab.path, true);
+                if (!alive() || look !== mine || live.tab !== tab || !answer) return;
+                runWithInstance(target, () => {
+                    if (inStrip()) {
+                        // Somebody has begun to type while the answer was on its way.
+                        if (!tab.pathMutation && !tab.pendingSave) takeDiskState(tab, answer);
+                        return;
+                    }
+                    if (answer.problem && !answer.file) return; // The connection broke; what is shown stays.
+                    const fresh = tabFromRead(tab.path, answer);
+                    if (!!fresh.problem || !!tab.problem) {
+                        if (!fresh.problem || !tab.problem || fresh.problem.kind !== tab.problem.kind) reload();
+                        return;
+                    }
+                    if (fresh.mixed !== tab.mixed) {
+                        reload();
+                        return;
+                    }
+                    live.tab = fresh;
+                    read = answer;
+                    const doc = tabDoc(fresh);
+                    if (!doc.eq(tabDoc(tab))) take(doc, null, false);
+                });
+            } catch (_) {
+                // Nobody has asked for this look.
+            } finally {
+                if (look === mine) look = null;
+            }
+        }
+
+        offs.push(on('file-change', ({ tab, changes }) => {
+            if (tab !== live.tab) return;
+            if (own) {
+                passed.push(changes);
+                return;
+            }
+            if (tab.problem) {
+                reload();
+                return;
+            }
+            take(tabDoc(tab), changes || null, undone);
+        }));
+        // The file was opened as a tab of its own: that one counts from now on.
+        offs.push(on('file-open', ({ tab }) => {
+            if (!isSourceTab(tab) || tab.path !== live.path || tab === live.tab || tab !== comparableTab(live.path)) return;
+            if (tab.problem || !live.tab || live.tab.problem || tab.mixed !== live.tab.mixed) {
+                reload();
+                return;
+            }
+            const before = tabDoc(live.tab);
+            live.tab = tab;
+            const doc = tabDoc(tab);
+            if (!doc.eq(before)) take(doc, null, false);
+        }));
+        // The same lines, and other bytes on the disk.
+        offs.push(on('file-disk', ({ tab, ends }) => { if (ends && tab === live.tab) reload(); }));
+        offs.push(on('git-status', () => { lookAgain(); }));
+
+        const live = {
+            path, tab: null, load, known, edit, change, lookAgain,
+            undo: () => history('undo'),
+            redo: () => history('redo'),
+            get open() { return inStrip(); },
+            dispose() {
+                gone = true;
+                clearTimeout(later);
+                offs.forEach(off => off());
+            }
+        };
+        return live;
+    }
+
+    // The tabs whose text a comparison on the screen shows: they are looked after like those that are shown themselves.
+    function tabIsCompared(tab) {
+        return state.openTabs.some(item => item.kind === 'diff' && item.diff && item.diff.live && item.diff.live.tab === tab);
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/diff-sides.js */
+    // The two sides of a comparison: where their texts come from, and how they stay up to date.
+    //
+    //   const side = createDiffSide(source, { take(doc, changes, undone), reload(), signal });
+    //   side.known()          what can be shown at once, null when it has to be read
+    //   await side.load()     { doc, label, missing, binary, truncated, submodule, raw, mode, … }
+    //   side.live             for a file: createDiffLive()
+    //   side.stale            what has to happen for the text to be another one: 'git', 'disk', 'file' or '' (never)
+    //
+    // Sources are those of doc-sources.js.
+
+    // The text of a tab with the line ends of the disk, undefined while it is not what lies there.
+    function savedBytes(tab) {
+        return tab.modified ? undefined : DOC.joinDiskText(tab.content, tab.eol);
+    }
+
+    function createDiffSide(source, { take, reload, signal }) {
+        const target = state;
+        const live = source.type === 'file' ? createDiffLive(source.path, { take, reload }) : null;
+        const withDoc = answer => {
+            answer.missing = !!answer.missing;
+            if (!answer.doc) answer.doc = target.cmModule.Text.of(String(answer.text || '').split('\n'));
+            return answer;
+        };
+        let last = null;
+        return {
+            source, live,
+            stale: live ? 'file' : source.type === 'disk' ? 'disk' : source.type === 'git' && /^(HEAD|:\d)$/.test(source.ref) ? 'git' : '',
+            known() {
+                const answer = live ? live.known() : null;
+                return answer && withDoc(answer);
+            },
+            async load() {
+                const answer = live ? await live.load() : await loadDocSource(source, { signal, known: last });
+                return withDoc(last = answer);
+            },
+            // The text of a side is another one, and nobody has to read it: it was just written.
+            now(answer) {
+                last = answer;
+                return withDoc(answer);
+            },
+            dispose() { if (live) live.dispose(); }
+        };
+    }
+
+    /* ---- What a pair is called ---- */
+
+    function diffSideName(source, answer) {
+        if (source.name) return source.name;
+        if (source.label) return source.label;
+        if (source.type === 'git') return gitVersionLabel(source.ref);
+        if (source.type === 'file') return tr('codeStudio.fileNow', 'File now');
+        if (source.type === 'disk') return tr('codeStudio.compareDisk', 'On disk');
+        return answer && answer.label || '';
+    }
+
+    // The names above the two texts. Two files are told apart by their paths.
+    function diffNames(tab, left, right) {
+        const kind = DIFF.pairKind(tab.left, tab.right);
+        if (kind === 'files') return { a: searchResultLabel(tab.left.path), b: searchResultLabel(tab.right.path) };
+        if (kind === 'saved') return { a: tr('codeStudio.compareDisk', 'On disk'), b: tr('codeStudio.compareMine', 'Your text') };
+        return { a: diffSideName(tab.left, left), b: diffSideName(tab.right, right) };
+    }
+
+    function diffTitle(tab) {
+        const name = baseName(tab.path);
+        switch (tab.left && tab.right ? DIFF.pairKind(tab.left, tab.right) : '') {
+            case 'unstaged': case 'staged': case 'head': return tr('codeStudio.gitDiffTab', '{{name}} (changes)', { name });
+            case 'conflict': return tr('codeStudio.conflictCompareTab', '{{name}} (both versions)', { name });
+            case 'saved': return tr('codeStudio.diffSavedTab', '{{name}} (not saved yet)', { name });
+            case 'files': return `${baseName(tab.left.path)} ↔ ${name}`;
+            case 'history': case 'versions': {
+                const [{ time }] = comparedVersions(tab);
+                return time ? `${name} (${time})` : name;
+            }
+            default: return tab.title || name;
+        }
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/diff-compare.js */
+    // Which lines of two documents differ, and how that goes on while one of them is edited. The diff is the one that the marks
+    // of the editor use (changeDiffConfig), so one change is the same thing everywhere.
+    //
+    //   compareDocs(cm, a, b, { blank, ends })          everything from the start
+    //   compareAgain(cm, compared, side, edits, doc)    after an edit of one side; the rest of the text is not read
+    //
+    // Both answer { a, b, chunks, rows, list, cost }: list has the changes of diff-model.js, cost is what it took in ms.
+    //
+    // blank: white space does not count. The lines are compared without it then, but there are as many of them as before, so a
+    // line of the result is a line of the text, and what is staged or put back are the lines as they are. ends: "\r" stands in
+    // the text of a file with several kinds of line ends and is no difference either.
+
+    function diffLineRule({ blank, ends }) {
+        return blank ? DIFF.plainLine : ends ? line => (line.endsWith('\r') ? line.slice(0, -1) : line) : null;
+    }
+
+    function ruledDoc(cm, doc, rule) {
+        const lines = [];
+        for (const cursor = doc.iterLines(); !cursor.next().done;) lines.push(rule(cursor.value));
+        return cm.Text.of(lines.length ? lines : ['']);
+    }
+
+    function compareDocs(cm, a, b, { blank = false, ends = false } = {}) {
+        const started = performance.now();
+        const rule = diffLineRule({ blank, ends });
+        const [na, nb] = rule ? [ruledDoc(cm, a, rule), ruledDoc(cm, b, rule)] : [a, b];
+        const chunks = cm.Chunk.build(na, nb, changeDiffConfig(cm));
+        return comparedResult({ a, b, na, nb, rule, blank, ends, chunks, rows: DIFF.followRows(null, chunks, chunk => CHANGES.linesOfChunk(chunk, na, nb)) }, started);
+    }
+
+    // An empty text is no line at all, although an editor shows one: everything on the other side has come or gone.
+    function comparedResult(compared, started) {
+        let list = compared.rows.filter(Boolean);
+        if (!compared.a.length) list = list.map(item => (item.a1 ? { ...item, a0: 0, a1: 0 } : item));
+        if (!compared.b.length) list = list.map(item => (item.b1 ? { ...item, b0: 0, b1: 0 } : item));
+        return { ...compared, list, cost: performance.now() - started };
+    }
+
+    // edits lead from the document of this side to doc; the changed places are enough.
+    function compareAgain(cm, old, side, edits, doc) {
+        const started = performance.now();
+        const before = old[side];
+        const known = old['n' + side];
+        const ruled = old.rule ? ruledEdits(cm, old.rule, before, known, edits, doc) : null;
+        const next = { a: old.na, b: old.nb, [side]: ruled ? ruled.apply(known) : doc };
+        const chunks = cm.Chunk[side === 'a' ? 'updateA' : 'updateB'](old.chunks, next.a, next.b, ruled || edits, changeDiffConfig(cm));
+        const rows = DIFF.followRows(old, chunks, chunk => CHANGES.linesOfChunk(chunk, next.a, next.b), doc.lines - before.lines, side);
+        return comparedResult({ a: old.a, b: old.b, [side]: doc, na: next.a, nb: next.b, rule: old.rule, blank: old.blank, ends: old.ends, chunks, rows }, started);
+    }
+
+    // The same edits for the lines without their white space: whole lines, every one once.
+    function ruledEdits(cm, rule, before, known, edits, doc) {
+        const parts = [];
+        edits.iterChangedRanges((fromA, toA, fromB, toB) => {
+            const part = { from: before.lineAt(fromA).number, to: before.lineAt(toA).number, start: doc.lineAt(fromB).number, end: doc.lineAt(toB).number };
+            const last = parts[parts.length - 1];
+            if (last && part.from <= last.to) Object.assign(last, { to: part.to, end: part.end });
+            else parts.push(part);
+        });
+        return cm.ChangeSet.of(parts.map(({ from, to, start, end }) => ({
+            from: known.line(from).from, to: known.line(to).to, insert: cm.Text.of(docLines(doc, start - 1, end).map(rule))
+        })), known.length);
+    }
+
+    // The edits of a transaction in lines, the last one first: { from, end, shift } as roughEdit() and foldsAfter() want them.
+    function editedLines(edits, before, doc) {
+        const lines = [];
+        edits.iterChangedRanges((fromA, toA, fromB, toB) => {
+            const [from, end] = [before.lineAt(fromA).number - 1, before.lineAt(toA).number];
+            lines.push({ from, end, shift: doc.lineAt(toB).number - doc.lineAt(fromB).number - (end - 1 - from) });
+        });
+        return lines.reverse();
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/diff-gutter.js */
+    // The numbers beside a comparison, the signs of the changed lines and the buttons of a change: one cell for every line and
+    // for every row between the lines that has something to say here.
+    //
+    // CodeMirror's own gutter gives its cells away by their place on the screen and leaves the page while it does so. With three
+    // of them on two sides every step of scrolling worked out the look of some hundred cells again. Here a cell belongs to its
+    // line: it stays while the line is there, and only new lines get new ones. The place of a cell and the width of the gutter
+    // are known without measuring anything.
+    //
+    //   cell = { tone, old, own, change }    look, the two numbers, and the change whose buttons stand here
+    //
+    // Rows between the lines are widgets with a method cell(value, side), see diff-rows.js.
+
+    function diffGutter(cm, { field, sideOf }) {
+        const { EditorView, ViewPlugin } = cm;
+        const digitsOf = doc => Math.max(2, String(doc.lines).length);
+
+        // The cell of a line of the editor.
+        function lineCell(value, side, line) {
+            const { shown } = value;
+            const own = side === 'a' ? 'a' : 'b';
+            const change = shown.list[DIFF.firstFrom(shown.list, line, own)];
+            const changed = !!change && change[own + '0'] <= line && line < change[own + '1'];
+            const first = changed && side !== 'a' && line === change.b0 && (side === 'b' || change.a0 === change.a1);
+            return {
+                tone: !changed ? '' : own === 'a' || shown.gone ? 'is-del' : 'is-add',
+                old: side === 'ab' && !changed ? DIFF.lineAcross(shown.list, line, 'b') + 1 : '', own: line + 1, change: first ? change : null
+            };
+        }
+
+        return ViewPlugin.fromClass(class {
+            constructor(view) {
+                this.cells = new Map();
+                this.dom = document.createElement('div');
+                this.dom.className = 'cm-gutters cm-gutters-before cs-diff-gutter';
+                this.dom.setAttribute('aria-hidden', 'true'); // The lines say it themselves, and every action is a command.
+                view.scrollDOM.insertBefore(this.dom, view.contentDOM);
+                this.draw(view);
+            }
+
+            update(update) {
+                const [was, now] = [update.startState.field(field), update.state.field(field)];
+                if (was !== now || update.selectionSet || update.geometryChanged || editorMoved(update)) this.draw(update.view);
+            }
+
+            draw(view) {
+                const { doc, selection } = view.state;
+                const value = view.state.field(field);
+                const side = view.state.facet(sideOf);
+                if (!value.shown) return;
+                const digits = Math.max(digitsOf(value.shown.a), digitsOf(value.shown.b));
+                const now = { digits, both: side === 'ab', acts: value.shown.acts || null, here: value.here };
+                const active = new Set(selection.ranges.map(range => doc.lineAt(range.head).number - 1));
+                const { scaleY } = view;
+                const top = view.documentPadding.top;
+                this.size(digits, view.contentHeight / scaleY);
+                const before = this.cells;
+                this.cells = new Map();
+                const put = (key, block, cell, isActive) => {
+                    const item = before.get(key) || this.add();
+                    before.delete(key);
+                    this.cells.set(key, item);
+                    this.fill(item, cell, (block.top + top) / scaleY, block.height / scaleY, now, isActive);
+                };
+                view.viewportLineBlocks.forEach(block => {
+                    const line = doc.lineAt(block.from).number - 1;
+                    let text = false;
+                    (Array.isArray(block.type) ? block.type : [block]).forEach((part, index) => {
+                        if (part.widget) {
+                            const cell = part.widget.cell && part.widget.cell(value, side);
+                            if (cell) put(line + '/' + index, part, cell, false);
+                        } else if (!text) {
+                            text = true;
+                            put(line, part, lineCell(value, side, line), active.has(line));
+                        }
+                    });
+                });
+                before.forEach(item => item.dom.remove());
+            }
+
+            size(digits, height) {
+                if (this.digits !== digits) this.dom.style.setProperty('--cs-diff-digits', this.digits = digits);
+                if (this.height !== height) this.dom.style.minHeight = (this.height = height) + 'px';
+            }
+
+            add() {
+                const dom = document.createElement('div');
+                const text = document.createTextNode('');
+                dom.append(text);
+                this.dom.append(dom);
+                return { dom, text, top: -1, height: -1, look: '', acts: null, key: null, room: null };
+            }
+
+            // Only what is different is written: most cells of a step stay as they are. The second number begins at a tab stop.
+            fill(item, { tone = '', old = '', own = '', change = null }, top, height, { digits, both, acts, here }, isActive) {
+                const { dom } = item;
+                const wanted = change && acts;
+                const look = 'cs-diff-cell' + (tone && ' ' + tone) + (isActive ? ' is-active' : '') + (wanted && here === change.key ? ' is-here' : '');
+                const number = !old && !own ? '' : (both ? String(old).padStart(digits) + '\t' : '') + String(own).padStart(digits);
+                if (item.look !== look) dom.className = item.look = look;
+                if (item.top !== top) dom.style.top = (item.top = top) + 'px';
+                if (item.height !== height) dom.style.height = (item.height = height) + 'px';
+                if (item.text.data !== number) item.text.data = number;
+                if (item.acts === wanted && (!wanted || item.key === change.key)) return;
+                if (item.room) item.room.remove();
+                Object.assign(item, { acts: wanted, key: wanted && change.key, room: wanted && drawDiffActs(wanted, change.key) });
+                if (item.room) dom.prepend(item.room);
+            }
+
+            destroy() {
+                this.dom.remove();
+            }
+        }, {
+            provide: plugin => EditorView.coveredMargins.of(view => {
+                const own = view.plugin(plugin);
+                return own ? { left: own.dom.getBoundingClientRect().right, elt: own.dom } : null;
+            })
+        });
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/diff-rows.js */
+    // What stands beside and between the lines of a comparison: colours of the lines, the empty room where the other side has
+    // more lines, the lines that are gone (in one column) and the rows for unchanged lines that are out of sight. The numbers
+    // and the buttons beside them are in diff-gutter.js, which asks the rows between the lines for their cell.
+    // All of it is drawn from one value, the comparison as it is at this moment, see diff-compare.js:
+    //
+    //   shown = { owner, a, b, list, folds, language, blank, wrap, rowHeight, gaps, lead, more, acts, gone, found }
+    //
+    // owner is the window. CodeMirror draws when it likes, for example after scrolling, and then no window is at hand.
+    // gone: the file does not exist any more, and what stands there as the new text is its old one: every line is a lost one.
+    // An editor is one of three sides: 'a' the old text, 'b' the new one, 'ab' both in one column: the new text with the old
+    // lines between its own. Decorations that change the height of the text come from the field, the colours of the lines only
+    // from the part of the text that is on the screen.
+
+    const DIFF = window.CodeStudioDiffModel;
+    const DIFF_FOLD_HEIGHT = 28;   // the same in code-studio-diff.css
+    const DIFF_OLD_ROWS = 200;     // old lines of one change in one column; the others on request
+    const DIFF_OLD_CONTEXT = 200;  // lines in front that are read for the colours
+    const DIFF_HEADING_LINES = 600;
+
+    const diffParts = onceForEditor(cm => {
+        const { Decoration, EditorView, Facet, StateEffect, StateField, ViewPlugin, WidgetType } = cm;
+        const show = StateEffect.define();
+        const sideOf = Facet.define({ combine: values => values[0] || 'b' });
+        const nothing = { shown: null, blocks: Decoration.none, folds: Decoration.none, here: null };
+
+        /* ---- Rows between the lines ---- */
+
+        class Gap extends WidgetType {
+            constructor(height, change) {
+                super();
+                this.height = height;
+                this.change = change;
+            }
+
+            // The buttons of lines that are gone stand beside this room and take the change from here.
+            eq(other) {
+                return other.height === this.height && (other.change && other.change.key) === (this.change && this.change.key);
+            }
+
+            get estimatedHeight() {
+                return this.height;
+            }
+
+            toDOM() {
+                const element = document.createElement('div');
+                element.className = 'cs-diff-gap';
+                element.setAttribute('aria-hidden', 'true');
+                return this.updateDOM(element) && element;
+            }
+
+            updateDOM(element) {
+                element.style.height = this.height + 'px';
+                return true;
+            }
+
+            // The band goes on under the numbers. Only the buttons of lines that are gone stand there.
+            cell(_value, side) {
+                const { change } = this;
+                return change && side === 'b' && change.b0 === change.b1 ? { tone: 'is-gap', change } : null;
+            }
+        }
+
+        class FoldRow extends WidgetType {
+            constructor(fold, side) {
+                super();
+                this.fold = fold;
+                this.side = side;
+            }
+
+            eq(other) {
+                return other.fold.id === this.fold.id && other.fold.size === this.fold.size && other.side === this.side;
+            }
+
+            get estimatedHeight() {
+                return DIFF_FOLD_HEIGHT;
+            }
+
+            toDOM(view) {
+                const line = this.fold[this.side === 'a' ? 'a0' : 'b0'] + this.fold.size;
+                return drawDiffFold(this.fold, this.side, this.side === 'a' ? '' : diffHeading(view.state.doc, line));
+            }
+
+            cell() {
+                return { tone: 'is-fold' };
+            }
+
+            ignoreEvent() {
+                return true;
+            }
+        }
+
+        // One line that is gone. The colours are worked out when it comes on the screen.
+        class OldLine extends WidgetType {
+            constructor(shown, change, index) {
+                super();
+                Object.assign(this, { shown, change, index });
+            }
+
+            eq(other) {
+                return other.index === this.index && other.change.key === this.change.key && other.shown.a === this.shown.a && other.shown.language === this.shown.language && other.shown.found === this.shown.found;
+            }
+
+            get estimatedHeight() {
+                return this.shown.rowHeight;
+            }
+
+            toDOM(view) {
+                return runWithInstance(this.shown.owner, () => drawDiffOldLine(this.shown, this.change, this.index, view));
+            }
+
+            cell() {
+                return { tone: 'is-del', old: this.change.a0 + this.index + 1, change: this.index ? null : this.change };
+            }
+
+            ignoreEvent() {
+                return true;
+            }
+        }
+
+        class OldMore extends WidgetType {
+            constructor(change, hidden) {
+                super();
+                Object.assign(this, { change, hidden });
+            }
+
+            eq(other) {
+                return other.change.key === this.change.key && other.hidden === this.hidden;
+            }
+
+            get estimatedHeight() {
+                return DIFF_FOLD_HEIGHT;
+            }
+
+            toDOM() {
+                return drawDiffMore(this.change, this.hidden);
+            }
+
+            cell() {
+                return { tone: 'is-fold is-del' };
+            }
+
+            ignoreEvent() {
+                return true;
+            }
+        }
+
+        // The rows that belong to one change on one side.
+        function rowsOf(shown, change, side, doc) {
+            const { a0, a1, b0, b1, key } = change;
+            const [end, lines] = side === 'a' ? [a1, a1 - a0] : [side === 'b' ? b1 : b0, b1 - b0];
+            const last = end >= doc.lines;
+            const at = last ? doc.length : doc.line(end + 1).from;
+            const row = (widget, index) => Decoration.widget({ widget, block: true, side: (last ? 1 : -9000) + index, key }).range(at);
+            if (side !== 'ab') {
+                const measured = shown.gaps && shown.gaps.get(key);
+                const height = measured ? measured[side] : Math.max(0, (side === 'a' ? b1 - b0 : a1 - a0) - lines) * shown.rowHeight;
+                return height > 0.4 ? [row(new Gap(height, change), 0)] : [];
+            }
+            const count = a1 - a0;
+            const seen = Math.min(count, shown.more.get(key) || DIFF_OLD_ROWS);
+            const rows = Array.from({ length: seen }, (_, index) => row(new OldLine(shown, change, index), index));
+            if (seen < count) rows.push(row(new OldMore(change, count - seen), seen));
+            return rows;
+        }
+
+        // Room that brings the first line on the screen to the same height on both sides, see diff-align.js.
+        function leadRows(shown, side, doc) {
+            const lead = shown.lead && shown.lead[side];
+            if (!lead || lead.line >= doc.lines) return [];
+            return [Decoration.widget({ widget: new Gap(lead.height, null), block: true, side: -9500, key: 'lead' }).range(doc.line(lead.line + 1).from)];
+        }
+
+        function drawFolds(shown, side, doc) {
+            const start = side === 'a' ? 'a0' : 'b0';
+            return Decoration.set(shown.folds.map(fold => Decoration.replace({ widget: new FoldRow(fold, side), block: true })
+                .range(doc.line(fold[start] + 1).from, doc.line(fold[start] + fold.size).to)));
+        }
+
+        // Only what stands at other changes than before is made again.
+        function drawBlocks(value, shown, side, doc) {
+            const old = value.shown;
+            const again = !old || old.a !== shown.a || old.rowHeight !== shown.rowHeight || old.wrap !== shown.wrap || old.more !== shown.more || old.language !== shown.language || (side === 'ab' && old.found !== shown.found);
+            const [was, now] = [again ? [] : old.list, shown.list];
+            const same = (x, y) => x === y || (x.key === y.key && x.a1 - x.a0 === y.a1 - y.a0 && x.b1 - x.b0 === y.b1 - y.b0);
+            const kept = change => (old.gaps && old.gaps.get(change.key)) === (shown.gaps && shown.gaps.get(change.key));
+            if (again) return Decoration.set([...now.flatMap(change => rowsOf(shown, change, side, doc)), ...leadRows(shown, side, doc)], true);
+            let head = 0;
+            const least = Math.min(was.length, now.length);
+            while (head < least && same(was[head], now[head])) head += 1;
+            let tail = 0;
+            while (tail < least - head && same(was[was.length - 1 - tail], now[now.length - 1 - tail])) tail += 1;
+            const fresh = now.slice(head, now.length - tail);
+            const gone = new Set(was.slice(head, was.length - tail).map(change => change.key));
+            let [from, to] = [0, doc.length];
+            if (side !== 'ab' && old.gaps !== shown.gaps) {
+                now.forEach((change, index) => {
+                    if ((index >= head && index < now.length - tail) || kept(change)) return;
+                    gone.add(change.key);
+                    fresh.push(change);
+                });
+            } else if (!gone.size && !fresh.length) {
+                if (old.lead === shown.lead) return value.blocks;
+            } else {
+                const start = side === 'a' ? 'a' : 'b';
+                if (head && old.lead === shown.lead) from = doc.line(Math.min(doc.lines, now[head - 1][start + '1'] + 1)).from;
+                if (tail && old.lead === shown.lead) to = doc.line(Math.min(doc.lines, now[now.length - tail][start + '0'] + 1)).from;
+            }
+            const add = fresh.flatMap(change => rowsOf(shown, change, side, doc));
+            if (old.lead !== shown.lead) {
+                gone.add('lead');
+                add.push(...leadRows(shown, side, doc));
+            }
+            return value.blocks.update({ filter: (_from, _to, row) => !gone.has(row.spec.key), filterFrom: from, filterTo: to, add, sort: true });
+        }
+
+        const field = StateField.define({
+            create: () => nothing,
+            update(value, transaction) {
+                let next = value;
+                if (transaction.docChanged && value.shown) next = { ...value, blocks: value.blocks.map(transaction.changes), folds: value.folds.map(transaction.changes) };
+                const side = transaction.state.facet(sideOf);
+                for (const effect of transaction.effects) {
+                    if (!effect.is(show)) continue;
+                    const shown = effect.value;
+                    const { newDoc: doc } = transaction;
+                    next = { ...next, shown, blocks: drawBlocks(next, shown, side, doc), folds: next.shown && next.shown.folds === shown.folds && !transaction.docChanged ? next.folds : drawFolds(shown, side, doc) };
+                }
+                if (next.shown && (next !== value || transaction.selection)) {
+                    const line = transaction.newDoc.lineAt(transaction.newSelection.main.head).number - 1;
+                    const change = DIFF.changeAt(next.shown.list, line, side === 'a' ? 'a' : 'b', transaction.newDoc.lines);
+                    const here = change ? change.key : null;
+                    if (here !== next.here) next = { ...next, here };
+                }
+                return next;
+            },
+            provide: own => [
+                EditorView.decorations.from(own, value => value.blocks), EditorView.decorations.from(own, value => value.folds),
+                EditorView.atomicRanges.of(view => view.state.field(own).folds)
+            ]
+        });
+
+        /* ---- The colours of the lines on the screen ---- */
+
+        const lineAdd = Decoration.line({ class: 'cs-diff-add' });
+        const lineDel = Decoration.line({ class: 'cs-diff-del' });
+        const part = Decoration.mark({ class: 'cs-diff-part' });
+        const paint = ViewPlugin.fromClass(class {
+            constructor(view) {
+                this.read(view);
+            }
+
+            update(update) {
+                const [was, now] = [update.startState, update.state].map(editorState => editorState.field(field).shown);
+                if (was !== now || editorMoved(update)) this.read(update.view);
+            }
+
+            read(view) {
+                const { shown } = view.state.field(field);
+                this.decorations = shown ? runWithInstance(shown.owner, () => this.linesOf(view, shown)) : Decoration.none;
+            }
+
+            linesOf(view, shown) {
+                const { doc } = view.state;
+                const side = view.state.facet(sideOf) === 'a' ? 'a' : 'b';
+                const ranges = [];
+                let next = 0;
+                for (const { from, to } of view.visibleRanges) {
+                    const [first, last] = [Math.max(next, doc.lineAt(from).number - 1), doc.lineAt(to).number];
+                    for (let at = DIFF.firstFrom(shown.list, first, side); at < shown.list.length && shown.list[at][side + '0'] < last; at += 1) {
+                        const change = shown.list[at];
+                        const [start, end] = [change[side + '0'], change[side + '1']];
+                        if (start === end) continue;
+                        for (let line = Math.max(start, first); line < Math.min(end, last); line += 1) ranges.push((side === 'a' || shown.gone ? lineDel : lineAdd).range(doc.line(line + 1).from));
+                        const base = doc.line(start + 1).from;
+                        diffEmphasis(shown, change)[side].forEach(([left, right]) => {
+                            if (base + left < to && base + right > from && base + right <= doc.length) ranges.push(part.range(base + left, base + right));
+                        });
+                    }
+                    next = last;
+                }
+                return Decoration.set(ranges, true);
+            }
+        }, { decorations: plugin => plugin.decorations });
+
+        const gutter = diffGutter(cm, { field, sideOf });
+        return { show, field, sideOf, extensions: side => [sideOf.of(side), field, paint, gutter] };
     });
 
-    // Without a conflict in Git (marks somebody has committed) only the lines of the two sides can be compared.
+    // The comparison an editor shows at this moment.
+    function shownDiff(editorState) {
+        const parts = diffParts();
+        const value = parts && editorState.field(parts.field, false);
+        return value ? value.shown : null;
+    }
+
+    /* ---- What the rows look like ---- */
+
+    // "42 unchanged lines" with the ways to see them. In two columns the new side says in which part of the file it goes on.
+    function drawDiffFold(fold, side, heading) {
+        const row = document.createElement('div');
+        row.className = 'cs-diff-fold';
+        row.dataset.diffFold = fold.id;
+        const button = (way, icon, label) => `<button type="button" tabindex="-1" class="cs-diff-fold-more" data-diff-way="${way}" title="${esc(label)}" aria-label="${esc(label)}">${csIcon(icon, 13)}</button>`;
+        const count = countedText('codeStudio.diffUnchanged', ['1 unchanged line', '1 unchanged line', '{{count}} unchanged lines'], fold.size);
+        const step = formatNumber(DIFF.FOLD_STEP);
+        const more = fold.size > DIFF.FOLD_STEP * 2 ? button('up', 'chevron-down', tr('codeStudio.diffMoreAbove', 'Show the first {{count}} of them', { count: step }))
+            + button('down', 'chevron-up', tr('codeStudio.diffMoreBelow', 'Show the last {{count}} of them', { count: step })) : '';
+        const all = tr('codeStudio.diffShowLines', 'Show these lines');
+        const text = side === 'b' && heading ? '' : `<span class="cs-diff-fold-count">${esc(count)}</span>`;
+        row.innerHTML = `<div class="cs-diff-fold-room"><span class="cs-diff-fold-ways">${more}</span><button type="button" tabindex="-1" class="cs-diff-fold-all" data-diff-way="all" title="${esc(all)}" aria-label="${esc(count + '. ' + all)}">${text}${heading ? `<code>${esc(heading)}</code>` : ''}</button></div>`;
+        return row;
+    }
+
+    // The function or the section that the line stands in: the nearest line above it that is not indented.
+    function diffHeading(doc, line) {
+        for (let at = line; at > Math.max(0, line - DIFF_HEADING_LINES); at -= 1) {
+            if (at >= doc.lines) continue;
+            const { text } = doc.line(at + 1);
+            if (/^[\p{L}_$#@.[]/u.test(text) && !/^(else|end|fi|done|esac)\b/.test(text)) return at === line ? '' : text.slice(0, 200).trim();
+        }
+        return '';
+    }
+
+    function drawDiffMore(change, hidden) {
+        const row = document.createElement('div');
+        row.className = 'cs-diff-fold is-old';
+        row.csKey = change.key;
+        const text = countedText('codeStudio.changeMoreLines', ['1 more line', '1 more line', '{{count}} more lines'], hidden);
+        row.innerHTML = `<div class="cs-diff-fold-room"><button type="button" tabindex="-1" class="cs-diff-fold-all" data-diff-more title="${esc(tr('codeStudio.diffShowLines', 'Show these lines'))}"><span class="cs-diff-fold-count">${esc(text)}</span></button></div>`;
+        return row;
+    }
+
+    // One old line with the colours of the code, drawn like those of the peek in the editor.
+    function drawDiffOldLine(shown, change, index, view) {
+        const { lines, starts, spans } = diffOldText(shown, change);
+        const text = lines[index];
+        const start = starts[index];
+        let low = 0;
+        for (let high = spans.length; low < high;) {
+            const middle = (low + high) >> 1;
+            if (spans[middle].to <= start) low = middle + 1;
+            else high = middle;
+        }
+        const own = [];
+        for (let at = low; at < spans.length && spans[at].from < start + text.length; at += 1) own.push(spans[at]);
+        const from = start - starts[0];
+        const parts = diffEmphasis(shown, change).a.filter(part => part[0] < from + text.length && part[1] > from)
+            .map(part => [Math.max(0, part[0] - from), Math.min(text.length, part[1] - from)]);
+        const row = drawPeekLine({ text, spans: own, start, parts, indent: wrapIndentColumns(text, view.state.tabSize) });
+        row.classList.add('cs-diff-old');
+        row.csLine = change.a0 + index;
+        if (shown.found) markDiffFound(row.lastChild, shown.a.line(row.csLine + 1), shown.found);
+        return row;
+    }
+
+    // The matches of the find bar in an old line, which is no text of an editor.
+    function markDiffFound(code, line, { matches, current }) {
+        for (let at = findFirstFrom(matches, line.from); at < matches.length && matches[at].from < line.to; at += 1) {
+            const { from, to } = matches[at];
+            const name = 'cs-find-match' + (current && current.from === from && current.to === to ? ' cs-find-current' : '');
+            let place = line.from;
+            const texts = [];
+            for (let walk = document.createTreeWalker(code, NodeFilter.SHOW_TEXT), node = walk.nextNode(); node; node = walk.nextNode()) texts.push(node);
+            texts.forEach(node => {
+                const [start, end] = [Math.max(0, from - place), Math.min(node.length, to - place)];
+                place += node.length;
+                if (start >= end) return;
+                const mark = document.createElement('span');
+                mark.className = name;
+                const range = document.createRange();
+                range.setStart(node, start);
+                range.setEnd(node, end);
+                range.surroundContents(mark);
+            });
+        }
+    }
+
+    const diffOldTexts = new WeakMap();
+
+    // The old lines of a change with the places of their colours. Some lines in front are read along: a comment that began there
+    // is one here too.
+    function diffOldText(shown, change) {
+        const known = diffOldTexts.get(change.key);
+        if (known && known.a === shown.a && known.language === shown.language) return known;
+        const first = Math.max(0, change.a0 - DIFF_OLD_CONTEXT);
+        const above = docLines(shown.a, first, change.a0);
+        const lines = docLines(shown.a, change.a0, change.a1);
+        const starts = [above.reduce((sum, line) => sum + line.length + 1, 0)];
+        lines.forEach(line => starts.push(starts[starts.length - 1] + line.length + 1));
+        const text = { a: shown.a, language: shown.language, lines, starts, spans: highlightText(state.cmModule, [...above, ...lines].join('\n'), shown.language) };
+        diffOldTexts.set(change.key, text);
+        return text;
+    }
+
+    const diffEmphasised = new WeakMap();
+    const NO_PARTS = { a: [], b: [] };
+
+    // The words that differ inside of the lines of a change: places counted from the start of its first line, on both sides.
+    function diffEmphasis(shown, change) {
+        if (change.a0 === change.a1 || change.b0 === change.b1 || change.rough) return NO_PARTS;
+        const known = diffEmphasised.get(change.key);
+        if (known) return known;
+        const [before, after] = [docLines(shown.a, change.a0, change.a1).join('\n'), docLines(shown.b, change.b0, change.b1).join('\n')];
+        const [a, b] = peekEmphasis(before, after);
+        // Where white space does not count it does not shine either.
+        const seen = (text, parts) => (shown.blank ? parts.filter(([from, to]) => text.slice(from, to).trim()) : parts);
+        const parts = { a: seen(before, a), b: seen(after, b) };
+        diffEmphasised.set(change.key, parts);
+        return parts;
+    }
+
+    function drawDiffActs(acts, key) {
+        const box = document.createElement('span');
+        box.className = 'cs-diff-act-room';
+        box.csKey = key;
+        box.innerHTML = acts.map(({ id, icon, title, reason }) => `<button type="button" tabindex="-1" data-diff-act="${id}" title="${esc(title)}"${reason ? ' aria-disabled="true"' : ''}>${csIcon(icon, 14)}</button>`).join('')
+            + `<button type="button" tabindex="-1" data-diff-act="menu" title="${esc(tr('codeStudio.changeMenu', 'This change'))}">${csIcon('more', 14)}</button>`;
+        return box;
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/diff-align.js */
+    // Keeps both columns of a comparison at the same height and moves them sideways together.
+    //
+    // Without "word wrap" every line is as high as the others: the empty room of a change is so many rows, and nothing has to be
+    // measured. With it the heights are only known for what was on the screen. Then the changes on the screen are measured, and
+    // the first common line is brought to the same height on both sides ("lead"), whatever was estimated above it. The unchanged
+    // lines break at the same places on both sides, because the room for the text is made equally wide.
+    //
+    // The scroll bars for the way sideways lie below both texts and not at the end of a long file.
+    //
+    // It is done right after the editors have measured themselves and before the picture is painted (a microtask).
+
+    const DIFF_ALIGN_ROUNDS = 8;
+
+    // { a, b } are the editors (one column has only b), room the element that knows the widths, bars the scroll bars below them,
+    // change(patch) gives the comparison other values and shows them.
+    function createDiffAlign({ a = null, b, room, bars, shown, change }) {
+        let waiting = false;
+        let rounds = 0;
+        let frame = 0;
+        let gone = false;
+        let width = 0;
+
+        const lineTop = (view, line) => {
+            const { doc } = view.state;
+            if (line >= doc.lines) return textPart(view.lineBlockAt(doc.length)).bottom;
+            return view.lineBlockAt(doc.line(line + 1).from).top; // With the empty room in front of the line.
+        };
+        const textPart = block => (Array.isArray(block.type) ? block.type.find(part => !part.widget) || block : block);
+        const textTop = (view, line) => textPart(view.lineBlockAt(view.state.doc.line(line + 1).from)).top;
+
+        // What the changes on the screen need.
+        function measuredGaps() {
+            const { list, gaps, rowHeight } = shown();
+            const lineAt = pos => b.state.doc.lineAt(pos).number - 1;
+            const { from, to } = b.viewport;
+            const [first, last] = [Math.max(0, DIFF.firstFrom(list, lineAt(from), 'b') - 1), lineAt(to) + 1];
+            let next = null;
+            for (let index = first; index < list.length && list[index].b0 <= last; index += 1) {
+                const item = list[index];
+                const [ha, hb] = [lineTop(a, item.a1) - lineTop(a, item.a0), lineTop(b, item.b1) - lineTop(b, item.b0)];
+                const [ga, gb] = [Math.max(0, hb - ha), Math.max(0, ha - hb)];
+                const more = item.a1 - item.a0 - (item.b1 - item.b0);
+                const known = gaps.get(item.key) || { a: Math.max(0, -more) * rowHeight, b: Math.max(0, more) * rowHeight }; // As in rowsOf().
+                if (Math.abs(known.a - ga) < 0.5 && Math.abs(known.b - gb) < 0.5) continue;
+                if (!next) next = new Map(gaps);
+                next.set(item.key, { a: ga, b: gb });
+            }
+            return next;
+        }
+
+        // The first line in sight that stands on both sides, and how far it is off.
+        function measuredLead() {
+            const { list, folds, lead } = shown();
+            const { from, to } = b.viewport;
+            const { doc } = b.state;
+            const last = doc.lineAt(to).number;
+            let line = doc.lineAt(from).number - 1;
+            for (let guard = 0; line < last && guard < 200; guard += 1) {
+                const fold = folds.find(item => item.b0 <= line && line < item.b0 + item.size);
+                if (fold) line = fold.b0 + fold.size;
+                else if (!DIFF.isCommon(list, line, 'b')) line = list[DIFF.firstFrom(list, line, 'b')].b1;
+                else break;
+            }
+            if (line >= last || line >= doc.lines) return undefined;
+            const across = DIFF.lineAcross(list, line, 'b');
+            const off = textTop(a, across) - textTop(b, line);
+            if (Math.abs(off) < 0.5) return undefined;
+            const [hadA, hadB] = [lead && lead.a && lead.a.line <= across ? lead.a.height : 0, lead && lead.b && lead.b.line <= line ? lead.b.height : 0];
+            const need = off - hadA + hadB;
+            return Math.abs(need) < 0.5 ? null : need > 0 ? { b: { line, height: need } } : { a: { line: across, height: -need } };
+        }
+
+        function run() {
+            waiting = false;
+            const now = shown();
+            if (gone || !now || !b.dom.isConnected || !b.dom.offsetParent) return;
+            const rowHeight = b.defaultLineHeight;
+            if (Math.abs(rowHeight - now.rowHeight) > 0.01) {
+                change({ rowHeight, gaps: now.wrap ? new Map() : null, lead: null });
+                return;
+            }
+            if (!now.wrap || rounds > DIFF_ALIGN_ROUNDS) return;
+            rounds += 1;
+            const gaps = measuredGaps();
+            if (gaps) {
+                change({ gaps });
+                return;
+            }
+            const lead = measuredLead();
+            if (lead !== undefined) change({ lead });
+        }
+
+        // The room for the text: as wide on both sides, and as wide as the longest line that was on the screen.
+        function widths() {
+            const views = a ? [a, b] : [b];
+            const gutters = views.map(view => view.scrollDOM.querySelector('.cm-gutters').offsetWidth);
+            const put = (element, name, value) => { if (element.style.getPropertyValue(name) !== value) element.style.setProperty(name, value); };
+            put(room, '--cs-diff-shift', a ? (gutters[1] - gutters[0]) / 2 + 'px' : '0px');
+            const spaces = views.map((view, index) => view.scrollDOM.clientWidth - gutters[index]);
+            views.forEach((view, index) => {
+                put(view.dom, '--cs-code-left', gutters[index] + 'px');
+                put(view.dom, '--cs-code-room', spaces[index] + 'px');
+            });
+            width = b.lineWrapping ? 0 : Math.max(width, ...views.map(view => view.contentDOM.scrollWidth));
+            const wide = width > Math.min(...spaces) + 1;
+            put(room, '--cs-diff-width', wide ? width + 'px' : '0px');
+            if (bars.hidden === wide) bars.hidden = !wide;
+            if (wide) views.forEach((_view, index) => put(bars.children[index].firstChild, 'width', gutters[index] + width + 'px'));
+        }
+
+        function schedule() {
+            if (a && !waiting) {
+                waiting = true;
+                Promise.resolve().then(run);
+            }
+            if (frame) return;
+            frame = requestAnimationFrame(() => {
+                frame = 0;
+                rounds = 0;
+                if (!gone && b.dom.offsetParent) widths();
+            });
+        }
+
+        // Sideways everything goes together: the texts and the bars below them.
+        const movers = [...(a ? [a.scrollDOM] : []), b.scrollDOM, ...bars.children];
+        const follow = event => {
+            const left = event.currentTarget.scrollLeft;
+            movers.forEach(element => { if (element !== event.currentTarget && Math.abs(element.scrollLeft - left) >= 1) element.scrollLeft = left; });
+        };
+        movers.forEach(element => element.addEventListener('scroll', follow, { passive: true }));
+        schedule();
+        return {
+            schedule,
+            // Another font, another text: the longest line of before says nothing any more.
+            forgetWidth() { width = 0; schedule(); },
+            dispose() {
+                gone = true;
+                cancelAnimationFrame(frame);
+                movers.forEach(element => element.removeEventListener('scroll', follow));
+            }
+        };
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/diff-overview.js */
+    // The scroll bar of a comparison, with the changes of both sides in it: on the left the lines that are gone, on the right the
+    // new ones. A press on a mark goes to the change.
+
+    const DIFF_OVERVIEW_MS = 120;
+    const DIFF_OVERVIEW_NEAR = 2; // pixels
+
+    function mountDiffOverview(body, { view, scroller, shown, go }) {
+        const strip = diffElement('cs-diff-overview');
+        strip.setAttribute('aria-hidden', 'true');
+        const marks = ['del', 'add'].map(tone => {
+            const mark = document.createElement('i');
+            mark.dataset.csTone = tone;
+            strip.append(mark);
+            return mark;
+        });
+        const thumb = document.createElement('b');
+        strip.append(thumb);
+        body.append(strip);
+        let places = [];
+        let timer = 0;
+        let frame = 0;
+
+        function draw() {
+            clearTimeout(timer);
+            timer = setTimeout(bind(drawNow), DIFF_OVERVIEW_MS);
+        }
+
+        function drawNow() {
+            const now = shown();
+            const height = strip.clientHeight;
+            const total = scroller.scrollHeight;
+            if (!now || !height || !view.dom.isConnected) return;
+            strip.classList.toggle('is-still', total <= scroller.clientHeight + 1);
+            const scale = Math.min(1, height / Math.max(1, total));
+            const { doc } = view.state;
+            const topOf = line => view.documentPadding.top + (line >= doc.lines ? view.lineBlockAt(doc.length).bottom : view.lineBlockAt(doc.line(line + 1).from).top);
+            places = [];
+            const paths = [[], []];
+            let last = [null, null];
+            now.list.forEach(change => {
+                const rows = Math.max(change.a1 - change.a0, change.b1 - change.b0);
+                const top = topOf(change.b0) * scale;
+                const bottom = Math.max(top + 2, topOf(change.b1) * scale, top + (change.b0 === change.b1 ? rows * now.rowHeight * scale : 0));
+                places.push([top, bottom, change]);
+                [change.a1 > change.a0, change.b1 > change.b0].forEach((has, side) => {
+                    if (!has) return;
+                    const [from, to] = [Math.round(top), Math.max(Math.round(top) + 2, Math.round(bottom))];
+                    if (last[side] && from <= last[side][1] + 1) last[side][1] = Math.max(last[side][1], to);
+                    else paths[side].push(last[side] = [from, to]);
+                });
+            });
+            if (now.gone) paths.reverse(); // The only text is the one of a file that is deleted.
+            marks.forEach((mark, side) => { mark.style.clipPath = `path("${paths[side].map(([from, to]) => `M0 ${from}h99v${to - from}h-99z`).join('') || 'M0 0z'}")`; });
+            follow();
+        }
+
+        function follow() {
+            if (frame) return;
+            frame = requestAnimationFrame(() => {
+                frame = 0;
+                const total = Math.max(1, scroller.scrollHeight);
+                const height = strip.clientHeight;
+                thumb.style.transform = `translateY(${Math.round(scroller.scrollTop / total * height)}px)`;
+                thumb.style.height = Math.max(12, Math.round(scroller.clientHeight / total * height)) + 'px';
+            });
+        }
+
+        // A press on a mark goes to its change, beside them the text follows the pointer like at a scroll bar.
+        strip.addEventListener('pointerdown', bind(event => {
+            if (event.button) return;
+            event.preventDefault();
+            const { top, height } = strip.getBoundingClientRect();
+            const at = event.clientY - top;
+            const near = places.find(([from, to]) => at >= from - DIFF_OVERVIEW_NEAR && at <= to + DIFF_OVERVIEW_NEAR);
+            const total = scroller.scrollHeight;
+            const start = scroller.scrollTop;
+            const inside = at >= start / total * height && at <= (start + scroller.clientHeight) / total * height;
+            if (near && !inside) {
+                go(near[2]);
+                return;
+            }
+            if (!inside) scroller.scrollTop = at / height * total - scroller.clientHeight / 2;
+            const from = scroller.scrollTop;
+            strip.setPointerCapture(event.pointerId);
+            strip.classList.add('is-held');
+            const move = next => { scroller.scrollTop = from + (next.clientY - event.clientY) / height * total; };
+            const end = () => {
+                strip.classList.remove('is-held');
+                strip.removeEventListener('pointermove', move);
+                strip.removeEventListener('lostpointercapture', end);
+            };
+            strip.addEventListener('pointermove', move);
+            strip.addEventListener('lostpointercapture', end);
+        }));
+        strip.addEventListener('wheel', event => { scroller.scrollTop += event.deltaMode ? event.deltaY * 20 : event.deltaY; }, { passive: true });
+        scroller.addEventListener('scroll', follow, { passive: true });
+        const sizes = new ResizeObserver(() => draw());
+        sizes.observe(strip);
+        drawNow();
+        return {
+            draw,
+            dispose() {
+                clearTimeout(timer);
+                cancelAnimationFrame(frame);
+                sizes.disconnect();
+                scroller.removeEventListener('scroll', follow);
+                strip.remove();
+            }
+        };
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/diff-view.js */
+    // The editors of a comparison: two columns that scroll as one, or one column with the old lines between the new ones. Here
+    // the two texts, their comparison and what is hidden change together: whoever changes one of them gets a picture in which
+    // everything fits, in the same step.
+    //
+    //   const surface = mountDiffViews(body, { tab, live, a, b, compared, blank, ends, hide, unified, single, gone, acts, names, kept });
+    //   surface.takeNew(doc, changes, undone), surface.takeOld(doc)     another text on one side
+    //   surface.set({ blank, hide, acts })
+    //   surface.show(change), surface.step(1), surface.reveal(line)
+    //
+    // A key costs as little as in an editor: the edited lines count as changed at once (roughEdit), which moves everything to
+    // its right place, and in the next frame they are compared. Where that takes longer it waits for a pause.
+
+    const DIFF_MANY_EDITS = 40;  // more places in one step (replace all) are compared at once
+    // What an editor has from others, and which of it a comparison can use: nothing that hides or adds lines on one side only,
+    // and no marks at the edge, the overview shows the changes of both sides.
+    const DIFF_EXTENSIONS = {
+        a: ['find-marks', 'indent-guides', 'bracket-colors'],
+        b: ['find-marks', 'indent-guides', 'bracket-colors', 'tag-pairs'],
+        ab: ['find-marks', 'indent-guides', 'bracket-colors', 'tag-pairs', 'sticky-scroll']
+    };
+
+    function diffElement(className, ...children) {
+        const element = document.createElement('div');
+        element.className = className;
+        element.append(...children);
+        return element;
+    }
+
+    function mountDiffViews(body, options) {
+        const { tab, live, unified, single, gone: lost, names, kept } = options;
+        const target = state;
+        const cm = target.cmModule;
+        const parts = diffParts(cm);
+        const fromTab = diffFromTab(cm);
+        let compared = null;
+        let shown = null;
+        let edits = null;     // from compared.b to the text of now
+        let editable = !!live;
+        let frame = 0;
+        let timer = 0;
+        let gone = false;
+        let editors = {};
+        let align = null;
+        let overview = null;
+
+        /* ---- The building ---- */
+
+        const scroll = diffElement('cs-diff-scroll');
+        const panes = diffElement('cs-diff-panes');
+        const bars = diffElement('cs-diff-bars' + (unified ? ' is-one' : ''), ...(unified ? ['b'] : ['a', 'b']).map(() => diffElement('cs-diff-bar', diffElement(''))));
+        bars.hidden = true;
+        bars.setAttribute('aria-hidden', 'true');
+        scroll.append(panes);
+        body.dataset.diffMode = single ? 'single' : unified ? 'unified' : 'split';
+        body.replaceChildren(scroll, bars);
+        showActs();
+
+        // The gutter is as wide as what can be done.
+        function showActs() {
+            const count = (options.acts || []).length;
+            if (count) body.style.setProperty('--cs-diff-acts', count);
+            else body.style.removeProperty('--cs-diff-acts');
+            body.dataset.diffActs = count;
+        }
+
+        function compareNow(a, b) {
+            compared = compareDocs(cm, a, b, { blank: options.blank, ends: options.ends });
+            edits = null;
+        }
+
+        function firstShown(rowHeight) {
+            const { list } = compared;
+            const folds = options.hide ? DIFF.foldsOf(list, { b: compared.b.lines }) : [];
+            const wrap = editorSettings().wordWrap && !unified;
+            const before = kept && options.hide && kept.lists === list.length && kept.lines === compared.b.lines ? kept.folds : folds;
+            return {
+                owner: target, a: compared.a, b: compared.b, list, folds: before, language: tab.language, blank: options.blank, wrap, rowHeight, gaps: wrap ? new Map() : null, lead: null, more: new Map(),
+                acts: options.acts || null, gone: !!lost
+            };
+        }
+
+        function editorExtensions(side, compartments) {
+            const isNew = side !== 'a';
+            const { settings, indent, scheme, policy } = compartments;
+            const mounted = mountEditorExtensions(cm, tab, DIFF_EXTENSIONS[side]);
+            const extensions = [
+                options.ends ? cm.EditorState.lineSeparator.of('\n') : [],
+                parts.extensions(side),
+                cm.EditorState.phrases.of(editorPhrases()),
+                cm.EditorView.contentAttributes.of(() => ({ 'aria-label': isNew ? names.b : names.a, tabindex: '0' })),
+                mounted.extensions,
+                cm.highlightSpecialChars({ render: specialCharMark }),
+                cm.tooltips({ parent: editorTooltipLayer(), position: 'fixed', tooltipSpace: editorTooltipSpace }),
+                wrapIndentExtension(cm),
+                cm.drawSelection(), cm.dropCursor(),
+                cm.EditorState.allowMultipleSelections.of(true),
+                indent.of(tabIndentExtensions(cm, live && live.tab && isNew ? live.tab : tab)),
+                settings.of(editorSettingsExtensions(cm)),
+                scheme.of(codeMirrorSchemeExtensions(cm)),
+                policy.of(policyOf(side)),
+                isNew && live ? [cm.closeBrackets(), cm.autocompletion({ icons: false, addToOptions: [{ render: completionSign, position: 20 }], positionInfo: placeCompletionInfo }), cm.indentOnInput()] : [],
+                cm.rectangularSelection(), cm.crosshairCursor(), cm.highlightSelectionMatches(), cm.bracketMatching(),
+                languageExtension(cm, tab.language),
+                isNew && live ? undoKeys() : [],
+                cm.keymap.of([
+                    ...(isNew && live ? [cm.indentWithTab, ...cm.closeBracketsKeymap] : []),
+                    ...cm.defaultKeymap.filter(binding => binding.key !== 'Mod-i'),
+                    ...cm.searchKeymap.filter(binding => binding.key === 'Mod-d' || binding.key === 'Mod-Shift-l'),
+                    ...(isNew && live ? cm.completionKeymap : [])
+                ]),
+                cm.EditorView.domEventHandlers({ focus: bind((_event, view) => {
+                    tab.focusedView = view;
+                    emit('editor-focus', { tab, view });
+                    drawEditorState();
+                }) }),
+                cm.EditorView.theme({
+                    '.cm-selectionBackground': { background: 'var(--cs-selection) !important' },
+                    '&.cm-focused .cm-selectionBackground': { background: 'var(--cs-selection-strong) !important' }
+                }),
+                cm.EditorView.updateListener.of(bind(update => afterUpdate(side, update)))
+            ];
+            return { extensions, mounted };
+        }
+
+        function policyOf(side) {
+            const write = side !== 'a' && editable && canWrite();
+            return [cm.EditorState.readOnly.of(!write), cm.EditorView.editable.of(write)];
+        }
+
+        // Undo belongs to the tab, also when the browser asks for it (the menu of a phone, a gesture).
+        function undoKeys() {
+            const ask = name => bind(() => { live[name](); return true; });
+            return [
+                cm.Prec.high(cm.keymap.of([
+                    { key: 'Mod-z', run: ask('undo'), preventDefault: true }, { key: 'Mod-y', mac: 'Mod-Shift-z', run: ask('redo'), preventDefault: true }, { linux: 'Ctrl-Shift-z', win: 'Ctrl-Shift-z', run: ask('redo'), preventDefault: true }
+                ])),
+                cm.EditorView.domEventHandlers({ beforeinput: event => {
+                    const name = { historyUndo: 'undo', historyRedo: 'redo' }[event.inputType];
+                    if (!name) return false;
+                    event.preventDefault();
+                    return ask(name)();
+                } })
+            ];
+        }
+
+        function createEditor(side, doc, parent) {
+            const compartments = { settings: new cm.Compartment(), indent: new cm.Compartment(), scheme: new cm.Compartment(), policy: new cm.Compartment() };
+            const { extensions, mounted } = editorExtensions(side, compartments);
+            const length = doc.length;
+            const place = pos => Math.min(length, Math.max(0, pos || 0));
+            const selection = kept && kept[side === 'a' ? 'a' : 'b'] ? { anchor: place(kept[side === 'a' ? 'a' : 'b'].anchor), head: place(kept[side === 'a' ? 'a' : 'b'].head) } : undefined;
+            const editorState = cm.EditorState.create({ doc, selection, extensions });
+            const view = new cm.EditorView({
+                state: editorState.update({ effects: parts.show.of(shown) }).state, parent,
+                dispatchTransactions: side === 'a' ? undefined : bind((transactions, editor) => dispatchNew(transactions, editor))
+            });
+            view.csSettings = compartments.settings;
+            view.csIndent = compartments.indent;
+            view.csScheme = compartments.scheme;
+            view.csPolicy = compartments.policy;
+            view.csPolicyOf = () => policyOf(side);
+            view.csLight = usesLightEditorTheme();
+            if (!unified) view.csScroller = scroll;
+            mounted.attach(view);
+            return view;
+        }
+
+        /* ---- One step for everything ---- */
+
+        // Both editors show the new values. transactions: a change of the new text that goes with it. Typing inside of a change
+        // is of no interest for the old text.
+        function showNow(patch, transactions, editor) {
+            const other = !transactions || patch.list !== shown.list || patch.folds !== shown.folds;
+            shown = { ...shown, ...patch };
+            const effects = parts.show.of(shown);
+            if (transactions) {
+                const last = transactions[transactions.length - 1];
+                editor.update([...transactions, last.state.update({ effects })]);
+            } else if (editors.b) editors.b.update([editors.b.state.update({ effects })]);
+            if (editors.a && other) editors.a.dispatch({ effects });
+        }
+
+        // Everything that happens in the new text comes through here.
+        function dispatchNew(transactions, editor) {
+            const steps = transactions.filter(transaction => transaction.docChanged);
+            if (!steps.length) {
+                editor.update(transactions);
+                return;
+            }
+            const before = editor.state.doc;
+            const doc = transactions[transactions.length - 1].newDoc;
+            const change = steps.slice(1).reduce((all, transaction) => all.compose(transaction.changes), steps[0].changes);
+            showNow(afterEdit(change, before, doc), transactions, editor);
+            if (!steps[0].annotation(fromTab)) live.edit(steps, doc);
+            compareSoon();
+        }
+
+        // What an edit means for the comparison, before anything is compared again.
+        function afterEdit(change, before, doc) {
+            const places = editedLines(change, before, doc);
+            edits = edits ? edits.compose(change) : change;
+            if (places.length > DIFF_MANY_EDITS) {
+                const { list } = exactNow(doc);
+                return { b: doc, list, folds: options.hide ? DIFF.foldsOf(list, { b: doc.lines }) : [] };
+            }
+            let { list, folds } = shown;
+            places.forEach(place => {
+                list = DIFF.roughEdit(list, place);
+                folds = DIFF.foldsAfter(folds, list, place);
+            });
+            return { b: doc, list, folds };
+        }
+
+        function exactNow(doc) {
+            compared = compareAgain(cm, compared, 'b', edits, doc);
+            edits = null;
+            return compared;
+        }
+
+        function compareSoon() {
+            cancelAnimationFrame(frame);
+            clearTimeout(timer);
+            frame = timer = 0;
+            if (!edits) return;
+            const { cost } = compared;
+            if (cost <= CHANGE_QUICK_MS) frame = requestAnimationFrame(bind(compareEdited));
+            else timer = setTimeout(bind(compareEdited), Math.min(CHANGE_PAUSE_MS[1], Math.max(CHANGE_PAUSE_MS[0], cost * 6)));
+        }
+
+        function compareEdited() {
+            cancelAnimationFrame(frame);
+            clearTimeout(timer);
+            frame = timer = 0;
+            if (gone || !edits) return;
+            const { list } = exactNow(editors.b.state.doc);
+            showNow({ list, folds: DIFF.foldsAfter(shown.folds, list, null) });
+            tellChanged();
+        }
+
+        // The exact changes of this moment, for whoever is about to do something with one of them.
+        function changesNow() {
+            if (edits) compareEdited();
+            return shown.list;
+        }
+
+        /* ---- Another text on one side ---- */
+
+        // From the tab: its changes, or none when it holds another text now. The caret goes to what was undone.
+        function takeNew(doc, changes, undone) {
+            const editor = editors.b;
+            const before = editor.state.doc;
+            let step = changes && changes.length === before.length ? changes : null;
+            if (step && step.newLength !== doc.length) step = null;
+            if (!step) {
+                if (doc.eq(before)) return;
+                step = cm.ChangeSet.of(docChanges(before, doc), before.length);
+            }
+            const spec = { changes: step, annotations: [fromTab.of(true), cm.Transaction.addToHistory.of(false)] };
+            if (undone) {
+                let place = null;
+                step.iterChangedRanges((_fromA, _toA, _fromB, toB) => { if (place === null) place = toB; });
+                if (place !== null) Object.assign(spec, { selection: { anchor: place }, scrollIntoView: true, userEvent: 'select' });
+            }
+            editor.dispatch(spec);
+            if (!editor.state.doc.eq(doc)) editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: doc }, annotations: [fromTab.of(true)] });
+        }
+
+        function takeOld(doc) {
+            if (doc.eq(compared.a)) return;
+            if (edits) compareEdited();
+            const change = cm.ChangeSet.of(docChanges(compared.a, doc), compared.a.length);
+            compared = compareAgain(cm, compared, 'a', change, doc);
+            const { list } = compared;
+            shown = { ...shown, a: doc, list, folds: DIFF.foldsAfter(shown.folds, list, null) };
+            const effects = parts.show.of(shown);
+            if (editors.a) editors.a.dispatch({ changes: change, effects });
+            editors.b.update([editors.b.state.update({ effects })]);
+            tellChanged();
+        }
+
+        function set(patch) {
+            Object.assign(options, patch);
+            if ('found' in patch && shown.found !== patch.found && (patch.found || shown.found)) showNow({ found: patch.found });
+            if ('acts' in patch) {
+                showActs();
+                showNow({ acts: patch.acts || null });
+            }
+            if ('blank' in patch) {
+                if (edits) compareEdited();
+                compareNow(compared.a, editors.b.state.doc);
+                const { list } = compared;
+                showNow({ list, blank: options.blank, folds: options.hide ? DIFF.foldsOf(list, { b: compared.b.lines }) : [] });
+                tellChanged();
+            } else if ('hide' in patch) {
+                const line = topLine();
+                showNow({ folds: options.hide ? DIFF.foldsOf(shown.list, { b: shown.b.lines }) : [] });
+                keepLine(line);
+            }
+        }
+
+        // The editors break their lines or not on their own (settings); the room between the lines follows.
+        function setWrap(on) {
+            const wrap = on && !unified;
+            if (wrap !== shown.wrap) showNow({ wrap, gaps: wrap ? new Map() : null, lead: null });
+            if (align) align.forgetWidth();
+        }
+
+        /* ---- Places ---- */
+
+        const scroller = () => (unified ? editors.b.scrollDOM : scroll);
+
+        // The first line in sight and how far it lies above the edge.
+        function topLine() {
+            const view = editors.b;
+            const top = scroller().getBoundingClientRect().top - view.documentTop;
+            const block = view.lineBlockAtHeight(Math.max(0, top));
+            return { line: view.state.doc.lineAt(block.from).number - 1, off: top - block.top };
+        }
+
+        function keepLine({ line, off }) {
+            const view = editors.b;
+            const { doc } = view.state;
+            const pos = doc.line(Math.min(doc.lines, line + 1)).from;
+            view.dispatch({ effects: cm.EditorView.scrollIntoView(pos, { y: 'start', yMargin: -off }) });
+        }
+
+        function openAround(line, side) {
+            const folds = DIFF.showLine(shown.folds, line, side);
+            if (folds !== shown.folds) showNow({ folds });
+        }
+
+        const mainSide = () => (editors.a && tab.focusedView === editors.a ? 'a' : 'b');
+
+        function caretLine() {
+            const { state: editorState } = editors.b;
+            if (mainSide() === 'b') return editorState.doc.lineAt(editorState.selection.main.head).number - 1;
+            const old = editors.a.state;
+            return Math.min(editorState.doc.lines - 1, DIFF.lineAcross(shown.list, old.doc.lineAt(old.selection.main.head).number - 1, 'a'));
+        }
+
+        // The change of the caret, null when it stands in unchanged lines.
+        function changeHere() {
+            const list = changesNow();
+            if (mainSide() === 'a') {
+                const { doc, selection } = editors.a.state;
+                return DIFF.changeAt(list, doc.lineAt(selection.main.head).number - 1, 'a', doc.lines);
+            }
+            return DIFF.changeAt(list, caretLine(), 'b', editors.b.state.doc.lines);
+        }
+
+        // What lies under the pointer: { view, line (of the new text, from one), change }.
+        function placeAt({ target: element, clientX, clientY }) {
+            const view = Object.values(editors).find(item => item.dom.contains(element));
+            if (!view) return null;
+            const list = changesNow();
+            const own = view === editors.a ? 'a' : 'b';
+            const lost = element.closest('.cs-diff-old');
+            let line = lost ? lost.csLine : view.state.doc.lineAt(view.lineBlockAtHeight(clientY - view.documentTop).from).number - 1;
+            const side = lost ? 'a' : own;
+            const pos = view.posAtCoords({ x: clientX, y: clientY }, false);
+            const box = element.closest('.cs-diff-gap, .cs-diff-act-room');
+            const change = box ? list.find(item => item[side + '0'] === item[side + '1'] && item[side + '0'] === line) || DIFF.changeAt(list, line, side, view.state.doc.lines)
+                : list.find(item => item[side + '0'] <= line && line < item[side + '1']) || null;
+            if (!lost && !view.state.selection.ranges.some(range => range.from <= pos && pos <= range.to)) view.dispatch({ selection: { anchor: pos } });
+            if (side === 'a') line = DIFF.lineAcross(list, line, 'a');
+            return { view, line: Math.min(editors.b.state.doc.lines, line + 1), change };
+        }
+
+        // Puts the caret at a line of the new text and shows it with some lines around it.
+        function goTo(line, { focus = true, y = 'center' } = {}) {
+            const view = editors.b;
+            const { doc } = view.state;
+            openAround(line, 'b');
+            const place = doc.line(Math.max(1, Math.min(doc.lines, line + 1)));
+            const anchor = place.from + /^\s*/.exec(place.text)[0].length;
+            view.dispatch({ selection: { anchor }, effects: cm.EditorView.scrollIntoView(anchor, { y }), userEvent: 'select' });
+            if (focus) view.focus();
+        }
+
+        // One column: brings an old line into sight. pos counts in the old text. The caret goes to its change.
+        function showOld(pos) {
+            const line = shown.a.lineAt(pos).number - 1;
+            const change = DIFF.changeAt(shown.list, line, 'a', shown.a.lines);
+            if (!change) return;
+            const index = line - change.a0;
+            if (index >= (shown.more.get(change.key) || DIFF_OLD_ROWS)) showNow({ more: new Map(shown.more).set(change.key, index + DIFF_OLD_ROWS) });
+            goTo(change.b0, { focus: false, y: 'nearest' });
+            requestAnimationFrame(() => requestAnimationFrame(bindInstance(target, () => {
+                const row = Array.from(gone ? [] : editors.b.contentDOM.querySelectorAll('.cs-diff-old')).find(item => item.csLine === line);
+                if (!row) return;
+                const [box, own] = [scroller().getBoundingClientRect(), row.getBoundingClientRect()];
+                const bar = shellPart('[data-find-widget]').getBoundingClientRect();
+                const top = Math.max(box.top, bar.height ? bar.bottom : 0);
+                if (own.top < top + own.height || own.bottom > box.bottom - 2 * own.height) scroller().scrollTop += own.top - (top + box.bottom) / 2;
+            })));
+        }
+
+        function goToChange(change, more) {
+            goTo(change.b0, more);
+        }
+
+        // The change that comes next, null at the end.
+        function changeAfter(step) {
+            const list = changesNow();
+            const place = DIFF.stepFrom(list, caretLine(), step, 'b', editors.b.state.doc.lines);
+            return place < 0 ? null : list[place];
+        }
+
+        /* ---- After every update ---- */
+
+        function afterUpdate(side, update) {
+            if (gone) return;
+            if (align && (update.geometryChanged || editorMoved(update))) align.schedule();
+            if (overview && (update.geometryChanged || update.heightChanged || update.docChanged)) overview.draw();
+            if (update.selectionSet || update.docChanged) {
+                const { doc, selection } = update.state;
+                const { main } = selection;
+                if (update.selectionSet && (main.empty || update.transactions.some(transaction => transaction.isUserEvent('select.search')))) {
+                    const line = doc.lineAt(main.head).number - 1;
+                    openAround(line, side === 'a' ? 'a' : 'b');
+                }
+                emit('selection', { tab, view: update.view });
+                drawEditorState();
+                options.onMove();
+            }
+        }
+
+        function tellChanged() {
+            if (overview) overview.draw();
+            options.onChange();
+        }
+
+        // Clicks on the rows between the lines and in the gutter. The caret stays where it is.
+        scroll.addEventListener('mousedown', event => { if (event.target.closest('.cs-diff-fold, .cs-diff-act-room')) event.preventDefault(); });
+        scroll.addEventListener('click', bind(clicked));
+
+        function clicked(event) {
+            const way = event.target.closest('[data-diff-way]');
+            if (way) {
+                const row = way.closest('[data-diff-fold]');
+                openFoldAt(Number(row.dataset.diffFold), way.dataset.diffWay);
+                return;
+            }
+            const more = event.target.closest('[data-diff-more]');
+            if (more) {
+                const { csKey: key } = more.closest('.cs-diff-fold');
+                const all = new Map(shown.more);
+                all.set(key, (all.get(key) || DIFF_OLD_ROWS) + 5 * DIFF_OLD_ROWS);
+                showNow({ more: all });
+                return;
+            }
+            const act = event.target.closest('[data-diff-act]');
+            if (act) options.onAct(act.dataset.diffAct, act.closest('.cs-diff-act-room').csKey, act);
+        }
+
+        // The rows that come into sight unfold away from the pointer: what was read stays where it was.
+        function openFoldAt(id, way) {
+            showNow({ folds: DIFF.openFold(shown.folds, id, way) });
+        }
+
+        // For the keyboard: the hidden lines right beside the caret, or the next ones below it.
+        function openFoldNear() {
+            const line = caretLine();
+            const fold = shown.folds.find(item => item.b0 + item.size >= line) || shown.folds[shown.folds.length - 1];
+            if (!fold) return false;
+            openFoldAt(fold.id, 'all');
+            return true;
+        }
+
+        function build() {
+            compared = options.compared || compareDocs(cm, options.a, options.b, options);
+            shown = firstShown(target.diffRowHeight || 20);
+            if (unified) {
+                const pane = diffElement('cs-diff-side');
+                pane.dataset.side = single ? 'b' : 'ab';
+                panes.append(pane);
+                editors = { b: createEditor(single ? 'b' : 'ab', compared.b, pane) };
+            } else {
+                const [left, right] = ['a', 'b'].map(side => {
+                    const pane = diffElement('cs-diff-side');
+                    pane.dataset.side = side;
+                    panes.append(pane);
+                    return pane;
+                });
+                editors = { a: createEditor('a', compared.a, left) };
+                editors.b = createEditor('b', compared.b, right);
+            }
+            tab.views = Object.values(editors);
+            tab.focusedView = editors.b;
+            // The height of a line is asked before the first picture: a wrong one would let everything jump.
+            editors.b.coordsAtPos(0);
+            const height = editors.b.defaultLineHeight;
+            if (Math.abs(height - shown.rowHeight) > 0.01) showNow({ rowHeight: height });
+            target.diffRowHeight = height;
+            align = createDiffAlign({ a: editors.a, b: editors.b, room: body.parentElement, bars, shown: () => shown, change: patch => showNow(patch) });
+            overview = mountDiffOverview(body, { view: editors.b, scroller: scroller(), shown: () => shown, go: change => goToChange(change, { focus: false }) });
+            watchEditorScheme();
+        }
+        build();
+
+        return {
+            editors, unified, setWrap, takeNew, takeOld, set, placeAt, goTo, showOld, goToChange, changeAfter, changeHere, changesNow, openFoldNear, topLine, keepLine, scroller,
+            get shown() { return shown; },
+            get list() { return shown.list; },
+            get blank() { return !!options.blank; },
+            get hide() { return !!options.hide; },
+            get compared() { return compared; },
+            // The change of a button. A key was pressed just before: then it has another name by now, at the same place.
+            changeOf(key) {
+                const old = shown.list.find(change => change.key === key);
+                const list = changesNow();
+                return list.find(change => change.key === key) || (old && DIFF.changeAt(list, old.b0, 'b', editors.b.state.doc.lines)) || null;
+            },
+            // The number of the change with the caret, without comparing anything.
+            changeAt() {
+                const line = caretLine();
+                return shown.list.indexOf(DIFF.changeAt(shown.list, line, 'b', editors.b.state.doc.lines));
+            },
+            caret: caretLine,
+            counts() {
+                const { added, removed } = DIFF.countsOf(shown.list);
+                return lost ? { added: removed, removed: added } : { added, removed };
+            },
+            allowEdits(on) {
+                if (editable === on) return;
+                editable = on;
+                editors.b.dispatch({ effects: editors.b.csPolicy.reconfigure(policyOf('b')) });
+            },
+            // What a comparison remembers when it is built again: caret, place and the hidden lines.
+            keep: () => ({
+                a: editors.a && { anchor: editors.a.state.selection.main.anchor, head: editors.a.state.selection.main.head },
+                b: { anchor: editors.b.state.selection.main.anchor, head: editors.b.state.selection.main.head },
+                top: topLine(), folds: shown.folds, lists: shown.list.length, lines: shown.b.lines, side: mainSide()
+            }),
+            focus: () => (tab.focusedView || editors.b).focus(),
+            dispose() {
+                gone = true;
+                cancelAnimationFrame(frame);
+                clearTimeout(timer);
+                if (align) align.dispose();
+                if (overview) overview.dispose();
+                Object.values(editors).forEach(view => view.destroy());
+                tab.views = [];
+                tab.focusedView = null;
+                body.replaceChildren();
+            }
+        };
+    }
+
+    // Marks a change that comes from the tab: it does not go back there.
+    const diffFromTab = onceForEditor(cm => cm.Annotation.define());
+
+;
+/* ui/js/desktop/apps/code-studio/diff-find.js */
+    // Find in a comparison. What is searched is what differs or is new: the whole new text, and the old lines of the changes. A
+    // line that is the same on both sides is found once. Replacing works in the new text only.
+    //
+    // The matches lie on one line of places, in the order in which one reads: the old lines of a change in front of its new
+    // ones. { from, to } counts there, { side, at, end } says where the match is in its text.
+
+    function diffFindTarget(diff) {
+        const { surface, tab } = diff;
+        if (!surface) return null;
+        const { a = null, b } = surface.editors;
+        const order = diffFindOrder(surface.shown);
+        const oldSelected = () => diff.found && diff.found.selection === b.state.selection;
+        return {
+            view: b, element: b.dom, head: diff.body.offsetTop,
+            locked: diff.writable ? '' : canWrite() ? tr('codeStudio.diffReplaceNot', 'These versions are only for reading.') : tr('codeStudio.readOnlyReason', 'The desktop is read-only.'),
+            text: () => b.state.doc.toString(),
+            selection() {
+                if (a && tab.focusedView === a) {
+                    const { from, to } = a.state.selection.main;
+                    return order.place('a', from, to);
+                }
+                if (oldSelected()) return diff.found.match;
+                const { from, to } = b.state.selection.main;
+                return order.place('b', from, to);
+            },
+            // Marked text becomes the question, but not lines: here is no search in a part.
+            selected() {
+                const view = a && tab.focusedView === a ? a : b;
+                const { from, to } = view.state.selection.main;
+                const text = view.state.sliceDoc(from, to);
+                return text.includes('\n') ? '' : text;
+            },
+            find(query, options) {
+                const after = findMatches(b.state.doc.toString(), query, options);
+                const before = surface.list.some(change => change.a1 > change.a0) ? findMatches(surface.shown.a.toString(), query, options) : { matches: [], more: false };
+                const matches = order.merge(before.matches, after.matches);
+                return { ...after, matches, more: after.more || before.more, before: before.matches };
+            },
+            // Where the match is in the text that can be changed; null for one in the old lines.
+            place: match => (match.side === 'b' ? { from: match.at, to: match.end } : null),
+            select(from, to) {
+                diff.found = null;
+                tab.focusedView = b;
+                b.dispatch({ selection: { anchor: from, head: to }, effects: findScroll(b, from, to), userEvent: 'select.search' });
+            },
+            selectMatch(match) {
+                if (match.side === 'b') this.select(match.at, match.end);
+                else if (a) {
+                    tab.focusedView = a;
+                    a.dispatch({ selection: { anchor: match.at, head: match.end }, effects: findScroll(a, match.at, match.end), userEvent: 'select.search' });
+                } else {
+                    surface.showOld(match.at);
+                    diff.found = { match, selection: b.state.selection };
+                }
+            },
+            selectAll(matches) {
+                const own = matches.filter(match => match.side === 'b' && match.end > match.at);
+                if (!own.length) return;
+                const { EditorSelection } = state.cmModule;
+                tab.focusedView = b;
+                b.dispatch({ selection: EditorSelection.create(own.map(match => EditorSelection.range(match.at, match.end))), userEvent: 'select.search' });
+                b.focus();
+            },
+            replace: changes => b.dispatch({ changes, userEvent: 'input.replace' }),
+            marks({ matches, before }, current) {
+                const seen = match => (match ? { from: match.at, to: match.end } : null);
+                const of = side => (current && current.side === side ? seen(current) : null);
+                showFindMarks(b, { matches: matches.filter(match => match.side === 'b').map(seen), current: of('b') });
+                if (a) showFindMarks(a, { matches: before, current: of('a') });
+                else surface.set({ found: before.length ? { matches: before, current: of('a') } : null });
+            }
+        };
+    }
+
+    // The places of both texts on one line: in front of the new lines of a change lie its old ones.
+    function diffFindOrder({ a, b, list }) {
+        const changes = list.filter(change => change.a1 > change.a0);
+        const startOf = (doc, line) => (line >= doc.lines ? doc.length + 1 : doc.line(line + 1).from);
+        const [oldAt, oldEnd, newAt] = [changes.map(change => startOf(a, change.a0)), changes.map(change => startOf(a, change.a1)), changes.map(change => startOf(b, change.b0))];
+        const sums = [0];
+        changes.forEach((_change, index) => sums.push(sums[index] + oldEnd[index] - oldAt[index]));
+        // How many of the ascending numbers are not above the value.
+        const upTo = (numbers, value) => {
+            let low = 0;
+            for (let high = numbers.length; low < high;) {
+                const middle = (low + high) >> 1;
+                if (numbers[middle] <= value) low = middle + 1;
+                else high = middle;
+            }
+            return low;
+        };
+        const fresh = (from, to) => { const at = from + sums[upTo(newAt, from)]; return { from: at, to: at + to - from, side: 'b', at: from, end: to }; };
+        const old = (from, to) => {
+            const index = upTo(oldAt, from) - 1;
+            if (index < 0 || from >= oldEnd[index]) return null; // A line that is still there.
+            const at = newAt[index] + sums[index] + from - oldAt[index];
+            return { from: at, to: at + to - from, side: 'a', at: from, end: to };
+        };
+        return {
+            place(side, from, to) {
+                if (side === 'b') return fresh(from, to);
+                const lost = old(from, to);
+                if (lost) return lost;
+                const line = a.lineAt(from);
+                const across = b.line(Math.min(b.lines, DIFF.lineAcross(list, line.number - 1, 'a') + 1));
+                const at = Math.min(across.to, across.from + from - line.from);
+                return fresh(at, Math.min(across.to, at + to - from));
+            },
+            merge(before, after) {
+                const [lost, now] = [before.map(match => old(match.from, match.to)).filter(Boolean), after.map(match => fresh(match.from, match.to))];
+                return lost.length ? [...lost, ...now].sort((x, y) => x.from - y.from) : now;
+            }
+        };
+    }
+
+    // The marks go when the search ends or goes on in another tab.
+    function clearDiffFind(diff) {
+        const { surface } = diff;
+        diff.found = null;
+        if (!surface) return;
+        Object.values(surface.editors).forEach(view => showFindMarks(view, null));
+        surface.set({ found: null });
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/diff-head.js */
+    // The row above a comparison (which file, how much has changed, the way through the changes, one column or two), the names of
+    // the two versions, and the pages for what has no lines to compare.
+
+    function mountDiffHead(diff) {
+        const { tab, kind } = diff;
+        const element = diffElement('cs-diff-top');
+        const { name, folder } = GIT_MODEL.splitPath(searchResultLabel(tab.path));
+        const inGit = kind === 'unstaged' || kind === 'staged' || kind === 'head';
+        const button = (act, icon, title) => `<button type="button" class="cs-iconbtn is-small" data-diff-do="${act}" title="${esc(title)}" aria-label="${esc(title)}">${csIcon(icon, 14)}</button>`;
+        const [version] = comparedVersions(tab);
+        const mode = (id, label) => `<button type="button" data-diff-mode="${id}">${esc(label)}</button>`;
+        element.innerHTML = `<div class="cs-diff-head">
+                ${inGit ? gitBackButton() : ''}
+                <span class="cs-diff-path" title="${esc(searchResultLabel(tab.path))}">${folder ? `<span>${esc(folder)}/</span>` : ''}<b>${esc(name)}</b></span>
+                <span class="cs-diff-unsaved" role="img" title="${esc(tr('codeStudio.diffUnsaved', 'Not saved yet'))}" aria-label="${esc(tr('codeStudio.diffUnsaved', 'Not saved yet'))}" hidden></span>
+                <span class="cs-diff-stats cs-git-numbers" dir="ltr"></span>
+                ${inGit ? `<button type="button" class="cs-btn is-small is-ghost cs-diff-pair" data-diff-do="pair" aria-haspopup="menu" title="${esc(tr('codeStudio.gitDiffWhich', 'Which changes'))}"><span>${esc(diffPairName(kind))}</span>${csIcon('chevron-down', 12)}</button>` : ''}
+                ${tab.commitHash ? `<button type="button" class="cs-btn is-small is-ghost cs-git-details-hash" data-diff-do="commit" title="${esc(tr('codeStudio.gitShowDetails', 'Show details'))}">${csIcon('commit', 13)}${esc(tab.commitHash.slice(0, 7))}</button>` : ''}
+                ${version ? `<button type="button" class="cs-btn is-small is-ghost cs-diff-restore" data-diff-do="restore" aria-label="${esc(tr('codeStudio.historyRestore', 'Restore this version'))}">${csIcon('file-restore', 13)}<span>${esc(tr('codeStudio.historyRestore', 'Restore this version'))}</span></button>` : ''}
+                <span class="cs-diff-space"></span>
+                <span class="cs-diff-nav">${button('previous', 'change-previous', commandTitle('previous-change'))}<span class="cs-diff-place" dir="ltr"></span>${button('next', 'change-next', commandTitle('next-change'))}</span>
+                <span class="cs-seg cs-diff-modes" role="group" aria-label="${esc(tr('codeStudio.diffMode', 'How to show the changes'))}">${mode('unified', tr('codeStudio.diffUnified', 'Unified'))}${mode('split', tr('codeStudio.diffSplit', 'Side by side'))}</span>
+                ${button('more', 'more', tr('codeStudio.moreActions', 'More'))}
+            </div>
+            <div class="cs-diff-names" hidden><span data-side="a"><i aria-hidden="true"></i><span></span></span><span data-side="b"><i aria-hidden="true"></i><span></span></span></div>`;
+        const part = selector => element.querySelector(selector);
+        const [dot, stats, place, nav, modes, names] = ['.cs-diff-unsaved', '.cs-diff-stats', '.cs-diff-place', '.cs-diff-nav', '.cs-diff-modes', '.cs-diff-names'].map(part);
+        const back = part('[data-git-back]');
+        if (back) back.addEventListener('click', bind(() => showView('git', { focus: true })));
+        element.addEventListener('click', bind(event => {
+            const target = event.target.closest('button');
+            if (!target || target.getAttribute('aria-disabled') === 'true') return;
+            if (target.dataset.diffMode) setDiffMode(target.dataset.diffMode);
+            else if (target.dataset.diffDo === 'next' || target.dataset.diffDo === 'previous') stepInDiff(diff, target.dataset.diffDo === 'next' ? 1 : -1, { focus: false });
+            else if (target.dataset.diffDo === 'pair') openMenu(target, () => diffPairMenu(diff), { label: target.title });
+            else if (target.dataset.diffDo === 'commit') showDiffCommit(tab);
+            else if (target.dataset.diffDo === 'restore') restoreFileVersion(version.path, version.version, version.time || undefined);
+            else if (target.dataset.diffDo === 'more') openMenu(target, () => diffMenu(diff), { placement: 'bottom-end', label: target.title });
+        }));
+
+        // Where the caret is among the changes. Called with every move of it.
+        function drawPlace() {
+            const { surface, list } = diff;
+            if (!surface) return;
+            const here = surface.changeAt();
+            setText(place, here < 0 ? formatNumber(list.length) : `${formatNumber(here + 1)}/${formatNumber(list.length)}`);
+        }
+
+        function draw() {
+            const { surface, patch, left, right, live } = diff;
+            const { added, removed } = surface ? surface.counts() : patch ? patch.counts : { added: 0, removed: 0 };
+            const numbers = `${added}/${removed}`;
+            if (stats.dataset.numbers !== numbers) {
+                stats.dataset.numbers = numbers;
+                stats.innerHTML = (added ? `<b>+${formatNumber(added)}</b>` : '') + (removed ? `<i>−${formatNumber(removed)}</i>` : '');
+                setAttribute(stats, 'aria-label', added || removed ? tr('codeStudio.diffCounts', '{{added}} lines added, {{removed}} removed', { added: formatNumber(added), removed: formatNumber(removed) }) : null);
+            }
+            dot.hidden = !(live && live.tab && live.open && live.tab.modified);
+            const some = !!surface && surface.list.length > 0;
+            nav.hidden = !some;
+            modes.hidden = !surface || diff.single || diff.narrow;
+            modes.querySelectorAll('button').forEach(item => setAttribute(item, 'aria-pressed', String((item.dataset.diffMode === 'unified') === diff.unified)));
+            const pair = part('.cs-diff-pair');
+            if (pair) setAttribute(pair, 'aria-label', `${pair.title}: ${diffPairName(kind)}`);
+            const restore = part('.cs-diff-restore');
+            if (restore) {
+                const reason = restoreReason(diff);
+                setAttribute(restore, 'aria-disabled', reason ? 'true' : null);
+                setAttribute(restore, 'title', reason || tr('codeStudio.historyRestoreTime', 'Restore the version of {{time}}', { time: version.time }));
+            }
+            // The two versions are named where nothing else says what they are.
+            names.hidden = inGit || !surface || diff.single || !left || !right;
+            if (!names.hidden) {
+                const texts = diffNames(tab, left, right);
+                names.dataset.mode = surface.unified ? 'unified' : 'split';
+                ['a', 'b'].forEach(side => {
+                    const label = names.querySelector(`[data-side="${side}"] > span`);
+                    setText(label, texts[side]);
+                    setAttribute(label, 'title', texts[side]);
+                });
+            }
+            refreshDiffActs(diff);
+            drawPlace();
+        }
+
+        return { element, draw, place: drawPlace };
+    }
+
+    // Why the version cannot come back, '' when it can.
+    function restoreReason({ kind, left, right, surface }) {
+        if (!canWrite()) return tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        if ((left && left.gone) || (right && right.gone)) return tr('codeStudio.diffVersionGone', 'This version is no longer in the local history');
+        const same = kind === 'history' && !!left && !!right && !right.missing && (surface ? !surface.list.length && !surface.blank : !right.binary && !right.truncated && left.doc.eq(right.doc));
+        return same ? tr('codeStudio.historyIsNow', 'The file is this version.') : '';
+    }
+
+    function diffPairName(kind) {
+        return { unstaged: tr('codeStudio.gitUnstagedTitle', 'Not staged'), staged: tr('codeStudio.gitStagedTitle', 'Staged'), head: tr('codeStudio.diffSinceCommit', 'Since the last commit') }[kind];
+    }
+
+    function diffPairMenu({ tab, kind }) {
+        return ['unstaged', 'staged', 'head'].map(id => ({ type: 'radio', label: diffPairName(id), checked: id === kind, run: () => { if (id !== kind) switchDiffPair(tab, id); } }));
+    }
+
+    function showDiffCommit(tab) {
+        if (state.gitRepository !== tab.repository && !selectGitRepository(tab.repository)) return;
+        showView('git-history');
+        selectGitCommit(tab.commitHash);
+        showGitCommitInHistory(tab.commitHash, { focus: true });
+    }
+
+    /* ---- The menu ---- */
+
+    function diffMenu(diff) {
+        const { tab, surface, live, narrow, single, kind } = diff;
+        const listed = kind === 'unstaged' || kind === 'staged' || !!tab.commitHash; // One of several files that have changed.
+        const fileNow = !!live || kind === 'staged' || kind === 'versions' || !!tab.commitHash; // There is a file to open.
+        const settings = editorSettings();
+        const item = id => (commandAvailable(id) || diffCommandReason(id) ? { label: commandLabel(id), icon: commandTable.get(id).icon, shortcut: shortcutText(commandTable.get(id).shortcut || ''), disabled: !commandAvailable(id), reason: diffCommandReason(id), run: () => runCommand(id) } : null);
+        const file = diffFileActions(diff);
+        const versions = comparedVersionItems(tab, restoreReason(diff));
+        const mode = (id, label) => ({ type: 'radio', label, checked: diff.unified === (id === 'unified'), disabled: narrow || single, reason: single ? tr('codeStudio.diffOneText', 'There is only one version') : tr('codeStudio.diffNoRoom', 'There is too little room for two columns'), run: () => setDiffMode(id) });
+        return [
+            ...(listed ? [item('next-changed-file'), item('previous-changed-file'), { type: 'separator' }] : []),
+            ...file,
+            file.length > 0 && { type: 'separator' },
+            ...versions,
+            versions.length > 0 && { type: 'separator' },
+            surface && mode('unified', tr('codeStudio.diffUnified', 'Unified')), surface && mode('split', tr('codeStudio.diffSplit', 'Side by side')),
+            surface && { type: 'separator' },
+            ...diffParentMenu(tab), tab.parents && tab.parents.length > 1 && { type: 'separator' },
+            { label: tr('codeStudio.settingsDiffFold', 'Hide unchanged lines'), checked: settings.diffFold, run: () => updateEditorSettings({ diffFold: !settings.diffFold }) },
+            { label: tr('codeStudio.settingsDiffBlank', 'Ignore white space'), checked: settings.diffBlank, run: () => updateEditorSettings({ diffBlank: !settings.diffBlank }) },
+            { label: tr('codeStudio.settingsWordWrap', 'Word wrap'), checked: settings.wordWrap, run: () => updateEditorSettings({ wordWrap: !settings.wordWrap }) },
+            fileNow ? { type: 'separator' } : null,
+            fileNow ? { label: tr('codeStudio.gitOpenFile', 'Open file'), icon: 'file', disabled: !!diff.right && diff.right.missing && !!live, reason: tr('codeStudio.diffFileGone', 'The file is deleted'), run: () => openDiffFile(diff) } : null
+        ].filter(Boolean);
+    }
+
+    // The file as an editor, at the line of the caret.
+    function openDiffFile(diff, at) {
+        const { surface, tab, live } = diff;
+        const line = at || (surface ? surface.caret() + 1 : 0);
+        // The lines of an older version are others.
+        return openFile(tab.path, true, line && live ? () => jumpToLine(line, 1) : undefined);
+    }
+
+    /* ---- Pages without lines ---- */
+
+    function tellFolder(diff) {
+        diff.tell({ icon: 'folder', title: tr('codeStudio.diffFolder', 'A folder with a repository of its own'), hint: tr('codeStudio.diffFolderHint', 'Git lists it as one entry and does not look inside.'), actions: diffFileActions(diff) });
+    }
+
+    function tellConflict(diff) {
+        const { path } = diff.tab;
+        diff.tell({
+            icon: 'conflict', title: tr('codeStudio.diffConflict', 'This file has conflicts'), hint: tr('codeStudio.diffConflictHint', 'Git has several versions of it. Decide in the file which lines stay.'),
+            actions: [{ label: tr('codeStudio.gitOpenFile', 'Open file'), icon: 'file', primary: true, run: () => openGitConflict({ path: gitFileIn(diff.tab.left.repository, path), worktree: '', status: 'UU' }) }]
+        });
+    }
+
+    function tellDiffReason(diff, { why, from, to, changed }) {
+        const { tab, kind, left, right } = diff;
+        const next = diffNeighbour(diff, 1) || diffNeighbour(diff, -1);
+        const open = (!right.missing || why === 'no-version') && (diff.live || tab.commitHash || kind === 'staged' || kind === 'versions') && { label: tr('codeStudio.gitOpenFile', 'Open file'), icon: 'file', run: () => openDiffFile(diff) };
+        const goOn = next && { label: tr('codeStudio.diffNextFile', 'Go on with {{name}}', { name: baseName(next.path) }), icon: 'change-next', primary: true, run: next.open };
+        const close = { label: tr('codeStudio.closeTab', 'Close tab'), icon: 'close', run: () => closeTab(state.openTabs.indexOf(tab)) };
+        const other = kind === 'unstaged' && gitListHas(tab, 'staged') ? 'staged' : kind === 'staged' && gitListHas(tab, 'changes') ? 'unstaged' : '';
+        const switchTo = other && { label: other === 'staged' ? tr('codeStudio.diffShowStaged', 'Show what is staged') : tr('codeStudio.diffShowOpen', 'Show what is not staged'), icon: 'diff', run: () => switchDiffPair(tab, other) };
+        const tell = (icon, title, hint, ...actions) => diff.tell({ icon, title, hint, actions, told: gitLastingReason() });
+        const whole = diffFileActions(diff).map(({ label, icon, run, disabled }) => (disabled ? null : { label, icon, run }));
+        // Git turns the line ends of the disk into its own for many files: that is no change.
+        if (why === 'ends' && (kind === 'unstaged' || kind === 'head') && !gitListHas(tab, 'changes') && !gitListHas(tab, 'staged')) why = 'same';
+        switch (why) {
+            case 'no-version': return tell('history', tr('codeStudio.diffVersionGone', 'This version is no longer in the local history'), tr('codeStudio.diffVersionGoneHint', 'The history of the file was deleted, or the version had become too old.'), open, close);
+            case 'gone': return tell('file', tr('codeStudio.diffGone', 'Neither version has this file'), tr('codeStudio.diffGoneHint', 'It was renamed, deleted or committed in the meantime.'), goOn, close);
+            case 'submodule': return tell('git', tr('codeStudio.diffSubmodule', 'A submodule'), tr('codeStudio.diffSubmoduleHint', 'Another repository lies in this folder. Git only keeps which of its commits belongs here: {{from}} → {{to}}', {
+                from: (left.blob || '').slice(0, 7) || '–', to: (right.blob || '').slice(0, 7) || '–'
+            }), ...whole, goOn);
+            case 'binary': return tell('file-binary', changed ? tr('codeStudio.diffBinary', 'A binary file has changed') : tr('codeStudio.diffBinarySame', 'A binary file'), [
+                tr('codeStudio.diffBinaryHint', 'It has no lines that could be compared.'),
+                left.size && right.size && left.size !== right.size ? `${formatBytes(left.size)} → ${formatBytes(right.size)}` : ''
+            ].filter(Boolean).join(' '), ...whole, open, goOn);
+            case 'large': return tell('file-large', tr('codeStudio.diffLarge', 'This file is too large to compare'), tr('codeStudio.diffLargeHint', 'Files up to {{size}} can be compared here.', { size: formatBytes(DIFF.MOST_LENGTH) }), ...whole, open, goOn);
+            case 'blank': return tell('diff', tr('codeStudio.diffOnlyBlank', 'Only white space differs'), tr('codeStudio.diffOnlyBlankHint', 'It is left out at the moment.'), {
+                label: tr('codeStudio.diffShowBlank', 'Show white space'), icon: 'eye', primary: true, run: () => updateEditorSettings({ diffBlank: false })
+            }, ...whole, open);
+            case 'new-empty': return tell('file-plus', tr('codeStudio.diffNewEmpty', 'A new file without any text'), '', ...whole, open, goOn);
+            case 'gone-empty': return tell('trash', tr('codeStudio.diffGoneEmpty', 'An empty file was deleted'), '', ...whole, goOn);
+            case 'ends': return tell('diff', tr('codeStudio.diffEnds', 'Only the line ends differ'), `${from === 'mixed' ? tr('codeStudio.diffEndsMixed', 'mixed') : from || '–'} → ${to === 'mixed' ? tr('codeStudio.diffEndsMixed', 'mixed') : to || '–'}`, ...whole, open, goOn);
+            case 'mode': return tell('diff', tr('codeStudio.diffOnlyMode', 'Only the mode of the file has changed'), diffModeText(from, to), ...whole, open, goOn);
+            case 'renamed': return tell('rename', tr('codeStudio.diffRenamed', 'Only the name has changed'), `${searchResultLabel(from)} → ${searchResultLabel(to)}`, ...whole, open, goOn);
+            default: {
+                const listed = kind === 'unstaged' ? gitListHas(tab, 'changes') : kind === 'staged' && gitListHas(tab, 'staged');
+                if (listed && !state.gitReview.busy) return tell('diff', tr('codeStudio.diffNoText', 'The text is the same'), tr('codeStudio.diffNoTextHint', 'Git lists the file because its mode or its line ends have changed.'), ...whole, open, goOn);
+                const [title, hint] = {
+                    unstaged: other ? [tr('codeStudio.diffAllStaged', 'Everything in this file is staged'), ''] : [tr('codeStudio.diffNothing', 'This file has no changes'), ''],
+                    staged: [tr('codeStudio.diffNoneStaged', 'Nothing of this file is staged'), ''],
+                    head: [tr('codeStudio.diffNothing', 'This file has no changes'), ''],
+                    saved: [tr('codeStudio.diffAllSaved', 'Everything is saved'), ''],
+                    history: [tr('codeStudio.diffAsThen', 'The file is still as it was then'), ''],
+                    files: [tr('codeStudio.diffFilesSame', 'Both files have the same text'), ''],
+                    commit: kind === 'commit' && tab.left.ref.endsWith('^') && [tr('codeStudio.gitVersionSame', 'The text is the same. Only the name or the mode changed.'), '']
+                }[kind] || [tr('codeStudio.diffSame', 'Both versions have the same text'), ''];
+                return tell('check', title, hint, goOn, switchTo && { ...switchTo, primary: !goOn }, open, !goOn && !switchTo && close);
+            }
+        }
+    }
+
+    // "100644 → 100755" says nothing to most people.
+    function diffModeText(from, to) {
+        const runs = mode => /755$/.test(mode);
+        const words = !runs(from) && runs(to) ? tr('codeStudio.diffModeOn', 'It can be run as a program now.') : runs(from) && !runs(to) ? tr('codeStudio.diffModeOff', 'It can no longer be run as a program.') : '';
+        return [`${from} → ${to}`, words].filter(Boolean).join(' · ');
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/diff-actions.js */
+    // What can be done with a change in a comparison (stage, unstage, bring back the old lines), with the whole file, and the way
+    // to the next change and the next file. The text of the index is made and handed over in change-stage.js.
+
+    const DIFF_ACTS = {
+        stage: { icon: 'stage', title: () => tr('codeStudio.changeStage', 'Stage this change') },
+        unstage: { icon: 'unstage', title: () => tr('codeStudio.changeUnstage', 'Unstage this change') },
+        revert: { icon: 'discard', title: () => tr('codeStudio.diffRevert', 'Bring back the old lines') }
+    };
+
+    // A file that has come or gone is one change: all of it.
+    function diffActTitle(diff, id) {
+        if (!diff.single) return DIFF_ACTS[id].title();
+        if (id === 'revert') return diff.left.missing ? tr('codeStudio.gitDeleteNew', 'Delete new file') : tr('codeStudio.gitDiscardOne', 'Discard changes');
+        return id === 'stage' ? tr('codeStudio.diffStageFile', 'Stage the file') : tr('codeStudio.diffUnstageFile', 'Unstage the file');
+    }
+
+    // The comparison in front, null when another tab is.
+    function activeDiff() {
+        const tab = activeTab();
+        return tab && tab.kind === 'diff' ? tab.diff || null : null;
+    }
+
+    /* ---- What is possible ---- */
+
+    // Why an action cannot be used now, '' when it can, null when it has no place here.
+    function diffActReason(diff, id) {
+        const { kind, left, right, live } = diff;
+        const offers = DIFF.pairOffers(kind, !!live);
+        if (!left || !right || !offers[id]) return null;
+        if (!canWrite()) return tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        // A new or a deleted file goes as a whole. Outside of Git that is nothing to undo in a comparison.
+        if (left.missing !== right.missing && kind !== 'unstaged' && kind !== 'staged') return null;
+        if (id === 'revert') {
+            if (left.missing !== right.missing && diff.tab.left.repository !== state.gitRepository) return tr('codeStudio.diffOtherRepository', 'Choose this repository in the source control first');
+            return '';
+        }
+        return gitLastingReason();
+    }
+
+    function diffActs(diff) {
+        const acts = Object.entries(DIFF_ACTS).map(([id, { icon }]) => {
+            const title = diffActTitle(diff, id);
+            const reason = diffActReason(diff, id);
+            return reason === null ? null : { id, icon, title: reason ? `${title}\n${reason}` : title, reason };
+        }).filter(Boolean);
+        diff.actsDrawn = JSON.stringify(acts);
+        return acts.length ? acts : null;
+    }
+
+    // Git is not up to date, or the desktop became read-only: the buttons say so.
+    function refreshDiffActs(diff) {
+        if (!diff.surface) {
+            if (!diff.patch && diff.toldWith !== undefined && diff.toldWith !== gitLastingReason()) diff.show();
+            return;
+        }
+        const before = diff.actsDrawn;
+        const acts = diffActs(diff);
+        if (diff.actsDrawn !== before) diff.surface.set({ acts });
+    }
+
+    function runDiffAct(diff, id, key, button) {
+        const change = diff.surface.changeOf(key);
+        if (!change) {
+            showNotice({ tone: 'warning', text: tr('codeStudio.changeMoved', 'The lines have changed in the meantime. Look at the change again.') });
+            return false;
+        }
+        if (id === 'menu') return openMenu(button, diffChangeMenu(diff, change), { label: button.title });
+        return doInDiff(diff, id, change);
+    }
+
+    // The same in words: for a finger, and with the right button.
+    function diffChangeMenu(diff, change) {
+        const { a } = diff.surface.compared;
+        const [doc, from, to] = diff.right.missing ? [diff.surface.compared.b, change.b0, change.b1] : [a, change.a0, change.a1];
+        return [
+            ...(diffActs(diff) || []).map(({ id, icon, reason }) => ({ label: diffActTitle(diff, id), icon, disabled: !!reason, reason, run: () => { if (diff.surface) doInDiff(diff, id, diff.surface.changeOf(change.key) || change); } })),
+            to > from && { type: 'separator' },
+            to > from && { label: tr('codeStudio.changeCopyOld', 'Copy the old lines'), icon: 'copy', run: () => copyTextToClipboard(docLines(doc, from, to).join('\n') + '\n') }
+        ].filter(Boolean);
+    }
+
+    // The right button on the text: what can be done with the change under it, and with what is marked.
+    function showDiffTextMenu(diff, event) {
+        const { surface } = diff;
+        const place = surface && surface.placeAt(event);
+        if (!place) return;
+        event.preventDefault();
+        const { change, view, line } = place;
+        const marked = view.state.sliceDoc(view.state.selection.main.from, view.state.selection.main.to);
+        const items = change ? diffChangeMenu(diff, change) : [];
+        const file = (diff.live || diff.tab.commitHash || diff.kind === 'staged') && !diff.right.missing;
+        const rest = [
+            marked && { label: tr('desktop.copy', 'Copy'), icon: 'copy', shortcut: shortcutText('Ctrl+C'), run: () => copyTextToClipboard(marked) },
+            file && { label: diff.live ? tr('codeStudio.diffOpenHere', 'Open the file here') : tr('codeStudio.gitOpenFile', 'Open file'), icon: 'file', run: () => openDiffFile(diff, line) },
+            { label: tr('codeStudio.copyPath', 'Copy path'), icon: 'copy-path', run: () => copyTextToClipboard(diff.tab.path) }
+        ].filter(Boolean);
+        openMenu(event, [...items, ...(items.length ? [{ type: 'separator' }] : []), ...rest], { label: change ? diffChangeText(diff, change) : baseName(diff.tab.path) });
+    }
+
+    // For the commands: with the change the caret stands in.
+    function diffCan(id) {
+        const diff = activeDiff();
+        return !!diff && !!diff.surface && diffActReason(diff, id) === '' && diff.surface.changeAt() >= 0;
+    }
+
+    function diffWhy(id) {
+        const diff = activeDiff();
+        if (!diff) return '';
+        const reason = diff.left ? diffActReason(diff, id) : null;
+        if (reason === null) return { stage: tr('codeStudio.diffNoStage', 'This comparison has nothing to stage'), unstage: tr('codeStudio.diffNoUnstage', 'This comparison has nothing to unstage'), revert: tr('codeStudio.diffNoRevert', 'This version cannot be changed') }[id];
+        return reason || tr('codeStudio.changeNoneHere', 'The line of the caret has not changed');
+    }
+
+    function runInDiff(id) {
+        const diff = activeDiff();
+        const change = diff && diff.surface && diff.surface.changeHere();
+        return !!change && doInDiff(diff, id, change);
+    }
+
+    function doInDiff(diff, id, change) {
+        const reason = diffActReason(diff, id);
+        if (reason === null) return false;
+        if (reason) {
+            showNotice({ tone: 'warning', text: reason });
+            return false;
+        }
+        keepTab(diff.tab);
+        if (diff.single) return diffWholeFile(diff, id);
+        return id === 'revert' ? revertInDiff(diff, change) : stageInDiff(diff, change, id === 'stage');
+    }
+
+    /* ---- One change ---- */
+
+    // The old lines come back into the text of the file, as one step of undo. Nothing is written to the disk.
+    function revertInDiff(diff, change) {
+        const { surface, left, live } = diff;
+        let lines = docLines(surface.compared.a, change.a0, change.a1);
+        // In a text with several kinds of line ends "\r" is a part of the line.
+        if (live.tab.mixed && typeof left.raw === 'string' && left.raw.includes('\r\n')) {
+            const { texts, ends } = CHANGES.splitRaw(left.raw);
+            lines = texts.slice(change.a0, change.a1).map((text, index) => text + (ends[change.a0 + index] === '\r\n' ? '\r' : ''));
+        }
+        if (!live.change(CHANGES.replaceLines(tabDoc(live.tab), change.b0, change.b1, lines), 'input.discard')) return false;
+        surface.changesNow();
+        diff.hint({ text: tr('codeStudio.diffReverted', 'The old lines are back'), label: tr('codeStudio.undo', 'Undo'), keys: shortcutText('Ctrl+Z'), run: () => live.undo() });
+        return true;
+    }
+
+    // Knows a change again after a save and after other changes went their way: the lines of the old text do not move.
+    function sameDiffChange({ surface }, change) {
+        const textOf = item => docLines(surface.editors.b.state.doc, item.b0, item.b1).join('\n');
+        const text = textOf(change);
+        return item => item.a0 === change.a0 && item.a1 === change.a1 && textOf(item) === text;
+    }
+
+    async function stageInDiff(diff, change, on) {
+        const target = state;
+        const review = target.gitReview;
+        const { tab, surface } = diff;
+        const { repository } = tab.left;
+        const file = gitFileIn(repository, tab.right.path);
+        const same = sameDiffChange(diff, change);
+        const still = () => tab.diff === diff && diff.surface === surface && gitOwnerLive(target, review);
+        // Git takes what is saved. The line of the caret counts from before the save, which may tidy the text up.
+        if (on && diff.live.tab.modified && !await saveTab(target, diff.live.tab)) return false;
+        if (!still() || !await whenGitIsFree(target, review) || !still()) return false;
+        return runWithInstance(target, async () => {
+            const list = surface.changesNow();
+            const now = list.find(same);
+            if (!now) {
+                showNotice({ tone: 'warning', text: tr('codeStudio.changeMoved', 'The lines have changed in the meantime. Look at the change again.') });
+                return false;
+            }
+            const { left, right } = diff;
+            const part = on ? { indexRaw: left.raw, bufferText: diff.live.tab.content, change: { i0: now.a0, i1: now.a1, b0: now.b0, b1: now.b1 }, fallback: diff.live.tab.eol }
+                : { indexRaw: right.raw, headRaw: left.raw, change: { i0: now.b0, i1: now.b1, a0: now.a0, a1: now.a1 } };
+            const text = on ? CHANGES.composeStage(part) : CHANGES.composeUnstage(part);
+            const { blob } = on ? left : right;
+            // The first lines of an empty file: Git knows better which line ends it wants.
+            const whole = on && !left.raw.includes('\n') && list.length === 1;
+            const sent = { repository, file, blob, text, whole, on };
+            const { done, refused } = await sendIndexText(sent);
+            if (!isLiveInstance(target)) return false;
+            if (refused && refused !== 'git_filtered_file') runWithInstance(target, () => {
+                showNotice({ tone: 'warning', text: tr('codeStudio.changeIndexMoved', 'Something else has staged this file in the meantime. The marks show it now, try again.') });
+                if (tab.diff === diff) diff.load({ quiet: true });
+            });
+            if (done && !refused && tab.diff === diff) runWithInstance(target, () => goOnAfterStage(diff, now, on));
+            return done && !refused;
+        });
+    }
+
+    // Who goes through a file stages one change after the other: the caret stands in the next one then.
+    function goOnAfterStage(diff, change, on) {
+        const { surface } = diff;
+        sayInStudio(on ? tr('codeStudio.diffStaged', 'Staged') : tr('codeStudio.diffUnstaged', 'No longer staged'));
+        if (!surface) return;
+        const list = surface.changesNow();
+        const next = list.find(item => item.b0 >= change.b0) || list[list.length - 1];
+        if (next) surface.goToChange(next, { focus: diff.page.contains(document.activeElement), y: 'nearest' });
+    }
+
+    // The index has another text: every comparison with it shows it at once, one behind the others when it is shown again.
+    function diffsTakeIndex({ repository, file, blob, next, text }) {
+        const path = GIT_MODEL.workspacePath(repository, file);
+        const fresh = { text: DOC.plainText(text).text, raw: text, blob: next, missing: false };
+        state.openTabs.filter(tab => tab.kind === 'diff').forEach(tab => {
+            const texts = tab.diff || tab.diffKept;
+            if (!texts || !texts.left || !texts.right) return;
+            [['a', 'left'], ['b', 'right']].forEach(([side, name]) => {
+                const [source, answer] = [tab[name], texts[name]];
+                if (source.type !== 'git' || source.ref !== ':0' || source.path !== path || answer.blob !== blob) return;
+                if (tab.diff) tab.diff.takeSide(side, fresh);
+                else texts[name] = { ...answer, ...fresh, doc: null };
+            });
+        });
+    }
+
+    /* ---- The whole file ---- */
+
+    function gitListOf(repository, list) {
+        return repository === state.gitRepository ? gitShownChanges(list) : GIT_MODEL.changeGroups(gitChangesOf(repository))[list];
+    }
+
+    function gitEntryOf(tab, list) {
+        const { repository } = tab.left || {};
+        if (typeof repository !== 'string') return null;
+        const file = gitFileIn(repository, tab.path);
+        return gitListOf(repository, list).find(change => change.path === file) || null;
+    }
+
+    function gitListHas(tab, list) {
+        return !!gitEntryOf(tab, list);
+    }
+
+    function diffWholeFile(diff, id) {
+        const { tab, kind } = diff;
+        const { repository } = tab.left;
+        const change = gitEntryOf(tab, kind === 'staged' ? 'staged' : 'changes');
+        const file = gitFileIn(repository, tab.path);
+        if (id === 'revert') return change ? discardGitChanges([change]) : false;
+        if (repository === state.gitRepository) return id === 'stage' ? stageGitPaths([file]) : unstageGitChanges([change || { path: file, index: '' }]);
+        return sendIndexText({ repository, file, whole: true, on: id === 'stage' }).then(({ done }) => done);
+    }
+
+    // For the menu and for the pages without lines.
+    function diffFileActions(diff) {
+        const { tab, kind } = diff;
+        if (!['unstaged', 'staged'].includes(kind) || !gitListHas(tab, kind === 'staged' ? 'staged' : 'changes')) return [];
+        const reason = gitLastingReason();
+        const entry = (id, icon, label) => ({ label, icon, disabled: !!reason, reason, run: () => diffWholeFile(diff, id) });
+        const change = gitEntryOf(tab, kind === 'staged' ? 'staged' : 'changes');
+        if (kind === 'staged') return [entry('unstage', 'unstage', tr('codeStudio.diffUnstageFile', 'Unstage the file'))];
+        return [
+            entry('stage', 'stage', tr('codeStudio.diffStageFile', 'Stage the file')),
+            tab.left.repository === state.gitRepository && entry('revert', 'discard', GIT_MODEL.isUntracked(change) ? tr('codeStudio.gitDeleteNew', 'Delete new file') : tr('codeStudio.gitDiscardOne', 'Discard changes'))
+        ].filter(Boolean);
+    }
+
+    /* ---- The way through the changes ---- */
+
+    // The next file of the same list, commit or stash: { path, open(where) }, null at the end.
+    function diffNeighbour(diff, step) {
+        const { tab, kind } = diff;
+        const { repository } = tab.left || {};
+        const pick = (files, own) => {
+            const at = files.findIndex(own);
+            // The file has left the list (everything is staged): the one that took its place is the next one.
+            if (at < 0) return tab.diffPlace === undefined ? null : files[step > 0 ? tab.diffPlace : tab.diffPlace - 1];
+            tab.diffPlace = at;
+            return files[at + step];
+        };
+        if (kind === 'unstaged' || kind === 'staged') {
+            const list = kind === 'staged' ? 'staged' : 'changes';
+            const file = gitFileIn(repository, tab.path);
+            const next = pick(gitListOf(repository, list), change => change.path === file);
+            return next ? { path: next.path, open: where => openGitDiff(next.path, kind === 'staged', { preview: true, repository, reveal: typeof where === 'string' ? where : 'first' }) } : null;
+        }
+        if (!tab.commitHash) return null;
+        const known = repository === state.gitRepository || tab.repository === state.gitRepository ? state.gitReview.history.commits.get(tab.commitHash) : null;
+        const commit = known && known.commit;
+        if (!commit || !commit.files) return null;
+        const next = pick(commit.files, file => file.path === tab.gitPath);
+        return next ? { path: next.path, open: where => openGitCommitFile(commit, next, { preview: true, reveal: typeof where === 'string' ? where : 'first' }) } : null;
+    }
+
+    // At the last change the first key says where it goes on, the second one goes there.
+    function stepInDiff(diff, step, { focus = true } = {}) {
+        const { surface } = diff;
+        const neighbour = () => diffNeighbour(diff, step);
+        if (!surface) {
+            const next = neighbour();
+            if (next) next.open(step > 0 ? 'first' : 'last');
+            return !!next;
+        }
+        const next = surface.changeAfter(step);
+        if (next) {
+            surface.goToChange(next, { focus });
+            sayInStudio(diffChangeText(diff, next));
+            return true;
+        }
+        const id = step > 0 ? 'next' : 'previous';
+        const file = neighbour();
+        const { list } = surface;
+        if (!file && list.length < 2) {
+            if (list.length) surface.goToChange(list[0], { focus });
+            diff.hint({ id, text: list.length ? tr('codeStudio.diffOnlyChange', 'This is the only change') : tr('codeStudio.diffNoChange', 'There is no change') });
+            return !!list.length;
+        }
+        const go = () => (file ? file.open(step > 0 ? 'first' : 'last') : surface.goToChange(list[step > 0 ? 0 : list.length - 1], { focus }));
+        if (diff.hinted() === id) {
+            go();
+            return true;
+        }
+        const name = file ? baseName(file.path) : '';
+        diff.hint({
+            id, text: step > 0 ? (file ? tr('codeStudio.diffLastHere', 'That was the last change in this file') : tr('codeStudio.diffLast', 'That was the last change')) : file ? tr('codeStudio.diffFirstHere', 'That was the first change in this file') : tr('codeStudio.diffFirst', 'That was the first change'),
+            label: file ? tr('codeStudio.diffNextFile', 'Go on with {{name}}', { name }) : step > 0 ? tr('codeStudio.diffToFirst', 'To the first one') : tr('codeStudio.diffToLast', 'To the last one'),
+            keys: focus ? shortcutText(commandTable.get(step > 0 ? 'next-change' : 'previous-change').shortcut) : '', run: go
+        });
+        return true;
+    }
+
+    // For somebody who does not see the colours: which change it is and how much of what.
+    function diffChangeText(diff, change) {
+        const { surface } = diff;
+        const list = surface.list;
+        const [removed, added] = diff.right.missing ? [change.b1 - change.b0, 0] : [change.a1 - change.a0, change.b1 - change.b0];
+        const parts = [
+            tr('codeStudio.diffChangeAt', 'Change {{number}} of {{count}}, line {{line}}', { number: list.indexOf(change) + 1, count: list.length, line: change.b0 + 1 }),
+            added ? countedText('codeStudio.diffAdded', ['1 line added', '1 line added', '{{count}} lines added'], added) : '',
+            removed ? countedText('codeStudio.diffRemoved', ['1 line removed', '1 line removed', '{{count}} lines removed'], removed) : ''
+        ];
+        const can = (diffActs(diff) || []).filter(act => !act.reason).map(act => act.title);
+        return [...parts, ...can].filter(Boolean).join('. ');
+    }
+
+    // Straight to the next file, for the menu and the keys.
+    function openDiffNeighbour(step) {
+        const diff = activeDiff();
+        const next = diff && diffNeighbour(diff, step);
+        if (next) next.open('first');
+        return !!next;
+    }
+
+    function diffCommandReason(id) {
+        const diff = activeDiff();
+        if (!diff) return tr('codeStudio.diffNoneOpen', 'No comparison is open');
+        if (id === 'next-changed-file' || id === 'previous-changed-file') return diffNeighbour(diff, id === 'next-changed-file' ? 1 : -1) ? '' : tr('codeStudio.diffNoOtherFile', 'There is no other changed file');
+        return '';
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/diff-patch.js */
+    // A comparison that is too large for two editors: the patch that Git writes, in one read-only editor. Only the lines on the
+    // screen are drawn, however long it is.
+
+    // Answers { dispose, counts } at once and fills body when the patch is here.
+    function mountDiffPatch(body, diff) {
+        const target = state;
+        const ask = requestsOf(target);
+        const { tab, kind, left, right } = diff;
+        const stop = new AbortController();
+        const counts = { added: 0, removed: 0 };
+        const patch = { counts, dispose() { stop.abort(); if (view) view.destroy(); view = null; tab.views = []; } };
+        let view = null;
+        const read = async () => {
+            if (kind === 'unstaged' || kind === 'staged') {
+                const answer = await ask(() => apiClient.gitDiff(gitFileIn(tab.left.repository, tab.path), kind === 'staged', kind === 'unstaged' && left.missing, tab.left.repository));
+                return { text: answer.diff || '', cut: !!answer.truncated, binary: !!answer.binary };
+            }
+            if (tab.commitHash) {
+                const known = target.gitRepository === tab.repository && target.gitReview.history.commits.get(tab.commitHash);
+                const commit = known && known.commit || await ask(() => apiClient.gitShow(tab.commitHash, tab.repository));
+                const text = gitPatchOfFile(commit.diff, tab.gitPath);
+                return { text, cut: !!commit.truncated };
+            }
+            return { text: '' };
+        };
+        const large = () => {
+            diff.patch = null;
+            tellDiffReason(diff, { why: 'large' });
+        };
+        body.innerHTML = `<div class="cs-diff-waiting" role="status"><span class="cs-loader" aria-hidden="true"></span></div>`;
+        runAsyncStep(target, read).then(bindInstance(target, ({ text, cut, binary }) => {
+            if (stop.signal.aborted) return;
+            const lines = patchLines(text);
+            if (!lines.length || binary) {
+                large();
+                return;
+            }
+            lines.forEach(({ tone }) => { if (tone === 'add') counts.added += 1; else if (tone === 'del') counts.removed += 1; });
+            const note = cut ? tr('codeStudio.diffPatchCut', 'Too much for a comparison. This is the beginning of the changes as Git writes them, only to read.') : tr('codeStudio.diffPatch', 'Too much for a comparison. These are the changes as Git writes them, only to read.');
+            const host = diffElement('cs-diff-patch');
+            body.innerHTML = `<div class="cs-diff-note">${csIcon('info', 14)}<span>${esc(note)}</span></div>`;
+            body.append(host);
+            view = patchEditor(host, tab, lines);
+            tab.views = [view];
+            diff.redraw();
+        }), bindInstance(target, err => {
+            if (stop.signal.aborted) return;
+            if (left && right) large();
+            else throw err;
+        }));
+        return patch;
+    }
+
+    // The part of a patch that belongs to one file. An empty text when it is not in it.
+    function gitPatchOfFile(text, path) {
+        const lines = String(text || '').split('\n');
+        const heads = lines.reduce((found, line, index) => (line.startsWith('diff --') ? [...found, index] : found), []);
+        const at = heads.findIndex(index => GIT_MODEL.patchFile(lines[index]) === path);
+        return at < 0 ? '' : lines.slice(heads[at], heads[at + 1]).join('\n').replace(/\n$/, '');
+    }
+
+    // { text, tone: 'add' | 'del' | 'head' | '', a, b }: a and b are the numbers of the line on both sides.
+    function patchLines(text) {
+        let [a, b, inside] = [0, 0, false];
+        return text.replace(/\n$/, '').split('\n').flatMap(line => {
+            const head = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line);
+            if (head) {
+                [a, b, inside] = [Number(head[1]), Number(head[2]), true];
+                return [{ text: line, tone: 'head', a: 0, b: 0 }];
+            }
+            if (line.startsWith('diff --')) inside = false;
+            if (!inside) return [];
+            const tone = { '+': 'add', '-': 'del', ' ': '' }[line[0]];
+            if (tone === undefined) return [{ text: line, tone: 'head', a: 0, b: 0 }];
+            return [{ text: line.slice(1), tone, a: tone === 'add' ? 0 : a++, b: tone === 'del' ? 0 : b++ }];
+        });
+    }
+
+    function patchEditor(host, tab, lines) {
+        const cm = state.cmModule;
+        const at = (view, block) => lines[view.state.doc.lineAt(block.from).number - 1];
+        const cells = new Map();
+        class Cell extends cm.GutterMarker {
+            constructor(tone, text) {
+                super();
+                Object.assign(this, { text, elementClass: tone });
+            }
+
+            eq(other) { return other === this; }
+
+            toDOM() { return document.createTextNode(this.text); }
+        }
+        const cell = (tone, text) => {
+            const name = `${tone}/${text}`;
+            if (cells.size > 20000) cells.clear();
+            if (!cells.has(name)) cells.set(name, new Cell(tone ? 'is-' + tone : '', text));
+            return cells.get(name);
+        };
+        const widest = side => cell('', '9'.repeat(Math.max(2, String(lines.reduce((most, line) => Math.max(most, line[side]), 0)).length)));
+        const numbers = side => cm.gutter({
+            class: 'cs-diff-gutter cs-diff-numbers', renderEmptyElements: false, initialSpacer: () => widest(side),
+            lineMarker(view, block) { const line = at(view, block); return cell(line.tone, line[side] ? String(line[side]) : ''); }
+        });
+        const signs = cm.gutter({ class: 'cs-diff-gutter cs-diff-signs', renderEmptyElements: false, initialSpacer: () => cell('', '+'), lineMarker(view, block) { const { tone } = at(view, block); return cell(tone, { add: '+', del: '\u2212' }[tone] || ''); } });
+        const looks = { add: cm.Decoration.line({ class: 'cs-diff-add' }), del: cm.Decoration.line({ class: 'cs-diff-del' }), head: cm.Decoration.line({ class: 'cs-diff-hunk' }) };
+        const paint = cm.ViewPlugin.fromClass(class {
+            constructor(view) { this.read(view); }
+
+            update(update) { if (update.viewportChanged) this.read(update.view); }
+
+            read(view) {
+                const ranges = [];
+                for (const { from, to } of view.visibleRanges) {
+                    for (let pos = from; pos <= to;) {
+                        const line = view.state.doc.lineAt(pos);
+                        const look = looks[lines[line.number - 1].tone];
+                        if (look) ranges.push(look.range(line.from));
+                        pos = line.to + 1;
+                    }
+                }
+                this.decorations = cm.Decoration.set(ranges, true);
+            }
+        }, { decorations: plugin => plugin.decorations });
+        const [settings, scheme] = [new cm.Compartment(), new cm.Compartment()];
+        const view = new cm.EditorView({
+            parent: host, doc: cm.Text.of(lines.map(line => line.text)), extensions: [
+                numbers('a'), numbers('b'), signs, paint, cm.EditorState.readOnly.of(true), cm.EditorView.editable.of(false), cm.EditorView.contentAttributes.of({ tabindex: '0', 'aria-label': baseName(tab.path) }),
+                cm.highlightSpecialChars({ render: specialCharMark }), cm.drawSelection(), wrapIndentExtension(cm), settings.of(editorSettingsExtensions(cm)), scheme.of(codeMirrorSchemeExtensions(cm)), cm.keymap.of(cm.defaultKeymap)
+            ]
+        });
+        Object.assign(view, { csSettings: settings, csScheme: scheme, csLight: usesLightEditorTheme() });
+        return view;
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/diff-editor.js */
+    // The comparison of two versions of a file, as a tab of the kind "diff".
+    //
+    //   openEditorKind('diff', { key, title, path, left, right, reveal })        opened by the functions in diff-open.js
+    //     left, right   sources: { type: 'git', ref, path, repository } | { type: 'file' | 'disk', path } | { type: 'history', id }
+    //                   | { type: 'text', text, label }. A file on the right is the file itself and can be edited (diff-live.js).
+    //     reveal        { line, side: 'a' | 'b' } | 'first' | 'last': where it opens, once
+    //
+    //     fromLastTime  it comes from the memory of the window: without its version the tab goes away again
+    //
+    // tab.diff is what is mounted: { live, surface, sides, … }. The parts are: diff-model.js (rules), diff-compare.js (what
+    // differs), diff-view.js, diff-rows.js, diff-align.js and diff-overview.js (what one sees), diff-sides.js and diff-live.js
+    // (the texts), diff-head.js (the row above and the pages without a text), diff-actions.js (staging, the way to the next one).
+
+    const DIFF_NARROW = 900;      // pixels; below this there is no room for two columns
+    const DIFF_TIGHT = 560;       // pixels; below this the numbers move together
+    const DIFF_LONG = 200000;     // signs of both texts; from here on they are compared in a step of its own
+    const DIFF_WAIT_MS = 180;     // a comparison that is there faster shows no waiting
+    const DIFF_HINT_MS = 6000;
+
+    registerEditorKind('diff', { title: diffTitle, icon: tab => (tab.left && tab.right && DIFF.pairKind(tab.left, tab.right) === 'conflict' ? 'compare' : 'diff'), mount: mountDiff });
+
+    // Side by side or in one column: chosen for the window, and what a new window begins with is in the settings.
+    function diffMode() {
+        return state.diffMode || editorSettings().diffMode;
+    }
+
+    function setDiffMode(mode) {
+        state.diffMode = mode === 'unified' ? 'unified' : 'split';
+        saveState();
+        state.openTabs.forEach(tab => { if (tab.kind === 'diff' && tab.diff) tab.diff.fit(); });
+    }
+
+    function mountDiff(host, tab) {
+        const target = state;
+        const cm = target.cmModule;
+        const ask = requestsOf(target);
+        const stop = new AbortController();
+        const kind = DIFF.pairKind(tab.left, tab.right);
+        const pair = tab.key;
+        const page = diffElement('cs-diff');
+        page.tabIndex = -1;
+        page.dataset.diffKind = kind;
+        const body = diffElement('cs-diff-body');
+        const offs = [];
+        let left = null;
+        let right = null;
+        let turn = null;
+        let waiting = 0;
+        let failed = false;
+        let narrow = false;
+        let hint = null;
+        tab.language = languageForPath((tab.right.path || tab.left.path || tab.path));
+        const alive = () => !stop.signal.aborted && ask.here() && target.openTabs.includes(tab) && tab.diff === diff;
+        const later = fn => bindInstance(target, fn);
+
+        const sides = {
+            a: createDiffSide(tab.left, { signal: stop.signal, take: takeLeft, reload: () => load({ quiet: true }) }),
+            b: createDiffSide(tab.right, { signal: stop.signal, take: takeRight, reload: () => load({ quiet: true }) })
+        };
+
+        const diff = tab.diff = {
+            tab, kind, sides, page, body, surface: null, patch: null,
+            live: sides.b.live,
+            get left() { return left; },
+            get right() { return right; },
+            get list() { return diff.surface ? diff.surface.list : []; },
+            // The text can be written: it is a file, it was read, and the desktop allows it.
+            get writable() { return !!diff.live && !!right && !!right.tab && canWrite(); },
+            get narrow() { return narrow; },
+            // A file that has come or gone has one text: it stands in one column.
+            get single() { return !!left && !!right && left.missing !== right.missing; },
+            get unified() { return narrow || diff.single || diffMode() === 'unified'; },
+            load, show, fit, tell, hint: showHint, hinted: () => (hint ? hint.id : ''),
+            takeSide, focus, reveal, redraw
+        };
+        const head = mountDiffHead(diff);
+        page.append(head.element, body);
+        body.addEventListener('contextmenu', later(event => showDiffTextMenu(diff, event)));
+        body.addEventListener('wheel', later(event => {
+            if (!event.ctrlKey && !event.metaKey) return;
+            event.preventDefault();
+            adjustEditorZoom(event.deltaY < 0 ? 1 : -1);
+        }), { passive: false });
+        host.append(page);
+        head.draw();
+
+        /* ---- Loading ---- */
+
+        async function load({ quiet = false } = {}) {
+            if (tab.path.endsWith('/')) {
+                tellFolder(diff);
+                return;
+            }
+            const mine = turn = Symbol();
+            const current = () => alive() && turn === mine;
+            if (!quiet) {
+                clearTimeout(waiting);
+                waiting = setTimeout(later(() => { if (current() && !diff.surface) wait(); }), DIFF_WAIT_MS);
+            }
+            try {
+                let broken = null;
+                const answers = await Promise.all([sides.a, sides.b].map(side => runWithInstance(target, () => side.load()).catch(err => { broken = broken || err; return null; })));
+                if (!current()) return;
+                // What Git keeps as a commit is a folder on the disk.
+                if (broken && answers[0] && answers[0].submodule) answers[1] = { missing: true, doc: cm.Text.empty };
+                else if (broken) throw broken;
+                clearTimeout(waiting);
+                if (tab.fromLastTime && answers.some(answer => answer.gone)) {
+                    runWithInstance(target, () => dropLostVersion(tab));
+                    return;
+                }
+                tab.fromLastTime = false;
+                runWithInstance(target, () => {
+                    failed = false;
+                    [left, right] = answers;
+                });
+                const ahead = await compareAhead();
+                if (current()) runWithInstance(target, () => show(ahead));
+            } catch (err) {
+                if (!current() || err.name === 'AbortError') return;
+                clearTimeout(waiting);
+                // What is shown stays when nobody has asked for this look.
+                if (quiet && !failed && (diff.surface || diff.patch)) return;
+                failed = true;
+                runWithInstance(target, () => tell({
+                    icon: 'error', role: 'alert', title: tr('codeStudio.diffFailed', 'The versions could not be loaded'), hint: errorText(err),
+                    actions: [{ label: tr('codeStudio.tryAgain', 'Try again'), icon: 'refresh', primary: true, run: () => load() }]
+                }));
+            }
+        }
+
+        // Long texts are compared here, and the editors come in the next step: in between the desktop can answer a key or a click.
+        async function compareAhead() {
+            if (diff.surface || !left.doc || !right.doc || left.doc.length + right.doc.length < DIFF_LONG) return null;
+            const ahead = runWithInstance(target, () => compareDocs(cm, ...texts(), compareRule()));
+            await new Promise(resolve => setTimeout(resolve));
+            return ahead;
+        }
+
+        const compareRule = () => ({ blank: editorSettings().diffBlank, ends: !!right.mixed || !!left.mixed });
+
+        function wait() {
+            clear();
+            body.innerHTML = `<div class="cs-diff-waiting" role="status"><span class="cs-loader" aria-hidden="true"></span><span>${esc(tr('codeStudio.diffLoading', 'Loading both versions…'))}</span></div>`;
+        }
+
+        // Both texts are here: the editors, or a sentence that says why there is nothing to compare. ahead: they were compared
+        // already, which counts as long as both are still the same.
+        function show(ahead = null) {
+            const { live } = diff;
+            if (live && live.tab && right.tab) right = { ...right, doc: tabDoc(live.tab) || right.doc, tab: live.tab, raw: savedBytes(live.tab) };
+            if (kind === 'unstaged' && left.conflicted) {
+                tellConflict(diff);
+                return;
+            }
+            if (diff.surface && left.missing === diff.surface.leftMissing && right.missing === diff.surface.rightMissing && !unreadable()) {
+                const [a, b] = texts();
+                diff.surface.takeOld(a);
+                // The file may have got another tab: one that was opened with text of last time, or after a file was replaced.
+                if (!live || right.missing || !diff.surface.editors.b.state.doc.eq(b)) diff.surface.takeNew(b, null, false);
+                diff.surface.allowEdits(diff.writable);
+                if (!diff.surface.changesNow().length && !page.contains(document.activeElement)) showEmpty();
+                redraw();
+                return;
+            }
+            if (unreadable()) {
+                showEmpty();
+                return;
+            }
+            const { blank, ends } = compareRule();
+            const [a, b] = texts();
+            const compared = ahead && ahead.a === a && ahead.b === b && ahead.blank === blank && ahead.ends === ends ? ahead : compareDocs(cm, a, b, { blank, ends });
+            if (DIFF.isTooMuch(compared.list, left.doc.length, right.doc.length)) {
+                showPatch();
+                return;
+            }
+            const asked = tab.reveal;
+            if (!compared.list.length && !(asked && asked.stay) && !(diff.live && tab.diffKept && tab.diffKept.edited)) {
+                showEmpty();
+                return;
+            }
+            build(compared, { blank, ends });
+        }
+
+        // The two texts in the order in which they are shown. Of a file that is gone the old one is the one to read.
+        const texts = () => (right.missing ? [right.doc, left.doc] : [left.doc, right.doc]);
+
+        const unreadable = () => !!DIFF.emptyReason(left, right, { equal: false });
+
+        function showEmpty() {
+            const { diffBlank: blank } = editorSettings();
+            const reason = DIFF.emptyReason(left, right, { equal: true, blank: blank && !left.doc.eq(right.doc) });
+            if (reason.why === 'large') showPatch();
+            else tellDiffReason(diff, reason);
+        }
+
+        // Too much for two editors: the text that Git writes, only to read.
+        function showPatch() {
+            clear();
+            diff.patch = mountDiffPatch(body, diff);
+            redraw();
+        }
+
+        function build(compared, { blank, ends }) {
+            const kept = tab.diffKept;
+            clear();
+            narrow = page.clientWidth > 0 && page.clientWidth < DIFF_NARROW;
+            tighten();
+            diff.surface = mountDiffViews(body, {
+                tab, live: right.missing ? null : diff.live, compared, blank, ends, hide: editorSettings().diffFold, unified: diff.unified, single: diff.single, gone: right.missing, acts: diffActs(diff),
+                names: diffLabels(), kept: kept && kept.keep, onAct: (id, key, button) => runDiffAct(diff, id, key, button), onChange: changed, onMove: head.place
+            });
+            Object.assign(diff.surface, { leftMissing: left.missing, rightMissing: right.missing });
+            diff.surface.allowEdits(diff.writable);
+            showNotes();
+            if (activeTab() === tab) syncFindWidget();
+            reveal(tab.reveal, kept && kept.keep);
+            tab.reveal = null;
+            redraw();
+            if (page.contains(document.activeElement) || (document.activeElement === document.body && activeTab() === tab)) focus();
+        }
+
+        function diffLabels() {
+            const names = diffNames(tab, left, right);
+            const file = baseName(tab.path);
+            return { ...names, a: `${file}, ${names.a}`, b: `${file}, ${names.b}` };
+        }
+
+        // The place it was asked for, else the one of before, else the first change.
+        function reveal(asked, keep) {
+            const { surface } = diff;
+            if (!surface) return;
+            const { list } = surface;
+            if (asked && asked.text !== undefined) asked = { side: asked.side, line: placeOfLines(asked.side === 'a' ? left.doc.toString() : right.doc.toString(), asked.text) };
+            if (asked === 'last' && list.length) surface.goToChange(list[list.length - 1], { focus: false });
+            else if (asked && asked.line !== undefined) surface.goTo(asked.side === 'a' ? DIFF.lineAcross(list, asked.line, 'a') : asked.line, { focus: false });
+            else if (keep && keep.top && asked !== 'first') surface.keepLine(keep.top);
+            else if (list.length) surface.goToChange(list[0], { focus: false, y: 'nearest' });
+        }
+
+        /* ---- Another text on one side ---- */
+
+        function takeRight(doc, changes, undone) {
+            if (!right) return;
+            right = { ...right, doc, tab: diff.live ? diff.live.tab : right.tab, raw: undefined };
+            if (diff.surface) diff.surface.takeNew(doc, changes, undone);
+            else if (!diff.patch) show();
+        }
+
+        function takeLeft(doc) {
+            if (!left) return;
+            left = { ...left, doc };
+            if (diff.surface) diff.surface.takeOld(doc);
+            else if (!diff.patch) show();
+        }
+
+        // Git has another text now, and it is known which: the one that was just handed over.
+        function takeSide(side, answer) {
+            const next = sides[side].now({ ...(side === 'a' ? left : right), ...answer, doc: null });
+            if (side === 'a') left = next;
+            else right = next;
+            turn = null; // An answer that is on its way may still be the one of before.
+            show();
+        }
+
+        function changed() {
+            if (tab.preview && diff.live && diff.live.open && diff.live.tab.modified) keepTab(tab);
+            clearHint();
+            redraw();
+            if (state.findOpen && activeTab() === tab) scheduleFindRefresh();
+        }
+
+        function redraw() {
+            head.draw();
+        }
+
+        /* ---- One column or two ---- */
+
+        // Not a container query: with one around them the editors would work out all of their styles anew inside of every layout,
+        // which costs a third of the time of scrolling.
+        function tighten() {
+            page.classList.toggle('is-tight', page.clientWidth > 0 && page.clientWidth < DIFF_TIGHT);
+        }
+
+        function fit() {
+            const width = page.clientWidth;
+            if (!width) return;
+            narrow = width < DIFF_NARROW;
+            if (diff.surface && diff.surface.unified !== diff.unified) {
+                const inside = page.contains(document.activeElement);
+                diff.surface.changesNow();
+                const { compared } = diff.surface;
+                keep();
+                build(compared, { blank: editorSettings().diffBlank, ends: !!right.mixed || !!left.mixed });
+                if (inside) focus();
+            }
+            redraw();
+        }
+
+        function applySettings() {
+            const { surface } = diff;
+            if (!surface) {
+                if (left && right && !diff.patch) show();
+                return;
+            }
+            const { diffBlank: blank, diffFold: hide, wordWrap } = editorSettings();
+            if (surface.blank !== blank) surface.set({ blank });
+            if (surface.hide !== hide) surface.set({ hide });
+            surface.setWrap(wordWrap);
+            if (surface.unified !== diff.unified) fit();
+            redraw();
+        }
+
+        /* ---- Pages without a text ---- */
+
+        function clear() {
+            clearTimeout(waiting);
+            clearHint();
+            if (diff.surface) diff.surface.dispose();
+            if (diff.patch) diff.patch.dispose();
+            diff.surface = diff.patch = null;
+            body.replaceChildren();
+            delete body.dataset.diffMode;
+        }
+
+        // told: what the buttons depend on. With another answer the page is made again.
+        function tell({ icon, title, hint: text = '', actions = [], role = 'status', told }) {
+            const inside = page.contains(document.activeElement);
+            clear();
+            diff.toldWith = told;
+            body.innerHTML = emptyPage(icon, title, text, { role, actions: ' ' });
+            const row = body.querySelector('.cs-empty-actions');
+            row.replaceChildren(...actions.filter(Boolean).map(({ label, icon: sign, primary, run }) => {
+                const button = studioButton('cs-btn' + (primary ? ' is-primary' : ''), run);
+                button.innerHTML = (sign ? csIcon(sign, 14) : '') + `<span>${esc(label)}</span>`;
+                return button;
+            }));
+            if (inside) focus();
+            redraw();
+        }
+
+        // One sentence at the lower edge, with a way to go on: the last change of a file, the next file.
+        function showHint({ text, keys = '', label = '', run = null, id = '' }) {
+            clearHint();
+            const element = diffElement('cs-diff-hint');
+            element.setAttribute('role', 'status');
+            element.innerHTML = `<span>${esc(text)}</span>`;
+            if (run) {
+                const button = studioButton('cs-btn is-small', () => { clearHint(); run(); });
+                button.innerHTML = `<span>${esc(label)}</span>${keys ? `<kbd>${esc(keys)}</kbd>` : ''}`;
+                element.append(button);
+            }
+            body.append(element);
+            hint = { id, element, timer: setTimeout(clearHint, DIFF_HINT_MS) };
+        }
+
+        function clearHint() {
+            if (!hint) return;
+            clearTimeout(hint.timer);
+            hint.element.remove();
+            hint = null;
+        }
+
+        // What the tab of the file has to say (another text on disk, a save that failed) is said here too.
+        function showNotes() {
+            const file = diff.live && diff.live.tab;
+            if (!file) return;
+            file.hosts = [...(file.hosts || []).filter(element => element.isConnected && element !== body), body];
+            renderTabNotice(file);
+        }
+
+        function focus() {
+            if (diff.surface) diff.surface.focus();
+            else (body.querySelector('.cs-empty-actions button, [tabindex="0"]') || page).focus({ preventScroll: true });
+        }
+
+        function keep() {
+            if (!diff.surface || !left || !right || tab.key !== pair) return; // The tab is for another pair already.
+            const { surface } = diff;
+            tab.diffKept = {
+                key: pair, left, right: right.missing ? right : { ...right, doc: surface.editors.b.state.doc }, edited: !!diff.live && !surface.changesNow().length, keep: surface.keep()
+            };
+        }
+
+        /* ---- What happens around it ---- */
+
+        offs.push(on('git-status', () => {
+            head.draw();
+            if ([sides.a, sides.b].some(side => side.stale === 'git')) load({ quiet: true });
+        }));
+        offs.push(on('file-save', ({ path }) => {
+            if ([sides.a, sides.b].some(side => side.stale === 'disk' && side.source.path === path)) load({ quiet: true });
+        }));
+        offs.push(on('file-disk', ({ path }) => {
+            if ([sides.a, sides.b].some(side => side.stale === 'disk' && side.source.path === path)) load({ quiet: true });
+        }));
+        offs.push(on('settings', applySettings));
+        offs.push(on('file-open', ({ tab: file }) => { if (diff.live && diff.live.tab === file) showNotes(); }));
+        const sizes = new ResizeObserver(later(() => {
+            tighten();
+            if (alive() && (page.clientWidth < DIFF_NARROW) !== narrow) fit();
+        }));
+        sizes.observe(page);
+
+        // What was here before stands there at once, and is looked at again behind it.
+        const kept = tab.diffKept && tab.diffKept.key === tab.key ? tab.diffKept : null;
+        const known = sides.b.known();
+        if (kept && (!diff.live || known)) {
+            left = sides.a.known() || kept.left;
+            right = known || kept.right;
+            if (sides.a.source.type !== 'file') sides.a.now(left);
+            if (!diff.live) sides.b.now(right);
+            show();
+            load({ quiet: true });
+        } else {
+            tab.diffKept = null;
+            load();
+        }
+
+        return {
+            focus, find: () => (diff.surface ? openFindWidget(false) : false), replace: () => (diff.surface ? openFindWidget(true) : false), editor: name => runDiffCommand(diff, name), step: step => stepInDiff(diff, step),
+            dispose() {
+                keep();
+                stop.abort();
+                clear();
+                offs.forEach(off => off());
+                sizes.disconnect();
+                if (diff.live && diff.live.tab) diff.live.tab.hosts = (diff.live.tab.hosts || []).filter(element => element !== body);
+                Object.values(sides).forEach(side => side.dispose());
+                if (tab.diff === diff) tab.diff = null;
+                tab.views = [];
+                tab.focusedView = null;
+            }
+        };
+    }
+
+    /* ---- Commands of an editor in a comparison ---- */
+
+    const DIFF_OLD_COMMANDS = ['selectNextOccurrence'];
+
+    function runDiffCommand(diff, name) {
+        const { surface, live, tab } = diff;
+        if (!surface) return false;
+        if (name === 'undo' || name === 'redo') return !!live && diff.writable && live[name]();
+        const view = tab.focusedView || surface.editors.b;
+        const cm = state.cmModule;
+        if (typeof cm[name] !== 'function' || ((view !== surface.editors.b || !diff.writable) && !DIFF_OLD_COMMANDS.includes(name))) return false;
+        if (name === 'foldCode') return false;
+        if (name === 'unfoldCode') return surface.openFoldNear();
+        view.focus();
+        return cm[name](view);
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/diff-open.js */
+    // The ways into a comparison. Every one names two versions; the same pair again brings its tab to the front.
+
+    // preview: the tab gives way to the next comparison that is only looked at. reuse: this tab shows the new pair. reveal: where
+    // it opens ({ line, side }, 'first', 'last'). fields: what the tab is for others, as the lists that mark its row.
+    function openDiff(left, right, { title = '', path = right.path || left.path, preview = false, reveal = null, reuse = null, ...fields } = {}) {
+        const key = DIFF.pairKey(left, right);
+        const tabs = state.openTabs.filter(tab => tab.kind === 'diff');
+        const open = tabs.find(tab => tab.key === key);
+        revealGitEditor();
+        if (open && open.diff && open === activeTab()) {
+            if (!preview) keepTab(open);
+            if (reveal) open.diff.reveal(reveal);
+            open.kindHandle.focus();
+            return open;
+        }
+        const slot = open ? null : reuse || (preview && tabs.find(tab => tab.preview && !tab.pinned)) || null;
+        if (slot) Object.assign(slot, { key, diffKept: null, diffPlace: undefined });
+        // The same objects for the same pair: openEditorKind() builds the tab again when a field is another one.
+        const tab = openEditorKind('diff', {
+            key, title, path, left: open ? open.left : left, right: open ? open.right : right, reveal,
+            preview: open ? !!open.preview && preview : slot && reuse ? !!slot.preview : preview,
+            repository: undefined, gitPath: '', staged: null, commitHash: '', parents: null, fromLastTime: false, ...fields
+        });
+        refreshGitRows();
+        return tab;
+    }
+
+    /* ---- Git ---- */
+
+    function gitSide(ref, repository, file, more) {
+        return { type: 'git', ref, repository, path: GIT_MODEL.workspacePath(repository, file), ...more };
+    }
+
+    function gitDiffSides(id, repository, file) {
+        const change = gitChangesOf(repository).find(item => item.path === file);
+        const original = change && (change.original || change.original_path);
+        const path = GIT_MODEL.workspacePath(repository, file);
+        // Its text is the one that the file had under its old name.
+        const head = () => gitSide('HEAD', repository, original || file, original ? { renamed: true } : {});
+        if (id === 'staged') return [head(), gitSide(':0', repository, file)];
+        return [id === 'head' ? head() : gitSide(':0', repository, file), { type: 'file', path }];
+    }
+
+    // What is staged of a file, or what is not. path is relative to the repository.
+    function openGitDiff(path, staged = false, { repository = state.gitRepository, ...options } = {}) {
+        return openDiff(...gitDiffSides(staged ? 'staged' : 'unstaged', repository, path), { ...options, repository, gitPath: path, staged: !!staged });
+    }
+
+    // The same file, other versions: what the button in the head of the comparison offers.
+    function switchDiffPair(tab, id) {
+        const { repository } = tab.left;
+        const file = gitFileIn(repository, tab.path);
+        return openDiff(...gitDiffSides(id, repository, file), { reuse: tab, repository, gitPath: file, staged: id === 'head' ? null : id === 'staged' });
+    }
+
+    // One file of a commit: what it was before, and after it. A merge has several commits before it; the first one counts unless
+    // parent names another.
+    function openGitCommitFile(commit, file, { preview = false, reveal = null, parent = '', reuse = null } = {}) {
+        const { hash, parents = [] } = commit;
+        const repository = state.gitRepository;
+        const old = file.old_path || file.path;
+        const before = parent && parent !== parents[0] ? parent : hash + '^';
+        const left = gitSide(before, repository, old, { ...(old !== file.path ? { renamed: true } : {}), ...(parents.length ? {} : { first: true }) });
+        return openDiff(left, gitSide(hash, repository, file.path), {
+            preview, reveal, reuse, title: `${baseName(file.path)} (${hash.slice(0, 7)})`, repository, commitHash: hash, gitPath: file.path, parents
+        });
+    }
+
+    // A merge has several commits before it: which one the file is compared with.
+    function diffParentMenu(tab) {
+        const { commitHash: hash, parents, left, gitPath } = tab;
+        if (!hash || !parents || parents.length < 2 || left.type !== 'git') return [];
+        const file = { path: gitPath, old_path: gitFileIn(left.repository, left.path) };
+        return parents.map((parent, index) => ({
+            type: 'radio', label: tr('codeStudio.diffAgainstParent', 'Against parent {{number}} ({{hash}})', { number: index + 1, hash: parent.slice(0, 7) }), checked: left.ref === parent || (!index && left.ref === hash + '^'),
+            run: () => openGitCommitFile({ hash, parents }, file, { parent, reuse: tab })
+        }));
+    }
+
+    /* ---- Files ---- */
+
+    function compareWithSaved(tab) {
+        return openDiff({ type: 'disk', path: tab.path }, { type: 'file', path: tab.path });
+    }
+
+    function compareFiles(from, to) {
+        return openDiff({ type: 'file', path: from }, { type: 'file', path: to });
+    }
+
+    // Both versions of a file with conflicts, whole. Without a conflict in Git (marks somebody has committed) only the lines of
+    // the two sides can be compared.
     function compareConflict(tab, view, block) {
         const { ours, theirs } = conflictNames(block, tab);
         const { doc } = view.state;
         const lines = docLines(doc, block.ours.from, block.ours.to);
-        const inGit = !!tab.gitBase && tab.gitBase.conflicted;
-        const side = (ref, name, part) => (inGit ? { type: 'git', ref, path: tab.path, repository: tab.gitBase.repository, name }
-            : { type: 'text', text: docLines(doc, part.from, part.to).join('\n'), name });
-        return openEditorKind('conflict-compare', {
-            key: tab.path, path: tab.path, language: tab.language, left: side(':2', ours, block.ours), right: side(':3', theirs, block.theirs),
-            find: inGit ? lines.join('\n') : ''
-        });
+        if (tab.gitBase && tab.gitBase.conflicted) {
+            const { repository, file } = tab.gitBase;
+            return openDiff(gitSide(':2', repository, file, { name: ours }), gitSide(':3', repository, file, { name: theirs }), { reveal: { side: 'a', text: lines.join('\n') } });
+        }
+        const side = (name, part) => ({ type: 'text', path: tab.path, text: docLines(doc, part.from, part.to).join('\n'), name, label: `${tab.path}\n${part.from}\n${name}` });
+        return openDiff(side(ours, block.ours), side(theirs, block.theirs), { path: tab.path, title: tr('codeStudio.conflictCompareTab', '{{name}} (both versions)', { name: baseName(tab.path) }) });
     }
 
-    // Where the lines of the conflict stand in the version of one side; the first line when they are not to be found.
+    // Where these lines stand in a text, from zero; the first line when they are not to be found.
     function placeOfLines(text, part) {
         const at = part ? `\n${text}\n`.indexOf(`\n${part}\n`) : -1;
         return at < 0 ? 0 : text.slice(0, at).split('\n').length - (at ? 0 : 1);
     }
 
-    function mountConflictCompare(host, tab) {
-        const target = state;
-        const cm = state.cmModule;
-        const page = document.createElement('div');
-        page.className = 'cs-conflict-compare';
-        page.tabIndex = -1;
-        host.append(page);
-        const stop = new AbortController();
-        const alive = () => !stop.signal.aborted && isLiveInstance(target) && target.openTabs.includes(tab);
-        let merge = null;
-        let sizes = null;
-        const tell = (icon, title, reason = '') => {
-            const again = `<button type="button" class="cs-btn">${csIcon('refresh', 14)}<span>${esc(tr('codeStudio.tryAgain', 'Try again'))}</span></button>`;
-            page.innerHTML = emptyPage(icon, title, reason, reason ? { actions: again, role: 'alert' } : {});
-            if (reason) page.querySelector('button').addEventListener('click', bind(() => load()));
-        };
-        const extensions = () => [
-            cm.lineNumbers(), cm.highlightSpecialChars({ render: specialCharMark }), cm.drawSelection(),
-            cm.EditorState.readOnly.of(true), cm.EditorView.editable.of(false), cm.EditorView.contentAttributes.of({ tabindex: '0' }),
-            editorSettingsExtensions(cm), codeMirrorSchemeExtensions(cm), languageExtension(cm, tab.language), cm.keymap.of(cm.defaultKeymap)
-        ];
-        const phrases = { '$ unchanged lines': tr('codeStudio.compareSameLines', '$ unchanged lines') };
-        const named = name => [cm.EditorState.phrases.of(phrases), cm.EditorView.contentAttributes.of({ 'aria-label': name })];
-        const draw = (left, right) => {
-            if (merge) merge.destroy();
-            const narrow = page.clientWidth < COMPARE_NARROW;
-            page.innerHTML = `<div class="cs-conflict-compare-head${narrow ? ' is-narrow' : ''}"><span class="is-ours"><i class="cs-conflict-side is-ours" aria-hidden="true"></i><span>${esc(tab.left.name)}</span></span><span class="is-theirs"><i class="cs-conflict-side is-theirs" aria-hidden="true"></i><span>${esc(tab.right.name)}</span></span></div><div class="cs-conflict-compare-body cs-editor"></div>`;
-            const body = page.lastChild;
-            const options = { collapseUnchanged: { margin: 3, minSize: 6 }, diffConfig: changeDiffConfig(cm), highlightChanges: true, gutter: true };
-            if (narrow) {
-                merge = new cm.EditorView({
-                    parent: body, doc: right.text, extensions: [extensions(), named(tab.right.name), cm.unifiedMergeView({ ...options, original: left.text, mergeControls: false })]
-                });
-            } else {
-                merge = new cm.MergeView({
-                    parent: body, ...options,
-                    a: { doc: left.text, extensions: [extensions(), named(tab.left.name)] }, b: { doc: right.text, extensions: [extensions(), named(tab.right.name)] }
-                });
+    /* ---- Files that move ---- */
+
+    // The file lies at another path now. Git still knows its old one, and what was typed belongs to the tab, which has moved.
+    // true when a comparison on the screen has to be built again.
+    function diffsFollowFile(from, to) {
+        const moved = path => (FILE_MOVES.isWithin(path, from) ? FILE_MOVES.movedPath(path, from, to) : path);
+        let shown = false;
+        state.openTabs.filter(tab => tab.kind === 'diff').forEach(tab => {
+            const follow = source => (['file', 'disk', 'history'].includes(source.type) && moved(source.path) !== source.path ? { ...source, path: moved(source.path) } : source);
+            const [left, right] = [follow(tab.left), follow(tab.right)];
+            if (left === tab.left && right === tab.right) return;
+            if (tab.diff && tab.kindHandle) {
+                shown = true;
+                unmountEditorKind(tab); // It keeps its place under the old name first.
             }
-            const editor = narrow ? merge : merge.a;
-            if (page.contains(document.activeElement) || document.activeElement === document.body) editor.contentDOM.focus({ preventScroll: true });
-            const doc = editor.state.doc;
-            const line = narrow ? 1 : Math.min(doc.lines, placeOfLines(left.text, tab.find) + 1);
-            if (!narrow && line > 1) editor.dispatch({ effects: cm.EditorView.scrollIntoView(doc.line(line).from, { y: 'center' }) });
-            return narrow;
-        };
-        const load = async () => {
-            page.innerHTML = '';
-            try {
-                const [left, right] = await Promise.all([tab.left, tab.right].map(source => runAsyncStep(target, () => loadDocSource(source, { signal: stop.signal }))));
-                if (!alive()) return;
-                runWithInstance(target, () => {
-                    if ([left, right].some(side => side.binary || side.truncated)) {
-                        tell('file-binary', tr('codeStudio.conflictCompareNot', 'These versions cannot be shown as text'));
-                        return;
-                    }
-                    if (left.missing && right.missing) {
-                        tell('check', tr('codeStudio.conflictCompareGone', 'This conflict is solved. Git no longer has the two versions.'));
-                        return;
-                    }
-                    let narrow = draw(left, right);
-                    if (sizes) sizes.disconnect();
-                    sizes = new ResizeObserver(bind(() => { if (page.clientWidth && page.clientWidth < COMPARE_NARROW !== narrow) narrow = draw(left, right); }));
-                    sizes.observe(page);
-                });
-            } catch (err) {
-                if (alive() && err.name !== 'AbortError') runWithInstance(target, () => tell('error', tr('codeStudio.conflictCompareFailed', 'The two versions could not be loaded'), errorText(err)));
-            }
-        };
-        load();
+            const key = DIFF.pairKey(left, right);
+            if (tab.diffKept) tab.diffKept.key = key;
+            Object.assign(tab, { left, right, key, path: right.path || left.path });
+        });
+        return shown;
+    }
+
+    // Files that are gone, or back: a comparison that shows them reads them again.
+    function diffsLookAgain(meant) {
+        state.openTabs.forEach(({ kind, left, right, diff }) => {
+            if (kind === 'diff' && diff && [left, right].some(source => (source.type === 'file' || source.type === 'disk') && meant(source.path))) diff.load({ quiet: true });
+        });
+    }
+
+    /* ---- Tabs that come back ---- */
+
+    // For the memory of the window: the comparisons with their place among the tabs that come back.
+    function storedDiffs() {
+        const back = state.openTabs.map(tab => [tab, tab.kind === 'diff' ? DIFF.storedTab(tab) : null]).filter(([tab, stored]) => stored || isSourceTab(tab) || isBesideTab(tab));
+        return back.flatMap(([tab, stored], at) => (stored
+            ? [{ ...stored, at, active: tab === activeTab(), preview: !!tab.preview, title: tab.title || '', commit: tab.commitHash || '', parents: tab.parents && tab.parents.length > 1 ? tab.parents : [] }] : []));
+    }
+
+    // Puts them back among the files that are open again.
+    function restoreDiffs(list) {
+        (list || []).forEach(item => {
+            const tab = restoredDiff(item);
+            if (!tab || state.openTabs.some(other => other.kind === 'diff' && other.key === tab.key)) return;
+            const at = Math.max(0, Math.min(state.openTabs.length, Number.isInteger(item.at) ? item.at : state.openTabs.length));
+            state.openTabs.splice(at, 0, tab);
+            if (item.active === true) state.activeTabIndex = at;
+            else if (state.activeTabIndex >= at || state.activeTabIndex < 0) state.activeTabIndex += 1;
+        });
+    }
+
+    function restoredDiff(item) {
+        const stored = DIFF.storedTab(item);
+        if (!stored) return null;
+        const { left, right, pinned = false } = stored;
+        const kind = DIFF.pairKind(left, right);
+        const inGit = kind === 'unstaged' || kind === 'staged';
+        const { repository } = left.type === 'git' ? left : right;
+        const hashes = (Array.isArray(item.parents) ? item.parents : []).filter(DIFF.isHash);
         return {
-            focus: () => (page.querySelector('.cm-content') || page).focus({ preventScroll: true }),
-            dispose() {
-                stop.abort();
-                if (sizes) sizes.disconnect();
-                if (merge) merge.destroy();
-                merge = null;
-            }
+            kind: 'diff', key: DIFF.pairKey(left, right), title: typeof item.title === 'string' ? item.title.slice(0, 400) : '', path: right.path || left.path, language: '', content: '', modified: false, view: null, views: [],
+            left, right, pinned, preview: item.preview === true, repository, commitHash: DIFF.isHash(item.commit) ? item.commit : '', staged: inGit ? kind === 'staged' : null,
+            gitPath: typeof repository === 'string' ? gitFileIn(repository, right.path || left.path) : '', parents: hashes, reveal: null, fromLastTime: true
         };
+    }
+
+    // The history was cleared since last time, or the version was too old to be kept.
+    function dropLostVersion(tab) {
+        closeTab(state.openTabs.indexOf(tab), true);
+        flashStatus(tr('codeStudio.diffVersionDropped', 'A version of {{name}} is no longer in the local history, its tab is closed.', { name: baseName(tab.path) }), 10000);
     }
 
 ;
@@ -47977,7 +51381,7 @@
     }
 
     const noTabOpen = () => tr('codeStudio.noTabOpen', 'No tab is open');
-    const editorCommand = (name, options) => Object.assign({ needsFile: true, writes: true, scope: 'editor', run: () => runEditorCommand(name) }, options);
+    const editorCommand = (name, options) => Object.assign({ needsFile: true, tabAction: 'editor', writes: true, scope: 'editor', run: () => runEditorCommand(name) }, options);
 
     registerStudioCommands('file', [
         ['new-file', () => tr('codeStudio.newFile', 'New File'), { icon: 'file-plus', shortcut: 'Ctrl+Alt+N', moreShortcuts: ['Ctrl+N'], run: () => createNewFile() }],
@@ -48034,7 +51438,7 @@
         ['undo', () => tr('codeStudio.undo', 'Undo'), editorCommand('undo', { icon: 'undo', shortcut: 'Ctrl+Z' })],
         ['redo', () => tr('codeStudio.redo', 'Redo'), editorCommand('redo', { icon: 'redo', shortcut: 'Ctrl+Y', moreShortcuts: ['Ctrl+Shift+Z'], mac: 'Ctrl+Shift+Z', repeats: true })],
         ['find', () => tr('codeStudio.findInFile', 'Find in File'), { icon: 'find', shortcut: 'Ctrl+F', needsFile: true, tabAction: 'find', run: () => (tabOffers('find') ? activeTab().kindHandle.call('find') : openFindWidget(false)) }],
-        ['replace', () => tr('codeStudio.replaceInFile', 'Replace in File'), { icon: 'replace', shortcut: 'Ctrl+H', mac: 'Ctrl+Alt+F', needsFile: true, run: () => openFindWidget(true) }],
+        ['replace', () => tr('codeStudio.replaceInFile', 'Replace in File'), { icon: 'replace', shortcut: 'Ctrl+H', mac: 'Ctrl+Alt+F', needsFile: true, tabAction: 'replace', run: () => (tabOffers('replace') ? activeTab().kindHandle.call('replace') : openFindWidget(true)) }],
         ['find-next', () => tr('codeStudio.findNext', 'Next match'), {
             icon: 'change-next', shortcut: 'F3', mac: ['Ctrl+G', 'F3'], repeats: true, why: nothingSearched, when: () => state.findOpen, run: () => refreshFindMatches('next')
         }],
@@ -48190,9 +51594,10 @@
         ['view', () => tr('desktop.menu_view', 'View'), ['command-palette', 'home', '-', 'layout-code', '?layout-debug', 'layout-review', '-', 'sidebar', 'bottom-dock', 'right-dock', '-', 'outline', 'git-panel', 'tasks-panel',
             'agent-panel', 'html-preview', '?preview-browser-tab', '?view-source', '?view-picture', '?view-bytes', '-', 'panel-terminal', 'panel-problems', 'panel-output', '-', 'split-right', 'split-down', 'toggle-split', 'zen', '-',
             [() => tr('codeStudio.menuInEditor', 'In the editor'), ['toggle-minimap', 'toggle-sticky-scroll', 'toggle-indent-guides', 'toggle-bracket-colors', 'toggle-color-swatches', '-', 'change-marks', 'blame-line', '?git-toggle-blame', '-',
-                'toggle-code-hints', 'toggle-reference-counts', 'toggle-snippets']], '-', 'zoom-in', 'zoom-out', 'zoom-reset']],
+                'toggle-code-hints', 'toggle-reference-counts', 'toggle-snippets']],
+            [() => tr('codeStudio.menuComparison', 'Comparison'), ['diff-file', 'compare-saved', 'compare-with', '-', 'diff-mode', 'diff-fold', 'diff-blank']], '-', 'zoom-in', 'zoom-out', 'zoom-reset']],
         ['go', () => tr('codeStudio.menuGo', 'Go to'), ['navigate-back', 'navigate-forward', 'switch-tab', '-', 'go-to-file', 'go-to-symbol', 'go-to-project-symbol', 'go-to-line', '-', 'lsp-definition', 'lsp-implementation', 'lsp-type-definition', 'lsp-references', 'lsp-call-hierarchy', '-', '?git-file-history', '-', 'filter-files', '?reveal-file', '-',
-            'next-problem', 'previous-problem', 'next-change', 'previous-change', '?next-conflict', '?previous-conflict', '?search-next', '?search-previous', '?task-next', '?task-previous']],
+            'next-problem', 'previous-problem', 'next-change', 'previous-change', '?next-changed-file', '?previous-changed-file', '?next-conflict', '?previous-conflict', '?search-next', '?search-previous', '?task-next', '?task-previous']],
         ['run', () => tr('desktop.menu_run', 'Run'), ['run-entry', 'run-current', 'stop-run', '-', 'run-checks', '-', 'new-terminal', 'terminal-split', 'terminal-find', 'terminal-clear']]
     ];
 
@@ -48272,35 +51677,39 @@
     };
     const onChange = run => () => { const chosen = chosenChange(); return chosen ? run(chosen) : false; };
     const onConflict = run => () => { const chosen = chosenConflict(); return chosen ? run(chosen) : false; };
+    // In a comparison the same commands work on the change of the caret there.
+    const alsoInDiff = (id, options) => ({
+        ...options, tabAction: 'step', when: () => (activeDiff() ? diffCan(id) : options.when()), why: () => (activeDiff() ? diffWhy(id) : options.why()), run: () => (activeDiff() ? runInDiff(id) : options.run())
+    });
     const canStageHere = test => () => chosenIs(test) && !changeWhy();
 
     registerStudioCommands('git', [
         ['next-change', () => tr('codeStudio.nextChange', 'Next change'), {
-            icon: 'change-next', shortcut: 'Alt+F5', needsFile: true, repeats: true, words: ['next diff', 'next hunk', 'go to next change', 'nächste änderung', 'geänderte zeilen'],
-            why: () => tr('codeStudio.changeNone', 'Nothing differs from the last commit'), when: () => tabChanges(activeSource()).length > 0, run: () => goToChange(1)
+            icon: 'change-next', shortcut: 'Alt+F5', needsFile: true, tabAction: 'step', repeats: true, words: ['next diff', 'next hunk', 'go to next change', 'nächste änderung', 'geänderte zeilen'],
+            why: () => tr('codeStudio.changeNone', 'Nothing differs from the last commit'), when: () => !!activeDiff() || tabChanges(activeSource()).length > 0, run: () => (activeDiff() ? stepInDiff(activeDiff(), 1) : goToChange(1))
         }],
         ['previous-change', () => tr('codeStudio.previousChange', 'Previous change'), {
-            icon: 'change-previous', shortcut: 'Shift+Alt+F5', needsFile: true, repeats: true, words: ['previous diff', 'previous hunk', 'go to previous change', 'vorherige änderung', 'vorige änderung'],
-            why: () => tr('codeStudio.changeNone', 'Nothing differs from the last commit'), when: () => tabChanges(activeSource()).length > 0, run: () => goToChange(-1)
+            icon: 'change-previous', shortcut: 'Shift+Alt+F5', needsFile: true, tabAction: 'step', repeats: true, words: ['previous diff', 'previous hunk', 'go to previous change', 'vorherige änderung', 'vorige änderung'],
+            why: () => tr('codeStudio.changeNone', 'Nothing differs from the last commit'), when: () => !!activeDiff() || tabChanges(activeSource()).length > 0, run: () => (activeDiff() ? stepInDiff(activeDiff(), -1) : goToChange(-1))
         }],
         ['change-show', () => tr('codeStudio.changeShow', 'Show the old lines'), {
             icon: 'diff', needsFile: true, words: ['peek change', 'show diff here', 'inline diff', 'alte fassung', 'was stand hier'],
             why: noChangeHere, when: () => chosenIs(() => true), run: onChange(({ tab, view, change }) => openChangePeek(tab, view, change))
         }],
-        ['change-stage', () => tr('codeStudio.changeStage', 'Stage this change'), {
+        ['change-stage', () => tr('codeStudio.changeStage', 'Stage this change'), alsoInDiff('stage', {
             icon: 'stage', needsFile: true, writes: true, words: ['stage hunk', 'stage selected lines', 'git add -p', 'block vormerken', 'zeilen vormerken'],
             why: () => changeWhy() || tr('codeStudio.changeAlreadyStaged', 'This change is staged already'), when: canStageHere(change => change.base === 'head' && change.state !== 'staged'),
             run: onChange(({ tab, change }) => stageChange(tab, change, true))
-        }],
-        ['change-unstage', () => tr('codeStudio.changeUnstage', 'Unstage this change'), {
+        })],
+        ['change-unstage', () => tr('codeStudio.changeUnstage', 'Unstage this change'), alsoInDiff('unstage', {
             icon: 'unstage', needsFile: true, writes: true, words: ['unstage hunk', 'unstage selected lines', 'block nicht mehr vormerken', 'vormerkung aufheben'],
             why: () => changeWhy() || tr('codeStudio.changeNotStaged', 'This change is not staged'), when: canStageHere(change => change.state !== 'open'),
             run: onChange(({ tab, change }) => stageChange(tab, change, false))
-        }],
-        ['change-discard', () => tr('codeStudio.changeDiscardThis', 'Discard this change'), {
+        })],
+        ['change-discard', () => tr('codeStudio.changeDiscardThis', 'Discard this change'), alsoInDiff('revert', {
             icon: 'discard', needsFile: true, writes: true, words: ['revert hunk', 'restore old lines', 'git restore', 'zeilen zurücksetzen', 'änderung verwerfen'],
             why: noChangeHere, when: () => chosenIs(change => change.base === 'head'), run: onChange(({ tab, view, change }) => discardChange(tab, view, change))
-        }],
+        })],
         ['change-marks', () => tr('codeStudio.settingsChangeMarks', 'Marks for changed lines'), {
             icon: 'diff', words: ['git gutter', 'change bars', 'dirty diff', 'randmarken', 'änderungen am rand'], checked: () => changeMarksOn(), run: () => updateEditorSettings({ changeMarks: !changeMarksOn() })
         }],
@@ -48344,6 +51753,57 @@
             : chosenChange() ? ['change-show', 'change-stage', 'change-unstage', 'change-discard'] : [];
         const items = ids.filter(id => commandAvailable(id)).map(id => ({ id, label: commandLabel(id), icon: commandTable.get(id).icon, action: bind(() => runCommand(id)) }));
         return items.length ? [...items, { separator: true }] : [];
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/diff-commands.js */
+    // The commands for comparisons. Those for a single change (next, previous, stage, unstage, discard) are the ones of the
+    // editor, see change-commands.js.
+
+    const diffOpen = () => !!activeDiff();
+    const noDiffOpen = () => tr('codeStudio.diffNoneOpen', 'No comparison is open');
+    const openSource = () => (isSourceTab(activeTab()) && !activeTab().problem ? activeTab() : null);
+
+    registerStudioCommands('git', [
+        ['next-changed-file', () => tr('codeStudio.diffNextChanged', 'Next changed file'), {
+            icon: 'change-next', shortcut: 'Alt+F6', words: ['next file in diff', 'review next file', 'nächste geänderte datei'], why: () => diffCommandReason('next-changed-file'),
+            when: () => diffOpen() && !diffCommandReason('next-changed-file'), run: () => openDiffNeighbour(1)
+        }],
+        ['previous-changed-file', () => tr('codeStudio.diffPreviousChanged', 'Previous changed file'), {
+            icon: 'change-previous', shortcut: 'Shift+Alt+F6', words: ['previous file in diff', 'vorherige geänderte datei'], why: () => diffCommandReason('previous-changed-file'),
+            when: () => diffOpen() && !diffCommandReason('previous-changed-file'), run: () => openDiffNeighbour(-1)
+        }],
+        ['diff-file', () => tr('codeStudio.diffWithCommit', 'Compare with the last commit'), {
+            icon: 'diff', needsFile: true, words: ['git diff file', 'compare with head', 'open changes', 'änderungen der datei', 'mit head vergleichen'], why: () => tr('codeStudio.blameNothing', 'This file is not in Git'),
+            when: () => { const { gitBase } = openSource() || {}; return !!gitBase && gitBase.state !== 'none'; }, run: () => compareWithCommit(openSource())
+        }],
+        ['compare-saved', () => tr('codeStudio.diffWithSaved', 'Compare with saved'), {
+            icon: 'compare', needsFile: true, words: ['show unsaved changes', 'unsaved diff', 'compare with disk', 'ungespeicherte änderungen'], why: () => tr('codeStudio.diffAllSaved', 'Everything is saved'),
+            when: () => !!openSource() && openSource().modified, run: () => compareWithSaved(openSource())
+        }],
+        ['compare-with', () => tr('codeStudio.diffWithFile', 'Compare with another file…'), {
+            icon: 'compare', needsFile: true, words: ['compare active file with', 'diff two files', 'zwei dateien vergleichen'], run: () => chooseFileToCompare(activeTab().path)
+        }],
+        ['diff-mode', () => tr('codeStudio.diffSideBySide', 'Comparison: side by side'), {
+            icon: 'diff-split', words: ['toggle inline view', 'unified diff', 'split diff', 'nebeneinander', 'vereint'], checked: () => diffMode() === 'split', run: () => setDiffMode(diffMode() === 'split' ? 'unified' : 'split')
+        }],
+        ['diff-fold', () => tr('codeStudio.diffFoldCommand', 'Comparison: hide unchanged lines'), {
+            icon: 'collapse-all', words: ['collapse unchanged regions', 'gleiche zeilen ausblenden'], checked: () => editorSettings().diffFold, run: () => updateEditorSettings({ diffFold: !editorSettings().diffFold })
+        }],
+        ['diff-blank', () => tr('codeStudio.diffBlankCommand', 'Comparison: ignore white space'), {
+            icon: 'diff', words: ['ignore whitespace', 'trim whitespace', 'leerraum ignorieren', 'leerzeichen'], checked: () => editorSettings().diffBlank, run: () => updateEditorSettings({ diffBlank: !editorSettings().diffBlank })
+        }]
+    ]);
+
+    function compareWithCommit(tab) {
+        const { repository, file } = tab.gitBase;
+        return openDiff(...gitDiffSides('head', repository, file), { repository, gitPath: file });
+    }
+
+    // The files that are open stand first, every other one is found by its name.
+    function chooseFileToCompare(path) {
+        const others = state.openTabs.filter(tab => isSourceTab(tab) && !tab.problem && tab.path !== path).map(tab => tab.path);
+        return pickWorkspaceFile({ title: tr('codeStudio.diffChoose', 'Compare {{name}} with…', { name: baseName(path) }), verb: tr('codeStudio.diffChooseKey', 'compare'), first: others, without: path, run: other => compareFiles(path, other) });
     }
 
 ;
@@ -49634,8 +53094,27 @@ END
         ];
     }
 
+    // Only files, for another part that needs one: its own first, and every row goes to it.
+    function pickGroups({ text }, { pick, ...session }) {
+        const own = name => ({ ...fileRow(name, text), run: () => pick.run(WORKSPACE_ROOT + '/' + name) });
+        const names = list => Array.from(new Set(list.map(codeStudioDesktopPath))).filter(name => name && WORKSPACE_ROOT + '/' + name !== pick.without);
+        if (text) {
+            const group = fileGroup({ text, line: 0, column: 0 }, session);
+            const rows = group.rows.filter(row => names([row.title]).length).map(row => own(row.title));
+            return [{ ...group, rows, empty: listIsMissing() ? tr('codeStudio.indexMissingSearch', 'The file list could not be read. Only files you have already seen were searched.') : tr('codeStudio.noFileCalled', 'No file is called that.') }];
+        }
+        const first = names(pick.first || []);
+        const recent = names(state.recentFiles).filter(name => !first.includes(name)).slice(0, 8);
+        return [
+            { id: 'open', label: tr('codeStudio.openFiles', 'Open files'), rows: first.map(own) },
+            { id: 'recent', label: tr('codeStudio.paletteRecent', 'Recently opened'), rows: recent.map(own) },
+            ...(first.length || recent.length ? [] : [{ id: 'none', rows: [], empty: tr('codeStudio.pickFileHint', 'Type the name of a file.') }])
+        ];
+    }
+
     // The groups for what is typed. session: { commands, more, symbolsPending } of the open search.
     function paletteGroups(query, session) {
+        if (session.pick) return pickGroups(query, session).filter(group => group.rows.length || group.pending || group.empty);
         const { mode, text } = query;
         let groups;
         if (mode === 'commands') groups = commandGroups(session.commands, text);
@@ -49733,8 +53212,8 @@ END
         input.setAttribute('aria-expanded', String(rows.length > 0));
         const { mode } = palette.query;
         palette.element.querySelectorAll('[data-cp-mode]').forEach(chip => setAttribute(chip, 'aria-pressed', String(chip.dataset.cpMode === mode)));
-        setText(palette.element.querySelector('[data-cp-enter]'), mode === 'commands' ? tr('codeStudio.paletteRun', 'run') : tr('codeStudio.paletteOpen', 'open'));
-        palette.element.querySelector('.cs-palette-side').hidden = mode === 'commands' || mode === 'symbols' || mode === 'line';
+        setText(palette.element.querySelector('[data-cp-enter]'), palette.pick ? palette.pick.verb : mode === 'commands' ? tr('codeStudio.paletteRun', 'run') : tr('codeStudio.paletteOpen', 'open'));
+        palette.element.querySelector('.cs-palette-side').hidden = !!palette.pick || mode === 'commands' || mode === 'symbols' || mode === 'line';
         const note = paletteNote(mode, groups);
         const noteElement = palette.element.querySelector('[data-cp-note]');
         setText(noteElement, note.text);
@@ -49818,10 +53297,12 @@ END
 
     /* ---- Searching ---- */
 
+    const paletteQuery = (value, pick) => (pick ? { mode: 'files', prefix: '', text: value.trim(), line: 0, column: 0 } : PALETTE_MODEL.parseQuery(value));
+
     // typed: the input has changed, so everything is sorted anew. Otherwise results came late.
     function updatePalette(typed) {
         if (typed) {
-            palette.query = PALETTE_MODEL.parseQuery(palette.input.value);
+            palette.query = paletteQuery(palette.input.value, palette.pick);
             palette.more = false;
             palette.enter = null;
             wantProjectSymbols();
@@ -49845,7 +53326,7 @@ END
     function wantProjectSymbols() {
         const session = palette;
         const { mode, text, line } = session.query;
-        const wanted = mode === 'project' ? text.length > 1 : mode === 'files' && !line && text.length > 2 && !/[\s/]/.test(text);
+        const wanted = session.pick ? false : mode === 'project' ? text.length > 1 : mode === 'files' && !line && text.length > 2 && !/[\s/]/.test(text);
         session.symbolError = '';
         session.symbolsPending = wanted && !knownProjectSymbols(text).complete;
         clearTimeout(session.symbolTimer);
@@ -49914,7 +53395,7 @@ END
         const command = canBeShortcut(event) && commandForKey(event, { typing: true });
         if (!command) return false;
         const prefix = { 'go-to-file': '', 'command-palette': '>', 'go-to-symbol': '@', 'go-to-project-symbol': '#', 'go-to-line': ':' }[command.id];
-        if (prefix === undefined) {
+        if (prefix === undefined || palette.pick) {
             closePalette();
             runShortcut(command, event);
         } else if (prefix === palette.query.prefix) stepPalette(1);
@@ -49941,27 +53422,28 @@ END
 
     /* ---- Opening and closing ---- */
 
-    function openPalette(windowId, query) {
+    // pick: { title, verb, first, without, run(path) } asks for a file instead of opening one.
+    function openPalette(windowId, query, pick = null) {
         closePalette();
         const instance = windowId ? instances.get(windowId) : currentInstance();
         if (!isLiveInstance(instance)) return;
         closeOverlays();
-        runWithInstance(instance, () => buildPalette(typeof query === 'string' ? query : ''));
+        runWithInstance(instance, () => buildPalette(typeof query === 'string' ? query : '', pick));
     }
 
-    function buildPalette(query) {
+    function buildPalette(query, pick) {
         const session = {
-            owner: state, groups: [], rows: [], chosen: '', query: PALETTE_MODEL.parseQuery(query), commands: paletteCommands(), more: false, enter: null, html: null, scroll: null,
+            pick, owner: state, groups: [], rows: [], chosen: '', query: paletteQuery(query, pick), commands: paletteCommands(), more: false, enter: null, html: null, scroll: null,
             symbolsPending: false, symbolsRunning: false, symbolError: '', slow: false, pointer: ''
         };
-        const placeholder = tr('codeStudio.palettePlaceholder', 'File, command, symbol or question');
+        const placeholder = pick ? pick.title : tr('codeStudio.palettePlaceholder', 'File, command, symbol or question');
         const key = (shortcut, text) => `<span>${esc(shortcutText(shortcut))} ${text}</span>`;
         const element = document.createElement('div');
         element.className = 'cs-command-palette-backdrop';
-        element.innerHTML = `<div class="cs-command-palette" role="dialog" aria-modal="true" aria-label="${esc(tr('codeStudio.commandPalette', 'Command Palette'))}">
+        element.innerHTML = `<div class="cs-command-palette" role="dialog" aria-modal="true" aria-label="${esc(pick ? pick.title : tr('codeStudio.commandPalette', 'Command Palette'))}">
             <div class="cs-command-palette-input">${csIcon('search', 16)}
                 <input type="text" role="combobox" aria-expanded="true" aria-controls="cs-cp-list" aria-autocomplete="list" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}" autocomplete="off" spellcheck="false" inputmode="search" enterkeyhint="go" autocapitalize="off">
-                <div class="cs-cp-modes" role="group" aria-label="${esc(tr('codeStudio.paletteModes', 'Search only'))}">
+                <div class="cs-cp-modes"${pick ? ' hidden' : ''} role="group" aria-label="${esc(tr('codeStudio.paletteModes', 'Search only'))}">
                     ${PALETTE_MODES.map(([id, prefix, label]) => `<button type="button" class="cs-kbd cs-cp-mode" data-cp-mode="${id}" data-prefix="${esc(prefix)}" aria-pressed="false"><span aria-hidden="true">${esc(prefix)}</span> ${esc(label())}</button>`).join('')}
                 </div>
             </div>
@@ -50059,6 +53541,8 @@ END
     }
 
     function openCommandSearch(query) { openPalette(state.windowId, query); }
+
+    function pickWorkspaceFile(pick) { openPalette(state.windowId, '', pick); }
 
     window.CodeStudioCommandPalette = {
         open: openPalette,

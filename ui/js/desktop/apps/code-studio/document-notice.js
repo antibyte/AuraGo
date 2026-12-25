@@ -149,7 +149,7 @@
                     : tab.conflict.kept ? tr('codeStudio.conflictKept', 'Your changes are not saved. If you overwrite, the other version stays in the timeline.')
                         : tr('codeStudio.conflictText', 'Your changes are not saved.')) + typed,
                 actions: [
-                    { id: 'compare', label: tr('codeStudio.compare', 'Compare'), run: () => compareWithDisk(tab) },
+                    ...(diskIsCompared(tab) ? [] : [{ id: 'compare', label: tr('codeStudio.compare', 'Compare'), run: () => compareWithSaved(tab) }]),
                     { id: 'reload', label: tr('codeStudio.reloadFromDisk', 'Load from disk'), run: () => reloadConflictedTab(tab) },
                     { id: 'overwrite', label: tr('codeStudio.overwrite', 'Overwrite'), danger: lost, disabled: locked, reason, run: () => overwriteConflictedTab(tab) }
                 ]
@@ -166,7 +166,7 @@
             return {
                 key: 'restored', icon: 'history', tone: 'quiet', title: tr('codeStudio.draftBack', 'Your unsaved text is back'), text: typed.trim(),
                 actions: [
-                    ...(tab.saved === null ? [] : [{ id: 'compare', label: tr('codeStudio.compare', 'Compare'), run: () => compareWithDisk(tab) }]),
+                    ...(tab.saved === null || diskIsCompared(tab) ? [] : [{ id: 'compare', label: tr('codeStudio.compare', 'Compare'), run: () => compareWithSaved(tab) }]),
                     { id: 'discard', label: tr('codeStudio.discard', 'Discard'), run: () => discardDraft(tab) }
                 ],
                 close: () => {
@@ -178,13 +178,10 @@
         return null;
     }
 
-    // The file on disk beside the text in the tab, as both are now.
-    function compareWithDisk(tab) {
-        const label = tr('codeStudio.compareMine', 'Your text');
-        openEditorKind('conflict-compare', {
-            key: 'disk:' + tab.path, path: tab.path, language: tab.language, find: '',
-            left: { type: 'disk', path: tab.path, name: tr('codeStudio.compareDisk', 'On disk') }, right: { type: 'text', text: tab.content, label, name: label }
-        });
+    // The comparison of a file with the disk shows this notice too. It does not lead to itself.
+    function diskIsCompared(tab) {
+        const front = activeTab();
+        return !!front && front.kind === 'diff' && front.left.type === 'disk' && front.left.path === tab.path;
     }
 
     const activeConflict = () => activeTab() && activeTab().conflict;
@@ -212,7 +209,7 @@
             if (focused) focusEditor();
             return;
         }
-        const drawn = notice.key + '/' + (tab.restored ? tab.restored.at : '') + '/' + (tab.saved === null) + '/' + baseName(tab.path) + '/' + canWrite() + '/' + (tab.saveLimit || 0);
+        const drawn = notice.key + '/' + (tab.restored ? tab.restored.at : '') + '/' + (tab.saved === null) + '/' + diskIsCompared(tab) + '/' + baseName(tab.path) + '/' + canWrite() + '/' + (tab.saveLimit || 0);
         if (element && element.dataset.drawn === drawn) return;
         if (!element) {
             element = document.createElement('div');

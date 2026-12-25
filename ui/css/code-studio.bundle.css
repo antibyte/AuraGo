@@ -1132,7 +1132,8 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .desktop-body :where(.cs-crumb):focus-visible:not(._):not(_),
 .desktop-body :where(.cs-tab):focus-visible:not(._):not(_),
 .desktop-body :where(.cs-scroll):focus-visible:not(._):not(_),
-.desktop-body :where(.cs-diff-line):focus-visible:not(._):not(_) {
+.desktop-body :is(.cs-diff-fold button):focus-visible,
+.desktop-body :is(.cs-diff-act-room > button):focus-visible {
     outline: 2px solid var(--cs-focus);
     outline-offset: -2px !important;
 }
@@ -1159,6 +1160,9 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
     outline: 0 !important;
     box-shadow: none !important;
 }
+
+/* In a text the caret shows the focus. The ring of this theme would lie under the gutters and come out in pieces. */
+.desktop-body .cm-content:focus-visible { --vd-theme-amiga-ring: transparent; }
 
 /* ---- Body and rail -------------------------------------------------------------------------------------------------- */
 
@@ -2389,6 +2393,11 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-git-row:hover > .cs-git-row-actions { background: var(--cs-hover); }
 .cs-git-row:is(.is-active, [aria-selected="true"]) > .cs-git-row-actions { background: var(--cs-active); }
 .cs-git-row:is(:hover, :focus-within) > .cs-git-row-actions { opacity: 1; pointer-events: auto; }
+/* Numbers of four digits are wider than the actions over them. */
+@media (hover: hover) {
+    .cs-git-row:is(:hover, :focus-within):has(> .cs-git-row-actions > *) > .cs-git-numbers,
+.cs-git-row:is(:hover, :focus-within):has(> .cs-git-row-actions > *) > .cs-git-status { visibility: hidden; }
+}
 .cs-git-row-actions > .cs-iconbtn { width: 20px; height: 20px; }
 .cs-git-row-actions > .cs-iconbtn:hover:not(:disabled) { background: var(--cs-line-2); }
 
@@ -2629,7 +2638,238 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 }
 
 /* ui/css/code-studio-diff.css */
-/* Code Studio: the tabs with changes and commits, and the authors beside the lines. */
+/* Code Studio: two versions of a file beside each other or in one column (diff-*.js), and the patches of stashes and commits
+   (git-patch.js, git-commit-tab.js). */
+
+/* ---- The row above ---------------------------------------------------------------------------------------------------- */
+
+.cs-diff {
+    --cs-diff-old: var(--cs-del);
+    --cs-diff-old-soft: var(--cs-del-soft);
+    --cs-diff-new: var(--cs-add);
+    --cs-diff-new-soft: var(--cs-add-soft);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-width: 0;
+    outline: 0;
+    font: 400 var(--cs-ui-size)/1.45 var(--cs-ui-font);
+}
+/* Of two versions in a merge none is the old one: here is green, what comes in is blue, as in the file itself. */
+.cs-diff[data-diff-kind="conflict"] {
+    --cs-diff-old: var(--cs-add);
+    --cs-diff-old-soft: var(--cs-add-soft);
+    --cs-diff-new: var(--cs-info);
+    --cs-diff-new-soft: color-mix(in srgb, var(--cs-info) 9%, transparent);
+}
+.cs-diff-top { container: cs-diff / inline-size; flex: none; }
+.cs-diff-head { display: flex; align-items: center; gap: 4px 10px; box-sizing: border-box; min-width: 0; min-height: 36px; padding: 4px 8px 4px 14px; border-bottom: 1px solid var(--cs-line); }
+.cs-diff-head [hidden] { display: none !important; }
+.cs-diff-path { display: flex; flex: 0 1 auto; min-width: 48px; color: var(--cs-muted); white-space: nowrap; }
+.cs-diff-path > span { flex: 0 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cs-diff-path > b { flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--cs-soft); font-weight: 500; text-overflow: ellipsis; }
+.cs-diff-unsaved { flex: none; width: 7px; height: 7px; margin-left: -3px; border-radius: 50%; background: var(--cs-accent); }
+.cs-diff-head > .cs-diff-stats { flex: none; font-variant-numeric: tabular-nums; }
+.cs-diff-head > .cs-diff-stats:empty { display: none; }
+.cs-diff-pair { flex: 0 1 auto; min-width: 0; color: var(--cs-muted); }
+.cs-diff-pair > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-diff-pair:hover { color: var(--cs-text); }
+.cs-diff-restore { flex: none; color: var(--cs-soft); }
+.cs-diff-space { flex: 1; }
+.cs-diff-place { min-width: 4ch; text-align: center; }
+.cs-diff-modes > button { height: 22px; padding: 0 9px; font-size: var(--cs-ui-small); }
+
+.cs-diff-names { display: grid; grid-template-columns: calc(50% - var(--cs-diff-shift, 0px)) minmax(0, 1fr); border-bottom: 1px solid var(--cs-line); color: var(--cs-soft); font: 500 var(--cs-ui-small)/26px var(--cs-ui-font); }
+.cs-diff-names[hidden] { display: none; }
+.cs-diff-names > span { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 14px; }
+.cs-diff-names > span > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-diff-names i { flex: none; width: 8px; height: 8px; border-radius: 2px; background: var(--cs-diff-old); }
+.cs-diff-names > [data-side="b"] i { background: var(--cs-diff-new); }
+.cs-diff-names[data-mode="split"] > [data-side="b"] { border-left: 1px solid var(--cs-line); }
+.cs-diff-names[data-mode="unified"] { display: flex; }
+.cs-diff-names[data-mode="unified"] > span + span { padding-left: 4px; }
+
+/* ---- The texts --------------------------------------------------------------------------------------------------------- */
+
+.cs-diff-body { position: relative; display: grid; flex: 1; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto; min-height: 0; }
+.cs-diff-body > .cs-empty,
+.cs-diff-body > .cs-diff-waiting,
+.cs-diff-body > .cs-diff-patch,
+.cs-diff-body > .cs-diff-note { grid-column: 1 / -1; min-width: 0; }
+.cs-diff-waiting { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--cs-muted); }
+.cs-diff-scroll { grid-area: 1 / 1; min-width: 0; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
+.cs-diff-panes { display: grid; grid-template-columns: calc(50% - var(--cs-diff-shift, 0px)) calc(50% + var(--cs-diff-shift, 0px)); min-height: 100%; }
+.cs-diff-side { min-width: 0; }
+.cs-diff-body[data-diff-mode="split"] .cs-diff-side + .cs-diff-side { box-shadow: -1px 0 var(--cs-line); }
+.cs-diff-body:is([data-diff-mode="unified"], [data-diff-mode="single"]) .cs-diff-panes,
+.cs-diff-body:is([data-diff-mode="unified"], [data-diff-mode="single"]) .cs-diff-side { display: block; height: 100%; }
+/* No container here: what is around the texts must not ask for their size, see tighten() in diff-editor.js. */
+.code-studio .cs-editor .cs-diff .cm-editor { container: none; height: 100%; }
+.code-studio .cs-editor .cs-diff .cm-scroller { scrollbar-width: none; }
+.code-studio .cs-editor .cs-diff-body[data-diff-mode="split"] .cm-editor { height: auto; min-height: 100%; }
+.code-studio .cs-editor .cs-diff-body[data-diff-mode="split"] .cm-scroller { height: auto; min-height: 100%; overflow: auto hidden; }
+.code-studio .cs-editor .cs-diff .cm-content { min-width: var(--cs-diff-width, 0); padding: 4px 0 64px; }
+.code-studio .is-finding .cs-diff .cs-diff-body .cm-content { padding-top: calc(4px + var(--cs-find-room, 0px)); }
+.code-studio .cs-editor .cs-diff .cm-line,
+.code-studio .cs-editor .cs-diff .cs-peek-row { padding: 0 14px 0 0; }
+.code-studio .cs-editor .cs-diff .cm-line.cs-diff-add { background: var(--cs-diff-new-soft); }
+.code-studio .cs-editor .cs-diff .cm-line.cs-diff-del,
+.code-studio .cs-editor .cs-diff :where(.cs-diff-old):not(._):not(._) { background: var(--cs-diff-old-soft); }
+.cs-diff .cs-diff-part,
+.cs-diff .cs-peek-part { border-radius: 2px; background: color-mix(in srgb, var(--cs-diff-new) 24%, transparent); }
+.cs-diff :is(.cs-diff-del .cs-diff-part),
+.cs-diff :is(.cs-diff-old .cs-peek-part) { background: color-mix(in srgb, var(--cs-diff-old) 21%, transparent); }
+
+/* No line of this side stands here. The band goes on under the numbers, which let it through there. */
+.cs-diff-gap {
+    box-sizing: border-box;
+    margin-left: -240px;
+    background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--cs-text) 9%, transparent) 0 1px, transparent 1px 6px);
+}
+
+/* ---- Beside the texts -------------------------------------------------------------------------------------------------- */
+
+/* Every cell has the ground of the isle, because the text goes past below it. Its width is known without looking at the numbers:
+   the room of the buttons, the digits, the sign. */
+.code-studio .cs-editor .cs-diff .cs-diff-gutter {
+    --cs-diff-left: calc(var(--cs-diff-acts-room, 0px) + 10px);
+    --cs-diff-sign: 25px;
+    --cs-diff-between: 10px;
+    position: sticky;
+    width: calc(var(--cs-diff-left) + var(--cs-diff-digits, 2) * 1ch + var(--cs-diff-sign));
+    height: auto;
+    background: none;
+    font-size: 0.923em;
+    font-variant-numeric: tabular-nums;
+    tab-size: calc(var(--cs-diff-digits, 2) * 1ch + var(--cs-diff-between));
+    user-select: none;
+}
+.code-studio .cs-editor .cs-diff [data-side="ab"] .cs-diff-gutter { width: calc(var(--cs-diff-left) + var(--cs-diff-digits, 2) * 2ch + var(--cs-diff-between) + var(--cs-diff-sign)); }
+.code-studio .cs-editor .cs-diff.is-tight .cs-diff-gutter { --cs-diff-left: calc(var(--cs-diff-acts-room, 0px) + 5px); --cs-diff-between: 5px; --cs-diff-sign: 16px; }
+.cs-diff-cell { position: absolute; right: 0; left: 0; box-sizing: border-box; padding-left: var(--cs-diff-left); background-color: var(--cs-isle); contain: layout size style; white-space: pre; }
+.cs-diff-cell.is-active { color: var(--cs-text); font-weight: 600; }
+.cs-diff-cell:is(.is-add, .is-del) { background-image: linear-gradient(var(--cs-tone-soft), var(--cs-tone-soft)); color: var(--cs-soft); }
+.cs-diff-cell:is(.is-add, .is-del)::after { position: absolute; top: 0; right: 0; width: var(--cs-diff-sign); box-sizing: border-box; padding-right: 6px; color: color-mix(in srgb, var(--cs-tone) 75%, var(--cs-text)); font-size: calc(1em / 0.923); font-weight: 600; text-align: center; }
+.cs-diff.is-tight .cs-diff-cell::after { padding-right: 3px; }
+.cs-diff-cell.is-add { --cs-tone: var(--cs-diff-new); --cs-tone-soft: var(--cs-diff-new-soft); }
+.cs-diff-cell.is-del { --cs-tone: var(--cs-diff-old); --cs-tone-soft: var(--cs-diff-old-soft); }
+.cs-diff-cell.is-add::after { content: "+"; }
+.cs-diff-cell.is-del::after { content: "\2212"; }
+.cs-diff-cell.is-gap { background: none; }
+.cs-diff-cell.is-fold { background: var(--cs-raise); }
+.cs-diff-cell.is-fold::after { content: none; }
+
+/* The patches of Git have the numbers of CodeMirror. */
+.code-studio .cs-editor .cs-diff-patch .cm-gutters .cm-gutterElement { background-color: var(--cs-isle); }
+.cs-diff-patch .cs-diff-numbers .cm-gutterElement { min-width: 20px; padding: 0 0 0 10px; font-size: 0.923em; font-variant-numeric: tabular-nums; text-align: right; }
+.cs-diff-patch .cs-diff-signs .cm-gutterElement { width: 25px; padding: 0 6px 0 0; font-weight: 600; text-align: center; }
+.code-studio .cs-editor .cs-diff-patch .cm-gutters .cm-gutterElement.is-add { background-image: linear-gradient(var(--cs-diff-new-soft), var(--cs-diff-new-soft)); color: var(--cs-soft); }
+.code-studio .cs-editor .cs-diff-patch .cm-gutters .cm-gutterElement.is-del { background-image: linear-gradient(var(--cs-diff-old-soft), var(--cs-diff-old-soft)); color: var(--cs-soft); }
+.code-studio .cs-editor .cs-diff-patch .cs-diff-signs .cm-gutterElement.is-add { color: color-mix(in srgb, var(--cs-diff-new) 72%, var(--cs-text)); }
+.code-studio .cs-editor .cs-diff-patch .cs-diff-signs .cm-gutterElement.is-del { color: color-mix(in srgb, var(--cs-diff-old) 78%, var(--cs-text)); }
+.cs-diff.is-tight .cs-diff-patch .cs-diff-numbers .cm-gutterElement { padding-left: 5px; }
+.cs-diff.is-tight .cs-diff-patch .cs-diff-signs .cm-gutterElement { width: 16px; padding-right: 3px; }
+
+/* What can be done with a change, at its first line. A finger gets one button of its size, and a menu that says it in words. */
+.cs-diff-body[data-diff-acts] { --cs-diff-acts-room: calc(var(--cs-diff-acts, 0) * 22px + 4px); }
+.cs-diff-body[data-diff-acts="0"], .cs-diff-side[data-side="a"] { --cs-diff-acts-room: 0px; }
+.cs-diff-act-room { position: absolute; left: 0; display: flex; align-items: center; height: 1lh; padding-left: 4px; }
+.cs-diff-act-room > button { display: grid; flex: none; place-items: center; width: 22px; height: min(22px, 1lh); padding: 0; border: 0; border-radius: 5px; background: none; color: var(--cs-muted); cursor: pointer; }
+.is-here > .cs-diff-act-room > button { color: var(--cs-text); }
+.cs-diff-act-room > button:hover { background: var(--cs-hover); color: var(--cs-text); }
+.cs-diff-act-room > button:active { background: var(--cs-line-2); }
+.cs-diff-act-room > button[aria-disabled="true"] { background: none; color: var(--cs-muted); opacity: 0.45; cursor: default; }
+.cs-diff-act-room > [data-diff-act="menu"] { display: none; }
+@media (hover: none) {
+    .cs-diff-body:not([data-diff-acts="0"]) { --cs-diff-acts-room: 26px; }
+    .cs-diff-act-room > button { display: none; }
+    .cs-diff-act-room > [data-diff-act="menu"] { position: relative; display: grid; color: var(--cs-soft); }
+    .cs-diff-act-room > [data-diff-act="menu"]::after { content: ""; position: absolute; inset: -10px -8px; }
+}
+
+/* ---- Lines that did not change ------------------------------------------------------------------------------------------ */
+
+.cs-diff-fold { box-sizing: border-box; height: 28px; background: var(--cs-raise); color: var(--cs-muted); cursor: default; font: 400 var(--cs-ui-small)/28px var(--cs-ui-font); text-indent: 0; user-select: none; white-space: nowrap; }
+.cs-diff-fold-room { position: sticky; left: var(--cs-code-left, 0); display: flex; align-items: center; gap: 2px; box-sizing: border-box; width: var(--cs-code-room, 100%); height: 28px; padding: 0 10px 0 4px; }
+.cs-diff-fold button { display: inline-flex; align-items: center; height: 22px; padding: 0 5px; border: 0; border-radius: 5px; background: none; color: inherit; cursor: pointer; font: inherit; line-height: 22px; }
+.cs-diff-fold button:hover { background: var(--cs-hover); color: var(--cs-text); }
+.cs-diff-fold-ways { display: inline-flex; flex: none; }
+.cs-diff-fold-all { flex: 0 1 auto; gap: 10px; min-width: 0; overflow: hidden; }
+.cs-diff-fold-count { flex: none; font-variant-numeric: tabular-nums; }
+.cs-diff-fold-all > code { overflow: hidden; color: var(--cs-muted); font: 400 calc(var(--cs-code-size, 13px) * 0.9)/22px var(--cs-code-font); text-overflow: ellipsis; }
+.cs-diff-fold.is-old { background: var(--cs-diff-old-soft); color: var(--cs-soft); }
+
+/* ---- The changes at the edge, and sideways ------------------------------------------------------------------------------- */
+
+.cs-diff-overview { position: relative; grid-area: 1 / 2; width: 14px; overflow: hidden; border-left: 1px solid var(--cs-line); touch-action: none; }
+.cs-diff-overview > i { position: absolute; inset: 0 auto 0 2px; width: 4px; background: var(--cs-diff-old); }
+.cs-diff-overview > i + i { left: 7px; background: var(--cs-diff-new); }
+.cs-diff-overview > b { position: absolute; top: 0; right: 0; left: 0; background: color-mix(in srgb, var(--cs-text) 11%, transparent); }
+.cs-diff-overview:is(:hover, .is-held) > b { background: color-mix(in srgb, var(--cs-text) 18%, transparent); }
+.cs-diff-overview.is-still > b { display: none; }
+.cs-diff-bars { grid-area: 2 / 1; display: grid; grid-template-columns: calc(50% - var(--cs-diff-shift, 0px)) minmax(0, 1fr); }
+.cs-diff-bars[hidden] { display: none; }
+.cs-diff-bars.is-one { grid-template-columns: minmax(0, 1fr); }
+.cs-diff-bar { overflow: auto hidden; scrollbar-width: thin; scrollbar-color: var(--cs-line-2) transparent; }
+.cs-diff-bar > div { height: 1px; }
+
+/* ---- Said in the comparison --------------------------------------------------------------------------------------------- */
+
+.cs-diff-hint {
+    position: absolute;
+    z-index: 5;
+    bottom: 18px;
+    left: 50%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px 12px;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    min-height: 36px;
+    padding: 5px 6px 5px 14px;
+    border: 1px solid var(--cs-line-2);
+    border-radius: min(10px, var(--cs-corner));
+    background: var(--cs-raise);
+    box-shadow: var(--cs-shadow-md, var(--cs-shadow-sm));
+    color: var(--cs-text);
+    translate: -50% 0;
+    animation: cs-diff-hint-in 0.16s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+.cs-diff-hint:not(:has(> button)) { padding-right: 14px; }
+.cs-diff-hint > .cs-btn { max-width: 100%; }
+.cs-diff-hint > .cs-btn > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-diff-hint kbd { color: var(--cs-muted); font: 400 var(--cs-ui-small)/1 var(--cs-ui-font); }
+@keyframes cs-diff-hint-in { from { opacity: 0; translate: -50% 6px; } }
+@media (prefers-reduced-motion: reduce) { .cs-diff-hint { animation: none; } }
+.desktop-body[data-animations="false"] .cs-diff-hint { animation: none; }
+
+.cs-diff-body:has(> .cs-diff-note) { grid-template-rows: auto minmax(0, 1fr); }
+.cs-diff-note { display: flex; align-items: center; gap: 8px; padding: 6px 14px; border-bottom: 1px solid var(--cs-line); background: var(--cs-raise); color: var(--cs-soft); }
+.cs-diff-note > svg { flex: none; color: var(--cs-info); }
+.cs-diff-patch { min-height: 0; }
+.code-studio .cs-editor .cs-diff .cs-diff-patch .cm-scroller { scrollbar-width: thin; }
+.code-studio .cs-editor .cs-diff .cm-line.cs-diff-hunk { background: var(--cs-raise); color: var(--cs-muted); }
+.code-studio .cs-editor .cs-diff-patch .cm-gutters .cm-gutterElement.is-head { background: var(--cs-raise); }
+
+/* ---- Little room ------------------------------------------------------------------------------------------------------- */
+
+@container cs-diff (width < 760px) {
+    .cs-diff-restore > span { display: none; }
+    .cs-diff-restore.cs-btn { padding: 0 6px; }
+}
+@container cs-diff (width < 560px) {
+    .cs-diff-head { gap: 2px 6px; padding: 4px 4px 4px 8px; }
+    .cs-diff-pair > span { display: none; }
+    .cs-diff-pair.cs-btn { padding: 0 4px; }
+}
+@container cs-diff (width < 380px) {
+    .cs-diff-path > span { display: none; }
+}
+
+/* ---- Patches of stashes and commits -------------------------------------------------------------------------------------- */
 
 .cs-diff-view { container: git-review / inline-size; display: flex; flex-direction: column; min-width: 0; height: 100%; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--cs-line-2) transparent; font: 400 var(--cs-ui-size)/1.45 var(--cs-ui-font); }
 .cs-diff-view > * { flex: none; }
@@ -2640,10 +2880,9 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-diff-view-title .cs-git-folder { flex: 0 1000 auto; white-space: nowrap; }
 .cs-diff-view-spacer { flex: 1; }
 .cs-git-back.cs-iconbtn { display: none; }
-.cs-diff-view-head > select.cs-field { width: auto; max-width: 190px; height: var(--cs-control-small); }
-.cs-diff-view :is(.cs-diff-view-head, .cs-diff-line, .cs-git-commit-meta) .cs-btn:focus-visible,
-.cs-diff-view :is(.cs-diff-view-head, .cs-diff-line, .cs-git-commit-meta) .cs-iconbtn:focus-visible,
-.cs-diff-view :is(.cs-diff-view-head, .cs-diff-line, .cs-git-commit-meta) .cs-row:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px !important; }
+.cs-diff-view :is(.cs-diff-view-head, .cs-git-commit-meta) .cs-btn:focus-visible,
+.cs-diff-view :is(.cs-diff-view-head, .cs-git-commit-meta) .cs-iconbtn:focus-visible,
+.cs-diff-view :is(.cs-diff-view-head, .cs-git-commit-meta) .cs-row:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px !important; }
 .cs-diff-nav { display: flex; flex: none; align-items: center; gap: 2px; color: var(--cs-muted); font: 500 var(--cs-ui-small)/1.4 var(--cs-mono-font); font-variant-numeric: tabular-nums; }
 
 .cs-diff-content { flex: 1 0 auto; min-width: 0; padding: 4px 0 12px; overflow-x: auto; color: var(--cs-syn-plain); font: 400 12.5px/20px var(--cs-code-font); outline: 0; }
@@ -2659,9 +2898,7 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-diff-file { margin-top: 8px; color: var(--cs-text); font-weight: 600; scroll-margin-top: 45px; }
 .cs-diff-file > em { margin-left: 8px; color: var(--cs-muted); font-style: normal; font-weight: 400; }
 
-.cs-diff-line.context { display: flex; align-items: center; gap: 6px; min-height: 30px; margin: 5px 0; padding: 3px 14px; background: var(--cs-raise); color: var(--cs-muted); font-size: 11.5px; outline: 0; scroll-margin-top: 85px; }
-.cs-diff-line.context:is(.is-current, :focus) { box-shadow: inset 2px 0 var(--cs-accent); color: var(--cs-text); }
-.cs-diff-line.context > .cs-btn { font: 500 var(--cs-ui-small)/1 var(--cs-ui-font); }
+.cs-diff-line.context { display: flex; align-items: center; min-height: 26px; margin: 5px 0; padding: 0 14px; background: var(--cs-raise); color: var(--cs-muted); font-size: 11.5px; }
 .cs-diff-plain { margin: 0 14px; font: inherit; }
 .cs-git-truncated { padding: 8px 14px; color: var(--cs-warning); font: 400 var(--cs-ui-size) var(--cs-ui-font); }
 
@@ -2680,7 +2917,6 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
     .cs-diff-view-title { flex: 1 0 100%; }
     .cs-diff-view-spacer { display: none; }
     .cs-diff-view-head { padding: 5px 8px; }
-    .cs-diff-view-head > select.cs-field { flex: 1; min-width: 0; }
 }
 
 @container git-review (width < 280px) {
@@ -3404,8 +3640,7 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .code-studio .cs-editor .cs-gutter-bar .cm-gutterElement:is(.cs-peek-old, .cs-peek-new) { background: none; }
 .code-studio .cs-editor .cm-lineNumbers .cm-gutterElement.cs-peek-old::before { content: "\2212"; color: var(--cs-del); font-weight: 600; }
 /* Pale colours are too pale on a coloured ground, and on a strong one all of them. */
-.code-studio .cs-editor,
-.code-studio .cs-conflict-compare {
+.code-studio .cs-editor {
     --cs-strong-keyword: color-mix(in srgb, var(--cs-syn-keyword) 64%, var(--cs-text));
     --cs-strong-function: color-mix(in srgb, var(--cs-syn-function) 64%, var(--cs-text));
     --cs-strong-type: color-mix(in srgb, var(--cs-syn-type) 64%, var(--cs-text));
@@ -3413,15 +3648,17 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
     --cs-strong-number: color-mix(in srgb, var(--cs-syn-number) 64%, var(--cs-text));
     --cs-strong-punct: color-mix(in srgb, var(--cs-syn-punct) 64%, var(--cs-text));
 }
-:where(.cs-peek-row):not(._):not(._),
-:where(.cs-peek-new):not(._):not(._),
-:where(.cs-conflict-line):not(._):not(._),
-:is(.cs-conflict-compare .cm-changedLine),
-:is(.cs-conflict-compare .cm-deletedChunk) { --cs-syn-comment: var(--cs-soft); }
-:where(.cs-peek-part):not(._):not(._),
-:where(.cs-conflict-line):not(._):not(._),
-:is(.cs-conflict-compare .cm-changedLine),
-:is(.cs-conflict-compare .cm-deletedChunk) {
+.cs-peek-row,
+.cs-peek-new,
+.cs-conflict-line,
+.cs-diff-add,
+.cs-diff-del { --cs-syn-comment: var(--cs-soft); }
+.cs-peek-part,
+.cs-conflict-line,
+.cs-diff-part,
+.cs-diff-add,
+.cs-diff-del,
+.cs-diff-old {
     --cs-syn-keyword: var(--cs-strong-keyword);
     --cs-syn-function: var(--cs-strong-function);
     --cs-syn-type: var(--cs-strong-type);
@@ -3568,28 +3805,6 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-conflict-ways > [data-conflict-bar="next"] > span { display: none; }
     .cs-conflict-ways > [aria-disabled="true"] { display: none; }
 }
-
-/* Both versions beside each other. */
-.cs-conflict-compare { display: flex; flex-direction: column; height: 100%; outline: 0; }
-.cs-conflict-compare-head { display: grid; flex: none; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--cs-line); color: var(--cs-soft); font: 500 var(--cs-ui-small)/28px var(--cs-ui-font); }
-.cs-conflict-compare-head > span { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 14px; }
-.cs-conflict-compare-head > span > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cs-conflict-compare-head > span + span { border-left: 1px solid var(--cs-line); }
-.cs-conflict-compare-body { min-height: 0; }
-.cs-conflict-compare-body > .cm-mergeView { height: 100%; }
-.cs-conflict-compare-body .cm-mergeViewEditor + .cm-mergeViewEditor { border-left: 1px solid var(--cs-line); }
-.code-studio .cs-conflict-compare-body :is(.cm-merge-a, .cm-merge-b) .cm-changedLine { background: var(--cs-side-soft); }
-.code-studio .cs-conflict-compare-body .cm-deletedChunk { padding-left: 0; background: var(--cs-add-soft); }
-.code-studio .cs-conflict-compare-body .cm-merge-a { --cs-side: var(--cs-add); --cs-side-soft: var(--cs-add-soft); }
-.code-studio .cs-conflict-compare-body .cm-merge-b { --cs-side: var(--cs-info); --cs-side-soft: color-mix(in srgb, var(--cs-info) 9%, transparent); }
-.code-studio .cs-conflict-compare-body .cm-changedText { border-radius: 2px; background: color-mix(in srgb, var(--cs-side) 21%, transparent); }
-.code-studio .cs-conflict-compare-body .cm-deletedChunk .cm-deletedText { background: color-mix(in srgb, var(--cs-add) 21%, transparent); }
-.code-studio .cs-conflict-compare-body .cm-lineNumbers .cm-gutterElement { min-width: 34px; padding: 0 10px 0 6px; }
-.code-studio .cs-conflict-compare-body .cm-content { padding-left: 8px; }
-.code-studio .cs-conflict-compare-body .cm-changeGutter { width: 3px; padding: 0; }
-.code-studio .cs-conflict-compare-body .cm-changedLineGutter { background: var(--cs-side); }
-.code-studio .cs-conflict-compare-body .cm-deletedLineGutter { background: var(--cs-add); }
-.code-studio .cs-conflict-compare-body .cm-collapsedLines { padding: 4px 14px; background: var(--cs-raise); color: var(--cs-soft); font: 400 var(--cs-ui-small)/1.5 var(--cs-ui-font); }
 
 /* ui/css/code-studio-chrome.css */
 /* Code Studio: tab strip and tab picker, breadcrumbs, status bar. */

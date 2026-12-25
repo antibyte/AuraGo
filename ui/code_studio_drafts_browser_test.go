@@ -32,7 +32,7 @@ func TestCodeStudioDraftComesBackBrowser(t *testing.T) {
 	lab.shot("changed")
 	lab.is("both texts are there", `ks.text(0,'/workspace/go.mod')==='mine module orbit\n'`)
 	lab.click(`ks.docNotice(0).querySelector('[data-notice="compare"]')`)
-	lab.until("the comparison", `ks.front(0).kind==='conflict-compare'`)
+	lab.until("the comparison with what the disk has now", `ks.front(0).kind==='diff'&&ks.front(0).diff?.surface&&ks.front(0).diff.left.doc.toString()==='module other\n'&&ks.front(0).diff.surface.editors.b.state.doc.toString()==='mine module orbit\n'`)
 	lab.shot("compare")
 	lab.press(input.AltLeft, input.KeyW)
 
@@ -102,7 +102,7 @@ func TestCodeStudioDraftsOfTwoPagesBrowser(t *testing.T) {
 	lab.is("the copy of the first page stays", `(await ks.drafts())[0][1]==='one # Orbit\n'`)
 
 	// The first page is closed for good. Its text comes back where the workspace is opened next.
-	first.MustClose()
+	lab.leave(first)
 	lab.reload()
 	lab.until("the text of the closed page", `ks.text(0,'/workspace/README.md')==='one # Orbit\n'&&ks.tab(0,'/workspace/README.md').conflict?.kind==='changed'`)
 	lab.shot("closed-page")

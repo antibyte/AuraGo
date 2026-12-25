@@ -267,8 +267,27 @@
         ];
     }
 
+    // Only files, for another part that needs one: its own first, and every row goes to it.
+    function pickGroups({ text }, { pick, ...session }) {
+        const own = name => ({ ...fileRow(name, text), run: () => pick.run(WORKSPACE_ROOT + '/' + name) });
+        const names = list => Array.from(new Set(list.map(codeStudioDesktopPath))).filter(name => name && WORKSPACE_ROOT + '/' + name !== pick.without);
+        if (text) {
+            const group = fileGroup({ text, line: 0, column: 0 }, session);
+            const rows = group.rows.filter(row => names([row.title]).length).map(row => own(row.title));
+            return [{ ...group, rows, empty: listIsMissing() ? tr('codeStudio.indexMissingSearch', 'The file list could not be read. Only files you have already seen were searched.') : tr('codeStudio.noFileCalled', 'No file is called that.') }];
+        }
+        const first = names(pick.first || []);
+        const recent = names(state.recentFiles).filter(name => !first.includes(name)).slice(0, 8);
+        return [
+            { id: 'open', label: tr('codeStudio.openFiles', 'Open files'), rows: first.map(own) },
+            { id: 'recent', label: tr('codeStudio.paletteRecent', 'Recently opened'), rows: recent.map(own) },
+            ...(first.length || recent.length ? [] : [{ id: 'none', rows: [], empty: tr('codeStudio.pickFileHint', 'Type the name of a file.') }])
+        ];
+    }
+
     // The groups for what is typed. session: { commands, more, symbolsPending } of the open search.
     function paletteGroups(query, session) {
+        if (session.pick) return pickGroups(query, session).filter(group => group.rows.length || group.pending || group.empty);
         const { mode, text } = query;
         let groups;
         if (mode === 'commands') groups = commandGroups(session.commands, text);

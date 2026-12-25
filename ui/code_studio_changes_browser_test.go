@@ -59,7 +59,7 @@ const codeStudioRepositoryKit = `async()=>{
 		if(name==='status')return json(200,{status:'ok',is_repo:true,branch:'main',changes:await repo.changes(),log:[{hash:repo.commit,short:'ccccccc',author:'Ada',date:'2026-11-20T10:00:00+01:00',message:'Count'}],tracking:{remotes:[],upstream:'',ahead:0,behind:0}});
 		if(name==='graph')return json(200,{status:'ok',commits:[],more:false});
 		if(name==='stash')return json(200,{status:'ok',stashes:[]});
-		const path=query.get('path'), {head,index,conflict}=file(path);
+		const path=query.get('path'), {head,index,conflict}=path?file(path):{};
 		if(name==='file'){
 			if(repo.slow)await new Promise(resolve=>setTimeout(resolve,repo.slow));
 			const ref=query.get('ref'), text=ref===':0'?(conflict?undefined:index):ref===':2'||ref===':3'?file(path)[ref]:head;
@@ -252,7 +252,8 @@ func TestCodeStudioConflictsBrowser(t *testing.T) {
 	check("both versions can be looked at side by side", `
 		take(0,'compare');
 		// Side by side, or below each other in a narrow window.
-		const sides=await until('texts',()=>['two here','two there'].map(line=>(el('.cs-conflict-compare-body')?.textContent||'').includes(line)),[true,true])||same('names',all('.cs-conflict-compare-head > span').length,2);
+		const sides=await until('texts',()=>['two here','two there'].map(line=>(el('.cs-diff-body')?.textContent||'').includes(line)),[true,true])||same('names',all('.cs-diff-names > [data-side]').filter(csShown).length,2)
+			||same('neither can be changed',current().diff.live,null);
 		command('closeTab',csState().activeTabIndex,true);
 		await csFrame();
 		return sides||await until('back in the file',()=>[current().path.endsWith(F),rows()],[true,1]);

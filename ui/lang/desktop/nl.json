@@ -15724,8 +15724,6 @@
   "codeStudio.gitStashApply": "Toepassen",
   "codeStudio.gitNoStashes": "Nog geen stashes",
   "codeStudio.gitConflicts": "Samenvoegconflicten",
-  "codeStudio.gitStageHunk": "Blok klaarzetten",
-  "codeStudio.gitUnstageHunk": "Blok uit index halen",
   "codeStudio.gitBinary": "Binair bestand",
   "codeStudio.gitBranchMenu": "Branches wisselen, maken of verwijderen",
   "codeStudio.gitDetached": "Losgekoppelde HEAD",
