@@ -147,3 +147,36 @@ test('the search: one pattern for names that has all files, and none without tes
     assert.equal(T.testSearch({ id: 'go', files: [] }, {}), null);
     for (const id of ['go', 'node', 'pytest', 'unittest', 'rust']) assert.ok(T.testSearch({ id, files: ['a.test.js'] }, {}).query.length < 1000 && T.testSearch({ id, files: ['a.test.js'] }, {}).limit <= 2000);
 });
+
+test('a search with too many hits is asked for again in parts that have every file once', () => {
+    const go = ['a_test.go', 'a_two_test.go', 'b/a_test.go', 'server/code_studio_runs_test.go', 'server/code_studio_ai_test.go', 'server/zip_test.go', 'x-y_test.go', 'Mail_test.go'];
+    const parts = plain(T.splitSearch('*_test.go', go));
+    assert.deepEqual(parts.flatMap(part => part.files).sort(), [...go].sort());
+    assert.ok(parts.length > 2 && parts.every(part => part.files.length < go.length));
+    const [closer] = plain(T.splitSearch('*_test.go', go.filter(file => /code_studio/.test(file))));
+    assert.deepEqual(closer, { include: 'code_studio_[a]*_test.go', files: ['server/code_studio_ai_test.go'] });
+    assert.deepEqual(plain(T.splitSearch('*_test.go', ['a_test.go', 'a_two_test.go'])).pop(), { include: '', files: ['a_test.go'] });
+    assert.equal(T.splitSearch('*.test.*', ['a/index.test.ts', 'b/index.test.ts']), null);
+    assert.equal(T.splitSearch('*.test.*', ['a-b.test.ts', 'a.b.test.ts']), null, 'signs that mean something in a pattern');
+    // It comes to an end for any names.
+    (function split(include, files) {
+        (T.splitSearch(include, files) || []).filter(part => part.include).forEach(part => {
+            assert.ok(part.files.length < files.length);
+            split('*_test.go', part.files);
+        });
+    })('*_test.go', Array.from({ length: 3000 }, (_, at) => `p${at % 7}/n${at.toString(36)}_x${at % 3}_test.go`));
+});
+
+test('the test around a line', () => {
+    const at = (id, file, text) => {
+        const lines = text.split('\n');
+        const tests = scan(id, file, text);
+        return lines.map((_, index) => { const found = T.testAtLine(tests, lines, index + 1); return found ? found.name : '-'; });
+    };
+    assert.deepEqual(at('go', 'a_test.go', 'package a\n\nfunc TestA(t *testing.T) {\n\tt.Run("sub", func(t *testing.T) {\n\n\t\tcheck(t)\n\t})\n\n\tdone()\n}\n\nfunc helper() {\n\tx()\n}\n\nfunc TestB(t *testing.T) {}'),
+        ['-', '-', 'TestA', 'sub', 'sub', 'sub', 'sub', 'TestA', 'TestA', 'TestA', '-', '-', '-', '-', '-', 'TestB']);
+    assert.deepEqual(at('vitest', 'a.test.ts', "describe('g', () => {\n  it('one', () => {\n    a();\n  }, 50);\n\n  it('two', () => {\n    b();\n  });\n});\nafter();"),
+        ['g', 'one', 'one', 'one', 'g', 'two', 'two', 'two', 'g', '-']);
+    assert.deepEqual(at('pytest', 'test_a.py', 'import x\n\n@mark.slow\ndef test_a(\n    fix,\n):\n    assert x\n\n    y()\n\n\nclass TestB:\n    def test_c(self):\n        pass\n'),
+        ['-', '-', 'test_a', 'test_a', 'test_a', 'test_a', 'test_a', 'test_a', 'test_a', '-', '-', 'TestB', 'test_c', 'test_c', '-']);
+});

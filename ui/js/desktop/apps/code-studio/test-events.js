@@ -22,8 +22,11 @@
      and testId(place, path, name, n) is its id, the same in every run and in test-scan.js. The second end of a test replaces
      the first one. failure is null when only a test below this one failed. labels are ids for words: 'expected' and 'actual',
      or 'left' and 'right', where actual is the left one. also: [{ message, file, line }], what else failed in this test.
+     nameParts(template) -> the parts of the name of a table test, "adds %i to $name", between which its values stand; one part
+     when it has none. fitsParts(parts, name) says whether a name can be made from them
      createTestFeed(parser, onResult, { budget, now, schedule }) -> { push, gap, end, waiting() }: the same for a whole run.
-     It reads for about budget ms (6) in each picture of the page, so that typing stays quick when a long output arrives. */
+     It reads for about budget ms (6) in each picture of the page, so that typing stays quick when a long output arrives.
+     waiting() is the length of the text that is still to be read, 0 for none. */
 (function (root, factory) {
     'use strict';
     const api = factory();
@@ -36,12 +39,40 @@
     const MAX_LINE = 1024 * 1024;    // A longer line is no event.
     const MAX_CONTROL = 4096;
     const PIECE = 4 * 1024;
+    const NOT_STARTED = [126, 127];    // what a shell ends with then
     const NOTICES = ['build_failed', 'collection_error', 'run_error', 'tool_missing', 'no_tests', 'incomplete'];
     const formats = new Map();
 
     function registerTestFormat(format, create) { formats.set(format, create); }
 
     function testId(place, path, name, n) { return JSON.stringify([place, ...path, name]) + (n > 1 ? '#' + n : ''); }
+
+    const PLACEHOLDER = /(%%|%[a-zA-Z#$]|\$\{[^}]*\}|\$[\w.#]+)/;
+
+    function nameParts(template) {
+        const parts = [''];
+        template.split(PLACEHOLDER).forEach((part, at) => {
+            if (at % 2 && part !== '%%') parts.push('');
+            else parts[parts.length - 1] += at % 2 ? '%' : part;
+        });
+        return parts;
+    }
+
+    // Each part is looked for behind the one before it. That is enough, and an expression would try every way to share the name
+    // among the values.
+    function fitsParts(parts, name) {
+        const [first] = parts;
+        const last = parts[parts.length - 1];
+        if (parts.length === 1) return name === first;
+        const end = name.length - last.length;
+        if (end < first.length || !name.startsWith(first) || !name.endsWith(last)) return false;
+        let from = first.length;
+        return parts.slice(1, -1).every(part => {
+            const at = name.indexOf(part, from);
+            from = at + part.length;
+            return at >= 0 && from <= end;
+        });
+    }
 
     /* ---- Files ---- */
 
@@ -144,6 +175,7 @@
         const buffer = { text: '' };
         const plain = plainText();
         let hasFailed = false;
+        let hasTests = false;
         let isIncomplete = false;
         let isAfterGap = false;
         let result = { events: [], text: '' };
@@ -152,6 +184,7 @@
             const event = testEvent(found);
             if (!event) return false;
             if (event.type === 'end' && event.state === 'failed' || event.type === 'notice') hasFailed = true;
+            if (event.type === 'start' || event.type === 'end') hasTests = true;
             if (event.code === 'incomplete') {
                 if (isIncomplete) return true;
                 isIncomplete = true;
@@ -196,7 +229,9 @@
                 say(buffer.text);
                 buffer.text = '';
                 result.text += plain.end();
-                if (!format.finished(run)) tell({ type: 'notice', code: 'incomplete' });
+                // The shell has not found what it was to start. The tools of the project say so themselves, see test-helpers.js.
+                if (run && NOT_STARTED.includes(run.exit_code) && !hasTests && !hasFailed) tell({ type: 'notice', code: 'tool_missing', tool: context.tool || '' });
+                else if (!format.finished(run)) tell({ type: 'notice', code: 'incomplete' });
                 // The tool has something to complain about that is no test, for example too little coverage.
                 else if (run && run.exit_code > 0 && !hasFailed) tell({ type: 'notice', code: 'run_error' });
                 return done();
@@ -356,9 +391,9 @@
             push(text) { if (text) add({ text }); },
             gap() { add({ call: () => parser.gap() }); },
             end(run) { add({ call: () => parser.end(run), isEnd: true }); },
-            waiting: () => steps.length > 0
+            waiting: () => steps.reduce((sum, { text }) => sum + (text ? text.length : 1), 0) - at
         };
     }
 
-    return { createTestParser, createTestFeed, registerTestFormat, linesFormat, testId, testEvent, workspaceFile, cleanPath };
+    return { createTestParser, createTestFeed, registerTestFormat, linesFormat, testId, testEvent, nameParts, fitsParts, workspaceFile, cleanPath };
 });

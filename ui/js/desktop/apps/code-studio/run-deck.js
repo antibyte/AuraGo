@@ -32,7 +32,7 @@
         const entry = selectedRunEntry();
         const label = runEntryLabel(entry);
         const run = newestRunOf(entry);
-        const active = activeRuns();
+        const active = activeRuns().filter(other => !runIsQuiet(other)); // Tests with every save must not move the buttons.
         const running = RUNS.isActive(run);
         const button = group.querySelector('[data-run-entry]');
         const badge = button.querySelector('.cs-run-badge');

@@ -54,6 +54,7 @@
             containerWait: false, // the window waits for it and says so in the place of the editor
             projectNames: {}, // by workspace, from last time
             runEntries: {},   // by workspace: what Run runs, see run-choice.js
+            testsOnSave: {},  // by workspace: true when the tests run with every save, see tests-start.js
 
             // Files
             currentPath: WORKSPACE_ROOT,
@@ -575,8 +576,13 @@
 /* ui/js/desktop/apps/code-studio/number-text.js */
     // Numbers in the language of the page: counts, sizes and "3 matches in 2 files".
 
+    // Making one costs more than a hundred numbers, and a long list asks for thousands.
+    const numberFormats = new Map();
+
     function formatNumber(value, options) {
-        return new Intl.NumberFormat(document.documentElement.lang || undefined, options).format(value);
+        const key = `${document.documentElement.lang}|${options ? JSON.stringify(options) : ''}`;
+        if (!numberFormats.has(key)) numberFormats.set(key, new Intl.NumberFormat(document.documentElement.lang || undefined, options));
+        return numberFormats.get(key).format(value);
     }
 
     function formatBytes(size) {
@@ -2457,6 +2463,8 @@
     //     select: true                    several rows can be chosen with Ctrl, Shift and Ctrl+A
     //     reuse: true                     update() makes any element show any item. In a long list the elements then stay while
     //                                     it is scrolled and only their texts change: a new element is slow in the desktop
+    //     inFlow: 60                      from so many rows on only those near the window exist, instead of ROWS_IN_FLOW. For
+    //                                     rows of many parts, with reuse
     //   })
     //   list.set(items)   items: { key, ... }     list.focus(index)     list.reveal(key)     list.refresh()     list.active     list.selection(item)
     //   list.set(items, { keep: true })   the row at the top edge stays where it is, whatever came or went above it
@@ -2528,7 +2536,7 @@
                 return { key: item.key, item, index, outside };
             };
             const between = (from, to) => Array.from({ length: to - from }, (_, step) => entry(from + step));
-            const windowed = source.length > ROWS_IN_FLOW;
+            const windowed = source.length > (options.inFlow || ROWS_IN_FLOW);
             host.classList.toggle('is-windowed', windowed);
             if (!windowed) {
                 host.style.height = host.style.paddingTop = '';
@@ -5048,6 +5056,7 @@
         // Only a size the user chose is stored; the standard follows the updates of the app.
         state.editorFontSize = saved.editorZoomExplicit === true ? clampEditorFontSize(saved.editorFontSize) : DEFAULT_EDITOR_FONT_SIZE;
         state.runEntries = valuesByWorkspace(saved.runEntries);
+        state.testsOnSave = valuesByWorkspace(saved.testsOnSave);
         state.projectNames = valuesByWorkspace(saved.projectNames);
         watchCodeText();
         state.fontSizeShown = state.editorFontSize;
@@ -5118,7 +5127,7 @@
         const payload = LAYOUT_MODEL.serialize(state.layout);
         if (state.editorFontSize !== DEFAULT_EDITOR_FONT_SIZE) Object.assign(payload, { editorFontSize: state.editorFontSize, editorZoomExplicit: true });
         // Another window may have changed what belongs to its own workspace.
-        for (const name of ['runEntries', 'projectNames']) {
+        for (const name of ['runEntries', 'testsOnSave', 'projectNames']) {
             const values = valuesByWorkspace(stored[name]);
             const own = state[name][state.workspaceId];
             if (own) values[state.workspaceId] = own;
@@ -33307,7 +33316,7 @@
         const wanted = () => {
             const { doc, selection: { main, ranges } } = view.state;
             const line = doc.lineAt(main.head);
-            return main.empty && ranges.length === 1 && line.length <= BLAME_LINE_LENGTH && view === focusedEditorView(tab) && !editorIsBusyAt(tab, view, line) ? line.number : 0;
+            return main.empty && ranges.length === 1 && line.length <= BLAME_LINE_LENGTH && view === focusedEditorView(tab) && !editorIsBusyAt(tab, view, line) && !testTextAt(view, line.number) ? line.number : 0;
         };
         const line = wanted();
         let found = line ? blameOfLine(tab, line) : null;
@@ -51068,11 +51077,12 @@
     const COUNTS_MODEL = window.CodeStudioCountsModel;
     const COUNT_PAUSE_MS = 250;
     const COUNT_TIMEOUT_MS = 10000;
+    const COUNT_PLACES_KEPT = 200;      // of one name
     // A server that is refused right after a file was opened takes its empty rows with it: nobody has read far yet.
     const COUNT_REFUSED_MS = 1500;
     const countJobs = new Set(); // { instance, tab, path, key, doc, ask } in all windows
 
-    // tab.counts: { path, reserved, since, off, known: Map(key => { count, old }) }. off: there were no servers at all.
+    // tab.counts: { path, reserved, since, off, known: Map(key => { count, places, old }) }. off: there were no servers at all.
     function tabCounts(tab) {
         if (!tab.counts || tab.counts.path !== tab.path) tab.counts = { path: tab.path, reserved: false, since: 0, off: false, known: new Map() };
         return tab.counts;
@@ -51189,7 +51199,9 @@
             if (!late && !['disconnected', 'unavailable'].includes(failure.message)) known.set(key, { ...(known.get(key) || { count: null }), old: false });
             return;
         }
-        known.set(key, { count: COUNTS_MODEL.countPlaces(answer, uri => LSP_PROTOCOL.pathForUri(uri)), old: false });
+        // The places are for the tests, see tests-editor.js.
+        const places = (Array.isArray(answer) ? answer : []).slice(0, COUNT_PLACES_KEPT).map(place => ({ path: place && place.uri ? LSP_PROTOCOL.pathForUri(place.uri) : '', line: place && place.range ? place.range.start.line + 1 : 0 })).filter(({ path, line }) => path && line);
+        known.set(key, { count: COUNTS_MODEL.countPlaces(answer, uri => LSP_PROTOCOL.pathForUri(uri)), places, old: false });
         drawCounts(tab);
     }
 
@@ -61911,7 +61923,7 @@ chmod +x "$file"
         const entry = selectedRunEntry();
         const label = runEntryLabel(entry);
         const run = newestRunOf(entry);
-        const active = activeRuns();
+        const active = activeRuns().filter(other => !runIsQuiet(other)); // Tests with every save must not move the buttons.
         const running = RUNS.isActive(run);
         const button = group.querySelector('[data-run-entry]');
         const badge = button.querySelector('.cs-run-badge');
@@ -62208,6 +62220,8 @@ chmod +x "$file"
     //   runOutput(id)                the text on the screen of a run, '' when it has none here
     //   wholeRunOutput(run)          resolves with that text once everything the run has written is in it, or with null
     //   showMissingInRun(run, what)  the same offer below the output of a run that has failed; what as for showMissing()
+    //   setRunPlace(kind, place)     runs of this kind are shown elsewhere and have no row: { has(run), show(run, { focus }),
+    //                                isQuiet(run) }. A quiet one was not asked for by hand, so nothing is said about it
     // A run in the list has only a row. Its screen is made when somebody looks at it, and the server sends the output from the
     // beginning. The screens of runs that were started here stay connected, the others while they are shown.
 
@@ -62235,7 +62249,26 @@ chmod +x "$file"
     // ('replaced'), or it is being forgotten at this moment ('forgotten').
     function runsAside() { return state.runsAside || (state.runsAside = new Map()); }
 
+    const runPlaces = new Map();
+
+    function setRunPlace(kind, place) { runPlaces.set(kind, place); }
+
+    function runPlaceOf(run) {
+        const place = run ? runPlaces.get(run.kind) : null;
+        return place && place.has(run) ? place : null;
+    }
+
+    function runIsQuiet(run) {
+        const place = runPlaceOf(run);
+        return !!place && place.isQuiet(run);
+    }
+
     function showRun(id, { focus = false } = {}) {
+        const place = runPlaceOf(findRun(id));
+        if (place) {
+            place.show(findRun(id), { focus });
+            return;
+        }
         if (runsAside().get(id) === 'user') {
             runsAside().delete(id);
             syncRunRows();
@@ -62296,7 +62329,7 @@ chmod +x "$file"
             const run = findRun(id);
             if (!run || (why === 'user' && !RUNS.isActive(run) && ['failed', 'lost'].includes(viewOfRun(run).state))) aside.delete(id);
         });
-        const shown = runs.filter(run => !aside.has(run.id));
+        const shown = runs.filter(run => !aside.has(run.id) && !runPlaceOf(run));
         runScreens().filter(screen => screen.run && !shown.some(run => run.id === screen.run.id)).forEach(screen => screen.row.remove());
         const screens = shown.slice().reverse().map(run => Object.assign(runScreenOf(run.id) || newRunScreen(run), { run }));
         numberRunScreens();
@@ -62666,7 +62699,7 @@ chmod +x "$file"
     function returnToRun() {
         if (state.runReturned === state.workspaceVisit) return;
         state.runReturned = state.workspaceVisit;
-        const run = activeRuns().find(other => !runsAside().has(other.id));
+        const run = activeRuns().find(other => !runsAside().has(other.id) && !runPlaceOf(other));
         const screen = run && runScreenOf(run.id);
         if (screen && !activeTerminalItem() && !state.runStarting) chooseTerminalItem(screen.id);
     }
@@ -63577,7 +63610,7 @@ chmod +x "$file"
         if (!run || !runIsOurs(run.id) || Object.hasOwn(myRunNews(), run.id)) return;
         const windows = windowsOnWorkspace(state.workspaceId);
         const starter = windows.find(instance => windowIsActive(instance)) || windows[0];
-        if (!RUNS.isActive(run) || !starter) return;
+        if (!RUNS.isActive(run) || !starter || runIsQuiet(run)) return;
         changeRunNews(mine => { mine[run.id] = { name: runName(run), window: starter.windowId }; });
     });
 
@@ -63744,8 +63777,11 @@ chmod +x "$file"
      and testId(place, path, name, n) is its id, the same in every run and in test-scan.js. The second end of a test replaces
      the first one. failure is null when only a test below this one failed. labels are ids for words: 'expected' and 'actual',
      or 'left' and 'right', where actual is the left one. also: [{ message, file, line }], what else failed in this test.
+     nameParts(template) -> the parts of the name of a table test, "adds %i to $name", between which its values stand; one part
+     when it has none. fitsParts(parts, name) says whether a name can be made from them
      createTestFeed(parser, onResult, { budget, now, schedule }) -> { push, gap, end, waiting() }: the same for a whole run.
-     It reads for about budget ms (6) in each picture of the page, so that typing stays quick when a long output arrives. */
+     It reads for about budget ms (6) in each picture of the page, so that typing stays quick when a long output arrives.
+     waiting() is the length of the text that is still to be read, 0 for none. */
 (function (root, factory) {
     'use strict';
     const api = factory();
@@ -63758,12 +63794,40 @@ chmod +x "$file"
     const MAX_LINE = 1024 * 1024;    // A longer line is no event.
     const MAX_CONTROL = 4096;
     const PIECE = 4 * 1024;
+    const NOT_STARTED = [126, 127];    // what a shell ends with then
     const NOTICES = ['build_failed', 'collection_error', 'run_error', 'tool_missing', 'no_tests', 'incomplete'];
     const formats = new Map();
 
     function registerTestFormat(format, create) { formats.set(format, create); }
 
     function testId(place, path, name, n) { return JSON.stringify([place, ...path, name]) + (n > 1 ? '#' + n : ''); }
+
+    const PLACEHOLDER = /(%%|%[a-zA-Z#$]|\$\{[^}]*\}|\$[\w.#]+)/;
+
+    function nameParts(template) {
+        const parts = [''];
+        template.split(PLACEHOLDER).forEach((part, at) => {
+            if (at % 2 && part !== '%%') parts.push('');
+            else parts[parts.length - 1] += at % 2 ? '%' : part;
+        });
+        return parts;
+    }
+
+    // Each part is looked for behind the one before it. That is enough, and an expression would try every way to share the name
+    // among the values.
+    function fitsParts(parts, name) {
+        const [first] = parts;
+        const last = parts[parts.length - 1];
+        if (parts.length === 1) return name === first;
+        const end = name.length - last.length;
+        if (end < first.length || !name.startsWith(first) || !name.endsWith(last)) return false;
+        let from = first.length;
+        return parts.slice(1, -1).every(part => {
+            const at = name.indexOf(part, from);
+            from = at + part.length;
+            return at >= 0 && from <= end;
+        });
+    }
 
     /* ---- Files ---- */
 
@@ -63866,6 +63930,7 @@ chmod +x "$file"
         const buffer = { text: '' };
         const plain = plainText();
         let hasFailed = false;
+        let hasTests = false;
         let isIncomplete = false;
         let isAfterGap = false;
         let result = { events: [], text: '' };
@@ -63874,6 +63939,7 @@ chmod +x "$file"
             const event = testEvent(found);
             if (!event) return false;
             if (event.type === 'end' && event.state === 'failed' || event.type === 'notice') hasFailed = true;
+            if (event.type === 'start' || event.type === 'end') hasTests = true;
             if (event.code === 'incomplete') {
                 if (isIncomplete) return true;
                 isIncomplete = true;
@@ -63918,7 +63984,9 @@ chmod +x "$file"
                 say(buffer.text);
                 buffer.text = '';
                 result.text += plain.end();
-                if (!format.finished(run)) tell({ type: 'notice', code: 'incomplete' });
+                // The shell has not found what it was to start. The tools of the project say so themselves, see test-helpers.js.
+                if (run && NOT_STARTED.includes(run.exit_code) && !hasTests && !hasFailed) tell({ type: 'notice', code: 'tool_missing', tool: context.tool || '' });
+                else if (!format.finished(run)) tell({ type: 'notice', code: 'incomplete' });
                 // The tool has something to complain about that is no test, for example too little coverage.
                 else if (run && run.exit_code > 0 && !hasFailed) tell({ type: 'notice', code: 'run_error' });
                 return done();
@@ -64078,11 +64146,11 @@ chmod +x "$file"
             push(text) { if (text) add({ text }); },
             gap() { add({ call: () => parser.gap() }); },
             end(run) { add({ call: () => parser.end(run), isEnd: true }); },
-            waiting: () => steps.length > 0
+            waiting: () => steps.reduce((sum, { text }) => sum + (text ? text.length : 1), 0) - at
         };
     }
 
-    return { createTestParser, createTestFeed, registerTestFormat, linesFormat, testId, testEvent, workspaceFile, cleanPath };
+    return { createTestParser, createTestFeed, registerTestFormat, linesFormat, testId, testEvent, nameParts, fitsParts, workspaceFile, cleanPath };
 });
 
 ;
@@ -64114,14 +64182,46 @@ chmod +x "$file"
 
     /* ---- What a message says ---- */
 
-    const VALUE = '("(?:[^"\\\\]|\\\\.)*"|`[^`]*`|[^]+?)';
     const GOT = '(?:got|actual|received|have)';
     const WANT = '(?:want|wanted|expected)';
+    const wordOf = (text, before) => new RegExp(`${before}${text}(?:\\s*[:=])?\\s+`, 'gi');
+    // The words in front of the two values, and whether there has to be a comma between them.
     const SENTENCES = [
-        [new RegExp(`\\b${GOT}\\s*[:=]?\\s+${VALUE}[,;.]?\\s+(?:but\\s+)?${WANT}\\s*[:=]?\\s+([^]+)$`, 'i'), 1, 2],
-        [new RegExp(`\\b${WANT}\\s*[:=]?\\s+${VALUE}[,;.]?\\s+(?:but\\s+)?${GOT}\\s*[:=]?\\s+([^]+)$`, 'i'), 2, 1],
-        [new RegExp(`\\s=\\s+${VALUE}[,;]\\s+${WANT}\\s*[:=]?\\s+([^]+)$`, 'i'), 1, 2]
+        { first: wordOf(GOT, '\\b'), second: wordOf(WANT, '\\s') },
+        { first: wordOf(WANT, '\\b'), second: wordOf(GOT, '\\s'), isTurned: true },
+        { first: /\s=\s+/g, second: wordOf(WANT, '\\s'), needsComma: true }
     ];
+    const QUOTED = /"(?:[^"\\]|\\.)*"|`[^`]*`/y;
+
+    // Where a value ends that has the next word behind it: before the spaces, "but" and one comma. -1 without the comma it needs.
+    function endOfValue(text, from, next, needsComma) {
+        const back = at => { while (at > from && /\s/.test(text[at - 1])) at -= 1; return at; };
+        let to = back(next);
+        if (to - 4 > from && /^\sbut$/i.test(text.slice(to - 4, to))) to = back(to - 3);
+        const hasComma = to - 1 > from && (needsComma ? ',;' : ',;.').includes(text[to - 1]);
+        return hasComma ? to - 1 : needsComma ? -1 : to;
+    }
+
+    // "got 2, want 3" as ['2', '3'], null when it is no such sentence. The first word that fits decides: what stands behind a
+    // later one stands behind the first one too. So every sign is looked at once, however often a test repeats a word.
+    function valuesIn(message, { first, second, needsComma }) {
+        first.lastIndex = 0;
+        if (!first.exec(message)) return null;
+        const from = first.lastIndex;
+        const nextFrom = at => {
+            second.lastIndex = at;
+            const next = second.exec(message);
+            return next && second.lastIndex < message.length ? { at: next.index, to: endOfValue(message, from, next.index, needsComma), rest: second.lastIndex } : null;
+        };
+        const found = ({ to, rest }) => [message.slice(from, to).trim(), message.slice(rest).trim()];
+        // The words can stand inside of a value in quotes.
+        QUOTED.lastIndex = from;
+        const quoted = QUOTED.test(message) ? QUOTED.lastIndex : 0;
+        const behind = quoted ? nextFrom(quoted) : null;
+        if (behind && behind.to === quoted) return found(behind);
+        for (let next = nextFrom(from + 1); next; next = nextFrom(next.at + 1)) if (next.to > from) return found(next);
+        return null;
+    }
 
     // Texts over several lines are compared line by line, not as one quoted line.
     function values(expected, actual) {
@@ -64131,13 +64231,20 @@ chmod +x "$file"
         return areTexts ? { expected: quoted[0], actual: quoted[1] } : { expected, actual };
     }
 
+    const LEGEND = ['-', '\\+'].map(sign => new RegExp(`${sign}[ \\t]*(${WANT}|${GOT})\\b`, 'i'));
+
     // cmp.Diff has both sides in one text. Which one is which is only known when the message says so.
     function diffIn(message) {
-        const legend = new RegExp(`-\\s*(${WANT}|${GOT})\\b[^\\n]*?\\+\\s*(${WANT}|${GOT})\\b[^\\n]*\\n([^]+)$`, 'i').exec(message);
-        if (!legend) return null;
-        const isWantFirst = new RegExp(`^${WANT}$`, 'i').test(legend[1]);
-        if (isWantFirst === new RegExp(`^${WANT}$`, 'i').test(legend[2])) return null;
-        const lines = legend[3].replace(/\u00a0/g, ' ').replace(/\n+$/, '').split('\n');
+        const all = message.replace(/\u00a0/g, ' ').split('\n');
+        while (all.length && !all[all.length - 1]) all.pop();
+        let isWantFirst = false;
+        const legend = all.findIndex(line => {
+            const minus = LEGEND[0].exec(line);
+            const plus = minus && LEGEND[1].exec(line.slice(minus.index));
+            isWantFirst = !!minus && /^[we]/i.test(minus[1]);
+            return !!plus && isWantFirst !== /^[we]/i.test(plus[1]);
+        });
+        const lines = legend < 0 ? [] : all.slice(legend + 1);
         if (!lines.some(line => /^[-+] /.test(line))) return null;
         const side = sign => lines.filter(line => line[0] !== sign).map(line => line.slice(2)).join('\n');
         const [first, second] = [side('+'), side('-')];
@@ -64147,11 +64254,17 @@ chmod +x "$file"
     function comparedIn(message) {
         const diff = diffIn(message);
         if (diff) return diff;
-        for (const [sentence, actual, expected] of SENTENCES) {
-            const found = sentence.exec(message);
-            if (found) return values(found[expected].trim(), found[actual].trim());
+        for (const sentence of SENTENCES) {
+            const found = valuesIn(message, sentence);
+            if (found) return sentence.isTurned ? values(found[0], found[1]) : values(found[1], found[0]);
         }
         return null;
+    }
+
+    // What stands before and behind the first sign, null behind it when there is none.
+    function splitAt(text, sign) {
+        const at = text === null ? -1 : text.indexOf(sign);
+        return at < 0 ? [text, null] : [text.slice(0, at), text.slice(at + sign.length)];
     }
 
     // testify writes a table: "\tError Trace:\t...", with more lines of a cell below it.
@@ -64166,9 +64279,11 @@ chmod +x "$file"
         }
         if (!cells.has('Error Trace') || !cells.has('Error')) return null;
         const error = cells.get('Error').join('\n');
-        const found = /(?:^|\n)expected: ([^]*?)\nactual {2}: ([^]*?)(?:\n\s*\n|$)/.exec(error);
-        const message = [cells.has('Messages') ? cells.get('Messages').join('\n') : '', (found ? error.slice(0, found.index) : error).trim().replace(/^Not equal:$/, 'Not equal')];
-        return { message: message.filter(Boolean).join(': '), trace: cells.get('Error Trace')[0], ...(found ? values(found[1], found[2]) : {}) };
+        const [head, sides] = splitAt('\n' + error, '\nexpected: ');
+        const [expected, more] = splitAt(sides, '\nactual  : ');
+        const found = more !== null;
+        const message = [cells.has('Messages') ? cells.get('Messages').join('\n') : '', (found ? head : error).trim().replace(/^Not equal:$/, 'Not equal')];
+        return { message: message.filter(Boolean).join(': '), trace: cells.get('Error Trace')[0], ...(found ? values(expected, more.split(/\n[^\S\n]*(?:\n|$)/, 1)[0]) : {}) };
     }
 
     /* ---- What a test has written ---- */
@@ -64221,8 +64336,9 @@ chmod +x "$file"
         };
         const panic = panicIn(stack);
         if (panic) return { ...panic, from: 'text', stack };
-        const example = /^Example/.test(name) && /^got:\n([^]*?)\nwant:\n([^]*)$/m.exec(stack);
-        if (example) return { message: stack.slice(example.index), file: '', line: 0, expected: example[2], actual: example[1], from: 'text', stack };
+        const [, example] = /^Example/.test(name) ? splitAt('\n' + stack, '\ngot:\n') : ['', null];
+        const [actual, expected] = splitAt(example, '\nwant:\n');
+        if (expected !== null) return { message: 'got:\n' + example, file: '', line: 0, expected, actual, from: 'text', stack };
         const found = blocksOf(records).map(read);
         if (!found.length) return { message: '', file: '', line: 0, from: 'text', stack };
         // Without the kinds nobody knows what was only a note: a comparison is a failure, and t.Fatal is the last thing said.
@@ -64266,7 +64382,9 @@ chmod +x "$file"
         function testOf(pack, full) {
             if (pack.tests.has(full)) return pack.tests.get(full);
             let above = null;
-            for (let at = full.lastIndexOf('/'); at > 0 && !above; at = full.lastIndexOf('/', at - 1)) above = pack.tests.get(full.slice(0, at)) || null;
+            // Nobody writes a name with more slashes, and each one is a look at the whole name.
+            let tries = 100;
+            for (let at = full.lastIndexOf('/'); at > 0 && !above && tries > 0; at = full.lastIndexOf('/', at - 1), tries -= 1) above = pack.tests.get(full.slice(0, at)) || null;
             const path = above ? [...above.path, above.name] : [];
             const test = { full, above, name: above ? full.slice(above.full.length + 1) : full, path, records: [], isOpen: true, hasFailedBelow: false };
             pack.tests.set(full, test);
@@ -64278,8 +64396,8 @@ chmod +x "$file"
         function isFrame(data, full) {
             if (data.OutputType) hasKinds = true;
             if (hasKinds) return data.OutputType === 'frame';
-            const [, sign, , name] = /^\s*(===|---) (\w+):? +(.*?)(?: \(\d[\d.]*s\))?\n?$/.exec(data.Output) || [];
-            return !!sign && (name === full || !full);
+            const head = /^\s*(?:===|---) \w+:? +/.exec(data.Output);
+            return !!head && (!full || data.Output.slice(head[0].length).replace(/\n$/, '').replace(/ \(\d[\d.]*s\)$/, '') === full);
         }
 
         function output(data, tell, say) {
@@ -64445,10 +64563,14 @@ chmod +x "$file"
         return { expected: half('+'), actual: half('-') };
     }
 
+    // The line in "    at name (file:line:column)" or "    at file:line:column".
     function placeIn(stack, file) {
         for (const line of stack.split('\n')) {
-            const place = /^\s*at (?:.*\()?(.+?):(\d+):\d+\)?$/.exec(line);
-            if (place && (place[1] === file || !file && !/node_modules|^node:/.test(place[1]))) return Number(place[2]);
+            const head = /^\s*at /.exec(line);
+            const place = head && /:(\d+):\d+\)?$/.exec(line);
+            if (!place) continue;
+            const name = line.slice(Math.max(head[0].length, line.lastIndexOf('(', place.index) + 1), place.index);
+            if (name && (name === file || !file && !/node_modules|^node:/.test(name))) return Number(place[1]);
         }
         return 0;
     }
@@ -64467,7 +64589,7 @@ chmod +x "$file"
             const n = (seen.get(key) || 0) + 1;
             seen.set(key, n);
             const text = String((failureMessages || [])[0] || '');
-            const from = text.search(/\n\s+at /);
+            const from = text.search(/\n[^\S\n]+at /);
             const message = (from < 0 ? text : text.slice(0, from)).replace(/^(?:Assertion)?Error: /, '').trim();
             const failure = { message, file, line: placeIn(text, data.name), stack: text, ...jestCompared(message), from: 'text' };
             tell({ type: 'end', name: title, path, file, line: location ? location.line : 0, n, state: STATES[status], ms: duration, failure });
@@ -64521,21 +64643,60 @@ chmod +x "$file"
         return { actual: plain(a), expected: plain(b) };
     }
 
+    // The head of a panic, in the first line that has one: "thread 'main' (7) panicked at ". rest is what follows in its line,
+    // below where the next line begins.
+    function panicHead(text) {
+        let from = 0;
+        while (from < text.length) {
+            const end = text.indexOf('\n', from);
+            const below = end < 0 ? text.length : end + 1;
+            if (text.startsWith("thread '", from)) {
+                const line = text.slice(from, end < 0 ? text.length : end);
+                const head = /' (?:\(\d+\) )?panicked at /.exec(line);
+                if (head) return { from: from + head.index + head[0].length, rest: line.slice(head.index + head[0].length), below };
+            }
+            from = below;
+        }
+        return null;
+    }
+
+    // What a panic says and where: "file:line:column:" with the message below it, before Rust 1.73 "'message', file:line:column".
+    // A test prints whatever it wants, so each step looks at a sign only once.
+    function panicOf(text) {
+        const head = panicHead(text);
+        if (!head) return null;
+        const ends = ['\nnote: ', '\nstack backtrace:'].map(sign => text.indexOf(sign, head.from)).filter(at => at >= 0);
+        const end = Math.min(...ends, text.length);
+        const place = /:(\d+):\d+:$/.exec(head.rest);
+        if (place && place.index) return { said: text.slice(head.below, Math.max(head.below, end)).trimEnd(), file: head.rest.slice(0, place.index), line: Number(place[1]) };
+        const told = text.slice(head.from, end).trimEnd();
+        const last = told.lastIndexOf("', ");
+        const old = told[0] === "'" && last > 0 && /^([^\n]+?):(\d+):\d+$/.exec(told.slice(last + 3));
+        return old ? { said: told.slice(1, last).trimEnd(), file: old[1], line: Number(old[2]) } : null;
+    }
+
+    // The two values of assert_eq! and where in the text they begin.
+    function rustCompared(text) {
+        const left = /^assertion `?(?:left == right|failed: `\(left == right\))/.test(text) && /\n[^\S\n]*left: /.exec(text);
+        const values = left ? text.slice(left.index + left[0].length) : '';
+        const right = /\n[^\S\n]*right: /.exec(values);
+        return right ? { at: left.index, ...rustValues(values.slice(0, right.index).trimEnd().replace(/,$/, ''), values.slice(right.index + right[0].length)) } : null;
+    }
+
     function rustFailure(text) {
         const stack = text.trim();
-        const panic = /^thread '[^]*?' (?:\(\d+\) )?panicked at (?:(.+?):(\d+):\d+:\n([^]*?)|'([^]*)', (.+?):(\d+):\d+)(?=\nnote: |\nstack backtrace:|\n\s*$|$(?![^]))/m.exec(stack);
+        const panic = panicOf(stack);
         if (!panic) {
             // #[should_panic] without a panic names the place of the test.
             const place = / at (\S+):(\d+):\d+$/.exec(stack);
             return { message: stack.replace(/^note: /, '').replace(/ at \S+:\d+:\d+$/, ''), file: place ? slashes(place[1]) : '', line: place ? Number(place[2]) : 0, from: 'text', stack };
         }
-        const said = (panic[3] === undefined ? panic[4] : panic[3]).trimEnd();
-        const file = slashes(panic[1] || panic[5]);
-        const line = Number(panic[2] || panic[6]);
+        const { said, file, line } = panic;
         const note = /^note: (panic did not contain expected string[^]*)$/m.exec(stack);
-        const compared = /^assertion `?(?:left == right|failed: `\(left == right\))`?[^\n]*\n\s*left: ([^]*?),?\n\s*right: ([^]*)$/.exec(said);
-        const message = note ? note[1] : compared ? said.slice(0, said.indexOf('\n')).replace(/^assertion `left == right` failed: /, '') : said;
-        return { message, file, line, ...(compared ? { ...rustValues(compared[1], compared[2]), labels: ['left', 'right'] } : {}), from: 'text', stack };
+        const compared = rustCompared(said);
+        const message = note ? note[1] : compared ? said.slice(0, compared.at).replace(/^assertion `left == right` failed: /, '') : said;
+        const sides = compared ? { actual: compared.actual, expected: compared.expected, labels: ['left', 'right'] } : {};
+        return { message, file: slashes(file), line, ...sides, from: 'text', stack };
     }
 
     // cargo names files from the folder of its workspace, which can lie above that of the project. program: what it has started,
@@ -64570,10 +64731,11 @@ chmod +x "$file"
 
         // "tests::deep::adds" is a test in modules, "src/lib.rs - add (line 9)" one in a comment.
         function identOf(full) {
-            const doc = program.isDoc && /^(.+\.\w+) - (.*?) ?\(line (\d+)\)$/.exec(full);
-            if (doc) {
-                const file = fileFrom(slashes(doc[1]), folder, dir);
-                return { name: `${doc[2]} (line ${doc[3]})`.trim(), path: [], place: file, file, line: Number(doc[3]) };
+            const line = program.isDoc && /\(line (\d+)\)$/.exec(full);
+            const end = line ? full.lastIndexOf(' - ', line.index) : -1;
+            if (end > 0 && /\.\w+$/.test(full.slice(0, end))) {
+                const file = fileFrom(slashes(full.slice(0, end)), folder, dir);
+                return { name: `${full.slice(end + 3, line.index).trim()} ${line[0]}`.trim(), path: [], place: file, file, line: Number(line[1]) };
             }
             const names = full.split('::');
             return { name: names.pop(), path: names, place: program.place, file: '', line: 0 };
@@ -64713,8 +64875,15 @@ chmod +x "$file"
             else program.reasons.set(program.panic, (found ? '' : program.reasons.get(program.panic)) + line + '\n');
         }
 
+        // "     Running unittests src/lib.rs (target/debug/deps/orbit-12f6)": the first file and the program, null for other lines.
+        function startIn(line) {
+            const head = line.endsWith(')') && /^ +Running (?:unittests )?/.exec(line);
+            const at = head ? line.indexOf(' (', head[0].length + 1) : -1;
+            return at < 0 ? null : { place: slashes(line.slice(head[0].length, at)), program: slashes(line.slice(at + 2, -1)) };
+        }
+
         function readLine(line, tell) {
-            const running = /^ +Running (?:unittests )?(.+?) \((.*)\)$/.exec(line);
+            const running = startIn(line);
             const doc = /^ +Doc-tests \S+$/.test(line);
             if (!running && !doc) {
                 if (program) readProgram(line, tell);
@@ -64723,8 +64892,8 @@ chmod +x "$file"
             }
             endError(tell);
             end(tell);
-            if (running) folder = dir ? folderInWorkspace(slashes(running[2]), dir) : '';
-            begin(running ? slashes(running[1]) : '', doc);
+            if (running) folder = dir ? folderInWorkspace(running.program, dir) : '';
+            begin(running ? running.place : '', doc);
         }
 
         return {
@@ -65890,10 +66059,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
    Every name and path in a command goes through shellQuote of run-model.js. Pure functions without DOM access. */
 (function (root, factory) {
     'use strict';
-    const api = factory(root && root.CodeStudioRuns, root && root.CodeStudioTestScript, root && root.CodeStudioTestHelpers);
+    const api = factory(root && root.CodeStudioRuns, root && root.CodeStudioTestScript, root && root.CodeStudioTestHelpers, root && root.CodeStudioTestEvents);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioTestRunners = api;
-})(typeof window !== 'undefined' ? window : null, (RUNS, SCRIPTS, HELPERS) => {
+})(typeof window !== 'undefined' ? window : null, (RUNS, SCRIPTS, HELPERS, EVENTS) => {
     'use strict';
 
     const { shellQuote } = RUNS;
@@ -66097,16 +66266,20 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return own || { name: '', tool, before: '', prefix: '', words: [{ raw: tool, text: tool }], usesPackages: false };
     }
 
-    // Whether other tests would run too, because the tool only knows names. pattern is for the name with all groups before it;
-    // Node takes it for the name alone as well.
-    function askedByName(tool, tests, known, pattern) {
+    // Whether other tests would run too, because the tool only knows names. chosen: the parts of each name with all groups before
+    // it, see nameParts(). Node takes a pattern for the name alone as well, jest does not mind capitals.
+    function askedByName(tool, tests, known, chosen) {
+        const fold = name => (tool === 'jest' ? name.toLowerCase() : name);
+        const whole = new Set(chosen.filter(parts => parts.length === 1).map(([name]) => fold(name)));
+        const tables = chosen.filter(parts => parts.length > 1).map(parts => parts.map(fold));
+        const isMeant = name => whole.has(fold(name)) || tables.some(parts => EVENTS.fitsParts(parts, fold(name)));
         const mine = new Set(tests.map(keyOf));
         const around = new Set(tests.flatMap(keysAbove));
         const others = known.filter(test => {
             const key = keyOf(test);
             return (!mine.has(key) || test.n > 1) && !around.has(key) && !keysAbove(test).some(one => mine.has(one));
         });
-        const runs = test => pattern.test([...test.path, test.name].join(' ')) || tool === 'node' && pattern.test(test.name);
+        const runs = test => isMeant([...test.path, test.name].join(' ')) || tool === 'node' && isMeant(test.name);
         return others.some(runs) || tests.some(test => test.n > 1) ? 'name' : 'exact';
     }
 
@@ -66161,28 +66334,31 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         }
         const between = tool === 'vitest' ? '(?: > | )' : ' ';
         const asked = [];
-        const patternOf = test => {
+        // The names around a test and its own, how a pattern names it, and the same in parts for askedByName().
+        const namesOf = test => {
             // A test inside of another one runs only with all of it.
             const isPart = Number.isInteger(test.groups) && test.groups < test.path.length;
             if (isPart) asked.push('around');
             const names = isPart ? test.path.slice(0, test.groups + 1) : [...test.path, test.name];
-            const last = names.length - 1;
-            const text = names.map((name, at) => (test.template && at === last && !isPart ? templateJS(name) : escapeJS(name))).join(between);
-            return test.group && tool !== 'node' ? `${text}${between}[^]*` : text;
+            const last = names[names.length - 1];
+            const isTable = test.template && !isPart;
+            const isAll = test.group && tool !== 'node';
+            const text = [...names.slice(0, -1).map(escapeJS), isTable ? templateJS(last) : escapeJS(last)].join(between);
+            const parts = isTable ? EVENTS.nameParts(last) : [last];
+            parts[0] = [...names.slice(0, -1), parts[0]].join(' ');
+            if (isAll) parts.push(parts.pop() + ' ', '');
+            return { pattern: isAll ? `${text}${between}[^]*` : text, parts };
         };
-        const byFile = [...groupBy(tests, test => test.file)].map(([file, some]) => {
-            const names = [...new Set(some.map(patternOf))];
-            return { file, some, names: `^(?:${names.join('|')})$` };
-        });
-        const flags = tool === 'jest' ? 'i' : '';
+        const patternOf = some => `^(?:${[...new Set(some.map(({ pattern }) => pattern))].join('|')})$`;
+        const byFile = [...groupBy(tests, test => test.file)].map(([file, some]) => ({ file, some, names: some.map(namesOf) }));
         const knownIn = groupBy(known, test => test.file);
-        const check = (some, names, list) => askedByName(tool, some, list.flatMap(file => knownIn.get(file) || []), new RegExp(names, flags));
+        const check = (some, names, list) => askedByName(tool, some, list.flatMap(file => knownIn.get(file) || []), names.map(({ parts }) => parts));
         // One start for all files is enough when no name of one file means something in another one.
-        const together = `^(?:${[...new Set(tests.map(patternOf))].join('|')})$`;
+        const together = byFile.flatMap(({ names }) => names);
         const all = byFile.map(({ file }) => file);
-        if (all.length > 1 && known.length && check(tests, together, all) === 'exact') return { before, commands: [make(all, together)], asked: worst([...asked, alike(all)]) };
+        if (all.length > 1 && known.length && check(tests, together, all) === 'exact') return { before, commands: [make(all, patternOf(together))], asked: worst([...asked, alike(all)]) };
         byFile.forEach(({ file, some, names }) => asked.push(check(some, names, [file]), alike([file])));
-        return { before, commands: byFile.map(({ file, names }) => make([file], names)), asked: worst(asked) };
+        return { before, commands: byFile.map(({ file, names }) => make([file], patternOf(names))), asked: worst(asked) };
     }
 
     /* ---- Python ---- */
@@ -66280,7 +66456,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
     }
 
-    const contextOf = (id, project, key, runs, asked) => ({ format: RUNNERS[id].format, runner: id, key, runs, asked, dir: project.dir || '', module: project.module || '' });
+    const contextOf = (id, project, key, runs, asked) => ({ format: RUNNERS[id].format, runner: id, key, runs, asked, dir: project.dir || '', module: project.module || '', tool: id === 'pytest' ? 'python3' : RUNNERS[id].tool });
 
     function planOf(runner, project, scope) {
         const make = COMMANDS[runner.id];
@@ -66337,6 +66513,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
          group     true: a describe, a class or a module that has tests. It can be run, and has no result of its own
          template  true: a test with a table, for example test.each. Only a run knows its cases
      caseOf(runner, tests, event) -> the template of the list that an event is a case of, or null
+     splitSearch(include, files) -> [{ include, files }], the same search in smaller parts for when the server has cut its answer
+       off, or null when the names of the files are too much alike. Without include each file has to be read by itself
+     testAtLine(tests, lines, line) -> the innermost of the tests of a file that the line (from 1 on) belongs to, or null. lines:
+       the texts of the file
    A test whose name is not written out is left out, and so is everything in comments and in texts. Pure functions without DOM
    access. */
 (function (root, factory) {
@@ -66347,8 +66527,9 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 })(typeof window !== 'undefined' ? window : null, EVENTS => {
     'use strict';
 
-    const { testId } = EVENTS;
+    const { testId, nameParts, fitsParts } = EVENTS;
     const LIMIT = 2000;    // The most the server gives.
+    const LONGEST = 2000;  // Nobody writes a test in a longer line, and its spaces alone could keep an expression busy.
     const ODD_BACKTICKS = '^[^`]*`([^`]*`[^`]*`)*[^`]*$';
     const COMMENT = '/\\*|\\*/';
 
@@ -66375,7 +66556,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             }
             return -1;
         }
-        return text => {
+        const read = text => {
             let code = '';
             let at = 0;
             while (at < text.length) {
@@ -66414,6 +66595,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             }
             return code;
         };
+        return text => read(text).slice(0, LONGEST);
     }
 
     const indentOf = text => /^\s*/.exec(text)[0].replace(/\t/g, '    ').length;
@@ -66743,61 +66925,1645 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         });
     }
 
-    const PLACEHOLDER = /(%%|%[a-zA-Z#$]|\$\{[^}]*\}|\$[\w.#]+)/;
-
-    function fits(template, name) {
-        const pattern = template.split(PLACEHOLDER).map((part, at) => (at % 2 ? (part === '%%' ? '%' : '[^]*') : part.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&'))).join('');
-        return new RegExp(`^${pattern}$`).test(name);
-    }
-
     function caseOf(runner, tests, event) {
         const here = tests.filter(test => test.place === event.place && test.id !== event.id);
         // test_a[1-2] is told as [1-2] below test_a, also when a fixture makes the cases.
         if (runner.id === 'pytest') return /^\[/.test(event.name) && here.find(test => !test.group && test.id === testId(test.place, event.path.slice(0, -1), event.path[event.path.length - 1])) || null;
         const names = [...event.path, event.name];
-        return here.find(test => test.template && !!test.group === !!event.group && test.path.length === event.path.length && [...test.path, test.name].every((name, at) => fits(name, names[at]))) || null;
+        return here.find(test => test.template && !!test.group === !!event.group && test.path.length === event.path.length && [...test.path, test.name].every((name, at) => fitsParts(nameParts(name), names[at]))) || null;
     }
 
-    return { testSearch, testsInLines, caseOf };
+    /* ---- A large project ---- */
+
+    const nameOf = file => file.slice(file.lastIndexOf('/') + 1);
+
+    // The pattern of a runner begins with *, so what the names begin with can stand before it: *_test.go becomes a[k-p]*_test.go.
+    // The first place where the names differ decides.
+    function splitSearch(include, files) {
+        const names = [...new Set(files.map(nameOf))].sort();
+        if (names.length < 2 || include[0] !== '*') return null;
+        const first = names[0];
+        const last = names[names.length - 1];
+        let same = 0;
+        while (same < first.length && first[same] === last[same]) same += 1;
+        const start = first.slice(0, same).replace(/[*?[\]\\!-]/g, '?');
+        const bySign = new Map();
+        for (const file of files) {
+            const sign = nameOf(file)[same] || '';
+            const key = /\w/.test(sign) ? sign : '';    // The others together: some mean something in a pattern.
+            if (!bySign.has(key)) bySign.set(key, []);
+            bySign.get(key).push(file);
+        }
+        const parts = [];
+        const most = files.length / 4;
+        [...bySign].sort(([a], [b]) => (a < b ? -1 : 1)).forEach(([sign, some]) => {
+            const part = parts[parts.length - 1];
+            if (sign && part && part.signs && part.files.length + some.length <= most) {
+                part.signs += sign;
+                part.files.push(...some);
+            } else {
+                parts.push({ signs: sign, files: some });
+            }
+        });
+        const alone = [];
+        const list = parts.map(({ signs, files: some }) => {
+            const pattern = `${start}[${signs || '!A-Za-z0-9_'}]${include}`;
+            const fits = new RegExp('^' + pattern.replace(/[.]/g, '\\.').replace(/\?/g, '.').replace(/\*/g, '.*').replace('[!', '[^') + '$');
+            // A name can be too short for the pattern, such as a_test.go beside a_two_test.go.
+            alone.push(...some.filter(file => !fits.test(nameOf(file))));
+            return { include: pattern, files: some.filter(file => fits.test(nameOf(file))) };
+        }).filter(part => part.files.length);
+        if (list.some(part => part.files.length === files.length)) return null;
+        return alone.length ? [...list, { include: '', files: alone }] : list;
+    }
+
+    /* ---- The test around a line ---- */
+
+    // A test ends before the next line that is not further in than itself, but for the brackets that close it.
+    function testAtLine(tests, lines, line) {
+        let at = line;
+        while (at < lines.length && /^\s*(?:@\w|#\[)/.test(lines[at - 1])) at += 1;    // What stands above a test belongs to it.
+        const before = tests.filter(test => test.line <= at).sort((a, b) => b.line - a.line);
+        return before.find(test => {
+            if (test.line === at) return true;
+            const own = indentOf(lines[test.line - 1] || '');
+            for (let next = test.line; next < at; next += 1) {
+                const text = lines[next] || '';
+                if (!text.trim() || indentOf(text) > own) continue;
+                // The head of a function can go over several lines, and its end belongs to it.
+                const isBracket = /^\s*[)\]}]/.test(text);
+                if (!isBracket || next + 1 < at && !/[{(:[,]\s*$/.test(text)) return false;
+            }
+            return !!(lines[at - 1] || '').trim() || !isBehind(lines, own, at);
+        }) || null;
+    }
+
+    // An empty line between two tests belongs to neither of them.
+    function isBehind(lines, own, line) {
+        const next = lines.slice(line).find(text => text.trim());
+        return next === undefined || indentOf(next) <= own && !/^\s*[)\]}]/.test(next);
+    }
+
+    return { testSearch, testsInLines, caseOf, splitSearch, testAtLine };
 });
 
 ;
 /* ui/js/desktop/apps/code-studio/test-model.js */
 /* What is known about the tests of a workspace: found in the source, waiting, running, passed, failed, skipped, no result.
-     createTestModel() -> { discover(project, tests), begin(runId, scope), apply(event), finish(run), rows({ filter, open }),
-       counts(), byFile(path), failed() }
-   A run changes only the tests of its scope, and what was still running when it ended has no result. */
+     createTestModel() ->
+       owners(list)            who has tests: [{ key, dir, whole, caseOf(tests, event), ... }], one for each project and tool.
+                               whole: the tool names no single tests. Who is no longer in the list goes with its tests
+       discover(key, tests, files)   the tests of its source, as test-scan.js gives them; files: only these were read again
+       begin(key, scope, { isQuiet })   a run was asked for. Gives the run, which the caller keeps for the calls below. scope:
+                               null for all, { files } or { tests }. What it covers waits now; isQuiet: the run is an old one
+                               that is only read again, and nothing waits. Set run.order to the time of the start and
+                               run.context to the one of testCommand() when they are known. With run.isSoft its notices do not
+                               count: while somebody types, a file that does not compile is nothing special
+       apply(run, event)       an event of test-events.js. true when the views have to be drawn again
+       finish(run, { isComplete, hasPassed })   what did not get to its end has no result. hasPassed: for a tool with whole
+       cancel(run)             it was never started: everything is as before
+       rows({ filter, failed, isOpen(node), always })   the tree as a list of { key, kind, depth, node, open, notice }
+       counts(key) stateOf(node) failed(key) notices(key) tally(run) node(key) test(key, id) known(key, files) outputOf(node)
+   A node is { key, kind: 'project' | 'file' | 'group' | 'test', name, parent, children, owner, test, file, line, result, sums }.
+     result  { state, ms, cached, reason, failure, run }, the last one, also while the test waits again
+     sums    how many tests in it are passed, failed, skipped, running, waiting, none and unknown; bad: how many had failed
+             when they ran last; errors: what went wrong outside of the tests
+   A test that has others in it is not counted itself, unless it failed by itself: the tests in it are. A run changes only the
+   tests it covers or reports, and green is only what has said so. A result never makes way for the one of an older run. */
+(function (root, factory) {
+    'use strict';
+    const api = factory(root && root.CodeStudioTestEvents);
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioTestModel = api;
+})(typeof window !== 'undefined' ? window : null, EVENTS => {
+    'use strict';
+
+    const { testId, workspaceFile } = EVENTS;
+    const STATES = ['passed', 'failed', 'skipped', 'running', 'waiting', 'none', 'unknown'];
+    const TROUBLE = ['build_failed', 'collection_error', 'run_error', 'tool_missing'];
+    const OUTPUT_HEAD = 16 * 1024;
+    const OUTPUT_TAIL = 48 * 1024;
+    const OUTPUT_ALL = 12 * 1024 * 1024;   // of all tests of a run together
+    const MAX_NOTICES = 200;
+
+    const noSums = () => ({ passed: 0, failed: 0, skipped: 0, running: 0, waiting: 0, none: 0, unknown: 0, bad: 0, errors: 0 });
+    const isBefore = (one, other) => one !== other && one.order < other.order;
+    const hasTrouble = node => node.sums.bad > 0 || node.sums.errors > 0;
+
+    function createTestModel() {
+        const roots = new Map();    // by the key of the owner
+        const nodes = new Map();    // by the key of the node
+        const bad = new Set();      // the nodes that count as failed
+        let born = 0;
+
+        /* ---- Counting ---- */
+
+        function add(node, sums, sign) {
+            for (let at = node; at; at = at.parent) Object.keys(sums).forEach(name => { at.sums[name] += sign * sums[name]; });
+        }
+
+        // What the node counts for itself, in all that it is in. next: { state, bad, errors }, null when it goes.
+        function count(node, next) {
+            const old = node.counted;
+            if (old && next && old.state === next.state && old.bad === next.bad && old.errors === next.errors) return false;
+            for (const [one, sign] of [[old, -1], [next, 1]]) {
+                if (one) add(node, { bad: one.bad, errors: one.errors, ...(one.state ? { [one.state]: 1 } : {}) }, sign);
+            }
+            node.counted = next;
+            return true;
+        }
+
+        const liveOf = node => (node.live && !node.live.run.isQuiet ? node.live : null);
+        const leafState = node => (liveOf(node) ? node.live.state : node.result ? node.result.state : 'unknown');
+
+        function hasFailedByItself(node) {
+            const { result } = node;
+            if (!result || result.state !== 'failed') return false;
+            // Only a test in it has failed, says the tool. When none is known, this one has to show it.
+            return !!result.failure || node.sums.bad === (node.counted ? node.counted.bad : 0);
+        }
+
+        function settle(node) {
+            const { kind, result } = node;
+            const next = { state: '', bad: 0, errors: 0 };
+            if (kind === 'group') {
+                next.errors = result && result.state === 'failed' ? 1 : 0;
+            } else if (kind === 'project') {
+                next.errors = node.notices.filter(notice => TROUBLE.includes(notice.code) && !notice.run.isSoft).length + (result && result.state === 'failed' ? 1 : 0);
+            } else if (kind === 'test' && !node.children.length) {
+                next.state = leafState(node);
+                next.bad = result && result.state === 'failed' ? 1 : 0;
+            } else if (kind === 'test') {
+                next.bad = hasFailedByItself(node) ? 1 : 0;
+                if (!liveOf(node)) next.state = next.bad ? 'failed' : result && result.state === 'none' && result.hasBegun ? 'none' : '';
+            }
+            if (next.bad || kind === 'group' && next.errors) bad.add(node);
+            else bad.delete(node);
+            if (count(node, next) && node.parent && node.parent.kind === 'test') settle(node.parent);
+        }
+
+        function stateOf(node) {
+            const { sums } = node;
+            if (node.kind === 'project' ? node.owner.whole : node.kind === 'test' && !node.children.length) return leafState(node);
+            if (sums.running || liveOf(node) && node.live.state === 'running') return 'running';
+            if (sums.failed || sums.errors) return 'failed';
+            if (sums.waiting) return 'waiting';
+            if (sums.none) return 'none';
+            if (sums.unknown) return 'unknown';
+            return sums.passed ? 'passed' : sums.skipped ? 'skipped' : 'unknown';
+        }
+
+        /* ---- Nodes ---- */
+
+        function addNode(parent, kind, id, name, more) {
+            const node = {
+                key: `${parent.owner.key}\n${id}`, kind, name, parent, children: [], owner: parent.owner, test: null, file: '', line: 0,
+                result: null, live: null, asked: null, output: null, outputRun: null, sums: noSums(), counted: null, isFound: false, isSorted: true, born: born += 1, ...more
+            };
+            nodes.set(node.key, node);
+            parent.children.push(node);
+            parent.isSorted = false;
+            settle(node);
+            settle(parent);
+            return node;
+        }
+
+        // A file is there for what is in it, and so is a group that only a run has named.
+        function leave(parent) {
+            settle(parent);
+            if (!parent.children.length && (parent.kind === 'file' || parent.kind === 'group' && !parent.isFound)) removeNode(parent);
+        }
+
+        function removeNode(node) {
+            node.children.slice().forEach(child => { if (nodes.has(child.key)) removeNode(child); });
+            if (!nodes.has(node.key)) return;    // went with the last one in it
+            const { parent } = node;
+            count(node, null);
+            bad.delete(node);
+            nodes.delete(node.key);
+            if (!parent) return;
+            parent.children.splice(parent.children.indexOf(node), 1);
+            leave(parent);
+        }
+
+        function moveNode(node, parent) {
+            const old = node.parent;
+            if (old === parent) return;
+            add(old, node.sums, -1);
+            old.children.splice(old.children.indexOf(node), 1);
+            node.parent = parent;
+            parent.children.push(node);
+            parent.isSorted = false;
+            add(parent, node.sums, 1);
+            settle(parent);
+            leave(old);
+        }
+
+        function each(node, visit) {
+            node.children.forEach(child => {
+                visit(child);
+                each(child, visit);
+            });
+        }
+
+        function sorted(node) {
+            if (node.isSorted) return node.children;
+            node.children.sort(node.kind === 'project' ? (a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)
+                : (a, b) => (a.line && b.line ? a.line - b.line : a.line ? -1 : b.line ? 1 : 0) || a.born - b.born);
+            node.isSorted = true;
+            return node.children;
+        }
+
+        /* ---- Who has tests ---- */
+
+        function owners(list) {
+            const keys = new Set(list.map(owner => owner.key));
+            [...roots.values()].filter(root => !keys.has(root.key)).forEach(removeNode);
+            const old = new Map(roots);
+            roots.clear();
+            list.forEach(owner => {
+                const root = old.get(owner.key) || {
+                    key: owner.key, kind: 'project', name: '', parent: null, children: [], test: null, file: '', line: 0, result: null, live: null, sums: noSums(), counted: null, isSorted: true, born: 0, notices: [], run: null, templates: null
+                };
+                Object.assign(root, { owner, templates: null });
+                each(root, node => { node.owner = owner; });
+                roots.set(owner.key, root);
+                nodes.set(owner.key, root);
+            });
+        }
+
+        /* ---- Where a test belongs ---- */
+
+        const nodeOf = (root, id) => nodes.get(`${root.key}\n${id}`);
+        const idAbove = (test, depth) => testId(test.place, test.path.slice(0, depth - 1), test.path[depth - 1]);
+
+        // Go and Rust do not say in which file a test is that the source does not show. It stands below its package then.
+        function fileNode(root, file, place) {
+            const name = file || place || '.';
+            const id = (file ? 'file:' : 'place:') + name;
+            return nodeOf(root, id) || addNode(root, 'file', id, name, { file });
+        }
+
+        // The tests with a table, by their place. Everything else is found by its path.
+        function templateOf(root, test) {
+            if (!root.owner.caseOf) return null;
+            if (!root.templates) {
+                root.templates = new Map();
+                each(root, node => {
+                    if (!node.isFound || !node.test.template) return;
+                    if (!root.templates.has(node.test.place)) root.templates.set(node.test.place, []);
+                    root.templates.get(node.test.place).push(node.test);
+                });
+            }
+            const some = root.templates.get(test.place);
+            const found = some && root.owner.caseOf(some, test);
+            return found ? nodeOf(root, found.id) || null : null;
+        }
+
+        // What a case is called below its template: the parts that differ.
+        function caseName(template, test) {
+            const own = test.path.length === template.path.length ? test.path.filter((name, at) => name !== template.path[at]) : [];
+            if (test.name !== template.name || !own.length) own.push(test.name);
+            return own.join(' › ');
+        }
+
+        function nodeOfEvent(root, event) {
+            const known = nodeOf(root, event.id);
+            if (known) return known;
+            const test = {};
+            for (const name of ['id', 'name', 'path', 'file', 'line', 'place', 'n', 'groups', 'group']) if (event[name] !== undefined) test[name] = event[name];
+            const kind = event.group ? 'group' : 'test';
+            const template = templateOf(root, test);
+            if (template) return addNode(template, kind, event.id, caseName(template.test, test), { test, file: event.file || template.file, line: event.line });
+            let depth = test.path.length;
+            while (depth && !nodeOf(root, idAbove(test, depth))) depth -= 1;
+            let parent = depth ? nodeOf(root, idAbove(test, depth)) : fileNode(root, event.file, event.place);
+            const groups = test.groups === undefined ? test.path.length : test.groups;
+            for (; depth < test.path.length; depth += 1) {
+                const isGroup = depth < groups;
+                const around = { id: idAbove(test, depth + 1), name: test.path[depth], path: test.path.slice(0, depth), file: event.file, line: 0, place: test.place };
+                if (isGroup) around.group = true;
+                if (groups < depth) around.groups = groups;
+                parent = addNode(parent, isGroup ? 'group' : 'test', around.id, around.name, { test: around, file: event.file || parent.file });
+            }
+            return addNode(parent, kind, event.id, event.name, { test, file: event.file || parent.file, line: event.line });
+        }
+
+        function discover(key, tests, files) {
+            const root = roots.get(key);
+            if (!root) return;
+            const read = files && new Set(files);
+            const ids = new Set(tests.map(test => test.id));
+            const gone = [];
+            each(root, node => { if (node.isFound && !ids.has(node.test.id) && (!read || read.has(node.test.file))) gone.push(node); });
+            root.templates = null;
+            // First the ones around the others.
+            [...tests].sort((a, b) => a.path.length - b.path.length).forEach(test => {
+                const above = test.path.length ? nodeOf(root, idAbove(test, test.path.length)) : null;
+                const parent = above && above.isFound && above.test.file === test.file ? above : fileNode(root, test.file, test.place);
+                const kind = test.group ? 'group' : 'test';
+                const known = nodeOf(root, test.id);
+                if (known && known.kind === kind) {
+                    if (known.line !== test.line) known.parent.isSorted = false;
+                    Object.assign(known, { test, name: test.name, file: test.file, line: test.line, isFound: true });
+                    moveNode(known, parent);
+                    return;
+                }
+                if (known) removeNode(known);
+                // The parent can have gone with its last test.
+                addNode(nodes.get(parent.key) || fileNode(root, test.file, test.place), kind, test.id, test.name, { test, file: test.file, line: test.line, isFound: true });
+            });
+            gone.forEach(node => { if (nodes.get(node.key) === node) removeNode(node); });
+        }
+
+        /* ---- A run ---- */
+
+        function covered(root, scope) {
+            const inside = new Set();
+            const take = node => {
+                inside.add(node);
+                node.children.forEach(take);
+            };
+            if (scope && scope.tests) {
+                scope.tests.map(test => nodeOf(root, test.id)).filter(Boolean).forEach(take);
+            } else {
+                const files = scope && scope.files && new Set(scope.files);
+                root.children.filter(node => !files || files.has(node.file)).forEach(take);
+            }
+            return inside;
+        }
+
+        function begin(key, scope = null, { isQuiet = false, order = Infinity } = {}) {
+            const root = roots.get(key);
+            const run = { key, scope, isQuiet, order, context: null, notices: [], isOver: false, isComplete: false, isIncomplete: false, kept: 0, before: null };
+            if (!root) return run;
+            covered(root, scope).forEach(node => {
+                if (node.asked && isBefore(run, node.asked) || node.live && isBefore(run, node.live.run) || node.result && isBefore(run, node.result.run)) return;
+                node.asked = run;
+                if (node.kind === 'test') node.live = { state: 'waiting', run };
+                settle(node);
+            });
+            if (root.run && isBefore(run, root.run)) return run;
+            run.before = { run: root.run, notices: root.notices };
+            // What went wrong around the tests was said about the run before.
+            Object.assign(root, { run, notices: [], live: { state: 'running', run } });
+            settle(root);
+            return run;
+        }
+
+        function cancel(run) {
+            const root = roots.get(run.key);
+            if (!root) return;
+            each(root, node => {
+                if (node.asked === run) node.asked = null;
+                if (!node.live || node.live.run !== run) return;
+                node.live = null;
+                settle(node);
+            });
+            if (root.run !== run) {
+                // A newer one that is not started either must not bring this one back.
+                if (root.run && root.run.before && root.run.before.run === run) root.run.before = run.before;
+                return;
+            }
+            Object.assign(root, run.before, { live: null });
+            settle(root);
+        }
+
+        function addNotice(root, run, event) {
+            if (event.code === 'incomplete') run.isIncomplete = true;
+            const isKnown = run.notices.some(one => one.code === event.code && one.text === event.text && one.file === event.file && one.line === event.line);
+            if (isKnown || run.notices.length >= MAX_NOTICES) return false;
+            const { code, text, file, line, tool = '' } = event;
+            run.notices.push({ code, text, file, line, tool, run, path: pathOf(root, run, file), key: `${root.key}\nnotice:${run.notices.length}` });
+            if (root.run === run) {
+                root.notices = run.notices;
+                settle(root);
+            }
+            return true;
+        }
+
+        const pathOf = (root, run, file) => workspaceFile(file, run.context || { dir: root.owner.dir });
+
+        function keepOutput(node, run, text) {
+            if (!node.output) node.output = { head: '', tail: '', isCut: false };
+            const { output } = node;
+            if (run.kept > OUTPUT_ALL) {
+                output.isCut = true;
+                return;
+            }
+            run.kept += text.length;
+            const free = output.tail ? 0 : OUTPUT_HEAD - output.head.length;
+            output.head += text.slice(0, free);
+            output.tail += text.slice(free);
+            if (output.tail.length <= 2 * OUTPUT_TAIL) return;
+            output.tail = output.tail.slice(-OUTPUT_TAIL);
+            output.isCut = true;
+        }
+
+        function apply(run, event) {
+            const root = roots.get(run.key);
+            if (!root) return false;
+            // A tool that names no tests ends with a code of its own when one of them fails. That is its result.
+            if (event.type === 'notice') return !(root.owner.whole && event.code === 'run_error') && addNotice(root, run, event);
+            const node = event.type === 'output' ? nodeOf(root, event.id) : nodeOfEvent(root, event);
+            if (!node) return false;
+            if (node.result && isBefore(run, node.result.run) || node.live && isBefore(run, node.live.run)) return false;
+            if (node.outputRun !== run) Object.assign(node, { output: null, outputRun: run });
+            if (event.type === 'output') {
+                keepOutput(node, run, event.text);
+                return false;
+            }
+            // The source knows better than the tool where the test is now.
+            if (!node.isFound && event.line && node.line !== event.line) {
+                node.line = event.line;
+                node.parent.isSorted = false;
+            }
+            if (event.type === 'start') {
+                node.live = { state: 'running', run };
+            } else {
+                const { state, ms, cached, reason = '', failure } = event;
+                node.result = { state, ms, cached, reason, failure: failure && placed(root, run, failure), run, hasBegun: true };
+                node.live = null;
+            }
+            settle(node);
+            return !run.isQuiet || event.type === 'end';
+        }
+
+        function placed(root, run, failure) {
+            const also = failure.also && failure.also.map(one => ({ ...one, path: pathOf(root, run, one.file) }));
+            return { ...failure, path: pathOf(root, run, failure.file), ...(also ? { also } : {}) };
+        }
+
+        function finish(run, { isComplete = false, hasPassed = false } = {}) {
+            const root = roots.get(run.key);
+            Object.assign(run, { isOver: true, isComplete: isComplete && !run.isIncomplete, before: null });
+            if (!root) return;
+            const gone = new Set();
+            each(root, node => {
+                const isOpen = !!node.live && node.live.run === run;
+                if (node.asked !== run && !isOpen) return;
+                node.asked = null;
+                if (node.kind === 'group') {
+                    // It only says something when it fails.
+                    if (node.result && isBefore(node.result.run, run)) node.result = null;
+                } else if (isOpen) {
+                    const hasBegun = node.live.state === 'running';
+                    node.live = null;
+                    // A case that a whole run does not name any more is no longer in the table.
+                    if (run.isComplete && !hasBegun && !node.isFound) gone.add(node);
+                    else node.result = { state: 'none', ms: null, cached: false, reason: '', failure: null, run, hasBegun };
+                }
+                settle(node);
+            });
+            const hasOthers = node => node.children.some(child => !gone.has(child) || hasOthers(child));
+            gone.forEach(node => { if (nodes.get(node.key) === node && !hasOthers(node)) removeNode(node); });
+            if (root.live && root.live.run === run) root.live = null;
+            if (root.owner.whole && !(root.result && isBefore(run, root.result.run))) root.result = { state: !run.isComplete ? 'none' : hasPassed ? 'passed' : 'failed', run };
+            settle(root);
+        }
+
+        /* ---- What the views show ---- */
+
+        // The rows of a tree with one project begin with its files, unless always wants the project as well.
+        function rows({ filter = '', failed = false, isOpen = () => true, always = false } = {}) {
+            const list = [];
+            const canShow = node => !failed || hasTrouble(node);
+
+            // Whether something in the node fits. missing: the words that nothing around it has.
+            function visit(node, depth, missing) {
+                if (!canShow(node)) return false;
+                const name = missing.length ? node.name.toLowerCase() : '';
+                const still = missing.filter(word => !name.includes(word));
+                const at = list.length;
+                const open = node.children.some(canShow) ? !!isOpen(node) : null;
+                list.push({ key: node.key, kind: node.kind, depth, node, open });
+                let fits = !still.length;
+                if (open || still.length) {
+                    sorted(node).forEach(child => { fits = visit(child, depth + 1, still) || fits; });
+                    if (!open) list.length = at + 1;
+                }
+                if (!fits) list.length = at;
+                return fits;
+            }
+
+            const words = filter.toLowerCase().split(/\s+/).filter(Boolean);
+            roots.forEach(root => {
+                const at = list.length;
+                const trouble = words.length ? [] : root.notices.filter(one => TROUBLE.includes(one.code));
+                const hasRow = always || roots.size > 1 || !!root.owner.whole;
+                const open = trouble.length || root.children.some(canShow) ? !hasRow || !!isOpen(root) : null;
+                if (hasRow) list.push({ key: root.key, kind: 'project', depth: 0, node: root, open });
+                const depth = hasRow ? 1 : 0;
+                const first = list.length;
+                trouble.forEach(notice => list.push({ key: notice.key, kind: 'notice', depth, node: root, notice, open: null }));
+                sorted(root).forEach(node => visit(node, depth, words));
+                const isWanted = list.length > first || !words.length && canShow(root) && (!failed || root.owner.whole);
+                if (!isWanted) list.length = at;
+                else if (hasRow && !open) list.length = first;
+            });
+            return list;
+        }
+
+        function counts(key) {
+            const all = { ...noSums(), isIncomplete: false };
+            roots.forEach(root => {
+                if (key !== undefined && key !== root.key) return;
+                Object.keys(root.sums).forEach(name => { all[name] += root.sums[name]; });
+                if (root.run && root.run.isOver && !root.run.isComplete) all.isIncomplete = true;
+            });
+            return { ...all, total: STATES.reduce((sum, state) => sum + all[state], 0) };
+        }
+
+        // In the order of the tree: tests and groups that count as failed, also while they run again.
+        function failed(key) {
+            const places = new Map([...roots.values()].map((root, at) => [root, at]));
+            const placeOf = node => {
+                if (!places.has(node)) sorted(node.parent).forEach((child, at) => places.set(child, at));
+                return places.get(node);
+            };
+            const wayOf = node => (node ? [...wayOf(node.parent), placeOf(node)] : []);
+            return [...bad].filter(node => key === undefined || node.owner.key === key).map(node => ({ node, way: wayOf(node) })).sort((a, b) => {
+                const at = a.way.findIndex((place, depth) => place !== b.way[depth]);
+                return at < 0 ? a.way.length - b.way.length : a.way[at] - (at < b.way.length ? b.way[at] : -1);
+            }).map(({ node }) => node);
+        }
+
+        // What a run has said so far: { done, total, passed, failed, skipped, none }. The cases of a table are only known when
+        // they come, so total can grow.
+        function tally(run) {
+            const root = roots.get(run.key);
+            const all = { done: 0, total: 0, passed: 0, failed: 0, skipped: 0, none: 0 };
+            if (root) {
+                each(root, node => {
+                    if (node.kind !== 'test') return;
+                    if (node.children.length) {
+                        if (node.result && node.result.run === run && node.counted.state) all[node.counted.state] += 1;
+                        return;
+                    }
+                    if (node.live && node.live.run === run) all.total += 1;
+                    else if (node.result && node.result.run === run) all[node.result.state] += 1;
+                });
+            }
+            all.done = all.passed + all.failed + all.skipped + all.none;
+            all.total += all.done;
+            return all;
+        }
+
+        // The tests as testCommand() wants them.
+        function known(key, files) {
+            const some = files && new Set(files);
+            const list = [];
+            if (roots.has(key)) each(roots.get(key), node => { if (node.test && (!some || some.has(node.file))) list.push(testOf(node)); });
+            return list;
+        }
+
+        const testOf = node => (node.test.file || !node.file ? node.test : { ...node.test, file: node.file });
+
+        function outputOf({ output }) {
+            if (!output) return { text: '', isCut: false };
+            return { text: output.isCut && output.tail ? `${output.head}\n…\n${output.tail}` : output.head + output.tail, isCut: output.isCut };
+        }
+
+        return {
+            owners, discover, begin, apply, finish, cancel, rows, counts, stateOf, failed, tally, known, testOf, outputOf,
+            roots: () => [...roots.values()],
+            root: key => roots.get(key) || null,
+            notices: key => (roots.has(key) ? roots.get(key).notices : []),
+            node: key => nodes.get(key) || null,
+            test: (key, id) => nodes.get(`${key}\n${id}`) || null
+        };
+    }
+
+    return { createTestModel, TROUBLE };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/test-compare.js */
+/* Where two values of a failed test differ, for the two columns of the results.
+     comparedValues(one, other) -> [parts, parts], for each side its text in pieces: { text, isOther }
+   Lines that are the same stand for each other, wherever they are. In the others only the middle that differs is marked. Blanks
+   that make the whole difference get a sign, because nobody would see them. Values that are too long get no marks. */
 (function (root, factory) {
     'use strict';
     const api = factory();
     if (typeof module === 'object' && module && module.exports) module.exports = api;
-    if (root) root.CodeStudioTestModel = api;
+    if (root) root.CodeStudioTestCompare = api;
 })(typeof window !== 'undefined' ? window : null, () => {
     'use strict';
 
-    return {};
+    const TEXT_MAX = 40000;
+    const LINES_MAX = 400;
+
+    // Which lines are the same: pairs of places, in order.
+    function sameLines(a, b) {
+        let from = 0, ends = 0;
+        while (from < a.length && from < b.length && a[from] === b[from]) from += 1;
+        while (ends < a.length - from && ends < b.length - from && a[a.length - 1 - ends] === b[b.length - 1 - ends]) ends += 1;
+        const [rows, columns] = [a.length - from - ends, b.length - from - ends];
+        const longest = Array.from({ length: rows + 1 }, () => new Uint16Array(columns + 1));
+        for (let i = rows - 1; i >= 0; i -= 1) {
+            for (let j = columns - 1; j >= 0; j -= 1) {
+                longest[i][j] = a[from + i] === b[from + j] ? longest[i + 1][j + 1] + 1 : Math.max(longest[i + 1][j], longest[i][j + 1]);
+            }
+        }
+        const pairs = Array.from({ length: from }, (_, at) => [at, at]);
+        for (let i = 0, j = 0; i < rows && j < columns;) {
+            if (a[from + i] === b[from + j]) pairs.push([from + i++, from + j++]);
+            else if (longest[i + 1][j] >= longest[i][j + 1]) i += 1;
+            else j += 1;
+        }
+        for (let at = ends; at > 0; at -= 1) pairs.push([a.length - at, b.length - at]);
+        return pairs;
+    }
+
+    const visible = text => (/^\s+$/.test(text) ? text.replace(/ /g, '·').replace(/\t/g, '→').replace(/\r/g, '␍').replace(/\u00a0/g, '⍽') : text);
+
+    // The middle of two lines that is not the same.
+    function comparedLine(one, other) {
+        const [a, b] = [Array.from(one), Array.from(other)];
+        let from = 0, ends = 0;
+        while (from < a.length && from < b.length && a[from] === b[from]) from += 1;
+        while (ends < a.length - from && ends < b.length - from && a[a.length - 1 - ends] === b[b.length - 1 - ends]) ends += 1;
+        const parts = signs => [
+            { text: signs.slice(0, from).join(''), isOther: false },
+            { text: visible(signs.slice(from, signs.length - ends).join('')), isOther: true },
+            { text: signs.slice(signs.length - ends).join(''), isOther: false }
+        ];
+        return [parts(a), parts(b)];
+    }
+
+    function comparedValues(one, other) {
+        const plain = text => [{ text, isOther: false }];
+        const [a, b] = [one.split('\n'), other.split('\n')];
+        if (one.length + other.length > TEXT_MAX || a.length > LINES_MAX || b.length > LINES_MAX) return [plain(one), plain(other)];
+        const sides = [[], []];
+        const put = (side, parts) => {
+            const list = sides[side];
+            if (list.length) parts = [{ text: '\n', isOther: false }, ...parts];
+            parts.filter(part => part.text).forEach(part => {
+                const last = list[list.length - 1];
+                if (last && last.isOther === part.isOther) last.text += part.text;
+                else list.push({ ...part });
+            });
+            if (!list.length) list.push({ text: '', isOther: false });
+        };
+        const alone = line => [{ text: visible(line) || '↵', isOther: true }];
+        const [at, end] = [[0, 0], [a.length, b.length]];
+        for (const [i, j] of [...sameLines(a, b), end]) {
+            for (; at[0] < i || at[1] < j; at[0] += 1, at[1] += 1) {
+                if (at[0] < i && at[1] < j) comparedLine(a[at[0]], b[at[1]]).forEach((parts, side) => put(side, parts));
+                else if (at[0] < i) put(0, alone(a[at[0]]));
+                else put(1, alone(b[at[1]]));
+            }
+            if (i < a.length && j < b.length) {
+                put(0, plain(a[i]));
+                put(1, plain(b[j]));
+            }
+            at[0] = i + 1;
+            at[1] = j + 1;
+        }
+        return sides;
+    }
+
+    return { comparedValues };
 });
 
 ;
-/* ui/js/desktop/apps/code-studio/tests-run.js */
-    // Finding, starting and following tests. For the other parts:
-    //   runTests(scope, { reveal, reason })   resolves with the run, or with null when none was started. scope: { project, files,
-    //                                         tests, failed }, null for all tests of the active project; project is one of
-    //                                         studioProjects(). reason: 'save' opens nothing and says nothing
-    //   testAtCursor()                        the scope of the test the caret is in, or null
-    //   testCommandReason(id)                 why one of the commands below is grey, '' while it can run
-    //   event 'tests'                         results or the known tests have changed. { summary }, see testSummary()
+/* ui/js/desktop/apps/code-studio/tests-find.js */
+    // The tests of a workspace: the tools that can run them and what its source shows. There is one book for each workspace,
+    // shared by its windows, so all of them show the same results. For the other parts:
+    //   testBook()              { model, owners, isKnown, isCut, error, loading, runs, last, ... }, model is that of test-model.js
+    //   testOwnerOf(path)       who has the tests of a file, or null: { key, dir, project, runner, whole }, one for each project
+    //                           and tool. whole: the tool names no single tests. path is one of the workspace
+    //   findTests()             reads the source again. Nothing is thrown, what went wrong stands in error
+    //   testsAreRead()          resolves when the files that were saved last have been read too
+    //   showTests(id)           something has changed: every window hears the event 'tests' soon, at most ten times a second
+    // A search gives the lines that can be tests (test-scan.js), so this works on a read-only desktop too. The server cuts long
+    // answers off: then the names of the files are shared out among several searches.
 
-    async function runTests() {
-        sayNotAvailable();
-        return null;
+    const TESTS = window.CodeStudioTestRunners;
+    const TEST_SCAN = window.CodeStudioTestScan;
+    const TEST_EVENTS = window.CodeStudioTestEvents;
+    const TEST_MODEL = window.CodeStudioTestModel;
+    const TEST_LANES = 4;                 // requests at a time
+    const TEST_SEARCHES_MAX = 300;
+    const TEST_READS_MAX = 400;           // files that are read as a whole
+    const TEST_FILES_AT_ONCE = 8;         // more changed files than that: everything is read again
+    const TEST_FILES_PER_STEP = 10;       // so that a key press never waits for the reading
+    const TEST_REST_MS = 300;
+    const TEST_AGAIN_MS = 2000;           // after a branch or a turn of Aura has changed many files
+    const TEST_SLOW_MS = 4000;            // Reading took longer: it is done again only when somebody looks at the tests.
+    const TEST_DRAW_MS = 100;
+    const TEST_NAME = /test|spec|\.rs$/i; // Another file has no tests, so saving it asks for nothing.
+    // Without a list of the files, on a read-only desktop, the search says which ones have tests.
+    const TEST_FILES_LIKE = { go: [['go', 'a_test.go']], node: [['node', 'a.spec.js'], ['node', 'a_test.js']], python: [['pytest', 'test_a.py']], rust: [['rust', 'a.rs']] };
+    const testBooks = new Map();          // The id of the workspace and its tests
+
+    function newTestBook(id) {
+        return {
+            id, model: TEST_MODEL.createTestModel(), owners: [], files: new Map(), lines: new Map(),
+            isKnown: false, isStale: false, seeks: null, isCut: false, error: null, loading: null, took: 0, waiting: new Set(), timer: 0, again: 0, branches: new Map(),
+            drawnAt: 0, drawing: 0, drawTook: 0,
+            // What tests-run.js knows about the runs
+            runs: new Map(), last: new Map(), wish: null, seen: new Set(), scopes: new Map(), lastScope: undefined, turn: 0, saves: 0, savedFiles: new Set(), reading: null, replays: []
+        };
     }
 
-    function testAtCursor() { return null; }
+    function testBook(id = state.workspaceId) {
+        if (!testBooks.has(id)) testBooks.set(id, newTestBook(id));
+        return testBooks.get(id);
+    }
 
-    function testCommandReason() { return notAvailable(); }
+    function testOwnerOf(path) { return testBook().files.get(codeStudioDesktopPath(path)) || null; }
 
-    function toggleTestsOnSave() { sayNotAvailable(); }
+    // The path in the workspace of a file of a project, for the requests and the tabs.
+    function testFilePath(owner, file) { return projectPath(owner.dir, file); }
+
+    function showTests(id) {
+        const book = testBooks.get(id);
+        if (!book || book.drawing) return;
+        // Drawing never takes more than a small part of the time, however many tests there are.
+        const wait = Math.max(TEST_DRAW_MS, book.drawTook * 8) - (performance.now() - book.drawnAt);
+        book.drawing = setTimeout(() => {
+            const begun = performance.now();
+            windowsOnWorkspace(id).forEach(instance => runWithInstance(instance, () => emit('tests', { summary: testSummary() })));
+            Object.assign(book, { drawing: 0, drawnAt: performance.now(), drawTook: performance.now() - begun });
+        }, Math.max(0, wait));
+    }
+
+    /* ---- Reading everything ---- */
+
+    // What has to be searched for, one entry for each language: { runner, files }, files from the workspace on.
+    function testSearches(projects, paths) {
+        const searches = new Map();
+        const put = (runner, files) => {
+            const search = TEST_SCAN.testSearch({ id: runner, files });
+            if (!search) return;
+            const known = searches.get(search.query + search.include) || { runner, files: [] };
+            known.files.push(...files);
+            searches.set(search.query + search.include, known);
+        };
+        if (paths.length) {
+            const byRunner = new Map();
+            TESTS.testProjects(projects, paths).forEach(({ project, runners }) => runners.forEach(runner => {
+                const id = ['vitest', 'jest'].includes(runner.id) ? 'node' : runner.id;
+                byRunner.set(id, [...(byRunner.get(id) || []), ...runner.files.map(file => joinNames(project.dir, file))]);
+            }));
+            byRunner.forEach((files, id) => put(id, files));
+            return [...searches.values()].map(({ runner, files }) => ({ ...TEST_SCAN.testSearch({ id: runner, files }), files }));
+        }
+        const kinds = new Set(projects.flatMap(project => project.kinds));
+        return Object.entries(TEST_FILES_LIKE).filter(([kind]) => kinds.has(kind)).flatMap(([, some]) => some.map(([id, file]) => ({ ...TEST_SCAN.testSearch({ id, files: [file] }), files: null })));
+    }
+
+    function joinNames(dir, file) { return dir ? `${dir}/${file}` : file; }
+
+    // The hits as Map(file -> Map(line -> text)), and whether something can be missing.
+    async function readTestLines(instance, ask, projects, paths) {
+        const found = { lines: new Map(), isCut: false };
+        const searches = testSearches(projects, paths);
+        if (!searches.length) return found;
+        const { places, cut } = await codeTaskPlaces(instance, ask);
+        found.isCut = cut;
+        const toRead = new Set();
+        let asked = 0;
+
+        async function searchPlace({ place, search, files }) {
+            asked += 1;
+            const { query, include, limit } = search;
+            const answer = await ask(() => apiClient.search({ q: query, regex: 'true', case: 'true', limit: String(limit), include, ...place })).catch(err => {
+                if (!place.source || !isGitAnswer(err)) throw err;
+                return null;
+            });
+            // Git has gone since the repositories were listed.
+            if (!answer) return [{ place: { path: taskFolder({ path: place.repo }), exclude: 'node_modules' }, search, files }];
+            const parts = answer.truncated && files ? TEST_SCAN.splitSearch(include, files) : null;
+            if (parts && asked < TEST_SEARCHES_MAX) {
+                parts.filter(part => !part.include).forEach(part => part.files.forEach(file => toRead.add(file)));
+                return parts.filter(part => part.include).map(part => ({ place, search: { ...search, include: part.include }, files: part.files }));
+            }
+            // Few files, or all of the same name, which no search can tell apart.
+            if (answer.truncated && files && (!parts || files.length <= TEST_FILES_AT_ONCE)) {
+                files.forEach(file => toRead.add(file));
+                return [];
+            }
+            if (answer.truncated) found.isCut = true;
+            for (const hit of answer.results || []) {
+                if (!hit || TODO_MODEL.isForeign(hit.path)) continue;
+                const file = codeStudioDesktopPath(hit.path);
+                if (search.read) toRead.add(file);
+                else if (found.lines.has(file)) found.lines.get(file).set(hit.line, hit.preview);
+                else found.lines.set(file, new Map([[hit.line, hit.preview]]));
+            }
+            return [];
+        }
+
+        const inPlace = (place, files) => (files && place.repo ? files.filter(file => file.startsWith(place.repo + '/')) : files);
+        let jobs = searches.flatMap(({ files, ...search }) => places.map(place => ({ place, search, files: inPlace(place, files) }))).filter(job => !job.files || job.files.length);
+        while (jobs.length) {
+            const next = [];
+            await treeInParallel(jobs, ask.here, async job => { next.push(...await searchPlace(job)); }, TEST_LANES);
+            jobs = next;
+        }
+        if (toRead.size > TEST_READS_MAX) found.isCut = true;
+        await treeInParallel([...toRead].slice(0, TEST_READS_MAX), ask.here, async file => {
+            const text = await readTestFile(ask, file);
+            if (text !== null) found.lines.set(file, linesOfTests(text));
+        }, TEST_LANES);
+        return found;
+    }
+
+    // null when it is gone or the server does not give it out, for example because it is too large.
+    async function readTestFile(ask, file) {
+        return ask(() => apiClient.file(desktopToCodeStudioPath(file))).then(answer => String(answer.content || ''), projectRefusal);
+    }
+
+    function linesOfTests(text) {
+        const lines = new Map();
+        text.split('\n').forEach((line, at) => { if (line.trim()) lines.set(at + 1, line); });
+        return lines;
+    }
+
+    function findTests() {
+        const instance = state;
+        const book = testBook();
+        const id = instance.workspaceId;
+        if (book.loading) {
+            book.isStale = true;
+            return book.loading;
+        }
+        if (!projectsAreRead()) return Promise.resolve();
+        clearTimeout(book.again);
+        const load = async () => {
+            const begun = performance.now();
+            const ask = requestsOf(instance);
+            Object.assign(book, { isStale: false, again: 0 });
+            book.waiting.clear();
+            try {
+                if (canWrite(instance)) await refreshProjectIndex(instance);
+                if (!ask.here()) throw workspaceChangedError(false);
+                const projects = runWithInstance(instance, studioProjects);
+                const { lines, isCut } = await readTestLines(instance, ask, projects, runWithInstance(instance, projectFiles));
+                if (!ask.here()) throw workspaceChangedError(false);
+                Object.assign(book, { lines, isCut });
+                await placeTests(instance, book);
+                Object.assign(book, { isKnown: true, error: null });
+            } catch (err) {
+                if (err.code === 'workspace_changed') book.isStale = true;
+                else book.error = err;
+            }
+            book.took = performance.now() - begun;
+            book.loading = null;
+            waitForProjects(instance, book);
+            showTests(id);
+            // The window that was reading has gone or has turned to another workspace, or something has changed meanwhile.
+            const [other] = windowsOnWorkspace(id);
+            if (other) runWithInstance(other, () => (book.isStale ? findTestsSoon(book) : testsAreFound()));
+        };
+        book.loading = load();
+        showTests(id);
+        return book.loading;
+    }
+
+    // At first only the projects near the root are known. Until the others are there, nobody can say that there are no tests.
+    function waitForProjects(instance, book) {
+        const { loading } = projectBook(instance);
+        if (book.seeks || !loading || book.owners.length) return;
+        book.seeks = loading.then(async () => {
+            if (book.loading) await book.loading;
+            book.seeks = null;
+            showTests(book.id);
+        });
+    }
+
+    /* ---- Whose tests they are ---- */
+
+    // Puts what was read into the model. changed: only these files, else everything.
+    async function placeTests(instance, book, changed = null) {
+        const known = runWithInstance(instance, projectFiles);
+        const paths = known.length ? [...known] : [...book.lines.keys()];
+        // A new file is not in the list of files yet.
+        if (changed && known.length) {
+            const { names } = projectIndex(instance);
+            paths.push(...changed.filter(file => book.lines.has(file) && !names.has(file)));
+        }
+        const python = [...book.lines].filter(([file]) => file.endsWith('.py')).flatMap(([file, lines]) => Array.from(lines, ([line, text]) => ({ file, line, text })));
+        const found = TESTS.testProjects(runWithInstance(instance, studioProjects), paths, { lines: python });
+        book.owners = found.flatMap(({ project, runners }) => runners.map(runner => ({
+            key: `${project.dir}|${runner.id}`, dir: project.dir, project, runner, whole: !runner.can.one && !runner.can.file && !runner.can.live,
+            caseOf: (tests, event) => TEST_SCAN.caseOf(runner, tests, event)
+        })));
+        book.files = new Map(book.owners.flatMap(owner => owner.runner.files.map(file => [joinNames(owner.dir, file), owner])));
+        const { model } = book;
+        model.owners(book.owners);
+        const steps = book.owners.flatMap(owner => {
+            const files = owner.runner.files.filter(file => book.lines.has(joinNames(owner.dir, file)) && (!changed || changed.includes(joinNames(owner.dir, file))));
+            const there = new Set(files);
+            const gone = [...new Set(model.known(owner.key).filter(test => !there.has(test.file) && (!changed || changed.includes(joinNames(owner.dir, test.file)))).map(test => test.file))].filter(Boolean);
+            const list = gone.length ? [{ owner, files: gone, tests: [] }] : [];
+            for (let at = 0; at < files.length; at += TEST_FILES_PER_STEP) list.push({ owner, files: files.slice(at, at + TEST_FILES_PER_STEP) });
+            return list;
+        });
+        await workInSlices(() => {
+            const step = steps.shift();
+            if (!step) return true;
+            const { owner, files } = step;
+            const lines = files.flatMap(file => Array.from(book.lines.get(joinNames(owner.dir, file)) || [], ([line, text]) => ({ file, line, text })));
+            model.discover(owner.key, step.tests || TEST_SCAN.testsInLines(owner.runner, lines), files);
+            return !steps.length;
+        });
+    }
+
+    /* ---- Single files ---- */
+
+    function testFilesChanged(paths) {
+        const book = testBook();
+        const files = paths.map(codeStudioDesktopPath).filter(file => book.files.has(file) || TEST_NAME.test(file));
+        if (!files.length || !book.isKnown && !book.loading) return;
+        files.forEach(file => book.waiting.add(file));
+        clearTimeout(book.timer);
+        book.timer = setTimeout(bind(readChangedTests), TEST_REST_MS);
+    }
+
+    async function readChangedTests() {
+        const instance = state;
+        const book = testBook();
+        clearTimeout(book.timer);
+        if (book.loading || !book.waiting.size) return;    // While everything is read, the files wait.
+        const files = [...book.waiting];
+        book.waiting.clear();
+        if (files.length > TEST_FILES_AT_ONCE) {
+            findTestsSoon(book);
+            return;
+        }
+        const ask = requestsOf(instance);
+        try {
+            const texts = await Promise.all(files.map(file => readTestFile(ask, file)));
+            files.forEach((file, at) => (texts[at] === null ? book.lines.delete(file) : book.lines.set(file, linesOfTests(texts[at]))));
+            await placeTests(instance, book, files);
+        } catch (err) {
+            if (err.code !== 'workspace_changed') book.error = err;
+            else files.forEach(file => book.waiting.add(file));
+        }
+        showTests(book.id);
+    }
+
+    async function testsAreRead() {
+        const book = testBook();
+        if (book.loading) await book.loading;
+        if (book.waiting.size && state.workspaceId === book.id) await readChangedTests();
+    }
+
+    // The text that was just saved is known, so nobody has to ask for it.
+    function takeSavedTests(tab, path) {
+        const book = testBook();
+        const file = codeStudioDesktopPath(path);
+        if (!book.isKnown || !(book.files.has(file) || TEST_NAME.test(file))) return;
+        book.lines.set(file, linesOfTests(String(tab.saved)));
+        placeTests(state, book, [file]).then(() => showTests(book.id));
+    }
+
+    /* ---- When to look again ---- */
+
+    // In a large project only when somebody looks: a search through thousands of files is nothing for every change.
+    function findTestsSoon(book) {
+        book.isStale = true;
+        if (book.took > TEST_SLOW_MS && !windowsOnWorkspace(book.id).some(instance => runWithInstance(instance, () => viewIsVisible('tests')))) return;
+        clearTimeout(book.again);
+        book.again = setTimeout(() => {
+            const [instance] = windowsOnWorkspace(book.id);
+            if (instance) runWithInstance(instance, () => { findTests(); });
+        }, TEST_AGAIN_MS);
+    }
+
+    function testsAreLookedAt() {
+        const book = testBook();
+        if (book.isStale || book.error) findTests();
+    }
+
+    function forgetUnusedTests() {
+        testBooks.forEach((book, id) => {
+            if (windowsOnWorkspace(id).length) return;
+            [book.timer, book.again, book.drawing].forEach(clearTimeout);
+            testBooks.delete(id);
+        });
+    }
+
+    on('workspace', (_detail, instance) => {
+        forgetUnusedTests();
+        if (!instance.testsWatched) {
+            instance.testsWatched = true;
+            registerDisposer(() => setTimeout(forgetUnusedTests));
+        }
+        showTests(instance.workspaceId);
+    });
+    // Every window hears of the projects, and one of them reads for all.
+    on('projects', () => { if (windowsOnWorkspace(state.workspaceId)[0] === state) findTests(); });
+    on('file-save', ({ tab, path }) => takeSavedTests(tab, path));
+    on('files-changed', ({ paths }) => {
+        if (windowsOnWorkspace(state.workspaceId)[0] !== state) return;
+        const book = testBook();
+        const isFolder = path => !/\.[^/]*$/.test(path);
+        if (!paths || paths.some(isFolder)) findTestsSoon(book);
+        else testFilesChanged(paths);
+    });
+    on('agent-turn', event => { if (event && event.phase === 'end' && windowsOnWorkspace(state.workspaceId)[0] === state) findTestsSoon(testBook()); });
+    on('git-status', ({ isRepo, repository, branch }) => {
+        const { branches } = testBook();
+        const before = branches.get(repository);
+        if (!isRepo) return;
+        branches.set(repository, branch);
+        if (before !== undefined && before !== branch) findTestsSoon(testBook());
+    });
+
+;
+/* ui/js/desktop/apps/code-studio/tests-run.js */
+    // Following the runs of tests: their output becomes results in the book of the workspace, see tests-find.js. tests-start.js
+    // starts them. For the other parts:
+    //   lastTestRecords()    the last run of each tool, the newest first: what test-model.js calls a run, with
+    //                        { id, name, text, dropped, phase, hasGap, isSave, isReplay, ended }, dropped: so many
+    //                        letters of the beginning are no longer in text
+    //   testRunOf(record)    what the server says about it, or null
+    //   testsAreRunning()    somebody has asked for tests, and they have not come to their end
+    //   repeatTests(record)  the same tests again
+    //   testOutputIsRead(record)   resolves with true when everything the run has written is in the results
+    //   testRunNote(record)  why its results are not the whole truth: { text, tone }, or null
+    // One window reads for all that show the workspace. When it goes, another one reads on from the same byte. After a reload the
+    // last run of everything is read once more, and what ran after it: the server keeps the output for an hour.
+
+    const TEST_TEXT_MAX = 512 * 1024;
+    const TEST_BACKLOG_MAX = 64 * 1024 * 1024;   // A program that writes faster than the page reads has to wait for it.
+    const TEST_REPLAYS = 6;
+    const TEST_KEEP = 3;                         // ended runs of a tool beside the last one of everything
+    const TEST_STREAM_WAIT_MS = 2000;            // for a connection that another view needed more
+    const TEST_PROBLEMS = 'tests';               // the source of what does not compile, in the list of problems
+
+    function newTestRecord(book, owner, scope, more = {}) {
+        const { isReplay = false, order } = more;
+        const record = book.model.begin(owner.key, scope, { isQuiet: isReplay, ...(order ? { order } : {}) });
+        return Object.assign(record, { id: '', name: '', text: '', dropped: 0, phase: '', hasGap: false, isUnread: false, isSave: false, isReplay: false, isSoft: !!more.isSave, ended: null, texts: null, stream: null, reader: null, isResting: false, problems: [], done: null }, more);
+    }
+
+    function lastTestRecords() { return [...testBook().last.values()].sort((a, b) => (a.order === b.order ? 0 : a.order < b.order ? 1 : -1)); }
+
+    function testRunOf(record) { return findRun(record.id) || record.ended; }
+
+    function testsAreRunning() {
+        const book = testBook();
+        return !!book.wish || [...book.runs.values()].some(record => !record.isOver && !record.isQuiet);
+    }
+
+    /* ---- Reading a run ---- */
+
+    // Called before anybody else hears of the run, so that nobody takes it for one that has to be found.
+    function followTestRun(book, record, run, context) {
+        const begun = Date.parse(run.started_at || '');
+        Object.assign(record, { id: run.id, context, order: Number.isFinite(begun) ? begun : Date.now() });
+        record.end = new Promise(done => { record.done = done; });
+        record.decoder = new TextDecoder();
+        record.reader = TEST_EVENTS.createTestFeed(TEST_EVENTS.createTestParser(context.format, context), result => takeTestResult(book, record, result));
+        book.runs.set(run.id, record);
+        const last = book.last.get(record.key);
+        if (!last || last.order <= record.order) book.last.set(record.key, record);
+        openTestStream(book, record, run, 0);
+        return record;
+    }
+
+    function openTestStream(book, record, run, from) {
+        const instance = state;
+        const isMine = stream => record.stream === stream && !record.ended;
+        const stream = record.stream = openRunStream(run, {
+            from,
+            onBytes: bytes => {
+                if (!isMine(stream)) return;
+                record.reader.push(record.decoder.decode(bytes, { stream: true }));
+                if (record.reader.waiting() < TEST_BACKLOG_MAX) return;
+                record.isResting = true;
+                stream.park();
+            },
+            onGap: () => {
+                if (!isMine(stream)) return;
+                record.decoder = new TextDecoder();
+                record.hasGap = true;
+                record.reader.gap();
+            },
+            onExit: ended => { if (isMine(stream)) endTestRecord(record, ended); },
+            onPhase: phase => {
+                record.phase = phase;
+                if (phase === 'gone' && isMine(stream)) endTestRecord(record, { ...run, ...findRun(run.id) }, true);
+                // Eight connections are all there are. Somebody has taken this one.
+                if (phase === 'parked' && !record.isResting) setTimeout(bindInstance(instance, () => { if (isMine(stream) && !record.isResting) stream.again(); }), TEST_STREAM_WAIT_MS);
+                showTests(book.id);
+            }
+        });
+    }
+
+    // isUnread: its output did not come to the end here, so nothing is known about the rest.
+    function endTestRecord(record, run, isUnread = false) {
+        if (record.ended) return;
+        record.ended = isUnread ? { ...run, state: 'lost' } : run;
+        record.isUnread = isUnread;
+        record.reader.push(record.decoder.decode());
+        record.reader.end({ state: run.state, exit_code: run.exit_code });
+    }
+
+    function takeTestResult(book, record, { events, text, isAtEnd }) {
+        events.forEach(event => book.model.apply(record, event));
+        if (text) keepTestText(record, text);
+        if (record.isResting && record.reader.waiting() < TEST_BACKLOG_MAX / 8) {
+            record.isResting = false;
+            record.stream.again();
+        }
+        if (isAtEnd) finishTestRecord(book, record);
+        showTests(book.id);
+    }
+
+    // The end says the most, so the beginning goes when it gets too long.
+    function keepTestText(record, text) {
+        record.text += text;
+        if (record.text.length <= 2 * TEST_TEXT_MAX) return;
+        const whole = record.text.length;
+        record.text = record.text.slice(-TEST_TEXT_MAX);
+        record.text = record.text.slice(record.text.indexOf('\n') + 1);
+        record.dropped += whole - record.text.length;
+    }
+
+    function finishTestRecord(book, record) {
+        const { ended } = record;
+        const owner = book.owners.find(one => one.key === record.key);
+        const isWhole = !!owner && owner.whole;
+        // A signal has ended a tool that names no tests: that says nothing about them.
+        const isComplete = ended.state === 'exited' && !(isWhole && ended.exit_code >= 126);
+        if (isWhole && !record.isSave) record.problems = parseDiagnosticOutput(record.text, TEST_PROBLEMS, projectPath(owner.dir)).filter(problem => problem.file);
+        book.model.finish(record, { isComplete, hasPassed: ended.exit_code === 0 });
+        record.stream.close();
+        Object.assign(record, { reader: null, decoder: null });
+        record.done();
+        const [instance] = windowsOnWorkspace(book.id);
+        if (!instance) return;
+        runWithInstance(instance, () => {
+            forgetOldTestRuns(book, record);
+            if (book.savedFiles.size) runSavedTests();
+        });
+    }
+
+    // The server keeps the last ended runs of a workspace. Tests with every save would push everything else out.
+    function forgetOldTestRuns(book, record) {
+        const ofOwner = [...book.runs.values()].filter(other => other.key === record.key && other.isOver && other !== book.last.get(record.key)).sort((a, b) => b.order - a.order);
+        const isAll = other => !other.scope;
+        const newestWhole = [...ofOwner, book.last.get(record.key)].filter(other => other && isAll(other)).sort((a, b) => b.order - a.order)[0];
+        const covered = other => newestWhole && other.order < newestWhole.order;
+        const kept = ofOwner.filter(other => other !== newestWhole && !covered(other)).slice(0, TEST_KEEP);
+        ofOwner.filter(other => other !== newestWhole && !kept.includes(other)).forEach(other => {
+            book.runs.delete(other.id);
+            forgetRun(other.id).catch(() => { /* Then the server drops it when it needs the place. */ });
+        });
+        ofOwner.forEach(other => { if (other !== newestWhole) Object.assign(other, { text: '', texts: null }); });
+    }
+
+    /* ---- Runs that are there already ---- */
+
+    function testOwnerOfRun(book, run) {
+        const dir = codeStudioDesktopPath(run.cwd);
+        const key = TESTS.testEntryKey(run.entry);
+        return key ? book.owners.find(owner => owner.dir === dir && 'test:' + owner.runner.id === key) || null : null;
+    }
+
+    function isWholeTestRun(owner, run) {
+        const command = TESTS.testCommand(owner.runner, owner.project, null);
+        return !!command && command.command === run.command;
+    }
+
+    // Called whenever the list of runs or the tests have changed, in one window of the workspace.
+    function followTestRuns() {
+        const book = testBook();
+        if (!book.isKnown || windowsOnWorkspace(book.id)[0] !== state) return;
+        book.runs.forEach(record => {
+            if (record.isOver || record.ended) return;
+            const run = findRun(record.id);
+            if (record.stream.closed && run) openTestStream(book, record, run, record.stream.model.offset);    // Its window has gone.
+            else if (!run || !RUNS.isActive(run) && ['refused', 'gone'].includes(record.phase)) endTestRecord(record, run || { id: record.id, state: 'lost' }, true);
+        });
+        const found = studioRuns().filter(run => run.kind === 'test' && !book.runs.has(run.id) && !book.seen.has(run.id)).map(run => ({ run, owner: testOwnerOfRun(book, run) })).filter(({ owner }) => owner);
+        book.owners.forEach(owner => {
+            const own = found.filter(one => one.owner === owner).map(({ run }) => run).sort((a, b) => (Date.parse(a.started_at) || 0) - (Date.parse(b.started_at) || 0));
+            const last = book.last.get(owner.key);
+            const wholeAt = own.map(run => isWholeTestRun(owner, run)).lastIndexOf(true);
+            own.forEach((run, at) => {
+                book.seen.add(run.id);
+                const isOld = at < wholeAt || last && !last.scope && (Date.parse(run.started_at) || 0) < last.order;
+                if (RUNS.isActive(run) || !isOld && (at === wholeAt || at >= own.length - TEST_REPLAYS)) replayTestRun(book, owner, run);
+            });
+        });
+        readNextReplay(book);
+        if (testsAreRunning()) showTests(book.id);    // A stop has begun, or has not worked.
+    }
+
+    function replayTestRun(book, owner, run) {
+        const isWhole = isWholeTestRun(owner, run);
+        const read = () => {
+            const isReplay = !RUNS.isActive(run);
+            const record = newTestRecord(book, owner, isWhole ? null : { tests: [] }, { name: RUNS.cleanLabel(run.name, 120), isReplay, order: Date.parse(run.started_at || '') || 1 });
+            followTestRun(book, record, run, TESTS.testContextOf(run, owner.project));
+            return record.end;
+        };
+        // What still runs comes first, the old ones one after the other.
+        if (RUNS.isActive(run)) read();
+        else book.replays.push(read);
+    }
+
+    function readNextReplay(book) {
+        if (book.reading || !book.replays.length) return;
+        const [instance] = windowsOnWorkspace(book.id);
+        if (!instance) return;
+        book.reading = runWithInstance(instance, book.replays.shift()).then(() => {
+            book.reading = null;
+            showTests(book.id);
+            readNextReplay(book);
+        });
+    }
+
+    function testsAreFound() { followTestRuns(); }
+
+    // The end of a run is known before its last words are read. A run that goes on is not waited for: what has ended in it has
+    // said everything. false: the output did not come, so nobody should build on it.
+    async function testOutputIsRead(record) {
+        const instance = state;
+        const here = sameWorkspace(instance);
+        if (RUNS.isActive(findRun(record.id))) return true;
+        const slow = setTimeout(bind(() => flashStatus(tr('codeStudio.runOutputReading', 'The output is still being read…'), 4000)), RUN_WAIT_SAID_MS);
+        for (let left = RUN_OUTPUT_WAIT_MS; left > 0 && here() && !record.isOver; left -= 40) await new Promise(resolve => setTimeout(resolve, 40));
+        clearTimeout(slow);
+        return here() && record.isOver && !record.isUnread;
+    }
+
+    /* ---- What has to be said about a run ---- */
+
+    // Incomplete first: nobody should take the results for all there is.
+    function testRunNote(record) {
+        const run = testRunOf(record);
+        const word = text => tr('codeStudio.testsIncomplete', 'Incomplete: {{reason}}', { reason: text });
+        const why = () => {
+            const { word: what, detail } = viewOfRun(run);
+            return [runText(what), runText(detail)].filter(Boolean).map(part => part.replace(/[\p{L}\p{N})]$/u, '$&.')).join(' ');
+        };
+        if (!record.isOver) {
+            const { model } = record.stream || {};
+            const isAway = model && ['waiting', 'asking'].includes(model.phase) && model.attempt > 0;
+            if (isAway) return { text: tr('codeStudio.testsOffline', 'Waiting for the connection. The tests go on without it.'), tone: 'warning' };
+            if (run && run.reason_code && !run.stopping) return { text: why(), tone: 'warning' };    // It could not be stopped.
+            const refused = model ? runStreamText(record.stream) : '';
+            return refused ? { text: refused, tone: 'warning' } : record.hasGap ? { text: word(tr('codeStudio.testsGap', 'The beginning of the output is missing.')), tone: 'warning' } : null;
+        }
+        if (record.isComplete) return null;
+        if (record.hasGap) return { text: word(tr('codeStudio.testsGap', 'The beginning of the output is missing.')), tone: 'warning' };
+        if (run && (run.state === 'stopped' || run.exit_code === 130) && !run.reason_code) return { text: word(tr('codeStudio.testsWereStopped', 'The run was stopped.')), tone: 'warning' };
+        if (run && run.reason_code) return { text: word(why()), tone: 'warning' };
+        if (record.isUnread) return { text: word(tr('codeStudio.testsUnread', 'The output could not be read to its end.')), tone: 'warning' };
+        return { text: word(tr('codeStudio.testsBrokenOff', 'The run did not come to its end.')), tone: 'warning' };
+    }
+
+    // The tool could not run just what was asked for.
+    function testAskedText(record) {
+        switch (record.context && record.scope ? record.context.asked : '') {
+            case 'name': return tr('codeStudio.testsAskedName', 'Other tests of the same name ran as well.');
+            case 'around': return tr('codeStudio.testsAskedAround', 'The test around it ran as a whole.');
+            case 'file': return tr('codeStudio.testsAskedFile', 'The whole file ran.');
+            case 'files': return tr('codeStudio.testsAskedFiles', 'Files with a similar path ran as well.');
+            case 'package': return tr('codeStudio.testsAskedPackage', 'The whole package ran.');
+            case 'all': return tr('codeStudio.testsAskedAll', 'All tests ran.');
+            default: return '';
+        }
+    }
+
+    /* ---- Again ---- */
+
+    function repeatTests(record) {
+        const { model } = testBook();
+        const { key, scope } = record;
+        // After a reload nobody knows what was asked for, only what it has said.
+        const said = () => model.known(key).filter(test => { const node = model.test(key, test.id); return node.result && node.result.run === record; });
+        if (!scope || scope.tests && !scope.tests.length && !said().length) return runTests({ owner: key });
+        const owner = testBook().owners.find(one => one.key === key);
+        if (scope.files) return runTests({ owner: key, files: scope.files.map(file => joinNames(owner ? owner.dir : '', file)) });
+        return runTests({ owner: key, tests: scope.tests.length ? scope.tests : said() });
+    }
+
+    /* ---- What does not compile ---- */
+
+    // It goes to the other problems until the next run. A test that fails is no problem of the source.
+    function showTestProblems() {
+        const book = testBook();
+        const said = book.owners.flatMap(owner => {
+            const record = book.last.get(owner.key);
+            if (!record || record.isSave) return [];
+            return [...record.problems, ...book.model.notices(owner.key).filter(({ code, path, line }) => ['build_failed', 'collection_error'].includes(code) && path && line)
+                .map(({ path, line, text }) => ({ file: projectPath('', path), line, column: 1, severity: 'error', message: text, source: TEST_PROBLEMS }))];
+        });
+        const signature = JSON.stringify(said);
+        if ((state.testProblems || '[]') === signature) return;
+        state.testProblems = signature;
+        setProblems([...(state.problems || []).filter(problem => problem.source !== TEST_PROBLEMS), ...said]);
+    }
+
+    // Their results have a view of their own, so they have no row among the programs.
+    setRunPlace('test', {
+        has: run => !!TESTS.testEntryKey(run.entry),
+        isQuiet: run => !!(testBook().runs.get(run.id) || {}).isSave,
+        show(run, options) {
+            const record = testBook().runs.get(run.id);
+            showTestResult(record ? testRunKey(record) : '', options);
+        }
+    });
+    setRunNotice('test', run => {
+        const record = testBook().runs.get(run.id);
+        return { title: runName(run), message: record && record.isOver ? testTallyText(record) : runEndText(run) };
+    });
+    on('tests', showTestProblems);
+    on('runs', followTestRuns);
+    on('workspace', (_detail, instance) => {
+        instance.testProblems = '[]';
+        if (instance.testStreamsWatched) return;
+        instance.testStreamsWatched = true;
+        // The window goes, and with it its connections.
+        registerDisposer(() => setTimeout(() => testBooks.forEach(book => {
+            const [other] = windowsOnWorkspace(book.id);
+            if (other) runWithInstance(other, followTestRuns);
+        })));
+    });
+
+;
+/* ui/js/desktop/apps/code-studio/tests-start.js */
+    // Starting tests, whoever asks for it: a command, a row, the line above a test or a file that was saved.
+    //   testRequests(scope)     what a scope means: [{ owner, scope, name }], one for each tool that has to run
+    //   A start always takes the same way: the tests wait from the click on, everything is saved, the last run of the same project
+    //   ends, the new one starts. Several tools run one after the other. A second wish takes the place of the first one.
+
+    const TEST_SAVE_MS = 400;
+    const TEST_LOOK_ROUNDS = 3;            // A search that began before the change says nothing about it.
+    const TEST_NO_CODE = /\.(?:md|markdown|txt|rst|adoc|log|png|jpe?g|gif|svg|webp|ico|pdf)$/i;
+
+    /* ---- What a scope means ---- */
+
+    function testRequests(scope) {
+        const { owners, model } = testBook();
+        const { project = null, owner = '', files = null, tests = null, failed = false, all = false } = scope || {};
+        let mine = owners.filter(one => (owner ? one.key === owner : !project || one.dir === project.dir));
+        if (files) {
+            return mine.map(one => ({ owner: one, scope: { files: files.filter(file => testOwnerOf(file) === one).map(file => (one.dir ? file.slice(one.dir.length + 1) : file)) } }))
+                .filter(request => request.scope.files.length).map(namedTestRequest);
+        }
+        if (tests) return mine.slice(0, 1).map(one => namedTestRequest({ owner: one, scope: { tests, failed } }));
+        if (failed) {
+            return mine.map(one => ({ owner: one, scope: { tests: model.failed(one.key).map(model.testOf), failed: true } })).filter(request => request.scope.tests.length).map(namedTestRequest);
+        }
+        if (!owner && !project && !all) {
+            const active = activeProject();
+            const own = active ? mine.filter(one => one.dir === active.dir) : [];
+            if (own.length) mine = own;
+        }
+        return mine.map(one => namedTestRequest({ owner: one, scope: null }));
+    }
+
+    // The name stands in the results, in the bar and in the list of the server.
+    function namedTestRequest(request) {
+        const { owner, scope } = request;
+        let name = tr('codeStudio.testsAllName', 'All tests');
+        if (scope && scope.failed) name = tr('codeStudio.testsFailedName', 'Failed tests');
+        else if (scope && scope.files) name = scope.files.length === 1 ? baseName(scope.files[0]) : tr('codeStudio.testsFilesName', 'Tests in {{count}} files', { count: formatNumber(scope.files.length) });
+        else if (scope) name = scope.tests.length === 1 ? scope.tests[0].name : tr('codeStudio.testsSomeName', '{{count}} tests', { count: formatNumber(scope.tests.length) });
+        const label = testBook().owners.length > 1 ? testOwnerLabel(owner) : '';
+        return { ...request, name: [RUNS.cleanLabel(name, 90), label].filter(Boolean).join(' · ') };
+    }
+
+    // The project, and the tool when the project has several.
+    function testOwnerLabel(owner) {
+        const { owners } = testBook();
+        const project = PROJECTS.projectLabel(owner.project, studioProjects());
+        const others = owners.filter(other => other.dir === owner.dir);
+        return RUNS.cleanLabel(others.length > 1 || owner.whole ? `${project} (${owner.runner.label})` : project, 60);
+    }
+
+    // The innermost test the caret is in, in a test file outside of any test the whole file. null in any other file.
+    function testAtCursor() {
+        const tab = activeTab();
+        const owner = isSourceTab(tab) ? testOwnerOf(tab.path) : null;
+        const doc = owner && tabDoc(tab);
+        if (!doc) return null;
+        const path = codeStudioDesktopPath(tab.path);
+        const file = owner.dir ? path.slice(owner.dir.length + 1) : path;
+        const texts = doc.toString().split('\n');
+        const tests = TEST_SCAN.testsInLines(owner.runner, texts.map((text, at) => ({ file, line: at + 1, text })));
+        const view = focusedEditorView(tab);
+        const line = view && view.state && view.state.doc ? view.state.doc.lineAt(view.state.selection.main.head).number : 1;
+        const found = TEST_SCAN.testAtLine(tests, texts, line);
+        return found ? { owner: owner.key, tests: [found] } : { files: [path] };
+    }
+
+    /* ---- Why not ---- */
+
+    function testsReason() {
+        const book = testBook();
+        if (!canWrite()) return tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        if (book.owners.length) return '';
+        return (book.isKnown || book.error) && !book.seeks ? tr('codeStudio.testsNone', 'No tests found yet.') : tr('codeStudio.testsLooking', 'Looking for tests…');
+    }
+
+    function testCommandReason(id) {
+        const reason = testsReason();
+        if (reason || id === 'tests-all' || id === 'tests-on-save') return reason;
+        const book = testBook();
+        if (id === 'tests-failed') return book.model.failed().length || book.lastScope !== undefined ? '' : tr('codeStudio.testsNoneFailed', 'No test has failed.');
+        const tab = activeTab();
+        const owner = isSourceTab(tab) ? testOwnerOf(tab.path) : null;
+        if (!owner) return tr('codeStudio.testsNotInFile', 'There are no tests in this file.');
+        return owner.whole ? tr('codeStudio.testsWhole', 'This tool reports no single tests.') : '';
+    }
+
+    /* ---- Starting ---- */
+
+    async function runTests(scope, { reveal = true, reason = '' } = {}) {
+        const instance = state;
+        const book = testBook();
+        const isSave = reason === 'save';
+        for (let round = 0; round < TEST_LOOK_ROUNDS && runWithInstance(instance, () => testsAreUnread(book, scope)); round += 1) {
+            await runWithInstance(instance, () => book.seeks || book.loading || findTests());
+            if (!isLiveInstance(instance) || instance.workspaceId !== book.id) return null;
+        }
+        return runWithInstance(instance, () => startTests(book, scope, { reveal, isSave }));
+    }
+
+    // Nothing was read yet, or what is asked for is newer than the list: a project that was made a moment ago.
+    function testsAreUnread(book, scope) {
+        if (!canWrite()) return false;
+        if (!book.isKnown && !book.error || book.seeks) return true;
+        const isByPlace = !scope || !scope.failed && !scope.tests;
+        return isByPlace && !!(book.loading || book.isStale) && !testRequests(scope).length;
+    }
+
+    function startTests(book, scope, { reveal, isSave }) {
+        const why = testsReason();
+        let requests = why ? [] : testRequests(scope);
+        // Without a failure "Failed tests again" does what was done last.
+        if (!why && !requests.length && scope && scope.failed) requests = testRequests(book.lastScope || null);
+        if (!requests.length) {
+            if (!isSave) flashStatus(why || tr('codeStudio.testsNotInFile', 'There are no tests in this file.'), 4000);
+            return Promise.resolve(null);
+        }
+        const key = JSON.stringify(requests.map(({ owner, scope: some }) => [owner.key, some && (some.files || some.tests.map(test => test.id))]));
+        if (book.wish && book.wish.key === key && !book.wish.hasStarted) return book.wish.started;
+        if (!isSave) {
+            if (!scope || !scope.failed) book.lastScope = scope || null;
+            requests.forEach(({ owner, scope: some, name }) => { if (!some || !some.failed) book.scopes.set(owner.key, { scope: some, name }); });
+        }
+        const wish = book.wish = { key, isSave, hasStarted: false, records: [] };
+        wish.started = new Promise(done => { carryOutTestWish(book, wish, requests, { reveal, isSave }, done).then(() => done(null)); });
+        return wish.started;
+    }
+
+    // first(run) is called for the first run that starts. Nothing is thrown.
+    async function carryOutTestWish(book, wish, requests, { reveal, isSave }, first) {
+        const instance = state;
+        const ask = requestsOf(instance);
+        const isWanted = () => ask.here() && book.wish === wish;
+        // They wait from now on, so the click is seen at once.
+        const records = wish.records = requests.map(({ owner, scope, name }) => newTestRecord(book, owner, scope, { name, isSave }));
+        if (!isSave) book.turn += 1;    // What was chosen belongs to the results before.
+        showTests(book.id);
+        // Behind the click: with thousands of tests the one is as much work as the other.
+        if (reveal) runWithInstance(instance, () => setTimeout(bind(() => showView('test-results'))));
+        try {
+            if (!isSave && !await saveForRun(instance, saveAllFiles) || !isWanted()) return;
+            const texts = openTestTexts(book.id);
+            records.forEach(record => { record.texts = texts; });
+            await runWithInstance(instance, testsAreRead);
+            for (const [at, record] of records.entries()) {
+                if (!isWanted()) return;
+                const { owner, scope } = requests[at];
+                if (!await runWithInstance(instance, () => endTestsOf(owner, ask)) || !isWanted()) return;
+                const run = await runWithInstance(instance, () => startTestRun(book, record, owner, scope, ask));
+                if (!run) return;
+                wish.hasStarted = true;
+                first(run);
+                if (at === records.length - 1) return;
+                const ended = await ask(() => runEnded(run.id));
+                if (!ended || ended.state !== 'exited') return;    // Whoever stops the first one means all of them.
+            }
+        } catch (err) {
+            if (err.code !== 'workspace_changed') reportExtensionError('starting tests', err);
+        } finally {
+            records.filter(record => !record.id && !record.isOver).forEach(record => {
+                record.isOver = true;
+                book.model.cancel(record);
+            });
+            if (book.wish === wish) book.wish = null;
+            showTests(book.id);
+        }
+    }
+
+    // Two runs of a project would write into the same files and take each other's ports.
+    async function endTestsOf(owner, ask) {
+        const instance = state;
+        const old = activeRuns().filter(run => run.kind === 'test' && codeStudioDesktopPath(run.cwd) === owner.dir);
+        for (const run of old) {
+            try {
+                if (!run.stopping) await ask(() => stopRun(run.id));
+            } catch (err) {
+                if (err.code === 'workspace_changed') return false;
+                if (err.status !== 404) {
+                    runWithInstance(instance, () => sayTestsNotStarted(codeText('run', err)));
+                    return false;
+                }
+            }
+            const ended = await ask(() => runEnded(run.id));
+            if (ended && RUNS.isActive(ended)) {
+                const { word, detail } = runWithInstance(instance, () => viewOfRun(ended));
+                runWithInstance(instance, () => sayTestsNotStarted([runText(word), runText(detail)].filter(Boolean).join(' ')));
+                return false;
+            }
+        }
+        return true;
+    }
+
+    async function startTestRun(book, record, owner, scope, ask) {
+        const instance = state;
+        // The tests may have changed with the files that were just saved.
+        const now = book.owners.find(other => other.key === owner.key);
+        const known = scope ? book.model.known(owner.key) : [];
+        const command = now && TESTS.testCommand(now.runner, now.project, scope && { ...scope, known });
+        if (!command) {
+            sayTestsNotStarted(tr('codeStudio.testsCannotOne', '{{tool}} cannot run just these tests.', { tool: owner.runner.label }));
+            return null;
+        }
+        try {
+            return await ask(() => startRun({ name: record.name, kind: 'test', command: command.command, dir: now.dir, env: command.env, entry: command.entry }, {
+                first: run => followTestRun(book, record, run, command.context)
+            }));
+        } catch (err) {
+            if (err.code !== 'workspace_changed' && !record.isSave) runWithInstance(instance, () => sayTestsNotStarted(codeText('run', err)));
+            return null;
+        }
+    }
+
+    function sayTestsNotStarted(detail) {
+        showNotice({ text: tr('codeStudio.testsNotStarted', 'The tests were not started'), detail, tone: 'danger' });
+    }
+
+    // What waits for its turn does not start any more.
+    async function stopTests() {
+        const book = testBook();
+        book.wish = null;
+        const active = activeRuns().filter(run => run.kind === 'test' && !run.stopping);
+        await Promise.all(active.map(stopStudioRun));
+    }
+
+    /* ---- With every save ---- */
+
+    function testsRunOnSave(instance = state) { return !!instance.testsOnSave[instance.workspaceId]; }
+
+    function toggleTestsOnSave() {
+        const isOn = !testsRunOnSave();
+        windowsOnWorkspace(state.workspaceId).forEach(instance => runWithInstance(instance, () => {
+            if (isOn) state.testsOnSave[state.workspaceId] = true;
+            else delete state.testsOnSave[state.workspaceId];
+            saveState();
+            refreshHeads();
+        }));
+        flashStatus(isOn ? tr('codeStudio.testsOnSaveOn', 'Tests run with every save from now on') : tr('codeStudio.testsOnSaveOff', 'Tests no longer run with every save'), 4000);
+    }
+
+    function testsAfterSave(path) {
+        const book = testBook();
+        if (!testsRunOnSave() || !canWrite() || TEST_NO_CODE.test(path)) return;
+        book.savedFiles.add(codeStudioDesktopPath(path));
+        clearTimeout(book.saves);
+        book.saves = setTimeout(bind(runSavedTests), TEST_SAVE_MS);
+    }
+
+    function runSavedTests() {
+        const book = testBook();
+        // Tests somebody has asked for go on to their end, and what was saved meanwhile is tested behind them.
+        const isBusy = book.wish && !book.wish.isSave || [...book.runs.values()].some(record => !record.isOver && !record.isSave && !record.isQuiet);
+        if (isBusy || !book.savedFiles.size || !testsRunOnSave()) return;
+        const files = [...book.savedFiles];
+        book.savedFiles.clear();
+        const project = PROJECTS.projectOf(files[files.length - 1], book.owners.map(owner => owner.project));
+        const owner = project && book.owners.find(one => one.dir === project.dir);
+        if (owner) runTests(scopeAfterSave(book, owner, files[files.length - 1]), { reveal: false, reason: 'save' });
+    }
+
+    // For Go the package of the file. Otherwise what was asked for last, or the file itself when it has tests.
+    function scopeAfterSave(book, owner, path) {
+        const folder = path.slice(0, path.lastIndexOf('/') + 1);
+        const own = [...book.files].filter(([, one]) => one === owner).map(([file]) => file);
+        const near = owner.runner.id === 'go' ? own.filter(file => file.startsWith(folder) && !file.slice(folder.length).includes('/')) : [];
+        if (near.length) return { files: near };
+        const last = book.scopes.get(owner.key);
+        if (last) return { owner: owner.key, ...(last.scope && last.scope.files ? { files: last.scope.files.map(file => joinNames(owner.dir, file)) } : last.scope) };
+        return own.includes(path) ? { files: [path] } : { owner: owner.key };
+    }
+
+    on('file-save', ({ path }) => testsAfterSave(path));
 
     registerStudioCommands('run', [
         ['tests-cursor', () => tr('codeStudio.testsCursor', 'Run test at cursor'), {
@@ -66813,51 +68579,1743 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             writes: true, why: () => testCommandReason('tests-failed'), when: () => !testCommandReason('tests-failed'), icon: 'run-failed', shortcut: 'Shift+F4', run: () => runTests({ failed: true })
         }],
         ['tests-on-save', () => tr('codeStudio.testsOnSave', 'Run tests on save'), {
-            writes: true, why: () => testCommandReason('tests-on-save'), when: () => !testCommandReason('tests-on-save'), icon: 'save', checked: () => false, run: () => toggleTestsOnSave()
+            writes: true, why: () => testCommandReason('tests-on-save'), when: () => !testCommandReason('tests-on-save'), icon: 'save', checked: () => testsRunOnSave(), run: () => toggleTestsOnSave()
         }]
     ]);
 
 ;
+/* ui/js/desktop/apps/code-studio/tests-rows.js */
+    // What a test looks like and what can be done with it, for the tree, the results and the text.
+    //   drawTestSign(element, state)   the sign of a state, with its name for those who do not see it
+    //   testStateText(state)           "Passed", "No result"
+    //   testTimeText(result)           "12 ms", "from the cache", '' when nobody knows
+    //   testCountParts(sums)           [{ text, tone }] of the numbers that are not 0: "12 passed", "1 failed"
+    //   testNodeName(node)             its name as one line
+    //   openTest(node, options)        the line that failed, else the test itself. { keep, side } as for files
+    //   runTestNode(node)              it and what is in it
+    //   fixTestNode(node), canFixTests()
+    //   testNodeMenu(node)             the entries of the menu for all of this
+
+    const TEST_SIGNS = {
+        passed: ['success', 'success'], failed: ['error', 'danger'], skipped: ['skipped', 'muted'], waiting: ['clock', 'muted'], none: ['help', 'warning'], unknown: ['pending', 'muted'], running: ['', 'info'],
+        soft: ['error', 'muted']    // does not compile while somebody is typing
+    };
+
+    function testStateText(name) {
+        switch (name) {
+            case 'passed': return tr('codeStudio.testPassed', 'Passed');
+            case 'failed': case 'soft': return tr('codeStudio.testFailed', 'Failed');
+            case 'skipped': return tr('codeStudio.testSkipped', 'Skipped');
+            case 'running': return tr('codeStudio.testRunning', 'Running');
+            case 'waiting': return tr('codeStudio.testWaiting', 'Waiting');
+            case 'none': return tr('codeStudio.testNoResult', 'No result');
+            default: return tr('codeStudio.testNeverRan', 'Not run yet');
+        }
+    }
+
+    function drawTestSign(element, name, size = 14) {
+        if (element.dataset.state === name) return;
+        element.dataset.state = name;
+        const [icon, tone] = TEST_SIGNS[name];
+        element.innerHTML = icon ? csIcon(icon, size) : '<span class="cs-loader"></span>';
+        setAttribute(element, 'data-cs-tone', tone);
+        setAttribute(element, 'role', 'img');
+        setAttribute(element, 'aria-label', testStateText(name));
+    }
+
+    function testTimeText(result) {
+        if (!result || !['passed', 'failed'].includes(result.state)) return '';
+        if (result.cached) return tr('codeStudio.testCached', 'from the cache');
+        const { ms } = result;
+        if (typeof ms !== 'number' || !Number.isFinite(ms)) return '';
+        if (ms >= 1000) return runText(RUNS.duration(ms));
+        return tr('codeStudio.testMs', '{{count}} ms', { count: ms > 0 && ms < 1 ? '< 1' : formatNumber(Math.round(ms)) });
+    }
+
+    function testCountParts({ passed = 0, failed = 0, errors = 0, skipped = 0, none = 0, unknown = 0 }, { all = true } = {}) {
+        const part = (count, tone, key, one, many) => (count ? [{ tone, text: countedText(key, [one, many, many], count) }] : []);
+        return [
+            ...part(passed, 'success', 'codeStudio.testsPassed', '1 passed', '{{count}} passed'),
+            ...part(failed, 'danger', 'codeStudio.testsFailedCount', '1 failed', '{{count}} failed'),
+            ...part(errors, 'danger', 'codeStudio.testsErrors', '1 error', '{{count}} errors'),
+            ...part(skipped, 'muted', 'codeStudio.testsSkipped', '1 skipped', '{{count}} skipped'),
+            ...part(none, 'warning', 'codeStudio.testsNoResult', '1 without a result', '{{count}} without a result'),
+            ...(all ? part(unknown, 'muted', 'codeStudio.testsNeverRan', '1 not run yet', '{{count}} not run yet') : [])
+        ];
+    }
+
+    function testTallyText(record) {
+        const parts = testCountParts({ ...testBook().model.tally(record), errors: testTroubles(record).length }).map(({ text }) => text);
+        return parts.length ? parts.join(' · ') : runEndText(testRunOf(record) || {});
+    }
+
+    function testNodeName(node, max = 400) {
+        if (node.kind === 'project') return testOwnerLabel(node.owner);
+        return RUNS.cleanLabel(node.name, max) || tr('codeStudio.testNoName', 'without a name');
+    }
+
+    // "Store › TestPut › empty": the groups and the test, without the project and the file.
+    function testNodeWay(node) {
+        const way = [];
+        for (let at = node; at && ['test', 'group'].includes(at.kind); at = at.parent) way.unshift(testNodeName(at, 200));
+        return way.length ? way.join(' › ') : testNodeName(node);
+    }
+
+    function testNodeFile(node) { return node.kind === 'project' || !node.file ? '' : testFilePath(node.owner, node.file); }
+
+    /* ---- Where it stands ---- */
+
+    // { path, line }, path '' when nobody knows. A file outside of the workspace has none.
+    function testPlace(node, { failed = true } = {}) {
+        const failure = failed && node.result && node.result.state === 'failed' ? node.result.failure : null;
+        const places = failure ? [failure, ...(failure.also || [])] : [];
+        const place = places.find(({ path, line }) => path && line);
+        if (place) return { path: projectPath('', place.path), line: place.line, isFailure: true };
+        return { path: testNodeFile(node), line: node.kind === 'file' ? 1 : node.line || 1, isFailure: false };
+    }
+
+    function testPlaceLabel({ path, line }) { return path ? `${searchResultLabel(path)}:${line}` : ''; }
+
+    async function openTest(node, options = {}) {
+        const place = testPlace(node, options);
+        if (!place.path) flashStatus(tr('codeStudio.testNoPlace', 'Where this test stands is not known.'), 4000);
+        else await openTestPlace(place, { ...options, node });
+    }
+
+    // The text can have moved since the run: then the mark at the line, or the name of the test, is where it is now.
+    async function openTestPlace({ path, line, isFailure = true }, { keep = false, side = false, node = null } = {}) {
+        const target = state;
+        const previous = activeTab();
+        const show = tab => {
+            jumpToLine(testLineNow(tab, line, isFailure ? null : node), 1, previous === tab);
+            const view = focusedEditorView(tab);
+            if (!view || !view.state || !view.state.doc) return;
+            // The first word of the line, not the blanks before it.
+            const { from, text } = view.state.doc.lineAt(view.state.selection.main.head);
+            view.dispatch({ selection: { anchor: from + Math.max(0, text.search(/\S/)) } });
+        };
+        try {
+            if (side) {
+                await openToSide(path);
+                const tab = isLiveInstance(target) && runWithInstance(target, activeTab);
+                if (tab && tab.path === path) runWithInstance(target, () => show(tab));
+            } else await (keep ? openFile(path, true, show) : openFilePreview(path, show));
+        } catch (err) {
+            if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
+        }
+    }
+
+    /* ---- What can be done with it ---- */
+
+    // null: it runs only together with others.
+    function testNodeScope(node) {
+        const { owner, kind } = node;
+        const { can } = owner.runner;
+        if (kind === 'project') return { owner: owner.key };
+        if (kind === 'file') return can.file && node.file ? { files: [joinNames(owner.dir, node.file)] } : null;
+        return can.one && node.test ? { owner: owner.key, tests: [testBook().model.testOf(node)] } : null;
+    }
+
+    function canRunTestNode(node) { return canWrite() && !!testNodeScope(node); }
+
+    function runTestNode(node) {
+        const scope = testNodeScope(node);
+        if (scope) runTests(scope);
+    }
+
+    function canFixTests() { return aiState('agent').available; }
+
+    function failureText({ failure }) {
+        if (!failure) return '';
+        const compared = failure.labels ? testComparedSides(failure).map(({ label, text }) => `${label}: ${text}`) : [];
+        const also = (failure.also || []).map(({ message, file, line }) => [message, file && `${file}${line ? ':' + line : ''}`].filter(Boolean).join('\n'));
+        return [failure.message, ...compared.filter(line => !failure.message.includes(line)), failure.stack, ...also].filter(Boolean).join('\n');
+    }
+
+    // Aura gets everything the test has written, never a part of it that happens to be here already.
+    async function fixTestNode(node) {
+        const { result, owner } = node;
+        const instance = state;
+        const { model } = testBook();
+        if (!result || result.state !== 'failed') return false;
+        if (!await testOutputIsRead(result.run) || !isLiveInstance(instance)) {
+            if (isLiveInstance(instance)) runWithInstance(instance, () => flashStatus(tr('codeStudio.runOutputNotHere', 'The output could not be read completely, so Aura was not asked.'), 6000));
+            return false;
+        }
+        return runWithInstance(instance, () => {
+            const now = node.result && node.result.state === 'failed' ? node.result : result;
+            const { path, line } = testPlace({ ...node, result: now });
+            const own = model.outputOf(node).text;
+            return fixTest({ name: testNodeWay(node), path, line: path ? line : 0, message: failureText(now), output: own || (owner.runner.can.output ? '' : now.run.text) });
+        });
+    }
+
+    function testNodeMenu(node) {
+        const { result, kind } = node;
+        const failed = !!result && result.state === 'failed';
+        const place = testPlace(node, { failed: false });
+        const isTest = kind === 'test' || kind === 'group';
+        return [
+            { label: tr('codeStudio.testRun', 'Run'), icon: 'run', disabled: !canRunTestNode(node), reason: canWrite() ? tr('codeStudio.testsWhole', 'This tool reports no single tests.') : testsReason(), run: () => runTestNode(node) },
+            ...(isTest && result ? [{ label: tr('codeStudio.testShowResult', 'Show the result'), icon: 'output', run: () => showTestResult(node.key, { focus: true }) }] : []),
+            ...(kind === 'project' && lastTestRecords().some(record => record.key === node.owner.key) ? [{ label: tr('codeStudio.testShowOutput', 'Show the output'), icon: 'output', run: () => showTestResult(testRunKey({ key: node.owner.key }), { focus: true }) }] : []),
+            ...(failed && canFixTests() ? [{ label: fixText(), icon: 'ai-fix', run: () => { fixTestNode(node); } }] : []),
+            ...(place.path ? [
+                { type: 'separator' },
+                ...(failed ? [{ label: tr('codeStudio.testToFailure', 'To the line that failed'), icon: 'error', run: () => openTest(node, { keep: true }) }] : []),
+                { label: kind === 'file' ? tr('codeStudio.gitOpenFile', 'Open file') : tr('codeStudio.testToTest', 'To the test'), icon: 'file', run: () => openTest(node, { keep: true, failed: false }) },
+                { label: tr('codeStudio.openToSide', 'Open to the Side'), icon: 'split-right', run: () => openTest(node, { side: true }) }
+            ] : []),
+            { type: 'separator' },
+            ...(place.path ? [{ label: tr('codeStudio.copyPath', 'Copy path'), icon: 'copy-path', run: () => copyTextToClipboard(kind === 'file' ? searchResultLabel(place.path) : testPlaceLabel(place)) }] : []),
+            { label: tr('codeStudio.testCopyName', 'Copy the name'), icon: 'copy', run: () => copyTextToClipboard(kind === 'file' ? testNodeName(node) : testNodeWay(node)) },
+            ...(failed && failureText(result) ? [{ label: tr('codeStudio.testCopyMessage', 'Copy the message'), icon: 'copy', run: () => copyTextToClipboard(failureText(result)) }] : [])
+        ];
+    }
+
+    /* ---- Two values ---- */
+
+    // The sides as they stand on the screen: [{ id, label, text }].
+    function testComparedSides({ labels, expected, actual }) {
+        const text = value => (value === undefined || value === null ? '' : String(value));
+        if (labels[0] === 'left') return [{ id: 'actual', label: tr('codeStudio.testLeft', 'Left'), text: text(actual) }, { id: 'expected', label: tr('codeStudio.testRight', 'Right'), text: text(expected) }];
+        return [{ id: 'expected', label: tr('codeStudio.testExpected', 'Expected'), text: text(expected) }, { id: 'actual', label: tr('codeStudio.testActual', 'Actual'), text: text(actual) }];
+    }
+
+;
 /* ui/js/desktop/apps/code-studio/tests-view.js */
-    // The view "tests" in the left dock and what the rest of the window says about them.
+    // The view "tests" in the left dock: what can be started, how it stands, and the tests by project and file. The rows are
+    // drawn by tests-rows.js. For the rest of the window:
     //   testSummary()    { passed, failed, skipped, running, total, at } of the last results of the workspace, or null
     //   testStartRow()   the row "All tests" of the start page, as drawStartList() takes it, or null without tests
+    //   testStatus()     what the status bar says, or null while there is nothing to say
+    // The flask in the rail is always there. A sign that comes and goes with the project would move the others under the pointer,
+    // and an empty view can say how tests are found.
 
-    function testSummary() { return null; }
+    const TESTS_OPEN_MOST = 40;       // So many tests are shown at once, with more the files are closed at first.
+    const TESTS_WAYS_MOST = 100;      // so many failures open the files they are in
+    const TESTS_CLICK_MS = 500;
 
-    function testStartRow() { return null; }
+    // What the user has chosen here. It lasts as long as the window shows the workspace. open: what was opened or closed, by the
+    // key of the node; byHand: only by the user. While something is filtered, rows are folded for themselves.
+    function testChoice() {
+        if (!state.testChoice || state.testChoice.id !== state.workspaceId) {
+            state.testChoice = { id: state.workspaceId, query: '', failed: false, open: new Map(), byHand: new Set(), foldedHits: new Set(), hasAll: null, seen: new Set(), at: '', result: '', turn: 0, page: 'list', keeps: '' };
+        }
+        return state.testChoice;
+    }
 
-    // null while there is nothing to say.
-    function testStatus() { return null; }
+    function testsAreFiltered() { return !!testChoice().query.trim() || testChoice().failed; }
+
+    function testIsOpen(node) {
+        const { open, foldedHits, hasAll } = testChoice();
+        if (testsAreFiltered()) return !foldedHits.has(node.key);
+        if (open.has(node.key)) return open.get(node.key);
+        return node.kind === 'project' || node.kind === 'group' || node.kind === 'file' && !!hasAll;
+    }
+
+    function foldTest(node, isOpen) {
+        const { open, byHand, foldedHits } = testChoice();
+        if (testsAreFiltered()) foldedHits[isOpen ? 'delete' : 'add'](node.key);
+        else {
+            open.set(node.key, isOpen);
+            byHand.add(node.key);
+        }
+        renderTests();
+    }
+
+    // When a run is over, the ways to what has failed are opened. Not while it runs: the rows would move with every failure.
+    function openFailedTests() {
+        const { model, isKnown } = testBook();
+        const choice = testChoice();
+        if (choice.hasAll === null && isKnown) choice.hasAll = model.counts().total <= TESTS_OPEN_MOST;
+        lastTestRecords().filter(record => record.isOver && !choice.seen.has(record)).forEach(record => {
+            choice.seen.add(record);
+            const failed = model.failed(record.key).filter(node => node.result && node.result.run === record);
+            if (failed.length > TESTS_WAYS_MOST) return;
+            failed.forEach(node => {
+                for (let at = node.parent; at; at = at.parent) if (!choice.byHand.has(at.key)) choice.open.set(at.key, true);
+            });
+        });
+    }
+
+    /* ---- What there is to say ---- */
+
+    function testSummary() {
+        const { model } = testBook();
+        const { passed, failed, skipped, running, waiting, errors, total } = model.counts();
+        if (!total && !errors) return null;
+        const ends = lastTestRecords().map(record => Date.parse((testRunOf(record) || {}).ended_at || '')).filter(Number.isFinite);
+        return { passed, failed, skipped, running: running + waiting, total, at: ends.length ? Math.max(...ends) : 0 };
+    }
+
+    // How it stands where no tool names single tests: a state, else ''.
+    function wholeTestState() {
+        const { model, owners } = testBook();
+        if (!owners.length || !owners.every(owner => owner.whole) || model.counts().total) return '';
+        const states = model.roots().map(model.stateOf);
+        return ['running', 'waiting', 'failed', 'none', 'unknown'].find(name => states.includes(name)) || 'passed';
+    }
+
+    // The numbers of what runs now, of all tools together.
+    function runningTally() {
+        const { model, runs, wish } = testBook();
+        const records = new Set([...runs.values()].filter(record => !record.isOver && !record.isQuiet));
+        if (wish) wish.records.forEach(record => records.add(record));
+        const all = { done: 0, total: 0, passed: 0, failed: 0, skipped: 0, none: 0 };
+        records.forEach(record => Object.entries(model.tally(record)).forEach(([name, count]) => { all[name] += count; }));
+        return all;
+    }
+
+    function testStatus() {
+        const book = testBook();
+        const counts = book.model.counts();
+        const show = () => showTestResult('', { focus: true });
+        const number = countedText('codeStudio.testsCount', ['1 test', '{{count}} tests', '{{count}} tests'], counts.total);
+        if (testsAreRunning()) {
+            const { done, total, failed } = runningTally();
+            const text = total ? tr('codeStudio.testsProgress', 'Tests running: {{done}} of {{count}}', { done: formatNumber(done), count: formatNumber(total) }) : tr('codeStudio.testsRunning', 'Tests running');
+            return { busy: true, text, short: total ? `${formatNumber(done)}/${formatNumber(total)}` : '', tone: failed ? 'danger' : '', title: tr('codeStudio.testsResults', 'Test results'), run: show };
+        }
+        const whole = wholeTestState();
+        if (whole === 'passed') return { icon: 'check', tone: 'success', text: tr('codeStudio.testsPassedPlain', 'Tests passed'), short: '', title: '', run: show };
+        if (whole === 'failed' && !lastTestRecords().some(record => testTroubles(record).length)) return { icon: 'error', tone: 'danger', text: tr('codeStudio.testsFailedPlain', 'Tests failed'), short: '', title: '', run: show };
+        const bad = counts.failed + counts.errors;
+        const isIncomplete = lastTestRecords().some(record => record.isOver && !record.isComplete);
+        if (!counts.total && !bad && !isIncomplete) return null;
+        const title = testCountParts(counts).map(({ text }) => text).join(' · ');
+        if (counts.failed) {
+            const text = tr('codeStudio.testsFailedOf', '{{failed}} of {{count}} failed', { failed: formatNumber(counts.failed), count: formatNumber(counts.total - counts.unknown) });
+            return { icon: 'error', tone: 'danger', text, short: formatNumber(counts.failed), title, run: show };
+        }
+        if (bad) return { icon: 'error', tone: 'danger', text: tr('codeStudio.testsBroken', 'Tests did not run'), short: '', title, run: show };
+        const passed = () => tr('codeStudio.testsPassedOf', '{{passed}} of {{count}} passed', { passed: formatNumber(counts.passed), count: formatNumber(counts.total) });
+        if (isIncomplete || counts.none) return { icon: 'warning', tone: 'warning', text: isIncomplete || !counts.passed ? tr('codeStudio.testsIncompleteShort', 'Tests incomplete') : passed(), short: '', title, run: show };
+        if (!counts.passed) return { icon: 'test', tone: '', text: number, short: formatNumber(counts.total), title, run: () => showView('tests', { focus: true }) };
+        if (counts.unknown) return { icon: 'test', tone: '', text: passed(), short: formatNumber(counts.passed), title, run: show };
+        return { icon: 'check', tone: 'success', text: number, short: formatNumber(counts.total), title, run: show };
+    }
+
+    function testStartRow() {
+        const book = testBook();
+        if (!book.owners.length) return null;
+        const summary = testSummary();
+        const counts = book.model.counts();
+        const ago = summary && summary.at ? shortTimeAgo(summary.at) : '';
+        const status = testStatus();
+        const result = counts.failed ? countedText('codeStudio.testsFailedCount', ['1 failed', '{{count}} failed', '{{count}} failed'], counts.failed)
+            : status && status.tone && status.tone !== 'success' ? status.text
+                : counts.passed ? countedText('codeStudio.testsGreen', ['1 green', '{{count}} green', '{{count}} green'], counts.passed) : '';
+        const number = countedText('codeStudio.testsCount', ['1 test', '{{count}} tests', '{{count}} tests'], counts.total);
+        const whole = wholeTestState();
+        const said = ['passed', 'failed', 'none'].includes(whole) ? testStateText(whole) : result;
+        return {
+            key: 'tests', icon: 'test', tone: counts.failed || counts.errors || whole === 'failed' ? 'danger' : null, name: tr('codeStudio.testsAllName', 'All tests'),
+            detail: testsAreRunning() ? tr('codeStudio.testsRunning', 'Tests running') : said ? [said, ago].filter(Boolean).join(', ') : counts.total ? number : '',
+            title: commandTitle('tests-all'), reason: testCommandReason('tests-all') || (workspaceIsLost() ? startOfflineText() : ''), run: () => runTests({ all: true })
+        };
+    }
+
+    // [{ text, tone }] of the line below the buttons. The time only when the last run was one of everything.
+    function testSumParts() {
+        const { model } = testBook();
+        if (testsAreRunning()) {
+            const { done, total, failed } = runningTally();
+            return [
+                { text: total ? tr('codeStudio.testsDone', '{{done}} of {{count}}', { done: formatNumber(done), count: formatNumber(total) }) : tr('codeStudio.testsStarting', 'Starting…') },
+                ...testCountParts({ failed })
+            ];
+        }
+        const whole = wholeTestState();
+        const parts = whole ? [{ text: testStateText(whole), tone: TEST_SIGNS[whole][1] }] : testCountParts(model.counts());
+        const records = lastTestRecords();
+        const took = records.length && records.every(record => !record.scope && record.isComplete && testRunOf(record)) ? records.reduce((sum, record) => sum + (RUNS.lasted(testRunOf(record), runsNow()) || 0), 0) : 0;
+        return took ? [...parts, { text: runText(RUNS.duration(took)) }] : parts;
+    }
+
+    // What the user has to know about the list, the most important first.
+    function testHints() {
+        const { model, owners, isCut, error, isKnown, reading, replays } = testBook();
+        const several = owners.length > 1;
+        const lines = lastTestRecords().filter(record => !record.isSoft).flatMap(record => {
+            const note = testRunNote(record);
+            const owner = owners.find(one => one.key === record.key);
+            return note ? [{ ...note, text: several && owner ? `${testOwnerLabel(owner)}: ${note.text}` : note.text }] : [];
+        });
+        lastTestRecords().filter(record => record.isOver && model.notices(record.key).some(notice => notice.run === record && notice.code === 'no_tests')).forEach(() => {
+            lines.push({ text: tr('codeStudio.testsNoneRan', 'The tool found no tests to run.'), tone: 'warning' });
+        });
+        if (error && isKnown) lines.push({ text: tr('codeStudio.tasksOld', 'Not up to date: {{reason}}', { reason: errorText(error) }), tone: 'danger' });
+        if (isCut) lines.push({ text: tr('codeStudio.testsCut', 'There were too many places to read all of them. Some tests can be missing.'), tone: 'muted' });
+        if (reading || replays.length) lines.push({ text: tr('codeStudio.testsReplaying', 'The last results are being read…'), tone: 'muted' });
+        return lines;
+    }
+
+    /* ---- The view ---- */
+
+    registerView({
+        id: 'tests', dock: 'left', order: 50, icon: 'test',
+        title: () => tr('codeStudio.testsShow', 'Tests'),
+        badge: () => { const { failed, errors } = testBook().model.counts(); return failed + errors ? formatNumber(failed + errors) : ''; },
+        mount: mountTests
+    });
+
+    function mountTests(host) {
+        const filter = tr('codeStudio.testsFilter', 'Filter tests');
+        const clear = tr('codeStudio.clearFilter', 'Clear the filter');
+        host.classList.add('cs-tests');
+        host.innerHTML = `<div class="cs-tests-bar">
+                <div class="cs-tests-buttons" role="toolbar" aria-label="${esc(tr('codeStudio.testsRunBar', 'Run tests'))}">
+                    <button type="button" class="cs-btn is-small" data-tests-run="all">${csIcon('run-all', 14)}<span>${esc(tr('codeStudio.testsRunAll', 'Run all'))}</span></button>
+                    <button type="button" class="cs-iconbtn is-small" data-tests-run="failed">${csIcon('run-failed', 14)}</button>
+                    <button type="button" class="cs-iconbtn is-small" data-tests-run="stop">${csIcon('stop', 14)}</button>
+                </div>
+                <div class="cs-tests-progress" role="progressbar" aria-label="${esc(tr('codeStudio.testsShow', 'Tests'))}" aria-valuemin="0"><i data-cs-tone="success"></i><i data-cs-tone="danger"></i><i data-cs-tone="muted"></i></div>
+                <div class="cs-tests-sum" role="status"></div>
+                <div class="cs-tests-hints" hidden></div>
+                <div class="cs-tests-find">
+                    <div class="cs-field">${csIcon('filter', 14)}<input type="text" data-tests-filter placeholder="${esc(filter)}" aria-label="${esc(filter)}" spellcheck="false" autocomplete="off" autocapitalize="off" enterkeyhint="search"><button type="button" class="cs-iconbtn is-small" data-tests-clear title="${esc(clear)}" aria-label="${esc(clear)}" hidden>${csIcon('close', 12)}</button></div>
+                    <div class="cs-seg" role="group" aria-label="${esc(tr('codeStudio.testsWhich', 'Which tests are shown'))}"><button type="button" data-tests-failed="">${esc(tr('codeStudio.testsFilterAll', 'All'))}</button><button type="button" data-tests-failed="1">${esc(tr('codeStudio.testsFilterFailed', 'Failed'))}</button></div>
+                </div>
+            </div>
+            <div class="cs-tests-scroll cs-scroll"><div class="cs-search-list cs-tests-list" role="treegrid" aria-label="${esc(tr('codeStudio.testsShow', 'Tests'))}"></div></div>
+            <div class="cs-empty" data-tests-empty tabindex="-1" hidden></div>`;
+        const input = host.querySelector('[data-tests-filter]');
+        const rows = host.querySelector('.cs-tests-list');
+        input.addEventListener('input', bind(() => filterTests({ query: input.value })));
+        input.addEventListener('keydown', bind(onTestFilterKey));
+        host.querySelector('[data-tests-clear]').addEventListener('click', bind(() => {
+            filterTests({ query: '' });
+            input.focus();
+        }));
+        host.querySelectorAll('[data-tests-failed]').forEach(button => button.addEventListener('click', bind(() => filterTests({ failed: !!button.dataset.testsFailed }))));
+        host.querySelectorAll('[data-tests-run]').forEach(button => button.addEventListener('click', bind(() => pressTestButton(button))));
+        const bar = host.querySelector('.cs-tests-buttons');
+        bar.addEventListener('keydown', bind(event => moveInToolbar(event, bar, 'button')));
+        state.testsView = {
+            host, input, drawn: '', empty: '',
+            list: createRowList(rows, {
+                scroller: host.querySelector('.cs-tests-scroll'), reuse: true, inFlow: 60, kind: () => 'test',
+                create: createTestRow, update: updateTestRow, activate: activateTestRow, key: onTestRowKey,
+                menu: (event, item) => openMenu(event, () => testRowMenu(item)),
+                leave: step => { if (step < 0) input.focus(); }
+            })
+        };
+        rows.addEventListener('pointerover', bind(explainTestRow));
+        rows.addEventListener('dblclick', bind(event => { if (event.target.closest('.cs-test') && !event.target.closest('button, .cs-search-fold')) keepTab(); }));
+        testsAreLookedAt();
+        renderTests();
+        return {
+            update() {
+                testsAreLookedAt();
+                renderTests();
+            },
+            focus: focusTests,
+            actions: testActions,
+            dispose() {
+                state.testsView.list.dispose();
+                state.testsView = null;
+            }
+        };
+    }
+
+    function focusTests() {
+        const { host, list } = state.testsView;
+        const empty = host.querySelector('[data-tests-empty]');
+        if (list.items.length) list.focus(list.active);
+        else (empty.querySelector('button') || empty).focus({ preventScroll: true });
+    }
+
+    function testActions() {
+        const { loading, owners } = testBook();
+        const isOn = testsRunOnSave();
+        return [
+            { id: 'on-save', icon: 'watch', active: isOn, disabled: !!testCommandReason('tests-on-save'), title: commandTitle('tests-on-save'), run: toggleTestsOnSave },
+            { id: 'fold', icon: 'collapse-all', disabled: !owners.length, title: tr('codeStudio.collapseAll', 'Collapse all'), run: foldAllTests },
+            { id: 'refresh', icon: loading ? 'loading' : 'refresh', disabled: !!loading, title: tr('codeStudio.testsAgain', 'Look for tests again'), run: () => { findTests(); } }
+        ];
+    }
+
+    function foldAllTests() {
+        const { open, byHand, foldedHits } = testChoice();
+        const { model } = testBook();
+        const fold = node => {
+            if (!node.children.length) return;
+            if (testsAreFiltered()) foldedHits.add(node.key);
+            else if (node.kind !== 'project') {
+                open.set(node.key, node.kind === 'group'); // An open file shows its groups open again.
+                byHand.add(node.key);
+            }
+        };
+        model.roots().forEach(root => root.children.forEach(fold));
+        renderTests();
+    }
+
+    function filterTests(change) {
+        const choice = testChoice();
+        Object.assign(choice, change, { foldedHits: new Set() });
+        state.testsView.host.querySelector('.cs-tests-scroll').scrollTop = 0;
+        renderTests();
+    }
+
+    function onTestFilterKey(event) {
+        const { list, input } = state.testsView;
+        if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey || !['Escape', 'Enter', 'ArrowDown'].includes(event.key)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const first = list.items.find(item => item.kind === 'test');
+        if (event.key === 'ArrowDown') list.focus(0);
+        else if (event.key === 'Enter') { if (first) chooseTest(first.node, { keep: true }); }
+        else if (input.value) filterTests({ query: '' });
+        else focusEditor();
+    }
+
+    // The second click of a double click starts nothing once more. Another button counts at once: to stop is never too early.
+    function pressTestButton(button) {
+        const view = state.testsView;
+        if (button.getAttribute('aria-disabled') === 'true') {
+            flashStatus(button.dataset.reason, 4000);
+            return;
+        }
+        const now = performance.now();
+        if (view.pressed && view.pressed.button === button && now - view.pressed.at < TESTS_CLICK_MS) return;
+        view.pressed = { button, at: now };
+        if (button.dataset.testsRun === 'stop') stopTests();
+        else runTests(button.dataset.testsRun === 'failed' ? { failed: true } : { all: true });
+    }
+
+    /* ---- Rows ---- */
+
+    function createTestRow() {
+        const row = document.createElement('div');
+        row.setAttribute('role', 'row');
+        row.innerHTML = `<span class="cs-search-main" role="gridcell"><span class="cs-search-fold">${csIcon('chevron-down', 12)}</span><span class="cs-test-sign"></span><span class="cs-test-name"></span><span class="cs-row-label"></span></span><span class="cs-test-end" role="gridcell"></span><span class="cs-search-actions" role="gridcell"></span>`;
+        const run = studioButton('cs-iconbtn is-small', event => {
+            event.stopPropagation();
+            const item = testRowItem(row);
+            if (item) runTestNode(item.node);
+        });
+        run.innerHTML = csIcon('run', 12);
+        run.tabIndex = -1;
+        row.lastChild.append(run);
+        row.querySelector('.cs-search-fold').addEventListener('click', bind(event => {
+            const item = testRowItem(row);
+            if (!item || item.open === null) return;
+            event.stopPropagation();
+            foldTest(item.node, !item.open);
+        }));
+        return row;
+    }
+
+    function testRowItem(row) { return state.testsView && row ? state.testsView.list.items.find(item => item.key === row.dataset.key) || null : null; }
+
+    function updateTestRow(row, item) {
+        const { node, kind, depth, open, notice } = item;
+        const { model } = testBook();
+        const [main, end, actions] = row.children;
+        const [fold, sign, name, detail] = main.children;
+        const isCase = kind === 'test' || kind === 'group';
+        const className = `cs-row cs-test${kind === 'notice' ? ' is-notice' : ''}${item.key === testChoice().at ? ' is-active' : ''}`;
+        if (row.className !== className) row.className = className;
+        row.style.setProperty('--cs-depth', depth);
+        setAttribute(row, 'aria-level', depth + 1);
+        setAttribute(row, 'aria-expanded', open === null ? null : String(open));
+        fold.style.visibility = open === null ? 'hidden' : '';
+        row.title = '';    // It is written when the pointer comes.
+        if (kind === 'notice') {
+            drawTestSign(sign, notice.run.isSoft ? 'soft' : 'failed');
+            drawTaskPieces(name, [['#text', testNoticeText(notice)]]);
+            setText(detail, testNoticePlace(notice));
+            setText(end, '');
+            actions.hidden = true;
+            return;
+        }
+        const stands = model.stateOf(node);
+        drawTestSign(sign, stands);
+        const words = testChoice().query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+        const text = kind === 'file' ? baseName(testNodeName(node)) : testNodeName(node);
+        drawTaskPieces(name, words.length ? TODO_MODEL.markWords(text, words, value => value.toLowerCase()).map(part => [part.hit ? 'MARK' : '#text', part.text]) : [['#text', text]]);
+        const folder = kind === 'file' && node.name.includes('/') ? node.name.slice(0, node.name.lastIndexOf('/')) : '';
+        setText(detail, folder || (kind === 'project' && node.owner.whole ? tr('codeStudio.testsWhole', 'This tool reports no single tests.') : ''));
+        const { sums } = node;
+        const failed = sums.failed + sums.errors;
+        const count = sums.passed + sums.failed + sums.skipped + sums.running + sums.waiting + sums.none + sums.unknown;
+        const isLeaf = isCase && !node.children.length || kind === 'project' && node.owner.whole;
+        setText(end, isLeaf ? testTimeText(node.result) : failed ? `${formatNumber(failed)}/${formatNumber(Math.max(count, failed))}` : count ? formatNumber(count) : '');
+        setAttribute(end, 'data-cs-tone', !isLeaf && failed ? 'danger' : null);
+        end.classList.toggle('is-old', isLeaf && !!node.live);
+        actions.hidden = !canRunTestNode(node);
+        const label = tr('codeStudio.testRunNamed', 'Run: {{name}}', { name: text });
+        setAttribute(actions.firstChild, 'aria-label', label);
+        setAttribute(actions.firstChild, 'title', label);
+    }
+
+    function explainTestRow(event) {
+        const row = event.target.closest('.cs-test');
+        const item = row && testRowItem(row);
+        if (!item || event.target.closest('button')) return;
+        const { node, notice } = item;
+        if (notice) {
+            setAttribute(row, 'title', [testNoticePlace(notice), notice.text].filter(Boolean).join('\n').slice(0, 2000));
+            return;
+        }
+        const { result } = node;
+        const failure = result && result.state === 'failed' && result.failure;
+        const time = testTimeText(result);
+        const isLeaf = node.kind === 'test' && !node.children.length;
+        const lines = [
+            node.kind === 'file' ? testNodeFile(node).slice(WORKSPACE_ROOT.length + 1) : testNodeWay(node),
+            isLeaf ? [testStateText(testBook().model.stateOf(node)), time || (result && ['passed', 'failed'].includes(result.state) ? tr('codeStudio.testNoTime', 'Time unknown') : '')].filter(Boolean).join(', ') : testCountParts(node.sums).map(({ text }) => text).join(' · '),
+            result && result.reason, failure && failure.message
+        ];
+        setAttribute(row, 'title', lines.filter(Boolean).join('\n').slice(0, 2000));
+    }
+
+    // A click on a file or a project folds it. A test shows its place, one that has failed its result as well.
+    function activateTestRow(item, event) {
+        const keep = event.type === 'keydown';
+        if (item.kind === 'notice') chooseTestNotice(item.notice, { keep });
+        else if (item.kind === 'file' || item.kind === 'project' && item.open !== null) foldTest(item.node, !item.open);
+        else chooseTest(item.node, { keep });
+    }
+
+    async function chooseTest(node, options) {
+        markTestRow(node.key);
+        const { result, kind } = node;
+        const hasFailed = !!result && result.state === 'failed' && !!result.failure;
+        if (kind === 'project') showTestResult(testRunKey({ key: node.owner.key }));
+        else if (hasFailed || viewIsVisible('test-results') && result) showTestResult(node.key);
+        if (kind !== 'project') await openTest(node, options);
+    }
+
+    async function chooseTestNotice(notice, options) {
+        markTestRow(notice.key);
+        showTestResult(notice.key);
+        if (notice.path) await openTestPlace({ path: projectPath('', notice.path), line: notice.line || 1 }, options);
+    }
+
+    function markTestRow(key) {
+        testChoice().at = key;
+        if (state.testsView) state.testsView.list.refresh();
+    }
+
+    // Like in a tree: Left folds or goes to what it is in, Right unfolds. Space shows a test and stays in the list.
+    function onTestRowKey(event, item, index) {
+        const { list, input } = state.testsView;
+        if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return false;
+        if (event.key === 'Escape') {
+            input.focus();
+            return true;
+        }
+        if (event.key === ' ') {
+            if (item.kind === 'file' || item.kind === 'project') foldTest(item.node, !item.open);
+            else {
+                const back = bind(() => { if (state.testsView) list.focus(list.items.findIndex(row => row.key === item.key)); });
+                (item.notice ? chooseTestNotice(item.notice, {}) : chooseTest(item.node, {})).then(back);
+            }
+            return true;
+        }
+        if (event.key === 'ArrowLeft') {
+            if (item.open) foldTest(item.node, false);
+            else {
+                const above = list.items.findLastIndex((row, at) => at < index && row.depth < item.depth);
+                if (above >= 0) list.focus(above);
+            }
+            return true;
+        }
+        if (event.key === 'ArrowRight' && item.open === false) {
+            foldTest(item.node, true);
+            return true;
+        }
+        return false;
+    }
+
+    function testRowMenu({ node, notice, open }) {
+        if (notice) {
+            return [
+                { label: tr('codeStudio.testShowResult', 'Show the result'), icon: 'output', run: () => showTestResult(notice.key, { focus: true }) },
+                ...(notice.path ? [{ label: tr('codeStudio.openPlace', 'Open the place'), icon: 'file', run: () => chooseTestNotice(notice, { keep: true }) }] : []),
+                { label: tr('codeStudio.testCopyMessage', 'Copy the message'), icon: 'copy', run: () => copyTextToClipboard(notice.text) }
+            ];
+        }
+        const fold = open === null ? [] : [{ type: 'separator' }, { label: open ? tr('codeStudio.collapse', 'Collapse') : tr('codeStudio.expand', 'Expand'), run: () => foldTest(node, !open) }];
+        return [...testNodeMenu(node), ...fold];
+    }
+
+    /* ---- Drawing ---- */
+
+    function renderTests() {
+        const view = state && state.testsView;
+        if (!view || !viewIsVisible('tests')) return; // It catches up when it is shown.
+        const book = testBook();
+        const { host, input, list } = view;
+        const choice = testChoice();
+        const inside = host.contains(document.activeElement);
+        openFailedTests();
+        const rows = book.model.rows({ filter: choice.query, failed: choice.failed, isOpen: testIsOpen });
+        const hasTests = book.owners.length > 0;
+        if (input.value !== choice.query) input.value = choice.query;
+        host.querySelector('[data-tests-clear]').hidden = !choice.query;
+        host.querySelector('.cs-tests-bar').hidden = !hasTests;
+        host.querySelectorAll('[data-tests-failed]').forEach(button => setAttribute(button, 'aria-pressed', String(!!button.dataset.testsFailed === choice.failed)));
+        if (hasTests) {
+            renderTestButtons(host);
+            renderTestSum(host);
+        }
+        host.querySelector('.cs-tests-scroll').hidden = !rows.length;
+        list.set(rows, { keep: true });
+        renderNoTests(host.querySelector('[data-tests-empty]'), book, rows.length);
+        if (inside && (!host.contains(document.activeElement) || document.activeElement.closest('[hidden]'))) focusTests();
+    }
+
+    function renderTestButtons(host) {
+        const isRunning = testsAreRunning();
+        const nothing = tr('codeStudio.nothingRuns', 'Nothing is running');
+        const reasons = { all: testCommandReason('tests-all'), failed: testBook().model.failed().length ? testsReason() : tr('codeStudio.testsNoneFailed', 'No test has failed.'), stop: isRunning ? '' : nothing };
+        const titles = { all: tr('codeStudio.testsAll', 'Run all tests'), failed: `${commandLabel('tests-failed')} (${shortcutText('Shift+F4')})`, stop: tr('codeStudio.testsStop', 'Stop the tests') };
+        host.querySelectorAll('[data-tests-run]').forEach(button => {
+            const id = button.dataset.testsRun;
+            setAttribute(button, 'aria-disabled', reasons[id] ? 'true' : null);
+            setAttribute(button, 'data-reason', reasons[id] || null);
+            setAttribute(button, 'title', [titles[id], reasons[id]].filter(Boolean).join('\n'));
+            setAttribute(button, 'aria-label', titles[id]);
+        });
+    }
+
+    function renderTestSum(host) {
+        const { model } = testBook();
+        const isRunning = testsAreRunning();
+        const counts = isRunning ? runningTally() : model.counts();
+        const bar = host.querySelector('.cs-tests-progress');
+        const total = Math.max(1, counts.total);
+        const shares = [counts.passed, counts.failed + (counts.errors || 0), counts.skipped + counts.none];
+        shares.forEach((share, at) => { bar.children[at].style.width = Math.min(100, share / total * 100).toFixed(2) + '%'; });
+        setAttribute(bar, 'aria-valuemax', counts.total);
+        setAttribute(bar, 'aria-valuenow', shares.reduce((sum, share) => sum + share, 0));
+        const sum = host.querySelector('.cs-tests-sum');
+        setAttribute(sum, 'aria-live', isRunning ? 'off' : 'polite'); // Every number read aloud would never end.
+        drawTestParts(sum, testSumParts());
+        const hints = testHints();
+        const box = host.querySelector('.cs-tests-hints');
+        box.hidden = !hints.length;
+        syncChildren(box, hints.map((hint, at) => ({ key: String(at), ...hint })), () => document.createElement('p'), (line, { text, tone }) => {
+            setText(line, text);
+            setAttribute(line, 'data-cs-tone', tone);
+        });
+    }
+
+    // "12 passed · 1 failed", each part with its colour.
+    function drawTestParts(element, parts) {
+        syncChildren(element, parts.map((part, at) => ({ key: String(at), ...part })), () => document.createElement('span'), (span, { text, tone }) => {
+            setText(span, text);
+            setAttribute(span, 'data-cs-tone', tone || 'muted');
+        });
+    }
+
+    const TEST_EXAMPLES = { go: 'name_test.go', node: 'name.test.ts', python: 'test_name.py', rust: 'tests/name.rs' };
+
+    function renderNoTests(empty, { isKnown, loading, seeks, error, owners }, shown) {
+        const kinds = studioProjects().flatMap(project => project.kinds).filter(kind => Object.hasOwn(TEST_EXAMPLES, kind));
+        const examples = [...new Set(kinds)].map(kind => TEST_EXAMPLES[kind]).join(', ');
+        const why = shown ? '' : !isKnown && !error || (loading || seeks) && !owners.length ? 'reading' : !isKnown ? 'failed ' + errorText(error) : !owners.length ? 'none ' + examples : testChoice().query.trim() ? 'filter' : testChoice().failed ? 'all-good' : 'empty';
+        empty.hidden = !why;
+        if (empty.dataset.shown === why) return;
+        empty.dataset.shown = why;
+        const action = (label, run) => {
+            const actions = document.createElement('div');
+            const button = studioButton('cs-btn is-small', run);
+            actions.className = 'cs-empty-actions';
+            button.textContent = label;
+            actions.append(button);
+            empty.append(actions);
+        };
+        const again = () => action(tr('codeStudio.testsAgain', 'Look for tests again'), () => { findTests(); });
+        const none = tr('codeStudio.testsNone', 'No tests found yet.');
+        setAttribute(empty, 'role', why.startsWith('failed') ? 'alert' : null);
+        if (why === 'reading') {
+            empty.innerHTML = `<span class="cs-loader" aria-hidden="true"></span><div class="cs-empty-hint" role="status">${esc(tr('codeStudio.testsLooking', 'Looking for tests…'))}</div>`;
+        } else if (why === 'filter') {
+            empty.innerHTML = emptyPageParts('filter', '', tr('codeStudio.testsFiltered', 'No test matches the filter.'));
+            action(tr('codeStudio.clearFilter', 'Clear the filter'), () => {
+                filterTests({ query: '' });
+                focusTests();
+            });
+        } else if (why === 'all-good') {
+            empty.innerHTML = emptyPageParts('success', '', tr('codeStudio.testsNoneFailed', 'No test has failed.'));
+            action(tr('codeStudio.testsShowAll', 'Show all tests'), () => {
+                filterTests({ failed: false });
+                focusTests();
+            });
+        } else if (why.startsWith('failed')) {
+            empty.innerHTML = emptyPageParts('error', tr('codeStudio.testsNotRead', 'The tests could not be read'), errorText(error));
+            action(tr('codeStudio.tryAgain', 'Try again'), () => { findTests(); });
+        } else if (why) {
+            const hint = examples ? tr('codeStudio.testsNoneHint', 'Files with tests have names like these: {{example}}', { example: examples }) : tr('codeStudio.testsNoProject', 'Tests are found in projects with Go, Node.js, Python or Rust.');
+            empty.innerHTML = emptyPageParts('test', none, hint);
+            again();
+        } else empty.replaceChildren();
+    }
 
     registerStudioCommands('view', [
         ['tests-show', () => tr('codeStudio.testsShow', 'Tests'), {
-            icon: 'test', why: notAvailable, when: () => viewTable.has('tests'), checked: () => viewIsVisible('tests'), run: () => showView('tests', { focus: true })
+            icon: 'test', words: ['test explorer', 'unit tests', 'testliste', 'tests anzeigen'], checked: () => viewIsVisible('tests'), run: () => toggleView('tests')
         }]
     ]);
     registerStatusItem({ id: 'tests', side: 'left', order: 35, render: () => testStatus() });
     on('tests', () => {
+        renderTests();
         renderStatus();
         refreshStartPage('run');
+        // The heads are measured when they are drawn, so only when they say something else.
+        const { loading, owners } = testBook();
+        const heads = [viewBadge('tests'), viewBadge('test-results'), !!loading, owners.length > 0, testsRunOnSave(), testsAreRunning()].join('|');
+        if (state.testHeads === heads) return;
+        state.testHeads = heads;
+        refreshHeads();
     });
 
 ;
 /* ui/js/desktop/apps/code-studio/tests-results.js */
-    // The view "test-results" in the bottom dock: the failed tests, and what the chosen one says.
-    //   showTestResult(id)   opens it with this test, or as it was without an id
+    // The view "test-results" in the bottom dock. Left the last run of each tool with everything that failed in it, right what the
+    // chosen one says, drawn by tests-page.js. For the other parts:
+    //   showTestResult(key, { focus })   opens it with this one: the key of a node or a notice of the model, or testRunKey(). As it
+    //                                    was without a key. The keyboard stays where it is, unless focus says so
+    //   testRunKey(record)               stands for the run itself, with its whole output
+    // Until somebody chooses something it follows the tests: the output while they run, then the first one that failed.
 
-    function showTestResult() { sayNotAvailable(); }
+    function testRunKey({ key }) { return `${key}\nrun`; }
+
+    function showTestResult(key = '', { focus = false } = {}) {
+        const choice = testChoice();
+        if (key) Object.assign(choice, { result: key, turn: testBook().turn, page: 'page' });
+        if (viewIsVisible('test-results')) renderTestResults();
+        showView('test-results', { focus });
+        if (key && state.testResults) state.testResults.list.reveal(key);
+    }
+
+    // The last run of each tool, or the one that is about to start.
+    function shownTestRecords() {
+        const { wish, last, model } = testBook();
+        const records = new Map(last);
+        if (wish) wish.records.filter(record => !record.isOver || record.id).forEach(record => records.set(record.key, record));
+        return model.roots().map(root => records.get(root.key)).filter(Boolean);
+    }
+
+    // What went wrong in this run outside of the tests.
+    function testTroubles(record) { return testBook().model.notices(record.key).filter(notice => notice.run === record && TEST_MODEL.TROUBLE.includes(notice.code)); }
+
+    function testResultItems() {
+        const { model } = testBook();
+        const { result } = testChoice();
+        const items = shownTestRecords().flatMap(record => [
+            { key: testRunKey(record), kind: 'run', record },
+            ...model.notices(record.key).filter(notice => TEST_MODEL.TROUBLE.includes(notice.code)).map(notice => ({ key: notice.key, kind: 'notice', notice, record: notice.run })),
+            ...model.failed(record.key).map(node => ({ key: node.key, kind: 'test', node }))
+        ]);
+        // A test that was chosen stays, also when it has not failed.
+        const chosen = result && !items.some(item => item.key === result) ? model.node(result) : null;
+        return chosen && ['test', 'group'].includes(chosen.kind) ? [...items, { key: result, kind: 'test', node: chosen }] : items;
+    }
+
+    function chosenTestResult(items) {
+        const choice = testChoice();
+        const { turn } = testBook();
+        if (choice.turn !== turn) Object.assign(choice, { turn, result: choice.keeps || '', page: choice.keeps ? 'page' : 'list', keeps: '' });
+        const running = items.find(item => item.kind === 'run' && !item.record.isOver && !item.record.isQuiet && !item.record.isSave);
+        return items.find(item => item.key === choice.result) || running || items.find(item => item.kind !== 'run' && !(item.record && item.record.isSoft)) || items[0] || null;
+    }
+
+    registerView({
+        id: 'test-results', dock: 'bottom', order: 35, icon: 'test',
+        title: () => tr('codeStudio.testsShow', 'Tests'),
+        badge() {
+            const { failed, errors, total } = testBook().model.counts();
+            return failed + errors || total ? formatNumber(failed + errors || total) : '';
+        },
+        mount: mountTestResults
+    });
+
+    function mountTestResults(host) {
+        host.classList.add('cs-results');
+        host.innerHTML = `<div class="cs-results-box">
+                <div class="cs-results-side cs-scroll"><div class="cs-search-list cs-results-list" role="grid" aria-label="${esc(tr('codeStudio.testsResults', 'Test results'))}"></div></div>
+                <div class="cs-result" role="region" aria-label="${esc(tr('codeStudio.testResult', 'Result'))}"></div>
+            </div>
+            <div class="cs-empty" data-results-empty tabindex="-1" hidden></div>`;
+        const rows = host.querySelector('.cs-results-list');
+        const list = createRowList(rows, {
+            scroller: host.querySelector('.cs-results-side'), reuse: true, inFlow: 60, kind: () => 'result',
+            create: createResultRow, update: updateResultRow,
+            activate: (item, event) => {
+                chooseResult(item.key, 'page');
+                if (event.type === 'keydown') openResultPlace(item, { keep: true });
+            },
+            menu: (event, item) => openMenu(event, () => resultRowMenu(item))
+        });
+        state.testResults = { host, list, page: createTestPage(host.querySelector('.cs-result')) };
+        // The arrow keys are enough to go through the failures.
+        rows.addEventListener('focusin', bind(event => {
+            const row = event.target.closest('[data-row]');
+            if (row && row === event.target && row.dataset.key !== state.testResults.shown) chooseResult(row.dataset.key);
+        }));
+        rows.addEventListener('dblclick', bind(event => {
+            const row = event.target.closest('[data-row]');
+            const item = row && list.items.find(one => one.key === row.dataset.key);
+            if (item) openResultPlace(item, { keep: true });
+        }));
+        renderTestResults();
+        return {
+            update: renderTestResults,
+            focus() {
+                const { shown } = state.testResults;
+                if (!list.items.length) (host.querySelector('[data-results-empty] button') || host.querySelector('[data-results-empty]')).focus({ preventScroll: true });
+                else if (host.dataset.page === 'page' && !host.querySelector('.cs-results-side').offsetWidth) state.testResults.page.focus();
+                else list.focus(Math.max(0, list.items.findIndex(item => item.key === shown)));
+            },
+            actions: testResultActions,
+            dispose() {
+                state.testResults.page.dispose();
+                list.dispose();
+                state.testResults = null;
+            }
+        };
+    }
+
+    // The same three as in the left view, for who has only this one open.
+    function testResultActions() {
+        const isRunning = testsAreRunning();
+        const hasFailed = testBook().model.failed().length > 0;
+        const reasons = { all: testCommandReason('tests-all'), failed: hasFailed ? testsReason() : tr('codeStudio.testsNoneFailed', 'No test has failed.') };
+        return [
+            { id: 'all', icon: 'run-all', disabled: !!reasons.all, title: [commandLabel('tests-all'), reasons.all].filter(Boolean).join('\n'), run: () => runTests({ all: true }) },
+            { id: 'failed', icon: 'run-failed', disabled: !!reasons.failed, title: [`${commandLabel('tests-failed')} (${shortcutText('Shift+F4')})`, reasons.failed].filter(Boolean).join('\n'), run: () => runTests({ failed: true }) },
+            { id: 'stop', icon: 'stop', disabled: !isRunning, title: isRunning ? tr('codeStudio.testsStop', 'Stop the tests') : tr('codeStudio.nothingRuns', 'Nothing is running'), run: stopTests }
+        ];
+    }
+
+    function chooseResult(key, page = testChoice().page) {
+        Object.assign(testChoice(), { result: key, turn: testBook().turn, page });
+        renderTestResults();
+    }
+
+    function openResultPlace({ node, notice }, options) {
+        if (node) return openTest(node, options);
+        return notice && notice.path ? openTestPlace({ path: projectPath('', notice.path), line: notice.line || 1 }, options) : null;
+    }
+
+    /* ---- Rows ---- */
+
+    function createResultRow() {
+        const row = document.createElement('div');
+        row.setAttribute('role', 'row');
+        row.innerHTML = '<span class="cs-search-main" role="gridcell"><span class="cs-test-sign"></span><span class="cs-test-name"></span><span class="cs-row-label"></span></span><span class="cs-test-end" role="gridcell"></span>';
+        return row;
+    }
+
+    // How a run stands as one of the states of a test. Green only when everything has said so.
+    function testRunState(record) {
+        const { model } = testBook();
+        const root = model.root(record.key);
+        if (!record.isOver) return record.id ? 'running' : 'waiting';
+        if (root && root.owner.whole) return root.result && root.result.run === record ? root.result.state : 'none';
+        const { failed, passed, none } = model.tally(record);
+        const hasTrouble = testTroubles(record).length > 0;
+        if (hasTrouble && record.isSoft && !failed) return 'soft';
+        return failed || hasTrouble ? 'failed' : !record.isComplete || none ? 'none' : passed ? 'passed' : 'skipped';
+    }
+
+    function updateResultRow(row, item) {
+        const { kind, node, notice, record } = item;
+        const { model } = testBook();
+        const [main, end] = row.children;
+        const [sign, name, detail] = main.children;
+        const className = `cs-row cs-result-row is-${kind}`;
+        if (row.className !== className) row.className = className;
+        setAttribute(row, 'aria-selected', String(!!state.testResults && item.key === state.testResults.shown));
+        if (kind === 'run') {
+            const run = testRunOf(record);
+            const took = run && !RUNS.isActive(run) ? RUNS.lasted(run, runsNow()) : NaN;
+            drawTestSign(sign, testRunState(record));
+            setText(name, record.name);
+            setText(detail, '');
+            setText(end, Number.isFinite(took) ? runText(RUNS.duration(took)) : '');
+        } else if (kind === 'notice') {
+            drawTestSign(sign, record && record.isSoft ? 'soft' : 'failed');
+            setText(name, testNoticeText(notice));
+            setText(detail, testNoticePlace(notice));
+            setText(end, '');
+        } else {
+            drawTestSign(sign, model.stateOf(node));
+            setText(name, testNodeName(node));
+            setText(detail, node.parent && node.parent.kind !== 'project' ? node.parent.kind === 'file' ? baseName(node.parent.name) : testNodeName(node.parent) : '');
+            setText(end, testTimeText(node.result));
+        }
+        setAttribute(row, 'title', kind === 'test' ? testNodeWay(node) : kind === 'notice' ? [testNoticePlace(notice), notice.text].filter(Boolean).join('\n').slice(0, 2000) : record.name);
+    }
+
+    function resultRowMenu({ kind, node, notice, record }) {
+        if (kind === 'test') return testNodeMenu(node);
+        if (kind === 'notice') return testRowMenu({ notice });
+        return [
+            { label: tr('codeStudio.testAgain', 'Run again'), icon: 'restart', disabled: !!testsReason(), reason: testsReason(), run: () => { repeatTests(record); } },
+            { type: 'separator' },
+            { label: tr('codeStudio.testCopyOutput', 'Copy the output'), icon: 'copy', disabled: !record.text, run: () => copyTextToClipboard(record.text) }
+        ];
+    }
+
+    /* ---- What went wrong outside of the tests ---- */
+
+    function testNoticeTitle({ code, tool }) {
+        switch (code) {
+            case 'build_failed': return tr('codeStudio.testBuildFailed', 'The tests could not be compiled');
+            case 'collection_error': return tr('codeStudio.testFileFailed', 'The file could not be loaded');
+            case 'tool_missing': return tool ? tr('codeStudio.testToolMissing', '{{tool}} is not there', { tool: Object.hasOwn(TOOLS_MODEL.TOOLS, tool) ? TOOLS_MODEL.TOOLS[tool] : RUNS.cleanLabel(tool, 40) }) : tr('codeStudio.testNoTool', 'The tool for the tests is not there');
+            default: return tr('codeStudio.testRunError', 'An error outside of the tests');
+        }
+    }
+
+    // One line for a row: what the tool says, or what kind of trouble it is.
+    function testNoticeText(notice) { return RUNS.cleanLabel(String(notice.text || '').split('\n').find(line => line.trim()) || '', 300) || testNoticeTitle(notice); }
+
+    function testNoticePlace({ path, line }) { return path ? `${baseName(path)}${line ? ':' + line : ''}` : ''; }
+
+    /* ---- Drawing ---- */
+
+    function renderTestResults() {
+        const view = state && state.testResults;
+        if (!view || !viewIsVisible('test-results')) return;
+        const { host, list, page } = view;
+        const items = testResultItems();
+        const chosen = chosenTestResult(items);
+        const choice = testChoice();
+        view.shown = chosen ? chosen.key : '';
+        host.querySelector('.cs-results-box').hidden = !chosen;
+        setAttribute(host, 'data-page', choice.page);
+        list.set(items, { keep: true });
+        renderNoResults(host.querySelector('[data-results-empty]'), !!chosen);
+        if (chosen) page.show(chosen);
+    }
+
+    function renderNoResults(empty, isFull) {
+        const reason = testsReason();
+        const why = isFull ? '' : reason || 'none';
+        empty.hidden = !why;
+        if (empty.dataset.shown === why) return;
+        empty.dataset.shown = why;
+        if (!why) empty.replaceChildren();
+        else if (reason) empty.innerHTML = emptyPageParts('test', '', reason);
+        else {
+            empty.innerHTML = emptyPageParts('test', '', tr('codeStudio.testsNoResults', 'Here you see what the tests say once they have run.'));
+            const actions = document.createElement('div');
+            const button = studioButton('cs-btn is-small', () => runTests({ all: true }));
+            actions.className = 'cs-empty-actions';
+            button.textContent = tr('codeStudio.testsAll', 'Run all tests');
+            actions.append(button);
+            empty.append(actions);
+        }
+    }
 
     registerStudioCommands('view', [
         ['tests-results', () => tr('codeStudio.testsResults', 'Test results'), {
-            icon: 'output', why: notAvailable, when: () => viewTable.has('test-results'), checked: () => viewIsVisible('test-results'), run: () => showView('test-results', { focus: true })
+            icon: 'output', words: ['test output', 'testausgabe', 'failed tests', 'fehlgeschlagene tests'], checked: () => viewIsVisible('test-results'), run: () => toggleView('test-results')
         }]
     ]);
+    on('tests', renderTestResults);
+
+;
+/* ui/js/desktop/apps/code-studio/tests-page.js */
+    // The right side of the results: a test, a run or what went wrong outside of the tests. Everything a program has written is
+    // only ever text here, and no button is made of it.
+    //   createTestPage(host)   { show(item), focus(), dispose() }, item as testResultItems() gives it
+
+    const TEST_COMPARE = window.CodeStudioTestCompare;
+    const TEST_COMPARE_LINES = 7;          // from here on the comparison is worth a tab of its own
+    const TEST_OUTPUT_SHOWN = 200 * 1024;  // of a long output only the end is drawn
+
+    function createTestPage(host) {
+        host.innerHTML = `<header class="cs-result-head">
+                <button type="button" class="cs-iconbtn is-small cs-result-back">${csIcon('back', 14)}</button>
+                <span class="cs-test-sign"></span><h3 class="cs-result-title"></h3><button type="button" class="cs-result-place"></button><span class="cs-result-time"></span>
+                <div class="cs-result-actions"></div>
+            </header>
+            <div class="cs-result-body cs-scroll" tabindex="0"></div>`;
+        const [head, body] = host.children;
+        const back = head.querySelector('.cs-result-back');
+        const backText = tr('codeStudio.testsBack', 'Back to the list');
+        const page = { host, head, body, item: null, drawn: '', output: null, cleanUp: null };
+        setAttribute(back, 'title', backText);
+        setAttribute(back, 'aria-label', backText);
+        back.addEventListener('click', bind(() => {
+            testChoice().page = 'list';
+            renderTestResults();
+            state.testResults.list.focus(Math.max(0, state.testResults.list.items.findIndex(item => item.key === state.testResults.shown)));
+        }));
+        head.querySelector('.cs-result-place').addEventListener('click', bind(() => openResultPlace(page.item, {})));
+        body.addEventListener('keydown', bind(event => {
+            if (event.key !== 'Escape' || event.target !== body) return;
+            event.preventDefault();
+            event.stopPropagation();
+            state.testResults.list.focus(Math.max(0, state.testResults.list.items.findIndex(item => item.key === state.testResults.shown)));
+        }));
+        return {
+            show(item) {
+                const isOther = !page.item || page.item.key !== item.key;
+                page.item = item;
+                if (item.kind === 'run') drawTestRunPage(page, item.record);
+                else if (item.kind === 'notice') drawTestNoticePage(page, item.notice);
+                else drawTestNodePage(page, item.node);
+                if (isOther) body.scrollTop = item.kind === 'run' ? body.scrollHeight : 0;
+            },
+            focus: () => body.focus({ preventScroll: true }),
+            dispose() { if (page.cleanUp) page.cleanUp(); }
+        };
+    }
+
+    /* ---- The head ---- */
+
+    function drawResultHead({ head }, { sign, title, tip = title, place = '', time = '', actions }) {
+        const at = head.querySelector('.cs-result-place');
+        const name = head.querySelector('.cs-result-title');
+        drawTestSign(head.querySelector('.cs-test-sign'), sign, 16);
+        setText(name, title);
+        setAttribute(name, 'title', tip);
+        at.hidden = !place;
+        setText(at, place ? place.slice(place.lastIndexOf('/') + 1) : '');
+        setAttribute(at, 'title', place ? `${place}\n${tr('codeStudio.testToPlace', 'Go to the place')}` : null);
+        setText(head.querySelector('.cs-result-time'), time);
+        syncChildren(head.querySelector('.cs-result-actions'), actions.filter(Boolean).map(action => ({ key: action.id, action })), ({ action }) => {
+            const button = studioButton(`cs-btn is-small${action.id === 'aura' ? ' is-ai' : ''}`, () => button.csAction.run());
+            button.dataset.resultAction = action.id;
+            button.innerHTML = '<span class="cs-action-icon"></span><span></span>';
+            return button;
+        }, (button, { action }) => {
+            button.csAction = action;
+            setIcon(button.firstChild, action.icon, 14);
+            setText(button.lastChild, action.label);
+            button.disabled = !!action.reason;
+            setAttribute(button, 'title', [action.label, action.reason].filter(Boolean).join('\n')); // In a narrow view the words are hidden.
+        });
+    }
+
+    // The test stays on the page while it runs again.
+    function testAgainAction(run, reason = testsReason()) {
+        return {
+            id: 'again', icon: 'restart', label: tr('codeStudio.testAgain', 'Run again'), reason,
+            run() {
+                testChoice().keeps = state.testResults.page && state.testResults.shown;
+                run();
+            }
+        };
+    }
+
+    // Draws the body only when it is another one, so a selection in it stays.
+    function drawResultBody(page, key, parts) {
+        if (page.drawn === key) return false;
+        page.drawn = key;
+        if (page.cleanUp) page.cleanUp();
+        Object.assign(page, { cleanUp: null, output: null });
+        page.body.replaceChildren(...parts().filter(Boolean));
+        return true;
+    }
+
+    function resultPart(tag, className, text) {
+        const element = document.createElement(tag);
+        element.className = className;
+        if (text !== undefined) element.textContent = text;
+        return element;
+    }
+
+    function resultLine(text, tone) {
+        const line = resultPart('p', 'cs-result-note', text);
+        if (tone) line.dataset.csTone = tone;
+        return line;
+    }
+
+    /* ---- A test ---- */
+
+    let resultSerial = 0;
+    const resultIds = new WeakMap();    // a number for each result, to see whether it is still the same
+
+    function resultId(result) {
+        if (!result) return 0;
+        if (!resultIds.has(result)) resultIds.set(result, resultSerial += 1);
+        return resultIds.get(result);
+    }
+
+    function drawTestNodePage(page, node) {
+        const { model } = testBook();
+        const { result } = node;
+        const stands = model.stateOf(node);
+        const failure = result && result.state === 'failed' ? result.failure : null;
+        const place = testPlace(node);
+        const output = model.outputOf(node);
+        const time = testTimeText(result);
+        const hasFailed = !!result && result.state === 'failed';
+        drawResultHead(page, {
+            sign: stands, title: testNodeWay(node), place: testPlaceLabel(place),
+            time: node.live ? testStateText(stands) : [testStateText(stands), time || (result && ['passed', 'failed'].includes(result.state) && !node.children.length ? tr('codeStudio.testNoTime', 'Time unknown') : '')].filter(Boolean).join(', '),
+            actions: [
+                place.path && { id: 'place', icon: 'goto-line', label: tr('codeStudio.testToPlaceShort', 'To the place'), run: () => openTest(node, {}) },
+                testAgainAction(() => runTestNode(node), testsReason() || (testNodeScope(node) ? '' : tr('codeStudio.testsWhole', 'This tool reports no single tests.'))),
+                hasFailed && canFixTests() && { id: 'aura', icon: 'ai-fix', label: fixText(), run: () => { fixTestNode(node); } }
+            ]
+        });
+        page.host.classList.toggle('is-old', !!node.live);
+        // Beside a comparison the first line of the message is enough.
+        const message = failure && failure.message || '';
+        const isShort = !!failure && !!failure.labels && message.trim().includes('\n');
+        const asked = result && result.run.isOver ? testAskedText(result.run) : '';
+        drawResultBody(page, ['test', node.key, resultId(result), stands === 'none', output.text.length, asked].join('|'), () => [
+            asked && resultLine(asked),
+            stands === 'none' && resultLine(result && result.state !== 'none' ? tr('codeStudio.testBelowNone', 'A test in it has no result.') : tr('codeStudio.testNoEnd', 'The test did not come to its end, so nobody knows how it would have ended.'), 'warning'),
+            result && result.state === 'skipped' && result.reason && resultLine(tr('codeStudio.testSkipReason', 'Reason: {{reason}}', { reason: RUNS.cleanLabel(result.reason, 2000) })),
+            hasFailed && !failure && resultLine(node.children.length ? tr('codeStudio.testBelowFailed', 'A test in it has failed.') : tr('codeStudio.testNoMessage', 'The tool gave no reason. The output can say more.')),
+            message && resultPart('pre', 'cs-result-message', isShort ? message.trim().split('\n')[0] : message),
+            failure && failure.labels && comparisonPart(node, failure),
+            ...(failure && failure.also || []).map(alsoPart),
+            isShort && foldedPart(tr('codeStudio.testWholeMessage', 'The whole message'), message),
+            failure && failure.stack && foldedPart(tr('codeStudio.testStack', 'Where it happened'), failure.stack),
+            output.text && titledOutput(output.text),
+            !failure && !output.text && stands !== 'none' && resultLine(result ? tr('codeStudio.testSilent', 'This test has written nothing.') : tr('codeStudio.testNeverRan', 'Not run yet'))
+        ]);
+    }
+
+    // Another failure of the same test, with its place.
+    function alsoPart({ message, path, line }) {
+        const part = resultPart('div', 'cs-result-also');
+        part.append(resultPart('pre', 'cs-result-message', message || ''));
+        if (!path) return part;
+        const place = { path: projectPath('', path), line: line || 1 };
+        const button = studioButton('cs-result-place', () => openTestPlace(place));
+        button.textContent = `${baseName(path)}${line ? ':' + line : ''}`;
+        button.title = testPlaceLabel(place);
+        part.append(button);
+        return part;
+    }
+
+    function foldedPart(title, text) {
+        const part = resultPart('details', 'cs-result-more');
+        const head = resultPart('summary', '');
+        head.innerHTML = csIcon('chevron-down', 12);
+        head.append(title);
+        part.append(head, resultPart('pre', 'cs-result-output', text));
+        return part;
+    }
+
+    function titledOutput(text) {
+        const part = resultPart('section', 'cs-result-printed');
+        part.append(resultPart('h4', '', tr('codeStudio.testOutput', 'Output')), resultPart('pre', 'cs-result-output', text));
+        return part;
+    }
+
+    function comparisonPart(node, failure) {
+        const sides = testComparedSides(failure);
+        const part = resultPart('section', 'cs-result-compare');
+        const columns = resultPart('div', 'cs-result-sides');
+        const pieces = TEST_COMPARE.comparedValues(sides[0].text, sides[1].text);
+        sides.forEach(({ id, label, text }, at) => {
+            const side = resultPart('figure', 'cs-result-side');
+            const value = resultPart('pre', 'cs-scroll');
+            side.dataset.side = id;
+            pieces[at].forEach(piece => value.append(piece.isOther ? resultPart('mark', '', piece.text) : piece.text));
+            if (!text) value.append(resultPart('i', '', tr('codeStudio.testEmptyValue', 'empty')));
+            value.tabIndex = 0;
+            const name = resultPart('figcaption', '', label);
+            name.id = `cs-side-${studioDomId()}`;
+            value.setAttribute('aria-labelledby', name.id);
+            side.append(name, value);
+            columns.append(side);
+        });
+        part.append(columns);
+        const foot = resultPart('div', 'cs-result-foot');
+        if (failure.from === 'text') foot.append(resultPart('span', '', tr('codeStudio.testFromText', 'Read from the message')));
+        if (sides.some(({ text }) => text.split('\n').length >= TEST_COMPARE_LINES)) {
+            const open = studioButton('cs-btn is-small', () => openTestComparison(node, sides));
+            open.innerHTML = csIcon('diff', 14);
+            open.append(tr('codeStudio.testOpenCompare', 'Open the comparison'));
+            foot.append(open);
+        }
+        if (foot.firstChild) part.append(foot);
+        return part;
+    }
+
+    function openTestComparison(node, sides) {
+        const path = testNodeFile(node);
+        const name = testNodeName(node, 60);
+        const side = ({ id, label, text }) => ({ type: 'text', path, text, name: label, label: JSON.stringify([node.key, id, text]) });
+        // Red is what came and green what should be there, as on the page.
+        const of = id => side(sides.find(one => one.id === id));
+        openDiff(of('actual'), of('expected'), { path, title: tr('codeStudio.testCompareTab', '{{name}} (comparison)', { name }) });
+    }
+
+    /* ---- What went wrong outside of the tests ---- */
+
+    function drawTestNoticePage(page, notice) {
+        const { run: record, path, line, text, code } = notice;
+        const place = path ? { path: projectPath('', path), line: line || 1 } : null;
+        const problem = place && code !== 'tool_missing' ? { file: place.path, line: place.line, column: 1, severity: 'error', message: text, source: TEST_PROBLEMS } : null;
+        const canFix = aiState(problem ? 'edit' : 'agent').available && code !== 'tool_missing';
+        page.host.classList.toggle('is-old', testsAreRunning());
+        drawResultHead(page, {
+            sign: record.isSoft ? 'soft' : 'failed', title: testNoticeTitle(notice), place: place ? testPlaceLabel(place) : '',
+            actions: [
+                place && { id: 'place', icon: 'goto-line', label: tr('codeStudio.testToPlaceShort', 'To the place'), run: () => openTestPlace(place) },
+                testAgainAction(() => { repeatTests(record); }),
+                canFix && { id: 'aura', icon: 'ai-fix', label: fixText(), run: () => { if (problem) fixProblem(problem); else fixTestRun(record); } }
+            ]
+        });
+        drawResultBody(page, ['notice', notice.key, resultId(notice), record.isOver].join('|'), () => {
+            const tool = resultPart('div', 'cs-result-missing');
+            if (code === 'tool_missing') page.cleanUp = showMissing(tool, { tool: notice.tool || '', project: ownerProjectOf(record), close: false, then: () => { repeatTests(record); } });
+            return [
+                code === 'tool_missing' && tool,
+                text && resultPart('pre', 'cs-result-message', text),
+                (!text || !path) && record.text && titledOutput(shownOutput(record.text))
+            ];
+        });
+    }
+
+    function ownerProjectOf(record) { return (testBook().owners.find(owner => owner.key === record.key) || {}).project || null; }
+
+    // The whole run, for Aura: the command and the end of what it has written.
+    async function fixTestRun(record) {
+        const instance = state;
+        const isRead = await testOutputIsRead(record);
+        if (!isLiveInstance(instance)) return false;
+        return runWithInstance(instance, () => {
+            const run = testRunOf(record);
+            if (isRead && run) return fixRun({ command: runCommandText(run), cwd: projectPath(codeStudioDesktopPath(run.cwd)), exitCode: run.exit_code, output: record.text });
+            flashStatus(tr('codeStudio.runOutputNotHere', 'The output could not be read completely, so Aura was not asked.'), 6000);
+            return false;
+        });
+    }
+
+    /* ---- A run ---- */
+
+    function drawTestRunPage(page, record) {
+        const run = testRunOf(record);
+        const active = !record.isOver;
+        const { model } = testBook();
+        const root = model.root(record.key);
+        const isWhole = !!root && root.owner.whole;
+        const view = run ? viewOfRun(run) : null;
+        const ended = view && !RUNS.isActive(run);
+        const hasTrouble = model.notices(record.key).some(notice => notice.run === record && notice.code === 'run_error');
+        page.host.classList.remove('is-old');
+        drawResultHead(page, {
+            sign: testRunState(record), title: record.name, time: ended ? runText(RUNS.duration(RUNS.lasted(run, runsNow()))) : '',
+            actions: [
+                active ? { id: 'stop', icon: 'stop', label: tr('codeStudio.stop', 'Stop'), run: stopTests } : testAgainAction(() => { repeatTests(record); }),
+                !active && (hasTrouble || isWhole && testRunState(record) === 'failed') && canFixTests() && { id: 'aura', icon: 'ai-fix', label: fixText(), run: () => { fixTestRun(record); } }
+            ]
+        });
+        if (drawResultBody(page, ['run', record.key, record.order === Infinity ? record.name : record.order].join('|'), () => {
+            const said = resultPart('div', 'cs-result-said');
+            const pre = resultPart('pre', 'cs-result-output');
+            page.output = { said, pre, length: 0, isCut: false };
+            return [said, pre];
+        })) page.body.scrollTop = 0;
+        drawRunSaid(page.output.said, record, { run, view, ended, isWhole });
+        drawRunText(page, record);
+    }
+
+    // What is known about the run besides its output.
+    function drawRunSaid(host, record, { view, ended, isWhole }) {
+        const { model } = testBook();
+        const note = testRunNote(record);
+        const parts = testCountParts(model.tally(record), { all: false });
+        const isOdd = ended && !note && !['done', 'failed'].includes(view.state);
+        const lines = [
+            ...(note ? [note] : []),
+            ...(isOdd ? [{ text: [runText(view.word), runText(view.detail)].filter(Boolean).join(' '), tone: view.tone }] : []),
+            ...(parts.length ? [{ parts }] : []),
+            ...(record.isOver && model.notices(record.key).some(notice => notice.run === record && notice.code === 'no_tests') ? [{ text: tr('codeStudio.testsNoneRan', 'The tool found no tests to run.'), tone: 'warning' }] : []),
+            ...(isWhole ? [{ text: tr('codeStudio.testsWhole', 'This tool reports no single tests.') }] : []),
+            ...(testAskedText(record) ? [{ text: testAskedText(record) }] : []),
+            ...(!record.id && !record.isOver ? [{ text: tr('codeStudio.testsWaitTurn', 'Waiting for its turn…') }] : [])
+        ];
+        host.hidden = !lines.length;
+        syncChildren(host, lines.map((line, at) => ({ key: (line.parts ? 'parts' : 'text') + at, ...line })), () => resultPart('p', 'cs-result-note'), (line, { text, tone, parts: some }) => {
+            if (some) drawTestParts(line, some);
+            else setText(line, text);
+            setAttribute(line, 'data-cs-tone', tone || null);
+        });
+    }
+
+    function shownOutput(text) {
+        if (text.length <= TEST_OUTPUT_SHOWN) return text;
+        const end = text.slice(-TEST_OUTPUT_SHOWN);
+        return `…\n${end.slice(end.indexOf('\n') + 1)}`;
+    }
+
+    // New lines are added below the others, so a selection stays and a long output costs no more than a short one. Who has
+    // scrolled up stays there.
+    function drawRunText({ body, output }, record) {
+        const { pre } = output;
+        const { text, dropped } = record;
+        const total = dropped + text.length;
+        if (total === output.length) {
+            if (!total && record.isOver && !pre.firstChild && output.said.hidden) pre.append(resultPart('i', '', tr('codeStudio.testsSilentRun', 'The run has written nothing.')));
+            return;
+        }
+        const isAtEnd = body.scrollHeight - body.scrollTop - body.clientHeight < 40;
+        const added = total - output.length;
+        if (output.length && added <= text.length && pre.textContent.length + added <= 2 * TEST_OUTPUT_SHOWN) pre.lastChild.appendData(text.slice(-added));
+        else pre.textContent = shownOutput(text);
+        output.length = total;
+        if (isAtEnd) body.scrollTop = body.scrollHeight;
+    }
 
 ;
 /* ui/js/desktop/apps/code-studio/tests-editor.js */
-    // The tests in the text: the line above a test that starts it, and the mark at the line that failed, setEditorMarks(tab,
-    // 'test', marks). It listens to 'tests' and 'editor-mount' and offers nothing to the other parts.
+    // The tests in the text.
+    //   Above a test     a row that starts it and shows how it stands, see editor-lens.js. Above a function the tests that use it, as
+    //                    far as the language server has told who does (lsp-counts.js)
+    //   Where it failed  a sign beside the number and a few words behind the line, which are not a part of the text
+    //   testLineNow(tab, line, node)   where a line of the last run, or a test, is now
+    // Results are those of the text that ran. As soon as the file is another one they turn grey, and get their colour back when
+    // the change is undone. The marks move with their lines, see editor-marks.js.
+
+    const TEST_TEXT_LENGTH = 80;
+    const TEST_TEXT_LEAST = 90;            // pixels: with less room only the sign is there
+    const TEST_MARKS_MAX = 500;            // in one file
+    const TEST_SOURCES_MAX = 40;           // files that are read to know which test a place is in
+
+    /* ---- The text that ran ---- */
+
+    // The texts of the open files as they are on the disk when the tests start: path -> document or text.
+    function openTestTexts(id) {
+        const texts = new Map();
+        windowsOnWorkspace(id).forEach(instance => runWithInstance(instance, () => state.openTabs.filter(isSourceTab).forEach(tab => {
+            const doc = tab.modified ? String(tab.saved || '') : tabDoc(tab);
+            if (doc && !texts.has(tab.path)) texts.set(tab.path, doc);
+        })));
+        return texts;
+    }
+
+    // null: nobody knows what ran, for example after a reload. Then the file counts as it is.
+    function textOfRun(record, path) { return record && record.texts ? record.texts.get(path) || null : null; }
+
+    function isTextOfRun(record, tab) {
+        const then = textOfRun(record, tab.path);
+        const doc = tabDoc(tab);
+        if (!then || !doc) return true;
+        const known = tab.testText;
+        if (known && known.then === then && known.doc === doc) return known.isSame;
+        const isSame = typeof then === 'string' ? doc.length === then.length && doc.toString() === then : then === doc || then.eq(doc);
+        tab.testText = { then, doc, isSame };
+        return isSame;
+    }
+
+    // A line of the text that ran in the text of now. 0: it is gone.
+    function lineSinceRun(record, tab, line) {
+        const doc = tabDoc(tab);
+        if (!doc || isTextOfRun(record, tab)) return line;
+        const then = textOfRun(record, tab.path).toString().split('\n');
+        const now = doc.toString().split('\n');
+        const at = line - 1;
+        if (at >= then.length) return line;
+        let head = 0, tail = 0;
+        while (head < then.length && head < now.length && then[head] === now[head]) head += 1;
+        if (at < head) return line;
+        while (tail < then.length - head && tail < now.length - head && then[then.length - 1 - tail] === now[now.length - 1 - tail]) tail += 1;
+        if (at >= then.length - tail) return line + now.length - then.length;
+        // In the part that is another one: the same line nearest to where it was.
+        const places = now.flatMap((text, place) => (place >= head && place < now.length - tail && text === then[at] ? [place] : []));
+        return places.length ? places.reduce((best, place) => (Math.abs(place - at) < Math.abs(best - at) ? place : best)) + 1 : 0;
+    }
+
+    function testLineNow(tab, line, node) {
+        if (node && node.kind !== 'file') {
+            const test = testsInTab(tab).find(one => one.id === (node.test || {}).id);
+            if (test) return test.line;
+        }
+        const [view] = editorViewsOf(tab);
+        const mark = view && !node ? editorMarks(view.state, 'test').find(one => one.ran === line) : null;
+        if (mark) return mark.line;
+        const record = testBook().last.get((testOwnerOf(tab.path) || {}).key);
+        return record && !node ? lineSinceRun(record, tab, line) || line : line;
+    }
+
+    /* ---- The tests of the text ---- */
+
+    // What stands in the text now, also when it is not saved.
+    function testsInTab(tab) {
+        const owner = isSourceTab(tab) ? testOwnerOf(tab.path) : null;
+        const doc = owner && tabDoc(tab);
+        if (!doc || isHugeText(doc)) return [];
+        const known = tab.testsFound;
+        if (known && known.doc === doc && known.owner === owner) return known.tests;
+        const path = codeStudioDesktopPath(tab.path);
+        const file = owner.dir ? path.slice(owner.dir.length + 1) : path;
+        const tests = TEST_SCAN.testsInLines(owner.runner, doc.toString().split('\n').map((text, at) => ({ file, line: at + 1, text })));
+        tab.testsFound = { doc, owner, tests };
+        return tests;
+    }
+
+    const TEST_LENS_ICONS = { passed: 'success', failed: 'error', skipped: 'skipped', running: 'loading', waiting: 'clock', none: 'help', unknown: 'run' };
+
+    // How the nodes stand together, the worst first.
+    function commonTestState(nodes) {
+        const states = new Set(nodes.map(node => (node ? testBook().model.stateOf(node) : 'unknown')));
+        return ['running', 'waiting', 'failed', 'none', 'unknown', 'passed', 'skipped'].find(name => states.has(name)) || 'unknown';
+    }
+
+    function testLensItem(owner, tests, { text, tab = null }) {
+        const { model } = testBook();
+        const nodes = tests.map(test => model.test(owner.key, test.id));
+        const stands = commonTestState(nodes);
+        const results = nodes.map(node => node && node.result).filter(Boolean);
+        const isOld = !!tab && results.some(result => !isTextOfRun(result.run, tab)) && !['running', 'waiting'].includes(stands);
+        const why = testsReason();
+        const failed = nodes.map(node => node && node.result && node.result.failure).find(Boolean);
+        const said = stands === 'unknown' ? '' : [testStateText(stands), nodes.length === 1 ? testTimeText(results[0]) : ''].filter(Boolean).join(', ');
+        const title = [
+            why || (tests.length === 1 && !tests[0].group ? tr('codeStudio.testLensRun', 'Run this test') : tr('codeStudio.testLensRunAll', 'Run these tests')),
+            said, isOld ? testOldText() : '', failed && stands === 'failed' ? testFailureLine(failed, 200) : ''
+        ].filter(Boolean).join('\n');
+        return {
+            text, icon: TEST_LENS_ICONS[stands], title, tone: isOld ? '' : (TEST_SIGNS[stands] || [])[1] === 'muted' ? '' : TEST_SIGNS[stands][1],
+            run: why ? null : () => runTests({ owner: owner.key, tests })
+        };
+    }
+
+    function testOldText() { return tr('codeStudio.testChangedSince', 'Changed since the last run'); }
+
+    registerLensProvider('test', {
+        order: 20,
+        provide(tab, symbols) {
+            const owner = isSourceTab(tab) && !tab.problem ? testOwnerOf(tab.path) : null;
+            if (!owner) return testedFunctions(tab, symbols);
+            if (!owner.runner.can.one) return [];
+            return testsInTab(tab).map(test => ({
+                line: test.line,
+                items: [testLensItem(owner, [test], { tab, text: test.group ? tr('codeStudio.testLensGroup', 'Tests of this group') : tr('codeStudio.testLens', 'Test: {{name}}', { name: RUNS.cleanLabel(test.name, 60) }) })]
+            }));
+        }
+    });
+
+    /* ---- The tests of a function ---- */
+
+    // Which of the places that use a function lie in a test. The files of the tests are read once.
+    function testedFunctions(tab, symbols) {
+        if (!isSourceTab(tab) || tab.problem || !tab.counts || !countLanguage(tab)) return [];
+        const { known } = tabCounts(tab);
+        return COUNTS_MODEL.countedSymbols(symbols).flatMap(({ key, symbol }) => {
+            const places = ((known.get(key) || {}).places || []).filter(({ path }) => testOwnerOf(path));
+            const owner = places.length ? testOwnerOf(places[0].path) : null;
+            if (!owner || !owner.runner.can.one) return [];
+            const tests = new Map();
+            places.filter(({ path }) => testOwnerOf(path) === owner).forEach(({ path, line }) => {
+                const test = testOfPlace(owner, path, line, tab);
+                if (test && !test.group) tests.set(test.id, test);
+            });
+            const list = [...tests.values()];
+            if (!list.length) return [];
+            const text = list.length === 1 ? tr('codeStudio.testLens', 'Test: {{name}}', { name: RUNS.cleanLabel(list[0].name, 60) }) : countedText('codeStudio.testsCount', ['1 test', '{{count}} tests', '{{count}} tests'], list.length);
+            return [{ line: symbol.line, items: [testLensItem(owner, list, { text })] }];
+        });
+    }
+
+    function testOfPlace(owner, path, line, tab) {
+        const sources = state.testSources || (state.testSources = new Map());
+        const source = sources.get(path);
+        if (source && source.texts) return TEST_SCAN.testAtLine(source.tests, source.texts, line);
+        if (source || sources.size >= TEST_SOURCES_MAX) return null;
+        const mine = { texts: null, tests: [] };
+        sources.set(path, mine);
+        const instance = state;
+        const file = codeStudioDesktopPath(path);
+        readTestFile(requestsOf(instance), file).then(text => {
+            if (text === null || instance.testSources !== sources || sources.get(path) !== mine) return;
+            const name = owner.dir ? file.slice(owner.dir.length + 1) : file;
+            mine.texts = text.split('\n');
+            mine.tests = TEST_SCAN.testsInLines(owner.runner, mine.texts.map((content, at) => ({ file: name, line: at + 1, text: content })));
+            runWithInstance(instance, () => { if (state.openTabs.includes(tab)) refreshLenses(tab); });
+        }, () => { sources.delete(path); });
+        return null;
+    }
+
+    /* ---- Where a test failed ---- */
+
+    // "got 2, want 3", or the first line of the message.
+    function testFailureLine({ message, labels, expected, actual }, most = TEST_TEXT_LENGTH) {
+        const short = value => typeof value === 'string' && value.length <= 30 && !value.includes('\n');
+        if (labels && short(expected) && short(actual)) {
+            const values = { actual: RUNS.cleanLabel(actual, 30) || '""', expected: RUNS.cleanLabel(expected, 30) || '""' };
+            return RUNS.cleanLabel(labels[0] === 'left' ? tr('codeStudio.testSidesLine', 'left {{actual}}, right {{expected}}', values) : tr('codeStudio.testValuesLine', 'got {{actual}}, expected {{expected}}', values), most);
+        }
+        // "Received unexpected error:" says nothing without the line below it.
+        const [first = '', second = ''] = String(message || '').split('\n').map(line => line.trim()).filter(Boolean);
+        return RUNS.cleanLabel((first.endsWith(':') ? `${first} ${second}` : first) || tr('codeStudio.testFailed', 'Failed'), most);
+    }
+
+    // path -> [{ line, key, text, count, record }] for these files, one for each line. The first failure of a line stands for all.
+    function failedLines(paths) {
+        const { model } = testBook();
+        const files = new Map();
+        model.failed().forEach(node => {
+            const { result } = node;
+            const failure = result && result.state === 'failed' ? result.failure : null;
+            if (!failure) return;
+            [failure, ...(failure.also || [])].filter(place => place.path && place.line).forEach(place => {
+                const path = projectPath('', place.path);
+                if (!paths.has(path)) return;
+                if (!files.has(path)) files.set(path, new Map());
+                const lines = files.get(path);
+                if (lines.has(place.line)) lines.get(place.line).nodes.add(node.key);
+                else lines.set(place.line, { line: place.line, key: node.key, text: testFailureLine(place), nodes: new Set([node.key]), record: result.run });
+            });
+        });
+        return files;
+    }
+
+    const testTextParts = onceForEditor(cm => {
+        const setOld = cm.StateEffect.define();
+        const open = cm.Facet.define();    // (key) => shows the result
+        // Every edit makes the results old at once. Whether it was taken back is looked at when nobody types.
+        const old = cm.StateField.define({
+            create: () => false,
+            update(value, transaction) {
+                const effect = transaction.effects.find(one => one.is(setOld));
+                return effect ? effect.value : value || transaction.docChanged;
+            }
+        });
+        class TestText extends cm.WidgetType {
+            constructor(mark, isOld) {
+                super();
+                Object.assign(this, { key: mark.node, text: mark.count > 1 ? `${mark.text} (+${mark.count - 1})` : mark.text, isOld });
+            }
+
+            eq(other) { return other.key === this.key && other.text === this.text && other.isOld === this.isOld; }
+
+            // Like the name behind the line in blame-line.js: without a size of its own it never moves or breaks the line.
+            toDOM(view) {
+                const place = document.createElement('span');
+                place.className = `cs-test-line${this.isOld ? ' is-old' : ''}`;
+                place.setAttribute('aria-hidden', 'true');    // The sign beside the number has the words.
+                const text = document.createElement('span');
+                text.textContent = this.text;
+                if (this.isOld) text.title = testOldText();
+                text.addEventListener('mousedown', event => event.preventDefault());
+                text.addEventListener('click', () => view.state.facet(open).forEach(run => run(this.key)));
+                place.append(text);
+                return place;
+            }
+
+            ignoreEvent() { return true; }
+        }
+        const { field: marks } = editorMarkParts(cm);
+        const drawn = cm.EditorView.decorations.compute([marks, old, 'doc'], editorState => {
+            const isOld = editorState.field(old);
+            const lines = new Set();
+            const texts = editorMarks(editorState, 'test').filter(({ line }) => line <= editorState.doc.lines && !lines.has(line) && lines.add(line))
+                .map(mark => cm.Decoration.widget({ widget: new TestText(mark, isOld || !!mark.edited), side: 2 }).range(editorState.doc.line(mark.line).to));
+            return cm.Decoration.set(texts, true);
+        });
+        // The words end where the editor ends, whatever is in front of them.
+        const fit = cm.ViewPlugin.define(view => {
+            const measure = {
+                key: 'cs-test-line',
+                read: () => {
+                    const texts = Array.from(view.contentDOM.querySelectorAll('.cs-test-line'));
+                    if (!texts.length) return [];
+                    const right = view.scrollDOM.getBoundingClientRect().left + view.scrollDOM.clientWidth - minimapWidth(view);
+                    return texts.map(element => [element.firstChild, Math.floor(right - element.getBoundingClientRect().left - 2 * view.defaultCharacterWidth - 12)]);
+                },
+                write: rooms => rooms.forEach(([text, room]) => {
+                    text.hidden = room < TEST_TEXT_LEAST;
+                    text.style.maxWidth = Math.max(0, room) + 'px';
+                })
+            };
+            view.requestMeasure(measure);
+            return { update(update) { if (update.docChanged || update.viewportChanged || update.geometryChanged || update.transactions.length) view.requestMeasure(measure); } };
+        });
+        return { setOld, old, open, extensions: [old, drawn, fit] };
+    });
+
+    registerEditorExtension('test-line', {
+        order: 80,
+        create: (_tab, cm) => [testTextParts(cm).extensions, testTextParts(cm).open.of(bind(key => showTestResult(key)))]
+    });
+
+    // Whether the end of this line is taken. Two texts would lie on each other.
+    function testTextAt(view, line) { return editorMarks(view.state, 'test').some(mark => mark.line === line); }
+
+    registerGutterSign('test', {
+        lane: 'signs', order: 30,
+        sign: mark => {
+            const isOld = !!mark.edited || !!mark.isOld;
+            const more = mark.count > 1 ? countedText('codeStudio.testMoreHere', ['', '', '{{count}} tests failed here'], mark.count) : '';
+            return { icon: 'error', tone: isOld ? 'muted' : 'danger', title: [mark.text, more, isOld ? testOldText() : ''].filter(Boolean).join('\n') };
+        },
+        press: ({ mark }) => { if (mark) showTestResult(mark.node); },
+        menu: ({ mark, event }) => {
+            const node = mark && testBook().model.node(mark.node);
+            if (node) openMenu(event, () => testNodeMenu(node));
+        }
+    });
+
+    // Marks that are there stay where the edits have moved them. New ones are looked for in the text of now.
+    function markFailedLines(tab, files = failedLines(new Set([tab.path]))) {
+        const [view] = editorViewsOf(tab);
+        if (!view) return;
+        const now = new Map(editorMarks(view.state, 'test').map(mark => [mark.id, mark]));
+        const places = isHugeText(view.state.doc) ? [] : [...(files.get(tab.path) || new Map()).values()].slice(0, TEST_MARKS_MAX);
+        const marks = places.flatMap(({ line, key, text, nodes, record }) => {
+            const id = `${record.key}|${record.id || record.order}|${line}`;
+            const known = now.get(id);
+            const place = known ? known.line : lineSinceRun(record, tab, line);
+            return place ? [{ line: place, id, ran: line, tone: 'danger', node: key, text, count: nodes.size, ...(known && known.edited ? { edited: true } : {}) }] : [];
+        });
+        const isOld = places.some(({ record }) => !isTextOfRun(record, tab));
+        setEditorMarks(tab, 'test', marks.map(mark => ({ ...mark, isOld })));
+        const { setOld, old } = testTextParts();
+        updateEditorStates(tab, editorState => (editorState.field(old, false) === isOld || editorState.field(old, false) === undefined ? null : { effects: setOld.of(isOld) }));
+    }
+
+    // How the tests of a file stand, as one text: only when it changes the rows are drawn again.
+    function testFace(tab) {
+        const owner = testOwnerOf(tab.path);
+        const { model, last } = testBook();
+        if (!owner) return tab.counts ? [...last.values()].map(record => `${record.order}${record.isOver}`).join() : '';
+        return testsInTab(tab).map(test => {
+            const node = model.test(owner.key, test.id);
+            return node ? `${model.stateOf(node)}${node.result ? resultId(node.result) : ''}` : '-';
+        }).join() + !!testsReason();
+    }
+
+    function drawTestsInTabs() {
+        const tabs = state.openTabs.filter(tab => isSourceTab(tab) && editorViewsOf(tab).length);
+        if (!tabs.length) return;
+        const files = failedLines(new Set(tabs.map(tab => tab.path)));
+        tabs.forEach(tab => {
+            markFailedLines(tab, files);
+            const face = testFace(tab);
+            if ((tab.testFace || '') === face) return;
+            tab.testFace = face;
+            refreshLenses(tab);
+        });
+    }
+
+    // In a piece of time of its own, so that no key press has to wait for the trees and the text together.
+    on('tests', () => {
+        if (state.testTabsTimer) return;
+        const instance = state;
+        instance.testTabsTimer = setTimeout(bind(() => {
+            instance.testTabsTimer = 0;
+            drawTestsInTabs();
+        }));
+    });
+    on('editor-mount', ({ tab }) => { if (isSourceTab(tab)) markFailedLines(tab); });
+    // The rows above the tests are asked again by themselves, after the same pause.
+    on('file-change', ({ tab }) => {
+        clearTimeout(tab.testTimer);
+        if (editorViewsOf(tab).length && editorMarks(editorViewsOf(tab)[0].state, 'test').length) tab.testTimer = setTimeout(bind(() => { if (state.openTabs.includes(tab)) markFailedLines(tab); }), LENS_PAUSE_MS);
+    });
+    on('file-save', () => { state.testSources = null; });
+    on('files-changed', () => { state.testSources = null; });
+    on('workspace', () => { state.testSources = null; });
 
 ;
 /* ui/js/desktop/apps/code-studio/port-model.js */
@@ -74376,12 +77834,14 @@ END
     // The files of the workspace as one list, and the symbols that are defined in them. There is one list for each workspace,
     // shared by its windows. For the other parts:
     //   projectFiles()          the names of all files from the workspace on, such as src/app.ts; empty until the list is there
-    //   refreshProjectIndex()   resolves when the list is as fresh as it needs to be
+    //   refreshProjectIndex()   resolves when the list is as fresh as it needs to be. isMissed: somebody looks for a file that is
+    //                           not in it, so it is read again at once unless that takes long
     // The names come from a script in the workspace (project-index-model.js). On a read-only desktop no command may run, so
     // there the folders are read one after the other.
 
     const INDEX_MODEL = window.CodeStudioProjectIndexModel;
     const INDEX_FRESH_MS = 10000;
+    const INDEX_QUICK_MS = 1500;
     const INDEX_FOLDERS = 400;
     const INDEX_SKIPPED = new Set('.git node_modules bower_components .venv venv __pycache__ .tox site-packages .cache .next .nuxt .svn .hg'.split(' '));
     const SYMBOL_HITS = 400;
@@ -74470,11 +77930,12 @@ END
 
     // Reads the list when there is none or when it can be out of date. A large project is read less often. Nothing is thrown:
     // what went wrong stands in error, and the last list stays.
-    function refreshProjectIndex(instance = state) {
+    function refreshProjectIndex(instance = state, { isMissed = false } = {}) {
         const entry = projectIndex(instance);
         const age = Date.now() - entry.at;
         if (entry.loading) return entry.loading;
-        if (entry.files && !entry.changed && age < Math.max(INDEX_FRESH_MS, entry.took * 20)) return Promise.resolve();
+        const isFresh = !(isMissed && entry.took < INDEX_QUICK_MS) && age < Math.max(INDEX_FRESH_MS, entry.took * 20);
+        if (entry.files && !entry.changed && isFresh) return Promise.resolve();
         entry.changed = false;
         entry.loading = loadProjectIndex(instance, entry).then(() => { entry.error = ''; }, err => { entry.error = runWithInstance(instance, () => errorText(err)); }).then(() => {
             entry.at = Date.now();
@@ -74604,8 +78065,8 @@ END
     //   sign, label, marks, detail, detailMarks, end, shortcut, title, indent      what is drawn
     //   off             why it cannot run now
     //   line            the line to show in the editor while the row is chosen
-    // A group has id, label, rows, total (when there are more than the rows), best (its score), pending, tail and empty: the
-    // sentence that is shown when it has no rows.
+    // A group has id, label, rows, total (when there are more than the rows), best (its score), pending (isAgain: there was a list,
+    // but nothing in it fits, so it is read once more), tail and empty: the sentence that is shown when it has no rows.
 
     const PALETTE_MODEL = window.CodeStudioPaletteModel;
     const RECENT_COMMANDS_KEY = 'aurago.codeStudio.recentCommands';
@@ -74671,7 +78132,8 @@ END
         const { rows, total } = findPaletteFiles(query.text, session.more ? PALETTE_ROWS : 12, session);
         return {
             id: 'files', label: tr('codeStudio.files', 'Files'), rows: rows.map(row => fileRow(row.path, query.text, query.line, query.column)), total,
-            best: rows.length ? rows[0].score : 0, pending: !!loading && !files && tr('codeStudio.indexLoading', 'Reading the list of files…')
+            best: rows.length ? rows[0].score : 0,
+            pending: !!loading && (!files || !rows.length) && tr('codeStudio.indexLoading', 'Reading the list of files…'), isAgain: !!files
         };
     }
 
@@ -75036,13 +78498,15 @@ END
 
     // What fits best is chosen, a sentence goes to Aura. Nothing is chosen while the best row can still be missing: as long as
     // the list of files is being read, and when only weak hits stand there and the symbols of the project are on their way. A
-    // list that takes long does not keep a name that fits exactly waiting.
+    // list that takes long does not keep a name that fits exactly waiting, and one that is read again only keeps those waiting
+    // who have found nothing else.
     function firstChoice(groups, query) {
         const rows = groups.flatMap(group => group.rows);
         const aura = rows.find(row => row.key === 'aura');
         if (aura && !aura.off && PALETTE_MODEL.isQuestion(query.text)) return 'aura';
         const certain = groups[0].best >= 880 && (groups[0].id === 'commands' || palette.slow);
-        if (!certain && groups.some(group => group.pending && (group.id === 'files' || !group.rows.length))) return '';
+        const hasOther = groups.some(group => group.rows.length && !group.tail);
+        if (!certain && groups.some(group => group.pending && (group.isAgain ? !hasOther : group.id === 'files' || !group.rows.length))) return '';
         if (palette.symbolsPending && query.mode === 'files' && groups[0].best < 780) return '';
         if (query.mode === 'symbols' && !query.text) {
             const view = focusedEditorView(activeTab());
@@ -75067,7 +78531,14 @@ END
             wantProjectSymbols();
         }
         const { query } = palette;
-        const fresh = paletteGroups(query, palette);
+        let fresh = paletteGroups(query, palette);
+        const hasFiles = fresh.some(group => group.id === 'files' && group.rows.length);
+        if (typed && query.mode === 'files' && query.text && !hasFiles && !palette.lookedAgain) {
+            // A program may have made it a moment ago.
+            palette.lookedAgain = true;
+            readPaletteFiles({ isMissed: true });
+            fresh = paletteGroups(query, palette);
+        } else if (fresh.some(group => group.id === 'files' && group.pending)) readPaletteFiles();
         palette.groups = typed ? fresh : PALETTE_MODEL.mergeGroups(palette.groups, fresh, palette.chosen);
         const waited = !palette.chosen;
         if (typed || waited) palette.chosen = firstChoice(palette.groups, query);
@@ -75110,9 +78581,14 @@ END
     }
 
     // Reads the list of files in the background when it is missing or out of date.
-    function readPaletteFiles() {
+    function readPaletteFiles(options) {
         const session = palette;
-        refreshProjectIndex().then(bind(() => { if (palette === session) updatePalette(false); }));
+        if (session.readsFiles) return;
+        session.readsFiles = true;
+        refreshProjectIndex(state, options).then(bind(() => {
+            session.readsFiles = false;
+            if (palette === session) updatePalette(false);
+        }));
     }
 
     // Changes the field, for example with the button of a prefix.
@@ -75193,7 +78669,7 @@ END
     function buildPalette(query, pick) {
         const session = {
             pick, owner: state, groups: [], rows: [], chosen: '', query: paletteQuery(query, pick), commands: paletteCommands(), more: false, enter: null, html: null, scroll: null,
-            symbolsPending: false, symbolsRunning: false, symbolError: '', slow: false, pointer: ''
+            symbolsPending: false, symbolsRunning: false, symbolError: '', slow: false, pointer: '', readsFiles: false, lookedAgain: false
         };
         const placeholder = pick ? pick.title : tr('codeStudio.palettePlaceholder', 'File, command, symbol or question');
         const key = (shortcut, text) => `<span>${esc(shortcutText(shortcut))} ${text}</span>`;

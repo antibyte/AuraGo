@@ -1,7 +1,12 @@
     // Numbers in the language of the page: counts, sizes and "3 matches in 2 files".
 
+    // Making one costs more than a hundred numbers, and a long list asks for thousands.
+    const numberFormats = new Map();
+
     function formatNumber(value, options) {
-        return new Intl.NumberFormat(document.documentElement.lang || undefined, options).format(value);
+        const key = `${document.documentElement.lang}|${options ? JSON.stringify(options) : ''}`;
+        if (!numberFormats.has(key)) numberFormats.set(key, new Intl.NumberFormat(document.documentElement.lang || undefined, options));
+        return numberFormats.get(key).format(value);
     }
 
     function formatBytes(size) {
