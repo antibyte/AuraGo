@@ -123,7 +123,7 @@ func TestCodeStudioGitOperationsBrowser(t *testing.T) {
     }`)
 
 	d.step("an answer that comes after the window went to another workspace says nothing there", `async()=>{
-        lab.sent.length=0;document.querySelector('.cs-notice [data-notice-close]')?.click();
+        lab.sent.length=0;document.querySelector('.cs-notice > .cs-iconbtn')?.click();
         lab.run('git-refresh');await lab.free();await lab.choose(['old11','old12']);
         const gate=lab.hold={method:'POST',route:'git/operation'};gate.open=new Promise(open=>gate.release=open);
         lab.run('git-cherry-pick');await lab.question();await lab.press('go');

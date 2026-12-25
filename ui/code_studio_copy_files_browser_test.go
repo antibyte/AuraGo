@@ -112,7 +112,7 @@ func TestCodeStudioCopyFilesBrowser(t *testing.T) {
 	step("a copy that is not complete is no copy: what is missing is named, and what may be left of it", `async()=>{
         // The words of each refusal: the notice before it is closed first.
         const refused=async answer=>{
-            document.querySelector('.cs-notice [data-notice-close]')?.click();await lab.wait('no notice',()=>!document.querySelector('.cs-notice'));
+            document.querySelector('.cs-notice > .cs-iconbtn')?.click();await lab.wait('no notice',()=>!document.querySelector('.cs-notice'));
             lab.copying=answer;lab.key('docs',{key:'ArrowDown',shiftKey:true,altKey:true});
             return (await lab.wait('the notice',()=>document.querySelector('.cs-notice'))).textContent;
         };

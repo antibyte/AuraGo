@@ -139,6 +139,7 @@
         'git-tags': ['tags', 'releases', 'versions', 'tag löschen', 'tag pushen', 'versionen'],
         'git-new-tag': ['new tag', 'release', 'version', 'tag anlegen', 'neuer tag', 'version markieren'],
         'git-remotes': ['remotes', 'origin', 'add remote', 'remote url', 'server', 'remote hinzufügen', 'adresse ändern'],
+        'git-programs': ['filter', 'hooks', 'clean smudge', 'trust', 'allow programs', 'programme erlauben', 'filter erlauben', 'vertrauen'],
         'git-stash': ['stash', 'shelve', 'put aside', 'beiseitelegen', 'änderungen beiseitelegen'],
         'git-stash-named': ['stash with message', 'stash push -m', 'stash mit namen', 'beiseitelegen mit namen'],
         'git-sync': ['sync', 'pull and push', 'synchronisieren', 'abgleichen', 'holen und hochladen'],
