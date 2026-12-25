@@ -30,7 +30,18 @@ test('the outlook says what a question has to name', () => {
 
 test('answers in parts count as one, and an answer without the fields means nothing was kept', () => {
     const read = json(U.readKept({ kept: [{ path: '/workspace/a', id: 'v1', sha: 'x' }], not_kept: { count: 2, paths: ['/workspace/b'] } }, {}, null, { kept: [{ path: '/workspace/c', id: 'v2' }, { path: 'broken' }], not_kept: { count: 1, paths: [] } }));
-    assert.deepEqual(read, { kept: [{ path: '/workspace/a', id: 'v1', sha: 'x' }, { path: '/workspace/c', id: 'v2', sha: '' }], lost: { count: 3, paths: ['/workspace/b'] } });
+    assert.deepEqual(read, { kept: [{ path: '/workspace/a', id: 'v1', sha: 'x' }, { path: '/workspace/c', id: 'v2', sha: '' }], lost: { count: 3, paths: ['/workspace/b'], reasons: {} } });
+});
+
+test('the reason that matters most is the one the user can do something about', () => {
+    const main = (reasons, count = Object.keys(reasons).length) => json(U.mainReason({ count, paths: Object.keys(reasons), reasons }));
+    assert.deepEqual(main({ '/a.png': 'binary', '/b': 'full', '/c': 'secret' }), { reason: 'full', path: '/b', all: false });
+    assert.deepEqual(main({ '/a.png': 'binary', '/b.gif': 'binary' }), { reason: 'binary', path: '/a.png', all: true });
+    assert.deepEqual(main({ '/a.png': 'binary' }, 30), { reason: 'binary', path: '/a.png', all: false }, 'the answer names twenty files at most');
+    assert.deepEqual(main({ '/a': 'something new' }), { reason: '', path: '/a', all: false });
+    assert.deepEqual(main({}, 2), { reason: '', path: '', all: false });
+    const both = U.readKept({ not_kept: { count: 1, paths: ['/a'], reasons: { '/a': 'large' } } }, { not_kept: { count: 1, paths: ['/b'], reasons: { '/b': 'off' } } });
+    assert.deepEqual(json(both.lost), { count: 2, paths: ['/a', '/b'], reasons: { '/a': 'large', '/b': 'off' } });
 });
 
 test('one file that cannot come back does not stop the others', async () => {

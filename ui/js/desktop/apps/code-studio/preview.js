@@ -84,7 +84,8 @@
     }
 
     function togglePreviewPane() {
-        if (previewIsOpen()) hideDock('right');
+        if (besidePath()) toggleBeside();
+        else if (previewIsOpen()) hideDock('right');
         else openPreviewForActive();
     }
 
@@ -323,18 +324,21 @@
 
     // Hook at the end of renderTabs: a tab turned dirty or clean.
     function previewAfterTabs() {
+        besideAfterTabs();
         syncPreviewDirtyHint();
         syncPreviewEyeButton();
     }
 
     // The eye in the tab strip shows the active file, or closes the preview when it shows this file already.
     function previewShowsActiveFile() {
+        if (besidePath()) return besideIsShown(besidePath());
         const path = previewableActivePath();
         return previewIsOpen() && (!path || previewState().path === path);
     }
 
     function togglePreviewOfActiveTab() {
-        if (previewShowsActiveFile()) hideDock('right');
+        if (besidePath()) toggleBeside();
+        else if (previewShowsActiveFile()) hideDock('right');
         else openPreviewForActive();
     }
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The IDE of the Virtual Desktop: files, editor, Git, search, terminal, problems, Aura and an HTML preview over one workspace
+The IDE of the Virtual Desktop: files, editor, viewers, Git, search, terminal, problems, Aura and previews over one workspace
 in the managed container or in a folder reached over SSH. A deck in the title bar of the window, a rail and three docks
 surround the editor. Every region is a registered view, every action a registered command.
 
@@ -74,8 +74,17 @@ shared parts, then each feature with its model before its consumers, and `app.js
 - `file-actions.js`, `file-arrivals.js`, `file-moves.js`, `file-move-model.js`, `file-uploads.js` - New, rename, delete,
   download; what arrives in a folder and the question about taken names; moving; their rules without DOM; files from the
   computer.
-- `outline.js`, `timeline.js`, `timeline-model.js` - Symbols of the open file; its commits and the saves of
-  this session.
+- `outline.js`, `timeline.js`, `timeline-model.js`, `timeline-versions.js` - Symbols of the open file; its commits and versions in
+  one list; reading, comparing, restoring and deleting versions, their commands and the settings of the local history.
+- `kept-text.js` - The one place that says why the local history kept no copy (`keptReasonText(reason)` for
+  one file, `keptText(lost)` for the sentence of a notice).
+- `viewer-model.js`, `viewer-source.js`, `viewers.js` - Files that open in a view instead of the editor: which one, by name
+  and by first bytes; reading bytes and giving them back; the shared bar, progress and failures. The views are
+  `viewer-picture.js`, `viewer-media.js`, `viewer-pdf.js` and `viewer-bytes.js` (hex, and the first part of a long text).
+- `beside.js` - The page beside a text (editor kind `beside`): one per file, for Markdown, tables and SVG.
+  `markdown-model.js`, `markdown-render.js`, `markdown-pictures.js`, `markdown-scroll.js`, `markdown-view.js` make the Markdown
+  page: blocks without DOM, safe HTML, pictures, scrolling with the text, the view. `csv-model.js`, `csv-view.js` make the table.
+- `viewers-commands.js` - Commands and settings of these views.
 - `search.js`, `search-results.js`, `search-model.js`, `replace.js`,
   `replace-result.js` - Search view: form and requests, the list, its rules without
   DOM, replacing, and what is said and undone afterwards.
@@ -323,6 +332,27 @@ shared parts, then each feature with its model before its consumers, and `app.js
   - Verify `node --test ui/js/desktop/apps/code-studio/tree-model.test.cjs ui/js/desktop/apps/code-studio/file-move-model.test.cjs
     ui/js/desktop/apps/code-studio/timeline-model.test.cjs ui/js/desktop/apps/code-studio/outline.test.cjs` and
     `TestCodeStudioFilesBrowser` (its two workspaces are in `ui/testdata/code-studio-files-lab.js`).
+- Files with a view:
+  - Such a tab is a source tab with `tab.problem = { kind: 'view', view, mime, size, stamp }`, so it is never saved or searched,
+    and it restores, splits, renames and closes like every file. `tabView(tab)` names the view, `tabProblem(tab)` is null for it.
+    `readTabFile()` asks `readViewedFile()` first; `openFile(path, persist, onReady)` with a place opens the text of an SVG.
+  - Nothing of a file is read to say that it is large: the size comes from the listing, `readBytes()` stops the download at the
+    bytes it needs, and a view asks before it loads more than `VIEWER.LIMITS`.
+  - Everything a tab holds outside the page (blob URLs, documents, downloads) goes through `keepForTab()`/`tabBlobURL()`;
+    `releaseTab()` ends it with the tab or with the next version of the file. The page itself stays with its tab.
+  - An SVG is shown by `<img>` only and with the `data:` address of `pictureAddress()`, never a `blob:` one: opened in a tab of its own,
+    that would run its scripts as AuraGo. A Markdown unit (`renderMarkdownUnit`) passes the one DOMPurify gate, `cleanMarkdown`, before
+    it reaches the page: no ids, classes, styles, frames, forms or addresses that load. Remote pictures wait for one click per file, go
+    out without a referrer, and never ask the server of AuraGo. Cells of a table are `textContent`. Keep a case in
+    `ui/testdata/code-studio-viewers-lab.js` for every new way in.
+  - The Markdown page keeps the blocks that did not change (`view.places` leads from an element to its line), so typing neither moves it nor
+    loads its pictures again. `markdown-model.test.cjs` compares partial with full results over random edits.
+  - Long work on a table runs in slices (`createReader`, `createSorter`); only the cells near the window exist.
+  - Verify `node --test ui/js/desktop/apps/code-studio/viewer-model.test.cjs ui/js/desktop/apps/code-studio/csv-model.test.cjs
+    ui/js/desktop/apps/code-studio/markdown-model.test.cjs`, `TestCodeStudioViewersBrowser` and `TestCodeStudioHostileFilesBrowser`.
+- The timeline takes its rows from `GET /history` and `git log`; the saves of the window stand in where the server keeps none. A version
+  opens through `openEditorKind('diff', ...)` with a source `{ type: 'history', id }`, a commit through `openGitCommitFile`. Restoring
+  is one undoable edit in an open tab and `POST /history/restore` with `expected_sha` for a closed file.
 - Rows of the tree are `role="treeitem"` with one tab stop: arrows, Home, End, Enter, F2 and Delete work, a right click opens the
   menu. What is made or uploaded goes into `targetDirectory()`, the selected open folder.
 - Tab/menu rebuilding follows structure, selection and dirty-state transitions.
@@ -591,6 +621,8 @@ shared parts, then each feature with its model before its consumers, and `app.js
   that survives keeps focus, hover and open menus.
 - Look at each change in Standard, in one light theme, in Amiga and Windows XP (they draw controls themselves) and at 390 px, with German
   texts. Compare with the neighbours: the same thing looks the same everywhere.
+- No `:nth-child()` and the like inside `:has()`: every element that comes or goes in the page is checked against it, also with each key
+  in the editor. Set a class (`TestCodeStudioStylesKeepTypingCheap`). Measure typing by the processor time of the page's thread, not by the clock.
 - After a change to a part or a style sheet run `node scripts/build-ui-bundles.js`.
 
 ## Verification

@@ -497,6 +497,7 @@
                 '/js/vendor/xterm-addon-search.min.js',
                 '/js/vendor/highlight.min.js',
                 '/js/vendor/markdown-it.min.js',
+                '/js/vendor/purify.min.js',
                 '/js/shared/chat-stream-parser.js',
                 '/js/desktop/bundles/code-studio.bundle.js'
             ]

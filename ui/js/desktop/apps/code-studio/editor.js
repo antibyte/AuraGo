@@ -500,6 +500,7 @@
             }
         });
         if (discard) tab.editorSnapshot = tab.secondaryEditorSnapshot = null;
+        if (discard) releaseTab(tab);
         if (tab.viewLink) tab.viewLink.views = [];
         tab.view = null;
         tab.secondaryView = null;
@@ -529,6 +530,7 @@
     }
 
     function adjustEditorZoom(delta) {
+        if (zoomFileView(delta)) return;
         const nextSize = clampEditorFontSize(state.editorFontSize + delta);
         if (nextSize === state.editorFontSize) return;
         state.editorFontSize = nextSize;
@@ -539,6 +541,7 @@
     }
 
     function resetEditorZoom() {
+        if (zoomFileView(0)) return;
         if (state.editorFontSize === DEFAULT_EDITOR_FONT_SIZE) return;
         state.editorFontSize = DEFAULT_EDITOR_FONT_SIZE;
         applyEditorZoom();

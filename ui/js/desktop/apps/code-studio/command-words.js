@@ -75,7 +75,10 @@
         outline: ['outline', 'structure', 'gliederung', 'struktur'],
         'git-panel': ['source control', 'git', 'commit', 'changes', 'versionskontrolle', 'änderungen', 'quellcodeverwaltung'],
         'agent-panel': ['chat', 'ai', 'assistant', 'agent', 'ask', 'ki', 'assistent', 'fragen'],
-        'html-preview': ['html preview', 'preview', 'live preview', 'vorschau'],
+        'html-preview': ['html preview', 'preview', 'live preview', 'markdown preview', 'csv table', 'svg preview', 'vorschau', 'markdown-vorschau', 'tabelle'],
+        'view-source': ['svg source', 'open as text', 'show text', 'quelltext', 'als text öffnen', 'text anzeigen'],
+        'view-picture': ['open as image', 'svg picture', 'als bild öffnen', 'bild anzeigen'],
+        'view-bytes': ['hex', 'hexadecimal', 'binary', 'bytes anzeigen', 'hexansicht', 'binärdatei'],
         'preview-browser-tab': ['open preview in browser', 'vorschau im browser öffnen'],
         'panel-terminal': ['terminal', 'console', 'shell', 'bash', 'konsole', 'kommandozeile'],
         'panel-problems': ['problems', 'errors', 'warnings', 'diagnostics', 'probleme', 'fehler', 'warnungen'],
@@ -131,6 +134,11 @@
         'git-pull': ['pull', 'get changes', 'holen', 'änderungen holen', 'herunterladen'],
         'git-push': ['push', 'upload commits', 'publish branch', 'hochladen', 'commits hochladen', 'branch veröffentlichen'],
         'git-toggle-blame': ['blame', 'annotate', 'who changed this line', 'git blame', 'annotieren', 'wer hat das geändert'],
-        'git-file-history': ['file history', 'git log', 'timeline', 'dateiverlauf', 'historie', 'änderungsverlauf']
+        'git-file-history': ['file history', 'git log', 'timeline', 'dateiverlauf', 'historie', 'änderungsverlauf'],
+
+        timeline: ['timeline', 'local history', 'versions of file', 'old version', 'zeitachse', 'lokaler verlauf', 'frühere versionen', 'alte fassung'],
+        'history-restore': ['restore version', 'bring back version', 'version wiederherstellen', 'alte fassung zurückholen'],
+        'history-delete': ['clear file history', 'delete versions', 'verlauf der datei löschen', 'versionen löschen'],
+        'history-delete-all': ['clear local history', 'delete all versions', 'lokalen verlauf löschen', 'alle versionen löschen', 'privacy', 'datenschutz']
     };
 });

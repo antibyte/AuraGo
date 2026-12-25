@@ -124,7 +124,7 @@
         ['outline', () => tr('codeStudio.outline', 'Outline'), { icon: 'outline', checked: () => viewIsVisible('files') && sectionIsOpen('outline'), run: () => toggleOutline() }],
         ['git-panel', () => tr('codeStudio.gitPanel', 'Source Control'), { icon: 'git', shortcut: 'Ctrl+Shift+G', checked: () => viewIsVisible('git'), run: () => toggleGitPanel() }],
         ['agent-panel', () => tr('codeStudio.auraView', 'Aura'), { icon: 'spark', shortcut: 'Ctrl+Shift+A', checked: () => viewIsVisible('aura'), run: () => showView('aura', { focus: true }) }],
-        ['html-preview', () => tr('codeStudio.previewToggle', 'Toggle HTML Preview'), {
+        ['html-preview', () => tr('codeStudio.previewToggleAny', 'Show or hide the preview'), {
             icon: 'preview', shortcut: 'Ctrl+Shift+V', scope: 'text', checked: () => viewIsVisible('preview'), run: () => togglePreviewPane()
         }],
         ['preview-browser-tab', () => tr('codeStudio.previewOpenTab', 'Preview: Open in Browser Tab'), {
@@ -237,11 +237,12 @@
     // [label, ids] is a menu inside the menu.
     const STUDIO_MENUS = [
         ['file', () => tr('desktop.menu_file', 'File'), ['new-file', 'new-folder', 'open-file-dialog', 'upload', '-', 'workspace-switch', 'workspace-connect', '?workspace-reconnect', '?workspace-disconnect',
-            '-', 'save', 'save-all', '?reload-from-disk', '?overwrite-on-disk', '?send-email', '-', '?keep-tab', '?pin-tab', '?move-tab-left', '?move-tab-right', 'close-tab', 'close-others', 'close-saved', 'close-all', 'reopen-tab', '-', 'open-settings', 'color-theme', 'shortcuts']],
+            '-', 'save', 'save-all', '?reload-from-disk', '?overwrite-on-disk', '?send-email', '-',
+            [() => tr('codeStudio.settingsHistory', 'Local history'), ['timeline', '?history-restore', '-', 'history-delete', 'history-delete-all']], '-', '?keep-tab', '?pin-tab', '?move-tab-left', '?move-tab-right', 'close-tab', 'close-others', 'close-saved', 'close-all', 'reopen-tab', '-', 'open-settings', 'color-theme', 'shortcuts']],
         ['edit', () => tr('desktop.menu_edit', 'Edit'), ['undo', 'redo', '?undo-removal', '-', 'find', '?find-next', '?find-previous', '?find-select-all', 'replace', '-', 'search', 'search-replace', '-', 'toggle-comment', 'format-document', '-', 'expand-selection', 'shrink-selection', 'select-next-occurrence', '-',
             'move-line-up', 'move-line-down', 'copy-line-up', 'copy-line-down', 'delete-line', '-', 'fold', 'unfold', '-', 'lsp-rename', 'lsp-quick-fix', 'insert-snippet', '?change-color']],
         ['view', () => tr('desktop.menu_view', 'View'), ['command-palette', 'home', '-', 'layout-code', '?layout-debug', 'layout-review', '-', 'sidebar', 'bottom-dock', 'right-dock', '-', 'outline', 'git-panel', 'tasks-panel',
-            'agent-panel', 'html-preview', '?preview-browser-tab', '-', 'panel-terminal', 'panel-problems', 'panel-output', '-', 'split-right', 'split-down', 'toggle-split', 'zen', '-',
+            'agent-panel', 'html-preview', '?preview-browser-tab', '?view-source', '?view-picture', '?view-bytes', '-', 'panel-terminal', 'panel-problems', 'panel-output', '-', 'split-right', 'split-down', 'toggle-split', 'zen', '-',
             [() => tr('codeStudio.menuInEditor', 'In the editor'), ['toggle-minimap', 'toggle-sticky-scroll', 'toggle-indent-guides', 'toggle-bracket-colors', 'toggle-color-swatches', '-', 'change-marks', 'blame-line', '?git-toggle-blame', '-',
                 'toggle-code-hints', 'toggle-reference-counts', 'toggle-snippets']], '-', 'zoom-in', 'zoom-out', 'zoom-reset']],
         ['go', () => tr('codeStudio.menuGo', 'Go to'), ['navigate-back', 'navigate-forward', 'switch-tab', '-', 'go-to-file', 'go-to-symbol', 'go-to-project-symbol', 'go-to-line', '-', 'lsp-definition', 'lsp-implementation', 'lsp-type-definition', 'lsp-references', 'lsp-call-hierarchy', '-', '?git-file-history', '-', 'filter-files', '?reveal-file', '-',

@@ -15246,7 +15246,6 @@
   "codeStudio.previewOpenTab": "プレビュー: ブラウザーのタブで開く",
   "codeStudio.previewOpenMenu": "プレビューを開く",
   "codeStudio.previewOpenTabMenu": "ブラウザーのタブで開く",
-  "codeStudio.previewToggle": "HTML プレビューの切り替え",
   "codeStudio.previewReload": "プレビューを再読み込み",
   "codeStudio.previewAddress": "プレビューのアドレス (ワークスペース内のパス)",
   "codeStudio.previewAddressInvalid": "ワークスペース内のパスを入力してください。",

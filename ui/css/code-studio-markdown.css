@@ -1,0 +1,102 @@
+/* Code Studio: the page beside a Markdown text. Whatever the file holds, only these rules shape it: it brings no style and no
+   class of its own. */
+
+.cs-markdown { position: relative; flex: 1; min-height: 0; overflow: auto; outline: 0; scrollbar-width: thin; scrollbar-color: var(--cs-line-2) transparent; }
+.cs-markdown:focus-visible { box-shadow: inset 0 0 0 2px var(--cs-focus); }
+.cs-markdown-page { max-width: 82ch; min-height: 100%; margin: 0 auto; padding: 22px 30px 40px; box-sizing: border-box; color: var(--cs-text); font: 400 14px/1.65 var(--cs-ui-font); overflow-wrap: break-word; }
+.cs-markdown-page.is-empty::before { display: block; padding-top: 30vh; color: var(--cs-muted); content: attr(data-empty); font-size: var(--cs-ui-size); text-align: center; }
+.cs-markdown-page > :first-child > :first-child { margin-top: 0; }
+
+.cs-markdown-page :is(p, ul, ol, dl, blockquote, figure, details, table) { margin: 0 0 14px; }
+.cs-markdown-page :is(h1, h2, h3, h4, h5, h6) { margin: 26px 0 12px; color: var(--cs-text); font-family: inherit; font-weight: 650; line-height: 1.3; letter-spacing: -0.005em; text-wrap: balance; }
+.cs-markdown-page h1 { padding-bottom: 9px; border-bottom: 1px solid var(--cs-line-2); font-size: 25px; }
+.cs-markdown-page h2 { padding-bottom: 7px; border-bottom: 1px solid var(--cs-line); font-size: 20px; }
+.cs-markdown-page h3 { font-size: 17px; }
+.cs-markdown-page h4 { font-size: 15px; }
+.cs-markdown-page :is(h5, h6) { font-size: 14px; }
+.cs-markdown-page h6 { color: var(--cs-soft); }
+.cs-markdown-page :is(ul, ol) { padding-left: 26px; }
+.cs-markdown-page ul { list-style: disc; }
+.cs-markdown-page ol { list-style: decimal; }
+.cs-markdown-page ul ul { list-style: circle; }
+.cs-markdown-page li { margin: 3px 0; }
+.cs-markdown-page li::marker { color: var(--cs-muted); }
+.cs-markdown-page li > :is(ul, ol) { margin: 3px 0; }
+.cs-markdown-page li > p { margin: 0 0 8px; }
+.cs-markdown-page li.is-task { margin-left: -22px; list-style: none; }
+.cs-markdown-page li.is-task > :is(ul, ol) { padding-left: 44px; }
+.cs-markdown-page :is(strong, b, dt) { font-weight: 650; }
+.cs-markdown-page dd { margin: 0 0 8px 22px; }
+.cs-markdown-page hr { height: 1px; margin: 24px 0; border: 0; background: var(--cs-line-2); }
+.cs-markdown-page blockquote { padding: 1px 0 1px 15px; border-left: 3px solid var(--cs-line-2); color: var(--cs-soft); }
+.cs-markdown-page blockquote > :last-child,
+.cs-markdown-page li > p:last-child { margin-bottom: 0; }
+.cs-markdown-page :is(small, sub, sup) { font-size: 0.8em; line-height: 0; }
+.cs-markdown-page small { line-height: inherit; }
+.cs-markdown-page mark { padding: 0 2px; border-radius: 2px; background: var(--cs-find); color: inherit; }
+.cs-markdown-page :is(code, tt, samp) { padding: 0.12em 0.36em; border-radius: var(--cs-radius-small); background: var(--cs-raise-2); font: 400 0.9em/1.4 var(--cs-code-font); overflow-wrap: anywhere; }
+.cs-markdown-page kbd { padding: 1px 6px; border: 1px solid var(--cs-line-2); border-bottom-width: 2px; border-radius: var(--cs-radius-small); background: var(--cs-raise); font: 500 0.82em/1.5 var(--cs-code-font); }
+.cs-markdown-page summary { cursor: pointer; font-weight: 600; }
+.cs-markdown-page summary:focus-visible,
+.cs-markdown-page a:focus-visible,
+.cs-markdown-page button:focus-visible,
+.cs-markdown-page input:focus-visible,
+.cs-markdown-page pre:focus-visible { outline: 2px solid var(--cs-focus) !important; outline-offset: 1px; }
+
+.cs-markdown-page a { color: var(--cs-info); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 2px; cursor: pointer; }
+.cs-markdown-page a:hover { text-decoration-color: currentColor; }
+.cs-markdown-page a:not([href], [role]) { color: inherit; text-decoration: none; cursor: inherit; }
+.cs-markdown-page a.is-dead { color: var(--cs-soft); text-decoration: underline dotted; cursor: help; }
+
+.cs-markdown-page input[type="checkbox"] { width: 15px; height: 15px; margin: 0 7px 0 0; vertical-align: -2px; accent-color: var(--cs-accent); cursor: pointer; }
+
+/* A wide table scrolls by itself, so that the page keeps its width. */
+.cs-markdown-table { max-width: 100%; margin: 0 0 14px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--cs-line-2) transparent; }
+.cs-markdown-page table { margin: 0; border-collapse: collapse; font-size: 13px; }
+.cs-markdown-table[data-center] { display: flex; justify-content: center; }
+.cs-markdown-page :is(th, td) { padding: 6px 12px; border: 1px solid var(--cs-line-2); vertical-align: top; }
+.cs-markdown-page th { background: var(--cs-raise); font-weight: 650; text-align: left; }
+.cs-markdown-page :is(th, td)[align="center"] { text-align: center; }
+.cs-markdown-page :is(th, td)[align="right"] { text-align: right; }
+.cs-markdown-page tbody tr:nth-child(even) { background: color-mix(in srgb, var(--cs-raise) 45%, transparent); }
+
+.cs-markdown-code { position: relative; margin: 0 0 14px; }
+.cs-markdown-page .cs-markdown-code > pre { margin: 0; padding: 12px 14px; overflow-x: auto; border: 1px solid var(--cs-line); border-radius: var(--cs-radius-control); background: var(--cs-raise); color: var(--cs-syn-plain); font: 400 12.5px/1.6 var(--cs-code-font); tab-size: 4; white-space: pre; }
+.cs-markdown-page .cs-markdown-code > pre > code { padding: 0; border-radius: 0; background: none; font: inherit; overflow-wrap: normal; }
+.cs-markdown-code > .cs-iconbtn { position: absolute; top: 6px; right: 6px; background: var(--cs-raise-2); opacity: 0; transition: opacity var(--cs-transition-fast); }
+.cs-markdown-code:is(:hover, :focus-within) > .cs-iconbtn { opacity: 1; }
+.cs-markdown-code code > .is-added { background: var(--cs-add-soft); }
+.cs-markdown-code code > .is-removed { background: var(--cs-del-soft); }
+.cs-markdown-code code > .is-place { color: var(--cs-muted); }
+.cs-markdown-code.is-front > pre { border-style: dashed; font-size: 12px; }
+.cs-markdown-page pre { font: 400 12.5px/1.6 var(--cs-code-font); overflow-x: auto; }
+
+.cs-markdown-page .cs-markdown-note { padding: 9px 14px; border-left-color: var(--cs-note); border-radius: 0 var(--cs-radius-control) var(--cs-radius-control) 0; background: color-mix(in srgb, var(--cs-note) 7%, transparent); color: var(--cs-text); }
+.cs-markdown-note { --cs-note: var(--cs-info); }
+.cs-markdown-note[data-note="tip"] { --cs-note: var(--cs-success); }
+.cs-markdown-note[data-note="important"] { --cs-note: var(--cs-accent-ink); }
+.cs-markdown-note[data-note="warning"] { --cs-note: var(--cs-warning); }
+.cs-markdown-note[data-note="caution"] { --cs-note: var(--cs-danger); }
+.cs-markdown-page .cs-markdown-note-head { display: flex; align-items: center; gap: 7px; margin: 0 0 4px; color: var(--cs-note); font-weight: 650; }
+
+.cs-markdown-picture > img { max-width: 100%; height: auto; vertical-align: middle; }
+.cs-markdown-picture > img[height]:not([width]) { width: auto; }
+.cs-markdown-picture:is(.is-broken, .is-loading),
+.cs-markdown-picture.is-waiting > button { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 24px; box-sizing: border-box; padding: 2px 9px; border: 1px dashed var(--cs-line-2); border-radius: var(--cs-radius-small); background: var(--cs-raise); color: var(--cs-soft); font: 400 12px/1.4 var(--cs-ui-font); vertical-align: middle; }
+.cs-markdown-picture > button > span,
+.cs-markdown-picture.is-broken > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-markdown-picture svg { flex: none; }
+.cs-markdown-picture.is-broken { color: var(--cs-muted); }
+.cs-markdown-picture.is-waiting > button { cursor: pointer; }
+.cs-markdown-picture.is-waiting > button:hover { border-style: solid; background: var(--cs-raise-2); color: var(--cs-text); }
+.cs-viewer-plain { flex: 1; margin: 0; padding: 14px; overflow: auto; font: 400 12.5px/1.6 var(--cs-code-font); white-space: pre-wrap; }
+
+@container cs-viewer (width < 520px) {
+    .cs-markdown-page { padding: 16px 16px 32px; }
+    .cs-markdown-page h1 { font-size: 22px; }
+    .cs-markdown-page h2 { font-size: 18px; }
+}
+
+@media (hover: none) {
+    .cs-markdown-code > .cs-iconbtn { opacity: 1; }
+}

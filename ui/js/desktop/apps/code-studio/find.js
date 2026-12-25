@@ -11,7 +11,8 @@
 
     function findTarget() {
         const tab = activeTab();
-        const view = isSourceTab(tab) ? focusedEditorView(tab) : null;
+        const part = isSourceTab(tab) && tabView(tab) && viewPageOf(tab); // The first part of a file that is too long.
+        const view = part ? part.editor || null : isSourceTab(tab) ? focusedEditorView(tab) : null;
         if (!view) return null;
         if (view.state && state.cmModule) {
             return {
@@ -19,7 +20,7 @@
                 text: () => view.state.doc.toString(),
                 selection: () => ({ from: view.state.selection.main.from, to: view.state.selection.main.to }),
                 select: (from, to) => view.dispatch({ selection: { anchor: from, head: to }, effects: findScroll(view, from, to), userEvent: 'select.search' }),
-                replace: changes => view.dispatch({ changes, userEvent: 'input.replace' })
+                replace: changes => { if (!view.state.readOnly) view.dispatch({ changes, userEvent: 'input.replace' }); }
             };
         }
         const { textarea } = view;

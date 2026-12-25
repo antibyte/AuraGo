@@ -578,7 +578,7 @@
         const units = ['desktop.bytes', 'desktop.kib', 'desktop.mib', 'desktop.gib', 'desktop.tib'];
         let count = Number(size || 0);
         let unit = 0;
-        for (; count >= 1024 && unit < units.length - 1; unit += 1) count /= 1024;
+        for (; count >= 1023.95 && unit < units.length - 1; unit += 1) count /= 1024;
         return tr(units[unit], undefined, { count: formatNumber(count, { maximumFractionDigits: 1 }) });
     }
 
@@ -806,7 +806,10 @@
             body: JSON.stringify({ args, stdin, timeout_seconds: timeoutSeconds || 60 })
         }),
         search: (options, signal) => api('/api/code-studio/search?' + new URLSearchParams(options), { signal }),
-        // Local history. restoreVersion takes an entry of "kept", see undo-notice.js.
+        // Local history. restoreVersion takes an entry of "kept", see undo-notice.js; the rest is for timeline-versions.js.
+        fileHistory: path => api('/api/code-studio/history?path=' + encodeURIComponent(path)),
+        historyVersion: (id, signal) => api('/api/code-studio/history/' + encodeURIComponent(id), { signal }),
+        deleteHistory: path => api('/api/code-studio/history' + (path ? '?path=' + encodeURIComponent(path) : ''), { method: 'DELETE' }), // without a path: of all files
         historyEnabled: async path => (await api('/api/code-studio/history?path=' + encodeURIComponent(path))).enabled !== false,
         restoreVersion: item => api('/api/code-studio/history/restore', { method: 'POST', body: JSON.stringify({ id: item.id, expected_sha: item.sha }) }),
         agentChat: (message, context) => api('/api/desktop/chat', {
@@ -1174,7 +1177,10 @@
         outline: ['outline', 'structure', 'gliederung', 'struktur'],
         'git-panel': ['source control', 'git', 'commit', 'changes', 'versionskontrolle', 'änderungen', 'quellcodeverwaltung'],
         'agent-panel': ['chat', 'ai', 'assistant', 'agent', 'ask', 'ki', 'assistent', 'fragen'],
-        'html-preview': ['html preview', 'preview', 'live preview', 'vorschau'],
+        'html-preview': ['html preview', 'preview', 'live preview', 'markdown preview', 'csv table', 'svg preview', 'vorschau', 'markdown-vorschau', 'tabelle'],
+        'view-source': ['svg source', 'open as text', 'show text', 'quelltext', 'als text öffnen', 'text anzeigen'],
+        'view-picture': ['open as image', 'svg picture', 'als bild öffnen', 'bild anzeigen'],
+        'view-bytes': ['hex', 'hexadecimal', 'binary', 'bytes anzeigen', 'hexansicht', 'binärdatei'],
         'preview-browser-tab': ['open preview in browser', 'vorschau im browser öffnen'],
         'panel-terminal': ['terminal', 'console', 'shell', 'bash', 'konsole', 'kommandozeile'],
         'panel-problems': ['problems', 'errors', 'warnings', 'diagnostics', 'probleme', 'fehler', 'warnungen'],
@@ -1230,7 +1236,12 @@
         'git-pull': ['pull', 'get changes', 'holen', 'änderungen holen', 'herunterladen'],
         'git-push': ['push', 'upload commits', 'publish branch', 'hochladen', 'commits hochladen', 'branch veröffentlichen'],
         'git-toggle-blame': ['blame', 'annotate', 'who changed this line', 'git blame', 'annotieren', 'wer hat das geändert'],
-        'git-file-history': ['file history', 'git log', 'timeline', 'dateiverlauf', 'historie', 'änderungsverlauf']
+        'git-file-history': ['file history', 'git log', 'timeline', 'dateiverlauf', 'historie', 'änderungsverlauf'],
+
+        timeline: ['timeline', 'local history', 'versions of file', 'old version', 'zeitachse', 'lokaler verlauf', 'frühere versionen', 'alte fassung'],
+        'history-restore': ['restore version', 'bring back version', 'version wiederherstellen', 'alte fassung zurückholen'],
+        'history-delete': ['clear file history', 'delete versions', 'verlauf der datei löschen', 'versionen löschen'],
+        'history-delete-all': ['clear local history', 'delete all versions', 'lokalen verlauf löschen', 'alle versionen löschen', 'privacy', 'datenschutz']
     };
 });
 
@@ -1985,6 +1996,9 @@
             'zoom-out': LENS + line('M7.875 10.5h5.25'),
             'zoom-reset': LENS + line('M8.25 9.25h4.5M8.25 11.75h4.5'),
             fit: line('M3 7.5v-3h4.5M16.5 4.5H21v3M21 16.5v3h-4.5M7.5 19.5H3v-3') + box(7.5, 9, 9, 6, 1),
+            'table-head': FRAME + tint('M3 9.75V6.75A2.25 2.25 0 0 1 5.25 4.5h13.5A2.25 2.25 0 0 1 21 6.75v3z') + line('M3 9.75h18M9 9.75v9.75'),
+            sound: line('M9 17.75V6.25l10.5-2v11.5') + tint('M9 17.75a2.75 2.75 0 1 1-5.5 0 2.75 2.75 0 0 1 5.5 0z') + tint('M19.5 15.75a2.75 2.75 0 1 1-5.5 0 2.75 2.75 0 0 1 5.5 0z') + line('M9 9.75l10.5-2'),
+            'fit-width': line('M3 4.5v15M21 4.5v15M6 12h12M9 9l-3 3 3 3M15 9l3 3-3 3'),
             'actual-size': FRAME + line('M7.5 9v6M16.5 9v6') + point(12, 10.5) + point(12, 13.5),
             transparency: FRAME + tint('M3.75 5.25H9v4.5H3.75zM15 5.25h5.25v4.5H15zM9 9.75h6v4.5H9zM3.75 14.25H9v4.5H3.75zM15 14.25h5.25v4.5H15z'),
             phone: box(7.5, 3, 9, 18, 2.25) + line('M11.25 18h1.5'),
@@ -4666,6 +4680,9 @@
             pinnedTabs: paths(raw.pinnedTabs, MAX_TABS).filter(path => openTabs.includes(path)),
             activeTabIndex: !openTabs.length ? -1 : wanted ? openTabs.indexOf(wanted) : Math.min(Math.max(Number.isInteger(index) ? index : 0, 0), openTabs.length - 1),
             recentFiles: sanitizeRecent(raw.recentFiles),
+            // The tabs beside a text, with their place among all of them, and the files that are open as text for once.
+            beside: sanitizeBeside(raw.beside, openTabs.length),
+            asText: paths(raw.asText, MAX_TABS).filter(path => openTabs.includes(path)),
             split: isObject(raw.split) ? raw.split : null,
             updatedAt: timeValue(raw.updatedAt)
         };
@@ -4674,6 +4691,17 @@
         if (isObject(raw.layout)) session.layout = raw.layout;
         if (raw.start === true && !openTabs.length) session.start = true; // The start page without the docks.
         return session;
+    }
+
+    // [{ path, at, active }] in rising order, each path once. at never lies behind the end of the tabs.
+    function sanitizeBeside(list, files) {
+        const entries = [];
+        for (const item of Array.isArray(list) ? list : []) {
+            const path = filePath(item);
+            const at = Number(item && item.at);
+            if (path && Number.isInteger(at) && at >= 0 && !entries.some(entry => entry.path === path)) entries.push({ path, at, active: item.active === true });
+        }
+        return entries.sort((a, b) => a.at - b.at).slice(0, MAX_TABS).map((entry, index) => ({ ...entry, at: Math.min(entry.at, files + index) }));
     }
 
     /* ---- Reading and writing ---- */
@@ -4920,6 +4948,7 @@
         state.tabNavigation = createTabNavigation();
         state.openTabs = (session ? session.openTabs : []).map(path => Object.assign(newUnreadTab(path), { pinned: session.pinnedTabs.includes(path) }));
         state.activeTabIndex = session ? session.activeTabIndex : -1;
+        restoreBesideTabs(session);
         state.foldersWait = session && session.folders && session.folders.length ? session.folders : null;
         takeRecentFiles(state, SESSION_MODEL.readRecent(localStorage, id));
         restoreSplitPreference(session && session.split);
@@ -4962,6 +4991,7 @@
         if (!state.sessionPlace) return;
         const files = state.openTabs.filter(isSourceTab);
         const session = {
+            ...besideSession(),
             openTabs: files.map(tab => tab.path), pinnedTabs: files.filter(tab => tab.pinned).map(tab => tab.path),
             activeTabIndex: files.length ? Math.max(0, files.indexOf(activeTab())) : -1, split: splitStatePayload(),
             layout: LAYOUT_MODEL.serialize(state.layout), start: !files.length && state.layout.scene === 'start', folders: [...new Set([...state.expandedDirs, ...(state.foldersWait || [])])]
@@ -5505,14 +5535,27 @@
     // "kept" and "not_kept" of an answer in a form that is always complete. Several answers count as one.
     function readKept(...answers) {
         const kept = [];
-        const lost = { count: 0, paths: [] };
+        const lost = { count: 0, paths: [], reasons: {} };
         answers.forEach(answer => {
             if (!answer) return;
             (Array.isArray(answer.kept) ? answer.kept : []).forEach(item => { if (item && item.id && item.path) kept.push({ path: item.path, id: item.id, sha: item.sha || '' }); });
             lost.count += Number(answer.not_kept && answer.not_kept.count) || 0;
             lost.paths.push(...(answer.not_kept && Array.isArray(answer.not_kept.paths) ? answer.not_kept.paths : []));
+            Object.assign(lost.reasons, answer.not_kept && answer.not_kept.reasons);
         });
         return { kept, lost };
+    }
+
+    // Why something is not in the local history, as the server names it. First what the user can change, then what is worth
+    // knowing about a file, and last what everybody expects.
+    const REASONS = ['full', 'off', 'unavailable', 'unreadable', 'limit', 'secret', 'large', 'repository', 'special', 'link', 'binary'];
+
+    // The reason that is worth a sentence: { reason, path, all }. path is a file it is true for, all says that it is the only
+    // one there is. reason is '' when the server gave none that is known.
+    function mainReason({ paths, reasons, count }) {
+        const known = paths.filter(path => REASONS.includes(reasons[path]));
+        const reason = REASONS.find(name => known.some(path => reasons[path] === name)) || '';
+        return { reason, path: known.find(path => reasons[path] === reason) || paths[0] || '', all: !!reason && known.length === count && known.every(path => reasons[path] === reason) };
     }
 
     // Brings the files back, a few at a time. restore(item) writes one and throws the error of the server.
@@ -5540,8 +5583,48 @@
         return result;
     }
 
-    return { MAX_FILES, isSecretPath, canComeBack, outlook, readKept, bringBack };
+    return { MAX_FILES, isSecretPath, canComeBack, outlook, readKept, REASONS, mainReason, bringBack };
 });
+
+;
+/* ui/js/desktop/apps/code-studio/kept-text.js */
+    // Why something is not in the local history, in words. The server names a code for every file it could not keep
+    // (not_kept.reasons, and "skipped" of a file that is open); no code ever stands in the window.
+    //
+    //   keptReasonText('large')   the reason as a sentence of its own, '' for a code nobody knows
+    //   keptText(lost)            what is lost for good after an action, from readKept() of undo-model.js: with one file its
+    //                             name and the reason, with several how many and the reason that matters most
+    // Everything that takes contents away shows its notice through offerUndo() or keepUndo(), and those ask here.
+
+    const KEPT_REASONS = {
+        secret: () => tr('codeStudio.keptSecret', 'The local history never keeps files that may hold passwords or keys.'),
+        large: () => tr('codeStudio.keptLarge', 'The local history only keeps files of up to {{limit}}.', { limit: formatBytes(1024 * 1024) }),
+        binary: () => tr('codeStudio.keptBinary', 'The local history only keeps texts, no pictures or other binary files.'),
+        link: () => tr('codeStudio.keptLink', 'It is a link, and the local history only keeps ordinary files.'),
+        special: () => tr('codeStudio.keptSpecial', 'It is no ordinary file, but for example a pipe or a device.'),
+        repository: () => tr('codeStudio.keptRepository', 'It belongs to the Git repository itself, with all its commits.'),
+        limit: () => tr('codeStudio.keptLimit', 'It was too much at once: the local history takes up to {{count}} files or {{size}} in one go.', { count: 200, size: formatBytes(8 * 1024 * 1024) }),
+        full: () => tr('codeStudio.keptFull', 'The local history is full. Delete old versions to make room: in the timeline of a file, or in the settings under Files.'),
+        off: () => tr('codeStudio.keptOff', 'The local history is switched off.'),
+        unavailable: () => tr('codeStudio.keptUnavailable', 'The local history did not answer in time.'),
+        unreadable: () => tr('codeStudio.keptUnreadable', 'The file could not be read beforehand.')
+    };
+
+    function keptReasonText(reason) {
+        return Object.hasOwn(KEPT_REASONS, reason) ? KEPT_REASONS[reason]() : '';
+    }
+
+    function keptText(lost) {
+        if (!lost.count) return '';
+        const { reason, path, all } = window.CodeStudioUndoModel.mainReason(lost);
+        const why = keptReasonText(reason);
+        const first = lost.count === 1 && path ? tr('codeStudio.undoLostOne', '{{name}} cannot be brought back.', { name: baseName(path) })
+            : lost.count === 1 ? tr('codeStudio.undoLostUnnamed', 'One file cannot be brought back.')
+            : tr('codeStudio.undoLost', '{{count}} files cannot be brought back.', { count: formatNumber(lost.count) });
+        if (!why || lost.count === 1 || all) return [first, why].filter(Boolean).join(' ');
+        // The files have different reasons, or not all of them have a name in the answer.
+        return `${first} ${tr('codeStudio.undoLostFor', 'For example {{name}}: {{reason}}', { name: baseName(path), reason: why })}`;
+    }
 
 ;
 /* ui/js/desktop/apps/code-studio/undo-notice.js */
@@ -5662,11 +5745,8 @@
     function removalEntry({ answers, restored, count, bringBack, items }) {
         const model = window.CodeStudioUndoModel;
         const { kept, lost } = model.readKept(...(answers || []));
-        const gone = lost.count ? (lost.count === 1 && lost.paths.length
-            ? tr('codeStudio.undoLostOne', '{{name}} cannot be brought back.', { name: baseName(lost.paths[0]) })
-            : tr('codeStudio.undoLost', '{{count}} files cannot be brought back.', { count: lost.count })) : '';
         return {
-            workspaceId: state.workspaceId, restored, gone, items, count: count || kept.length,
+            workspaceId: state.workspaceId, restored, gone: keptText(lost), items, count: count || kept.length,
             bringBack: bringBack || ((ask, some = kept) => model.bringBack(some, item => ask(() => apiClient.restoreVersion(item))))
         };
     }
@@ -6037,8 +6117,11 @@
 
     // { file } with the answer of the server, { gone: true } when a listing confirms that the file does not exist, or
     // { problem } when it cannot be shown or read now. null: the window has closed meanwhile.
-    async function readTabFile(target, path) {
+    // A picture and everything else with a view of its own is not read, see viewer-source.js; asText wants its text all the same.
+    async function readTabFile(target, path, asText = false) {
         try {
+            const viewed = await readViewedFile(target, path, asText);
+            if (viewed) return viewed;
             const file = await runAsyncStep(target, () => apiClient.file(path));
             if (!file) return null;
             return file.binary === true ? { problem: { kind: 'binary', size: Number(file.size) || 0 }, file } : { file };
@@ -6065,6 +6148,7 @@
         tab.problem = read.problem || (read.gone ? { kind: 'gone' } : null);
         if (tab.problem) {
             tab.size = tab.problem.size || 0;
+            if (tabView(tab)) tab.stamp = tab.problem.stamp || (read.file ? DOC.fileStamp(read.file.entry) : '');
             tab.text = tab.saved = '';
             tab.modified = false;
             return;
@@ -6103,6 +6187,7 @@
 
     function takeDiskState(tab, read) {
         if (tab.problem) {
+            if (tabView(tab) && read.problem && !tabView(read) && DOC.canRetry(read.problem.kind)) return; // What is seen is worth more than a page about the connection.
             const before = JSON.stringify(tab.problem);
             takeReadResult(tab, read);
             if (!tab.problem || JSON.stringify(tab.problem) !== before) showReplacedTab(tab);
@@ -6439,6 +6524,7 @@
 
     function mountProblemPage(host, tab) {
         if (tabIsUnread(tab)) return mountUnreadPage(host, tab);
+        if (tabView(tab)) return mountFileView(host, tab);
         const instance = state;
         const page = document.createElement('div');
         page.className = 'cs-empty cs-problem-page';
@@ -6642,6 +6728,7 @@
             await refreshFiles(WORKSPACE_ROOT);
             return null;
         }
+        if (onReady && VIEWER.hasSource(path)) return openAsText(path, onReady); // A place in it is a place in its text.
         const existing = state.openTabs.findIndex(tab => tab.path === path && !isVirtualTab(tab));
         if (existing >= 0) {
             const tab = state.openTabs[existing];
@@ -6650,7 +6737,7 @@
             emit('file-open', { tab, path });
             await reloadCleanTabFromDisk(target, tab);
             if (isLiveInstance(target)) runWithInstance(target, () => {
-                if (!tab.problem && target.openTabs.includes(tab)) rememberRecentFile(tab.path);
+                if (!tabProblem(tab) && target.openTabs.includes(tab)) rememberRecentFile(tab.path);
                 if (typeof onReady === 'function' && activeTab() === tab && tab.path === path && !tab.problem) onReady(tab);
             });
             return tab;
@@ -6677,7 +6764,7 @@
             if (preview) takePreviewPlace(tab);
             else state.openTabs.push(tab);
             state.tabNavigation.closed = state.tabNavigation.closed.filter(item => item.path !== path);
-            if (!tab.problem) rememberRecentFile(path);
+            if (!tabProblem(tab)) rememberRecentFile(path);
             activateTab(state.openTabs.indexOf(tab), persist !== false);
             emit('file-open', { tab, path });
             if (typeof onReady === 'function' && !tab.problem) onReady(tab);
@@ -6936,8 +7023,8 @@
 
     function tabIsUnread(tab) { return !!tab && !!tab.problem && tab.problem.kind === 'unread'; }
 
-    // What keeps a tab from showing its file. A tab that was not read yet has no trouble.
-    function tabProblem(tab) { return tabIsUnread(tab) ? null : tab.problem || null; }
+    // What keeps a tab from showing its file. A tab that was not read yet has no trouble, and neither has one with a view.
+    function tabProblem(tab) { return tabIsUnread(tab) || tabView(tab) ? null : tab.problem || null; }
 
     // The last step before a workspace appears: reads the files on screen. applyWorkspaceSession() has made the tabs.
     async function restoreTabs() {
@@ -7207,6 +7294,7 @@
             return newPath ? newPath + path.slice(oldPath.length) : '';
         };
         renameRecentFiles(oldPath, newPath);
+        moveBesideTabs(remap);
         const nav = state.tabNavigation;
         nav.closed = nav.closed.map(item => ({ ...item, path: remap(item.path) })).filter(item => item.path);
         renderTabPicker();
@@ -7514,7 +7602,7 @@
         const picker = tr('codeStudio.tabPicker', 'Switch tabs');
         const more = tr('codeStudio.moreActions', 'More');
         const split = tr('codeStudio.splitRight', 'Split Right');
-        const eye = tr('codeStudio.previewToggle', 'Toggle HTML Preview');
+        const eye = tr('codeStudio.previewToggleAny', 'Show or hide the preview');
         const button = (hook, icon, label, attributes = '') => `<button type="button" class="cs-iconbtn is-small" ${hook} title="${esc(label)}" aria-label="${esc(label)}"${attributes}>${csIcon(icon, 14)}</button>`;
         return `<div class="cs-tab-bar">
             <div class="cs-tabs" data-tabs role="tablist" aria-label="${esc(tr('codeStudio.openTabs', 'Open tabs'))}"></div>
@@ -9517,7 +9605,7 @@
         const tab = target.openTabs.find(item => isSourceTab(item) && item.path === path && !item.problem);
         // Places in a text with mixed line ends are others than in the one that is compared.
         if (tab) return tab.mixed ? { text: editorValue(tab), label } : { text: editorValue(tab), label, readOnly, tab };
-        const read = await readTabFile(target, path);
+        const read = await readTabFile(target, path, true);
         if (!read || read.gone) return { label, missing: true };
         if (!read.problem) return { text: read.file.content, label, readOnly };
         if (read.problem.kind === 'binary') return { label, binary: true };
@@ -10029,6 +10117,7 @@
             }
         });
         if (discard) tab.editorSnapshot = tab.secondaryEditorSnapshot = null;
+        if (discard) releaseTab(tab);
         if (tab.viewLink) tab.viewLink.views = [];
         tab.view = null;
         tab.secondaryView = null;
@@ -10058,6 +10147,7 @@
     }
 
     function adjustEditorZoom(delta) {
+        if (zoomFileView(delta)) return;
         const nextSize = clampEditorFontSize(state.editorFontSize + delta);
         if (nextSize === state.editorFontSize) return;
         state.editorFontSize = nextSize;
@@ -10068,6 +10158,7 @@
     }
 
     function resetEditorZoom() {
+        if (zoomFileView(0)) return;
         if (state.editorFontSize === DEFAULT_EDITOR_FONT_SIZE) return;
         state.editorFontSize = DEFAULT_EDITOR_FONT_SIZE;
         applyEditorZoom();
@@ -10127,9 +10218,9 @@
         });
     }
 
-    // What can stand in the halves, for tab-drop-model.js: the start page always has the whole editor, and what has no text of
-    // its own is there only once.
-    const SPLIT_RULES = { alone: tab => tab.kind === 'start', twice: tab => isSourceTab(tab) && !tab.problem };
+    // What can stand in the halves, for tab-drop-model.js: the start page always has the whole editor, and what has no file to
+    // look at is there only once.
+    const SPLIT_RULES = { alone: tab => tab.kind === 'start', twice: tab => isSourceTab(tab) && (!tab.problem || !!tabView(tab)) };
 
     // The halves as they are now, and the tab used before the active one, which takes its place when that goes to the side.
     function splitPanes() {
@@ -10186,8 +10277,9 @@
 
     function renderSplitPanes(editor, tab) {
         const panes = resolveSplitPaneTabs(tab);
-        if (panes.primary === panes.secondary && (!isSourceTab(tab) || tab.problem)) {
-            mountTabEditor(editor, tab); // Something without a text is there only once.
+        const twice = panes.primary === panes.secondary;
+        if (twice && !SPLIT_RULES.twice(tab)) {
+            mountTabEditor(editor, tab);
             return;
         }
         editor.classList.add('code-studio-split', state.splitMode === 'right' ? 'split-right' : 'split-down');
@@ -10209,7 +10301,9 @@
         applySplitRatio(editor, state.splitRatio);
         // Every pane shows its own tab and the focused pane shows the active tab. The same tab in both panes keeps the
         // linked views (one history, the second view follows the first).
-        if (panes.primary === panes.secondary) {
+        if (twice && tab.problem) {
+            mountFileViewTwice(pane1, pane2, tab);
+        } else if (twice) {
             const shared = panes.primary;
             const link = { views: [], syncing: false };
             shared.viewLink = link;
@@ -10364,12 +10458,13 @@
         const ratio = Math.max(0.2, Math.min(0.8, Number(state.splitRatio) || 0.5));
         const focus = state.splitFocus === 'secondary' ? 'secondary' : 'primary';
         if (state.splitMode && state.splitRestore) {
-            return { mode: state.splitMode, ratio, primary: state.splitRestore.primary, secondary: state.splitRestore.secondary, focus };
+            return { mode: state.splitMode, ratio, ...state.splitRestore, focus };
         }
         const primary = state.splitPrimaryTab;
         const secondary = state.splitSecondaryTab;
-        if (!state.splitMode || !isSourceTab(primary) || !isSourceTab(secondary) || !state.openTabs.includes(primary) || !state.openTabs.includes(secondary)) return null;
-        return { mode: state.splitMode, ratio, primary: primary.path, secondary: secondary.path, focus };
+        const kept = tab => (isSourceTab(tab) || isBesideTab(tab)) && state.openTabs.includes(tab);
+        if (!state.splitMode || !kept(primary) || !kept(secondary)) return null;
+        return { mode: state.splitMode, ratio, primary: primary.path, secondary: secondary.path, primaryBeside: isBesideTab(primary), secondaryBeside: isBesideTab(secondary), focus };
     }
 
     // loadState: remember the saved split until restoreTabs has reopened the files.
@@ -10388,7 +10483,10 @@
         state.splitMode = mode;
         state.splitRatio = Math.max(0.2, Math.min(0.8, Number(split.ratio) || 0.5));
         state.splitFocus = split.focus === 'secondary' ? 'secondary' : 'primary';
-        state.splitRestore = { primary: normalizeCodeStudioPath(split.primary), secondary: normalizeCodeStudioPath(split.secondary) };
+        state.splitRestore = {
+            primary: normalizeCodeStudioPath(split.primary), secondary: normalizeCodeStudioPath(split.secondary),
+            primaryBeside: split.primaryBeside === true, secondaryBeside: split.secondaryBeside === true
+        };
     }
 
     // restoreTabs: map the saved paths onto the reopened tabs; without both files the split is dropped.
@@ -10396,9 +10494,8 @@
         const saved = state.splitRestore;
         state.splitRestore = null;
         if (!state.splitMode || !saved) return;
-        const find = path => state.openTabs.find(tab => isSourceTab(tab) && tab.path === path) || null;
-        const primary = find(saved.primary);
-        const secondary = find(saved.secondary);
+        const primary = saved.primaryBeside ? besideTabOf(saved.primary) : textTabOf(saved.primary);
+        const secondary = saved.secondaryBeside ? besideTabOf(saved.secondary) : textTabOf(saved.secondary);
         if (!primary || !secondary) {
             resetSplitState();
             return;
@@ -10462,6 +10559,3743 @@
             if (view && view.textarea) view.textarea.getBoundingClientRect();
         }));
     }
+
+;
+/* ui/js/desktop/apps/code-studio/viewer-model.js */
+/* Files that are no text to edit: which view shows them, what their first bytes say they are, the rows of the hex view, the
+   first part of a long text, and the arithmetic of zooming a picture. Pure functions without DOM access and without texts.
+   Runs in the code-studio bundle (window.CodeStudioViewerModel) and under node (viewer-model.test.cjs). */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioViewerModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const MIB = 1024 * 1024;
+    const LIMITS = Object.freeze({
+        self: 32 * MIB,        // is fetched as soon as its tab opens
+        most: 512 * MIB,       // is fetched after a click; above it there is only the download
+        bytes: 64 * 1024,      // the hex view reads this much of a file
+        text: MIB              // the first part of a long text
+    });
+
+    // View and type by the ending. The type goes to the browser with the bytes: a file never says itself what it is run as.
+    const TYPES = Object.freeze({
+        png: ['picture', 'image/png'], apng: ['picture', 'image/apng'], jpg: ['picture', 'image/jpeg'], jpeg: ['picture', 'image/jpeg'], jfif: ['picture', 'image/jpeg'],
+        gif: ['picture', 'image/gif'], webp: ['picture', 'image/webp'], avif: ['picture', 'image/avif'], bmp: ['picture', 'image/bmp'],
+        ico: ['picture', 'image/x-icon'], cur: ['picture', 'image/x-icon'], svg: ['picture', 'image/svg+xml'],
+        mp3: ['audio', 'audio/mpeg'], wav: ['audio', 'audio/wav'], ogg: ['audio', 'audio/ogg'], oga: ['audio', 'audio/ogg'], opus: ['audio', 'audio/ogg'],
+        flac: ['audio', 'audio/flac'], m4a: ['audio', 'audio/mp4'], aac: ['audio', 'audio/aac'], weba: ['audio', 'audio/webm'],
+        mp4: ['video', 'video/mp4'], m4v: ['video', 'video/mp4'], webm: ['video', 'video/webm'], ogv: ['video', 'video/ogg'], mov: ['video', 'video/quicktime'],
+        pdf: ['pdf', 'application/pdf']
+    });
+
+    const BESIDE = Object.freeze({ md: 'markdown', markdown: 'markdown', mdown: 'markdown', mkd: 'markdown', csv: 'table', tsv: 'table', tab: 'table', svg: 'picture' });
+
+    function extensionOf(path) {
+        const name = String(path || '').split('/').pop().toLowerCase();
+        const at = name.lastIndexOf('.');
+        return at > 0 ? name.slice(at + 1) : '';
+    }
+
+    // { view, mime } for a file that opens in a view of its own, else null.
+    function viewOf(path) {
+        const extension = extensionOf(path);
+        if (!Object.hasOwn(TYPES, extension)) return null;
+        const [view, mime] = TYPES[extension];
+        return { view, mime };
+    }
+
+    // A picture that is written as text: it has both, the picture and the source.
+    function hasSource(path) { return extensionOf(path) === 'svg'; }
+
+    // What can stand beside the text of a file: 'markdown', 'table', 'picture' or ''.
+    function besideOf(path) {
+        const extension = extensionOf(path);
+        return Object.hasOwn(BESIDE, extension) ? BESIDE[extension] : '';
+    }
+
+    /* ---- What a file is ---- */
+
+    const ASCII = text => Array.from(text, letter => letter.charCodeAt(0));
+    // [name, offset, bytes]. The first one that fits wins.
+    const SIGNS = [
+        ['png', 0, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]], ['jpeg', 0, [0xff, 0xd8, 0xff]], ['gif', 0, ASCII('GIF8')], ['pdf', 0, ASCII('%PDF-')],
+        ['elf', 0, [0x7f, 0x45, 0x4c, 0x46]], ['wasm', 0, [0x00, 0x61, 0x73, 0x6d]], ['sqlite', 0, ASCII('SQLite format 3')], ['gzip', 0, [0x1f, 0x8b]],
+        ['zstd', 0, [0x28, 0xb5, 0x2f, 0xfd]], ['xz', 0, [0xfd, 0x37, 0x7a, 0x58, 0x5a, 0x00]], ['bzip2', 0, ASCII('BZh')], ['7z', 0, [0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c]],
+        ['rar', 0, ASCII('Rar!')], ['tar', 257, ASCII('ustar')], ['woff', 0, ASCII('wOFF')], ['woff', 0, ASCII('wOF2')], ['font', 0, ASCII('OTTO')], ['font', 0, [0x00, 0x01, 0x00, 0x00, 0x00]],
+        ['matroska', 0, [0x1a, 0x45, 0xdf, 0xa3]], ['ogg', 0, ASCII('OggS')], ['flac', 0, ASCII('fLaC')], ['mp3', 0, ASCII('ID3')], ['midi', 0, ASCII('MThd')],
+        ['tiff', 0, [0x49, 0x49, 0x2a, 0x00]], ['tiff', 0, [0x4d, 0x4d, 0x00, 0x2a]], ['psd', 0, ASCII('8BPS')], ['bmp', 0, ASCII('BM')], ['glb', 0, ASCII('glTF')],
+        ['ico', 0, [0x00, 0x00, 0x01, 0x00]], ['ico', 0, [0x00, 0x00, 0x02, 0x00]], ['pickle', 0, [0x80, 0x04, 0x95]], ['pickle', 0, [0x80, 0x05, 0x95]],
+        ['gitindex', 0, ASCII('DIRC')], ['gitpack', 0, ASCII('PACK')], ['npy', 0, [0x93, 0x4e, 0x55, 0x4d, 0x50, 0x59]], ['deb', 0, ASCII('!<arch>\ndebian')], ['archive', 0, ASCII('!<arch>')],
+        ['macho', 0, [0xcf, 0xfa, 0xed, 0xfe]], ['macho', 0, [0xce, 0xfa, 0xed, 0xfe]], ['parquet', 0, ASCII('PAR1')], ['mp3', 0, [0xff, 0xfb]], ['mp3', 0, [0xff, 0xf3]]
+    ];
+    // What a container is by the ending: it says more than "ZIP archive".
+    const ZIP_NAMES = { docx: 'word', xlsx: 'sheet', pptx: 'slides', odt: 'word', ods: 'sheet', odp: 'slides', jar: 'java', war: 'java', apk: 'android', epub: 'book', whl: 'python', pt: 'model', npz: 'npy' };
+    const NAMED = { pyc: 'pyc', pyo: 'pyc', o: 'object', obj: 'object', a: 'archive', lib: 'archive', bin: '', dat: '', db: '', ttf: 'font', otf: 'font', safetensors: 'model', gguf: 'model', onnx: 'model' };
+    const VIEWS = {
+        png: 'image/png', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif', bmp: 'image/bmp', ico: 'image/x-icon',
+        mp3: 'audio/mpeg', wav: 'audio/wav', flac: 'audio/flac', ogg: 'audio/ogg', m4a: 'audio/mp4', mp4: 'video/mp4', webm: 'video/webm', pdf: 'application/pdf'
+    };
+
+    function startsWith(bytes, offset, sign) {
+        return bytes.length >= offset + sign.length && sign.every((value, index) => bytes[offset + index] === value);
+    }
+
+    function wordAt(bytes, offset, length = 4) { return String.fromCharCode(...bytes.subarray(offset, offset + length)); }
+
+    function signOf(bytes, path) {
+        if (startsWith(bytes, 0, ASCII('RIFF'))) return { 'WEBP': 'webp', 'WAVE': 'wav', 'AVI ': 'avi' }[wordAt(bytes, 8)] || '';
+        if (wordAt(bytes, 4) === 'ftyp') {
+            const brand = wordAt(bytes, 8);
+            return /^avi[fs]$/.test(brand) ? 'avif' : /^(heic|heix|mif1|hevc)$/.test(brand) ? 'heic' : brand === 'M4A ' ? 'm4a' : 'mp4';
+        }
+        if (startsWith(bytes, 0, ASCII('PK')) && [0x03, 0x05].includes(bytes[2])) return ZIP_NAMES[extensionOf(path)] || 'zip';
+        if (startsWith(bytes, 0, ASCII('MZ'))) {
+            const at = bytes.length >= 64 ? bytes[60] | bytes[61] << 8 | bytes[62] << 16 : 0;
+            if (extensionOf(path) === 'dll') return 'dll';
+            return startsWith(bytes, at, [0x50, 0x45, 0, 0]) || !at ? 'exe' : '';
+        }
+        // A Java class and a program of macOS for several processors begin alike. The second number tells them apart.
+        if (startsWith(bytes, 0, [0xca, 0xfe, 0xba, 0xbe])) return (bytes[6] << 8 | bytes[7]) >= 45 ? 'class' : 'macho';
+        const found = SIGNS.find(([, offset, sign]) => startsWith(bytes, offset, sign));
+        if (found && found[0] === 'matroska') return /webm/.test(wordAt(bytes, 0, Math.min(64, bytes.length))) ? 'webm' : 'matroska';
+        return found ? found[0] : '';
+    }
+
+    // A text in another encoding than UTF-8: 'utf-16le', 'utf-16be', 'windows-1252' or ''.
+    function encodingOf(bytes) {
+        if (startsWith(bytes, 0, [0xff, 0xfe]) && !startsWith(bytes, 2, [0, 0])) return 'utf-16le';
+        if (startsWith(bytes, 0, [0xfe, 0xff])) return 'utf-16be';
+        const sample = bytes.subarray(0, 8192);
+        if (!sample.length) return '';
+        let strange = 0;
+        for (const value of sample) {
+            if (value === 0) return '';
+            if ((value < 32 && ![9, 10, 12, 13, 27].includes(value)) || value === 127) strange += 1;
+        }
+        return strange * 100 <= sample.length ? 'windows-1252' : '';
+    }
+
+    // { name, view, mime, encoding } from the first bytes: name is '' when nothing is known, view and mime are there when a
+    // view of its own can show the file although its ending does not say so, encoding when it is a text after all.
+    function sniff(bytes, path) {
+        const sign = signOf(bytes, path);
+        const mime = VIEWS[sign] || '';
+        const view = mime ? { image: 'picture', audio: 'audio', video: 'video' }[mime.split('/')[0]] || 'pdf' : '';
+        const encoding = sign ? '' : encodingOf(bytes);
+        return { name: sign || (encoding ? 'text' : NAMED[extensionOf(path)] || ''), view, mime, encoding };
+    }
+
+    /* ---- Bytes and texts ---- */
+
+    const hex = (value, digits) => value.toString(16).toUpperCase().padStart(digits, '0');
+
+    function hexRowCount(length, columns) { return Math.ceil(length / columns); }
+
+    // One row of the hex view: { offset, values: ['4F', ...], text }. Bytes that are no letter stand as a dot.
+    function hexRow(bytes, row, columns, digits = 8) {
+        const part = bytes.subarray(row * columns, (row + 1) * columns);
+        return {
+            offset: hex(row * columns, digits),
+            values: Array.from(part, value => hex(value, 2)),
+            text: Array.from(part, value => (value > 31 && value < 127 ? String.fromCharCode(value) : '.')).join('')
+        };
+    }
+
+    // The text of the first bytes of a file. Of a file that goes on only whole lines are taken, and never half a letter.
+    function firstText(bytes, complete, encoding = 'utf-8') {
+        let end = bytes.length;
+        if (!complete) {
+            const line = encoding.startsWith('utf-16') ? -1 : bytes.lastIndexOf(10);
+            if (line > 0) end = line + 1;
+            else if (encoding === 'utf-8') {
+                // Back to the first byte of the letter that was cut; without that the end could show a stray sign.
+                let at = end - 1;
+                while (at > 0 && end - at < 4 && (bytes[at] & 0xc0) === 0x80) at -= 1;
+                const needs = bytes[at] >= 0xf0 ? 4 : bytes[at] >= 0xe0 ? 3 : bytes[at] >= 0xc0 ? 2 : 1;
+                if (end - at < needs) end = at;
+            } else if (encoding.startsWith('utf-16')) end -= end % 2;
+        }
+        return { text: new TextDecoder(encoding).decode(bytes.subarray(0, end)), bytes: end };
+    }
+
+    /* ---- Pictures ---- */
+
+    const ZOOM = Object.freeze({ least: 0.02, most: 64, side: 200000 });
+    const STEPS = [0.02, 0.05, 0.1, 0.25, 0.33, 0.5, 0.67, 0.75, 1, 1.25, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 64];
+
+    // The size an SVG says it has: { width, height, fixed }, null when it says nothing. fixed: false for one that only has a
+    // viewBox; the browser would make some size up for it.
+    function svgSize(text) {
+        const tag = /<svg\b(?:[^>"']|"[^"]*"|'[^']*')*>/i.exec(String(text || '').slice(0, 65536));
+        if (!tag) return null;
+        const value = name => { const found = new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'i').exec(tag[0]); return found ? found[1] !== undefined ? found[1] : found[2] : ''; };
+        const UNITS = { '': 1, px: 1, pt: 4 / 3, pc: 16, in: 96, cm: 96 / 2.54, mm: 96 / 25.4, em: 16, ex: 8 };
+        const length = text => { const found = /^\s*(\d*\.?\d+(?:e[+-]?\d+)?)\s*([a-z]*)\s*$/i.exec(text); return found && Object.hasOwn(UNITS, found[2].toLowerCase()) ? Number(found[1]) * UNITS[found[2].toLowerCase()] : 0; };
+        const [, , boxWidth = 0, boxHeight = 0] = value('viewBox').trim().split(/[\s,]+/).map(Number).map(number => (Number.isFinite(number) ? number : 0));
+        const width = length(value('width')), height = length(value('height'));
+        if (width && height) return { width, height, fixed: true };
+        if (!(boxWidth > 0 && boxHeight > 0)) return null;
+        if (width) return { width, height: width * boxHeight / boxWidth, fixed: true };
+        if (height) return { width: height * boxWidth / boxHeight, height, fixed: true };
+        return { width: boxWidth, height: boxHeight, fixed: false };
+    }
+
+    function clampZoom(zoom, size) {
+        const side = Math.max(size.width, size.height, 1);
+        const most = Math.min(ZOOM.most, Math.max(1, ZOOM.side / side));
+        return Math.min(most, Math.max(ZOOM.least, zoom));
+    }
+
+    // The zoom at which the whole picture is seen. A picture that is smaller than the room keeps its size.
+    function fitZoom(size, room, grow = false) {
+        if (!(size.width > 0 && size.height > 0 && room.width > 0 && room.height > 0)) return 1;
+        const zoom = Math.min(room.width / size.width, room.height / size.height);
+        return clampZoom(grow ? zoom : Math.min(1, zoom), size);
+    }
+
+    // The next step in a direction. A zoom between two steps goes to the nearer one in that direction.
+    function stepZoom(zoom, direction, size) {
+        const next = direction > 0 ? STEPS.find(step => step > zoom * 1.001) : [...STEPS].reverse().find(step => step < zoom * 0.999);
+        return clampZoom(next || zoom, size);
+    }
+
+    // A turn of the wheel or of two fingers on a trackpad, evenly in both directions.
+    function wheelZoom(zoom, delta, size) {
+        return clampZoom(zoom * Math.exp(-Math.max(-120, Math.min(120, delta)) / 320), size);
+    }
+
+    // Where the picture has to stand after a change of the zoom, so that the point under the pointer stays there. place is the
+    // left upper corner of the picture seen from the corner of the room, point is seen from there too.
+    function zoomAt(place, point, zoom, next) {
+        const factor = next / zoom;
+        return { x: point.x - (point.x - place.x) * factor, y: point.y - (point.y - place.y) * factor };
+    }
+
+    // Keeps a picture in its room: a small one stands in the middle, a large one leaves no gap at an edge.
+    function settle(place, size, room) {
+        const axis = (at, length, space) => (length <= space ? (space - length) / 2 : Math.min(0, Math.max(space - length, at)));
+        return { x: axis(place.x, size.width, room.width), y: axis(place.y, size.height, room.height) };
+    }
+
+    return {
+        LIMITS, ZOOM, extensionOf, viewOf, hasSource, besideOf, sniff, encodingOf, hexRowCount, hexRow, firstText,
+        svgSize, clampZoom, fitZoom, stepZoom, wheelZoom, zoomAt, settle
+    };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/viewer-source.js */
+    // Files that open in a view instead of the editor: finding out which one, fetching their bytes, and giving everything back
+    // when the tab goes. The views are in viewers.js and the parts beside it, the rules in viewer-model.js.
+    //
+    // A tab with a view is a file tab whose problem is { kind: 'view', view, mime, size, stamp }; 'binary' and 'too-large'
+    // have a view too. So it is never saved or searched, and it is restored, split, renamed and closed like every file. The
+    // stamp is the version on disk: another one builds the view anew.
+    //   tab.asText        the user wants the source of a picture (SVG) in the editor
+    //   tab.viewAs        the view somebody chose instead of the usual one, for example the bytes of a picture
+    //   tab.viewPlace     zoom and place of a view, also for the next version of the file
+
+    const VIEWER = window.CodeStudioViewerModel;
+
+    /* ---- Which view ---- */
+
+    // The first question of readTabFile(): { problem } or { gone } for a file with a view of its own, null for one that is
+    // read as text. The listing of the folder says how large the file is, nothing of it is read.
+    async function readViewedFile(target, path, asText) {
+        const known = VIEWER.viewOf(path);
+        if (!known || asText || (VIEWER.hasSource(path) && opensAsText(target, path))) return null;
+        const answer = await runAsyncStep(target, () => apiClient.files(parentPath(path)));
+        const entry = answer && Array.isArray(answer.files) && answer.files.find(item => item.path === path);
+        // What the listing does not have the server is asked for: it says best why.
+        return entry && entry.type === 'file' ? { problem: { kind: 'view', ...known, size: Number(entry.size) || 0, stamp: DOC.fileStamp(entry) } } : null;
+    }
+
+    function opensAsText(target, path) {
+        const tab = textTabOf(path, target);
+        if (tab && !tab.problem) return true; // Its text is on screen already.
+        if (tab && tab.asText !== undefined) return tab.asText;
+        return target.textWanted === path || editorSettings().svgOpens === 'text';
+    }
+
+    // The view of a tab: 'picture', 'audio', 'video', 'pdf', 'bytes' (no text) or 'text' (too long for the editor); '' for a
+    // tab with its text, and for one that shows why its file cannot be read.
+    function tabView(tab) {
+        const { problem } = tab;
+        if (!problem) return '';
+        const usual = problem.kind === 'view' ? problem.view : { binary: 'bytes', 'too-large': 'text' }[problem.kind] || '';
+        return usual && (tab.viewAs || usual);
+    }
+
+    // Opens a file in the editor although it has a view, for its source or for a place in it. ready(tab) is called with the text.
+    async function openAsText(path, ready) {
+        const target = state;
+        path = normalizeCodeStudioPath(path);
+        if (!VIEWER.hasSource(path)) return openFile(path, true, ready);
+        let tab = textTabOf(path);
+        if (!tab) {
+            target.textWanted = path;
+            try { tab = await openFile(path); } finally { target.textWanted = ''; }
+            if (tab) tab.asText = true;
+        } else {
+            if (!tab.asText) {
+                tab.asText = true;
+                if (!tabIsUnread(tab)) showTabAnew(tab);
+            }
+            activateTab(target.openTabs.indexOf(tab));
+            if (tabIsUnread(tab)) await readUnreadTab(target, tab);
+        }
+        if (tab && !tab.problem && ready && isLiveInstance(target) && target.openTabs.includes(tab)) runWithInstance(target, () => { if (activeTab() === tab) ready(tab); });
+        return tab;
+    }
+
+    // Back from the source to the picture. Text that is saved nowhere has to be saved or given up first.
+    async function openAsPicture(tab) {
+        const target = state;
+        if (tab.modified && !await mayCloseTabs(target, [tab])) return;
+        if (!isLiveInstance(target) || !target.openTabs.includes(tab)) return;
+        runWithInstance(target, () => {
+            tab.asText = false;
+            showTabAnew(tab);
+            if (activeTab() !== tab) activateTab(state.openTabs.indexOf(tab));
+        });
+    }
+
+    // The tab reads its file again, as if it was opened just now.
+    function showTabAnew(tab) {
+        takeReadResult(tab, { problem: { kind: 'unread' } });
+        tab.conflict = tab.saveError = null;
+        showReplacedTab(tab);
+    }
+
+    /* ---- What belongs to a tab ---- */
+
+    // Something that has to end with the tab, or with the version of the file it shows: a blob URL, a document, a download.
+    function keepForTab(tab, release) {
+        (tab.releases || (tab.releases = [])).push(release);
+    }
+
+    // For destroyTabView(tab, true): the tab closes, or its file is another one now.
+    function releaseTab(tab) {
+        const releases = tab.releases || [];
+        tab.releases = null;
+        tab.viewPage = tab.viewTwin = null;
+        releases.forEach(release => {
+            try { release(); } catch (err) { console.warn('Code Studio: giving back a view failed', err); }
+        });
+    }
+
+    // The URL of these bytes for as long as the tab shows them.
+    function tabBlobURL(tab, blob) {
+        const url = URL.createObjectURL(blob);
+        keepForTab(tab, () => URL.revokeObjectURL(url));
+        return url;
+    }
+
+    // The address of a picture for an <img>: { url, release() }. No script of an SVG runs in an <img>, but the browser can open
+    // the picture in a tab of its own, by its menu or when somebody drags it there. With a blob: address that tab would belong to
+    // AuraGo, and the scripts would run with the login of the user. A data: address belongs to nobody.
+    async function pictureAddress(blob) {
+        if (blob.type !== 'image/svg+xml') {
+            const url = URL.createObjectURL(blob);
+            return { url, release: () => URL.revokeObjectURL(url) };
+        }
+        const url = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(reader.error);
+            reader.readAsDataURL(blob);
+        });
+        return { url, release() {} };
+    }
+
+    /* ---- Bytes ---- */
+
+    // The answer to a download, with the errors of api(). The route sends the file while it is read, so whoever has enough
+    // ends it with the signal, and the rest is never fetched.
+    async function downloadAnswer(target, path, signal) {
+        const url = workspaceURL('/api/code-studio/download?path=' + encodeURIComponent(path), target);
+        const response = await fetch(url, { credentials: 'same-origin', signal });
+        if (response.ok) return response;
+        const text = await response.text().catch(() => '');
+        let body = null;
+        try { body = JSON.parse(text); } catch (_) { /* no answer of AuraGo */ }
+        throw Object.assign(new Error((body && body.error) || text || response.statusText), { status: response.status, body, code: (body && body.code) || '' });
+    }
+
+    // Reads a file, or only its first bytes: { parts, size, complete }. most: how many bytes are wanted, progress(bytes) is
+    // called while they come. null when the window shows another workspace by then.
+    async function readBytes(target, path, { signal, most = Infinity, progress = () => {} } = {}) {
+        const ask = requestsOf(target);
+        const stop = new AbortController();
+        const quit = () => stop.abort();
+        if (signal) signal.addEventListener('abort', quit, { once: true });
+        try {
+            const response = await ask(() => downloadAnswer(target, path, stop.signal));
+            const total = Number(response.headers.get('Content-Length')) || 0;
+            const reader = response.body.getReader();
+            const parts = [];
+            let size = 0;
+            for (;;) {
+                const { done, value } = await reader.read();
+                if (!ask.here()) return null;
+                if (done) return { parts, size, total: size, complete: true };
+                const room = most - size;
+                parts.push(value.length > room ? value.subarray(0, room) : value);
+                size += Math.min(value.length, room);
+                progress(size);
+                if (size >= most) return { parts, size, total: total || size, complete: total === size };
+            }
+        } catch (err) {
+            if (err && err.code === 'workspace_changed') return null;
+            throw err;
+        } finally {
+            quit(); // Ends what is still on its way.
+            if (signal) signal.removeEventListener('abort', quit);
+        }
+    }
+
+    function joinBytes(parts) {
+        if (parts.length === 1) return parts[0];
+        const all = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+        let at = 0;
+        for (const part of parts) {
+            all.set(part, at);
+            at += part.length;
+        }
+        return all;
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/viewers.js */
+    // Pages in the place of the editor for files that are no text to edit: pictures, sound, films, PDF, and the first bytes or
+    // lines of everything else. This part has what they share: the bar above, loading with its progress, a file that is too
+    // large or broken. Which file gets which view is in viewer-source.js.
+    //
+    //   registerFileView('picture', { icon, run(view) })
+    // run() gets the view and fills it. view has
+    //   tab, body, signal                 the tab, the element below the bar, and a signal that ends with the view
+    //   facts(...texts), tools(...)       what stands in the bar; viewTool() makes a button for it
+    //   blob()                            the whole file, null when it is not shown; asks before a large one and says why not
+    //   tell({ icon, title, hint, actions, role })   a text in place of the content
+    //   broken(title)                     the browser cannot read this file: offers its bytes
+    //   ends(release)                     something that has to be given back with the view
+    //   place                             zoom and place, an empty object at first
+    //   focus, zoom(step), shown(), hidden(), menu()  the view may set these; zoom(0) is the size at which all is seen
+    // The page stays with its tab while another tab is on screen, so zoom, place and sound are the same afterwards.
+
+    const fileViews = new Map();
+    const VIEW_NOTE_DELAY_MS = 200;
+
+    function registerFileView(name, definition) { fileViews.set(name, definition); }
+
+    // For mountProblemPage(): the tab has a problem, and a view that shows something all the same.
+    // second: the page in the other half of a split editor, with a zoom and a place of its own.
+    function mountFileView(host, tab, second = false) {
+        const name = tabView(tab);
+        const kept = second ? 'viewTwin' : 'viewPage';
+        if (tab[kept] && tab[kept].name !== name) releaseTab(tab);
+        const view = tab[kept] || (tab[kept] = createFileView(tab, name, second));
+        host.append(view.element);
+        view.scrolled.forEach(([element, top, left]) => { element.scrollTop = top; element.scrollLeft = left; });
+        if (view.shown) view.shown();
+        return {
+            page: view.element,
+            focus: () => view.focus(),
+            destroy() {
+                view.scrolled = Array.from(view.element.querySelectorAll('[data-view-scroll]'), element => [element, element.scrollTop, element.scrollLeft]);
+                if (view.hidden) view.hidden();
+                view.element.remove();
+            }
+        };
+    }
+
+    // The same file in both halves.
+    function mountFileViewTwice(first, second, tab) {
+        tab.hosts = [first, second];
+        const pages = [mountFileView(first, tab), mountFileView(second, tab, true)];
+        tab.kindHandle = {
+            focus: () => pages[state.splitFocus === 'secondary' ? 1 : 0].focus(),
+            dispose: () => pages.forEach(page => page.destroy())
+        };
+    }
+
+    // The page of a tab that the keys work on.
+    function viewPageOf(tab) {
+        return state.splitMode && state.splitFocus === 'secondary' && tab.viewTwin && tab.viewTwin.element.isConnected ? tab.viewTwin : tab.viewPage;
+    }
+
+    // Builds the page of a tab anew, for another way to look at the same file.
+    function rebuildFileView(tab) {
+        releaseTab(tab);
+        if (!tabIsShown(tab)) return;
+        renderEditor();
+        focusEditor();
+        renderStatus();
+    }
+
+    function createFileView(tab, name, second) {
+        const target = state;
+        const stop = new AbortController();
+        const element = document.createElement('div');
+        element.className = 'cs-viewer cs-kind';
+        element.dataset.viewer = name;
+        element.tabIndex = -1;
+        element.setAttribute('role', 'group');
+        element.innerHTML = '<div class="cs-viewer-head" hidden><div class="cs-viewer-facts"></div><div class="cs-viewer-tools" role="toolbar"></div></div><div class="cs-viewer-body"></div>';
+        const [head, body] = element.children;
+        const [facts, tools] = head.children;
+        tools.setAttribute('aria-label', tr('codeStudio.viewerTools', 'View'));
+        const view = {
+            name, tab, element, body, target, signal: stop.signal, scrolled: [],
+            // Zoom and place, kept for the next version of the file. Each half of a split editor has its own.
+            place: second ? { ...tab.viewPlace } : tab.viewPlace || (tab.viewPlace = {}),
+            focus: () => (body.querySelector('[data-view-focus], button') || element).focus({ preventScroll: true }),
+            alive: () => !stop.signal.aborted && isLiveInstance(target) && target.openTabs.includes(tab),
+            ends: release => keepForTab(tab, release),
+            facts(...texts) {
+                facts.replaceChildren(...texts.filter(Boolean).map(text => Object.assign(document.createElement('span'), { textContent: text })));
+                head.hidden = false;
+            },
+            tools(...buttons) {
+                const focused = tools.contains(document.activeElement) && document.activeElement.dataset.tool;
+                tools.replaceChildren(...buttons.filter(Boolean));
+                head.classList.toggle('has-many', tools.childElementCount > 3); // No :has(:nth-child()) for it: that costs every key in the editor.
+                head.hidden = false;
+                const again = focused && tools.querySelector(`[data-tool="${focused}"]`);
+                if (again) again.focus({ preventScroll: true });
+            },
+            tell(page) { tellInView(view, page); },
+            broken(title, hint = '') {
+                view.tell({ icon: 'warning', role: 'alert', title, hint: hint || tr('codeStudio.viewerBrokenHint', 'The file is damaged, or this browser does not know the format.'),
+                    actions: [['bytes', 'file-binary', tr('codeStudio.viewerShowBytes', 'Show bytes'), () => showFileAs(tab, 'bytes')], downloadAction(tab)] });
+            },
+            blob: () => loadViewedFile(view),
+            fail: err => viewFailed(view, err)
+        };
+        element.setAttribute('aria-label', baseName(tab.path));
+        element.addEventListener('contextmenu', bind(event => {
+            event.preventDefault();
+            event.stopPropagation();
+            showViewMenu(event, view);
+        }));
+        keepForTab(tab, () => {
+            if (element.isConnected) element.remove();
+            stop.abort();
+        });
+        const definition = fileViews.get(name);
+        Promise.resolve(callExtension(`view "${name}"`, definition.run, null, view)).catch(err => { if (view.alive()) runWithInstance(target, () => view.fail(err)); });
+        return view;
+    }
+
+    /* ---- The bar and texts in place of the content ---- */
+
+    function viewTool(id, icon, label, run, { pressed, text = '', keys = '' } = {}) {
+        const button = studioButton(text ? 'cs-btn is-small is-ghost' : 'cs-iconbtn is-small', run);
+        button.dataset.tool = id;
+        button.title = label + (keys ? ` (${keys})` : '');
+        if (!text) button.setAttribute('aria-label', label);
+        if (pressed !== undefined) button.setAttribute('aria-pressed', String(pressed));
+        button.innerHTML = (icon ? csIcon(icon, 14) : '') + (text ? `<span>${esc(text)}</span>` : '');
+        return button;
+    }
+
+    function viewSeparator() {
+        const line = document.createElement('i');
+        line.className = 'cs-viewer-line';
+        line.setAttribute('aria-hidden', 'true');
+        return line;
+    }
+
+    const downloadTabFile = tab => downloadFile({ type: 'file', path: tab.path, name: baseName(tab.path) });
+    const downloadAction = tab => ['download', 'download', tr('codeStudio.download', 'Download'), () => downloadTabFile(tab)];
+    const downloadTool = tab => viewTool('download', 'download', tr('codeStudio.download', 'Download'), () => downloadTabFile(tab));
+
+    // actions: [[id, icon, label, run], ...], the first one is the one to choose.
+    function tellInView(view, { icon, title, hint = '', actions = [], role = '' }) {
+        const { body } = view;
+        const focused = body.contains(document.activeElement);
+        body.className = 'cs-viewer-body';
+        body.innerHTML = emptyPage(icon, title, hint, {
+            role, actions: actions.map(([id, sign, label], index) => `<button type="button" class="cs-btn${index ? '' : ' is-primary'}" data-view-action="${id}">${csIcon(sign, 14)}<span>${esc(label)}</span></button>`).join('')
+        });
+        actions.forEach(([id, , , run]) => body.querySelector(`[data-view-action="${id}"]`).addEventListener('click', bind(run)));
+        if (focused) view.focus();
+    }
+
+    /* ---- Loading ---- */
+
+    // The whole file as a Blob of its type, or null when the page says something instead.
+    async function loadViewedFile(view) {
+        const { tab, target } = view;
+        const { size, mime } = tab.problem;
+        const name = baseName(tab.path);
+        if (!size) {
+            view.tell({ icon: 'file', title: tr('codeStudio.viewerEmpty', '{{name}} is empty', { name }), hint: tr('codeStudio.viewerEmptyHint', 'The file has no content yet.') });
+            return null;
+        }
+        if (size > VIEWER.LIMITS.most) {
+            view.tell({ icon: 'file-large', title: tr('codeStudio.viewerTooLarge', '{{name}} is too large to show it here', { name }),
+                hint: tr('codeStudio.viewerTooLargeHint', '{{size}}. Files of up to {{limit}} can be shown.', { size: formatBytes(size), limit: formatBytes(VIEWER.LIMITS.most) }), actions: [downloadAction(tab)] });
+            return null;
+        }
+        if (size > VIEWER.LIMITS.self && !tab.viewWanted) {
+            await new Promise(resolve => {
+                view.signal.addEventListener('abort', resolve, { once: true });
+                view.tell({ icon: 'file-large', title: tr('codeStudio.viewerLarge', '{{name}} is large', { name }),
+                    hint: tr('codeStudio.viewerLargeHint', 'To show it, {{size}} are loaded into this browser.', { size: formatBytes(size) }),
+                    actions: [['load', 'eye', tr('codeStudio.viewerLoad', 'Show anyway'), () => { tab.viewWanted = true; resolve(); }], downloadAction(tab)] });
+            });
+            if (!view.alive()) return null;
+        }
+        const quit = new AbortController();
+        view.signal.addEventListener('abort', () => quit.abort(), { once: true });
+        const progress = runWithInstance(target, () => showViewProgress(view, size, () => quit.abort()));
+        try {
+            const read = await readBytes(target, tab.path, { signal: quit.signal, progress: progress.set });
+            if (!read || !view.alive()) return null;
+            view.body.replaceChildren();
+            return new Blob(read.parts, { type: mime || '' });
+        } catch (err) {
+            if (view.alive() && quit.signal.aborted) {
+                tab.viewWanted = false;
+                runWithInstance(target, () => view.tell({ icon: 'file', title: tr('codeStudio.viewerStopped', 'Loading was stopped'), actions: [['load', 'refresh', tr('codeStudio.viewerLoadAgain', 'Load'), () => { tab.viewWanted = true; rebuildFileView(tab); }], downloadAction(tab)] }));
+                return null;
+            }
+            throw err;
+        } finally {
+            progress.end();
+        }
+    }
+
+    // A fast answer needs no word about it. A slow one says how far it is and can be stopped.
+    function showViewProgress(view, size, stop) {
+        let bar = null;
+        let last = 0;
+        const text = bytes => tr('codeStudio.viewerProgress', '{{done}} of {{size}}', { done: formatBytes(bytes), size: formatBytes(size) });
+        const timer = setTimeout(bindInstance(view.target, () => {
+            const box = document.createElement('div');
+            box.className = 'cs-viewer-wait';
+            box.innerHTML = `<span>${esc(tr('codeStudio.openingFile', 'Opening {{name}}…', { name: baseName(view.tab.path) }))}</span>
+                <div class="cs-viewer-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="${esc(tr('codeStudio.viewerLoading', 'Loading'))}"><i></i></div><span data-view-done></span>`;
+            const quit = studioButton('cs-btn is-small', stop);
+            quit.textContent = tr('desktop.cancel', 'Cancel');
+            box.append(quit);
+            view.body.className = 'cs-viewer-body';
+            view.body.replaceChildren(box);
+            bar = box;
+            draw(last);
+        }), VIEW_NOTE_DELAY_MS);
+        const draw = bytes => {
+            if (!bar) return;
+            const part = Math.min(100, Math.round(bytes / size * 100));
+            const line = bar.querySelector('[role="progressbar"]');
+            line.setAttribute('aria-valuenow', part);
+            line.firstElementChild.style.width = part + '%';
+            bar.querySelector('[data-view-done]').textContent = runWithInstance(view.target, () => text(bytes));
+        };
+        return {
+            set(bytes) { last = bytes; draw(bytes); },
+            end() { clearTimeout(timer); if (bar) bar.remove(); }
+        };
+    }
+
+    // The file could not be read. The tab then says why, exactly like one with a text; with the connection the view comes back.
+    function viewFailed(view, err) {
+        const { tab } = view;
+        if (!view.alive() || (err && err.name === 'AbortError')) return;
+        if (!err || (err instanceof Error && !err.status && !err.code && err.name !== 'TypeError')) console.warn('Code Studio: showing a file failed', err);
+        const kind = DOC.readErrorKind(err);
+        takeReadResult(tab, { problem: { kind: kind === 'missing' ? 'gone' : kind, size: tab.problem.size } });
+        showReplacedTab(tab);
+    }
+
+    /* ---- Another way to look at the file ---- */
+
+    function showFileAs(tab, name) {
+        tab.viewAs = name;
+        rebuildFileView(tab);
+    }
+
+    // The menu of the page: what the view offers itself, then what every file offers.
+    function showViewMenu(event, view) {
+        const { tab } = view;
+        const name = tabView(tab);
+        const item = (id, label, icon, run) => ({ id, label, icon, action: bind(run) });
+        const own = view.menu ? view.menu() : [];
+        const more = [
+            VIEWER.hasSource(tab.path) && item('source', tr('codeStudio.viewerSource', 'Show source'), 'code', () => openAsText(tab.path)),
+            tab.problem.kind === 'view' && (name === 'bytes'
+                ? item('view', tr('codeStudio.viewerShowView', 'Show as before'), 'eye', () => showFileAs(tab, tab.problem.view))
+                : item('bytes', tr('codeStudio.viewerShowBytes', 'Show bytes'), 'file-binary', () => showFileAs(tab, 'bytes'))),
+            item('download', tr('codeStudio.download', 'Download'), 'download', () => downloadTabFile(tab))
+        ].filter(Boolean);
+        openMenu(event, own.length ? [...own.map(entry => item(...entry)), { separator: true }, ...more] : more, { label: baseName(tab.path), title: baseName(tab.path) });
+    }
+
+    // Zooming in the menu, the palette and with the keys means the picture when a picture is in front.
+    function zoomFileView(step) {
+        const tab = activeTab();
+        const page = tab && (isBesideTab(tab) || tabView(tab)) && viewPageOf(tab);
+        const zoom = page && (page.zoom || (page.view && page.view.zoom));
+        if (!zoom) return false;
+        zoom(step);
+        return true;
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/viewer-picture.js */
+    // Pictures: the stage that zooms and moves one, and the view of a picture file. An SVG is only ever the source of an <img>:
+    // there no script of it runs and nothing it names is loaded.
+    //
+    //   createPictureStage({ label, place, changed })
+    //     .element                      the stage; it takes the keyboard
+    //     .show(url, size) => Promise   resolves with { width, height } once the picture is there, rejects when it is none;
+    //                                   size only for an SVG, whose own idea of its size the browser may not know
+    //     .zoom(step), .fit(), .full()  a step in or out, all of it, one pixel for one
+    //     .place                        { fit, zoom, x, y }; the same object can be given to the next stage
+    //     .grid(name), .size, .now      the squares behind it; the size of the picture; the zoom it has now
+    //   changed() is called when the zoom is another one.
+
+    const PICTURE_KEYS = { '+': 1, '=': 1, '-': -1, _: -1 };
+    const PICTURE_ROOM = 16; // around a picture that is seen as a whole
+
+    function createPictureStage({ label, place = {}, changed = () => {} }) {
+        const stage = document.createElement('div');
+        stage.className = 'cs-picture';
+        stage.tabIndex = 0;
+        stage.dataset.viewFocus = '';
+        stage.setAttribute('role', 'group');
+        stage.setAttribute('aria-label', label);
+        const picture = document.createElement('img');
+        picture.alt = label;
+        picture.draggable = false;
+        picture.hidden = true;
+        stage.append(picture);
+        if (typeof place.fit !== 'boolean') Object.assign(place, { fit: true, zoom: 1, x: 0, y: 0 });
+        const size = { width: 0, height: 0 };
+        const fingers = new Map();
+        let room = { width: 0, height: 0 };
+        let moved = false;
+
+        const draw = () => {
+            if (!size.width) return;
+            if (place.fit) {
+                const all = { width: room.width - 2 * PICTURE_ROOM, height: room.height - 2 * PICTURE_ROOM };
+                place.zoom = VIEWER.fitZoom(size, all.width > 40 && all.height > 40 ? all : room);
+            }
+            const shown = { width: size.width * place.zoom, height: size.height * place.zoom };
+            Object.assign(place, VIEWER.settle(place, shown, room));
+            picture.style.width = shown.width + 'px';
+            picture.style.height = shown.height + 'px';
+            picture.style.transform = `translate(${Math.round(place.x)}px, ${Math.round(place.y)}px)`;
+            // From three times its size on, single pixels matter more than smooth edges. An SVG has no pixels.
+            picture.classList.toggle('has-pixels', place.zoom >= 3 && !size.drawn);
+            stage.classList.toggle('is-larger', shown.width > room.width + 1 || shown.height > room.height + 1);
+        };
+        const zoomTo = (zoom, point = { x: room.width / 2, y: room.height / 2 }) => {
+            if (!size.width) return;
+            const next = VIEWER.clampZoom(zoom, size);
+            Object.assign(place, VIEWER.zoomAt(place, point, place.zoom, next), { zoom: next, fit: false });
+            draw();
+            changed();
+        };
+        const moveBy = (x, y) => {
+            place.x += x;
+            place.y += y;
+            draw();
+        };
+        const fit = () => { place.fit = true; draw(); changed(); };
+        const pointOf = event => {
+            const box = stage.getBoundingClientRect();
+            // The desktop can draw its windows larger or smaller than they are.
+            return { x: (event.clientX - box.left) * (stage.offsetWidth / box.width || 1) - stage.clientLeft, y: (event.clientY - box.top) * (stage.offsetHeight / box.height || 1) - stage.clientTop };
+        };
+
+        stage.addEventListener('wheel', bind(event => {
+            if (event.altKey) return;
+            event.preventDefault();
+            event.stopPropagation();
+            const lines = event.deltaMode === 1 ? 33 : event.deltaMode === 2 ? 400 : 1;
+            if (event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) moveBy(-(event.deltaX || event.deltaY) * lines, 0);
+            // Two fingers that spread on a trackpad come as very small turns with Ctrl.
+            else zoomTo(VIEWER.wheelZoom(place.zoom, event.deltaY * lines * (event.ctrlKey && Math.abs(event.deltaY) < 50 ? 4 : 1), size), pointOf(event));
+        }), { passive: false });
+        stage.addEventListener('pointerdown', bind(event => {
+            if (event.button !== 0) return;
+            stage.setPointerCapture(event.pointerId);
+            fingers.set(event.pointerId, pointOf(event));
+            moved = false;
+        }));
+        stage.addEventListener('pointermove', bind(event => {
+            const before = fingers.get(event.pointerId);
+            if (!before) return;
+            const now = pointOf(event);
+            const other = [...fingers].find(([id]) => id !== event.pointerId);
+            fingers.set(event.pointerId, now);
+            if (other) {
+                const middle = point => ({ x: (point.x + other[1].x) / 2, y: (point.y + other[1].y) / 2 });
+                const wide = point => Math.max(10, Math.hypot(point.x - other[1].x, point.y - other[1].y));
+                const [from, to] = [middle(before), middle(now)];
+                place.x += to.x - from.x;
+                place.y += to.y - from.y;
+                moved = true;
+                zoomTo(place.zoom * wide(now) / wide(before), to);
+                return;
+            }
+            if (!moved && Math.hypot(now.x - before.x, now.y - before.y) < 1) return;
+            moved = true;
+            stage.classList.add('is-moving');
+            moveBy(now.x - before.x, now.y - before.y);
+        }));
+        const lift = bind(event => {
+            fingers.delete(event.pointerId);
+            stage.classList.remove('is-moving');
+        });
+        stage.addEventListener('pointerup', lift);
+        stage.addEventListener('pointercancel', lift);
+        // The whole picture and its real size in turn, at the place that is meant.
+        stage.addEventListener('dblclick', bind(event => {
+            if (place.fit && place.zoom < 1) zoomTo(1, pointOf(event));
+            else if (place.fit) zoomTo(place.zoom * 2, pointOf(event));
+            else fit();
+        }));
+        stage.addEventListener('keydown', bind(event => {
+            const step = Math.min(120, room.width / 4);
+            const arrow = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[event.key];
+            if (event.altKey || event.ctrlKey || event.metaKey) return;
+            if (arrow) moveBy(...arrow);
+            else if (PICTURE_KEYS[event.key]) zoomTo(VIEWER.stepZoom(place.zoom, PICTURE_KEYS[event.key], size));
+            else if (event.key === '0') fit();
+            else if (event.key === '1') zoomTo(1);
+            else return;
+            event.preventDefault();
+            event.stopPropagation();
+        }));
+
+        const observer = new ResizeObserver(() => {
+            if (!stage.clientWidth) return;
+            const next = { width: stage.clientWidth, height: stage.clientHeight };
+            // What was in the middle stays there.
+            if (!place.fit && room.width) { place.x += (next.width - room.width) / 2; place.y += (next.height - room.height) / 2; }
+            const before = place.zoom;
+            room = next;
+            draw();
+            if (place.zoom !== before) changed();
+        });
+        observer.observe(stage);
+
+        let request = null;
+        return {
+            element: stage, place, size,
+            get now() { return place.zoom; },
+            show(url, known) {
+                const mine = request = Symbol();
+                return new Promise((resolve, reject) => {
+                    // Decoded beside the one on screen, so that a new version takes its place without a gap.
+                    const next = new Image();
+                    next.onload = () => {
+                        if (request !== mine) return resolve(null);
+                        Object.assign(size, known && known.width ? { width: known.width, height: known.height } : { width: next.naturalWidth, height: next.naturalHeight }, { drawn: !!known });
+                        if (!size.width || !size.height) return reject(new Error('a picture without a size'));
+                        picture.src = url;
+                        picture.hidden = false;
+                        if (!room.width) room = { width: stage.clientWidth, height: stage.clientHeight };
+                        draw();
+                        changed();
+                        resolve(size);
+                    };
+                    next.onerror = () => (request === mine ? reject(new Error('no picture')) : resolve(null));
+                    next.src = url;
+                });
+            },
+            zoom: step => (step ? zoomTo(VIEWER.stepZoom(place.zoom, step, size)) : fit()),
+            fit, full: () => zoomTo(1),
+            grid: name => { stage.dataset.grid = name; },
+            destroy() { request = null; observer.disconnect(); }
+        };
+    }
+
+    // The buttons for a stage. again() draws them anew after the zoom has changed.
+    function pictureTools(stage, again) {
+        const percent = formatNumber(stage.now * 100, { maximumFractionDigits: stage.now < 0.1 ? 1 : 0 }) + '\u00a0%';
+        const grid = editorSettings().pictureGrid;
+        const label = tr('codeStudio.pictureGrid', 'Background of transparent pictures');
+        return [
+            viewTool('zoom-out', 'zoom-out', tr('codeStudio.zoomOut', 'Zoom Out'), () => stage.zoom(-1), { keys: '\u2212' }),
+            viewTool('zoom', '', tr('codeStudio.viewerFull', 'Actual size'), stage.full, { text: percent, keys: '1' }),
+            viewTool('zoom-in', 'zoom-in', tr('codeStudio.zoomIn', 'Zoom In'), () => stage.zoom(1), { keys: '+' }),
+            viewTool('fit', 'fit', tr('codeStudio.viewerFit', 'Fit to window'), stage.fit, { pressed: stage.place.fit, keys: '0' }),
+            viewSeparator(),
+            viewTool('grid', 'transparency', label, event => openMenu(event.currentTarget, pictureGrids().map(({ value, label: text }) => ({
+                id: value, label: text, checked: value === grid, action: bind(() => { updateEditorSettings({ pictureGrid: value }); again(); })
+            })), { label, title: label }))
+        ];
+    }
+
+    const pictureGrids = () => [
+        { value: 'auto', label: tr('codeStudio.pictureGridAuto', 'Squares that suit the theme') }, { value: 'light', label: tr('codeStudio.pictureGridLight', 'Light squares') },
+        { value: 'dark', label: tr('codeStudio.pictureGridDark', 'Dark squares') }, { value: 'none', label: tr('codeStudio.pictureGridNone', 'No squares') }
+    ];
+
+    function pictureSizeText({ width, height }) {
+        const number = value => formatNumber(value, { maximumFractionDigits: 1 });
+        return tr('codeStudio.pictureSize', '{{width}} × {{height}} pixels', { width: number(width), height: number(height) });
+    }
+
+    // The size an SVG says it has. The browser makes one up for a drawing without, and Firefox shows it not at all.
+    async function drawnSize(blob) {
+        const text = await blob.slice(0, 65536).text();
+        return VIEWER.svgSize(text) || { width: 300, height: 150 };
+    }
+
+    registerFileView('picture', {
+        async run(view) {
+            const { tab } = view;
+            const blob = await view.blob();
+            if (!blob || !view.alive()) return;
+            const drawn = VIEWER.hasSource(tab.path) ? await drawnSize(blob) : null;
+            const address = await pictureAddress(blob);
+            if (!view.alive()) return address.release();
+            view.ends(address.release);
+            runWithInstance(view.target, () => {
+                const stage = createPictureStage({
+                    label: baseName(tab.path), place: view.place,
+                    changed: () => runWithInstance(view.target, tools)
+                });
+                const tools = () => {
+                    stage.grid(editorSettings().pictureGrid);
+                    view.tools(...pictureTools(stage, tools), ...(drawn ? [viewTool('source', 'code', tr('codeStudio.viewerSource', 'Show source'), () => openAsText(tab.path))] : []), downloadTool(tab));
+                };
+                view.ends(stage.destroy);
+                view.body.className = 'cs-viewer-body is-picture';
+                view.body.replaceChildren(stage.element);
+                view.focus = () => stage.element.focus({ preventScroll: true });
+                view.settings = tools;
+                stage.show(address.url, drawn).then(size => {
+                    if (!size || !view.alive()) return;
+                    runWithInstance(view.target, () => {
+                        view.facts(pictureSizeText(size), formatBytes(blob.size));
+                        view.zoom = stage.zoom;
+                        view.menu = () => [
+                            ['fit', tr('codeStudio.viewerFit', 'Fit to window'), 'fit', stage.fit],
+                            ['full', tr('codeStudio.viewerFull', 'Actual size'), 'actual-size', stage.full]
+                        ];
+                    });
+                }).catch(() => {
+                    if (view.alive()) runWithInstance(view.target, () => {
+                        view.facts();
+                        view.tools();
+                        if (!drawn) return view.broken(tr('codeStudio.pictureBroken', '{{name}} cannot be shown as a picture', { name: baseName(tab.path) }));
+                        view.tell({ icon: 'warning', role: 'alert', title: tr('codeStudio.pictureBroken', '{{name}} cannot be shown as a picture', { name: baseName(tab.path) }),
+                            hint: tr('codeStudio.pictureSourceBroken', 'The source has a mistake. Every tag of an SVG has to be closed.'), actions: [['source', 'code', tr('codeStudio.viewerSource', 'Show source'), () => openAsText(tab.path)], downloadAction(tab)] });
+                    });
+                });
+            });
+        }
+    });
+
+;
+/* ui/js/desktop/apps/code-studio/viewer-media.js */
+    // Sound and films in the player of the browser. Nothing plays by itself. The browser gets the bytes with the type of the
+    // ending, so a file cannot pass itself off as something that is run.
+
+    function mediaTime(seconds) {
+        if (!Number.isFinite(seconds)) return '';
+        const all = Math.round(seconds);
+        const [hours, minutes, rest] = [Math.floor(all / 3600), Math.floor(all / 60) % 60, all % 60];
+        const two = value => String(value).padStart(2, '0');
+        return hours ? `${hours}:${two(minutes)}:${two(rest)}` : `${minutes}:${two(rest)}`;
+    }
+
+    async function runMediaView(view, tag) {
+        const { tab } = view;
+        const blob = await view.blob();
+        if (!blob || !view.alive()) return;
+        runWithInstance(view.target, () => {
+            const name = baseName(tab.path);
+            const player = document.createElement(tag);
+            player.controls = true;
+            player.preload = 'auto'; // The file is already in memory, and the first picture shows what the film is.
+            player.playsInline = true;
+            player.dataset.viewFocus = '';
+            player.setAttribute('aria-label', name);
+            player.addEventListener('loadedmetadata', bind(() => {
+                // A film without a picture track is sound, and the other way round.
+                view.facts(mediaTime(player.duration), player.videoWidth ? pictureSizeText({ width: player.videoWidth, height: player.videoHeight }) : '', formatBytes(blob.size));
+                view.body.classList.toggle('is-sound', tag === 'audio' || !player.videoWidth);
+            }));
+            player.addEventListener('error', bind(() => {
+                if (!view.alive()) return;
+                view.facts();
+                view.tools();
+                view.broken(tr('codeStudio.mediaBroken', '{{name}} cannot be played', { name }), tr('codeStudio.mediaBrokenHint', 'The file is damaged, or this browser cannot play this kind of recording.'));
+            }));
+            // Taking the source away also ends a download inside the player.
+            view.ends(() => {
+                player.pause();
+                player.removeAttribute('src');
+                player.load();
+            });
+            // The browser itself pauses what leaves the page, so nothing goes on playing in a tab that is not on screen.
+            view.tools(downloadTool(tab));
+            view.facts(formatBytes(blob.size));
+            view.body.className = `cs-viewer-body is-media${tag === 'audio' ? ' is-sound' : ''}`;
+            const box = document.createElement('div');
+            box.className = 'cs-media';
+            if (tag === 'audio') box.innerHTML = `<span class="cs-media-sign">${csIcon('sound', 34)}</span><strong>${esc(name)}</strong>`;
+            box.append(player);
+            view.body.replaceChildren(box);
+            player.src = tabBlobURL(tab, blob);
+        });
+    }
+
+    registerFileView('audio', { run: view => runMediaView(view, 'audio') });
+    registerFileView('video', { run: view => runMediaView(view, 'video') });
+
+;
+/* ui/js/desktop/apps/code-studio/viewer-pdf.js */
+    // PDF files, drawn page by page with the PDF.js of AuraGo. Only the pages near the window exist as pictures, with their
+    // text over them so that it can be selected. Scripts, forms and links of the file are not built, so nothing in it can run
+    // or load. The fonts and tables it needs come from AuraGo.
+    //
+    // tab.viewPlace: { fit: 'width' | 'page' | '', zoom, page, part } zoom 1 is the printed size, part is how far the page is
+    // scrolled.
+
+    const PDF_POINT = 96 / 72;
+    const PDF_MOST_PIXELS = 16e6; // more in one canvas is refused by phones
+    const PDF_GAP = 14;
+
+    async function pdfLibrary() {
+        if (!window.pdfjsLib) await import(window.AuraLazyAssets ? window.AuraLazyAssets.versionedURL('/js/vendor/pdf.min.js') : '/js/vendor/pdf.min.js');
+        return window.pdfjsLib;
+    }
+
+    // Asks for the password of a file. answer(text) tries it.
+    function askPdfPassword(view, wrong, answer) {
+        const form = document.createElement('form');
+        form.className = 'cs-empty cs-pdf-password';
+        form.innerHTML = `${csIcon('lock', 28)}<div class="cs-empty-title">${esc(tr('codeStudio.pdfLocked', '{{name}} is protected with a password', { name: baseName(view.tab.path) }))}</div>
+            <div class="cs-field"><input type="password" autocomplete="off" data-view-focus aria-label="${esc(tr('codeStudio.pdfPassword', 'Password'))}" placeholder="${esc(tr('codeStudio.pdfPassword', 'Password'))}"></div>
+            <div class="cs-empty-hint" role="alert">${wrong ? esc(tr('codeStudio.pdfPasswordWrong', 'This password is not right.')) : ''}</div>
+            <div class="cs-empty-actions"><button type="submit" class="cs-btn is-primary">${esc(tr('codeStudio.pdfOpen', 'Open'))}</button></div>`;
+        const input = form.querySelector('input');
+        form.addEventListener('submit', bind(event => {
+            event.preventDefault();
+            if (input.value) answer(input.value);
+        }));
+        view.body.className = 'cs-viewer-body';
+        view.body.replaceChildren(form);
+        if (wrong || activeTab() === view.tab) input.focus({ preventScroll: true });
+    }
+
+    registerFileView('pdf', {
+        async run(view) {
+            const { tab, target } = view;
+            const blob = await view.blob();
+            if (!blob || !view.alive()) return;
+            const [lib, data] = await Promise.all([pdfLibrary(), blob.arrayBuffer()]);
+            if (!view.alive()) return;
+            const base = '/js/vendor/pdf/';
+            const task = lib.getDocument({
+                data: new Uint8Array(data), enableXfa: false, cMapUrl: base + 'cmaps/', cMapPacked: true,
+                standardFontDataUrl: base + 'standard_fonts/', wasmUrl: base + 'wasm/', iccUrl: base + 'iccs/'
+            });
+            view.ends(() => { task.destroy().catch(() => {}); });
+            task.onPassword = (answer, reason) => {
+                if (view.alive()) runWithInstance(target, () => askPdfPassword(view, reason === lib.PasswordResponses.INCORRECT_PASSWORD, answer));
+            };
+            let file, first;
+            try {
+                file = await task.promise;
+                first = await file.getPage(1);
+            } catch (_) {
+                if (view.alive()) runWithInstance(target, () => view.broken(tr('codeStudio.pdfBroken', '{{name}} cannot be shown as a PDF', { name: baseName(tab.path) }), tr('codeStudio.pdfBrokenHint', 'The file is damaged or no PDF.')));
+                return;
+            }
+            if (view.alive()) runWithInstance(target, () => showPdf(view, lib, file, first, blob.size));
+        }
+    });
+
+    function showPdf(view, lib, file, first, bytes) {
+        const { tab, target } = view;
+        const { place } = view;
+        if (!place.page) Object.assign(place, { fit: 'width', zoom: 1, page: 1, part: 0 });
+        place.page = Math.min(place.page, file.numPages);
+        const scroller = document.createElement('div');
+        scroller.className = 'cs-pdf';
+        scroller.tabIndex = 0;
+        scroller.dataset.viewFocus = '';
+        scroller.dataset.viewScroll = '';
+        scroller.setAttribute('role', 'document');
+        scroller.setAttribute('aria-label', baseName(tab.path));
+        const sizeOf = page => { const { width, height } = page.getViewport({ scale: PDF_POINT }); return { width, height }; };
+        const usual = sizeOf(first);
+        const pages = Array.from({ length: file.numPages }, (_, index) => {
+            const element = document.createElement('div');
+            element.className = 'cs-pdf-page';
+            element.dataset.page = index + 1;
+            element.setAttribute('role', 'region');
+            element.setAttribute('aria-label', tr('codeStudio.pdfPage', 'Page {{page}}', { page: formatNumber(index + 1) }));
+            return { number: index + 1, element, size: usual, near: false, drawnZoom: 0, task: null, text: null };
+        });
+        scroller.append(...pages.map(page => page.element));
+        view.body.className = 'cs-viewer-body is-pdf';
+        view.body.replaceChildren(scroller);
+        view.focus = () => scroller.focus({ preventScroll: true });
+
+        const measure = page => {
+            page.element.style.width = page.size.width * place.zoom + 'px';
+            page.element.style.height = page.size.height * place.zoom + 'px';
+            page.element.style.setProperty('--total-scale-factor', String(PDF_POINT * place.zoom));
+        };
+        const fitted = () => {
+            const { size } = pages[place.page - 1];
+            const wide = (scroller.clientWidth - 2 * PDF_GAP) / size.width;
+            const high = (scroller.clientHeight - 2 * PDF_GAP) / size.height;
+            return Math.max(0.1, Math.min(4, place.fit === 'page' ? Math.min(wide, high) : wide));
+        };
+        const goTo = (number, part = 0) => {
+            const page = pages[Math.max(0, Math.min(pages.length, number) - 1)];
+            scroller.scrollTop = page.element.offsetTop - PDF_GAP + part * page.element.offsetHeight;
+        };
+        const layout = () => {
+            if (!scroller.clientWidth) return;
+            const { page, part } = place;
+            if (place.fit) place.zoom = fitted();
+            pages.forEach(measure);
+            goTo(page, part);
+            pages.filter(item => item.near).forEach(drawPage);
+            tools();
+        };
+        const notePlace = () => {
+            const at = scroller.scrollTop + PDF_GAP;
+            let low = 0, high = pages.length - 1;
+            while (low < high) {
+                const middle = (low + high + 1) >> 1;
+                if (pages[middle].element.offsetTop <= at + 1) low = middle;
+                else high = middle - 1;
+            }
+            const { element } = pages[low];
+            place.part = Math.max(0, (at - element.offsetTop) / (element.offsetHeight || 1));
+            // The page in the middle is the one somebody reads.
+            const middle = at + scroller.clientHeight / 3;
+            const read = pages.slice(low, low + 3).reverse().find(page => page.element.offsetTop <= middle) || pages[low];
+            place.page = low + 1;
+            const field = view.element.querySelector('[data-pdf-page]');
+            if (field && document.activeElement !== field) field.value = formatNumber(read.number, { useGrouping: false });
+        };
+        const zoomTo = (zoom, fit = '') => {
+            place.fit = fit;
+            place.zoom = Math.min(8, Math.max(0.1, zoom));
+            layout();
+        };
+
+        async function drawPage(page) {
+            if (page.drawnZoom === place.zoom && page.element.firstChild) return;
+            if (page.task) page.task.cancel();
+            page.drawnZoom = place.zoom;
+            const wanted = place.zoom;
+            const still = () => view.alive() && page.near && page.drawnZoom === wanted;
+            try {
+                const source = await file.getPage(page.number);
+                if (!still()) return;
+                const size = sizeOf(source);
+                if (size.width !== page.size.width || size.height !== page.size.height) {
+                    page.size = size;
+                    measure(page);
+                }
+                const sharp = Math.min(window.devicePixelRatio || 1, 3);
+                const scale = PDF_POINT * wanted * Math.min(sharp, Math.sqrt(PDF_MOST_PIXELS / (size.width * size.height * wanted * wanted)));
+                const viewport = source.getViewport({ scale });
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.floor(viewport.width));
+                canvas.height = Math.max(1, Math.floor(viewport.height));
+                canvas.setAttribute('aria-hidden', 'true');
+                page.task = source.render({ canvas, viewport });
+                await page.task.promise;
+                page.task = null;
+                if (!still()) return;
+                // The old picture stays, stretched, until the sharp one is ready.
+                const old = page.element.querySelector('canvas');
+                if (old) old.replaceWith(canvas);
+                else page.element.prepend(canvas);
+                if (page.text) return;
+                const container = document.createElement('div');
+                container.className = 'cs-pdf-text';
+                page.text = new lib.TextLayer({ textContentSource: source.streamTextContent(), container, viewport: source.getViewport({ scale: PDF_POINT * wanted }) });
+                await page.text.render();
+                if (page.near && view.alive()) page.element.append(container);
+                else page.text = null;
+            } catch (err) {
+                if (err && err.name === 'RenderingCancelledException') return;
+                page.task = null;
+                if (!still()) return;
+                console.warn('Code Studio: a page of a PDF could not be drawn', err);
+                page.element.textContent = runWithInstance(target, () => tr('codeStudio.pdfPageBroken', 'This page cannot be drawn.'));
+            }
+        }
+        const dropPage = page => {
+            if (page.task) page.task.cancel();
+            Object.assign(page, { task: null, text: null, drawnZoom: 0 });
+            page.element.replaceChildren();
+        };
+
+        const tools = bindInstance(target, () => {
+            const known = view.element.querySelector('[data-pdf-page]');
+            const box = known ? known.parentElement : document.createElement('label');
+            if (!known) {
+                box.className = 'cs-pdf-place';
+                box.innerHTML = `<input class="cs-field" data-pdf-page inputmode="numeric" autocomplete="off" aria-label="${esc(tr('codeStudio.pdfPageField', 'Page'))}"><span>${esc(tr('codeStudio.pdfOf', 'of {{count}}', { count: formatNumber(pages.length) }))}</span>`;
+                const field = box.firstElementChild;
+                const jump = () => {
+                    const number = Number.parseInt(field.value, 10);
+                    if (number) goTo(Math.min(pages.length, Math.max(1, number)));
+                    field.blur();
+                    notePlace();
+                };
+                field.addEventListener('focus', () => field.select());
+                field.addEventListener('keydown', event => {
+                    if (event.key !== 'Enter' && event.key !== 'Escape') return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    if (event.key === 'Enter') jump();
+                    scroller.focus({ preventScroll: true });
+                });
+                field.addEventListener('blur', () => notePlace());
+            }
+            view.tools(box, viewSeparator(),
+                viewTool('zoom-out', 'zoom-out', tr('codeStudio.zoomOut', 'Zoom Out'), () => view.zoom(-1), { keys: '\u2212' }),
+                viewTool('zoom', '', tr('codeStudio.viewerFull', 'Actual size'), () => zoomTo(1), { text: formatNumber(Math.round(place.zoom * 100)) + '\u00a0%', keys: '1' }),
+                viewTool('zoom-in', 'zoom-in', tr('codeStudio.zoomIn', 'Zoom In'), () => view.zoom(1), { keys: '+' }),
+                viewTool('fit', 'fit', tr('codeStudio.pdfFitPage', 'Whole page'), () => zoomTo(place.zoom, 'page'), { pressed: place.fit === 'page' }),
+                viewTool('width', 'fit-width', tr('codeStudio.pdfFitWidth', 'Full width'), () => zoomTo(place.zoom, 'width'), { pressed: place.fit === 'width', keys: '0' }),
+                viewSeparator(), downloadTool(tab));
+        });
+        view.zoom = step => (step ? zoomTo(VIEWER.stepZoom(place.zoom, step, { width: 1, height: 1 })) : zoomTo(place.zoom, 'width'));
+        view.menu = () => [
+            ['page', tr('codeStudio.pdfFitPage', 'Whole page'), 'fit', () => zoomTo(place.zoom, 'page')],
+            ['width', tr('codeStudio.pdfFitWidth', 'Full width'), 'fit-width', () => zoomTo(place.zoom, 'width')]
+        ];
+        view.facts(pages.length === 1 ? tr('codeStudio.pdfOnePage', '1 page') : tr('codeStudio.pdfPages', '{{count}} pages', { count: formatNumber(pages.length) }), formatBytes(bytes));
+
+        const near = new IntersectionObserver(entries => entries.forEach(entry => {
+            const page = pages[Number(entry.target.dataset.page) - 1];
+            page.near = entry.isIntersecting;
+            if (page.near) drawPage(page);
+            else dropPage(page);
+        }), { root: scroller, rootMargin: '600px 0px' });
+        let laidOut = '';
+        const room = new ResizeObserver(() => {
+            const now = scroller.clientWidth + '/' + scroller.clientHeight;
+            if (!scroller.clientWidth || now === laidOut) return;
+            laidOut = now;
+            layout();
+        });
+        view.ends(() => { near.disconnect(); room.disconnect(); });
+        let waits = 0;
+        scroller.addEventListener('scroll', () => { if (!waits) waits = requestAnimationFrame(() => { waits = 0; if (scroller.isConnected) notePlace(); }); });
+        scroller.addEventListener('wheel', event => {
+            if (!(event.ctrlKey || event.metaKey)) return;
+            event.preventDefault();
+            event.stopPropagation();
+            const box = scroller.getBoundingClientRect();
+            const y = (event.clientY - box.top) * (scroller.offsetHeight / box.height || 1);
+            const at = scroller.scrollTop + y;
+            const { element } = pages.find(page => page.element.offsetTop + page.element.offsetHeight >= at) || pages[pages.length - 1];
+            const part = (at - element.offsetTop) / element.offsetHeight;
+            zoomTo(VIEWER.wheelZoom(place.zoom, event.deltaY * (Math.abs(event.deltaY) < 50 ? 4 : 1), { width: 1, height: 1 }));
+            scroller.scrollTop = element.offsetTop + part * element.offsetHeight - y;
+            notePlace();
+        }, { passive: false });
+        scroller.addEventListener('keydown', bind(event => {
+            if (event.altKey || event.ctrlKey || event.metaKey) return;
+            if (PICTURE_KEYS[event.key]) view.zoom(PICTURE_KEYS[event.key]);
+            else if (event.key === '0') view.zoom(0);
+            else if (event.key === '1') zoomTo(1);
+            else return;
+            event.preventDefault();
+            event.stopPropagation();
+        }));
+        view.shown = () => layout();
+        layout();
+        room.observe(scroller);
+        pages.forEach(page => near.observe(page.element));
+        notePlace();
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/viewer-bytes.js */
+    // Files without a view of their own: what they are, and their first bytes in hex, or, for a text that is too long or in
+    // another encoding, its first part to read. Only that part is ever fetched, however large the file is.
+
+    const HEX_COLUMNS = 16;
+    const HEX_NARROW = 620;
+
+    // What the first bytes say the file is, see sniff() of viewer-model.js: the kind and the name of the format.
+    const BYTE_KINDS = {
+        picture: { png: 'PNG', jpeg: 'JPEG', gif: 'GIF', webp: 'WebP', avif: 'AVIF', heic: 'HEIC', bmp: 'BMP', ico: 'ICO', tiff: 'TIFF', psd: 'Photoshop' },
+        sound: { mp3: 'MP3', wav: 'WAV', flac: 'FLAC', ogg: 'Ogg', m4a: 'M4A', midi: 'MIDI' },
+        film: { mp4: 'MP4', webm: 'WebM', matroska: 'Matroska', avi: 'AVI' },
+        archive: { zip: 'ZIP', gzip: 'gzip', zstd: 'Zstandard', xz: 'XZ', bzip2: 'bzip2', '7z': '7-Zip', rar: 'RAR', tar: 'tar', archive: 'ar', deb: 'Debian', java: 'Java', android: 'Android', python: 'Python', gitpack: 'Git' },
+        program: { elf: 'Linux', exe: 'Windows', dll: 'Windows', macho: 'macOS' },
+        compiled: { class: 'Java', pyc: 'Python', object: 'C/C++', wasm: 'WebAssembly' },
+        document: { pdf: 'PDF', word: 'Word/Writer', sheet: 'Excel/Calc', slides: 'PowerPoint/Impress', book: 'EPUB' },
+        data: { sqlite: 'SQLite', parquet: 'Parquet', npy: 'NumPy', pickle: 'Python pickle', gitindex: 'Git', glb: 'glTF' },
+        font: { font: 'OpenType', woff: 'WOFF' },
+        model: { model: 'AI' }
+    };
+
+    function byteKindText(found) {
+        const { name, encoding } = found;
+        if (encoding) return tr('codeStudio.kindText', 'Text in {{encoding}}', { encoding: { 'windows-1252': 'Windows-1252' }[encoding] || encoding.toUpperCase() });
+        const kind = Object.keys(BYTE_KINDS).find(key => Object.hasOwn(BYTE_KINDS[key], name));
+        const format = kind && BYTE_KINDS[kind][name];
+        switch (kind) {
+            case 'picture': return tr('codeStudio.kindPicture', 'Picture ({{format}})', { format });
+            case 'sound': return tr('codeStudio.kindSound', 'Recording ({{format}})', { format });
+            case 'film': return tr('codeStudio.kindFilm', 'Video ({{format}})', { format });
+            case 'archive': return tr('codeStudio.kindArchive', 'Archive ({{format}})', { format });
+            case 'program': return tr('codeStudio.kindProgram', 'Program for {{format}}', { format });
+            case 'compiled': return tr('codeStudio.kindCompiled', 'Compiled code ({{format}})', { format });
+            case 'document': return tr('codeStudio.kindDocument', 'Document ({{format}})', { format });
+            case 'data': return tr('codeStudio.kindData', 'Data ({{format}})', { format });
+            case 'font': return tr('codeStudio.kindFont', 'Font ({{format}})', { format });
+            case 'model': return tr('codeStudio.kindModel', 'AI model');
+            default: return tr('codeStudio.kindBinary', 'Binary file');
+        }
+    }
+
+    // { bytes, size, complete, found } of the first bytes. size is the real size, which the tab does not always know.
+    async function firstBytes(view, most) {
+        const { tab, target } = view;
+        const progress = runWithInstance(target, () => showViewProgress(view, most, () => {}));
+        try {
+            const read = await readBytes(target, tab.path, { signal: view.signal, most });
+            if (!read || !view.alive()) return null;
+            const bytes = joinBytes(read.parts);
+            return { bytes, size: Math.max(read.total, tab.problem.size), complete: read.complete, found: VIEWER.sniff(bytes, tab.path) };
+        } finally {
+            progress.end();
+        }
+    }
+
+    const isUtf8 = (bytes, complete) => {
+        try {
+            const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes, { stream: !complete });
+            return !text.includes('\0');
+        } catch (_) {
+            return false;
+        }
+    };
+
+    registerFileView('bytes', {
+        async run(view) {
+            const { tab } = view;
+            const read = await firstBytes(view, VIEWER.LIMITS.bytes);
+            if (!read) return;
+            runWithInstance(view.target, () => {
+                const { problem } = tab;
+                // A text that only is in another encoding is worth reading, not its bytes.
+                if (problem.kind === 'binary' && read.found.encoding && !tab.viewAs) {
+                    showFileAs(tab, 'text');
+                    return;
+                }
+                if (!read.size) {
+                    view.tell({ icon: 'file', title: tr('codeStudio.viewerEmpty', '{{name}} is empty', { name: baseName(tab.path) }) });
+                    return;
+                }
+                showHex(view, read);
+            });
+        }
+    });
+
+    function showHex(view, { bytes, size, complete, found }) {
+        const { tab } = view;
+        const known = tab.problem.kind === 'view' ? { view: tab.problem.view } : found;
+        const again = { picture: tr('codeStudio.showAsPicture', 'Show as picture'), audio: tr('codeStudio.showAsMedia', 'Play'), video: tr('codeStudio.showAsMedia', 'Play'), pdf: tr('codeStudio.showAsPdf', 'Show as PDF') }[known.view];
+        view.facts(byteKindText(found), formatBytes(size), complete ? '' : tr('codeStudio.firstBytes', 'The first {{size}}', { size: formatBytes(bytes.length) }));
+        view.tools(
+            again && viewTool('view', 'eye', again, () => {
+                // The ending did not say what it is. From now on the tab knows.
+                if (tab.problem.kind !== 'view') tab.problem = { kind: 'view', view: found.view, mime: found.mime, size };
+                showFileAs(tab, tab.problem.view);
+            }, { text: again }),
+            found.encoding && viewTool('text', 'text', tr('codeStudio.showAsText', 'Show as text'), () => showFileAs(tab, 'text'), { text: tr('codeStudio.showAsText', 'Show as text') }),
+            downloadTool(tab)
+        );
+        const box = document.createElement('div');
+        box.className = 'cs-hex';
+        box.tabIndex = 0;
+        box.dataset.viewFocus = '';
+        box.dataset.viewScroll = '';
+        box.setAttribute('role', 'group');
+        box.setAttribute('aria-label', tr('codeStudio.hexLabel', 'Bytes of {{name}}', { name: baseName(tab.path) }));
+        const parts = ['offsets', 'values', 'letters'].map(name => Object.assign(document.createElement('pre'), { className: 'cs-hex-' + name }));
+        box.append(...parts);
+        view.body.className = 'cs-viewer-body is-bytes';
+        view.body.replaceChildren(box);
+        let columns = 0;
+        const draw = () => {
+            const next = view.body.clientWidth < HEX_NARROW ? HEX_COLUMNS / 2 : HEX_COLUMNS;
+            if (next === columns || !view.body.clientWidth) return;
+            const at = columns ? box.scrollTop / box.scrollHeight : 0;
+            columns = next;
+            const rows = Array.from({ length: VIEWER.hexRowCount(bytes.length, columns) }, (_, row) => VIEWER.hexRow(bytes, row, columns, 6));
+            const wide = values => Array.from({ length: columns }, (_, index) => (values[index] || '  ') + (index === columns / 2 - 1 ? ' ' : '')).join(' ');
+            parts[0].textContent = rows.map(row => row.offset).join('\n');
+            parts[1].textContent = rows.map(row => wide(row.values)).join('\n');
+            parts[2].textContent = rows.map(row => row.text).join('\n');
+            box.scrollTop = at * box.scrollHeight;
+        };
+        const room = new ResizeObserver(draw);
+        room.observe(view.body);
+        view.ends(() => room.disconnect());
+        draw();
+    }
+
+    /* ---- The first part of a text ---- */
+
+    registerFileView('text', {
+        async run(view) {
+            const { tab } = view;
+            const read = await firstBytes(view, VIEWER.LIMITS.text);
+            if (!read) return;
+            runWithInstance(view.target, () => {
+                const encoding = isUtf8(read.bytes, read.complete) ? 'utf-8' : read.found.encoding;
+                if (!encoding || !state.cmModule) {
+                    showFileAs(tab, 'bytes');
+                    return;
+                }
+                showTextPart(view, read, encoding);
+            });
+        }
+    });
+
+    function showTextPart(view, { bytes, size, complete }, encoding) {
+        const { tab } = view;
+        const cm = state.cmModule;
+        const { text, bytes: shown } = VIEWER.firstText(bytes, complete, encoding);
+        const name = baseName(tab.path);
+        const { limit } = tab.problem;
+        view.facts(encoding === 'utf-8' ? '' : byteKindText({ encoding }), complete ? formatBytes(size) : tr('codeStudio.firstPart', 'The first {{part}} of {{size}}', { part: formatBytes(shown), size: formatBytes(size) }), tr('codeStudio.textReadOnly', 'Read-only'));
+        view.tools(viewTool('bytes', 'file-binary', tr('codeStudio.viewerShowBytes', 'Show bytes'), () => showFileAs(tab, 'bytes')), downloadTool(tab));
+        const why = document.createElement('p');
+        why.className = 'cs-viewer-note';
+        why.innerHTML = `${csIcon('info', 14)}<span>${esc(encoding !== 'utf-8' ? tr('codeStudio.textEncodingNote', 'Only texts in UTF-8 can be edited. Convert the file in the terminal, for example with iconv.')
+            : limit ? tr('codeStudio.textLargeNote', 'The editor opens files of up to {{limit}}. The rest of this one is only in the file.', { limit: formatBytes(limit) })
+                : tr('codeStudio.textLargeNotePlain', 'The file is too large for the editor.'))}</span>`;
+        const box = document.createElement('div');
+        box.className = 'cs-viewer-text cs-editor';
+        view.body.className = 'cs-viewer-body is-text';
+        view.body.replaceChildren(why, box);
+        const colours = new cm.Compartment();
+        const looks = () => [editorSettingsExtensions(cm), codeMirrorSchemeExtensions(cm)];
+        const editor = new cm.EditorView({
+            parent: box, doc: text, extensions: [
+                cm.lineNumbers(), cm.highlightSpecialChars({ render: specialCharMark }), cm.drawSelection(),
+                cm.EditorState.readOnly.of(true), cm.EditorView.editable.of(false),
+                cm.EditorView.contentAttributes.of({ tabindex: '0', 'data-view-focus': '', 'aria-label': name }),
+                colours.of(looks()), languageExtension(cm, tab.language), cm.keymap.of(cm.defaultKeymap)
+            ]
+        });
+        view.ends(() => editor.destroy());
+        view.editor = editor;
+        view.settings = () => editor.dispatch({ effects: colours.reconfigure(looks()) });
+        view.shown = () => editor.requestMeasure();
+        view.focus = () => editor.contentDOM.focus({ preventScroll: true });
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/beside.js */
+    // The other look of a text, in a tab of the kind 'beside' next to it: Markdown as a page, CSV as a table, SVG as a picture.
+    // It shows the text of the open tab while it is typed, and the file on disk when nobody has it open. Its key is the path,
+    // so there is one for each file; it follows a rename and goes with a deleted file.
+    //
+    //   registerBesideView('markdown', (page) => view)   view has update(text, { first }), and may have focus(), shown(),
+    //                                                    hidden(), settings(), find(), zoom(step), destroy()
+    //   page: { tab, element, body, target, alive(), textTab() }   textTab() is the open tab with the text, or null
+    //   openBeside(path)      shows it, next to the text when that is in front
+    //   toggleBeside()        for the file in front; the eye in the strip, Ctrl+Shift+V
+    // Which files have one is in viewer-model.js (besideOf).
+
+    const besideViews = new Map();
+    const BESIDE_DELAY_MS = 150;     // after the last key
+    const BESIDE_MOST_WAIT_MS = 700; // while somebody types without a pause
+    const BESIDE_ROOM = 640;         // a narrower editor shows one of the two at a time
+
+    function registerBesideView(mode, create) { besideViews.set(mode, create); }
+
+    function isBesideTab(tab) { return !!tab && tab.kind === 'beside'; }
+    function besideTabOf(path) { return state.openTabs.find(tab => isBesideTab(tab) && tab.path === path) || null; }
+    function textTabOf(path, target = state) { return target.openTabs.find(tab => isSourceTab(tab) && tab.path === path) || null; }
+
+    // The file in front that has another look, whether its text or that look is in front. '' for every other one. An SVG that is
+    // open as a picture is its other look itself.
+    function besidePath(tab = activeTab()) {
+        if (isBesideTab(tab)) return tab.path;
+        return isSourceTab(tab) && VIEWER.besideOf(tab.path) && (VIEWER.hasSource(tab.path) || !tabView(tab)) ? tab.path : '';
+    }
+
+    function newBesideTab(path) {
+        return { title: '', path, language: '', content: '', kind: 'beside', key: path, modified: false, view: null, views: [] };
+    }
+
+    function besideTitle(path) {
+        const name = baseName(path);
+        return { markdown: tr('codeStudio.besideMarkdown', 'Preview: {{name}}', { name }), table: tr('codeStudio.besideTable', 'Table: {{name}}', { name }), picture: tr('codeStudio.besidePicture', 'Picture: {{name}}', { name }) }[VIEWER.besideOf(path)] || name;
+    }
+
+    /* ---- Opening and closing ---- */
+
+    function openBeside(path) {
+        path = normalizeCodeStudioPath(path);
+        if (!VIEWER.besideOf(path)) return null;
+        const text = activeTab();
+        const editor = shellPart('[data-editor]');
+        const beside = isSourceTab(text) && text.path === path && !!editor && editor.clientWidth >= BESIDE_ROOM;
+        const pane = state.splitMode && state.splitFocus === 'secondary' ? 'secondary' : 'primary';
+        const tab = openEditorKind('beside', { key: path, path }, { side: beside });
+        // Whoever is writing goes on writing.
+        if (tab && beside) {
+            focusSplitPane(pane);
+            focusEditor();
+        }
+        saveState();
+        return tab;
+    }
+
+    function besideIsShown(path) {
+        return !!path && [besideTabOf(path), textTabOf(path)].some(tab => !!tab && tabIsShown(tab) && (isBesideTab(tab) || !!tabView(tab)));
+    }
+
+    function toggleBeside() {
+        const path = besidePath();
+        if (!path) return;
+        const tab = besideTabOf(path);
+        if (isSourceTab(activeTab()) && tabView(activeTab())) openAsText(path);
+        else if (tab && tabIsShown(tab)) {
+            const alone = !state.splitMode;
+            closeTab(state.openTabs.indexOf(tab));
+            // On a phone the eye turns the page over: the text comes back.
+            if (alone) openAsText(path);
+        } else openBeside(path);
+    }
+
+    /* ---- The page ---- */
+
+    registerEditorKind('beside', {
+        title: tab => besideTitle(tab.path),
+        icon: () => 'preview',
+        mount(host, tab) {
+            const page = tab.viewPage || (tab.viewPage = createBesidePage(tab));
+            host.append(page.element);
+            page.scrolled.forEach(([element, top, left]) => { element.scrollTop = top; element.scrollLeft = left; });
+            page.shownNow();
+            return {
+                focus: () => page.focus(),
+                dispose() {
+                    page.scrolled = Array.from(page.element.querySelectorAll('[data-view-scroll]'), element => [element, element.scrollTop, element.scrollLeft]);
+                    page.element.remove();
+                    if (page.view && page.view.hidden) page.view.hidden();
+                }
+            };
+        }
+    });
+
+    function createBesidePage(tab) {
+        const target = state;
+        const element = document.createElement('div');
+        element.className = 'cs-viewer';
+        element.dataset.viewer = VIEWER.besideOf(tab.path);
+        element.tabIndex = -1;
+        element.setAttribute('role', 'group');
+        element.innerHTML = '<div class="cs-viewer-head" hidden><div class="cs-viewer-facts"></div><div class="cs-viewer-tools" role="toolbar"></div></div><div class="cs-viewer-body"></div>';
+        const [head, body] = element.children;
+        head.lastChild.setAttribute('aria-label', tr('codeStudio.viewerTools', 'View'));
+        let timer = 0, waitsSince = 0, request = null, gone = false;
+        const page = {
+            tab, element, body, target, view: null, scrolled: [], shownText: null,
+            alive: () => !gone && isLiveInstance(target) && target.openTabs.includes(tab),
+            textTab() {
+                const text = textTabOf(tab.path, target);
+                return text && !text.problem ? text : null;
+            },
+            focus: () => (page.view && page.view.focus ? page.view.focus() : (body.querySelector('[data-view-focus], button') || element).focus({ preventScroll: true })),
+            facts(...texts) {
+                head.firstChild.replaceChildren(...texts.filter(Boolean).map(text => Object.assign(document.createElement('span'), { textContent: text })));
+                head.hidden = false;
+            },
+            tools(...buttons) {
+                const bar = head.lastChild;
+                const focused = bar.contains(document.activeElement) && document.activeElement.dataset.tool;
+                bar.replaceChildren(...buttons.filter(Boolean));
+                head.hidden = false;
+                const again = focused && bar.querySelector(`[data-tool="${focused}"]`);
+                if (again) again.focus({ preventScroll: true });
+            },
+            shownNow() {
+                page.refresh();
+                if (page.view && page.view.shown) page.view.shown();
+            },
+            // The text may be another one now. now: do not wait for a pause of whoever is typing.
+            changed(now) {
+                clearTimeout(timer);
+                if (!element.isConnected) return; // shownNow() looks again.
+                const started = waitsSince || (waitsSince = performance.now());
+                const wait = now ? 0 : Math.max(0, Math.min(BESIDE_DELAY_MS, started + BESIDE_MOST_WAIT_MS - performance.now()));
+                timer = setTimeout(bindInstance(target, () => page.refresh()), wait);
+            },
+            refresh() {
+                clearTimeout(timer);
+                waitsSince = 0;
+                const text = page.textTab();
+                if (text) {
+                    request = null;
+                    page.show(editorValue(text));
+                } else readBesideFile(page);
+            },
+            show(text) {
+                if (page.view && page.shownText === text) return;
+                const first = !page.view;
+                if (first) {
+                    body.replaceChildren();
+                    body.className = 'cs-viewer-body';
+                    page.view = besideViews.get(element.dataset.viewer)(page);
+                }
+                page.shownText = text;
+                page.view.update(text, { first });
+            },
+            // A text in place of the content, which is built anew when the file is back.
+            tell(message) {
+                page.endView();
+                head.hidden = true;
+                tellInView(page, message);
+            },
+            endView() {
+                if (page.view && page.view.destroy) page.view.destroy();
+                page.view = null;
+                page.shownText = null;
+            },
+            request: next => (next === undefined ? request : (request = next))
+        };
+        element.setAttribute('aria-label', besideTitle(tab.path));
+        keepForTab(tab, () => {
+            gone = true;
+            clearTimeout(timer);
+            page.endView();
+            element.remove();
+        });
+        return page;
+    }
+
+    // The file is not open as text, so its version on disk is shown.
+    async function readBesideFile(page) {
+        const { tab, target } = page;
+        const { path } = tab;
+        const mine = page.request(Symbol());
+        const read = await readTabFile(target, path, true);
+        if (!read || !page.alive() || page.request() !== mine || tab.path !== path) return;
+        runWithInstance(target, () => {
+            if (page.textTab()) return page.refresh();
+            const problem = read.gone ? { kind: 'gone' } : read.problem;
+            if (!problem) return page.show(DOC.plainText(read.file.content).text);
+            // What is on the page is worth more than the news that there is no connection just now.
+            if (page.view && DOC.canRetry(problem.kind)) return undefined;
+            const { icon, title, hint } = readProblemText(tab, problem);
+            const actions = problem.kind === 'gone' || !DOC.canRetry(problem.kind) ? [['close', 'close', tr('codeStudio.closeTab', 'Close tab'), () => closeTab(state.openTabs.indexOf(tab))]]
+                : [['retry', 'refresh', tr('codeStudio.tryAgain', 'Try again'), () => page.refresh()]];
+            page.tell({ icon, title, hint, actions, role: 'alert' });
+            return undefined;
+        });
+    }
+
+    /* ---- Following the text, the file and its name ---- */
+
+    const besidePageOf = (target, path) => {
+        const tab = target.openTabs.find(item => isBesideTab(item) && item.path === path);
+        return tab && tab.viewPage;
+    };
+
+    on('file-change', ({ path }, instance) => { const page = besidePageOf(instance, path); if (page) page.changed(); });
+    on('file-open', ({ path }, instance) => { const page = besidePageOf(instance, path); if (page) page.changed(true); });
+    on('file-save', ({ path }, instance) => {
+        instances.forEach(other => {
+            if (other.workspaceId !== instance.workspaceId) return;
+            const page = besidePageOf(other, path);
+            if (page && !page.textTab()) page.changed(true);
+        });
+    });
+    on('settings', (_detail, instance) => {
+        instance.openTabs.forEach(tab => {
+            const page = tab.viewPage;
+            const settings = page && (page.settings || (page.view && page.view.settings));
+            if (settings) runWithInstance(instance, settings);
+        });
+    });
+
+    // For the end of renderTabs(): the tab with the text may have been closed. Its text on disk counts from then on.
+    function besideAfterTabs() {
+        state.openTabs.forEach(tab => {
+            if (!isBesideTab(tab) || !tab.viewPage) return;
+            const text = !!textTabOf(tab.path);
+            if (tab.viewPage.hadText && !text) tab.viewPage.changed(true);
+            tab.viewPage.hadText = text;
+        });
+    }
+
+    // For updateTabPaths(): remap(path) is the new path, or '' for a file that is gone; its tabs close by themselves then.
+    function moveBesideTabs(remap) {
+        state.openTabs.filter(isBesideTab).forEach(tab => {
+            const path = remap(tab.path);
+            if (!path || path === tab.path) return;
+            const mode = VIEWER.besideOf(tab.path);
+            tab.path = tab.key = path;
+            if (VIEWER.besideOf(path) === mode && tab.viewPage) tab.viewPage.element.setAttribute('aria-label', besideTitle(path));
+            else if (tab.viewPage) releaseTab(tab); // It is no such file any more by its name.
+        });
+    }
+
+    /* ---- What a workspace remembers ---- */
+
+    // The fields for the session: the places of these tabs among all that are remembered, and the files that are open as text
+    // although they have a view.
+    function besideSession() {
+        const kept = state.openTabs.filter(tab => isSourceTab(tab) || isBesideTab(tab));
+        return {
+            beside: kept.filter(isBesideTab).map(tab => ({ path: tab.path, at: kept.indexOf(tab), active: tab === activeTab() })),
+            asText: kept.filter(tab => tab.asText).map(tab => tab.path)
+        };
+    }
+
+    // After the file tabs of a workspace were made.
+    function restoreBesideTabs(session) {
+        if (!session) return;
+        state.openTabs.forEach(tab => { if (session.asText.includes(tab.path)) tab.asText = true; });
+        let front = state.openTabs[state.activeTabIndex] || null;
+        session.beside.filter(item => VIEWER.besideOf(item.path)).forEach(item => {
+            const tab = newBesideTab(item.path);
+            state.openTabs.splice(item.at, 0, tab);
+            if (item.active) front = tab;
+        });
+        state.activeTabIndex = state.openTabs.indexOf(front);
+    }
+
+    /* ---- An SVG beside its source ---- */
+
+    registerBesideView('picture', page => {
+        const { tab } = page;
+        let shown = null, wanted = null, bytes = 0;
+        const stage = createPictureStage({
+            label: baseName(tab.path), place: tab.viewPlace || (tab.viewPlace = {}), changed: () => runWithInstance(page.target, tools)
+        });
+        const note = document.createElement('div');
+        note.className = 'cs-viewer-strip';
+        note.setAttribute('role', 'status');
+        note.hidden = true;
+        page.body.classList.add('is-picture');
+        page.body.append(note, stage.element);
+        const tools = () => {
+            stage.grid(editorSettings().pictureGrid);
+            page.tools(...pictureTools(stage, tools));
+            if (stage.size.width) page.facts(pictureSizeText(stage.size), formatBytes(bytes));
+        };
+        return {
+            async update(text) {
+                const mine = wanted = Symbol();
+                const blob = new Blob([text], { type: 'image/svg+xml' });
+                try {
+                    const address = await pictureAddress(blob);
+                    if (wanted !== mine || !page.alive()) return;
+                    if (!await stage.show(address.url, VIEWER.svgSize(text) || { width: 300, height: 150 })) return;
+                    shown = address;
+                    bytes = blob.size;
+                    note.hidden = true;
+                    runWithInstance(page.target, tools);
+                } catch (_) {
+                    if (!page.alive()) return;
+                    // While somebody types, most versions are half a drawing. The last whole one stays.
+                    note.innerHTML = runWithInstance(page.target, () => `${csIcon('warning', 14)}<span>${esc(shown ? tr('codeStudio.pictureOld', 'The source has a mistake just now. This is the last picture that worked.') : tr('codeStudio.pictureSourceBroken', 'The source has a mistake. Every tag of an SVG has to be closed.'))}</span>`);
+                    note.hidden = false;
+                }
+            },
+            settings: tools,
+            zoom: stage.zoom,
+            focus: () => stage.element.focus({ preventScroll: true }),
+            destroy() {
+                wanted = null;
+                stage.destroy();
+            }
+        };
+    });
+
+;
+/* ui/js/desktop/apps/code-studio/csv-model.js */
+/* CSV and TSV as rows and cells. Reading only notes where every row begins, in slices, so that a file with a million rows
+   blocks nothing; the cells of a row are cut out when somebody looks at them. Nothing here computes: a cell with a formula
+   is its text. Pure functions without DOM access and without texts. Runs in the code-studio bundle
+   (window.CodeStudioCsvModel) and under node (csv-model.test.cjs). */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioCsvModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const SEPARATORS = [',', ';', '\t', '|'];
+    const QUOTE = 34, LF = 10, CR = 13;
+    const SAMPLE_ROWS = 60;
+    const SLICE = 400000; // characters between two looks at the clock
+
+    /* ---- Rows ---- */
+
+    // Finds the rows of a text: starts[i] is where row i begins, lines[i] its line in the file, counted from zero. A row can
+    // have several lines, because a cell in quotes can. brokenLine: the line of a quote that never ends; from there on
+    // quotes are ordinary letters, or the rest of the file would be one cell.
+    function createReader(text, separator) {
+        const cut = separator.charCodeAt(0);
+        let starts = new Uint32Array(1024), lines = new Uint32Array(1024);
+        let count = 0, at = 0, line = 0, columns = 0;
+        let plain = false, brokenLine = -1;
+
+        function add(offset) {
+            if (count === starts.length) {
+                const more = new Uint32Array(count * 2), moreLines = new Uint32Array(count * 2);
+                more.set(starts);
+                moreLines.set(lines);
+                starts = more;
+                lines = moreLines;
+            }
+            starts[count] = offset;
+            lines[count] = line;
+            count += 1;
+        }
+
+        // Reads one row and stands behind its line break. False when a quote in it never ends.
+        function readRow() {
+            const begin = at, firstLine = line;
+            let cells = 1, fresh = true;
+            for (;;) {
+                const code = at < text.length ? text.charCodeAt(at) : -1;
+                if (code === QUOTE && fresh && !plain) {
+                    let end = at + 1;
+                    for (;;) {
+                        end = text.indexOf('"', end);
+                        if (end < 0) break;
+                        if (text.charCodeAt(end + 1) !== QUOTE) break;
+                        end += 2;
+                    }
+                    if (end < 0) {
+                        at = begin;
+                        line = firstLine;
+                        brokenLine = firstLine;
+                        plain = true;
+                        return false;
+                    }
+                    for (let next = text.indexOf('\n', at); next >= 0 && next < end; next = text.indexOf('\n', next + 1)) line += 1;
+                    at = end + 1;
+                    fresh = false;
+                    continue;
+                }
+                fresh = false;
+                if (code === cut) {
+                    cells += 1;
+                    fresh = true;
+                } else if (code === LF || code < 0) {
+                    if (cells > columns) columns = cells;
+                    if (code === LF) {
+                        at += 1;
+                        line += 1;
+                    }
+                    return true;
+                }
+                at += 1;
+            }
+        }
+
+        return {
+            // Reads on until time is up, and answers whether it has read everything. now() is a clock in milliseconds.
+            read(now = () => 0, until = Infinity) {
+                let look = at + SLICE;
+                while (at < text.length) {
+                    const begin = at, first = line;
+                    if (!readRow()) continue;
+                    const row = line;
+                    line = first;
+                    add(begin);
+                    line = row;
+                    if (at >= look) {
+                        if (now() >= until) return false;
+                        look = at + SLICE;
+                    }
+                }
+                return true;
+            },
+            get done() { return at >= text.length; },
+            table() { return { text, separator, starts, lines, count, columns, plainFrom: brokenLine < 0 ? Infinity : brokenLine, brokenLine }; }
+        };
+    }
+
+    function sourceOf(table, row) {
+        let end = row + 1 < table.count ? table.starts[row + 1] : table.text.length;
+        if (table.text.charCodeAt(end - 1) === LF) end -= 1;
+        if (end > table.starts[row] && table.text.charCodeAt(end - 1) === CR) end -= 1;
+        return table.text.slice(table.starts[row], end);
+    }
+
+    // The cells of a row as they are meant: without their quotes. A row with fewer cells than the others is just shorter.
+    function cellsOf(table, row) {
+        if (row < 0 || row >= table.count) return [];
+        return splitRow(sourceOf(table, row), table.separator, table.lines[row] >= table.plainFrom);
+    }
+
+    function splitRow(source, separator, plain) {
+        if (plain || !source.includes('"')) return source.split(separator);
+        const cells = [];
+        let at = 0;
+        for (;;) {
+            if (source.charCodeAt(at) === QUOTE) {
+                let value = '', from = at + 1;
+                for (;;) {
+                    const quote = source.indexOf('"', from);
+                    if (quote < 0) {
+                        value += source.slice(from);
+                        from = source.length;
+                        break;
+                    }
+                    value += source.slice(from, quote);
+                    from = quote + 1;
+                    if (source.charCodeAt(from) !== QUOTE) break;
+                    value += '"';
+                    from += 1;
+                }
+                // What stands between the closing quote and the next separator belongs to the cell too.
+                const next = source.indexOf(separator, from);
+                cells.push(value + source.slice(from, next < 0 ? source.length : next));
+                if (next < 0) return cells;
+                at = next + separator.length;
+            } else {
+                const next = source.indexOf(separator, at);
+                cells.push(source.slice(at, next < 0 ? source.length : next));
+                if (next < 0) return cells;
+                at = next + separator.length;
+            }
+        }
+    }
+
+    // One cell. Sorting asks for one of every row, and most rows have no quotes.
+    function cellOf(table, row, column) {
+        const source = sourceOf(table, row);
+        if (source.includes('"') && table.lines[row] < table.plainFrom) return splitRow(source, table.separator, false)[column] || '';
+        let at = 0;
+        for (let skip = column; skip > 0; skip -= 1) {
+            at = source.indexOf(table.separator, at) + 1;
+            if (!at) return '';
+        }
+        const next = source.indexOf(table.separator, at);
+        return next < 0 ? source.slice(at) : source.slice(at, next);
+    }
+
+    /* ---- What kind of table it is ---- */
+
+    // The separator is the one that cuts the first rows into the same number of cells, and into more than one.
+    function detectSeparator(text, path) {
+        if (/\.(tsv|tab)$/i.test(String(path || ''))) return '\t';
+        const named = /^sep=(.)\r?\n/i.exec(text);
+        if (named) return named[1];
+        const sample = text.slice(0, 200000);
+        let best = ',', most = 0;
+        for (const separator of SEPARATORS) {
+            const reader = createReader(sample, separator);
+            reader.read();
+            const table = reader.table();
+            const sizes = new Map();
+            const rows = Math.min(SAMPLE_ROWS, table.count > 1 && sample.length < text.length ? table.count - 1 : table.count);
+            for (let row = 0; row < rows; row += 1) {
+                const { length } = cellsOf(table, row);
+                sizes.set(length, (sizes.get(length) || 0) + 1);
+            }
+            // How many rows agree counts most, the number of cells decides between two that are equally even.
+            for (const [length, count] of sizes) {
+                if (length < 2) continue;
+                const score = count / Math.max(1, rows) * 1000 + Math.min(length, 200) / 200;
+                if (score > most) [best, most] = [separator, score];
+            }
+        }
+        return best;
+    }
+
+    // "sep=;" in the first line is a note for a spreadsheet and no row.
+    function firstRow(table) { return table.count > 1 && table.starts[0] === 0 && /^sep=.\r?$/i.test(table.text.slice(0, table.starts[1] - 1)) ? 1 : 0; }
+
+    // "." or "," for the sign before the decimals, '' for a text that is no number.
+    function decimalSign(text) {
+        const value = text.trim().replace(/^[+-]?[\s\u00a0]*(?:[$\u20ac\u00a3%][\s\u00a0]*)?/, '').replace(/[\s\u00a0]*[%$\u20ac\u00a3]$/, '');
+        if (!/^\d/.test(value) && !/^[.,]\d/.test(value)) return '';
+        if (/^\d+$/.test(value) || /^\d+(?:[.]\d+)?(?:e[+-]?\d+)?$/i.test(value) || /^\d{1,3}(?:[,'\u2019 \u00a0\u202f]\d{3})+(?:\.\d+)?$/.test(value) || /^\.\d+$/.test(value)) return '.';
+        if (/^\d+,\d+$/.test(value) || /^\d{1,3}(?:[. \u00a0\u202f]\d{3})+(?:,\d+)?$/.test(value) || /^,\d+$/.test(value)) return ',';
+        return '';
+    }
+
+    function numberOf(text, sign) {
+        if (/^-?\d+(?:[.,]\d*)?$/.test(text) && !(sign === ',' ? text.includes('.') : text.includes(','))) return Number(text.replace(',', '.'));
+        const found = decimalSign(text);
+        if (!found) return NaN;
+        let value = text.replace(/[^\d.,eE+-]/g, '');
+        // "1.234" is a thousand and more where a comma stands before the decimals.
+        value = sign === ',' ? value.replace(/\./g, '').replace(',', '.') : value.replace(/,/g, '');
+        return Number(value);
+    }
+
+    // What a column holds, from a look at some of its cells: { number, sign }. Empty cells say nothing.
+    function columnKind(values) {
+        let numbers = 0, commas = 0, filled = 0;
+        for (const value of values) {
+            if (!value.trim()) continue;
+            filled += 1;
+            const sign = decimalSign(value);
+            if (sign) numbers += 1;
+            if (sign === ',') commas += 1;
+        }
+        const number = filled > 0 && numbers / filled >= 0.8;
+        return { number, sign: number && commas ? ',' : '.' };
+    }
+
+    // The rows a look at the table is taken from: some at the start and some spread over the rest.
+    function sampleRows(table, from, most = 200) {
+        const rows = [];
+        const count = table.count - from;
+        for (let i = 0; i < Math.min(count, most / 2); i += 1) rows.push(from + i);
+        const step = Math.max(1, Math.floor((count - rows.length) / (most / 2)));
+        for (let row = from + rows.length; row < table.count && rows.length < most; row += step) rows.push(row);
+        return rows;
+    }
+
+    // Kinds and widths of the columns: [{ number, sign, letters }]. letters is the length most cells stay
+    // below; in a short table it is that of the longest one.
+    function lookAtColumns(table, from) {
+        const rows = sampleRows(table, from).map(row => cellsOf(table, row));
+        return Array.from({ length: table.columns }, (_, column) => {
+            const values = rows.map(cells => cells[column] || '');
+            const lengths = values.map(value => (value.includes('\n') ? Math.max(...value.split('\n').map(line => line.length)) : value.length)).sort((a, b) => a - b);
+            return { ...columnKind(values), letters: lengths[Math.ceil((lengths.length - 1) * 0.95)] || 0 };
+        });
+    }
+
+    // Is the first row the names of the columns? They are there, none is a number, and no two are the same.
+    function hasHeader(table, from = 0) {
+        if (table.count - from < 2) return false;
+        const cells = cellsOf(table, from).map(cell => cell.trim());
+        if (cells.some(cell => !cell || decimalSign(cell)) || new Set(cells).size < cells.length) return false;
+        // A list of words has no names either. Numbers below, or cells of another length, tell a head from a row.
+        const below = sampleRows(table, from + 1, 40).map(row => cellsOf(table, row));
+        return cells.some((cell, column) => {
+            const values = below.map(row => (row[column] || '').trim()).filter(Boolean);
+            return values.length > 0 && (columnKind(values).number || !values.includes(cell));
+        });
+    }
+
+    /* ---- Sorting ---- */
+
+    const RUN = 4096; // rows that are sorted in one go; longer ones are merged from these
+
+    // Sorts the rows from..count by a column, in slices like the reader: read(now, until) answers true when it is done, and
+    // order() is the numbers of the rows. Empty cells stand last in both directions, and rows with the same value keep their
+    // order. direction: 1 or -1.
+    function createSorter(table, from, column, direction, locale) {
+        const count = Math.max(0, table.count - from);
+        const values = new Array(count);
+        let order = new Uint32Array(count), other = new Uint32Array(count);
+        let compare = null;
+        let at = 0, stage = 'cells';
+        let run = RUN, left = 0, a = 0, b = 0;
+
+        function takeOrder() {
+            const { number, sign } = columnKind(sampleRows(table, from, 400).map(row => values[row - from]));
+            if (number) {
+                // Words among the numbers come after them, and what is empty after both.
+                const keys = new Float64Array(count);
+                for (let i = 0; i < count; i += 1) {
+                    const value = values[i] ? numberOf(values[i], sign) * direction : Infinity;
+                    keys[i] = Number.isNaN(value) ? Number.MAX_VALUE : value;
+                }
+                return (x, y) => (keys[x] < keys[y] ? -1 : keys[x] > keys[y] ? 1 : x - y);
+            }
+            const { compare: words } = new Intl.Collator(locale, { numeric: true });
+            return (x, y) => (!values[x] || !values[y] ? (values[x] ? 0 : 1) - (values[y] ? 0 : 1) : words(values[x], values[y]) * direction) || x - y;
+        }
+
+        // Puts two sorted runs together, a part at a time.
+        function merge() {
+            const middle = Math.min(count, left + run), end = Math.min(count, left + 2 * run);
+            for (let steps = 0; steps < RUN && a + b < end - left; steps += 1) {
+                const first = left + a < middle && (middle + b >= end || compare(order[left + a], order[middle + b]) <= 0);
+                other[left + a + b] = first ? order[left + a] : order[middle + b];
+                if (first) a += 1;
+                else b += 1;
+            }
+            if (a + b < end - left) return;
+            a = b = 0;
+            left = end;
+            if (left < count) return;
+            [order, other] = [other, order];
+            left = 0;
+            run *= 2;
+        }
+
+        function step() {
+            if (stage === 'cells') {
+                for (const end = Math.min(count, at + RUN); at < end; at += 1) values[at] = cellOf(table, from + at, column).trim();
+                if (at < count) return;
+                compare = takeOrder();
+                for (let i = 0; i < count; i += 1) order[i] = i;
+                [at, stage] = [0, 'runs'];
+            } else if (stage === 'runs') {
+                order.subarray(at, at + RUN).sort(compare);
+                at += RUN;
+                if (at >= count) stage = 'merge';
+            } else if (run < count) merge();
+            else stage = 'done';
+        }
+
+        return {
+            read(now = () => 0, until = 1) {
+                while (stage !== 'done' && now() < until) step();
+                return stage === 'done';
+            },
+            order: () => order.map(row => row + from)
+        };
+    }
+
+    function sortRows(table, from, column, direction, locale) {
+        const sorter = createSorter(table, from, column, direction, locale);
+        sorter.read();
+        return sorter.order();
+    }
+
+    // A, B ... Z, AA for columns without a name.
+    function columnName(index) {
+        let name = '';
+        for (let rest = index + 1; rest > 0; rest = Math.floor((rest - 1) / 26)) name = String.fromCharCode(65 + (rest - 1) % 26) + name;
+        return name;
+    }
+
+    // The row that a line of the file belongs to.
+    function rowOfLine(table, line) {
+        let low = 0, high = table.count - 1;
+        while (low < high) {
+            const middle = (low + high + 1) >> 1;
+            if (table.lines[middle] <= line) low = middle;
+            else high = middle - 1;
+        }
+        return Math.max(0, low);
+    }
+
+    return { SEPARATORS, createReader, cellsOf, cellOf, detectSeparator, firstRow, columnKind, lookAtColumns, hasHeader, createSorter, sortRows, columnName, rowOfLine, numberOf, decimalSign };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/csv-view.js */
+    // The table beside a CSV or TSV text. Only the cells near the window exist as elements, so a file with a million rows
+    // scrolls like a short one; reading and sorting it happens in slices. What a cell holds is shown as text and nothing else.
+    // The rules are in csv-model.js. Sorting changes only the view, never the file.
+
+    const TABLE_ROW = 26;
+    const TABLE_TALLEST = 15e6; // Browsers end their pages at about twice this height.
+    const TABLE_SLICE_MS = 9;
+    const TABLE_LETTERS = 400;  // of a cell; the whole text is in its tooltip and in the file
+    const TABLE_SEPARATORS = { ',': () => tr('codeStudio.tableComma', 'Comma'), ';': () => tr('codeStudio.tableSemicolon', 'Semicolon'), '\t': () => tr('codeStudio.tableTab', 'Tab'), '|': () => tr('codeStudio.tableBar', 'Vertical bar') };
+
+    registerBesideView('table', page => {
+        const { target, body, tab } = page;
+        const model = window.CodeStudioCsvModel;
+        // Kept on the tab: what somebody chose for this file.
+        const choice = tab.table || (tab.table = { head: null, separator: '', sort: null, widths: {} });
+        const note = document.createElement('div');
+        note.className = 'cs-viewer-strip';
+        note.hidden = true;
+        const grid = document.createElement('div');
+        grid.className = 'cs-table';
+        grid.tabIndex = 0;
+        grid.dataset.viewFocus = '';
+        grid.dataset.viewScroll = '';
+        grid.setAttribute('role', 'grid');
+        grid.setAttribute('aria-label', besideTitle(tab.path));
+        grid.innerHTML = '<div class="cs-table-size"></div><div class="cs-table-head" role="row"></div><div class="cs-table-rows" role="presentation"></div>';
+        const [sizer, head, rows] = grid.children;
+        const probe = document.createElement('span');
+        probe.className = 'cs-table-probe';
+        probe.textContent = '0'.repeat(50);
+        body.classList.add('is-table');
+        grid.append(probe);
+        body.append(note, grid);
+        const cellId = `cs-table-cell-${Math.random().toString(36).slice(2)}`;
+
+        let table = null, from = 0, order = null, columns = [], hasHead = false;
+        let letter = 7, active = { row: 0, column: 0 }, textRow = -1;
+        let job = 0, timer = 0, frame = 0;
+        const locale = document.documentElement.lang || undefined;
+        const count = () => (table ? table.count - from - (hasHead ? 1 : 0) : 0);
+        const firstData = () => from + (hasHead ? 1 : 0);
+        const fileRow = index => (order ? order[index] : firstData() + index);
+        const indexOfRow = row => (order ? order.indexOf(row) : row - firstData());
+
+        // Does work in slices; a new job ends the one before.
+        const inSlices = (work, done) => {
+            const mine = job += 1;
+            clearTimeout(timer);
+            const step = bindInstance(target, () => {
+                if (mine !== job) return;
+                if (work.read(() => performance.now(), performance.now() + TABLE_SLICE_MS)) {
+                    grid.removeAttribute('aria-busy');
+                    done();
+                } else {
+                    grid.setAttribute('aria-busy', 'true');
+                    timer = setTimeout(step, 0);
+                }
+            });
+            step();
+        };
+
+        /* ---- Layout ---- */
+
+        const NUMBERS = 54;
+        const placeColumns = () => {
+            let left = Math.max(NUMBERS, String(table.lines[table.count - 1] + 1).length * letter + 22);
+            const first = left;
+            columns.forEach((column, index) => {
+                const name = headText(index);
+                column.left = left;
+                column.width = choice.widths[index] || Math.round(Math.min(46, Math.max(5, column.letters, Math.min(28, name.length + 2))) * letter + 20);
+                left += column.width;
+            });
+            grid.style.setProperty('--cs-table-width', left + 'px');
+            grid.style.setProperty('--cs-table-numbers', first + 'px');
+        };
+        const headText = index => (hasHead ? (model.cellsOf(table, from)[index] || '').trim() : '') || model.columnName(index);
+        const tall = () => Math.min(TABLE_TALLEST, count() * TABLE_ROW);
+        const room = () => Math.max(TABLE_ROW, grid.clientHeight - TABLE_ROW);
+        // The first row in sight, which can be a part of one. In a very long table the bar moves faster than its rows.
+        const topRow = () => {
+            const real = count() * TABLE_ROW;
+            if (real === tall()) return grid.scrollTop / TABLE_ROW;
+            return grid.scrollTop / Math.max(1, tall() - room()) * (count() - room() / TABLE_ROW);
+        };
+        const scrollToRow = top => {
+            const real = count() * TABLE_ROW;
+            grid.scrollTop = real === tall() ? top * TABLE_ROW : top / Math.max(1, count() - room() / TABLE_ROW) * (tall() - room());
+        };
+
+        const newCell = (role, className) => {
+            const cell = document.createElement('div');
+            cell.className = className;
+            cell.setAttribute('role', role);
+            return cell;
+        };
+        const shownColumns = () => {
+            const left = grid.scrollLeft, right = left + grid.clientWidth;
+            const first = columns.findIndex(column => column.left + column.width > left);
+            let last = Math.max(0, first);
+            while (last < columns.length && columns[last].left < right) last += 1;
+            return [Math.max(0, first - 1), Math.min(columns.length, last + 1)];
+        };
+
+        const drawHead = ([start, end]) => {
+            const wanted = Array.from({ length: end - start }, (_, step) => ({ key: String(start + step), index: start + step }));
+            syncChildren(head, [{ key: 'number', index: -1 }, ...wanted], ({ index }) => {
+                if (index < 0) {
+                    const corner = newCell('columnheader', 'cs-table-number');
+                    corner.title = tr('codeStudio.tableLine', 'Line in the text');
+                    corner.setAttribute('aria-label', corner.title);
+                    corner.textContent = '#';
+                    return corner;
+                }
+                const cell = newCell('columnheader', 'cs-table-name');
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.tabIndex = -1;
+                button.dataset.sort = index;
+                const grip = document.createElement('i');
+                grip.dataset.grip = index;
+                cell.append(button, grip);
+                return cell;
+            }, (cell, { index }) => {
+                if (index < 0) return;
+                const { left, width, number } = columns[index];
+                const sorted = choice.sort && choice.sort.column === index ? choice.sort.direction : 0;
+                cell.style.left = left + 'px';
+                cell.style.width = width + 'px';
+                cell.classList.toggle('is-number', number);
+                setAttribute(cell, 'aria-sort', sorted ? (sorted > 0 ? 'ascending' : 'descending') : 'none');
+                setAttribute(cell, 'aria-colindex', index + 2);
+                const text = headText(index);
+                const drawn = `${text}/${sorted}`;
+                const button = cell.firstChild;
+                if (button.dataset.drawn === drawn) return;
+                button.dataset.drawn = drawn;
+                button.innerHTML = `<span>${esc(text)}</span>${sorted ? csIcon(sorted > 0 ? 'arrow-up' : 'down', 12) : ''}`;
+                button.title = `${text}\n${sorted > 0 ? tr('codeStudio.tableSortDown', 'Sort descending') : sorted < 0 ? tr('codeStudio.tableSortNone', 'Back to the order of the file') : tr('codeStudio.tableSortUp', 'Sort ascending')}`;
+            });
+        };
+
+        const draw = () => {
+            frame = 0;
+            if (!table || !grid.isConnected || !grid.clientWidth) return;
+            const total = count();
+            sizer.style.height = tall() + TABLE_ROW + 'px';
+            const top = Math.max(0, topRow());
+            const first = Math.max(0, Math.floor(top) - 4);
+            const last = Math.min(total, Math.ceil(top + room() / TABLE_ROW) + 4);
+            const shown = shownColumns();
+            const real = total * TABLE_ROW === tall();
+            drawHead(shown);
+            const base = real ? 0 : grid.scrollTop - top * TABLE_ROW;
+            while (rows.children.length > last - first) rows.lastChild.remove();
+            while (rows.children.length < last - first) {
+                const row = newCell('row', 'cs-table-row');
+                row.append(newCell('rowheader', 'cs-table-number'));
+                rows.append(row);
+            }
+            for (let index = first; index < last; index += 1) {
+                const element = rows.children[index - first];
+                const number = fileRow(index);
+                const cells = model.cellsOf(table, number);
+                element.style.top = base + TABLE_ROW + index * TABLE_ROW + 'px';
+                element.classList.toggle('is-even', index % 2 === 1);
+                element.classList.toggle('is-here', number === textRow);
+                element.dataset.index = index;
+                setAttribute(element, 'aria-rowindex', index + 1 + (hasHead ? 1 : 0));
+                setText(element.firstChild, formatNumber(table.lines[number] + 1, { useGrouping: false }));
+                while (element.children.length > shown[1] - shown[0] + 1) element.lastChild.remove();
+                while (element.children.length < shown[1] - shown[0] + 1) element.append(newCell('gridcell', 'cs-table-cell'));
+                for (let column = shown[0]; column < shown[1]; column += 1) {
+                    const cell = element.children[column - shown[0] + 1];
+                    const { left, width, number: isNumber } = columns[column];
+                    const value = cells[column];
+                    const text = value === undefined ? '' : value;
+                    cell.style.left = left + 'px';
+                    cell.style.width = width + 'px';
+                    cell.dataset.column = column;
+                    cell.classList.toggle('is-number', isNumber);
+                    cell.classList.toggle('is-missing', value === undefined);
+                    setText(cell, text.slice(0, TABLE_LETTERS).replace(/\r?\n/g, ' \u21b5 '));
+                    setAttribute(cell, 'title', text.length * letter > width - 20 || text.includes('\n') ? text.slice(0, 2000) : null);
+                    setAttribute(cell, 'aria-colindex', column + 2);
+                    const chosen = index === active.row && column === active.column;
+                    cell.classList.toggle('is-active', chosen);
+                    if (chosen) cell.id = cellId;
+                    else if (cell.id) cell.removeAttribute('id');
+                }
+            }
+            setAttribute(grid, 'aria-activedescendant', active.row >= first && active.row < last ? cellId : null);
+            setAttribute(grid, 'aria-rowcount', total + (hasHead ? 1 : 0));
+            setAttribute(grid, 'aria-colcount', columns.length + 1);
+        };
+        const later = () => { if (!frame) frame = requestAnimationFrame(bindInstance(target, draw)); };
+
+        const showCell = () => {
+            const { row, column } = active;
+            const top = topRow(), high = room() / TABLE_ROW;
+            if (row < top) scrollToRow(row);
+            else if (row + 1 > top + high) scrollToRow(row + 1 - high);
+            const place = columns[column];
+            const numbers = columns[0].left;
+            if (place.left - numbers < grid.scrollLeft) grid.scrollLeft = place.left - numbers;
+            else if (place.left + place.width > grid.scrollLeft + grid.clientWidth) grid.scrollLeft = Math.min(place.left - numbers, place.left + place.width - grid.clientWidth);
+            later();
+        };
+
+        /* ---- The bar ---- */
+
+        const drawBar = () => {
+            const total = count();
+            page.facts(total === 1 ? tr('codeStudio.tableOneRow', '1 row') : tr('codeStudio.tableRows', '{{count}} rows', { count: formatNumber(total) }),
+                columns.length === 1 ? tr('codeStudio.tableOneColumn', '1 column') : tr('codeStudio.tableColumns', '{{count}} columns', { count: formatNumber(columns.length) }));
+            const separator = document.createElement('select');
+            separator.className = 'cs-field cs-table-separator';
+            separator.title = tr('codeStudio.tableSeparator', 'Separator between the cells');
+            separator.setAttribute('aria-label', separator.title);
+            separator.dataset.tool = 'separator';
+            model.SEPARATORS.forEach(sign => separator.append(new Option(TABLE_SEPARATORS[sign](), sign, false, sign === table.separator)));
+            separator.addEventListener('change', bind(() => {
+                Object.assign(choice, { separator: separator.value, sort: null, widths: {}, head: null });
+                read(table.text);
+            }));
+            page.tools(separator, viewTool('head', 'table-head', tr('codeStudio.tableHead', 'The first row holds the names'), () => {
+                Object.assign(choice, { head: !hasHead, sort: null });
+                read(table.text);
+            }, { pressed: hasHead }));
+            const broken = table.brokenLine;
+            note.hidden = broken < 0;
+            if (broken >= 0) {
+                note.innerHTML = `${csIcon('warning', 14)}<span>${esc(tr('codeStudio.tableBroken', 'A quotation mark in line {{line}} never ends. From there on, every line is a row of its own.', { line: formatNumber(broken + 1) }))}</span>`;
+                const go = studioButton('cs-btn is-small', () => showLine(broken));
+                go.textContent = tr('codeStudio.tableShowLine', 'Show line');
+                note.append(go);
+            }
+        };
+
+        /* ---- Reading ---- */
+
+        const read = text => {
+            const reader = model.createReader(text, choice.separator || model.detectSeparator(text, tab.path));
+            inSlices(reader, () => {
+                table = reader.table();
+                from = model.firstRow(table);
+                hasHead = choice.head === null ? model.hasHeader(table, from) : choice.head && table.count > from;
+                columns = table.count ? model.lookAtColumns(table, firstData()) : [];
+                if (!columns.length) {
+                    grid.hidden = true;
+                    page.facts();
+                    page.tools();
+                    note.hidden = false;
+                    note.innerHTML = `${csIcon('info', 14)}<span>${esc(tr('codeStudio.tableEmpty', 'There are no rows yet.'))}</span>`;
+                    return;
+                }
+                grid.hidden = false;
+                letter = probe.offsetWidth / 50 || 7;
+                if (choice.sort && choice.sort.column >= columns.length) choice.sort = null;
+                active = { row: Math.min(active.row, Math.max(0, count() - 1)), column: Math.min(active.column, columns.length - 1) };
+                // The old order belongs to the old rows. Until the new one is there, the rows stand as in the file.
+                order = null;
+                placeColumns();
+                drawBar();
+                markTextRow();
+                if (choice.sort) sort();
+                else draw();
+            });
+        };
+        const sort = () => {
+            if (!choice.sort) {
+                job += 1;
+                order = null;
+                grid.removeAttribute('aria-busy');
+                draw();
+                return;
+            }
+            const sorter = model.createSorter(table, firstData(), choice.sort.column, choice.sort.direction, locale);
+            inSlices(sorter, () => {
+                order = sorter.order();
+                draw();
+            });
+        };
+        const sortBy = column => {
+            const now = choice.sort && choice.sort.column === column ? choice.sort.direction : 0;
+            choice.sort = now > 0 ? { column, direction: -1 } : now < 0 ? null : { column, direction: 1 };
+            active.row = 0;
+            grid.scrollTop = 0;
+            sort();
+            draw();
+        };
+
+        /* ---- The text beside ---- */
+
+        const showLine = line => {
+            const text = page.textTab();
+            if (text && tabIsShown(text)) selectOpenTab(text);
+            if (text && activeTab() === text) jumpToLine(line + 1, 1, true);
+            else openAsText(tab.path, () => jumpToLine(line + 1, 1, true));
+        };
+        // The row of the cursor in the text. follow: the cursor has moved, so its row comes into sight.
+        const markTextRow = follow => {
+            const text = page.textTab();
+            const editor = text && editorViewsOf(text)[0];
+            const line = editor ? editor.state.doc.lineAt(editor.state.selection.main.head).number - 1 : -1;
+            const next = line < 0 || !table ? -1 : model.rowOfLine(table, line);
+            if (next === textRow) return;
+            textRow = next;
+            if (follow && next >= firstData()) {
+                const index = indexOfRow(next);
+                const top = topRow();
+                if (index < top || index + 1 > top + room() / TABLE_ROW) scrollToRow(Math.max(0, index - room() / TABLE_ROW / 2));
+            }
+            later();
+        };
+
+        /* ---- Mouse and keys ---- */
+
+        const cellAt = element => {
+            const cell = element.closest('.cs-table-cell');
+            return cell ? { row: Number(cell.parentElement.dataset.index), column: Number(cell.dataset.column) } : null;
+        };
+        grid.addEventListener('scroll', later, { passive: true });
+        grid.addEventListener('click', bind(event => {
+            const name = event.target.closest('[data-sort]');
+            if (name) return sortBy(Number(name.dataset.sort));
+            const cell = cellAt(event.target);
+            if (!cell) return undefined;
+            active = cell;
+            return showCell();
+        }));
+        grid.addEventListener('dblclick', bind(event => {
+            const { grip } = event.target.dataset;
+            const cell = cellAt(event.target);
+            if (grip) {
+                delete choice.widths[grip];
+                placeColumns();
+                later();
+            } else if (cell) showLine(table.lines[fileRow(cell.row)]);
+        }));
+        head.addEventListener('pointerdown', bind(event => {
+            const { grip } = event.target.dataset;
+            if (!grip || event.button !== 0) return;
+            event.preventDefault();
+            const start = event.clientX, width = columns[grip].width;
+            const scale = grid.getBoundingClientRect().width / grid.offsetWidth || 1;
+            const move = moved => {
+                choice.widths[grip] = Math.max(40, Math.min(1200, Math.round(width + (moved.clientX - start) / scale)));
+                placeColumns();
+                later();
+            };
+            const end = () => { head.removeEventListener('pointermove', move); head.removeEventListener('pointerup', end); head.removeEventListener('pointercancel', end); };
+            head.setPointerCapture(event.pointerId);
+            head.addEventListener('pointermove', move);
+            head.addEventListener('pointerup', end);
+            head.addEventListener('pointercancel', end);
+        }));
+        grid.addEventListener('keydown', bind(event => {
+            if (!count() || event.altKey) return;
+            const far = Math.max(1, Math.floor(room() / TABLE_ROW) - 1);
+            const ctrl = event.ctrlKey || event.metaKey;
+            const { row, column } = active;
+            const next = {
+                ArrowUp: [ctrl ? 0 : row - 1, column], ArrowDown: [ctrl ? count() : row + 1, column], ArrowLeft: [row, ctrl ? 0 : column - 1], ArrowRight: [row, ctrl ? columns.length : column + 1],
+                PageUp: [row - far, column], PageDown: [row + far, column], Home: [ctrl ? 0 : row, 0], End: [ctrl ? count() : row, columns.length]
+            }[event.key];
+            if (next) active = { row: Math.max(0, Math.min(count() - 1, next[0])), column: Math.max(0, Math.min(columns.length - 1, next[1])) };
+            else if (event.key === 'Enter') showLine(table.lines[fileRow(row)]);
+            else if (event.key === ' ') sortBy(column);
+            else if (ctrl && event.key.toLowerCase() === 'c' && !String(document.getSelection())) copyTextToClipboard(model.cellOf(table, fileRow(row), column));
+            else return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (next) showCell();
+        }));
+        grid.addEventListener('contextmenu', bind(event => {
+            const cell = cellAt(event.target);
+            if (!cell || String(document.getSelection())) return;
+            event.preventDefault();
+            event.stopPropagation();
+            active = cell;
+            later();
+            const number = fileRow(cell.row);
+            openMenu(event, [
+                { id: 'copy', label: tr('codeStudio.tableCopyCell', 'Copy cell'), icon: 'copy', action: bind(() => copyTextToClipboard(model.cellOf(table, number, cell.column))) },
+                { id: 'copy-row', label: tr('codeStudio.tableCopyRow', 'Copy row'), icon: 'copy', action: bind(() => copyTextToClipboard(model.cellsOf(table, number).join('\t'))) },
+                { separator: true },
+                { id: 'up', label: tr('codeStudio.tableSortUp', 'Sort ascending'), icon: 'arrow-up', action: bind(() => { choice.sort = { column: cell.column, direction: 1 }; sort(); }) },
+                { id: 'down', label: tr('codeStudio.tableSortDown', 'Sort descending'), icon: 'down', action: bind(() => { choice.sort = { column: cell.column, direction: -1 }; sort(); }) },
+                { separator: true },
+                { id: 'line', label: tr('codeStudio.markdownShowSource', 'Show in the text'), icon: 'code', action: bind(() => showLine(table.lines[number])) }
+            ], { label: headText(cell.column), title: headText(cell.column) });
+        }));
+        const watch = new ResizeObserver(later);
+        watch.observe(grid);
+
+        page.tableText = () => markTextRow(true);
+        return {
+            update: read,
+            shown: later,
+            settings: later,
+            focus: () => grid.focus({ preventScroll: true }),
+            destroy() {
+                job += 1;
+                clearTimeout(timer);
+                cancelAnimationFrame(frame);
+                watch.disconnect();
+                page.tableText = null;
+                body.replaceChildren();
+            }
+        };
+    });
+
+    on('selection', ({ tab }, instance) => {
+        const page = besidePageOf(instance, tab.path);
+        if (page && page.tableText) page.tableText();
+    });
+
+;
+/* ui/js/desktop/apps/code-studio/markdown-model.js */
+/* Markdown for the preview beside the text: it is cut into blocks, and after a change only the blocks around it are cut anew.
+   Everything outside of them keeps its object, so the view keeps their elements, and typing in a long file stays quick.
+   Nothing here touches the page: the HTML that render() makes is a proposal that markdown-view.js cleans before it is shown.
+   Runs in the code-studio bundle (window.CodeStudioMarkdownModel) and under node (markdown-model.test.cjs).
+
+   A block is { start, end, tokens, source, raw, open }: its lines in the file (end is not part of it), raw when it has HTML of
+   its own, open the number of HTML elements it leaves open. A unit is a run of blocks that belong into one element of the
+   page: one block, or all from <details> to </details>. */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioMarkdownModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const FRONT_END = /^(?:---|\.\.\.)[ \t]*$/;
+    const REFERENCE = /\[[^\]\n]+\]:/;
+    const CONTAINERS = 'div|p|details|summary|table|thead|tbody|tr|td|th|center|section|article|figure|dl|dt|dd|ul|ol|li|blockquote|a|b|i|em|strong|sub|sup|span|h[1-6]|picture|pre|header|footer|aside|main';
+    const GROUP_MOST = 2000; // blocks between an opening tag and its end
+    const NOTES = ['note', 'tip', 'important', 'warning', 'caution'];
+
+    /* ---- The parser ---- */
+
+    // markdownit is the factory of the library. The answer has parse(text), update(document, text) and render(blocks, slots, mark).
+    function createMarkdown(markdownit) {
+        const md = markdownit({ html: true, linkify: true });
+        md.linkify.set({ fuzzyLink: false, fuzzyEmail: false }); // "main.rs" is a file and no address
+        // The settings between two lines of "---" at the start of a file, as generators of web pages read them.
+        md.block.ruler.before('fence', 'front_matter', (state, startLine, endLine, silent) => {
+            const line = number => state.src.slice(state.bMarks[number], state.eMarks[number]);
+            if (startLine !== 0 || state.env.base || state.level || !/^---[ \t]*$/.test(line(0))) return false;
+            let end = 1;
+            while (end < endLine && !FRONT_END.test(line(end))) end += 1;
+            if (end >= endLine || end === 1) return false;
+            if (silent) return true;
+            const token = state.push('fence', 'code', 0);
+            token.info = 'yaml';
+            token.markup = '---';
+            token.content = state.getLines(1, end, 0, true);
+            token.map = [0, end + 1];
+            state.line = end + 1;
+            return true;
+        });
+        const stage = names => {
+            md.core.ruler.enableOnly(names);
+            const rules = md.core.ruler.getRules('');
+            return (text, tokens, env) => {
+                const run = new md.core.State(text, md, env);
+                if (tokens) run.tokens = tokens;
+                rules.forEach(rule => rule(run));
+                return run.tokens;
+            };
+        };
+        const cut = stage(['normalize', 'block']);
+        const fill = stage(['inline', 'linkify', 'text_join']);
+        setRules(md);
+
+        function parse(text) {
+            const lines = splitLines(text);
+            const env = {};
+            const blocks = blocksOf(cut(lines.join('\n'), null, env), lines, 0);
+            return { lines, blocks, references: env.references || {}, names: JSON.stringify(env.references || {}) };
+        }
+
+        // The document after a change. Blocks that are the same keep their object, only their lines move.
+        function update(before, text) {
+            const lines = splitLines(text);
+            const old = before.lines;
+            let head = 0;
+            while (head < lines.length && head < old.length && lines[head] === old[head]) head += 1;
+            if (head === lines.length && head === old.length) return before;
+            let tail = 0;
+            while (tail < lines.length - head && tail < old.length - head && lines[lines.length - 1 - tail] === old[old.length - 1 - tail]) tail += 1;
+            return updatePart(before, lines, head, tail) || updateAll(before, lines);
+        }
+
+        // Cuts only from one block before the change to one block after it. When that last block comes out as it was, the
+        // parser stands where it stood there, and everything after it is the same too. Otherwise the answer is null.
+        function updatePart(before, lines, head, tail) {
+            const { blocks } = before;
+            if (!blocks.length) return null;
+            const oldEnd = before.lines.length - tail, shift = lines.length - before.lines.length;
+            const first = Math.max(0, blockBefore(blocks, head) - 1);
+            const next = blocks.findIndex(block => block.start > oldEnd);
+            // A change near the end is cut up to the end. Then there is nothing after it that has to stay the same.
+            const last = next < 0 ? blocks.length - 1 : Math.min(next + 1, blocks.length - 1);
+            const from = first ? blocks[first].start : 0;
+            const part = lines.slice(from, next < 0 ? lines.length : blocks[last].end + shift);
+            // A name for an address counts in the whole file, and settings at the start can end far below.
+            const changed = [...before.lines.slice(head, oldEnd), ...lines.slice(head, lines.length - tail)].join('\n');
+            if (REFERENCE.test(changed) || (/^---/.test(lines[0]) && (!head || /^(?:---|\.\.\.)/m.test(changed))) || defines(blocks.slice(first, last + 1))) return null;
+            const fresh = blocksOf(cut(part.join('\n'), null, { base: from, references: { ...before.references } }), part, from);
+            if (defines(fresh)) return null; // Text that was code until now can be a name for an address.
+            const end = fresh[fresh.length - 1], was = blocks[last];
+            if (next >= 0 && (!end || end.start !== was.start + shift || end.end !== was.end + shift || end.source !== was.source || end.tokens.length !== was.tokens.length)) return null;
+            blocks.slice(last + 1).forEach(block => {
+                block.start += shift;
+                block.end += shift;
+            });
+            const middle = keepSame(blocks.slice(first, last + 1), fresh);
+            return { ...before, lines, blocks: [...blocks.slice(0, first), ...middle, ...blocks.slice(last + 1)], part: true };
+        }
+
+        function updateAll(before, lines) {
+            const next = parse(lines.join('\n'));
+            const same = next.names === before.names;
+            next.blocks = keepSame(before.blocks, next.blocks, block => same || !block.source.includes('['));
+            return next;
+        }
+
+        // The tokens of a block with the texts in them cut too. That is the slow part, so it waits until a block is shown.
+        function filled(block, references) {
+            if (!block.filled) {
+                fill('', block.tokens, { references });
+                block.filled = true;
+                markTasks(block.tokens);
+                markNote(block.tokens);
+            }
+            return block.tokens;
+        }
+
+        // The HTML of some blocks. slots takes what has to be built instead of written: { kind, ... }; an element with the title
+        // mark + ' ' + index stands in its place. Nobody who writes a file can know the mark.
+        function render(blocks, slots, mark, references) {
+            const place = slot => { slots.push(slot); return `title="${mark} ${slots.length - 1}"`; };
+            return blocks.map(block => md.renderer.render(filled(block, references), md.options, { place, block, references })).join('');
+        }
+
+        return { parse, update, render };
+    }
+
+    function defines(blocks) { return blocks.some(block => block.tokens.some(token => token.type === 'reference_definition')); }
+
+    function splitLines(text) { return String(text || '').replace(/\r\n?/g, '\n').replace(/\0/g, '\ufffd').split('\n'); }
+
+    // The index of the last block that begins at or before a line.
+    function blockBefore(blocks, line) {
+        let low = 0, high = blocks.length - 1;
+        while (low < high) {
+            const middle = (low + high + 1) >> 1;
+            if (blocks[middle].start <= line) low = middle;
+            else high = middle - 1;
+        }
+        return low;
+    }
+
+    function blocksOf(tokens, lines, base) {
+        const blocks = [];
+        let from = 0;
+        for (let index = 0; index < tokens.length; index += 1) {
+            const token = tokens[index];
+            if (token.level || token.nesting === 1) continue;
+            const own = tokens.slice(from, index + 1);
+            from = index + 1;
+            const [start, stop] = own[0].map;
+            let end = stop;
+            while (end > start + 1 && !lines[end - 1].trim()) end -= 1; // A list takes the empty lines behind it with it.
+            const html = own.filter(item => item.type === 'html_block');
+            const raw = html.length > 0 || own.some(item => item.type === 'inline' && item.content.includes('<'));
+            blocks.push({ start: start + base, end: end + base, tokens: own, source: lines.slice(start, end).join('\n'), raw, open: html.length ? openTags(html.map(item => item.content).join('')) : 0, filled: false });
+        }
+        return blocks;
+    }
+
+    // Takes the old object for every block that has the same source. Of several equal ones the first is taken first.
+    function keepSame(old, fresh, may = () => true) {
+        const known = new Map();
+        const nameOf = block => `${block.tokens[0].type} ${block.tokens.length} ${block.source}`;
+        old.forEach(block => {
+            const name = nameOf(block);
+            if (known.has(name)) known.get(name).push(block);
+            else known.set(name, [block]);
+        });
+        return fresh.map(next => {
+            const block = may(next) && (known.get(nameOf(next)) || []).shift();
+            return block ? Object.assign(block, { start: next.start, end: next.end }) : next;
+        });
+    }
+
+    /* ---- HTML in the text ---- */
+
+    function openTags(html) {
+        let open = 0;
+        const clean = html.replace(/<!--[\s\S]*?(?:-->|$)/g, '');
+        const tag = new RegExp(`<(/?)(?:${CONTAINERS})(?=[\\s/>])(?:[^<>"']|"[^"]{0,2000}"|'[^']{0,2000}')*>`, 'gi');
+        for (const [text, close] of clean.matchAll(tag)) if (!text.endsWith('/>')) open += close ? -1 : 1;
+        return open;
+    }
+
+    // The runs of blocks that have to become elements together. An element that nobody closes stays with its own block.
+    function unitsOf(blocks) {
+        const units = [];
+        let failed = 0;
+        for (let index = 0; index < blocks.length;) {
+            let end = index + 1;
+            if (blocks[index].open > 0 && failed < 20) {
+                let open = blocks[index].open;
+                const most = Math.min(blocks.length, index + GROUP_MOST);
+                while (open > 0 && end < most) {
+                    open += blocks[end].open;
+                    end += 1;
+                }
+                if (open > 0) {
+                    end = index + 1;
+                    failed += 1;
+                }
+            }
+            units.push(blocks.slice(index, end));
+            index = end;
+        }
+        return units;
+    }
+
+    /* ---- How tokens become HTML ---- */
+
+    function setRules(md) {
+        const { rules } = md.renderer;
+        const escape = md.utils.escapeHtml;
+        const code = (tokens, index, _options, env) => {
+            const token = tokens[index];
+            return `<pre ${env.place({ kind: 'code', info: token.info || '', content: token.content, line: token.map ? token.map[0] : 0, block: env.block })}></pre>`;
+        };
+        rules.fence = code;
+        rules.code_block = code;
+        rules.image = (tokens, index, options, env) => {
+            const token = tokens[index];
+            const alt = md.renderer.renderInlineAsText(token.children || [], options, env);
+            return `<span ${env.place({ kind: 'picture', src: token.attrGet('src') || '', alt, title: token.attrGet('title') || '' })}></span>`;
+        };
+        rules.softbreak = () => '\n';
+        // Places in the file, for scrolling both sides together.
+        const placed = (tokens, index, options, env, self) => {
+            const token = tokens[index];
+            if (token.map && !token.hidden) {
+                const slot = { kind: token.meta && token.meta.task ? 'task' : token.meta && token.meta.note ? 'note' : 'line', line: token.map[0], block: env.block };
+                if (slot.kind === 'task') slot.done = token.meta.task === 'x';
+                if (slot.kind === 'note') slot.note = token.meta.note;
+                const place = env.place(slot);
+                const start = token.attrGet('start');
+                return `<${token.tag}${start === null ? '' : ` start="${Number(start) || 0}"`} ${place}>`;
+            }
+            return self.renderToken(tokens, index, options);
+        };
+        ['paragraph', 'heading', 'list_item', 'blockquote', 'bullet_list', 'ordered_list', 'table', 'tr'].forEach(name => { rules[name + '_open'] = placed; });
+        // The library writes the side of a column as a style. A style is nothing the preview lets through.
+        const cell = (tokens, index) => {
+            const side = /text-align:(left|center|right)/.exec(tokens[index].attrGet('style') || '');
+            return `<${tokens[index].tag}${side ? ` align="${side[1]}"` : ''}>`;
+        };
+        rules.th_open = cell;
+        rules.td_open = cell;
+        rules.link_open = (tokens, index) => `<a href="${escape(tokens[index].attrGet('href') || '')}"${tokens[index].attrGet('title') ? ` title="${escape(tokens[index].attrGet('title'))}"` : ''}>`;
+        rules.reference_definition = () => '';
+    }
+
+    // "- [x] done": the brackets go out of the text and become a mark of the item.
+    function markTasks(tokens) {
+        for (let index = 2; index < tokens.length; index += 1) {
+            if (tokens[index].type !== 'inline' || tokens[index - 1].type !== 'paragraph_open' || tokens[index - 2].type !== 'list_item_open') continue;
+            const first = (tokens[index].children || [])[0];
+            const found = first && first.type === 'text' && /^\[([ xX])\](?:[ \u00a0]|$)/.exec(first.content);
+            if (!found) continue;
+            first.content = first.content.slice(found[0].length);
+            tokens[index - 2].meta = { task: found[1] === ' ' ? 'open' : 'x' };
+        }
+    }
+
+    // A quote that begins with [!NOTE] is a note, as on GitHub.
+    function markNote(tokens) {
+        if (tokens.length < 4 || tokens[0].type !== 'blockquote_open' || tokens[1].type !== 'paragraph_open') return;
+        const { children } = tokens[2];
+        const found = children && children[0] && children[0].type === 'text' && /^\[!(\w+)\]\s*$/.exec(children[0].content);
+        const name = found ? found[1].toLowerCase() : '';
+        if (!NOTES.includes(name) || (children[1] && children[1].type !== 'softbreak')) return;
+        tokens[2].children = children.slice(2);
+        tokens[0].meta = { note: name };
+    }
+
+    // The line of a task in the text, with the other sign: '' when there is no task any more.
+    function toggledTask(line, done) {
+        const found = /^([ \t]*(?:(?:>|[-+*]|\d+[.)])[ \t]*)+)\[([ xX])\](?=[ \u00a0]|$)/.exec(line);
+        if (!found || (found[2] !== ' ') !== done) return '';
+        return found[1] + (done ? '[ ]' : '[x]') + line.slice(found[0].length);
+    }
+
+    /* ---- Where links and pictures lead ---- */
+
+    // An address relative to the folder of the file, as a path below the workspace; '' when it leads out of it. A path that
+    // begins with "/" means the project, as on GitHub.
+    function pathFrom(folder, address, top = '/workspace') {
+        let path = address.replace(/[?#].*$/, '');
+        try { path = decodeURIComponent(path); } catch (_) { /* a stray percent sign belongs to the name */ }
+        if (!path || /[\\\u0000-\u001f]/.test(path)) return '';
+        const parts = path.startsWith('/') ? (path === top || path.startsWith(top + '/') ? [] : top.split('/').filter(Boolean)) : folder.split('/').filter(Boolean);
+        for (const part of path.split('/')) {
+            if (part === '..') {
+                if (parts.length <= top.split('/').length - 1) return '';
+                parts.pop();
+            } else if (part && part !== '.') parts.push(part);
+        }
+        return '/' + parts.join('/');
+    }
+
+    // Addresses as a browser reads them: without spaces around them and without the signs it drops.
+    function cleanAddress(address) { return String(address || '').replace(/[\t\n\r]/g, '').replace(/^[\u0000- ]+|[\u0000- ]+$/g, ''); }
+
+    // { kind: 'web' | 'mail', url }, { kind: 'file', path, line, anchor }, { kind: 'anchor', anchor }, or null for a link that
+    // leads nowhere: any other scheme, such as javascript:, and a path out of the workspace.
+    function linkTarget(address, folder, top) {
+        const value = cleanAddress(address);
+        if (!value) return null;
+        const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(value);
+        if (scheme || value.startsWith('//')) {
+            const name = scheme ? scheme[1].toLowerCase() : 'https';
+            if (!['http', 'https', 'mailto'].includes(name)) return null;
+            try { return { kind: name === 'mailto' ? 'mail' : 'web', url: new URL(scheme ? value : 'https:' + value).href }; } catch (_) { return null; }
+        }
+        const hash = value.includes('#') ? value.slice(value.indexOf('#') + 1) : '';
+        let anchor = hash;
+        try { anchor = decodeURIComponent(hash); } catch (_) { /* as above */ }
+        if (value.startsWith('#')) return anchor ? { kind: 'anchor', anchor } : null;
+        const path = pathFrom(folder, value, top);
+        const line = /^L(\d+)(?:C\d+)?(?:-L?\d+)?$/.exec(hash);
+        return path ? { kind: 'file', path, line: line ? Number(line[1]) : 0, anchor: line ? '' : anchor } : null;
+    }
+
+    // { kind: 'remote', url, host }, { kind: 'file', path }, { kind: 'inline', url } for a small picture in the text itself, or null.
+    function pictureTarget(address, folder, top) {
+        const value = cleanAddress(address);
+        if (/^data:/i.test(value)) return /^data:image\/(png|jpe?g|gif|webp|avif|bmp|x-icon|svg\+xml)[;,]/i.test(value) ? { kind: 'inline', url: value } : null;
+        const target = linkTarget(value, folder, top);
+        if (!target || !['web', 'file'].includes(target.kind)) return null;
+        return target.kind === 'file' ? { kind: 'file', path: target.path } : { kind: 'remote', url: target.url, host: new URL(target.url).host };
+    }
+
+    // The name of a heading in a link, as GitHub makes it. used counts the names so far.
+    function headingSlug(text, used = new Map()) {
+        const base = String(text).trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}\p{Pc}\- ]/gu, '').replace(/ /g, '-');
+        const count = used.get(base) || 0;
+        used.set(base, count + 1);
+        return count ? `${base}-${count}` : base;
+    }
+
+    /* ---- Scrolling both sides together ---- */
+
+    // marks: [{ line, top }] in rising order, at least the start and the end. From a line, which may lie between two, to the
+    // place on the page, and back.
+    function placeOfLine(marks, line) { return between(marks, line, 'line', 'top'); }
+    function lineOfPlace(marks, top) { return between(marks, top, 'top', 'line'); }
+
+    function between(marks, value, from, to) {
+        if (!marks.length) return 0;
+        let low = 0, high = marks.length - 1;
+        if (value <= marks[0][from]) return marks[0][to];
+        if (value >= marks[high][from]) return marks[high][to];
+        while (high - low > 1) {
+            const middle = (low + high) >> 1;
+            if (marks[middle][from] <= value) low = middle;
+            else high = middle;
+        }
+        const [a, b] = [marks[low], marks[high]];
+        const part = b[from] > a[from] ? (value - a[from]) / (b[from] - a[from]) : 0;
+        return a[to] + (b[to] - a[to]) * part;
+    }
+
+    return { NOTES, createMarkdown, unitsOf, openTags, toggledTask, pathFrom, linkTarget, pictureTarget, headingSlug, placeOfLine, lineOfPlace };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/markdown-render.js */
+    // Markdown on the page. A file can hold anything, so its HTML goes through one gate before anything of it is shown:
+    //
+    //   1. markdown-it writes HTML. Code, pictures and everything that is built here are only places in it, marked with a
+    //      word nobody who wrote the file can know.
+    //   2. DOMPurify reads it in a document that loads and runs nothing, and keeps the few elements and attributes below: no
+    //      script, style, frame, form, svg, class or event, and no attribute that loads anything except the src of an <img>.
+    //   3. Still in that document every <img> becomes a place too, and every link loses its address: where it leads is
+    //      decided by linkTarget() of markdown-model.js, and a click is handled here.
+    //   4. Only then it comes into the page, and the places are filled: code as text, pictures of the project from the server,
+    //      pictures from the Internet after a click.
+    //
+    // renderMarkdownUnit(page, blocks) returns { element, marks } of a unit; marks are the elements with a line of their own. page has path, references, places (a Map from an element
+    // to { block, line }), links and anchors (the same for links and names), and what markdown-pictures.js needs.
+
+    const MARKDOWN_TAGS = ['a', 'abbr', 'b', 'bdi', 'bdo', 'blockquote', 'br', 'caption', 'center', 'cite', 'code', 'col', 'colgroup', 'dd', 'del', 'details', 'dfn', 'div', 'dl', 'dt', 'em',
+        'figcaption', 'figure', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'hr', 'i', 'img', 'ins', 'kbd', 'li', 'mark', 'ol', 'p', 'pre', 'q', 'rp', 'rt', 'ruby', 's', 'samp', 'section', 'small', 'span',
+        'strike', 'strong', 'sub', 'summary', 'sup', 'table', 'tbody', 'td', 'tfoot', 'th', 'thead', 'tr', 'tt', 'u', 'ul', 'var', 'wbr'];
+    const MARKDOWN_ATTRIBUTES = ['align', 'alt', 'colspan', 'dir', 'height', 'href', 'id', 'lang', 'name', 'open', 'rowspan', 'src', 'start', 'title', 'width'];
+    const MARKDOWN_COLOUR_LIMIT = 60000;
+
+    let markdownReader = null;
+
+    function markdownParts() {
+        if (markdownReader || typeof window.markdownit !== 'function' || !window.DOMPurify) return markdownReader;
+        // An own instance: the hooks other apps of the desktop add to theirs do not count here.
+        const gate = window.DOMPurify(window);
+        const words = crypto.getRandomValues(new Uint32Array(4));
+        markdownReader = { reader: window.CodeStudioMarkdownModel.createMarkdown(window.markdownit), gate, mark: 'cs' + Array.from(words, word => word.toString(36)).join('') };
+        return markdownReader;
+    }
+
+    // Markup of the file as elements that belong to no page yet: nothing in them can load or run.
+    function cleanMarkdown(html) {
+        return markdownParts().gate.sanitize(html, {
+            ALLOWED_TAGS: MARKDOWN_TAGS, ALLOWED_ATTR: MARKDOWN_ATTRIBUTES, ALLOW_DATA_ATTR: false, ALLOW_ARIA_ATTR: false,
+            // The addresses are judged by linkTarget() and pictureTarget(); none of them reaches the page as it stands here.
+            ALLOWED_URI_REGEXP: /^[^]*$/, KEEP_CONTENT: true, FORBID_CONTENTS: ['script', 'style', 'template', 'noscript', 'iframe', 'object', 'svg', 'math', 'textarea', 'title', 'select', 'xmp', 'noembed', 'noframes'],
+            RETURN_DOM_FRAGMENT: true, SANITIZE_DOM: true
+        });
+    }
+
+    function renderMarkdownUnit(page, blocks) {
+        const { reader, mark } = markdownParts();
+        const slots = [];
+        const fragment = cleanMarkdown(reader.render(blocks, slots, mark, page.references));
+        const elements = Array.from(fragment.querySelectorAll('*'));
+        const filled = new Map();
+        for (const element of elements) {
+            const title = element.getAttribute('title');
+            if (!title || !title.startsWith(mark + ' ')) continue;
+            element.removeAttribute('title');
+            const slot = slots[Number(title.slice(mark.length + 1))];
+            if (slot) filled.set(element, slot);
+        }
+        for (const element of elements) {
+            const name = element.localName;
+            if (name === 'img') {
+                const holder = element.ownerDocument.createElement('span');
+                filled.set(holder, { kind: 'picture', src: element.getAttribute('src') || '', alt: element.getAttribute('alt') || '', title: element.getAttribute('title') || '',
+                    width: element.getAttribute('width') || '', height: element.getAttribute('height') || '', align: element.getAttribute('align') || '' });
+                element.replaceWith(holder);
+            }
+            if (name === 'a') filled.set(element, { kind: 'link', href: element.getAttribute('href') });
+            // Names inside of the page are kept beside it: an id of the file must not meet one of the desktop.
+            const anchor = element.getAttribute('id') || (name === 'a' && element.getAttribute('name')) || '';
+            if (anchor) page.anchors.set(element, anchor);
+            ['id', 'name', 'src', 'href', ...(['table', 'td', 'th', 'col'].includes(name) ? [] : ['width', 'height'])].forEach(attribute => element.removeAttribute(attribute));
+        }
+        const unit = document.createElement('div');
+        unit.className = 'cs-markdown-unit';
+        unit.append(fragment); // From here on it belongs to the page of the desktop.
+        filled.forEach((slot, element) => fillMarkdownPlace(page, element, slot));
+        unit.querySelectorAll('table').forEach(table => {
+            const frame = document.createElement('div');
+            frame.className = 'cs-markdown-table';
+            table.replaceWith(frame);
+            frame.append(table);
+        });
+        return { element: unit, marks: Array.from(unit.querySelectorAll('*')).filter(element => page.places.has(element)) };
+    }
+
+    function fillMarkdownPlace(page, element, slot) {
+        if (slot.block) page.places.set(element, { block: slot.block, line: slot.line - slot.block.tokens[0].map[0] });
+        switch (slot.kind) {
+            case 'code': fillMarkdownCode(page, element, slot); break;
+            case 'picture': fillMarkdownPicture(page, element, slot); break;
+            case 'link': fillMarkdownLink(page, element, slot.href); break;
+            case 'task': fillMarkdownTask(page, element, slot); break;
+            case 'note': fillMarkdownNote(element, slot.note); break;
+            default:
+        }
+    }
+
+    function fillMarkdownCode(page, pre, slot) {
+        const { block } = slot;
+        const info = AURA_MODEL.codeInfo(slot.info);
+        const source = slot.content.replace(/\n$/, '');
+        const box = document.createElement('div');
+        box.className = 'cs-markdown-code' + (block.start === 0 && block.tokens[0].markup === '---' ? ' is-front' : '');
+        pre.replaceWith(box);
+        const code = document.createElement('code');
+        pre.className = 'cs-scroll';
+        pre.tabIndex = 0;
+        pre.setAttribute('aria-label', tr('codeStudio.auraCode', 'Code'));
+        pre.replaceChildren(code);
+        const copy = studioButton('cs-iconbtn is-small', () => copyTextToClipboard(source));
+        copy.title = tr('desktop.copy');
+        copy.setAttribute('aria-label', tr('desktop.copy'));
+        copy.innerHTML = csIcon('copy', 14);
+        box.append(pre, copy);
+        if (info.word === 'diff' || info.word === 'patch') colourAuraDiff(code, source);
+        else if (source.length <= MARKDOWN_COLOUR_LIMIT) colourAuraCode(code, source, languageForPath(info.name));
+        else code.textContent = source;
+    }
+
+    function fillMarkdownTask(page, item, { done }) {
+        item.classList.add('is-task');
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        box.checked = done;
+        box.dataset.markdownTask = '';
+        const name = item.textContent.trim().split('\n')[0].slice(0, 120);
+        box.setAttribute('aria-label', name || tr('codeStudio.markdownTask', 'Task'));
+        // In front of the words, inside of a paragraph when there is one.
+        const start = Array.from(item.childNodes).find(node => node.nodeType === Node.ELEMENT_NODE || node.textContent.trim());
+        (start && start.localName === 'p' ? start : item).prepend(box);
+    }
+
+    const MARKDOWN_NOTES = {
+        note: ['info', () => tr('codeStudio.markdownNote', 'Note')], tip: ['check', () => tr('codeStudio.markdownTip', 'Tip')], important: ['info', () => tr('codeStudio.markdownImportant', 'Important')],
+        warning: ['warning', () => tr('codeStudio.markdownWarning', 'Warning')], caution: ['error', () => tr('codeStudio.markdownCaution', 'Caution')]
+    };
+
+    function fillMarkdownNote(quote, name) {
+        const [icon, label] = MARKDOWN_NOTES[name];
+        const head = document.createElement('p');
+        head.className = 'cs-markdown-note-head';
+        head.innerHTML = `${csIcon(icon, 14)}<span>${esc(label())}</span>`;
+        quote.classList.add('cs-markdown-note');
+        quote.dataset.note = name;
+        quote.prepend(head);
+        if (quote.children[1] && !quote.children[1].textContent.trim() && !quote.children[1].firstElementChild) quote.children[1].remove();
+    }
+
+    // A link never has an address of its own that a middle click or a drag could follow unseen, except one to the Internet.
+    function fillMarkdownLink(page, link, href) {
+        if (href === null) return; // <a name="..."> is only a place.
+        const target = window.CodeStudioMarkdownModel.linkTarget(href, parentPath(page.path()), WORKSPACE_ROOT);
+        if (!target) {
+            link.classList.add('is-dead');
+            link.title = tr('codeStudio.markdownDeadLink', 'This link leads nowhere: {{address}}', { address: String(href).slice(0, 200) });
+            return;
+        }
+        page.links.set(link, target);
+        if (target.kind === 'web' || target.kind === 'mail') {
+            link.href = target.url;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            if (!link.title) link.title = target.url;
+            return;
+        }
+        link.setAttribute('role', 'link');
+        link.tabIndex = 0;
+        if (!link.title) link.title = target.kind === 'anchor' ? '#' + target.anchor : codeStudioDesktopPath(target.path) + (target.line ? ':' + target.line : '');
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/markdown-pictures.js */
+    // The pictures of a Markdown page. One of the project comes from the server like every file; one from the Internet only
+    // after a click, which then counts for all of the file: the other server learns by it who looks at the page. page has
+    //   pictures      Map: path of a project file -> { url, waiting: [holder, ...], problem }
+    //   sizes         Map: source -> its size, so that a block that is drawn anew keeps its height
+    //   hosts         Set of the servers that wait for the click, remote: true after it
+    //   signal, path(), target, picturesChanged()
+
+    const MARKDOWN_PICTURES_AT_ONCE = 4;
+
+    function fillMarkdownPicture(page, holder, slot) {
+        const model = window.CodeStudioMarkdownModel;
+        let target = model.pictureTarget(slot.src, parentPath(page.path()), WORKSPACE_ROOT);
+        if (target && target.kind === 'remote' && target.host === location.host) target = null; // AuraGo itself would be asked with the login of the user.
+        const place = { ...slot, target };
+        holder.className = 'cs-markdown-picture';
+        if (!target) markMarkdownPicture(holder, place, 'broken', tr('codeStudio.markdownPictureBad', 'This picture has no address that can be shown: {{address}}', { address: String(slot.src).slice(0, 200) }));
+        else if (target.kind === 'inline') showMarkdownPicture(page, holder, place, target.url);
+        else if (target.kind === 'file') loadMarkdownPicture(page, holder, place);
+        else if (page.remote) showMarkdownPicture(page, holder, place, target.url);
+        else {
+            page.hosts.add(target.host);
+            page.waiting.set(holder, place);
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.dataset.markdownRemote = '';
+            button.title = tr('codeStudio.markdownRemoteOne', 'Load pictures from the Internet: {{address}}', { address: target.url.slice(0, 300) });
+            button.innerHTML = `${csIcon('image', 14)}<span>${esc(slot.alt || target.host)}</span>`;
+            holder.classList.add('is-waiting');
+            holder.replaceChildren(button);
+        }
+    }
+
+    function markMarkdownPicture(holder, { alt, src }, kind, text) {
+        holder.className = `cs-markdown-picture is-${kind}`;
+        holder.title = text;
+        holder.setAttribute('role', 'img');
+        holder.setAttribute('aria-label', [alt, text].filter(Boolean).join('. '));
+        holder.innerHTML = kind === 'loading' ? '<span class="cs-loader" aria-hidden="true"></span>' : `${csIcon('image', 14)}<span>${esc(alt || String(src).split('/').pop().slice(0, 60))}</span>`;
+    }
+
+    function showMarkdownPicture(page, holder, place, url) {
+        const picture = document.createElement('img');
+        const side = value => { const found = /^(\d{1,4})(%?)(?:px)?$/.exec(value || ''); return found ? found[1] + found[2] : ''; };
+        const key = place.src;
+        picture.alt = place.alt;
+        if (place.title) picture.title = place.title;
+        picture.decoding = 'async';
+        picture.referrerPolicy = 'no-referrer';
+        const [width, height] = [side(place.width), side(place.height)];
+        const known = page.sizes.get(key);
+        if (width) picture.setAttribute('width', width);
+        if (height) picture.setAttribute('height', height);
+        if (!width && !height && known) {
+            picture.width = known.width;
+            picture.height = known.height;
+        }
+        if (['left', 'right', 'middle', 'top', 'bottom'].includes(place.align)) picture.align = place.align;
+        picture.addEventListener('load', () => {
+            if (picture.naturalWidth) page.sizes.set(key, { width: picture.naturalWidth, height: picture.naturalHeight });
+            page.picturesChanged();
+        }, { once: true });
+        picture.addEventListener('error', bindInstance(page.target, () => {
+            markMarkdownPicture(holder, place, 'broken', tr('codeStudio.markdownPictureFailed', 'This picture could not be loaded: {{address}}', { address: place.src.slice(0, 200) }));
+            page.picturesChanged();
+        }), { once: true });
+        holder.className = 'cs-markdown-picture';
+        holder.removeAttribute('role');
+        holder.removeAttribute('aria-label');
+        holder.removeAttribute('title');
+        holder.replaceChildren(picture);
+        picture.src = url;
+    }
+
+    function loadMarkdownPicture(page, holder, place) {
+        const { path } = place.target;
+        let known = page.pictures.get(path);
+        if (known && known.url) return showMarkdownPicture(page, holder, place, known.url);
+        if (known && known.problem) return markMarkdownPicture(holder, place, 'broken', known.problem);
+        markMarkdownPicture(holder, place, 'loading', tr('codeStudio.viewerLoading', 'Loading'));
+        if (known) return known.waiting.push([holder, place]);
+        known = { url: '', problem: '', waiting: [[holder, place]] };
+        page.pictures.set(path, known);
+        page.queue.push(path);
+        return runMarkdownPictures(page);
+    }
+
+    // A few at a time, so that a page with a hundred of them leaves room for everything else.
+    function runMarkdownPictures(page) {
+        while (page.running < MARKDOWN_PICTURES_AT_ONCE && page.queue.length) {
+            page.running += 1;
+            readMarkdownPicture(page, page.queue.shift()).finally(() => {
+                page.running -= 1;
+                if (!page.signal.aborted) runWithInstance(page.target, () => runMarkdownPictures(page));
+            });
+        }
+    }
+
+    async function readMarkdownPicture(page, path) {
+        const known = page.pictures.get(path);
+        let blob = null, problem = '';
+        const most = VIEWER.LIMITS.self;
+        try {
+            const read = await runWithInstance(page.target, () => readBytes(page.target, path, { signal: page.signal, most: most + 1 }));
+            if (!read || page.signal.aborted) return;
+            const bytes = read.size && read.parts[0];
+            const found = bytes && VIEWER.hasSource(path) ? VIEWER.viewOf(path) : bytes && VIEWER.sniff(bytes, path);
+            if (read.size > most) problem = runWithInstance(page.target, () => tr('codeStudio.markdownPictureLarge', '{{name}} is larger than {{limit}} and is not shown here.', { name: baseName(path), limit: formatBytes(most) }));
+            else if (found && found.view === 'picture') blob = new Blob(read.parts, { type: found.mime });
+            else problem = runWithInstance(page.target, () => tr('codeStudio.pictureBroken', '{{name}} cannot be shown as a picture', { name: baseName(path) }));
+        } catch (err) {
+            if (page.signal.aborted) return;
+            problem = runWithInstance(page.target, () => readProblemLine({ path }, { kind: { missing: 'gone' }[DOC.readErrorKind(err)] || DOC.readErrorKind(err) }));
+        }
+        const address = blob && await pictureAddress(blob);
+        if (page.pictures.get(path) !== known) { // All of them are read anew.
+            if (address) address.release();
+            return;
+        }
+        known.problem = problem;
+        if (address) {
+            known.url = address.url;
+            page.addresses.push(address);
+        }
+        runWithInstance(page.target, () => known.waiting.splice(0).forEach(([holder, place]) => loadMarkdownPicture(page, holder, place)));
+    }
+
+    // After the click: all that wait, also those that come with the next text.
+    function loadRemoteMarkdownPictures(page) {
+        page.remote = true;
+        page.hosts.clear();
+        const waiting = [...page.waiting];
+        page.waiting.clear();
+        waiting.filter(([holder]) => holder.isConnected).forEach(([holder, place]) => showMarkdownPicture(page, holder, place, place.target.url));
+    }
+
+    // The files may be others by now, for example after a picture was drawn anew.
+    function forgetMarkdownPictures(page) {
+        page.addresses.splice(0).forEach(address => address.release());
+        page.pictures.clear();
+        page.queue.length = 0;
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/markdown-scroll.js */
+    // Text and page scroll together. Both sides are compared at one point that wanders with the scrollbar: at the very top it
+    // is the first line, in the middle the middle, at the end the last one. So the two begin and end together, however
+    // different their heights are. The side somebody works on leads, and only that one moves the other: nothing that a side
+    // does by itself, such as measuring its lines anew, can start a dance.
+    //
+    // createMarkdownScroll(view) => { moved() after the page was laid out anew, shown(), destroy() }
+
+    function createMarkdownScroll(view) {
+        const { scroller, sheet, page, target } = view;
+        const model = window.CodeStudioMarkdownModel;
+        let marks = null;
+        let leads = 'text';
+        let editor = null;
+        let frame = 0;
+        let placed = false;
+
+        /* ---- Where lines are ---- */
+
+        const pageMarks = () => {
+            if (marks) return marks;
+            const box = scroller.getBoundingClientRect();
+            const scale = box.height / scroller.offsetHeight || 1;
+            const zero = box.top - scroller.scrollTop * scale;
+            const lines = view.document.lines.length;
+            const found = [{ line: 0, top: 0 }];
+            const add = (line, y) => {
+                const last = found[found.length - 1];
+                const top = (y - zero) / scale;
+                if (line > last.line && line < lines && top >= last.top) found.push({ line, top });
+            };
+            for (const unit of view.units) {
+                if (!unit.element || !unit.element.isConnected) continue;
+                const around = unit.element.getBoundingClientRect();
+                if (!around.height) continue;
+                add(unit.blocks[0].start, around.top);
+                for (const element of unit.marks) {
+                    const place = view.places.get(element);
+                    const own = element.getBoundingClientRect();
+                    if (own.height) add(place.block.start + place.line, own.top);
+                }
+                add(unit.blocks[unit.blocks.length - 1].end, around.bottom);
+            }
+            found.push({ line: lines, top: Math.max(scroller.scrollHeight, found[found.length - 1].top) });
+            return (marks = found);
+        };
+
+        // One side: its scroller, and the line at a height of its content and back.
+        const pageSide = {
+            element: scroller,
+            lineAt: height => model.lineOfPlace(pageMarks(), height),
+            heightOf: line => model.placeOfLine(pageMarks(), line)
+        };
+        const textSide = () => {
+            const element = editor.scrollDOM;
+            const above = (editor.documentTop - element.getBoundingClientRect().top) / (editor.scaleY || 1) + element.scrollTop;
+            const { doc } = editor.state;
+            return {
+                element,
+                lineAt(height) {
+                    const block = editor.lineBlockAtHeight(height - above);
+                    return doc.lineAt(block.from).number - 1 + Math.max(0, Math.min(1, (height - above - block.top) / (block.height || 1)));
+                },
+                heightOf(line) {
+                    const number = Math.min(doc.lines, Math.floor(line) + 1);
+                    const block = editor.lineBlockAt(doc.line(number).from);
+                    return above + block.top + Math.min(1, Math.max(0, line - number + 1)) * block.height;
+                }
+            };
+        };
+        const follow = (from, to) => {
+            const [a, b] = [from.element, to.element];
+            const [mostA, mostB] = [a.scrollHeight - a.clientHeight, b.scrollHeight - b.clientHeight];
+            if (mostB <= 0) return;
+            const point = a.scrollTop + (mostA > 0 ? Math.min(1, a.scrollTop / mostA) : 0) * a.clientHeight;
+            const top = Math.max(0, Math.min(mostB, to.heightOf(from.lineAt(point)) * mostB / b.scrollHeight));
+            if (Math.abs(b.scrollTop - top) >= 1) b.scrollTop = top;
+        };
+
+        const run = () => {
+            frame = 0;
+            if (!scroller.isConnected || !scroller.clientHeight || !view.document || !view.units.length) return;
+            attach();
+            if (!editor) return place();
+            if (!runWithInstance(target, () => editorSettings().markdownScroll)) return;
+            if (leads === 'page') follow(pageSide, textSide());
+            else follow(textSide(), pageSide);
+        };
+        const later = () => { if (!frame) frame = requestAnimationFrame(run); };
+
+        // Without the text on screen the page starts at the line somebody was at.
+        const place = () => {
+            if (placed || !view.settled) return;
+            placed = true;
+            const text = page.textTab();
+            const rest = text && text.editorSnapshot && text.editorSnapshot.state;
+            if (!rest) return;
+            const line = rest.doc.lineAt(rest.selection.main.head).number - 1;
+            if (line > 2) scroller.scrollTop = pageSide.heightOf(line) - scroller.clientHeight / 3;
+        };
+
+        /* ---- Who leads ---- */
+
+        const WORK = ['wheel', 'pointerdown', 'touchstart', 'keydown'];
+        const workOnPage = () => { leads = 'page'; };
+        const workOnText = () => { leads = 'text'; };
+        const pageScrolled = () => { if (leads === 'page') later(); };
+        const textScrolled = () => { if (leads === 'text') later(); };
+        WORK.forEach(name => scroller.addEventListener(name, workOnPage, { passive: true }));
+        scroller.addEventListener('scroll', pageScrolled, { passive: true });
+
+        function detach() {
+            if (!editor) return;
+            WORK.forEach(name => editor.dom.removeEventListener(name, workOnText));
+            editor.scrollDOM.removeEventListener('scroll', textScrolled);
+            editor = null;
+        }
+        function attach() {
+            const text = page.textTab();
+            const next = text && tabIsShownIn(target, text) ? editorViewsOf(text)[0] || null : null;
+            if (next === editor) return;
+            detach();
+            editor = next;
+            if (!editor) return;
+            leads = 'text';
+            WORK.forEach(name => editor.dom.addEventListener(name, workOnText, { passive: true }));
+            editor.scrollDOM.addEventListener('scroll', textScrolled, { passive: true });
+        }
+
+        const room = new ResizeObserver(() => { marks = null; later(); });
+        room.observe(scroller);
+        room.observe(sheet);
+        view.textMoved = later;
+        // A jump from the outline or the search moves the text without a key or the mouse in it.
+        view.textChosen = () => { workOnText(); later(); };
+
+        return {
+            moved() { marks = null; later(); },
+            shown() { marks = null; later(); },
+            destroy() {
+                cancelAnimationFrame(frame);
+                room.disconnect();
+                detach();
+            }
+        };
+    }
+
+    const tabIsShownIn = (target, tab) => runWithInstance(target, () => tabIsShown(tab));
+
+    const markdownBeside = (instance, tab) => {
+        const page = tab && besidePageOf(instance, tab.path);
+        return page && page.markdown;
+    };
+    on('editor-mount', ({ tab }, instance) => { const view = markdownBeside(instance, tab); if (view) view.textMoved(); });
+    on('selection', ({ tab }, instance) => { const view = markdownBeside(instance, tab); if (view) view.textChosen(); });
+
+;
+/* ui/js/desktop/apps/code-studio/markdown-view.js */
+    // The page beside a Markdown text. After every pause of whoever types only the blocks that changed are drawn, in slices,
+    // so neither the keys nor the page stand still; everything else keeps its element, its selection and its place. How a
+    // block becomes elements is in markdown-render.js, how both sides scroll together in markdown-scroll.js.
+
+    const MARKDOWN_SLICE_MS = 9;
+
+    registerBesideView('markdown', page => {
+        const { target, body, tab } = page;
+        const parts = markdownParts();
+        const model = window.CodeStudioMarkdownModel;
+        const stop = new AbortController();
+        body.classList.add('is-markdown');
+        if (!parts) {
+            const plain = Object.assign(document.createElement('pre'), { className: 'cs-viewer-plain', tabIndex: 0 });
+            body.append(plain);
+            return { update: text => { plain.textContent = text; } };
+        }
+        const strip = document.createElement('div');
+        strip.className = 'cs-viewer-strip';
+        strip.hidden = true;
+        const scroller = document.createElement('div');
+        scroller.className = 'cs-markdown';
+        scroller.tabIndex = 0;
+        scroller.dataset.viewFocus = '';
+        scroller.dataset.viewScroll = '';
+        scroller.setAttribute('role', 'document');
+        scroller.setAttribute('aria-label', besideTitle(tab.path));
+        const sheet = document.createElement('div');
+        sheet.className = 'cs-markdown-page';
+        sheet.dir = 'auto';
+        scroller.append(sheet);
+        body.append(strip, scroller);
+
+        // Which pictures from the Internet may load is remembered for the file while the window is open.
+        const allowed = target.markdownRemote || (target.markdownRemote = new Set());
+        const allowedKey = () => `${target.workspaceId}:${tab.path}`;
+        const view = page.markdown = {
+            page, scroller, sheet, target, signal: stop.signal, document: null, units: [], references: {},
+            places: new WeakMap(), links: new WeakMap(), anchors: new WeakMap(),
+            pictures: new Map(), sizes: new Map(), addresses: [], queue: [], running: 0,
+            hosts: new Set(), waiting: new Map(), remote: allowed.has(allowedKey()),
+            path: () => tab.path,
+            picturesChanged: () => sync.moved()
+        };
+        const sync = createMarkdownScroll(view);
+        let timer = 0;
+
+        /* ---- Drawing ---- */
+
+        const drawStrip = () => {
+            for (const holder of view.waiting.keys()) if (!holder.isConnected) view.waiting.delete(holder);
+            const hosts = [...new Set([...view.waiting.values()].map(place => place.target.host))];
+            strip.hidden = !hosts.length || view.stripClosed;
+            if (strip.hidden) return;
+            const names = hosts.slice(0, 3).join(', ') + (hosts.length > 3 ? ', …' : '');
+            strip.innerHTML = `${csIcon('image', 14)}<span>${esc(tr('codeStudio.markdownRemote', 'Pictures from the Internet: {{hosts}}', { hosts: names }))}</span>
+                <button type="button" class="cs-btn is-small" data-markdown-load>${esc(tr('codeStudio.markdownRemoteLoad', 'Load pictures'))}</button>
+                <button type="button" class="cs-iconbtn is-small" data-markdown-later title="${esc(tr('desktop.close', 'Close'))}" aria-label="${esc(tr('desktop.close', 'Close'))}">${csIcon('close', 14)}</button>`;
+        };
+        const loadRemote = () => {
+            allowed.add(allowedKey());
+            loadRemoteMarkdownPictures(view);
+            strip.hidden = true;
+        };
+
+        const draw = () => {
+            clearTimeout(timer);
+            const { blocks, references } = view.document;
+            const known = new Map(view.units.map(unit => [unit.blocks[0], unit]));
+            view.references = references;
+            view.settled = false;
+            const next = model.unitsOf(blocks).map(list => {
+                const old = known.get(list[0]);
+                return old && old.element && old.blocks.length === list.length && old.blocks.every((block, index) => block === list[index]) ? old : { blocks: list, element: null, old: null, marks: [] };
+            });
+            const first = !view.units.length;
+            const kept = new Set(next.map(unit => unit.element));
+            const rests = Array.from(sheet.children).filter(element => !kept.has(element));
+            const fresh = next.filter(unit => !unit.element);
+            // As many blocks as before: each takes the place of one, so that nothing on the page moves meanwhile.
+            if (rests.length === fresh.length) fresh.forEach((unit, index) => { unit.old = rests[index]; });
+            else rests.forEach(element => element.remove());
+            view.units = next;
+            const step = bindInstance(target, () => {
+                const until = performance.now() + MARKDOWN_SLICE_MS;
+                let after = null;
+                let done = true;
+                for (const unit of next) {
+                    if (!unit.element) {
+                        if (performance.now() > until) { done = false; break; }
+                        Object.assign(unit, renderMarkdownUnit(view, unit.blocks));
+                        if (unit.old) {
+                            keepOpenDetails(unit.old, unit.element);
+                            unit.old.replaceWith(unit.element);
+                            unit.old = null;
+                        }
+                    }
+                    if (unit.element.previousElementSibling !== after || unit.element.parentElement !== sheet) sheet.insertBefore(unit.element, after ? after.nextSibling : sheet.firstChild);
+                    after = unit.element;
+                }
+                if (!done) {
+                    sync.moved();
+                    timer = setTimeout(step, 0);
+                    return;
+                }
+                view.settled = true;
+                scroller.removeAttribute('aria-busy');
+                sheet.classList.toggle('is-empty', !next.length);
+                if (!next.length) sheet.dataset.empty = tr('codeStudio.markdownEmpty', 'There is nothing to show yet.');
+                drawStrip();
+                sync.moved();
+                if (!tab.anchor) return;
+                showMarkdownAnchor(view, tab.anchor);
+                tab.anchor = '';
+            });
+            if (first && next.length > 200) scroller.setAttribute('aria-busy', 'true');
+            step();
+        };
+        // What somebody has unfolded stays open while the text in it changes.
+        const keepOpenDetails = (old, fresh) => {
+            const before = old.querySelectorAll('details');
+            fresh.querySelectorAll('details').forEach((details, index) => { if (before[index]) details.open = before[index].open; });
+        };
+
+        /* ---- Clicks and keys ---- */
+
+        const follow = (link, event) => {
+            const goal = view.links.get(link);
+            if (!goal) return;
+            if (goal.kind === 'web' || goal.kind === 'mail') return; // The browser does it, in a page of its own.
+            event.preventDefault();
+            if (goal.kind === 'anchor' || (goal.path === view.path() && !goal.line)) showMarkdownAnchor(view, goal.anchor || 'top');
+            else openMarkdownFile(view, goal, event.ctrlKey || event.metaKey || event.button === 1);
+        };
+        sheet.addEventListener('click', bind(event => {
+            const element = event.target;
+            const waiting = element.closest('[data-markdown-remote]');
+            const link = element.closest('a');
+            if (waiting) {
+                event.preventDefault();
+                loadRemote();
+            } else if (link) follow(link, event);
+            else if (element.matches('[data-markdown-task]')) {
+                event.preventDefault(); // The text decides what the box shows.
+                toggleMarkdownTask(view, element);
+            }
+        }));
+        sheet.addEventListener('auxclick', bind(event => {
+            const link = event.target.closest('a');
+            if (link && event.button === 1) follow(link, event);
+        }));
+        sheet.addEventListener('keydown', bind(event => {
+            const link = event.key === 'Enter' && event.target.closest('a');
+            if (!link || link.href) return;
+            follow(link, event);
+        }));
+        sheet.addEventListener('dblclick', bind(event => {
+            if (event.target.closest('a, button, input, summary, .cs-markdown-code')) return;
+            const line = markdownLineOf(view, event.target);
+            if (line >= 0) showMarkdownSource(view, line);
+        }));
+        strip.addEventListener('click', bind(event => {
+            if (event.target.closest('[data-markdown-load]')) loadRemote();
+            if (event.target.closest('[data-markdown-later]')) { view.stripClosed = true; strip.hidden = true; }
+        }));
+        scroller.addEventListener('contextmenu', bind(event => {
+            const link = event.target.closest('a[href]');
+            if (link || String(document.getSelection())) return; // The menu of the browser copies both.
+            event.preventDefault();
+            event.stopPropagation();
+            const together = editorSettings().markdownScroll;
+            openMenu(event, [
+                { id: 'source', label: tr('codeStudio.markdownShowSource', 'Show in the text'), icon: 'code', action: bind(() => showMarkdownSource(view, Math.max(0, markdownLineOf(view, event.target)))) },
+                { id: 'scroll', label: tr('codeStudio.markdownScroll', 'Scroll text and preview together'), icon: 'link', checked: together, action: bind(() => updateEditorSettings({ markdownScroll: !together })) },
+                { separator: true },
+                { id: 'pictures', label: tr('codeStudio.markdownPicturesAgain', 'Load pictures again'), icon: 'refresh', action: bind(() => { forgetMarkdownPictures(view); redrawAll(); }) },
+                ...(view.waiting.size ? [{ id: 'remote', label: tr('codeStudio.markdownRemoteMenu', 'Load pictures from the Internet'), icon: 'image', action: bind(loadRemote) }] : [])
+            ], { label: besideTitle(tab.path) });
+        }));
+
+        const redrawAll = () => {
+            view.units = [];
+            draw();
+        };
+
+        return {
+            update(text) {
+                view.document = view.document ? parts.reader.update(view.document, text) : parts.reader.parse(text);
+                if (view.path() !== view.drawnPath) {
+                    // Links and pictures start from the folder of the file.
+                    if (view.drawnPath && parentPath(view.drawnPath) !== parentPath(view.path())) {
+                        forgetMarkdownPictures(view);
+                        view.units = [];
+                    }
+                    view.drawnPath = view.path();
+                }
+                draw();
+            },
+            settings: () => sync.moved(),
+            shown: () => sync.shown(),
+            focus: () => scroller.focus({ preventScroll: true }),
+            destroy() {
+                clearTimeout(timer);
+                stop.abort();
+                sync.destroy();
+                forgetMarkdownPictures(view);
+                body.replaceChildren();
+            }
+        };
+    });
+
+    /* ---- Where things lead ---- */
+
+    // The line in the text an element comes from, counted from 0; -1 for the empty room around the page.
+    function markdownLineOf(view, element) {
+        for (let at = element; at && at !== view.scroller; at = at.parentElement) {
+            const place = view.places.get(at);
+            if (place) return place.block.start + place.line;
+            const unit = at.parentElement === view.sheet && view.units.find(item => item.element === at);
+            if (unit) return unit.blocks[0].start; // It is HTML of the file.
+        }
+        return -1;
+    }
+
+    function showMarkdownSource(view, line) {
+        const text = view.page.textTab();
+        if (text && tabIsShown(text)) selectOpenTab(text);
+        if (text && activeTab() === text) jumpToLine(line + 1, 1, true);
+        else openAsText(view.path(), () => jumpToLine(line + 1, 1, true));
+    }
+
+    function openMarkdownFile(view, { path, line, anchor }, beside) {
+        // A Markdown file opens the way this one is read: as a page. Everything else opens as it always does.
+        if (!line && !beside && VIEWER.besideOf(path) === 'markdown') return openMarkdownPage(state, path, anchor);
+        if (beside) return openToSide(path);
+        // It takes the place of the text, so the page with the link stays in sight.
+        if (state.splitMode && tabIsShown(view.page.tab)) focusSplitPane(state.splitPrimaryTab === view.page.tab ? 'secondary' : 'primary');
+        return openFile(path, true, line ? () => jumpToLine(line, 1, true) : undefined);
+    }
+
+    async function openMarkdownPage(target, path, anchor) {
+        if (await DOC.fileIsGone(path, WORKSPACE_ROOT, folder => runAsyncStep(target, () => apiClient.files(folder)))) {
+            if (isLiveInstance(target)) runWithInstance(target, () => flashStatus(readProblemLine({ path }, { kind: 'gone' }), 8000));
+            return;
+        }
+        if (!isLiveInstance(target)) return;
+        runWithInstance(target, () => {
+            const tab = openEditorKind('beside', { key: path, path, anchor });
+            const view = tab && tab.viewPage && tab.viewPage.markdown;
+            if (view && view.settled && tab.anchor) {
+                tab.anchor = '';
+                showMarkdownAnchor(view, anchor);
+            }
+            saveState();
+        });
+    }
+
+    // Names of the file itself come first, then those the headings have, as on GitHub.
+    function showMarkdownAnchor(view, name) {
+        const { sheet, scroller } = view;
+        const wanted = name.toLowerCase();
+        let element = Array.from(sheet.querySelectorAll('*')).find(item => (view.anchors.get(item) || '').toLowerCase() === wanted);
+        if (!element) {
+            const used = new Map();
+            element = Array.from(sheet.querySelectorAll('h1, h2, h3, h4, h5, h6')).find(heading => window.CodeStudioMarkdownModel.headingSlug(heading.textContent, used) === wanted);
+        }
+        if (!element && wanted !== 'top') {
+            flashStatus(tr('codeStudio.markdownNoAnchor', 'This page has no place called {{name}}.', { name }), 6000);
+            return;
+        }
+        for (let at = element; at && at !== sheet; at = at.parentElement) if (at.localName === 'details') at.open = true;
+        const top = element ? element.getBoundingClientRect().top - scroller.getBoundingClientRect().top : -scroller.scrollTop;
+        const scale = scroller.getBoundingClientRect().height / scroller.offsetHeight || 1;
+        scroller.scrollTop += top / scale - 12;
+        scroller.focus({ preventScroll: true });
+    }
+
+    // The box in the page is a sign in the text: a click changes the text, as one step that can be undone.
+    function toggleMarkdownTask(view, box) {
+        const line = markdownLineOf(view, box);
+        const text = view.page.textTab();
+        if (!canWrite()) return flashStatus(tr('codeStudio.readOnlyReason', 'The desktop is read-only.'));
+        if (!text) return flashStatus(tr('codeStudio.markdownTaskClosed', 'Open the text of this file to tick tasks off.'), 6000);
+        const lines = editorValue(text).split('\n');
+        // The browser has turned the box already when the click arrives. While somebody types, the page is a moment behind:
+        // then the click may find no such task in the line, and nothing happens.
+        const next = window.CodeStudioMarkdownModel.toggledTask(lines[line] || '', !box.checked);
+        if (!next) return undefined;
+        lines[line] = next;
+        applyTabChanges(text, textChanges(text, lines.join('\n')), 'input');
+        view.page.changed(true);
+        return undefined;
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/viewers-commands.js */
+    // What the views add to the settings, the palette and the menus.
+
+    function normalizeViewerSettings(value) {
+        return {
+            markdownScroll: value.markdownScroll !== false,
+            svgOpens: value.svgOpens === 'text' ? 'text' : 'picture',
+            pictureGrid: ['light', 'dark', 'none'].includes(value.pictureGrid) ? value.pictureGrid : 'auto'
+        };
+    }
+
+    // The rows for settingsSections().
+    function viewerSettingRows() {
+        return [
+            settingRow('markdownScroll', { label: tr('codeStudio.markdownScroll', 'Scroll text and preview together'), hint: tr('codeStudio.markdownScrollHint', 'The page beside a Markdown text follows it, and the text follows the page.'),
+                words: ['markdown', 'preview', 'sync', 'scroll', 'vorschau', 'gemeinsam', 'mitscrollen'] }, switchSetting()),
+            settingRow('svgOpens', { label: tr('codeStudio.settingsSvg', 'SVG files open as'), hint: tr('codeStudio.settingsSvgHint', 'The other view is one click away in both cases.'), words: ['svg', 'image', 'picture', 'source', 'bild', 'quelltext'] }, choiceSetting([
+                { value: 'picture', label: tr('codeStudio.settingsSvgPicture', 'Picture') }, { value: 'text', label: tr('codeStudio.settingsSvgText', 'Source') }])),
+            settingRow('pictureGrid', { label: tr('codeStudio.pictureGrid', 'Background of transparent pictures'), hint: tr('codeStudio.settingsPictureGridHint', 'Squares show where a picture lets the background through.'),
+                words: ['checkerboard', 'transparency', 'alpha', 'schachbrett', 'transparenz', 'bild'] }, choiceSetting([
+                { value: 'auto', label: tr('codeStudio.settingsGridAuto', 'Theme') }, { value: 'light', label: tr('codeStudio.settingsGridLight', 'Light') },
+                { value: 'dark', label: tr('codeStudio.settingsGridDark', 'Dark') }, { value: 'none', label: tr('codeStudio.settingsGridNone', 'None') }]))
+        ];
+    }
+
+    function viewInFront() { const tab = activeTab(); return isSourceTab(tab) ? tabView(tab) : ''; }
+
+    // The page beside a text is the command html-preview, as for a web page.
+    registerStudioCommands('view', [
+        ['view-source', () => tr('codeStudio.viewerSource', 'Show source'), {
+            icon: 'code', why: () => tr('codeStudio.viewerNoView', 'The open file has no other view.'), when: () => (!!viewInFront() && VIEWER.hasSource(activeTab().path)) || isBesideTab(activeTab()), run: () => openAsText(activeTab().path)
+        }],
+        ['view-picture', () => tr('codeStudio.showAsPicture', 'Show as picture'), {
+            icon: 'image', why: () => tr('codeStudio.viewerNoView', 'The open file has no other view.'), when: () => isSourceTab(activeTab()) && !viewInFront() && VIEWER.hasSource(activeTab().path), run: () => openAsPicture(activeTab())
+        }],
+        ['view-bytes', () => tr('codeStudio.viewerShowBytes', 'Show bytes'), {
+            icon: 'file-binary', checked: () => viewInFront() === 'bytes', why: () => tr('codeStudio.viewerNoBytes', 'The bytes are for files without an editor, such as pictures.'),
+            when: () => !!viewInFront() && (viewInFront() !== 'bytes' || activeTab().problem.kind === 'view'),
+            run: () => showFileAs(activeTab(), viewInFront() === 'bytes' ? activeTab().problem.view : 'bytes')
+        }]
+    ]);
 
 ;
 /* ui/js/desktop/apps/code-studio/find-model.js */
@@ -13231,7 +17065,8 @@
 
     function findTarget() {
         const tab = activeTab();
-        const view = isSourceTab(tab) ? focusedEditorView(tab) : null;
+        const part = isSourceTab(tab) && tabView(tab) && viewPageOf(tab); // The first part of a file that is too long.
+        const view = part ? part.editor || null : isSourceTab(tab) ? focusedEditorView(tab) : null;
         if (!view) return null;
         if (view.state && state.cmModule) {
             return {
@@ -13239,7 +17074,7 @@
                 text: () => view.state.doc.toString(),
                 selection: () => ({ from: view.state.selection.main.from, to: view.state.selection.main.to }),
                 select: (from, to) => view.dispatch({ selection: { anchor: from, head: to }, effects: findScroll(view, from, to), userEvent: 'select.search' }),
-                replace: changes => view.dispatch({ changes, userEvent: 'input.replace' })
+                replace: changes => { if (!view.state.readOnly) view.dispatch({ changes, userEvent: 'input.replace' }); }
             };
         }
         const { textarea } = view;
@@ -14026,6 +17861,7 @@
             gitCommitOpen: value.gitCommitOpen === 'tab' ? 'tab' : 'details',
             lineHeight: EDITOR_LINE_HEIGHTS.includes(Number(value.lineHeight)) ? Number(value.lineHeight) : 1.55,
             ...normalizeEditorFeatures(value),
+            ...normalizeViewerSettings(value),
             ...normalizeAppearanceSettings(value)
         };
     }
@@ -14610,7 +18446,9 @@
                     settingRow('formatOnSave', { label: tr('codeStudio.settingsFormatOnSave', 'Format on save'), hint: tr('codeStudio.settingsFormatOnSaveHint', 'Runs the formatter of the language when you save. Auto save leaves the text as it is.') }, switchSetting()),
                     settingRow('trimTrailingWhitespace', { label: tr('codeStudio.settingsTrimWhitespace', 'Trim trailing whitespace on save'), hint: tr('codeStudio.settingsTrimWhitespaceHint', 'Removes spaces and tabs at the end of every line.') }, switchSetting()),
                     settingRow('insertFinalNewline', { label: tr('codeStudio.settingsFinalNewline', 'Insert final newline on save'), hint: tr('codeStudio.settingsFinalNewlineHint', 'The last line ends with a line break, as many tools expect it.') }, switchSetting()),
-                    settingRow('taskTags', { label: taskTagsLabel(), hint: tr('codeStudio.settingsTaskTagsHint', 'Words in comments that mark something to do, with commas between them. Upper and lower case count.') }, taskTagsSetting())
+                    settingRow('taskTags', { label: taskTagsLabel(), hint: tr('codeStudio.settingsTaskTagsHint', 'Words in comments that mark something to do, with commas between them. Upper and lower case count.') }, taskTagsSetting()),
+                    ...viewerSettingRows(),
+                    ...historySettingRows()
                 ]
             },
             {
@@ -15539,11 +19377,14 @@
 
 ;
 /* ui/js/desktop/apps/code-studio/timeline-model.js */
-// The rows of the timeline of a file: its commits and what was saved in this session, newest first. Pure functions, see
+// The rows of the timeline of a file: its commits and its versions in the local history, newest first. Pure functions, see
 // timeline-model.test.cjs.
 //
-//   saves    [{ time, kind: 'save' | 'aura', text }] in milliseconds, oldest first
-//   commits  the commits of the file as Git tells them, newest first: [{ hash, author, date, subject, path }]
+//   saves     [{ time, kind: 'save' | 'aura', text }] in milliseconds, oldest first: what this window has seen. They stand in for
+//             the versions where the history keeps none, and tell what Aura was asked for
+//   commits   the commits of the file as Git tells them, newest first: [{ hash, author, date, subject, path }]
+//   versions  what the local history has, newest first: [{ id, sha, size, source, label, created_at }], null when it has nothing
+//             to say about the file
 (function (root, factory) {
     'use strict';
     const api = factory();
@@ -15562,13 +19403,36 @@
         return [...(again ? saves.slice(0, -1) : saves), again ? { ...save, count: (last.count || 1) + 1 } : save].slice(-SAVES_KEPT);
     }
 
-    function timelineRows(saves, commits) {
+    // Where a version comes from: the names of the server and those of the rows.
+    const SOURCES = { save: 'save', baseline: 'baseline', restore: 'restore', agent: 'aura', checkpoint: 'checkpoint' };
+
+    // now: the version that is the file on disk, by its checksum. Only the newest one of them is meant.
+    function versionRows(versions, saves, now) {
+        const current = versions.findIndex(version => now && version.sha === now);
+        return versions.map((version, index) => {
+            const kind = SOURCES[version.source] || 'save';
+            const time = Date.parse(version.created_at) || 0;
+            // The server does not know what Aura was asked for, the window that has asked does.
+            const known = kind === 'aura' && !version.label && saves.find(save => save.kind === 'aura' && save.text && Math.abs(save.time - time) < ONE_SAVE_MS / 2);
+            return { key: 'version/' + version.id, kind, time, text: known ? known.text : version.label || '', count: 1, version, before: versions[index + 1] || null, now: index === current };
+        });
+    }
+
+    function timelineRows(saves, commits, versions, now) {
         const rows = [
-            ...saves.map(save => ({ key: `${save.kind}/${save.time}`, kind: save.kind, time: save.time, text: save.text, count: save.count || 1 })),
-            ...commits.map(commit => ({ key: 'commit/' + commit.hash, kind: 'commit', time: Date.parse(commit.date) || 0, text: commit.subject || '', commit }))
+            ...(versions ? versionRows(versions, saves, now) : saves.map(save => ({ key: `${save.kind}/${save.time}`, kind: save.kind, time: save.time, text: save.text, count: save.count || 1 }))),
+            ...commits.map((commit, index) => ({ key: 'commit/' + commit.hash, kind: 'commit', time: Date.parse(commit.date) || 0, text: commit.subject || '', commit, before: commits[index + 1] || null }))
         ];
         // A commit of the same minute was made from what was saved before it.
         return rows.map((row, index) => [row, index]).sort(([a, i], [b, j]) => b.time - a.time || i - j).map(([row]) => row);
+    }
+
+    // The two versions that a click on a row compares: { id } or the file as it is now ({ file: true }). A version stands beside
+    // the file; the one that is the file, beside the version before it: that is what its save has changed.
+    function rowSides(row, changed) {
+        const right = { file: true };
+        if (row.now && !changed && row.before) return { left: { id: row.before.id }, right };
+        return { left: { id: row.version.id }, right };
     }
 
     // The saves of a file, or of all files in a folder, that has another path now.
@@ -15583,7 +19447,7 @@
         return chars.length <= most ? line : chars.slice(0, most - 1).join('').trimEnd() + '…';
     }
 
-    return { SAVES_KEPT, addSave, timelineRows, movedSaves, shortTask };
+    return { SAVES_KEPT, addSave, timelineRows, rowSides, movedSaves, shortTask };
 });
 
 ;
@@ -16813,7 +20677,8 @@
             treeMenuItem('open', tr('desktop.file_dialog_open', 'Open'), 'file', () => openFile(file.path)),
             treeMenuItem('open-to-side', tr('codeStudio.openToSide', 'Open to the Side'), 'split-right', () => openToSide(file.path), { shortcut: 'Ctrl+Enter' })
         ];
-        if (isPreviewablePath(file.path)) {
+        if (VIEWER.besideOf(file.path)) items.push(treeMenuItem('view-beside', tr('codeStudio.previewOpenMenu', 'Open Preview'), 'preview', () => openBeside(file.path)));
+        else if (isPreviewablePath(file.path)) {
             items.push(treeMenuItem('preview-open', tr('codeStudio.previewOpenMenu', 'Open Preview'), 'preview', () => openPreview(file.path)));
             items.push(treeMenuItem('preview-browser-tab', tr('codeStudio.previewOpenTabMenu', 'Open in Browser Tab'), 'external', () => openPreviewInBrowserTab(file.path)));
         }
@@ -17303,7 +21168,7 @@
 
     // The tabs of deleted files go with everything that remembers them.
     function closeTabsOf(entries) {
-        const removed = state.openTabs.filter(tab => !isVirtualTab(tab) && entries.some(entry => FILE_MOVES.isWithin(tab.path, entry.path)));
+        const removed = state.openTabs.filter(tab => (!isVirtualTab(tab) || isBesideTab(tab)) && entries.some(entry => FILE_MOVES.isWithin(tab.path, entry.path)));
         forgetTabLocations(removed);
         entries.forEach(entry => {
             updateTabPaths(entry.path);
@@ -18167,7 +22032,7 @@
         if (now >= 0 && now !== place.index) outline.scroller.scrollTop = place.top + (now - place.index) * place.height;
         const note = outline.scroller.querySelector('.cs-files-note');
         note.hidden = !!rows.length;
-        setText(note, rows.length ? '' : source ? tr('codeStudio.noOutline', 'No symbols found in this file.') : tr('codeStudio.noFileOpen', 'No file open'));
+        setText(note, rows.length ? '' : isSourceTab(tab) ? tr('codeStudio.noOutline', 'No symbols found in this file.') : tr('codeStudio.noFileOpen', 'No file open'));
         if (other) showCurrentSymbol();
     }
 
@@ -18571,9 +22436,304 @@
     }));
 
 ;
+/* ui/js/desktop/apps/code-studio/timeline-versions.js */
+    // The versions of the local history: read for the timeline, compared, brought back and deleted. The server keeps them (see
+    // code_studio_history.go). In an open file an old version comes back as an edit that can be undone; a file that nobody has
+    // open is written by the server, which keeps what was there before.
+
+    const HISTORY_SETTING = 'code_studio.local_history'; // of the desktop: it counts for all workspaces and all windows
+
+    function newVersionList() { return { path: '', list: null, enabled: true, skipped: '', error: '', loading: false, stale: true }; }
+
+    async function readFileVersions(path) {
+        const target = state;
+        const { versions } = fileTimeline();
+        const ask = requestsOf(target);
+        const request = versions.request = Symbol();
+        Object.assign(versions, { loading: true, stale: false, error: '' }, versions.path !== path && { path, list: null, skipped: '', enabled: true });
+        let answer = null;
+        let failure = null;
+        try {
+            answer = await ask(() => apiClient.fileHistory(path));
+        } catch (err) {
+            if (err.code === 'workspace_changed') return;
+            failure = err;
+        }
+        if (versions.request !== request || !ask.here()) return;
+        runWithInstance(target, () => {
+            Object.assign(versions, { loading: false, error: failure ? errorText(failure) : '' });
+            if (answer) Object.assign(versions, { list: Array.isArray(answer.versions) ? answer.versions : [], enabled: answer.enabled !== false, skipped: String(answer.skipped || '') });
+            renderTimeline();
+        });
+    }
+
+    // The versions of a file are others now: it was saved, brought back, or its history is gone.
+    function versionsChanged(path) {
+        const { versions } = fileTimeline();
+        if (path && versions.path !== path) return;
+        versions.stale = true;
+        renderTimeline();
+    }
+
+    /* ---- Comparing ---- */
+
+    function versionTime(version) { return gitAbsoluteDate(version.created_at); }
+
+    registerDocSource('history', async ({ id, name }, { signal }) => {
+        const version = await apiClient.historyVersion(id, signal);
+        return { text: version.content, label: name || runWithInstance(state, () => versionTime(version)) };
+    });
+
+    function versionSide(path, version) {
+        return version ? { type: 'history', id: version.id, path, name: versionTime(version) } : { type: 'file', path, name: tr('codeStudio.fileNow', 'File now') };
+    }
+
+    // left and right: versions, null for the file as it is now. The tab gives way to the next version that is only looked at.
+    function compareVersions(path, left, right = null) {
+        const key = ['history', path, left.id, right ? right.id : ''].join('\n');
+        const tabs = state.openTabs.filter(tab => tab.kind === 'diff');
+        const open = tabs.find(tab => tab.key === key);
+        const reuse = !open && tabs.find(tab => tab.preview && !tab.pinned);
+        if (reuse) reuse.key = key;
+        closeDockOverlays();
+        return openEditorKind('diff', {
+            key, title: `${baseName(path)} (${versionTime(left)})`, path, language: languageForPath(path),
+            left: open ? open.left : versionSide(path, left), right: open ? open.right : versionSide(path, right),
+            commitHash: '', gitPath: '', stashHash: '', preview: !open || !!open.preview
+        });
+    }
+
+    // Asked by the kind "diff" as long as it has no editor of its own for two versions.
+    function tabComparesHistory(tab) { return [tab.left, tab.right].some(source => !!source && source.type === 'history'); }
+
+    function openTimelineVersion(path, row) {
+        const tab = textTabOf(path);
+        const { left } = TIMELINE_MODEL.rowSides(row, !!tab && tab.modified);
+        compareVersions(path, left.id === row.version.id ? row.version : row.before);
+    }
+
+    // The version in the tab in front, for the commands.
+    function versionInFront() {
+        const tab = activeTab();
+        const side = tab && tab.kind === 'diff' && [tab.left, tab.right].find(source => source && source.type === 'history');
+        return side ? { version: { id: side.id }, path: side.path || tab.path, time: side.name || '' } : null;
+    }
+
+    /* ---- Bringing back ---- */
+
+    async function restoreFileVersion(path, version, time = versionTime(version)) {
+        const target = state;
+        if (!canWrite()) {
+            flashStatus(tr('codeStudio.readOnlyReason', 'The desktop is read-only.'), 5000);
+            return;
+        }
+        const ask = requestsOf(target);
+        const text = tr('codeStudio.historyRestored', '{{name}} is back as of {{time}}', { name: baseName(path), time });
+        try {
+            const old = await ask(() => apiClient.historyVersion(version.id));
+            const tab = textTabOf(path, target);
+            if (tab && !tab.problem && !tabIsUnread(tab)) runWithInstance(target, () => restoreIntoTab(tab, old.content, text));
+            else await restoreOnDisk(target, ask, path, version, text);
+        } catch (err) {
+            if (err.code === 'workspace_changed' || !isLiveInstance(target)) return;
+            runWithInstance(target, () => {
+                showOperationError(err);
+                versionsChanged(path);
+            });
+        }
+    }
+
+    // The text of the editor becomes the old one, in one step.
+    function restoreIntoTab(tab, content, text) {
+        const next = tab.mixed ? DOC.splitDiskText(content) : DOC.plainText(content);
+        const changed = applyTabChanges(tab, textChanges(tab, next.text), 'input.restore');
+        if (!tabIsShown(tab)) openFile(tab.path);
+        if (!changed) {
+            showNotice({ text: tr('codeStudio.historySame', '{{name}} already has this text', { name: baseName(tab.path) }) });
+            return;
+        }
+        const after = tabDocument(tab);
+        showNotice({
+            text, tone: 'success', detail: tab.modified && editorSettings().autoSave === 'off' ? tr('codeStudio.historyNotSaved', 'It is not saved yet.') : '',
+            actions: [{ id: 'undo', label: tr('codeStudio.undo', 'Undo'), icon: 'undo', run: () => {
+                if (DOC.sameText(tabDocument(tab), after)) undoTab(tab);
+                else showNotice({ text: tr('codeStudio.historyMoved', 'The text was changed since then. Undo it step by step in the editor.') });
+            } }]
+        });
+    }
+
+    async function restoreOnDisk(target, ask, path, version, text) {
+        let before = '';
+        try {
+            before = (await ask(() => apiClient.file(path))).sha;
+        } catch (err) {
+            if (!['gone', 'missing'].includes(DOC.readErrorKind(err))) throw err;
+        }
+        // The server writes only while the file is still this one, or still not there.
+        const done = await ask(() => apiClient.restoreVersion({ id: version.id, sha: before }));
+        const answer = before ? await ask(() => apiClient.fileHistory(path)).catch(() => null) : null;
+        const old = answer && (answer.versions || []).find(item => item.sha === before);
+        if (!ask.here()) return;
+        runWithInstance(target, () => {
+            const show = filesAreBack(path);
+            if (old && before !== done.sha) offerUndo({ text, answers: [{ kept: [{ path, id: old.id, sha: done.sha }] }], restored: show });
+            else showNotice({ text, tone: 'success' });
+            const tab = textTabOf(path);
+            if (tab) reloadCleanTabFromDisk(target, tab);
+            show([path]);
+            lspNotifyFilesChanged([{ path, type: before ? 2 : 1 }]);
+            scheduleGitRefresh();
+            versionsChanged(path);
+        });
+    }
+
+    /* ---- Deleting ---- */
+
+    // path: '' for all files of the workspace.
+    async function deleteHistory(path = '') {
+        const target = state;
+        const { versions } = fileTimeline();
+        const count = path && versions.path === path && versions.list ? versions.list.length : 0;
+        const name = baseName(path);
+        const for1 = [count === 1 ? tr('codeStudio.historyDeleteOne', 'One version is deleted.') : count ? tr('codeStudio.historyDeleteCount', '{{count}} versions are deleted.', { count: formatNumber(count) }) : '',
+            tr('codeStudio.historyDeleteKeeps', 'The file itself and its commits stay. This cannot be undone.')].filter(Boolean).join(' ');
+        const answer = await askChoice({
+            title: path ? tr('codeStudio.historyDeleteTitle', 'Delete the local history of {{name}}?', { name }) : tr('codeStudio.historyDeleteAllTitle', 'Delete the local history of all files?'),
+            message: path ? for1 : tr('codeStudio.historyDeleteAllText', 'All versions of this workspace are deleted, and with them the way back for files you have deleted. The files themselves and the commits stay. This cannot be undone.'),
+            choices: [{ id: 'delete', label: tr('codeStudio.historyDelete', 'Delete history'), kind: 'danger', icon: 'trash' }]
+        });
+        if (answer !== 'delete' || !isLiveInstance(target)) return;
+        const ask = requestsOf(target);
+        try {
+            const { deleted = 0 } = await ask(() => apiClient.deleteHistory(path)) || {};
+            runWithInstance(target, () => {
+                const { saves } = fileTimeline();
+                if (path) saves.delete(path);
+                else {
+                    saves.clear();
+                    // Their contents are gone with the history.
+                    target.removals = (target.removals || []).filter(entry => entry.workspaceId !== target.workspaceId || !entry.count);
+                }
+                showNotice({ text: deleted === 1 ? tr('codeStudio.historyDeletedOne', 'One version deleted') : tr('codeStudio.historyDeleted', '{{count}} versions deleted', { count: formatNumber(deleted) }), tone: 'success' });
+                versionsChanged(path);
+            });
+        } catch (err) {
+            if (err.code !== 'workspace_changed' && isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
+        }
+    }
+
+    /* ---- Menu and commands ---- */
+
+    function versionMenuItems(path, row) {
+        const { version, before, now } = row;
+        const readOnly = canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        return [
+            { id: 'compare', label: tr('codeStudio.historyCompare', 'Compare with the file now'), icon: 'compare', run: () => compareVersions(path, version) },
+            { id: 'changed', label: tr('codeStudio.historyChanged', 'Show what this version changed'), icon: 'diff', disabled: !before, reason: tr('codeStudio.historyFirst', 'It is the oldest version.'), run: () => compareVersions(path, before, now ? null : version) },
+            { separator: true },
+            { id: 'restore', label: tr('codeStudio.historyRestore', 'Restore this version'), icon: 'file-restore', disabled: !!readOnly || now, reason: readOnly || tr('codeStudio.historyIsNow', 'The file is this version.'), run: () => restoreFileVersion(path, version) },
+            { separator: true },
+            { id: 'delete', label: tr('codeStudio.historyDeleteFile', 'Delete the history of this file\u2026'), icon: 'trash', tone: 'danger', disabled: !!readOnly, reason: readOnly, run: () => deleteHistory(path) }
+        ];
+    }
+
+    function versionsInTimeline() {
+        const { versions } = fileTimeline();
+        return !!timelinePath() && versions.path === timelinePath() && !!(versions.list && versions.list.length);
+    }
+
+    registerStudioCommands('file', [
+        ['timeline', () => tr('codeStudio.timelineShow', 'Show the timeline'), { icon: 'history', needsFile: false, why: () => tr('codeStudio.noFileOpen', 'No file open'), when: () => !!timelinePath(), run: () => showTimeline() }],
+        ['history-restore', () => tr('codeStudio.historyRestore', 'Restore this version'), {
+            icon: 'file-restore', writes: true, why: () => tr('codeStudio.historyNoVersion', 'Open a version from the timeline first.'), when: () => !!versionInFront(),
+            run: () => { const { path, version, time } = versionInFront(); restoreFileVersion(path, version, time); }
+        }],
+        ['history-delete', () => tr('codeStudio.historyDeleteFile', 'Delete the history of this file\u2026'), {
+            icon: 'trash', writes: true, why: () => tr('codeStudio.historyNothing', 'The timeline shows no versions of this file.'), when: () => versionsInTimeline(), run: () => deleteHistory(timelinePath())
+        }],
+        ['history-delete-all', () => tr('codeStudio.historyDeleteAll', 'Delete the history of all files\u2026'), { icon: 'trash', writes: true, run: () => deleteHistory() }]
+    ]);
+
+    /* ---- Settings ---- */
+
+    // Opens the settings at one of their rows.
+    function showSetting(id) {
+        openEditorSettings();
+        const view = state.settingsPage;
+        const row = view && view.sections.flatMap(section => section.rows).find(item => item.id === id);
+        if (!row) return;
+        if (view.input.value) clearSettingsSearch(view);
+        view.list.scrollTop += row.element.getBoundingClientRect().top - view.list.getBoundingClientRect().top - 24;
+        const field = row.element.querySelector('.cs-settings-control :is(button, select, input):not(:disabled)');
+        if (field) field.focus({ preventScroll: true });
+    }
+
+    // Two rows for settingsSections(): the switch, which belongs to the whole desktop, and the way to get rid of what is there.
+    function historySettingRows() {
+        const label = tr('codeStudio.settingsHistory', 'Local history');
+        const model = state.historySetting || (state.historySetting = { on: null, trouble: '', saving: false });
+        const target = state;
+        const draw = () => { if (isLiveInstance(target)) runWithInstance(target, refreshSettingsPage); };
+        let button;
+        const save = async on => {
+            const before = model.on;
+            Object.assign(model, { on, saving: true });
+            draw();
+            try {
+                await api('/api/desktop/settings', { method: 'PUT', body: JSON.stringify({ settings: { [HISTORY_SETTING]: String(on) } }) });
+            } catch (err) {
+                model.on = before;
+                if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
+            }
+            model.saving = false;
+            draw();
+            if (isLiveInstance(target)) runWithInstance(target, () => versionsChanged());
+        };
+        const read = async () => {
+            try {
+                const { settings } = await api('/api/desktop/settings');
+                Object.assign(model, { on: !settings || settings[HISTORY_SETTING] !== 'false', trouble: '' });
+            } catch (err) {
+                model.trouble = err.status === 401 || err.status === 403 ? tr('codeStudio.settingsAuraForbidden', 'Only an administrator can change this') : errorText(err);
+            }
+            draw();
+        };
+        return [{
+            id: 'localHistory', label, shared: true, words: ['timeline', 'versions', 'backup', 'verlauf', 'versionen', 'zeitachse', 'sicherung'],
+            hint: tr('codeStudio.settingsHistoryHint', 'AuraGo keeps a version of a text for every save: up to 100 per file, for 30 days, in all workspaces. Files whose names point to passwords or keys are left out. A password in an ordinary file is kept with it.'),
+            control() {
+                button = studioButton('cs-settings-switch', () => { if (model.on !== null && !model.saving) save(!model.on); });
+                button.dataset.setting = 'localHistory';
+                setAttribute(button, 'role', 'switch');
+                setAttribute(button, 'aria-label', label);
+                read();
+                return button;
+            },
+            update() {
+                const reason = model.trouble || (canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.'));
+                setAttribute(button, 'aria-checked', String(model.on !== false));
+                button.disabled = model.on === null || !!reason;
+                setAttribute(button, 'title', reason || null);
+            }
+        }, {
+            id: 'historyDelete', label: tr('codeStudio.settingsHistoryDelete', 'Clear the local history'), words: ['timeline', 'versions', 'delete', 'privacy', 'verlauf', 'löschen', 'datenschutz'],
+            hint: tr('codeStudio.settingsHistoryDeleteHint', 'Deletes the versions of all files in this workspace. For a single file, use its timeline.'),
+            control() {
+                const clear = studioButton('cs-btn', () => deleteHistory());
+                clear.dataset.setting = 'historyDelete';
+                clear.innerHTML = `${csIcon('trash', 14)}<span>${esc(tr('codeStudio.historyDelete', 'Delete history'))}</span>`;
+                clear.disabled = !canWrite();
+                return clear;
+            },
+            update() {}
+        }];
+    }
+
+;
 /* ui/js/desktop/apps/code-studio/timeline.js */
-    // The timeline below the tree: the commits of the active file, what was saved in this window and what Aura has written. It
-    // is not there for a file without any of them. Commits are only read while the section is open.
+    // The timeline below the tree: the versions of the file in front, whatever made them. The commits come from Git, everything
+    // that was saved, by a person or by Aura, from the local history (timeline-versions.js). Where that keeps none, the section
+    // says why, and shows what this window has seen. Nothing is read while the section is folded.
 
     const TIMELINE_MODEL = window.CodeStudioTimelineModel;
     const TIMELINE_PAGE = 30;
@@ -18584,7 +22744,7 @@
     function fileTimeline() {
         const { workspaceId } = state;
         if (!state.timelineStore || state.timelineStore.workspaceId !== workspaceId) {
-            state.timelineStore = { workspaceId, saves: new Map(), git: { key: '', commits: [], next: 0, more: false, loading: false, error: '' } };
+            state.timelineStore = { workspaceId, saves: new Map(), versions: newVersionList(), git: { key: '', commits: [], next: 0, more: false, loading: false, error: '' } };
         }
         return state.timelineStore;
     }
@@ -18592,8 +22752,23 @@
     function noteTimeline(path, kind, text = '') {
         const { saves } = fileTimeline();
         saves.set(path, TIMELINE_MODEL.addSave(saves.get(path) || [], { time: Date.now(), kind, text }));
+        versionsChanged(path);
+    }
+
+    // The file of the tab in front: its text, its view, the page beside it or two of its versions.
+    function timelinePath() {
         const tab = activeTab();
-        if (isSourceTab(tab) && tab.path === path) renderTimeline();
+        const path = tab && (isSourceTab(tab) || isBesideTab(tab) || tab.kind === 'diff') ? String(tab.path || '') : '';
+        return path.startsWith(WORKSPACE_ROOT + '/') ? path : '';
+    }
+
+    function showTimeline() {
+        setSectionOpen('timeline', true);
+        showView('files');
+        renderTimeline();
+        const { list } = state.timeline;
+        if (list.active) list.focus();
+        else filesSection('timeline').querySelector('[data-section]').focus();
     }
 
     function moveTimeline(from, to) {
@@ -18657,10 +22832,15 @@
         const scroller = section.querySelector('[data-section-body]');
         scroller.classList.add('cs-timeline');
         scroller.innerHTML = `<div class="cs-timeline-rows" role="list" aria-label="${esc(tr('codeStudio.timeline', 'Timeline'))}"></div>
-            <div class="cs-files-note" role="status" hidden><span></span><button type="button" class="cs-btn is-small">${esc(tr('codeStudio.previewRetry', 'Try again'))}</button></div>`;
+            <div class="cs-files-note" role="status" hidden><span></span><button type="button" class="cs-btn is-small"></button></div>`;
         scroller.querySelector('.cs-files-note button').addEventListener('click', bind(() => {
-            fileTimeline().git.key = '';
-            renderTimeline();
+            const { git, versions } = fileTimeline();
+            if (versions.list && !versions.enabled && !git.error) {
+                showSetting('localHistory');
+                return;
+            }
+            if (git.error) git.key = '';
+            versionsChanged();
         }));
         const list = createRowList(scroller.firstElementChild, {
             scroller,
@@ -18669,17 +22849,28 @@
                 row.className = 'cs-timeline-item cs-row';
                 row.setAttribute('role', 'listitem');
                 row.innerHTML = '<span class="cs-timeline-dot" aria-hidden="true"></span><span class="cs-row-label"></span><span class="cs-row-end"></span>';
+                const back = studioButton('cs-iconbtn is-small', () => {
+                    const item = list.items.find(entry => entry.key === row.dataset.key);
+                    if (item && item.version) restoreFileVersion(timelinePath(), item.version);
+                });
+                back.dataset.restore = '';
+                back.title = tr('codeStudio.historyRestore', 'Restore this version');
+                back.setAttribute('aria-label', back.title);
+                back.innerHTML = csIcon('file-restore', 13);
+                row.append(back);
                 return row;
             },
             update: drawTimelineRow,
             activate: openTimelineRow,
-            menu: (event, { commit }) => { if (commit) openMenu(event, gitTimelineItems(commit, fileTimeline().git.path)); },
+            menu: (event, item) => {
+                if (item.commit) openMenu(event, gitTimelineItems(item.commit, fileTimeline().git.path));
+                else if (item.version) openMenu(event, versionMenuItems(timelinePath(), item));
+            },
             key: (event, item) => event.key === ' ' && (openTimelineRow(item), true),
             leave: direction => leaveFilesSection(section, direction),
             end: bind(() => {
                 const { git } = fileTimeline();
-                const tab = activeTab();
-                if (git.more && !git.loading && isSourceTab(tab) && git.path === tab.path) readTimeline(git.path, git.key, git.next);
+                if (git.more && !git.loading && git.path === timelinePath()) readTimeline(git.path, git.key, git.next);
             })
         });
         state.timeline = { list, scroller, path: '' };
@@ -18692,51 +22883,75 @@
         };
     }
 
-    function drawTimelineRow(row, item) {
-        const { kind, commit, count, time } = item;
-        row.dataset.kind = kind;
-        const text = kind === 'commit' ? item.text : kind === 'aura' ? (item.text ? tr('codeStudio.timelineAura', 'Aura: {{task}}', { task: item.text }) : tr('codeStudio.timelineAuraWrote', 'Changed by Aura'))
-            : count > 1 ? tr('codeStudio.timelineSaves', 'Saved, {{count}} times', { count: formatNumber(count) }) : tr('codeStudio.saved', 'Saved');
-        const date = new Date(time).toISOString();
-        setText(row.querySelector('.cs-row-label'), text);
-        setText(row.querySelector('.cs-row-end'), gitRelativeDate(date));
-        setAttribute(row, 'title', [text, commit && commit.author, gitAbsoluteDate(date)].filter(Boolean).join('\n'));
-        row.classList.toggle('is-still', kind !== 'commit');
+    function timelineText({ kind, text, count, time }) {
+        switch (kind) {
+            case 'commit': return text;
+            case 'aura': return text ? tr('codeStudio.timelineAura', 'Aura: {{task}}', { task: text }) : tr('codeStudio.timelineAuraWrote', 'Changed by Aura');
+            case 'baseline': return tr('codeStudio.timelineBaseline', 'Before the first change');
+            case 'restore': return Number.isFinite(Date.parse(text)) ? tr('codeStudio.timelineRestored', 'Restored: {{time}}', { time: gitAbsoluteDate(text) }) : tr('codeStudio.timelineRestoredPlain', 'Restored');
+            case 'checkpoint': return tr('codeStudio.timelineCheckpoint', 'Changes by Aura undone');
+            default: return count > 1 ? tr('codeStudio.timelineSaves', 'Saved, {{count}} times', { count: formatNumber(count) }) : tr('codeStudio.saved', 'Saved');
+        }
     }
 
-    function openTimelineRow({ commit }) {
-        if (!commit) return;
-        const { path } = fileTimeline().git;
-        openGitCommit(commit.hash, { path: commit.path || path, preview: true, repository: gitRepositoryFor(path) });
+    function drawTimelineRow(row, item) {
+        const { kind, commit, version, time, now } = item;
+        row.dataset.kind = kind;
+        const text = timelineText(item);
+        const date = new Date(time).toISOString();
+        setText(row.querySelector('.cs-row-label'), text);
+        setText(row.querySelector('.cs-row-end'), gitRelativeDate(date, { numeric: 'auto', style: 'short' }));
+        setAttribute(row, 'title', [text, commit && commit.author, version && formatBytes(version.size), gitAbsoluteDate(date), now && tr('codeStudio.historyIsNow', 'The file is this version.')].filter(Boolean).join('\n'));
+        row.classList.toggle('is-still', !commit && !version);
+        row.classList.toggle('is-now', !!now);
+        setAttribute(row, 'aria-current', now ? 'true' : null);
+        row.lastElementChild.hidden = !version || !!now || !canWrite();
+        row.classList.toggle('can-restore', !row.lastElementChild.hidden);
+    }
+
+    function openTimelineRow(item) {
+        const path = timelinePath();
+        if (item.version) openTimelineVersion(path, item);
+        if (!item.commit) return;
+        const { commit, before } = item;
+        const repository = gitRepositoryFor(path);
+        const file = commit.path || path.slice(GIT_MODEL.workspacePath(repository, '').length + 1);
+        // A commit of a repository that is not the one of the panel opens with all its changes, that needs no list beside it.
+        if (repository !== state.gitRepository) openGitCommit(commit.hash, { path: file, preview: true, repository });
+        else openGitCommitFile(commit, { path: file, old_path: before && before.path || file }, { preview: true });
     }
 
     function renderTimeline() {
         const section = filesSection('timeline');
         const { timeline } = state;
         if (!section || !timeline) return;
-        const tab = activeTab();
-        const path = isSourceTab(tab) ? tab.path : '';
-        const { saves, git } = fileTimeline();
-        const own = path && saves.get(path) || [];
-        const key = path ? timelineKey(path) : '';
-        const read = !!key && git.key === key;
-        // Tracked, but no commit has it: the only thing that is known after reading.
-        section.hidden = !own.length && (!key || (read && !git.loading && !git.error && !git.commits.length));
+        const path = timelinePath();
+        const { saves, git, versions } = fileTimeline();
+        section.hidden = !path;
         if (section.hidden || !drawFilesSection(section, 'timeline')) return;
-        if (key && !read) {
+        if (versions.path !== path || versions.stale) readFileVersions(path);
+        const key = timelineKey(path);
+        if (key && git.key !== key) {
             readTimeline(path, key);
             return;
         }
         if (timeline.path !== path) timeline.scroller.scrollTop = 0;
         timeline.path = path;
-        const rows = TIMELINE_MODEL.timelineRows(own, key ? git.commits : []);
+        const kept = !!versions.list && versions.enabled && !versions.skipped;
+        const tab = textTabOf(path);
+        const rows = TIMELINE_MODEL.timelineRows(saves.get(path) || [], key ? git.commits : [], kept || (versions.list && versions.list.length) ? versions.list : null, tab && tab.sha);
         timeline.list.set(rows);
+        const waiting = versions.loading && !versions.list || (key && git.loading);
+        const failed = [versions.error && tr('codeStudio.timelineVersionsFailed', 'The saved versions could not be read. {{error}}', { error: versions.error }),
+            key && git.error && tr('codeStudio.timelineFailed', 'The commits could not be read. {{error}}', { error: git.error })].filter(Boolean).join(' ');
+        const why = !versions.list || kept ? '' : keptReasonText(versions.enabled ? versions.skipped : 'off');
+        const text = failed || why || (rows.length ? '' : waiting ? tr('codeStudio.timelineReading', 'Reading the versions\u2026') : tr('codeStudio.timelineEmpty', 'From now on, every save is kept here.'));
         const note = timeline.scroller.querySelector('.cs-files-note');
-        const text = !key ? '' : git.error ? tr('codeStudio.timelineFailed', 'The commits could not be read. {{error}}', { error: git.error })
-            : git.loading && !rows.length ? tr('codeStudio.timelineLoading', 'Reading the commits…') : '';
+        const button = note.lastElementChild;
         note.hidden = !text;
         setText(note.firstElementChild, text);
-        note.lastElementChild.hidden = !git.error;
+        button.hidden = !failed && versions.enabled;
+        setText(button, failed ? tr('codeStudio.previewRetry', 'Try again') : tr('desktop.app_settings', 'Settings'));
     }
 
 ;
@@ -23821,9 +28036,9 @@
     }
 
     registerEditorKind('diff', {
-        title: tab => (gitTabShowsVersions(tab) ? tab.title : tab.stashHash ? GIT_MODEL.stashName(tab.path) : tr('codeStudio.gitDiffTab', '{{name}} (changes)', { name: baseName(tab.path) })),
+        title: tab => (gitTabShowsVersions(tab) || tabComparesHistory(tab) ? tab.title : tab.stashHash ? GIT_MODEL.stashName(tab.path) : tr('codeStudio.gitDiffTab', '{{name}} (changes)', { name: baseName(tab.path) })),
         icon: tab => (tab.stashHash ? 'stash' : 'diff'),
-        mount: (host, tab) => (gitTabShowsVersions(tab) ? mountGitVersionDiff(host, tab) : mountGitPatch(host, tab, renderGitDiffTab))
+        mount: (host, tab) => (tabComparesHistory(tab) ? mountConflictCompare(host, tab) : gitTabShowsVersions(tab) ? mountGitVersionDiff(host, tab) : mountGitPatch(host, tab, renderGitDiffTab))
     });
 
     // Both kinds of tabs draw into their host again when something changed. The place in the patch stays.
@@ -40367,7 +44582,8 @@
     }
 
     function togglePreviewPane() {
-        if (previewIsOpen()) hideDock('right');
+        if (besidePath()) toggleBeside();
+        else if (previewIsOpen()) hideDock('right');
         else openPreviewForActive();
     }
 
@@ -40606,18 +44822,21 @@
 
     // Hook at the end of renderTabs: a tab turned dirty or clean.
     function previewAfterTabs() {
+        besideAfterTabs();
         syncPreviewDirtyHint();
         syncPreviewEyeButton();
     }
 
     // The eye in the tab strip shows the active file, or closes the preview when it shows this file already.
     function previewShowsActiveFile() {
+        if (besidePath()) return besideIsShown(besidePath());
         const path = previewableActivePath();
         return previewIsOpen() && (!path || previewState().path === path);
     }
 
     function togglePreviewOfActiveTab() {
-        if (previewShowsActiveFile()) hideDock('right');
+        if (besidePath()) toggleBeside();
+        else if (previewShowsActiveFile()) hideDock('right');
         else openPreviewForActive();
     }
 
@@ -42073,7 +46292,7 @@
     registerStatusItem({
         id: 'language', side: 'right', order: 30,
         render() {
-            const text = isSourceTab(activeTab()) ? languageName(activeTab().language) : '';
+            const text = isSourceTab(activeTab()) && !tabView(activeTab()) ? languageName(activeTab().language) : '';
             return text ? { text, title: tr('codeStudio.language', 'Language'), className: 'cs-status-extra' } : null;
         }
     });
@@ -42596,7 +46815,7 @@
         ['outline', () => tr('codeStudio.outline', 'Outline'), { icon: 'outline', checked: () => viewIsVisible('files') && sectionIsOpen('outline'), run: () => toggleOutline() }],
         ['git-panel', () => tr('codeStudio.gitPanel', 'Source Control'), { icon: 'git', shortcut: 'Ctrl+Shift+G', checked: () => viewIsVisible('git'), run: () => toggleGitPanel() }],
         ['agent-panel', () => tr('codeStudio.auraView', 'Aura'), { icon: 'spark', shortcut: 'Ctrl+Shift+A', checked: () => viewIsVisible('aura'), run: () => showView('aura', { focus: true }) }],
-        ['html-preview', () => tr('codeStudio.previewToggle', 'Toggle HTML Preview'), {
+        ['html-preview', () => tr('codeStudio.previewToggleAny', 'Show or hide the preview'), {
             icon: 'preview', shortcut: 'Ctrl+Shift+V', scope: 'text', checked: () => viewIsVisible('preview'), run: () => togglePreviewPane()
         }],
         ['preview-browser-tab', () => tr('codeStudio.previewOpenTab', 'Preview: Open in Browser Tab'), {
@@ -42709,11 +46928,12 @@
     // [label, ids] is a menu inside the menu.
     const STUDIO_MENUS = [
         ['file', () => tr('desktop.menu_file', 'File'), ['new-file', 'new-folder', 'open-file-dialog', 'upload', '-', 'workspace-switch', 'workspace-connect', '?workspace-reconnect', '?workspace-disconnect',
-            '-', 'save', 'save-all', '?reload-from-disk', '?overwrite-on-disk', '?send-email', '-', '?keep-tab', '?pin-tab', '?move-tab-left', '?move-tab-right', 'close-tab', 'close-others', 'close-saved', 'close-all', 'reopen-tab', '-', 'open-settings', 'color-theme', 'shortcuts']],
+            '-', 'save', 'save-all', '?reload-from-disk', '?overwrite-on-disk', '?send-email', '-',
+            [() => tr('codeStudio.settingsHistory', 'Local history'), ['timeline', '?history-restore', '-', 'history-delete', 'history-delete-all']], '-', '?keep-tab', '?pin-tab', '?move-tab-left', '?move-tab-right', 'close-tab', 'close-others', 'close-saved', 'close-all', 'reopen-tab', '-', 'open-settings', 'color-theme', 'shortcuts']],
         ['edit', () => tr('desktop.menu_edit', 'Edit'), ['undo', 'redo', '?undo-removal', '-', 'find', '?find-next', '?find-previous', '?find-select-all', 'replace', '-', 'search', 'search-replace', '-', 'toggle-comment', 'format-document', '-', 'expand-selection', 'shrink-selection', 'select-next-occurrence', '-',
             'move-line-up', 'move-line-down', 'copy-line-up', 'copy-line-down', 'delete-line', '-', 'fold', 'unfold', '-', 'lsp-rename', 'lsp-quick-fix', 'insert-snippet', '?change-color']],
         ['view', () => tr('desktop.menu_view', 'View'), ['command-palette', 'home', '-', 'layout-code', '?layout-debug', 'layout-review', '-', 'sidebar', 'bottom-dock', 'right-dock', '-', 'outline', 'git-panel', 'tasks-panel',
-            'agent-panel', 'html-preview', '?preview-browser-tab', '-', 'panel-terminal', 'panel-problems', 'panel-output', '-', 'split-right', 'split-down', 'toggle-split', 'zen', '-',
+            'agent-panel', 'html-preview', '?preview-browser-tab', '?view-source', '?view-picture', '?view-bytes', '-', 'panel-terminal', 'panel-problems', 'panel-output', '-', 'split-right', 'split-down', 'toggle-split', 'zen', '-',
             [() => tr('codeStudio.menuInEditor', 'In the editor'), ['toggle-minimap', 'toggle-sticky-scroll', 'toggle-indent-guides', 'toggle-bracket-colors', 'toggle-color-swatches', '-', 'change-marks', 'blame-line', '?git-toggle-blame', '-',
                 'toggle-code-hints', 'toggle-reference-counts', 'toggle-snippets']], '-', 'zoom-in', 'zoom-out', 'zoom-reset']],
         ['go', () => tr('codeStudio.menuGo', 'Go to'), ['navigate-back', 'navigate-forward', 'switch-tab', '-', 'go-to-file', 'go-to-symbol', 'go-to-project-symbol', 'go-to-line', '-', 'lsp-definition', 'lsp-implementation', 'lsp-type-definition', 'lsp-references', 'lsp-call-hierarchy', '-', '?git-file-history', '-', 'filter-files', '?reveal-file', '-',

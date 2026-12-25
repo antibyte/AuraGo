@@ -15246,7 +15246,6 @@
   "codeStudio.previewOpenTab": "预览：在浏览器标签页中打开",
   "codeStudio.previewOpenMenu": "打开预览",
   "codeStudio.previewOpenTabMenu": "在浏览器标签页中打开",
-  "codeStudio.previewToggle": "切换 HTML 预览",
   "codeStudio.previewReload": "重新加载预览",
   "codeStudio.previewAddress": "预览地址（工作区内的路径）",
   "codeStudio.previewAddressInvalid": "请输入工作区内的路径。",

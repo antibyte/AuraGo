@@ -15246,7 +15246,6 @@
   "codeStudio.previewOpenTab": "Aperçu : ouvrir dans un onglet du navigateur",
   "codeStudio.previewOpenMenu": "Ouvrir l’aperçu",
   "codeStudio.previewOpenTabMenu": "Ouvrir dans un onglet du navigateur",
-  "codeStudio.previewToggle": "Afficher/masquer l’aperçu HTML",
   "codeStudio.previewReload": "Recharger l’aperçu",
   "codeStudio.previewAddress": "Adresse de l’aperçu (chemin dans l’espace de travail)",
   "codeStudio.previewAddressInvalid": "Saisissez un chemin dans l’espace de travail.",
