@@ -209,8 +209,8 @@
             <p class="cs-publish-hint">${esc(tr('codeStudio.publishHint', 'The name and the rights are in manifest.json. Have a look at it if you did not write the file yourself.'))}
                 <button type="button" class="cs-run-link" data-publish-manifest>${esc(tr('codeStudio.publishManifest', 'Open manifest.json'))}</button></p>
             <p class="cs-publish-locked" role="status" data-publish-locked hidden>${csIcon('lock', 14)}<span>${esc(tr('codeStudio.readOnlyReason', 'The desktop is read-only.'))}</span></p>
-            <div class="cs-modal-actions"><button type="button" class="cs-btn is-primary" data-publish><span>${esc(open ? tr('codeStudio.runPublishApp', 'Publish and open') : tr('codeStudio.gitPublishShort', 'Publish'))}</span></button>
-                <button type="button" class="cs-btn" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button></div>`;
+            <div class="cs-modal-actions"><button type="button" class="cs-btn" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
+                <button type="button" class="cs-btn is-primary" data-publish><span>${esc(open ? tr('codeStudio.runPublishApp', 'Publish and open') : tr('codeStudio.gitPublishShort', 'Publish'))}</span></button></div>`;
     }
 
     // More rows than fit are scrolled, also with the keyboard.

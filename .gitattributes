@@ -38,6 +38,7 @@ scripts/test-homedash-ui.mjs text eol=lf
 
 # What test tools really print, colours and spaces at the ends of lines included.
 ui/testdata/code-studio-tests/*.txt -text -whitespace
+ui/testdata/code-studio-clone/*.txt -text -whitespace
 
 # Reproducible icon output and its pinned import inputs.
 assets/desktop-icon-themes/** text=auto eol=lf
