@@ -78,6 +78,34 @@ test('js-debug answers the second round with an empty list, and the first one st
     assert.equal(mark(points, 'line 3').state, 'active');
 });
 
+test('taken away and set again on its line: nothing is asked, and what is known about it stays', () => {
+    const again = [{ id: 'new', line: 3 }, one(9)];
+    // The answer has come before.
+    let { points, requests } = POINTS.tellAll(POINTS.newPoints(), wants([one(3), one(9)]), node);
+    points = POINTS.answered(points, note(requests), { breakpoints: [{ id: 1, verified: true, line: 3 }, { id: 2, verified: true, line: 10 }] });
+    let next = POINTS.tellChanges(points, wants(again), node);
+    assert.deepEqual([names(next.requests), mark(next.points, 'new'), mark(next.points, 'line 9').line, mark(next.points, 'line 3')], [[], { state: 'active', line: 3, message: '' }, 10, null]);
+    assert.deepEqual(plain(POINTS.ownIds(next.points, [1, 2])), ['new', 'line 9']);
+    // js-debug says nothing when everything is told once more, for example to a process that is just starting.
+    next = POINTS.tellAll(points, wants(again), node);
+    assert.equal(mark(POINTS.answered(next.points, note(next.requests), { breakpoints: [] }), 'new').state, 'active');
+    // It is still on its way, and the first one comes back once more.
+    ({ points, requests } = POINTS.tellAll(POINTS.newPoints(), wants([one(3), one(9)]), node));
+    next = POINTS.tellChanges(points, wants(again), node);
+    assert.equal(mark(next.points, 'new').state, 'waiting');
+    const answer = { breakpoints: [{ id: 1, verified: true, line: 3 }, { id: 2, verified: false, message: 'breakpoint.provisionalBreakpoint' }] };
+    const done = POINTS.answered(next.points, note(requests), answer);
+    assert.deepEqual([mark(done, 'new').state, mark(done, 'line 9').state, plain(POINTS.ownIds(done, [1]))], ['active', 'not-loaded', ['new']]);
+    // It goes for good and comes back with a condition: the answer is about this one, whatever it was called in between.
+    const gone = POINTS.tellChanges(done, wants([one(3, { condition: 'n > 2' })]), node);
+    assert.equal(mark(POINTS.answered(gone.points, note(gone.requests), { breakpoints: [{ id: 5, verified: true, line: 4 }] }), 'line 3').line, 4);
+    // Two lines have changed places with their breakpoints.
+    const swapped = POINTS.tellChanges(done, wants([{ id: 'line 9', line: 3 }, { id: 'new', line: 9 }]), node).points;
+    assert.deepEqual([mark(swapped, 'line 9').state, mark(swapped, 'new').state, plain(POINTS.ownIds(swapped, [1, 2]))], ['active', 'not-loaded', ['line 9', 'new']]);
+    const back = POINTS.answered(POINTS.tellChanges(next.points, wants([one(3), one(9)]), node).points, note(requests), answer);
+    assert.deepEqual([mark(back, 'line 3').state, mark(back, 'new'), plain(POINTS.ownIds(back, [1]))], ['active', null, ['line 3']]);
+});
+
 test('an event about a breakpoint can overtake the answer that has its number', () => {
     const { points: told, requests } = POINTS.tellAll(POINTS.newPoints(), wants([one(3)]), node);
     const early = POINTS.changed(told, { reason: 'changed', breakpoint: { id: 5, verified: true, line: 4 } });

@@ -3,7 +3,8 @@
     //   debugStore()             the data, and three more. Nobody can change it, and it is the same object as long as nothing in it
     //                            is different.
     //                            known   false until the browser has been read once
-    //                            kept    false when the browser keeps nothing: it holds until the page is closed
+    //                            kept    false when the browser keeps nothing, because it is full or there is no key to lock it
+    //                                    with (sealing.js): then it holds until the page is closed
     //                            open    this tab of the browser was debugging when its page was left. The program has ended
     //                                    with it; `last` says which one it was
     //   changeDebugStore(fn)     fn(store) changes a copy or returns another one. Returns '' when it is kept, 'storage' when it
@@ -18,11 +19,25 @@
     const DEBUG_STORE = window.CodeStudioDebugStoreModel;
     const DEBUG_OPEN_KEY = 'aurago.codeStudio.debug.open.v1';
 
-    // How it lies in the browser, and the only thing here that has to change when it is locked:
+    // How it lies in the browser: locked, because conditions and expressions are text of the user and of the project.
     //   ready()      waits for the key, and always ends. Why nothing is kept, or ''; then what is there stays untouched
+    //   again(fn)    fn() when the key comes after all
     //   open(raw)    the text in what is stored; '' when nobody can open it, and then the next change takes its place
-    //   lock(text)   what is stored of the text, at once. '' while that is not possible yet: call keepDebugStores() when it is
-    const debugLock = { ready: async () => '', open: async raw => raw, lock: text => text };
+    //   lock(text)   what is stored of the text, at once. '' while that is not possible yet: keepDebugStores() is called when
+    //                it is. null when it never will be
+    const DEBUG_ABOUT = ['debug'];
+    const debugLock = {
+        ready: async () => { await sealAsked(); return sealTrouble(); },
+        again: fn => onSealKey(fn),
+        open: async raw => await unsealNote(DEBUG_ABOUT, raw) || '',
+        lock(text) {
+            const room = 3 * text.length + 64;
+            const note = sealNow(DEBUG_ABOUT, text);
+            if (!note && room > PAD_MOST) return null;
+            if (!note) keepPad(room).then(keepDebugStores);
+            return note;
+        }
+    };
 
     // raw: what lies in the browser, as this page has last read or written it. text: what is in it.
     const debugShelf = { raw: '', text: '', trouble: '', full: false, known: false, first: null };
@@ -49,11 +64,11 @@
     }
 
     function debugStoreIsRead() {
-        debugShelf.first = debugShelf.first || readDebugStores();
+        debugShelf.first = debugShelf.first || readDebugStores().then(() => { if (debugShelf.trouble) debugLock.again(readDebugStores); });
         return debugShelf.first;
     }
 
-    // At the first question, and when another tab has written.
+    // At the first question, when the key has come late, and when another tab has written.
     async function readDebugStores() {
         const trouble = await debugLock.ready();
         let raw, text;
@@ -61,7 +76,7 @@
             raw = debugRaw();
             text = raw && !trouble ? await debugLock.open(raw) : '';
         } while (raw !== debugRaw());
-        const first = !debugShelf.known;
+        const news = !debugShelf.known || trouble !== debugShelf.trouble;
         Object.assign(debugShelf, { raw, text, trouble, known: true });
         const changed = [...debugShelves].filter(([id, shelf]) => {
             const before = shelf.data;
@@ -71,7 +86,7 @@
             return !sameStore(before, shelf.data);
         }).map(([id]) => id);
         keepDebugStores();
-        tellDebugStore(id => first || changed.includes(id));
+        tellDebugStore(id => news || changed.includes(id));
     }
 
     // Returns '' or 'storage'. Before the first reading nothing is written: what is there would be lost.
@@ -92,7 +107,7 @@
     function writeDebugStores(waiting) {
         const text = waiting.reduce((all, [id, shelf]) => DEBUG_STORE.writeStore(all, id, shelf.data, Date.now()), debugShelf.text);
         const raw = debugLock.lock(text);
-        if (!raw) return true;
+        if (!raw) return raw === '';
         try { localStorage.setItem(DEBUG_STORE.STORE_KEY, raw); } catch (_) { return false; }
         Object.assign(debugShelf, { raw, text });
         waiting.forEach(([, shelf]) => { shelf.base = shelf.data; });
@@ -117,7 +132,7 @@
         debugStoreIsRead();
         const { workspaceId } = state;
         const shelf = debugShelfOf(workspaceId);
-        shelf.shown = shelf.shown || Object.freeze({ ...shelf.data, known: debugShelf.known, kept: !debugShelf.full, open: debugOpenPlaces().includes(workspaceId) });
+        shelf.shown = shelf.shown || Object.freeze({ ...shelf.data, known: debugShelf.known, kept: !debugShelf.full && !debugShelf.trouble, open: debugOpenPlaces().includes(workspaceId) });
         return shelf.shown;
     }
 

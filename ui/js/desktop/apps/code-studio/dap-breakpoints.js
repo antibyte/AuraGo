@@ -26,6 +26,7 @@
 
     const EARLY = 500; // Events about breakpoints that nobody knows. js-debug has some of its own.
 
+    // told: { text, ids, since } of what was told last for each place, since: the number of the first request that said so.
     // rounds: the number of the last request for each place whose answer has counted.
     function newPoints() { return { told: {}, round: 0, rounds: {}, owners: {}, early: {}, marks: {} }; }
 
@@ -76,11 +77,13 @@
         const next = { ...points, told: { ...points.told }, marks: { ...points.marks } };
         const requests = [];
         lists.forEach(list => {
-            const text = JSON.stringify([list.arguments, list.ids]);
+            const text = JSON.stringify(list.arguments);
             const before = next.told[list.place];
-            if (before === undefined ? list.empty : before === text && !all) return;
-            if (list.empty && before !== undefined && list.place !== FUNCTIONS) delete next.told[list.place];
-            else next.told[list.place] = text;
+            const same = !!before && before.text === text;
+            if (same) takeOver(next, before.ids, list.ids);
+            if (before && list.empty && !same && list.place !== FUNCTIONS) delete next.told[list.place];
+            else if (before || !list.empty) next.told[list.place] = { text, ids: list.ids, since: same ? before.since : next.round + 1 };
+            if (before ? same && !all : list.empty) return;
             next.round++;
             requests.push({ command: list.command, arguments: list.arguments, note: { place: list.place, round: next.round, ids: list.ids } });
         });
@@ -90,6 +93,15 @@
             ...unable.map(id => [id, { state: 'unable', line: 0, message: '' }])
         ]);
         return { points: next, requests };
+    }
+
+    // A breakpoint that was taken away and set again on its line has another id, and for the adapter nothing has happened:
+    // js-debug says nothing about it when it is asked. So what is known about the old one is known about the new one.
+    function takeOver(points, before, ids) {
+        const { marks } = points;
+        const now = new Map(before.map((id, i) => [id, ids[i]]));
+        points.marks = { ...marks, ...Object.fromEntries(before.filter(id => marks[id]).map(id => [now.get(id), marks[id]])) };
+        points.owners = Object.fromEntries(Object.entries(points.owners).map(([number, id]) => [number, now.get(id) || id]));
     }
 
     const tellAll = (points, wanted, session) => tell(points, wanted, session, true);
@@ -102,7 +114,9 @@
         return { state: body.verified ? 'active' : waits ? 'not-loaded' : 'inactive', line: Number(body.line) || 0, message: /^[\w-]+(?:\.[\w-]+)+$/.test(words) ? '' : words };
     }
 
-    function answered(points, { place, round, ids }, body, text = '') {
+    function answered(points, { place, round, ids: asked }, body, text = '') {
+        const told = points.told[place];
+        const ids = told && round >= told.since ? told.ids : asked; // Asked about the same lines, whoever is on them now.
         if (!ids.length || round <= (points.rounds[place] || 0)) return points;
         const answers = body && Array.isArray(body.breakpoints) ? body.breakpoints : null;
         // js-debug answers a second round with an empty list. What it has said the first time still holds.

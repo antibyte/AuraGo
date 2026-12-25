@@ -179,6 +179,77 @@ test('a lock that is not ready yet: written as soon as it is', async () => {
     assert.equal(again.debugStore().last, 'api:server');
 });
 
+// The browser works on its own threads at the key, so this waits for the real clock.
+async function until(what) {
+    for (let i = 0; i < 400; i++) {
+        if (what()) return;
+        await new Promise(resolve => setTimeout(resolve, 5));
+    }
+    assert.fail(`never: ${what}`);
+}
+const KEY = { key: Buffer.alloc(32, 7).toString('base64'), id: 'a1a1a1a1' };
+
+test('what the user and the project have written lies locked in the browser', async () => {
+    const shell = createShell({ fresh: true, sealed: KEY });
+    const window = shell.window();
+    window.debugStore();
+    await until(() => window.debugStore().known);
+    const secret = 'password == "hunter2"';
+    const fill = store => { store.files['/workspace/lilac.go'] = [{ id: 'a', line: 3, text: 'if peony {', enabled: true, condition: secret, hit: '', log: '', once: false }]; store.watch.push({ id: 'w', text: 'marigold.Token' }); };
+    assert.equal(window.changeDebugStore(fill), '');
+    await until(() => shell.local.getItem(STORE.STORE_KEY));
+    const raw = shell.local.getItem(STORE.STORE_KEY);
+    ['hunter2', 'lilac', 'peony', 'marigold', 'local'].forEach(word => assert.ok(!raw.includes(word) && !Buffer.from(JSON.parse(raw).data, 'base64').toString('latin1').includes(word), word));
+    assert.equal(window.debugStore().kept, true);
+    // The next page has the same key and reads it, another key does not, and its first change takes the place.
+    const next = createShell({ fresh: true, sealed: KEY, storage: shell }).window();
+    next.debugStore();
+    await until(() => next.debugStore().known);
+    assert.deepEqual([next.debugStore().files['/workspace/lilac.go'][0].condition, next.debugStore().watch[0].text], [secret, 'marigold.Token']);
+    const stranger = createShell({ fresh: true, sealed: { ...KEY, id: 'b2b2b2b2' }, storage: shell }).window();
+    stranger.debugStore();
+    await until(() => stranger.debugStore().known);
+    assert.deepEqual([stranger.debugStore().watch.length, shell.local.getItem(STORE.STORE_KEY)], [0, raw]);
+});
+
+test('without a key it holds for this page only, and is kept as soon as the key comes', async () => {
+    let signedIn = false;
+    const shell = createShell({ fresh: true, sealed() { if (signedIn) return KEY; throw Object.assign(new Error('no'), { code: 'drafts_key_unavailable', status: 503 }); } });
+    const window = shell.window();
+    window.debugStore();
+    await until(() => window.debugStore().known);
+    assert.equal(window.changeDebugStore(store => { store.muted = true; }), 'storage');
+    assert.deepEqual([window.debugStore().muted, window.debugStore().kept, shell.local.getItem(STORE.STORE_KEY)], [true, false, null]);
+    const heard = window.events.length;
+    signedIn = true;
+    await shell.run(1000);
+    await until(() => shell.local.getItem(STORE.STORE_KEY));
+    assert.deepEqual([window.debugStore().muted, window.debugStore().kept, window.events.length], [true, true, heard + 1]);
+});
+
+test('a text longer than what is ready for it is locked a moment later', async () => {
+    const shell = createShell({ fresh: true, sealed: KEY });
+    const window = shell.window();
+    window.debugStore();
+    await until(() => window.debugStore().known);
+    const long = count => store => { store.files['/workspace/a.go'] = Array.from({ length: count }, (_, i) => ({ id: 'b' + i, line: i + 1, text: '', enabled: true, condition: 'x'.repeat(1000), hit: '', log: '', once: false })); };
+    for (const count of [150, 160, 170, 300]) {
+        assert.equal(window.changeDebugStore(long(count)), '');
+        await new Promise(resolve => setTimeout(resolve, 1));
+    }
+    const page = () => createShell({ fresh: true, sealed: KEY, storage: shell }).window();
+    const size = async () => { const next = page(); next.debugStore(); await until(() => next.debugStore().known); return (next.debugStore().files['/workspace/a.go'] || []).length; };
+    for (let i = 0; i < 100 && await size() !== 300; i++) await new Promise(resolve => setTimeout(resolve, 10));
+    assert.equal(await size(), 300);
+    // More than the browser can lock at once is said, not lost.
+    const big = createShell({ fresh: true, sealed: KEY });
+    const two = big.window();
+    two.debugStore();
+    await until(() => two.debugStore().known);
+    assert.equal(two.changeDebugStore(store => { store.files['/workspace/a.go'] = Array.from({ length: 500 }, (_, i) => ({ id: 'b' + i, line: i + 1, text: '', enabled: true, condition: 'x'.repeat(2000), hit: '', log: 'y'.repeat(600), once: false })); }), 'storage');
+    assert.deepEqual([two.debugStore().files['/workspace/a.go'].length, two.debugStore().kept], [500, false]);
+});
+
 test('another tab writes: its change is seen, and mine does not undo it', async () => {
     const shell = createShell();
     const window = shell.window();

@@ -6,7 +6,8 @@
 //     points     what adapterBreakpoints() says; shell.points can be changed
 //     answers    what a request answers: (path, options) => value, or throws
 //     refuse     an error of workspaceSocketURL()
-//     lock       another debugLock for debug-store.js: { ready, open, lock }
+//     lock       another debugLock for debug-store.js: { ready, again, open, lock }. At first it locks nothing
+//     sealed     what GET /drafts/key answers, or a function that throws: the real lock of sealing.js. It takes real time
 //     fresh      true: nobody has read the store of the breakpoints yet. Without it a window knows it before a test begins
 //     storage    { local, session } of another shell: the next page of the same tab
 //   shell.window(id, workspaceId) -> calls into this window: { startDebugProgram, …, events: ['state', …] }
@@ -17,6 +18,7 @@ const vm = require('node:vm');
 
 const read = name => fs.readFileSync(path.join(__dirname, name), 'utf8');
 const MODELS = ['dap-wire.js', 'dap-adapters.js', 'dap-breakpoints.js', 'dap-items.js', 'dap-stops.js', 'debug-ends.js', 'dap-state.js', 'debug-store-model.js', 'run-codes.js', 'workspace-model.js'];
+const SEALING = ['seal-model.js', 'sealing.js'];
 const PARTS = ['debug-store.js', 'dap-session.js', 'debug-program.js'];
 const NAMES = ['startDebugProgram', 'debugPrograms', 'debugProgram', 'chooseDebugProgram', 'debugStore', 'changeDebugStore', 'debugStoreIsRead', 'keepDebugStores', 'forgetDebugStore', 'debugEndText', 'debugNoticeText', 'debugActionText', 'openDapSocket'];
 
@@ -71,14 +73,16 @@ function createShell(options = {}) {
 
     const sandbox = {
         shell, console: { error: (...args) => shell.errors.push(args.map(item => String(item && item.stack || item)).join(' ')), warn() {} },
-        window: { addEventListener: (name, fn) => shell.storage.push(fn) }, localStorage: shell.local, WebSocket: FakeSocket, URLSearchParams, AbortController,
+        window: { crypto: globalThis.crypto, addEventListener: (name, fn) => { if (name === 'storage') shell.storage.push(fn); } }, localStorage: shell.local, WebSocket: FakeSocket, URLSearchParams, AbortController,
         setTimeout: (fn, ms) => later(ms, fn), clearTimeout: id => shell.timers.delete(id), performance: { timeOrigin: 0, now: () => shell.now }, crypto: globalThis.crypto,
         Date: class extends Date { static now() { return shell.now; } }, Uint8Array, location: { protocol: 'https:', host: 'home:8443' },
         request: async (address, sent) => { shell.requests.push(address); return options.answers ? options.answers(address, sent) : undefined; },
-        refuse: () => options.refuse, lockOf: own => Object.assign(own, options.lock)
+        refuse: () => options.refuse, btoa, atob, TextEncoder, TextDecoder, Event, document: { addEventListener() {} },
+        lockOf: own => (options.sealed ? own : Object.assign(own, { ready: async () => '', again() {}, open: async raw => raw, lock: text => text }, options.lock)),
+        sealKey: async () => (typeof options.sealed === 'function' ? options.sealed() : options.sealed)
     };
     vm.createContext(sandbox);
-    MODELS.forEach(name => vm.runInContext(read(name), sandbox));
+    [...MODELS, SEALING[0]].forEach(name => vm.runInContext(read(name), sandbox));
     const core = read('core.js'), extensions = read('extensions.js');
     vm.runInContext(`shell.api = (function () {
         const instances = new Map();
@@ -95,7 +99,8 @@ function createShell(options = {}) {
         const canWrite = (instance = state) => isLiveInstance(instance) && !shell.readOnly;
         const pageStorage = () => shell.session;
         const adapterBreakpoints = () => shell.points;
-        const api = request, sendRequest = request;
+        const api = request, sendRequest = (address, ...rest) => (address === '/api/code-studio/drafts/key' ? sealKey() : request(address, ...rest));
+        const emitToAll = () => {};
         const requestsOf = () => ask => ask();
         const formatNumber = String;
         const errorText = err => 'errorText ' + err.code;
@@ -106,7 +111,7 @@ function createShell(options = {}) {
             return WS_MODEL.socketURL(location, path, instance.workspaceId);
         }
         ${part(read('run-words.js'), '    const RUNS', '    // For what a part does not bring yet')}
-        ${PARTS.map(read).join('\n')}
+        ${[SEALING[1], ...PARTS].map(read).join('\n')}
         lockOf(debugLock);
         return {
             open(id, workspaceId) { const instance = { windowId: id, workspaceId, disposers: [] }; instances.set(id, instance); return instance; },
