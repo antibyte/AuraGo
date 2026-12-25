@@ -103,9 +103,10 @@
             return { icon: 'error', tone: 'danger', text, short: formatNumber(counts.failed), title, run: show };
         }
         if (bad) return { icon: 'error', tone: 'danger', text: tr('codeStudio.testsBroken', 'Tests did not run'), short: '', title, run: show };
-        if (isIncomplete || counts.none) return { icon: 'warning', tone: 'warning', text: tr('codeStudio.testsIncompleteShort', 'Tests incomplete'), short: '', title, run: show };
+        const passed = () => tr('codeStudio.testsPassedOf', '{{passed}} of {{count}} passed', { passed: formatNumber(counts.passed), count: formatNumber(counts.total) });
+        if (isIncomplete || counts.none) return { icon: 'warning', tone: 'warning', text: isIncomplete || !counts.passed ? tr('codeStudio.testsIncompleteShort', 'Tests incomplete') : passed(), short: '', title, run: show };
         if (!counts.passed) return { icon: 'test', tone: '', text: number, short: formatNumber(counts.total), title, run: () => showView('tests', { focus: true }) };
-        if (counts.unknown) return { icon: 'test', tone: '', text: tr('codeStudio.testsPassedOf', '{{passed}} of {{count}} passed', { passed: formatNumber(counts.passed), count: formatNumber(counts.total) }), short: formatNumber(counts.passed), title, run: show };
+        if (counts.unknown) return { icon: 'test', tone: '', text: passed(), short: formatNumber(counts.passed), title, run: show };
         return { icon: 'check', tone: 'success', text: number, short: formatNumber(counts.total), title, run: show };
     }
 
@@ -115,13 +116,15 @@
         const summary = testSummary();
         const counts = book.model.counts();
         const ago = summary && summary.at ? shortTimeAgo(summary.at) : '';
+        const status = testStatus();
         const result = counts.failed ? countedText('codeStudio.testsFailedCount', ['1 failed', '{{count}} failed', '{{count}} failed'], counts.failed)
-            : counts.passed && !counts.errors && !counts.none ? countedText('codeStudio.testsGreen', ['1 green', '{{count}} green', '{{count}} green'], counts.passed) : '';
+            : status && status.tone && status.tone !== 'success' ? status.text
+                : counts.passed ? countedText('codeStudio.testsGreen', ['1 green', '{{count}} green', '{{count}} green'], counts.passed) : '';
         const number = countedText('codeStudio.testsCount', ['1 test', '{{count}} tests', '{{count}} tests'], counts.total);
         const whole = wholeTestState();
         const said = ['passed', 'failed', 'none'].includes(whole) ? testStateText(whole) : result;
         return {
-            key: 'tests', icon: 'test', tone: counts.failed || whole === 'failed' ? 'danger' : null, name: tr('codeStudio.testsAllName', 'All tests'),
+            key: 'tests', icon: 'test', tone: counts.failed || counts.errors || whole === 'failed' ? 'danger' : null, name: tr('codeStudio.testsAllName', 'All tests'),
             detail: testsAreRunning() ? tr('codeStudio.testsRunning', 'Tests running') : said ? [said, ago].filter(Boolean).join(', ') : counts.total ? number : '',
             title: commandTitle('tests-all'), reason: testCommandReason('tests-all') || (workspaceIsLost() ? startOfflineText() : ''), run: () => runTests({ all: true })
         };
@@ -281,7 +284,7 @@
         else focusEditor();
     }
 
-    // The buttons stay where they are, whatever happens. So a second click that was meant for the first one does nothing.
+    // The second click of a double click starts nothing once more. Another button counts at once: to stop is never too early.
     function pressTestButton(button) {
         const view = state.testsView;
         if (button.getAttribute('aria-disabled') === 'true') {
@@ -289,8 +292,8 @@
             return;
         }
         const now = performance.now();
-        if (now - (view.pressedAt || -TESTS_CLICK_MS) < TESTS_CLICK_MS) return;
-        view.pressedAt = now;
+        if (view.pressed && view.pressed.button === button && now - view.pressed.at < TESTS_CLICK_MS) return;
+        view.pressed = { button, at: now };
         if (button.dataset.testsRun === 'stop') stopTests();
         else runTests(button.dataset.testsRun === 'failed' ? { failed: true } : { all: true });
     }

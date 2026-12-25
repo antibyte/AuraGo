@@ -24,8 +24,11 @@
 .cs-tests-progress { display: flex; gap: 1px; height: 3px; overflow: hidden; border-radius: min(2px, var(--cs-corner)); background: var(--cs-line-2); }
 .cs-tests-progress > i { flex: none; width: 0; background: currentcolor; transition: width var(--cs-transition-normal); }
 
-.cs-tests-sum { display: flex; flex-wrap: wrap; min-height: 1.45em; color: var(--cs-muted); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; line-height: 1.45; }
-:is(.cs-tests-sum, .cs-result-note) > span:not(:last-child)::after { content: "\00b7"; margin: 0 5px; color: var(--cs-muted); }
+/* Each number has its dot in front of it. What begins a line has it in the edge, which is cut off. */
+.cs-tests-sum { display: flex; flex-wrap: wrap; min-height: 1.45em; margin-left: -13px; clip-path: inset(0 0 0 13px); color: var(--cs-muted); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; line-height: 1.45; }
+.cs-tests-sum > span { position: relative; padding-left: 13px; }
+.cs-tests-sum > span::before { content: "\00b7"; position: absolute; left: 0; width: 13px; color: var(--cs-muted); text-align: center; }
+.cs-result-note > span:not(:last-child)::after { content: "\00b7"; margin: 0 5px; color: var(--cs-muted); }
 .cs-tests-hints { display: grid; gap: 3px; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.4; }
 .cs-tests-hints > p { margin: 0; overflow-wrap: anywhere; }
 

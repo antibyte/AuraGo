@@ -176,6 +176,7 @@
             });
         });
         readNextReplay(book);
+        if (testsAreRunning()) showTests(book.id);    // A stop has begun, or has not worked.
     }
 
     function replayTestRun(book, owner, run) {
@@ -222,20 +223,22 @@
     function testRunNote(record) {
         const run = testRunOf(record);
         const word = text => tr('codeStudio.testsIncomplete', 'Incomplete: {{reason}}', { reason: text });
+        const why = () => {
+            const { word: what, detail } = viewOfRun(run);
+            return [runText(what), runText(detail)].filter(Boolean).map(part => part.replace(/[\p{L}\p{N})]$/u, '$&.')).join(' ');
+        };
         if (!record.isOver) {
             const { model } = record.stream || {};
             const isAway = model && ['waiting', 'asking'].includes(model.phase) && model.attempt > 0;
             if (isAway) return { text: tr('codeStudio.testsOffline', 'Waiting for the connection. The tests go on without it.'), tone: 'warning' };
+            if (run && run.reason_code && !run.stopping) return { text: why(), tone: 'warning' };    // It could not be stopped.
             const refused = model ? runStreamText(record.stream) : '';
             return refused ? { text: refused, tone: 'warning' } : record.hasGap ? { text: word(tr('codeStudio.testsGap', 'The beginning of the output is missing.')), tone: 'warning' } : null;
         }
         if (record.isComplete) return null;
         if (record.hasGap) return { text: word(tr('codeStudio.testsGap', 'The beginning of the output is missing.')), tone: 'warning' };
         if (run && (run.state === 'stopped' || run.exit_code === 130) && !run.reason_code) return { text: word(tr('codeStudio.testsWereStopped', 'The run was stopped.')), tone: 'warning' };
-        if (run && run.reason_code) {
-            const { word: what, detail } = viewOfRun(run);
-            return { text: word([runText(what), runText(detail)].filter(Boolean).map(part => part.replace(/[\p{L}\p{N})]$/u, '$&.')).join(' ')), tone: 'warning' };
-        }
+        if (run && run.reason_code) return { text: word(why()), tone: 'warning' };
         if (record.isUnread) return { text: word(tr('codeStudio.testsUnread', 'The output could not be read to its end.')), tone: 'warning' };
         return { text: word(tr('codeStudio.testsBrokenOff', 'The run did not come to its end.')), tone: 'warning' };
     }

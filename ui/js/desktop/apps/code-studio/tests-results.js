@@ -140,10 +140,10 @@
         const root = model.root(record.key);
         if (!record.isOver) return record.id ? 'running' : 'waiting';
         if (root && root.owner.whole) return root.result && root.result.run === record ? root.result.state : 'none';
-        const { failed, passed } = model.tally(record);
+        const { failed, passed, none } = model.tally(record);
         const hasTrouble = testTroubles(record).length > 0;
         if (hasTrouble && record.isSoft && !failed) return 'soft';
-        return failed || hasTrouble ? 'failed' : !record.isComplete ? 'none' : passed ? 'passed' : 'skipped';
+        return failed || hasTrouble ? 'failed' : !record.isComplete || none ? 'none' : passed ? 'passed' : 'skipped';
     }
 
     function updateResultRow(row, item) {
