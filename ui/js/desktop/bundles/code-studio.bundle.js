@@ -1125,6 +1125,7 @@
         'workspace-connect': ['ssh', 'connect to ssh', 'remote ssh', 'server', 'mit ssh verbinden', 'server verbinden', 'fernzugriff'],
         'workspace-reconnect': ['reconnect', 'ssh', 'neu verbinden', 'wieder verbinden'],
         'workspace-disconnect': ['disconnect', 'close remote', 'ssh', 'trennen', 'verbindung beenden'],
+        'workspace-renew': ['renew workspace', 'update image', 'new image', 'container', 'arbeitsbereich erneuern', 'image aktualisieren'],
         save: ['save', 'write', 'speichern', 'sichern'],
         'save-all': ['save all', 'alle speichern', 'alles speichern', 'alles sichern'],
         'reload-from-disk': ['reload from disk', 'revert file', 'discard my changes', 'von der platte laden', 'datei neu laden', 'änderungen verwerfen'],
@@ -1286,7 +1287,7 @@
     // window down with it.
     const STUDIO_EVENTS = new Set(['file-open', 'file-save', 'file-change', 'file-disk', 'editor-mount', 'editor-marks', 'editor-focus', 'selection', 'git-status', 'problems', 'workspace',
         'layout', 'projects', 'runs', 'run-start', 'run-exit', 'tests', 'ports', 'tools', 'debug-state', 'agent-turn', 'settings', 'drafts', 'lsp', 'symbols',
-        'files-changed', 'ai', 'checkpoint']);
+        'files-changed', 'ai', 'checkpoint', 'container']);
     const STUDIO_DOCKS = ['left', 'right', 'bottom'];
     // These fields of an editor tab belong to the studio; the data of openEditorKind cannot replace them.
     const EDITOR_KIND_FIELDS = new Set(['kind', 'key', 'view', 'views', 'secondaryView', 'kindHandle', 'modified']);
@@ -46589,6 +46590,7 @@
         const revisions = new Map(Array.from(instances.values(), instance => [instance, instance.policyRevision]));
         const answer = await sendRequest('/api/code-studio/status', undefined, WS_MODEL.LOCAL_ID);
         instances.forEach(instance => runWithInstance(instance, () => rememberContainerStatus(answer, revisions.get(instance))));
+        noteRenewal(answer && answer.update);
         return CONTAINER_MODEL.readStatus(answer);
     }
 
@@ -46596,6 +46598,8 @@
     function rememberContainerStatus(answer, policyRevision) {
         const info = Object.assign({}, answer && answer.code_studio);
         if (answer && answer.ai) info.ai = answer.ai;
+        // What container-update.js needs: its job, and whether a newer image waits.
+        if (answer) Object.assign(info, { update: answer.update || null, update_available: answer.update_available === true });
         state.containerInfo = info;
         if (policyRevision === state.policyRevision && typeof info.read_only === 'boolean') applyStudioPolicy(info.read_only);
         info.read_only = state.readOnly;
@@ -46739,6 +46743,7 @@
                 state.terminalSessions.filter(session => session.status === 'closed' && ['lost', 'unreachable'].includes(session.end && session.end.kind)).forEach(session => { if (canWrite()) openTerminalSocket(session); });
                 startTerminal();
                 workspaceCatchUp();
+                emit('container', { back: true });
             });
         });
     }
@@ -60178,7 +60183,7 @@
 /* ui/js/desktop/apps/code-studio/tools-model.js */
 /* What to do when a tool or the packages of a project are missing. A remedy only names what really works in this kind of
    workspace, with the exact command; it runs after a click and as a run everybody sees. Texts are labels { key, text, vars }
-   as in run-model.js. Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioToolsModel) and
+   as in run-model.js. What the tab says about each tool is in tools-list-model.js. Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioToolsModel) and
    under node (tools-model.test.cjs). */
 (function (root, factory) {
     'use strict';
@@ -60206,51 +60211,150 @@
         return Object.hasOwn(TOOLS, name) ? name : '';
     }
 
-    // Which packages a project waits for: 'node', 'python' or ''. Unknown is no.
+    // Which packages a project waits for: 'node', 'python' or ''. Unknown is no. project.trouble: see packagesTrouble().
     function missingPackages(project) {
         if (!project) return '';
         if (project.packages === 'missing') return 'node';
-        return project.kinds.includes('python') && !project.environment && project.dependencies.length > 0 ? 'python' : '';
+        if (project.kinds.includes('python') && !project.environment && project.dependencies.length > 0) return 'python';
+        return project.trouble ? project.trouble.packages : '';
     }
 
-    // One program of the environment of a Python project; without one it is made first.
-    function pip(project, what) {
-        const environment = project && project.environment;
-        return `${environment ? '' : 'python3 -m venv .venv && '}${environment || '.venv'}/bin/python -m pip install ${what}`;
+    // What the runs tell about the packages of a project and its files do not. A folder can be there although its installation
+    // has failed, and the Python of an environment is a link that leads nowhere after a move or with another image.
+    // runs: { task, entry, state, exit_code, dir, program }, the newest first. setups: { node, python }, the entries of the two
+    // installations. => { packages: 'node' | 'python', why } or null
+    //   why   'unfinished' (the last installation), 'python' (the Python of the environment does not start), 'program'
+    function packagesTrouble(project, runs, setups) {
+        const told = { node: false, python: false, start: false };
+        for (const run of runs) {
+            const packages = ['node', 'python'].find(name => run.task && run.entry === setups[name]);
+            const exited = run.state === 'exited';
+            if (packages && (exited || ['stopped', 'lost'].includes(run.state)) && !told[packages]) {
+                if (!exited || run.exit_code !== 0) return { packages, why: 'unfinished' };
+                told[packages] = true;
+            } else if (exited && !told.python && !told.start && project.environment && run.dir === project.dir && run.program.startsWith(project.environment + '/bin/')) {
+                if (run.exit_code === 126 || run.exit_code === 127) return { packages: 'python', why: /\/python[\d.]*$/.test(run.program) ? 'python' : 'program' };
+                told.start = true;
+            }
+        }
+        return null;
+    }
+
+    /* ---- The commands ---- */
+
+    // Always "install", also with a lock file. "npm ci" would delete node_modules first and refuse as soon as somebody has
+    // edited package.json, which is when most people press this button. "npm install" keeps to the lock file while it fits.
+    function nodeCommand(project) { return `${project && project.manager || 'npm'} install`; }
+
+    // A Python project gets an environment of its own; nothing goes into the Python of the system. One that is there stays: it
+    // only gets the pip it may lack, when uv has made it or a new image has brought another Python. It is emptied and made
+    // anew when something went wrong with it before and its Python does not start now either.
+    function environmentCommand(project) {
+        const folder = project && project.environment;
+        if (!folder) return 'python3 -m venv .venv';
+        const python = folder + '/bin/python';
+        return `{ ${python} -m pip --version || ${python} -m ensurepip${project.trouble && project.trouble.packages === 'python' ? ` || python3 -m venv --clear ${folder}` : ''}; }`;
+    }
+
+    // requirements.txt has the exact versions, so it wins. With [build-system] the project itself is a package: "-e ." installs
+    // it with all it needs, and its programs. Without, pip would have to guess what belongs to the package and often fails, so
+    // only the list in [project] is installed.
+    function pythonCommand(project) {
+        const python = `${project && project.environment || '.venv'}/bin/python`;
+        const tables = project && project.python ? project.python.tables : [];
+        const requirements = !!project && project.manifests.includes('requirements.txt');
+        const listed = tables.includes('project') && !tables.includes('build-system');
+        const install = what => `${environmentCommand(project)} && ${python} ${what}`;
+        if (requirements) return install(`-m pip install -r requirements.txt${tables.includes('build-system') ? ' -e .' : ''}`);
+        if (!listed) return install('-m pip install -e .');
+        return install(`-c "import subprocess, sys, tomllib; wanted = tomllib.load(open('pyproject.toml', 'rb'))['project'].get('dependencies'); `
+            + `sys.exit(subprocess.call([sys.executable, '-m', 'pip', 'install', '--', *wanted]) if wanted else 0)"`);
+    }
+
+    // An environment with pytest alone would look as if the packages of the project were there.
+    function pytestCommand(project) {
+        const first = missingPackages(project) === 'python' ? pythonCommand(project) : environmentCommand(project);
+        return `${first} && ${project && project.environment || '.venv'}/bin/python -m pip install pytest`;
+    }
+
+    // Rust for the home folder: the installer of one version, checked before it runs, with the parts Code Studio uses. rustup
+    // checks what it downloads by itself. A new version means new checksums, from the .sha256 file beside each installer.
+    const RUSTUP = {
+        version: '1.29.4', toolchain: '1.101.0',
+        x86_64: 'dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13',
+        aarch64: '62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125'
+    };
+    const RUST_SETUP = {
+        command: `set -eu
+x86_64=${RUSTUP.x86_64}
+aarch64=${RUSTUP.aarch64}
+case "$(uname -m)" in
+  x86_64) arch=x86_64 sum=$x86_64 ;;
+  aarch64 | arm64) arch=aarch64 sum=$aarch64 ;;
+  *) echo "There is no installer for $(uname -m) here." >&2; exit 1 ;;
+esac
+file="$HOME/.cache/rustup-init-${RUSTUP.version}"
+mkdir -p "$HOME/.cache"
+curl --fail --proto =https --output "$file" \\
+  "https://static.rust-lang.org/rustup/archive/${RUSTUP.version}/$arch-unknown-linux-gnu/rustup-init"
+echo "$sum  $file" | sha256sum --check
+chmod +x "$file"
+"$file" -y --no-modify-path --profile minimal --component rustfmt,clippy --default-toolchain ${RUSTUP.toolchain}`,
+        note: label('toolRustNote', 'Downloads about {{download}} MB and then takes about {{space}} MB in your home folder in the workspace. After the workspace is renewed, Rust has to be set up again.', { download: 150, space: 600 })
+    };
+
+    /* ---- What helps ---- */
+
+    function packagesText(project, packages) {
+        const why = project && project.trouble && project.trouble.packages === packages ? project.trouble.why : '';
+        const folder = project && project.environment || '';
+        if (why === 'unfinished') return label('toolUnfinished', 'The last installation of the packages did not finish.');
+        if (why === 'python') return label('toolPythonBroken', 'The environment in {{folder}} does not start. It is made anew, with the packages of this project.', { folder });
+        if (why === 'program') return label('toolPythonProgram', 'A program this project needs is missing in {{folder}}. The packages are installed again.', { folder });
+        if (packages === 'node' ? project && project.packages === 'installed' : folder) return label('toolPackagesAgain', 'Installs what has changed in the list of packages.');
+        return packages === 'node' ? label('toolNodePackages', 'The packages of this project are not installed yet.')
+            : label('toolPythonPackages', 'The packages of this project are not installed yet. They go into a folder of its own, .venv.');
     }
 
     // tool: a name of GET /tools, 'node-packages' or 'python-packages'. context:
-    //   remote     whether the workspace is an SSH server
-    //   network    false when the local workspace has no network
-    //   outdated   image_outdated of GET /tools
-    //   project    the one it is needed for
-    //   commands   { tool: command } for what another part knows how to set up, such as Rust
-    // => { tool, text, command, dir, action, offline }
+    //   remote      whether the workspace is an SSH server
+    //   network     false when the local workspace has no network
+    //   outdated    image_outdated of GET /tools
+    //   renewable   whether a newer image waits, see container-update.js
+    //   project     the one it is needed for
+    //   tools       { name: true | false } of GET /tools
+    //   setups      { tool: { command, note } } for what goes into the home folder of the local workspace, such as Rust
+    // => { tool, text, note, command, dir, action, offline }
     //   text       what is wrong, or what the user can do. A label
+    //   note       what one should know before, null when there is nothing
     //   command    for a run of kind "task" in dir, '' when there is none
-    //   action     'install' (run command), 'renew' (a newer image) or '' (only the text)
+    //   action     'install' (run command), 'renew' (a newer image waits) or '' (only the text)
     //   offline    true when the command needs a network the workspace does not have: say that first
-    function remedyFor(tool, { remote = false, network = null, outdated = false, project = null, commands = {} } = {}) {
+    // On an SSH server only the packages of a project are installed from here. How its system gets a program is not guessed.
+    function remedyFor(tool, context = {}) {
+        const { remote = false, network = null, outdated = false, renewable = false, project = null, tools = {}, setups = {} } = context;
         const dir = project ? project.dir : '';
-        const install = (text, command) => ({ tool, text, command, dir, action: 'install', offline: network === false && !remote });
-        const say = (text, action = '') => ({ tool, text, command: '', dir, action, offline: false });
+        const install = (text, command, note = null) => ({ tool, text, note, command, dir, action: 'install', offline: network === false && !remote });
+        const say = (text, action = '') => ({ tool, text, note: null, command: '', dir, action, offline: false });
         const name = TOOLS[tool] || tool;
-        if (tool === 'node-packages') return install(label('toolNodePackages', 'The packages of this project are not installed yet.'), `${project && project.manager || 'npm'} install`);
-        if (tool === 'python-packages') {
-            const what = project && project.manifests.includes('requirements.txt') ? '-r requirements.txt' : '-e .';
-            return install(label('toolPythonPackages', 'The packages of this project are not installed yet. They go into a folder of its own, .venv.'), pip(project, what));
+        // The program that would install them can be missing itself.
+        const needed = { 'node-packages': project && project.manager || 'npm', 'python-packages': 'python3', pytest: 'python3' }[tool];
+        if (needed && tools[needed] === false) return remedyFor(needed, context);
+        if (tool === 'node-packages' || tool === 'python-packages') {
+            const packages = tool.replace('-packages', '');
+            return install(packagesText(project, packages), packages === 'node' ? nodeCommand(project) : pythonCommand(project));
         }
-        if (tool === 'pytest') return install(label('toolPytest', 'pytest is not installed in the environment of this project.'), pip(project, 'pytest'));
-        if (Object.hasOwn(commands, tool)) return install(label('toolSetUp', '{{name}} is not installed yet.', { name }), commands[tool]);
+        if (tool === 'pytest') return install(label('toolPytest', 'pytest is not installed in the environment of this project.'), pytestCommand(project));
         if (remote) return say(tool === 'wasbas_dev' ? label('toolWasbasSource', 'wasbas-dev comes with the source code of AuraGo.') : label('toolInstallServer', 'Install {{name}} on this server.', { name }));
+        if (Object.hasOwn(setups, tool)) return { ...install(label('toolSetUp', '{{name}} is not installed yet.', { name }), setups[tool].command, setups[tool].note), dir: '' }; // The home folder is one for all projects.
         if (tool === 'docker') return say(label('toolNoDocker', 'There is no Docker in the local workspace.'));
-        if (NEWER_IMAGE.includes(tool) || outdated) return say(label('toolNewerImage', '{{name}} comes with a newer image.', { name }), 'renew');
+        if (NEWER_IMAGE.includes(tool) || outdated) return say(label('toolNewerImage', '{{name}} comes with a newer image.', { name }), renewable ? 'renew' : '');
         // npm reads the same package.json. A lock file of another manager says that somebody wants that one.
         if (['pnpm', 'yarn', 'bun'].includes(tool) && project && !project.locks.length) return say(label('toolNpmWorks', '{{name}} is not in the image. npm works here as well.', { name }));
         return say(label('toolNotInImage', 'The image of this workspace has no {{name}}.', { name }));
     }
 
-    return { TOOLS, toolOfProgram, missingPackages, remedyFor };
+    return { TOOLS, RUST_SETUP, toolOfProgram, missingPackages, packagesTrouble, remedyFor };
 });
 
 ;
@@ -60596,19 +60700,22 @@
     // Which programs the workspace has: compilers, package managers, Docker. The answer of the server is kept for each
     // workspace and shared by its windows. For the other parts:
     //   workspaceTools({ refresh })     resolves with { tools: { go: true, … }, image_outdated }. It rejects when nobody knows,
-    //                                   with an error for codeText('run', err); container_not_running starts nothing
+    //                                   with an error for codeText('run', err). A container that sleeps goes on sleeping:
+    //                                   then the code is container_not_running
+    //   checkTools()                    looks now. The server does that every five seconds at most, so it can wait that long
+    //   knownTools()                    the last answer and when it came, { answer, at }; answer is null when there is none
     //   hasTool(name)                   true, false, or null while it is not known. It never asks by itself
     //   toolRemedy(tool, { project })   what helps, see remedyFor() in tools-model.js; for this workspace and project
-    //   registerToolSetup(tool, command)  this command installs a tool in the home folder, so remedyFor() can offer it
     //   event 'tools'                   the answer has changed. { tools, image_outdated }
 
     const TOOLS_MODEL = window.CodeStudioToolsModel;
     const TOOLS_FRESH_MS = 5 * 60 * 1000;   // The server keeps its answer as long.
-    const toolBooks = new Map();            // The id of the workspace and { answer, at, loading }
-    const toolSetups = {};
+    const TOOLS_AGAIN_MS = 5000;            // What it has found is no older than this when somebody asks it to look again.
+    const toolBooks = new Map();            // The id of the workspace and { answer, at, loading, checking }
+    const TOOL_SETUPS = { cargo: TOOLS_MODEL.RUST_SETUP };
 
     function toolBook(id = state.workspaceId) {
-        if (!toolBooks.has(id)) toolBooks.set(id, { answer: null, at: 0, loading: null });
+        if (!toolBooks.has(id)) toolBooks.set(id, { answer: null, at: 0, loading: null, checking: null });
         return toolBooks.get(id);
     }
 
@@ -60618,7 +60725,10 @@
         const book = toolBook();
         if (book.loading && !refresh) return book.loading;
         if (!refresh && book.answer && Date.now() - book.at < TOOLS_FRESH_MS) return Promise.resolve(book.answer);
-        const loading = requestsOf(instance)(() => api('/api/code-studio/tools' + (refresh ? '?refresh=1' : ''))).then(answer => {
+        const path = '/api/code-studio/tools' + (refresh ? '?refresh=1' : '');
+        // api() would start a container that sleeps, and nobody who looks at a list has asked for that.
+        const send = workspaceIsRemote() ? () => api(path) : () => sendRequest(path, undefined, WS_MODEL.LOCAL_ID);
+        const loading = requestsOf(instance)(send).then(answer => {
             const known = JSON.stringify(book.answer);
             Object.assign(book, { answer: { tools: answer.tools || {}, image_outdated: answer.image_outdated === true }, at: Date.now() });
             if (JSON.stringify(book.answer) !== known) windowsOnWorkspace(id).forEach(window => runWithInstance(window, () => emit('tools', book.answer)));
@@ -60628,25 +60738,45 @@
         return loading;
     }
 
+    function checkTools() {
+        const book = toolBook();
+        const ask = requestsOf(state);
+        const look = async () => {
+            const rest = book.at + TOOLS_AGAIN_MS - Date.now();
+            if (rest > 0) await new Promise(resolve => setTimeout(resolve, rest));
+            return ask(() => workspaceTools({ refresh: true }));
+        };
+        if (!book.checking) book.checking = look().finally(() => { book.checking = null; });
+        return book.checking;
+    }
+
+    function knownTools() { return toolBook(); }
+
     function hasTool(name) {
         const { answer } = toolBook();
         const there = answer ? answer.tools[name] : undefined;
         return typeof there === 'boolean' ? there : null;
     }
 
-    function registerToolSetup(tool, command) { toolSetups[tool] = command; }
-
     function toolRemedy(tool, { project = null } = {}) {
         const { answer } = toolBook();
+        const remote = workspaceIsRemote();
+        const info = remote ? null : state.containerInfo;
         return TOOLS_MODEL.remedyFor(tool, {
-            project, commands: toolSetups, remote: workspaceIsRemote(), network: workspaceIsRemote() || !state.containerInfo ? null : state.containerInfo.network !== 'none',
-            outdated: !!answer && answer.image_outdated
+            project, remote, setups: TOOL_SETUPS, tools: answer ? answer.tools : {}, network: info ? info.network !== 'none' : null,
+            outdated: !!answer && answer.image_outdated, renewable: !!info && info.update_available === true
         });
     }
 
-    // An installation may have brought a tool. The container was perhaps made anew with a workspace that opens.
-    on('run-exit', ({ run }) => { if (run && run.kind === 'task' && toolBook().answer) workspaceTools({ refresh: true }).catch(() => {}); });
+    // An installation may have brought a tool, and a container that is back may be another one.
+    on('run-exit', ({ run }) => { if (run && run.kind === 'task' && toolBook().answer) checkTools().catch(() => {}); });
     on('workspace', () => { toolBook().at = 0; });
+    on('container', ({ back }) => {
+        if (!back) return;
+        const book = toolBook();
+        book.at = 0;
+        if (book.answer) workspaceTools().catch(() => {});
+    });
 
 ;
 /* ui/js/desktop/apps/code-studio/run-stream.js */
@@ -66809,17 +66939,90 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
 ;
 /* ui/js/desktop/apps/code-studio/publish-model.js */
-/* What to ask before a desktop app of the workspace is published: publishPlan(review) -> { ask, isFirst, rows, agreed }. review
-   is the answer of GET /projects/publish, agreed the list of permissions to send. */
+/* What to ask before a desktop app of the workspace is published. The answer of GET /projects/publish becomes one plan, and the
+   plan is everything there is: the dialog draws its rows, and the request sends its list. Whatever is in the list is in a
+   row, so nobody agrees to something they have not seen.
+     publishPlan(review, asked)    { ask, isFirst, rows, known, agreed }, or null for an answer that says nothing about permissions
+       ask       whether the user has to agree
+       isFirst   the app was never published
+       rows      what the user agrees to, and known what the app was allowed before: { ids, label, name, icon, isNew }. Permissions
+                 that mean the same are one row. A permission nobody knows has label null and its name
+       agreed    the permissions to send
+     asked: the list the user has already agreed to, when the server found more in the meantime
+     appTitle(review)              the name of the app as one short, harmless line
+     wasPublished(...)             whether a publication whose answer was lost took place
+   Everything in a manifest comes from its author, who may be a stranger. Pure functions without DOM access. Runs in the
+   code-studio bundle (window.CodeStudioPublish, behind run-model.js) and under node (publish-model.test.cjs). */
 (function (root, factory) {
     'use strict';
-    const api = factory();
+    const api = factory(root && root.CodeStudioRuns);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioPublish = api;
-})(typeof window !== 'undefined' ? window : null, () => {
+})(typeof window !== 'undefined' ? window : null, RUNS => {
     'use strict';
 
-    return {};
+    // In the order of what they can do to the files of the user. The desktop has two names for the same right.
+    const RIGHTS = [
+        { ids: ['files:write', 'filesystem:write'], icon: 'edit', name: 'files_write', text: 'Create and change your files on the desktop' },
+        { ids: ['files:read', 'filesystem:read'], icon: 'eye', name: 'files_read', text: 'Read your files on the desktop' },
+        { ids: ['widgets:write'], icon: 'layout', name: 'widgets_write', text: 'Add and change widgets on the desktop' },
+        { ids: ['apps:open'], icon: 'external', name: 'apps_open', text: 'Open other apps' },
+        { ids: ['notifications'], icon: 'info', name: 'notifications', text: 'Show notifications' }
+    ];
+    // What nobody sees, and all kinds of quotation marks. One of them is the apostrophe of a name.
+    const UNSEEN = /[\p{Cf}\p{Cs}\p{DI}]/gu;
+    const QUOTES = /["\p{Pi}\p{Pf}„‚「」『』〝〞〟｢｣＂]/gu;
+    const APOSTROPHE = String.fromCharCode(0x2019);
+    const CLOCK_MS = 2500; // How far the clock of the page may be wrong, see noteServerTime() in runs.js.
+
+    function rowsOf(agreed, fresh) {
+        const isNew = ids => ids.some(id => fresh.includes(id));
+        const unknown = agreed.filter(id => !RIGHTS.some(right => right.ids.includes(id)))
+            .map(id => ({ ids: [id], label: null, name: plainLine(id) || '?', icon: 'warning', isNew: isNew([id]) }));
+        const known = RIGHTS.map(right => ({ ...right, ids: right.ids.filter(id => agreed.includes(id)) })).filter(right => right.ids.length)
+            .map(({ ids, icon, name, text }) => ({ ids, label: { key: 'codeStudio.appPermission_' + name, text }, name: '', icon, isNew: isNew(ids) }));
+        const rows = [...unknown, ...known];
+        return [...rows.filter(row => row.isNew), ...rows.filter(row => !row.isNew)];
+    }
+
+    function publishPlan(review, asked = null) {
+        if (!review || !Array.isArray(review.permissions)) return null;
+        const list = value => (Array.isArray(value) ? value.map(String) : []);
+        const isFirst = !Array.isArray(review.previous_permissions);
+        const before = list(review.previous_permissions);
+        const said = list(review.new_permissions);
+        const agreed = Object.freeze(Array.from(new Set([...list(review.permissions), ...said])));
+        // Either side can call it new: the server, or the comparison with what it allowed before.
+        const open = agreed.filter(id => said.includes(id) || !before.includes(id));
+        const added = asked ? open.filter(id => !asked.includes(id)) : open;
+        const all = rowsOf(agreed, isFirst && !asked ? [] : added);
+        const isOpen = row => isFirst || row.ids.some(id => open.includes(id));
+        return { ask: added.length > 0 || (isFirst && !asked), isFirst, rows: all.filter(isOpen), known: all.filter(row => !isOpen(row)), agreed };
+    }
+
+    // Beside what cleanLabel() takes out: what nobody sees, more than two marks on one letter, which would grow over the lines
+    // around it, and quotation marks, which would seem to end the name where a sentence of the dialog goes on.
+    function plainLine(text) {
+        const line = RUNS.cleanLabel(text, 2000).replace(UNSEEN, '').replace(/(\p{M}{2})\p{M}+/gu, '$1')
+            .replace(QUOTES, mark => (mark === APOSTROPHE ? mark : "'"));
+        return RUNS.cleanLabel(line);
+    }
+
+    function appTitle(review) { return plainLine(review && review.name) || plainLine(review && review.app_id) || '?'; }
+
+    // before and after: the answers of GET around the lost request. sentAt: when it was sent, by the clock of the server.
+    // updatedAt: when the desktop wrote the app down last, seenAt: the same as the page knew it before. The clocks alone cannot tell
+    // two publications apart that follow each other quickly. null means that nobody can tell.
+    function wasPublished({ before, after, sentAt, updatedAt, seenAt = '' }) {
+        const written = Date.parse(updatedAt || '');
+        if (Number.isFinite(written)) return updatedAt !== seenAt && written >= sentAt - CLOCK_MS;
+        const allowed = review => (review && Array.isArray(review.previous_permissions) ? review.previous_permissions : null);
+        const missing = (publishPlan(before) || { agreed: [] }).agreed.filter(id => !(allowed(before) || []).includes(id));
+        if (allowed(before) && !missing.length) return null; // It was allowed all this before, so its rights tell nothing.
+        return !!allowed(after) && missing.every(id => allowed(after).includes(id));
+    }
+
+    return { publishPlan, appTitle, plainLine, wasPublished };
 });
 
 ;
@@ -66827,40 +67030,1106 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     // Publishing a desktop app of the local workspace.
     //   publishApp(projectDir, { open })   saves, asks about the permissions, publishes Apps/<id> and with open: true shows it. It
     //                                      says what went wrong and resolves with true or false
+    // The rows of the question and the permissions in the request come from one value, the plan of publish-model.js. The server
+    // compares once more. When the manifest asks for something else by then, the user is asked again.
 
-    async function publishApp() {
-        sayNotAvailable();
-        return false;
+    const PUBLISH = window.CodeStudioPublish;
+    const PUBLISH_PATH = '/api/code-studio/projects/publish';
+    const PUBLISH_REPEATS = 2;                          // how often a manifest may change while the user looks at the question
+    const PUBLISH_LOOKS_MS = [1000, 2000, 4000, 8000];  // for a request whose answer was lost
+    const PUBLISH_SAID_MS = 300;
+    const PUBLISH_CALM_MS = 300;                        // the second press of a double click that opened the question
+    const PUBLISH_NAME_MAX = 44;                        // one line of the dialog, also on a phone
+    const publishSeen = new Map();                      // app -> when the desktop wrote it down, as this page has seen it last
+
+    async function publishApp(dir, { open = false } = {}) {
+        const instance = state;
+        const reason = workspaceIsRemote() ? codeText('project', 'local_only') : canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        if (reason) {
+            flashStatus(reason, 4000);
+            return false;
+        }
+        // Another window may publish the same app: it asks its own question, and the server takes both.
+        const done = await onceOnTheWay(`publish|${instance.windowId}|${dir}`, async () => {
+            const ask = requestsOf(instance);
+            try {
+                if (!await saveForRun(instance, saveAllFiles) || !stillMayRun(instance, ask)) return false;
+                const review = await publishAgreed(instance, ask, dir, open);
+                return !!review && await showPublished(instance, ask, review, open);
+            } catch (err) {
+                // A window that has turned to another workspace or was closed does not talk about this one any more.
+                if (err.code !== 'workspace_changed') runWithInstance(instance, () => sayNotPublished(dir, open, err));
+                return false;
+            }
+        });
+        return done === true;
+    }
+
+    // Resolves with what the server knew before, or with null when the user did not agree or has read why it stopped.
+    async function publishAgreed(instance, ask, dir, open) {
+        let asked = null;
+        let failed = null;
+        for (let turn = 0; turn <= PUBLISH_REPEATS; turn += 1) {
+            const review = await publishStep(instance, () => ask(() => readAppReview(dir)));
+            const plan = PUBLISH.publishPlan(review, asked);
+            if (!plan) throw codedError('app_failed');
+            if (plan.ask) {
+                const answer = await ask(() => askToPublish(dir, review, plan, { again: !!asked, open }));
+                if (answer === 'manifest') await ask(() => openAppManifest(dir));
+                if (answer !== 'publish') return null;
+            }
+            if (!stillMayRun(instance, ask)) return null;
+            asked = plan.agreed;
+            const sentAt = runsNow();
+            try {
+                await publishStep(instance, () => ask(() => api(PUBLISH_PATH, { method: 'POST', body: JSON.stringify({ dir, permissions: plan.agreed }) })));
+                return review;
+            } catch (err) {
+                failed = err;
+                if (err.code === 'app_permissions_new') continue;
+                if (!publishAnswerIsLost(err)) throw err;
+                const done = await publishStep(instance, () => lookWhetherPublished(ask, dir, review, sentAt));
+                if (done) return review;
+                if (done === null) throw Object.assign(new Error('unknown'), { code: 'publish_unknown' });
+            }
+        }
+        if (failed.code !== 'app_permissions_new') throw failed;
+        runWithInstance(instance, () => showNotice({ text: tr('codeStudio.publishMoving', 'manifest.json is changing right now. Try again in a moment.'), tone: 'warning', actions: [publishAgain(dir, open), manifestAction(dir)] }));
+        return null;
+    }
+
+    // The sign in the deck is there at once. Words come when it takes longer than a moment, and go with the answer.
+    async function publishStep(instance, step) {
+        const slow = setTimeout(bindInstance(instance, () => renderStatus(tr('codeStudio.publishing', 'Publishing…'))), PUBLISH_SAID_MS);
+        try {
+            return await step();
+        } finally {
+            clearTimeout(slow);
+            if (isLiveInstance(instance)) runWithInstance(instance, () => renderStatus());
+        }
+    }
+
+    function readAppReview(dir) { return api(PUBLISH_PATH + '?dir=' + encodeURIComponent(dir)); }
+
+    /* ---- An answer that was lost ---- */
+
+    // The server or a proxy before it was too slow, or the connection broke off. Nobody knows then what has happened.
+    function publishAnswerIsLost(err) {
+        if (err.code === 'workspace_changed') return false;
+        return !err.status || err.code === 'workspace_timeout' || (!err.code && [408, 502, 504].includes(err.status));
+    }
+
+    // True or false once that is certain. null: it can be either, and publishing once more is for the user to decide.
+    async function lookWhetherPublished(ask, dir, before, sentAt) {
+        const seenAt = publishSeen.get(before.app_id);
+        for (const wait of PUBLISH_LOOKS_MS) {
+            await new Promise(resolve => setTimeout(resolve, wait));
+            const after = await ask(() => readAppReview(dir)).catch(err => {
+                if (publishAnswerIsLost(err)) return null;
+                throw err;
+            });
+            if (!after) continue;
+            const app = await ask(() => installedDesktopApp(before.app_id));
+            return PUBLISH.wasPublished({ before, after, sentAt, seenAt, updatedAt: app ? app.updated_at : '' });
+        }
+        return null;
+    }
+
+    async function installedDesktopApp(id) {
+        const { loadBootstrap } = state.context;
+        const desktop = loadBootstrap ? await loadBootstrap({ fresh: true }).catch(() => null) : null;
+        const app = desktop && (desktop.installed_apps || []).find(item => item.id === id) || null;
+        if (app) publishSeen.set(id, app.updated_at);
+        return app;
+    }
+
+    /* ---- What the user reads afterwards ---- */
+
+    // The desktop has to know the new version before it can show it.
+    async function showPublished(instance, ask, review, open) {
+        const { openApp } = instance.context;
+        const name = PUBLISH.appTitle(review);
+        const done = () => tr('codeStudio.published', '“{{name}}” is up to date.', { name });
+        runWithInstance(instance, () => flashStatus(PUBLISH.publishPlan(review).isFirst ? tr('codeStudio.publishedFirst', '“{{name}}” is on your desktop now.', { name }) : done(), 5000));
+        if (!open) return true;
+        const app = await ask(() => installedDesktopApp(review.app_id)).catch(() => null);
+        if (!ask.here()) return true;
+        if (app && openApp) openApp(review.app_id, { reload: true });
+        else runWithInstance(instance, () => showNotice({ text: done(), detail: tr('codeStudio.publishReopen', 'Close the app and open it again to see the change.'), tone: 'success', stays: true }));
+        return true;
+    }
+
+    function sayNotPublished(dir, open, err) {
+        if (!isLiveInstance(state)) return;
+        const say = (text, detail, actions) => showNotice({ text, detail, tone: 'danger', stays: true, actions });
+        if (err.code === 'publish_unknown') {
+            say(tr('codeStudio.publishUnknown', 'It is not known whether the app was published.'), tr('codeStudio.publishUnknownWhy', 'The connection to AuraGo broke off. Publishing once more does no harm.'), [publishAgain(dir, open)]);
+        } else if (err.code === 'app_invalid') {
+            say(codeText('project', err), RUNS.cleanLabel(err.message, 300), [manifestAction(dir)]);
+        } else {
+            const denied = err.status === 403 && (!err.code || err.code === 'desktop_scope_required');
+            say(tr('codeStudio.publishFailed', 'The app was not published.'), denied ? tr('codeStudio.publishAdmin', 'You need administrator rights for this.') : codeText('project', err),
+                denied || err.status === 401 ? [] : [publishAgain(dir, open)]);
+        }
+    }
+
+    function publishAgain(dir, open) { return { id: 'again', label: tr('codeStudio.tryAgain', 'Try again'), icon: 'refresh', run: () => publishApp(dir, { open }) }; }
+
+    function manifestAction(dir) { return { id: 'manifest', label: tr('codeStudio.publishManifest', 'Open manifest.json'), icon: 'file', run: () => openAppManifest(dir) }; }
+
+    function openAppManifest(dir) { return openFile(projectPath(dir, 'manifest.json'), true); }
+
+    /* ---- The question ---- */
+
+    // Resolves with 'publish', 'manifest' or 'cancel'. The name comes from the author of the app, who may want it to say something
+    // else. So it is one short line in an element of its own, and never a part of the title.
+    function askToPublish(dir, review, plan, { again, open }) {
+        const opened = performance.now();
+        let locked = () => {};
+        return openStudioDialog({
+            role: 'alertdialog', className: 'cs-ask cs-publish', cancelValue: 'cancel', markup: publishMarkup(dir, review, plan, { again, open }),
+            wire(box, close) {
+                const cancel = box.querySelector('[data-cancel]');
+                const agree = box.querySelector('[data-publish]');
+                const more = box.querySelector('[data-publish-known]');
+                agree.addEventListener('click', event => {
+                    if (event.detail > 1 || performance.now() - opened < PUBLISH_CALM_MS) return;
+                    close('publish');
+                });
+                cancel.addEventListener('click', () => close('cancel'));
+                box.querySelector('[data-publish-manifest]').addEventListener('click', () => close('manifest'));
+                if (more) more.addEventListener('click', () => {
+                    const list = more.nextElementSibling;
+                    list.hidden = !list.hidden;
+                    more.setAttribute('aria-expanded', String(!list.hidden));
+                    list.scrollIntoView({ block: 'nearest' });
+                });
+                const note = box.querySelector('[data-publish-locked]');
+                locked = bind(() => {
+                    const free = canWrite();
+                    if (!free && document.activeElement === agree) cancel.focus();
+                    agree.disabled = !free;
+                    note.hidden = free;
+                });
+                document.addEventListener('aurago:desktop-policy', locked);
+                locked();
+                return cancel;
+            }
+        }).finally(() => document.removeEventListener('aurago:desktop-policy', locked));
+    }
+
+    function publishMarkup(dir, review, plan, { again, open }) {
+        // The two names go into their places after the sentence has become markup, and their quotation marks with them. So neither
+        // can look like a part of the sentence.
+        const [NAME, FOLDER] = [0xE000, 0xE001].map(code => String.fromCodePoint(code));
+        const names = { [NAME]: RUNS.cleanLabel(PUBLISH.appTitle(review), PUBLISH_NAME_MAX), [FOLDER]: RUNS.cleanLabel(dir, PUBLISH_NAME_MAX) };
+        const what = esc(tr('codeStudio.publishWhat', '“{{name}}” from {{folder}}', { name: NAME, folder: FOLDER }))
+            .replace(/(\S*?)(\p{Co})(\S*)/gu, (all, left, mark, right) => `<bdi class="cs-publish-name">${left}${esc(names[mark] || '')}${right}</bdi>`);
+        const lead = !plan.rows.length ? tr('codeStudio.publishNoRights', 'It asks for no special rights.')
+            : plan.isFirst ? tr('codeStudio.publishRights', 'After that it may do this on your desktop:') : tr('codeStudio.publishMoreRights', 'After that it may also do this on your desktop:');
+        return `<h2 class="cs-ask-title" data-dialog-title>${esc(tr('codeStudio.publishTitle', 'Publish app?'))}</h2>
+            <div class="cs-publish-body" data-dialog-text>
+                <p class="cs-publish-what">${what}</p>
+                ${again ? `<p class="cs-publish-again">${csIcon('warning', 14)}<span>${esc(tr('codeStudio.publishChanged', 'The app has asked for new rights in the meantime.'))}</span></p>` : ''}
+                <p>${esc(lead)}</p>
+                ${plan.rows.length ? publishRights(plan.rows) : ''}
+            </div>
+            ${plan.known.length ? `<div class="cs-publish-before"><button type="button" class="cs-publish-more" data-publish-known aria-expanded="false">${csIcon('chevron-down', 12)}<span>${esc(tr('codeStudio.publishKnown', 'It was allowed to do this before ({{count}})', { count: formatNumber(plan.known.length) }))}</span></button>${publishRights(plan.known, true)}</div>` : ''}
+            <p class="cs-publish-hint">${esc(tr('codeStudio.publishHint', 'The name and the rights are in manifest.json. Have a look at it if you did not write the file yourself.'))}
+                <button type="button" class="cs-run-link" data-publish-manifest>${esc(tr('codeStudio.publishManifest', 'Open manifest.json'))}</button></p>
+            <p class="cs-publish-locked" role="status" data-publish-locked hidden>${csIcon('lock', 14)}<span>${esc(tr('codeStudio.readOnlyReason', 'The desktop is read-only.'))}</span></p>
+            <div class="cs-modal-actions"><button type="button" class="cs-btn is-primary" data-publish><span>${esc(open ? tr('codeStudio.runPublishApp', 'Publish and open') : tr('codeStudio.gitPublishShort', 'Publish'))}</span></button>
+                <button type="button" class="cs-btn" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button></div>`;
+    }
+
+    // More rows than fit are scrolled, also with the keyboard.
+    function publishRights(rows, hidden = false) {
+        return `<ul class="cs-publish-rights"${rows.length > 5 ? ' tabindex="0"' : ''}${hidden ? ' hidden' : ''}>${rows.map(item => `<li data-rights="${esc(item.ids.join(' '))}"${item.label ? '' : ' class="is-unknown"'}>
+            ${csIcon(item.icon, 15)}<span class="cs-publish-right">${item.label ? esc(runText(item.label)) : `<bdi>${esc(item.name)}</bdi><small>${esc(tr('codeStudio.publishUnknownRight', 'Unknown right'))}</small>`}</span>
+            ${item.isNew ? `<span class="cs-publish-new">${esc(tr('codeStudio.publishNew', 'new'))}</span>` : ''}</li>`).join('')}</ul>`;
     }
 
     registerStudioCommands('run', [
         ['app-publish', () => tr('codeStudio.runPublishApp', 'Publish and open'), {
-            icon: 'upload', writes: true, when: () => { const project = activeProject(); return !!project && project.kinds.includes('app') && !workspaceIsRemote(); }, run: () => publishApp(activeProject().dir, { open: true })
+            icon: 'upload', writes: true, why: () => (workspaceIsRemote() ? codeText('project', 'local_only') : tr('codeStudio.publishNoApp', 'The active project is not a desktop app')),
+            when: () => { const project = activeProject(); return !!project && project.kinds.includes('app') && !workspaceIsRemote(); }, run: () => publishApp(activeProject().dir, { open: true })
         }]
-    ]);
-
-;
-/* ui/js/desktop/apps/code-studio/tools-view.js */
-    // The tab "Tools": which programs the workspace has and what the active project needs, an editor of the kind "tools".
-    //   showTools()   opens it
-
-    function showTools() { sayNotAvailable(); }
-
-    registerStudioCommands('view', [
-        ['tools-show', () => tr('codeStudio.toolsShow', 'Tools of the workspace'), { icon: 'build', why: notAvailable, when: () => editorKindTable.has('tools'), run: () => showTools() }]
     ]);
 
 ;
 /* ui/js/desktop/apps/code-studio/missing-bar.js */
     // The bar that says which tool or packages are missing and sets them up after a click.
-    //   showMissing(host, { tool, packages, project, then })   tool: a name of GET /tools; packages: 'node' or 'python', see
-    //       missingPackages() in tools-model.js; then() goes on with what the user wanted once it is there. host is emptied
-    //       first. Returns the function that takes the bar away
+    //   showMissing(host, { tool, packages, project, then, close })   tool: a name of GET /tools; packages: 'node' or 'python',
+    //       see missingPackages() in tools-model.js; then() goes on with what the user wanted once it is there; close: false is
+    //       for a place that shows the bar as long as something is missing. host is emptied first. Returns the function that
+    //       takes the bar away
+    //   setUpTool(tool, project)   starts the installation toolRemedy() names, or finds the one that runs. Resolves with the run or null
+    // An installation is a run of the kind "task": it has a row and an output, belongs to the workspace and goes on when the bar
+    // is closed. then() is called only by the bar in which the user has pressed the button, while it is still there. What another
+    // window has installed changes the bar, but starts nothing.
 
-    function showMissing(host) {
-        host.textContent = notAvailable();
-        return () => { host.textContent = ''; };
+    function toolOfPackages(packages) { return packages + '-packages'; }
+
+    function setupLabel(tool) {
+        if (tool.endsWith('-packages')) return tr('codeStudio.missingInstallPackages', 'Install packages');
+        return tr('codeStudio.missingSetUp', 'Set up {{name}}', { name: TOOLS_MODEL.TOOLS[tool] || tool });
     }
+
+    // One installation in one folder is one entry, whoever starts it.
+    function setupKey({ dir, tool }) { return RUN_ENTRY_MODEL.entryKey({ dir, id: 'setup:' + tool }); }
+
+    function runningSetup(remedy) { return activeRuns().find(run => !run.stopping && run.kind === 'task' && RUNS.sameEntry(run, setupKey(remedy))) || null; }
+
+    async function setUpTool(tool, project) {
+        const remedy = toolRemedy(tool, { project });
+        if (remedy.action !== 'install' || !canWrite()) return null;
+        const running = runningSetup(remedy);
+        if (running) {
+            showRun(running.id);
+            return running;
+        }
+        const projects = studioProjects();
+        const name = projects.length > 1 && project && remedy.dir ? `${RUNS.cleanLabel(PROJECTS.projectLabel(project, projects), 30)} · ${setupLabel(remedy.tool)}` : setupLabel(remedy.tool);
+        return onceOnTheWay(setupKey(remedy), () => launchRun({ name, kind: 'task', command: remedy.command, dir: remedy.dir, entry: setupKey(remedy) }));
+    }
+
+    /* ---- One bar ---- */
+
+    function showMissing(host, { tool = '', packages = '', project = null, then: goOn = null, close = true }) {
+        const instance = state;
+        const element = document.createElement('div');
+        element.className = 'cs-missing';
+        element.innerHTML = `<span class="cs-missing-sign" aria-hidden="true"></span>
+            <div class="cs-missing-body"><p class="cs-missing-text" role="status"></p><p class="cs-missing-note"></p><pre class="cs-missing-command" tabindex="0"></pre><p class="cs-missing-where"></p></div>
+            <div class="cs-missing-actions"></div>`;
+        const bar = {
+            instance, host, element, goOn, packages, project, tool: packages ? toolOfPackages(packages) : tool, ask: requestsOf(instance),
+            phase: 'offer',   // 'offer', 'starting', 'running', 'checking', 'failed', 'stopped' or 'there'
+            wanted: false,    // the button was pressed here
+            run: null,        // the installation, also after its end
+            hint: '',         // what the last check has found
+            height: 0
+        };
+        bar.before = isStillMissing(bar);
+        const command = element.querySelector('.cs-missing-command');
+        setAttribute(command, 'aria-label', tr('codeStudio.missingCommand', 'Command'));
+        if (close) {
+            const cross = studioButton('cs-iconbtn is-small cs-missing-close', () => takeMissingAway(bar));
+            cross.innerHTML = csIcon('close', 14);
+            cross.title = tr('desktop.close', 'Close');
+            cross.setAttribute('aria-label', cross.title);
+            element.append(cross);
+        }
+        bar.policy = bindInstance(instance, () => drawMissing(bar));
+        document.addEventListener('aurago:desktop-policy', bar.policy);
+        bar.unregister = registerDisposer(() => takeMissingAway(bar));
+        (instance.missingBars = instance.missingBars || new Set()).add(bar);
+        host.replaceChildren(element);
+        updateMissing(bar);
+        return () => takeMissingAway(bar);
+    }
+
+    function missingIsOpen(bar) { return bar.instance.missingBars.has(bar) && bar.ask.here(); }
+
+    function takeMissingAway(bar) {
+        if (!bar.instance.missingBars.delete(bar)) return;
+        document.removeEventListener('aurago:desktop-policy', bar.policy);
+        bar.unregister();
+        if (bar.element.parentNode === bar.host) bar.host.replaceChildren();
+    }
+
+    // Projects are read anew all the time, and only the newest one knows what has been installed.
+    function projectOfMissing(bar) { return bar.project && studioProjects().find(project => project.dir === bar.project.dir) || bar.project; }
+
+    // Whether pytest is in the environment of a project says no list, only the installation itself.
+    function isStillMissing(bar) {
+        if (bar.packages) return TOOLS_MODEL.missingPackages(projectOfMissing(bar)) === bar.packages;
+        return bar.tool === 'pytest' || hasTool(bar.tool) !== true;
+    }
+
+    /* ---- What happens ---- */
+
+    // Something has changed in the workspace: here, in another window or by itself.
+    function updateMissing(bar) {
+        if (!missingIsOpen(bar)) return takeMissingAway(bar);
+        const remedy = remedyOfMissing(bar);
+        const running = remedy.action === 'install' && bar.phase !== 'checking' ? runningSetup(remedy) : null;
+        if (running && !(bar.phase === 'running' && bar.run.id === running.id)) followSetup(bar, running);
+        else if (['offer', 'failed', 'stopped'].includes(bar.phase) && bar.before && !isStillMissing(bar)) setupIsDone(bar);
+        return drawMissing(bar);
+    }
+
+    function remedyOfMissing(bar) { return toolRemedy(bar.tool, { project: projectOfMissing(bar) }); }
+
+    async function startMissing(bar) {
+        Object.assign(bar, { wanted: true, phase: 'starting', hint: '' });
+        drawMissing(bar);
+        const remedy = remedyOfMissing(bar);
+        const elsewhere = runsOnTheirWay.has(`${state.workspaceId}|${setupKey(remedy)}`);
+        const run = await setUpTool(remedy.tool, projectOfMissing(bar));
+        if (!missingIsOpen(bar) || bar.phase !== 'starting') return;
+        // Without a run it was refused, which has been said by then, or another window has just begun and the list will tell.
+        if (run) runWithInstance(bar.instance, () => followSetup(bar, run));
+        else Object.assign(bar, { phase: 'offer', wanted: elsewhere });
+        runWithInstance(bar.instance, () => drawMissing(bar));
+    }
+
+    async function followSetup(bar, run) {
+        Object.assign(bar, { phase: 'running', run });
+        const ended = await bar.ask(() => runEnded(run.id)).catch(() => null);
+        const mine = () => missingIsOpen(bar) && bar.run.id === run.id;
+        if (!mine()) return;
+        bar.run = ended || run;
+        const done = ended && ended.state === 'exited' && ended.exit_code === 0;
+        bar.phase = done ? 'checking' : runWithInstance(bar.instance, () => viewOfRun(bar.run).state) === 'stopped' ? 'stopped' : 'failed';
+        if (!done) bar.wanted = false; // Whoever installs it later has something else in mind.
+        runWithInstance(bar.instance, () => drawMissing(bar));
+        if (!done) return;
+        // Whoever goes on reads the new state of the project, not the one from before the installation.
+        await bar.ask(() => (bar.packages || bar.project && bar.tool === 'pytest' ? refreshProjects({ wait: true }) : checkTools())).catch(() => {});
+        if (mine()) runWithInstance(bar.instance, () => setupIsDone(bar));
+    }
+
+    function setupIsDone(bar) {
+        if (bar.goOn && !bar.wanted) {
+            bar.phase = 'there';
+            drawMissing(bar);
+        } else goOnWithWish(bar);
+    }
+
+    // The bar is gone before the wish goes on, because that may draw something else in its place.
+    function goOnWithWish(bar) {
+        const { goOn } = bar;
+        const open = missingIsOpen(bar);
+        takeMissingAway(bar);
+        if (open && goOn) goOn();
+    }
+
+    // For what the user installs somewhere else.
+    async function checkMissing(bar) {
+        const { tool } = remedyOfMissing(bar); // For packages it is the program that would install them.
+        Object.assign(bar, { wanted: true, phase: 'checking', hint: '' });
+        drawMissing(bar);
+        const err = await bar.ask(() => checkTools()).then(() => null, reason => reason);
+        if (!missingIsOpen(bar)) return;
+        runWithInstance(bar.instance, () => {
+            const there = !err && hasTool(tool) === true;
+            if (there && tool === bar.tool) return setupIsDone(bar);
+            Object.assign(bar, { wanted: false, phase: 'offer', hint: err ? codeText('run', err) : there ? '' : tr('codeStudio.missingStill', '{{name}} is still not there.', { name: TOOLS_MODEL.TOOLS[tool] || tool }) });
+            return drawMissing(bar);
+        });
+    }
+
+    /* ---- What it says ---- */
+
+    function missingView(bar) {
+        const remedy = remedyOfMissing(bar);
+        const text = runText(remedy.text);
+        const locked = canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        const output = bar.run && findRun(bar.run.id) ? [{ id: 'output', label: tr('codeStudio.missingOutput', 'Show output'), icon: 'terminal', run: () => showRun(bar.run.id) }] : [];
+        // Without its packages a program may still do what the user wants to see. Without its tool it does not start at all.
+        const anyway = bar.packages && bar.goOn ? [{ id: 'anyway', label: tr('codeStudio.missingAnyway', 'Start anyway'), run: () => goOnWithWish(bar), locked }] : [];
+        const install = again => ({ id: 'install', label: again ? tr('codeStudio.tryAgain', 'Try again') : setupLabel(remedy.tool), primary: true, run: () => startMissing(bar), locked });
+        const command = remedy.action === 'install' ? { command: remedy.command, dir: remedy.dir } : {};
+        switch (bar.phase) {
+            case 'starting':
+            case 'running': {
+                const view = bar.run && bar.phase === 'running' ? viewOfRun(findRun(bar.run.id) || bar.run) : null;
+                const lost = !!view && view.state === 'unknown';
+                return { icon: lost ? 'warning' : 'loading', tone: lost ? 'warning' : '', text: lost ? runText(view.word) : setupIsRunning(remedy.tool), note: '', actions: output, ...command };
+            }
+            case 'checking': return { icon: 'loading', text: tr('codeStudio.missingChecks', 'Checking whether everything is there…'), actions: [] };
+            case 'there': return { icon: 'success', tone: 'success', text: setupIsThere(remedy.tool), actions: [{ id: 'go', label: tr('codeStudio.missingGoOn', 'Continue'), primary: true, run: () => goOnWithWish(bar), locked }] };
+            case 'failed': {
+                const { word, detail } = viewOfRun(bar.run);
+                return { icon: 'error', tone: 'danger', text: tr('codeStudio.missingFailed', 'The installation has failed.'), note: [word, detail].map(runText).filter(Boolean).join('. '), actions: [install(true), ...output, ...anyway], ...command };
+            }
+            default: break;
+        }
+        const icon = bar.packages ? 'package' : 'build';
+        if (remedy.offline) {
+            const settings = { id: 'settings', label: tr('codeStudio.missingSettings', 'Open settings'), icon: 'external', primary: true, run: () => openConfigPage('virtual_desktop') };
+            return { icon: 'offline', tone: 'warning', text: tr('codeStudio.missingOffline', 'The workspace has no network access.'), note: text, actions: [settings, ...anyway], ...command };
+        }
+        if (remedy.action === 'install') {
+            const stopped = bar.phase === 'stopped' ? tr('codeStudio.missingStopped', 'The installation was stopped.') : '';
+            return { icon, tone: 'warning', text: stopped || text, note: [runText(remedy.note), locked].filter(Boolean).join(' '), actions: [install(!!stopped), ...(stopped ? output : []), ...anyway], ...command };
+        }
+        const check = { id: 'check', label: tr('codeStudio.toolsCheck', 'Check again'), icon: 'refresh', run: () => checkMissing(bar) };
+        const renew = { id: 'renew', label: commandLabel('workspace-renew'), primary: true, run: () => runCommand('workspace-renew'), locked };
+        // The local workspace gets no Docker while it runs, so looking again finds nothing.
+        const helps = remedy.action === 'renew' ? [renew] : bar.tool === 'docker' && !workspaceIsRemote() ? [] : [check];
+        return { icon, tone: 'warning', text, note: bar.hint, actions: [...helps, ...anyway] };
+    }
+
+    function setupIsRunning(tool) {
+        return tool.endsWith('-packages') ? tr('codeStudio.missingRunsPackages', 'The packages are being installed…') : tr('codeStudio.missingRuns', '{{name}} is being installed…', { name: TOOLS_MODEL.TOOLS[tool] || tool });
+    }
+
+    function setupIsThere(tool) {
+        return tool.endsWith('-packages') ? tr('codeStudio.missingTherePackages', 'The packages are there now.') : tr('codeStudio.missingThere', '{{name}} is there now.', { name: TOOLS_MODEL.TOOLS[tool] || tool });
+    }
+
+    // Only what is different is written: a button that stays keeps the keyboard, and nothing is read out twice.
+    function drawMissing(bar) {
+        const { element } = bar;
+        if (!missingIsOpen(bar)) return;
+        const view = missingView(bar);
+        const part = name => element.querySelector('.cs-missing-' + name);
+        const focused = element.contains(document.activeElement);
+        element.dataset.phase = bar.phase;
+        const sign = part('sign');
+        setAttribute(sign, 'data-cs-tone', view.tone || 'muted');
+        if (sign.dataset.sign !== view.icon) {
+            sign.dataset.sign = view.icon;
+            sign.innerHTML = view.icon === 'loading' ? '<span class="cs-loader"></span>' : csIcon(view.icon, 16);
+        }
+        setText(part('text'), view.text);
+        setText(part('note'), view.note || '');
+        setText(part('command'), view.command || '');
+        setText(part('where'), view.command && view.dir ? tr('codeStudio.missingWhere', 'In the folder {{folder}}', { folder: RUNS.cleanLabel(view.dir, 80) }) : '');
+        syncChildren(part('actions'), view.actions.map(action => ({ ...action, key: action.id })), () => {
+            const button = studioButton('cs-btn is-small', () => {
+                const action = missingView(bar).actions.find(item => item.id === button.dataset.key);
+                if (action && !action.locked) action.run();
+            });
+            button.innerHTML = '<span></span><span></span>';
+            return button;
+        }, (button, action) => {
+            button.classList.toggle('is-primary', !!action.primary);
+            setIcon(button.firstChild, action.icon || '', 14);
+            setText(button.lastChild, action.label);
+            button.disabled = !!action.locked;
+            setAttribute(button, 'title', action.locked || null);
+        });
+        if (focused && !element.contains(document.activeElement)) (element.querySelector('.cs-missing-actions button:not(:disabled)') || part('command')).focus({ preventScroll: true });
+        // The screen of a program above the bar gets the room that is left.
+        const height = element.offsetHeight;
+        if (height !== bar.height) {
+            bar.height = height;
+            fitTerminals();
+        }
+    }
+
+    // The projects learn from the runs before the bars look at them.
+    function noteTroubles() {
+        const runs = studioRuns().map(({ kind, entry, state: phase, exit_code: code, cwd, argv, command }) => ({
+            task: kind === 'task', entry, state: phase, exit_code: code, dir: codeStudioDesktopPath(cwd), program: String(Array.isArray(argv) && argv.length ? argv[0] : command || '').trim().split(/\s/)[0]
+        }));
+        studioProjects().forEach(project => {
+            const setup = tool => setupKey({ dir: project.dir, tool });
+            project.trouble = TOOLS_MODEL.packagesTrouble(project, runs, { node: setup('node-packages'), python: setup('python-packages') });
+        });
+    }
+
+    ['runs', 'projects'].forEach(name => on(name, noteTroubles));
+    ['runs', 'tools', 'projects', 'workspace'].forEach(name => on(name, () => { if (state.missingBars) Array.from(state.missingBars).forEach(updateMissing); }));
+
+;
+/* ui/js/desktop/apps/code-studio/container-update-model.js */
+/* Renewing the container of the local workspace: what each answer of the server means. Texts are labels { key, text, vars }.
+     renewalStep(before, now)   before: the job that is followed, now: "update" of GET /status
+                                => 'runs', 'ended' or 'gone' (AuraGo has started anew and knows nothing about it any more)
+     renewalWords(job)          { text, detail, tone } for a job that runs or has ended
+     renewalRefused(err)        the same for a start the server has refused
+     endedSomething(job)        whether programs and terminals were ended by it
+   A code nobody knows gets the general sentence. Pure functions without DOM access. Runs in the code-studio bundle
+   (window.CodeStudioContainerUpdate, behind container-start-model.js) and under node (container-update-model.test.cjs). */
+(function (root, factory) {
+    'use strict';
+    const api = factory(root && root.CodeStudioContainerStartModel);
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioContainerUpdate = api;
+})(typeof window !== 'undefined' ? window : null, CONTAINER => {
+    'use strict';
+
+    // The phases and "failed", the codes of a job or a refusal, and what is left afterwards. The names are those of the server.
+    const STATES = {
+        loading: 'Loading the new image. You can go on working.',
+        ending: 'Ending programs and terminals.',
+        starting: 'Starting the new workspace.',
+        failed: 'The workspace could not be renewed.'
+    };
+    const ERRORS = {
+        local_only: 'Only the local workspace can be renewed. AuraGo does not manage the other ones.',
+        container_busy: 'The workspace is already being renewed.',
+        image_pull_failed: 'The new image could not be loaded.',
+        container_inspect_failed: 'Docker did not give a clear answer about the current workspace.',
+        workspace_missing: 'The folder of the workspace is not there.',
+        container_stop_failed: 'The current workspace could not be stopped.',
+        container_remove_failed: 'The container of the current workspace could not be removed.',
+        container_start_failed: 'The new workspace did not start.',
+        update_canceled: 'The renewal was canceled because settings changed or AuraGo is shutting down.',
+        docker_disabled: 'Docker is switched off. The local workspace needs it.',
+        docker_readonly: 'Docker is read-only. The workspace cannot be renewed.',
+        docker_host_changed: 'The Docker host has just changed. Try again.',
+        desktop_readonly: 'The desktop is read-only. The workspace cannot be renewed.'
+    };
+    const LEFT = {
+        workspace_renewed: 'The workspace runs with the new image. Your files are unchanged. Programs that you installed in the container have to be installed again.',
+        image_current: 'The workspace already has the latest image.',
+        workspace_unchanged: 'Nothing was changed. You can go on working.',
+        workspace_restored: 'The workspace runs with the previous image again. Programs and terminals were ended, and programs installed in the container have to be installed again.',
+        workspace_stopped: 'The workspace is stopped. It starts again as soon as you open a file, a terminal or a program. Your files are unchanged.'
+    };
+
+    function label(name, text) { return { key: 'codeStudio.' + name, text, vars: {} }; }
+    function said(texts, prefix, code) { return Object.hasOwn(texts, code) ? label(`${prefix}_${code}`, texts[code]) : null; }
+    const failed = () => said(STATES, 'updateState', 'failed');
+
+    function renewalStep(before, now) {
+        if (!now || !before || now.started_at !== before.started_at) return 'gone';
+        return CONTAINER.jobRuns(now) ? 'runs' : 'ended';
+    }
+
+    function renewalWords(job) {
+        if (CONTAINER.jobRuns(job)) return { text: said(STATES, 'updateState', job.state === 'failed' ? '' : job.state) || label('renewRuns', 'The workspace is being renewed.'), detail: [], tone: '' };
+        const left = said(LEFT, 'updateMessage', String(job.message_code || ''));
+        if (job.state === 'done') return { text: job.message_code === 'image_current' ? left : label('renewDone', 'The workspace has been renewed.'), detail: job.message_code === 'image_current' ? [] : [left].filter(Boolean), tone: 'success' };
+        return { text: failed(), detail: [said(ERRORS, 'updateError', String(job.code || '')), left].filter(Boolean), tone: 'danger' };
+    }
+
+    // Without a code the server has said only that this user may not.
+    function renewalRefused(err) {
+        const code = String(err && (err.code || err.body && err.body.code) || '');
+        const detail = Number(err && err.status) === 403 && (!code || code === 'desktop_scope_required') ? label('containerAskAdmin', 'Only an administrator of AuraGo may do that.') : said(ERRORS, 'updateError', code);
+        return { text: failed(), detail: detail ? [detail] : [], tone: 'danger' };
+    }
+
+    function endedSomething(job) { return ['workspace_renewed', 'workspace_restored', 'workspace_stopped'].includes(job.message_code); }
+
+    return { STATES, ERRORS, LEFT, renewalStep, renewalWords, renewalRefused, endedSomething };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/container-update.js */
+    // Renewing the container of the local workspace with a newer image. Everything outside of /workspace is lost with the old
+    // one, so it happens only when the user asks for it and has read what that means. For the other parts:
+    //   canRenewWorkspace()    a newer image waits on this computer. Without one there is no button: loading gigabytes only to
+    //                          hear that nothing is newer helps nobody
+    //   askToRenewWorkspace()  the question, and the start of it
+    //   workspaceRenewal()     the job of the server while it runs, else null
+    //   noteRenewal(job)       container-start.js tells what GET /status says about it. A job another page has started is
+    //                          followed as well
+    // The job belongs to the server and goes on without this page. While the old container ends, container-start.js says in every
+    // window what is happening; afterwards the windows go on by themselves.
+
+    const RENEWAL = window.CodeStudioContainerUpdate;
+    const renewal = { job: null, following: false, asked: false };   // One for all windows, because there is one local workspace.
+
+    function canRenewWorkspace() { return !workspaceIsRemote() && !!state.containerInfo && state.containerInfo.update_available === true; }
+
+    function workspaceRenewal() { return CONTAINER_MODEL.jobRuns(renewal.job) ? renewal.job : null; }
+
+    function localWindows() { return Array.from(instances.values()).filter(instance => !workspaceIsRemote(instance)); }
+
+    function noteRenewal(job) {
+        if (!CONTAINER_MODEL.jobRuns(job)) return;
+        renewal.job = job;
+        renewalChanged();
+        if (!renewal.following) followRenewal();
+    }
+
+    async function followRenewal() {
+        renewal.following = true;
+        const lost = [];
+        try {
+            while (localWindows().length && lost.length < CONTAINER_LOST_ANSWERS) {
+                await new Promise(resolve => setTimeout(resolve, CONTAINER_POLL_MS));
+                // Another part may have asked in the meantime. Only this one says how it ended.
+                const status = await readContainerStatus().catch(err => { lost.push(err); });
+                if (!status) continue;
+                lost.length = 0;
+                const step = RENEWAL.renewalStep(renewal.job, status.update);
+                if (step === 'runs') continue;
+                renewalIsOver(step === 'ended' ? status.update : null);
+                return;
+            }
+            renewalIsOver(null, lost.at(-1));
+        } finally {
+            renewal.following = false;
+        }
+    }
+
+    // job: null when nobody knows how it ended.
+    function renewalIsOver(job, err) {
+        renewal.job = null;
+        const words = job ? RENEWAL.renewalWords(job) : { text: { key: 'codeStudio.renewUnknown', text: 'It is not known whether the workspace was renewed.' }, detail: [], tone: 'warning' };
+        const again = { id: 'again', label: tr('codeStudio.tryAgain', 'Try again'), icon: 'refresh', run: askToRenewWorkspace };
+        localWindows().filter(instance => instance.booted).forEach(instance => runWithInstance(instance, () => {
+            const detail = [...words.detail.map(runText), err ? errorText(err) : ''].filter(Boolean).join(' ');
+            const mayAgain = words.tone === 'danger' && canWrite() && canRenewWorkspace();
+            showNotice({ text: runText(words.text), detail, tone: words.tone, stays: words.tone !== 'success' || !!detail, actions: mayAgain ? [again] : [] });
+        }));
+        renewalChanged();
+        // Whoever has missed the container catches up by itself. When nobody has noticed, the screens still have to.
+        if (job && RENEWAL.endedSomething(job) && job.message_code !== 'workspace_stopped' && !containerStart.away && !containerStart.promise) containerReturned();
+    }
+
+    function renewalChanged() {
+        localWindows().forEach(instance => { if (instance.root && isLiveInstance(instance)) runWithInstance(instance, () => { renderStatus(); renderWindowMenus(); emit('container', { back: false }); }); });
+    }
+
+    /* ---- The question ---- */
+
+    async function askToRenewWorkspace() {
+        const instance = state;
+        const ask = requestsOf(instance);
+        if (renewal.asked || workspaceRenewal() || !canWrite() || !canRenewWorkspace()) return;
+        renewal.asked = true;
+        try {
+            const answer = await askChoice({
+                title: tr('codeStudio.renewTitle', 'Renew the workspace?'), message: tr('codeStudio.renewMessage', 'It gets the newer image. You can go on working until that is loaded.'),
+                details: [
+                    tr('codeStudio.renewStays', 'Your projects stay.'),
+                    tr('codeStudio.renewLost', 'You lose programs, logins and SSH keys that you have put into the workspace outside of /workspace.'),
+                    renewalEndsText()
+                ],
+                focus: 'cancel', prose: true, choices: [{ id: 'renew', kind: 'primary', label: tr('codeStudio.renew', 'Renew') }]
+            });
+            if (answer !== 'renew' || !ask.here() || !canWrite(instance)) return;
+            await startRenewal();
+        } catch (err) {
+            if (!isLiveInstance(instance)) return;
+            runWithInstance(instance, () => {
+                const { text, detail, tone } = RENEWAL.renewalRefused(err);
+                showNotice({ text: runText(text), detail: detail.length ? detail.map(runText).join(' ') : errorText(err), tone, stays: true });
+            });
+        } finally {
+            renewal.asked = false;
+        }
+    }
+
+    function renewalEndsText() {
+        const count = activeRuns().length;
+        const terminals = tr('codeStudio.renewTerminals', 'Terminals are closed.');
+        if (runsTrouble()) return `${tr('codeStudio.renewEndsPrograms', 'Running programs are ended.')} ${terminals}`;
+        if (!count) return `${tr('codeStudio.renewEndsNone', 'No program is running at the moment.')} ${terminals}`;
+        return `${count === 1 ? tr('codeStudio.renewEndsOne', '1 running program is ended.') : tr('codeStudio.renewEnds', '{{count}} running programs are ended.', { count: formatNumber(count) })} ${terminals}`;
+    }
+
+    // It is about the computer AuraGo runs on, whatever the window shows by the time the user answers.
+    async function startRenewal() {
+        try {
+            const answer = await sendRequest('/api/code-studio/container/update', { method: 'POST' }, WS_MODEL.LOCAL_ID);
+            noteRenewal(answer.update);
+        } catch (err) {
+            // Another page was faster, or the answer was lost: then the status knows more.
+            if (err.status && err.code !== 'container_busy') throw err;
+            await readContainerStatus();
+            if (!workspaceRenewal()) throw err;
+        }
+    }
+
+    registerStudioCommands('file', [
+        ['workspace-renew', () => tr('codeStudio.renewAsk', 'Renew workspace…'), {
+            icon: 'container', writes: true, run: () => askToRenewWorkspace(), when: () => canRenewWorkspace() && !workspaceRenewal(),
+            why: () => (workspaceIsRemote() ? tr('codeStudio.updateError_local_only', 'Only the local workspace can be renewed. AuraGo does not manage the other ones.')
+                : workspaceRenewal() ? tr('codeStudio.updateError_container_busy', 'The workspace is already being renewed.') : tr('codeStudio.renewNothing', 'There is no newer image on this computer'))
+        }]
+    ]);
+
+    registerStatusItem({
+        id: 'renewal', side: 'left', order: 45,
+        render() {
+            const job = workspaceIsRemote() ? null : workspaceRenewal();
+            return job ? { busy: true, text: tr('codeStudio.renewShort', 'Workspace is being renewed'), title: runText(RENEWAL.renewalWords(job).text), run: () => showTools() } : null;
+        }
+    });
+
+;
+/* ui/js/desktop/apps/code-studio/tools-list-model.js */
+/* What the tab "Tools" says: which programs a project needs, and what each program of the workspace is for, in words for
+   somebody who has never heard its name.
+     needsOf(project, tools)                    [{ id, name, purpose, tool | packages, there }], in the order in which they are needed
+     toolGroups({ tools, remote, image })       [{ id, title, rows: [{ id, name, purpose, example, there }] }]
+   tools is the answer of GET /tools, there is true, false or null while nobody knows. Texts are labels { key, text, vars }. What
+   helps when one is missing says tools-model.js. Pure functions without DOM access. Runs in the code-studio bundle
+   (window.CodeStudioToolsList, behind tools-model.js) and under node (tools-list-model.test.cjs). */
+(function (root, factory) {
+    'use strict';
+    const api = factory(root && root.CodeStudioToolsModel);
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioToolsList = api;
+})(typeof window !== 'undefined' ? window : null, TOOLS_MODEL => {
+    'use strict';
+
+    function label(name, text, vars) { return { key: 'codeStudio.' + name, text, vars: vars || {} }; }
+
+    // The image AuraGo brings has these besides those the server looks for. In another image nobody knows.
+    const BUNDLED = { pip: 'pip, venv', tsx: 'tsx', tsc: 'TypeScript', gcc: 'gcc' };
+    const OWN_IMAGE = /^ghcr\.io\/antibyte\/aurago-code-studio(?:[:@]|$)/;
+
+    // id: [purpose, example]. An example can be typed as it is; the two debuggers without one are started by Code Studio.
+    const ABOUT = {
+        node: ['toolForNode', 'Runs JavaScript outside of the browser: servers, scripts and building web pages.', 'node server.js'],
+        go: ['toolForGo', 'Turns Go code into a program and starts it.', 'go run .'],
+        python3: ['toolForPython', 'Runs Python programs, from a small script to a web server.', 'python3 main.py'],
+        cargo: ['toolForRust', 'Builds and starts Rust programs and fetches the packages they use.', 'cargo run'],
+        wasbas_dev: ['toolForWasbas', 'Checks and starts WasBas programs.', 'wasbas-dev run .'],
+        npm: ['toolForNpm', 'Fetches the packages of a JavaScript project and starts its scripts.', 'npm install'],
+        pnpm: ['toolForPnpm', 'Does the same as npm, but faster and with less space on the disk.', 'pnpm install'],
+        yarn: ['toolForYarn', 'Does the same as npm. Some projects ask for it.', 'yarn install'],
+        bun: ['toolForBun', 'Runs JavaScript and fetches packages, all in one. Some projects ask for it.', 'bun install'],
+        pip: ['toolForPip', 'Fetch packages for Python and keep them in a folder of the project.', 'python3 -m venv .venv'],
+        uv: ['toolForUv', 'Does the same as pip and venv, but much faster. Some projects ask for it.', 'uv sync'],
+        poetry: ['toolForPoetry', 'Looks after the packages of a Python project. Some projects ask for it.', 'poetry install'],
+        make: ['toolForMake', 'Carries out the tasks a project has written down in its Makefile, such as building and testing.', 'make'],
+        tsx: ['toolForTsx', 'Starts a TypeScript file right away.', 'tsx main.ts'],
+        tsc: ['toolForTsc', 'Checks TypeScript code and turns it into JavaScript.', 'tsc --noEmit main.ts'],
+        gcc: ['toolForGcc', 'Turns C code into a program.', 'gcc main.c -o main'],
+        pytest: ['toolForPytest', 'Runs the tests of a Python project and says what is wrong.', 'python3 -m pytest'],
+        git: ['toolForGit', 'Remembers every version of your files and exchanges them with others.', 'git status'],
+        bash: ['toolForBash', 'Understands the commands you type in the terminal.', 'bash script.sh'],
+        docker: ['toolForDocker', 'Starts programs that are packed together with everything they need.', 'docker compose up'],
+        dlv: ['toolForDelve', 'Stops a Go program at any line, so that you can look inside.', 'dlv debug .'],
+        debugpy: ['toolForDebugpy', 'Stops a Python program at any line, so that you can look inside.', ''],
+        js_debug: ['toolForJsDebug', 'Stops a JavaScript or TypeScript program at any line, so that you can look inside.', '']
+    };
+    const GROUPS = [
+        ['languages', label('toolsLanguages', 'Programming languages'), ['node', 'go', 'python3', 'cargo', 'wasbas_dev']],
+        ['packages', label('toolsPackages', 'Fetching packages'), ['npm', 'pnpm', 'yarn', 'bun', 'pip', 'uv', 'poetry']],
+        ['build', label('toolsBuild', 'Building and testing'), ['make', 'tsx', 'tsc', 'gcc', 'pytest']],
+        ['work', label('toolsWork', 'Git, terminal and containers'), ['git', 'bash', 'docker']],
+        ['debug', label('toolsDebug', 'Finding bugs'), ['dlv', 'debugpy', 'js_debug']]
+    ];
+
+    function isThere(tools, id) { return typeof (tools || {})[id] === 'boolean' ? tools[id] : null; }
+
+    function describe(id, there) {
+        const [name, text, example] = ABOUT[id];
+        return { id, name: BUNDLED[id] || TOOLS_MODEL.TOOLS[id] || id, purpose: label(name, text), example, there };
+    }
+
+    // What is there comes first, in the order above.
+    function toolGroups({ tools = {}, remote = false, image = '' } = {}) {
+        const bundled = !remote && OWN_IMAGE.test(String(image || ''));
+        return GROUPS.map(([id, title, ids]) => {
+            const rows = ids.map(tool => describe(tool, Object.hasOwn(BUNDLED, tool) ? bundled || null : isThere(tools, tool))).filter(row => row.there !== null);
+            return { id, title, rows: [...rows.filter(row => row.there), ...rows.filter(row => !row.there)] };
+        }).filter(group => group.rows.length);
+    }
+
+    function packagesOf(project) {
+        if (project.kinds.includes('node') && project.packages && project.packages !== 'none') return { packages: 'node', there: project.packages === 'installed' };
+        if (project.kinds.includes('python') && project.dependencies.length) return { packages: 'python', there: TOOLS_MODEL.missingPackages(project) !== 'python' };
+        return null;
+    }
+
+    // A desktop app needs no program to be published, and Git is there for every project.
+    function needsOf(project, tools) {
+        if (!project) return [];
+        const kinds = { node: ['node', project.manager || 'npm'], go: ['go'], python: ['python3'], rust: ['cargo'], wasbas: ['wasbas_dev'], make: ['make'], compose: ['docker'] };
+        const ids = Array.from(new Set(project.kinds.flatMap(kind => (Object.hasOwn(kinds, kind) ? kinds[kind] : []))));
+        const needs = ids.map(id => ({ ...describe(id, isThere(tools, id)), tool: id }));
+        const packages = packagesOf(project);
+        return packages ? [...needs, { id: 'packages', name: label('toolProjectPackages', 'Packages'), purpose: label('toolForPackages', 'Code of others that this project builds on.'), example: '', ...packages }] : needs;
+    }
+
+    return { toolGroups, needsOf };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/tools-view.js */
+    // The tab "Tools": what the project needs, then which programs the workspace has and what each of them is good for.
+    //   showTools()   opens it
+    // The words are in tools-list-model.js. A missing tool gets the bar of missing-bar.js, so its command can be read before
+    // it runs. A container that sleeps goes on sleeping until the user wakes it.
+
+    const TOOLS_LIST = window.CodeStudioToolsList;
+    const TOOLS_WAIT_MS = 300;
+
+    registerEditorKind('tools', { title: () => tr('codeStudio.tools', 'Tools'), icon: () => 'build', mount: mountTools });
+
+    // The project is the one the user has in front of them now. In the tab itself there is no file that says so.
+    function showTools() {
+        const project = activeProject();
+        const open = state.openTabs.find(tab => tab.kind === 'tools');
+        openEditorKind('tools', project ? { projectDir: project.dir } : open ? {} : { projectDir: null });
+    }
+
+    function mountTools(host, tab) {
+        const page = document.createElement('div');
+        page.className = 'cs-tools';
+        page.innerHTML = `<div class="cs-tools-list cs-scroll" tabindex="-1"><div class="cs-tools-page">
+                <header class="cs-tools-head"><h2>${esc(tr('codeStudio.toolsShow', 'Tools of the workspace'))}</h2><span class="cs-tools-time"></span></header>
+                <div class="cs-tools-renewal"></div><p class="cs-tools-trouble" role="status" hidden></p><div class="cs-tools-state"></div>
+                <section class="cs-tools-project" hidden></section><div class="cs-tools-groups"></div>
+            </div></div>`;
+        const part = name => page.querySelector('.cs-tools-' + name);
+        const view = {
+            page, tab, part, list: part('list'), loading: false, slow: false, error: null, timer: 0,
+            again: studioButton('cs-btn is-small', () => loadTools(view, { refresh: true })), opened: new Set() // rows whose command the user has asked for
+        };
+        view.again.dataset.toolsCheck = '';
+        view.again.innerHTML = '<span></span><span></span>';
+        part('head').append(view.again);
+        host.append(page);
+        const off = [
+            ...['tools', 'projects', 'runs'].map(name => on(name, () => drawTools(view))),
+            on('workspace', () => { view.opened.clear(); loadTools(view); }),
+            on('container', ({ back }) => (back ? loadTools(view) : drawTools(view)))
+        ];
+        const policy = bind(() => drawTools(view));
+        document.addEventListener('aurago:desktop-policy', policy);
+        // Whether a newer image waits is only known after asking, and it can have come since the window was opened.
+        if (!workspaceIsRemote()) readContainerStatus().then(bind(() => drawTools(view)), () => {});
+        loadTools(view);
+        view.list.scrollTop = tab.toolsTop || 0;
+        return {
+            focus: () => view.list.focus({ preventScroll: true }),
+            dispose: () => {
+                tab.toolsTop = view.list.scrollTop;
+                clearTimeout(view.timer);
+                off.forEach(stop => stop());
+                document.removeEventListener('aurago:desktop-policy', policy);
+                page.querySelectorAll('.cs-tools-slot').forEach(closeToolBar);
+            }
+        };
+    }
+
+    async function loadTools(view, { refresh = false } = {}) {
+        if (refresh && view.loading) return;
+        const instance = state;
+        const ask = requestsOf(instance);
+        const turn = view.turn = Symbol();
+        view.loading = true;
+        clearTimeout(view.timer);
+        view.timer = setTimeout(bind(() => { view.slow = true; drawTools(view); }), TOOLS_WAIT_MS);
+        drawTools(view);
+        const looks = [refresh ? checkTools() : workspaceTools()];
+        if (refresh) looks.push(refreshProjects(), ...(workspaceIsRemote() ? [] : [readContainerStatus()]));
+        const [tools] = await Promise.allSettled(looks);
+        if (view.turn !== turn) return;
+        clearTimeout(view.timer);
+        Object.assign(view, { loading: false, slow: false, error: tools.status === 'rejected' ? tools.reason : null });
+        if (view.page.isConnected && ask.here()) runWithInstance(instance, () => drawTools(view));
+    }
+
+    /* ---- Drawing ---- */
+
+    // Written anew after every event, so only what is different: a bar with a running installation and the keyboard stay.
+    function drawTools(view) {
+        const { part, again, error } = view;
+        const { answer, at } = knownTools();
+        const asleep = !workspaceIsRemote() && !!error && !!CONTAINER_MODEL.needOfError(error);
+        const shown = !!answer && !asleep;
+        setIcon(again.firstChild, view.loading ? '' : 'refresh', 14);
+        again.firstChild.classList.toggle('cs-loader', view.loading);
+        setText(again.lastChild, view.loading ? tr('codeStudio.toolsChecking', 'Checking…') : tr('codeStudio.toolsCheck', 'Check again'));
+        setAttribute(again, 'aria-disabled', view.loading ? 'true' : null);
+        again.hidden = asleep || (!answer && !error);
+        const time = shown && at ? new Intl.DateTimeFormat(document.documentElement.lang || undefined, { timeStyle: 'short' }).format(at) : '';
+        setText(part('time'), time ? tr('codeStudio.toolsTime', 'Checked at {{time}}', { time }) : '');
+        const trouble = part('trouble');
+        trouble.hidden = !(shown && error);
+        setText(trouble, shown && error ? tr('codeStudio.toolsOld', 'The tools could not be checked again. This is what was there before. {{reason}}', { reason: codeText('run', error) }) : '');
+        drawToolsState(view, shown ? null : toolsPage(view, asleep));
+        drawRenewal(view);
+        drawToolsProject(view, shown ? answer.tools : null);
+        const groups = shown ? TOOLS_LIST.toolGroups({ tools: answer.tools, remote: workspaceIsRemote(), image: (state.containerInfo || {}).image }) : [];
+        syncChildren(part('groups'), groups.map(group => ({ key: group.id, group })), () => {
+            const section = document.createElement('section');
+            section.innerHTML = '<h3></h3><div class="cs-tools-rows" role="list"></div>';
+            return section;
+        }, (section, { group }) => {
+            setText(section.firstChild, runText(group.title));
+            syncChildren(section.lastChild, group.rows.map(row => ({ key: row.id, row })), createToolRow, (element, { row }) => updateToolRow(view, element, row, toolRowHelp(row)));
+        });
+    }
+
+    // What stands in the place of the list: { icon, title, hint, actions, role }, or a spinner once it takes a moment.
+    function toolsPage(view, asleep) {
+        if (!workspaceIsRemote()) {
+            const note = containerNote();
+            if (note) return { ...note, hint: note.text };
+        }
+        if (view.loading) return view.slow ? { busy: true, title: tr('codeStudio.toolsReading', 'Looking for the tools…'), hint: '', actions: [] } : null;
+        if (asleep) {
+            // The event "container" comes only when a window has missed the container before.
+            const look = () => startContainer({ ask: true }).then(bind(() => { if (view.page.isConnected) loadTools(view); }));
+            const start = { id: 'start', label: tr('codeStudio.toolsStart', 'Start'), icon: 'container', primary: true, run: look };
+            return { icon: 'container', title: tr('codeStudio.toolsAsleep', 'The workspace is asleep'), hint: tr('codeStudio.toolsAsleepHint', 'Start it to see its tools.'), actions: [start] };
+        }
+        const again = { id: 'again', label: tr('codeStudio.tryAgain', 'Try again'), icon: 'refresh', run: () => loadTools(view, { refresh: true }) };
+        return { icon: 'error', title: codeText('run', view.error || 'tools_unavailable'), hint: '', actions: [again], role: 'alert' };
+    }
+
+    function drawToolsState(view, said) {
+        const host = view.part('state');
+        const signature = said ? JSON.stringify([said.icon, !!said.busy, said.title, said.hint, said.actions.map(action => action.label)]) : '';
+        if ((host.dataset.shown || '') === signature) return;
+        const focused = host.contains(document.activeElement);
+        host.dataset.shown = signature;
+        host.innerHTML = said ? emptyPage(said.icon || 'build', said.title, said.hint, {
+            role: said.role || 'status',
+            actions: said.actions.map(action => `<button type="button" class="cs-btn${action.primary ? ' is-primary' : ''}" data-tools-action="${esc(action.id)}">${action.icon ? csIcon(action.icon, 14) : ''}<span>${esc(action.label)}</span></button>`).join('')
+        }) : '';
+        if (said && said.busy) host.querySelector('.cs-empty > svg').replaceWith(Object.assign(document.createElement('span'), { className: 'cs-loader', ariaHidden: 'true' }));
+        host.querySelectorAll('[data-tools-action]').forEach(button => button.addEventListener('click', bind(() => {
+            Promise.resolve(said.actions.find(action => action.id === button.dataset.toolsAction).run()).catch(() => { /* The page says why. */ });
+        })));
+        if (focused) (host.querySelector('button') || view.list).focus({ preventScroll: true });
+    }
+
+    /* ---- An older image ---- */
+
+    function drawRenewal(view) {
+        const host = view.part('renewal');
+        const job = workspaceIsRemote() ? null : workspaceRenewal();
+        const { answer } = knownTools();
+        const waits = canRenewWorkspace();
+        const old = !workspaceIsRemote() && !!answer && answer.image_outdated;
+        host.hidden = !job && !waits && !old;
+        if (host.hidden) {
+            host.replaceChildren();
+            return;
+        }
+        if (!host.firstChild) {
+            host.innerHTML = '<div class="cs-card cs-tools-old"><span></span><div role="status"><p></p><p></p></div></div>';
+            host.firstChild.append(studioButton('cs-btn is-small', () => runCommand('workspace-renew')));
+        }
+        const [sign, words, renew] = host.firstChild.children;
+        const locked = canWrite() ? null : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        setIcon(sign, job ? '' : 'info', 16);
+        sign.classList.toggle('cs-loader', !!job);
+        setText(words.firstChild, job ? tr('codeStudio.renewRuns', 'The workspace is being renewed.') : old ? tr('codeStudio.renewOld', 'This workspace uses an older image. The debuggers are missing.') : tr('codeStudio.renewWaits', 'There is a newer image for this workspace.'));
+        setText(words.lastChild, job ? runText(RENEWAL.renewalWords(job).text)
+            : [old ? tr('codeStudio.renewOldRest', 'Everything else works as before.') : '', !waits ? tr('codeStudio.renewNotHere', 'A newer image is not on this computer yet.') : ''].filter(Boolean).join(' '));
+        words.lastChild.hidden = !words.lastChild.textContent;
+        renew.hidden = !!job || !waits;
+        renew.disabled = !!locked;
+        setAttribute(renew, 'title', locked);
+        setText(renew, commandLabel('workspace-renew'));
+    }
+
+    /* ---- What the project needs ---- */
+
+    function drawToolsProject(view, tools) {
+        const section = view.part('project');
+        const projects = studioProjects();
+        const project = tools ? projects.find(other => other.dir === view.tab.projectDir) || activeProject() || projects[0] || null : null;
+        const needs = project ? TOOLS_LIST.needsOf(project, tools) : [];
+        section.hidden = !needs.length && !(project && projects.length > 1);
+        if (section.hidden) {
+            section.querySelectorAll('.cs-tools-slot').forEach(closeToolBar);
+            section.replaceChildren();
+            return;
+        }
+        if (!section.firstChild) {
+            section.innerHTML = '<div class="cs-tools-for"><h3></h3></div><div class="cs-tools-rows" role="list"></div><p class="cs-tools-none"></p>';
+            const choice = document.createElement('select');
+            choice.className = 'cs-field';
+            choice.addEventListener('change', bind(() => {
+                view.tab.projectDir = choice.value;
+                drawTools(view);
+            }));
+            section.firstChild.append(choice);
+        }
+        const [title, choice] = section.firstChild.children;
+        const many = projects.length > 1;
+        setText(title, many ? tr('codeStudio.toolsNeeds', 'What the project needs') : tr('codeStudio.toolsNeedsNamed', 'What “{{name}}” needs', { name: RUNS.cleanLabel(PROJECTS.projectLabel(project, projects)) }));
+        choice.hidden = !many;
+        setAttribute(choice, 'aria-label', tr('codeStudio.toolsProject', 'Project'));
+        syncChildren(choice, projects.map(other => ({ key: 'dir:' + other.dir, other })), ({ other }) => Object.assign(document.createElement('option'), { value: other.dir }), (option, { other }) => setText(option, RUNS.cleanLabel(PROJECTS.projectLabel(other, projects))));
+        choice.value = project.dir;
+        const none = section.lastChild;
+        none.hidden = needs.length > 0;
+        setText(none, needs.length ? '' : tr('codeStudio.toolsNeedsNone', 'It needs no tools.'));
+        // Another project gets rows of its own: a bar belongs to the project it was opened for.
+        const rows = section.children[1];
+        const keys = needs.map(row => `${project.dir}|${row.id}`);
+        Array.from(rows.children).filter(element => !keys.includes(element.dataset.key)).forEach(element => closeToolBar(element.querySelector('.cs-tools-slot')));
+        // The examples are for the list below: "node server.js" is not how this project starts.
+        syncChildren(rows, needs.map((row, index) => ({ key: keys[index], row: { ...row, example: '' } })), createToolRow, (element, { row }) => updateToolRow(view, element, row, {
+            what: { project, ...(row.packages ? { packages: row.packages } : { tool: row.tool }) },
+            always: row.there === false, again: row.packages && row.there ? tr('codeStudio.toolsAgain', 'Install again') : ''
+        }));
+    }
+
+    // Without a project: only what goes into the home folder can be installed from here, for the rest a sentence says who can.
+    function toolRowHelp(row) {
+        if (row.there !== false) return {};
+        const remedy = toolRemedy(row.id);
+        return remedy.action === 'install' ? { what: { tool: row.id }, again: setupLabel(row.id) } : { hint: runText(remedy.text) };
+    }
+
+    /* ---- One row ---- */
+
+    function createToolRow({ row }) {
+        const element = document.createElement('div');
+        element.className = 'cs-tools-row';
+        setAttribute(element, 'role', 'listitem');
+        element.dataset.tool = row.id;
+        element.innerHTML = `<div class="cs-tools-line"><span class="cs-tools-sign" aria-hidden="true"></span><div class="cs-tools-words"><span class="cs-tools-name"></span><span class="cs-tools-purpose"></span></div>
+            <div class="cs-tools-side"></div><span class="cs-tools-there"></span></div><div class="cs-tools-slot" hidden></div>`;
+        return element;
+    }
+
+    // help: { hint, what, always, again }. what is for showMissing(). always: the bar is there as long as something is missing;
+    // otherwise it opens with a button that says again.
+    function updateToolRow(view, element, row, { hint = '', what = null, always = false, again = '' }) {
+        const part = name => element.querySelector('.cs-tools-' + name);
+        const { there } = row;
+        const slot = part('slot');
+        const works = !!slot.firstChild && ['starting', 'running', 'checking'].includes(slot.firstChild.dataset.phase);
+        setAttribute(element, 'data-there', there === null ? 'unknown' : String(there));
+        setIcon(part('sign'), there ? 'check' : there === null ? 'info' : 'warning', 15);
+        setText(part('name'), typeof row.name === 'string' ? row.name : runText(row.name));
+        setText(part('purpose'), [runText(row.purpose), always ? '' : hint].filter(Boolean).join(' '));
+        setText(part('there'), there ? tr('codeStudio.toolThere', 'there') : there === null ? tr('codeStudio.toolUnknown', 'not checked') : row.packages ? tr('codeStudio.toolsPackagesMissing', 'missing') : tr('codeStudio.toolMissing', 'missing'));
+        const { key } = element.dataset;
+        const bar = !!what && (always || works || view.opened.has(key));
+        const items = [
+            ...(there && row.example ? [{ key: 'example', className: 'cs-tools-example', label: row.example, title: tr('codeStudio.toolsCopy', 'Copy {{command}}', { command: row.example }), icon: 'copy', run: () => copyTextToClipboard(row.example) }] : []),
+            ...(what && again && !always ? [{ key: 'again', className: 'cs-btn is-small', label: again, title: null, icon: '', pressed: bar, run: () => toggleToolBar(view, key) }] : [])
+        ];
+        element.csToolActions = items;
+        syncChildren(part('side'), items, item => {
+            const button = studioButton(item.className, () => element.csToolActions.find(other => other.key === item.key).run());
+            button.innerHTML = '<span></span><span></span>';
+            return button;
+        }, (button, item) => {
+            setText(button.firstChild, item.label);
+            setIcon(button.lastChild, item.icon, 13);
+            setAttribute(button, 'title', item.title);
+            setAttribute(button, 'aria-label', item.title);
+            setAttribute(button, 'aria-expanded', item.pressed === undefined ? null : String(item.pressed));
+        });
+        if (bar) openToolBar(view, key, slot, what, always);
+        else closeToolBar(slot);
+    }
+
+    function toggleToolBar(view, key) {
+        if (!view.opened.delete(key)) view.opened.add(key);
+        drawTools(view);
+    }
+
+    function openToolBar(view, key, slot, what, always) {
+        if (slot.firstChild) return;
+        slot.hidden = false;
+        slot.csRemove = showMissing(slot, { ...what, close: !always });
+        // The bar goes by itself when everything is there, or with its cross.
+        slot.csWatch = new MutationObserver(bind(() => {
+            if (slot.firstChild) return;
+            view.opened.delete(key);
+            closeToolBar(slot);
+            drawTools(view);
+        }));
+        slot.csWatch.observe(slot, { childList: true });
+    }
+
+    function closeToolBar(slot) {
+        if (slot.csWatch) slot.csWatch.disconnect();
+        slot.csWatch = null;
+        if (slot.csRemove) slot.csRemove();
+        slot.csRemove = null;
+        slot.hidden = true;
+    }
+
+    registerStudioCommands('view', [
+        ['tools-show', () => tr('codeStudio.toolsShow', 'Tools of the workspace'), { icon: 'build', run: () => showTools() }]
+    ]);
 
 ;
 /* ui/js/desktop/apps/code-studio/start-model.js */
@@ -68179,7 +69448,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     // not here works on something a menu bar cannot point at (refresh, collapse-all, knowledge); its button is in its view.
     // [label, ids] is a menu inside the menu.
     const STUDIO_MENUS = [
-        ['file', () => tr('desktop.menu_file', 'File'), ['new-file', 'new-folder', 'open-file-dialog', 'upload', '-', 'project-new', 'project-clone', '-', 'workspace-switch', 'workspace-connect', '?workspace-reconnect', '?workspace-disconnect',
+        ['file', () => tr('desktop.menu_file', 'File'), ['new-file', 'new-folder', 'open-file-dialog', 'upload', '-', 'project-new', 'project-clone', '-', 'workspace-switch', 'workspace-connect', '?workspace-reconnect', '?workspace-disconnect', '?workspace-renew',
             '-', 'save', 'save-all', '?reload-from-disk', '?overwrite-on-disk', '?send-email', '-',
             [() => tr('codeStudio.settingsHistory', 'Local history'), ['timeline', '?history-restore', '-', 'history-delete', 'history-delete-all']], '-', '?keep-tab', '?pin-tab', '?move-tab-left', '?move-tab-right', 'close-tab', 'close-others', 'close-saved', 'close-all', 'reopen-tab', '-', 'open-settings', 'color-theme', 'shortcuts']],
         ['edit', () => tr('desktop.menu_edit', 'Edit'), ['undo', 'redo', '?undo-removal', '-', 'find', '?find-next', '?find-previous', '?find-select-all', 'replace', '-', 'search', 'search-replace', '-', 'toggle-comment', 'format-document', '-', 'expand-selection', 'shrink-selection', 'select-next-occurrence', '-',

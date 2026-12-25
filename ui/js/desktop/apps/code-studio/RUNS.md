@@ -22,7 +22,9 @@ Each head comment names what the part offers to others. Models have no DOM and a
 - `run-start-model.js` - What is asked before a start, and what the dialog checks and writes. `run-config-file.js` reads and writes
   `run.json`, `run-dialog.js` is the dialog.
 - `run-crash-model.js`, `run-problems.js` - Problems from the output of a failed run. `run-notice.js` - The end of a run nobody saw.
-- `tools-model.js`, `tools.js`, `tools-view.js`, `missing-bar.js` - Which programs are there and what helps when one is not.
+- `tools-model.js`, `tools.js`, `missing-bar.js` - Which programs are there, what helps when one is not, and the bar that sets it up.
+  `tools-list-model.js`, `tools-view.js` - The tab with every tool: what it is for, an example, what the project needs.
+- `container-update-model.js`, `container-update.js` - The container of the workspace gets a newer image.
 - `test-runners.js`, `test-script.js`, `test-scan.js` - Which tool runs the tests of a project and with which command; the script
   "test" of a `package.json`; the tests in source lines. `test-events.js`, `test-parse-*.js` - What a run says, as the same
   events for every tool. `test-helpers.js`, `test-helpers-python.js` - The programs that report from inside the tools.
@@ -80,6 +82,27 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
 - Verify `TestCodeStudio{Runs,RunFlood,RunControl,RunEntryDialog,RunNews,RunHelp,Projects,PreviewSources}Browser` and `node --test` for
   `run-*`, `project-model`, `tools-model`. The fixture is `ui/code_studio_{runs,run_stream,projects}_fixture_test.go`: `program()` says
   what a command does, `fail()` refuses the next request. Its answers have to stay those of the server.
+
+### Tools, publishing and the newer image
+
+- `showMissing(host, { tool, packages, project, then, close })` is the one place where something is installed. The command is there to be
+  read before it runs, and it runs as a task that can be seen. `then()` is called once, only by the bar whose button was pressed and
+  only while it is open; a failure, a stop, the cross and another workspace take the wish back.
+- `remedyFor` has every command. In the local workspace none needs `sudo`, and for an SSH server only the packages of a project are
+  installed: its package manager is not guessed. Node always runs `install`, never `npm ci`, which deletes what is there first. A
+  Python environment is only made anew (`--clear`) after it has failed to start in a run of this project (`packagesTrouble`).
+- Rust is pinned by version and checksum (`RUSTUP`). A new version changes both checksums and the toolchain together. It goes into the
+  home folder, so its command and its entry have no project folder, and a renewed container loses it: the text says so.
+- Looking at tools never starts a container: local requests go through `sendRequest`. The server looks again every five seconds at
+  most, `checkTools()` waits for that.
+- The question before publishing and the request take their permissions from one value, `publishPlan`. The name in the manifest is
+  text of a stranger: one short line in its own element, never in the title. After `app_permissions_new` the user is asked again, at
+  most twice. An answer that was lost is looked up (`wasPublished`) before anything is sent again.
+- The container is renewed only after the question of `askToRenewWorkspace()`, and without `update_available` there is no button.
+  `container-start.js` hands the job of every status answer to `noteRenewal()`. The event `container` has `{ back: true }` when the
+  container is there again, perhaps another one, and `{ back: false }` while a renewal goes on.
+- Verify `TestCodeStudio{Publish,PublishTrouble,Missing,MissingWindows,Tools}Browser` and `node --test` for `publish-model`,
+  `tools-model`, `tools-list-model`, `container-update-model`, `container-start`.
 
 ### Tests
 
