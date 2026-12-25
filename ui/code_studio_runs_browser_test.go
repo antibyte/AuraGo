@@ -40,8 +40,9 @@ func TestCodeStudioRunsBrowser(t *testing.T) {
 		const idle=lab.halt().hidden;
 		lab.start().click();
 		const at=performance.now();
-		await lab.wait('a sign',()=>csShown(csDeck().querySelector('.cs-run .cs-loader, .cs-run-dot'))&&lab.run());
+		await lab.wait('a sign',()=>csShown(csDeck().querySelector('.cs-run .cs-loader')));
 		const took=performance.now()-at;
+		await lab.wait('its screen',lab.run);
 		await lab.wait('the output',()=>lab.text()==='ready'&&csShown(lab.halt()));
 		return {ok:idle&&took<100&&!lab.below()&&!!document.activeElement.closest('.cm-editor'),idle,took,focus:document.activeElement.className};
 	}`)

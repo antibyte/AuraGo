@@ -97,12 +97,24 @@
         instance.runStarting = (instance.runStarting || 0) + 1;
         renderDeckState();
         try {
-            return await start();
+            await runSignIsPainted();
+            return isLiveInstance(instance) ? await runWithInstance(instance, start) : null;
         } finally {
             runsOnTheirWay.delete(lock);
             instance.runStarting -= 1;
             if (isLiveInstance(instance)) runWithInstance(instance, renderDeckState);
         }
+    }
+
+    // The first screen takes the browser longer than a frame. The sign that something happens is to be seen before that.
+    function runSignIsPainted() {
+        return new Promise(resolve => {
+            const late = setTimeout(resolve, 50); // a hidden page draws nothing
+            requestAnimationFrame(() => setTimeout(() => {
+                clearTimeout(late);
+                resolve();
+            }));
+        });
     }
 
     // packages: false once the user has seen what is missing. Everything has been asked by then.

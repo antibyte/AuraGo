@@ -18,7 +18,7 @@
         if (studioRuns().find(other => (run.entry ? RUNS.sameEntry(other, run.entry) : other.id === id)) !== run) return; // An older one says nothing about now.
         const instance = state;
         const take = () => {
-            if (!isLiveInstance(instance) || findRun(id) !== run) return;
+            if (!isLiveInstance(instance) || !findRun(id)) return; // started again meanwhile
             const source = tr('codeStudio.runProblemSource', 'Start: {{name}}', { name: runName(run) });
             const text = runOutput(id).split('\n').slice(-RUN_PROBLEM_LINES).join('\n');
             const { crashes, rest } = RUN_CRASH.crashesIn(text);
