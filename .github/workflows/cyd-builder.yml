@@ -12,6 +12,8 @@ on:
       - internal/cydcreator/testdata/golden/**
       - internal/cydcreator/generate*.go
       - internal/cydcreator/boards/**
+      - internal/cydcreator/simulation*.go
+      - internal/server/cyd_creator_simulation*.go
       - .github/workflows/cyd-builder.yml
   pull_request:
     paths:
@@ -22,6 +24,8 @@ on:
       - internal/cydcreator/testdata/golden/**
       - internal/cydcreator/generate*.go
       - internal/cydcreator/boards/**
+      - internal/cydcreator/simulation*.go
+      - internal/server/cyd_creator_simulation*.go
       - .github/workflows/cyd-builder.yml
   workflow_dispatch:
     inputs:
@@ -54,7 +58,7 @@ jobs:
             smoke: --all
           - arch: arm64
             runner: ubuntu-24.04-arm
-            smoke: esp32-2432s028r
+            smoke: esp32-2432s028r esp32-8048s043
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     permissions:
@@ -91,9 +95,27 @@ jobs:
             --memory 2g --cpus 2 --pids-limit 512 \
             aurago-cyd-builder:ci cyd-selftest ${{ matrix.smoke }}
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
-        if: matrix.arch == 'amd64'
         with:
           go-version-file: go.mod
+      - name: Boot and operate the compiled firmware in the isolated simulator
+        env:
+          CYD_SIM_IT_IMAGE: aurago-cyd-builder:ci
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          export CYD_SIM_IT_DIR="$RUNNER_TEMP/cyd-sim"
+          if [[ "$ARCH" == arm64 ]]; then
+            export CYD_SIM_IT_ONLY=esp32-2432s028r,esp32-8048s043
+          fi
+          for profile in internal/cydcreator/boards/*.json; do
+            board=$(basename "$profile" .json)
+            if [[ -n "${CYD_SIM_IT_ONLY:-}" && ",$CYD_SIM_IT_ONLY," != *",$board,"* ]]; then continue; fi
+            mkdir -p "$CYD_SIM_IT_DIR/$board"
+            docker run --rm --network none --read-only --cap-drop ALL --user 1000:1000 \
+              -v cyd-ci-work:/fixtures:ro --entrypoint cat "$CYD_SIM_IT_IMAGE" \
+              "/fixtures/selftest-$board/out/merged.bin" > "$CYD_SIM_IT_DIR/$board/merged.bin"
+          done
+          go test -timeout 45m -v -count=1 ./internal/server -run '^TestCYDSimulationLive$'
       - name: Compile the generator goldens with the same container settings (plan 1c)
         if: matrix.arch == 'amd64'
         env:

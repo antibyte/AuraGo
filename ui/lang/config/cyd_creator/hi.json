@@ -1,4 +1,6 @@
 {
+  "config.cyd_creator.simulator_disabled_label": "सिम्युलेटर बंद करें",
+  "config.cyd_creator.simulator_disabled_help": "सिमुलेशन और अपने आप होने वाली स्टार्टअप जाँच बंद हो जाएँगी। फ़र्मवेयर बनाना जारी रख सकते हैं।",
   "config.cyd_creator.agent_title": "एजेंट",
   "config.cyd_creator.build_timeout_seconds_label": "बिल्ड की समय सीमा (सेकंड)",
   "config.cyd_creator.build_title": "बिल्ड कंटेनर",

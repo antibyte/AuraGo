@@ -1342,6 +1342,12 @@ depends on the API, SSE and error contracts below; its side is in `ui/js/desktop
   `docker.read_only` (the builder creates, starts and execs). API gate (`cydCreatorAvailable`): service present and
   `cyd_creator.enabled`, else 503 `CYD_DISABLED`; switched on without a service it adds `details.problem` (storage
   refusal or failed start) and/or `details.restart_required`.
+- Simulation (`cyd_creator_simulation*.go`) uses the verified builder image in one private, offline container
+  per run. Never share compiler mounts or expose emulator ports. Keep the revision check, hard expiry,
+  Docker policy checks and cleanup on cancellation. Only desktop write routes can retry or upgrade a
+  same-origin session. Scope touch, serial output and the optional literal TCP endpoint to that socket.
+  Stop on permission withdrawal. Automatic tests never receive a grant. Verify `TestCYDSimulationIsolation`,
+  `TestCYDSimulationRelayRevocation` and the opt-in `TestCYDSimulationLive` in the builder workflow.
 - Routes (`cyd_creator_routes.go`, handlers in `cyd_creator_handlers.go`, `cyd_creator_build_handlers.go`,
   `cyd_creator_job_handlers.go` and `cyd_creator_devices_handlers.go`): `/api/desktop/cyd-creator/` dispatches
   through `cydCreatorRoutes(s)` (the plan 2 table, plan 3's `cydCreatorJobRoutes` and plan 5's

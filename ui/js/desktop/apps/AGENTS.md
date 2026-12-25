@@ -2824,13 +2824,18 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   (`ui/js/desktop/core/module-loader.js`): core, api, events; then the designer foundation and parts
   above the "plan 4b" marker comment: `geometry`, `model`, `render`, `ui` and `thumbs` (shared helpers:
   `P.ui` for controls and dialogs, `P.thumbs` for device thumbnails), `canvas`, `interact`, `palette`,
-  `inspector-fields`, `icons`, `inspector`, `screens`, `designer`; then `code`, `dock`, `agent`, `home`;
+  `inspector-fields`, `icons`, `inspector`, `screens`, `designer`; then `code`, `simulator`, `dock`, `agent`, `home`;
   then the plan 5 group below the "plan 5" marker comment: `serial`, `firmware-md5`, `flasher`,
   `monitor`, `devices`, `transfer`; then `newproject`, `toolbar`, `panes` and `cyd-creator-app.js` last.
   Keep both marker comments. The shell finds
   `window.CYDCreatorApp = { render, dispose, instances }` through `appGlobalName`. Each shell module stays
   below 1100 lines and starts with a purpose comment, `'use strict'` and `window.CYDCreatorParts`
   (`checkCYDCreatorModule`; `knownOversizedContinuations` does not exempt them; `app.js` is near 900 lines).
+- `cyd-creator-simulator.js` owns the Simulator mode, optional code view, selected build, native-pixel
+  pointer mapping, serial tail and session socket. Keep a live run across mode changes. Newer builds
+  must not replace its identity. Revoke the grant on stop, disposal and restart. Keep startup verdicts
+  distinct from build outcomes in the dock, agent, USB and device actions. Test the narrow shell and
+  screen input in `TestDesktopCYDCreatorShellBrowser` with `AURAGO_RUN_BROWSER_SMOKE=1`.
 - `cyd-creator-home.js` loads the versioned, transparent ImageGen logo from `ui/img/cyd-creator-home.webp`.
   Center it below recent projects within the scroll flow. Keep the alt text empty because the heading names the app.
   The start screen has action cards (`.cydc-action-card`, `--agent` variant; Import ZIP `data-cc-import`), a

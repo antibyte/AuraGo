@@ -529,6 +529,9 @@ func (s *Service) finishBuild(b Build) error {
 	if b.Artifacts == nil {
 		b.Artifacts = []ArtifactInfo{}
 	}
+	if b.Status == BuildSucceeded && s.simulator != nil {
+		b.Simulation = newSimulationResult(b)
+	}
 	err := s.finishBuildOnce(b)
 	for _, delay := range terminalSaveDelays {
 		if err == nil {
@@ -543,6 +546,9 @@ func (s *Service) finishBuild(b Build) error {
 	} else {
 		s.applyRetention(b.ProjectID)
 		s.Emit(b.ProjectID, EventBuildStatus, b.JobID, b.ID, map[string]any{"build": b})
+		if b.Simulation != nil {
+			s.wakeSimulation()
+		}
 	}
 	// Release the worker and waiters even on a permanent storage fault.
 	// WaitBuild checks the persisted state before handing it to a job.
@@ -578,8 +584,8 @@ func (s *Service) finishBuildOnce(b Build) error {
 		}
 		return nil
 	}
-	if err := update(`UPDATE cc_builds SET status=?, error_code=?, diagnostics=?, usage=?, artifacts=?, started_at=?, finished_at=?
-		WHERE id=? AND project_id=?`, b.Status, b.ErrorCode, mustJSON(b.Diagnostics), mustJSON(b.Usage), mustJSON(b.Artifacts),
+	if err := update(`UPDATE cc_builds SET status=?, error_code=?, diagnostics=?, usage=?, artifacts=?, simulation=?, started_at=?, finished_at=?
+		WHERE id=? AND project_id=?`, b.Status, b.ErrorCode, mustJSON(b.Diagnostics), mustJSON(b.Usage), mustJSON(b.Artifacts), mustJSON(b.Simulation),
 		b.StartedAt, b.FinishedAt, b.ID, b.ProjectID); err != nil {
 		return fmt.Errorf("store build result: %w", err)
 	}
@@ -605,6 +611,8 @@ func (s *Service) applyRetention(projectID string) {
 	unlock := s.lockProject(projectID)
 	defer unlock()
 	rows, err := s.db.Query(`SELECT b.id FROM cc_builds b WHERE b.project_id=? AND b.status NOT IN ('queued','running')
+		AND COALESCE(json_extract(b.simulation,'$.status'),'') NOT IN ('queued','running')
+		AND NOT EXISTS (SELECT 1 FROM cc_jobs j WHERE j.project_id=b.project_id AND j.id=b.job_id AND j.status IN ('queued','running','awaiting_confirmation'))
 		AND NOT EXISTS (SELECT 1 FROM cc_devices d WHERE d.project_id=b.project_id
 			AND b.id IN (d.build_id, d.target_build_id, d.rollback_build_id))
 		AND b.id <> (SELECT last_build FROM cc_projects WHERE id=?)
@@ -949,6 +957,10 @@ func (s *Service) BuildFonts(ctx context.Context, buildID string) (string, map[s
 
 // DecodeBacktrace decodes up to 64 addresses against the build's firmware.elf.
 func (s *Service) DecodeBacktrace(ctx context.Context, buildID string, addrs []string) ([]Frame, error) {
+	return s.decodeBacktrace(ctx, buildID, addrs, false)
+}
+
+func (s *Service) decodeBacktrace(ctx context.Context, buildID string, addrs []string, automated bool) ([]Frame, error) {
 	if len(addrs) == 0 || len(addrs) > maxBacktrace {
 		return nil, NewError(CodeBadRequest, fmt.Sprintf("send 1 to %d addresses", maxBacktrace), nil)
 	}
@@ -978,6 +990,20 @@ func (s *Service) DecodeBacktrace(ctx context.Context, buildID string, addrs []s
 	}
 	if err != nil {
 		return nil, s.internalError("decode backtrace", err)
+	}
+	if automated {
+		// The ELF is private. Its checksum is recorded in the verified build manifest.
+		manifest, readErr := s.readArtifact(buildID, ArtifactResultJSON, 2<<20)
+		var result BuildResultFile
+		var expected string
+		for _, a := range b.Artifacts {
+			if a.Name == ArtifactResultJSON {
+				expected = a.SHA256
+			}
+		}
+		if readErr != nil || sha256Hex(manifest) != expected || json.Unmarshal(manifest, &result) != nil || result.Files[ArtifactFirmwareELF].SHA256 != sha256Hex(elf) {
+			return nil, NewError(CodeBuildFailed, "backtrace integrity check failed", nil)
+		}
 	}
 	if s.builder == nil {
 		return nil, NewError(CodeDockerUnavailable, "the build container is not available", nil)

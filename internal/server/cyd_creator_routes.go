@@ -149,6 +149,9 @@ func isCYDCreatorAPIPath(path string) bool { return strings.HasPrefix(path, cydC
 // (GET/HEAD and the read-only POST decode-backtrace) need desktop:read,
 // everything else desktop:admin (spec §16).
 func cydCreatorBearerScope(method, path string) string {
+	if strings.HasSuffix(strings.TrimSuffix(path, "/"), "/simulate") {
+		return desktopScopeAdmin
+	}
 	if method == http.MethodGet || method == http.MethodHead {
 		return desktopScopeRead
 	}

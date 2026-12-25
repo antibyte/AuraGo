@@ -750,6 +750,7 @@ type GameMakerConfig struct {
 // are set in config.go and NormalizeCYDCreatorConfig; the builder settings
 // (image, memory, CPUs, idle stop) are read at startup, the rest live.
 type CYDCreatorConfig struct {
+	SimulatorDisabled       bool                `yaml:"simulator_disabled" json:"simulator_disabled"`
 	Enabled                 bool                `yaml:"enabled" json:"enabled"`
 	BuilderImage            string              `yaml:"builder_image" json:"builder_image"`
 	BuildTimeoutSeconds     int                 `yaml:"build_timeout_seconds" json:"build_timeout_seconds"`

@@ -28,7 +28,13 @@ func formatTime(t time.Time) string { return t.UTC().Format(timeLayout) }
 
 // storeMigrations[i] migrates schema version i to i+1. Append new migrations;
 // never edit a released one. Version 0 is an empty database.
-var storeMigrations = []func(tx *sql.Tx) error{migrateStoreV1, migrateStoreV2}
+var storeMigrations = []func(tx *sql.Tx) error{migrateStoreV1, migrateStoreV2, migrateStoreV3}
+
+func migrateStoreV3(tx *sql.Tx) error {
+	_, err := tx.Exec(`ALTER TABLE cc_builds ADD COLUMN simulation TEXT NOT NULL DEFAULT 'null';
+        ALTER TABLE cc_jobs ADD COLUMN review_fingerprint TEXT NOT NULL DEFAULT ''`)
+	return err
+}
 
 func migrateStoreV2(tx *sql.Tx) error {
 	// Only pending devices still carry the build ID from USB provisioning.
@@ -263,7 +269,7 @@ func scanProjectRow(row rowScanner) (projectRow, error) {
 	return p, err
 }
 
-const buildColumns = `id,project_id,job_id,origin,status,board,project_version,error_code,diagnostics,usage,artifacts,created_at,started_at,finished_at`
+const buildColumns = `id,project_id,job_id,origin,status,board,project_version,error_code,diagnostics,usage,artifacts,created_at,started_at,finished_at,simulation`
 
 // scanBuild reads one cc_builds row. The JSON columns are written only by the
 // service, so a column that does not decode means a damaged row: it is logged
@@ -271,14 +277,17 @@ const buildColumns = `id,project_id,job_id,origin,status,board,project_version,e
 // cannot break a build list or lookup.
 func scanBuild(row rowScanner) (Build, error) {
 	var b Build
-	var diagnostics, usage, artifacts string
+	var diagnostics, usage, artifacts, simulation string
 	if err := row.Scan(&b.ID, &b.ProjectID, &b.JobID, &b.Origin, &b.Status, &b.Board, &b.ProjectVersion, &b.ErrorCode,
-		&diagnostics, &usage, &artifacts, &b.CreatedAt, &b.StartedAt, &b.FinishedAt); err != nil {
+		&diagnostics, &usage, &artifacts, &b.CreatedAt, &b.StartedAt, &b.FinishedAt, &simulation); err != nil {
 		return Build{}, err
 	}
 	if err := json.Unmarshal([]byte(diagnostics), &b.Diagnostics); err != nil {
 		warnBadBuildColumn(b.ID, "diagnostics", err)
 		b.Diagnostics = nil
+	}
+	if err := json.Unmarshal([]byte(simulation), &b.Simulation); err != nil {
+		return Build{}, fmt.Errorf("decode simulation for %s: %w", b.ID, err)
 	}
 	if err := json.Unmarshal([]byte(usage), &b.Usage); err != nil {
 		warnBadBuildColumn(b.ID, "usage", err)

@@ -497,7 +497,11 @@
             modeHint.textContent = t(MODE_HINTS[modeSelect.value] || MODE_HINTS.auto);
             modeChosen.hidden = true;
         };
-        buildSelect.addEventListener('change', () => { syncDownload(); syncLinkHint(); });
+        const testHint = el('p', { class: 'cydc-form-help', role: 'status' });
+        function testStatus(build) {
+            testHint.textContent = build ? P.simulator.label(t, build) : '';
+        }
+        buildSelect.addEventListener('change', () => { syncDownload(); syncLinkHint(); testStatus(builds.find(b => b.id === buildSelect.value)); });
         modeSelect.addEventListener('change', syncMode);
         syncMode();
         optionsBtn.addEventListener('click', () => {
@@ -606,6 +610,8 @@
             } else {
                 const buildField = P.ui.field({ label: t('cyd_creator.flash.build'), control: buildSelect });
                 syncLinkHint();
+                testStatus(builds.find(b => b.id === buildSelect.value));
+                buildField.appendChild(testHint);
                 if (supported.ok) {
                     const modeField = P.ui.field({ label: t('cyd_creator.flash.mode'), control: modeSelect });
                     modeField.appendChild(modeHint);
@@ -726,6 +732,23 @@
                 const port = await manager.request();
                 if (aborted()) return;
                 if (!port) { setPhase('cancelled', {}, 0); return; }
+                let confirmedCrash;
+                const checkSimulation = async allowConfirmation => {
+                    const fresh = await P.api.getBuild(build.id);
+                    testStatus(fresh);
+                    if (P.simulator.pending(fresh)) throw flashError('FLASH_ABORTED', P.simulator.label(t, fresh));
+                    if (P.simulator.blocked(fresh) && confirmedCrash !== fresh.simulation.attempt) {
+                        if (!allowConfirmation) throw flashError('FLASH_ABORTED', P.simulator.label(t, fresh));
+                        state.confirming = true;
+                        try {
+                            if (!await inst.confirm({ titleKey: 'cyd_creator.sim.crash', bodyKey: 'cyd_creator.sim.usb',
+                                vars: { id: build.id }, okKey: 'cyd_creator.flash.start', danger: true })) return false;
+                            confirmedCrash = fresh.simulation.attempt;
+                        } finally { state.confirming = false; }
+                    }
+                    return !aborted();
+                };
+                if (!await checkSimulation(true)) { setPhase('cancelled', {}, 0); return; }
                 setPhase('download', {}, 0);
                 const images = await fetchImages(build, mode);
                 if (aborted()) throw flashError('FLASH_ABORTED', 'window closed');
@@ -753,7 +776,7 @@
                     }
                     checkBoard();
                     setPhase('device', {}, 0);
-                    state.minted = await P.api.mintDevice(projectId, build.id, plain ? url : undefined);
+                    state.minted = await P.api.mintDevice(projectId, build.id, plain ? url : undefined, confirmedCrash ? build.id : undefined);
                     if (aborted()) throw flashError('FLASH_ABORTED', 'window closed');
                     blob = base64Bytes(state.minted.config_blob);
                     offset = configAddress(state.minted.config_offset, 'the device config');
@@ -761,6 +784,7 @@
                         throw flashError('FLASH_FAILED', 'the device config offset ' + offset + ' differs from the board profile (' + board.config_offset + ')');
                     }
                 }
+                if (!await checkSimulation(false)) throw flashError('FLASH_ABORTED', 'window closed');
                 const result = await runFlash({
                     manager, image: images.merged, app: images.app, mode, blob, blobOffset: offset, configOffset: board.config_offset, chip: board.chip,
                     // The stub hand-off needs a monitor; handOff below resets the board when it cannot happen.

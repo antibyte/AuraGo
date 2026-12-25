@@ -40,3 +40,6 @@ Update Compose, native build resolution, documentation and audit contracts toget
 
 - `kicad-export/AGENTS.md` owns the versioned KiCad worker and image smoke contracts.
 - CYD Creator and Kaggle image contracts are routed through the root feature index.
+  The CYD builder's `simulator` stage pins esp32sim and checks ROM hashes. Keep `simulator/prepare.py`
+  aligned with the board descriptors and `SimRevision`. Copy only runtime files and notices into the
+  final image. Run `cyd-builder.yml`'s native boot and touch checks before publication.

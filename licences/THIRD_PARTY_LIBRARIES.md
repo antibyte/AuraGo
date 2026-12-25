@@ -447,6 +447,8 @@ upstream source.
 
 | Component | Use | License | Project |
 |---|---|---|---|
+| esp32sim `7b6559d7c727f5fff016cb89bc402ec668623d4d` with AuraGo's board and transport changes | Offline CYD firmware tests | MIT and Apache-2.0 (ADC), see `/opt/cyd-sim/LICENSE` and `LICENSE-ADC` | https://github.com/mikroverk/esp32sim |
+| Espressif ROM ELFs 20260528 | ESP32 rev300 and ESP32-S3 rev0 boot ROMs | Apache-2.0, see builder NOTICE | https://github.com/espressif/esp-rom-elfs |
 | Base image `node:22-bookworm-slim` | Node.js 22 runtime for lv_font_conv; Debian 12 packages `python3`, `curl`, `tini`, `unzip`, `ca-certificates` | Node.js: MIT; Debian packages: their own licences (`/usr/share/doc/*/copyright` in the image) | https://hub.docker.com/_/node |
 | PlatformIO Core 6.1.19 | Build system | Apache-2.0 | https://github.com/platformio/platformio-core |
 | PlatformIO's Python dependencies (hash-pinned in `deploy/docker/cyd-builder/requirements.txt`) | PlatformIO runtime | MIT (ajsonrpc, anyio, bottle, charset-normalizer, h11, marshmallow, tabulate, urllib3, wsproto, pip, setuptools), BSD-3-Clause (click, colorama, idna, pyserial, starlette, uvicorn), BSD-2-Clause (semantic-version), Apache-2.0 (requests), Apache-2.0 OR BSD-2-Clause (packaging), PSF-2.0 (typing_extensions), MPL-2.0 (certifi), public domain (pyelftools) | https://pypi.org |

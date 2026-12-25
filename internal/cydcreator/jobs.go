@@ -57,23 +57,24 @@ const (
 // file_open, ...): the job JSON has no details, and a client needs the reason
 // to tell a fenced publication from another CYD_BUSY.
 type Job struct {
-	ID            string   `json:"id"`
-	ProjectID     string   `json:"project_id"`
-	Mode          string   `json:"mode"`
-	Status        string   `json:"status"`
-	Phase         string   `json:"phase"`
-	RepairAttempt int      `json:"repair_attempt"`
-	Plan          *JobPlan `json:"plan"`
-	ErrorCode     string   `json:"error_code"`
-	ErrorMessage  string   `json:"error_message"`
-	ErrorReason   string   `json:"error_reason,omitempty"`
-	BuildID       string   `json:"build_id"`
-	ResumeOf      string   `json:"resume_of"`
-	CreatedAt     string   `json:"created_at"`
-	StartedAt     string   `json:"started_at"`
-	FinishedAt    string   `json:"finished_at"`
-	Prompt        string   `json:"-"`
-	StagingDir    string   `json:"-"`
+	ID                string   `json:"id"`
+	ProjectID         string   `json:"project_id"`
+	Mode              string   `json:"mode"`
+	Status            string   `json:"status"`
+	Phase             string   `json:"phase"`
+	RepairAttempt     int      `json:"repair_attempt"`
+	Plan              *JobPlan `json:"plan"`
+	ErrorCode         string   `json:"error_code"`
+	ErrorMessage      string   `json:"error_message"`
+	ErrorReason       string   `json:"error_reason,omitempty"`
+	BuildID           string   `json:"build_id"`
+	ResumeOf          string   `json:"resume_of"`
+	CreatedAt         string   `json:"created_at"`
+	StartedAt         string   `json:"started_at"`
+	FinishedAt        string   `json:"finished_at"`
+	Prompt            string   `json:"-"`
+	StagingDir        string   `json:"-"`
+	reviewFingerprint string   // Private binding to the staged tree while awaiting simulation review.
 }
 
 // JobPlan is what planning produces for a new project (overview "Job" JSON).
@@ -256,13 +257,13 @@ func ParseJobPlan(data []byte) (JobPlan, error) {
 	return plan, nil
 }
 
-const jobColumns = `id,project_id,mode,status,phase,prompt,plan,repair_attempt,error_code,error_message,error_reason,build_id,staging_dir,resume_of,created_at,started_at,finished_at`
+const jobColumns = `id,project_id,mode,status,phase,prompt,plan,repair_attempt,error_code,error_message,error_reason,build_id,staging_dir,resume_of,created_at,started_at,finished_at,review_fingerprint`
 
 func scanJob(row rowScanner) (Job, error) {
 	var j Job
 	var plan string
 	if err := row.Scan(&j.ID, &j.ProjectID, &j.Mode, &j.Status, &j.Phase, &j.Prompt, &plan, &j.RepairAttempt, &j.ErrorCode,
-		&j.ErrorMessage, &j.ErrorReason, &j.BuildID, &j.StagingDir, &j.ResumeOf, &j.CreatedAt, &j.StartedAt, &j.FinishedAt); err != nil {
+		&j.ErrorMessage, &j.ErrorReason, &j.BuildID, &j.StagingDir, &j.ResumeOf, &j.CreatedAt, &j.StartedAt, &j.FinishedAt, &j.reviewFingerprint); err != nil {
 		return Job{}, err
 	}
 	if plan != "" {
@@ -338,8 +339,8 @@ type jobWriter interface {
 
 func writeJob(db jobWriter, j Job) error {
 	res, err := db.Exec(`UPDATE cc_jobs SET status=?, phase=?, prompt=?, plan=?, repair_attempt=?, error_code=?, error_message=?,
-		error_reason=?, build_id=?, started_at=?, finished_at=? WHERE id=?`, j.Status, j.Phase, j.Prompt, planJSON(j.Plan), j.RepairAttempt,
-		j.ErrorCode, j.ErrorMessage, j.ErrorReason, j.BuildID, j.StartedAt, j.FinishedAt, j.ID)
+		error_reason=?, build_id=?, started_at=?, finished_at=?, review_fingerprint=? WHERE id=?`, j.Status, j.Phase, j.Prompt, planJSON(j.Plan), j.RepairAttempt,
+		j.ErrorCode, j.ErrorMessage, j.ErrorReason, j.BuildID, j.StartedAt, j.FinishedAt, j.reviewFingerprint, j.ID)
 	if err != nil {
 		return fmt.Errorf("store cyd creator job state: %w", err)
 	}

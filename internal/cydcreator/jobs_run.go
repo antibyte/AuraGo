@@ -39,7 +39,7 @@ func (s *Service) executeJob(run *jobRun) {
 	s.jobs.mu.Unlock()
 }
 
-// awaitConfirmation ends a planning segment with an accepted plan. It runs
+// awaitConfirmation stores a plan or a draft waiting for a test decision. It runs
 // under jobs.mu, which ConfirmJob and CancelJob take too: they see either
 // the planning run or the stored waiting job with its plan message and the
 // released slot, never a mix. A cancel or timeout that arrived after the
@@ -65,7 +65,9 @@ func (s *Service) awaitConfirmation(run *jobRun) {
 		s.jobs.planningUsed = map[string]time.Duration{}
 	}
 	s.jobs.planningUsed[run.jobID] += time.Since(run.segmentStart)
-	s.postMessage(run.projectID, run.jobID, MessageRoleAgent, run.job.Plan.Summary)
+	if run.job.Phase == PhasePlanning && run.job.Plan != nil {
+		s.postMessage(run.projectID, run.jobID, MessageRoleAgent, run.job.Plan.Summary)
+	}
 }
 
 // setJobPhase moves the job to a phase and announces it.
@@ -85,12 +87,24 @@ func (s *Service) setJobPhase(run *jobRun, phase string) {
 // layout → coding → building → (repairing → building)* → done.
 func (s *Service) driveJob(run *jobRun) runOutcome {
 	phase := run.startPhase
+	requirePass := false
 	limits := s.Limits()
 	for {
 		if err := run.ctx.Err(); err != nil {
 			return runOutcome{err: context.Cause(run.ctx)}
 		}
 		switch phase {
+		case "confirm_simulation":
+			b, err := s.GetBuild(run.ctx, run.job.BuildID)
+			if err != nil {
+				return runOutcome{err: err}
+			}
+			fp, err := treeFingerprint(run.stage)
+			if err != nil || b.JobID != run.jobID || b.ProjectID != run.projectID || b.Status != BuildSucceeded || b.otaBlocked() || fp != run.job.reviewFingerprint {
+				return runOutcome{err: buildFailure(b, "The tested draft changed or is no longer eligible for publication.")}
+			}
+			run.job.reviewFingerprint = ""
+			return runOutcome{err: s.publishJob(run, b)}
 		case PhasePlanning:
 			run.mu.Lock()
 			run.planAccepted, run.plan = false, nil
@@ -130,7 +144,37 @@ func (s *Service) driveJob(run *jobRun) runOutcome {
 			}
 			run.job.BuildID = b.ID
 			if b.Status == BuildSucceeded {
-				return runOutcome{err: s.publishJob(run, b)}
+				b, err = s.waitForSimulation(run.ctx, b)
+				if err != nil {
+					return runOutcome{err: err}
+				}
+				result := b.Simulation
+				switch {
+				case result != nil && result.Status == SimCrash && result.Confirmed && result.Diagnostic != nil:
+					requirePass = true
+					b.ErrorCode = CodeBuildFailed
+					b.Diagnostics = []Diagnostic{*result.Diagnostic}
+					run.mu.Lock()
+					run.lastBuild = &b
+					run.lastBuildFP = "" // Even an unchanged repair must be rebuilt and retested.
+					run.mu.Unlock()
+					s.emitStep(run.projectID, run.jobID, StepInfo, "simulation_crash", nil)
+				case result != nil && result.Status == SimPassed && !result.Confirmed:
+					return runOutcome{err: s.publishJob(run, b)}
+				case requirePass || b.otaBlocked():
+					return runOutcome{err: buildFailure(b, "A repaired application requires a passing simulation.")}
+				case result == nil || result.Status == SimUnsupported:
+					if result != nil {
+						s.emitStep(run.projectID, run.jobID, StepInfo, "simulation_unsupported", nil)
+					}
+					return runOutcome{err: s.publishJob(run, b)}
+				default:
+					run.mu.Lock()
+					run.job.reviewFingerprint = run.lastBuildFP
+					run.mu.Unlock()
+					s.emitStep(run.projectID, run.jobID, StepInfo, "simulation_review", nil)
+					return runOutcome{awaiting: true}
+				}
 			}
 			diags := agentDiagnostics(b.Diagnostics)
 			if !repairableBuild(b, diags) {
@@ -384,6 +428,12 @@ func (s *Service) publishOnce(run *jobRun, b Build) error {
 	ctx := run.ctx
 	unlock := s.lockProject(run.projectID)
 	defer unlock()
+	if b.Simulation != nil {
+		current, err := s.GetBuild(ctx, b.ID)
+		if err != nil || current.otaBlocked() || mustJSON(current.Simulation) != mustJSON(b.Simulation) {
+			return buildFailure(b, "The simulation changed before publication.")
+		}
+	}
 	row, err := s.loadProjectRow(ctx, run.projectID)
 	if err != nil {
 		return err

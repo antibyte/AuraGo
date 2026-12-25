@@ -1,4 +1,6 @@
 {
+  "config.cyd_creator.simulator_disabled_label": "Desactivar simulador",
+  "config.cyd_creator.simulator_disabled_help": "Detiene las simulaciones y las pruebas automáticas de inicio. Puedes seguir compilando el firmware.",
   "config.cyd_creator.agent_title": "Agente",
   "config.cyd_creator.build_timeout_seconds_label": "Tiempo límite del build (segundos)",
   "config.cyd_creator.build_title": "Contenedor de compilación",

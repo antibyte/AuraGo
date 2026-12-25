@@ -146,20 +146,21 @@ const (
 
 // Build is one build record.
 type Build struct {
-	ID             string         `json:"id"`
-	ProjectID      string         `json:"project_id"`
-	JobID          string         `json:"job_id"`
-	Origin         string         `json:"origin"`
-	Status         string         `json:"status"`
-	Board          string         `json:"board"`
-	ProjectVersion int64          `json:"project_version"`
-	ErrorCode      string         `json:"error_code"`
-	Diagnostics    []Diagnostic   `json:"diagnostics"`
-	Usage          BuildUsage     `json:"usage"`
-	Artifacts      []ArtifactInfo `json:"artifacts"`
-	CreatedAt      string         `json:"created_at"`
-	StartedAt      string         `json:"started_at"`
-	FinishedAt     string         `json:"finished_at"`
+	Simulation     *SimulationResult `json:"simulation,omitempty"`
+	ID             string            `json:"id"`
+	ProjectID      string            `json:"project_id"`
+	JobID          string            `json:"job_id"`
+	Origin         string            `json:"origin"`
+	Status         string            `json:"status"`
+	Board          string            `json:"board"`
+	ProjectVersion int64             `json:"project_version"`
+	ErrorCode      string            `json:"error_code"`
+	Diagnostics    []Diagnostic      `json:"diagnostics"`
+	Usage          BuildUsage        `json:"usage"`
+	Artifacts      []ArtifactInfo    `json:"artifacts"`
+	CreatedAt      string            `json:"created_at"`
+	StartedAt      string            `json:"started_at"`
+	FinishedAt     string            `json:"finished_at"`
 }
 
 // BuildUsage is the flash/RAM usage reported by result.json.

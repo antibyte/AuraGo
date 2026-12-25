@@ -1,4 +1,6 @@
 {
+  "config.cyd_creator.simulator_disabled_label": "シミュレーターを無効化",
+  "config.cyd_creator.simulator_disabled_help": "シミュレーションと自動起動テストを停止します。ファームウェアのビルドは引き続き利用できます。",
   "config.cyd_creator.agent_title": "エージェント",
   "config.cyd_creator.build_timeout_seconds_label": "ビルドのタイムアウト (秒)",
   "config.cyd_creator.build_title": "ビルドコンテナ",

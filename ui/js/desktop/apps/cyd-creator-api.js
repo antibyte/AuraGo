@@ -118,6 +118,12 @@
         startBuild: id => post(projectPath(id, '/builds')).then(d => d.build),
         listBuilds: id => get(projectPath(id, '/builds')).then(d => d.builds || []),
         getBuild: buildId => get('/builds/' + enc(buildId)).then(d => d.build),
+        retest: id => post('/builds/' + enc(id) + '/retest').then(d => d.build),
+        simulate: id => {
+            const endpoint = new URL(url('/builds/' + enc(id) + '/simulate'), window.location.href);
+            endpoint.protocol = endpoint.protocol === 'https:' ? 'wss:' : 'ws:';
+            return new WebSocket(endpoint);
+        },
         cancelBuild: buildId => post('/builds/' + enc(buildId) + '/cancel').then(() => true),
         buildLog: buildId => request('GET', '/builds/' + enc(buildId) + '/log', { raw: true }).then(r => String(r.data || '')),
         buildLogUrl: buildId => url('/builds/' + enc(buildId) + '/log'),

@@ -221,6 +221,43 @@ func TestDesktopCYDCreatorShellBrowser(t *testing.T) {
 	s.shot("agent-done")
 	s.failOnPageErrors("agent")
 
+	// The server protocol is covered separately against Docker. Exercise the
+	// actual renderer, pointer mapping, side-by-side editor and project cleanup.
+	page.MustEval(`() => {
+   const api=cydFixture.inst().api;
+   window.__simMessages=[];
+   api.simulate=id=>{
+     const ws={readyState:1,send(s){const m=JSON.parse(s);window.__simMessages.push(m);if(m.stop)this.close()},close(){this.readyState=3;setTimeout(()=>this.onclose?.(),0)}};
+     window.__simSocket=ws;
+     setTimeout(()=>{
+       ws.onopen();
+       ws.onmessage({data:JSON.stringify({type:'frame',width:320,height:240,pixels:btoa(String.fromCharCode(0,248).repeat(320*240))})});
+       ws.onmessage({data:JSON.stringify({type:'serial',text:'<b>UART</b>'})});
+     },10);
+     return ws;
+   };
+ }`)
+	page.MustElement(`[data-cc-action="mode-simulator"]`).MustClick()
+	page.MustElement(`[data-cc-sim="start"]`).MustClick()
+	s.wait(`()=>{const c=document.querySelector('[data-cc-simulator] canvas');return !c.hidden&&c.getContext('2d').getImageData(0,0,1,1).data[0]===255&&document.querySelector('.cydc-sim-log').textContent.includes('<b>UART</b>')}`)
+	page.MustElement(`[data-cc-simulator] canvas`).MustClick()
+	s.wait(`()=>window.__simMessages[0].target===''&&!window.__simMessages[0].setup&&window.__simMessages.some(p=>p.down&&Math.abs(p.x-160)<2&&Math.abs(p.y-120)<2)&&window.__simMessages.some(p=>p.down===false)`)
+	page.MustElement(`.cydc-sim-code input`).MustClick()
+	s.wait(`()=>!document.querySelector('.cydc-center-code').hidden`)
+	s.noRawKeys("simulator")
+	s.shot("simulator-code")
+	page.MustSetViewport(590, 900, 1, false)
+	s.wait(`()=>document.querySelector('[data-cc-simulator]').clientWidth>0&&document.querySelector('.cydc-center-code').offsetWidth===0`)
+	s.shot("simulator-narrow")
+	page.MustSetViewport(1440, 900, 1, false)
+	page.MustElement(`[data-cc-action="mode-design"]`).MustClick()
+	page.MustElement(`[data-cc-action="mode-simulator"]`).MustClick()
+	s.wait(`()=>window.__simSocket.readyState===1`)
+	page.MustElement(`[data-cc-sim="stop"]`).MustClick()
+	s.wait(`()=>window.__simSocket.readyState===3`)
+	page.MustElement(`[data-cc-action="mode-code"]`).MustClick()
+	s.failOnPageErrors("simulator")
+
 	// Revisions: list, diff and an enabled Restore once a version is chosen.
 	page.MustElement(`[data-cc-action="revisions"]`).MustClick()
 	s.wait(`()=>document.querySelectorAll('[data-cc-revision]').length===2`)

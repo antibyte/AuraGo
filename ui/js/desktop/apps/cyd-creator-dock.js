@@ -43,6 +43,8 @@
     // progress orders a build's states: queued < running < finished. A copy with less progress than
     // the known one is stale (a late POST answer, an older snapshot).
     function progress(build) {
+        const test = build.simulation;
+        if (test) return 3 + test.attempt * 3 + (test.status === 'queued' ? 0 : test.status === 'running' ? 1 : 2);
         return build.status === 'queued' ? 0 : (build.status === 'running' ? 1 : 2);
     }
     // pruned: an unknown finished build older than the newest known one was deleted by the retention
@@ -330,6 +332,7 @@
             }
             const detail = build.error_code ? P.errors.message(t, { code: build.error_code }) : '';
             statusLine.textContent = t('cyd_creator.build.status_' + build.status) + (detail && !STATUS_CODES.has(build.error_code) ? ' · ' + detail : '');
+            if (build.status === 'succeeded') statusLine.textContent += ' · ' + P.simulator.label(t, build);
             statusLine.title = detail;
             statusLine.dataset.status = build.status;
             const u = build.usage || {};
