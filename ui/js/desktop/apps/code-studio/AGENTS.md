@@ -103,10 +103,9 @@ shared parts, then each feature with its model before its consumers, and `app.js
   paths and labels without DOM, `git-history-pages.js` the pages that come and go. `git-history-rows.js` draws rows and graph,
   `git-history-filter.js` search and filters, `git-history-details.js` the chosen commit.
 - `git-amend.js`, `git-tags.js`, `git-remotes.js` - Correcting or undoing the last commit; tags; servers, and the list dialog both use.
-- `aura-model.js`, `aura-context-model.js`, `aura-stream.js`, `aura-markdown.js`, `aura-questions.js`, `aura-log.js`, `aura-context.js`,
-  `aura-composer.js`, `aura-mention.js`, `aura-suggestion.js`, `aura-conversations.js`, `aura-session.js`, `aura-view.js` - The chat with
-  Aura: events to a turn, limits of what goes along, connection, safe text and code blocks, questions, the drawn conversation, chips,
-  field with drafts and ready-made tasks, the list behind "@", code to take over, conversations, sending and stopping, the view.
+- `aura-*.js` - The chat with Aura; each head comment says for what. Without DOM: `aura-model.js` (events to a turn), `aura-text-model.js`
+  (what is shown of a text, and its limits), `aura-history-model.js` (what the server and what this page knows), `aura-context-model.js`
+  (what goes along). `aura-log.js` draws the conversation, `aura-session.js` sends and stops, `aura-elsewhere.js` hears other pages.
 - `sensitive-model.js`, `ai-model.js`, `ai-api.js`, `ai-activity.js` - The AI in the editor: which files and keys never leave the page;
   limits, codes and ways out, without DOM; requests and state; what is running. `file-watch.js` hears what others write to the disk.
 - `hidden-signs.js` - The one rule for characters that nobody sees or that turn a text around. Whatever a model or a project wrote goes
@@ -552,19 +551,21 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
 
 ### Aura, AI and the preview
 
-- A conversation belongs to its workspace and is shared by the windows of the page (`aura-conversations.js`); the server keeps its words,
-  the session its id. It has one running turn: another window or page shows it, can stop it and starts none. Steps are not kept, so none
-  are shown after a reload. The number of a turn that a reload cut off lies in `aurago.codeStudio.aura.v1`, without words.
-- Every part asks with `askAura({ text, mode, attachments, send })`: a draft goes below the one that is there, and nothing is sent while a
-  turn runs. A turn in the mode `agent` needs a checkpoint first; it goes without one only when the user has said so (`unkept`). Unsaved
-  files are asked about before. Stop asks the server for the end and reads on, because the changes come last (`aura-stream.js`, which
-  alone knows the transport). A field that waits is a draft like the text of a tab (`drafts.js`, kind `aura`). Verify `TestCodeStudioAura*Browser`.
+- A conversation belongs to its workspace and is shared by the windows of the page; the server keeps its words, the session its id. What
+  becomes of a turn that both know is the table in `aura-history-model.js`. Steps are not kept, so none are shown after a reload.
+- One turn runs in a conversation: another page shows it, can stop it and starts none. Silence is no end: without a sign the turn says that
+  nobody knows and offers to look (`fateOf()`). Nothing is reset while a turn runs, and none starts while files are reset.
+- Every part asks with `askAura({ text, mode, attachments, send })`: a draft goes below the one that is there. A turn in the mode `agent`
+  needs a checkpoint first; it goes without one only when the user has said so (`unkept`). Unsaved files are asked about before. Stop reads
+  on, because the changes come last. What the server refused can be sent again, also after a reload. Verify `TestCodeStudioAura*Browser`.
 - What goes along is what the chips show: `collectAura()` makes both from one list, cuts texts to the limits of the server and leaves out
   what `holdsCredentials()`. Text of files goes into its own fields, never into the message. Verify `aura-context-model.test.cjs`.
-- The text of the model is untrusted: `aura-markdown.js` only takes tokens from markdown-it and builds every element from a fixed list,
-  never through `innerHTML`. Pictures stay text, links go through `linkTarget`, and a web link shows its address before it opens.
-  Finished blocks keep their elements while the rest streams in; the log follows the end only while the reader is there. A screen
-  reader hears `sayAura()` and nothing of the stream. Verify `aura-model.test.cjs` and `aura-markdown.test.cjs`.
+- The text of the model is untrusted: `aura-markdown.js` builds every element from a fixed list, never through `innerHTML`; pictures stay
+  text, links go through `linkTarget`. What a button sends or takes is what it shows; who takes hidden signs is asked first.
+- A part is drawn in `tryAura()`: what cannot be drawn becomes its text and stops nothing beside it. No task draws longer than
+  `AURA_TASK_MS`, above `LIMITS` a text waits behind "Show all of it", and reading one takes time linear to its length.
+- Turns out of sight are not laid out: draw through `keepAuraPlace()`, or the text jumps. A screen reader hears `sayAura()` and nothing of
+  the stream. Verify `aura-*.test.cjs` and `TestCodeStudioAura{BrokenParts,LargeAnswers,ReaderStays}Browser`.
 - Everything else goes through `aiRequest(kind, body, { signal, repo })`: the provider comes from the settings, and the request ends with
   its window or workspace. Text that `holdsCredentials()` never leaves the page, also not with a message to Aura. `aiState(feature)` says
   whether it can work and why not, `aiErrorInfo(error, feature, ways)` what to say (`silent`: nothing) and which button helps.
