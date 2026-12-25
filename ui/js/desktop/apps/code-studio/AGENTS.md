@@ -595,10 +595,10 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   in `sessionStorage` per workspace. Every part asks with `askAura({ text, mode, attachments, send })`: a draft goes below the one that is
   there, nothing is sent while a turn runs. Stop aborts the request and keeps the answer so far. Verify `TestCodeStudioAuraBrowser` and
   `aura-model.test.cjs`.
-- Everything else goes through `aiRequest(kind, body, { signal, repo })`: credentials are refused before anything is sent, the provider
-  comes from the settings, and the request ends with its window or workspace. `aiState(feature)` says whether it can work and why not,
-  `aiErrorInfo(error, feature, ways)` what to say (`silent`: nothing) and which button helps. `ai-model.test.cjs` and
-  `sensitive-model.test.cjs` compare codes, limits and rules with the server's sources.
+- Everything else goes through `aiRequest(kind, body, { signal, repo })`: the provider comes from the settings, and the request ends with
+  its window or workspace. Text that `holdsCredentials()` never leaves the page, also not with a message to Aura. `aiState(feature)` says
+  whether it can work and why not, `aiErrorInfo(error, feature, ways)` what to say (`silent`: nothing) and which button helps.
+  `ai-model.test.cjs`, `sensitive-model.test.cjs` compare codes, limits and rules with the server's sources, `ai-api.test.cjs` what is sent.
 - What takes a while calls `beginAIWork({ kind, label, stop })` and `done()` in `finally`: it stands in the status bar and can be stopped
   there. Verify `TestCodeStudioRunningAIWorkBrowser`.
 - Text of a model changes a tab through `applyTabChanges()` as one undo step, and only where the text is still the one it was asked about
