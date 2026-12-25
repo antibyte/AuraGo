@@ -148,8 +148,8 @@ func (h codeStudioHandlers) copyCodeStudioFile(ctx context.Context, b codeStudio
 	}
 	if err != nil {
 		if output.stage != "" || code < 0 {
-			if _, failed := run(context.WithoutCancel(ctx), codeStudioCopyCleanTime, "clean", "", "", target); failed != nil {
-				h.warnCodeStudioFiles("code studio could not remove an unfinished copy", "error", failed)
+			if left, failed := run(context.WithoutCancel(ctx), codeStudioCopyCleanTime, "clean", "", "", target); failed != nil || left != 0 {
+				h.warnCodeStudioFiles("code studio could not remove an unfinished copy", "exit_code", left, "error", failed)
 			}
 		}
 		return codeStudioCopy{}, err

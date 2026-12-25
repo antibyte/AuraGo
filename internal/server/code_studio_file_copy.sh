@@ -101,7 +101,7 @@ mark "missing $missing"
 cp -RPp "$from" "./$to"
 code=$?
 if [ "$(thing "./$to")" = folder ]; then
-  (cd "$from" && find . ! -type f ! -type d ! -type l -print0) 2>/dev/null
+  (cd -P "${from%/*}/" && step "$name" && find . ! -type f ! -type d ! -type l -print0) 2>/dev/null
   find "./$to" ! -type f ! -type d ! -type l -exec rm -f {} + 2>/dev/null
 fi
 mark "kind $(thing "./$to")"

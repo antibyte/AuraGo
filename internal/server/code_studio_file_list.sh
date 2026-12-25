@@ -107,7 +107,6 @@ names_of() {
 
 command -v find >/dev/null 2>&1 || exit 93
 enter "$1" "$2"
-top=$PWD
 mark list
 repositories=$(find . -maxdepth "$depth" ! -type d ! -name .git -o \( -name "*$nl*" -o $is_dep $is_built \) -prune -o -name .git -prune -print 2>/dev/null |
   sed 's,/\.git$,,' | sort)
@@ -122,7 +121,8 @@ $repositories
 END
 names_of .
 while IFS= read -r one; do
-  case $one in ./?*) (enter "$top" "${one#./}" && names_of "$one") </dev/null ;; esac
+  # From the folder itself: its name can be a link by now.
+  case $one in ./?*) (enter . "${one#./}" && names_of "$one") </dev/null ;; esac
 done <<END
 $repositories
 END
