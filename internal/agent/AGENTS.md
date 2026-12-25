@@ -895,6 +895,8 @@ Tools are defined in `internal/tools/`:
   keyword never costs a guardrail. Verify `TestTaskRulePromptHandling`,
   `TestTaskRuleMessageUsesTheOwnersText`,
   `TestTaskRuleTextOfScheduledAndRelayedRuns` and `TestKeywordMatchingWholeWords`.
+- A tool call held back to load its task rules answers `"code":"task_rules_loaded"`. Code Studio hides such
+  a call; keep the code when the message changes.
 - Selected task rules are complete required prompt sections. Never truncate or
   shed them while retaining their loaded IDs; fail with a typed budget error
   before send when they cannot fit. Escape source headings so rule bodies cannot

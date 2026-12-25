@@ -185,7 +185,8 @@ func TestEnsureTaskRulesBeforeHomepageToolDoesNotDependOnIntentLanguage(t *testi
 	if !blocked {
 		t.Fatal("expected homepage tool call to be blocked until required rules are injected")
 	}
-	if !strings.Contains(result, `"status":"blocked"`) {
+	// The code tells a page that this call was only held back, so it does not look like a failure.
+	if !strings.Contains(result, `"status":"blocked","code":"task_rules_loaded"`) {
 		t.Fatalf("expected blocked result, got: %s", result)
 	}
 	if !strings.Contains(state.flags.TaskRules, "Homepage Workflow") {
