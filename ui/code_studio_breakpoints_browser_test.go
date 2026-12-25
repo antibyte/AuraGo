@@ -150,7 +150,7 @@ func TestCodeStudioBreakpointsBrowser(t *testing.T) {
 		bp.rows=()=>[...host.querySelectorAll('.cs-breakpoint')].map(row=>row.querySelector('b').textContent+row.querySelector('b').nextElementSibling.textContent+' '+row.dataset.look);
 		await csFrame();
 		bp.list.focus();
-		return bp.until('rows',bp.rows,['store.go:43 idle','store.go:45 active','store.go:46 active','store.go:47 off']);
+		return bp.until('rows',bp.rows,['store.go:43 idle','store.go:45 on','store.go:46 on','store.go:47 off']);
 	}`)
 	d.key(input.Space)
 	d.step("Space switches one off", `()=>bp.until('rows',()=>[bp.rows()[0],bp.signs()],['store.go:43 off','43 plain off, 45 plain, 46 plain, 47 condition off'])`)
@@ -164,7 +164,7 @@ func TestCodeStudioBreakpointsBrowser(t *testing.T) {
 		await lab.wait('the way back',undo);
 		undo().click();
 		const back=await bp.until('back',()=>[bp.rows().length,bp.signs()],[3,'45 plain, 46 plain, 47 condition off']);
-		bp.list.dispose();
+		csInner('runWithInstance')(csState(),bp.list.dispose);
 		return back;
 	}`)
 	d.step("no browser errors", `()=>({ok:window.fixtureErrors.length===0,errors:window.fixtureErrors})`)
