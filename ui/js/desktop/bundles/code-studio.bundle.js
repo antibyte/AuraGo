@@ -62631,7 +62631,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     function sendFromStart() {
         const { box } = state.startPage;
         const message = box.value.trim();
-        if (auraOutage()) return;
+        if (auraBlock('ask')) return;
         if (!message) {
             box.focus();
             return;
@@ -62644,7 +62644,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     function drawStartField() {
         const { box, send, mic, note, growField } = state.startPage;
-        const reason = auraOutage();
+        const { text: reason } = auraBlock('ask') || { text: '' }; // Without the right to work on the files she still answers.
         [box, send, mic].forEach(part => { if (part) part.disabled = !!reason; });
         setText(note, reason);
         note.hidden = !reason;
@@ -62888,6 +62888,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     });
 
     on('agent-turn', () => refreshStartPage('aura'));
+    on('ai', ({ kind }) => { if (kind === 'state') refreshStartPage('aura'); });
     on('workspace', () => {
         refreshStartPage();
         if (startPageIsShown() && document.activeElement === document.body && studioHasFocus()) focusStartPage();
