@@ -9,6 +9,7 @@
     //   tabAction: 'find'     or on a tab of another kind whose mount() returned a function of that name
     //   why: () => text       why "when" says no: a key that does nothing looks broken
     //   repeats: true         it runs again and again while its keys are held down
+    //   takesKey: place => bool   its keys are only sometimes its own, see commandForKey() in shortcuts.js
 
     // The first shortcut that can work in this browser becomes the one that is shown. One that the browser keeps works all the
     // same where it lets go of it, in full screen for example. Other parts call this while the bundle loads, before the
@@ -210,7 +211,7 @@
     function commandCategory(category) {
         const names = {
             file: tr('desktop.menu_file', 'File'), tabs: tr('codeStudio.categoryTabs', 'Tabs'), edit: tr('desktop.menu_edit', 'Edit'), view: tr('desktop.menu_view', 'View'),
-            go: tr('codeStudio.menuGo', 'Go to'), run: tr('desktop.menu_run', 'Run'), git: 'Git', aura: tr('codeStudio.auraView', 'Aura'), ai: tr('codeStudio.categoryAI', 'AI in the editor')
+            go: tr('codeStudio.menuGo', 'Go to'), run: tr('desktop.menu_run', 'Run'), debug: tr('codeStudio.categoryDebug', 'Debugging'), git: 'Git', aura: tr('codeStudio.auraView', 'Aura'), ai: tr('codeStudio.categoryAI', 'AI in the editor')
         };
         return names[category] || '';
     }
@@ -243,13 +244,16 @@
         ['edit', () => tr('desktop.menu_edit', 'Edit'), ['undo', 'redo', '?undo-removal', '-', 'find', '?find-next', '?find-previous', '?find-select-all', 'replace', '-', 'search', 'search-replace', '-', 'toggle-comment', 'format-document', '-', 'expand-selection', 'shrink-selection', 'select-next-occurrence', '-',
             'move-line-up', 'move-line-down', 'copy-line-up', 'copy-line-down', 'delete-line', '-', 'fold', 'unfold', '-', 'lsp-rename', 'lsp-quick-fix', '?ai-edit', 'insert-snippet', '?change-color']],
         ['view', () => tr('desktop.menu_view', 'View'), ['command-palette', 'home', '-', 'layout-code', '?layout-debug', 'layout-review', '-', 'sidebar', 'bottom-dock', 'right-dock', '-', 'outline', 'git-panel', 'tasks-panel',
-            'tests-show', 'agent-panel', 'html-preview', '?preview-browser-tab', '?view-source', '?view-picture', '?view-bytes', '-', 'panel-terminal', 'panel-problems', 'panel-output', 'tests-results', 'ports-show', 'tools-show', '-', 'split-right', 'split-down', 'toggle-split', 'zen', '-',
+            'debug-show', 'tests-show', 'agent-panel', 'html-preview', '?preview-browser-tab', '?view-source', '?view-picture', '?view-bytes', '-', '?debug-console-show', 'panel-terminal', 'panel-problems', 'panel-output', 'tests-results', 'ports-show', 'tools-show', '-', 'split-right', 'split-down', 'toggle-split', 'zen', '-',
             [() => tr('codeStudio.menuInEditor', 'In the editor'), ['toggle-minimap', 'toggle-sticky-scroll', 'toggle-indent-guides', 'toggle-bracket-colors', 'toggle-color-swatches', '-', 'change-marks', 'blame-line', '?git-toggle-blame', '-',
-                'toggle-code-hints', 'toggle-reference-counts', 'toggle-snippets']],
+                'toggle-code-hints', 'toggle-reference-counts', 'debug-values', 'toggle-snippets']],
             [() => tr('codeStudio.menuComparison', 'Comparison'), ['diff-file', 'compare-saved', 'compare-with', '-', 'diff-mode', 'diff-fold', 'diff-blank']], '-', 'zoom-in', 'zoom-out', 'zoom-reset']],
         ['go', () => tr('codeStudio.menuGo', 'Go to'), ['navigate-back', 'navigate-forward', 'switch-tab', '-', 'go-to-file', 'go-to-symbol', 'go-to-project-symbol', 'go-to-line', '-', 'lsp-definition', 'lsp-implementation', 'lsp-type-definition', 'lsp-references', 'lsp-call-hierarchy', '-', '?git-file-history', '-', 'filter-files', '?reveal-file', '-',
             'next-problem', 'previous-problem', 'next-change', 'previous-change', '?next-changed-file', '?previous-changed-file', '?next-conflict', '?previous-conflict', '?search-next', '?search-previous', '?task-next', '?task-previous']],
-        ['run', () => tr('desktop.menu_run', 'Run'), ['run-entry', 'run-pick', 'run-current', 'run-restart', 'stop-run', '?run-stop-all', '-', 'tests-cursor', 'tests-file', 'tests-all', 'tests-failed', 'tests-on-save', '-',
+        ['run', () => tr('desktop.menu_run', 'Run'), ['run-entry', 'run-pick', 'run-current', 'run-restart', 'stop-run', '?run-stop-all', '-', 'debug-start', 'debug-pick', 'debug-current', 'debug-test', 'debug-last',
+            [() => tr('codeStudio.menuWhileDebugging', 'While debugging'), ['debug-continue', 'debug-over', 'debug-into', 'debug-out', 'debug-cursor', '-', 'debug-stop', '-', 'debug-watch-add', 'debug-explain', '-', 'debug-libraries']],
+            [() => tr('codeStudio.menuBreakpoints', 'Breakpoints'), ['breakpoint-toggle', 'breakpoint-edit', 'debug-exceptions', '-', 'debug-mute', 'debug-clear']], '-',
+            'tests-cursor', 'tests-file', 'tests-all', 'tests-failed', 'tests-on-save', '-',
             'run-checks', '?app-publish', 'port-open', '-', 'run-new-entry', 'run-edit-config', '-', 'new-terminal', 'terminal-split', 'terminal-find', 'terminal-clear']]
     ];
 

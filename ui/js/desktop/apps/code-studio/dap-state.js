@@ -6,7 +6,7 @@
        asksAgain   launch and all that is asked anew at every start, see `respawn`
      reduce(program, event) -> { program, effects }. A program is never changed.
      dueAt(program) -> time of the next `tick`, Infinity when nothing waits
-     viewOf(program) -> what the page shows: { state, stop, focus, sessions, can, note, pausing, … }
+     viewOf(program) -> what the page shows: { state, stop, stepping, focus, sessions, can, note, pausing, … }
      markOf(program, id) -> what the debugger has made of a breakpoint, see dap-breakpoints.js; also after the end
 
    preparing -> connecting -> building | starting -> running <-> paused -> ending -> ended
@@ -528,7 +528,7 @@
         const able = ADAPTERS.canDo(program.adapter, (session || sessions.find(other => other.capabilities) || {}).capabilities || null);
         return {
             state, stop: program.stop, focus, note: program.note, pausing: program.pausing, exitCode: program.exitCode, end: program.end, startedAt: program.startedAt,
-            endedAt: program.endedAt, since: program.since, stops: program.stops,
+            endedAt: program.endedAt, since: program.since, stops: program.stops, stepping: session ? session.stepping : '',
             sessions: sessions.map(({ id, parent, name, state: where, stops, threads }) => ({ id, parent, name, state: where, stops, threads: Object.values(threads) })),
             can: {
                 resume: live && sessions.some(other => other.stops.length), pause: live && sessions.some(other => STOPS.canPause(program, other)),

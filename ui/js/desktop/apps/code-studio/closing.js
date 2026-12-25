@@ -2,11 +2,14 @@
     // only when it is on disk, or when the user has seen this very text named in a question and has given it up. Whoever waits
     // for anything after the question, a save, a connection, another question, asks again afterwards for what is there then.
     //
-    //   await textMayGo(target, () => tabs, { question, given, all, failed })
+    // What runs and ends with the window or its workspace, Aura's task or a debugged program, is asked about in the same question.
+    //
+    //   await textMayGo(target, () => tabs, { question, given, all, failed, way })
     //       True when the text of the tabs may go at this moment; what follows without another await is safe. The tabs are
     //       named again after every wait. question(dirty) returns the texts for askUnsaved(). given remembers what was given up:
-    //       hand in the same Map to ask only about newer text. all: the whole window goes, so older questions end. failed() is
-    //       called when the user wanted to save and it did not work.
+    //       hand in the same Map to ask only about what is newer. all: the whole window goes, so older questions end. failed() is
+    //       called when the user wanted to save and it did not work. way: { closing } or { next } for registerCloseGuard(), when
+    //       more than text ends.
 
     const CLOSE_WAIT_NOTE_MS = 300;
 
@@ -14,7 +17,7 @@
         return isSourceTab(tab) && !!tab.modified && !(given && given.has(tab) && DOC.sameText(given.get(tab), tab.text));
     }
 
-    async function textMayGo(target, which, { question = () => ({}), given = new Map(), all = false, failed = () => {} } = {}) {
+    async function textMayGo(target, which, { question = () => ({}), given = new Map(), all = false, failed = () => {}, way = null } = {}) {
         const here = sameWorkspace(target);
         if (all) target.leaving = {};
         const { leaving } = target;
@@ -23,7 +26,8 @@
         while (!stays()) {
             if (!await savesHaveEnded(target, which) || stays()) return false;
             const dirty = which().filter(tab => textWouldBeLost(tab, given));
-            if (!dirty.length) return true;
+            const ending = way ? whatEnds(target, way).filter(item => given.get(item.key) !== item.value) : [];
+            if (!dirty.length && !ending.length) return true;
             const revisions = dirty.map(tab => tab.revision);
             // With auto save on, the text would have been written a moment later anyway.
             const ready = editorSettings().autoSave !== 'afterDelay' || !canWrite(target) ? [] : dirty.filter(tab => !tab.conflict && !tab.saveError && !(tried.has(tab) && tried.get(tab) === tab.revision));
@@ -33,8 +37,15 @@
                 continue;
             }
             const texts = dirty.map(tab => tab.text);
-            const choice = await runWithInstance(target, () => askUnsaved(dirty, question(dirty)));
-            if (choice === 'cancel' || stays()) return false;
+            if (all) runWithInstance(target, bringWindowToFront);
+            const choice = await runWithInstance(target, () => (dirty.length ? askUnsaved(dirty, { ...question(dirty), also: alsoEnds(ending) }) : askAboutEnds(ending, way)));
+            if (stays()) return false;
+            if (choice === 'cancel') {
+                if (ending.length === 1 && ending[0].solves && !dirty.length && !whatEnds(target, way).some(item => item.key === ending[0].key)) continue;
+                return false;
+            }
+            ending.forEach(item => given.set(item.key, item.value));
+            if (choice === 'end') continue;
             if (choice === 'discard') {
                 dirty.forEach((tab, index) => given.set(tab, texts[index]));
                 continue;
@@ -52,6 +63,28 @@
             }
         }
         return false;
+    }
+
+    function alsoEnds(ending) {
+        return ending.length ? { text: tr('codeStudio.endsAsWell', 'This ends with it:'), details: ending.map(item => item.line) } : null;
+    }
+
+    // Nothing is lost that could be saved. One thing has a question of its own, several are a list.
+    function askAboutEnds(ending, { closing }) {
+        const [first] = ending;
+        const alike = ending.length > 1 && !!first.many && ending.every(item => item.message === first.message);
+        const end = ending.length === 1 || alike ? { ...first, label: first.confirm, title: alike ? first.many(ending.length) : first.title, details: ending.flatMap(item => item.details || []) } : {
+            title: tr('codeStudio.endSeveralTitle', 'End what is still running?'), details: ending.map(item => item.line), prose: true,
+            message: closing ? tr('codeStudio.endSeveralClose', 'If you close the window now, this ends:') : tr('codeStudio.endSeveralTurn', 'If the window turns to another workspace now, this ends:'),
+            label: closing ? tr('codeStudio.auraCloseAnyway', 'End and close') : tr('codeStudio.terminalEnd', 'End and open')
+        };
+        const { title, message, details, prose, icon, label, cancel: cancelLabel } = end;
+        return askChoice({ title, message, details, prose, focus: 'cancel', cancelLabel, choices: [{ id: 'end', kind: 'danger', icon, label }] });
+    }
+
+    // The window may be closed from the taskbar while it is behind others or minimised.
+    function bringWindowToFront() {
+        if (!windowIsActive() && typeof state.context.focusWindow === 'function') state.context.focusWindow(state.windowId);
     }
 
     // Saves and renames that are under way end first: only then is it known what the disk has. Somebody who waits longer than
@@ -106,15 +139,10 @@
     async function confirmWindowClose(instance) {
         if (!isLiveInstance(instance)) return true;
         cancelQuestions(instance); // This one takes the place of any other.
-        if (!await auraMayGo(instance, { closing: true })) return false;
         const given = new Map();
         const ok = await textMayGo(instance, () => instance.openTabs, {
-            given, all: true,
-            question: () => {
-                // The window may be closed from the taskbar while it is behind others or minimised.
-                if (!windowIsActive() && typeof state.context.focusWindow === 'function') state.context.focusWindow(state.windowId);
-                return { message: canWrite() ? tr('codeStudio.unsavedWindowText', 'Code Studio is about to close. Without saving, your changes are lost.') : '' };
-            }
+            given, all: true, way: { closing: true },
+            question: () => ({ message: canWrite() ? tr('codeStudio.unsavedWindowText', 'Code Studio is about to close. Without saving, your changes are lost.') : '' })
         });
         if (ok) instance.givenUp = given;
         return ok;

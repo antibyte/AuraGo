@@ -1,0 +1,5 @@
+/* The debugger in the editor: the line, values, controls, the card of an exception. Package D4. */
+.code-studio :is(.cs-stop-line, .cs-frame-line) { --cs-syn-comment: var(--cs-soft); } /* a comment is too weak on their colour */
+.code-studio .cs-stop-line { background: var(--cs-stop-line); }
+.code-studio .cs-frame-line { background: var(--cs-frame-line); }
+.cs-debug-bar { position: absolute; background: var(--cs-raise); }

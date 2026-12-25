@@ -1,0 +1,2 @@
+/* Breakpoints: signs beside the line numbers, the row that edits one, the list. Package D2. */
+.cs-gutter-sign[data-sign="breakpoint"] { color: var(--cs-breakpoint); }

@@ -6,7 +6,11 @@ const { createShell } = require('./debug-shell.fixture.cjs');
 const STORE = pureModel('debug-store-model.js');
 const plain = value => JSON.parse(JSON.stringify(value));
 const point = (id, line, more) => ({ id, line, text: '', enabled: true, condition: '', hit: '', log: '', once: false, ...more });
-const write = (raw, id, data, now = 1) => STORE.writeStore(raw, id, data, now);
+// What the page does with a change: look at it, then put it to the others.
+function write(raw, id, data, now = 1) {
+    const { store, problem } = STORE.checkStore(data);
+    return { text: problem ? raw : STORE.writeStore(raw, id, store, now), problem };
+}
 const read = (raw, id = 'local') => plain(STORE.readStore(raw, id));
 
 test('what is written is read again, by workspace', () => {
@@ -62,11 +66,54 @@ test('the 25th workspace takes the place of the one changed longest ago', () => 
     raw = write(raw, 'new', { muted: true }, 31).text;
     const kept = Object.keys(JSON.parse(raw).workspaces);
     assert.deepEqual([kept.length, kept.includes('ws-1'), kept.includes('ws-2'), kept.includes('new')], [24, true, false, true]);
-    raw = STORE.forgetStore(raw, 'ws-1');
-    assert.equal(read(raw, 'ws-1').muted, false);
+    raw = write(raw, 'ws-1', STORE.emptyStore(), 40).text;
+    assert.ok(!('ws-1' in JSON.parse(raw).workspaces));
 });
 
-test('all windows with this workspace hear of a change, the others do not', () => {
+test('two on one line would be an error for the debugger: the first one counts', () => {
+    const { store } = STORE.checkStore({ files: { '/workspace/a': [point('a', 4), point('b', 4), point('c', 3)], '/workspace/b': [point('d', 4)] } });
+    assert.deepEqual(plain(Object.values(store.files).map(items => items.map(item => item.id))), [['c', 'a'], ['d']]);
+});
+
+test('two pages have changed the same store: what only one has touched counts', () => {
+    const of = data => STORE.checkStore(data).store;
+    const joined = (base, mine, theirs) => plain(STORE.joinStore(of(base), of(mine), of(theirs)));
+    const file = (...items) => ({ files: { '/workspace/a': items } });
+    const ids = store => Object.values(store.files).flat().map(item => item.id).join('');
+    const base = file(point('a', 1), point('b', 5));
+    // One adds, the other one takes away.
+    assert.equal(ids(joined(base, file(point('a', 1), point('b', 5), point('c', 9)), file(point('b', 5)))), 'bc');
+    assert.equal(ids(joined(base, { files: {} }, file(point('a', 1), point('b', 5), point('d', 7)))), 'd');
+    // The same one in both: what the user sees here. Changed there and untouched here: what stands there.
+    const changed = joined(base, file(point('a', 1, { condition: 'mine' }), point('b', 5)), file(point('a', 1, { condition: 'theirs' }), point('b', 5, { log: 'theirs' })));
+    assert.deepEqual(changed.files['/workspace/a'].map(({ condition, log }) => condition + log), ['mine', 'theirs']);
+    // Both have put one on the same line: the other one was there first.
+    assert.equal(ids(joined({}, file(point('m', 3)), file(point('t', 3)))), 't');
+    // A file that has moved here, and has one more there.
+    const moved = joined(base, { files: { '/workspace/new': [point('a', 1), point('b', 5)] } }, file(point('a', 1), point('b', 5), point('c', 9)));
+    assert.deepEqual(Object.entries(moved.files).map(([path, items]) => path + items.map(item => item.id).join('')).sort(), ['/workspace/ac', '/workspace/newab']);
+    const rest = joined({ muted: true, exceptions: { go: ['x'], node: ['all'] } }, { muted: true, last: 'api:server', exceptions: { go: [], node: ['all'] }, watch: [{ id: 'm', text: 'mine' }] }, { libraries: true, exceptions: { node: ['uncaught'], python: ['raised'] }, watch: [{ id: 't', text: 'theirs' }] });
+    assert.deepEqual([rest.muted, rest.libraries, rest.last, rest.exceptions, rest.watch.map(item => item.text)], [false, true, 'api:server', { go: [], node: ['uncaught'], python: ['raised'] }, ['theirs', 'mine']]);
+    const watch = (...names) => ({ watch: names.map(id => ({ id, text: id })) });
+    assert.equal(joined(watch('a', 'b', 'c'), watch('c', 'a', 'b'), watch('a', 'b', 'c', 't')).watch.map(item => item.id).join(''), 'cabt');
+});
+
+test('joining changes nothing when nobody or only one has changed something', () => {
+    const file = lines => ({ files: Object.fromEntries(['/workspace/b', '/workspace/a'].map(path => [path, lines.map(line => point(path + line, line))])), exceptions: { node: ['all'], go: [] }, watch: [{ id: 'w', text: 'x' }] });
+    const [was, now] = [file([3, 1]), { ...file([1, 7, 9]), watch: [{ id: 'v', text: 'y' }, { id: 'w', text: 'x' }], muted: true }].map(data => STORE.checkStore(data).store);
+    [[was, was, now], [was, now, was], [was, now, now], [now, now, was]].forEach(([base, mine, theirs]) => {
+        const expected = mine === base ? theirs : mine;
+        assert.equal(JSON.stringify(STORE.joinStore(base, mine, theirs)), JSON.stringify(expected));
+    });
+});
+
+test('too much after joining: the rest stays', () => {
+    const many = (name, from, count) => STORE.checkStore({ files: { ['/workspace/' + name]: Array.from({ length: count }, (_, i) => point(name + i, from + i)) } }).store;
+    const joined = STORE.joinStore(STORE.emptyStore(), many('a', 1, 300), many('b', 1, 300));
+    assert.equal(Object.values(joined.files).flat().length, 500);
+});
+
+test('all windows with this workspace hear of a change, the others do not', async () => {
     const shell = createShell();
     const [one, two, other] = [shell.window('one'), shell.window('two'), shell.window('three', 'ws-1')];
     assert.equal(one.changeDebugStore(store => { store.watch.push({ id: 'w', text: 'secret == 1' }); }), '');
@@ -74,14 +121,65 @@ test('all windows with this workspace hear of a change, the others do not', () =
     assert.deepEqual(plain(two.debugStore().watch), [{ id: 'w', text: 'secret == 1' }]);
     assert.equal(one.changeDebugStore(() => {}), '');
     assert.equal(one.events.length, 1);
-    // What somebody gets is a copy.
-    one.debugStore().watch.push({ id: 'x', text: 'y' });
-    assert.equal(one.debugStore().watch.length, 1);
+    // Nobody changes it by accident, and whoever compares sees at once that nothing is different.
+    assert.throws(() => { 'use strict'; one.debugStore().watch.push({ id: 'x', text: 'y' }); });
+    assert.equal(one.debugStore(), two.debugStore());
     assert.equal(one.changeDebugStore(store => ({ ...store, watch: Array.from({ length: 51 }, (_, i) => ({ id: String(i), text: 'x' })) })), 'watch');
     assert.deepEqual([one.debugStore().watch.length, one.events.length], [1, 1]);
+    await shell.rest();
+    assert.deepEqual([one.events.length, other.events.length], [1, 0]);
 });
 
-test('another tab writes: its change is seen, and mine does not undo it', () => {
+test('the first reading takes its time: what is changed meanwhile stays, and everybody hears of it', async () => {
+    const before = createShell();
+    before.local.setItem(STORE.STORE_KEY, write(write('', 'local', { watch: [{ id: 'w', text: 'stored' }], muted: true }).text, 'ws-1', { last: 'x' }).text);
+    let known;
+    const shell = createShell({ fresh: true, storage: before, lock: { ready: () => new Promise(resolve => { known = () => resolve(''); }) } });
+    const [window, other, gone] = [shell.window(), shell.window('two', 'ws-1'), shell.window('three', 'ws-2')];
+    assert.deepEqual([window.debugStore().known, window.debugStore().watch.length], [false, 0]);
+    assert.equal(window.changeDebugStore(store => { store.watch.push({ id: 'm', text: 'mine' }); }), '');
+    gone.forgetDebugStore('ws-1');
+    await shell.run(1000);
+    // Nothing is written over what nobody has read.
+    assert.ok(!shell.local.getItem(STORE.STORE_KEY).includes('mine'));
+    known();
+    await shell.rest();
+    assert.deepEqual([window.debugStore().known, window.debugStore().muted, plain(window.debugStore().watch).map(item => item.text)], [true, true, ['stored', 'mine']]);
+    assert.deepEqual(read(shell.local.getItem(STORE.STORE_KEY)).watch.map(item => item.text), ['stored', 'mine']);
+    assert.deepEqual([window.events, gone.events].map(plain), [['store', 'store'], ['store']]);
+    // Forgotten before it was read is forgotten all the same.
+    assert.deepEqual([other.debugStore().last, read(shell.local.getItem(STORE.STORE_KEY), 'ws-1').last], ['', '']);
+});
+
+test('where nothing can be locked nothing is written, and what is there stays as it is', async () => {
+    const before = createShell();
+    before.local.setItem(STORE.STORE_KEY, 'locked');
+    const shell = createShell({ fresh: true, storage: before, lock: { ready: async () => 'no-key', open: async () => { throw new Error('nobody asks'); } } });
+    const window = shell.window();
+    window.debugStore();
+    await shell.rest();
+    assert.equal(window.changeDebugStore(store => { store.muted = true; }), 'storage');
+    assert.deepEqual([window.debugStore().muted, window.debugStore().kept, shell.local.getItem(STORE.STORE_KEY)], [true, false, 'locked']);
+});
+
+test('a lock that is not ready yet: written as soon as it is', async () => {
+    let key = '';
+    const lock = { open: async raw => raw.slice(4), lock: text => key && key + text };
+    const shell = createShell({ fresh: true, lock });
+    const window = shell.window();
+    await window.debugStoreIsRead();
+    assert.equal(window.changeDebugStore(store => { store.last = 'api:server'; }), '');
+    assert.equal(shell.local.getItem(STORE.STORE_KEY), null);
+    key = 'key:';
+    assert.equal(window.keepDebugStores(), '');
+    assert.ok(shell.local.getItem(STORE.STORE_KEY).startsWith('key:'));
+    const next = createShell({ fresh: true, storage: shell, lock });
+    const again = next.window();
+    await again.debugStoreIsRead();
+    assert.equal(again.debugStore().last, 'api:server');
+});
+
+test('another tab writes: its change is seen, and mine does not undo it', async () => {
     const shell = createShell();
     const window = shell.window();
     window.changeDebugStore(store => { store.muted = true; });
@@ -89,10 +187,31 @@ test('another tab writes: its change is seen, and mine does not undo it', () => 
     shell.local.setItem(STORE.STORE_KEY, write(raw, 'local', { ...read(raw), last: 'from the other tab' }).text);
     shell.storage.forEach(listener => listener({ key: STORE.STORE_KEY }));
     shell.storage.forEach(listener => listener({ key: 'something else' }));
+    await shell.rest();
     assert.deepEqual([window.events.length, window.debugStore().last], [2, 'from the other tab']);
     window.changeDebugStore(store => { store.libraries = true; });
     const { muted, libraries, last } = window.debugStore();
     assert.deepEqual([muted, libraries, last], [true, true, 'from the other tab']);
+    // Faster than its message: both have to be there at the end.
+    shell.local.setItem(STORE.STORE_KEY, write(shell.local.getItem(STORE.STORE_KEY), 'local', { ...read(shell.local.getItem(STORE.STORE_KEY)), watch: [{ id: 't', text: 'theirs' }] }).text);
+    window.changeDebugStore(store => { store.watch.push({ id: 'm', text: 'mine' }); });
+    await shell.rest();
+    assert.deepEqual([plain(window.debugStore().watch), read(shell.local.getItem(STORE.STORE_KEY)).watch].map(items => items.map(item => item.text).sort()), [['mine', 'theirs'], ['mine', 'theirs']]);
+});
+
+test('two tabs that write to each other come to rest', async () => {
+    const one = createShell({ fresh: true }), two = createShell({ fresh: true, storage: one });
+    const [here, there] = [one.window(), two.window()];
+    await Promise.all([here.debugStoreIsRead(), there.debugStoreIsRead()]);
+    let writes = 0;
+    const set = one.local.setItem;
+    one.local.setItem = function (key, value) { writes++; set.call(this, key, value); };
+    const deliver = async () => { for (const shell of [one, two]) { shell.storage.forEach(listener => listener({ key: STORE.STORE_KEY })); await shell.rest(); } };
+    here.changeDebugStore(store => { store.files['/workspace/b'] = [point('h', 2)]; });
+    there.changeDebugStore(store => { store.files['/workspace/a'] = [point('t', 2)]; });
+    for (let i = 0; i < 5; i++) await deliver();
+    assert.equal(writes, 2);
+    assert.deepEqual([here, there].map(window => plain(window.debugStore().files)).map(files => Object.keys(files).sort()), [['/workspace/a', '/workspace/b'], ['/workspace/a', '/workspace/b']]);
 });
 
 test('a browser that keeps nothing: it holds for this page, and that is said', () => {
@@ -100,17 +219,19 @@ test('a browser that keeps nothing: it holds for this page, and that is said', (
     const window = shell.window();
     shell.local.full = true;
     assert.equal(window.changeDebugStore(store => { store.muted = true; }), 'storage');
-    assert.equal(window.debugStore().muted, true);
+    assert.deepEqual([window.debugStore().muted, window.debugStore().kept], [true, false]);
     shell.local.full = false;
     assert.equal(window.changeDebugStore(store => { store.libraries = true; }), '');
+    assert.equal(window.debugStore().kept, true);
     assert.deepEqual([read(shell.local.getItem(STORE.STORE_KEY)).muted, read(shell.local.getItem(STORE.STORE_KEY)).libraries], [true, true]);
 });
 
-test('it goes with the workspace', () => {
+test('it goes with the workspace', async () => {
     const shell = createShell();
     const window = shell.window('one', 'ws-1');
     window.changeDebugStore(store => { store.watch = [{ id: 'w', text: 'token' }]; });
     window.forgetDebugStore('ws-1');
+    await shell.rest();
     assert.equal(window.debugStore().watch.length, 0);
     assert.ok(!shell.local.getItem(STORE.STORE_KEY).includes('token'));
 });

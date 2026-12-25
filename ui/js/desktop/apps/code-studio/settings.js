@@ -32,6 +32,7 @@
             // Code intelligence through the language servers; on unless switched off.
             codeIntelligence: value.codeIntelligence !== false,
             ...normalizeLanguageHints(value),
+            debugValues: value.debugValues !== false,
             // Git in the editor: the bar beside changed lines, and who wrote the line of the caret.
             changeMarks: value.changeMarks !== false,
             blameLine: value.blameLine !== false,

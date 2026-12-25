@@ -11,9 +11,10 @@
        libraries    steps and callers also show code that is not of the project
        last         the key of the launch entry that was debugged last, or ''
      readStore(text, id) -> data         text is what localStorage has. Whatever does not belong there is left out
-     writeStore(text, id, data, now) -> { text, problem }
-       problem      '', or why nothing was changed: 'breakpoints' or 'watch' too many, 'text' too long
-     forgetStore(text, id) -> text
+     checkStore(data) -> { store, problem }     in the form above
+       problem      '', or why it cannot be kept: 'breakpoints' or 'watch' too many, 'text' too long
+     writeStore(text, id, data, now) -> text    empty data takes the workspace out
+     joinStore(base, mine, theirs) -> data      two have changed base. What only one of them has touched counts
    At most 24 workspaces; the one changed longest ago goes first. Pure functions without DOM access. */
 (function (root, factory) {
     'use strict';
@@ -54,14 +55,16 @@
 
     const isShort = item => Object.values(item).every(value => typeof value !== 'string' || value.length <= TEXT);
 
-    // Puts data into the form above. Two of the same id would be one for the debugger, so the first one counts.
+    // Puts data into the form above. Two of the same id or on the same line would be one for the debugger: the first one counts.
     function clean(data) {
         const from = isObject(data) ? data : {};
         const ids = new Set();
         const once = item => !!item && !ids.has(item.id) && !!ids.add(item.id);
         const store = emptyStore();
         Object.entries(isObject(from.files) ? from.files : {}).forEach(([path, items]) => {
-            const own = isPath(path) ? list(items).map(cleanBreakpoint).filter(once).sort((a, b) => a.line - b.line) : [];
+            const lines = new Set();
+            const alone = item => !lines.has(item.line) && !!lines.add(item.line);
+            const own = isPath(path) ? list(items).map(cleanBreakpoint).filter(once).filter(alone).sort((a, b) => a.line - b.line) : [];
             if (own.length) store.files[path] = own;
         });
         store.functions = list(from.functions).map(cleanFunction).filter(once);
@@ -93,8 +96,9 @@
     }
 
     // Somebody else may have written there. What is too much for this page is not a reason to lose the rest.
-    function readStore(raw, id) {
-        const store = clean(readAll(raw).get(id));
+    function readStore(raw, id) { return fit(clean(readAll(raw).get(id))); }
+
+    function fit(store) {
         if (!problemOf(store)) return store;
         let left = BREAKPOINTS;
         const some = items => { const kept = items.filter(isShort).slice(0, left); left -= kept.length; return kept; };
@@ -108,22 +112,46 @@
 
     const write = all => JSON.stringify({ workspaces: Object.fromEntries(all) });
 
-    function writeStore(raw, id, data, now) {
+    function checkStore(data) {
         const store = clean(data);
-        const problem = problemOf(store);
-        if (problem) return { text: raw || write(new Map()), problem };
-        const all = readAll(raw);
-        all.set(id, { ...store, at: now });
-        const oldest = [...all].filter(([other]) => other !== id).sort((a, b) => (Number(a[1].at) || 0) - (Number(b[1].at) || 0));
-        oldest.slice(0, Math.max(0, all.size - WORKSPACES)).forEach(([other]) => all.delete(other));
-        return { text: write(all), problem: '' };
+        return { store, problem: problemOf(store) };
     }
 
-    function forgetStore(raw, id) {
+    function writeStore(raw, id, data, now) {
         const all = readAll(raw);
-        all.delete(id);
+        if (same(data, emptyStore())) all.delete(id);
+        else all.set(id, { ...data, at: now });
+        const oldest = [...all].filter(([other]) => other !== id).sort((a, b) => (Number(a[1].at) || 0) - (Number(b[1].at) || 0));
+        oldest.slice(0, Math.max(0, all.size - WORKSPACES)).forEach(([other]) => all.delete(other));
         return write(all);
     }
 
-    return { STORE_KEY, WORKSPACES, BREAKPOINTS, WATCH, TEXT, emptyStore, readStore, writeStore, forgetStore };
+    /* ---- Two pages at the same time ---- */
+
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    // What both have changed counts as mine: that is what the user sees here.
+    const choose = (before, mine, theirs) => (same(mine, before) ? theirs : mine);
+
+    function joinItems(before = [], mine = [], theirs = []) {
+        const [was, own, other] = [before, mine, theirs].map(items => new Map(items.map(item => [item.id, item])));
+        // The order here counts when there it is as before, or when something has been moved here.
+        const old = items => [...items.keys()].filter(id => own.has(id) && was.has(id));
+        const here = same([...other.keys()], [...was.keys()]) || !same(old(own), old(was));
+        const order = here ? [...own.keys(), ...other.keys()] : [...other.keys(), ...own.keys()];
+        return [...new Set(order)].map(id => choose(was.get(id), own.get(id), other.get(id))).filter(Boolean);
+    }
+
+    function joinByKey(before, mine, theirs, join) {
+        const keys = [...new Set([...Object.keys(theirs), ...Object.keys(mine)])];
+        return Object.fromEntries(keys.map(key => [key, join(before[key], mine[key], theirs[key])]).filter(([, value]) => value !== undefined));
+    }
+
+    function joinStore(base, mine, theirs) {
+        const joined = { files: joinByKey(base.files, mine.files, theirs.files, joinItems), exceptions: joinByKey(base.exceptions, mine.exceptions, theirs.exceptions, choose) };
+        ['functions', 'watch'].forEach(name => { joined[name] = joinItems(base[name], mine[name], theirs[name]); });
+        ['muted', 'libraries', 'last'].forEach(name => { joined[name] = choose(base[name], mine[name], theirs[name]); });
+        return fit(clean(joined));
+    }
+
+    return { STORE_KEY, WORKSPACES, BREAKPOINTS, WATCH, TEXT, emptyStore, readStore, checkStore, writeStore, joinStore };
 });

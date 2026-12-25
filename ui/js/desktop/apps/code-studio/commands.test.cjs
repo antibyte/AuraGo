@@ -65,6 +65,7 @@ test('every shortcut is shown in a menu or belongs to a command that the search 
 });
 
 test('no key stands for two commands, on any keyboard and in any browser', () => {
+    // Two may share it when all but one say with takesKey() that it is theirs only at times.
     // A key press for every shortcut, made from the shortcut as the keyboard would report it.
     const press = (shortcut, env) => {
         const want = KEYS.parse(shortcut);
@@ -80,12 +81,21 @@ test('no key stands for two commands, on any keyboard and in any browser', () =>
         const commands = loadCommands('en', env).commands;
         for (const command of commands) {
             for (const shortcut of command.shortcuts) {
-                const taking = commands.filter(other => other.shortcuts.some(own => KEYS.matches(press(shortcut, full), own, full))).map(other => other.id);
-                assert.deepEqual(taking, [command.id], `${name}: ${shortcut}`);
+                const taking = commands.filter(other => other.shortcuts.some(own => KEYS.matches(press(shortcut, full), own, full)));
+                const always = taking.filter(other => !other.takesKey).map(other => other.id);
+                assert.ok(taking.includes(command) && always.length <= 1 && taking.length - always.length <= 1, `${name}: ${shortcut}: ${taking.map(other => other.id)}`);
                 assert.ok(!KEYS.keptByBrowser(shortcut, full), `${name}: the browser keeps ${shortcut}`);
             }
         }
     }
+});
+
+test('the debugger shares its keys and takes no other one', () => {
+    const { commands } = loadCommands('en');
+    const shared = Object.fromEntries(commands.filter(command => command.takesKey).map(command => [command.shortcuts.join(' '), commands.filter(other => !other.takesKey && other.shortcuts.some(keys => command.shortcuts.includes(keys))).map(other => other.id).join()]));
+    assert.deepEqual(shared, { F5: 'run-entry', 'Shift+F5': 'stop-run', F10: '', 'F11 Ctrl+F11': '', 'Shift+F11': '', F9: '', 'Shift+F9': '', 'Ctrl+F10': '' });
+    // Without a program that is debugged nobody takes F11, so it goes on to the desktop. See TestCodeStudioDebugKeysBrowser.
+    assert.ok(commands.filter(command => command.takesKey && !command.id.startsWith('breakpoint-')).every(command => command.takesKey({ editor: true }) === false));
 });
 
 test('every command with Ctrl+Shift or Ctrl+Alt works in the terminal too, as the overview says', () => {

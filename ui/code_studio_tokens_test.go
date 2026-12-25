@@ -184,12 +184,17 @@ var codeStudioContrastRules = []codeStudioContrastRule{
 	{4.5, []string{"primary-ink"}, []string{"primary", "primary-hover"}},
 	{4.5, []string{"ai-contrast"}, []string{"ai-fill", "ai-hover"}},
 	{3, codeStudioLanes, []string{"isle", "raise", "raise-2"}},
+	{3, []string{"breakpoint"}, []string{"isle", "raise", "raise-2", "stop-line", "frame-line"}},
+	{4.5, []string{"text", "soft"}, []string{"changed"}},
+	{4.5, []string{"soft", "warning"}, []string{"stop-line"}}, // comments and the number of the line, see code-studio-debug-editor.css
+	{4.5, []string{"soft"}, []string{"frame-line"}},
+	{3, []string{"muted"}, []string{"changed"}},
 }
 
 // codeStudioLanes are the lines and commits of the graph in the history.
 var codeStudioLanes = []string{"graph-0", "graph-1", "graph-2", "graph-3", "graph-4", "graph-5", "graph-6", "graph-7"}
 
-// codeStudioLabelViolations measures the names of branches: --cs-lane-ink on the tint of their lane, as in
+// codeStudioLabelViolations measures the tones of the status bar and the names of branches: --cs-lane-ink on the tint of their lane, as in
 // code-studio-history.css, on a row at rest, below the pointer and chosen.
 func (tokens codeStudioTokens) codeStudioLabelViolations(t testing.TB) []string {
 	t.Helper()
@@ -210,6 +215,16 @@ func (tokens codeStudioTokens) codeStudioLabelViolations(t testing.TB) []string 
 			}
 		}
 	}
+	for _, tone := range []string{"warning", "danger"} { // as in code-studio-chrome.css
+		ink, _, err := tokens.colour("color-mix(in srgb, var(--cs-"+tone+") 62%, var(--cs-text))", 0)
+		canvas, _, canvasErr := tokens.colour("var(--cs-canvas)", 0)
+		if err != nil || canvasErr != nil {
+			t.Fatalf("--cs-%s: %v %v", tone, err, canvasErr)
+		}
+		if ratio := cssContrastRatio(ink, canvas); ratio < 4.5 {
+			found = append(found, fmt.Sprintf("--cs-%s in the status bar is %.2f:1, want 4.5:1", tone, ratio))
+		}
+	}
 	return found
 }
 
@@ -218,6 +233,8 @@ var codeStudioSyntaxRules = []codeStudioContrastRule{
 	{4.5, []string{"syn-keyword", "syn-function", "syn-type", "syn-string", "syn-number", "syn-plain"}, []string{"isle"}},
 	{3, []string{"syn-keyword", "syn-function", "syn-type", "syn-string", "syn-number", "syn-plain"}, []string{"selection-strong", "find-active"}},
 	{3, []string{"syn-comment", "syn-punct"}, []string{"isle", "current-line"}},
+	{4.5, []string{"syn-keyword", "syn-function", "syn-type", "syn-string", "syn-number", "syn-plain"}, []string{"stop-line", "frame-line"}},
+	{3, []string{"syn-punct"}, []string{"stop-line", "frame-line"}},
 }
 
 // codeStudioHighContrastRules hold for the colour theme that promises more.

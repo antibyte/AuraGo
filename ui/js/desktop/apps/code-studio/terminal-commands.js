@@ -62,19 +62,13 @@
         return sessions.find(session => session.status !== 'closed' && !terminalIsBusy(session) && !terminalHasText(session)) || sessions.find(session => session.status === 'closed') || null;
     }
 
-    // The window is about to leave its workspace and with it the shells. True when nothing runs in them or the user agrees.
-    // given: Map of what the user has given up already; only what has started since is asked about.
-    async function terminalSettle(target, next, given = new Map()) {
-        const busy = target.terminalSessions.filter(session => terminalIsBusy(session) && given.get(session) !== session.activity.command);
-        if (!busy.length) return true;
-        const running = busy.map(session => session.activity.command);
-        const answer = await runWithInstance(target, () => askChoice({
-            title: busy.length === 1 ? tr('codeStudio.terminalEndOne', 'End the running program?') : tr('codeStudio.terminalEndMany', 'End {{count}} running programs?', { count: formatNumber(busy.length) }),
+    // The window is about to leave its workspace and with it the shells.
+    registerCloseGuard('terminal', ({ next }) => (next ? state.terminalSessions.filter(terminalIsBusy).map(session => {
+        const program = [terminalName(session), session.activity.command].filter(Boolean).join(': ');
+        return {
+            key: session, value: session.activity.command, title: tr('codeStudio.terminalEndOne', 'End the running program?'), details: [program],
+            many: count => tr('codeStudio.terminalEndMany', 'End {{count}} running programs?', { count: formatNumber(count) }),
             message: tr('codeStudio.terminalEndText', '{{workspace}} is opened next. What runs in the terminal of this workspace ends with it.', { workspace: workspaceDisplayLabel(next) }),
-            details: busy.map(session => [terminalName(session), session.activity.command].filter(Boolean).join(': ')),
-            choices: [{ id: 'end', kind: 'danger', label: tr('codeStudio.terminalEnd', 'End and open') }]
-        }));
-        if (answer !== 'end' || !isLiveInstance(target)) return false;
-        busy.forEach((session, index) => given.set(session, running[index]));
-        return true;
-    }
+            confirm: tr('codeStudio.terminalEnd', 'End and open'), line: tr('codeStudio.endsTerminal', 'In the terminal: {{program}}', { program })
+        };
+    }) : []));

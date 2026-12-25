@@ -171,7 +171,7 @@ test('a window that closes takes its programs along', async () => {
     await shell.run(10);
     assert.deepEqual([shell.sockets[0].readyState, shell.timers.size], [3, 0]);
     assert.deepEqual(plain(await program.scopes({ id: 1 })), { ok: false, why: 'closed', text: '', code: '' });
-    assert.deepEqual(plain(JSON.parse(shell.session.getItem('aurago.codeStudio.debug.open.v1'))), {});
+    assert.deepEqual(plain(JSON.parse(shell.session.getItem('aurago.codeStudio.debug.open.v1'))), []);
 });
 
 test('another workspace ends them too, the same one again does not', async () => {
@@ -259,11 +259,66 @@ test('hundreds of events of one kind come as one change', async () => {
 
 test('after a reload the page still knows what it was debugging', async () => {
     const { shell, window, program } = await play('go-steps');
-    assert.deepEqual(plain(window.debugStore().open), { label: 'Orbit' });
+    assert.equal(window.debugStore().open, true);
+    // The name is of the project, so it is not left readable in the browser.
+    assert.ok(!shell.session.getItem('aurago.codeStudio.debug.open.v1').includes('Orbit'));
+    const next = createShell({ fresh: true, storage: shell });
+    const again = next.window();
+    assert.deepEqual([again.debugStore().open, again.debugPrograms().length], [true, 0]);
+    await next.run(1000);
+    assert.equal(next.sockets.length, 0);
     await shell.run(500);
     program.stop();
     await shell.run(500);
-    assert.equal(window.debugStore().open, null);
+    assert.equal(window.debugStore().open, false);
+});
+
+test('nothing starts before the breakpoints are known', async () => {
+    let known;
+    const shell = createShell({ fresh: true, lock: { ready: () => new Promise(resolve => { known = () => resolve(''); }) } });
+    const window = shell.window();
+    const start = () => window.startDebugProgram({ adapter: 'go', cwd: '/workspace/a', launch: {} });
+    const [first, second] = [start(), shell.window('two').startDebugProgram({ adapter: 'go', cwd: '/workspace/a', launch: {} })];
+    await shell.run(5000);
+    assert.deepEqual([first.state, first.can.stop, shell.sockets.length, shell.timers.size], ['preparing', true, 0, 0]);
+    second.stop();
+    assert.equal(second.state, 'ended');
+    shell.points = { files: [{ path: FILE, breakpoints: [{ id: 'a', line: 7 }] }], functions: [], exceptions: null };
+    known();
+    await shell.rest();
+    assert.deepEqual([first.state, second.state, shell.sockets.length], ['connecting', 'ended', 1]);
+    const [socket] = shell.sockets;
+    socket.opens();
+    socket.says({ seq: 1, type: 'response', request_seq: 1, command: 'initialize', success: true, body: {} });
+    socket.says({ seq: 2, type: 'event', event: 'initialized' });
+    assert.deepEqual(plain(socket.sent.find(message => message.command === 'setBreakpoints').arguments.breakpoints), [{ line: 7 }]);
+});
+
+test('a window that closes before the breakpoints are known starts nothing', async () => {
+    let known;
+    const shell = createShell({ fresh: true, lock: { ready: () => new Promise(resolve => { known = () => resolve(''); }) } });
+    const window = shell.window();
+    window.startDebugProgram({ adapter: 'go', cwd: '/workspace/a', launch: {} });
+    await shell.rest();
+    window.close();
+    known();
+    await shell.run(5000);
+    assert.deepEqual([shell.sockets.length, shell.errors], [0, []]);
+});
+
+test('a view can tell a step from a program that really goes on', async () => {
+    const { shell, window, program } = await play('go-steps');
+    const seen = [];
+    window.on(({ change }) => { if (['resume', 'stop', 'end'].includes(change)) seen.push([change, program.stepping]); });
+    await shell.run(500);
+    for (const kind of ['over', 'into', 'out']) {
+        program.step(kind);
+        assert.equal(program.stepping, kind);
+        await shell.run(500);
+        assert.deepEqual([program.state, program.stepping], ['paused', '']);
+    }
+    program.resume();
+    assert.deepEqual(plain(seen), [['stop', ''], ['resume', 'over'], ['stop', ''], ['resume', 'into'], ['stop', ''], ['resume', 'out'], ['stop', ''], ['resume', '']]);
 });
 
 /* ---- Text that is no file of the workspace ---- */

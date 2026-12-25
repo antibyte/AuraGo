@@ -6,6 +6,9 @@
 //     points     what adapterBreakpoints() says; shell.points can be changed
 //     answers    what a request answers: (path, options) => value, or throws
 //     refuse     an error of workspaceSocketURL()
+//     lock       another debugLock for debug-store.js: { ready, open, lock }
+//     fresh      true: nobody has read the store of the breakpoints yet. Without it a window knows it before a test begins
+//     storage    { local, session } of another shell: the next page of the same tab
 //   shell.window(id, workspaceId) -> calls into this window: { startDebugProgram, …, events: ['state', …] }
 //   shell.run(ms)     time passes
 const fs = require('node:fs');
@@ -15,7 +18,7 @@ const vm = require('node:vm');
 const read = name => fs.readFileSync(path.join(__dirname, name), 'utf8');
 const MODELS = ['dap-wire.js', 'dap-adapters.js', 'dap-breakpoints.js', 'dap-items.js', 'dap-stops.js', 'debug-ends.js', 'dap-state.js', 'debug-store-model.js', 'run-codes.js', 'workspace-model.js'];
 const PARTS = ['debug-store.js', 'dap-session.js', 'debug-program.js'];
-const NAMES = ['startDebugProgram', 'debugPrograms', 'debugProgram', 'chooseDebugProgram', 'debugStore', 'changeDebugStore', 'forgetDebugStore', 'debugEndText', 'debugNoticeText', 'debugActionText', 'openDapSocket'];
+const NAMES = ['startDebugProgram', 'debugPrograms', 'debugProgram', 'chooseDebugProgram', 'debugStore', 'changeDebugStore', 'debugStoreIsRead', 'keepDebugStores', 'forgetDebugStore', 'debugEndText', 'debugNoticeText', 'debugActionText', 'openDapSocket'];
 
 function part(source, from, to) {
     const start = source.indexOf(from), end = source.indexOf(to, start);
@@ -29,7 +32,7 @@ function memory() {
 }
 
 function createShell(options = {}) {
-    const shell = { now: 1000, points: options.points || { files: [], functions: [], exceptions: null }, sockets: [], requests: [], errors: [], shown: [], timers: new Map(), local: memory(), session: memory(), storage: [], readOnly: false };
+    const shell = { now: 1000, points: options.points || { files: [], functions: [], exceptions: null }, sockets: [], requests: [], errors: [], shown: [], timers: new Map(), local: options.storage ? options.storage.local : memory(), session: options.storage ? options.storage.session : memory(), storage: [], readOnly: false };
     let order = 0;
     const later = (ms, fn) => { shell.timers.set(++order, { at: shell.now + Math.max(0, ms || 0), fn }); return order; };
 
@@ -72,7 +75,7 @@ function createShell(options = {}) {
         setTimeout: (fn, ms) => later(ms, fn), clearTimeout: id => shell.timers.delete(id), performance: { timeOrigin: 0, now: () => shell.now }, crypto: globalThis.crypto,
         Date: class extends Date { static now() { return shell.now; } }, Uint8Array, location: { protocol: 'https:', host: 'home:8443' },
         request: async (address, sent) => { shell.requests.push(address); return options.answers ? options.answers(address, sent) : undefined; },
-        refuse: () => options.refuse
+        refuse: () => options.refuse, lockOf: own => Object.assign(own, options.lock)
     };
     vm.createContext(sandbox);
     MODELS.forEach(name => vm.runInContext(read(name), sandbox));
@@ -104,8 +107,10 @@ function createShell(options = {}) {
         }
         ${part(read('run-words.js'), '    const RUNS', '    // For what a part does not bring yet')}
         ${PARTS.map(read).join('\n')}
+        lockOf(debugLock);
         return {
             open(id, workspaceId) { const instance = { windowId: id, workspaceId, disposers: [] }; instances.set(id, instance); return instance; },
+            known(value) { debugShelf.known = value; },
             close(instance) { instance.disposers.slice().forEach(fn => fn()); instances.delete(instance.windowId); },
             on, emit, runWithInstance, ${NAMES.join(', ')}
         };
@@ -121,6 +126,7 @@ function createShell(options = {}) {
         window.on(({ program, change }) => { window.events.push(program ? change : 'store'); });
         return window;
     };
+    if (!options.fresh) shell.api.known(true);
     // Promises first: what waits for an answer goes on before the clock does.
     shell.rest = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); await new Promise(resolve => setImmediate(resolve)); };
     shell.run = async (ms = 0) => {

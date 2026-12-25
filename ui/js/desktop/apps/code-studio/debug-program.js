@@ -8,12 +8,18 @@
     //     respawn({ id })    saves, asks and builds the launch anew: { launch, cwd, label, stopAt }, or null when nothing shall
     //                        start; also as a promise. For every restart, and for the first start when launch is not given
     //     stopAt             { path, line } or { name } of a function: stops there once
+    //     It is 'preparing' until the breakpoints are known: nothing runs past one because the browser was slow to read them.
     //   debugEndText(end), debugNoticeText(code), debugActionText(id)     the words for debug-ends.js, '' when there are none
     //
-    //   program   { id, label, adapter, cwd, entryKey, state, note, pausing, stopped, stops, sessions, focus, can, startedAt, endedAt, exitCode, end }
+    //   program   { id, label, adapter, cwd, entryKey, state, note, pausing, stepping, stopped, stops, sessions, focus, can, startedAt, endedAt, exitCode, end }
     //     state, focus, can …   see viewOf() in dap-state.js. note: 'slow', 'no-process' or ''. stops: how often it has stopped
     //     stopped               null while it runs, else { reason, description, text, hits: [id of a breakpoint], thread, session, frame },
     //                           frame is null until it is known
+    //     stepping              'over', 'into' or 'out' while a step is on its way, else ''. Most steps take a few milliseconds:
+    //                           at 'resume' a view leaves its line and its values where they are when this is not '', dims them
+    //                           after 200 ms, and at 'stop' puts the new ones in their place. Only at 'resume' without a step,
+    //                           and at 'end', does it take them away. What it shows meanwhile is of the last stop: a question
+    //                           about it answers 'old'
     //     resume() pause() step('over'|'into'|'out') restart() stop() select({ session, thread, frame })     do nothing where
     //                           `can` says no. The second stop() after two seconds does not wait for the debugger any more
     //     Questions. Each resolves to { ok: true, value } or { ok: false, why, text, code } and never rejects. why: 'old' the
@@ -93,9 +99,17 @@
         entry.program = debugProgramOf(desk, entry);
         desk.entries = [...desk.entries.filter(other => !DAP.isOver(other.machine)), entry];
         desk.chosen = id;
-        rememberDebugOpen({ label });
-        tellDebugEntry(desk, entry, { type: 'start' });
+        rememberDebugOpen(true);
+        if (debugStore().known) tellDebugEntry(desk, entry, { type: 'start' });
+        else debugStoreIsRead().then(() => beginLateDebug(desk, entry));
         return entry.program;
+    }
+
+    // Whoever has ended it in the meantime has ended it: the machine starts nothing any more.
+    function beginLateDebug(desk, entry) {
+        if (!desk.entries.includes(entry)) return;
+        tellDebugEntry(desk, entry, { type: 'breakpoints', wanted: runWithInstance(desk.instance, () => adapterBreakpoints(entry.machine.adapter)) });
+        tellDebugEntry(desk, entry, { type: 'start' });
     }
 
     // The window closes or shows another workspace. The server ends what nobody is connected to any more.
@@ -103,7 +117,7 @@
         if (!entries.length) return;
         desk.entries = desk.entries.filter(entry => !entries.includes(entry));
         entries.forEach(entry => {
-            rememberDebugOpen(null, entry.workspaceId);
+            rememberDebugOpen(false, entry.workspaceId);
             entry.sockets.forEach(socket => socket.close());
             entry.sockets.clear();
             entry.questions.forEach(resolve => resolve({ ok: false, why: 'closed', text: '', code: '' }));
@@ -177,20 +191,15 @@
             }
             if (change === 'end') {
                 flushDebugOften(entry);
-                rememberDebugOpen(openDebugProgram(desk));
+                rememberDebugOpen(desk.entries.some(other => !DAP.isOver(other.machine)));
             }
             // Whoever waits for a stop of the other program gets to see it, unless there is something to look at here.
             const now = debugEntryNow(desk);
             if (change === 'stop' && now !== entry && now.machine.state !== 'paused') desk.chosen = entry.program.id;
-            if (change === 'state' && entry.machine.state === 'connecting') rememberDebugOpen({ label: entry.machine.label });
+            if (change === 'state' && entry.machine.state === 'connecting') rememberDebugOpen(true);
             emit('debug-state', { program: entry.program, change });
         }
     };
-
-    function openDebugProgram(desk) {
-        const open = desk.entries.find(entry => !DAP.isOver(entry.machine));
-        return open ? { label: open.machine.label } : null;
-    }
 
     function flushDebugOften(entry) {
         const changes = DEBUG_OFTEN.filter(change => entry.often.has(change));
@@ -285,7 +294,7 @@
             }
         };
         const show = (name, get) => Object.defineProperty(program, name, { get, enumerable: true });
-        ['state', 'note', 'pausing', 'stops', 'sessions', 'focus', 'can', 'startedAt', 'endedAt', 'exitCode', 'end'].forEach(name => show(name, () => view()[name]));
+        ['state', 'note', 'pausing', 'stepping', 'stops', 'sessions', 'focus', 'can', 'startedAt', 'endedAt', 'exitCode', 'end'].forEach(name => show(name, () => view()[name]));
         ['label', 'cwd', 'entryKey'].forEach(name => show(name, () => entry.machine[name]));
         show('stopped', () => view().stop); // stop() ends it.
         return program;

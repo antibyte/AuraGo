@@ -72,6 +72,7 @@
         click('[data-ws-switcher]', button => openWorkspaceMenu(button));
         click('[data-action="command-palette"]', () => runCommand('go-to-file'));
         wireDeckRun(element.querySelector('.cs-run'));
+        mountDeckDebug(element.querySelector('.cs-run'));
         click('[data-deck-layouts]', button => openMenu(button, () => deckLayoutMenu(state.deck.level >= 2), { label: tr('codeStudio.layout', 'Layout') }));
         click('[data-deck-menu]', button => openMenu(button, deckMenu, { label: tr('codeStudio.menu', 'Menu') }));
         element.addEventListener('contextmenu', bind(event => { if (event.target.closest('button')) event.preventDefault(); }));
@@ -171,6 +172,7 @@
         setAttribute(find('[data-action="command-palette"]'), 'title', commandTitle('go-to-file'));
         project.disabled = find('[data-action="command-palette"]').disabled = !ready;
         renderDeckRun(find('.cs-run'), ready);
+        renderDeckDebug(find('.cs-run'), ready);
         fitDeck();
     }
 

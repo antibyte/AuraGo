@@ -99,6 +99,7 @@
                     settingRow('codeIntelligence', { label: tr('codeStudio.settingsCodeIntelligence', 'Code intelligence (LSP)'), hint: tr('codeStudio.settingsCodeIntelligenceHint', 'Errors while you type, suggestions, going to the definition and renaming, from the language servers.') }, switchSetting()),
                     ...editorFeatureRows(),
                     ...languageHintRows(),
+                    ...debugValueRows(),
                     settingRow('changeMarks', {
                         label: tr('codeStudio.settingsChangeMarks', 'Marks for changed lines'), hint: tr('codeStudio.settingsChangeMarksHint', 'A bar beside the line numbers shows what differs from the last commit. A click opens the old lines.'),
                         words: ['git', 'diff', 'gutter', 'changes', 'änderungen', 'randmarken']

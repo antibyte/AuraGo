@@ -357,19 +357,19 @@
         sendAuraRequest({ ...request, text: user.text, renewed: false, ...(heard ? { along: null } : { instead: turn }), ...change });
     }
 
-    // Aura works in this window: ask before it goes. True when it may.
-    async function auraMayGo(target, { closing = false } = {}) {
-        const { running } = target.aura;
-        if (!running) return true;
-        if (closing && !windowIsActive(target) && typeof target.context.focusWindow === 'function') target.context.focusWindow(target.windowId); // The question stands in it.
-        const answer = await runWithInstance(target, () => askChoice({
-            title: tr('codeStudio.auraEndTitle', 'Aura is still working'), details: [running.turn.user.text.slice(0, 300)], prose: true, cancelLabel: tr('codeStudio.auraLetWork', 'Let her finish'), focus: 'cancel',
+    // Aura works in this window: her task ends with it. A reload has always ended it without a question; its answer is kept.
+    registerCloseGuard('aura', ({ closing, reload }) => {
+        const { running } = state.aura;
+        if (!running || reload) return [];
+        const task = running.turn.user.text.slice(0, 300);
+        return [{
+            key: running, value: true, solves: true, title: tr('codeStudio.auraEndTitle', 'Aura is still working'), details: [task], prose: true, icon: 'stop',
             message: closing ? tr('codeStudio.auraCloseText', 'If you close the window now, her task ends. What she has changed until then stays.')
                 : tr('codeStudio.auraTurnText', 'If the window turns to another workspace now, her task ends. What she has changed until then stays.'),
-            choices: [{ id: 'go', kind: 'danger', icon: 'stop', label: closing ? tr('codeStudio.auraCloseAnyway', 'End and close') : tr('codeStudio.auraTurnAnyway', 'End and go on') }]
-        }));
-        return isLiveInstance(target) && (answer === 'go' || target.aura.running !== running);
-    }
+            confirm: closing ? tr('codeStudio.auraCloseAnyway', 'End and close') : tr('codeStudio.auraTurnAnyway', 'End and go on'), cancel: tr('codeStudio.auraLetWork', 'Let her finish'),
+            line: tr('codeStudio.endsAura', 'Aura’s task: {{task}}', { task })
+        }];
+    });
 
     // The window turns to another workspace. What is in the field waits there in its copy.
     function leaveAura() {

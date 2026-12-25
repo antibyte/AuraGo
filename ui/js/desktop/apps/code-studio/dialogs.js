@@ -106,18 +106,21 @@
     //   title     one line that asks
     //   message   what happens otherwise, one or two sentences
     //   details   names the question is about: a list of texts, long ones scroll. prose: they are sentences and wrap
+    //   also      { text, details }   a second list with a line above it, for something that is not saved or lost but happens too
     //   choices   [{ id, label, kind: 'primary' | 'danger' | '', icon, disabled, reason }], the main answer first
     //   focus     id of the choice with the first focus, or 'cancel'. Default: the first one that is no danger and not disabled,
     //             else Cancel.
     // Cancel is always there, with cancelLabel in other words. The answer is the id, or 'cancel' for Cancel, Escape, a click
     // beside the box and a window that closes meanwhile. In every dialog Cancel is the first button and the main answer the last.
     function askChoice(question) {
-        const { title = '', message = '', details = [], choices = [], focus = '', prose = false, cancelLabel = tr('desktop.cancel', 'Cancel') } = question || {};
+        const { title = '', message = '', details = [], also = null, choices = [], focus = '', prose = false, cancelLabel = tr('desktop.cancel', 'Cancel') } = question || {};
+        const list = (texts, wraps) => `<ul class="cs-ask-list${wraps ? ' is-prose' : ''}"${texts.length > 7 ? ' tabindex="0"' : ''}>${texts.map(text => `<li title="${esc(text)}">${esc(text)}</li>`).join('')}</ul>`;
         return openStudioDialog({
             role: 'alertdialog', className: 'cs-ask', cancelValue: 'cancel',
             markup: `<h2 class="cs-ask-title" data-dialog-title>${esc(title)}</h2>
                 ${message ? `<p data-dialog-text>${esc(message)}</p>` : ''}
-                ${details.length ? `<ul class="cs-ask-list${prose ? ' is-prose' : ''}"${details.length > 7 ? ' tabindex="0"' : ''}>${details.map(text => `<li title="${esc(text)}">${esc(text)}</li>`).join('')}</ul>` : ''}
+                ${details.length ? list(details, prose) : ''}
+                ${also ? `<p>${esc(also.text)}</p>${list(also.details, true)}` : ''}
                 <div class="cs-modal-actions"><button type="button" class="cs-btn" data-choice="cancel" data-cancel>${esc(cancelLabel)}</button>${choices.slice().reverse().map(choice => {
                     const { icon = '' } = choice;
                     const tone = { primary: ' is-primary', danger: ' is-danger' }[choice.kind] || '';
@@ -133,7 +136,7 @@
         });
     }
 
-    // What should happen with the unsaved text of these tabs? options: title, message (both have a text of their own).
+    // What should happen with the unsaved text of these tabs? options: title, message (both have a text of their own), also.
     function askUnsaved(tabs, options) {
         const settings = options || {};
         const one = tabs.length === 1 ? baseName(tabs[0].path) : '';
@@ -142,7 +145,7 @@
             title: settings.title || (one ? tr('codeStudio.unsavedOneTitle', 'Save {{name}}?', { name: one }) : tr('codeStudio.unsavedManyTitle', 'Save {{count}} files?', { count: tabs.length })),
             message: settings.message || (writable ? tr('codeStudio.unsavedText', 'Without saving, your changes are lost.')
                 : tr('codeStudio.unsavedReadOnly', 'The desktop is read-only, so saving is not possible now. Your changes are lost when you discard them.')),
-            details: one ? [] : tabs.map(tab => codeStudioDesktopPath(tab.path)),
+            details: one ? [] : tabs.map(tab => codeStudioDesktopPath(tab.path)), also: settings.also,
             choices: [
                 { id: 'save', kind: 'primary', label: one ? tr('codeStudio.save', 'Save') : tr('codeStudio.saveAll', 'Save All'), disabled: !writable, reason: tr('codeStudio.readOnlyReason', 'The desktop is read-only.') },
                 { id: 'discard', kind: 'danger', label: tr('codeStudio.discard', 'Discard') }
