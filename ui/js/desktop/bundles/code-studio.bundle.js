@@ -48980,6 +48980,16 @@
         return { rows, shown };
     }
 
+    // What is underlined in the line of a problem whose end nobody named: [from, to] in its text, null for an empty line.
+    // Programs that crash often name no column, and a wave below the indentation shows nothing: then it is all of the code.
+    function markInLine({ column, wholeLine }, text) {
+        const code = [text.length - text.trimStart().length, text.trimEnd().length];
+        if (code[0] >= code[1]) return null;
+        const from = column - 1;
+        if (wholeLine || from < code[0]) return code;
+        return from < text.length ? [from, from + 1] : [code[1] - 1, code[1]]; // "expected ;" stands behind the last sign
+    }
+
     /* ---- Output ---- */
 
     // Colours and cursor movements, as programs send them to a terminal.
@@ -48993,7 +49003,7 @@
         return plain.split('\n').map(line => (line.replace(/\r+$/, '').split('\r').pop() || '').replace(/[\x00-\x08\x0b-\x1f\x7f]/g, ''));
     }
 
-    return { KINDS, countKinds, problemRows, outputLines };
+    return { KINDS, countKinds, problemRows, markInLine, outputLines };
 });
 
 ;
@@ -49180,6 +49190,7 @@
             file: String(problem.file || ''),
             line: Math.max(1, Number(problem.line) || 1),
             column: Math.max(1, Number(problem.column) || 1),
+            wholeLine: !!problem.wholeLine || !(Number(problem.column) >= 1),
             severity,
             message: String(problem.message || '').trim(),
             source: String(problem.source || '')
@@ -49634,12 +49645,13 @@
         const diagnostics = findings.map(problem => {
             const lineNumber = Math.min(Math.max(1, problem.line), doc.lines);
             const docLine = doc.line(lineNumber);
-            const from = Math.min(docLine.to, docLine.from + Math.max(0, problem.column - 1));
-            let to = Math.min(docLine.to, Math.max(from + 1, docLine.from + Math.max(0, problem.column - 1)));
+            let [from, to] = (window.CodeStudioProblemsModel.markInLine(problem, docLine.text) || [0, 0]).map(at => docLine.from + at);
             // A finding with an end (language servers) is painted over its whole range.
             if (problem.endLine) {
                 const endDocLine = doc.line(Math.min(Math.max(lineNumber, problem.endLine), doc.lines));
-                to = Math.max(to, Math.min(endDocLine.to, endDocLine.from + Math.max(0, problem.endColumn - 1)));
+                const start = Math.min(docLine.to, docLine.from + problem.column - 1);
+                const end = Math.min(endDocLine.to, endDocLine.from + Math.max(0, problem.endColumn - 1));
+                if (end > start) [from, to] = [start, end];
             }
             return {
                 from,
