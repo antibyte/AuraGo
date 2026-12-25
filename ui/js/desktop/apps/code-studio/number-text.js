@@ -17,6 +17,15 @@
         return tr(units[unit], undefined, { count: formatNumber(count, { maximumFractionDigits: 1 }) });
     }
 
+    // Lines that are new and lines that are gone, in .cs-git-numbers, and the same as words. Zero is no news.
+    function lineNumbersHTML(added, removed) {
+        return (added ? `<b>+${formatNumber(added)}</b>` : '') + (removed ? `<i>−${formatNumber(removed)}</i>` : '');
+    }
+
+    function lineNumbersText(added, removed) {
+        return added || removed ? tr('codeStudio.diffCounts', '{{added}} lines added, {{removed}} removed', { added: formatNumber(added), removed: formatNumber(removed) }) : '';
+    }
+
     // Numbers of things in files, as words: key + "One" for one thing, key + "OneFile" for several in one file, else key.
     // texts: the English for these three. More things than files are never counted, so one thing means one file.
     function countedText(key, texts, count, files, vars) {

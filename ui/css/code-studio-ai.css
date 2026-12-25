@@ -89,8 +89,8 @@
 /* What Aura says about it: a remark, or why there is nothing. */
 .cs-inline-say { display: flex; align-items: flex-start; gap: 4px 10px; padding: 0 10px 8px 33px; color: var(--cs-soft); }
 .cs-inline-text { flex: 1; min-width: 0; max-height: 72px; padding: 1px 0; overflow: auto; overflow-wrap: anywhere; scrollbar-width: thin; scrollbar-color: var(--cs-line-2) transparent; unicode-bidi: isolate; white-space: pre-line; }
-.cs-inline-say[data-cs-tone="danger"] { color: color-mix(in srgb, var(--cs-danger) 62%, var(--cs-text)); }
-.cs-inline-say[data-cs-tone="warning"] { color: color-mix(in srgb, var(--cs-warning) 62%, var(--cs-text)); }
+.cs-inline-say[data-cs-tone="danger"] { color: var(--cs-danger-ink); }
+.cs-inline-say[data-cs-tone="warning"] { color: var(--cs-warning-ink); }
 .cs-inline-say > .cs-btn { margin-top: -2px; }
 
 .cs-inline-foot { display: flex; align-items: center; gap: 10px; min-height: 36px; box-sizing: border-box; padding: 5px 6px 5px 11px; border-top: 1px solid var(--cs-line); }
@@ -100,9 +100,6 @@
 .cs-inline-choice > button { min-width: 0; height: 20px; padding: 0 9px; overflow: hidden; text-overflow: ellipsis; }
 .cs-inline-choice > button:last-child { flex: 0 1 auto; display: block; }
 .cs-btn.cs-inline-numbers { gap: 7px; margin-left: -7px; padding: 0 6px; font: 500 var(--cs-ui-small)/1.4 var(--cs-mono-font); }
-.cs-inline-numbers > b { font-weight: 500; }
-.cs-inline-numbers > [data-cs-tone="add"] { color: color-mix(in srgb, var(--cs-add) 72%, var(--cs-text)); }
-.cs-inline-numbers > [data-cs-tone="del"] { color: color-mix(in srgb, var(--cs-del) 78%, var(--cs-text)); }
 .cs-inline-tries { display: inline-flex; align-items: center; gap: 1px; flex: none; color: var(--cs-soft); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; }
 .cs-inline-again > svg { display: none; }
 .cs-inline-actions { display: inline-flex; flex: none; align-items: center; gap: 6px; margin-left: auto; }
@@ -175,7 +172,7 @@
 /* Who wrote the line stands at its end. The suggestion goes on with the line, so it comes first and alone. */
 .cm-line:has(> .cs-ghost) > .cs-blame-line { display: none; }
 
-.cs-status-item[data-ghost="on"] { color: var(--cs-ai); }
+.cs-status-item[data-ghost="on"] { color: var(--cs-ai-ink); }
 .cs-status-item[data-ghost]:not([data-ghost="on"]) > .cs-status-icon { opacity: 0.65; }
 
 .cs-ghost-popover { width: min(360px, calc(100vw - 16px)); }
@@ -242,7 +239,7 @@
     .cs-selection-bar { box-shadow: var(--cs-shadow); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
     .desktop-body .cs-selection-bar > .cs-float-btn { padding: 0 11px; }
     .cs-selection-bar > .cs-float-btn > svg { display: none; }
-    .cs-ghost-bar > [data-act="take"] { color: var(--cs-ai); font-weight: 600; }
+    .cs-ghost-bar > [data-act="take"] { color: var(--cs-ai-ink); font-weight: 600; }
     .cs-ghost-bar > [data-act="reject"] { width: 44px; padding: 0; justify-content: center; }
     .cs-ghost-bar > [data-act="reject"] > span { display: none; }
     .cs-ghost-trouble .cs-btn { height: 40px; }

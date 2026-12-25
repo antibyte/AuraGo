@@ -1,5 +1,5 @@
-/* Code Studio: two versions of a file beside each other or in one column (diff-*.js), and the patches of stashes and commits
-   (git-patch.js, git-commit-tab.js). */
+/* Code Studio: two versions of a file beside each other or in one column (diff-*.js), and patches (patch-*.js) with the tabs of
+   stashes and commits (git-patch.js, git-commit-tab.js). */
 
 /* ---- The row above ---------------------------------------------------------------------------------------------------- */
 
@@ -52,7 +52,7 @@
 /* ---- The texts --------------------------------------------------------------------------------------------------------- */
 
 .cs-diff-body { position: relative; display: grid; flex: 1; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto; min-height: 0; }
-.cs-diff-body > :is(.cs-empty, .cs-diff-waiting, .cs-diff-patch, .cs-diff-note) { grid-column: 1 / -1; min-width: 0; }
+.cs-diff-body > :is(.cs-empty, .cs-diff-waiting, .cs-diff-body, .cs-diff-note) { grid-column: 1 / -1; min-width: 0; }
 .cs-diff-waiting { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--cs-muted); }
 .cs-diff-scroll { grid-area: 1 / 1; min-width: 0; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
 .cs-diff-panes { display: grid; grid-template-columns: calc(50% - var(--cs-diff-shift, 0px)) calc(50% + var(--cs-diff-shift, 0px)); min-height: 100%; }
@@ -115,17 +115,6 @@
 .cs-diff-cell.is-fold { background: var(--cs-raise); }
 .cs-diff-cell.is-fold::after { content: none; }
 
-/* The patches of Git have the numbers of CodeMirror. */
-.code-studio .cs-editor .cs-diff-patch .cm-gutters .cm-gutterElement { background-color: var(--cs-isle); }
-.cs-diff-patch .cs-diff-numbers .cm-gutterElement { min-width: 20px; padding: 0 0 0 10px; font-size: 0.923em; font-variant-numeric: tabular-nums; text-align: right; }
-.cs-diff-patch .cs-diff-signs .cm-gutterElement { width: 25px; padding: 0 6px 0 0; font-weight: 600; text-align: center; }
-.code-studio .cs-editor .cs-diff-patch .cm-gutters .cm-gutterElement.is-add { background-image: linear-gradient(var(--cs-diff-new-soft), var(--cs-diff-new-soft)); color: var(--cs-soft); }
-.code-studio .cs-editor .cs-diff-patch .cm-gutters .cm-gutterElement.is-del { background-image: linear-gradient(var(--cs-diff-old-soft), var(--cs-diff-old-soft)); color: var(--cs-soft); }
-.code-studio .cs-editor .cs-diff-patch .cs-diff-signs .cm-gutterElement.is-add { color: color-mix(in srgb, var(--cs-diff-new) 72%, var(--cs-text)); }
-.code-studio .cs-editor .cs-diff-patch .cs-diff-signs .cm-gutterElement.is-del { color: color-mix(in srgb, var(--cs-diff-old) 78%, var(--cs-text)); }
-.cs-diff.is-tight .cs-diff-patch .cs-diff-numbers .cm-gutterElement { padding-left: 5px; }
-.cs-diff.is-tight .cs-diff-patch .cs-diff-signs .cm-gutterElement { width: 16px; padding-right: 3px; }
-
 /* What can be done with a change, at its first line. A finger gets one button of its size, and a menu that says it in words. */
 .cs-diff-body[data-diff-acts] { --cs-diff-acts-room: calc(var(--cs-diff-acts, 0) * 22px + 4px); }
 .cs-diff-body[data-diff-acts="0"], .cs-diff-side[data-side="a"] { --cs-diff-acts-room: 0px; }
@@ -150,7 +139,8 @@
 .cs-diff-fold button { display: inline-flex; align-items: center; height: 22px; padding: 0 5px; border: 0; border-radius: 5px; background: none; color: inherit; cursor: pointer; font: inherit; line-height: 22px; }
 .cs-diff-fold button:hover { background: var(--cs-hover); color: var(--cs-text); }
 .cs-diff-fold-ways { display: inline-flex; flex: none; }
-.cs-diff-fold-all { flex: 0 1 auto; gap: 10px; min-width: 0; overflow: hidden; }
+.cs-diff-fold-all { display: inline-flex; flex: 0 1 auto; gap: 10px; min-width: 0; overflow: hidden; }
+span.cs-diff-fold-all { align-items: center; height: 22px; padding: 0 5px; line-height: 22px; }
 .cs-diff-fold-count { flex: none; font-variant-numeric: tabular-nums; }
 .cs-diff-fold-all > code { overflow: hidden; color: var(--cs-muted); font: 400 calc(var(--cs-code-size, 13px) * 0.9)/22px var(--cs-code-font); text-overflow: ellipsis; }
 .cs-diff-fold.is-old { background: var(--cs-diff-old-soft); color: var(--cs-soft); }
@@ -205,10 +195,6 @@
 .cs-diff-body:has(> .cs-diff-note) { grid-template-rows: auto minmax(0, 1fr); }
 .cs-diff-note { display: flex; align-items: center; gap: 8px; padding: 6px 14px; border-bottom: 1px solid var(--cs-line); background: var(--cs-raise); color: var(--cs-soft); }
 .cs-diff-note > svg { flex: none; color: var(--cs-info); }
-.cs-diff-patch { min-height: 0; }
-.code-studio .cs-editor .cs-diff .cs-diff-patch .cm-scroller { scrollbar-width: thin; }
-.code-studio .cs-editor .cs-diff .cm-line.cs-diff-hunk { background: var(--cs-raise); color: var(--cs-muted); }
-.code-studio .cs-editor .cs-diff-patch .cm-gutters .cm-gutterElement.is-head { background: var(--cs-raise); }
 
 /* ---- Little room ------------------------------------------------------------------------------------------------------- */
 
@@ -225,57 +211,55 @@
     .cs-diff-path > span { display: none; }
 }
 
-/* ---- Patches of stashes and commits -------------------------------------------------------------------------------------- */
+/* ---- Patches ------------------------------------------------------------------------------------------------------------- */
 
-.cs-diff-view { container: git-review / inline-size; display: flex; flex-direction: column; min-width: 0; height: 100%; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--cs-line-2) transparent; font: 400 var(--cs-ui-size)/1.45 var(--cs-ui-font); }
-.cs-diff-view > * { flex: none; }
+.code-studio .cs-editor .cs-diff-body[data-diff-mode="patch"] .cm-editor { height: auto; }
+.code-studio .cs-editor .cs-diff-body[data-diff-mode="patch"] .cm-scroller { height: auto; overflow: auto hidden; }
+.code-studio .cs-editor .cs-diff-body[data-diff-mode="patch"] .cm-content { padding-top: 0; }
+.cs-diff-body[data-diff-mode="patch"] .cs-diff-panes { display: block; min-height: 0; }
+.code-studio .is-finding .cs-diff .cs-diff-body[data-diff-mode="patch"] .cm-content { padding-top: 0; }
+.cs-diff-body[data-diff-mode="patch"] .cs-diff-gutter { pointer-events: none; }
+.code-studio .cs-editor .cs-diff .cm-line.cs-patch-note { color: var(--cs-soft); font-family: var(--cs-ui-font); font-size: var(--cs-ui-size); }
 
-.cs-diff-view-head { position: sticky; z-index: 2; top: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; padding: 5px 8px 5px 14px; border-bottom: 1px solid var(--cs-line); background: var(--cs-isle); }
-.cs-diff-view-title { display: flex; align-items: center; gap: 9px; min-width: 0; overflow: hidden; }
-.cs-diff-view-title strong { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.cs-diff-view-title .cs-git-folder { flex: 0 1000 auto; white-space: nowrap; }
-.cs-diff-view-spacer { flex: 1; }
+/* The head of a file goes over the numbers. The one whose lines are in sight stays at the edge. */
+.cs-patch-file { box-sizing: border-box; height: 36px; margin-left: calc(-1 * var(--cs-code-left, 0px)); border-block: 1px solid var(--cs-line); background: var(--cs-raise); color: var(--cs-text); font: 400 var(--cs-ui-size)/1.45 var(--cs-ui-font); text-indent: 0; white-space: nowrap; user-select: none; }
+.cs-patch-file.is-shut { border-bottom-color: transparent; }
+.cs-patch-now { position: sticky; z-index: 3; top: 0; height: 0; }
+.cs-patch-now > .cs-patch-file { border-top-color: transparent; box-shadow: var(--cs-shadow-sm); }
+.cs-patch-file-room { position: sticky; left: 0; display: flex; align-items: center; gap: 10px; box-sizing: border-box; width: calc(var(--cs-code-left, 0px) + var(--cs-code-room, 100%)); height: 34px; padding: 0 8px 0 6px; }
+.cs-patch-now > .cs-patch-file > .cs-patch-file-room { width: 100%; }
+.cs-patch-fold { display: flex; flex: 0 1 auto; align-items: center; gap: 7px; min-width: 0; height: 28px; padding: 0 8px 0 4px; border: 0; border-radius: min(6px, var(--cs-corner)); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.cs-patch-fold:hover { background: var(--cs-hover); }
+.cs-patch-chevron { display: grid; flex: none; color: var(--cs-muted); transition: rotate 0.12s; }
+.cs-patch-fold[aria-expanded="false"] > .cs-patch-chevron { rotate: -90deg; }
+.cs-patch-name { flex: 0 1 auto; min-width: 48px; overflow: hidden; font-weight: 600; text-overflow: ellipsis; }
+.cs-patch-from { flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--cs-soft); text-overflow: ellipsis; }
+.cs-patch-fold > svg { flex: none; color: var(--cs-muted); }
+.cs-patch-fold > .cs-git-folder { flex: 0 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cs-patch-file[data-git-kind="deleted"] .cs-patch-name { text-decoration: line-through; text-decoration-color: var(--cs-muted); }
+.cs-patch-state { flex: none; color: var(--cs-soft); font-size: var(--cs-ui-small); }
+.cs-patch-acts { display: flex; margin-left: auto; }
+:is(.cs-patch-file, .cs-git-commit-about) :is(button, .cs-row):focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px !important; }
+@media (prefers-reduced-motion: reduce) { .cs-patch-chevron { transition: none; } }
+.desktop-body[data-animations="false"] .cs-patch-chevron { transition: none; }
+
+/* What stands over the patch: who, when, why, and the files. */
+.cs-git-commit-about { display: grid; gap: 8px; min-width: 0; padding: 14px 14px 12px; }
+.cs-git-commit-about > :is(h3, .cs-git-details-body) { max-width: 90ch; margin: 0; }
+.cs-git-commit-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; color: var(--cs-soft); }
+.cs-git-commit-facts > span { display: inline-flex; align-items: center; gap: 6px; }
+.cs-git-commit-facts > span > svg { color: var(--cs-muted); }
+.cs-git-commit-facts small { color: var(--cs-muted); font-size: inherit; }
+.cs-git-commit-files-head { margin-top: 4px; color: var(--cs-soft); font-size: var(--cs-ui-small); font-weight: 500; }
+.cs-git-commit-files { min-width: 0; margin: -4px -6px 0; }
+.cs-git-commit-more { justify-self: start; margin: -2px 0 0 -4px; }
+.cs-patch-page { padding: 20px 14px; }
 .cs-git-back.cs-iconbtn { display: none; }
-.cs-diff-view :is(.cs-diff-view-head, .cs-git-commit-meta) :is(.cs-btn, .cs-iconbtn, .cs-row):focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px !important; }
 .cs-diff-nav { display: flex; flex: none; align-items: center; gap: 2px; color: var(--cs-muted); font: 500 var(--cs-ui-small)/1.4 var(--cs-mono-font); font-variant-numeric: tabular-nums; }
-
-.cs-diff-content { flex: 1 0 auto; min-width: 0; padding: 4px 0 12px; overflow-x: auto; color: var(--cs-syn-plain); font: 400 12.5px/20px var(--cs-code-font); outline: 0; }
-.cs-diff-content > .cs-git-waiting { font: 400 var(--cs-ui-size)/1.45 var(--cs-ui-font); }
-.cs-diff-line { display: block; width: max-content; min-width: 100%; box-sizing: border-box; padding: 0 14px 0 0; tab-size: 4; white-space: pre; }
-.cs-diff-line.added { background: var(--cs-add-soft); }
-.cs-diff-line.removed { background: var(--cs-del-soft); }
-.cs-diff-line > i { display: inline-block; width: 5ch; margin-right: 1.5ch; color: var(--cs-muted); font-size: 11.5px; font-style: normal; text-align: right; user-select: none; }
-.cs-diff-line:is(.added, .removed) > i { color: var(--cs-soft); }
-
-.cs-diff-line.meta,
-.cs-diff-file { padding-left: 14px; color: var(--cs-muted); font-size: 11.5px; }
-.cs-diff-file { margin-top: 8px; color: var(--cs-text); font-weight: 600; scroll-margin-top: 45px; }
-.cs-diff-file > em { margin-left: 8px; color: var(--cs-muted); font-style: normal; font-weight: 400; }
-
-.cs-diff-line.context { display: flex; align-items: center; min-height: 26px; margin: 5px 0; padding: 0 14px; background: var(--cs-raise); color: var(--cs-muted); font-size: 11.5px; }
-.cs-diff-plain { margin: 0 14px; font: inherit; }
-.cs-git-truncated { padding: 8px 14px; color: var(--cs-warning); font: 400 var(--cs-ui-size) var(--cs-ui-font); }
-
-.cs-git-commit-meta { display: grid; gap: 8px; min-width: 0; padding: 14px; border-bottom: 1px solid var(--cs-line); }
-.cs-git-commit-subject { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
-.cs-git-commit-body { margin: 0; color: var(--cs-soft); font: 400 var(--cs-ui-size)/1.5 var(--cs-ui-font); white-space: pre-wrap; overflow-wrap: anywhere; }
-.cs-git-commit-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; color: var(--cs-soft); }
-.cs-git-commit-facts > span { display: inline-flex; align-items: center; gap: 5px; }
-.cs-git-commit-files { display: grid; min-width: 0; margin: 2px -6px 0; }
-.cs-git-commit-files-head { padding: 4px 6px; color: var(--cs-muted); font-size: var(--cs-ui-small); }
-.cs-git-commit-files > .cs-row:disabled { opacity: 1; }
 
 /* ---- Little room ---------------------------------------------------------------------------------------------------- */
 
-@container git-review (width < 520px) {
-    .cs-diff-view-title { flex: 1 0 100%; }
-    .cs-diff-view-spacer { display: none; }
-    .cs-diff-view-head { padding: 5px 8px; }
-}
-
-@container git-review (width < 280px) {
-    .cs-diff-line > i { width: 3ch; margin-right: 0.6ch; }
-}
+.cs-diff.is-tight .cs-patch-state { display: none; }
 
 @container code-studio (width < 640px) {
     .cs-git-back.cs-iconbtn { display: inline-grid; }

@@ -154,13 +154,13 @@
 .cs-git-row[data-git-kind="deleted"] .cs-git-name { text-decoration: line-through; text-decoration-color: var(--cs-muted); }
 
 .cs-git-numbers { display: inline-flex; flex: none; gap: 5px; color: var(--cs-muted); font: 500 11px/1.4 var(--cs-mono-font); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cs-git-numbers > b { color: var(--cs-add); font-weight: 500; }
-.cs-git-numbers > i { color: var(--cs-del); font-style: normal; }
+.cs-git-numbers > b { color: var(--cs-success-ink); font-weight: 500; }
+.cs-git-numbers > i { color: var(--cs-danger-ink); font-style: normal; }
 
-:is(.cs-git-row, .cs-git-marker):is([data-git-kind="added"], [data-git-kind="untracked"]) { --cs-git-tone: var(--cs-success); }
-:is(.cs-git-row, .cs-git-marker):is([data-git-kind="deleted"], [data-git-kind="conflict"]) { --cs-git-tone: var(--cs-danger); }
-:is(.cs-git-row, .cs-git-marker)[data-git-kind="renamed"] { --cs-git-tone: var(--cs-info); }
-.cs-git-status { flex: none; min-width: 9px; color: var(--cs-git-tone, var(--cs-warning)); font: 600 10.5px/1 var(--cs-mono-font); text-align: center; }
+:is(.cs-git-row, .cs-git-marker):is([data-git-kind="added"], [data-git-kind="untracked"]) { --cs-git-tone: var(--cs-success-ink); }
+:is(.cs-git-row, .cs-git-marker):is([data-git-kind="deleted"], [data-git-kind="conflict"]) { --cs-git-tone: var(--cs-danger-ink); }
+:is(.cs-git-row, .cs-git-marker)[data-git-kind="renamed"] { --cs-git-tone: var(--cs-info-ink); }
+.cs-git-status { flex: none; min-width: 9px; color: var(--cs-git-tone, var(--cs-warning-ink)); font: 600 10.5px/1 var(--cs-mono-font); text-align: center; }
 .cs-git-status:empty { display: none; }
 
 .cs-git-date { flex: none; color: var(--cs-muted); font-size: var(--cs-ui-small); }

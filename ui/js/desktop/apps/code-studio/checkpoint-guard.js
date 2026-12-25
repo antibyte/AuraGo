@@ -109,5 +109,5 @@
 
     function checkpointNames(items, all = items, most = 3) {
         const names = signNames(items.slice(0, most).map(item => checkpointName(item.path || item, all)));
-        return items.length > most ? tr('codeStudio.namesAndMore', '{{names}} and {{count}} more', { names, count: items.length - most }) : names;
+        return items.length > most ? tr('codeStudio.namesAndMore', '{{names}} and {{count}} more', { names, count: formatNumber(items.length - most) }) : names;
     }

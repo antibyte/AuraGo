@@ -344,7 +344,7 @@
     // What the footer says when a list is not whole: { text, title }.
     function paletteNote(mode, groups) {
         const long = groups.find(group => group.rows.length === PALETTE_ROWS && group.total > PALETTE_ROWS);
-        if (long) return { text: tr('codeStudio.resultsLimited', 'The best {{count}} of {{total}}', { count: PALETTE_ROWS, total: long.total.toLocaleString() }) };
+        if (long) return { text: tr('codeStudio.resultsLimited', 'The best {{count}} of {{total}}', { count: formatNumber(PALETTE_ROWS), total: formatNumber(long.total) }) };
         if (mode === 'project' && !symbolServers().length) {
             return { text: tr('codeStudio.symbolsByText', 'Found in the text'), title: tr('codeStudio.symbolsByTextHint', 'The search looks for lines that define a function, a class or a type. With a language server it knows them exactly: open a file of the language and it starts.') };
         }

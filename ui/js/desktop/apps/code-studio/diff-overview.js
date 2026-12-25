@@ -1,10 +1,11 @@
     // The scroll bar of a comparison, with the changes of both sides in it: on the left the lines that are gone, on the right the
-    // new ones. A press on a mark goes to the change.
+    // new ones. A press on a mark goes to the change. A patch has both kinds of lines in its text: there every item of the list has
+    // a tone, and above() is the height of what stands over the text in the same scroller.
 
     const DIFF_OVERVIEW_MS = 120;
     const DIFF_OVERVIEW_NEAR = 2; // pixels
 
-    function mountDiffOverview(body, { view, scroller, shown, go }) {
+    function mountDiffOverview(body, { view, scroller, shown, go, above = () => 0 }) {
         const strip = diffElement('cs-diff-overview');
         strip.setAttribute('aria-hidden', 'true');
         const marks = ['del', 'add'].map(tone => {
@@ -33,7 +34,8 @@
             strip.classList.toggle('is-still', total <= scroller.clientHeight + 1);
             const scale = Math.min(1, height / Math.max(1, total));
             const { doc } = view.state;
-            const topOf = line => view.documentPadding.top + (line >= doc.lines ? view.lineBlockAt(doc.length).bottom : view.lineBlockAt(doc.line(line + 1).from).top);
+            const start = above() + view.documentPadding.top;
+            const topOf = line => start + (line >= doc.lines ? view.lineBlockAt(doc.length).bottom : view.lineBlockAt(doc.line(line + 1).from).top);
             places = [];
             const paths = [[], []];
             let last = [null, null];
@@ -42,7 +44,7 @@
                 const top = topOf(change.b0) * scale;
                 const bottom = Math.max(top + 2, topOf(change.b1) * scale, top + (change.b0 === change.b1 ? rows * now.rowHeight * scale : 0));
                 places.push([top, bottom, change]);
-                [change.a1 > change.a0, change.b1 > change.b0].forEach((has, side) => {
+                (change.tone ? [change.tone === 'del', change.tone === 'add'] : [change.a1 > change.a0, change.b1 > change.b0]).forEach((has, side) => {
                     if (!has) return;
                     const [from, to] = [Math.round(top), Math.max(Math.round(top) + 2, Math.round(bottom))];
                     if (last[side] && from <= last[side][1] + 1) last[side][1] = Math.max(last[side][1], to);

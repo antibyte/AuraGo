@@ -101,7 +101,7 @@
 
     function fileNames(paths, most = 3) {
         const names = signNames(paths.slice(0, most).map(path => baseName(typeof path === 'string' ? path : path.path)));
-        return paths.length > most ? tr('codeStudio.namesAndMore', '{{names}} and {{count}} more', { names, count: paths.length - most }) : names;
+        return paths.length > most ? tr('codeStudio.namesAndMore', '{{names}} and {{count}} more', { names, count: formatNumber(paths.length - most) }) : names;
     }
 
     // The same for an answer that counts paths and names the first of them: { count, paths }.

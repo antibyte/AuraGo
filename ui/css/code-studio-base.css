@@ -55,6 +55,13 @@
     --cs-info-soft: color-mix(in srgb, var(--cs-info) 13%, transparent);
     --cs-focus: var(--cs-info);
 
+    /* The same colours for words, letters and numbers: 4.5:1 on every surface, where a sign needs 3:1. */
+    --cs-success-ink: var(--cs-success);
+    --cs-warning-ink: var(--cs-warning);
+    --cs-danger-ink: color-mix(in srgb, var(--cs-danger) 74%, var(--cs-text));
+    --cs-info-ink: var(--cs-info);
+    --cs-ai-ink: var(--cs-ai);
+
     /* Debugger: the dot of a breakpoint, the line where the program stands, that of the chosen caller, a value that is new. */
     --cs-breakpoint: var(--cs-danger);
     --cs-stop-line: color-mix(in srgb, var(--cs-warning) 13%, transparent);
@@ -121,6 +128,11 @@
     --cs-find-active: color-mix(in srgb, #a86d08 36%, transparent); /* the dark amber would swallow the words */
     --cs-danger: #bf3a48;
     --cs-info: #2468c9;
+    --cs-success-ink: color-mix(in srgb, var(--cs-success) 74%, var(--cs-text));
+    --cs-warning-ink: color-mix(in srgb, var(--cs-warning) 84%, var(--cs-text));
+    --cs-danger-ink: color-mix(in srgb, var(--cs-danger) 76%, var(--cs-text));
+    --cs-info-ink: color-mix(in srgb, var(--cs-info) 78%, var(--cs-text));
+    --cs-ai-ink: color-mix(in srgb, var(--cs-ai) 74%, var(--cs-text));
     --cs-success-soft: color-mix(in srgb, var(--cs-success) 10%, transparent);
     --cs-danger-soft: color-mix(in srgb, var(--cs-danger) 9%, transparent);
     --cs-stop-line: color-mix(in srgb, #ffe01f 24%, transparent); /* a bright yellow leaves the words what they are */
@@ -540,11 +552,11 @@ textarea.cs-field { display: block; padding: 6px 9px; resize: vertical; }
 }
 
 /* Tones of status items, marks and results. */
-[data-cs-tone="success"] { color: var(--cs-success); }
-[data-cs-tone="warning"] { color: var(--cs-warning); }
-[data-cs-tone="danger"] { color: var(--cs-danger); }
-[data-cs-tone="info"] { color: var(--cs-info); }
-[data-cs-tone="ai"] { color: var(--cs-ai); }
+[data-cs-tone="success"] { color: var(--cs-success-ink); }
+[data-cs-tone="warning"] { color: var(--cs-warning-ink); }
+[data-cs-tone="danger"] { color: var(--cs-danger-ink); }
+[data-cs-tone="info"] { color: var(--cs-info-ink); }
+[data-cs-tone="ai"] { color: var(--cs-ai-ink); }
 [data-cs-tone="muted"] { color: var(--cs-muted); }
 
 /* Card: a raised group. Inside it the surfaces move up by one step. */

@@ -169,14 +169,14 @@
 .cs-md li > :is(ul, ol, p + p, .cs-code) { margin-top: 4px; }
 .cs-md li > p { margin: 0; }
 .cs-md li::marker { color: var(--cs-muted); }
-.cs-md a { color: var(--cs-info); text-underline-offset: 2px; }
+.cs-md a { color: var(--cs-info-ink); text-underline-offset: 2px; }
 .cs-md a:focus-visible { border-radius: 2px; outline: 2px solid var(--cs-focus); outline-offset: 1px; }
 .cs-md :not(pre) > code { padding: 1px 4px; border-radius: min(4px, var(--cs-corner)); background: var(--cs-raise-2); font: 12px var(--cs-mono-font); }
-.cs-md-file { color: var(--cs-info); text-decoration: none; text-underline-offset: 2px; }
+.cs-md-file { color: var(--cs-info-ink); text-decoration: none; text-underline-offset: 2px; }
 .cs-md-file:hover { text-decoration: underline; }
 .cs-md-file:focus-visible { border-radius: 2px; outline: 2px solid var(--cs-focus); outline-offset: 1px; }
 .cs-step .cs-md-file { color: inherit; text-decoration: underline dotted; }
-.cs-step .cs-md-file:hover { color: var(--cs-info); text-decoration: underline; }
+.cs-step .cs-md-file:hover { color: var(--cs-info-ink); text-decoration: underline; }
 .cs-md blockquote { margin: 0; padding: 1px 12px; border-left: 2px solid var(--cs-line-2); color: var(--cs-soft); }
 .cs-md blockquote > p { margin: 0; }
 .cs-md blockquote > * + * { margin-top: 6px; }
@@ -223,8 +223,8 @@
 
 .cs-code pre:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px; }
 .cs-code pre > code { font: inherit; overflow-wrap: normal; }
-.cs-code .is-added { color: var(--cs-success); }
-.cs-code .is-removed { color: var(--cs-danger); }
+.cs-code .is-added { color: var(--cs-success-ink); }
+.cs-code .is-removed { color: var(--cs-danger-ink); }
 .cs-code .is-place { color: var(--cs-muted); }
 
 /* Belongs to the code above it. */
@@ -275,7 +275,7 @@
 .cs-aura-question-form .cs-btn { height: auto; }
 .cs-aura-question .cs-aura-question-note { padding: 0 8px 6px; color: var(--cs-soft); font-size: var(--cs-ui-size); }
 .cs-aura-question .cs-aura-question-note:empty { display: none; }
-.cs-aura-question .cs-aura-question-note.is-error { color: var(--cs-danger); }
+.cs-aura-question .cs-aura-question-note.is-error { color: var(--cs-danger-ink); }
 .cs-aura-question .cs-aura-question-time { padding: 0 8px 5px; color: var(--cs-soft); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; }
 .cs-aura-question .cs-aura-question-time:empty { display: none; }
 

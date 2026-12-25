@@ -230,7 +230,7 @@
         setAttribute(row, 'data-git-staged', staged ? 'true' : 'false');
         setAttribute(row, 'data-git-kind', GIT_MODEL.statusKind(code));
         setAttribute(row, 'title', `${renamed ? signName(renamed) + ' → ' : ''}${signName(change.path)}\n${text}`);
-        setAttribute(row, 'aria-label', [change.path, text, numbers && !numbers.binary ? `+${numbers.added} −${numbers.removed}` : ''].filter(Boolean).join(', '));
+        setAttribute(row, 'aria-label', [change.path, text, numbers && !numbers.binary ? lineNumbersText(numbers.added, numbers.removed) : ''].filter(Boolean).join(', '));
         const badge = row.querySelector('.cs-git-badge');
         if (badge.dataset.path !== name) {
             badge.dataset.path = name;
@@ -248,8 +248,7 @@
         const text = !numbers ? '' : numbers.binary ? 'binary' : `${numbers.added}/${numbers.removed}`;
         if (host.dataset.numbers === text) return;
         host.dataset.numbers = text;
-        host.innerHTML = !numbers ? '' : numbers.binary ? esc(tr('codeStudio.gitBinaryShort', 'binary'))
-            : (numbers.added ? `<b>+${numbers.added}</b>` : '') + (numbers.removed ? `<i>−${numbers.removed}</i>` : '');
+        host.innerHTML = !numbers ? '' : numbers.binary ? esc(tr('codeStudio.gitBinaryShort', 'binary')) : lineNumbersHTML(numbers.added, numbers.removed);
     }
 
     // [data attribute, icon, title, run] of the buttons of a row, in the order in which they stand.

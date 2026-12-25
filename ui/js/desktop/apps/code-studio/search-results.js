@@ -175,9 +175,9 @@
         let text = '';
         if (running) text = running;
         else if (state.searchPerformed && count) {
-            text = count === 1 ? tr('codeStudio.searchCountOne', '1 result') : files === 1 ? tr('codeStudio.searchCountFile', '{{count}} results in 1 file', { count: count.toLocaleString() })
-                : tr('codeStudio.searchCount', '{{count}} results in {{files}} files', { count: count.toLocaleString(), files: files.toLocaleString() });
-            if (state.searchTruncated) text = tr('codeStudio.searchLimit', 'The first {{count}} results. Narrow the search to see the rest.', { count: count.toLocaleString() });
+            text = count === 1 ? tr('codeStudio.searchCountOne', '1 result') : files === 1 ? tr('codeStudio.searchCountFile', '{{count}} results in 1 file', { count: formatNumber(count) })
+                : tr('codeStudio.searchCount', '{{count}} results in {{files}} files', { count: formatNumber(count), files: formatNumber(files) });
+            if (state.searchTruncated) text = tr('codeStudio.searchLimit', 'The first {{count}} results. Narrow the search to see the rest.', { count: formatNumber(count) });
         }
         setText(element, text);
         element.title = text;

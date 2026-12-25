@@ -219,6 +219,9 @@
         return Math.min(MAX_EDITOR_FONT_SIZE, Math.max(MIN_EDITOR_FONT_SIZE, Math.round(numeric)));
     }
 
+    // What is counted is written as the language of the page writes numbers. A port, a line and a year are no such thing.
+    const COUNTED = new Set(['count', 'files', 'total', 'done', 'added', 'removed']);
+
     // Most values are names of files, branches and people. They show what nobody would see in them, and one that is written from
     // right to left leaves the words around it alone (hidden-signs-view.js). exact: for a sentence that is sent or stored, where
     // each value stays as it is.
@@ -231,8 +234,9 @@
         const signs = window.CodeStudioHiddenSigns;
         return !vars ? text : text.replace(/\{\{(\w+)\}\}|\{(\w+)\}/g, (place, name, short) => {
             if (!Object.hasOwn(vars, name || short)) return place;
-            const value = String(vars[name || short]);
-            return exact || !signs ? value : signs.named(value);
+            const value = vars[name || short];
+            if (!exact && typeof value === 'number' && COUNTED.has(name || short)) return formatNumber(value);
+            return exact || !signs ? String(value) : signs.named(String(value));
         });
     }
 

@@ -79,7 +79,7 @@
 .cs-cp-item[style] > .cs-cp-item-icon { margin-left: calc(var(--cs-depth, 0) * 14px); }
 .cs-cp-item:hover { background: var(--cs-hover); }
 .cs-cp-item.selected { background: var(--cs-active); color: var(--cs-text); }
-.cs-cp-item.is-ai { color: var(--cs-ai); }
+.cs-cp-item.is-ai { color: var(--cs-ai-ink); }
 .cs-cp-item[aria-disabled="true"] { color: var(--cs-muted); cursor: default; }
 .cs-cp-item-icon { display: grid; flex: none; place-items: center; width: 16px; color: var(--cs-muted); }
 .is-ai:not([aria-disabled="true"]) > .cs-cp-item-icon { color: inherit; }

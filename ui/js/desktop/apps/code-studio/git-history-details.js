@@ -184,7 +184,8 @@
         const row = at < 0 ? null : history.pages.at(at);
         const entry = history.commits.get(selected);
         const refs = row ? row.commit.refs : [];
-        if (entry && entry.commit) return { ...entry.commit, refs };
+        // The answer does not have to name the parents.
+        if (entry && entry.commit) return { ...entry.commit, parents: entry.commit.parents || (row ? row.commit.parents : []), refs };
         return row ? { ...row.commit, waiting: true } : null;
     }
 
@@ -263,7 +264,7 @@
             added += count.added || 0;
             removed += count.removed || 0;
         });
-        const numbers = entry.commit.truncated ? '' : (added ? `<b>+${formatNumber(added)}</b>` : '') + (removed ? `<i>−${formatNumber(removed)}</i>` : '');
+        const numbers = entry.commit.truncated ? '' : lineNumbersHTML(added, removed);
         const text = files.length === 1 ? tr('codeStudio.gitDetailsOneFile', '1 file changed') : tr('codeStudio.gitDetailsManyFiles', '{{count}} files changed', { count: formatNumber(files.length) });
         const against = (entry.commit.parents || []).length > 1 ? `<small>${esc(tr('codeStudio.gitDetailsAgainst', 'compared with the first parent'))}</small>` : '';
         return `<span>${esc(text)}</span>${numbers ? `<span class="cs-git-numbers">${numbers}</span>` : ''}${against}`;
@@ -290,16 +291,21 @@
         return row;
     }
 
-    function updateGitCommitFileRow(row, { file, numbers }) {
+    function updateGitCommitFileRow(row, item) {
+        const { selected } = state.gitReview.history;
+        row.classList.toggle('is-active', gitRowIsOpen(tab => tab.commitHash === selected && tab.gitPath === item.file.path));
+        drawGitCommitFileRow(row, item);
+    }
+
+    // Also for the list in the tab of a commit.
+    function drawGitCommitFileRow(row, { file, numbers }) {
         const code = String(file.status || '').charAt(0);
         const { name, folder } = GIT_MODEL.splitPath(file.path);
         const text = gitStatusText({}, code);
-        const { selected } = state.gitReview.history;
-        row.classList.toggle('is-active', gitRowIsOpen(tab => tab.commitHash === selected && tab.gitPath === file.path));
         setAttribute(row, 'data-git-commit-file', file.path);
         setAttribute(row, 'data-git-kind', GIT_MODEL.statusKind(code));
         setAttribute(row, 'title', `${file.old_path ? signName(file.old_path) + ' → ' : ''}${signName(file.path)}\n${text}`);
-        setAttribute(row, 'aria-label', [file.path, text, numbers && !numbers.binary ? `+${numbers.added} −${numbers.removed}` : ''].filter(Boolean).join(', '));
+        setAttribute(row, 'aria-label', [file.path, text, numbers && !numbers.binary ? lineNumbersText(numbers.added, numbers.removed) : ''].filter(Boolean).join(', '));
         const badge = row.querySelector('.cs-git-badge');
         if (badge.dataset.path !== name) {
             badge.dataset.path = name;

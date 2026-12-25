@@ -20,7 +20,7 @@
     vertical-align: bottom;
     white-space: nowrap;
 }
-.cs-modal .cs-publish-again { display: flex; gap: 7px; color: var(--cs-warning); }
+.cs-modal .cs-publish-again { display: flex; gap: 7px; color: var(--cs-warning-ink); }
 .cs-publish-again > svg { flex: none; margin-top: 3px; }
 .cs-publish-rights {
     flex: 0 1 auto;
@@ -41,7 +41,7 @@
 .cs-publish-rights > .is-unknown > svg { color: var(--cs-warning); }
 .cs-publish-right { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .cs-publish-right > bdi { font: 400 12.5px/1.6 var(--cs-mono-font); }
-.cs-publish-right > small { display: block; color: var(--cs-warning); font-size: var(--cs-ui-small); }
+.cs-publish-right > small { display: block; color: var(--cs-warning-ink); font-size: var(--cs-ui-small); }
 .cs-publish-new { flex: none; padding: 0 7px; border-radius: min(9px, var(--cs-corner)); background: var(--cs-warning-soft); color: var(--cs-warning); font: 500 11px/18px var(--cs-ui-font); }
 .cs-publish-before { display: flex; flex: 0 1 auto; flex-direction: column; gap: 6px; min-height: 26px; }
 .cs-publish-more { display: inline-flex; flex: none; align-items: center; align-self: flex-start; gap: 6px; min-height: 26px; margin: 0 -6px; padding: 0 6px; border: 0; border-radius: var(--cs-radius-small); background: none; color: var(--cs-soft); font: 400 var(--cs-ui-size)/1.4 var(--cs-ui-font); text-align: left; cursor: pointer; }
@@ -51,7 +51,7 @@
 .cs-publish-more[aria-expanded="true"] > svg { transform: none; }
 .cs-modal .cs-publish-hint { color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.55; }
 .desktop-body .cs-publish-hint > button:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: 2px; }
-.cs-modal .cs-publish-locked { display: flex; gap: 7px; color: var(--cs-warning); }
+.cs-modal .cs-publish-locked { display: flex; gap: 7px; color: var(--cs-warning-ink); }
 .cs-publish-locked > svg { flex: none; margin-top: 3px; }
 .cs-publish > .cs-modal-actions { margin-top: 4px; }
 
@@ -121,7 +121,7 @@
 .cs-tools-state { display: grid; flex: 1; place-items: center; }
 .cs-tools-state > .cs-empty { padding-bottom: 12cqh; }
 .cs-tools-state .cs-loader { width: 20px; height: 20px; margin-bottom: 8px; }
-.cs-tools-trouble { margin: 0 0 16px; color: var(--cs-warning); }
+.cs-tools-trouble { margin: 0 0 16px; color: var(--cs-warning-ink); }
 
 .cs-tools-old { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 22px; padding: 11px 14px; }
 .cs-tools-old > span { display: grid; flex: none; box-sizing: border-box; color: var(--cs-info); }
@@ -168,7 +168,7 @@
 .desktop-body .cs-tools-example:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: 1px; }
 .cs-tools-row[data-there="false"] .cs-tools-sign, .cs-tools-row[data-there="unknown"] .cs-tools-sign { color: var(--cs-muted); }
 /* What the project needs is a task; what the workspace could have besides is only a fact. */
-.cs-tools-project .cs-tools-row[data-there="false"] :is(.cs-tools-sign, .cs-tools-there) { color: var(--cs-warning); }
+.cs-tools-project .cs-tools-row[data-there="false"] :is(.cs-tools-sign, .cs-tools-there) { color: var(--cs-warning-ink); }
 .cs-tools-slot { padding: 0 14px 10px 44px; }
 .cs-tools-slot > .cs-missing { padding-top: 0; }
 .cs-tools-slot > .cs-missing > .cs-missing-sign:not([data-sign="loading"], [data-sign="error"]) { display: none; }

@@ -55,9 +55,8 @@
 
     // One file of a commit: what it was before, and after it. A merge has several commits before it; the first one counts unless
     // parent names another.
-    function openGitCommitFile(commit, file, { preview = false, reveal = null, parent = '', reuse = null } = {}) {
+    function openGitCommitFile(commit, file, { preview = false, reveal = null, parent = '', reuse = null, repository = state.gitRepository } = {}) {
         const { hash, parents = [] } = commit;
-        const repository = state.gitRepository;
         const old = file.old_path || file.path;
         const before = parent && parent !== parents[0] ? parent : hash + '^';
         const left = gitSide(before, repository, old, { ...(old !== file.path ? { renamed: true } : {}), ...(parents.length ? {} : { first: true }) });

@@ -127,8 +127,8 @@
         element.hidden = !added && !deleted;
         if (element.dataset.numbers === drawn) return;
         element.dataset.numbers = drawn;
-        element.innerHTML = (added ? `<b>+${formatNumber(added)}</b>` : '') + (deleted ? `<i>−${formatNumber(deleted)}</i>` : '');
-        setAttribute(element, 'aria-label', added || deleted ? tr('codeStudio.diffCounts', '{{added}} lines added, {{removed}} removed', { added: formatNumber(added), removed: formatNumber(deleted) }) : null);
+        element.innerHTML = lineNumbersHTML(added, deleted);
+        setAttribute(element, 'aria-label', lineNumbersText(added, deleted) || null);
         setAttribute(element, 'role', added || deleted ? 'img' : null);
     }
 

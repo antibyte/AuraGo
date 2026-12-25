@@ -72,7 +72,7 @@
 .cs-pdf-place { display: flex; align-items: center; gap: 6px; color: var(--cs-soft); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cs-pdf-place > input.cs-field { width: 40px; height: 24px; min-height: 0; box-sizing: border-box; padding: 0 5px; font: inherit; text-align: center; }
 .cs-pdf-password > .cs-field { width: min(260px, 100%); margin-top: 6px; }
-.cs-pdf-password > .cs-empty-hint { min-height: 1.45em; color: var(--cs-danger); }
+.cs-pdf-password > .cs-empty-hint { min-height: 1.45em; color: var(--cs-danger-ink); }
 
 /* The text over the picture of a page. It is invisible and only there to be selected; PDF.js places it with these values. */
 .cs-pdf-text { --scale-round-x: 1px; --scale-round-y: 1px; --min-font-size: 1; --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size)); --min-font-size-inv: calc(1 / var(--min-font-size)); position: absolute; inset: 0; overflow: clip; color-scheme: only light; line-height: 1; text-align: initial; transform-origin: 0 0; forced-color-adjust: none; text-size-adjust: none; }
