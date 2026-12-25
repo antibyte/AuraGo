@@ -82,6 +82,7 @@ const codeStudioDockLab = `()=>{
 
 type codeStudioDockTest struct {
 	page *rod.Page
+	runs *csRunsFixture
 	step func(name, js string)
 	key  func(keys ...input.Key)
 }
@@ -100,7 +101,7 @@ func newCodeStudioDock(t *testing.T) codeStudioDockTest {
 		body := ctx.Response.Body()
 		at := strings.LastIndex(body, "})();")
 		if at < 0 {
-			t.Error("the end of the bundle was not found")
+			t.Errorf("the end of the bundle was not found: %d, %d bytes, %v", ctx.Response.Payload().ResponseCode, len(body), ctx.Request.Req().Header)
 			return
 		}
 		ctx.Response.SetBody(body[:at] + "window.csInner=name=>(...args)=>runOnWindow(null,()=>eval(name)(...args));" + body[at:])
@@ -134,7 +135,7 @@ func newCodeStudioDock(t *testing.T) codeStudioDockTest {
 		await csWait(()=>csState()?.booted&&csState().terminalSessions[0]?.ready,20000);
 		return {ok:dockShells.length===1};
 	}`)
-	return codeStudioDockTest{page: page, step: step, key: key}
+	return codeStudioDockTest{page: page, runs: backend.runs, step: step, key: key}
 }
 
 func (d codeStudioDockTest) pointAt(text string) {
@@ -354,11 +355,12 @@ func TestCodeStudioTerminalInputBrowser(t *testing.T) {
 		d.page.Mouse.MustClick(proto.InputMouseButtonLeft)
 		d.hold(false)
 	}
-	d.step("addresses open outside, without the full stop behind them", `async()=>{
-		await lab.wait('both',()=>opened.length===2);
-		return {ok:opened[0].join()==='http://localhost:8080/api,_blank,noopener,noreferrer'&&opened[1][0]==='https://example.com/other',opened};
+	// localhost is the workspace, where a tab of the browser leads nowhere.
+	d.step("addresses open outside, without the full stop behind them, but not those of the workspace", `async()=>{
+		await lab.wait('the page',()=>opened.length);
+		return {ok:opened.length===1&&opened[0].join()==='https://example.com/other,_blank,noopener,noreferrer',opened};
 	}`)
-	d.step("other addresses do nothing", `()=>{csInner('openWebAddress')('javascript:alert(1)');csInner('openWebAddress')('file:///etc/passwd');return {ok:opened.length===2};}`)
+	d.step("other addresses do nothing", `()=>{csInner('openWebAddress')('javascript:alert(1)');csInner('openWebAddress')('file:///etc/passwd');return {ok:opened.length===1};}`)
 
 	d.step("into the terminal", `()=>{lab.say('echo ab1\\nab2\\nab3');lab.session().term.focus();return {ok:true};}`)
 	d.key(input.ControlLeft, input.KeyF)
@@ -613,43 +615,40 @@ func TestCodeStudioProblemsAndOutputBrowser(t *testing.T) {
 	d.step("no browser errors", `()=>({ok:window.fixtureErrors.length===0,errors:window.fixtureErrors})`)
 }
 
-// A program that runs is left alone: a run looks for a free shell, and leaving the workspace asks first.
+// Programs in the shells end with their window, so leaving the workspace asks first. A run belongs to the server: it takes no
+// shell away and goes on without anybody looking.
 func TestCodeStudioTerminalKeepsRunningProgramsBrowser(t *testing.T) {
 	d := newCodeStudioDock(t)
+	d.runs.program("go run", csProgram{Steps: []csStep{{Out: "ready\r\n"}}})
 
-	d.step("a run takes another shell while something runs, and the same one when it is free", `async()=>{
+	d.step("a run leaves half a command in a shell alone", `async()=>{
 		await CodeStudioApp.openFile('/workspace/main.go',true);
 		await lab.wait('the file',()=>csState().openTabs[0]?.view);
+		csState().terminalSessions[0].term.input('git comm');
 		lab.command('run-current');
-		await lab.wait('the run',()=>dockShells[0].program);
-		dockShells[0].prompt();
-		await lab.wait('its end',()=>!lab.stop());
-		lab.command('run-current');
-		await lab.wait('the second run',()=>dockShells[0].program);
-		const same=dockShells.length===1,sent=dockShells[0].sent.length;
-		lab.command('run-current');
-		await lab.wait('a shell of its own',()=>dockShells.length===2&&dockShells[1].program);
-		return {ok:same&&dockShells[0].sent.length===sent&&lab.stop(),same,shells:dockShells.length};
+		await lab.wait('its output',()=>csRunScreen()?.text==='ready');
+		const names=lab.names();
+		lab.all('.cs-terminal-row')[1].click();
+		await lab.wait('the shell',()=>csShown(csState().terminalSessions[0].pane)&&!csRunScreen());
+		return {ok:dockShells.length===1&&dockShells[0].line==='git comm'&&names[0]==='main.go'&&names.length===2,names,line:dockShells[0].line};
 	}`)
-	d.step("half a command somebody has typed is not continued", `async()=>{
-		dockShells.forEach(s=>s.prompt());
-		await lab.wait('the end of both',()=>!lab.stop());
-		csState().terminalSessions.forEach(s=>s.term.input('git comm'));
-		lab.command('run-current');
-		await lab.wait('a third shell',()=>dockShells.length===3&&dockShells[2].program);
-		return {ok:dockShells.slice(0,2).every(s=>s.line==='git comm')};
-	}`)
-	d.step("another workspace asks before the programs end", `async()=>{
+	d.step("another workspace asks before the programs in the shells end", `async()=>{
+		dockShells[0].line='';lab.say('serve');
+		await lab.wait('the program',()=>dockShells[0].program&&csState().runSession);
 		const go=()=>CodeStudioApp.command('switchWorkspace',['ws-1',{connected:true,workspace:{id:'ws-1',kind:'ssh',device_name:'Build box',host:'10.0.0.5',port:22,user:'dev',root:'/home/dev',capabilities:{git:true,grep:true,lsp:{}}}}]);
-		const open=()=>dockShells.filter(s=>s.readyState===1).length;
 		let left=go();
 		const box=await lab.wait('the question',lab.dialog),text=box.innerText;
 		[...box.querySelectorAll('button')].find(b=>!b.matches('.is-danger,.is-primary')&&b.innerText.trim()).click();
-		const stayed=await left===false&&csState().workspaceId!=='ws-1'&&open()===3;
+		const stayed=await left===false&&csState().workspaceId!=='ws-1'&&dockShells[0].readyState===1;
 		left=go();
 		(await lab.wait('the question',lab.dialog)).querySelector('.is-danger').click();
 		const went=await left;
-		return {ok:text.includes('10.0.0.5')&&/go run/.test(text)&&stayed&&went===true&&csState().workspaceId==='ws-1'&&dockShells.slice(0,3).every(s=>s.readyState>1),text,stayed,went};
+		return {ok:text.includes('10.0.0.5')&&/serve/.test(text)&&!/go run/.test(text)&&stayed&&went===true&&csState().workspaceId==='ws-1'&&dockShells[0].readyState>1&&!lab.names().includes('main.go'),text,stayed,went,names:lab.names()};
+	}`)
+	d.step("the run went on, and is in front again when the workspace comes back", `async()=>{
+		await CodeStudioApp.command('switchWorkspace',['local']);
+		const screen=await lab.wait('the run',()=>csRunScreen()?.text==='ready'&&csRunScreen());
+		return {ok:screen.run.state==='running'&&!screen.note,note:screen.note};
 	}`)
 	d.step("no browser errors", `()=>({ok:window.fixtureErrors.length===0,errors:window.fixtureErrors})`)
 }

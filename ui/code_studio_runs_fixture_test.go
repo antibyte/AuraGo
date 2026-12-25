@@ -3,6 +3,7 @@ package ui
 import (
 	"bytes"
 	"cmp"
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -98,10 +99,10 @@ type csRunsFixture struct {
 	failures []csFailure
 	sockets  map[*websocket.Conn]bool
 	requests []string // method and path, a stream as STREAM
+	started  []string // the commands
 	readOnly bool
 	next     int
-	// started and ended runs in the form of the desktop event code_studio_run, for the page to fetch
-	events []map[string]any
+	events   []map[string]any // the payloads of the desktop event code_studio_run
 }
 
 type csNamedProgram struct {
@@ -145,6 +146,13 @@ func (f *csRunsFixture) newest() (csRun, string) {
 	}
 	run := f.runs[len(f.runs)-1]
 	return *run, run.inputs
+}
+
+// commands returns what was started, in this order, also when its run is off the list again.
+func (f *csRunsFixture) commands() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return slices.Clone(f.started)
 }
 
 func (f *csRunsFixture) seen(prefix string) int {
@@ -307,6 +315,7 @@ func (f *csRunsFixture) start(workspace string, spec csRunSpec, prepare func(run
 		prepare(run)
 	}
 	f.runs = append(f.runs, run)
+	f.started = append(f.started, text)
 	if program.Code != "" {
 		f.finish(run, "failed", 0, program.Code)
 		return run, nil
@@ -488,11 +497,22 @@ func (f *csRunsFixture) register(mux *http.ServeMux) {
 		csAnswer(w, 204, nil)
 	})
 	mux.HandleFunc("GET /api/code-studio/runs/{id}/stream", f.stream)
-	// The page of the fixture asks for the events that the real desktop gets through its event stream.
-	mux.HandleFunc("GET /code-studio-run-events", func(w http.ResponseWriter, _ *http.Request) {
+	// The page of the fixture hands these to the desktop, which gets them through its event stream otherwise.
+	mux.HandleFunc("GET /code-studio-run-events", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		defer context.AfterFunc(r.Context(), func() {
+			f.mu.Lock()
+			defer f.mu.Unlock()
+			f.changed.Broadcast()
+		})()
 		f.mu.Lock()
 		defer f.mu.Unlock()
-		csAnswer(w, 200, append([]map[string]any{}, f.events...))
-		f.events = nil
+		for sent := len(f.events); r.Context().Err() == nil; f.changed.Wait() {
+			for ; sent < len(f.events); sent++ {
+				data, _ := json.Marshal(map[string]any{"type": "code_studio_run", "payload": f.events[sent]})
+				fmt.Fprintf(w, "data: %s\n\n", data)
+			}
+			_ = http.NewResponseController(w).Flush()
+		}
 	})
 }
