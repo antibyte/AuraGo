@@ -109,6 +109,22 @@ func TestCodeStudioCopyFilesBrowser(t *testing.T) {
         return {ok:said.includes('socket, pipe')&&said.includes('guide.md')&&said.includes('store.go'),said};
     }`)
 
+	step("a copy that is not complete is no copy: what is missing is named, and what may be left of it", `async()=>{
+        // The words of each refusal: the notice before it is closed first.
+        const refused=async answer=>{
+            document.querySelector('.cs-notice [data-notice-close]')?.click();await lab.wait('no notice',()=>!document.querySelector('.cs-notice'));
+            lab.copying=answer;lab.key('docs',{key:'ArrowDown',shiftKey:true,altKey:true});
+            return (await lab.wait('the notice',()=>document.querySelector('.cs-notice'))).textContent;
+        };
+        const full=await refused({status:507,code:'disk_full',missing:{count:5,paths:['/workspace/docs/big.bin','/workspace/docs/store.go']},left:['/workspace/.aurago-copy-1f']});
+        const failed=await refused({status:502,code:'copy_failed'}), rest=await refused({status:502,code:'copy_failed',left:['/workspace/.aurago-copy-2f']});
+        const ended=await refused({status:503,code:'interrupted'}), unsure=await refused({status:503,code:'interrupted',may_have_changed:true});
+        const none=!lab.row('docs copy'), done=await refused({left:['/workspace/.aurago-copy-3f']});
+        lab.copying={};await lab.wait('the copy',()=>lab.row('docs copy'));
+        await lab.undo();await lab.wait('the copy to go',()=>!lab.row('docs copy'));
+        return {ok:full.includes('big.bin, store.go')&&full.includes('3')&&full.includes('copy-1f')&&rest.includes('copy-2f')&&!rest.startsWith(failed)&&unsure.startsWith(ended)&&unsure.length>ended.length&&none&&done.includes('copy-3f'),full,failed,rest,ended,unsure,none,done};
+    }`)
+
 	step("a copy that takes long says so and can be stopped", `async()=>{
         const gate=lab.pause('POST','file/copy');
         lab.key('internal',{key:'ArrowDown',shiftKey:true,altKey:true});

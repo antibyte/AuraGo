@@ -421,6 +421,7 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/git-operations.js',
       'ui/js/desktop/apps/code-studio/git-operation-start.js',
       'ui/js/desktop/apps/code-studio/git-note-files.js',
+      'ui/js/desktop/apps/code-studio/git-programs.js',
       'ui/js/desktop/apps/code-studio/git-branches.js',
       'ui/js/desktop/apps/code-studio/git-stash.js',
       'ui/js/desktop/apps/code-studio/git-remotes.js',

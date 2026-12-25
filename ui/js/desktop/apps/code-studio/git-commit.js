@@ -233,8 +233,8 @@
         flashStatus(tr('codeStudio.gitMessageMissing', 'Write a commit message first.'), 5000);
     }
 
-    async function commitGitChanges({ push = !!gitPreferences().push } = {}) {
-        if (state.gitReview.moving) return gitWhenFree(() => commitGitChanges({ push }));
+    async function commitGitChanges({ push = !!gitPreferences().push, asIs = false } = {}) {
+        if (state.gitReview.moving) return gitWhenFree(() => commitGitChanges({ push, asIs }));
         const target = state;
         const review = target.gitReview;
         if (!target.gitIsRepo || gitBlockedReason()) return undefined;
@@ -244,7 +244,7 @@
             flashStatus(gitCommitButton(plan).label, 4000);
             return undefined;
         }
-        if (plan.what === 'continue' || (plan.what === 'finish' && !OPERATION.ownMessage(target.gitCommitMessage, review.prepared))) return continueGitOperation();
+        if (plan.what === 'continue' || (plan.what === 'finish' && !OPERATION.ownMessage(target.gitCommitMessage, review.prepared))) return continueGitOperation({ asIs });
         const draft = target.gitCommitMessage || '';
         if (!draft.trim()) {
             askGitMessage();
@@ -252,18 +252,18 @@
         }
         const addAll = plan.what === 'all';
         if (addAll) {
-            if (gitNeedsSave(null, () => commitGitChanges({ push }))) return undefined;
+            if (gitNeedsSave(null, () => commitGitChanges({ push, asIs }))) return undefined;
             if (!gitPreferences().all && !await confirmAllFiles(plan)) return undefined;
             if (!gitOwnerLive(target, review) || target.gitCommitMessage !== draft) return undefined;
         }
         // Only one accepted commit is pushed, never what was there before a failure.
-        const done = await runWithInstance(target, () => gitMutation(tr('codeStudio.gitCommitting', 'Committing'), () => apiClient.gitCommit(draft.trim(), { addAll }), result => {
+        const done = await runWithInstance(target, () => gitMutation(tr('codeStudio.gitCommitting', 'Committing'), () => apiClient.gitCommit(draft.trim(), { addAll, asIs }), result => {
             flashStatus(tr('codeStudio.committed', 'Committed') + ' · ' + String(result.hash || '').slice(0, 7), 4000);
             // What was typed while Git worked belongs to the next commit.
             if (state.gitCommitMessage === draft) state.gitCommitMessage = '';
             followCommitDraft();
             state.gitIdentityPrompt = false;
-        }));
+        }, { again: () => commitGitChanges({ push }), asIs: () => commitGitChanges({ push, asIs: true }) }));
         if (!gitOwnerLive(target, review)) return done;
         if (done && plan.what === 'finish') await runWithInstance(target, goOnAfterGitCommit);
         else if (done && push) await runWithInstance(target, () => (gitCanPush() ? synchronizeGit({ only: 'push' }) : undefined));

@@ -173,7 +173,11 @@
                 OPERATION.noteStep(course, next, answer);
                 next = answer.operation ? null : OPERATION.nextStep(course);
             }
-        }, null, { files: true, again: () => runGitCourse(course, next) });
+        }, null, {
+            files: true, givesUp: !!next && ['abort', 'skip'].includes(next.action),
+            // The last step can have been refused for what only the user could change, so his own way is taken once more.
+            again: () => (next.action === 'continue' ? continueGitOperation() : runGitCourse(course, next)), asIs: () => continueGitOperation({ asIs: true })
+        });
         if (!gitOwnerLive(target, review)) return done;
         if (!done) {
             // Nothing has begun yet, so nothing waits either.
@@ -242,7 +246,8 @@
         return course && (!operation || course.kind === operation) ? course : OPERATION.newCourse({ kind: operation, head: running ? running.head : '', started: false });
     }
 
-    async function continueGitOperation() {
+    // asIs: also files that still have the marks of a conflict.
+    async function continueGitOperation({ asIs = false } = {}) {
         const review = state.gitReview;
         const kind = review.operation;
         const reason = gitContinueReason();
@@ -250,11 +255,11 @@
             flashStatus(reason || gitBlockedReason(), 5000);
             return false;
         }
-        if (gitNeedsSave(null, continueGitOperation)) return false;
+        if (gitNeedsSave(null, () => continueGitOperation({ asIs }))) return false;
         if (!kind) return runGitCourse(gitCourseHere());
         // A message of one's own needs a commit of its own.
-        if (kind !== 'rebase' && OPERATION.ownMessage(state.gitCommitMessage, review.prepared)) return commitGitChanges();
-        return runGitCourse(gitCourseHere(), { action: 'continue' });
+        if (kind !== 'rebase' && OPERATION.ownMessage(state.gitCommitMessage, review.prepared)) return commitGitChanges({ asIs });
+        return runGitCourse(gitCourseHere(), { action: 'continue', ...(asIs && { as_is: true }) });
     }
 
     // After the commit box has ended what waited, with another message than the one of Git.

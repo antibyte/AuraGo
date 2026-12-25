@@ -9,31 +9,7 @@ import (
 // row, conflicts and what follows them, the side of a merge commit, files that are in the way, and a desktop where nothing may
 // be changed. The repository is testdata/code-studio-history-lab.js; lab.outcomes says what the next requests come to.
 func TestCodeStudioGitOperationsBrowser(t *testing.T) {
-	d := newCodeStudioDock(t)
-	source, err := os.ReadFile("testdata/code-studio-history-lab.js")
-	if err != nil {
-		t.Fatal(err)
-	}
-	d.page.MustEval(`source=>{(0,eval)(source);}`, string(source))
-
-	d.step("the Git view and the history are there", `async()=>{
-        Object.assign(lab,{
-            ops:()=>lab.posts('git/operation'), changes:[],
-            notes:()=>lab.get('[data-git-notes]').textContent, notice:()=>document.querySelector('.cs-notice')?.textContent||'',
-            // Words come from the studio itself: the desktop of this test speaks German where a text is translated.
-            word:(key,english,vars)=>csInner('tr')('codeStudio.'+key,english,vars), counted:(key,texts,count)=>csInner('countedText')('codeStudio.'+key,texts,count),
-            press:async mark=>{const at={go:'[data-choice="go"]',side:'[data-choice="1"]',yes:'[data-confirm]'}[mark]||'[data-git-do="'+mark+'"]';(await lab.wait('the button '+mark,()=>[...document.querySelectorAll(at)].find(button=>!button.disabled))).click();await csFrame();},
-            back:()=>!!document.querySelector('.cs-notice [data-notice-action="way-back"]'),
-            choose:async names=>{for(const [index,name] of names.entries())(await lab.wait('the row '+name,()=>lab.row(name))).dispatchEvent(new MouseEvent('click',{bubbles:true,ctrlKey:index>0}));await csFrame();},
-            free:()=>lab.wait('that Git is free',()=>!csState().gitReview.busy),
-            question:async()=>(await lab.dialog('[data-dialog-title]')).closest('.cs-modal').textContent,
-            asked:()=>!!document.querySelector('.cs-modal')
-        });
-        lab.run('toggleGitPanel');await lab.wait('the old answer',()=>csState().gitIsRepo!==null||csState().gitReview.error);
-        lab.run('git-refresh');await lab.wait('the repository',()=>csState().gitIsRepo===true&&csState().gitBranch===lab.branch);
-        lab.run('git-history');await lab.wait('the commits',()=>lab.row('map3'));await lab.still();
-        return {ok:true};
-    }`)
+	d := openCodeStudioGitLab(t)
 
 	d.step("the history of one branch is asked for by its name, and a branch that is gone says so", `async()=>{
         const before=lab.sent.length;
@@ -177,4 +153,35 @@ func TestCodeStudioGitOperationsBrowser(t *testing.T) {
     }`)
 
 	d.step("no browser errors", `()=>({ok:window.fixtureErrors.length===0,errors:window.fixtureErrors})`)
+}
+
+// openCodeStudioGitLab shows the Git view and the history of the repository in testdata/code-studio-history-lab.js.
+func openCodeStudioGitLab(t *testing.T) codeStudioDockTest {
+	t.Helper()
+	d := newCodeStudioDock(t)
+	source, err := os.ReadFile("testdata/code-studio-history-lab.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	d.page.MustEval(`source=>{(0,eval)(source);}`, string(source))
+
+	d.step("the Git view and the history are there", `async()=>{
+        Object.assign(lab,{
+            ops:()=>lab.posts('git/operation'), changes:[],
+            notes:()=>lab.get('[data-git-notes]').textContent, notice:()=>document.querySelector('.cs-notice')?.textContent||'',
+            // Words come from the studio itself: the desktop of this test speaks German where a text is translated.
+            word:(key,english,vars)=>csInner('tr')('codeStudio.'+key,english,vars), counted:(key,texts,count)=>csInner('countedText')('codeStudio.'+key,texts,count),
+            press:async mark=>{const at={go:'[data-choice="go"]',side:'[data-choice="1"]',yes:'[data-confirm]'}[mark]||'[data-git-do="'+mark+'"]';(await lab.wait('the button '+mark,()=>[...document.querySelectorAll(at)].find(button=>!button.disabled))).click();await csFrame();},
+            back:()=>!!document.querySelector('.cs-notice [data-notice-action="way-back"]'),
+            choose:async names=>{for(const [index,name] of names.entries())(await lab.wait('the row '+name,()=>lab.row(name))).dispatchEvent(new MouseEvent('click',{bubbles:true,ctrlKey:index>0}));await csFrame();},
+            free:()=>lab.wait('that Git is free',()=>!csState().gitReview.busy),
+            question:async()=>(await lab.dialog('[data-dialog-title]')).closest('.cs-modal').textContent,
+            asked:()=>!!document.querySelector('.cs-modal')
+        });
+        lab.run('toggleGitPanel');await lab.wait('the old answer',()=>csState().gitIsRepo!==null||csState().gitReview.error);
+        lab.run('git-refresh');await lab.wait('the repository',()=>csState().gitIsRepo===true&&csState().gitBranch===lab.branch);
+        lab.run('git-history');await lab.wait('the commits',()=>lab.row('map3'));await lab.still();
+        return {ok:true};
+    }`)
+	return d
 }

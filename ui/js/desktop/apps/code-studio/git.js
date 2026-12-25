@@ -9,6 +9,7 @@
     //   git-patch.js       patches of several files   git-history.js     bottom view with the commits
     //   git-commit-tab.js  tab of a commit            git-tree.js        marks in the file tree
     //   git-blame.js       authors beside the lines   diff-open.js       the changes of a file, see diff-editor.js
+    //   git-programs.js    programs that a repository brings along
 
     const GIT_STATUS_AGE = 3000;
 
@@ -117,7 +118,7 @@
             ...(gitOperationWaits() ? gitMenu(['git-continue', 'git-skip', 'git-abort']) : gitMenu(['git-merge', 'git-rebase', 'git-cherry-pick', 'git-revert'])), { type: 'separator' },
             ...gitMenu(['git-stage-all', 'git-unstage-all', 'git-stash', 'git-stash-named']), { type: 'separator' },
             ...gitMenu(['git-amend', 'git-undo-commit']), ...gitReviewItems(), { type: 'separator' },
-            ...gitMenu(['git-history', 'git-filter', 'git-refresh'])
+            ...gitMenu(['git-history', 'git-filter', ...(state.gitReview.programs.count ? ['git-programs'] : []), 'git-refresh'])
         ];
     }
 
@@ -162,6 +163,8 @@
             };
         }
         if (state.gitIsRepo) return null;
+        const programs = review.error && gitProgramsPage(retry);
+        if (programs) return programs;
         if (review.error) return { icon: 'error', title: tr('codeStudio.gitFailed', 'Git could not be read'), hint: review.error, alert: true, actions: [terminal, { ...retry, primary: true }] };
         if (state.gitIsRepo === null) return { waiting: tr('codeStudio.gitReading', 'Reading the repository…') };
         return {
@@ -180,8 +183,8 @@
 
     /* ---- Messages above the lists ---- */
 
-    // note: { tone, text, detail, output, files, actions: [{ id, label, icon, write, run }] }, files as in git-note-files.js. One
-    // at a time; the next change or the close button takes it away. While the view is out of sight the same words come as a
+    // note: { tone, text, detail, output, files, actions: [{ id, label, icon, write, run }] }, files as in git-note-files.js,
+    // write as data-git-write in updateGitControls(). One at a time; the next change or the close button takes it away. While the view is out of sight the same words come as a
     // notice, which leads to the files.
     function showGitNote(note) {
         state.gitReview.note = note;
@@ -209,7 +212,8 @@
                 actions: [{ id: 'retry', icon: 'refresh', label: tr('codeStudio.tryAgain', 'Try again'), run: refreshGitView }]
             },
             gitOperationNote(),
-            review.note && { ...review.note, id: 'note', closes: true }
+            review.note && { ...review.note, id: 'note', closes: true },
+            gitProgramsNote()
         ].filter(Boolean);
         const focused = place.contains(document.activeElement);
         syncChildren(place, notes.map(note => ({ key: note.id, note })), ({ note }) => {
@@ -238,13 +242,13 @@
         }
         const page = host.hasAttribute('data-git-page');
         const actions = (part.actions || []).map((action, index) =>
-            `<button type="button" class="cs-btn${page ? '' : ' is-small'}${action.primary ? ' is-primary' : ''}" data-git-step="${index}" ${action.attribute || `data-git-do="${esc(action.id)}"`}${action.write ? ' data-git-write' : ''}>${action.icon ? csIcon(action.icon, 14) : ''}<span>${esc(action.label)}</span></button>`).join('');
+            `<button type="button" class="cs-btn${page ? '' : ' is-small'}${action.primary ? ' is-primary' : ''}" data-git-step="${index}" ${action.attribute || `data-git-do="${esc(action.id)}"`}${action.write ? ` data-git-write="${action.write === true ? '' : action.write}"` : ''}>${action.icon ? csIcon(action.icon, 14) : ''}<span>${esc(action.label)}</span></button>`).join('');
         const close = tr('codeStudio.closeNotice', 'Close message');
         host.innerHTML = page
-            ? `<div class="cs-empty"${part.alert ? ' role="alert"' : ''} ${part.attribute || ''}>${emptyPageParts(part.icon, part.title, part.hint, actions)}</div>`
+            ? `<div class="cs-empty"${part.alert ? ' role="alert"' : ''} ${part.attribute || ''}>${emptyPageParts(part.icon, part.title, part.hint, actions)}${part.programs ? gitProgramsHTML(part.programs) : ''}</div>`
             : `<div class="cs-git-note-head">${csIcon(part.icon || (part.tone === 'danger' ? 'error' : part.tone === 'warning' ? 'warning' : 'info'), 15)}<span class="cs-git-note-text">${esc(part.text)}</span>
                 ${part.closes ? `<button type="button" class="cs-iconbtn is-small" data-git-note-close title="${esc(close)}" aria-label="${esc(close)}">${csIcon('close', 12)}</button>` : ''}</div>
-                ${part.detail ? `<div class="cs-git-note-detail">${esc(part.detail)}</div>` : ''}${part.files ? gitNoteFilesHTML(part.files) : ''}${part.output ? `<pre class="cs-git-note-output cs-scroll" tabindex="0">${esc(part.output)}</pre>` : ''}
+                ${part.programs ? gitProgramsHTML(part.programs) : ''}${part.detail ? `<div class="cs-git-note-detail">${esc(part.detail)}</div>` : ''}${part.files ? gitNoteFilesHTML(part.files) : ''}${part.output ? `<pre class="cs-git-note-output cs-scroll" tabindex="0">${esc(part.output)}</pre>` : ''}
                 ${actions ? `<div class="cs-git-note-actions">${actions}</div>` : ''}`;
         const head = host.querySelector('.cs-git-note-head > svg');
         if (head) setAttribute(head, 'data-cs-tone', part.tone || 'info');
@@ -253,20 +257,30 @@
         host.querySelectorAll('[data-git-note-file]').forEach(file => file.addEventListener('click', bind(() => host.csPart.part.files.list[file.dataset.gitNoteFile].run())));
         const button = host.querySelector('[data-git-note-close]');
         if (button) button.addEventListener('click', bind(() => {
-            hideGitNote();
+            (host.csPart.part.close || hideGitNote)();
             focusGitView();
         }));
     }
 
-    // What went wrong and the next step. The complete answer of Git is in the output. again: see gitMutation().
-    function showGitError(err, again) {
+    // What went wrong and the next step. The complete answer of Git is in the output. again, asIs, givesUp: see gitMutation().
+    function showGitError(err, { again, asIs, givesUp } = {}) {
         const code = GIT_MODEL.errorCode(err);
         if (code === 'git_identity_required') {
             askGitIdentity();
             return;
         }
         if (code === 'git_would_overwrite') {
-            showGitBlockedFiles(err, again);
+            if (givesUp) showGitUnsafeFiles(err, again);
+            else showGitBlockedFiles(err, again);
+            return;
+        }
+        if (code === 'git_conflict_markers' && gitErrorFiles(err).count) {
+            showGitMarkers(err, again, asIs);
+            return;
+        }
+        if (code === 'git_programs_changed') {
+            // The look at the end of the change brings the new ones, and the message about them says so.
+            state.gitReview.programs.changed = true;
             return;
         }
         if (code === 'git_dirty' && state.gitReview.operation === 'rebase') {
@@ -298,6 +312,12 @@
         } else if (code === 'git_hook_refused' && err.message) {
             note.text = message;
             note.output = String(err.message).trim();
+        } else if (code === 'git_history_incomplete') {
+            note.tone = 'warning';
+            note.actions = [{ id: 'unshallow', icon: 'fetch', label: tr('codeStudio.gitUnshallow', 'Get all commits'), write: true, run: fetchWholeGitHistory }];
+        } else if (code === 'git_programs_blocked') {
+            note.tone = 'warning';
+            note.actions = [{ id: 'programs', icon: 'trust', label: tr('codeStudio.gitProgramsShow', 'Show the programs'), run: showGitPrograms }];
         } else if (code === 'git_diverged') {
             note.text = tr('codeStudio.gitNewer', 'The server has newer commits');
             note.detail = tr('codeStudio.gitNewerHint', 'Sync brings both sides together.');
@@ -358,16 +378,18 @@
     }
 
     // Called by the core too, when the desktop becomes read-only or writable again.
-    //   data-git-write    changes something: locked while a change runs, on a read-only desktop and with an old list
+    //   data-git-write    changes something: locked while a change runs, on a read-only desktop and with an old list; "old" goes
+    //                     with an old list too
     //   data-git-blocked  the reason why this one cannot be used now, whatever else is going on
     function updateGitControls() {
         const root = studioRoot();
         if (!root) return;
-        const lasting = gitLastingReason();
+        const lastingReason = gitLastingReason();
         const { busy, syncing, moving } = state.gitReview;
         const running = busy || syncing;
         root.querySelectorAll('[data-git-write]').forEach(control => {
             const own = control.hasAttribute('data-git-blocked');
+            const lasting = control.dataset.gitWrite === 'old' && canWrite() ? '' : lastingReason;
             const reason = lasting || control.dataset.gitBlocked || '';
             if (control.dataset.gitTitle === undefined) control.dataset.gitTitle = control.title;
             // Locked for a moment only: such a control keeps its look, or the view would flicker with every step.

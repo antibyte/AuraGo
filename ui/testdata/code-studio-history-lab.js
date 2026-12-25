@@ -34,6 +34,8 @@
         changes: [{ path: 'internal/store.go', index: 'M', worktree: ' ' }, { path: 'docs/guide.md', index: ' ', worktree: 'M' }],
         // A clone without its older commits, and what a merge, a rebase or a cherry-pick comes to: one entry for each request.
         shallow: false, outcomes: [], operation: null,
+        // What the status says about the programs of the repository, and refusals of any route: { route, code, more }, once each.
+        programs: null, refusals: [],
         head: () => refs.find(ref => ref.name === lab.branch).hash,
         get: selector => csRoot().querySelector(selector), all: selector => [...csRoot().querySelectorAll(selector)],
         // Also counts what is only there for a moment, so nothing has to be caught in time.
@@ -88,8 +90,9 @@
 
     function status() {
         const last = commits.find(commit => commit.hash === lab.head());
+        const { failed = false, ...programs } = lab.programs || {};
         return json({
-            status: 'ok', is_repo: true, status_failed: false, branch: lab.branch, changes: lab.changes,
+            status: 'ok', is_repo: true, status_failed: failed, branch: lab.branch, changes: failed ? [] : lab.changes, ...programs,
             log: [{ hash: last.hash, short: last.hash.slice(0, 7), author: last.author, date: last.date, message: last.subject }],
             tracking: { remotes: lab.remotes.map(remote => remote.name), upstream: '', ahead: 0, behind: 0, gone: false }
         });
@@ -166,8 +169,26 @@
         const gate = lab.hold;
         if (gate && gate.method === method && gate.route === route) {
             lab.hold = null;
+            // early: what Git had seen before something else happened.
+            const early = gate.early && status();
             gate.reached = true;
             await gate.open;
+            if (early) return early;
+        }
+        const refusal = method === 'POST' ? lab.refusals.findIndex(item => item.route === route) : -1;
+        if (refusal >= 0) {
+            const [{ code, more }] = lab.refusals.splice(refusal, 1);
+            return json({ error: 'refused: ' + code, code, ...more }, 409);
+        }
+        if (route === 'git/programs') {
+            if (!lab.programs || body.programs_id !== lab.programs.programs_id) return refuse(409, 'git_programs_changed');
+            const { failed: _failed, ...programs } = lab.programs;
+            lab.programs = { ...programs, programs_state: body.allow ? 'allowed' : 'refused' };
+            return json({ status: 'ok', ...lab.programs });
+        }
+        if (route === 'git/stage') {
+            lab.changes = lab.changes.map(item => (body.paths.includes(item.path) ? { ...item, index: 'M', worktree: ' ' } : item));
+            return json({ status: 'ok' });
         }
         if (route === 'git/branch' && method === 'GET') {
             const named = type => refs.filter(ref => ref.type === type).map(ref => (type === 'remote' ? 'remotes/' : '') + ref.name).sort();
@@ -198,6 +219,12 @@
             const answer = rewrite(body, old => ({ ...old, hash: newHash(), subject, body: rest.join('\n\n') }));
             if (answer.ok) lab.changes = lab.changes.filter(item => item.index === ' ' && !body.add_all);
             return answer;
+        }
+        if (route === 'git/commit') {
+            lab.operation = null;
+            lab.changes = lab.changes.filter(item => item.index === ' ' && !body.add_all);
+            const hash = lab.commitElsewhere(body.message);
+            return json({ status: 'ok', hash: hash.slice(0, 7) });
         }
         if (route === 'git/undo-commit') return rewrite(body, () => null);
         if (route === 'git/tag') return method === 'POST' ? tag(body) : json({ status: 'ok', truncated: false, tags: refs.filter(ref => ref.type === 'tag').map(ref => ({ name: ref.name, hash: ref.hash, annotated: false, date: '2026-12-01T10:00:00Z', subject: 'A release' })) });

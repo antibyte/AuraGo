@@ -176,9 +176,9 @@
         gitStashDiff: (hash, repository) => gitApi('/api/code-studio/git/stash', { hash }, undefined, repository),
         gitStash: options => gitApi('/api/code-studio/git/stash', null, options),
         // Commits the index as it is; addAll stages every change first, after the user confirmed it.
-        // amend replaces the last commit, which has to be head.
-        gitCommit: (message, { addAll, amend, head } = {}) => gitApi('/api/code-studio/git/commit', null,
-            { message, add_all: !!addAll, staged_only: !addAll, paths: [], ...(amend && { amend: true, head }) }),
+        // amend replaces the last commit, which has to be head. asIs: also files with the marks of a conflict.
+        gitCommit: (message, { addAll, amend, head, asIs } = {}) => gitApi('/api/code-studio/git/commit', null,
+            { message, add_all: !!addAll, staged_only: !addAll, paths: [], ...(amend && { amend: true, head }), ...(asIs && { as_is: true }) }),
         gitUndoCommit: head => gitApi('/api/code-studio/git/undo-commit', null, { head }),
         gitRemotes: () => gitApi('/api/code-studio/git/remote'),
         gitRemote: change => gitApi('/api/code-studio/git/remote', null, change),
@@ -196,6 +196,8 @@
         gitOperation: ref => gitApi('/api/code-studio/git/operation', ref ? { ref } : null),
         // { kind, action, head } and, to start one, { ref, hash, parent }. See git-operations.js.
         gitOperate: request => gitApi('/api/code-studio/git/operation', null, request),
+        // What the user says about the programs that a repository names, see git-programs.js.
+        gitPrograms: (id, allow) => gitApi('/api/code-studio/git/programs', null, { programs_id: id, allow }),
         gitCheckout: hash => gitApi('/api/code-studio/git/checkout', null, { hash }),
         // The text of a file at "HEAD", ":0" to ":3" (stages of the index) or a commit. known: a blob whose text is already here.
         gitFile: (path, ref, known, repository) => gitApi('/api/code-studio/git/file', { path, ref, ...(known ? { known } : {}) }, undefined, repository),

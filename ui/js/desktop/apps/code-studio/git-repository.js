@@ -14,8 +14,10 @@
             tracking: null, remote: '', busy: '', syncing: '', error: '', missing: false, files: new Map(), filter: '', filterOpen: false,
             numbers: { staged: new Map(), changes: new Map() }, loaded: false, note: null,
             operation: '', running: null, course: null, prepared: '', // git-operations.js
-            read: 0, moves: [], moving: null, // paths on their way into or out of the index, see moveGitPaths()
+            read: 0, missed: false, // somebody wanted a look while a change was running
+            moves: [], moving: null, // paths on their way into or out of the index, see moveGitPaths()
             stashes: null, stashError: false, stashesOld: true, headFacts: null, headAsked: '', amend: null, // git-amend.js
+            programs: { list: [], id: '', count: 0, answer: '', changed: false, open: false, closed: '' }, // git-programs.js
             history: newGitHistory(), found: found || { list: [], loaded: 0, shots: new Map() }
         };
     }
@@ -80,10 +82,15 @@
 
     on('files-changed', scheduleGitRefresh);
 
-    // owner: the review whose own change is running. Everybody else waits until it is done, which refreshes anyway.
+    // owner: the review whose own change is running, for the look at its end. Everybody else waits for that one, and a wish
+    // that comes while it is being read gets another one: Git may have looked at that file already.
     async function refreshGitStatus(owner) {
         const target = state;
-        if (!isLiveInstance(target) || (target.gitReview.busy && target.gitReview !== owner)) return;
+        if (!isLiveInstance(target)) return;
+        if (target.gitReview.busy && target.gitReview !== owner) {
+            target.gitReview.missed = true;
+            return;
+        }
         const { workspaceId } = target;
         dropGitRefresh(target); // Whoever wanted a look gets this one.
         const request = target.gitRequest = Symbol();
@@ -125,9 +132,11 @@
         const code = GIT_MODEL.errorCode(error);
         review.read = Date.now();
         review.missing = code === 'git_not_installed';
+        if (!error && result) takeGitPrograms(result);
         if (error || (result && result.status_failed)) {
             // What was known stays on screen, marked as old, and nothing can be done with it.
-            review.error = error && !review.missing ? errorText(error) : tr('codeStudio.gitFailedHint', 'Try again. If it stays like this, "git status" in the terminal shows the reason.');
+            review.error = error && !review.missing ? errorText(error) : review.programs.count && review.programs.answer !== 'allowed' ? errorText({ code: 'git_programs_blocked' })
+                : tr('codeStudio.gitFailedHint', 'Try again. If it stays like this, "git status" in the terminal shows the reason.');
         } else {
             review.error = '';
             state.gitIsRepo = result ? result.is_repo !== false : null;
@@ -267,7 +276,9 @@
     //   files: the change writes files, so tree and tabs are read again
     //   step: it is part of a longer action that has announced itself in review.syncing
     //   again: the same action once more, for the message about what was in its way
-    async function gitMutation(label, execute, success, { files, step, again } = {}) {
+    //   asIs: the same, but files with the marks of a conflict are taken as they are
+    //   givesUp: it ends an operation that waits
+    async function gitMutation(label, execute, success, { files, step, ...ways } = {}) {
         const target = state;
         const { gitReview: review, workspaceId } = target;
         if (!canWrite(target) || review.busy || (review.syncing && !step)) return false;
@@ -283,7 +294,7 @@
             if (success) runWithInstance(target, () => success(result));
             return true;
         } catch (err) {
-            if (gitOwnerLive(target, review)) runWithInstance(target, () => showGitError(err, again));
+            if (gitOwnerLive(target, review)) runWithInstance(target, () => showGitError(err, ways));
             else if (err.code === 'workspace_changed' && isLiveInstance(target)) runWithInstance(target, () => showGitStopped(label));
             return false;
         } finally {
@@ -295,6 +306,7 @@
             if (gitOwnerLive(target, review)) {
                 try {
                     review.stashesOld = review.historyOld = true;
+                    review.missed = false;
                     await runAsyncStep(target, () => refreshGitStatus(review));
                 } finally {
                     if (gitOwnerLive(target, review)) {
@@ -302,6 +314,7 @@
                         runWithInstance(target, () => {
                             updateGitControls();
                             followGitRepository();
+                            if (review.missed && state.gitReview === review) refreshGitStatus();
                         });
                     }
                 }

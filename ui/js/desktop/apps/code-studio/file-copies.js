@@ -37,17 +37,23 @@
         news: done => ({ paths: done.map(copy => copy.path) }),
         landed: done => done.forEach(copy => { copy.stamp = DOC.fileStamp((state.treeCache[parentPath(copy.path)] || []).find(entry => entry.path === copy.path)); }),
         bringBack: takeCopiesBack,
-        warns: answers => answers.some(answer => ['skipped', 'changed'].some(what => answer[what] && answer[what].count)),
-        detail(done, answers) {
-            const all = what => answers.map(answer => answer[what]).filter(list => list && list.count)
+        warns: answers => answers.some(answer => ['skipped', 'changed'].some(what => answer[what] && answer[what].count) || (answer.left || []).length),
+        // An answer with an error names the files that are missing, and why it does not count as a copy.
+        detail(done, answers, failed) {
+            const bodies = [...answers, ...failed.map(({ error }) => error.body || {})];
+            const all = what => bodies.map(answer => answer[what]).filter(list => list && list.count)
                 .reduce((sum, list) => ({ count: sum.count + list.count, paths: [...sum.paths, ...(list.paths || [])] }), { count: 0, paths: [] });
+            const missing = all('missing');
             const skipped = all('skipped');
             const changed = all('changed');
+            const left = bodies.flatMap(answer => answer.left || []);
             const unsaved = done.flatMap(copy => copy.unsaved);
             return [
+                missing.count ? tr('codeStudio.copyMissing', 'Missing: {{names}}.', { names: countedNames(missing) }) : '',
                 skipped.count ? tr('codeStudio.copySkipped', 'Left out, because it is no file, folder or link: {{names}}.', { names: countedNames(skipped) }) : '',
-                changed.count ? tr('codeStudio.copyWrittenMeanwhile', 'Something was writing here meanwhile, so the copy can have the old or the new text: {{names}}.', { names: countedNames(changed) }) : '',
-                unsaved.length ? tr('codeStudio.copyUnsaved', 'What you have not saved yet is not in the copy: {{names}}.', { names: fileNames(unsaved) }) : ''
+                changed.count ? tr('codeStudio.copyChanged', 'These files changed during the copy, so the copy can have the old or the new content: {{names}}.', { names: countedNames(changed) }) : '',
+                unsaved.length ? tr('codeStudio.copyUnsaved', 'What you have not saved yet is not in the copy: {{names}}.', { names: fileNames(unsaved) }) : '',
+                left.length ? tr('codeStudio.copyLeft', 'A hidden folder of the copy may still be there: {{names}}. Code Studio removes it the next time you use this workspace.', { names: countedNames({ count: left.length, paths: left }) }) : ''
             ].filter(Boolean).join(' ');
         }
     };

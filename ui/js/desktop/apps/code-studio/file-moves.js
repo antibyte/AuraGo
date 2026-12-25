@@ -34,7 +34,7 @@
     //   news(done)     what the event files-changed says about the records
     //   landed(done)   once the tree shows them
     //   bringBack      for undo
-    //   detail         more to say, from the answers
+    //   detail         more to say, from the answers and the errors
     async function transferEntries(items, way) {
         const target = state;
         const { workspaceId } = target;
@@ -78,7 +78,7 @@
             const detail = [
                 failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: errorText(failed[0].error) }) : '',
                 left && (count || job.stopped) ? tr('codeStudio.leftAlone', 'Left alone: {{count}}.', { count: formatNumber(left) }) : '',
-                way.detail ? way.detail(done, answers) : ''
+                way.detail ? way.detail(done, answers, failed) : ''
             ].filter(Boolean).join(' ');
             if (!count) {
                 if (failed.length) nothing(detail); // Otherwise the user wanted none of it.

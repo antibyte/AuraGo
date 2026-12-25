@@ -4,6 +4,8 @@
     //   showGitBlockedFiles(err, again)   Git refuses because it would replace them. again: the same action once more
     //   showGitDirtyNote(again)           an action needs a clean folder
     //   showGitUnstagedNote()             a rebase goes on only when everything is staged
+    //   showGitMarkers(err, again, asIs)  files that would be committed with the marks of a conflict
+    //   showGitUnsafeFiles(err, again)    giving up would lose what the local history cannot keep
     //   showGitKeptFiles(answers, since)  what an action has thrown away and the local history has
     //
     // note.files: { list: [{ path, title, run }], count }   path is the full one of the workspace, count may be larger
@@ -21,12 +23,21 @@
         return `<ul class="cs-git-note-files">${rows.join('')}</ul>`;
     }
 
-    // { count, paths } of an answer, with paths of the repository.
-    function gitNoteFileList({ count, paths }) {
-        const title = tr('codeStudio.showFolder', 'Show in the file tree');
+    // The files that a refusal names: { count, paths }. The server names at most 20 of them.
+    function gitErrorFiles({ body }) {
+        const { count, paths } = body && body.files || {};
+        const names = Array.isArray(paths) ? paths : [];
+        return { count: Math.max(Number(count) || 0, names.length), paths: names };
+    }
+
+    // Paths of the repository; a slash at the end is a folder that Git does not look into. open(path, name) instead of the tree.
+    function gitNoteFileList({ count, paths }, open, title = tr('codeStudio.showFolder', 'Show in the file tree')) {
         return {
             count: Math.max(Number(count) || 0, paths.length),
-            list: paths.map(name => GIT_MODEL.workspacePath(state.gitRepository, name)).map(path => ({ path, title, run: () => revealFileInTree(path) }))
+            list: paths.map(name => {
+                const path = GIT_MODEL.workspacePath(state.gitRepository, name.replace(/\/$/, ''));
+                return { path, title, run: () => (open ? open(name) : revealFileInTree(path)) };
+            })
         };
     }
 
@@ -43,13 +54,11 @@
     // or because of the .gitignore, would be replaced without a trace, so the user has to move it away himself; a stash takes the
     // new ones along, but none that Git ignores.
     function showGitBlockedFiles(err, again) {
-        const { files } = err.body || {};
-        const named = files && Array.isArray(files.paths) ? files.paths : [];
+        const { count, paths: named } = gitErrorFiles(err);
         const known = new Map(state.gitChanges.map(change => [change.path, change]));
         const ignored = named.filter(path => !known.has(path));
         const fresh = named.filter(path => known.has(path) && GIT_MODEL.isUntracked(GIT_MODEL.normalizeChange(known.get(path))));
         const changed = named.length - ignored.length - fresh.length;
-        const count = files ? Math.max(Number(files.count) || 0, named.length) : 0;
         showGitNote({
             tone: 'warning',
             text: count ? countedText('codeStudio.gitInTheWay', ['1 file is in the way', '', '{{count}} files are in the way'], count) : tr('codeStudio.gitChangesInTheWay', 'Your open changes are in the way'),
@@ -64,6 +73,53 @@
                 !ignored.length && gitCanStash() && gitStashAgain(again),
                 named.length > 0 && again && { id: 'again', icon: 'refresh', label: tr('codeStudio.tryAgain', 'Try again'), write: true, run: again }
             ].filter(Boolean)
+        });
+    }
+
+    // Files that were in conflict and still have its marks. Such lines can belong into a file, so the user has the last word.
+    function showGitMarkers(err, again, asIs) {
+        const target = state;
+        const review = target.gitReview;
+        const { count, paths } = gitErrorFiles(err);
+        const live = run => { if (gitOwnerLive(target, review)) runWithInstance(target, run); };
+        // What was corrected and saved meanwhile is not staged yet.
+        const retry = async () => {
+            if (gitNeedsSave(paths, retry)) return;
+            const fixed = state.gitChanges.filter(change => paths.includes(change.path) && change.worktree.trim()).map(change => change.path);
+            if (!fixed.length || await stageGitPaths(fixed)) live(() => gitWhenFree(again));
+        };
+        showGitNote({
+            tone: 'warning',
+            text: countedText('codeStudio.gitMarkersIn', ['1 file still has conflict marks', '', '{{count}} files still have conflict marks'], count),
+            detail: tr('codeStudio.gitMarkersHint', 'Nothing was committed. Resolve what is left in the editor, then go on here.'),
+            files: gitNoteFileList({ count, paths }, openGitMarkers, tr('codeStudio.gitMarkersOpen', 'Open at the first mark')),
+            actions: [
+                again && { id: 'again', icon: 'check', label: tr('codeStudio.gitMarkersAgain', 'Stage and go on'), write: true, run: retry },
+                asIs && { id: 'as-is', label: tr('codeStudio.gitMarkersAnyway', 'Commit them anyway'), write: true, run: asIs }
+            ].filter(Boolean)
+        });
+    }
+
+    function openGitMarkers(name) {
+        revealGitEditor();
+        return openFile(GIT_MODEL.workspacePath(state.gitRepository, name), true, tab => {
+            const lines = String(editorValue(tab)).split('\n');
+            const [block] = CONFLICTS.conflictBlocks(lines);
+            const line = block ? block.start : lines.findIndex(text => /^(<{7,}|>{7,}|[|]{7,})(\s|$)/.test(text));
+            if (line >= 0) jumpToLine(line + 1, 1, false);
+        });
+    }
+
+    // Whoever gives up an operation gets his changes since its start back from the local history, except those that it cannot
+    // take. The server then leaves everything as it is.
+    function showGitUnsafeFiles(err, again) {
+        const files = gitErrorFiles(err);
+        showGitNote({
+            tone: 'warning',
+            text: countedText('codeStudio.gitUnsafe', ['1 file would be lost', '', '{{count}} files would be lost'], files.count || 1),
+            detail: `${tr('codeStudio.gitUnsafeHint', 'You have changed them since the operation began, and the local history cannot keep them. Copy what you still need. Then discard the changes or move the files away, and try again.')} ${tr('codeStudio.gitNothingChanged', 'Nothing was changed.')}`,
+            files: files.paths.length ? gitNoteFileList(files) : null,
+            actions: again ? [{ id: 'again', icon: 'refresh', label: tr('codeStudio.tryAgain', 'Try again'), write: true, run: again }] : []
         });
     }
 

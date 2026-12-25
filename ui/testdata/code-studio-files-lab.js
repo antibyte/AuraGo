@@ -24,7 +24,7 @@
     const lab = window.lab = {
         trees: { local: tree(project), 'ws-2': tree({ 'other.txt': 'the other computer\n', 'go.mod': 'module other\n' }) },
         committed: 'as it was committed\n', tracked: null, branch: 'main', differs: [], stashes: [], limit: 4 << 20, recording: true, skipped: {}, // of the local history: { path: reason }
-        copying: {}, // more for the answer of a copy: { skipped, changed }
+        copying: {}, // more for the answer of a copy: { skipped, changed, left }; with { status, code } it is refused
         downloads: [], // [name, query] of the links that were clicked
         sent: [], hold: null, changes: [{ path: 'internal/store/store.go', index: ' ', worktree: 'M' }, { path: 'docs/guide.md', index: '?', worktree: '?' }],
         wait: (label, check, ms) => csWait(check, ms || 9000).catch(() => { throw Error('waited in vain for ' + label); }),
@@ -135,6 +135,10 @@
             if (!thing(at, body.path)) return refuse(404, 'file_not_found');
             if (options.signal && options.signal.aborted) throw new DOMException('Aborted', 'AbortError');
             if (found && (!body.replace || found !== 'file' || !at.files.has(body.path))) return taken(at, body.new_path);
+            if (lab.copying.code) {
+                const { status, ...answer } = lab.copying;
+                return json({ error: 'refused: ' + answer.code, ...answer }, status);
+            }
             const type = thing(at, body.path);
             const { kept, not_kept } = keepReplaced(at, body.new_path, 'sha:' + at.files.get(body.path));
             const sub = [...at.folders].filter(name => name === body.path || name.startsWith(body.path + '/'));
@@ -146,7 +150,7 @@
             });
             sub.forEach(name => at.folders.add(body.new_path + name.slice(body.path.length)));
             const none = { count: 0, paths: [] };
-            return json({ status: 'ok', path: body.path, new_path: body.new_path, type, skipped: none, kept, not_kept, ...lab.copying });
+            return json({ status: 'ok', path: body.path, new_path: body.new_path, type, skipped: none, changed: none, kept, not_kept, ...lab.copying });
         }
         if (route === 'file' && method === 'DELETE') {
             const kept = inside(path).map(name => { const version = keep(at, name, at.files.get(name)); at.files.delete(name); return version; });

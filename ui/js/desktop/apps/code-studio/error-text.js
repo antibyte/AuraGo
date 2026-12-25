@@ -122,7 +122,12 @@
         git_remote_tag_exists: () => tr('codeStudio.errorGitTagRemote', 'The server already has another tag with this name.'),
         git_tag_not_found: () => tr('codeStudio.errorGitTagGone', 'This tag does not exist any more.'),
         git_tag_name_invalid: () => tr('codeStudio.errorGitName', 'Git does not allow this name.'),
-        copy_failed: () => tr('codeStudio.errorCopy', 'The copy could not be made. Nothing is left of it.'),
+        git_history_incomplete: () => tr('codeStudio.gitHistoryCutOff', 'The older commits of this repository were not downloaded, and this needs them. Get all commits first.'),
+        git_bare_repository: () => tr('codeStudio.gitBareRepository', 'This folder is a repository without files of its own. Code Studio does not open it.'),
+        git_programs_changed: () => tr('codeStudio.gitProgramsChanged', 'The programs of this repository have changed in the meantime. Look at them again.'),
+        git_programs_hidden: () => tr('codeStudio.gitProgramsHidden', 'These programs cannot be shown completely, so you cannot allow them here. Put the settings that you trust into your own Git settings.'),
+        git_programs_blocked: () => tr('codeStudio.gitProgramsBlocked', 'Git cannot show this without a program that the repository names. Allow its programs first, or remove the setting.'),
+        copy_failed: err => (err.body && err.body.left && err.body.left.length ? tr('codeStudio.nothingCopied', 'Nothing was copied') : tr('codeStudio.errorCopy', 'The copy could not be made. Nothing is left of it.')),
         git_not_installed: () => tr('codeStudio.errorGitMissing', 'Git is not installed in this workspace.'),
         git_not_repository: () => tr('codeStudio.gitNone', 'This folder has no repository yet'),
         git_repository_exists: () => tr('codeStudio.errorGitExists', 'This folder already is a repository.'),
@@ -208,7 +213,13 @@
     // The kinds that document-model.js reads from an answer without a code.
     const ERROR_KINDS = ['offline', 'signed-out', 'locked', 'access', 'denied', 'disk-full'];
 
+    // may_have_changed: the work was ended in the middle, for example because a setting was changed.
     function errorText(err) {
+        const text = errorReason(err);
+        return err && err.body && err.body.may_have_changed ? `${text} ${tr('codeStudio.mayHaveChanged', 'Some of it can have happened already. Look at the files before you try again.')}` : text;
+    }
+
+    function errorReason(err) {
         const code = GIT_MODEL.errorCode(err);
         const kind = DOC.saveErrorKind(err);
         const status = Number(err && err.status) || 0;
