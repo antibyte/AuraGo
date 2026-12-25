@@ -13,9 +13,9 @@
         });
     }
 
-    // What can stand in the halves, for tab-drop-model.js: the start page always has the whole editor, and what has no text of
-    // its own is there only once.
-    const SPLIT_RULES = { alone: tab => tab.kind === 'start', twice: tab => isSourceTab(tab) && !tab.problem };
+    // What can stand in the halves, for tab-drop-model.js: the start page always has the whole editor, and what has no file to
+    // look at is there only once.
+    const SPLIT_RULES = { alone: tab => tab.kind === 'start', twice: tab => isSourceTab(tab) && (!tab.problem || !!tabView(tab)) };
 
     // The halves as they are now, and the tab used before the active one, which takes its place when that goes to the side.
     function splitPanes() {
@@ -73,8 +73,8 @@
     function renderSplitPanes(editor, tab) {
         const panes = resolveSplitPaneTabs(tab);
         const twice = panes.primary === panes.secondary;
-        if (twice && (!isSourceTab(tab) || (tab.problem && !tabView(tab)))) {
-            mountTabEditor(editor, tab); // Something without a file to look at is there only once.
+        if (twice && !SPLIT_RULES.twice(tab)) {
+            mountTabEditor(editor, tab);
             return;
         }
         editor.classList.add('code-studio-split', state.splitMode === 'right' ? 'split-right' : 'split-down');
