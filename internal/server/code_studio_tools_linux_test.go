@@ -100,8 +100,10 @@ func TestCodeStudioToolsScriptOnLinux(t *testing.T) {
 			if took := time.Since(began); took > 30*time.Second {
 				t.Errorf("the check took %v", took)
 			}
+			// The file is empty when the sleep was ended before it could write its number.
+			sleep := toolsTestPID(t, filepath.Join(home, "sleep.pid"))
 			deadline := time.Now().Add(10 * time.Second)
-			for scriptTestAlive(toolsTestPID(t, filepath.Join(home, "sleep.pid"))) {
+			for sleep != "" && scriptTestAlive(sleep) {
 				if time.Now().After(deadline) {
 					t.Fatal("the time limit still sleeps after the check")
 				}
