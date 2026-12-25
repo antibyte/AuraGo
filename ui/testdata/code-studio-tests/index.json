@@ -263,6 +263,20 @@
     "exit_code": 101,
     "context": {}
   },
+  "rust-printing": {
+    "tool": "cargo 1.96 on Windows",
+    "command": "cargo test 2>&1 -- --nocapture --test-threads=1",
+    "format": "rust-text",
+    "exit_code": 101,
+    "context": {}
+  },
+  "rust-mixed": {
+    "tool": "cargo 1.96 on Windows",
+    "command": "cargo test 2>&1 -- --nocapture",
+    "format": "rust-text",
+    "exit_code": 101,
+    "context": {}
+  },
   "rust-member": {
     "tool": "cargo 1.96 on Windows",
     "command": "cargo test --no-fail-fast 2>&1",

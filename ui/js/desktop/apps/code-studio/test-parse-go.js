@@ -261,11 +261,12 @@
             } else if (action === 'output') {
                 output(data, tell, say);
             } else if (action === 'run') {
+                if (!full) return false;
                 const pack = packageOf(name);
                 tell({ type: 'start', ...identOf(pack, testOf(pack, full)) });
             } else if (['pass', 'fail', 'skip'].includes(action)) {
                 const pack = packageOf(name);
-                if (full === undefined) packageEnds(pack, data, tell);
+                if (!full) packageEnds(pack, data, tell);
                 else ends(pack, testOf(pack, full), { pass: 'passed', fail: 'failed', skip: 'skipped' }[action], data.Elapsed, tell);
             }
             return true;
@@ -273,12 +274,15 @@
 
         // A line of the tool, which can stand behind half a line from somewhere else.
         const BEGIN = /\{"(?:Time|Action|ImportPath)":"/;
+        const TEXTS = ['Action', 'Package', 'Test', 'Output', 'OutputType', 'ImportPath', 'FailedBuild'];
+        const isEvent = data => !!data && !!data.Action && TEXTS.every(name => data[name] === undefined || typeof data[name] === 'string')
+            && (data.Output !== undefined || !/output$/.test(data.Action));
 
         function readLine(line, tell, say) {
             const at = line.search(BEGIN);
             let data = null;
             if (at >= 0) try { data = JSON.parse(line.slice(at)); } catch (_) { /* It is output. */ }
-            if (!data || !data.Action) return say(line);
+            if (!isEvent(data)) return say(line);
             say(line.slice(0, at));
             return readEvent(data, tell, say) || say(line.slice(at));
         }

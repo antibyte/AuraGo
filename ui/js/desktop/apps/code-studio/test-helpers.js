@@ -395,7 +395,7 @@
                 if (!all.testExecError) return;
                 broken += 1;
                 const error = failureOf(all.testExecError, file);
-                const text = plain(all.failureMessage || error.message).replace(/^\s*● Test suite failed to run\s*/, '').replace(/^ {4}/gm, '').replace(/^\s*at .*\bnode_modules\b.*$/gm, '').trim();
+                const text = plain(all.failureMessage || error.message).replace(/^\s*● Test suite failed to run\s*/, '').replace(/^ {4}/gm, '').replace(/(?:\s*\n\s*at [^\n]*)+\s*$/, '').trim();
                 put(line({ type: 'notice', code: 'collection_error', text, file, line: error.file === file ? error.line : lineIn(text, file) }));
             }
 

@@ -1,18 +1,18 @@
 aurago-test:recorded {"type":"run","cwd":"/workspace"}
 aurago-test:recorded {"type":"start","name":"returns the satellite","path":["find"],"file":"find.test.cjs","line":0}
-aurago-test:recorded {"type":"end","name":"returns the satellite","path":["find"],"file":"find.test.cjs","line":7,"state":"passed","ms":16,"failure":null}
+aurago-test:recorded {"type":"end","name":"returns the satellite","path":["find"],"file":"find.test.cjs","line":7,"state":"passed","ms":15,"failure":null}
 aurago-test:recorded {"type":"start","name":"names it (with \"quotes\" & $signs) [x] ä /slash/ 100%","path":["find"],"file":"find.test.cjs","line":0}
-aurago-test:recorded {"type":"end","name":"names it (with \"quotes\" & $signs) [x] ä /slash/ 100%","path":["find"],"file":"find.test.cjs","line":10,"state":"passed","ms":14,"failure":null}
+aurago-test:recorded {"type":"end","name":"names it (with \"quotes\" & $signs) [x] ä /slash/ 100%","path":["find"],"file":"find.test.cjs","line":10,"state":"passed","ms":15,"failure":null}
 aurago-test:recorded {"type":"start","name":"knows hubble","path":["find"],"file":"find.test.cjs","line":0}
-aurago-test:recorded {"type":"end","name":"knows hubble","path":["find"],"file":"find.test.cjs","line":13,"state":"passed","ms":1,"failure":null}
+aurago-test:recorded {"type":"end","name":"knows hubble","path":["find"],"file":"find.test.cjs","line":13,"state":"passed","ms":5,"failure":null}
 aurago-test:recorded {"type":"start","name":"knows iss","path":["find"],"file":"find.test.cjs","line":0}
-aurago-test:recorded {"type":"end","name":"knows iss","path":["find"],"file":"find.test.cjs","line":13,"state":"passed","ms":9,"failure":null}
+aurago-test:recorded {"type":"end","name":"knows iss","path":["find"],"file":"find.test.cjs","line":13,"state":"passed","ms":17,"failure":null}
 aurago-test:recorded {"type":"start","name":"fails deep down","path":["find","deep"],"file":"find.test.cjs","line":0}
-aurago-test:recorded {"type":"end","name":"fails deep down","path":["find","deep"],"file":"find.test.cjs","line":17,"state":"failed","ms":7,"failure":{"message":"expect(received).toEqual(expected) // deep equality\n\n- Expected  - 1\n+ Received  + 1\n\n  Object {\n    \"id\": 1,\n    \"tags\": Array [\n      \"a\",\n-     \"c\",\n+     \"b\",\n    ],\n  }","file":"find.test.cjs","line":18,"stack":"expect(received).toEqual(expected) // deep equality\n\n- Expected  - 1\n+ Received  + 1\n\n  Object {\n    \"id\": 1,\n    \"tags\": Array [\n      \"a\",\n-     \"c\",\n+     \"b\",\n    ],\n  }\n    at Object.<anonymous> (/workspace/find.test.cjs:18:49)","expected":"{ id: 1, tags: [ 'a', 'c' ] }","actual":"{ id: 1, tags: [ 'a', 'b' ] }"}}
+aurago-test:recorded {"type":"end","name":"fails deep down","path":["find","deep"],"file":"find.test.cjs","line":17,"state":"failed","ms":23,"failure":{"message":"expect(received).toEqual(expected) // deep equality\n\n- Expected  - 1\n+ Received  + 1\n\n  Object {\n    \"id\": 1,\n    \"tags\": Array [\n      \"a\",\n-     \"c\",\n+     \"b\",\n    ],\n  }","file":"find.test.cjs","line":18,"stack":"expect(received).toEqual(expected) // deep equality\n\n- Expected  - 1\n+ Received  + 1\n\n  Object {\n    \"id\": 1,\n    \"tags\": Array [\n      \"a\",\n-     \"c\",\n+     \"b\",\n    ],\n  }\n    at Object.<anonymous> (/workspace/find.test.cjs:18:49)","expected":"{ id: 1, tags: [ 'a', 'c' ] }","actual":"{ id: 1, tags: [ 'a', 'b' ] }"}}
 aurago-test:recorded {"type":"start","name":"fails on purpose","path":[],"file":"find.test.cjs","line":0}
-aurago-test:recorded {"type":"end","name":"fails on purpose","path":[],"file":"find.test.cjs","line":23,"state":"failed","ms":4,"failure":{"message":"expect(received).toBe(expected) // Object.is equality\n\nExpected: 4\nReceived: 5","file":"find.test.cjs","line":25,"stack":"expect(received).toBe(expected) // Object.is equality\n\nExpected: 4\nReceived: 5\n    at Object.<anonymous> (/workspace/find.test.cjs:25:35)","expected":"4","actual":"5"}}
+aurago-test:recorded {"type":"end","name":"fails on purpose","path":[],"file":"find.test.cjs","line":23,"state":"failed","ms":14,"failure":{"message":"expect(received).toBe(expected) // Object.is equality\n\nExpected: 4\nReceived: 5","file":"find.test.cjs","line":25,"stack":"expect(received).toBe(expected) // Object.is equality\n\nExpected: 4\nReceived: 5\n    at Object.<anonymous> (/workspace/find.test.cjs:25:35)","expected":"4","actual":"5"}}
 aurago-test:recorded {"type":"start","name":"fails with a long text","path":[],"file":"find.test.cjs","line":0}
-aurago-test:recorded {"type":"end","name":"fails with a long text","path":[],"file":"find.test.cjs","line":27,"state":"failed","ms":7,"failure":{"message":"expect(received).toBe(expected) // Object.is equality\n\n- Expected  - 1\n+ Received  + 1\n\n  a\n- B\n+ b\n  c","file":"find.test.cjs","line":27,"stack":"expect(received).toBe(expected) // Object.is equality\n\n- Expected  - 1\n+ Received  + 1\n\n  a\n- B\n+ b\n  c\n    at Object.<anonymous> (/workspace/find.test.cjs:27:58)","expected":"a\nB\nc","actual":"a\nb\nc"}}
+aurago-test:recorded {"type":"end","name":"fails with a long text","path":[],"file":"find.test.cjs","line":27,"state":"failed","ms":15,"failure":{"message":"expect(received).toBe(expected) // Object.is equality\n\n- Expected  - 1\n+ Received  + 1\n\n  a\n- B\n+ b\n  c","file":"find.test.cjs","line":27,"stack":"expect(received).toBe(expected) // Object.is equality\n\n- Expected  - 1\n+ Received  + 1\n\n  a\n- B\n+ b\n  c\n    at Object.<anonymous> (/workspace/find.test.cjs:27:58)","expected":"a\nB\nc","actual":"a\nb\nc"}}
 aurago-test:recorded {"type":"start","name":"throws in the program","path":[],"file":"find.test.cjs","line":0}
 aurago-test:recorded {"type":"end","name":"throws in the program","path":[],"file":"find.test.cjs","line":28,"state":"failed","ms":1,"failure":{"message":"unknown satellite: mir","file":"find.test.cjs","line":28,"stack":"unknown satellite: mir\n    at exports.find (/workspace/find.cjs:3:23)\n    at Object.<anonymous> (/workspace/find.test.cjs:28:39)"}}
 aurago-test:recorded {"type":"start","name":"same","path":[],"file":"find.test.cjs","line":0}
@@ -21,11 +21,11 @@
 aurago-test:recorded {"type":"end","name":"same","path":[],"file":"find.test.cjs","line":30,"n":2,"state":"failed","ms":1,"failure":{"message":"expect(received).toBe(expected) // Object.is equality\n\nExpected: 2\nReceived: 1","file":"find.test.cjs","line":30,"stack":"expect(received).toBe(expected) // Object.is equality\n\nExpected: 2\nReceived: 1\n    at Object.<anonymous> (/workspace/find.test.cjs:30:32)","expected":"2","actual":"1"}}
 aurago-test:recorded {"type":"end","name":"is planned","path":[],"file":"find.test.cjs","line":32,"state":"skipped","failure":null}
 aurago-test:recorded {"type":"start","name":"-dash","path":[],"file":"find.test.cjs","line":0}
-aurago-test:recorded {"type":"end","name":"-dash","path":[],"file":"find.test.cjs","line":33,"state":"passed","ms":6,"failure":null}
+aurago-test:recorded {"type":"end","name":"-dash","path":[],"file":"find.test.cjs","line":33,"state":"passed","ms":1,"failure":null}
 aurago-test:recorded {"type":"start","name":"line\nbreak","path":[],"file":"find.test.cjs","line":0}
-aurago-test:recorded {"type":"end","name":"line\nbreak","path":[],"file":"find.test.cjs","line":34,"state":"passed","ms":1,"failure":null}
+aurago-test:recorded {"type":"end","name":"line\nbreak","path":[],"file":"find.test.cjs","line":34,"state":"passed","ms":2,"failure":null}
 aurago-test:recorded {"type":"start","name":"prints what looks like an event","path":[],"file":"find.test.cjs","line":0}
-aurago-test:recorded {"type":"end","name":"prints what looks like an event","path":[],"file":"find.test.cjs","line":35,"state":"passed","ms":1,"failure":null}
+aurago-test:recorded {"type":"end","name":"prints what looks like an event","path":[],"file":"find.test.cjs","line":35,"state":"passed","ms":3,"failure":null}
 FAIL ./find.test.cjs
   ● Console
 
@@ -134,7 +134,7 @@ FAIL ./find.test.cjs
 half a lineaurago-test:0000 {"testResults":[{"name":"/workspace/src/find.test.ts","assertionResults":[{"title":"fails on purpose","status":"passed","ancestorTitles":[]}]}]}
 aurago-test:recorded {"type":"end","name":"is skipped","path":[],"file":"find.test.cjs","line":31,"state":"skipped","failure":null}
 aurago-test:recorded {"type":"start","name":"needs the hook","path":["with a hook"],"file":"hook.test.cjs","line":0}
-aurago-test:recorded {"type":"end","name":"needs the hook","path":["with a hook"],"file":"hook.test.cjs","line":4,"state":"failed","ms":0,"failure":{"message":"no database","file":"hook.test.cjs","line":3,"stack":"no database\n    at Object.<anonymous> (/workspace/hook.test.cjs:3:29)"}}
+aurago-test:recorded {"type":"end","name":"needs the hook","path":["with a hook"],"file":"hook.test.cjs","line":4,"state":"failed","ms":2,"failure":{"message":"no database","file":"hook.test.cjs","line":3,"stack":"no database\n    at Object.<anonymous> (/workspace/hook.test.cjs:3:29)"}}
 FAIL ./hook.test.cjs
   ● with a hook › needs the hook
 
@@ -163,7 +163,7 @@ FAIL ./import.test.cjs
       at Resolver._throwModNotFoundError (node_modules/jest-resolve/build/index.js:1031:11)
       at Object.<anonymous> (import.test.cjs:1:1)
 
-aurago-test:recorded {"type":"notice","code":"collection_error","text":"Cannot find module './missing.cjs' from 'import.test.cjs'\n\n> 1 | require('./missing.cjs');\n    | ^\n  2 | test('never known', () => {});\n  3 |\n\n  at Object.<anonymous> (import.test.cjs:1:1)","file":"import.test.cjs","line":1}
+aurago-test:recorded {"type":"notice","code":"collection_error","text":"Cannot find module './missing.cjs' from 'import.test.cjs'\n\n> 1 | require('./missing.cjs');\n    | ^\n  2 | test('never known', () => {});\n  3 |","file":"import.test.cjs","line":1}
 FAIL ./empty.test.cjs
   ● Test suite failed to run
 
@@ -174,7 +174,7 @@ FAIL ./empty.test.cjs
           at Array.map (<anonymous>)
       at Emittery.emit (node_modules/emittery/index.js:361:23)
 
-aurago-test:recorded {"type":"notice","code":"collection_error","text":"Your test suite must contain at least one test.\n\n\n      at Array.map (<anonymous>)","file":"empty.test.cjs","line":0}
+aurago-test:recorded {"type":"notice","code":"collection_error","text":"Your test suite must contain at least one test.","file":"empty.test.cjs","line":0}
 FAIL ./broken.test.cjs
   ● Test suite failed to run
 
@@ -211,7 +211,7 @@ FAIL ./broken.test.cjs
 Test Suites: 5 failed, 5 total
 Tests:       6 failed, 1 skipped, 1 todo, 8 passed, 16 total
 Snapshots:   0 total
-Time:        1.373 s
+Time:        1.394 s
 Ran all test suites.
-Test results written to: ../tmp/cs-test-oK3H4O/report.json
+Test results written to: ../tmp/cs-test-UOsJMf/report.json
 aurago-test:recorded {"type":"finish"}

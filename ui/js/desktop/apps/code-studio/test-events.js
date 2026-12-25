@@ -23,7 +23,7 @@
      the first one. failure is null when only a test below this one failed. labels are ids for words: 'expected' and 'actual',
      or 'left' and 'right', where actual is the left one. also: [{ message, file, line }], what else failed in this test.
      createTestFeed(parser, onResult, { budget, now, schedule }) -> { push, gap, end, waiting() }: the same for a whole run.
-     It reads for at most budget ms (8) at a time, so that the page stays quick when a long output arrives at once. */
+     It reads for about budget ms (6) at a time, so that the page stays quick when a long output arrives at once. */
 (function (root, factory) {
     'use strict';
     const api = factory();
@@ -35,7 +35,7 @@
     const SIGN = '\x1e';             // Record separator. No editor and no tool writes it by itself.
     const MAX_LINE = 1024 * 1024;    // A longer line is no event.
     const MAX_CONTROL = 4096;
-    const PIECE = 16 * 1024;
+    const PIECE = 4 * 1024;
     const NOTICES = ['build_failed', 'collection_error', 'run_error', 'tool_missing', 'no_tests', 'incomplete'];
     const formats = new Map();
 
@@ -301,7 +301,7 @@
         };
     }
 
-    function createTestFeed(parser, onResult, { budget = 8, now = () => performance.now(), schedule = soon() } = {}) {
+    function createTestFeed(parser, onResult, { budget = 6, now = () => performance.now(), schedule = soon() } = {}) {
         let steps = [];
         let at = 0;
         let isPlanned = false;
@@ -313,11 +313,15 @@
             schedule(work);
         }
         function work() {
-            const until = now() + budget;
+            let time = now();
+            const until = time + budget;
             const events = [];
             const texts = [];
             let isAtEnd = false;
-            while (steps.length && now() < until) {
+            let longest = 0;
+            // The next piece may take as long as the longest one so far.
+            while (steps.length && time + longest < until) {
+                const begun = time;
                 const { text, call } = steps[0];
                 const { events: some, text: more } = call ? call() : parser.push(text.slice(at, at + PIECE));
                 at += PIECE;
@@ -327,6 +331,8 @@
                 }
                 for (const event of some) events.push(event);
                 texts.push(more);
+                time = now();
+                longest = Math.max(longest, time - begun);
             }
             isPlanned = steps.length > 0;
             if (isPlanned) schedule(work);

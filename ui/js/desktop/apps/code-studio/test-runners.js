@@ -153,14 +153,14 @@
 
     const keyOf = ({ place, file, path, name }) => JSON.stringify([place === undefined ? file : place, ...path, name]).slice(0, -1);
     const isBelow = (test, other) => keyOf(test).startsWith(keyOf(other) + ',');
+    // The keys of everything around a test.
+    const keysAbove = test => test.path.map((name, at) => keyOf({ ...test, path: test.path.slice(0, at), name }));
 
     function chosenTests(tests, failed) {
-        const list = tests.slice(0, 5000);
-        const byKey = new Map(list.map(test => [keyOf(test), test]));
-        const above = test => test.path.map((name, at) => keyOf({ ...test, path: test.path.slice(0, at), name })).filter(key => byKey.has(key));
+        const byKey = new Map(tests.map(test => [keyOf(test), test]));
         const leave = new Set();
         byKey.forEach((test, key) => {
-            const parents = above(test);
+            const parents = keysAbove(test).filter(one => byKey.has(one));
             if (failed) parents.forEach(parent => leave.add(parent));
             else if (parents.length) leave.add(key);
         });
@@ -173,7 +173,11 @@
 
     function groupBy(list, key) {
         const groups = new Map();
-        list.forEach(item => groups.set(key(item), (groups.get(key(item)) || []).concat(item)));
+        for (const item of list) {
+            const name = key(item);
+            if (groups.has(name)) groups.get(name).push(item);
+            else groups.set(name, [item]);
+        }
         return groups;
     }
 
@@ -230,7 +234,12 @@
     // Whether other tests would run too, because the tool only knows names. pattern is for the name with all groups before it;
     // Node takes it for the name alone as well.
     function askedByName(tool, tests, known, pattern) {
-        const others = known.filter(test => !tests.some(one => keyOf(one) === keyOf(test) && !(test.n > 1) || isBelow(test, one) || isBelow(one, test)));
+        const mine = new Set(tests.map(keyOf));
+        const around = new Set(tests.flatMap(keysAbove));
+        const others = known.filter(test => {
+            const key = keyOf(test);
+            return (!mine.has(key) || test.n > 1) && !around.has(key) && !keysAbove(test).some(one => mine.has(one));
+        });
         const runs = test => pattern.test([...test.path, test.name].join(' ')) || tool === 'node' && pattern.test(test.name);
         return others.some(runs) || tests.some(test => test.n > 1) ? 'name' : 'exact';
     }
@@ -300,7 +309,8 @@
             return { file, some, names: `^(?:${names.join('|')})$` };
         });
         const flags = tool === 'jest' ? 'i' : '';
-        const check = (some, names, list) => askedByName(tool, some, known.filter(test => list.includes(test.file)), new RegExp(names, flags));
+        const knownIn = groupBy(known, test => test.file);
+        const check = (some, names, list) => askedByName(tool, some, list.flatMap(file => knownIn.get(file) || []), new RegExp(names, flags));
         // One start for all files is enough when no name of one file means something in another one.
         const together = `^(?:${[...new Set(tests.map(patternOf))].join('|')})$`;
         const all = byFile.map(({ file }) => file);

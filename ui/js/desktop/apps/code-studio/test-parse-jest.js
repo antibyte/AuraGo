@@ -4,7 +4,7 @@
      { type: 'report', name, message, assertionResults: [{ ancestorTitles, title, status, duration, location, failureMessages }] }
    There the values stand in the message only (failure.from is 'text'), and so they do for the comparisons of jest that do not
    hand them over.
-     jestCompared(message) -> { expected, actual } or null */
+     jestCompared(message) -> { expected, actual } or null, for the sentences of both tools */
 (function (events) {
     'use strict';
 
@@ -12,8 +12,14 @@
 
     const STATES = { passed: 'passed', failed: 'failed', pending: 'skipped', skipped: 'skipped', todo: 'skipped', disabled: 'skipped' };
 
+    // Of vitest: "expected 5 to be 4 // Object.is equality". Only values that can hold no "to be" of their own.
+    const VALUE = '(-?[\\d.]+(?:e[+-]?\\d+)?|\'(?:[^\'\\\\]|\\\\.)*\'|true|false|null|undefined|NaN)';
+    const VITEST = new RegExp(`^expected ${VALUE} to (?:be|equal|deeply equal|strictly equal) ${VALUE}(?: //.*)?$`);
+
     // "Expected: 4" and "Received: 5", also "Expected substring:" and "Received string:". Behind "not" it is no comparison.
     function jestCompared(message) {
+        const short = VITEST.exec(message);
+        if (short) return { expected: short[2], actual: short[1] };
         const side = name => new RegExp(`^${name}(?: [a-z ]+)?: +(?!not )(.+)$`, 'm').exec(message);
         const [expected, actual] = [side('Expected'), side('Received')];
         if (expected && actual) return { expected: expected[1], actual: actual[1] };
@@ -43,7 +49,7 @@
         // The parts of a file come one after the other.
         if (!context.report || context.report.file !== file) context.report = { file, seen: new Map() };
         const { seen } = context.report;
-        for (const { ancestorTitles, title, status, duration, location, failureMessages } of data.assertionResults) {
+        for (const { ancestorTitles, title, status, duration, location, failureMessages } of data.assertionResults.filter(Boolean)) {
             const path = Array.isArray(ancestorTitles) ? ancestorTitles : [];
             const key = JSON.stringify([path, title]);
             const n = (seen.get(key) || 0) + 1;
@@ -62,7 +68,7 @@
     function withValues(tell) {
         return found => {
             const { failure } = found;
-            const compared = failure && failure.expected === undefined && jestCompared(failure.message || '');
+            const compared = failure && failure.expected === undefined && jestCompared(String(failure.message || ''));
             return tell(compared ? { ...found, failure: { ...failure, ...compared, from: 'text' } } : found);
         };
     }

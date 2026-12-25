@@ -72,7 +72,7 @@
             const doc = program.isDoc && /^(.+\.\w+) - (.*?) ?\(line (\d+)\)$/.exec(full);
             if (doc) {
                 const file = fileFrom(slashes(doc[1]), folder, dir);
-                return { name: `${doc[2] || 'doc'} (line ${doc[3]})`, path: [], place: file, file, line: Number(doc[3]) };
+                return { name: `${doc[2]} (line ${doc[3]})`.trim(), path: [], place: file, file, line: Number(doc[3]) };
             }
             const names = full.split('::');
             return { name: names.pop(), path: names, place: program.place, file: '', line: 0 };
@@ -101,7 +101,7 @@
         /* ---- The programs with the tests ---- */
 
         function begin(place, isDoc) {
-            program = { place, isDoc, results: new Map(), wanted: -1, counts: { ok: 0, FAILED: 0, ignored: 0 }, isShowing: false, block: null };
+            program = { place, isDoc, results: new Map(), begun: new Set(), hidden: new Set(), wanted: -1, counts: { ok: 0, FAILED: 0, ignored: 0 }, isShowing: false, block: null, names: new Set(), reasons: new Map(), panic: '' };
         }
 
         // The answer of a test. Something that a test has started can print the same lines: then "FAILED" is the one that counts.
@@ -130,6 +130,29 @@
             tell({ type: 'end', ...ident, state: 'failed', ms: null, failure });
         }
 
+        // The list of the failed tests at the end has the last word. Without it nobody could tell what a test has printed from
+        // the answer of the program: with --nocapture both stand in the same lines.
+        function settle(failed, tell) {
+            const { names, results, begun, hidden, reasons, wanted } = program;
+            if (names.size !== failed) return;
+            const all = new Set([...results.keys(), ...begun, ...names]);
+            // An answer behind something that a test has printed counts when it is just what is missing.
+            const more = [...hidden].filter(full => !all.has(full));
+            if (all.size + more.length === wanted) more.forEach(full => all.add(full));
+            for (const full of all) {
+                const word = results.get(full);
+                const right = names.has(full) ? 'FAILED' : word === 'ignored' ? word : 'ok';
+                if (word !== right) {
+                    results.delete(full);
+                    readResult(full, right, undefined, tell);
+                }
+                if (right === 'FAILED' && reasons.has(full)) {
+                    program.block = { full, text: reasons.get(full) };
+                    endBlock(tell);
+                }
+            }
+        }
+
         function end(tell) {
             if (!program) return;
             endBlock(tell);
@@ -144,10 +167,12 @@
                 program.wanted = Number(wanted[1]);
                 return;
             }
-            const sum = /^test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored;/.exec(line);
+            const sum = /^test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored; (\d+) measured;/.exec(line);
             const { counts, block } = program;
             // The same words with other numbers are the output of a test.
-            if (sum && (!block || [counts.ok, counts.FAILED, counts.ignored].join() === sum.slice(1).join())) {
+            if (sum && sum.slice(1).reduce((all, number) => all + Number(number), 0) === program.wanted && (!block || [counts.ok, counts.FAILED, counts.ignored].join() === sum.slice(1, 4).join())) {
+                endBlock(tell);
+                settle(Number(sum[2]), tell);
                 end(tell);
                 return;
             }
@@ -159,14 +184,32 @@
                 // It stands before what the tests have printed, and again before the list of their names.
                 endBlock(tell);
                 program.isShowing = true;
+                program.names.clear();
             } else if (block) {
                 block.text += line + '\n';
-            } else if (!program.isShowing) {
-                const result = /^test (.+?)(?: - should panic)? \.\.\. (ok|FAILED|ignored)(?:, (.*))?$/.exec(line);
+            } else if (program.isShowing) {
+                if (/^ {4}\S/.test(line)) program.names.add(line.slice(4));
+            } else {
+                const result = /^test ((?:(?! \.\.\. ).)+?)(?: - should panic)? \.\.\. (ok|FAILED|ignored)(?:, (.*))?$/.exec(line);
                 const begun = result ? null : /^test (.+?)(?: - should panic)?(?: \.\.\. | has been running for over )/.exec(line);
+                const hidden = result ? null : /^.*test (\S+)(?: - should panic)? \.\.\. (?:ok|FAILED)$/.exec(line);
+                if (hidden) program.hidden.add(hidden[1]);
                 if (result) readResult(result[1], result[2], result[3], tell);
-                else if (begun && !program.results.has(begun[1])) tell({ type: 'start', ...identOf(begun[1]) });
+                else if (begun && !program.results.has(begun[1])) {
+                    if (!program.begun.has(begun[1])) tell({ type: 'start', ...identOf(begun[1]) });
+                    program.begun.add(begun[1]);
+                }
+                readPanic(line, !!result);
             }
+        }
+
+        // Why a test failed stands between the answers when the output is not held back.
+        function readPanic(line, isResult) {
+            const found = /^thread '(.+?)' (?:\(\d+\) )?panicked at /.exec(line);
+            if (found) program.panic = found[1];
+            if (!program.panic) return;
+            if (isResult || /^note: /.test(line)) program.panic = '';
+            else program.reasons.set(program.panic, (found ? '' : program.reasons.get(program.panic)) + line + '\n');
         }
 
         function readLine(line, tell) {
