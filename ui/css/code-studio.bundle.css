@@ -4229,7 +4229,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 
 /* A screen: the sash to the one before it, the letters, and a note below them. The outer distance is around the letters, since
    their raster is measured from the box they lie in. */
-.cs-terminal-pane { position: relative; display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; }
+.cs-terminal-pane { position: relative; display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; min-height: 0; }
 .cs-terminal-host { flex: 1; min-height: 0; margin: 4px 4px 4px 14px; overflow: hidden; }
 .cs-terminal-host .xterm-viewport { background: transparent !important; }
 
@@ -5598,6 +5598,37 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-hp-console-entry > pre { flex: 1; min-width: 0; margin: 0; color: var(--cs-danger); font: 400 12px/1.45 var(--cs-mono-font); white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 .cs-hp-console-entry[data-kind="resource"] > pre { color: var(--cs-warning); }
 .cs-hp-console-empty { margin: 0; padding: 0 12px 14px; color: var(--cs-muted); }
+
+/* Another source than an HTML page: its row and its stage lie beside those of the page, and only one of them is seen. */
+[data-html-preview][data-source]:not([data-source="page"]) > :not(.cs-preview-source) { display: none; }
+.cs-preview-source { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.cs-preview-source[hidden] { display: none; }
+.cs-preview-stage { position: relative; display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: hidden; }
+
+/* ui/css/code-studio-run.css */
+/* Running programs: what the group in the deck shows while one runs. Its frame belongs to code-studio-deck.css, the rows and
+   the place of the screens to code-studio-panel.css. */
+.cs-run-dot { width: 7px; height: 7px; margin: 0 3.5px; border-radius: 50%; background: var(--cs-success); }
+.cs-run-badge > .cs-loader { width: 12px; height: 12px; margin: 0 1px; }
+.cs-run > .cs-run-stop > svg:last-child { color: var(--cs-text); }
+.cs-run > .cs-run-stop:disabled > svg { color: var(--cs-faint); }
+.cs-run > .cs-run-stop[hidden] { display: none; }
+
+/* ui/css/code-studio-tests.css */
+/* Tests: the view in the left dock, the results in the bottom dock, and the marks in the text. */
+.cs-tests { color: var(--cs-text); }
+
+/* ui/css/code-studio-ports.css */
+/* Ports: the view in the bottom dock and the page of a port in the preview. */
+.cs-ports { color: var(--cs-text); }
+
+/* ui/css/code-studio-project.css */
+/* The dialog for a new project, the clone form and the card of a finished project. */
+.cs-project { color: var(--cs-text); }
+
+/* ui/css/code-studio-tools.css */
+/* The tab with the tools of the workspace, the bar for a missing tool and the question before an app is published. */
+.cs-tools { color: var(--cs-text); }
 
 /* ui/css/code-studio-viewers.css */
 /* Code Studio: pages in the place of the editor. Pictures, sound, films, PDF, bytes, long texts, and the table beside a CSV

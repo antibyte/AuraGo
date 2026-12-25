@@ -27,7 +27,7 @@ func TestCodeStudioStartPageBrowser(t *testing.T) {
 		const id=csState().windowId;
 		await CodeStudioApp.openFile('/workspace/main.go',true,id);await CodeStudioApp.openFile('/workspace/README.md',true,id);
 		// The sentence comes with the answer of Git, a moment after the lists.
-		csStart.run('home');await csWait(()=>csStart.page()&&csState().project&&!csRoot().querySelector('.cs-start-side.is-waiting')&&csStart.page().querySelector('.cs-start-line').textContent,8000);await csFrame();
+		csStart.run('home');await csWait(()=>csStart.page()&&!csRoot().querySelector('.cs-start-side.is-waiting')&&csStart.page().querySelector('.cs-start-line').textContent,8000);await csFrame();
 		const page=csStart.page(),problems=[];
 		if(!page.querySelector('.cs-start-title').textContent||!page.querySelector('.cs-start-line').textContent)problems.push('no headline or no sentence');
 		for(const section of page.querySelectorAll('[data-start-section]'))if(csShown(section)!==!!section.querySelector('.cs-start-row'))problems.push(section.dataset.startSection+' is '+(csShown(section)?'shown empty':'hidden with rows'));

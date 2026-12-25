@@ -61,7 +61,7 @@
     // An address a program has put behind its own words. xterm lets nothing but http and https through.
     function terminalLinkHandler() {
         const instance = state;
-        const screenOf = event => state.terminalSessions.find(({ pane }) => pane && pane.contains(event.target));
+        const screenOf = event => [...state.terminalSessions, ...runScreens()].find(({ pane }) => pane && pane.contains(event.target));
         return {
             allowNonHttpProtocols: false,
             activate: (event, url) => { if (terminalLinkWanted(event)) runWithInstance(instance, () => openWebAddress(url)); },
@@ -86,8 +86,11 @@
         return screen.link || null;
     }
 
+    // localhost is the workspace here, not the computer of the user, so its pages take the way through openPort().
     function openWebAddress(url) {
-        if (/^https?:\/\//i.test(url)) window.open(url, '_blank', 'noopener,noreferrer');
+        const local = window.CodeStudioPorts.localAddress(url);
+        if (local) openPort(local.port, { path: local.path, target: 'preview' });
+        else if (/^https?:\/\//i.test(url)) window.open(url, '_blank', 'noopener,noreferrer');
     }
 
     // Names from the project root on. A file with a place that the list of files leaves out, such as one Git ignores, still

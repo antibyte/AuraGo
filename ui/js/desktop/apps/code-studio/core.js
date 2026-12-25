@@ -47,9 +47,8 @@
             workspaceVisit: null, // another one with each workspace the window turns to, see workspaceOpen()
             containerInfo: null,  // what the server last said about the container, see container-start.js
             containerWait: false, // the window waits for it and says so in the place of the editor
-            project: null,
             projectNames: {}, // by workspace, from last time
-            runEntries: {},   // by workspace: what Run runs
+            runEntries: {},   // by workspace: what Run runs, see run-choice.js
 
             // Files
             currentPath: WORKSPACE_ROOT,

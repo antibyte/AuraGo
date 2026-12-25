@@ -3,9 +3,8 @@ package ui
 import (
 	"os"
 	"path/filepath"
-	"strings"
+	"slices"
 	"testing"
-	"time"
 )
 
 func TestDesktopCodeStudioNode(t *testing.T) {
@@ -23,8 +22,6 @@ func TestDesktopCodeStudioNode(t *testing.T) {
 	result := page.MustEval(`async()=>{
         await fixtureReady;
         await csWait(()=>csState()?.terminalSessions.length && csState().openTabs.length===5,20000);
-        // The terminal socket drops input while it is still connecting, so wait for it.
-        await csWait(()=>{const session=csState().terminalSessions[0];return session&&session.ws&&session.ws.readyState===1;},20000);
         const app=CodeStudioApp,target=csState(),id=target.windowId;
         const examples=target.openTabs.map(tab=>tab.path).join(',')==='/workspace/hello.go,/workspace/hello.py,/workspace/hello.c,/workspace/hello.js,/workspace/hello.ts';
         const runner=()=>csRoot().querySelector('.cs-status-message')?.textContent;
@@ -60,36 +57,13 @@ func TestDesktopCodeStudioNode(t *testing.T) {
 		t.Fatalf("run posted /api/code-studio/exec: %q", execs)
 	}
 	want := []string{
-		"node '/workspace/hello.js'",
-		"tsx '/workspace/hello.ts'",
-		"node '/workspace/hello.mjs'",
-		"tsx '/workspace/hello.tsx'",
+		"node hello.js",
+		"tsx hello.ts",
+		"node hello.mjs",
+		"tsx hello.tsx",
 	}
-	// The terminal sends the run commands over the socket, so the fixture receives
-	// them one round trip after the browser call returned.
-	var commands []string
-	deadline := time.Now().Add(15 * time.Second)
-	for {
-		backend.mu.Lock()
-		commands = nil
-		for _, input := range backend.inputs {
-			if strings.Contains(input, "node ") || strings.Contains(input, "tsx ") {
-				commands = append(commands, input)
-			}
-		}
-		backend.mu.Unlock()
-		if len(commands) >= len(want) || time.Now().After(deadline) {
-			break
-		}
-		time.Sleep(50 * time.Millisecond)
-	}
-	if len(commands) != len(want) {
-		t.Fatalf("unexpected Node commands: %q", commands)
-	}
-	for index, command := range want {
-		if !strings.Contains(commands[index], command) {
-			t.Fatalf("Node command %d = %q, want %q", index, commands[index], command)
-		}
+	if commands := backend.runs.commands(); !slices.Equal(commands, want) {
+		t.Fatalf("Node commands = %q, want %q", commands, want)
 	}
 	for _, theme := range []string{"standard", "fruity"} {
 		page.MustEval(`async theme=>{
