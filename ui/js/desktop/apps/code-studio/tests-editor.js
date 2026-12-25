@@ -280,9 +280,9 @@
             return { icon: 'error', tone: isOld ? 'muted' : 'danger', title: [mark.text, more, isOld ? testOldText() : ''].filter(Boolean).join('\n') };
         },
         press: ({ mark }) => { if (mark) showTestResult(mark.node); },
-        menu: ({ mark, event }) => {
+        menu: ({ tab, line, mark, event }) => {
             const node = mark && testBook().model.node(mark.node);
-            if (node) openMenu(event, () => testNodeMenu(node));
+            if (node) openMenu(event, () => [...testNodeMenu(node), ...breakpointLineItems(tab, line)]);
         }
     });
 

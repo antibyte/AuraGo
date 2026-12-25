@@ -99,7 +99,7 @@
         const target = event.target;
         const inside = selector => !!(target && target.closest && target.closest(selector));
         const command = commandForKey(event, {
-            terminal: isTerminalTarget(target), editor: inside('[data-editor] .cm-content'), typing: isEditableTarget(target) && (event.key === '?' || !inside('[data-editor]') || inside('.cs-inline'))
+            terminal: isTerminalTarget(target), editor: inside('[data-editor] .cm-content'), typing: isEditableTarget(target) && (event.key === '?' || !inside('[data-editor]') || inside('.cs-inline, .cs-breakpoint-row'))
         });
         // Whoever holds F11 steps until the program ends. What still comes of the key is not for the window of the desktop.
         const rest = event.repeat && state.takenKey === event.code;

@@ -3,7 +3,8 @@
 // the bundle.
 //   createShell({ replay, points, answers, refuse }) -> shell
 //     replay     what connects a socket, see dap-replay.fixture.cjs. Without it a socket stays silent, see shell.sockets
-//     points     what adapterBreakpoints() says; shell.points can be changed
+//     points     what adapterBreakpoints() says; shell.points can be changed. shell.asked: for a start or for a program
+//     ready      a promise that breakpointsAreReady() gives back; shell.ready can be changed
 //     answers    what a request answers: (path, options) => value, or throws
 //     refuse     an error of workspaceSocketURL()
 //     lock       another debugLock for debug-store.js: { ready, again, open, lock }. At first it locks nothing
@@ -34,7 +35,7 @@ function memory() {
 }
 
 function createShell(options = {}) {
-    const shell = { now: 1000, points: options.points || { files: [], functions: [], exceptions: null }, sockets: [], requests: [], errors: [], shown: [], timers: new Map(), local: options.storage ? options.storage.local : memory(), session: options.storage ? options.storage.session : memory(), storage: [], readOnly: false };
+    const shell = { now: 1000, points: options.points || { files: [], functions: [], exceptions: null }, asked: [], ready: options.ready || null, sockets: [], requests: [], errors: [], shown: [], timers: new Map(), local: options.storage ? options.storage.local : memory(), session: options.storage ? options.storage.session : memory(), storage: [], readOnly: false };
     let order = 0;
     const later = (ms, fn) => { shell.timers.set(++order, { at: shell.now + Math.max(0, ms || 0), fn }); return order; };
 
@@ -98,7 +99,8 @@ function createShell(options = {}) {
         ${part(extensions, '    function on(event, listener)', '    // For changes that concern every window')}
         const canWrite = (instance = state) => isLiveInstance(instance) && !shell.readOnly;
         const pageStorage = () => shell.session;
-        const adapterBreakpoints = () => shell.points;
+        const adapterBreakpoints = (_adapter, program) => { shell.asked.push(program ? program.state : 'start'); return shell.points; };
+        const breakpointsAreReady = () => shell.ready;
         const api = request, sendRequest = (address, ...rest) => (address === '/api/code-studio/drafts/key' ? sealKey() : request(address, ...rest));
         const emitToAll = () => {};
         const requestsOf = () => ask => ask();

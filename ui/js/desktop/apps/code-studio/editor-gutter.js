@@ -5,7 +5,7 @@
     //   bar     right of the number, in front of the folding signs: changes
     //
     //   registerGutterSign('breakpoint', { lane: 'signs', order: 10,          a line shows the sign with the lowest order
-    //       sign: (mark, tab) => ({ tone, icon, title, kind }) or null,       without it a dot (or bar) in the tone of the mark
+    //       sign: (mark, tab) => ({ tone, icon, text, title, kind }) or null, without it a dot (or bar) in the tone of the mark
     //       press({ tab, view, line, mark, event }) { ... },                  a click; mark is null on a line without a sign
     //       menu({ tab, view, line, mark, event }) { ... },                   the right button
     //       offer: tab => 'Set a breakpoint' });                              for empty lines: title of the pale sign at the pointer
@@ -32,7 +32,7 @@
         }
 
         toDOM() {
-            const { source, tone, icon, title, kind, edited, edge } = this.shown;
+            const { source, tone, icon, text, title, kind, edited, edge } = this.shown;
             const element = document.createElement('span');
             element.className = 'cs-gutter-sign';
             Object.assign(element.dataset, { sign: source, edge });
@@ -41,6 +41,7 @@
             if (edited) element.dataset.edited = '';
             if (title) element.title = title;
             if (icon) element.innerHTML = csIcon(icon, 14);
+            if (text) element.textContent = text;
             return element;
         }
     });
@@ -88,7 +89,7 @@
                 if (!found) return null;
                 const { entry, mark, look } = found;
                 const edge = [line === mark.line ? 'first' : '', line === mark.toLine ? 'last' : ''].filter(Boolean).join(' ');
-                return new Sign({ source: entry.source, tone: look.tone || mark.tone, icon: look.icon, title: look.title, kind: look.kind, edited: !!mark.edited, edge });
+                return new Sign({ source: entry.source, tone: look.tone || mark.tone, icon: look.icon, text: look.text, title: look.title, kind: look.kind, edited: !!mark.edited, edge });
             },
             lineMarkerChange: update => entries.some(({ source }) => editorMarks(update.startState, source) !== editorMarks(update.state, source)),
             domEventHandlers: {
