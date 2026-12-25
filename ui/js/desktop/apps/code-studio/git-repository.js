@@ -1,7 +1,7 @@
     // The state of source control: which repository is shown, what Git says about it, and the one way to change something.
     //
     // state.gitReview belongs to one repository of one workspace. Whoever waits for an answer keeps it and asks gitOwnerLive()
-    // afterwards, so a late answer never lands in another repository. state.gitRepository is the path below the workspace
+    // afterwards (see place.js), so a late answer never lands in another repository. state.gitRepository is the path below the workspace
     // root, '' for the root itself; api.js adds it to every request.
     //
     // review.shut: Git shows nothing of this repository: 'programs' has to be allowed first (git-programs.js), 'bare' has no files
@@ -10,6 +10,8 @@
 
     const GIT_MODEL = window.CodeStudioGitModel;
     const GIT_REPOSITORIES_AGE = 60000;  // the list is read again when the view is opened after that time
+    const GIT_LIST_REST = 5000;          // after a look that has failed
+    const GIT_ACTED_STAYS = 14000;       // so long the view stays with what was done, as long as a notice with buttons
     const GIT_COUNTED_NEW_FILES = 10;    // for so many new files the lines are counted; each costs a request
     const GIT_SHUT = { git_bare_repository: 'bare', git_files_elsewhere: 'elsewhere' };
 
@@ -18,27 +20,14 @@
         return {
             tracking: null, remote: '', busy: '', syncing: '', error: '', missing: false, shut: '', files: new Map(), filter: '', filterOpen: false,
             numbers: { staged: new Map(), changes: new Map() }, loaded: false, note: null,
-            operation: '', running: null, course: null, prepared: '', // git-operations.js
+            operation: '', running: null, course: null, courses: [], prepared: '', // git-operations.js
             read: 0, missed: false, // somebody wanted a look while a change was running
             moves: [], moving: null, // paths on their way into or out of the index, see moveGitPaths()
+            questions: 0, acted: 0, aside: null, // what keeps the view here, see gitKeepsView()
+            typedFor: '', laidMessage: '', // git-message.js
             stashes: null, stashError: false, stashesOld: true, headFacts: null, headAsked: '', amend: null, // git-amend.js
             programs: { list: [], id: '', count: 0, answer: '', changed: false, open: false }, // git-programs.js
-            history: newGitHistory(), found: found || { list: [], loaded: 0, shots: new Map() }
-        };
-    }
-
-    function gitOwnerLive(target, review) {
-        return isLiveInstance(target) && target.gitReview === review;
-    }
-
-    // For an action of several requests: const ask = gitSteps(); await ask(() => apiClient.gitStash(...)). Each of them only
-    // goes to the workspace and the repository the action began in; otherwise it ends with the error workspace_changed.
-    function gitSteps() {
-        const target = state;
-        const review = target.gitReview;
-        return async request => {
-            if (!gitOwnerLive(target, review)) throw Object.assign(new Error('workspace_changed'), { code: 'workspace_changed' });
-            return runWithInstance(target, request);
+            history: newGitHistory(), found: found || { list: [], loaded: 0, known: false, error: null, tried: 0, followed: '', shots: new Map() }
         };
     }
 
@@ -57,7 +46,12 @@
     // The reason of a grey Git command: first what is missing at all, then its own.
     function gitWhy(own) {
         return () => (state.gitReview.missing ? tr('codeStudio.gitMissing', 'Git is not installed here')
-            : state.gitReview.shut ? state.gitReview.error : state.gitIsRepo === false ? tr('codeStudio.gitNone', 'This folder has no repository yet') : own ? own() : '');
+            : state.gitReview.shut ? state.gitReview.error : state.gitIsRepo === false ? gitNoneText() : own ? own() : '');
+    }
+
+    // No repository is shown. That there is none is only true when the list of them could be read.
+    function gitNoneText() {
+        return state.gitReview.found.error ? tr('codeStudio.gitListFailed', 'The repositories could not be looked up') : tr('codeStudio.gitNone', 'This folder has no repository yet');
     }
 
     // Without the moment in which a change runs.
@@ -106,7 +100,7 @@
         let operation = null;
         if (available) {
             try {
-                if (!target.gitReview.found.loaded) await loadGitRepositories(target);
+                if (gitListIsDue(target.gitReview.found)) await loadGitRepositories(target);
                 if (!current()) return;
                 result = await runAsyncStep(target, () => apiClient.gitStatus(target.gitRepository));
                 if (current()) operation = await runAsyncStep(target, () => readGitOperation(target, result));
@@ -116,6 +110,7 @@
             if (current() && target.gitRepository && GIT_MODEL.errorCode(error) === 'git_not_repository') {
                 // Its folder is gone: the list is read again, and another one shown.
                 const before = target.gitRepository;
+                target.gitReview.found.known = false;
                 await runAsyncStep(target, () => loadGitRepositories(target)).catch(() => {});
                 if (current() && target.gitRepository !== before) {
                     runWithInstance(target, renderGitHistory);
@@ -157,6 +152,9 @@
             state.gitLog = result && Array.isArray(result.log) ? result.log : [];
             review.tracking = result && result.tracking || null;
             takeGitOperation(operation);
+            const { note } = review;
+            if (review.busy && note) note.branch = state.gitBranch; // The change itself has switched.
+            else if (note && note.branch !== state.gitBranch) review.note = null;
         }
         refreshGitMarkers();
         renderGitPanel();
@@ -207,21 +205,37 @@
 
     /* ---- Several repositories ---- */
 
+    // found.known: a list was read, and one of it was chosen. found.error: the last look has failed. What was known stays then,
+    // the root is tried without a list, and every refresh looks again.
     async function loadGitRepositories(target) {
         const { found } = target.gitReview;
+        found.tried = Date.now();
         try {
             const list = GIT_MODEL.normalizeRepositories(await apiClient.gitRepositories());
             if (!isLiveInstance(target) || target.gitReview.found !== found) return;
-            found.list = list;
+            Object.assign(found, { list, loaded: Date.now(), error: null });
         } catch (err) {
-            // Without the list the root is tried; its answer says what is wrong.
             if (GIT_MODEL.errorCode(err) === 'git_not_installed') throw err;
+            if (isLiveInstance(target) && target.gitReview.found === found) found.error = err;
+            return;
         }
-        found.loaded = Date.now();
         runWithInstance(target, () => {
-            const chosen = GIT_MODEL.chooseRepository(found.list, state.gitRepository, gitActivePath());
-            if (chosen !== state.gitRepository) switchGitRepository(chosen);
+            // The file in front decides only once. Later the view stays where it is as long as there is something.
+            const chosen = GIT_MODEL.chooseRepository(found.list, state.gitRepository, found.known ? '' : gitActivePath());
+            found.known = found.list.length > 0;
+            if (chosen === state.gitRepository) return;
+            switchGitRepository(chosen);
+            renderGitHistory();
         });
+    }
+
+    function gitListIsDue(found) { return !found.loaded && Date.now() - found.tried > GIT_LIST_REST; }
+
+    // Something can have made or removed a repository: a program, a clone, a new project, a folder with .git in it.
+    function lookForGitRepositories(instance = state) {
+        const { found } = instance.gitReview;
+        found.loaded = found.tried = 0;
+        runWithInstance(instance, scheduleGitRefresh);
     }
 
     function gitActivePath() {
@@ -233,6 +247,7 @@
     // the one before waits there.
     function switchGitRepository(path) {
         const { found } = state.gitReview;
+        cancelQuestions(state, state.gitReview);
         leaveCommitDraft();
         found.shots.set(state.gitRepository, {
             review: state.gitReview, isRepo: state.gitIsRepo, branch: state.gitBranch, changes: state.gitChanges, log: state.gitLog, message: state.gitCommitMessage || ''
@@ -264,7 +279,9 @@
 
     // For the button of a notice that is still there after another repository was chosen.
     function withGitRepository(path, fn) {
-        return state.gitRepository === path || selectGitRepository(path) ? fn() : undefined;
+        if (state.gitRepository === path || selectGitRepository(path)) return fn();
+        flashStatus(gitBlockedReason() || tr('codeStudio.placeRepository', 'Another repository is shown now.'), 5000);
+        return undefined;
     }
 
     // The repository of a file: the one that Git commands for this file mean.
@@ -273,10 +290,20 @@
         return own ? own.path : state.gitRepository;
     }
 
-    // The panel follows the active file. A file outside of all repositories changes nothing.
+    // The panel follows the file that the user opens or turns to, never the end of an action: what somebody has begun in a
+    // repository, what waits there and what was done there a moment ago stays in sight. A file outside of all repositories
+    // changes nothing, and neither does a click into the text that was in front already.
     function followGitRepository() {
         const path = gitActivePath();
-        if (path && state.gitReview.found.list.length > 1) selectGitRepository(gitRepositoryFor(path));
+        const { found } = state.gitReview;
+        if (!path || path === found.followed || gitKeepsView()) return;
+        found.followed = path;
+        if (found.list.length > 1) selectGitRepository(gitRepositoryFor(path));
+    }
+
+    function gitKeepsView() {
+        const { busy, syncing, moving, questions, aside, operation, course, amend, acted } = state.gitReview;
+        return !!(busy || syncing || moving || questions || aside || operation || amend || state.gitIdentityPrompt || (course && course.rest.length)) || Date.now() - acted < GIT_ACTED_STAYS;
     }
 
     on('file-open', followGitRepository);
@@ -287,27 +314,49 @@
     // Runs one change after the other and brings everything up to date afterwards. Resolves with true when it worked.
     //   files: the change writes files, so tree and tabs are read again
     //   step: it is part of a longer action that has announced itself in review.syncing
+    //   place: what the user has agreed to, from gitPlace(). The request names it too, and the server may refuse
+    //   landed: what became of it when its answer was lost, see git-lost.js
+    //   moved: its own words for that refusal, instead of tellGitMoved()
     //   again: the same action once more, for the message about what was in its way
     //   asIs: the same, but files with the marks of a conflict are taken as they are
     //   givesUp: it ends an operation that waits
     //   stashes: it puts the changes aside itself
-    async function gitMutation(label, execute, success, { files, step, ...ways } = {}) {
+    async function gitMutation(label, execute, success, { files, step, place = null, landed = null, ...ways } = {}) {
         const target = state;
         const { gitReview: review, workspaceId } = target;
         if (!canWrite(target) || review.busy || (review.syncing && !step)) return false;
+        const before = placeOf(target, ['branch', 'commit']);
         review.busy = label + '…';
         review.note = null;
         target.gitRequest = Symbol();
         dropGitRefresh(target);
         renderGitNotes();
         updateGitControls();
+        const live = () => gitOwnerLive(target, review);
+        let read = false; // the state after the change
+        let tell = null;  // what can only be said when that is known
         try {
-            const result = await execute();
-            if (!gitOwnerLive(target, review)) return false;
+            let result;
+            try {
+                result = await execute();
+            } catch (err) {
+                if (!live() || !PLACE.answerIsLost(err)) throw err;
+                const found = err.looked || await lookAfterLostAnswer(target, review, landed && (() => landed(before)));
+                if (!live()) throw workspaceChangedError(false);
+                read = true;
+                if (!found.answer) {
+                    runWithInstance(target, () => showGitLost(label, err, { ...found, again: ways.again }));
+                    return false;
+                }
+                result = found.answer;
+            }
+            if (!live()) return false;
             if (success) runWithInstance(target, () => success(result));
             return true;
         } catch (err) {
-            if (gitOwnerLive(target, review)) runWithInstance(target, () => showGitError(err, ways));
+            const moved = ['git_branch_changed', 'git_head_changed'].includes(GIT_MODEL.errorCode(err));
+            if (live() && moved) tell = () => (ways.moved || tellGitMoved)(place || { ...before, root: state.gitRepository }, ways.again, err);
+            else if (live()) runWithInstance(target, () => showGitError(err, ways));
             else if (err.code === 'workspace_changed' && isLiveInstance(target)) runWithInstance(target, () => showGitStopped(label));
             return false;
         } finally {
@@ -316,18 +365,19 @@
             else windowsOnWorkspace(workspaceId).filter(instance => instance !== target).forEach(instance => runWithInstance(instance, scheduleGitRefresh));
             // Until the new index arrives, a second click could act on the previous list (for example, commit after unstaging
             // a file).
-            if (gitOwnerLive(target, review)) {
+            if (live()) {
                 try {
                     review.stashesOld = review.historyOld = true;
                     review.missed = false;
-                    await runAsyncStep(target, () => refreshGitStatus(review));
+                    if (!read) await runAsyncStep(target, () => refreshGitStatus(review));
                 } finally {
-                    if (gitOwnerLive(target, review)) {
+                    if (live()) {
                         review.busy = '';
+                        review.acted = Date.now();
                         runWithInstance(target, () => {
                             updateGitControls();
-                            followGitRepository();
-                            if (review.missed && state.gitReview === review) refreshGitStatus();
+                            if (tell) tell();
+                            if (review.missed) refreshGitStatus();
                         });
                     }
                 }

@@ -2,7 +2,7 @@
 // Run: node --test ui/js/desktop/apps/code-studio/requests.test.cjs
 //
 // `state` is the window only until the first await of a function. A request after that belongs to nobody: with two windows on
-// two workspaces it once deleted files on the wrong computer. Such requests go through requestsOf(), see api.js.
+// two workspaces it once deleted files on the wrong computer. Such requests go through requestsOf(), see place.js.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -12,6 +12,7 @@ const test = require('node:test');
 const read = name => fs.readFileSync(path.join(__dirname, name), 'utf8').replace(/\r\n/g, '\n');
 const window = {};
 vm.runInNewContext(read('workspace-model.js'), { window });
+vm.runInNewContext(read('place-model.js'), { window });
 const WS_MODEL = window.CodeStudioWorkspaceModel;
 
 // The names in apiClient whose requests belong to no workspace: the list of workspaces, SSH hosts.
@@ -92,21 +93,22 @@ test('no request after an await without its window', () => {
     assert.deepEqual(found, [], 'take const ask = requestsOf(target) at the start of the function and send the request with ask(() => ...)');
 });
 
-// The two functions of api.js, with windows made for the test.
+// requestWindow() of api.js and place.js, with windows made for the test.
 function load(windows) {
     const source = read('api.js');
     const from = source.indexOf('    // `state` names the window only');
     const to = source.indexOf('    // Every Git request goes through here.');
     const context = {
-        WS_MODEL, instances: new Map(windows.map(item => [item.windowId, item])), errors: [], console: { error: text => context.errors.push(text) }, tr: (key, text) => text
+        WS_MODEL, window, instances: new Map(windows.map(item => [item.windowId, item])), errors: [], console: { error: text => context.errors.push(text) }, tr: (key, text) => text
     };
     return vm.runInNewContext(`(() => {
         let state = null;
         const currentInstance = () => state || Array.from(instances.values()).at(-1) || null;
         const isLiveInstance = instance => !!instance && instances.get(instance.windowId) === instance;
         const runWithInstance = (instance, fn) => { const previous = state; state = instance; try { return fn(); } finally { state = previous; } };
+        ${read('place.js')}
         ${source.slice(from, to)}
-        return { requestsOf, requestWindow, runWithInstance, instances, errors, now: () => state };
+        return { requestsOf, gitSteps, sameWorkspace, gitOwnerLive, requestWindow, runWithInstance, instances, errors, now: () => state };
     })()`, context);
 }
 

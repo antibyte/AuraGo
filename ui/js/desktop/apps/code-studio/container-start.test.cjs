@@ -70,6 +70,7 @@ function studio(server, { windows = [windowOf('a')], answers = [] } = {}) {
     vm.runInNewContext(read('workspace-model.js'), { window });
     vm.runInNewContext(read('container-start-model.js'), { window });
     vm.runInNewContext(read('ai-model.js'), { window });
+    vm.runInNewContext(read('place-model.js'), { window });
     const sent = [];
     const asked = [];
     const source = read('api.js');
@@ -93,7 +94,6 @@ function studio(server, { windows = [windowOf('a')], answers = [] } = {}) {
         const currentInstance = () => state || Array.from(instances.values()).at(-1) || null;
         const isLiveInstance = instance => !!instance && instances.get(instance.windowId) === instance;
         const runWithInstance = (instance, fn) => { const previous = state; state = instance; try { return fn(); } finally { state = previous; } };
-        const sameWorkspace = target => { const id = target.workspaceId; return () => isLiveInstance(target) && target.workspaceId === id; };
         const workspaceIsRemote = instance => WS_MODEL.isRemote(instance.workspaceId);
         const tr = (key, text) => text;
         const errorText = err => 'text of ' + (err.code || err.message);
@@ -102,6 +102,7 @@ function studio(server, { windows = [windowOf('a')], answers = [] } = {}) {
         const studioRoot = () => null, shellPart = () => null, applyStudioPolicy = () => {}, workspaceNoteRequestError = () => {}, noteServerTime = () => {}, noteRenewal = () => {};
         const flashStatus = () => {}, startTerminal = () => {}, canWrite = () => true, workspaceCatchUp = () => { state.caughtUp = (state.caughtUp || 0) + 1; };
         const emit = name => { (state.told = state.told || []).push(name); };
+        ${read('place.js')}
         ${api}
         ${read('container-start.js')}
         return { requestsOf, api: (instance, path, options) => runWithInstance(instance, () => api(path, options)), note: containerNote, box: containerStart, startContainer, openContainer, instances, sent, asked };

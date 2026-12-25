@@ -15,11 +15,14 @@ const part = (name, from, to) => {
     return source.slice(start, end);
 };
 
+const window = {};
+vm.runInNewContext(read('place-model.js'), { window });
+
 // Two windows: the work runs in "a", "b" was used last. Every request notes the window it is sent for.
 function load(answer) {
     const a = { windowId: 'a', workspaceId: 'local', openTabs: [] };
     const b = { windowId: 'b', workspaceId: 'ws-1', openTabs: [] };
-    const context = { a, b, answer, sent: [], instances: new Map([['a', a], ['b', b]]) };
+    const context = { a, b, answer, window, sent: [], instances: new Map([['a', a], ['b', b]]) };
     const work = vm.runInNewContext(`(() => {
         let state = null;
         const isLiveInstance = instance => !!instance && instances.get(instance.windowId) === instance;
@@ -31,14 +34,13 @@ function load(answer) {
         };
         const apiClient = { file: path => send('read', path) };
         const putFile = path => send('write', path);
-        const workspaceChangedError = sent => Object.assign(new Error('codeStudio.workspaceChanged'), { code: 'workspace_changed', sent });
         const DOC = { splitDiskText: text => ({ text, eol: '\\n' }), joinDiskText: text => text, saveErrorKind: () => 'other' };
         const CodeStudioLSPEdits = { planTextEdits: text => ({ text: text + '!' }) };
         const LSP_ACT_INVALID_TEXT = '\\uFFFD';
         const lspActOpenTab = () => null, lspActApplyToTab = () => ({ ok: true, buffer: true });
         const lspActFailure = (label, err) => label + ': ' + err.message, lspActReadOnlyText = () => 'read-only';
         const searchResultLabel = path => path, canWrite = () => true, tr = key => key, reloadCleanTabFromDisk = async () => {};
-        ${part('document-files.js', '    // Paths are the same in every workspace.', '    /* ---- Reading ---- */')}
+        ${read('place.js')}
         ${part('lsp-apply.js', '    async function lspActApplyFiles(', '    // Open files change in their buffer as one step')}
         const FILE_MOVES = { isWithin: (path, folder) => path === folder || path.startsWith(folder + '/') };
         const isSourceTab = () => true, windowsOnWorkspace = id => [...instances.values()].filter(item => item.workspaceId === id);

@@ -77,7 +77,7 @@
     }
 
     function refreshGitView() {
-        state.gitReview.found.loaded = 0;
+        Object.assign(state.gitReview.found, { loaded: 0, tried: 0 });
         state.gitReview.stashesOld = true;
         return refreshGitStatus();
     }
@@ -177,8 +177,13 @@
         if (state.gitIsRepo) return null;
         if (review.error) return { icon: 'error', title: tr('codeStudio.gitFailed', 'Git could not be read'), hint: review.error, alert: true, actions: [terminal, { ...retry, primary: true }] };
         if (state.gitIsRepo === null) return { waiting: tr('codeStudio.gitReading', 'Reading the repository…') };
+        const { found } = review;
+        if (found.error) return {
+            icon: 'error', attribute: 'data-git-list-failed', title: gitNoneText(), alert: true, actions: [terminal, { ...retry, primary: true }],
+            hint: `${errorText(found.error)} ${tr('codeStudio.gitListFailedHint', 'So it is not known whether there is one in a folder below.')}`
+        };
         return {
-            icon: 'git', title: tr('codeStudio.gitNone', 'This folder has no repository yet'),
+            icon: 'git', title: gitNoneText(),
             hint: tr('codeStudio.gitNoneHint', 'With Git you can go back to every version you commit.'),
             actions: [{ id: 'init', icon: 'plus', label: tr('codeStudio.gitCreate', 'Create repository'), primary: true, write: true, attribute: 'data-git-init', run: initGitRepository }]
         };
@@ -192,7 +197,7 @@
 
     function initGitRepository() {
         return gitMutation(tr('codeStudio.gitCreate', 'Create repository'), () => apiClient.gitInit(), () => {
-            state.gitReview.found.loaded = 0;
+            Object.assign(state.gitReview.found, { loaded: 0, tried: 0 });
             flashStatus(tr('codeStudio.gitCreated', 'Repository created'), 4000);
         });
     }
@@ -202,15 +207,17 @@
     // note: { tone, text, detail, output, files, actions: [{ id, label, icon, write, run }] }, files as in git-note-files.js,
     // write as data-git-write in updateGitControls(). One at a time; the next change or the close button takes it away. While the
     // view is out of sight the same words come as a notice, which leads to the files.
+    // branch: it was written for this one. When the terminal checks out another one, its buttons would mean that one.
     // Others have place: which repository, programs and after: text below them, quiet: only a line with title, closes and close().
     function showGitNote(note) {
-        state.gitReview.note = note;
+        state.gitReview.note = { ...note, branch: state.gitBranch };
         if (gitViewIsVisible() && state.gitIsRepo) {
             renderGitNotes();
             return;
         }
+        const place = gitPlace(['branch']);
         const files = note.files && { id: 'files', icon: 'files', label: tr('codeStudio.gitShowFiles', 'Show the files'), run: () => showView('git', { focus: true }) };
-        showNotice({ text: note.text, detail: note.detail || note.output, tone: note.tone, actions: [files, ...(note.actions || [])].filter(Boolean), stays: note.tone === 'danger' || !!files });
+        showNotice({ text: note.text, detail: note.detail || note.output, tone: note.tone, actions: [files, ...(note.actions || []).map(action => ({ ...action, run: whileGitStays(place, action.run) }))].filter(Boolean), stays: note.tone === 'danger' || !!files });
     }
 
     function hideGitNote() {
@@ -227,6 +234,11 @@
             review.error && {
                 id: 'old', tone: 'warning', text: tr('codeStudio.gitOld', 'This list may be out of date'), detail: review.error,
                 actions: [{ id: 'retry', icon: 'refresh', label: tr('codeStudio.tryAgain', 'Try again'), run: refreshGitView }]
+            },
+            // Without the list the repository that is shown is fine, but nobody knows of the others.
+            !review.error && review.found.error && {
+                id: 'list', tone: 'warning', text: gitNoneText(), detail: errorText(review.found.error),
+                actions: [{ id: 'retry-list', icon: 'refresh', label: tr('codeStudio.tryAgain', 'Try again'), run: refreshGitView }]
             },
             gitOperationNote(),
             review.note && { ...review.note, id: 'note', closes: true },

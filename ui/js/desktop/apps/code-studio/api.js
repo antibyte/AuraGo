@@ -95,34 +95,6 @@
         return currentInstance();
     }
 
-    // Every request after an await goes through this. It belongs to one window and to the workspace that window has now:
-    //     const ask = requestsOf(target);          at the start of the function
-    //     await ask(() => apiClient.deletePath(path));
-    // When the window is closed or shows another workspace, nothing more is sent. An answer that comes too late is dropped
-    // with the same error, code workspace_changed: what it says is not about the files the window shows now. ask.here() says
-    // whether the window is still where it was; a loop over many files stops when it is not.
-    function requestsOf(instance = state) {
-        const workspaceId = instance.workspaceId;
-        const here = () => isLiveInstance(instance) && instance.workspaceId === workspaceId;
-        const ask = async request => {
-            if (!here()) throw workspaceChangedError(false);
-            const [answer] = await Promise.allSettled([runWithInstance(instance, async () => request())]);
-            if (!here()) throw workspaceChangedError(answer.status === 'fulfilled', answer.value);
-            if (answer.status === 'rejected') throw answer.reason;
-            return answer.value;
-        };
-        return Object.assign(ask, { here });
-    }
-
-    // sent: the server has done it, only this window no longer needs the answer.
-    function workspaceChangedError(sent, answer) {
-        const error = new Error(tr('codeStudio.workspaceChanged', 'The workspace was changed in the meantime, so this was not carried out.'));
-        error.code = 'workspace_changed';
-        error.sent = sent;
-        error.answer = answer;
-        return error;
-    }
-
     // Every Git request goes through here. The server takes "repo" as a query parameter on every Git route, also with POST;
     // without it the request means the workspace root. repository: a path below the root for a request that does not mean
     // the active one, such as the diff of a tab that stayed open.
@@ -187,11 +159,12 @@
         gitStashes: () => gitApi('/api/code-studio/git/stash'),
         gitStashDiff: (hash, repository) => gitApi('/api/code-studio/git/stash', { hash }, undefined, repository),
         gitStash: options => gitApi('/api/code-studio/git/stash', null, options),
-        // Commits the index as it is; addAll stages every change first, after the user confirmed it.
+        // Commits the index as it is. paths are staged before, addAll stages every change there is by then.
         // amend replaces the last commit, which has to be head. asIs: also files with the marks of a conflict.
-        gitCommit: (message, { addAll, amend, head, asIs } = {}) => gitApi('/api/code-studio/git/commit', null,
-            { message, add_all: !!addAll, staged_only: !addAll, paths: [], ...(amend && { amend: true, head }), ...(asIs && { as_is: true }) }),
-        gitUndoCommit: head => gitApi('/api/code-studio/git/undo-commit', null, { head }),
+        // branch, here and below: the one the user sees, '' for none. Refused with git_branch_changed when it is another one.
+        gitCommit: (message, { paths = [], addAll, amend, head, branch, asIs } = {}) => gitApi('/api/code-studio/git/commit', null,
+            { message, add_all: !!addAll, staged_only: !addAll && !paths.length, paths, branch, ...(amend && { amend: true, head }), ...(asIs && { as_is: true }) }),
+        gitUndoCommit: (head, branch) => gitApi('/api/code-studio/git/undo-commit', null, { head, branch }),
         gitRemotes: () => gitApi('/api/code-studio/git/remote'),
         gitRemote: change => gitApi('/api/code-studio/git/remote', null, change),
         gitTags: () => gitApi('/api/code-studio/git/tag'),
@@ -206,7 +179,7 @@
         gitFetch: options => gitApi('/api/code-studio/git/fetch', null, options),
         // A merge, rebase, cherry-pick or revert that waits. ref: what one with this commit or branch would mean.
         gitOperation: ref => gitApi('/api/code-studio/git/operation', ref ? { ref } : null),
-        // { kind, action, head } and, to start one, { ref, hash, parent }. See git-operations.js.
+        // { kind, action, head } and, to start one, { branch, ref, hash, parent }. See git-operations.js.
         gitOperate: request => gitApi('/api/code-studio/git/operation', null, request),
         // What the user says about the programs that a repository names, see git-programs.js.
         gitPrograms: (id, allow) => gitApi('/api/code-studio/git/programs', null, { programs_id: id, allow }),
