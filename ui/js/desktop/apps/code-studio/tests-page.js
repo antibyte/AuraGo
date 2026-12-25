@@ -67,7 +67,7 @@
             setIcon(button.firstChild, action.icon, 14);
             setText(button.lastChild, action.label);
             button.disabled = !!action.reason;
-            setAttribute(button, 'title', action.reason || action.title || null);
+            setAttribute(button, 'title', [action.label, action.reason].filter(Boolean).join('\n')); // In a narrow view the words are hidden.
         });
     }
 
@@ -135,15 +135,19 @@
             ]
         });
         page.host.classList.toggle('is-old', !!node.live);
+        // Beside a comparison the first line of the message is enough.
+        const message = failure && failure.message || '';
+        const isShort = !!failure && !!failure.labels && message.trim().includes('\n');
         const asked = result && result.run.isOver ? testAskedText(result.run) : '';
         drawResultBody(page, ['test', node.key, resultId(result), stands === 'none', output.text.length, asked].join('|'), () => [
             asked && resultLine(asked),
-            stands === 'none' && resultLine(tr('codeStudio.testNoEnd', 'The test did not come to its end, so nobody knows how it would have ended.'), 'warning'),
+            stands === 'none' && resultLine(result && result.state !== 'none' ? tr('codeStudio.testBelowNone', 'A test in it has no result.') : tr('codeStudio.testNoEnd', 'The test did not come to its end, so nobody knows how it would have ended.'), 'warning'),
             result && result.state === 'skipped' && result.reason && resultLine(tr('codeStudio.testSkipReason', 'Reason: {{reason}}', { reason: RUNS.cleanLabel(result.reason, 2000) })),
             hasFailed && !failure && resultLine(node.children.length ? tr('codeStudio.testBelowFailed', 'A test in it has failed.') : tr('codeStudio.testNoMessage', 'The tool gave no reason. The output can say more.')),
-            failure && failure.message && resultPart('pre', 'cs-result-message', failure.message),
+            message && resultPart('pre', 'cs-result-message', isShort ? message.trim().split('\n')[0] : message),
             failure && failure.labels && comparisonPart(node, failure),
             ...(failure && failure.also || []).map(alsoPart),
+            isShort && foldedPart(tr('codeStudio.testWholeMessage', 'The whole message'), message),
             failure && failure.stack && foldedPart(tr('codeStudio.testStack', 'Where it happened'), failure.stack),
             output.text && titledOutput(output.text),
             !failure && !output.text && stands !== 'none' && resultLine(result ? tr('codeStudio.testSilent', 'This test has written nothing.') : tr('codeStudio.testNeverRan', 'Not run yet'))
@@ -323,7 +327,7 @@
         const { text, dropped } = record;
         const total = dropped + text.length;
         if (total === output.length) {
-            if (!total && record.isOver && !pre.firstChild) pre.append(resultPart('i', '', tr('codeStudio.testsSilentRun', 'The run has written nothing.')));
+            if (!total && record.isOver && !pre.firstChild && output.said.hidden) pre.append(resultPart('i', '', tr('codeStudio.testsSilentRun', 'The run has written nothing.')));
             return;
         }
         const isAtEnd = body.scrollHeight - body.scrollTop - body.clientHeight < 40;

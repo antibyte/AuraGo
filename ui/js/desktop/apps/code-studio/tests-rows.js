@@ -58,9 +58,7 @@
     }
 
     function testTallyText(record) {
-        const { model } = testBook();
-        const errors = model.notices(record.key).filter(notice => notice.run === record && TEST_MODEL.TROUBLE.includes(notice.code)).length;
-        const parts = testCountParts({ ...model.tally(record), errors }).map(({ text }) => text);
+        const parts = testCountParts({ ...testBook().model.tally(record), errors: testTroubles(record).length }).map(({ text }) => text);
         return parts.length ? parts.join(' · ') : runEndText(testRunOf(record) || {});
     }
 

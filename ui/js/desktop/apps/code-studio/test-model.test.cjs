@@ -315,8 +315,9 @@ test('several projects, and a tool that names no tests', () => {
     same(model.rows().map(row => [row.kind, row.depth, row.open]), [['project', 0, true], ['file', 1, true], ['test', 2, null], ['project', 0, null]]);
     const run = model.begin('|script');
     assert.equal(model.stateOf(model.root('|script')), 'running');
+    model.apply(run, { type: 'notice', code: 'run_error', text: '' });
     model.finish(run, { isComplete: true, hasPassed: false });
-    same([model.stateOf(model.root('|script')), model.counts().errors, model.counts().failed], ['failed', 1, 0]);
+    same([model.stateOf(model.root('|script')), model.counts().errors, model.counts().failed], ['failed', 1, 0], 'its code is its result and no trouble besides');
     same(model.rows({ failed: true }).map(row => row.key), ['|script']);
     model.owners([whole]);
     same([model.rows().length, model.counts().total, model.test(KEY, source('one')[0].id)], [1, 0, null]);

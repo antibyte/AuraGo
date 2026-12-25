@@ -24,9 +24,8 @@
 .cs-tests-progress { display: flex; gap: 1px; height: 3px; overflow: hidden; border-radius: min(2px, var(--cs-corner)); background: var(--cs-line-2); }
 .cs-tests-progress > i { flex: none; width: 0; background: currentcolor; transition: width var(--cs-transition-normal); }
 
-.cs-tests-sum { min-height: 1.45em; color: var(--cs-muted); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; line-height: 1.45; }
-.cs-tests-sum > span + span::before,
-.cs-result-note > span + span::before { content: "\00b7"; margin: 0 5px; color: var(--cs-muted); }
+.cs-tests-sum { display: flex; flex-wrap: wrap; min-height: 1.45em; color: var(--cs-muted); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; line-height: 1.45; }
+:is(.cs-tests-sum, .cs-result-note) > span:not(:last-child)::after { content: "\00b7"; margin: 0 5px; color: var(--cs-muted); }
 .cs-tests-hints { display: grid; gap: 3px; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.4; }
 .cs-tests-hints > p { margin: 0; overflow-wrap: anywhere; }
 
@@ -38,6 +37,7 @@
 .cs-tests-find > .cs-seg { border-radius: var(--cs-radius-control); }
 .cs-tests-find > .cs-seg > button { height: calc(var(--cs-control) - 6px); padding: 0 8px; border-radius: var(--cs-radius-small); font-size: var(--cs-ui-small); }
 
+:is(.cs-tests-scroll, .cs-results-side) { overflow-anchor: none; } /* The list holds its place itself, see row-list.js. */
 .cs-tests-scroll { flex: 1; padding: 0 6px 8px; }
 .cs-tests-list > .cs-test { --cs-depth: 0; padding-left: calc(2px + var(--cs-depth) * 14px); }
 .cs-test > .cs-search-main { gap: 5px; }
@@ -69,8 +69,9 @@
 .cs-result-back { display: none; }
 .cs-result-title { flex: 0 1 auto; min-width: 40px; margin: 0; overflow: hidden; color: var(--cs-text); font: 600 var(--cs-ui-size)/1.45 var(--cs-ui-font); text-overflow: ellipsis; white-space: nowrap; }
 .cs-result-place {
-    flex: 0 1 auto;
-    min-width: 0;
+    flex: none;
+    box-sizing: border-box;
+    max-width: 40%;
     padding: 1px 4px;
     overflow: hidden;
     border: 0;
@@ -115,9 +116,15 @@
 .cs-result-foot { display: flex; align-items: center; gap: 10px; color: var(--cs-muted); font-size: var(--cs-ui-small); }
 .cs-result-foot > .cs-btn { margin-left: auto; }
 
+/* The name of the test comes first, so the buttons give up their words one after the other. */
+@container cs-results (max-width: 1080px) {
+    .cs-result-actions > .cs-btn:not(.is-ai) { width: var(--cs-control-small); padding: 0; }
+    .cs-result-actions > .cs-btn:not(.is-ai) > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
 @container cs-results (max-width: 760px) {
-    .cs-result-actions > .cs-btn { width: var(--cs-control-small); padding: 0; }
-    .cs-result-actions > .cs-btn > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .cs-result-actions > .is-ai { width: var(--cs-control-small); padding: 0; }
+    .cs-result-actions > .is-ai > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
 @container cs-results (max-width: 640px) {
@@ -131,7 +138,10 @@
     .cs-results:not([data-page="page"]) .cs-result,
     .cs-results[data-page="page"] .cs-results-side { display: none; }
     .cs-result-back { display: grid; }
-    .cs-result-head { padding-left: 6px; }
+    .cs-result-head { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; row-gap: 0; padding-left: 6px; }
+    .cs-result-actions { grid-area: 1 / 4; }
+    .cs-result-place { grid-area: 2 / 2 / auto / 4; justify-self: start; max-width: 100%; }
+    .cs-result-time { grid-area: 2 / 4; justify-self: end; }
 }
 
 /* ---- In the text --------------------------------------------------------------------------------------------------------- */
@@ -152,6 +162,7 @@
 .cs-test-line.is-old > span { color: var(--cs-muted); }
 
 @media (pointer: coarse) {
+    :is(.cs-tests-list, .cs-results-list) { --cs-row: 40px; }
     .cs-tests-buttons > .cs-iconbtn { width: 36px; height: 36px; }
     .cs-tests-buttons > .cs-btn { height: 36px; }
     .cs-tests-find > .cs-field { height: 36px; }

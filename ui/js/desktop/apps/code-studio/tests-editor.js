@@ -175,11 +175,13 @@
             const values = { actual: RUNS.cleanLabel(actual, 30) || '""', expected: RUNS.cleanLabel(expected, 30) || '""' };
             return RUNS.cleanLabel(labels[0] === 'left' ? tr('codeStudio.testSidesLine', 'left {{actual}}, right {{expected}}', values) : tr('codeStudio.testValuesLine', 'got {{actual}}, expected {{expected}}', values), most);
         }
-        return RUNS.cleanLabel(String(message || '').split('\n').find(line => line.trim()) || tr('codeStudio.testFailed', 'Failed'), most);
+        // "Received unexpected error:" says nothing without the line below it.
+        const [first = '', second = ''] = String(message || '').split('\n').map(line => line.trim()).filter(Boolean);
+        return RUNS.cleanLabel((first.endsWith(':') ? `${first} ${second}` : first) || tr('codeStudio.testFailed', 'Failed'), most);
     }
 
-    // path -> [{ line, key, text, count, record }], one for each line. The first failure of a line stands for all.
-    function failedLines() {
+    // path -> [{ line, key, text, count, record }] for these files, one for each line. The first failure of a line stands for all.
+    function failedLines(paths) {
         const { model } = testBook();
         const files = new Map();
         model.failed().forEach(node => {
@@ -188,6 +190,7 @@
             if (!failure) return;
             [failure, ...(failure.also || [])].filter(place => place.path && place.line).forEach(place => {
                 const path = projectPath('', place.path);
+                if (!paths.has(path)) return;
                 if (!files.has(path)) files.set(path, new Map());
                 const lines = files.get(path);
                 if (lines.has(place.line)) lines.get(place.line).nodes.add(node.key);
@@ -247,7 +250,7 @@
                 read: () => {
                     const texts = Array.from(view.contentDOM.querySelectorAll('.cs-test-line'));
                     if (!texts.length) return [];
-                    const right = view.scrollDOM.getBoundingClientRect().left + view.scrollDOM.clientWidth;
+                    const right = view.scrollDOM.getBoundingClientRect().left + view.scrollDOM.clientWidth - minimapWidth(view);
                     return texts.map(element => [element.firstChild, Math.floor(right - element.getBoundingClientRect().left - 2 * view.defaultCharacterWidth - 12)]);
                 },
                 write: rooms => rooms.forEach(([text, room]) => {
@@ -284,7 +287,7 @@
     });
 
     // Marks that are there stay where the edits have moved them. New ones are looked for in the text of now.
-    function markFailedLines(tab, files = failedLines()) {
+    function markFailedLines(tab, files = failedLines(new Set([tab.path]))) {
         const [view] = editorViewsOf(tab);
         if (!view) return;
         const now = new Map(editorMarks(view.state, 'test').map(mark => [mark.id, mark]));
@@ -315,7 +318,7 @@
     function drawTestsInTabs() {
         const tabs = state.openTabs.filter(tab => isSourceTab(tab) && editorViewsOf(tab).length);
         if (!tabs.length) return;
-        const files = failedLines();
+        const files = failedLines(new Set(tabs.map(tab => tab.path)));
         tabs.forEach(tab => {
             markFailedLines(tab, files);
             const face = testFace(tab);
@@ -325,7 +328,15 @@
         });
     }
 
-    on('tests', drawTestsInTabs);
+    // In a piece of time of its own, so that no key press has to wait for the trees and the text together.
+    on('tests', () => {
+        if (state.testTabsTimer) return;
+        const instance = state;
+        instance.testTabsTimer = setTimeout(bind(() => {
+            instance.testTabsTimer = 0;
+            drawTestsInTabs();
+        }));
+    });
     on('editor-mount', ({ tab }) => { if (isSourceTab(tab)) markFailedLines(tab); });
     // The rows above the tests are asked again by themselves, after the same pause.
     on('file-change', ({ tab }) => {

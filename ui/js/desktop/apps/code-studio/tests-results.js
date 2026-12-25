@@ -23,6 +23,9 @@
         return model.roots().map(root => records.get(root.key)).filter(Boolean);
     }
 
+    // What went wrong in this run outside of the tests.
+    function testTroubles(record) { return testBook().model.notices(record.key).filter(notice => notice.run === record && TEST_MODEL.TROUBLE.includes(notice.code)); }
+
     function testResultItems() {
         const { model } = testBook();
         const { result } = testChoice();
@@ -63,7 +66,7 @@
             <div class="cs-empty" data-results-empty tabindex="-1" hidden></div>`;
         const rows = host.querySelector('.cs-results-list');
         const list = createRowList(rows, {
-            scroller: host.querySelector('.cs-results-side'), reuse: true, kind: () => 'result',
+            scroller: host.querySelector('.cs-results-side'), reuse: true, inFlow: 60, kind: () => 'result',
             create: createResultRow, update: updateResultRow,
             activate: (item, event) => {
                 chooseResult(item.key, 'page');
@@ -138,7 +141,7 @@
         if (!record.isOver) return record.id ? 'running' : 'waiting';
         if (root && root.owner.whole) return root.result && root.result.run === record ? root.result.state : 'none';
         const { failed, passed } = model.tally(record);
-        const hasTrouble = model.notices(record.key).some(notice => notice.run === record && TEST_MODEL.TROUBLE.includes(notice.code));
+        const hasTrouble = testTroubles(record).length > 0;
         if (hasTrouble && record.isSoft && !failed) return 'soft';
         return failed || hasTrouble ? 'failed' : !record.isComplete ? 'none' : passed ? 'passed' : 'skipped';
     }

@@ -39,6 +39,7 @@
     const MAX_LINE = 1024 * 1024;    // A longer line is no event.
     const MAX_CONTROL = 4096;
     const PIECE = 4 * 1024;
+    const NOT_STARTED = [126, 127];    // what a shell ends with then
     const NOTICES = ['build_failed', 'collection_error', 'run_error', 'tool_missing', 'no_tests', 'incomplete'];
     const formats = new Map();
 
@@ -174,6 +175,7 @@
         const buffer = { text: '' };
         const plain = plainText();
         let hasFailed = false;
+        let hasTests = false;
         let isIncomplete = false;
         let isAfterGap = false;
         let result = { events: [], text: '' };
@@ -182,6 +184,7 @@
             const event = testEvent(found);
             if (!event) return false;
             if (event.type === 'end' && event.state === 'failed' || event.type === 'notice') hasFailed = true;
+            if (event.type === 'start' || event.type === 'end') hasTests = true;
             if (event.code === 'incomplete') {
                 if (isIncomplete) return true;
                 isIncomplete = true;
@@ -226,7 +229,9 @@
                 say(buffer.text);
                 buffer.text = '';
                 result.text += plain.end();
-                if (!format.finished(run)) tell({ type: 'notice', code: 'incomplete' });
+                // The shell has not found what it was to start. The tools of the project say so themselves, see test-helpers.js.
+                if (run && NOT_STARTED.includes(run.exit_code) && !hasTests && !hasFailed) tell({ type: 'notice', code: 'tool_missing', tool: context.tool || '' });
+                else if (!format.finished(run)) tell({ type: 'notice', code: 'incomplete' });
                 // The tool has something to complain about that is no test, for example too little coverage.
                 else if (run && run.exit_code > 0 && !hasFailed) tell({ type: 'notice', code: 'run_error' });
                 return done();

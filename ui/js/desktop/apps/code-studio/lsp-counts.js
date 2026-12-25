@@ -9,12 +9,12 @@
     const COUNTS_MODEL = window.CodeStudioCountsModel;
     const COUNT_PAUSE_MS = 250;
     const COUNT_TIMEOUT_MS = 10000;
+    const COUNT_PLACES_KEPT = 200;      // of one name
     // A server that is refused right after a file was opened takes its empty rows with it: nobody has read far yet.
-    const COUNT_PLACES_KEPT = 200;
     const COUNT_REFUSED_MS = 1500;
     const countJobs = new Set(); // { instance, tab, path, key, doc, ask } in all windows
 
-    // tab.counts: { path, reserved, since, off, known: Map(key => { count, old }) }. off: there were no servers at all.
+    // tab.counts: { path, reserved, since, off, known: Map(key => { count, places, old }) }. off: there were no servers at all.
     function tabCounts(tab) {
         if (!tab.counts || tab.counts.path !== tab.path) tab.counts = { path: tab.path, reserved: false, since: 0, off: false, known: new Map() };
         return tab.counts;

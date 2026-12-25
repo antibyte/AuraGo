@@ -352,7 +352,8 @@
         function apply(run, event) {
             const root = roots.get(run.key);
             if (!root) return false;
-            if (event.type === 'notice') return addNotice(root, run, event);
+            // A tool that names no tests ends with a code of its own when one of them fails. That is its result.
+            if (event.type === 'notice') return !(root.owner.whole && event.code === 'run_error') && addNotice(root, run, event);
             const node = event.type === 'output' ? nodeOf(root, event.id) : nodeOfEvent(root, event);
             if (!node) return false;
             if (node.result && isBefore(run, node.result.run) || node.live && isBefore(run, node.live.run)) return false;

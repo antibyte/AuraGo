@@ -63,6 +63,14 @@
         return { passed, failed, skipped, running: running + waiting, total, at: ends.length ? Math.max(...ends) : 0 };
     }
 
+    // How it stands where no tool names single tests: a state, else ''.
+    function wholeTestState() {
+        const { model, owners } = testBook();
+        if (!owners.length || !owners.every(owner => owner.whole) || model.counts().total) return '';
+        const states = model.roots().map(model.stateOf);
+        return ['running', 'waiting', 'failed', 'none', 'unknown'].find(name => states.includes(name)) || 'passed';
+    }
+
     // The numbers of what runs now, of all tools together.
     function runningTally() {
         const { model, runs, wish } = testBook();
@@ -83,12 +91,15 @@
             const text = total ? tr('codeStudio.testsProgress', 'Tests running: {{done}} of {{count}}', { done: formatNumber(done), count: formatNumber(total) }) : tr('codeStudio.testsRunning', 'Tests running');
             return { busy: true, text, short: total ? `${formatNumber(done)}/${formatNumber(total)}` : '', tone: failed ? 'danger' : '', title: tr('codeStudio.testsResults', 'Test results'), run: show };
         }
+        const whole = wholeTestState();
+        if (whole === 'passed') return { icon: 'check', tone: 'success', text: tr('codeStudio.testsPassedPlain', 'Tests passed'), short: '', title: '', run: show };
+        if (whole === 'failed' && !lastTestRecords().some(record => testTroubles(record).length)) return { icon: 'error', tone: 'danger', text: tr('codeStudio.testsFailedPlain', 'Tests failed'), short: '', title: '', run: show };
         const bad = counts.failed + counts.errors;
         const isIncomplete = lastTestRecords().some(record => record.isOver && !record.isComplete);
         if (!counts.total && !bad && !isIncomplete) return null;
         const title = testCountParts(counts).map(({ text }) => text).join(' · ');
         if (counts.failed) {
-            const text = tr('codeStudio.testsFailedOf', '{{failed}} of {{count}} failed', { failed: formatNumber(counts.failed), count: formatNumber(counts.total) });
+            const text = tr('codeStudio.testsFailedOf', '{{failed}} of {{count}} failed', { failed: formatNumber(counts.failed), count: formatNumber(counts.total - counts.unknown) });
             return { icon: 'error', tone: 'danger', text, short: formatNumber(counts.failed), title, run: show };
         }
         if (bad) return { icon: 'error', tone: 'danger', text: tr('codeStudio.testsBroken', 'Tests did not run'), short: '', title, run: show };
@@ -107,9 +118,11 @@
         const result = counts.failed ? countedText('codeStudio.testsFailedCount', ['1 failed', '{{count}} failed', '{{count}} failed'], counts.failed)
             : counts.passed && !counts.errors && !counts.none ? countedText('codeStudio.testsGreen', ['1 green', '{{count}} green', '{{count}} green'], counts.passed) : '';
         const number = countedText('codeStudio.testsCount', ['1 test', '{{count}} tests', '{{count}} tests'], counts.total);
+        const whole = wholeTestState();
+        const said = ['passed', 'failed', 'none'].includes(whole) ? testStateText(whole) : result;
         return {
-            key: 'tests', icon: 'test', tone: counts.failed ? 'danger' : null, name: tr('codeStudio.testsAllName', 'All tests'),
-            detail: testsAreRunning() ? tr('codeStudio.testsRunning', 'Tests running') : result ? [result, ago].filter(Boolean).join(', ') : counts.total ? number : '',
+            key: 'tests', icon: 'test', tone: counts.failed || whole === 'failed' ? 'danger' : null, name: tr('codeStudio.testsAllName', 'All tests'),
+            detail: testsAreRunning() ? tr('codeStudio.testsRunning', 'Tests running') : said ? [said, ago].filter(Boolean).join(', ') : counts.total ? number : '',
             title: commandTitle('tests-all'), reason: testCommandReason('tests-all') || (workspaceIsLost() ? startOfflineText() : ''), run: () => runTests({ all: true })
         };
     }
@@ -124,7 +137,8 @@
                 ...testCountParts({ failed })
             ];
         }
-        const parts = testCountParts(model.counts());
+        const whole = wholeTestState();
+        const parts = whole ? [{ text: testStateText(whole), tone: TEST_SIGNS[whole][1] }] : testCountParts(model.counts());
         const records = lastTestRecords();
         const took = records.length && records.every(record => !record.scope && record.isComplete && testRunOf(record)) ? records.reduce((sum, record) => sum + (RUNS.lasted(testRunOf(record), runsNow()) || 0), 0) : 0;
         return took ? [...parts, { text: runText(RUNS.duration(took)) }] : parts;
@@ -192,7 +206,7 @@
         state.testsView = {
             host, input, drawn: '', empty: '',
             list: createRowList(rows, {
-                scroller: host.querySelector('.cs-tests-scroll'), reuse: true, kind: () => 'test',
+                scroller: host.querySelector('.cs-tests-scroll'), reuse: true, inFlow: 60, kind: () => 'test',
                 create: createTestRow, update: updateTestRow, activate: activateTestRow, key: onTestRowKey,
                 menu: (event, item) => openMenu(event, () => testRowMenu(item)),
                 leave: step => { if (step < 0) input.focus(); }
@@ -511,10 +525,10 @@
 
     const TEST_EXAMPLES = { go: 'name_test.go', node: 'name.test.ts', python: 'test_name.py', rust: 'tests/name.rs' };
 
-    function renderNoTests(empty, { isKnown, loading, error, owners }, shown) {
+    function renderNoTests(empty, { isKnown, loading, seeks, error, owners }, shown) {
         const kinds = studioProjects().flatMap(project => project.kinds).filter(kind => Object.hasOwn(TEST_EXAMPLES, kind));
         const examples = [...new Set(kinds)].map(kind => TEST_EXAMPLES[kind]).join(', ');
-        const why = shown ? '' : !isKnown && !error || loading && !owners.length ? 'reading' : !isKnown ? 'failed ' + errorText(error) : !owners.length ? 'none ' + examples : testChoice().query.trim() ? 'filter' : testChoice().failed ? 'all-good' : 'empty';
+        const why = shown ? '' : !isKnown && !error || (loading || seeks) && !owners.length ? 'reading' : !isKnown ? 'failed ' + errorText(error) : !owners.length ? 'none ' + examples : testChoice().query.trim() ? 'filter' : testChoice().failed ? 'all-good' : 'empty';
         empty.hidden = !why;
         if (empty.dataset.shown === why) return;
         empty.dataset.shown = why;

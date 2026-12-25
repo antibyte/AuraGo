@@ -69,7 +69,7 @@
         const book = testBook();
         if (!canWrite()) return tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
         if (book.owners.length) return '';
-        return book.isKnown || book.error ? tr('codeStudio.testsNone', 'No tests found yet.') : tr('codeStudio.testsLooking', 'Looking for tests…');
+        return (book.isKnown || book.error) && !book.seeks ? tr('codeStudio.testsNone', 'No tests found yet.') : tr('codeStudio.testsLooking', 'Looking for tests…');
     }
 
     function testCommandReason(id) {
@@ -89,8 +89,8 @@
         const instance = state;
         const book = testBook();
         const isSave = reason === 'save';
-        if (!book.isKnown && !book.error && canWrite()) {
-            await findTests();
+        if ((!book.isKnown && !book.error || book.seeks) && canWrite()) {
+            await (book.seeks || findTests());
             if (!isLiveInstance(instance) || instance.workspaceId !== book.id) return null;
             return runWithInstance(instance, () => startTests(book, scope, { reveal, isSave }));
         }
@@ -126,7 +126,8 @@
         const records = wish.records = requests.map(({ owner, scope, name }) => newTestRecord(book, owner, scope, { name, isSave }));
         if (!isSave) book.turn += 1;    // What was chosen belongs to the results before.
         showTests(book.id);
-        if (reveal) runWithInstance(instance, () => showView('test-results'));
+        // Behind the click: with thousands of tests the one is as much work as the other.
+        if (reveal) runWithInstance(instance, () => setTimeout(bind(() => showView('test-results'))));
         try {
             if (!isSave && !await saveForRun(instance, saveAllFiles) || !isWanted()) return;
             const texts = openTestTexts(book.id);

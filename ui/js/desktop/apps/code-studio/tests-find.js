@@ -30,7 +30,7 @@
     function newTestBook(id) {
         return {
             id, model: TEST_MODEL.createTestModel(), owners: [], files: new Map(), lines: new Map(),
-            isKnown: false, isStale: false, isCut: false, error: null, loading: null, took: 0, waiting: new Set(), timer: 0, again: 0, branches: new Map(),
+            isKnown: false, isStale: false, seeks: null, isCut: false, error: null, loading: null, took: 0, waiting: new Set(), timer: 0, again: 0, branches: new Map(),
             drawnAt: 0, drawing: 0, drawTook: 0,
             // What tests-run.js knows about the runs
             runs: new Map(), last: new Map(), wish: null, seen: new Set(), scopes: new Map(), lastScope: undefined, turn: 0, saves: 0, savedFiles: new Set(), reading: null, replays: []
@@ -110,7 +110,8 @@
                 parts.filter(part => !part.include).forEach(part => part.files.forEach(file => toRead.add(file)));
                 return parts.filter(part => part.include).map(part => ({ place, search: { ...search, include: part.include }, files: part.files }));
             }
-            if (answer.truncated && files && files.length <= TEST_FILES_AT_ONCE) {
+            // Few files, or all of the same name, which no search can tell apart.
+            if (answer.truncated && files && (!parts || files.length <= TEST_FILES_AT_ONCE)) {
                 files.forEach(file => toRead.add(file));
                 return [];
             }
@@ -181,6 +182,7 @@
             }
             book.took = performance.now() - begun;
             book.loading = null;
+            waitForProjects(instance, book);
             showTests(id);
             // The window that was reading has gone or has turned to another workspace, or something has changed meanwhile.
             const [other] = windowsOnWorkspace(id);
@@ -189,6 +191,17 @@
         book.loading = load();
         showTests(id);
         return book.loading;
+    }
+
+    // At first only the projects near the root are known. Until the others are there, nobody can say that there are no tests.
+    function waitForProjects(instance, book) {
+        const { loading } = projectBook(instance);
+        if (book.seeks || !loading || book.owners.length) return;
+        book.seeks = loading.then(async () => {
+            if (book.loading) await book.loading;
+            book.seeks = null;
+            showTests(book.id);
+        });
     }
 
     /* ---- Whose tests they are ---- */

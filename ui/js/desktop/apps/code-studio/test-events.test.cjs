@@ -301,3 +301,16 @@ test('the names a table makes', () => {
     assert.ok(!fits('%s '.repeat(12) + 'x', 'a '.repeat(2000)));
     assert.ok(performance.now() - begun < 1000);
 });
+
+test('a tool that the shell has not found is missing, whatever format it would have written', () => {
+    const missing = (format, tool, code) => readRun(format, { key: KEY, tool }, [`sh: 1: ${tool}: not found\n`], { state: 'exited', exit_code: code });
+    const said = ({ events }) => events.map(({ code, tool }) => [code, tool]);
+    assert.deepEqual(said(missing('go-json', 'go', 127)), [['tool_missing', 'go']]);
+    assert.deepEqual(said(missing('rust-text', 'cargo', 126)), [['tool_missing', 'cargo']]);
+    assert.deepEqual(said(missing('lines', 'python3', 127)), [['tool_missing', 'python3']]);
+    assert.equal(missing('go-json', 'go', 127).text, 'sh: 1: go: not found\n');
+    // Then something has run, and the code is that of a test or of a script behind it.
+    const ran = read(line(end('a')) + line(finish), { code: 127 });
+    assert.deepEqual(said(ran), [[undefined, undefined], ['run_error', undefined]].slice(0, ran.events.length));
+    assert.deepEqual(said(missing('go-json', 'go', 1)).map(([code]) => code).includes('tool_missing'), false);
+});

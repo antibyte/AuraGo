@@ -421,7 +421,7 @@
         return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
     }
 
-    const contextOf = (id, project, key, runs, asked) => ({ format: RUNNERS[id].format, runner: id, key, runs, asked, dir: project.dir || '', module: project.module || '' });
+    const contextOf = (id, project, key, runs, asked) => ({ format: RUNNERS[id].format, runner: id, key, runs, asked, dir: project.dir || '', module: project.module || '', tool: id === 'pytest' ? 'python3' : RUNNERS[id].tool });
 
     function planOf(runner, project, scope) {
         const make = COMMANDS[runner.id];
