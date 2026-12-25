@@ -28,14 +28,42 @@ func TestWasBasLibraryAnimations(t *testing.T) {
 
 	sheet := first("sheet", "ranger_idle")
 	ranger := first("2d", "ranger_idle")
-	if ranger.Frames != 4 || ranger.FPS != 4 || !ranger.Loop || ranger.Origin == nil || ranger.Origin.Y != 0.9375 ||
-		ranger.rects[1].Index != 1 || ranger.rects[3].Index != 1 || !strings.HasSuffix(ranger.Path, "-clip.png") {
-		t.Fatal("ranger must use clip order, anchor and a fresh path")
+	if ranger.Frames != 6 || ranger.FPS != 4 || !ranger.Loop || ranger.Origin == nil || ranger.Origin.Y != 0.9375 ||
+		strings.HasSuffix(ranger.Path, "-clip.png") {
+		t.Fatal("ranger must keep its stored cells, timing, anchor and path")
 	}
 	if sheet.Columns != 10 || sheet.Frames != 120 || len(sheet.Clips) == 0 ||
-		!slices.Equal(sheet.Clips[0].Frames, []int{0, 1, 2, 1}) {
+		!slices.Equal(sheet.Clips[0].Frames, []int{0, 1, 2, 3, 4, 5}) {
 		t.Fatal("missing original sheet or timing")
 	}
+	// Bundled clips currently play their cells as stored. Give the real pack a
+	// held pose to cover a sequence that differs from the raw strip.
+	pack, err := s.GameMaker.DescribeAssetPack(ranger.packID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pack.Animations = json.RawMessage(`[{"id":"ranger_idle","asset_id":"ranger_idle","frames":[0,1,2,1],"frame_rate":7,"repeat":-1}]`)
+	changed := &wasbasAssetIndex{byPath: make(map[string]*wasbasAsset)}
+	if err := changed.addPack(pack); err != nil {
+		t.Fatal(err)
+	}
+	held := changed.byPath[strings.TrimSuffix(ranger.Path, ".png")+"-clip.png"]
+	if held == nil || changed.byPath[ranger.Path] != nil {
+		t.Fatal("changed sequence must get a fresh path")
+	}
+	var order []int
+	for _, f := range held.rects {
+		order = append(order, f.Index)
+	}
+	if !slices.Equal(order, []int{0, 1, 2, 1}) || held.Frames != 4 || held.FPS != 7 || !held.Loop ||
+		held.Origin == nil || held.Origin.Y != 0.9375 {
+		t.Fatal("clip order, timing or anchor lost")
+	}
+	if full := changed.items[0]; full.Kind != "sheet" || len(full.Clips) != 1 ||
+		!slices.Equal(full.Clips[0].Frames, []int{0, 1, 2, 1}) || full.Clips[0].FPS != 7 {
+		t.Fatal("sheet lost the held pose")
+	}
+	wasbasCheckStrip(t, s, held)
 	if hit := first("2d", "animals-boar-hit-up-right"); hit.Loop || hit.FPS != 13 {
 		t.Fatal("one-shot metadata")
 	}

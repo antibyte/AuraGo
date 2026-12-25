@@ -5,6 +5,8 @@ import (
 	"encoding/base64"
 	"fmt"
 	"os"
+	"strconv"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -147,7 +149,11 @@ func TestWasBasLibraryBrowser(t *testing.T) {
 			wbnbWait(t, page, "sheet playback ready", `()=>!!document.querySelector('.wb-catalog [data-preview]:enabled:not([hidden])')`)
 			click(".wb-catalog [data-preview]")
 			wbnbWait(t, page, "ranger advances past first cell", `()=>Number(document.querySelector('.wb-catalog canvas').dataset.frame)>0`)
-			if !page.MustEval(`()=>document.querySelector('.wb-catalog pre').textContent.includes('{0, 1, 2, 1}')`).Bool() {
+			var frames []string
+			for _, frame := range a.Clips[0].Frames {
+				frames = append(frames, strconv.Itoa(frame))
+			}
+			if !page.MustEval(`frames=>document.querySelector('.wb-catalog pre').textContent.includes(frames)`, "{"+strings.Join(frames, ", ")+"}").Bool() {
 				t.Fatal("missing ordered frames")
 			}
 		}
