@@ -220,8 +220,9 @@ def master(path, clips, supplied=None):
             bed = sound_master("foley/fall-3", clips)[0].mean(axis=1) if "rumble_ms" in take else None
             x = collapse_mix(x.mean(axis=1), bed, take, rate)
             return encode(path, x, rate, ["libvorbis", "-q:a", "5"])
-        if x.ndim != 1 or not 0 < len(x) < rate:
-            raise ValueError("Expected a short mono 48 kHz report " + path)
+        limit = 1 if name.startswith("shot-") else 5
+        if x.ndim != 1 or not 0 < len(x) < limit * rate:
+            raise ValueError("Expected a mono 48 kHz effect under %ds: %s" % (limit, path))
         if name == "shot-mg42":
             x = machine_gun(x, rate)
         return encode(path, x, rate, ["libvorbis", "-q:a", "6"])
@@ -260,13 +261,7 @@ def master(path, clips, supplied=None):
         offset = round(0.072 * RATE)
         x = np.pad(x, (0, offset + len(air) - len(x)))
         x[offset:] += air
-    # Only the old Pixabay blast has a silent tail. Preserve the full grenade decay.
-    if name == "mortar-impact":
-        x = x[:round(RATE * 1.94)]
-    elif name == "rocket-impact":
-        # The first pressure transient of take 5 begins at 53 ms.
-        x = x[round(RATE * 0.048):]
-    elif name == "rocket-launch":
+    if name == "rocket-launch":
         # The shoulder launch starts at 0.647 s. Leave its attack intact
         # and end after the echo recedes into the recording's noise floor.
         x = x[round(RATE * 0.635):round(RATE * 4.65)]
@@ -367,7 +362,7 @@ def master(path, clips, supplied=None):
     target = {"music": -17, "pain": -21, "medic": -22, "radio": -17, "warning": -15}.get(area, -21 if distant or take.get("loop") else -18)
     if broadcast:
         target = -20
-    if path in GRENADES or name in ("mortar-impact", "rocket-launch", "rocket-impact"):
+    if path in GRENADES or name == "rocket-launch":
         target = -16
     if name == "gas-grenade":
         target = -21
@@ -433,7 +428,7 @@ def publish(path, payload):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
-    parser.add_argument("--pixabay-dir", type=Path, help="Source MP3 directory for mortar and smoke")
+    parser.add_argument("--pixabay-dir", type=Path, help="Source MP3 directory for smoke")
     parser.add_argument("--hand-grenade", type=Path, nargs=len(GRENADES), metavar="MP3",
                         help="Four supplied hand grenade MP3s in take order (1 through 4)")
     parser.add_argument("--rocket-launch", type=Path, help="Supplied shoulder launcher MP3")
@@ -443,7 +438,6 @@ def main():
         **dict(zip(GRENADES, args.hand_grenade or [None] * len(GRENADES), strict=True)),
         "foley/grenade-impact": args.grenade_impact,
         "foley/rocket-launch": args.rocket_launch,
-        "foley/mortar-impact": args.pixabay_dir and args.pixabay_dir / "freesound_community-explosion-6055.mp3",
         "foley/gas-grenade": args.pixabay_dir and args.pixabay_dir / "freesound_community-gas-grenade-95255.mp3",
     }
     clips = json.loads(CATALOG.read_text(encoding="utf-8"))

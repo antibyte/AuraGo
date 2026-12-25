@@ -1,7 +1,8 @@
 # Voxel Territory sound design
 
 The Luger, MP 40, Thompson, K43 and MG 42 reports were created for Voxel
-Territory with OpenAI Sound. The five mixes use only newly generated audio.
+Territory with OpenAI Sound. The same source provided the five Panzerfaust
+impacts, five mortar impacts, mortar launch and five weapon reloads.
 
 The five building collapse mixes use original OpenAI Sound recordings and
 stone impacts from Joseph SARDIN's CC0 Fall of Stone recording linked below.
@@ -46,13 +47,12 @@ All layers are recorded material, edited and mixed for the game.
 The shoulder rocket launch, four hand grenade explosions and separate
 landing rattle were supplied for Voxel Territory.
 
-The mortar impact and smoke grenade recordings were supplied via freesound_community
+The smoke grenade recording was supplied via freesound_community
 on Pixabay under the [Pixabay Content License](https://pixabay.com/service/license-summary/).
 
-- Mortar impact — [Explosion by FlashTrauma (Freesound)](https://pixabay.com/sound-effects/film-special-effects-explosion-6055/)
 - Smoke grenade — [Gas Grenade by Themiwa100 (Freesound)](https://pixabay.com/sound-effects/film-special-effects-gas-grenade-95255/)
 
-The soft grenade landing, Panzerfaust impact (take 5, concrete), remaining effects and location
+The soft grenade landing, remaining effects and location
 recordings were generated for this game with ElevenLabs Text to Sound v3. Outdoor and underground soundscapes
 are stereo loops. The game positions mono effects around the listener.
 

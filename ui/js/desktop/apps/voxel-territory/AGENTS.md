@@ -607,9 +607,10 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   radio, fade with distance, stop on death or session change. Never acquire a target from a voice.
   Keep both on the presentation clock, independent of simulation randomness.
   Play `rocket-launch` at its original pitch for Panzerfaust launches only,
-  without a second room echo. Preload `rocket-impact` and play it immediately at
-  normal speed for launcher impacts only. Keep the heavy blast for other ordnance
-  separate. Keep the CC0 mortar and tank launches. Use the firing event's
+  without a second room echo. Preload `mortar-launch` and play the complete
+  recording once on mortar load. Commit ammunition and aim then. Start flight,
+  flash and recoil on ignition 220 ms later, without a second latch or report.
+  Keep the CC0 tank launch. Use the firing event's
   mount, slot and team with the shooter's primary profile. Both MGs use MG 42,
   sidearms use Luger, the carbine and scoped rifle use K43, and compact weapons
   use Thompson for Allies and MP 40 for Axis. Preload all five reports from
@@ -622,9 +623,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   Preload all four hand grenade reports. Play one immediately at normal speed
   per audible ground or air burst. Scale grenade report and pressure gain by 0.8.
   Use `audio-takes.js` for independent shuffled
-  cycles for grenades and each radio call, without repeats across cycle boundaries.
-  Keep the 1.94-second Pixabay mortar impact at its original pitch and the launcher report separate. Reserve
-  the short CC0 blast for mines. A live mine latches one enemy life and
+  cycles for grenades, mortar impacts, rocket impacts and each radio call,
+  without repeats across cycle boundaries. Preload all five impacts per weapon,
+  playing one at normal speed per audible blast. Reserve the short CC0 blast for mines. A live mine latches one enemy life and
   emits `mine-pressure` once. Allow braking, hold indefinitely at rest and
   explode only on release. Keep disarming and spotting rules independent.
   On the first downward hand grenade contact
@@ -663,8 +664,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   five quiet armour ricochets at bullet contact points on convoy and
   scenery tanks. Mix short sections of the existing helmet and deflect
   recordings on demand and advance the shuffle only on audible hits. Alternate
-  local ticks below 5.5 m. Mix three reload cues with cached metal and
-  switch recordings and discard pending phases on interruption. Preload and mix
+  local ticks below 5.5 m. Preload one reload per primary profile and one for
+  the pistol. Use the reload's actual sidearm flag and duration for all three
+  phases, including veteran timing. Discard pending phases on interruption. Preload and mix
   ratchet, saw and hammer in sync only during active engineering repairs.
   Prioritize the listener's own repair, otherwise the most audible worker within
   13 m. Cancel late decodes and fade on interruption.
@@ -1436,7 +1438,7 @@ search, before and after cuts.
   Add `AURAGO_VT_COMIC=1` to check the comic pass in play, including
   recovery from native device loss and saved settings on reopen.
   Use `AURAGO_VT_SURVEY=1` for screenshots under ignored `ui/reports/voxel-territory`,
-  decoding all 485 clips and checking voice start and cutoff on the respawn transition.
+  decoding all 499 clips and checking voice start and cutoff on the respawn transition.
   Use `AURAGO_VT_AUDIO=1` to include the full decode checks in the compact browser run.
   Add `AURAGO_VT_FULL_THEME=1` to play through the complete title and loop boundary.
   See `documentation/voxel-territory.md` for optional hardware and pointer checks.

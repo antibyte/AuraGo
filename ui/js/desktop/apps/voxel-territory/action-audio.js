@@ -79,8 +79,8 @@ export function actionAudio() {
                 at(e, 'body', crush ? 0.53 : 0.39, 13, crush ? 0.72 : 0.94, crush ? 0 : 0.32, 0.16);
             } else if (e.type === 'blast' && e.plaster) {
                 at(e.plaster, 'plaster', 0.39, 9, 0.93, Math.sqrt(e.plaster.drop / 4.905), 0.55);
-            } else if (e.type === 'launch') {
-                at(e, e.code === 'mortar' ? 'latch' : 'draw', 0.34, 11, 0.69, 0.08);
+            } else if (e.type === 'launch' && e.code !== 'mortar') {
+                at(e, 'draw', 0.34, 11, 0.69, 0.08);
             } else if (e.type === 'shot') {
                 const end = { x: e.tx, y: e.ty, z: e.tz };
                 if (e.slot && e.ty != null) at(e, 'brass', own ? 0.13 : 0.09, 6, 1.28, 0.22, 0.18);

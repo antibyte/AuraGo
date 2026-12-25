@@ -1403,7 +1403,7 @@ function climbing() {
 
 function checkMechanical() {
     const cues = mechanicalCues(), heard = [];
-    const ear = { id: 0, life: 1, hp: 100, x: 0, y: 0, z: 0, yaw: 0, reload: 0 };
+    const ear = { id: 0, life: 1, role: 2, hp: 100, x: 0, y: 0, z: 0, yaw: 0, reload: 0 };
     const near = { x: 0, y: 0, z: -2, kind: 'bomb', until: 10 };
     const far = { ...near, z: 6 };
     const tick = (time, devices = []) => cues.update({ time, devices, actors: [ear] }, ear, (...args) => heard.push(args));
@@ -1419,8 +1419,21 @@ function checkMechanical() {
         ear.reload = t;
         tick(2 + i * 0.2);
     }
-    assert.deepEqual(heard.map(a => a[0]),
-        ['mechanical/release', 'mechanical/seat', 'mechanical/slide', 'mechanical/release']);
+    assert.deepEqual(heard.map(a => a[0].offset), [0, 0.36, 0.94, 0], 'late phase after cancellation');
+    assert.ok(heard.every(a => a[0].path === 'foley/reload-carbine' && a[7]));
+    for (const [role, key] of ['heavy', 'compact', 'carbine', 'compact', 'scope', 'pistol'].entries()) {
+        heard.length = 0;
+        const total = (role === 5 ? 0.96 : role === 0 ? 2 : 1.45) * 0.65;
+        Object.assign(ear, { role: role % 5, slot: 5, reloadSidearm: role === 5, reloadTotal: total });
+        for (const left of [1, 0.99, 0.55, 0.1, 0]) {
+            ear.reload = left * total;
+            tick(6 + role + (1 - left) * total);
+        }
+        assert.equal(heard.length, 3);
+        assert.ok(heard.every(([clip, , , , , rate]) =>
+            clip.path === 'foley/reload-' + key && rate > 1 && rate <= 1.4 && clip.duration > 0));
+        assert.ok(heard[2][0].offset > heard[1][0].offset && heard[1][0].offset > 0);
+    }
 }
 
 async function checkWoundedAudio(played) {
@@ -2298,8 +2311,10 @@ async function sound() {
         const [street, below] = await hear([0, -3].map(y => ({ ...shot(0), z: 40, y })));
         assert.ok(Math.abs(below.next.next.gain.value / street.next.next.gain.value - 0.16) < 1e-6);
         delete world.tunnel;
-        const [launch] = await hear([{ ...shot(0), type: 'launch', z: 50 }]);
-        assert.ok(launch.next.next.gain.value > 0.29);
+        const [distantLaunch] = await hear([{ ...shot(0), type: 'load', code: 'mortar', z: 50 }]);
+        assert.equal(label(distantLaunch), 'foley/mortar-launch.ogg');
+        assert.equal(distantLaunch.next.type, 'lowpass');
+        assert.ok(distantLaunch.next.next.next.gain.value > 0.29);
         const touch = { type: 'action', code: 'grenade-land', x: 0, y: 0, z: 5, groundImpact: true };
         const landing = await hear([touch]);
         assert.deepEqual(layers(landing), [['foley/grenade-impact.ogg', 0, 1]]);
@@ -2350,26 +2365,47 @@ async function sound() {
         }
         const nearBlast = blast.map(label);
         const rates = [];
-        for (const code of ['mine', 'mortar', 'bomb']) {
+        for (const code of ['mine', 'bomb']) {
             const report = await hear([boomAt(code, 3)]);
-            const expected = code === 'mortar' ? ['foley/mortar-impact.ogg']
-                : code === 'mine' ? ['foley/blast-dry.ogg'] : nearBlast;
+            const expected = code === 'mine' ? ['foley/blast-dry.ogg'] : nearBlast;
             assert.deepEqual(report.map(label), expected);
             rates.push(report[0].playbackRate.value);
         }
-        assert.equal(rates[1], 1, 'mortar impact should preserve its recorded pitch');
-        assert.ok(rates[0] > rates[2]);
+        assert.ok(rates[0] > rates[1]);
         assert.deepEqual((await hear([boomAt('bomb', 24), boomAt('bomb', 62)])).map(label), nearBlast);
-        const rockets = await hear([boomAt('launcher', 4), boomAt('launcher', 35)]);
-        assert.deepEqual(layers(rockets), [
-            ['foley/rocket-impact.ogg', 0, 1], ['foley/rocket-impact.ogg', 0, 1],
-        ]);
-        assert.ok(rockets[1].next.frequency.value < 6100, 'distant rocket missing air absorption');
-        const out = await hear(['launcher', 'mortar', 'tank'].map(code =>
-            ({ type: 'launch', code, id: 1, x: 0, y: 0, z: 0 })));
+        for (const [code, prefix] of [['launcher', 'rocket'], ['mortar', 'mortar']]) {
+            const takes = ['', '-2', '-3', '-4', '-5'].map(t => 'foley/' + prefix + '-impact' + t + '.ogg');
+            let previous;
+            for (let cycle = 0; cycle < 2; cycle++) {
+                const hits = await hear([4, 35, 3, 5, 2, 80].map(x => boomAt(code, x)));
+                assert.equal(hits.length, 5);
+                assert.deepEqual(new Set(hits.map(label)), new Set(takes));
+                assert.notEqual(label(hits[0]), previous, 'repeated at shuffle boundary');
+                assert.ok(hits.every(n => n.at === 0 && n.playbackRate.value === 1));
+                assert.ok(hits[1].next.frequency.value < 6100, 'distant impact missing air absorption');
+                previous = label(hits[4]);
+                for (const node of hits) { node.stop(); node.onended(); }
+            }
+        }
+        const launch = (code, type = 'launch') => ({ type, code, id: 1, x: 0, y: 0, z: 0 });
+        const out = await hear([launch('launcher'), launch('mortar', 'load'), launch('tank')]);
         assert.deepEqual(layers(out), [
-            ['foley/rocket-launch.ogg', 0, 1], ['foley/shot2.ogg', 0, 0.51], ['foley/shot2.ogg', 0, 0.73],
+            ['foley/rocket-launch.ogg', 0, 1], ['foley/mortar-launch.ogg', 0, 1], ['foley/shot2.ogg', 0, 0.73],
         ]);
+        assert.deepEqual(await hear([launch('mortar')]), [], 'ignition doubled the recorded launch');
+        const loader = { ...actors[1], hp: 100, life: 3, y: 0, reload: 0.624, reloadTotal: 0.624, reloadSidearm: true };
+        const reloadScene = { ...scene, actors: [actors[0], loader] };
+        const [release] = await hear([], reloadScene);
+        assert.equal(label(release), 'foley/reload-pistol.ogg');
+        assert.equal(release.offset, 0);
+        assert.equal(release.duration, 0.2);
+        assert.equal(release.next.next.gain.ramps.at(-1)[1], release.duration / release.playbackRate.value);
+        loader.reload = 0.31;
+        const [insert] = await hear([], reloadScene);
+        assert.equal(insert.offset, release.duration);
+        loader.reload = 0;
+        assert.deepEqual(await hear([], reloadScene), [], 'played the bolt after interruption');
+        for (const n of [release, insert]) { n.stop(); n.onended(); }
         // A distant failure must not consume a take. Check both kinds of
         // collapse, including the boundary between two shuffle cycles.
         const fracture = { type: 'collapse', x: 3, z: 2, duration: 0.9, panes: [] };

@@ -43,13 +43,14 @@ these blasts. Source credits are in `foley/CREDITS.md`.
   alternative rule sets and the optional class film), credited in `radio/LICENSE.md`.
   Ship the short and full stereo march as `music/briefing.ogg` and `music/training.ogg`
   with a looping mono `foley/projector.ogg`.
-- Ship 485 clips, including five mono OpenAI Sound gunshots, five collapse
-  mixes (`foley/fall.ogg`, then `fall-2` through `fall-5`), ten CC0 effects
-  and 457 mixes from 456 ElevenLabs recordings
+- Ship 499 clips, including five mono OpenAI Sound gunshots, five collapse
+  mixes (`foley/fall.ogg`, then `fall-2` through `fall-5`), ten ordnance impacts,
+  five weapon reloads, a mortar launch, ten CC0 effects
+  and 456 mixes from 455 ElevenLabs recordings
   (including four distinct male grenade shouts per language in `warning/` and
   48 urgent mission reports in `radio/`), with voice credits in `radio/LICENSE.md`,
   six supplied effects for the launcher, four hand grenade blasts and landing,
-  and two Pixabay effects for mortar and smoke. `foley/dry-fire.ogg` is one
+  and the Pixabay smoke hiss. `foley/dry-fire.ogg` is one
   short click. `music/promotion.ogg` is a three-second stereo rank cue.
   The three `music/valve-*.ogg` radio broadcasts are positional mono loops
   of exactly 30 seconds. Keep them distinct from the stereo score.
@@ -63,7 +64,8 @@ these blasts. Source credits are in `foley/CREDITS.md`.
   Keep `foley/post-radio.ogg` gapless at 10 seconds and ship all five
   `foley/bulb-1.ogg` through `foley/bulb-5.ogg` one-shots.
   Keep the mono ElevenLabs `grenade-soft` thud separate from the supplied hard landing.
-  Keep the ElevenLabs `rocket-impact` separate from `rocket-launch` and `blast-heavy`.
+  Keep `rocket-impact` and `mortar-impact` (base and suffixes `-2` through `-5`)
+  distinct from either launch and `blast-heavy`. Match all mono reloads to `audio-takes.js`.
   Keep the trunk fracture, pressure hit and two pack throws distinct and mono.
   Keep both mud contacts and the continuous flame jet mono in `foley/`.
   Keep vehicle wheel and track loops positional, and retain separate contact,

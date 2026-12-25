@@ -335,8 +335,10 @@ await start();window.loaded=true;
             const grenades=['','-2','-3','-4'].map(take=>'foley/hand-grenade'+take+'.ogg');
             const reports=['luger','mp40','thompson','k43','mg42'].map(id=>'foley/shot-'+id+'.ogg');
             const falls=['','-2','-3','-4','-5'].map(take=>'foley/fall'+take+'.ogg');
-            const distinct=[...reports,...falls,...grenades,'foley/grenade-impact.ogg','foley/grenade-soft.ogg','foley/mortar-impact.ogg','foley/blast-dry.ogg',
-                'foley/rocket-launch.ogg','foley/rocket-impact.ogg','foley/blast-heavy.ogg'];
+            const impacts=['rocket','mortar'].flatMap(id=>['','-2','-3','-4','-5'].map(t=>'foley/'+id+'-impact'+t+'.ogg'));
+            const reloads=['carbine','pistol','compact','scope','heavy'].map(id=>'foley/reload-'+id+'.ogg');
+            const distinct=[...reports,...falls,...grenades,...impacts,...reloads,'foley/grenade-impact.ogg','foley/grenade-soft.ogg',
+                'foley/mortar-launch.ogg','foley/blast-dry.ogg','foley/rocket-launch.ogg','foley/blast-heavy.ogg'];
             if(!distinct.every(path=>audio[path])||new Set(distinct.map(path=>audio[path].sha256)).size!==distinct.length)
                 throw Error('missing or duplicate gunshot, collapse, launch, impact or explosion sound');
             for(const pair of [['rocket-launch','shot2'],['mortar-impact','blast-heavy'],['gas-grenade','vent']]){
@@ -404,8 +406,14 @@ await start();window.loaded=true;
                         ||samples.subarray(-480).some(v=>Math.abs(v)>.015)))throw Error('late or truncated collapse '+path);
                     if(path==='foley/rocket-launch.ogg'&&!samples.subarray(0,2400).some(v=>Math.abs(v)>.15))
                         throw Error('late rocket launch');
-                    if(path==='foley/rocket-impact.ogg'&&(clip.duration<4.74||
-                        !samples.subarray(0,720).some(v=>Math.abs(v)>.15)))throw Error('late or truncated rocket impact');
+                    if(impacts.includes(path)&&(clip.duration<1.7||!samples.subarray(0,clip.sampleRate*.02).some(v=>Math.abs(v)>.15)))
+                        throw Error('late or truncated ordnance impact '+path);
+                    if(reloads.includes(path)&&(clip.duration<1||!samples.subarray(0,clip.sampleRate*.1).some(v=>Math.abs(v)>.1)))
+                        throw Error('late or truncated reload '+path);
+                    if(path==='foley/mortar-launch.ogg'&&(clip.duration<2||!samples.subarray(0,clip.sampleRate*.1).some(v=>Math.abs(v)>.1)
+                        ||samples.subarray(0,clip.sampleRate*.21).some(v=>Math.abs(v)>.4)
+                        ||!samples.subarray(clip.sampleRate*.22,clip.sampleRate*.26).some(v=>Math.abs(v)>.55)))
+                        throw Error('missing mortar slide or mistimed ignition');
                     if(grenades.includes(path)&&(clip.duration<5.9||clip.duration>6.001||
                         !samples.subarray(0,960).some(v=>Math.abs(v)>.15)))throw Error('late or truncated grenade '+path);
                     if(path==='foley/dry-fire.ogg'&&(clip.duration>.2||!samples.subarray(0,1200).some(v=>Math.abs(v)>.12)))
@@ -426,8 +434,8 @@ await start();window.loaded=true;
             }));
             return files.length;
         }`).Int()
-		if decoded != 485 {
-			t.Fatalf("expected 485 audio clips, got %d", decoded)
+		if decoded != 499 {
+			t.Fatalf("expected 499 audio clips, got %d", decoded)
 		}
 		t.Logf("Decoded %d audio clips", decoded)
 	}

@@ -1,6 +1,21 @@
 // Keep the build, preload list and runtime in sync.
 export const fourTakes = id => [id, id + '-2', id + '-3', id + '-4'];
-export const collapseTakes = [...fourTakes('fall'), 'fall-5'];
+const fiveTakes = id => [...fourTakes(id), id + '-5'];
+export const collapseTakes = fiveTakes('fall');
+export const rocketImpacts = fiveTakes('rocket-impact');
+export const mortarImpacts = fiveTakes('mortar-impact');
+export const mortarLaunch = 'mortar-launch';
+
+// Quiet cuts between withdrawal, insertion and action. Reuse the same
+// 48 kHz recording across all phases, including faster veteran reloads.
+export const reloadCuts = {
+    carbine: [0, 0.36, 0.94, 1.4402],
+    pistol:  [0, 0.20, 0.53, 1.0205],
+    compact: [0, 0.62, 1.56, 2.0313],
+    scope:   [0, 0.45, 0.91, 1.535],
+    heavy:   [0, 0.64, 1.38, 2.114],
+};
+export const reloadTakes = Object.keys(reloadCuts).map(id => 'reload-' + id);
 export const bodyHits = Array.from({ length: 5 }, (_, i) => 'body-hit-' + (i + 1));
 export const bulbs = Array.from({ length: 5 }, (_, i) => 'bulb-' + (i + 1));
 export const hitVoices = Array.from({ length: 8 }, (_, i) => 'hit-' + (i + 1));

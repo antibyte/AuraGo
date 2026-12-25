@@ -1,7 +1,10 @@
 import { armourBuffer, mechanicalBuffer, mechanicalCues, repairTools, jetSound } from './mechanical.js';
 import { actionAudio } from './action-audio.js';
 import { postReceiver } from './post-radio.js';
-import { bodyHits, bulbs, collapseTakes, fourTakes, gunshots, hitVoices, takeRotation } from './audio-takes.js';
+import {
+    bodyHits, bulbs, collapseTakes, fourTakes, gunshots, hitVoices,
+    mortarImpacts, mortarLaunch, reloadTakes, rocketImpacts, takeRotation,
+} from './audio-takes.js';
 import { primary } from './loadout.js';
 import { airstrikeReport, hearing } from './airstrike-audio.js';
 import { maxActors } from './maps.js';
@@ -93,6 +96,8 @@ export function createAudio(asset, options) {
     const chooseRadio = radioRotation();
     const chooseGrenade = takeRotation(grenadeReport);
     const chooseCollapse = takeRotation(collapseTakes);
+    const chooseRocket = takeRotation(rocketImpacts);
+    const chooseMortar = takeRotation(mortarImpacts);
     const chooseBulb = takeRotation(bulbs);
     const chooseGrunt = takeRotation(knifeGrunts);
     const steps = new Uint32Array(maxActors);
@@ -235,6 +240,8 @@ export function createAudio(asset, options) {
         if (!context || dead || !options.volume || voices.size >= limit) return;
         if (path === grenadeReport) path = chooseGrenade();
         if (path === 'foley/fall') path = 'foley/' + chooseCollapse();
+        if (path === 'foley/rocket-impact') path = 'foley/' + chooseRocket();
+        if (path === 'foley/mortar-impact') path = 'foley/' + chooseMortar();
         const id = generation, speaker = line,
             data = await buffer(path);
         if (!data || id !== generation || dead || !options.volume || voices.size >= limit) return;
@@ -279,10 +286,11 @@ export function createAudio(asset, options) {
         const at = context.currentTime + delay;
         if (excerpt) {
             const level = gain.gain.value * excerpt.level;
+            const end = at + excerpt.duration / rate;
             gain.gain.setValueAtTime(0, at);
             gain.gain.linearRampToValueAtTime(level, at + 0.004);
-            gain.gain.setValueAtTime(level, at + excerpt.duration - 0.038);
-            gain.gain.linearRampToValueAtTime(0, at + excerpt.duration);
+            gain.gain.setValueAtTime(level, end - 0.038);
+            gain.gain.linearRampToValueAtTime(0, end);
             source.start(at, excerpt.offset, excerpt.duration);
         } else source.start(at);
         if (repeat) {
@@ -346,7 +354,7 @@ export function createAudio(asset, options) {
         if (!context || !options.volume) return;
         for (const path of roomFoley) buffer(path);
         for (const clip of fourTakes(grenadeReport)) buffer(clip);
-        buffer('foley/mortar-impact');
+        for (const id of [...mortarImpacts, ...rocketImpacts, mortarLaunch, ...reloadTakes]) buffer('foley/' + id);
         buffer('foley/grenade-impact');
         buffer('foley/dry-fire');
         buffer('music/promotion');
@@ -359,14 +367,13 @@ export function createAudio(asset, options) {
         for (const lang of ['en', 'de']) for (const clip of fourTakes('warning/' + lang + '-grenade')) buffer(clip);
         for (const name of ['ratchet', 'handsaw', 'hammer']) buffer('foley/' + name);
         buffer('foley/rocket-launch');
-        buffer('foley/rocket-impact');
         buffer('foley/gas-grenade');
         for (const id of ['hit', 'helmet', 'deflect', 'static', 'switch', ...collapseTakes, 'rubble', 'impact']) buffer('foley/' + id);
         for (const id of ['pressure', 'trunk-snap', 'pack-medical', 'pack-ammo']) buffer('foley/' + id);
         for (const id of ['kit', 'draw', 'body', 'rung', 'brass', 'chip', 'pin', 'map-fold', 'latch', 'post-radio']) buffer('foley/' + id);
         if (index === 0 || index === 4 || index === 6)
             for (const lang of ['en', 'de']) for (const clip of tunnelLines) buffer('tunnel/' + lang + '-' + clip);
-        for (const id of ['tick', 'tock', 'release', 'seat', 'slide']) buffer('mechanical/' + id);
+        for (const id of ['tick', 'tock']) buffer('mechanical/' + id);
         for (const lang of ['en', 'de']) for (const clip of radioClips(lang + '-start')) buffer('radio/' + clip);
         for (const id of painFiles) buffer('pain/' + id);
         for (const id of hitVoices) buffer('pain/' + id);
@@ -491,54 +498,52 @@ export function createAudio(asset, options) {
                 radioUntil = e.time + wait + VT_RADIO_SECONDS[clip] + radioPadding;
                 subtitle?.({ ...e, clip, duration: VT_RADIO_SECONDS[clip] + radioPadding }, wait);
                 if (options.volume) radio?.call(clip, wait);
-            } else if ((e.type === 'launch' && dist < reportRange) || (e.type === 'blast' && (dist < 62 || e.code === 'support'))) {
-                const blast = e.type === 'blast';
-                const own = !blast && e.id === p.id;
-                if (!blast) {
-                    const rocket = e.code === 'launcher';
-                    // The launcher recording already contains its own outdoor tail.
-                    play(rocket ? 'foley/rocket-launch' : 'foley/shot2',
-                        own ? 0.98 : reportGain(dist, acrossFloor, 0.96, 17),
-                        pan, false, 0, rocket ? 1 : e.code === 'mortar' ? 0.51 : 0.73,
-                        rocket ? blastFilter(dist, indoor, acrossFloor) : true, own,
-                        dist < 12 && !acrossFloor ? nearby : distant);
+            } else if ((e.type === 'load' || e.type === 'launch') && dist < reportRange) {
+                // Mortar load plays the continuous slide and report. The later
+                // launch event is for the flash and must not double the shot.
+                const mortar = e.code === 'mortar';
+                if (mortar !== (e.type === 'load')) continue;
+                const tank = e.code === 'tank', own = e.id === p.id;
+                const clip = tank ? 'shot2' : mortar ? mortarLaunch : 'rocket-launch';
+                play('foley/' + clip, own ? 0.98 : reportGain(dist, acrossFloor, 0.96, 17),
+                    pan, false, 0, tank ? 0.73 : 1,
+                    tank ? true : blastFilter(dist, indoor, acrossFloor), own,
+                    dist < 12 && !acrossFloor ? nearby : distant);
+            } else if (e.type === 'blast' && (dist < 62 || e.code === 'support')) {
+                // A wall may transmit vibration without the pressure wave reaching the listener.
+                const hit = !s.camera && e.strikes?.find(b => b.id === p.id);
+                if (hit) {
+                    const distance = Math.hypot(hit.x - e.x, hit.y - e.y, hit.z - e.z);
+                    const reach = e.code === 'support' ? 50 : 10;
+                    const weight = e.code === 'grenade' ? 0.62 * grenadeGain : e.code === 'mine' ? 0.62 : 1;
+                    thump = Math.max(thump, weight * Math.max(0, 1 - distance / reach));
                 }
-                if (blast) {
-                    // A wall may transmit vibration without the pressure wave reaching the listener.
-                    const hit = !s.camera && e.strikes?.find(b => b.id === p.id);
-                    if (hit) {
-                        const distance = Math.hypot(hit.x - e.x, hit.y - e.y, hit.z - e.z);
-                        const reach = e.code === 'support' ? 50 : 10;
-                        const weight = e.code === 'grenade' ? 0.62 * grenadeGain : e.code === 'mine' ? 0.62 : 1;
-                        thump = Math.max(thump, weight * Math.max(0, 1 - distance / reach));
+                if (e.code === 'support') {
+                    const distance = Math.hypot(dx, dz, (p.y ?? 0) - (e.y ?? 0));
+                    if (options.volume && !dead && ears) {
+                        airstrikeReport(e, distance, pan, acrossFloor, (name, level, side, delay, rate) =>
+                            play('foley/' + name, level, side, false, delay, rate,
+                                blastFilter(distance, indoor, acrossFloor), false, airstrikes));
+                        if (!inside && distance <= 45) ears.deafen();
                     }
-                    if (e.code === 'support') {
-                        const distance = Math.hypot(dx, dz, (p.y ?? 0) - (e.y ?? 0));
-                        if (options.volume && !dead && ears) {
-                            airstrikeReport(e, distance, pan, acrossFloor, (name, level, side, delay, rate) =>
-                                play('foley/' + name, level, side, false, delay, rate,
-                                    blastFilter(distance, indoor, acrossFloor), false, airstrikes));
-                            if (!inside && distance <= 45) ears.deafen();
-                        }
-                        continue;
-                    }
-                    if (e.code === 'grenade' || e.code === 'mortar') {
-                        const mortar = e.code === 'mortar';
-                        const level = reportGain(dist, acrossFloor, mortar ? 1.04 : 0.94 * grenadeGain, mortar ? 20 : 13);
-                        play(mortar ? 'foley/mortar-impact' : grenadeReport, level, pan, false, 0, 1,
-                            blastFilter(dist, indoor, acrossFloor), false, impacts);
-                        continue;
-                    }
-                    const small = e.code === 'mine', rocket = e.code === 'launcher';
-                    const clip = rocket ? 'foley/rocket-impact' : small ? 'foley/blast-dry' : 'foley/blast-heavy';
-                    const rate = rocket ? 1 : (small ? 1.13 : 1) +
-                        0.048 * Math.sin(e.x * 2.71 + e.z * 1.36 + (e.time || 0));
-                    const level = reportGain(dist, acrossFloor, small ? 0.83 : 1.04, small ? 13 : 20);
-                    // Each field recording contains its own reflections and debris.
-                    // A second delayed onset would comb-filter the first.
-                    play(clip, level * (small ? 1.24 : 1.18),
-                        pan, false, 0, rate, blastFilter(dist, indoor, acrossFloor), false, impacts);
+                    continue;
                 }
+                if (e.code === 'grenade' || e.code === 'mortar') {
+                    const mortar = e.code === 'mortar';
+                    const level = reportGain(dist, acrossFloor, mortar ? 1.04 : 0.94 * grenadeGain, mortar ? 20 : 13);
+                    play(mortar ? 'foley/mortar-impact' : grenadeReport, level, pan, false, 0, 1,
+                        blastFilter(dist, indoor, acrossFloor), false, impacts);
+                    continue;
+                }
+                const small = e.code === 'mine', rocket = e.code === 'launcher';
+                const clip = rocket ? 'foley/rocket-impact' : small ? 'foley/blast-dry' : 'foley/blast-heavy';
+                const rate = rocket ? 1 : (small ? 1.13 : 1) +
+                    0.048 * Math.sin(e.x * 2.71 + e.z * 1.36 + (e.time || 0));
+                const level = reportGain(dist, acrossFloor, small ? 0.83 : 1.04, small ? 13 : 20);
+                // Each field recording contains its own reflections and debris.
+                // A second delayed onset would comb-filter the first.
+                play(clip, level * (small ? 1.24 : 1.18),
+                    pan, false, 0, rate, blastFilter(dist, indoor, acrossFloor), false, impacts);
             } else if (e.type === 'strain' || e.type === 'timber' || e.type === 'collapse' || e.type === 'settle' || e.type === 'spall') {
                 const channel = e.type === 'spall' ? chips : e.type === 'timber' ? fractures : masonry;
                 structureSound(e, dist, (id, level, delay, rate) =>

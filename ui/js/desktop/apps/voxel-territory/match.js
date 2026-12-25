@@ -1016,6 +1016,8 @@ export function snapshot(g, cutOffset = 0) {
         fighting: a.job === 'defendTunnel' && a.defense?.until > g.time &&
             (a.target != null || g.time - a.defense.last?.at < 1.5),
         reload: a.reload,
+        reloadTotal: a.reload ? a.reloadTotal : 0,
+        reloadSidearm: !!(a.reload && a.second),
         braced: a.braced,
         mark: a.mark,
         using: a.using,

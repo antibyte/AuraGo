@@ -326,7 +326,10 @@ export function activate(g, a, item = gear(a), target = null) {
         if (item === 'mortar') {
             if (a.role !== 0 || !a.shells || !arc(w, p, a, target)) return false;
             a.shells--;
-            a.loft = g.time;
+            // Commit the round once. The recording starts with the shell sliding
+            // down the tube, and the flash and kick belong to the ignition.
+            p.igniteAt = g.time + 0.22;
+            p.life = a.life;
         } else velocity(p, a, item, a.pitch, g.time);
         g.shells.push(p);
         if (item === 'grenade') a.grenades--;
@@ -338,7 +341,7 @@ export function activate(g, a, item = gear(a), target = null) {
     a.shield = 0;
     if (item !== 'smoke') a.disguise = 0;
     a.charge = Math.max(0, a.charge - cost);
-    event(g, item === 'launcher' || item === 'mortar' ? 'launch' : 'skill', a, item);
+    event(g, item === 'mortar' ? 'load' : item === 'launcher' ? 'launch' : 'skill', a, item);
     if (a.human && !a.launcherOnly && !['mortar', 'satchel', 'mine', 'support'].includes(item)) a.slot = 3;
     return true;
 }
@@ -535,6 +538,15 @@ function inspect(g, a, dt) {
 export function projectileTick(g, dt = 0) {
     for (let i = g.shells.length - 1; i >= 0; i--) {
         const p = g.shells[i];
+        if (p.igniteAt != null) {
+            if (g.time < p.igniteAt) continue;
+            const a = g.actors[p.owner];
+            if (a?.hp && a.life === p.life) {
+                a.loft = g.time;
+                event(g, 'launch', a, 'mortar');
+            }
+            p.igniteAt = null;
+        }
         if (p.kind !== 'grenade') {
             if (dt && advance(g, p, dt)) g.shells.splice(i, 1);
             continue;
@@ -651,7 +663,7 @@ export function equipmentView(g, a) {
         placement: placement ?? (remote ? null : site),
         spotted: !g.botsOnly && a.spottedUntil > g.time,
         broken: g.world.broken.slice(),
-        shells: g.shells.map(({ x, y, z, kind, owner, born, vx, vy, vz }) =>
+        shells: g.shells.filter(p => p.igniteAt == null).map(({ x, y, z, kind, owner, born, vx, vy, vz }) =>
             ({ x, y, z, kind, owner, born, vx, vy, vz })),
         smoke: g.world.smoke.map((m) => ({ ...m })),
         chargeSite: site, remote,

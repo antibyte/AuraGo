@@ -89,14 +89,14 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   `node scripts/build-voxel-territory-physics.mjs --compile-physics` from the root
   with Rust 1.96.0 and the `wasm32-unknown-unknown` target, then re-bundle.
   The normal build needs no Rust installation. Hash the portrait and two print atlases
-  and the figure kit and embed all four in the offline preview. Verify the 485
+  and the figure kit and embed all four in the offline preview. Verify the 499
   outputs against `assets/voxel-territory/soundtrack.json`. Check the five WAV
   firearm masters, both factions' weapon assignments and CC0 fallback on decode
   failure. Verify five distinct collapse WAVs and two full playback cycles,
-  including the boundary between shuffles. Check the 456 active
+  including the boundary between shuffles. Check the 455 active
   ElevenLabs masters, eight original CC0 effects, two rendered outdoor blast mixes
-  and eight supplied mono clips for four hand grenade blasts, landing, launcher,
-  mortar impact and smoke. Check immediate normal-speed grenade playback, all
+  and seven supplied mono clips for four hand grenade blasts, landing, launcher
+  and smoke. Check immediate normal-speed grenade playback, all
   four takes per shuffle and no repeats across cycles. Test both landing surfaces
   separately from the three-second fuse and the mortar report.
   Exercise one dry click per pull, both factions' 28 promotions and the
@@ -123,7 +123,9 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   hit reactions, repeated casualty flinches and the return to steady aim.
   In the presentation checks, exercise dense smoke slowdown and recovery,
   spent mesh ranges, repeated cuts and the airstrike gain and light tail.
-  Verify the dedicated Panzerfaust impact at close and long range, separately from launch.
+  Check two five-take shuffles per heavy weapon, close and distant gain,
+  mortar ignition after the tube slide, and all five reloads with fast
+  timing and interrupted phases.
   Verify cloud position, elapsed playback and
   teardown separately from MG overheating.
   Embed actual film, tunnel, warning and radio durations for cue timing.

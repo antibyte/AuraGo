@@ -48,21 +48,24 @@ Maintain offline source material and reproducible preparation for the original g
   The mine switch adds a seeded air release after the mechanical click.
   Trim the leading silence on the pressure hit, trunk fracture and both pack throws.
   Trim the `foley/grenade-soft` onset and roll off above 1550 Hz to retain the soil scuff.
-  For `foley/rocket-impact`, keep the fifth take and skip its 48 ms lead
-  before the first pressure transient. Preserve the second pulse and full decay.
+  The former `foley/rocket-impact.mp3` and `foley/fall.mp3` are archival.
+  The active catalog uses 455 ElevenLabs originals.
   Keep ten male narrations per language in `masters/briefing/`. Preserve
   the cut points in `briefing.js` and `training.js`. Master both the 20.3-second
   mission edit and the full 38.8-second class march from `music/briefing.mp3`.
   Preserve the closing chord and seamless mono projector loop. The runtime applies
   the optical soundtrack effect to the film mix only.
-- Keep all eight supplied MP3s external. Pass `--hand-grenade FILE1 FILE2 FILE3 FILE4`
+- Keep the seven supplied MP3s external. Pass `--hand-grenade FILE1 FILE2 FILE3 FILE4`
   for the four numbered blasts. Trim just the quiet lead on each and preserve
   its decay. Use `--grenade-impact FILE` for the clink and
   rattle on landing, `--rocket-launch FILE` for the Panzerfaust report
-  and `--pixabay-dir DIR` for the mortar impact
-  and smoke hiss. See `foley/README.md` for the source names. Pin inputs and
-  outputs in `soundtrack.json` and retain the Pixabay attribution for its two
-  sources. Without originals, `master.py` verifies the shipped encodes in place.
+  and `--pixabay-dir DIR` for the smoke hiss. See `foley/README.md` for the
+  source names. Pin inputs and outputs in `soundtrack.json` and credit the
+  smoke recording. Without originals, `master.py` verifies the shipped encodes in place.
+- Preserve the approved mono OpenAI Sound WAVs at 48 kHz for five rocket
+  impacts, five mortar impacts, five weapon reloads and the mortar launch.
+  Encode the complete edits at Vorbis quality 6. Keep the 220 ms metal slide
+  before ignition and the quiet reload cuts aligned with the game.
 - Preserve the five mono OpenAI Sound `masters/foley/shot-*.wav` originals at
   48 kHz. Only the MG 42 gets a short treble envelope before Vorbis quality 6
   encoding. Check its attack and hiss at both firing rates.

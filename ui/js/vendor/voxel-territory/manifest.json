@@ -3,12 +3,12 @@
   "three": "0.187.0",
   "files": {
     "game.esm.js": {
-      "bytes": 1423258,
-      "sha256": "d7f094b0a1072e8b39363baf2a37a148e537834e36a70a902d268e67d3a1ae72"
+      "bytes": 1423162,
+      "sha256": "740036780e3257d9dbda2a96860541d2e9d82c0d0d73386b74940184bdc1b519"
     },
     "simulation.js": {
-      "bytes": 276559,
-      "sha256": "d69463e8a70ec14a1dd02688dca83020a5c82f44f8e59125d7180fbf9b6ff169"
+      "bytes": 276859,
+      "sha256": "e8d415def5161c111c838bc03b6d243cd6cefc3fc08900e23aac5aec67c2518a"
     }
   },
   "audio": {
@@ -1348,9 +1348,29 @@
       "bytes": 9395,
       "sha256": "421c8b97568ef3db61bbb1453e7a622fab4d52373703861849779045dfb78c7a"
     },
+    "foley/mortar-impact-2.ogg": {
+      "bytes": 32987,
+      "sha256": "e945a25d97c75dec7c2c758fb5e1f423c9e4117279c264c6fe9d239a25d6ad63"
+    },
+    "foley/mortar-impact-3.ogg": {
+      "bytes": 32399,
+      "sha256": "86f7541d822df2a4e28764c83c7ed09fa310279be94ae98b31acaa8002fa16de"
+    },
+    "foley/mortar-impact-4.ogg": {
+      "bytes": 25217,
+      "sha256": "4256ffa06e5298b06a3f334f7cb6abc6f43be0bc4db78de16d43e81209d2ac5c"
+    },
+    "foley/mortar-impact-5.ogg": {
+      "bytes": 44572,
+      "sha256": "dee415f41dcd641b18e9a249df1abdc57e5c323df8731b5f630b6a627c4a86b8"
+    },
     "foley/mortar-impact.ogg": {
-      "bytes": 13811,
-      "sha256": "a35b9ce2ba81ee9f76d17e214a0ce584711caa3231f91fad1c48ac3bf0c3d0df"
+      "bytes": 28031,
+      "sha256": "958d413760f6322822a1d4ec17bfd5f7fd09581780ed3e5b92f0bed14cfa2109"
+    },
+    "foley/mortar-launch.ogg": {
+      "bytes": 20928,
+      "sha256": "2a8485721b5f741d21ab78988f73c99ff5b49e5e9aa87d29f72d7b0183569b63"
     },
     "foley/motor.ogg": {
       "bytes": 69245,
@@ -1416,13 +1436,49 @@
       "bytes": 51326,
       "sha256": "40c1ed940dd0c81e04cf1512f95e2b983875129fad3ed31e4b0ffe960a3832cb"
     },
+    "foley/reload-carbine.ogg": {
+      "bytes": 22940,
+      "sha256": "8b752e8893b9231a6c9a565588c333ca34742d5d1075451bc498454a8e60ffe9"
+    },
+    "foley/reload-compact.ogg": {
+      "bytes": 28911,
+      "sha256": "aaf193a1b4e82072d57e1e23a6eec67e8cb421f4ef4c401913099f9d199c9457"
+    },
+    "foley/reload-heavy.ogg": {
+      "bytes": 32147,
+      "sha256": "e1dbf4c2d6603947272402ee61a03c0770f5e0c09b28950f53800f2b8ece0e87"
+    },
+    "foley/reload-pistol.ogg": {
+      "bytes": 17818,
+      "sha256": "0515aee32470c0d7ac6b8d7a8c1fd7020c3e266382df35752b8a9dbd78690622"
+    },
+    "foley/reload-scope.ogg": {
+      "bytes": 23130,
+      "sha256": "65d586c45d4b42a98f1341ecff92fdfa2d93c868e6f288b77eaac4f6caff5e9b"
+    },
     "foley/ridge.ogg": {
       "bytes": 261153,
       "sha256": "ddd6538b601138fd2e8e2040b9991c3bc2cfee1585e7bd62090da572a5cd02dd"
     },
+    "foley/rocket-impact-2.ogg": {
+      "bytes": 23273,
+      "sha256": "11392c5948c3c484430e2d4e2a0e7077f3c56b03d7e7cf070eb7c08dfdcbdb2e"
+    },
+    "foley/rocket-impact-3.ogg": {
+      "bytes": 21018,
+      "sha256": "f5bb1e753c0e5f541f337783e825e588108d47665fe5112bd1f017f58aef7ae2"
+    },
+    "foley/rocket-impact-4.ogg": {
+      "bytes": 31726,
+      "sha256": "a2171aebdf257be59a5c000919f5aa32b230a0cf3b9b84f3ba5e4a39d5722f04"
+    },
+    "foley/rocket-impact-5.ogg": {
+      "bytes": 26240,
+      "sha256": "e1c669a0168709009853500a6430ccd0979f6473a33edf0e3f0480d69ab17c2f"
+    },
     "foley/rocket-impact.ogg": {
-      "bytes": 34482,
-      "sha256": "4497b83b9c9107d8972fff70f49898f35fdc2fd4b0240fd6c1ca1f8bf7885b5f"
+      "bytes": 19666,
+      "sha256": "3b06f9bb67fc395dc84b1f4139f131720b9f5d3b5c2986ce6dd0365dbc3d09a5"
     },
     "foley/rocket-launch.ogg": {
       "bytes": 35036,
