@@ -16,8 +16,12 @@ Each head comment names what the part offers to others. Models have no DOM and a
 - `run-codes.js`, `run-model.js`, `run-words.js` - Sentences for every code of the server; what a run is and what can be done
   about it (`runView`), names and quoting; the same as text.
 - `run-stream-model.js`, `run-stream.js` - Offsets, close codes and pauses without a socket; the connections.
-- `runs.js` - The list of runs and the only caller of `/api/code-studio/runs`. `run-control.js` starts, stops and restarts and draws
-  the group in the deck. `run-screen.js` has the rows and screens. `run-dialog.js`, `run-notice.js` - Own entries; the end of a run.
+- `runs.js` - The list of runs and the only caller of `/api/code-studio/runs`. `run-control.js` starts, stops and restarts;
+  `run-ask.js` asks before a start. `run-deck.js`, `run-menu.js` - The group in the deck and its menu. `run-screen.js`, `run-head.js` -
+  Rows and screens; the line above the output, more actions, the output in a tab.
+- `run-start-model.js` - What is asked before a start, and what the dialog checks and writes. `run-config-file.js` reads and writes
+  `run.json`, `run-dialog.js` is the dialog.
+- `run-crash-model.js`, `run-problems.js` - Problems from the output of a failed run. `run-notice.js` - The end of a run nobody saw.
 - `tools-model.js`, `tools.js`, `tools-view.js`, `missing-bar.js` - Which programs are there and what helps when one is not.
 - `test-runners.js`, `test-script.js`, `test-scan.js` - Which tool runs the tests of a project and with which command; the script
   "test" of a `package.json`; the tests in source lines. `test-events.js`, `test-parse-*.js` - What a run says, as the same
@@ -44,8 +48,9 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
   Add a code to `run-codes.js` and its test, and never build such a sentence elsewhere.
 - Text of programs, projects and servers is untrusted: `RUNS.cleanLabel` for names, `textContent` for everything, and
   `RUNS.shellQuote` for each word in a command. Reading a manifest never throws and never runs anything.
-- The run saves through the tab queue first and stops after a failed save. A restart waits for the end of the old run; a run that cannot
-  be stopped is not started twice. The new run takes the row of the last ended one of its entry.
+- The run saves through the tab queue first and stops after a failed save. Text typed while that goes on is no failed save: what was
+  there at F5 is started (`saveForRun`). A restart waits for the end of the old run; a run that cannot be stopped is not started twice.
+  The new run takes the row of the last ended one of its entry.
 - The row, the screen and the sign in the deck are there before the server answers, so that the program starts in the final
   size. The size is sent only by the window that has the focus. The deck lies in the title bar, outside of `studioRoot()`.
 - A stream continues at the byte where it was (`from`). After 4401 and 4403 nothing connects by itself, after 1012 once; a refused
@@ -53,9 +58,26 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
   server no longer has is said in the output.
 - What a program has written is told once for all windows with `filesChangedOnDisk()` when it ends (`projects.js`): the folder of a clone,
   otherwise "many files". Only a test run tells nothing: it may start with every save.
-- `run.json` keeps what it does not know. It is written with the `sha` it was read with, and not at all when it cannot be read.
+- An entry somebody has written into a project (`own` in `launchRun`) shows its command, folder and the names of its variables before
+  the first start and after every change of them. The browser remembers a SHA-256 of the three for each entry (`agreeToStart`).
+  Every way to a start goes through `launchRun`, so nothing can start an own entry past the question. The values of variables appear
+  only in the dialog.
+- A start ends at most one run of its entry: the one on the screen, else the newest. One that runs for ten minutes without a port is
+  only ended after a question. `again: "parallel"` starts beside the others; `runName` numbers equal names.
+- `run.json` keeps what it does not know. `changeRunConfig` makes one change in the file as it is at that moment, writes it with the
+  `sha` it was read with, and not at all when it cannot be read. Two versions of one entry are a question to the user. What goes
+  without saying is not written.
+- `run-notice.js` keeps what this tab has started in the session storage until its end was seen or told: a notification only for
+  runs of at least ten seconds, only from the window that started them and only while nobody looks; after a reload one message for
+  all. `setRunNotice(kind, fn)` words it for other kinds of runs. `previewWish(run)` is `ask`, `open` or `never`; "open" is
+  carried out here, once for each start, with `openPort`.
+- Only a run that has failed makes problems, after its last output (`runOutputIsComplete`), and its next start takes them away. Runs
+  of tests and clones make none. A line of output can have megabytes, because wrapped rows are joined: `run-crash-model.js` cuts it and
+  has no expression that tries a line in more than one way.
+- "Fix with Aura" hands `fixRun()` the command, the folder, the exit code and the output, and is not there while `aiState('agent')`
+  says no. Whoever needs the text of a run that has ended takes `wholeRunOutput(run)`: its end is known before it is drawn.
 - `preview-sources.js` keeps one stage for each source. A frame is hidden, never moved: moving loads its page again.
-- Verify `TestCodeStudio{Runs,RunFlood,Projects,PreviewSources}Browser` and `node --test` for
+- Verify `TestCodeStudio{Runs,RunFlood,RunControl,RunEntryDialog,RunNews,RunHelp,Projects,PreviewSources}Browser` and `node --test` for
   `run-*`, `project-model`, `tools-model`. The fixture is `ui/code_studio_{runs,run_stream,projects}_fixture_test.go`: `program()` says
   what a command does, `fail()` refuses the next request. Its answers have to stay those of the server.
 
