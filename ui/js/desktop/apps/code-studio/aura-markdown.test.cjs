@@ -20,11 +20,13 @@ class Element {
     get classList() { return { add: name => { this.className += ' ' + name; }, toggle() {} }; }
     get firstChild() { return this.childNodes[0] || null; }
     get lastChild() { return this.childNodes[this.childNodes.length - 1] || null; }
+    get lastElementChild() { return this.childNodes.filter(node => node.nodeType === 1).pop() || new Element('span'); }
+    before(...nodes) { const { childNodes } = this.parent; childNodes.splice(childNodes.indexOf(this), 0, ...nodes); nodes.forEach(node => { node.parent = this.parent; }); }
     get firstElementChild() { return this.childNodes.find(node => node.nodeType === 1) || null; }
     get textContent() { return this.childNodes.map(node => node.textContent).join(''); }
     set textContent(text) { this.childNodes = [new Text(text)]; }
     set innerHTML(text) { this.html = text; }
-    append(...nodes) { nodes.forEach(node => { if (node && node.tag === '#fragment') this.append(...node.childNodes.splice(0)); else this.childNodes.push(typeof node === 'object' ? node : new Text(node)); }); }
+    append(...nodes) { nodes.forEach(node => { if (node && node.tag === '#fragment') this.append(...node.childNodes.splice(0)); else { const child = typeof node === 'object' ? node : new Text(node); child.parent = this; this.childNodes.push(child); } }); }
     replaceChildren(...nodes) { this.childNodes = []; this.append(...nodes); }
     remove() { this.gone = true; }
     addEventListener(name) { this.listeners.push(name); }
@@ -36,9 +38,9 @@ class Element {
 
 const window = { };
 const context = {
-    window, URL, console, Node: { TEXT_NODE: 3 },
+    window, URL, Blob, console, performance, setTimeout, clearTimeout, Node: { TEXT_NODE: 3 },
     document: { createElement: tag => new Element(tag), createDocumentFragment: () => new Element('#fragment'), currentScript: { src: 'http://localhost/js/vendor/markdown-it.min.js' } },
-    state: { openTabs: [], recentFiles: [], cmModule: null }, bind: fn => fn, tr: (_key, text) => text || '', setIcon() {}, languageForPath: () => '', languageName: name => name, fileBadge: name => name,
+    state: { openTabs: [], recentFiles: [], cmModule: null }, bind: fn => fn, tr: (_key, text) => text || '', setIcon() {}, csIcon: () => '', formatNumber: String, formatBytes: String, languageForPath: () => '', languageName: name => name, fileBadge: name => name,
     setText: (element, text) => { element.textContent = text; }, setAttribute: (element, name, value) => { element.attributes[name] = value; },
     studioButton: className => Object.assign(new Element('button'), { className }), updateAuraInsertStub() {}, canWrite: () => true, isSourceTab: () => false, activeTab: () => null, focusedEditorView: () => null,
     normalizeCodeStudioPath: name => (name.startsWith('/workspace/') ? name : '/workspace/' + name), codeStudioDesktopPath: name => name.replace('/workspace/', ''), baseName: name => name.split('/').pop(),
@@ -47,7 +49,8 @@ const context = {
 vm.createContext(context);
 vm.runInContext(fs.readFileSync(path.join(__dirname, '../../../vendor/markdown-it.min.js'), 'utf8'), context);
 if (!window.markdownit) window.markdownit = context.markdownit;
-vm.runInContext(`${read('aura-model.js')}\nconst AURA_MODEL = window.CodeStudioAuraModel;\n${read('aura-markdown.js')}\nthis.render = renderAuraMarkdown;`, context);
+const parts = ['hidden-signs.js', 'hidden-signs-view.js', 'aura-text-model.js', 'aura-model.js', 'aura-code.js', 'aura-markdown.js'];
+vm.runInContext(`${parts.map(read).join('\n')}\nconst AURA_MODEL = window.CodeStudioAuraModel;\nthis.render = renderAuraMarkdown;`, context);
 
 const draw = (text, live = false, host = new Element('div')) => { context.render(host, text, live); return host; };
 // One text, whole and written letter by letter; what stands there while it grows counts as well.

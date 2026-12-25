@@ -6,33 +6,35 @@
     //   openConversationList(anchor)   the list
     //
     // A conversation, shared by the windows of the page: { id: '' until the first message, workspaceId, title, mode, turns, shown,
-    // phase: '' | 'loading' | 'failed', error, since, running, remote, endedAt }. running is that of aura-session.js, also when the
-    // turn belongs to another window; remote says that another page works in it, see aura-stream.js.
+    // phase: '' | 'loading' | 'failed', error, since, readAt, running, endedAt }. running is that of aura-session.js, also when the
+    // turn belongs to another window. Whether another page works in it says aura-elsewhere.js.
 
     const AURA_MEMORY_KEY = 'aurago.codeStudio.aura.v1';
     const AURA_MEMORY_LIMIT = 100;
+    const AURA_MEMORY_TURNS = 20;
     const AURA_SHOWN = 60; // turns; the ones before wait behind a button
     const AURA_LOAD_NOTE_MS = 300; // Something that is there sooner needs no sign that it is on its way.
     const auraConversations = new Map(); // workspace:id -> conversation
 
     /* ---- What the browser remembers ---- */
 
-    // last: the mode chosen last. modes: that of each conversation. cut: the numbers of the turns that ran in a conversation when
-    // their window went away. No words of anybody are in there.
+    // last: the mode chosen last. modes: that of each conversation. turns: for each conversation those that have not ended well, as
+    // recall() of AURA_HISTORY takes them: { key, mark, at, mode, cut }. No words of anybody are in there.
     function readAuraMemory() {
         let stored = null;
         try { stored = JSON.parse(localStorage.getItem(AURA_MEMORY_KEY)); } catch (_) { /* no storage, or damaged */ }
         const entries = (values, valid) => new Map(Object.entries(values && typeof values === 'object' ? values : {}).filter(([, value]) => valid(value)));
-        const { last, modes, cut } = stored && typeof stored === 'object' ? stored : {};
+        const { last, modes, turns } = stored && typeof stored === 'object' ? stored : {};
         const isMode = value => value === 'ask' || value === 'agent';
-        return { last: isMode(last) ? last : 'agent', modes: entries(modes, isMode), cut: entries(cut, value => Array.isArray(value) && value.every(number => Number.isInteger(number) && number > 0)) };
+        const isTurn = value => !!value && typeof value.mark === 'string' && Number.isFinite(value.at) && isMode(value.mode);
+        return { last: isMode(last) ? last : 'agent', modes: entries(modes, isMode), turns: entries(turns, value => Array.isArray(value) && value.every(isTurn)) };
     }
 
     function changeAuraMemory(change) {
         const memory = readAuraMemory();
         change(memory);
         const latest = values => Object.fromEntries([...values].slice(-AURA_MEMORY_LIMIT));
-        try { localStorage.setItem(AURA_MEMORY_KEY, JSON.stringify({ last: memory.last, modes: latest(memory.modes), cut: latest(memory.cut) })); } catch (_) { /* full, or none */ }
+        try { localStorage.setItem(AURA_MEMORY_KEY, JSON.stringify({ last: memory.last, modes: latest(memory.modes), turns: latest(memory.turns) })); } catch (_) { /* full, or none */ }
     }
 
     function setAuraMode(mode) {
@@ -47,27 +49,30 @@
         drawAuraWindows(conversation);
     }
 
-    // The window or the page goes while Aura works. The server ends the turn then, and nobody is there to say it.
-    function rememberAuraCut(running) {
-        const { conversation, connection } = running;
-        if (!connection || !conversation.id) return;
-        changeAuraMemory(memory => { memory.cut.set(conversation.id, [...new Set([...(memory.cut.get(conversation.id) || []).slice(-20), auraTurnNumber(running)])]); });
+    // How a turn was sent is not in the store of the server, and neither is that its window went away: the server ends it then, and
+    // nobody is there to say it. more: { cut: true } for that. It is kept from the beginning, because a page can go without a word.
+    function rememberAuraTurn({ turn, conversation }, more = {}) {
+        if (!conversation.id) return;
+        changeAuraMemory(({ turns }) => {
+            const others = (turns.get(conversation.id) || []).filter(entry => entry.key !== turn.sentAt);
+            turns.delete(conversation.id); // The one used last stands last and stays longest.
+            turns.set(conversation.id, [...others, { key: turn.sentAt, mark: AURA_HISTORY.markOf(turn.user.text), at: turn.at || 0, mode: turn.request.mode, ...more }].slice(-AURA_MEMORY_TURNS));
+        });
     }
 
-    // Among those that the server has.
-    function auraTurnNumber({ conversation, turn }) { return conversation.turns.filter(item => item.heard || item === turn).indexOf(turn) + 1; }
-
-    // The window can go before the server has the words of a turn. Its number then belongs to the next one.
-    function forgetAuraCuts({ id }, last) {
-        const cuts = readAuraMemory().cut.get(id) || [];
-        if (cuts.some(number => number > last)) changeAuraMemory(memory => { memory.cut.set(id, cuts.filter(number => number <= last)); });
+    // It has ended well. The same words from before that the server has never got go as well: they would fit this one.
+    function forgetAuraTurn({ turn, conversation }) {
+        const mark = AURA_HISTORY.markOf(turn.user.text);
+        const known = readAuraMemory().turns.get(conversation.id) || [];
+        const left = known.filter(entry => entry.key !== turn.sentAt && (entry.mark !== mark || entry.at));
+        if (left.length < known.length) changeAuraMemory(({ turns }) => { if (left.length) turns.set(conversation.id, left); else turns.delete(conversation.id); });
     }
 
     /* ---- The one that is shown ---- */
 
     function newConversation(workspaceId, id = '', title = '') {
         const { last, modes } = readAuraMemory();
-        return { id, workspaceId, title, mode: modes.get(id) || last, turns: [], shown: AURA_SHOWN, phase: '', error: null, since: 0, running: null, remote: null, endedAt: 0 };
+        return { id, workspaceId, title, mode: modes.get(id) || last, turns: [], shown: AURA_SHOWN, phase: '', error: null, since: 0, readAt: 0, running: null, endedAt: 0 };
     }
 
     function conversationOf(workspaceId, id, title = '') {
@@ -89,7 +94,8 @@
         return Array.from(instances.values()).filter(instance => isLiveInstance(instance) && instance.aura.conversation === conversation);
     }
 
-    // Every window that shows it, and the one whose turn it is: that one may show another conversation meanwhile.
+    // Every window that shows it, and the one whose turn it is: that one may show another conversation meanwhile. What cannot be
+    // drawn in one of them stops neither the others nor the turn.
     function drawAuraWindows(conversation) {
         const { running } = conversation;
         new Set([...auraWindows(conversation), ...(running && isLiveInstance(running.instance) ? [running.instance] : [])]).forEach(instance => runWithInstance(instance, renderAura));
@@ -129,10 +135,10 @@
     /* ---- Reading ---- */
 
     // Reads what the server has, also what other windows have added. Nothing is invented: it keeps no steps, so a turn from before
-    // has none.
-    async function loadConversation(conversation) {
+    // has none. What becomes of the turns that this page knows is the table at the start of aura-history-model.js.
+    // quiet: nobody has asked for it, so a server that does not answer is no news.
+    async function loadConversation(conversation, { quiet = false } = {}) {
         if (!conversation.id || conversation.running || conversation.phase === 'loading') return;
-        const known = conversation.turns.length;
         Object.assign(conversation, { phase: 'loading', error: null, since: Date.now() });
         drawAuraWindows(conversation);
         setTimeout(() => { if (conversation.phase === 'loading') drawAuraWindows(conversation); }, AURA_LOAD_NOTE_MS + 20);
@@ -148,30 +154,62 @@
         if (error && error.code === 'conversation_not_found') {
             // Never written in, or deleted by somebody else. What this page has seen of it stays readable until the next message.
             if (!conversation.turns.length) forgetConversation(conversation);
+        } else if (error && quiet) {
+            watchLastAuraTurn(conversation, undefined, []);
         } else if (error && error.code !== 'workspace_changed') {
             Object.assign(conversation, { phase: 'failed', error });
         } else if (read) {
-            const [{ messages, title }, { checkpoints }] = read;
-            const own = (checkpoints || []).filter(checkpoint => checkpoint.conversation_id === conversation.id);
-            const stored = AURA_MODEL.storedTurns(messages, own, readAuraMemory().cut.get(conversation.id));
-            forgetAuraCuts(conversation, stored.length);
-            const turns = AURA_MODEL.mergeTurns(conversation.turns.slice(0, known), stored, conversation.turns.slice(known));
-            conversation.turns = turns.map(turn => (turn.user ? turn : Object.assign(turn, {
-                id: ++auraTurnIds, user: { text: turn.text, chips: [] }, request: { text: turn.text, mode: turn.checkpointId ? 'agent' : 'ask', attachments: [], intent: '' }, took: 0
-            })));
-            conversation.title = title || conversation.title;
-            if (!conversation.running && isAuraCheckpointOpen(own, conversation.id)) noteAuraElsewhere(conversation, true);
+            try { takeAuraMessages(conversation, ...read); } catch (err) {
+                console.error('Code Studio: a conversation cannot be read', err);
+                Object.assign(conversation, { phase: 'failed', error: aiError('conversations_failed', 500) });
+            }
         }
         drawAuraWindows(conversation);
-        auraWindows(conversation).forEach(instance => runWithInstance(instance, refreshHeads));
+        auraWindows(conversation).forEach(instance => runWithInstance(instance, () => {
+            refreshHeads();
+            followAuraDraft();
+        }));
+    }
+
+    function takeAuraMessages(conversation, { messages, title, running }, { checkpoints }) {
+        const own = (Array.isArray(checkpoints) ? checkpoints : []).filter(checkpoint => checkpoint && checkpoint.conversation_id === conversation.id);
+        const stored = AURA_HISTORY.storedTurns(messages, own, readAuraMemory().turns.get(conversation.id));
+        conversation.turns = AURA_HISTORY.mergeTurns(conversation.turns, stored).map(turn => (turn.user ? turn : asAuraTurn(turn)));
+        Object.assign(conversation, { title: title || conversation.title, readAt: Date.now() });
+        watchLastAuraTurn(conversation, running, own);
+    }
+
+    // A turn as the log and "send again" take it. mode is '' when nobody knows how it was sent, see auraResendLabel().
+    function asAuraTurn(turn) {
+        return Object.assign(turn, { id: ++auraTurnIds, user: { text: turn.text, chips: [] }, request: { text: turn.text, mode: turn.mode, attachments: [], intent: '' }, took: 0, sentAt: 0 });
+    }
+
+    // The last question has no answer: somebody may still work on it, here or elsewhere. As long as nobody knows, the page looks
+    // again by itself.
+    function watchLastAuraTurn(conversation, running, checkpoints) {
+        const turn = conversation.turns.at(-1);
+        if (conversation.running) return;
+        if (running === true) {
+            noteAuraElsewhere(conversation);
+            return;
+        }
+        if (!turn || turn.closed || !['cut', 'silent'].includes(AURA_HISTORY.lifeOf(turn))) return;
+        const checkpoint = turn.checkpointId && checkpoints.find(({ id }) => id === turn.checkpointId);
+        const session = auraSessionOf(conversation);
+        const beganAt = turn.at || turn.sentAt || Date.now();
+        const fate = AURA_HISTORY.fateOf({ running, checkpoint: checkpoint ? checkpoint.state : '', quiet: session ? Date.now() - session.heardAt : Infinity, age: Date.now() - beganAt });
+        if (fate === 'over') {
+            if (forgetAuraSession(conversation)) drawAuraWork(conversation.workspaceId);
+        } else if (fate === 'unsure' || !session || session.doubt) noteAuraElsewhere(conversation, { kept: !!checkpoint && fate === 'runs', doubt: fate === 'unsure', beganAt });
     }
 
     // It is gone. Whoever shows it gets an empty one, with the same mode.
     function forgetConversation(conversation) {
+        forgetAuraSession(conversation);
         auraConversations.delete(`${conversation.workspaceId}:${conversation.id}`);
         changeAuraMemory(memory => {
             memory.modes.delete(conversation.id);
-            memory.cut.delete(conversation.id);
+            memory.turns.delete(conversation.id);
         });
         auraWindows(conversation).forEach(instance => runWithInstance(instance, () => {
             showConversation(Object.assign(newConversation(conversation.workspaceId), { mode: conversation.mode }));
@@ -221,12 +259,12 @@
         else if (!list.items) items.push(...(Date.now() - list.since < AURA_LOAD_NOTE_MS ? [] : [{ key: 'loading', text: tr('codeStudio.loading', 'Loading…') }]));
         else if (!list.items.length) items.push({ key: 'empty', text: tr('codeStudio.auraNoConversations', 'Nothing has been said in this workspace yet.') });
         else {
-            AURA_MODEL.conversationGroups(list.items).forEach(group => items.push({ key: 'head-' + group.id, head: names[group.id] },
+            AURA_HISTORY.conversationGroups(list.items).forEach(group => items.push({ key: 'head-' + group.id, head: names[group.id] },
                 ...group.items.map(item => ({ key: 'c-' + item.id, item, day: group.id !== 'older' }))));
         }
         const { activeElement } = document;
         const lost = rows.contains(activeElement) || activeElement === list.handle.body;
-        syncChildren(rows, items, createConversationRow, updateConversationRow);
+        syncAuraParts(rows, items, createConversationRow, updateConversationRow, ({ item, head, text }) => (item ? item.title : head || text));
         if (lost && !rows.contains(document.activeElement)) (rows.querySelector('.is-active') || rows.querySelector('.cs-aura-conversation') || list.handle.body).focus({ preventScroll: true });
         list.handle.reposition();
     }
@@ -269,7 +307,8 @@
             return;
         }
         const known = auraConversations.get(`${state.workspaceId}:${item.id}`);
-        const works = !!known && !!(known.running || known.remote);
+        const session = auraSessionOf({ workspaceId: state.workspaceId, id: item.id });
+        const works = !!(known && known.running) || !!(session && !session.doubt) || item.running === true;
         const active = state.aura.conversationId === item.id;
         const [open, remove] = row.children;
         const [icon, label, time] = open.children;
@@ -278,12 +317,12 @@
         setAttribute(open, 'aria-current', active ? 'true' : null);
         icon.classList.toggle('is-running', works);
         setIcon(icon, works ? '' : active ? 'check' : 'ask', 14);
-        setText(label, title);
-        setAttribute(open, 'title', title);
+        setSignText(label, title);
+        setAttribute(open, 'title', signText(title));
         const at = new Date(item.last_active_at || item.created_at);
         setText(time, Number.isNaN(at.getTime()) ? '' : new Intl.DateTimeFormat(document.documentElement.lang || undefined, day ? { timeStyle: 'short' } : { day: 'numeric', month: 'short' }).format(at));
         setAttribute(remove, 'title', tr('desktop.delete', 'Delete'));
-        setAttribute(remove, 'aria-label', tr('codeStudio.auraDeleteConversation', 'Delete “{{title}}”', { title }));
+        setAttribute(remove, 'aria-label', tr('codeStudio.auraDeleteConversation', 'Delete “{{title}}”', { title: signText(title) }));
     }
 
     function moveInConversations(event, rows) {
@@ -309,7 +348,7 @@
         if (!item) return;
         const ask = requestsOf(target);
         const answer = await askChoice({
-            title: tr('codeStudio.auraDeleteTitle', 'Delete this conversation?'), details: [item.title || tr('codeStudio.auraUntitled', 'Without a title')], prose: true,
+            title: tr('codeStudio.auraDeleteTitle', 'Delete this conversation?'), details: [signText(item.title || tr('codeStudio.auraUntitled', 'Without a title'))], prose: true,
             message: tr('codeStudio.auraDeleteText', 'What was said is gone for good. Your files stay as they are.'), focus: 'cancel',
             choices: [{ id: 'delete', kind: 'danger', icon: 'trash', label: tr('desktop.delete', 'Delete') }]
         });

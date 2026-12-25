@@ -16,10 +16,9 @@
     const CHECKPOINT_TABS_MOST = 12;     // so many comparisons open with one click
     const checkpointURL = (id, more = '') => '/api/code-studio/checkpoints/' + encodeURIComponent(id) + more;
 
-    // Keeps how the files are now, before Aura begins: resolves with { id }. label: the first words of the task; the server takes
-    // them from the task itself. Rejects when it fails; the task has not begun then, and the user decides whether it goes on
-    // without a way back.
-    async function createCheckpoint(_label) {
+    // Keeps how the files are now, before Aura begins: resolves with { id }. The server names it after the task when that begins.
+    // Rejects when it fails; the task has not begun then, and the user decides whether it goes on without a way back.
+    async function createCheckpoint() {
         const answer = await requestsOf()(() => api('/api/code-studio/checkpoints', { method: 'POST', body: '{}' }));
         if (!answer || !answer.id) throw aiError('checkpoint_unavailable', 503);
         return { id: String(answer.id) };
@@ -152,7 +151,7 @@
     // After a turn that was stopped nobody says that its files are compared: the card asks.
     on('agent-turn', ({ phase }) => {
         if (phase === 'end') turnsOfFilesAreOld();
-        checkpointStore().entries.forEach(entryChanged);
+        windowsOnWorkspace(state.workspaceId).forEach(instance => runWithInstance(instance, drawCheckpoints));
     });
 
     // A card stays true while its files are changed by others.
@@ -197,11 +196,6 @@
 
     function keptChangesText() { return tr('codeStudio.changesKept', 'Kept. Single files are in the timeline.'); }
 
-    // Aura writes files in one of the windows: another state of them would take her by surprise, and she the user.
-    function auraWritesHere() { return windowsOnWorkspace(state.workspaceId).find(instance => instance.aura.running) || null; }
-
-    function auraBusyText() { return tr('codeStudio.auraStillWorks', 'Aura is still working.'); }
-
     // Says why not, when something is in the way.
     function mayActOnCheckpoint(entry) {
         if (entry.busy || entry.over) return false;
@@ -217,8 +211,15 @@
         const here = sameWorkspace(target);
         const rows = CHECKPOINT_MODEL.openFiles(entry.checkpoint).filter(file => !path || file.path === path);
         if (!mayActOnCheckpoint(entry) || (!rows.length && !CHECKPOINT_MODEL.canReset(entry.checkpoint))) return;
-        if (auraWritesHere()) {
+        if (auraInTheWay()) {
             tellAuraBusy();
+            return;
+        }
+        // The buttons go by what the page has heard. Before the question the server is asked as well.
+        const working = await findAuraAtWork(target.workspaceId);
+        if (!here() || entry.busy || entry.over) return;
+        if (working) {
+            runWithInstance(target, () => tellAuraBusy());
             return;
         }
         const { tabs, names } = await unsavedTexts(target, rows.flatMap(file => [file.path, file.from]).filter(Boolean).map(name => ({ path: name })));
@@ -229,16 +230,6 @@
         runWithInstance(target, () => runReset(entry, rows, { all: !path }));
     }
 
-    function tellAuraBusy() {
-        showNotice({
-            text: auraBusyText(), detail: tr('codeStudio.resetWaits', 'Nothing can be reset until she is done.'),
-            actions: [{ id: 'stop', label: tr('codeStudio.stop', 'Stop'), icon: 'stop', run: () => {
-                const working = auraWritesHere();
-                if (working) runWithInstance(working, stopAura);
-            } }]
-        });
-    }
-
     // rows: what the user has agreed to. all: those are all there are, and folders without files go along. unchangedOnly: what
     // others have changed since is left out without another question.
     async function runReset(entry, rows, { all = false, force = false, unchangedOnly = false } = {}) {
@@ -247,15 +238,29 @@
         const { workspaceId } = target;
         const body = { ...(all ? {} : { paths: rows.map(file => file.path) }), ...(force ? { force: true } : {}) };
         beginCheckpointWork(entry, 'reset');
+        const end = beginReset(workspaceId); // From here on no turn begins, so one that is not there now does not come either.
         let answer = null;
         let failure = null;
+        let working = null;
         try {
-            answer = await ask(() => api(checkpointURL(entry.id, '/restore'), { method: 'POST', body: JSON.stringify(body) })) || {};
+            working = await findAuraAtWork(workspaceId);
+            if (!working) answer = await ask(() => api(checkpointURL(entry.id, '/restore'), { method: 'POST', body: JSON.stringify(body) })) || {};
         } catch (err) {
             failure = err;
+            if (AURA_IN_THE_WAY.includes(err.code)) await findAuraAtWork(workspaceId); // Whoever it is can be stopped.
         }
         entry.busy = '';
+        end();
         if (!isLiveInstance(target)) return;
+        const refused = failure && AURA_IN_THE_WAY.includes(failure.code) ? failure : null;
+        if (working || refused) {
+            // The card is as it was, so the same button does it when she is done.
+            runWithInstance(target, () => {
+                entryChanged(entry);
+                tellAuraBusy(refused);
+            });
+            return;
+        }
         if (failure && failure.code === 'workspace_changed') {
             // The server has done it all the same: what it kept can be brought back once the workspace shows again.
             if (failure.answer) runWithInstance(target, () => keepUndo(workspaceId, resetNotice(entry, rows, failure.answer)));
@@ -297,14 +302,15 @@
         const kept = Array.isArray(answer.kept) ? answer.kept.map(item => item.path) : [];
         const folders = Array.isArray(answer.kept_folders) ? answer.kept_folders : [];
         const done = formatNumber(restored.length);
+        const known = entry.checkpoint ? entry.checkpoint.files : [];
         const text = !restored.length && failed.length ? tr('codeStudio.resetNothing', 'Nothing was reset')
             : failed.length ? tr('codeStudio.resetSome', '{{done}} of {{count}} files reset', { done, count: formatNumber(restored.length + failed.length) })
-            : restored.length === 1 ? tr('codeStudio.resetDoneOne', '{{name}} is as it was before the task', { name: baseName(restored[0]) })
+            : restored.length === 1 ? tr('codeStudio.resetDoneOne', '{{name}} is as it was before the task', { name: checkpointName(restored[0], known) })
             : !restored.length ? tr('codeStudio.resetDoneAll', 'Reset') : tr('codeStudio.resetDone', '{{count}} files are as they were before the task', { count: done });
         const detail = [
             failed.length ? tr('codeStudio.resetSeeCard', 'The card says why.') : '',
-            kept.length ? tr('codeStudio.resetUndoes', 'Undo brings back what was changed after Aura: {{names}}.', { names: fileNames(kept) }) : '',
-            folders.length ? tr('codeStudio.resetFolderStays', 'This folder stays, because something else is in it: {{names}}.', { names: fileNames(folders) }) : ''
+            kept.length ? tr('codeStudio.resetUndoes', 'Undo brings back what was changed after Aura: {{names}}.', { names: checkpointNames(kept, known) }) : '',
+            folders.length ? tr('codeStudio.resetFolderStays', 'This folder stays, because something else is in it: {{names}}.', { names: checkpointNames(folders) }) : ''
         ].filter(Boolean).join(' ');
         return { text, detail, tone: failed.length ? 'warning' : 'success', answers: [answer] };
     }
@@ -330,7 +336,9 @@
 
     /* ---- The questions ---- */
 
-    const resetRow = (file, end = '') => `<li class="cs-reset-row" title="${esc(searchResultLabel(file.path))}">${fileBadge(file.path)}<span class="cs-row-label">${esc(searchResultLabel(file.path))}</span>${end ? `<span class="cs-row-end">${esc(end)}</span>` : ''}</li>`;
+    const checkpointPath = path => signText(searchResultLabel(path));
+
+    const resetRow = (file, end = '') => `<li class="cs-reset-row" title="${esc(checkpointPath(file.path))}">${fileBadge(file.path)}<span class="cs-row-label">${esc(checkpointPath(file.path))}</span>${end ? `<span class="cs-row-end">${esc(end)}</span>` : ''}</li>`;
 
     function resetList(rows, ends) {
         return `<ul class="cs-ask-list cs-reset-list"${rows.length > 7 ? ' tabindex="0"' : ''}>${rows.map(file => resetRow(file, ends(file))).join('')}</ul>`;
@@ -342,36 +350,38 @@
         switch (file.kind) {
             case 'created': return tr('codeStudio.resetDeletes', 'is deleted');
             case 'deleted': return tr('codeStudio.resetBringsBack', 'comes back');
-            case 'moved': return tr('codeStudio.resetMovesBack', 'back to {{path}}', { path: searchResultLabel(file.from) });
+            case 'moved': return tr('codeStudio.resetMovesBack', 'back to {{path}}', { path: checkpointPath(file.from) });
             default: return '';
         }
     }
 
     function askReset(entry, rows, unsaved) {
         const one = rows.length === 1 ? rows[0] : null;
+        const all = entry.checkpoint.files;
         const stays = rows.filter(file => !file.restorable);
         const noCopy = rows.filter(CHECKPOINT_MODEL.leavesNoCopy);
         const stale = rows.filter(file => file.stale && file.restorable);
         const effect = one && {
             created: tr('codeStudio.resetCreatedHint', 'Aura has made this file. It is deleted.'), deleted: tr('codeStudio.resetDeletedHint', 'Aura has deleted this file. It comes back.'),
-            moved: tr('codeStudio.resetMovedHint', 'Afterwards it is called {{path}} again.', { path: searchResultLabel(one.from) })
+            moved: tr('codeStudio.resetMovedHint', 'Afterwards it is called {{path}} again.', { path: checkpointPath(one.from) })
         }[one.kind];
         const lines = [
             !rows.length ? tr('codeStudio.resetFoldersHint', 'Aura has made or deleted folders. They are as before afterwards.')
                 : one ? effect || tr('codeStudio.resetHintOne', 'Afterwards it is as it was before the task.') : tr('codeStudio.resetHint', 'Afterwards they are as they were before the task.'),
-            unsaved.length ? tr('codeStudio.resetUnsaved', 'What is not saved stays in its tab: {{names}}.', { names: fileNames(unsaved) }) : '',
-            stale.length ? tr('codeStudio.resetStale', 'Changed since then: {{names}}. You are asked again before that is lost.', { names: fileNames(stale) }) : '',
-            noCopy.length ? tr('codeStudio.resetNoCopy', 'Of what Aura has made there is no copy afterwards: {{names}}.', { names: fileNames(noCopy) }) : '',
-            stays.length ? tr('codeStudio.resetStays', 'The old content was never kept, so this stays as it is: {{names}}.', { names: fileNames(stays) }) : ''
+            unsaved.length ? tr('codeStudio.resetUnsaved', 'What is not saved stays in its tab: {{names}}.', { names: checkpointNames(unsaved, all) }) : '',
+            stale.length ? tr('codeStudio.resetStale', 'Changed since then: {{names}}. You are asked again before that is lost.', { names: checkpointNames(stale, all) }) : '',
+            noCopy.length ? tr('codeStudio.resetNoCopy', 'Of what Aura has made there is no copy afterwards: {{names}}.', { names: checkpointNames(noCopy, all) }) : '',
+            stays.length ? tr('codeStudio.resetStays', 'The old content was never kept, so this stays as it is: {{names}}.', { names: checkpointNames(stays, all) }) : '',
+            auraDoubtsIn(state.workspaceId).length ? tr('codeStudio.resetDoubt', 'Whether Aura still works on a question from before, this page does not know. What she writes afterwards stays.') : ''
         ].filter(Boolean);
         return openStudioDialog({
             role: 'alertdialog', className: 'cs-ask cs-reset', cancelValue: false,
             markup: `<h2 class="cs-ask-title" data-dialog-title>${esc(!rows.length ? tr('codeStudio.resetFoldersTitle', 'Reset the folders?')
-                    : one ? tr('codeStudio.resetTitleOne', 'Reset {{name}}?', { name: baseName(one.path) }) : tr('codeStudio.resetTitle', 'Reset {{count}} files?', { count: formatNumber(rows.length) }))}</h2>
+                    : one ? tr('codeStudio.resetTitleOne', 'Reset {{name}}?', { name: checkpointName(one.path, all) }) : tr('codeStudio.resetTitle', 'Reset {{count}} files?', { count: formatNumber(rows.length) }))}</h2>
                 <div data-dialog-text>${lines.map(line => `<p>${esc(line)}</p>`).join('')}</div>
                 ${rows.length > 1 ? resetList(rows, resetEffect) : ''}
-                <div class="cs-modal-actions"><button type="button" class="cs-btn is-danger" data-choice="reset">${csIcon('checkpoint-reset', 15)}<span>${esc(tr('codeStudio.changesReset', 'Reset'))}</span></button>
-                    <button type="button" class="cs-btn" data-choice="cancel" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button></div>`,
+                <div class="cs-modal-actions"><button type="button" class="cs-btn" data-choice="cancel" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
+                    <button type="button" class="cs-btn is-danger" data-choice="reset">${csIcon('checkpoint-reset', 15)}<span>${esc(tr('codeStudio.changesReset', 'Reset'))}</span></button></div>`,
             wire(box, close) {
                 box.querySelector('[data-choice="reset"]').addEventListener('click', () => close(true));
                 box.querySelector('[data-cancel]').addEventListener('click', () => close(false));
@@ -388,21 +398,21 @@
         const lines = [
             count === 1 ? tr('codeStudio.resetConflictHintOne', 'A reset also takes back what came after Aura.') : tr('codeStudio.resetConflictHint', 'A reset also takes back what came after Aura in them.'),
             goesToHistory ? tr('codeStudio.resetConflictKept', 'How they are now goes into their local history first.') : '',
-            others.length ? tr('codeStudio.resetConflictOthers', 'This is not from Aura and stays where it is, and with it the folder: {{names}}.', { names: fileNames(others) }) : ''
+            others.length ? tr('codeStudio.resetConflictOthers', 'This is not from Aura and stays where it is, and with it the folder: {{names}}.', { names: checkpointNames(others) }) : ''
         ].filter(Boolean);
-        const tick = item => `<li><label class="cs-reset-tick"><input type="checkbox" data-tick="${esc(item.row)}">${fileBadge(item.path)}<span class="cs-reset-lost"><span>${esc(searchResultLabel(item.path))}</span><small>${esc([
+        const tick = item => `<li><label class="cs-reset-tick"><input type="checkbox" data-tick="${esc(item.row)}">${fileBadge(item.path)}<span class="cs-reset-lost"><span>${esc(checkpointPath(item.path))}</span><small>${esc([
             item.changed ? tr('codeStudio.resetLostChanged', 'changed since then') : tr('codeStudio.resetLostMade', 'made by Aura'), keptReasonText(item.reason)].filter(Boolean).join('. '))}</small></span></label></li>`;
         return openStudioDialog({
             role: 'alertdialog', className: 'cs-ask cs-reset', cancelValue: null,
-            markup: `<h2 class="cs-ask-title" data-dialog-title>${esc(count === 1 ? tr('codeStudio.resetConflictTitleOne', '{{name}} was changed since then', { name: baseName(changed[0].path) })
+            markup: `<h2 class="cs-ask-title" data-dialog-title>${esc(count === 1 ? tr('codeStudio.resetConflictTitleOne', '{{name}} was changed since then', { name: checkpointName(changed[0].path) })
                     : tr('codeStudio.resetConflictTitle', '{{count}} files were changed since then', { count: formatNumber(count) }))}</h2>
                 <div data-dialog-text>${lines.map(line => `<p>${esc(line)}</p>`).join('')}</div>
                 ${count > 1 ? resetList(changed, () => '') : ''}
                 ${lost.length || more ? `<div class="cs-reset-gone" data-cs-tone="warning"><p>${csIcon('warning', 15)}<span><b>${esc(tr('codeStudio.resetLostTitle', 'Of these there is no copy afterwards.'))}</b> ${esc(tr('codeStudio.resetLostHint', 'Without a tick the file stays as it is.'))}</span></p>
                     <ul${lost.length > 4 ? ' tabindex="0"' : ''}>${lost.map(tick).join('')}${more ? `<li><label class="cs-reset-tick"><input type="checkbox" data-tick-more><span>${esc(tr('codeStudio.resetLostMore', 'And {{count}} more that have no name here', { count: formatNumber(more) }))}</span></label></li>` : ''}</ul></div>` : ''}
-                <div class="cs-modal-actions">${safe.length ? `<button type="button" class="cs-btn is-primary" data-choice="unchanged">${esc(tr('codeStudio.resetUnchanged', 'Only the unchanged'))}</button>` : ''}
+                <div class="cs-modal-actions"><button type="button" class="cs-btn" data-choice="cancel" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
                     <button type="button" class="cs-btn is-danger" data-choice="all">${esc(safe.length ? tr('codeStudio.resetThese', 'These as well') : tr('codeStudio.resetAnyway', 'Reset anyway'))}</button>
-                    <button type="button" class="cs-btn" data-choice="cancel" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button></div>`,
+                    ${safe.length ? `<button type="button" class="cs-btn is-primary" data-choice="unchanged">${esc(tr('codeStudio.resetUnchanged', 'Only the unchanged'))}</button>` : ''}</div>`,
             wire(box, close) {
                 const answer = force => ({ force, ticked: new Set(Array.from(box.querySelectorAll('[data-tick]:checked'), input => input.dataset.tick)) });
                 const agreed = () => !more || box.querySelector('[data-tick-more]').checked;
@@ -446,6 +456,6 @@
         ['checkpoint-review', () => tr('codeStudio.changesReviewCommand', "Look at Aura's changes"), { icon: 'compare', why: () => noChangesOfAura(), when: () => !!lastChanges(), run: () => reviewChanges(lastChanges()) }],
         ['checkpoint-keep', () => tr('codeStudio.changesKeepCommand', "Keep Aura's changes"), { icon: 'check', writes: true, why: () => noChangesOfAura(), when: () => !!lastChanges(), run: () => keepChanges(lastChanges()) }],
         ['checkpoint-reset', () => tr('codeStudio.changesResetCommand', "Reset Aura's changes…"), {
-            icon: 'checkpoint-reset', writes: true, why: () => (lastChanges() ? auraBusyText() : noChangesOfAura()), when: () => !!lastChanges() && !auraWritesHere(), run: () => resetChanges(lastChanges())
+            icon: 'checkpoint-reset', writes: true, why: () => (lastChanges() ? auraInTheWay() : noChangesOfAura()), when: () => !!lastChanges() && !auraInTheWay(), run: () => resetChanges(lastChanges())
         }]
     ]);

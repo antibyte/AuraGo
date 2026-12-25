@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { pureModel } = require('./commands.fixture.cjs');
 
-const { mark, parts, has, without } = pureModel('hidden-signs.js');
+const { mark, parts, about, has, without } = pureModel('hidden-signs.js');
 const own = value => JSON.parse(JSON.stringify(value));
 const SIGNS = { mark: text => own(mark(text)), parts: text => own(parts(text)), has, without };
 const sign = (...codes) => String.fromCodePoint(...codes);
@@ -30,6 +30,17 @@ test('ordinary texts have none', () => {
     }
     assert.deepEqual(SIGNS.mark(undefined), { text: '', hidden: [] });
     assert.deepEqual(SIGNS.parts(null), []);
+});
+
+test('a text of several lines keeps its line ends, and each sign has a name and a meaning', () => {
+    const text = 'a\n\tb\r\nc\rd' + sign(0x202e) + 'e' + sign(0x200b) + sign(0x202e) + sign(0xe0041) + sign(0x07, 0x3164);
+    const marked = own(mark(text, { lines: true }));
+    assert.equal(marked.text.length, text.length);
+    assert.ok(marked.text.startsWith('a\n\tb\r\nc' + sign(0x2022) + 'd'));
+    assert.deepEqual(marked.hidden.map(([from, to]) => text.slice(from, to).codePointAt(0)), [0x0d, 0x202e, 0x200b, 0x202e, 0xe0041, 0x07, 0x3164]);
+    assert.deepEqual(own(about(text)), [{ sign: 'U+000D', kind: 'control', count: 1 }, { sign: 'U+202E', kind: 'turns', count: 2 }, { sign: 'U+200B', kind: 'narrow', count: 1 }, { sign: 'U+E0041', kind: 'letter', count: 1 },
+        { sign: 'U+0007', kind: 'control', count: 1 }, { sign: 'U+3164', kind: 'empty', count: 1 }]);
+    assert.deepEqual(own(about('ohne')), []);
 });
 
 test('a chain of them behind an emoji is not part of it', () => {
