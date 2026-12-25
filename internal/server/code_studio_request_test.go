@@ -27,6 +27,7 @@ type requestTest struct {
 	*codeStudioKeepBench
 	cookie         *http.Cookie
 	token, tokenID string
+	bearer         bool   // the page uses the token
 	pid, goOn      string // files: the program has begun, and may go on
 	git            func(args ...string) string
 	hash           string // of a second commit
@@ -43,7 +44,7 @@ func newRequestTest(t *testing.T, overSSH bool) *requestTest {
 		"directory": h.handleDirectory, "git/status": h.handleGitStatus, "git/diff": h.handleGitDiff, "git/log": h.handleGitLog, "git/graph": h.handleGitGraph,
 		"git/blame": h.handleGitBlame, "git/show": h.handleGitShow, "git/checkout": h.handleGitCheckout, "git/fetch": h.handleGitFetch, "git/sync": h.handleGitSync,
 		"git/operation": h.handleGitOperation, "git/commit": h.handleGitCommit, "git/stage": h.handleGitStage, "git/stash": h.handleGitStash,
-		"git/branch": h.handleGitBranch, "git/tag": h.handleGitTag, "checkpoints/{id}/restore": h.handleCheckpointRestore} {
+		"git/branch": h.handleGitBranch, "git/tag": h.handleGitTag, "checkpoints/{id}/restore": h.handleCheckpointRestore, "debug/source": h.handleDebugSource} {
 		b.route(path, handler)
 	}
 	b.git = studioGitStart(t, b.root)
@@ -216,6 +217,11 @@ var requestTestRoutes = []struct {
 		body: func(*requestTest) any {
 			return map[string]any{"template": "go-service", "name": "fresh", "dir": "fresh", "git_init": true}
 		}},
+	{name: "source of a library", program: "head", argument: " -c ", method: "GET", path: "debug/source?session=" + dapTestID(1) + "&path=/etc/os-release", unchanged: true,
+		before: func(b *requestTest) {
+			r := b.request(http.MethodGet, "debug/source", nil, b.bearer)
+			b.debugs(1, b.server.codeStudioAccessOf(r, b.one), "/etc/os-release")
+		}},
 }
 
 func TestCodeStudioRoutesNameTheRealCause(t *testing.T) {
@@ -231,6 +237,7 @@ func TestCodeStudioRoutesNameTheRealCause(t *testing.T) {
 						t.Skip("the long readings watch the login in another package")
 					}
 					b := newRequestTest(t, overSSH)
+					b.bearer = event.bearer
 					if route.before != nil {
 						route.before(b)
 					}

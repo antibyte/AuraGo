@@ -143,6 +143,7 @@ func registerCodeStudioRoutes(mux *http.ServeMux, s *Server) {
 	mux.HandleFunc("/api/code-studio/ports", codeStudioRoute(handlers.handlePorts))
 	mux.HandleFunc("/api/code-studio/ports/{port}/open", codeStudioRoute(handlers.handlePortOpen))
 	mux.HandleFunc("/api/code-studio/dap", handlers.handleDAP)
+	mux.HandleFunc("/api/code-studio/debug/source", codeStudioRoute(handlers.handleDebugSource))
 	mux.HandleFunc("/api/code-studio/tools", codeStudioRoute(handlers.handleTools))
 	mux.HandleFunc("/api/code-studio/start", codeStudioRoute(handlers.handleStart))
 	mux.HandleFunc("/api/code-studio/container/update", codeStudioRoute(handlers.handleContainerUpdate))

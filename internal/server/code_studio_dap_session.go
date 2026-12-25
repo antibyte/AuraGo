@@ -60,6 +60,7 @@ type codeStudioDAPSession struct {
 	folder  atomic.Pointer[string] // with the socket it listens on instead of a port; nil without one
 	relay   *codeStudioDAPRelay    // the other way to that socket, nil for Delve
 	paths   *codeStudioDAPPaths
+	sources codeStudioDAPSources // outside of the workspace, named by the adapter
 }
 
 // debugCodeStudioProgram runs a debug session for the page that starts the program. When it

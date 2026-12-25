@@ -87,6 +87,7 @@ func TestCodeStudioReadsChangeNothing(t *testing.T) {
 					t.Errorf("GET %s = %d %s", path, w.Code, w.Body.String())
 				}
 			}
+			u.refused(t, "GET debug/source", u.send(http.MethodGet, "debug/source?session="+dapTestID(1)+"&path=/usr/x.go", "", nil), http.StatusNotFound, "debug_session_unknown", "")
 			// What a foreign page can send. It cannot read the answer, but must not set anything off.
 			foreign := http.Header{"Origin": {"http://evil.example"}, "Connection": {"Upgrade"}, "Upgrade": {"websocket"},
 				"Sec-Websocket-Version": {"13"}, "Sec-Websocket-Key": {"x3JJHMbDL1EzLkh9GBhXDw=="}}

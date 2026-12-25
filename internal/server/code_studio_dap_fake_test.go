@@ -39,7 +39,8 @@ type dapTestServer struct {
 	header       http.Header      // of the pages, for example a cookie
 
 	mu       sync.Mutex
-	commands [][]string // run besides the adapters, for example rm
+	commands [][]string                            // run besides the adapters, for example rm
+	source   func(x *processTestExec, path string) // plays the program that reads a file outside of the workspace
 }
 
 // dapTestDocker hides the address of the fake engine: it is not the one of the settings.
@@ -116,6 +117,11 @@ func (env *dapTestServer) play(t *testing.T) {
 				a.ready()
 			}
 			env.adapters <- a
+		case slices.Contains(x.Cmd, "aurago-source"):
+			env.mu.Lock()
+			source := env.source
+			env.mu.Unlock()
+			go source(x, x.Cmd[len(x.Cmd)-2])
 		case slices.Contains(x.Cmd, "-S"):
 			go tunnelTestHelper(x)
 		default:

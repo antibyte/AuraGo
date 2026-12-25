@@ -1,6 +1,7 @@
 package server
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"log/slog"
@@ -139,7 +140,7 @@ func newDAPImage(t *testing.T) *dapImage {
 	if err != nil {
 		t.Fatal(err)
 	}
-	name := "aurago-dap-it-" + nonce[:12]
+	name := cmp.Or(os.Getenv("AURAGO_STUDIO_CONTAINER"), "aurago-dap-it-"+nonce[:12])
 	// The same isolation as the managed Code Studio container.
 	id := strings.TrimSpace(codeStudioLSPDockerCLI(t, nil, "run", "-d", "--name", name, "--network", "none", "--user", "developer",
 		"--security-opt", "no-new-privileges:true", "--cap-drop", "ALL", "--cap-add", "CHOWN", "--cap-add", "FOWNER",
@@ -331,7 +332,7 @@ func dapImageProgram(t *testing.T, adapter string, id int, project, file, stopIn
 // TestCodeStudioDAPRealImage debugs Go, Python and TypeScript in a container of a real Code
 // Studio image, from the socket of the page to the program. It is opt-in: AURAGO_STUDIO_IMAGE
 // names the image, AURAGO_STUDIO_DOCKER_HOST overrides the Docker endpoint. The docker CLI
-// creates and removes the container.
+// creates and removes the container; AURAGO_STUDIO_CONTAINER gives it a name of your choice.
 //
 // Its first question is whether Delve may use ptrace in the container as it is secured today.
 // The answer is the line with VERDICT; -run 'TestCodeStudioDAPRealImage/go$' asks only that.
