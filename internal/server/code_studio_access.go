@@ -31,6 +31,7 @@ const (
 type codeStudioAccess struct {
 	server  *Server
 	remote  bool // an SSH workspace: no Docker, but an administrator
+	reads   bool // for beginCodeStudioReading: what is read-only may be read
 	bearer  bool
 	token   string // of a bearer
 	session string // the cookie of anybody else, empty when the login is switched off
@@ -49,7 +50,7 @@ func (s *Server) codeStudioAccessOf(r *http.Request, workspace string) *codeStud
 	return a
 }
 
-// allowed reports whether a program may still be used in the workspace.
+// allowed reports whether the workspace may still be used.
 func (a *codeStudioAccess) allowed() bool { return a.refusal() == nil }
 
 // refusal returns why not.
@@ -76,17 +77,20 @@ func (a *codeStudioAccess) refusal() *codeStudioRemoteError {
 		return forbidden("desktop_disabled", "The desktop is switched off.")
 	case !desktop.CodeStudio.Enabled:
 		return codeStudioSwitchedOff()
-	case desktop.ReadOnly:
+	case desktop.ReadOnly && !a.reads:
 		return forbidden("desktop_readonly", "The desktop is read-only.")
 	case !a.remote && !docker.Enabled:
 		return forbidden("docker_disabled", "Docker is switched off.")
-	case !a.remote && docker.ReadOnly:
+	case !a.remote && docker.ReadOnly && !a.reads:
 		return forbidden("docker_readonly", "Docker is read-only.")
 	}
 	if a.bearer {
 		scope := desktopScopeWrite
-		if a.remote {
+		switch {
+		case a.remote:
 			scope = desktopScopeAdmin
+		case a.reads:
+			scope = desktopScopeRead
 		}
 		if !desktopTokenHasScope(s, a.token, scope) {
 			return signedOut

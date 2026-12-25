@@ -723,7 +723,13 @@ Server-owned HTTP and cross-component integration contracts.
   `code_studio_file_copy.go` (`POST file/copy`) and `code_studio_folder_pack.go`
   (`GET download` of a folder) are built on it. A list or an archive that is not complete
   has to say so: the list by its last line, the ZIP by breaking off or by its note file. A
-  copy appears under its name in one step. Verify `TestCodeStudioFileList*`,
+  copy appears under its name in one step. A request that reads for a long time runs behind
+  `beginCodeStudioReading` and writes through `codeStudioLongAnswer`
+  (`code_studio_long_reading.go`): it ends within a second with the login, the token or the
+  setting that has allowed it, also while the page takes nothing, and its program with it.
+  The archive of a folder ends after `codeStudioPackTime` at the latest. What tar prints
+  comes from the host: no name in the ZIP leads out of its folder, and nothing lies behind a
+  link of the archive. Verify `TestCodeStudioLongReading*`, `TestCodeStudioFileList*`,
   `TestCodeStudioFileCopy*` and `TestCodeStudioFolder*` on Linux, and after a change of
   `Stream` or of the image `TestCodeStudioFilesRealImage`.
 - Every error of these routes is `{error, code}` (`code_studio_errors.go`); only the login

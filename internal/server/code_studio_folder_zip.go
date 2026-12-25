@@ -35,8 +35,10 @@ type codeStudioPack struct {
 	zip   *zip.Writer
 	level *codeStudioZipLevel
 	names maphash.Seed
-	seen  map[uint64]struct{} // hashes of the names in the archive; a folder can have millions
-	links []*tar.Header       // more names of files that are in the archive already
+	// seen has hashes of the names in the archive, because a folder can have millions. For a
+	// symbolic link the value is true.
+	seen  map[uint64]bool
+	links []*tar.Header // more names of files that are in the archive already
 
 	complaints codeStudioPackComplaints // by the program that reads the folder
 	special    []string
@@ -46,17 +48,32 @@ type codeStudioPack struct {
 }
 
 func newCodeStudioPack(ctx context.Context, b codeStudioFileBackend, folder string, git bool) *codeStudioPack {
-	p := &codeStudioPack{ctx: ctx, b: b, folder: folder, top: codeStudioPackTop(b, folder), git: git, names: maphash.MakeSeed(), seen: map[uint64]struct{}{}}
+	p := &codeStudioPack{ctx: ctx, b: b, folder: folder, top: codeStudioPackTop(b, folder), git: git, names: maphash.MakeSeed(), seen: map[uint64]bool{}}
 	if rel := codeStudioRelativePath(folder); rel != "" {
 		p.complaints.folders.in = rel + "/"
 	}
 	return p
 }
 
-func (p *codeStudioPack) mark(name string) { p.seen[maphash.String(p.names, name)] = struct{}{} }
+func (p *codeStudioPack) mark(name string, link bool) { p.seen[maphash.String(p.names, name)] = link }
 func (p *codeStudioPack) has(name string) bool {
 	_, ok := p.seen[maphash.String(p.names, name)]
 	return ok
+}
+
+// trusts reports whether an entry can come from tar. The name of another one comes a second
+// time or lies behind a symbolic link of the archive, and a program that unpacks it could
+// follow the link.
+func (p *codeStudioPack) trusts(name string) bool {
+	if p.has(name) {
+		return false
+	}
+	for folder := pathpkg.Dir(name); folder != "." && folder != "/"; folder = pathpkg.Dir(folder) {
+		if p.seen[maphash.String(p.names, "./"+folder)] {
+			return false
+		}
+	}
+	return true
 }
 
 // codeStudioPackName is the name of an entry in the form that find has for it.
@@ -74,7 +91,11 @@ func (p *codeStudioPack) write(out io.Writer, entries *tar.Reader, entry *tar.He
 	p.level = newCodeStudioZipLevel(p.zip)
 	for ; err == nil; entry, err = entries.Next() {
 		name := codeStudioPackName(entry.Name)
-		p.mark(name)
+		if !p.trusts(name) {
+			p.missing = append(p.missing, name)
+			continue
+		}
+		p.mark(name, entry.Typeflag == tar.TypeSymlink)
 		switch entry.Typeflag {
 		case tar.TypeLink:
 			p.links = append(p.links, entry)
@@ -131,7 +152,7 @@ func (p *codeStudioPack) finish(records *bufio.Reader) error {
 			}
 		case section == "special":
 			p.special = append(p.special, record)
-			p.mark(record)
+			p.mark(record, false)
 		case section == "names" && !p.has(record):
 			p.missing = append(p.missing, record)
 		}
@@ -180,7 +201,9 @@ func (p *codeStudioPack) note() error {
 	for path := range p.complaints.folders.known {
 		closed = append(closed, "."+strings.TrimPrefix(path, p.folder))
 	}
-	p.missing = slices.DeleteFunc(p.missing, func(name string) bool { return slices.Contains(closed, name) })
+	p.missing = slices.DeleteFunc(p.missing, func(name string) bool {
+		return p.complaints.folders.known[p.folder+strings.TrimPrefix(name, ".")]
+	})
 	section := func(title string, names []string) {
 		if len(names) == 0 {
 			return
@@ -213,12 +236,26 @@ func (p *codeStudioPack) note() error {
 	return err
 }
 
-// codeStudioZipName replaces bytes that are no UTF-8, and backslashes, which Windows takes
-// for the end of a folder.
+// codeStudioZipWay is what could lead a program that unpacks the archive out of its folder.
+// tar does not print the first one, but the host can be a hostile one.
+var codeStudioZipWay = regexp.MustCompile(`(?:^|/)(?:\.\.(?:/|$)|[A-Za-z]:)`)
+
+// codeStudioZipName replaces bytes that are no UTF-8, backslashes, which Windows takes for the
+// end of a folder, and what leads out of the archive.
 func codeStudioZipName(name string) string {
-	if utf8.ValidString(name) && !strings.Contains(name, `\`) {
+	if utf8.ValidString(name) && !strings.Contains(name, `\`) && !codeStudioZipWay.MatchString(name) {
 		return name
 	}
+	parts := strings.Split(name, "/")
+	for i, part := range parts {
+		switch {
+		case part == "..":
+			parts[i] = "%2E%2E"
+		case codeStudioZipWay.MatchString(part):
+			parts[i] = part[:1] + "%3A" + part[2:]
+		}
+	}
+	name = strings.Join(parts, "/")
 	var clean strings.Builder
 	for i, char := range name {
 		if _, size := utf8.DecodeRuneInString(name[i:]); char == utf8.RuneError && size == 1 || char == '\\' {

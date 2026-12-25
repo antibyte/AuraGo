@@ -98,16 +98,18 @@ func (h codeStudioHandlers) handleFileList(w http.ResponseWriter, r *http.Reques
 	ctx, cancel := context.WithTimeout(reading, codeStudioFileListTime)
 	defer cancel()
 
-	answer := &codeStudioLines{w: w, controller: http.NewResponseController(w)}
+	answer := &codeStudioLines{header: w.Header(), body: newCodeStudioLongAnswer(reading, w, codeStudioFileListStall)}
+	defer answer.body.stop()
 	names := newCodeStudioFileNames(path, limit, func(paths []string) error { return answer.send(map[string]any{"paths": paths}) })
 	code, err := streams.Stream(ctx, codeStudioStream{Stdout: names, Stderr: names.complaints(), Argv: []string{"sh", "-c",
 		codeStudioFileList, "aurago-list", b.Info().Root, codeStudioRelativePath(path)}})
 	if r.Context().Err() != nil {
 		return // the page has left
 	}
+	answer.body.farewell()
 	last, err := names.end(code, err)
 	if reading.Err() != nil {
-		err = h.server.codeStudioAccessOf(r, b.Info().ID).interruption()
+		err = codeStudioReadingEnded(reading)
 	}
 	if err != nil {
 		if !answer.begun {
@@ -121,38 +123,27 @@ func (h codeStudioHandlers) handleFileList(w http.ResponseWriter, r *http.Reques
 	_ = answer.send(last)
 }
 
-// beginCodeStudioReading admits a request that only reads, but for a long time. Its context
-// ends when the settings no longer allow Code Studio.
-func (h codeStudioHandlers) beginCodeStudioReading(r *http.Request, b codeStudioBackend) (context.Context, context.CancelFunc, error) {
-	ctx, done, err := h.server.beginDesktopOperation(withCodeStudioWork(r.Context()), desktopRead)
-	if err != nil {
-		return nil, nil, h.server.codeStudioAccessOf(r, b.Info().ID).interruption()
-	}
-	return ctx, done, nil
-}
-
 // codeStudioLines is an answer of one JSON object in each line. The first one decides that
 // the request has succeeded.
 type codeStudioLines struct {
-	w          http.ResponseWriter
-	controller *http.ResponseController
-	begun      bool
+	header http.Header
+	body   *codeStudioLongAnswer
+	begun  bool
 }
 
 func (l *codeStudioLines) send(value any) error {
 	if !l.begun {
 		l.begun = true
-		l.w.Header().Set("Content-Type", "application/x-ndjson; charset=utf-8")
-		l.w.Header().Set("Cache-Control", "no-store")
-		l.w.Header().Set("X-Accel-Buffering", "no")
+		l.header.Set("Content-Type", "application/x-ndjson; charset=utf-8")
+		l.header.Set("Cache-Control", "no-store")
+		l.header.Set("X-Accel-Buffering", "no")
 	}
-	_ = l.controller.SetWriteDeadline(time.Now().Add(codeStudioFileListStall))
-	encoder := json.NewEncoder(l.w)
+	encoder := json.NewEncoder(l.body)
 	encoder.SetEscapeHTML(false)
 	if err := encoder.Encode(value); err != nil {
 		return err
 	}
-	_ = l.controller.Flush()
+	_ = l.body.Flush()
 	return nil
 }
 
