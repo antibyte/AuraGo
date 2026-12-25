@@ -217,7 +217,7 @@
         const add = (key, text, more) => lines.push({ key, text, ...more });
         const again = trouble && trouble.again && { label: tr('codeStudio.tryAgain', 'Try again'), run: trouble.again };
         if (trouble && trouble.error) {
-            const lost = CHECKPOINT_MODEL.isLost(trouble.error.code) || !trouble.error.status;
+            const lost = trouble.error.code !== 'answer_lost' && (CHECKPOINT_MODEL.isLost(trouble.error.code) || !trouble.error.status);
             const why = errorText(trouble.error);
             const says = why.includes(hostOrContainerText()); // "No connection to dev@host" needs nothing in front of it.
             add('trouble', [lost && !says ? tr('codeStudio.changesLost', 'The connection is lost.') : '', why].filter(Boolean).join(' '), { tone: 'warning', action: again });

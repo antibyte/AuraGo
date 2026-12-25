@@ -175,7 +175,11 @@
         });
         if (answer !== 'delete' || !ask.here()) return;
         try {
-            const { deleted = 0 } = await ask(() => apiClient.deleteHistory(path)) || {};
+            // Of all files nobody can look whether it was done. Asking for it once more does no harm.
+            const { deleted = 0 } = await (path ? askSurely(ask, () => apiClient.deleteHistory(path), async () => {
+                const { versions: left = [] } = await ask(() => apiClient.fileHistory(path));
+                return left.length ? null : { deleted: count };
+            }) : ask(() => apiClient.deleteHistory(path))) || {};
             runWithInstance(target, () => {
                 const { saves } = fileTimeline();
                 if (path) saves.delete(path);

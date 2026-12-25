@@ -237,6 +237,8 @@
         const ask = requestsOf(target);
         const { workspaceId } = target;
         const body = { ...(all ? {} : { paths: rows.map(file => file.path) }), ...(force ? { force: true } : {}) };
+        const at = runsNow();
+        const replaced = force ? rows.filter(file => file.stale).map(file => knownFile(file.path)) : [];
         beginCheckpointWork(entry, 'reset');
         const end = beginReset(workspaceId); // From here on no turn begins, so one that is not there now does not come either.
         let answer = null;
@@ -244,7 +246,13 @@
         let working = null;
         try {
             working = await findAuraAtWork(workspaceId);
-            if (!working) answer = await ask(() => api(checkpointURL(entry.id, '/restore'), { method: 'POST', body: JSON.stringify(body) })) || {};
+            if (!working) {
+                answer = await askSurely(ask, () => api(checkpointURL(entry.id, '/restore'), { method: 'POST', body: JSON.stringify(body) }), async () => {
+                    const now = CHECKPOINT_MODEL.readCheckpoint(await ask(() => api(checkpointURL(entry.id))));
+                    const landed = now && CHECKPOINT_MODEL.answerFromLook(rows, now);
+                    return landed && { ...landed, ...await keptSince(ask, replaced.filter(({ path }) => landed.restored.includes(path)), at) };
+                }) || {};
+            }
         } catch (err) {
             failure = err;
             if (AURA_IN_THE_WAY.includes(err.code)) await findAuraAtWork(workspaceId); // Whoever it is can be stopped.

@@ -33,8 +33,8 @@
                     looked = false;
                 }
             }
-            throw Object.assign(new Error(looked ? tr('codeStudio.lostNothing', 'The answer got lost. The folder was read again: nothing has changed.')
-                : tr('codeStudio.lostUnknown', 'The answer got lost, and the folder cannot be read. So nobody knows yet whether it was done.')), { code: 'answer_lost', looked });
+            throw Object.assign(new Error(looked ? tr('codeStudio.lostNothing', 'The answer got lost. Looking again shows that nothing has changed.')
+                : tr('codeStudio.lostUnknown', 'The answer got lost, and nobody answers now. So it is not known whether it was done.')), { code: 'answer_lost', looked });
         }
     }
 
