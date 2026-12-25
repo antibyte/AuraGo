@@ -1,9 +1,12 @@
     // Rename a symbol (F2 in the editor; F2 in the file tree still renames files): a small box at the symbol, then the preview
     // of lsp-apply.js.
 
-    async function lspActRename(view) {
+    // again: { from, to } when a file has changed since the last answer. The cursor has moved along with the text, so the symbol
+    // is still there; the new name is known.
+    async function lspActRename(view, again = null) {
         const target = state;
         const ctx = lspActContext(view);
+        if (again && (!ctx || !view.dom.isConnected)) lspActSymbolMoved(again.from);
         if (!ctx) return;
         if (!canWrite(target)) {
             flashStatus(lspActReadOnlyText());
@@ -47,7 +50,11 @@
             runWithInstance(target, () => flashStatus(tr('codeStudio.lspNoSymbol', 'There is no symbol at the cursor.')));
             return;
         }
-        const newName = await runWithInstance(target, () => lspActRenameInput(target, view, range.from, current));
+        if (again && current !== again.from) {
+            runWithInstance(target, () => lspActSymbolMoved(again.from));
+            return;
+        }
+        const newName = again ? again.to : await runWithInstance(target, () => lspActRenameInput(target, view, range.from, current));
         if (!newName || newName === current || !isLiveInstance(target) || !view.dom.isConnected || view.state.doc !== doc) return;
         const docsBefore = runWithInstance(target, lspActCaptureDocs);
         runWithInstance(target, () => flashStatus(tr('codeStudio.lspWorking', 'Waiting for the language server…'), LSP_ACT_TIMEOUT_MS));
@@ -69,8 +76,13 @@
             title: tr('codeStudio.lspPreviewRename', 'Rename {{from}} to {{to}}', { from: current, to: newName }),
             originPath: ctx.path,
             docsBefore,
-            focusView: view
+            focusView: view,
+            again: () => lspActStart(view, () => lspActRename(view, { from: current, to: newName })) || lspActSymbolMoved(current)
         }));
+    }
+
+    function lspActSymbolMoved(name) {
+        showNotice({ tone: 'warning', text: tr('codeStudio.lspSymbolMoved', '{{name}} is no longer at the cursor', { name }), detail: tr('codeStudio.lspSymbolMovedHint', 'Nothing was changed. Go to the name and rename it there.') });
     }
 
     // The new name goes into a small box at the symbol: Enter renames, Escape or a click elsewhere cancels.

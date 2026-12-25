@@ -528,6 +528,7 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/lsp-status.js',
       'ui/js/desktop/apps/code-studio/lsp-edits.js',
       'ui/js/desktop/apps/code-studio/lsp-actions.js',
+      'ui/js/desktop/apps/code-studio/lsp-versions.js',
       'ui/js/desktop/apps/code-studio/lsp-apply.js',
       'ui/js/desktop/apps/code-studio/lsp-references.js',
       'ui/js/desktop/apps/code-studio/lsp-rename.js',

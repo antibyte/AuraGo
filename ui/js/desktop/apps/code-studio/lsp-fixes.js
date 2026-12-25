@@ -100,7 +100,8 @@
             return;
         }
         if (!view.dom.isConnected) return;
-        const run = Object.assign({}, ctx, { client, view, docsBefore });
+        const again = () => lspActStart(view, () => lspActQuickFixes(view, wholeLine ? pos : view.state.selection.main.head, wholeLine));
+        const run = Object.assign({}, ctx, { client, view, docsBefore, again });
         runWithInstance(target, () => lspActShowFixMenu(target, view, wholeLine ? line.from : selection.head, actions, line.number, action => {
             let pending;
             try {
@@ -159,7 +160,8 @@
                 title: item.title,
                 originPath: ctx.path,
                 docsBefore: ctx.docsBefore,
-                focusView: ctx.view
+                focusView: ctx.view,
+                again: ctx.again
             }));
             if (!outcome.applied) return;
         }
