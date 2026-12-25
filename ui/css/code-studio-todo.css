@@ -1,0 +1,63 @@
+/* Code Studio: the tasks in the code (todo-view.js). The heads of the files and the marks come from code-studio-search.css. */
+
+.cs-tasks :is(.cs-tasks-bar, .cs-tasks-summary, .cs-tasks-hint, .cs-tasks-scroll, .cs-empty, .cs-iconbtn)[hidden] { display: none; }
+.cs-tasks > .cs-empty { flex: 1; }
+.cs-tasks > .cs-empty:focus { outline: none !important; } /* It only holds the keyboard until the list is there. */
+.cs-tasks.cs-view :is(.cs-btn, .cs-iconbtn, .cs-row, .cs-chip):focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px !important; }
+
+.cs-tasks-bar { display: grid; flex: none; gap: 6px; padding: 0 10px; }
+.cs-tasks-bar > .cs-field { padding-right: 3px; }
+.cs-tasks-bar > .cs-field > svg { flex: none; color: var(--cs-muted); }
+.cs-tasks-bar > .cs-field > .cs-iconbtn { margin-right: 0; }
+
+/* Small letters need more of the colour of the text than signs do. */
+:is(.cs-task-chip > b, .cs-task-tag)[data-cs-tone="warning"] { color: color-mix(in srgb, var(--cs-warning) 88%, var(--cs-text)); }
+:is(.cs-task-chip > b, .cs-task-tag)[data-cs-tone="danger"] { color: color-mix(in srgb, var(--cs-danger) 72%, var(--cs-text)); }
+:is(.cs-task-chip > b, .cs-task-tag)[data-cs-tone="info"] { color: color-mix(in srgb, var(--cs-info) 88%, var(--cs-text)); }
+
+/* The switches for the tags. A tag that is switched off is struck out, one without a task has no colour. */
+.cs-tasks-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.cs-task-chip { gap: 6px; padding: 0 7px; cursor: pointer; }
+.cs-task-chip > b { font: 500 11px/1 var(--cs-mono-font); }
+.cs-task-count { font-variant-numeric: tabular-nums; }
+.cs-task-chip:hover { background: var(--cs-line-2); color: var(--cs-text); }
+.cs-task-chip.is-none > b { color: inherit; }
+.cs-task-chip.is-none,
+.cs-task-chip[aria-pressed="false"] { background: transparent; box-shadow: inset 0 0 0 1px var(--cs-line); color: var(--cs-muted); }
+.cs-task-chip[aria-pressed="false"] > b { color: inherit; text-decoration: line-through; }
+.cs-task-chip:is(.is-none, [aria-pressed="false"]):hover { background: var(--cs-hover); }
+
+.cs-tasks-summary { flex: none; padding: 8px 10px 5px 12px; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.35; }
+.cs-tasks-hint { flex: none; padding: 0 10px 6px 12px; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; }
+.cs-tasks-hint[data-cs-tone="danger"] { color: color-mix(in srgb, var(--cs-danger) 72%, var(--cs-text)); }
+
+/* ---- Rows ----------------------------------------------------------------------------------------------------------- */
+
+.cs-tasks-scroll { flex: 1; padding: 0 6px 8px; scroll-padding: var(--cs-row) 0 8px; }
+.cs-tasks-list > .cs-task { gap: 8px; padding-left: 24px; }
+.cs-task-tag { flex: none; min-width: var(--cs-task-tag, 5ch); font: 500 11px/1.45 var(--cs-mono-font); }
+.cs-task-text { flex: 1; min-width: 0; overflow: hidden; line-height: 1.45; text-overflow: ellipsis; white-space: nowrap; }
+.cs-task-text > em { color: var(--cs-muted); }
+.cs-task-text > span { color: var(--cs-muted); } /* the author */
+.cs-task-text.is-code { font: 400 12px/1.45 var(--cs-mono-font); }
+.cs-task-line { flex: none; color: var(--cs-muted); font: 400 var(--cs-ui-small)/1.45 var(--cs-mono-font); font-variant-numeric: tabular-nums; }
+.cs-task.is-active > .cs-task-line,
+.cs-task.is-active > .cs-task-text > span { color: var(--cs-soft); }
+
+@media (pointer: coarse) {
+    .cs-task-chip { height: 32px; padding: 0 11px; }
+}
+
+/* ---- The setting ---------------------------------------------------------------------------------------------------- */
+
+.cs-task-tags-field { display: grid; gap: 4px; width: 260px; max-width: 100%; }
+.cs-task-tags-field input { font-family: var(--cs-mono-font); }
+.cs-task-tags-field > span { color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.4; }
+.cs-task-tags-field > span:empty { display: none; }
+
+@container cs-settings (max-width: 640px) {
+    .cs-settings-row:has(.cs-task-tags-field) { grid-template-columns: minmax(0, 1fr); }
+    .cs-settings-row:has(.cs-task-tags-field) > .cs-settings-control { justify-content: flex-start; }
+    .cs-settings-row:has(.cs-task-tags-field) .cs-settings-back { position: absolute; top: 4px; right: 0; }
+    .cs-task-tags-field { width: 100%; }
+}

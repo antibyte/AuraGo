@@ -83,7 +83,7 @@
 .cs-row.cs-start-row { gap: 10px; height: max(34px, var(--cs-row)); padding: 0 10px; border-radius: min(8px, var(--cs-corner)); }
 .cs-start-row > b { flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--cs-text); font-weight: 500; line-height: 1.45; text-overflow: ellipsis; }
 /* A long name leaves room for what stands behind it. */
-.cs-start-row:has(> .cs-start-detail:not(:empty)) > b { max-width: 70%; }
+.cs-start-row.has-detail > b { max-width: 70%; }
 .cs-start-row.is-plain > b { color: inherit; font-weight: 400; }
 .cs-start-row > .cs-start-detail { flex: 1 10 0; min-width: 0; overflow: hidden; color: var(--cs-muted); line-height: 1.45; text-overflow: ellipsis; }
 .cs-start-detail.is-code { font: 400 11.5px/1.45 var(--cs-mono-font); }
@@ -92,7 +92,7 @@
 .cs-start-sign { display: grid; flex: none; place-items: center; min-width: 16px; }
 .cs-start-sign:not([data-cs-tone]) { color: var(--cs-muted); }
 
-.cs-start-row.is-task > .cs-start-sign { width: 44px; justify-items: start; font: 500 11px/1.45 var(--cs-mono-font); }
+.cs-start-row.is-task > .cs-start-sign { width: auto; min-width: 44px; justify-items: start; font: 500 11px/1.45 var(--cs-mono-font); }
 .cs-start-row.is-task > .cs-start-sign[data-cs-tone="warning"] { color: color-mix(in srgb, var(--cs-warning) 90%, var(--cs-text)); } /* small letters */
 .cs-start-row.is-task > b { flex: 1; color: inherit; font-weight: 400; }
 .cs-start-row.is-task > .cs-start-detail { display: none; }
@@ -119,9 +119,9 @@
 }
 
 /* Home is where this page is. The bar stands at one place only: a view that is open beside the page has it. */
-.code-studio:has([data-start-page]) .cs-rail-btn[data-activity="home"] { background: var(--cs-isle); color: var(--cs-text); }
+.code-studio[data-home] .cs-rail-btn[data-activity="home"] { background: var(--cs-isle); color: var(--cs-text); }
 
-.code-studio:has([data-start-page]):not(:has(.cs-rail-btn.is-active)) .cs-rail-btn[data-activity="home"]::before {
+.code-studio[data-home] .cs-rail-btn[data-activity="home"]::before {
     content: "";
     position: absolute;
     top: 9px;
@@ -131,3 +131,5 @@
     border-radius: 0 2px 2px 0;
     background: var(--cs-accent);
 }
+
+.code-studio[data-home] .cs-rail-btn.is-active ~ .cs-rail-btn[data-activity="home"]::before { content: none; }

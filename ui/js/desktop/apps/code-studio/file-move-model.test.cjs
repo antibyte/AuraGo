@@ -55,20 +55,70 @@ test('of a folder and what is in it only the folder moves, and never into itself
     assert.deepEqual(json(M.topmost([dir('/w/a'), file('/w/ab')]).map(entry => entry.path)), ['/w/a', '/w/ab']);
 });
 
-test('what arrives follows the answer for its name', () => {
-    const present = [file('/w/store.go'), file('/w/go.mod'), dir('/w/docs'), file('/w/old')];
-    const items = [{ name: 'store.go', type: 'file' }, { name: 'go.mod', type: 'file' }, { name: 'docs', type: 'directory' }, { name: 'new.txt', type: 'file' }, { name: 'old', type: 'file' }];
-    const steps = M.arrivalSteps(items, present, new Map([['store.go', 'replace'], ['go.mod', 'keep'], ['docs', 'replace']]));
-    assert.deepEqual(json(steps.map(step => [step.item.name, step.to, step.replaces && step.replaces.path])), [
-        ['store.go', 'store.go', '/w/store.go'], ['go.mod', 'go-2.mod', null], ['new.txt', 'new.txt', null]
-    ], 'a folder is never replaced, and a name without an answer is left alone');
+// What the runner in file-arrivals.js does with it, with a server that knows the names in "taken" (name => type).
+function arrive(items, { listed = [], taken = {}, answers = [] }) {
+    const plan = M.newArrivals(items.map(item => ({ folder: '/w', type: 'file', ...item })), folder => (folder === '/w' ? listed.map(name => file('/w/' + name)) : null));
+    const there = { ...taken };
+    const asked = [];
+    const sent = [];
+    for (let round = 0; plan.waiting() && round < 20; round += 1) {
+        for (let conflicts = plan.conflicts(); conflicts.length; conflicts = plan.conflicts()) {
+            conflicts.forEach(one => { asked.push([one.item.name, one.old.name, one.old.type]); one.answer = answers.shift() || 'skip'; });
+        }
+        const refused = [];
+        plan.steps().forEach(step => {
+            const has = Object.keys(there).find(name => name.toLowerCase() === step.to.toLowerCase());
+            const type = has && there[has];
+            sent.push(step.to + (step.replaces ? '!' : '') + (type && !(step.replaces && type === 'file') ? '?' : ''));
+            if (type && !(step.replaces && type === 'file')) refused.push([step, type]);
+            else there[step.to] = step.item.type === 'directory' ? 'folder' : 'file';
+        });
+        refused.forEach(([step, type]) => plan.refused(step, type));
+        if (refused.length) plan.learn('/w', Object.entries(there).map(([name, type]) => ({ name, path: '/w/' + name, type: type === 'folder' ? 'directory' : type, size: 7 })));
+    }
+    return json({ asked, sent, left: plan.waiting() });
+}
+
+test('free names go without a question', () => {
+    assert.deepEqual(arrive([{ name: 'a.txt' }, { name: 'docs', type: 'directory' }], { listed: ['b.txt'] }), { asked: [], sent: ['a.txt', 'docs'], left: 0 });
+});
+
+test('what the tree shows is asked about before anything is sent', () => {
+    const run = arrive([{ name: 'store.go' }, { name: 'go.mod' }, { name: 'new.txt' }, { name: 'old' }], {
+        listed: ['store.go', 'go.mod', 'old'], taken: { 'store.go': 'file', 'go.mod': 'file', old: 'file' }, answers: ['replace', 'keep', 'skip']
+    });
+    assert.deepEqual(run, { asked: [['store.go', 'store.go', 'file'], ['go.mod', 'go.mod', 'file'], ['old', 'old', 'file']], sent: ['store.go!', 'go-2.mod', 'new.txt'], left: 0 });
+});
+
+test('what only the server knows is asked about after it has refused, with the facts of a fresh listing', () => {
+    const run = arrive([{ name: 'late.go' }, { name: 'free.go' }], { taken: { 'late.go': 'file' }, answers: ['replace'] });
+    assert.deepEqual(run, { asked: [['late.go', 'late.go', 'file']], sent: ['late.go?', 'free.go', 'late.go!'], left: 0 });
+});
+
+test('keeping both takes the next free number, also when the server knows more of them', () => {
+    const run = arrive([{ name: 'a.txt' }], { listed: ['a.txt'], taken: { 'a.txt': 'file', 'a-2.txt': 'file', 'a-3.txt': 'file' }, answers: ['keep'] });
+    assert.deepEqual(run, { asked: [['a.txt', 'a.txt', 'file']], sent: ['a-2.txt?', 'a-4.txt'], left: 0 });
+});
+
+test('a folder is never replaced and never replaces', () => {
+    assert.deepEqual(arrive([{ name: 'docs', type: 'directory' }], { listed: ['docs'], taken: { docs: 'folder' }, answers: ['replace'] }).sent, []);
+    // The tree remembers a file; a folder has taken its place since. So the question comes again.
+    const run = arrive([{ name: 'docs' }], { listed: ['docs'], taken: { docs: 'folder' }, answers: ['replace', 'keep'] });
+    assert.deepEqual(run, { asked: [['docs', 'docs', 'file'], ['docs', 'docs', 'directory']], sent: ['docs!?', 'docs-2'], left: 0 });
 });
 
 test('two of the same name that arrive together are both kept', () => {
-    const steps = M.arrivalSteps([{ name: 'a.txt', type: 'file' }, { name: 'a.txt', type: 'file' }], [], new Map());
-    assert.deepEqual(json(steps.map(step => step.to)), ['a.txt', 'a-2.txt']);
-    const both = M.arrivalSteps([{ name: 'a.txt', type: 'file' }, { name: 'a.txt', type: 'file' }], [file('/w/a.txt')], new Map([['a.txt', 'replace']]));
-    assert.deepEqual(json(both.map(step => [step.to, !!step.replaces])), [['a.txt', true], ['a-2.txt', false]], 'the second does not replace the first');
+    assert.deepEqual(arrive([{ name: 'a.txt' }, { name: 'a.txt' }], {}).sent, ['a.txt', 'a-2.txt']);
+    const replaced = arrive([{ name: 'a.txt' }, { name: 'a.txt' }], { listed: ['a.txt'], taken: { 'a.txt': 'file' }, answers: ['replace'] });
+    assert.deepEqual([replaced.asked.length, replaced.sent], [1, ['a.txt!', 'a-2.txt']], 'the second does not replace the first');
+    const skipped = arrive([{ name: 'a.txt' }, { name: 'a.txt' }], { listed: ['a.txt'], taken: { 'a.txt': 'file' }, answers: ['skip', 'keep'] });
+    assert.deepEqual([skipped.asked.length, skipped.sent], [2, ['a-2.txt']], 'the answer for one is none for the other');
+});
+
+test('a computer that does not tell upper and lower case apart names the file as it is written there', () => {
+    const run = arrive([{ name: 'readme.md' }], { taken: { 'README.md': 'file' }, answers: ['replace'] });
+    assert.deepEqual(run.asked, [['readme.md', 'README.md', 'file']]);
+    assert.deepEqual(run.sent, ['readme.md?', 'readme.md!']);
 });
 
 test('paths follow a folder that was moved, and only its own', () => {

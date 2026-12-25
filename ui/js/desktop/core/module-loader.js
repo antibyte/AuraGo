@@ -489,35 +489,7 @@
             ]
         },
         'code-studio': {
-            // Tokens and shared classes come first (base, overlays, colors), then the frame, then one file for each region.
-            styles: appStyles(
-                '/css/code-studio-base.css',
-                '/css/code-studio-overlays.css',
-                '/css/code-studio-colors.css',
-                '/css/code-studio.css',
-                '/css/code-studio-deck.css',
-                '/css/code-studio-files.css',
-                '/css/code-studio-notice.css',
-                '/css/code-studio-search.css',
-                '/css/code-studio-git.css',
-                '/css/code-studio-history.css',
-                '/css/code-studio-diff.css',
-                '/css/code-studio-editor.css',
-                '/css/code-studio-marks.css',
-                '/css/code-studio-lsp.css',
-                '/css/code-studio-changes.css',
-                '/css/code-studio-chrome.css',
-                '/css/code-studio-panel.css',
-                '/css/code-studio-aura.css',
-                '/css/code-studio-palette.css',
-                '/css/code-studio-start.css',
-                '/css/code-studio-settings.css',
-                '/css/code-studio-workspace.css',
-                '/css/code-studio-preview.css',
-                '/css/code-studio-viewers.css',
-                '/css/code-studio-markdown.css',
-                '/css/xterm.css', '/css/learnings.css'
-            ),
+            styles: appStyles('/css/code-studio.bundle.css', '/css/xterm.css', '/css/learnings.css'),
             scripts: [
                 '/js/shared/learnings.js',
                 '/js/vendor/xterm.min.js',

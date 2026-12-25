@@ -1,11 +1,11 @@
-// The files of two workspaces for TestCodeStudioFilesBrowser. It answers like the server: a new file never replaces one, a
-// rename replaces silently and keeps the old text, a deleted text can be restored, a folder goes with all that is in it. Every
-// save is a version of the local history. A file that is no text is a Uint8Array.
+// The files of two workspaces for TestCodeStudioFilesBrowser. It answers like the server: nothing that has the name already is
+// replaced without "replace", a replaced or deleted text goes to the history, a folder goes with all that is in it. Every save is
+// a version of the local history. A file that is no text is a Uint8Array.
 (() => {
     const W = '/workspace';
     const parent = path => path.slice(0, path.lastIndexOf('/'));
     const json = (value, status) => new Response(JSON.stringify(value), { status: status || 200, headers: { 'Content-Type': 'application/json' } });
-    const refuse = (status, code) => json({ error: 'refused: ' + code, code }, status);
+    const refuse = (status, code, more) => json({ error: 'refused: ' + code, code, ...more }, status);
     const before = window.fetch;
     const hash = '1'.repeat(40);
     const project = {
@@ -51,6 +51,15 @@
         at.versions.push({ id, path, text, sha: 'sha:' + text, size: bytesOf(text).length, source: source || 'save', label: label || '', created_at: new Date(Date.now() - 1000 + at.versions.length).toISOString() });
         return { path, id, sha: '' };
     };
+    // What has the name: 'file', 'folder' or ''.
+    const thing = (at, path) => (at.files.has(path) ? 'file' : foldersOf(at).has(path) ? 'folder' : '');
+    const taken = (at, path) => refuse(409, 'file_exists', { type: thing(at, path) });
+    // "kept" and "not_kept" of an answer. .env stands for everything that the history does not take.
+    const keepReplaced = (at, path, sha) => {
+        if (!at.files.has(path)) return { kept: [], not_kept: { count: 0, paths: [] } };
+        if (path.endsWith('/.env')) return { kept: [], not_kept: { count: 1, paths: [path], reasons: { [path]: 'secret' } } };
+        return { kept: [{ ...keep(at, path, at.files.get(path)), sha }], not_kept: { count: 0, paths: [] } };
+    };
 
     window.fetch = async (url, options = {}) => {
         const target = new URL(String(url), location.origin);
@@ -85,7 +94,7 @@
         }
         if (route === 'download') return at.files.has(path) ? new Response(bytesOf(at.files.get(path)), { headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': String(bytesOf(at.files.get(path)).length) } }) : refuse(404, 'file_not_found');
         if (route === 'file' && method === 'PUT') {
-            if (body.create_only && (at.files.has(body.path) || foldersOf(at).has(body.path))) return refuse(409, 'file_exists');
+            if (body.create_only && thing(at, body.path)) return taken(at, body.path);
             if (at.files.has(body.path) && !at.versions.some(item => item.path === body.path)) keep(at, body.path, at.files.get(body.path), 'baseline');
             at.files.set(body.path, body.content);
             keep(at, body.path, body.content);
@@ -93,24 +102,30 @@
         }
         if (route === 'file' && method === 'PATCH') {
             const moving = inside(body.old_path);
-            if (at.files.has(body.new_path)) keep(at, body.new_path, at.files.get(body.new_path));
+            const found = thing(at, body.new_path);
+            if (found && (!body.replace || found !== 'file' || !at.files.has(body.old_path))) return taken(at, body.new_path);
+            const { kept, not_kept } = keepReplaced(at, body.new_path, '');
             moving.forEach(name => { at.files.set(body.new_path + name.slice(body.old_path.length), at.files.get(name)); at.files.delete(name); });
             if (at.folders.delete(body.old_path)) at.folders.add(body.new_path);
-            return json({ status: 'ok' });
+            return json({ status: 'ok', old_path: body.old_path, new_path: body.new_path, kept, not_kept });
         }
         if (route === 'file' && method === 'DELETE') {
             const kept = inside(path).map(name => { const version = keep(at, name, at.files.get(name)); at.files.delete(name); return version; });
             at.folders.delete(path);
             return json({ status: 'ok', kept, not_kept: { count: 0, paths: [] } });
         }
-        if (route === 'directory') { at.folders.add(body.path); return json({ status: 'ok' }); }
+        if (route === 'directory') {
+            if (at.files.has(body.path)) return taken(at, body.path);
+            at.folders.add(body.path);
+            return json({ status: 'ok' });
+        }
         if (route === 'upload') {
             const name = body.path + '/' + body.file.name;
-            if (at.files.has(name) && body.create_only === 'true') return refuse(409, 'file_exists');
-            if (at.files.has(name)) keep(at, name, at.files.get(name));
+            if (thing(at, name) && (body.create_only === 'true' || thing(at, name) !== 'file')) return taken(at, name);
             const text = await body.file.text();
+            const { kept, not_kept } = keepReplaced(at, name, 'sha:' + text);
             at.files.set(name, text);
-            return json({ status: 'ok', path: name, sha: 'sha:' + text });
+            return json({ status: 'ok', path: name, sha: 'sha:' + text, kept, not_kept });
         }
         if (route === 'history' && method === 'DELETE') {
             const kept = at.versions.filter(item => path && item.path !== path);

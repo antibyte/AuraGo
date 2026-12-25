@@ -38,25 +38,3 @@ test('numbers are words where the language has them', () => {
     assert.equal(M.capitalize('3 files', 'en'), '3 files');
     assert.equal(M.capitalize('', 'en'), '');
 });
-
-test('a task is one that stands in a comment or a list', () => {
-    const task = line => { const found = M.taskOf(line); return found ? found.tag + '|' + found.text : null; };
-    assert.equal(task('// TODO(andi): support paging for large fleets'), 'TODO|support paging for large fleets');
-    assert.equal(task('\t// FIXME: log encoder errors'), 'FIXME|log encoder errors');
-    assert.equal(task('x = 1  # TODO use the real value'), 'TODO|use the real value');
-    assert.equal(task(' * TODO - split this file */'), 'TODO|split this file');
-    assert.equal(task('<!-- TODO: add a picture -->'), 'TODO|add a picture');
-    assert.equal(task('- TODO: write the docs'), 'TODO|write the docs');
-    assert.equal(task('foo(); // see above. TODO: remove'), 'TODO|remove');
-    assert.equal(task("' TODO: a BASIC comment"), 'TODO|a BASIC comment');
-    for (const line of ['const TODO = 5;', 'grep("TODO|FIXME")', '// TODOS: many', '// TODO', '// TODO:', 'TODO_LIST = []', '// MYTODO: x', '', null]) assert.equal(task(line), null, String(line));
-});
-
-test('tasks in the files used last come first, the others keep their order', () => {
-    const hit = (path, line, text = '// TODO: x' + line) => ({ path, line, preview: text });
-    const list = M.tasksOf([hit('/workspace/a.go', 1), hit('/workspace/b.go', 7), hit('/workspace/b.go', 9), hit('/workspace/c.go', 2, 'const TODO = 1'), null], ['/workspace/b.go']);
-    assert.deepEqual(json(list), [
-        { path: '/workspace/b.go', line: 7, tag: 'TODO', text: 'x7' }, { path: '/workspace/b.go', line: 9, tag: 'TODO', text: 'x9' }, { path: '/workspace/a.go', line: 1, tag: 'TODO', text: 'x1' }
-    ]);
-    assert.deepEqual(json(M.tasksOf(undefined, undefined)), []);
-});

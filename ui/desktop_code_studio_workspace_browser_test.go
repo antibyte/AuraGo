@@ -42,6 +42,8 @@ func TestDesktopCodeStudioWorkspaceBrowser(t *testing.T) {
 			if(/^\/api\/code-studio\/workspaces\/[^/]+\/connect$/.test(path))return stub.offline?json(502,{code:'ssh_unavailable',error:'connection refused'}):json(200,{workspace:stub.workspaces[0]});
 			if(stub.gone&&ws==='ws-1')return json(404,{code:'workspace_not_found',error:'workspace not found'});
 			if(stub.offline&&ws==='ws-1')return json(502,{code:'ssh_unavailable',error:'connection lost'});
+			// The remote folder has no name of its own, so the window shows the name of the folder.
+			if(ws==='ws-1'&&path==='/api/code-studio/file'&&/\/(package\.json|go\.mod|Cargo\.toml)$/.test(q.get('path')||''))return json(400,{code:'file_not_found',error:'no such file'});
 			return real(input,init);
 		};
 		csState().context.notify=p=>{stub.toasts.push(p);};
@@ -104,6 +106,8 @@ func TestDesktopCodeStudioWorkspaceBrowser(t *testing.T) {
 		await csWait(()=>csRoot().querySelectorAll('.cs-tree-item').length>0&&wsStub.requests.some(r=>r.url.startsWith('/api/code-studio/files')&&r.ws==='ws-1'),8000);
 		const chip=csRoot().querySelector('[data-status-remote]'),sw=csDeck().querySelector('[data-ws-switcher]');
 		if(chip.dataset.remoteState!=='connected'||!chip.textContent.includes('Build box'))throw new Error('chip '+chip.outerHTML.slice(0,160));
+		// The folder gives the name, before and after the project was read: no file in it has one.
+		await csWait(()=>csState().project,5000);
 		if(sw.textContent.trim()!=='proj'||!sw.title.includes('dev@10.0.0.5'))throw new Error('switcher '+sw.textContent);
 		if(csRoot().closest('.vd-window').querySelector('.vd-window-subtitle').textContent!=='dev@10.0.0.5:~/proj')throw new Error('subtitle');
 		if(JSON.parse(localStorage.getItem('aurago.codeStudio.workspace.v1')).id!=='ws-1')throw new Error('active workspace not stored');

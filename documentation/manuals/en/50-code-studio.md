@@ -36,7 +36,7 @@ When no file is open, you see the **start page**. It shows:
 - the files you opened last,
 - **Run:** what can be run in the project,
 - **Workspaces:** the container and your SSH folders,
-- **Open tasks in the code:** places with `TODO` and `FIXME`.
+- **Open tasks in the code:** places with `TODO` and `FIXME`, see [Tasks in the Code](#tasks-in-the-code).
 
 Lists without content do not appear. The house in the left bar always takes you back to the start page.
 
@@ -47,7 +47,7 @@ workspace.
 
 - **Title bar:** the menus and the switch between **Code** and **Review** on the left, the search field in the middle, Run and the
   buttons for the three areas around the editor on the right. In narrow windows the menus are behind one button.
-- **Left sidebar:** Files, Search and Source Control. You switch with the narrow bar on the far left. A second click on the same
+- **Left sidebar:** Files, Search, Source Control and Tasks. You switch with the narrow bar on the far left. A second click on the same
   symbol closes the area.
 - **Editor:** tabs, and below them the path of the file with the symbol at the cursor.
 - **Bottom panel:** Terminal, Problems, Output and History.
@@ -75,7 +75,10 @@ The container comes with Go, Python, Node.js, TypeScript, C and WasBas. It has *
 AuraGo then creates the container anew, and your files stay.
 
 When you do not use it for a while, AuraGo stops it (default: 30 minutes). The status bar shows until when it keeps running. An open
-terminal keeps it awake.
+terminal keeps it awake. When it stands still, it starts again by itself as soon as you do something, and what you wanted goes on afterwards.
+
+When the container no longer fits the settings, for example because you changed the network access, Code Studio asks before it replaces it.
+Everything in `/workspace` stays. Running programs end, and what you installed outside of `/workspace` is gone.
 
 ### A Folder over SSH
 
@@ -170,6 +173,9 @@ question before a deletion tells you in advance what **cannot** come back:
   definition with **Ctrl+Click**, references, renaming and quick fixes (see [Understanding Code](#understanding-code)). The status bar shows whether the language server is running. All other files
   get colours and an outline as far as Code Studio knows the language.
 - **Splitting:** **View → Split Right** or **Split Down** shows two files, or two places of the same file, side by side.
+- **Dragging tabs:** Drag a tab onto the editor. Areas show where it will go: here, on the right or below. When the editor is split already, it goes into
+  the half you drag it to. In the tab bar you change the order. On a touch screen, hold the tab for a moment and then move it. Let go without a
+  move, and its menu opens. **Esc** cancels.
 - **Finding:** **Ctrl+F** searches in the file, **Ctrl+H** replaces. The hits are also marked on the scroll bar.
 - **Indentation:** Code Studio takes spaces or tabs from the file. A click on the entry in the status bar changes it.
 - **Font size:** **Ctrl** and the mouse wheel, **Ctrl++**, **Ctrl+-** and **Ctrl+0**.
@@ -201,6 +207,19 @@ and regular expressions. Behind the three dots you limit the search to certain f
 
 **Ctrl+Shift+H** opens the field for replacing. You see beforehand what changes, and replace one hit, one file or everything. In open files Code
 Studio only changes the text in the editor, and you save them yourself. It leaves out files that have changed since the search, and names them.
+
+### Tasks in the Code
+
+**View → Tasks in the code**, or the symbol with the check marks in the left bar, collects all comments that begin with `TODO`, `FIXME`, `HACK` or `XXX`,
+grouped by file. `TODO(mia): draw the map again` becomes the task "draw the map again" with the name before it.
+
+- A click on a task opens the place. The arrow keys go through the list, and the space bar shows the place while you stay in the list. **Go to → Next task in
+  the code** goes on even when the list is closed.
+- At the top you switch single tags off and on. **Ctrl+Click** shows only that one. The filter field searches in text, name and path.
+- In the context menu, **Let Aura do it** hands the task to Aura. You see the text before you send it.
+
+After saving, Code Studio reads only that file again. In a Git repository, files that Git ignores are left out. Without Git, tasks from generated files can be
+among them, and the view tells you so. You choose the tags in the settings under **Files**.
 
 ## Git
 
@@ -274,7 +293,7 @@ The page runs isolated: it reaches neither your login nor other windows. A singl
 |---|---|
 | Appearance | color theme of the code, font, size, line height and density |
 | Editor | indentation, tab size, word wrap, marks for changed lines, who wrote a line, code intelligence, hints in the code and the number of references |
-| Files | auto save, format on save, trim whitespace at line ends, finish the last line, local history, SVG files, the background of pictures and scrolling together |
+| Files | auto save, format on save, trim whitespace at line ends, finish the last line, tags of tasks in the code, local history, SVG files, the background of pictures and scrolling together |
 | AI | the language model of Aura, and what she gets to see |
 | Keyboard | the overview of all keyboard shortcuts |
 
@@ -351,7 +370,8 @@ Alt still work there. On a Mac, use the Command key where Ctrl stands here.
 ## When Something Goes Wrong
 
 - **The container does not start:** Is Docker running on the AuraGo server? In a Docker installation the socket proxy has to allow pulling images and running
-  commands, see [Docker installation](../../docker_installation.md).
+  commands, see [Docker installation](../../docker_installation.md). The bar at the top names the reason. **Try again** starts it once
+  more, and you can use SSH folders meanwhile.
 - **`npm install`, `pip install` or Git find no server:** Network access is off. The status bar shows it.
 - **No suggestions while typing:** Click on the language server in the status bar. The reason stands there. In an SSH folder it has to be installed on the other
   computer.

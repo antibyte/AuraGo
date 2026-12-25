@@ -1322,7 +1322,6 @@
   "codeStudio.cursorPosition": "Řádek {{line}}, sloupec {{column}}",
   "codeStudio.discard": "Zahodit",
   "codeStudio.discardChanges": "Zahodit změny",
-  "codeStudio.dockerUnavailable": "Docker není dostupný. Code Studio vyžaduje Docker.",
   "codeStudio.download": "Stáhnout",
   "codeStudio.emptyFolder": "Prázdná složka",
   "codeStudio.exitZen": "Ukončit Zen režim",

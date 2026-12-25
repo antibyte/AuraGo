@@ -46,8 +46,9 @@
             workspaceRetryTimer: 0,
             workspaceRetryTick: 0,
             workspaceDialog: null,
-            containerStatus: 'unknown',
-            containerInfo: null,
+            workspaceVisit: null, // another one with each workspace the window turns to, see workspaceOpen()
+            containerInfo: null,  // what the server last said about the container, see container-start.js
+            containerWait: false, // the window waits for it and says so in the place of the editor
             project: null,
             projectNames: {}, // by workspace, from last time
             runEntries: {},   // by workspace: what Run runs
@@ -303,9 +304,10 @@
             coverEditor(tr('codeStudio.starting', 'Starting container…'));
         });
         try {
-            // The editor and its font load while the container starts.
+            // The editor and its font load while the server tells about the container.
             const editorReady = runWithInstance(instance, () => Promise.all([loadEditorModule(instance), loadCodeFont()]));
-            await runAsyncStep(instance, prepareContainer);
+            const container = await runAsyncStep(instance, readContainerStatus);
+            if (container && !container.enabled) throw Object.assign(new Error('Code Studio is switched off'), { code: 'code_studio_disabled' });
             await editorReady;
             if (!isLiveInstance(instance)) return;
             runWithInstance(instance, renderShell);
@@ -314,10 +316,7 @@
             }
             // The workspace of last time: the container or an SSH folder, which connects first.
             await runAsyncStep(instance, workspaceBoot);
-            await runAsyncStep(instance, () => refreshFiles(instance.currentPath));
-            await runAsyncStep(instance, restoreTabs);
-            if (context && context.path) await runAsyncStep(instance, () => openPath(context.path));
-            await runAsyncStep(instance, workspaceReady);
+            await runAsyncStep(instance, () => workspaceOpen({ container, path: context && context.path }));
         } catch (err) {
             if (isLiveInstance(instance)) runWithInstance(instance, () => renderError(errorText(err)));
         }
@@ -373,42 +372,8 @@
         instance.ws = instance.terminal = instance.fitAddon = instance.runSession = null;
     }
 
-    function rememberContainerStatus(payload, policyRevision) {
-        const info = payload || {};
-        state.containerInfo = info;
-        if (policyRevision === state.policyRevision && typeof info.read_only === 'boolean') applyStudioPolicy(info.read_only);
-        info.read_only = state.readOnly;
-        if (info.running) state.containerStatus = 'running';
-        else if (info.error || info.state === 'error') state.containerStatus = 'error';
-        else state.containerStatus = 'starting';
-    }
-
     function canWrite(instance = state) {
         return isLiveInstance(instance) && !instance.readOnly;
-    }
-
-    async function prepareContainer(instance) {
-        const target = instance || state;
-        const ask = requestsOf(target);
-        let policyRevision = target.policyRevision;
-        const status = await ask(() => apiClient.status());
-        const payload = status.code_studio || {};
-        if (!payload.enabled) throw new Error(tr('codeStudio.dockerUnavailable', 'Docker is not available. Code Studio requires Docker.'));
-        if (!isLiveInstance(target)) return;
-        runWithInstance(target, () => rememberContainerStatus(payload, policyRevision));
-        if (payload.running) return;
-        if (payload.error) throw new Error(payload.error);
-        runWithInstance(target, () => coverEditor(containerWaitMessage(payload)));
-        await ask(() => apiClient.files(WORKSPACE_ROOT));
-        if (!isLiveInstance(target)) return;
-        policyRevision = target.policyRevision;
-        const started = await ask(() => apiClient.status());
-        if (!isLiveInstance(target)) return;
-        const next = started.code_studio || {};
-        if (!next.running && next.error) throw new Error(next.error);
-        runWithInstance(target, () => {
-            rememberContainerStatus(next.running ? next : Object.assign({}, next, { running: true, state: 'running' }), policyRevision);
-        });
     }
 
     async function loadEditorModule(instance) {
@@ -465,11 +430,11 @@
         const cover = shellPart('[data-editor-cover]');
         if (!cover) return;
         cover.hidden = true;
+        delete cover.dataset.yields;
         cover.replaceChildren();
     }
 
     function renderError(message) {
-        state.containerStatus = 'error';
         state.phase = 'error';
         const cover = shellPart('[data-editor-cover]');
         if (!cover) return;
@@ -633,7 +598,7 @@
         if (id === 'run-current') id = 'run';
         const writes = ['new-file', 'new-folder', 'save', 'save-all', 'upload', 'rename', 'delete', 'run', 'run-entry', 'new-terminal', 'comments', 'tests', 'refactor'];
         if (!canWrite() && (writes.includes(id) || !!commandTable.get(id)?.writes)) return true;
-        return ['save', 'run', 'split-right', 'split-down', 'explain', 'comments', 'tests', 'refactor'].includes(id) && (!tab || isVirtualTab(tab));
+        return ['save', 'run', 'explain', 'comments', 'tests', 'refactor'].includes(id) && (!tab || isVirtualTab(tab));
     }
 
     // Why a command cannot run now, for its tooltip.
@@ -704,22 +669,31 @@
     // An error carries status, code and body of the answer.
 
     async function api(path, options) {
+        // Scoped requests name their workspace. The id is read when the request starts, so a request on its
+        // way stays with the workspace it was started for (switching waits for pending saves).
+        const instance = requestWindow(path);
+        const scoped = WS_MODEL.isScopedPath(path);
+        const workspaceId = instance && scoped ? instance.workspaceId : 'local';
+        for (let turn = 1; ; turn += 1) {
+            try {
+                return await sendRequest(path, options, workspaceId);
+            } catch (err) {
+                workspaceNoteRequestError(instance, workspaceId, err);
+                // Refused because the container does not run: it is started once for all who wait, then this is sent again.
+                if (turn > 2 || !scoped || workspaceId !== 'local' || !CONTAINER_MODEL.needOfError(err)) throw err;
+                await containerForRequest(instance, err, options && options.signal);
+            }
+        }
+    }
+
+    // One request for the named workspace, without a window. Everybody but container-start.js uses api().
+    async function sendRequest(path, options, workspaceId) {
         const requestOptions = Object.assign({
             credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json' }
         }, options || {});
         if (requestOptions.body instanceof FormData) delete requestOptions.headers;
-        // Scoped requests name their workspace. The id is read when the request starts, so a request on its
-        // way stays with the workspace it was started for (switching waits for pending saves).
-        const instance = requestWindow(path);
-        const workspaceId = instance && WS_MODEL.isScopedPath(path) ? instance.workspaceId : 'local';
-        let response;
-        try {
-            response = await fetch(path, WS_MODEL.withWorkspaceHeaders(requestOptions, workspaceId, path));
-        } catch (err) {
-            workspaceNoteRequestError(instance, workspaceId, err);
-            throw err;
-        }
+        const response = await fetch(path, WS_MODEL.withWorkspaceHeaders(requestOptions, workspaceId, path));
         if (!response.ok) {
             const text = await response.text().catch(() => '');
             let body = null;
@@ -735,7 +709,6 @@
             // What a hook of the commit has printed. Without a code only Git itself knows what is wrong.
             error.printed = path.startsWith('/api/code-studio/git/') && (response.status === 400 || response.status === 409)
                 && (!error.code || error.code === 'git_commit_failed');
-            workspaceNoteRequestError(instance, workspaceId, error);
             throw error;
         }
         if (response.status === 204) return {};
@@ -763,18 +736,19 @@
         const ask = async request => {
             if (!here()) throw workspaceChangedError(false);
             const [answer] = await Promise.allSettled([runWithInstance(instance, async () => request())]);
-            if (!here()) throw workspaceChangedError(true);
+            if (!here()) throw workspaceChangedError(answer.status === 'fulfilled', answer.value);
             if (answer.status === 'rejected') throw answer.reason;
             return answer.value;
         };
         return Object.assign(ask, { here });
     }
 
-    // sent: the server has the request. It is done, only this window no longer needs the answer.
-    function workspaceChangedError(sent) {
+    // sent: the server has done it, only this window no longer needs the answer.
+    function workspaceChangedError(sent, answer) {
         const error = new Error(tr('codeStudio.workspaceChanged', 'The workspace was changed in the meantime, so this was not carried out.'));
         error.code = 'workspace_changed';
         error.sent = sent;
+        error.answer = answer;
         return error;
     }
 
@@ -803,7 +777,6 @@
     }
 
     const apiClient = {
-        status: () => api('/api/code-studio/status'),
         files: path => api('/api/code-studio/files?path=' + encodeURIComponent(path || WORKSPACE_ROOT)),
         file: path => api('/api/code-studio/file?path=' + encodeURIComponent(path)),
         // expectedSha: the sha of the answer the change is based on. The server refuses with file_changed when somebody else
@@ -812,9 +785,11 @@
             method: 'PUT',
             body: JSON.stringify({ path, content, create_only: !!createOnly, expected_sha: expectedSha })
         }),
-        renamePath: (oldPath, newPath) => api('/api/code-studio/file', {
+        // Refused with file_exists when something else has the new name. replace: a file takes the place of a file, and the
+        // answer names the old one in "kept" or "not_kept".
+        renamePath: (oldPath, newPath, replace) => api('/api/code-studio/file', {
             method: 'PATCH',
-            body: JSON.stringify({ old_path: oldPath, new_path: newPath })
+            body: JSON.stringify({ old_path: oldPath, new_path: newPath, replace: replace || undefined })
         }),
         deletePath: path => api('/api/code-studio/file?path=' + encodeURIComponent(path), { method: 'DELETE' }),
         createDirectory: path => api('/api/code-studio/directory', {
@@ -2427,6 +2402,8 @@
     //     end()                           the last rows are drawn: time to load more
     //     drawn(from, to)                 the rows that exist now, for a list that is read in pieces
     //     sticky(item)                    true for the head of a group, which stays visible above its rows (position: sticky)
+    //     kind(item)                      rows of the same kind can be used again: update() then has to set everything that
+    //                                     depends on the item, also what create() has written
     //     select: true                    several rows can be chosen with Ctrl, Shift and Ctrl+A
     //     reuse: true                     update() makes any element show any item. In a long list the elements then stay while
     //                                     it is scrolled and only their texts change: a new element is slow in the desktop
@@ -2472,6 +2449,7 @@
         const newRow = item => {
             const row = options.create(item);
             row.dataset.row = '';
+            if (options.kind) row.csKind = options.kind(item);
             return row;
         };
         const indexOf = key => source.indexOf(key);
@@ -2522,7 +2500,8 @@
             host.style.paddingTop = from * height + 'px';
             const active = activeIndex();
             if (host.contains(document.activeElement) && (active < from || active >= to)) rows.unshift(entry(active, 'focus'));
-            if (options.sticky && rows.length && !options.sticky(source.at(from))) {
+            // from is behind the last row for a moment when the list has become much shorter.
+            if (options.sticky && rows.length && from < source.length && !options.sticky(source.at(from))) {
                 let head = from - 1;
                 while (head >= 0 && !options.sticky(source.at(head))) head -= 1;
                 if (head === active && rows[0].outside) rows[0].outside = 'head';
@@ -2531,9 +2510,9 @@
             return rows;
         }
 
-        // Puts the items into the elements that are there, one after the other. The element with the focus keeps its item: it
+        // For options.reuse. Puts the items into the elements that are there, one after the other. The element with the focus keeps its item: it
         // stands outside the flow, and the row below it leaves its place free.
-        function reuseRows(rows, update) {
+        function refillRows(rows, update) {
             const elements = Array.from(host.children);
             const focused = elements.find(element => element.contains(document.activeElement));
             const held = focused && rows.find(row => row.key === focused.dataset.key);
@@ -2550,6 +2529,28 @@
             free.slice(flow.length).forEach(element => element.remove());
         }
 
+        // For options.kind. Making a row costs the browser many times what changing one does. Where the content changes under the window, as
+        // with every key in a filter, a row that leaves becomes the one that comes in its place. No row has to move for it,
+        // and the one with the focus is not touched.
+        function takeOverRows(rows) {
+            const wanted = new Set(rows.map(row => row.key));
+            const kept = new Map(Array.from(host.children).filter(row => wanted.has(row.dataset.key)).map(row => [row.dataset.key, row]));
+            const isFree = row => row && !wanted.has(row.dataset.key);
+            let next = host.firstElementChild;
+            rows.forEach(({ key, item }) => {
+                if (kept.has(key)) {
+                    next = kept.get(key).nextElementSibling;
+                    return;
+                }
+                const kind = options.kind(item);
+                let row = next;
+                while (isFree(row) && (row.csKind !== kind || row.contains(document.activeElement))) row = row.nextElementSibling;
+                if (!isFree(row)) return;
+                next = row.nextElementSibling;
+                row.dataset.key = key;
+            });
+        }
+
         function draw() {
             if (!isLiveInstance(instance)) return;
             runWithInstance(instance, () => {
@@ -2564,8 +2565,9 @@
                     if (options.select) setAttribute(row, 'aria-selected', selected.has(item.key) ? 'true' : 'false');
                     options.update(row, item, { index });
                 };
-                if (options.reuse && windowed && rowHeight) reuseRows(rows, update);
+                if (options.reuse && windowed && rowHeight) refillRows(rows, update);
                 else {
+                    if (options.kind) takeOverRows(rows);
                     // Rows that go leave first. Then no other row has to move, and moving would take the focus from it.
                     const wanted = new Set(rows.map(row => row.key));
                     Array.from(host.children).forEach(row => {
@@ -5183,27 +5185,28 @@
     // A question with several answers. question:
     //   title     one line that asks
     //   message   what happens otherwise, one or two sentences
-    //   details   names the question is about: a list of texts, long ones scroll
+    //   details   names the question is about: a list of texts, long ones scroll. prose: they are sentences and wrap
     //   choices   [{ id, label, kind: 'primary' | 'danger' | '', icon, disabled, reason }] in this order from the left
-    //   focus     id of the choice with the first focus. Default: the first one that is no danger and not disabled, else Cancel.
-    // Cancel is always there, at the end. The answer is the id, or 'cancel' for Cancel, Escape, a click beside the box and a
-    // window that closes meanwhile.
+    //   focus     id of the choice with the first focus, or 'cancel'. Default: the first one that is no danger and not disabled,
+    //             else Cancel.
+    // Cancel is always there, at the end, with cancelLabel in other words. The answer is the id, or 'cancel' for Cancel, Escape,
+    // a click beside the box and a window that closes meanwhile.
     function askChoice(question) {
-        const { title = '', message = '', details = [], choices = [], focus = '' } = question || {};
+        const { title = '', message = '', details = [], choices = [], focus = '', prose = false, cancelLabel = tr('desktop.cancel', 'Cancel') } = question || {};
         return openStudioDialog({
             role: 'alertdialog', className: 'cs-ask', cancelValue: 'cancel',
             markup: `<h2 class="cs-ask-title" data-dialog-title>${esc(title)}</h2>
                 ${message ? `<p data-dialog-text>${esc(message)}</p>` : ''}
-                ${details.length ? `<ul class="cs-ask-list"${details.length > 7 ? ' tabindex="0"' : ''}>${details.map(text => `<li title="${esc(text)}">${esc(text)}</li>`).join('')}</ul>` : ''}
+                ${details.length ? `<ul class="cs-ask-list${prose ? ' is-prose' : ''}"${details.length > 7 ? ' tabindex="0"' : ''}>${details.map(text => `<li title="${esc(text)}">${esc(text)}</li>`).join('')}</ul>` : ''}
                 <div class="cs-modal-actions">${choices.map(choice => {
                     const { icon = '' } = choice;
                     const tone = { primary: ' is-primary', danger: ' is-danger' }[choice.kind] || '';
                     return `<button type="button" class="cs-btn${tone}" data-choice="${esc(choice.id)}"${choice.disabled ? ' disabled' : ''}${choice.disabled && choice.reason ? ` title="${esc(choice.reason)}"` : ''}>${icon ? csIcon(icon, 15) : ''}<span>${esc(choice.label)}</span></button>`;
-                }).join('')}<button type="button" class="cs-btn" data-choice="cancel" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button></div>`,
+                }).join('')}<button type="button" class="cs-btn" data-choice="cancel" data-cancel>${esc(cancelLabel)}</button></div>`,
             wire(box, close) {
                 box.querySelectorAll('[data-choice]').forEach(button => button.addEventListener('click', () => close(button.dataset.choice)));
                 const usable = choices.filter(choice => !choice.disabled);
-                const first = usable.find(choice => choice.id === focus && choice.kind !== 'danger') || usable.find(choice => choice.kind !== 'danger');
+                const first = focus !== 'cancel' && (usable.find(choice => choice.id === focus && choice.kind !== 'danger') || usable.find(choice => choice.kind !== 'danger'));
                 const buttons = Array.from(box.querySelectorAll('[data-choice]'));
                 (buttons.find(button => button.dataset.choice === (first ? first.id : 'cancel')) || buttons[buttons.length - 1]).focus();
             }
@@ -5305,6 +5308,19 @@
         // The workspace
         container_not_running: () => tr('codeStudio.terminalNoContainer', 'The container is not running'),
         container_stopped: () => tr('codeStudio.errorContainerStopped', 'The container was stopped.'),
+        container_replace_needed: () => tr('codeStudio.containerReplaceNeeded', 'The container has to be replaced'),
+        container_busy: () => tr('codeStudio.containerBusy', 'The container is being changed'),
+        image_pull_failed: () => tr('codeStudio.errorImagePull', 'The image of the workspace could not be loaded. Check the connection to the Internet and the image in the settings.'),
+        container_inspect_failed: () => tr('codeStudio.errorDockerSilent', 'Docker does not answer. Check that it runs.'),
+        container_start_failed: () => tr('codeStudio.errorContainerStart', 'Docker could not start the container. The log of AuraGo names the reason.'),
+        container_stop_failed: () => tr('codeStudio.errorContainerStop', 'The old container could not be ended.'),
+        container_remove_failed: () => tr('codeStudio.errorContainerRemove', 'The old container could not be removed.'),
+        workspace_missing: () => tr('codeStudio.errorWorkspaceFolder', 'The folder of the workspace is missing on the computer that runs AuraGo.'),
+        start_canceled: () => tr('codeStudio.errorStartCanceled', 'The start was canceled because the settings were changed or AuraGo ends.'),
+        update_canceled: () => tr('codeStudio.errorStartCanceled', 'The start was canceled because the settings were changed or AuraGo ends.'),
+        docker_host_changed: () => tr('codeStudio.errorDockerHost', 'AuraGo uses another Docker since a moment ago. Try again.'),
+        local_only: () => tr('codeStudio.errorNotHere', 'This is not possible in this workspace.'),
+        desktop_scope_required: () => lspCauseText('refused'),
         container_changed: () => tr('codeStudio.errorContainerChanged', 'The container was replaced in the meantime. Try again.'),
         command_not_found: () => tr('codeStudio.errorCommandMissing', 'This program is not installed in the workspace.'),
         cwd_not_found: () => tr('codeStudio.errorFolderGone', 'The folder does not exist any more.'),
@@ -5707,6 +5723,7 @@
         runWithInstance(target, () => {
             if (paths.length && here()) {
                 lspNotifyFilesChanged(paths.map(path => ({ path, type: 1 })));
+                codeTaskFilesChanged(entry.workspaceId, paths);
                 if (entry.restored) entry.restored(paths);
                 refreshGitWorkspaceView();
                 scheduleGitRefresh();
@@ -7348,9 +7365,101 @@
     }
 
 ;
+/* ui/js/desktop/apps/code-studio/tab-drop-model.js */
+/* Where a dragged tab of Code Studio lands: its place in the strip, the zones over the editor, and which tab stands in which
+   half afterwards. No DOM access and no texts. Runs in the code-studio bundle (window.CodeStudioTabDropModel) and under node
+   (tab-drop-model.test.cjs).
+
+   The layout has one or two halves. panes: { mode, focus, primary, secondary, active, before }, where primary is left or
+   above, active the tab with the keyboard and before the one that was used before it. */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioTabDropModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const ZONES = ['whole', 'right', 'down', 'primary', 'secondary'];
+    const EDGE = 1 / 3; // how much of the editor means "beside" or "below"
+    const STRIP = 1 / 5; // with two halves, where the edge only turns them from side by side to one above the other
+
+    /* ---- In the strip ---- */
+
+    // rects: the tabs from left to right. Pinned tabs stay in front. to is the place in front of which the tab lands, the
+    // number of tabs means the end; moves is false where it already is.
+    function placeInStrip(rects, x, { from, pinned, pinnedCount }) {
+        const over = rects.findIndex(rect => x < rect.right);
+        let to = over < 0 ? rects.length : over + (x > (rects[over].left + rects[over].right) / 2 ? 1 : 0);
+        to = pinned ? Math.min(to, pinnedCount) : Math.max(to, pinnedCount);
+        return { to, moves: to !== from && to !== from + 1 };
+    }
+
+    /* ---- Over the editor ---- */
+
+    // The halves after the tab was dropped on the zone, or null when nothing would change or it cannot be done.
+    // alone(tab): it needs the whole editor. twice(tab): both halves can show it.
+    function panesAfter(now, tab, zone, { alone = () => false, twice = () => true } = {}) {
+        const { mode, focus, active, before } = now;
+        const result = (nextMode, primary, secondary) => ({ mode: nextMode, primary, secondary, focus: secondary === tab ? 'secondary' : 'primary' });
+        if (zone === 'whole') return mode || tab === active ? null : { mode: null };
+        if (alone(tab) || (!mode && active && alone(active))) return null;
+        if (zone === 'right' || zone === 'down') {
+            if (mode === zone) return null; // Its halves are zones themselves.
+            const stays = mode ? (now.primary !== tab ? now.primary : now.secondary) : active;
+            const other = stays && stays !== tab ? stays : before && before !== tab && !alone(before) ? before : null;
+            if (!other && !twice(tab)) return null;
+            return { ...result(zone, other || tab, tab), focus: 'secondary' };
+        }
+        if (!mode || (zone !== 'primary' && zone !== 'secondary')) return null;
+        const beside = zone === 'primary' ? 'secondary' : 'primary';
+        if (now[zone] === tab) return null;
+        // A tab that stands in the other half changes places with this one.
+        const other = now[beside] === tab ? now[zone] : now[beside];
+        return { mode, [zone]: tab, [beside]: other, focus: zone, swaps: now[beside] === tab };
+    }
+
+    // The zones that would change something. narrow: the halves can only stand one above the other.
+    function offeredZones(now, tab, { narrow = false, ...rules } = {}) {
+        return ZONES.filter(zone => !(narrow && (zone === 'right' || (zone === 'down' && now.mode))) && panesAfter(now, tab, zone, rules));
+    }
+
+    // area: { width, height, panes: { primary, secondary } }, all measured from its own corner. panes only with two halves.
+    function zoneAt({ width, height, panes }, x, y, offered) {
+        if (x < 0 || y < 0 || x > width || y > height) return '';
+        const reach = panes ? STRIP : EDGE;
+        const edges = [['right', (width - x) / width], ['down', (height - y) / height]]
+            .filter(([zone, far]) => far < reach && offered.includes(zone)).sort((a, b) => a[1] - b[1]);
+        if (edges.length) return edges[0][0];
+        const zone = !panes ? 'whole' : distance(panes.primary, x, y) <= distance(panes.secondary, x, y) ? 'primary' : 'secondary';
+        return offered.includes(zone) ? zone : '';
+    }
+
+    const distance = ({ left, top, width, height }, x, y) => Math.hypot(Math.max(left - x, 0, x - left - width), Math.max(top - y, 0, y - top - height));
+
+    // What the tab will cover, and where the sign of the zone stands before the pointer comes: in the middle of the part that
+    // belongs to this zone alone. So no sign stands on the edge of what another zone covers.
+    function zoneBox({ width, height, panes }, zone, offered = ZONES) {
+        const box = zone === 'right' ? { left: width / 2, top: 0, width: width / 2, height }
+            : zone === 'down' ? { left: 0, top: height / 2, width, height: height / 2 }
+                : zone === 'whole' ? { left: 0, top: 0, width, height } : { ...panes[zone] };
+        const reach = panes ? STRIP : EDGE;
+        const inner = { x: width * (offered.includes('right') ? 1 - reach : 1) / 2, y: height * (offered.includes('down') ? 1 - reach : 1) / 2 };
+        const beside = !!panes && panes.primary.top === panes.secondary.top;
+        const sign = panes && zone !== 'right' && zone !== 'down' ? (beside ? { x: box.left + box.width / 2, y: inner.y } : { x: inner.x, y: box.top + box.height / 2 })
+            : zone === 'right' ? { x: width * (1 - reach / 2), y: panes ? height / 4 : inner.y }
+                : zone === 'down' ? { x: panes ? width / 4 : inner.x, y: height * (1 - reach / 2) } : inner;
+        return { box, sign };
+    }
+
+    return { ZONES, placeInStrip, panesAfter, offeredZones, zoneAt, zoneBox };
+});
+
+;
 /* ui/js/desktop/apps/code-studio/tabs.js */
     // The strip over the editor: the tabs, the button of the list while not all of them fit, the eye, split and "more". What
-    // a tab holds is in documents.js, the places inside the files in tab-history.js, the list in tab-picker.js.
+    // a tab holds is in documents.js, the places inside the files in tab-history.js, the list in tab-picker.js, dragging in
+    // tab-drag.js.
 
     const TAB_NAME_MAX = 30;
     const TAB_SCROLL_EDGE = 26;
@@ -7501,7 +7610,7 @@
         if (!toggle) return;
         setText(toggle.querySelector('[data-tab-count]'), String(state.openTabs.length));
         const split = shellPart('[data-tab-split]');
-        const disabled = !state.splitMode && policyDisables('split-right');
+        const disabled = !canSplitEditor('right');
         if (split.disabled !== disabled) split.disabled = disabled;
         setAttribute(split, 'aria-pressed', state.splitMode ? 'true' : 'false');
         renderWindowMenus();
@@ -7620,60 +7729,6 @@
         }));
     }
 
-    // A tab is dragged inside its own strip. The line stands where it would really land: pinned tabs stay in front.
-    function wireTabDrag(tabs) {
-        const line = [];
-        const clear = () => { line.splice(0).forEach(element => element.classList.remove('drop-before', 'drop-after')); };
-        const place = event => {
-            const from = state.openTabs.indexOf(state.draggedTab);
-            if (from < 0) return null;
-            const elements = Array.from(tabs.children);
-            const over = elements.findIndex(element => event.clientX < element.getBoundingClientRect().right);
-            const rect = over >= 0 ? elements[over].getBoundingClientRect() : null;
-            let to = over < 0 ? elements.length : over + (event.clientX > rect.left + rect.width / 2 ? 1 : 0);
-            const pinned = state.openTabs.filter(tab => tab.pinned).length;
-            to = state.draggedTab.pinned ? Math.min(to, pinned) : Math.max(to, pinned);
-            return { from, to, elements, moves: to !== from && to !== from + 1 };
-        };
-        tabs.addEventListener('dragstart', bind(event => {
-            const element = event.target.closest('[data-tab]');
-            const tab = element && state.openTabs[Number(element.dataset.tab)];
-            if (!tab) return;
-            state.draggedTab = tab;
-            // Not as plain text: dropped on the editor it would become a part of the code.
-            event.dataTransfer.setData('application/x-aurago-code-studio-tab', tab.path || tab.key || '');
-            event.dataTransfer.effectAllowed = 'move';
-            element.classList.add('dragging');
-        }));
-        tabs.addEventListener('dragend', bind(() => {
-            clear();
-            state.draggedTab = null;
-            tabs.querySelectorAll('.dragging').forEach(element => element.classList.remove('dragging'));
-        }));
-        tabs.addEventListener('dragover', bind(event => {
-            const target = place(event);
-            if (!target) return;
-            event.preventDefault();
-            event.dataTransfer.dropEffect = 'move';
-            const edge = tabs.getBoundingClientRect();
-            if (event.clientX < edge.left + TAB_SCROLL_EDGE) tabs.scrollLeft -= 9;
-            else if (event.clientX > edge.right - TAB_SCROLL_EDGE) tabs.scrollLeft += 9;
-            clear();
-            if (!target.moves) return;
-            const element = target.elements[target.to] || target.elements[target.elements.length - 1];
-            element.classList.add(target.elements[target.to] ? 'drop-before' : 'drop-after');
-            line.push(element);
-        }));
-        tabs.addEventListener('dragleave', event => { if (!tabs.contains(event.relatedTarget)) clear(); });
-        tabs.addEventListener('drop', bind(event => {
-            const target = place(event);
-            clear();
-            if (!target) return;
-            event.preventDefault();
-            if (target.moves) reorderTab(target.from, target.to);
-        }));
-    }
-
     /* ---- Order and menu ---- */
 
     registerStudioCommands('tabs', [
@@ -7728,8 +7783,8 @@
             { id: 'reopen-tab', label: tr('codeStudio.reopenTab', 'Reopen closed tab'), icon: 'tab-reopen', shortcut: 'Alt+Shift+T', disabled: !state.tabNavigation.closed.length, action: bind(() => reopenClosedTab()) },
             { separator: true },
             { id: 'open-to-side', label: tr('codeStudio.openToSide', 'Open to the Side'), icon: 'split-right', hidden: !file, action: bind(() => openToSide(tab.path)) },
-            { id: 'split-right', label: tr('codeStudio.splitRight', 'Split Right'), icon: 'split-right', hidden: !file, checked: state.splitMode === 'right', action: bind(() => { activateTab(at()); splitEditor('right'); }) },
-            { id: 'split-down', label: tr('codeStudio.splitDown', 'Split Down'), icon: 'split-down', hidden: !file, checked: state.splitMode === 'down', action: bind(() => { activateTab(at()); splitEditor('down'); }) }
+            { id: 'split-right', label: tr('codeStudio.splitRight', 'Split Right'), icon: 'split-right', hidden: SPLIT_RULES.alone(tab), disabled: !file && state.openTabs.length < 2, checked: state.splitMode === 'right', action: bind(() => { activateTab(at()); splitEditor('right'); }) },
+            { id: 'split-down', label: tr('codeStudio.splitDown', 'Split Down'), icon: 'split-down', hidden: SPLIT_RULES.alone(tab), disabled: !file && state.openTabs.length < 2, checked: state.splitMode === 'down', action: bind(() => { activateTab(at()); splitEditor('down'); }) }
         ];
         showStudioContextMenu(event, items);
     }
@@ -7742,6 +7797,304 @@
 
     function closeAllTabs() {
         return closeTabs(tab => !tab.pinned);
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/tab-drag.js */
+    // Dragging tabs: inside the strip, and onto the editor, where zones show what would happen: here, on the right, below,
+    // or into one of two halves. What a zone means is in tab-drop-model.js, the halves themselves are in panels.js.
+    //
+    // A mouse uses the drag and drop of the browser, and only a tab brings the zones: files from the tree or the computer
+    // go where they always went. A finger holds the tab for a moment and then moves it; letting go without a move opens the
+    // menu of the tab. Escape ends both. The tab itself stays in its strip until it is dropped on something.
+
+    const TAB_DROP = window.CodeStudioTabDropModel;
+    const TAB_DRAG_TYPE = 'application/x-aurago-code-studio-tab';
+    const TAB_HOLD_MS = 380; // shorter than the long press that opens a menu
+    const TAB_SLIP = 10; // a finger that moves further before that scrolls the strip
+    const TAB_DRAG_BEAT_MS = 40;
+    const TAB_ECHO_MS = 500;
+    const NARROW_EDITORS = 640; // from here on the stylesheet puts two halves one above the other
+
+    const TAB_ZONES = {
+        whole: { icon: 'file', label: () => tr('codeStudio.dropHere', 'Open here') },
+        primary: { icon: 'file', label: () => tr('codeStudio.dropHere', 'Open here') },
+        secondary: { icon: 'file', label: () => tr('codeStudio.dropHere', 'Open here') },
+        right: { icon: 'split-right', label: () => tr('codeStudio.splitRight', 'Split Right') },
+        down: { icon: 'split-down', label: () => tr('codeStudio.splitDown', 'Split Down') },
+        swap: { icon: 'compare', label: () => tr('codeStudio.dropSwap', 'Swap the two halves') }
+    };
+
+    /* ---- One drag: begin, aim, drop, end ---- */
+
+    function startTabDrag(tab, element, touch) {
+        endTabDrag();
+        const drag = { tab, element, touch, aim: null, line: null, zones: null, ghost: null };
+        state.tabDrag = drag;
+        element.classList.add('dragging');
+        // The zones lie above everything in the editor, so neither the text nor a page in a frame takes the pointer.
+        const now = splitPanes();
+        const offered = TAB_DROP.offeredZones(now, tab, { ...SPLIT_RULES, narrow: studioBounds().width < NARROW_EDITORS });
+        if (!offered.length) return;
+        const zones = document.createElement('div');
+        zones.className = 'cs-tab-zones';
+        zones.dataset.tabZones = '';
+        zones.setAttribute('aria-hidden', 'true');
+        shellPart('[data-editor]').parentNode.append(zones);
+        const area = placeTabZones(zones);
+        zones.innerHTML = offered.map(zone => {
+            const { sign } = TAB_DROP.zoneBox(area, zone, offered);
+            const item = TAB_ZONES[zone];
+            return `<span class="cs-tab-zone-sign" data-zone="${zone}" style="left:${sign.x}px;top:${sign.y}px">${csIcon(item.icon, 16)}</span>`;
+        }).join('') + '<div class="cs-tab-zone" hidden><span class="cs-tab-zone-label"></span></div>';
+        drag.zones = { element: zones, area, offered };
+    }
+
+    // Puts the layer exactly over the editors and measures the halves from its corner.
+    function placeTabZones(zones) {
+        const editor = shellPart('[data-editor]');
+        const box = editor.getBoundingClientRect();
+        const home = zones.parentNode.getBoundingClientRect();
+        Object.assign(zones.style, { left: box.left - home.left + 'px', top: box.top - home.top + 'px', width: box.width + 'px', height: box.height + 'px' });
+        const pane = name => {
+            const element = editor.querySelector(`:scope > [data-split-pane="${name}"]`);
+            if (!element) return null;
+            const rect = element.getBoundingClientRect();
+            return { left: rect.left - box.left, top: rect.top - box.top, width: rect.width, height: rect.height };
+        };
+        const [primary, secondary] = [pane('primary'), pane('secondary')];
+        return { left: box.left, top: box.top, width: box.width, height: box.height, panes: primary && secondary ? { primary, secondary } : null };
+    }
+
+    // Looks what lies under the pointer and shows it. Answers whether the tab could be dropped there.
+    function aimTabDrag(x, y) {
+        const drag = state.tabDrag;
+        const strip = shellPart('[data-tabs]');
+        const edge = strip.getBoundingClientRect();
+        const from = state.openTabs.indexOf(drag.tab);
+        drag.aim = null;
+        if (from >= 0 && x >= edge.left && x <= edge.right && y >= edge.top && y <= edge.bottom) {
+            if (x < edge.left + TAB_SCROLL_EDGE) strip.scrollLeft -= 9;
+            else if (x > edge.right - TAB_SCROLL_EDGE) strip.scrollLeft += 9;
+            const place = TAB_DROP.placeInStrip(Array.from(strip.children, element => element.getBoundingClientRect()), x, {
+                from, pinned: !!drag.tab.pinned, pinnedCount: state.openTabs.filter(tab => tab.pinned).length
+            });
+            drag.aim = { place };
+        } else if (from >= 0 && drag.zones) {
+            const { area, offered } = drag.zones;
+            const zone = TAB_DROP.zoneAt(area, x - area.left, y - area.top, offered);
+            if (zone) drag.aim = { zone };
+        }
+        showTabAim(drag, strip);
+        return !!drag.aim;
+    }
+
+    function showTabAim(drag, strip) {
+        const { place, zone } = drag.aim || {};
+        const line = place && place.moves ? strip.children[place.to] || strip.lastElementChild : null;
+        const side = line && (strip.children[place.to] ? 'drop-before' : 'drop-after');
+        if (drag.line && (drag.line.element !== line || drag.line.side !== side)) drag.line.element.classList.remove(drag.line.side);
+        if (line) line.classList.add(side);
+        drag.line = line ? { element: line, side } : null;
+        if (!drag.zones || drag.zones.shown === (zone || '')) return;
+        const { element, area } = drag.zones;
+        const box = element.querySelector('.cs-tab-zone');
+        drag.zones.shown = zone || '';
+        element.querySelectorAll('[data-zone]').forEach(sign => sign.classList.toggle('is-aim', sign.dataset.zone === zone));
+        box.hidden = !zone;
+        // What would happen is said in the zone, and with a finger at the finger, which would hide it there.
+        const label = drag.ghost ? drag.ghost.lastElementChild : box.firstChild;
+        box.firstChild.hidden = !!drag.ghost;
+        label.hidden = !zone;
+        if (!zone) return;
+        const { box: covered } = TAB_DROP.zoneBox(area, zone);
+        Object.assign(box.style, { left: covered.left + 'px', top: covered.top + 'px', width: covered.width + 'px', height: covered.height + 'px' });
+        const item = TAB_ZONES[(TAB_DROP.panesAfter(splitPanes(), drag.tab, zone, SPLIT_RULES) || {}).swaps ? 'swap' : zone];
+        label.innerHTML = csIcon(item.icon, 15) + `<span>${esc(item.label())}</span>`;
+    }
+
+    function dropTabDrag() {
+        const { tab, aim, touch } = state.tabDrag;
+        endTabDrag();
+        const from = state.openTabs.indexOf(tab); // It can have been closed on the way.
+        if (!aim || from < 0) return;
+        if (aim.place) {
+            if (aim.place.moves) reorderTab(from, aim.place.to);
+            return;
+        }
+        const next = TAB_DROP.panesAfter(splitPanes(), tab, aim.zone, SPLIT_RULES);
+        if (!next) return;
+        arrangeSplit(tab, next);
+        if (!touch) selectOpenTab(tab); // With a finger the text would bring up the keyboard of the screen.
+    }
+
+    function endTabDrag() {
+        const drag = state && state.tabDrag;
+        if (!drag) return;
+        state.tabDrag = null;
+        drag.element.classList.remove('dragging');
+        if (drag.line) drag.line.element.classList.remove(drag.line.side);
+        if (drag.zones) drag.zones.element.remove();
+        if (drag.ghost) drag.ghost.remove();
+    }
+
+    /* ---- Mouse ---- */
+
+    function wireTabDrag(tabs) {
+        const isle = tabs.closest('.cs-editor-isle');
+        tabs.addEventListener('dragstart', bind(event => {
+            const element = event.target.closest && event.target.closest('[data-tab]');
+            const tab = element && state.openTabs[Number(element.dataset.tab)];
+            if (!tab) return;
+            if (state.tabPress) return event.preventDefault(); // A finger drags on its own.
+            // Not as plain text: dropped on the editor it would become a part of the code.
+            event.dataTransfer.setData(TAB_DRAG_TYPE, tab.path || tab.key || '');
+            event.dataTransfer.effectAllowed = 'move';
+            startTabDrag(tab, element, false);
+        }));
+        tabs.addEventListener('dragend', bind(endTabDrag));
+        ['dragenter', 'dragover'].forEach(type => isle.addEventListener(type, bind(event => {
+            if (!state.tabDrag || !aimTabDrag(event.clientX, event.clientY)) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = 'move';
+        })));
+        isle.addEventListener('dragleave', bind(event => {
+            if (!state.tabDrag || isle.contains(event.relatedTarget)) return;
+            state.tabDrag.aim = null;
+            showTabAim(state.tabDrag, tabs);
+        }));
+        isle.addEventListener('drop', bind(event => {
+            if (!state.tabDrag) return;
+            event.preventDefault();
+            event.stopPropagation();
+            aimTabDrag(event.clientX, event.clientY);
+            dropTabDrag();
+        }));
+        // No pointer moves while the browser drags. When one does, the end of the drag was lost with the element of the tab.
+        const lost = bind(() => { if (state.tabDrag && !state.tabDrag.touch) endTabDrag(); });
+        document.addEventListener('pointermove', lost, { passive: true });
+        registerDisposer(() => {
+            document.removeEventListener('pointermove', lost);
+            endTabDrag();
+        });
+        wireTabTouch(tabs);
+    }
+
+    /* ---- Finger ---- */
+
+    function wireTabTouch(tabs) {
+        const stop = event => {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        };
+        // A tab that is held does not scroll the strip. The window listens only as long: on an element inside a desktop window
+        // Chrome does not ask, because the frame of the window lies over it.
+        const holdStill = event => { if (event.cancelable) event.preventDefault(); };
+        const stillness = { capture: true, passive: false };
+        let released = 0; // when a held tab was let go: what the browser makes of the same touch comes a moment later
+        const end = () => {
+            const press = state.tabPress;
+            if (!press) return;
+            clearTimeout(press.hold);
+            clearInterval(press.beat);
+            window.removeEventListener('touchmove', holdStill, stillness);
+            press.element.classList.remove('is-held');
+            state.tabPress = null;
+            if (press.held && !press.moved) released = Date.now(); // After a move the browser sends no click.
+        };
+        const cancel = () => {
+            end();
+            endTabDrag();
+        };
+        tabs.addEventListener('pointerdown', bind(event => {
+            const element = event.target.closest('[data-tab]');
+            const tab = element && state.openTabs[Number(element.dataset.tab)];
+            if (event.pointerType !== 'touch') return;
+            cancel(); // A second finger ends it too.
+            if (!tab || !event.isPrimary) return;
+            const press = { id: event.pointerId, tab, element, x: event.clientX, y: event.clientY, held: false, moved: false };
+            press.hold = setTimeout(bind(() => {
+                press.held = true;
+                window.addEventListener('touchmove', holdStill, stillness);
+                element.classList.add('is-held');
+                if (tabs.setPointerCapture) try { tabs.setPointerCapture(press.id); } catch (_) { /* the finger is gone */ }
+            }), TAB_HOLD_MS);
+            state.tabPress = press;
+        }));
+        tabs.addEventListener('pointermove', bind(event => {
+            const press = state.tabPress;
+            if (!press || event.pointerId !== press.id) return;
+            const way = Math.hypot(event.clientX - press.x, event.clientY - press.y);
+            if (!press.held) {
+                if (way > TAB_SLIP) end();
+                return;
+            }
+            if (!press.moved) {
+                if (way < TAB_SLIP) return;
+                press.moved = true;
+                startTabDrag(press.tab, press.element, true);
+                state.tabDrag.ghost = createTabGhost(press.element);
+                // The strip goes on scrolling while the finger rests at its end.
+                press.beat = setInterval(bind(() => { if (state.tabDrag) aimTabDrag(press.at[0], press.at[1]); }), TAB_DRAG_BEAT_MS);
+            }
+            press.at = [event.clientX, event.clientY];
+            if (!state.tabDrag) return end();
+            aimTabDrag(event.clientX, event.clientY);
+            moveTabGhost(state.tabDrag, event.clientX, event.clientY);
+        }));
+        tabs.addEventListener('pointerup', bind(event => {
+            const press = state.tabPress;
+            if (!press || event.pointerId !== press.id) return;
+            end();
+            if (press.moved && state.tabDrag) {
+                aimTabDrag(event.clientX, event.clientY);
+                dropTabDrag();
+            } else if (press.held && state.openTabs.includes(press.tab)) showTabContextMenu(state.openTabs.indexOf(press.tab), event);
+        }));
+        tabs.addEventListener('pointercancel', bind(event => { if (state.tabPress && event.pointerId === state.tabPress.id) cancel(); }));
+        // The browser has its own answers to a long touch: a menu, and a click when it ends. That click would hit whatever
+        // lies under the finger by then, the menu of the tab for example.
+        const onEcho = bind(event => {
+            if (state.tabPress) {
+                if (event.type === 'contextmenu') stop(event);
+            } else if (Date.now() - released < TAB_ECHO_MS && event.pointerType !== 'mouse') {
+                stop(event);
+                if (event.type === 'click') released = 0; // The next touch is a new one.
+            }
+        });
+        ['contextmenu', 'click'].forEach(type => document.addEventListener(type, onEcho, true));
+        const onKey = bind(event => {
+            if (event.key !== 'Escape' || !(state.tabDrag || (state.tabPress && state.tabPress.held))) return;
+            stop(event);
+            cancel();
+        });
+        document.addEventListener('keydown', onKey, true);
+        registerDisposer(() => {
+            ['contextmenu', 'click'].forEach(type => document.removeEventListener(type, onEcho, true));
+            document.removeEventListener('keydown', onKey, true);
+            cancel();
+        });
+    }
+
+    // The tab at the finger, above it so that it can be seen, with a second line for what would happen.
+    function createTabGhost(element) {
+        const ghost = document.createElement('div');
+        ghost.className = 'cs-tab-ghost';
+        ghost.setAttribute('aria-hidden', 'true');
+        ghost.innerHTML = '<div></div><div class="cs-tab-ghost-aim" hidden></div>';
+        ghost.firstChild.append(...Array.from(element.children).slice(0, 2).map(part => part.cloneNode(true)));
+        studioRoot().append(ghost);
+        return ghost;
+    }
+
+    function moveTabGhost({ ghost, aim }, x, y) {
+        ghost.hidden = !!(aim && aim.place); // In the strip it would cover the line that shows the place.
+        if (ghost.hidden) return;
+        const home = studioRoot().getBoundingClientRect();
+        const { offsetWidth: width, offsetHeight: height } = ghost;
+        const left = Math.max(4, Math.min(x - home.left - width / 2, home.width - width - 4));
+        const top = Math.max(4, y - home.top - height - 16);
+        ghost.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
     }
 
 ;
@@ -9774,9 +10127,44 @@
         });
     }
 
+    // What can stand in the halves, for tab-drop-model.js: the start page always has the whole editor, and what has no text of
+    // its own is there only once.
+    const SPLIT_RULES = { alone: tab => tab.kind === 'start', twice: tab => isSourceTab(tab) && !tab.problem };
+
+    // The halves as they are now, and the tab used before the active one, which takes its place when that goes to the side.
+    function splitPanes() {
+        const active = activeTab();
+        const { splitFocus: focus, splitPrimaryTab: primary, splitSecondaryTab: secondary } = state;
+        const mode = primary && primary === secondary && !SPLIT_RULES.twice(primary) ? null : state.splitMode;
+        const at = state.openTabs.indexOf(active);
+        const fits = tab => !!tab && tab !== active && state.openTabs.includes(tab) && !SPLIT_RULES.alone(tab);
+        const used = state.tabNavigation.back.map(place => place.tab).reverse();
+        const before = [...used, state.openTabs[at + 1], state.openTabs[at - 1], ...state.openTabs].find(fits) || null;
+        return { mode, focus, primary, secondary, active, before };
+    }
+
+    // Shows the tab where a drag or a command wants it. next comes from panesAfter() of tab-drop-model.js.
+    function arrangeSplit(tab, next) {
+        keepTab(tab);
+        if (next.mode) {
+            if (!state.splitMode) state.splitRatio = 0.5;
+            Object.assign(state, { splitMode: next.mode, splitPrimaryTab: next.primary, splitSecondaryTab: next.secondary, splitFocus: next.focus, splitRestore: null });
+        }
+        activateTab(state.openTabs.indexOf(tab));
+        renderWindowMenus();
+    }
+
+    // Settings, a comparison and the like go to the side of another tab, so they need one.
+    function canSplitEditor(direction) {
+        const tab = activeTab();
+        return !!state.splitMode || isSourceTab(tab) || (!!tab && !!TAB_DROP.panesAfter(splitPanes(), tab, direction, SPLIT_RULES));
+    }
+
     function splitEditor(direction) {
-        if (!state || isVirtualTab(activeTab())) return;
+        if (!state || !canSplitEditor(direction)) return;
         const next = direction === 'down' ? 'down' : 'right';
+        const tab = activeTab();
+        if (!state.splitMode && isVirtualTab(tab)) return arrangeSplit(tab, TAB_DROP.panesAfter(splitPanes(), tab, next, SPLIT_RULES));
         // Switching between right and down keeps both pane tabs; the same direction closes the split.
         if (state.splitMode === next) resetSplitState();
         else state.splitMode = next;
@@ -13281,6 +13669,320 @@
     ]);
 
 ;
+/* ui/js/desktop/apps/code-studio/todo-model.js */
+/* Tasks in the code of Code Studio: what counts as TODO, FIXME and the like, and what the list of them shows. No DOM access,
+   no requests and no texts. Runs in the code-studio bundle (window.CodeStudioTodoModel) and under node (todo-model.test.cjs).
+
+   A task is { path, line, column, tag, author, text, code, preview }. The list of a workspace is an array of
+   { path, tasks }, in the order in which it is shown. */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioTodoModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const STANDARD_TAGS = ['TODO', 'FIXME', 'HACK', 'XXX'];
+    const MAX_TAGS = 12;
+    const MAX_TEXT = 300;
+    const MAX_LINE = 2000;
+    const NEAR_LINES = 400;
+    // Folders that hold the work of others. They only matter where Git does not say what belongs to the project.
+    const FOREIGN = new Set('.git .svn .hg node_modules bower_components .venv venv .tox site-packages __pycache__ .cache .next .nuxt'.split(' '));
+
+    /* ---- The tags ---- */
+
+    // From what the user typed: { tags, refused, text }. Nothing usable gives the standard.
+    function readTags(value) {
+        const words = Array.from(new Set(String(value === undefined || value === null ? '' : value).split(/[\s,;]+/).filter(Boolean)));
+        const good = words.filter(word => word.length <= 24 && /^[\p{L}][\p{L}\p{N}_-]*$/u.test(word));
+        const tags = good.length ? good.slice(0, MAX_TAGS) : STANDARD_TAGS;
+        return { tags, refused: words.filter(word => !tags.includes(word)), text: tags.join(', ') };
+    }
+
+    // For the search of the server, which knows POSIX expressions only. taskReader() sorts out what is no task.
+    function taskQuery(tags) { return tags.join('|'); }
+
+    /* ---- Comments ---- */
+
+    // line: signs of a comment to the end of the line. spaced: those that need a space or the beginning before them.
+    // block: signs that open a longer one. words: whole words at the beginning. bare: a line can lie inside a longer
+    // comment without any sign, or the file is a text.
+    const C_LIKE = { line: ['//'], block: ['/*'], quotes: '"\'`', bare: true };
+    const HASH = { line: ['#'], quotes: '"\'' };
+    const SPACED_HASH = { spaced: ['#'], quotes: '"\'' };
+    const MARKUP = { block: ['<!--'], quotes: '', bare: true };
+    const MIXED = { spaced: ['//'], block: ['<!--', '/*'], quotes: '', bare: true };
+    const PROSE = { block: ['<!--'], quotes: '', prose: true };
+    const LANGUAGES = [
+        ['js mjs cjs jsx ts mts cts tsx go java c h cc cpp cxx hpp hxx hh inl ino cs kt kts swift scala dart groovy gradle proto glsl vert frag wgsl zig v sv scss less styl m mm', C_LIKE],
+        ['rs', { ...C_LIKE, quotes: '"' }], // A single ' names a lifetime.
+        ['php phtml', { ...C_LIKE, line: ['//', '#'] }],
+        ['json jsonc json5', { ...C_LIKE, quotes: '"', bare: false }],
+        ['css', { block: ['/*'], quotes: '"\'', bare: true }],
+        ['py pyi pyw', { ...HASH, block: ['"""', "'''"], docstring: true, bare: true }],
+        ['rb r jl ex exs nim cr pl pm coffee graphql gql', HASH],
+        ['ps1 psm1', { ...HASH, block: ['<#'] }],
+        ['tf hcl nix', { ...SPACED_HASH, line: ['//'], block: ['/*'] }],
+        ['sh bash zsh fish yml yaml toml mk make cmake tcl awk conf cfg env properties service dockerfile makefile gnumakefile gemfile rakefile justfile procfile gitignore dockerignore editorconfig', SPACED_HASH],
+        ['ini reg', { spaced: [';', '#'], quotes: '"' }],
+        ['sql', { line: ['--'], block: ['/*'], quotes: '"\'', bare: true }],
+        ['lua', { line: ['--'], quotes: '"\'', bare: true }],
+        ['hs elm purs adb ads vhd vhdl', { line: ['--'], block: ['{-'], quotes: '"' }],
+        ['lisp lsp cl clj cljs cljc edn el scm rkt asm s', { line: [';'], quotes: '"' }],
+        ['tex sty cls erl hrl', { line: ['%'], quotes: '' }],
+        ['ml mli fs fsi fsx', { line: ['//'], block: ['(*'], quotes: '"', bare: true }],
+        ['pas pp', { line: ['//'], block: ['(*', '{'], quotes: "'", bare: true }],
+        ['bas vb vbs', { line: ["'"], words: ['REM'], quotes: '"' }],
+        ['bat cmd', { words: ['REM', '::'], quotes: '' }],
+        ['html htm vue svelte astro', MIXED],
+        ['xml svg xsl xslt xaml plist', MARKUP],
+        ['md markdown mdx txt text rst adoc org', PROSE]
+    ];
+    const BY_ENDING = new Map(LANGUAGES.flatMap(([endings, rules]) => endings.split(' ').map(ending => [ending, rules])));
+    // A file that nobody knows: every usual sign counts, with a space before those that also mean something else.
+    const UNKNOWN = { line: ['//'], spaced: ['#', '--', ';', '%'], block: ['/*', '<!--'], words: ['REM'], quotes: '"\'' };
+    const CLOSERS = { '/*': ['*/'], '<!--': ['-->'], '"""': ['"""'], "'''": ["'''"], '<#': ['#>'], '{-': ['-}'], '(*': ['*)'], '{': ['}'] };
+
+    function rulesFor(path) {
+        const name = String(path || '').split('/').pop().toLowerCase();
+        if (/^(dockerfile|makefile)\b/.test(name)) return SPACED_HASH;
+        const dot = name.lastIndexOf('.');
+        // README and LICENSE are texts, .gitignore has its name as ending.
+        if (dot < 0) return BY_ENDING.get(name) || (/^(readme|todo|changelog|changes|notes|contributing)$/.test(name) ? PROSE : UNKNOWN);
+        return BY_ENDING.get(name.slice(dot + 1)) || UNKNOWN;
+    }
+
+    // The end of the text in quotes that begins at from; -1 when the line has none, then the sign is an apostrophe.
+    function quoteEnd(line, from) {
+        for (let i = from + 1; i < line.length; i += 1) {
+            if (line[i] === '\\') i += 1;
+            else if (line[i] === line[from]) return i;
+        }
+        return -1;
+    }
+
+    // The comment in a line: { from, to, start } with from behind its sign, or null.
+    function commentIn(line, rules) {
+        const start = line.length - line.trimStart().length;
+        const body = line.slice(start);
+        const word = (rules.words || []).find(sign => body.slice(0, sign.length).toUpperCase() === sign && /^\W?$/.test(body.slice(sign.length, sign.length + 1)));
+        if (word) return { from: start + word.length, to: line.length, start };
+        // A line in the middle of a block comment.
+        if ((rules.block || []).includes('/*') && /^\*(?:[\s*]|$)/.test(body)) return { from: start + 1, to: blockEnd(line, start + 1, '/*'), start };
+        const lineSigns = rules.line || [];
+        const spaced = rules.spaced || [];
+        const blocks = rules.block || [];
+        for (let i = start; i < line.length; i += 1) {
+            const sign = lineSigns.find(text => line.startsWith(text, i));
+            if (sign) return { from: i + sign.length, to: line.length, start: i };
+            const block = blocks.find(text => line.startsWith(text, i));
+            // Three quotes are a comment only where nothing stands before them, otherwise they are a value.
+            if (block && (!rules.docstring || i === start)) return { from: i + block.length, to: blockEnd(line, i + block.length, block), start: i };
+            const own = spaced.find(text => line.startsWith(text, i));
+            if (own && (i === start || /\s/.test(line[i - 1]))) return { from: i + own.length, to: line.length, start: i };
+            if (rules.quotes.includes(line[i])) {
+                const end = quoteEnd(line, i);
+                if (end >= 0) i = end;
+            }
+        }
+        return null;
+    }
+
+    function blockEnd(line, from, sign) {
+        const ends = CLOSERS[sign].map(text => line.indexOf(text, from)).filter(at => at >= 0);
+        return ends.length ? Math.min(...ends) : line.length;
+    }
+
+    /* ---- One task ---- */
+
+    // Returns (path, line, number) => task or null. A tag is one at the beginning of a comment, or later in it when a colon
+    // or an author follows or a sentence ends before it. So a variable, a text and "the TODO list" are none.
+    function taskReader(tags) {
+        const names = tags.slice().sort((a, b) => b.length - a.length).join('|');
+        const tail = '(?![\\p{L}\\p{N}_-])(?:\\*\\*|__)?(?:\\s?\\(([^()]{0,60})\\))?(?:\\*\\*|__)?(\\s*[:\u2013\u2014-])?';
+        const first = new RegExp(`^([\\s*#/!<>=+~.@|:;-]*(?:\\[ ?\\]\\s*)?(?:\\*\\*|__)?)(${names})${tail}`, 'u');
+        const later = new RegExp(`(^|.*?[\\s([{*])(${names})${tail}`, 'u');
+        const listed = new RegExp(`^(\\s*(?:>\\s*)*(?:[-*+]\\s+|\\d+[.)]\\s+)?(?:\\[ ?\\]\\s*)?(?:\\*\\*|__)?)(${names})${tail}`, 'u');
+
+        function inComment(text) {
+            const match = first.exec(text);
+            if (match) return match;
+            for (let from = 0; from < text.length;) {
+                const next = later.exec(text.slice(from));
+                if (!next) return null;
+                const before = text.slice(0, from) + next[1];
+                if (/\[[xX]\]\s*$/.test(before)) return null; // done
+                if (next[3] !== undefined || (next[4] || '').trim() === ':' || /[.!?;]\s+$|[-\u2013\u2014]\s+$/.test(before)) {
+                    next[0] = text.slice(0, from) + next[0];
+                    next[1] = before;
+                    return next;
+                }
+                from += next[1].length + next[2].length;
+            }
+            return null;
+        }
+
+        // Without a sign: a line of a text, or one inside of a longer comment. A key in an object looks almost the same.
+        function withoutSign(text, rules) {
+            const match = rules.prose || rules.bare ? listed.exec(text) : null;
+            if (!match) return null;
+            const marked = match[3] !== undefined || !!match[4];
+            const rest = text.slice(match[0].length).trim();
+            if (rules.prose) return rest && (marked || /[-*+\d]/.test(match[1])) ? match : null;
+            return marked && /^\p{L}.*\s/u.test(rest) && !/[,;{([]$/.test(rest) ? match : null;
+        }
+
+        return (path, line, number) => {
+            const text = String(line === undefined || line === null ? '' : line).slice(0, MAX_LINE);
+            const rules = rulesFor(path);
+            const comment = commentIn(text, rules);
+            const from = comment ? comment.from : 0;
+            const to = comment ? comment.to : text.length;
+            const match = comment ? inComment(text.slice(from, to)) : withoutSign(text, rules);
+            // "TODO, FIXME and XXX" speaks about the tags.
+            const rest = match ? text.slice(from + match[0].length, to) : '';
+            if (!match || (!match[4] && match[3] === undefined && /^(?:\s*[,|]|["'`])/.test(rest))) return null;
+            return {
+                path, line: Math.max(1, Number(number) || 1), column: from + match[1].length + 1, tag: match[2], author: (match[3] || '').trim(),
+                text: rest.replace(/^[\s:*]+|[\s*]+$/g, '').slice(0, MAX_TEXT), code: comment ? text.slice(0, comment.start).trim().slice(0, MAX_TEXT) : '', preview: text
+            };
+        };
+    }
+
+    /* ---- The list ---- */
+
+    const names = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
+    // Files of one folder stay together and stand before its subfolders.
+    function comparePaths(a, b) {
+        if (a === b) return 0;
+        const [left, right] = [a.split('/'), b.split('/')];
+        const same = left.findIndex((part, index) => part !== right[index]);
+        if (same < 0 || same === right.length) return left.length - right.length;
+        const [last, other] = [same === left.length - 1, same === right.length - 1];
+        if (last !== other) return last ? -1 : 1;
+        return names.compare(left[same], right[same]) || (left[same] < right[same] ? -1 : 1);
+    }
+
+    function isInside(path, folder) { return path === folder || path.startsWith(folder + '/'); }
+
+    // results: [{ path, line, preview }] of the search.
+    function readList(results, read) {
+        const files = new Map();
+        (Array.isArray(results) ? results : []).forEach(hit => {
+            const task = hit && hit.path ? read(String(hit.path), hit.preview, hit.line) : null;
+            if (!task) return;
+            if (!files.has(task.path)) files.set(task.path, new Map());
+            files.get(task.path).set(task.line, task);
+        });
+        return Array.from(files, ([path, tasks]) => ({ path, tasks: Array.from(tasks.values()).sort((a, b) => a.line - b.line) })).sort((a, b) => comparePaths(a.path, b.path));
+    }
+
+    // The list with other tasks for these paths, which can also be folders.
+    function replacePaths(list, paths, files) {
+        const rest = list.filter(file => !paths.some(path => isInside(file.path, path)));
+        return files.length ? rest.concat(files).sort((a, b) => comparePaths(a.path, b.path)) : rest;
+    }
+
+    function movePath(list, from, to) {
+        const moved = list.filter(file => isInside(file.path, from)).map(file => {
+            const path = to + file.path.slice(from.length);
+            return { path, tasks: file.tasks.map(task => ({ ...task, path })) };
+        });
+        return moved.length ? replacePaths(list, [from, to], moved) : list;
+    }
+
+    function countTasks(list) { return list.reduce((sum, file) => sum + file.tasks.length, 0); }
+
+    // Path of a folder that belongs to somebody else, as far as its name tells.
+    function isForeign(path) { return String(path || '').split('/').slice(0, -1).some(part => FOREIGN.has(part)); }
+
+    /* ---- What is shown ---- */
+
+    // words: every one has to occur in the text, the author, the tag or the path of a task. hidden: tags that are switched
+    // off. counts tells for each tag how many tasks the words leave, also of those that are switched off.
+    function findTasks(list, { words = [], hidden = new Set(), fold }) {
+        const counts = new Map();
+        const files = [];
+        let shown = 0;
+        list.forEach(file => {
+            const tasks = file.tasks.filter(task => {
+                if (words.length) {
+                    if (task.folded === undefined) task.folded = fold(`${task.tag} ${task.author} ${task.text || task.code} ${task.path}`);
+                    if (!words.every(word => task.folded.includes(word))) return false;
+                }
+                counts.set(task.tag, (counts.get(task.tag) || 0) + 1);
+                return !hidden.has(task.tag);
+            });
+            if (!tasks.length) return;
+            shown += tasks.length;
+            files.push({ path: file.path, tasks });
+        });
+        return { files, counts, shown };
+    }
+
+    // The parts of a text as [{ text, hit }], hit where one of the words stands. fold keeps the number of letters.
+    function markWords(text, words, fold) {
+        const folded = fold(text);
+        const hits = new Array(text.length).fill(false);
+        words.forEach(word => {
+            for (let at = folded.indexOf(word); at >= 0 && word; at = folded.indexOf(word, at + word.length)) hits.fill(true, at, at + word.length);
+        });
+        const parts = [];
+        for (let i = 0; i < text.length; i += 1) {
+            const last = parts[parts.length - 1];
+            if (last && last.hit === hits[i]) last.text += text[i];
+            else parts.push({ text: text[i], hit: hits[i] });
+        }
+        return parts;
+    }
+
+    // For the start page: the tasks that say something, those in the files used last first.
+    function recentTasks(list, recent) {
+        const rank = new Map((recent || []).map((path, index) => [path, index]));
+        const place = file => (rank.has(file.path) ? rank.get(file.path) : rank.size);
+        return list.map((file, index) => ({ file, index })).sort((a, b) => place(a.file) - place(b.file) || a.index - b.index)
+            .flatMap(({ file }) => file.tasks.filter(task => task.text));
+    }
+
+    // The task before or after a place { path, line }, round and round. Without a place the first or the last one.
+    function nextTask(files, place, step) {
+        const tasks = files.flatMap(file => file.tasks);
+        if (!tasks.length) return null;
+        const away = task => comparePaths(task.path, place.path) || task.line - place.line;
+        const at = !place ? -1 : step > 0 ? tasks.findIndex(task => away(task) > 0) : tasks.findLastIndex(task => away(task) < 0);
+        return tasks[at >= 0 ? at : step > 0 ? 0 : tasks.length - 1];
+    }
+
+    // Where the line stands by now, when something was typed above it: the nearest one with the same text. lineAt(number).
+    function currentLine(task, count, lineAt) {
+        const same = number => number >= 1 && number <= count && lineAt(number).slice(0, MAX_LINE).trimEnd() === task.preview.trimEnd();
+        for (let away = 0; away <= NEAR_LINES; away += 1) {
+            if (same(task.line - away)) return task.line - away;
+            if (same(task.line + away)) return task.line + away;
+        }
+        return Math.max(1, Math.min(count, task.line));
+    }
+
+    /* ---- Where to look ---- */
+
+    // entries: what lies in a folder, repositories: the paths of all repositories. Returns the places no repository covers,
+    // and the folders that hold a repository somewhere, which have to be looked into the same way.
+    function placesBeside(entries, repositories) {
+        const outside = entries.filter(entry => !FOREIGN.has(entry.name) && !repositories.some(repository => isInside(entry.path, repository)));
+        const mixed = entry => entry.type === 'directory' && repositories.some(repository => isInside(repository, entry.path));
+        return { places: outside.filter(entry => !mixed(entry)).map(entry => entry.path), folders: outside.filter(mixed).map(entry => entry.path) };
+    }
+
+    return {
+        STANDARD_TAGS, readTags, taskQuery, taskReader, comparePaths, readList, replacePaths, movePath, countTasks, isForeign, findTasks, markWords, recentTasks, nextTask,
+        currentLine, placesBeside
+    };
+});
+
+;
 /* ui/js/desktop/apps/code-studio/settings.js */
     // The values of the settings; the tab that shows them is in settings-view.js. One object lives in localStorage and is
     // shared by every Code Studio window of this browser. The defaults are the editor's behaviour before the settings
@@ -13311,6 +14013,7 @@
             trimTrailingWhitespace: value.trimTrailingWhitespace === true,
             insertFinalNewline: value.insertFinalNewline === true,
             formatOnSave: value.formatOnSave === true,
+            taskTags: window.CodeStudioTodoModel.readTags(value.taskTags).text,
             // Code intelligence through the language servers; on unless switched off.
             codeIntelligence: value.codeIntelligence !== false,
             ...normalizeLanguageHints(value),
@@ -13906,7 +14609,8 @@
                     settingRow('autoSave', { label: tr('codeStudio.settingsAutoSave', 'Auto save'), hint: tr('codeStudio.settingsAutoSaveHint', 'Writes a changed file one second after the last key.') }, switchSetting('afterDelay', 'off')),
                     settingRow('formatOnSave', { label: tr('codeStudio.settingsFormatOnSave', 'Format on save'), hint: tr('codeStudio.settingsFormatOnSaveHint', 'Runs the formatter of the language when you save. Auto save leaves the text as it is.') }, switchSetting()),
                     settingRow('trimTrailingWhitespace', { label: tr('codeStudio.settingsTrimWhitespace', 'Trim trailing whitespace on save'), hint: tr('codeStudio.settingsTrimWhitespaceHint', 'Removes spaces and tabs at the end of every line.') }, switchSetting()),
-                    settingRow('insertFinalNewline', { label: tr('codeStudio.settingsFinalNewline', 'Insert final newline on save'), hint: tr('codeStudio.settingsFinalNewlineHint', 'The last line ends with a line break, as many tools expect it.') }, switchSetting())
+                    settingRow('insertFinalNewline', { label: tr('codeStudio.settingsFinalNewline', 'Insert final newline on save'), hint: tr('codeStudio.settingsFinalNewlineHint', 'The last line ends with a line break, as many tools expect it.') }, switchSetting()),
+                    settingRow('taskTags', { label: taskTagsLabel(), hint: tr('codeStudio.settingsTaskTagsHint', 'Words in comments that mark something to do, with commas between them. Upper and lower case count.') }, taskTagsSetting())
                 ]
             },
             {
@@ -14750,25 +15454,74 @@
         return { entries: moving, reason: moving.length ? '' : 'same' };
     }
 
-    // The steps for bringing named things into a folder. items: [{ name, type, ... }], present: what is in the folder now,
-    // answers: name => 'replace', 'keep' or 'skip' for the names that are taken. Without an answer nothing happens to one.
-    // A step has to, the new name, and replaces, the entry that goes.
-    function arrivalSteps(items, present, answers) {
-        const here = new Map(present.map(entry => [entry.name, entry]));
-        const taken = new Set(here.keys());
-        const placed = new Set();
-        const steps = [];
-        items.forEach(item => {
-            const old = here.get(item.name);
-            // Two of the same name that arrive together are both wanted.
-            const answer = placed.has(item.name) ? 'keep' : old ? answers.get(item.name) || 'skip' : 'new';
-            if (answer === 'skip' || (answer === 'replace' && !canReplace(item, old))) return;
-            const to = answer === 'keep' ? freeName(item.name, taken, item.type === 'directory') : item.name;
-            taken.add(to);
-            placed.add(to);
-            steps.push({ item, to, replaces: answer === 'replace' ? old : null });
-        });
-        return steps;
+    // Things that go into folders where their names may be taken already. The server decides about that; this only remembers
+    // what the tree has listed and what the server has refused. items: [{ name, folder, type, ... }], listed(folder): the
+    // entries as far as they are known. Two of the same name that arrive together are both wanted: the second is kept beside
+    // the first.
+    //   conflicts()             what to ask the user: [{ item, old, answer }], old is the entry with the name. Set answer to
+    //                           'replace', 'keep' or 'skip'; without one, nothing happens to the item
+    //   steps()                 what to do now: [{ item, to, replaces }]. It hands each of them out once
+    //   refused(step, type)     the name of the step is taken by a 'file', 'folder', 'link' or 'special'. The item waits again
+    //   learn(folder, entries)  a listing that was read after that
+    function newArrivals(items, listed) {
+        const folders = new Map(); // folder => the entries by name
+        const placed = new Set();  // the paths that a step has got
+        let waiting = items.map(item => ({ item, old: null, answer: '' }));
+        const inFolder = folder => {
+            if (!folders.has(folder)) folders.set(folder, new Map((listed(folder) || []).map(entry => [entry.name, entry])));
+            return folders.get(folder);
+        };
+        const isTwin = ({ folder, name }) => placed.has(folder + '/' + name);
+        return {
+            waiting: () => waiting.length,
+            conflicts() {
+                const pathOf = ({ item }) => item.folder + '/' + item.name;
+                // The twin of one that is asked about, or that replaces, has to wait for it.
+                const asked = new Set(waiting.filter(one => one.answer === 'replace').map(pathOf));
+                return waiting.filter(one => {
+                    const { item } = one;
+                    const path = pathOf(one);
+                    one.old = inFolder(item.folder).get(item.name) || null;
+                    if (one.answer || !one.old || isTwin(item) || asked.has(path)) return false;
+                    asked.add(path);
+                    return true;
+                });
+            },
+            steps() {
+                const steps = [];
+                waiting.forEach(one => {
+                    const { item } = one;
+                    const there = inFolder(item.folder);
+                    const old = there.get(item.name);
+                    const answer = one.answer === 'skip' || !old ? one.answer : isTwin(item) ? 'keep' : one.answer || 'skip';
+                    if (answer === 'skip' || (old && answer === 'replace' && !canReplace(item, old))) return;
+                    const to = old && answer === 'keep' ? freeName(item.name, there, item.type === 'directory') : item.name;
+                    there.set(to, { name: to, path: item.folder + '/' + to, type: item.type });
+                    placed.add(item.folder + '/' + to);
+                    steps.push({ item, to, replaces: old && answer === 'replace' ? old : null });
+                });
+                waiting = [];
+                return steps;
+            },
+            refused({ item, to }, type) {
+                const path = item.folder + '/' + to;
+                placed.delete(path);
+                inFolder(item.folder).set(to, { name: to, path, type: type === 'folder' ? 'directory' : type || 'file' });
+                waiting.push({ item, old: null, answer: to === item.name ? '' : 'keep' });
+            },
+            learn(folder, entries) {
+                const known = inFolder(folder);
+                const refused = new Map(known);
+                known.clear();
+                entries.forEach(entry => known.set(entry.name, entry));
+                refused.forEach((entry, name) => {
+                    if (known.has(name)) return;
+                    // Some computers find a file under another spelling of its name. The list has only its own one.
+                    const other = entries.find(item => item.name.toLowerCase() === name.toLowerCase());
+                    known.set(name, other || entry);
+                });
+            }
+        };
     }
 
     // Only a file can take the place of a file. The server would refuse the rest or lose a folder.
@@ -14781,7 +15534,7 @@
         return isWithin(path, from) ? to + path.slice(from.length) : path;
     }
 
-    return { MAX_NAME_BYTES, parentOf, nameOf, isWithin, endingAt, checkName, freeName, topmost, movable, arrivalSteps, canReplace, movedPath };
+    return { MAX_NAME_BYTES, parentOf, nameOf, isWithin, endingAt, checkName, freeName, topmost, movable, newArrivals, canReplace, movedPath };
 });
 
 ;
@@ -16349,19 +17102,9 @@
         return !!listing && listing.some(entry => entry.path === path);
     }
 
-    const nameTakenError = path => new Error(tr('codeStudio.nameTaken', '{{name}} is already there.', { name: baseName(path) }));
-
-    // The server puts a renamed file over another one without a word, and makes a folder twice without one. So the folder is
-    // read before. A folder that does not exist yet holds nothing.
-    async function throwWhenTaken(ask, path) {
-        let listing;
-        try {
-            listing = await ask(() => apiClient.files(parentPath(path)));
-        } catch (err) {
-            if (err.code === 'workspace_changed' || !['missing', 'gone'].includes(DOC.readErrorKind(err))) throw err;
-            return;
-        }
-        if ((listing.files || []).some(entry => entry.path === path)) throw nameTakenError(path);
+    // The answer of the server for the name field: what is there stays, and the message names it.
+    function nameError(err, path) {
+        return err.code === 'file_exists' ? new Error(tr('codeStudio.nameTaken', '{{name}} is already there.', { name: baseName(path) })) : err;
     }
 
     // mutatePath() answers false when an earlier action on the same file has not ended.
@@ -16386,12 +17129,11 @@
             type, folder: directory, taken: name => nameIsTaken(directory, name),
             async save(name, edit) {
                 const path = joinPath(directory, name);
-                if (type === 'directory') await throwWhenTaken(ask, path);
                 try {
                     await ask(() => (type === 'directory' ? apiClient.createDirectory(path) : apiClient.writeFile(path, '', true)));
                 } catch (err) {
                     sayDoneBefore(target, err, tr('codeStudio.createdThenChanged', '{{name}} was made, then the workspace was changed.', { name: baseName(path) }));
-                    throw type === 'file' && err.status === 409 ? nameTakenError(path) : err;
+                    throw nameError(err, path);
                 }
                 edit.saved = true;
                 await runAsyncStep(target, () => {
@@ -16422,13 +17164,12 @@
             type: entry.type, path: entry.path, taken: name => nameIsTaken(folder, name),
             async save(name, edit) {
                 const to = joinPath(folder, name);
-                await throwWhenTaken(ask, to);
                 try {
                     await changePath(target, entry, () => ask(() => apiClient.renamePath(entry.path, to)));
                 } catch (err) {
                     if (err.code === 'workspace_changed' && err.sent) pathHasMoved(workspaceId, entry, to);
                     sayDoneBefore(target, err, tr('codeStudio.renamedThenChanged', '{{name}} was renamed, then the workspace was changed.', { name: entry.name }));
-                    throw err;
+                    throw nameError(err, to);
                 }
                 edit.saved = true;
                 pathHasMoved(workspaceId, entry, to);
@@ -16444,6 +17185,7 @@
     function pathHasMoved(workspaceId, entry, to) {
         const from = entry.path;
         const moved = path => FILE_MOVES.movedPath(path, from, to);
+        codeTaskPathMoved(workspaceId, from, to);
         windowsOnWorkspace(workspaceId).forEach(instance => runWithInstance(instance, () => {
             updateTabPaths(from, to);
             const tabs = state.openTabs.filter(tab => !isVirtualTab(tab) && FILE_MOVES.isWithin(tab.path, from));
@@ -16568,6 +17310,7 @@
             if (entry.type === 'directory') forgetTreeFolder(state, entry.path);
         });
         lspNotifyFilesChanged(entries.map(entry => ({ path: entry.path, type: 3 })));
+        entries.forEach(entry => codeTaskPathMoved(state.workspaceId, entry.path));
         if (removed.length) {
             const keep = activeTab();
             removed.forEach(tab => destroyTabView(tab, true));
@@ -16609,18 +17352,55 @@
     }
 
 ;
-/* ui/js/desktop/apps/code-studio/file-moves.js */
-    // Moving files and folders into another folder, and the question that every arrival asks when a name is taken already:
-    // replace, keep both or skip. Both also serve the uploads in file-uploads.js. The rules are in file-move-model.js.
+/* ui/js/desktop/apps/code-studio/file-arrivals.js */
+    // Things that arrive in a folder, moved or uploaded, and the question that comes when a name is taken already: replace,
+    // keep both or skip. Whether a name is taken decides the server, in the same step that would take it. So nothing is
+    // replaced that appeared a moment ago, and no folder is read before. What the tree shows is asked about at once, what
+    // only the server knows after it has refused. The rules are in file-move-model.js.
 
-    // What arrives where something of the same name is: [{ item, old, answer }].
-    function takenNames(items, present) {
-        const there = new Map(present.map(entry => [entry.name, entry]));
-        return items.filter(item => there.has(item.name)).map(item => ({ item, old: there.get(item.name), answer: '' }));
+    // items: [{ name, folder, type, size?, modified?, ... }]. send({ item, to, replaces }) moves or uploads one; what it
+    // throws goes to failed(step, error), unless the name is taken or the window has left the workspace.
+    // Resolves with the number of items the user wanted to skip. Those that are neither sent nor skipped nor failed were left
+    // alone, because the user gave up or stopped, or because the workspace was changed.
+    async function bringIntoFolders(target, job, items, { send, failed, parallel = 1 }) {
+        const ask = requestsOf(target);
+        const going = () => ask.here() && canWrite(target) && !job.stopped;
+        const plan = FILE_MOVES.newArrivals(items, folder => target.treeCache[folder]);
+        let skipped = 0;
+        while (plan.waiting() && going()) {
+            for (let conflicts = plan.conflicts(); conflicts.length; conflicts = plan.conflicts()) {
+                job.asks(true);
+                const answered = await askAboutTakenNames(target, conflicts);
+                job.asks(false);
+                if (!answered) return skipped;
+                skipped += conflicts.filter(conflict => conflict.answer === 'skip').length;
+            }
+            const refusedIn = new Set();
+            await treeInParallel(plan.steps(), going, async step => {
+                try {
+                    await send(step);
+                } catch (err) {
+                    if (err.code === 'workspace_changed' || job.stopped) return;
+                    if (err.code === 'file_exists') {
+                        plan.refused(step, err.body && err.body.type);
+                        refusedIn.add(step.item.folder);
+                        return;
+                    }
+                    failed(step, err);
+                }
+                job.step();
+            }, parallel);
+            // For the question: how old and how large is what is there, and which names are free.
+            for (const folder of refusedIn) {
+                const listing = going() ? await ask(() => apiClient.files(folder)).catch(() => null) : null;
+                plan.learn(folder, listing && listing.files || []);
+            }
+        }
+        return skipped;
     }
 
-    // Asks for one after the other, until an answer is meant for all of them. False when the user gave up: then nothing at
-    // all happens. Only files can be replaced, so "replace all" still asks about folders.
+    // Asks for one after the other, until an answer is meant for all of them. False when the user gave up. Only files can be
+    // replaced, so "replace all" still asks about folders.
     async function askAboutTakenNames(target, conflicts) {
         const ask = requestsOf(target);
         const files = conflicts.filter(({ item, old }) => FILE_MOVES.canReplace(item, old));
@@ -16644,7 +17424,7 @@
     function askTakenName({ item, old }, { outlook, replaceable, left }) {
         const folder = parentPath(old.path);
         const vars = { name: old.name, folder: folder === WORKSPACE_ROOT ? projectName() : baseName(folder) };
-        const facts = entry => [entry.type === 'directory' ? tr('codeStudio.folder', 'Folder') : Number.isFinite(entry.size) ? formatBytes(entry.size) : '',
+        const facts = entry => [entry.type === 'directory' ? tr('codeStudio.folder', 'Folder') : Number.isFinite(entry.size) ? formatBytes(entry.size) : tr('codeStudio.file', 'File'),
             entry.modified ? gitRelativeDate(entry.modified) : ''].filter(Boolean).join(', ');
         const unsaved = replaceable && state.openTabs.some(tab => tab.path === old.path && tab.modified);
         const text = [
@@ -16670,29 +17450,6 @@
 
     /* ---- What was replaced ---- */
 
-    // The version of a file that is about to be replaced, as the history will know it. '' when it cannot take the file.
-    async function replacedVersion(ask, old) {
-        if (!window.CodeStudioUndoModel.canComeBack(old)) return '';
-        try {
-            return (await ask(() => apiClient.file(old.path))).sha || '';
-        } catch (err) {
-            if (err.code === 'workspace_changed') throw err;
-            return '';
-        }
-    }
-
-    // Afterwards, in the form of the server's "kept" and "not_kept". sha: what is in the file now.
-    async function replacedAnswer(ask, path, version, sha) {
-        try {
-            const { versions } = version ? await ask(() => api('/api/code-studio/history?path=' + encodeURIComponent(path))) : {};
-            const found = (versions || []).find(item => item.sha === version);
-            if (found) return { kept: [{ path, id: found.id, sha }] };
-        } catch (_) {
-            // Then it cannot be brought back from here, and that is what the notice says.
-        }
-        return { not_kept: { count: 1, paths: [path] } };
-    }
-
     // Another text lies at these paths. Tabs that show them read them again; unsaved text stays and the tab says what happened.
     function filesWereReplaced(workspaceId, paths) {
         windowsOnWorkspace(workspaceId).forEach(instance => {
@@ -16700,7 +17457,10 @@
         });
     }
 
-    /* ---- Moving ---- */
+;
+/* ui/js/desktop/apps/code-studio/file-moves.js */
+    // Moving files and folders into another folder. Names that are taken there are in file-arrivals.js, the rules in
+    // file-move-model.js.
 
     async function movePaths(entries, folder) {
         const target = state;
@@ -16713,54 +17473,36 @@
         const { workspaceId } = target;
         const ask = requestsOf(target);
         const nothing = reason => { if (isLiveInstance(target)) runWithInstance(target, () => showNotice({ text: tr('codeStudio.nothingMoved', 'Nothing was moved'), detail: typeof reason === 'string' ? reason : errorText(reason), tone: 'danger' })); };
-        let present;
-        try {
-            present = (await ask(() => apiClient.files(folder))).files || [];
-        } catch (err) {
-            nothing(err.code === 'workspace_changed' ? tr('codeStudio.workspaceChangedNotice', 'The workspace was changed in the meantime.') : err);
-            return;
-        }
-        const conflicts = takenNames(moving, present);
-        if (conflicts.length && !await askAboutTakenNames(target, conflicts)) {
-            if (!ask.here()) nothing(tr('codeStudio.workspaceChangedNotice', 'The workspace was changed in the meantime.'));
-            return;
-        }
-        const steps = FILE_MOVES.arrivalSteps(moving, present, new Map(conflicts.map(({ item, answer }) => [item.name, answer])));
-        const job = steps.length && isLiveInstance(target) && runWithInstance(target, () => startTreeJob((at, count) => (count === 1
-            ? tr('codeStudio.movingOne', 'Moving {{name}}', { name: steps[0].item.name })
-            : tr('codeStudio.movingMany', 'Moving {{at}} of {{count}}', { at: formatNumber(at), count: formatNumber(count) })), steps.length));
+        const job = startTreeJob((at, count) => (count === 1
+            ? tr('codeStudio.movingOne', 'Moving {{name}}', { name: moving[0].name })
+            : tr('codeStudio.movingMany', 'Moving {{at}} of {{count}}', { at: formatNumber(at), count: formatNumber(count) })), moving.length);
         if (!job) return;
         const done = [];
         const failed = [];
         const lost = [];
-        for (const { item, to, replaces } of steps) {
-            if (job.stopped || !ask.here()) break;
-            const path = joinPath(folder, to);
-            const move = { from: item.path, to: path, name: item.name, type: item.type, path: item.path, replaced: '' };
-            try {
-                const version = replaces ? await replacedVersion(ask, replaces) : '';
-                await changePath(target, item, () => ask(() => apiClient.renamePath(item.path, path)));
-                done.push(move);
-                if (replaces) {
-                    const answer = await replacedAnswer(ask, path, version, '');
-                    if (answer.kept) move.replaced = answer.kept[0].id;
-                    else lost.push(answer);
-                    dropReplacedTabs(workspaceId, item.path, path);
+        const skipped = await bringIntoFolders(target, job, moving.map(item => ({ ...item, folder })), {
+            async send({ item, to, replaces }) {
+                const path = joinPath(folder, to);
+                const move = { from: item.path, to: path, name: item.name, type: item.type, path: item.path, replaced: '' };
+                const arrived = ({ kept = [], not_kept } = {}) => {
+                    done.push(move);
+                    if (kept.length) move.replaced = kept[0].id;
+                    lost.push({ not_kept });
+                    if (replaces) dropReplacedTabs(workspaceId, item.path, path);
+                    pathHasMoved(workspaceId, item, path);
+                    if (replaces) filesWereReplaced(workspaceId, [path]);
+                };
+                try {
+                    let answer;
+                    await changePath(target, item, async () => { answer = await ask(() => apiClient.renamePath(item.path, path, !!replaces)); });
+                    arrived(answer);
+                } catch (err) {
+                    if (err.code === 'workspace_changed' && err.sent) arrived(err.answer);
+                    throw err;
                 }
-                pathHasMoved(workspaceId, item, path);
-                if (replaces) filesWereReplaced(workspaceId, [path]);
-            } catch (err) {
-                if (err.code === 'workspace_changed') {
-                    if (err.sent) {
-                        done.push(move);
-                        pathHasMoved(workspaceId, item, path);
-                    }
-                    break;
-                }
-                failed.push({ path: item.path, error: err });
-            }
-            job.step();
-        }
+            },
+            failed({ item }, error) { failed.push({ path: item.path, error }); }
+        });
         job.end();
         if (!isLiveInstance(target)) return;
         const folders = Array.from(new Set([folder, ...done.map(move => parentPath(move.from))]));
@@ -16768,8 +17510,9 @@
         const count = done.length;
         const text = count === 1 ? tr('codeStudio.movedOne', 'Moved: {{name}}', { name: done[0].name }) : tr('codeStudio.movedMany', 'Moved: {{count}} items', { count: formatNumber(count) });
         if (!ask.here()) {
-            runWithInstance(target, () => keepUndo(workspaceId, { ...undo, text: count === steps.length ? text
-                : tr('codeStudio.moveStopped', 'Moving stopped after {{done}} of {{count}} because the workspace was changed.', { done: formatNumber(count), count: formatNumber(steps.length) }) }));
+            if (!count) nothing(tr('codeStudio.workspaceChangedNotice', 'The workspace was changed in the meantime.'));
+            else runWithInstance(target, () => keepUndo(workspaceId, { ...undo, text: count === moving.length - skipped ? text
+                : tr('codeStudio.moveStopped', 'Moving stopped after {{done}} of {{count}} because the workspace was changed.', { done: formatNumber(count), count: formatNumber(moving.length - skipped) }) }));
             return;
         }
         await runAsyncStep(target, () => {
@@ -16778,13 +17521,13 @@
         });
         if (!ask.here()) return;
         runWithInstance(target, () => {
-            const left = steps.length - count - failed.length;
+            const left = moving.length - skipped - count - failed.length;
             const detail = [
                 failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: errorText(failed[0].error) }) : '',
                 left ? tr('codeStudio.leftAlone', 'Left alone: {{count}}.', { count: formatNumber(left) }) : ''
             ].filter(Boolean).join(' ');
             if (!count) {
-                nothing(detail);
+                if (failed.length) nothing(detail); // Otherwise the user wanted none of it.
                 return;
             }
             showTreeRow(done[0].to);
@@ -16805,21 +17548,22 @@
         const { workspaceId } = target;
         const result = { restored: [], changed: [], failed: [], left: [] };
         for (const [index, item] of items.entries()) {
+            let isBack = false;
             try {
-                await throwWhenTaken(ask, item.from);
                 await changePath(target, { path: item.to, name: item.name, type: item.type }, () => ask(() => apiClient.renamePath(item.to, item.from)));
                 pathHasMoved(workspaceId, { path: item.to, type: item.type }, item.from);
                 result.restored.push({ path: item.from });
+                isBack = true;
                 if (item.replaced) {
                     await ask(() => apiClient.restoreVersion({ id: item.replaced, sha: '' }));
                     filesWereReplaced(workspaceId, [item.to]);
                 }
             } catch (error) {
                 if (error.code === 'workspace_changed') {
-                    result.left = items.slice(index + (result.restored.some(done => done.path === item.from) ? 1 : 0));
+                    result.left = items.slice(index + (isBack ? 1 : 0));
                     break;
                 }
-                result.failed.push({ path: item.from, error });
+                result.failed.push({ path: isBack ? item.to : item.from, error }); // Once it is back, only what it had replaced can fail.
             }
         }
         return result;
@@ -16876,56 +17620,43 @@
         if (!mayChangeFiles()) return;
         const { workspaceId } = target;
         const ask = requestsOf(target);
-        let waiting = found.files.map(({ file, path }) => {
+        const arriving = found.files.map(({ file, path }) => {
             const above = FILE_MOVES.parentOf(path);
             return {
                 name: baseName(path), folder: above ? joinPath(directory, above) : directory, type: 'file', file, size: file.size,
                 modified: file.lastModified ? new Date(file.lastModified).toISOString() : ''
             };
         });
-        const total = waiting.length;
+        const total = arriving.length;
         const job = startTreeJob((at, count) => (count === 1
             ? tr('codeStudio.uploadingOne', 'Uploading {{name}}', { name: baseName((found.files[0] || { path: found.folders[0] || '' }).path) })
             : tr('codeStudio.uploadingMany', 'Uploading {{at}} of {{count}}', { at: formatNumber(at), count: formatNumber(count) })), Math.max(1, total), { stops: true });
         if (!job) return;
         const result = { done: [], answers: [], failed: found.unread.map(({ path }) => ({ path, error: new Error(tr('codeStudio.uploadUnread', 'The browser could not read it.')) })), folders: [] };
-        const send = async ({ item, to, replaces }) => {
-            const path = joinPath(item.folder, to);
-            try {
-                const version = replaces ? await replacedVersion(ask, replaces) : '';
-                const answer = await ask(() => sendFile(item, to, !replaces, job.signal));
-                result.done.push(path);
-                if (replaces) result.answers.push(await replacedAnswer(ask, path, version, answer.sha));
-            } catch (err) {
-                if (err.code === 'workspace_changed') {
-                    if (err.sent && !result.done.includes(path)) result.done.push(path);
-                    return;
+        const skipped = await bringIntoFolders(target, job, arriving, {
+            async send({ item, to, replaces }) {
+                const arrived = ({ kept, not_kept } = {}) => {
+                    result.done.push(joinPath(item.folder, to));
+                    if ((kept && kept.length) || (not_kept && not_kept.count)) result.answers.push({ kept, not_kept });
+                };
+                try {
+                    arrived(await ask(() => sendFile(item, to, !replaces, job.signal)));
+                } catch (err) {
+                    if (err.code === 'workspace_changed' && err.sent) arrived(err.answer);
+                    throw err;
                 }
-                if (job.stopped) return;
-                // Somebody was faster with this name. Then the question comes after all.
-                if (err.code === 'file_exists' && !replaces) {
-                    waiting.push(item);
-                    return;
-                }
-                result.failed.push({ path, error: err.code === 'file_too_large' ? new Error(tr('codeStudio.uploadTooLarge', 'It is too large. Up to {{limit}} are possible.', { limit: formatBytes(err.body && err.body.limit) })) : err });
-            }
-            job.step();
-        };
-        let gaveUp = false;
-        const going = () => ask.here() && canWrite(target) && !job.stopped;
+            },
+            failed({ item, to }, err) {
+                result.failed.push({ path: joinPath(item.folder, to), error: err.code === 'file_too_large' ? new Error(tr('codeStudio.uploadTooLarge', 'It is too large. Up to {{limit}} are possible.', { limit: formatBytes(err.body && err.body.limit) })) : err });
+            },
+            parallel: UPLOADS_AT_ONCE
+        });
+        const left = total - skipped - result.done.length - (result.failed.length - found.unread.length);
         let refused = null;
         try {
-            for (let round = 0; round < 5 && waiting.length && going(); round += 1) {
-                const steps = await planArrivals(target, ask, waiting, directory, job);
-                if (!steps) {
-                    gaveUp = true;
-                    break;
-                }
-                waiting = [];
-                await treeInParallel(steps, going, send, UPLOADS_AT_ONCE);
-            }
+            // Empty folders. One that is there already is what was wanted.
             for (const path of found.folders) {
-                if (!going() || gaveUp) break;
+                if (left || !ask.here() || !canWrite(target) || job.stopped) break;
                 await ask(() => apiClient.createDirectory(joinPath(directory, path)));
                 result.folders.push(path);
             }
@@ -16933,7 +17664,7 @@
             if (err.code !== 'workspace_changed') refused = err;
         }
         job.end();
-        if (isLiveInstance(target)) await runAsyncStep(target, () => showArrivals({ ...result, total, directory, workspaceId, refused, stopped: job.stopped }));
+        if (isLiveInstance(target)) await runAsyncStep(target, () => showArrivals({ ...result, total: total - skipped, left, directory, workspaceId, refused, stopped: job.stopped }));
     }
 
     function sendFile(item, name, createOnly, signal) {
@@ -16944,37 +17675,8 @@
         return api('/api/code-studio/upload', { method: 'POST', body, signal });
     }
 
-    // What goes where, after the questions about names that are taken. null when the user gave up.
-    async function planArrivals(target, ask, items, directory, job) {
-        const listings = new Map();
-        // A folder that its parent does not list is new and needs no request.
-        const listing = async folder => {
-            if (listings.has(folder)) return listings.get(folder);
-            const above = folder === directory ? null : await listing(parentPath(folder));
-            const there = !above || above.some(entry => entry.path === folder && entry.type === 'directory');
-            const entries = there ? (await ask(() => apiClient.files(folder))).files || [] : [];
-            listings.set(folder, entries);
-            return entries;
-        };
-        const groups = new Map();
-        items.forEach(item => groups.set(item.folder, [...(groups.get(item.folder) || []), item]));
-        const plans = [];
-        for (const [folder, group] of groups) {
-            const present = await listing(folder);
-            plans.push({ group, present, conflicts: takenNames(group, present) });
-        }
-        const conflicts = plans.flatMap(plan => plan.conflicts);
-        if (conflicts.length) {
-            job.asks(true);
-            const answered = await askAboutTakenNames(target, conflicts);
-            job.asks(false);
-            if (!answered) return null;
-        }
-        return plans.flatMap(plan => FILE_MOVES.arrivalSteps(plan.group, plan.present, new Map(plan.conflicts.map(({ item, answer }) => [item.name, answer]))));
-    }
-
     // Shows what has arrived and says what has not.
-    async function showArrivals({ done, answers, failed, folders, total, directory, workspaceId, refused, stopped }) {
+    async function showArrivals({ done, answers, failed, folders, total, left, directory, workspaceId, refused, stopped }) {
         const target = state;
         const count = done.length;
         const text = count === 1 ? tr('codeStudio.uploadedOne', 'Uploaded: {{name}}', { name: baseName(done[0]) }) : tr('codeStudio.uploadedMany', 'Uploaded: {{count}} files', { count: formatNumber(count) });
@@ -16990,6 +17692,7 @@
         if (count || folders.length) {
             scheduleGitRefresh();
             lspNotifyFilesChanged(done.map(path => ({ path, type: 1 })));
+            codeTaskFilesChanged(workspaceId, done);
             if (directory !== state.currentPath) state.expandedDirs.add(directory);
             filesWereReplaced(workspaceId, done);
             const here = sameWorkspace(target);
@@ -17002,7 +17705,8 @@
                 replaced.length ? tr('codeStudio.uploadReplaced', 'Undo brings back what was replaced: {{names}}.', { names: fileNames(replaced) }) : '',
                 failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: errorText(failed[0].error) }) : '',
                 refused ? errorText(refused) : '',
-                stopped ? tr('codeStudio.uploadLeft', 'Stopped after {{done}} of {{count}}.', { done: formatNumber(count), count: formatNumber(total) }) : ''
+                stopped ? tr('codeStudio.uploadLeft', 'Stopped after {{done}} of {{count}}.', { done: formatNumber(count), count: formatNumber(total) })
+                    : left && count ? tr('codeStudio.leftAlone', 'Left alone: {{count}}.', { count: formatNumber(left) }) : ''
             ].filter(Boolean).join(' ');
             const first = done[0] || (folders.length ? joinPath(directory, folders[0].split('/')[0]) : '');
             if (first) showTreeRow(FILE_MOVES.isWithin(first, directory) ? joinPath(directory, first.slice(directory.length + 1).split('/')[0]) : first);
@@ -19403,7 +20107,10 @@
             return err && err.code === 'file_changed' ? projectReplacePlanSkip({ status: 'stale' }, file) : projectReplaceFailure(file, err, target);
         }
         // The language servers re-read the closed file the replace just wrote.
-        if (here()) runWithInstance(target, () => lspNotifyFilesChanged([{ path: file.path, type: 2 }]));
+        if (here()) {
+            runWithInstance(target, () => lspNotifyFilesChanged([{ path: file.path, type: 2 }]));
+            codeTaskFilesChanged(target.workspaceId, [file.path]);
+        }
         const late = here() ? runWithInstance(target, () => projectReplaceTab(file.path)) : null;
         if (late) await reloadCleanTabFromDisk(target, late);
         return { status: 'written', count: plan.count, undo: { path: file.path, content, sha: saved && saved.sha } };
@@ -27639,6 +28346,789 @@
     }
 
 ;
+/* ui/js/desktop/apps/code-studio/todo-store.js */
+    // The tasks in the code (TODO, FIXME ...) as the server finds them. There is one list for each workspace, shared by its
+    // windows, by the view in todo-view.js and by the start page. What counts as a task is in todo-model.js.
+    //
+    //   codeTasks()                  the list with everything that is known about it, see newCodeTasks()
+    //   refreshCodeTasks()           reads it anew; what is known stays until the answer is there
+    //   codeTaskFilesChanged(id, paths)   asks again only for these files of the workspace
+    //
+    // In a repository the search leaves out what Git ignores. Where there is none, the usual folders of dependencies are left
+    // out, and generated files can be among the hits: that is what "loose" tells.
+
+    const TODO_MODEL = window.CodeStudioTodoModel;
+    const TASK_HITS = 2000;          // the most the server lists for one place
+    const TASK_LANES = 4;            // requests at a time
+    const TASK_REPOSITORIES = 24;
+    const TASK_LOOSE_PLACES = 24;    // files and folders beside the repositories
+    const TASK_LOOSE_FOLDERS = 12;   // folders that are listed to find them
+    const TASK_FILES_AT_ONCE = 8;    // more changed files than that: everything is read anew
+    const TASK_FRESH_MS = 10000;
+    const TASK_REST_MS = 300;
+    const codeTaskLists = new Map(); // The id of the workspace and its list
+
+    function newCodeTasks() {
+        return {
+            files: [], known: false,
+            tags: '',        // what was asked for last
+            cut: false,      // a place had more hits than the server lists, or there were too many places
+            loose: false,    // a folder without Git was searched
+            error: null, stale: true, at: 0, loading: null,
+            repositories: [], branches: new Map(), waiting: new Set(), timer: 0
+        };
+    }
+
+    function codeTasks(instance = state) {
+        const id = instance.workspaceId;
+        if (!codeTaskLists.has(id)) {
+            const used = new Set(Array.from(instances.values(), other => other.workspaceId));
+            codeTaskLists.forEach((_, other) => { if (!used.has(other)) codeTaskLists.delete(other); });
+            codeTaskLists.set(id, newCodeTasks());
+        }
+        return codeTaskLists.get(id);
+    }
+
+    function codeTaskTags() { return TODO_MODEL.readTags(editorSettings().taskTags); }
+
+    function taskSearch(tags, place) {
+        return { q: TODO_MODEL.taskQuery(tags), regex: 'true', whole: 'true', case: 'true', limit: String(TASK_HITS), ...place };
+    }
+
+    /* ---- Where to look ---- */
+
+    const taskFolder = repository => (repository.path ? joinPath(WORKSPACE_ROOT, repository.path) : WORKSPACE_ROOT);
+    const isGitAnswer = err => /^git_/.test(GIT_MODEL.errorCode(err) || '');
+
+    // Every repository for itself, because the search in one ends where another begins, and what lies beside them.
+    async function codeTaskPlaces(instance, ask) {
+        let repositories = [];
+        if (workspaceHas('git', instance)) {
+            try {
+                repositories = GIT_MODEL.normalizeRepositories(await ask(() => apiClient.gitRepositories()));
+            } catch (err) {
+                if (!isGitAnswer(err)) throw err; // Without Git on the host the files can be searched all the same.
+            }
+        }
+        repositories = repositories.filter(repository => !TODO_MODEL.isForeign(taskFolder(repository) + '/.'));
+        if (!repositories.length) return { repositories, places: [{ exclude: 'node_modules' }], cut: false };
+        const places = repositories.slice(0, TASK_REPOSITORIES).map(repository => ({ source: 'git', repo: repository.path }));
+        let cut = repositories.length > places.length;
+        if (repositories.some(repository => !repository.path)) return { repositories, places, cut };
+        const roots = repositories.map(taskFolder);
+        const waiting = [WORKSPACE_ROOT];
+        const beside = [];
+        for (let read = 0; waiting.length && read < TASK_LOOSE_FOLDERS; read += 1) {
+            const folder = waiting.shift();
+            const answer = await ask(() => apiClient.files(folder));
+            const found = TODO_MODEL.placesBeside((answer && answer.files) || [], roots);
+            beside.push(...found.places);
+            waiting.push(...found.folders);
+        }
+        cut = cut || waiting.length > 0 || beside.length > TASK_LOOSE_PLACES;
+        return { repositories, places: places.concat(beside.slice(0, TASK_LOOSE_PLACES).map(path => ({ path, exclude: 'node_modules' }))), cut };
+    }
+
+    // The hits of one place. Git may be gone since the repositories were listed; then the folder is searched without it.
+    async function searchTaskPlace(ask, tags, place) {
+        try {
+            const answer = await ask(() => apiClient.search(taskSearch(tags, place)));
+            const results = (answer && answer.results) || [];
+            return { results: place.source ? results : results.filter(hit => hit && !TODO_MODEL.isForeign(hit.path)), cut: !!(answer && answer.truncated), loose: !place.source };
+        } catch (err) {
+            if (!place.source || !isGitAnswer(err)) throw err;
+            return searchTaskPlace(ask, tags, { path: place.path || taskFolder({ path: place.repo }), exclude: 'node_modules' });
+        }
+    }
+
+    async function searchCodeTasks(instance, tags) {
+        const ask = requestsOf(instance);
+        const { repositories, places, cut } = await codeTaskPlaces(instance, ask);
+        const answers = [];
+        let next = 0;
+        await Promise.all(Array.from({ length: Math.min(TASK_LANES, places.length) }, async () => {
+            while (next < places.length) {
+                const at = next;
+                next += 1;
+                answers[at] = await searchTaskPlace(ask, tags, places[at]);
+            }
+        }));
+        const read = TODO_MODEL.taskReader(tags);
+        return {
+            files: TODO_MODEL.readList(answers.flatMap(answer => answer.results), read), repositories,
+            cut: cut || answers.some(answer => answer.cut), loose: answers.some(answer => answer.loose)
+        };
+    }
+
+    /* ---- Reading ---- */
+
+    // Nothing is thrown: what went wrong stands in error, and the last list stays.
+    function refreshCodeTasks(instance = state) {
+        const entry = codeTasks(instance);
+        const { workspaceId } = instance;
+        if (entry.loading) return entry.loading;
+        const { tags, text } = codeTaskTags();
+        entry.stale = false;
+        entry.tags = text;
+        entry.waiting.clear();
+        entry.loading = searchCodeTasks(instance, tags).then(found => {
+            Object.assign(entry, found, { known: true, error: null });
+        }, err => {
+            // The window that asked shows another workspace by now. Another one that still needs the list asks again.
+            if (err && err.code === 'workspace_changed') entry.stale = true;
+            else entry.error = err;
+        }).then(() => {
+            entry.at = Date.now();
+            entry.loading = null;
+            if (entry.waiting.size) readChangedTaskFiles(workspaceId);
+            showCodeTasks(workspaceId);
+        });
+        showCodeTasks(workspaceId);
+        return entry.loading;
+    }
+
+    // For the moment in which the list comes on screen: it is shown at once and read again when it is no longer fresh.
+    function codeTasksOpened() {
+        const entry = codeTasks();
+        if (entry.stale || Date.now() - entry.at > TASK_FRESH_MS) refreshCodeTasks();
+    }
+
+    function codeTasksAreOld(workspaceId) {
+        const entry = codeTaskLists.get(workspaceId);
+        if (!entry) return;
+        entry.stale = true;
+        showCodeTasks(workspaceId);
+    }
+
+    // Draws the list wherever it is on screen, and reads it when it is old there.
+    function showCodeTasks(workspaceId) {
+        windowsOnWorkspace(workspaceId).forEach(instance => runWithInstance(instance, () => {
+            renderCodeTasks();
+            refreshStartPage('tasks');
+        }));
+    }
+
+    /* ---- Single files ---- */
+
+    function codeTaskFilesChanged(workspaceId, paths) {
+        const entry = codeTaskLists.get(workspaceId);
+        if (!entry || !paths.length || (!entry.known && !entry.loading)) return;
+        paths.forEach(path => entry.waiting.add(path));
+        clearTimeout(entry.timer);
+        entry.timer = setTimeout(() => readChangedTaskFiles(workspaceId), TASK_REST_MS);
+    }
+
+    async function readChangedTaskFiles(workspaceId) {
+        const entry = codeTaskLists.get(workspaceId);
+        const [instance] = windowsOnWorkspace(workspaceId);
+        if (!entry || !instance || entry.loading || !entry.waiting.size) return; // While all of it is read, the files wait.
+        const paths = Array.from(entry.waiting);
+        entry.waiting.clear();
+        if (paths.length > TASK_FILES_AT_ONCE) {
+            codeTasksAreOld(workspaceId);
+            return;
+        }
+        const { tags, text } = codeTaskTags();
+        const ask = requestsOf(instance);
+        const answers = await Promise.all(paths.map(path => {
+            const repository = GIT_MODEL.repositoryOf(path, entry.repositories);
+            return searchTaskPlace(ask, tags, repository ? { source: 'git', repo: repository.path, path } : { path }).then(answer => answer.results, err => (err && err.status === 404 ? [] : null));
+        }));
+        if (entry.loading || entry.tags !== text) return;
+        // Without an answer the old tasks of a file stay, and the next look reads everything.
+        if (answers.includes(null)) entry.at = 0;
+        const read = TODO_MODEL.taskReader(tags);
+        const known = paths.filter((_, index) => answers[index]);
+        entry.files = TODO_MODEL.replacePaths(entry.files, known, TODO_MODEL.readList(answers.flatMap(results => results || []), read));
+        showCodeTasks(workspaceId);
+    }
+
+    // An entry has another path or is gone. No request: its tasks are known.
+    function codeTaskPathMoved(workspaceId, from, to) {
+        const entry = codeTaskLists.get(workspaceId);
+        if (!entry || !entry.known) return;
+        const files = to ? TODO_MODEL.movePath(entry.files, from, to) : TODO_MODEL.replacePaths(entry.files, [from], []);
+        if (files === entry.files || (!to && files.length === entry.files.length)) return;
+        entry.files = files;
+        showCodeTasks(workspaceId);
+    }
+
+    /* ---- What makes it old ---- */
+
+    on('file-save', ({ path }) => codeTaskFilesChanged(state.workspaceId, [path]));
+    on('agent-turn', event => { if (event && event.phase === 'end') codeTasksAreOld(state.workspaceId); });
+    on('workspace', () => {
+        const entry = codeTasks();
+        if (Date.now() - entry.at > TASK_FRESH_MS) entry.stale = true;
+        renderCodeTasks();
+    });
+    // Another branch has other files. After a failure an answer of Git says that the workspace can be reached again.
+    on('git-status', ({ isRepo, repository, branch }) => {
+        const entry = codeTasks();
+        const before = entry.branches.get(repository);
+        if (isRepo) entry.branches.set(repository, branch);
+        if ((isRepo && before !== undefined && before !== branch) || (entry.error && !entry.loading && Date.now() - entry.at > TASK_FRESH_MS)) codeTasksAreOld(state.workspaceId);
+    });
+    on('settings', ({ source }) => {
+        const entry = codeTasks();
+        if (source === 'editor' && !entry.stale && entry.tags !== codeTaskTags().text) codeTasksAreOld(state.workspaceId);
+    });
+
+;
+/* ui/js/desktop/apps/code-studio/todo-view.js */
+    // The view "Tasks in the code" of the left dock: a filter, a switch for each tag, and below them the tasks by file. The
+    // list comes from todo-store.js, what is shown of it from todo-model.js. The rows are those of the search and the
+    // problems (.cs-search-list), the tags are a setting.
+
+    const TASK_TONES = { FIXME: 'danger', BUG: 'danger', XXX: 'danger', TODO: 'warning' };
+
+    // What the user has chosen in the list. It lasts as long as the window. at: the task that was opened last. While words are
+    // in the filter, files are folded for themselves, so nothing that was found is hidden by a file folded before.
+    function codeTaskChoice() {
+        if (!state.codeTaskChoice) state.codeTaskChoice = { query: '', hidden: new Set(), folded: new Set(), foldedHits: new Set(), at: '' };
+        return state.codeTaskChoice;
+    }
+
+    function foldedTaskFiles() {
+        const { query, folded, foldedHits } = codeTaskChoice();
+        return query.trim() ? foldedHits : folded;
+    }
+
+    function taskTone(tag) { return TASK_TONES[tag] || 'info'; }
+    function taskKey(task) { return `${task.path}:${task.line}`; }
+    function taskPlaceLabel(task) { return `${searchResultLabel(task.path)}:${task.line}`; }
+    function taskWords() { return PALETTE_MODEL.fold(codeTaskChoice().query).split(/\s+/).filter(Boolean); }
+    function noTaskText() { return tr('codeStudio.tasksNone', 'No open tasks'); }
+
+    function shownCodeTasks() {
+        return TODO_MODEL.findTasks(codeTasks().files, { words: taskWords(), hidden: codeTaskChoice().hidden, fold: PALETTE_MODEL.fold });
+    }
+
+    registerView({
+        id: 'tasks', dock: 'left', order: 60, icon: 'todo',
+        title: () => tr('codeStudio.tasks', 'Tasks'),
+        heading: () => tr('codeStudio.tasksInCode', 'Tasks in the code'),
+        mount: mountCodeTasks
+    });
+
+    // While the tasks are not known yet, stepping reads them first.
+    function mayStepCodeTasks() { return !codeTasks().known || codeTasks().files.length > 0; }
+
+    registerStudioCommands('view', [
+        ['tasks-panel', () => tr('codeStudio.tasksInCode', 'Tasks in the code'), {
+            icon: 'todo', words: ['todo', 'fixme', 'hack', 'todo tree', 'task list', 'aufgaben', 'offene aufgaben', 'aufgabenliste'], checked: () => viewIsVisible('tasks'), run: () => toggleView('tasks')
+        }]
+    ]);
+    registerStudioCommands('go', [
+        ['task-next', () => tr('codeStudio.taskNext', 'Next task in the code'), {
+            icon: 'change-next', repeats: true, words: ['next todo', 'next fixme', 'nächstes todo', 'nächste aufgabe'], why: () => noTaskText(), when: () => mayStepCodeTasks(), run: () => stepCodeTask(1)
+        }],
+        ['task-previous', () => tr('codeStudio.taskPrevious', 'Previous task in the code'), {
+            icon: 'change-previous', repeats: true, words: ['previous todo', 'vorheriges todo', 'vorherige aufgabe'], why: () => noTaskText(), when: () => mayStepCodeTasks(), run: () => stepCodeTask(-1)
+        }]
+    ]);
+
+    /* ---- The view ---- */
+
+    function mountCodeTasks(host) {
+        const filter = tr('codeStudio.tasksFilter', 'Filter tasks');
+        const clear = tr('codeStudio.clearFilter', 'Clear the filter');
+        host.classList.add('cs-tasks');
+        host.dataset.tasks = '';
+        host.innerHTML = `<div class="cs-tasks-bar">
+                <div class="cs-field">${csIcon('filter', 14)}<input type="text" data-tasks-filter placeholder="${esc(filter)}" aria-label="${esc(filter)}" spellcheck="false" autocomplete="off" autocapitalize="off" enterkeyhint="search"><button type="button" class="cs-iconbtn is-small" data-tasks-clear title="${esc(clear)}" aria-label="${esc(clear)}" hidden>${csIcon('close', 12)}</button></div>
+                <div class="cs-tasks-tags" role="group" aria-label="${esc(tr('codeStudio.tasksTags', 'Tags that are shown'))}"></div>
+            </div>
+            <div class="cs-tasks-summary" role="status"></div>
+            <div class="cs-tasks-hint" data-tasks-hint hidden></div>
+            <div class="cs-tasks-scroll cs-scroll"><div class="cs-search-list cs-tasks-list" role="treegrid" aria-label="${esc(tr('codeStudio.tasksInCode', 'Tasks in the code'))}"></div></div>
+            <div class="cs-empty" data-tasks-empty tabindex="-1" hidden></div>`;
+        const input = host.querySelector('[data-tasks-filter]');
+        const tags = host.querySelector('.cs-tasks-tags');
+        input.addEventListener('input', bind(() => filterCodeTasks(input.value)));
+        input.addEventListener('keydown', bind(onTaskFilterKey));
+        host.querySelector('[data-tasks-clear]').addEventListener('click', bind(() => {
+            filterCodeTasks('');
+            input.focus();
+        }));
+        tags.addEventListener('keydown', bind(event => moveInToolbar(event, tags, 'button')));
+        tags.addEventListener('contextmenu', bind(event => {
+            const chip = event.target.closest('[data-task-tag]');
+            if (!chip) return;
+            event.preventDefault();
+            openMenu(event, () => taskTagMenu(chip.dataset.taskTag));
+        }));
+        state.codeTaskView = {
+            host, input, tags, drawn: '',
+            list: createRowList(host.querySelector('.cs-tasks-list'), {
+                scroller: host.querySelector('.cs-tasks-scroll'),
+                sticky: item => item.kind === 'file',
+                kind: item => item.kind,
+                create: createTaskRow,
+                update: updateTaskRow,
+                activate: activateTaskRow,
+                menu: (event, item) => openMenu(event, () => taskRowMenu(item)),
+                key: onTaskRowKey,
+                leave: step => { if (step < 0) input.focus(); }
+            })
+        };
+        // The file of a double click stays open, like one in the tree.
+        host.querySelector('.cs-tasks-list').addEventListener('pointerover', bind(explainTaskRow));
+        host.querySelector('.cs-tasks-list').addEventListener('dblclick', bind(event => { if (event.target.closest('.cs-task')) keepTab(); }));
+        codeTasksOpened();
+        renderCodeTasks();
+        return {
+            update() {
+                codeTasksOpened();
+                renderCodeTasks();
+            },
+            focus: focusCodeTasks,
+            actions: codeTaskActions,
+            dispose() {
+                state.codeTaskView.list.dispose();
+                state.codeTaskView = null;
+            }
+        };
+    }
+
+    // The list, or what stands in its place. While the files are read that is only a sentence; the list takes the keyboard
+    // from it. Never the field: with a finger it would bring up the keyboard of the screen.
+    function focusCodeTasks() {
+        const { host, list } = state.codeTaskView;
+        const empty = host.querySelector('[data-tasks-empty]');
+        if (list.items.length) list.focus(list.active);
+        else (empty.querySelector('button') || empty).focus({ preventScroll: true });
+    }
+
+    function codeTaskActions() {
+        const { loading, files } = codeTasks();
+        const folded = foldedTaskFiles();
+        const all = files.length > 0 && files.every(file => folded.has(file.path));
+        return [
+            { id: 'tags', icon: 'settings', title: tr('codeStudio.tasksChangeTags', 'Change the tags…'), run: changeTaskTags },
+            {
+                id: 'fold', icon: all ? 'expand-all' : 'collapse-all', disabled: !files.length, title: all ? tr('codeStudio.expandAll', 'Expand all') : tr('codeStudio.collapseAll', 'Collapse all'),
+                run() {
+                    folded.clear();
+                    if (!all) files.forEach(file => folded.add(file.path));
+                    renderCodeTasks();
+                }
+            },
+            { id: 'refresh', icon: loading ? 'loading' : 'refresh', disabled: !!loading, title: tr('codeStudio.refresh', 'Refresh'), run: () => { refreshCodeTasks(); } }
+        ];
+    }
+
+    function filterCodeTasks(query) {
+        Object.assign(codeTaskChoice(), { query, foldedHits: new Set() });
+        const { host } = state.codeTaskView;
+        host.querySelector('.cs-tasks-scroll').scrollTop = 0;
+        renderCodeTasks();
+    }
+
+    // Down goes into the list, Enter to the first task.
+    function onTaskFilterKey(event) {
+        const { list, input } = state.codeTaskView;
+        if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey || !['Escape', 'Enter', 'ArrowDown'].includes(event.key)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (event.key === 'ArrowDown') list.focus(0);
+        else if (event.key === 'Enter') openCodeTask((list.items.find(item => item.task) || {}).task, { keep: true });
+        else if (input.value) filterCodeTasks('');
+        else focusEditor();
+    }
+
+    /* ---- The switches for the tags ---- */
+
+    function toggleTaskTag(tag, only) {
+        const choice = codeTaskChoice();
+        const { tags } = codeTaskTags();
+        if (only) choice.hidden = new Set(taskTagIsAlone(tag) ? [] : tags.filter(other => other !== tag));
+        else if (!choice.hidden.delete(tag)) choice.hidden.add(tag);
+        renderCodeTasks();
+    }
+
+    function taskTagIsAlone(tag) {
+        const { hidden } = codeTaskChoice();
+        return codeTaskTags().tags.every(other => hidden.has(other) === (other !== tag));
+    }
+
+    function taskTagMenu(tag) {
+        const { hidden } = codeTaskChoice();
+        return [
+            { label: tr('codeStudio.tasksOnly', 'Only {{tag}}', { tag }), icon: 'filter', disabled: taskTagIsAlone(tag), run: () => toggleTaskTag(tag, true) },
+            { label: tr('codeStudio.tasksAllTags', 'Show all tags'), disabled: !codeTaskTags().tags.some(other => hidden.has(other)), run: showAllTaskTags },
+            { type: 'separator' },
+            { label: tr('codeStudio.tasksChangeTags', 'Change the tags…'), icon: 'settings', run: changeTaskTags }
+        ];
+    }
+
+    function showAllTaskTags() {
+        codeTaskChoice().hidden.clear();
+        renderCodeTasks();
+    }
+
+    function renderTaskTags(counts) {
+        const { tags: host } = state.codeTaskView;
+        const { hidden } = codeTaskChoice();
+        const modifier = shortcutText('Ctrl+X').replace(/\W?X$/, '');
+        syncChildren(host, codeTaskTags().tags.map(tag => ({ key: tag })), ({ key }) => {
+            const chip = studioButton('cs-chip cs-task-chip', event => toggleTaskTag(key, event.ctrlKey || event.metaKey));
+            chip.dataset.taskTag = key;
+            chip.innerHTML = '<b></b><span class="cs-task-count"></span>';
+            chip.firstChild.dataset.csTone = taskTone(key);
+            chip.firstChild.textContent = key;
+            return chip;
+        }, (chip, { key }) => {
+            const count = counts.get(key) || 0;
+            setText(chip.lastChild, formatNumber(count));
+            setAttribute(chip, 'aria-pressed', String(!hidden.has(key)));
+            setAttribute(chip, 'aria-label', `${key}, ${formatNumber(count)}`);
+            setAttribute(chip, 'title', `${hidden.has(key) ? tr('codeStudio.problemsShow', 'Hidden. Click to show them') : tr('codeStudio.problemsHide', 'Click to hide them')}\n${tr('codeStudio.tasksOnlyHint', 'With {{key}}: only {{tag}}', { key: modifier, tag: key })}`);
+            chip.classList.toggle('is-none', !count);
+        });
+        keepOneTabStop(host, 'button');
+    }
+
+    /* ---- Rows ---- */
+
+    function createTaskRow(item) {
+        const row = document.createElement('div');
+        row.setAttribute('role', 'row');
+        if (item.kind === 'file') {
+            row.className = 'cs-row cs-search-file';
+            row.innerHTML = `<span class="cs-search-main" role="gridcell"><span class="cs-search-fold">${csIcon('chevron-down', 12)}</span><i></i><strong></strong><span class="cs-row-label"></span></span><span class="cs-count" role="gridcell"></span>`;
+            return row;
+        }
+        row.className = 'cs-row cs-task';
+        row.innerHTML = '<span class="cs-task-tag" role="gridcell"></span><span class="cs-task-text" role="gridcell"></span><span class="cs-task-line" role="gridcell"></span>';
+        return row;
+    }
+
+    function updateTaskRow(row, item) {
+        setAttribute(row, 'aria-level', item.kind === 'file' ? 1 : 2);
+        if (item.kind === 'file') {
+            const label = searchResultLabel(item.path);
+            setAttribute(row, 'aria-expanded', String(item.open));
+            const badge = fileBadge(item.path);
+            if (row.csBadge !== badge) {
+                row.csBadge = badge;
+                row.querySelector('.cs-search-fold').nextElementSibling.outerHTML = badge;
+            }
+            drawFileName(row.querySelector('strong'), baseName(item.path));
+            setText(row.querySelector('.cs-row-label'), label.includes('/') ? label.slice(0, label.lastIndexOf('/')) : '');
+            setText(row.querySelector('.cs-count'), formatNumber(item.count));
+            return;
+        }
+        const { task, words } = item;
+        const [tag, text, line] = row.children;
+        row.classList.toggle('is-active', item.key === codeTaskChoice().at);
+        setText(tag, task.tag);
+        setAttribute(tag, 'data-cs-tone', taskTone(task.tag));
+        setText(line, String(task.line));
+        const pieces = (value, name) => TODO_MODEL.markWords(value, words, PALETTE_MODEL.fold).map(part => [part.hit ? 'MARK' : name, part.text]);
+        drawTaskPieces(text, [
+            ...(task.author ? [...pieces(task.author, 'SPAN'), ['SPAN', ': ']] : []),
+            ...(task.text || task.code ? pieces(task.text || task.code, '#text') : [['EM', tr('codeStudio.taskNoText', 'without text')]])
+        ]);
+        text.classList.toggle('is-code', !task.text && !!task.code);
+    }
+
+    // The text of a row in pieces: [name of the node, text]. With every key in the filter all rows get other marks, and an
+    // element that is made anew costs far more than one that gets another text. So the nodes that fit are used again.
+    function drawTaskPieces(host, pieces) {
+        let next = host.firstChild;
+        pieces.forEach(([name, text]) => {
+            let node = next;
+            while (node && node.nodeName !== name) node = node.nextSibling;
+            while (node && next !== node) {
+                const wrong = next;
+                next = next.nextSibling;
+                wrong.remove();
+            }
+            if (!node) node = host.insertBefore(name === '#text' ? document.createTextNode('') : document.createElement(name), next);
+            setText(node, text);
+            next = node.nextSibling;
+        });
+        while (next) {
+            const wrong = next;
+            next = next.nextSibling;
+            wrong.remove();
+        }
+    }
+
+    // The place and the whole text, when the pointer comes. Set for every row at once it would cost more than the rest.
+    function explainTaskRow(event) {
+        const row = event.target.closest('.cs-search-file, .cs-task');
+        const item = row && state.codeTaskView && state.codeTaskView.list.items.find(entry => entry.key === row.dataset.key);
+        if (item) setAttribute(row, 'title', item.task ? `${taskPlaceLabel(item.task)}\n${taskSentence(item.task)}` : searchResultLabel(item.path));
+    }
+
+    function taskSentence(task) {
+        return `${task.tag}${task.author ? `(${task.author})` : ''}${task.text ? ': ' + task.text : ''}`;
+    }
+
+    // A click shows the place, Enter opens the file to stay.
+    function activateTaskRow(item, event) {
+        if (item.kind === 'file') foldTaskFile(item.path, !item.open);
+        else openCodeTask(item.task, { keep: event.type === 'keydown' });
+    }
+
+    function foldTaskFile(path, open) {
+        if (open) foldedTaskFiles().delete(path);
+        else foldedTaskFiles().add(path);
+        renderCodeTasks();
+    }
+
+    // Like in a tree: Left folds or goes to the head, Right unfolds. Space shows a task and stays in the list.
+    function onTaskRowKey(event, item, index) {
+        const { list, input } = state.codeTaskView;
+        if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return false;
+        if (event.key === 'Escape') {
+            input.focus();
+            return true;
+        }
+        if (event.key === ' ') {
+            if (item.kind === 'file') foldTaskFile(item.path, !item.open);
+            else openCodeTask(item.task).then(bind(() => { if (state.codeTaskView) list.focus(list.items.findIndex(row => row.key === item.key)); }));
+            return true;
+        }
+        if (event.key === 'ArrowLeft') {
+            if (item.kind !== 'file') list.focus(list.items.findLastIndex((row, at) => at < index && row.kind === 'file'));
+            else if (item.open) foldTaskFile(item.path, false);
+            return true;
+        }
+        if (event.key === 'ArrowRight' && item.kind === 'file' && !item.open) {
+            foldTaskFile(item.path, true);
+            return true;
+        }
+        return false;
+    }
+
+    function taskRowMenu(item) {
+        const { path, task } = item;
+        const copy = { label: tr('codeStudio.copyPath', 'Copy path'), icon: 'copy-path', run: () => copyTextToClipboard(task ? taskPlaceLabel(task) : searchResultLabel(path)) };
+        if (!task) return [{ label: item.open ? tr('codeStudio.collapse', 'Collapse') : tr('codeStudio.expand', 'Expand'), run: () => foldTaskFile(path, !item.open) }, copy];
+        return [
+            { label: tr('codeStudio.openPlace', 'Open the place'), icon: 'file', run: () => openCodeTask(task, { keep: true }) },
+            { label: tr('codeStudio.openToSide', 'Open to the Side'), icon: 'split-right', run: () => openCodeTask(task, { side: true }) },
+            { type: 'separator' },
+            { label: tr('codeStudio.taskForAura', 'Let Aura do it'), icon: 'aura', run: () => giveTaskToAura(task) },
+            { type: 'separator' },
+            copy,
+            { label: tr('codeStudio.taskCopy', 'Copy the text'), icon: 'copy', run: () => copyTextToClipboard(taskSentence(task)) },
+            { type: 'separator' },
+            { label: tr('codeStudio.tasksOnly', 'Only {{tag}}', { tag: task.tag }), icon: 'filter', disabled: taskTagIsAlone(task.tag), run: () => toggleTaskTag(task.tag, true) }
+        ];
+    }
+
+    // Only written into the field of Aura: the user looks at it and sends it.
+    function giveTaskToAura(task) {
+        showView('aura');
+        addAuraTask(tr('codeStudio.taskAuraText', 'Do this task and take the comment out afterwards: {{task}} ({{place}})', { task: taskSentence(task), place: taskPlaceLabel(task) }));
+    }
+
+    /* ---- The view around the rows ---- */
+
+    function renderCodeTasks() {
+        const view = state && state.codeTaskView;
+        if (!view || !viewIsVisible('tasks')) return; // It catches up when it is shown.
+        const entry = codeTasks();
+        if (entry.stale && !entry.loading) {
+            refreshCodeTasks(); // draws
+            return;
+        }
+        const { host, input, list } = view;
+        const scroller = host.querySelector('.cs-tasks-scroll');
+        const inside = host.contains(document.activeElement);
+        const { query } = codeTaskChoice();
+        const folded = foldedTaskFiles();
+        const words = taskWords();
+        const total = TODO_MODEL.countTasks(entry.files);
+        const { files, counts, shown } = shownCodeTasks();
+        const longest = Math.max(4, ...Array.from(counts.keys(), tag => Array.from(tag).length));
+        host.style.setProperty('--cs-task-tag', Math.min(12, longest) + 'ch');
+        if (input.value !== query) input.value = query;
+        host.querySelector('[data-tasks-clear]').hidden = !query;
+        host.querySelector('.cs-tasks-bar').hidden = !total;
+        renderTaskTags(counts);
+        renderTaskSummary(host.querySelector('.cs-tasks-summary'), total, shown, files.length);
+        renderTaskHint(host.querySelector('[data-tasks-hint]'), entry, total);
+        scroller.hidden = !files.length;
+        // Last, because the list measures its place: what changes above it afterwards would have to be laid out twice.
+        list.set(files.flatMap(file => {
+            const open = !folded.has(file.path);
+            const head = { key: file.path, kind: 'file', path: file.path, count: file.tasks.length, open };
+            return open ? [head, ...file.tasks.map(task => ({ key: taskKey(task), kind: 'task', path: file.path, task, words }))] : [head];
+        }));
+        renderNoTasks(host.querySelector('[data-tasks-empty]'), entry, total, shown);
+        // What had the keyboard can be gone or hidden now.
+        if (inside && (!host.contains(document.activeElement) || document.activeElement.closest('[hidden]'))) focusCodeTasks();
+        const drawn = [!!entry.loading, !!files.length, folded.size].join();
+        if (view.drawn === drawn) return;
+        view.drawn = drawn;
+        refreshHeads();
+    }
+
+    function renderTaskSummary(element, total, shown, files) {
+        const all = shown === total;
+        setText(element, !total ? '' : all ? countedText('codeStudio.tasksCount', ['1 task', '{{count}} tasks in 1 file', '{{count}} tasks in {{files}} files'], total, files)
+            : tr('codeStudio.tasksShown', '{{shown}} of {{count}} tasks', { shown: formatNumber(shown), count: formatNumber(total) }));
+        element.hidden = !total;
+    }
+
+    // What the user has to know about the list: that it is old, that it is not complete, or that it can hold too much.
+    function renderTaskHint(element, { error, known, cut, loose }, total) {
+        const lines = [
+            error && known && tr('codeStudio.tasksOld', 'Not up to date: {{reason}}', { reason: errorText(error) }),
+            cut && tr('codeStudio.tasksCut', 'There were too many places to read all of them. Some tasks can be missing.'),
+            loose && total && tr('codeStudio.tasksLoose', 'Without Git, tasks from ignored folders can be here too.')
+        ].filter(Boolean);
+        element.hidden = !lines.length;
+        setAttribute(element, 'data-cs-tone', error && known ? 'danger' : null);
+        setText(element, lines.join('\n'));
+    }
+
+    // Nothing in the list: because it is being read, could not be read, nothing is there, or the filter hides everything.
+    function renderNoTasks(empty, { known, error, loading }, total, shown) {
+        const why = shown ? '' : !known && loading ? 'reading' : !known && error ? 'failed ' + errorText(error) : total ? 'filter' : known ? 'none ' + codeTaskTags().text : 'reading';
+        empty.hidden = !why;
+        if (empty.dataset.shown === why) return;
+        empty.dataset.shown = why;
+        const action = (label, run) => {
+            const actions = document.createElement('div');
+            const button = studioButton('cs-btn is-small', run);
+            actions.className = 'cs-empty-actions';
+            button.textContent = label;
+            actions.append(button);
+            empty.append(actions);
+        };
+        setAttribute(empty, 'role', why.startsWith('failed') ? 'alert' : null);
+        if (why === 'reading') {
+            empty.innerHTML = `<span class="cs-loader" aria-hidden="true"></span><div class="cs-empty-hint" role="status">${esc(tr('codeStudio.tasksReading', 'Looking for tasks in the files…'))}</div>`;
+        } else if (why === 'filter') {
+            empty.innerHTML = emptyPageParts('filter', '', tr('codeStudio.tasksFiltered', 'The filter hides all tasks'));
+            action(tr('codeStudio.clearFilter', 'Clear the filter'), () => {
+                codeTaskChoice().hidden.clear();
+                filterCodeTasks('');
+                focusCodeTasks();
+            });
+        } else if (why.startsWith('failed')) {
+            empty.innerHTML = emptyPageParts('error', tr('codeStudio.tasksFailed', 'The tasks could not be read'), errorText(error));
+            action(tr('codeStudio.tryAgain', 'Try again'), () => { refreshCodeTasks(); });
+        } else if (why) {
+            empty.innerHTML = emptyPageParts('todo', noTaskText(), tr('codeStudio.tasksNoneHint', 'Comments that begin with one of these words are listed here: {{tags}}', { tags: codeTaskTags().text }));
+            action(tr('codeStudio.tasksChangeTags', 'Change the tags…'), changeTaskTags);
+        } else empty.replaceChildren();
+    }
+
+    /* ---- Opening ---- */
+
+    // keep: the file gets a tab that stays, otherwise the one for looking. side: beside the file that is open.
+    async function openCodeTask(task, { keep = false, side = false } = {}) {
+        const target = state;
+        if (!task) return;
+        codeTaskChoice().at = taskKey(task);
+        if (state.codeTaskView) state.codeTaskView.list.refresh();
+        const previous = activeTab();
+        const show = tab => {
+            const document = tabDocument(tab);
+            const lines = document && document.lines ? null : String(document || '').split('\n');
+            const line = TODO_MODEL.currentLine(task, lines ? lines.length : document.lines, number => (lines ? lines[number - 1] : document.line(number).text));
+            jumpToLine(line, task.column, previous === tab);
+            const view = focusedEditorView(tab);
+            if (!view || !view.state || !view.state.doc) return;
+            const { from } = view.state.selection.main;
+            view.dispatch({ selection: { anchor: from, head: Math.min(from + task.tag.length, view.state.doc.lineAt(from).to) } });
+        };
+        try {
+            if (side) {
+                await openToSide(task.path);
+                const tab = isLiveInstance(target) && runWithInstance(target, activeTab);
+                if (tab && tab.path === task.path) runWithInstance(target, () => show(tab));
+            } else await (keep ? openFile(task.path, true, show) : openFilePreview(task.path, show));
+        } catch (err) {
+            if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
+        }
+    }
+
+    // From the cursor to the next task of those the view shows, through all files and round and round.
+    async function stepCodeTask(step) {
+        const target = state;
+        if (!codeTasks().known) await refreshCodeTasks();
+        if (!isLiveInstance(target)) return;
+        const opened = runWithInstance(target, () => {
+            const { error, known } = codeTasks();
+            const { files } = shownCodeTasks();
+            const tab = activeTab();
+            const view = isSourceTab(tab) ? focusedEditorView(tab) : null;
+            const cursor = view && view.state && view.state.doc ? view.state.doc.lineAt(view.state.selection.main.head).number : 1;
+            const task = TODO_MODEL.nextTask(files, isSourceTab(tab) ? { path: tab.path, line: cursor } : null, step);
+            if (!task) {
+                flashStatus(!known && error ? errorText(error) : noTaskText(), 5000);
+                return null;
+            }
+            foldedTaskFiles().delete(task.path);
+            const done = openCodeTask(task);
+            renderCodeTasks();
+            if (state.codeTaskView && viewIsVisible('tasks')) state.codeTaskView.list.reveal(taskKey(task));
+            return done;
+        });
+        await opened;
+    }
+
+    /* ---- The setting ---- */
+
+    // The settings with nothing but the tags, and the keyboard in their field.
+    function changeTaskTags() {
+        openEditorSettings();
+        const page = state.settingsPage;
+        const field = page && page.page.querySelector('[data-setting="taskTags"]');
+        if (!field) return;
+        page.input.value = taskTagsLabel();
+        filterSettings(page);
+        field.focus({ preventScroll: true });
+        field.select();
+    }
+
+    function taskTagsLabel() { return tr('codeStudio.settingsTaskTags', 'Tags of tasks in the code'); }
+
+    // A field with the words. They act when it is left or with Enter, because half a word would search the whole project.
+    function taskTagsSetting() {
+        return {
+            textOf: value => value,
+            build({ key, value, change, label }) {
+                let field;
+                let note;
+                const take = () => {
+                    const { text, refused } = TODO_MODEL.readTags(field.value);
+                    setText(note, refused.length ? tr('codeStudio.settingsTaskTagsRefused', 'Left out: {{names}}. A tag begins with a letter, and there are at most 12.', { names: refused.join(', ') }) : '');
+                    field.value = text;
+                    if (text !== value()) change(text);
+                };
+                return {
+                    words: ['TODO', 'FIXME', 'HACK', 'XXX', 'todo tree', 'Aufgaben'],
+                    control() {
+                        const element = document.createElement('div');
+                        element.className = 'cs-task-tags-field';
+                        element.innerHTML = '<div class="cs-field"><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"></div><span role="alert"></span>';
+                        field = element.querySelector('input');
+                        note = element.lastChild;
+                        field.dataset.setting = key;
+                        setAttribute(field, 'aria-label', label);
+                        field.addEventListener('change', bind(take));
+                        field.addEventListener('keydown', bind(event => { if (event.key === 'Enter' && !event.isComposing) take(); }));
+                        return element;
+                    },
+                    update() {
+                        if (document.activeElement !== field || !field.value) field.value = value();
+                        setAttribute(field, 'aria-describedby', note.parentNode.getAttribute('aria-describedby'));
+                    }
+                };
+            }
+        };
+    }
+
+;
 /* ui/js/desktop/apps/code-studio/aura-model.js */
 /* Code Studio, Aura: what a turn of the chat is, without DOM access - the events of the stream folded into parts (text, steps,
    questions, notes), the wording of the steps, the split of an answer into finished blocks and its growing end, and where a
@@ -29205,6 +30695,7 @@
             const tabs = state.openTabs.filter(tab => !isVirtualTab(tab) && (!changed || tab.path === changed));
             tabs.forEach(tab => { reloadCleanTabFromDisk(instance, tab); });
             lspNotifyFilesChanged(changed ? [{ path: changed, type: 2 }] : tabs.map(tab => ({ path: tab.path, type: 2 })));
+            if (changed) codeTaskFilesChanged(state.workspaceId, [changed]);
             if (!changed) refreshFiles(state.currentPath);
         });
         sse.on('virtual_desktop_event', onEvent);
@@ -29879,6 +31370,10 @@
             status: 'connecting', connectingAt: performance.now(), end: null, lineMode: false, ready: false, leaving: false, lastCols: term.cols, lastRows: term.rows,
             activity: TERMINAL_MODEL.newActivity()
         });
+        if (!workspaceIsRemote(instance) && containerIsAway()) {
+            terminalWaitsForContainer(session);
+            return;
+        }
         if (again) terminalStartsAgain(term);
         const { cols, rows } = term;
         const ws = new WebSocket(workspaceSocketURL(`/api/code-studio/terminal?cols=${cols}&rows=${rows}`, instance));
@@ -29914,6 +31409,22 @@
             terminalOutput(session, text);
         });
         ws.onclose = mine(event => terminalClosed(session, event));
+    }
+
+    // Somebody wants a shell while the container is away: that is a reason to try once more.
+    function terminalWaitsForContainer(session) {
+        const instance = state;
+        const mine = fn => bindInstance(instance, value => { if (session.status === 'connecting' && !session.ws && state.terminalSessions.includes(session)) fn(value); });
+        syncTerminalAliases();
+        startContainer({ again: true }).then(mine(() => {
+            session.status = session.term.buffer.active.length > 1 ? 'closed' : '';
+            openTerminalSocket(session);
+        }), mine(err => {
+            Object.assign(session, { status: 'closed', end: { kind: 'unreachable', text: errorText(err) } });
+            renderTerminalNote(session);
+            renderTerminal();
+        }));
+        session.noteTimer = setTimeout(mine(() => renderTerminalNote(session, true)), TERMINAL_CONNECTING_MS);
     }
 
     // The programs of the old shell may have left the screen in a state of theirs. Leaving a full screen also puts the cursor
@@ -29999,9 +31510,12 @@
         const { end } = session;
         let text = '';
         try {
-            const info = (await ask(() => apiClient.status()) || {}).code_studio || {};
-            if (info.enabled === false) text = lspCauseText('studio-off');
-            else if (info.running === false) text = tr('codeStudio.terminalNoContainer', 'The container is not running');
+            const container = await ask(askContainer);
+            if (!container.enabled) text = lspCauseText('studio-off');
+            else if (container.need) text = tr('codeStudio.terminalNoContainer', 'The container is not running');
+            // A shell that was refused comes as soon as the container is there, see containerReturned(). One that has ended
+            // brings nobody to start it again: somebody may have stopped it on purpose.
+            if (container.enabled && container.need && end.kind === 'unreachable') startContainer().catch(() => {});
         } catch (err) {
             if (err.code === 'workspace_changed') return;
             if (err.status === 401) end.kind = 'signed-out';
@@ -30029,7 +31543,8 @@
     function terminalNotice(session, waited) {
         const connect = (kind, label) => ({ id: 'connect', kind, label: label || tr('codeStudio.terminalConnect', 'Connect'), run: () => restartTerminalSession(session) });
         if (session.status === 'connecting') {
-            const text = workspaceIsRemote() ? tr('codeStudio.terminalConnectingTo', 'Connecting to {{host}}…', { host: workspaceHostLabel() }) : tr('codeStudio.terminalConnecting', 'Connecting…');
+            const container = workspaceIsRemote() || session.ws ? null : containerNote();
+            const text = workspaceIsRemote() ? tr('codeStudio.terminalConnectingTo', 'Connecting to {{host}}…', { host: workspaceHostLabel() }) : container ? container.title : tr('codeStudio.terminalConnecting', 'Connecting…');
             return waited ? { text, tone: 'muted', busy: true, actions: [] } : null;
         }
         if (session.status === 'closed' && session.end) {
@@ -32467,7 +33982,9 @@
     function workspaceURL(url, instance = state || currentInstance()) {
         return WS_MODEL.withWorkspaceQuery(url, instance ? instance.workspaceId : WS_MODEL.LOCAL_ID);
     }
+    // A connection cannot be opened while the container is away. It would only be refused, and it must not start one itself.
     function workspaceSocketURL(path, instance = state || currentInstance()) {
+        if (!workspaceIsRemote(instance) && containerIsAway()) throw containerError({ code: 'container_not_running' });
         return WS_MODEL.socketURL(location, path, instance ? instance.workspaceId : WS_MODEL.LOCAL_ID);
     }
     // Capabilities gate a feature only when the host reported them; unknown means available.
@@ -32507,7 +34024,7 @@
         }
     }
 
-    // Called by api() in core.js for a failed scoped request of the given workspace.
+    // Called by api() for a failed scoped request of the given workspace.
     function workspaceNoteRequestError(instance, workspaceId, err) {
         if (!isLiveInstance(instance) || !WS_MODEL.isRemote(workspaceId) || instance.workspaceId !== workspaceId) return;
         const kind = WS_MODEL.classifyError(err);
@@ -32539,10 +34056,8 @@
     function workspaceRenderBanner() {
         const banner = shellPart('[data-ws-banner]');
         if (!banner) return;
-        const status = state.workspaceStatus;
-        const show = workspaceIsRemote() && !state.workspaceSwitching
-            && (['lost', 'hostkey', 'error'].includes(status) || (status === 'connecting' && state.workspaceWasLost));
-        if (!show) {
+        const note = workspaceIsRemote() ? workspaceBannerNote() : state.booted ? containerNote() : null;
+        if (!note || note.early) {
             if (!banner.hidden) {
                 banner.hidden = true;
                 banner.innerHTML = '';
@@ -32551,59 +34066,48 @@
             }
             return;
         }
-        const host = workspaceHostLabel();
-        const error = state.workspaceError || {};
-        let text;
-        let detail = '';
-        let actions;
-        if (status === 'connecting') {
-            text = tr('codeStudio.workspaceStatusConnecting', 'Connecting…') + ' ' + host;
-            actions = [];
-        } else if (status === 'lost') {
-            text = tr('codeStudio.workspaceLost', 'Connection to {{host}} lost', { host });
-            actions = ['reconnect', 'local'];
-        } else if (status === 'hostkey') {
-            const trouble = workspaceTrouble('unknown_host_key', { host });
-            text = trouble.title;
-            detail = trouble.text;
-            actions = ['review', 'local'];
-        } else {
-            const trouble = workspaceTrouble(error.kind, { host, path: activeWorkspace().root });
-            text = trouble.title;
-            detail = trouble.text;
-            actions = error.kind === 'host_key_mismatch' ? ['review', 'local'] : ['reconnect', 'local'];
-        }
-        const seconds = status === 'lost' && state.workspaceRetryAt ? Math.max(0, Math.ceil((state.workspaceRetryAt - Date.now()) / 1000)) : -1;
-        if (seconds >= 0) detail = tr('codeStudio.workspaceRetryIn', 'Retrying in {{seconds}} s', { seconds });
-        const signature = [status, text, actions.join(',')].join('|');
+        const signature = [note.state || note.tone, note.title, note.actions.map(action => action.id)].join('|');
+        const focused = banner.contains(document.activeElement);
         banner.hidden = false;
-        banner.dataset.wsBannerState = status;
+        banner.dataset.wsBannerState = note.state || note.tone;
         if (banner.dataset.signature === signature) {
-            // The countdown tick changes only the detail, so focus and screen readers stay calm.
-            const countdown = banner.querySelector('[data-ws-banner-detail]');
-            if (countdown) countdown.textContent = detail;
+            // Only the time goes on, so focus and screen readers stay calm.
+            setText(banner.querySelector('[data-ws-banner-detail]'), note.text);
             return;
         }
         banner.dataset.signature = signature;
-        banner.setAttribute('role', status === 'error' ? 'alert' : 'status');
-        const labels = {
-            reconnect: tr('codeStudio.workspaceReconnect', 'Reconnect'),
-            local: tr('codeStudio.workspaceUseLocal', 'Use local workspace'),
-            review: tr('codeStudio.workspaceReviewHostKey', 'Review host key…')
-        };
-        banner.innerHTML = `<span class="cs-ws-banner-icon">${status === 'connecting' ? '<span class="cs-loader" aria-hidden="true"></span>' : csIcon('warning', 16)}</span>
-            <span class="cs-ws-banner-text"><strong>${esc(text)}</strong><span class="cs-ws-banner-detail" data-ws-banner-detail${seconds >= 0 ? ' aria-hidden="true"' : ''}>${esc(detail)}</span></span>
-            <span class="cs-ws-banner-actions">${actions.map(action => `<button type="button" class="cs-btn is-small${action === 'local' ? '' : ' is-primary'}" data-ws-banner-action="${action}">${esc(labels[action])}</button>`).join('')}</span>`;
-        banner.querySelectorAll('[data-ws-banner-action]').forEach(button => button.addEventListener('click', bind(() => workspaceBannerAction(button.dataset.wsBannerAction))));
+        banner.setAttribute('role', note.tone === 'danger' ? 'alert' : 'status');
+        banner.innerHTML = `<span class="cs-ws-banner-icon">${note.busy ? '<span class="cs-loader" aria-hidden="true"></span>' : csIcon(note.icon || 'warning', 16)}</span>
+            <span class="cs-ws-banner-text"><strong>${esc(note.title)}</strong><span class="cs-ws-banner-detail" data-ws-banner-detail${note.counts ? ' aria-hidden="true"' : ''}>${esc(note.text)}</span></span>
+            <span class="cs-ws-banner-actions">${note.actions.map(action => `<button type="button" class="cs-btn is-small${action.primary ? ' is-primary' : ''}" data-ws-banner-action="${action.id}">${esc(action.label)}</button>`).join('')}</span>`;
+        banner.querySelectorAll('[data-ws-banner-action]').forEach(button => button.addEventListener('click', bind(() => note.actions.find(action => action.id === button.dataset.wsBannerAction).run())));
+        if (focused) (banner.querySelector('button') || studioRoot().querySelector('[data-status-remote]') || document.body).focus();
     }
 
-    function workspaceBannerAction(action) {
-        if (action === 'reconnect') workspaceReconnect();
-        else if (action === 'local') switchWorkspace(WS_MODEL.LOCAL_ID);
-        else if (action === 'review') {
+    // What the banner says about the connection to another computer: the same fields as containerNote(). counts: the text is a
+    // clock and is not read out.
+    function workspaceBannerNote() {
+        const status = state.workspaceStatus;
+        if (state.workspaceSwitching || !(['lost', 'hostkey', 'error'].includes(status) || (status === 'connecting' && state.workspaceWasLost))) return null;
+        const host = workspaceHostLabel();
+        const error = state.workspaceError || {};
+        const act = (id, label, run) => ({ id, label, primary: id !== 'local', run });
+        const reconnect = act('reconnect', tr('codeStudio.workspaceReconnect', 'Reconnect'), () => workspaceReconnect());
+        const local = act('local', tr('codeStudio.workspaceUseLocal', 'Use local workspace'), () => switchWorkspace(WS_MODEL.LOCAL_ID));
+        const review = act('review', tr('codeStudio.workspaceReviewHostKey', 'Review host key…'), () => {
             const ws = activeWorkspace();
             openConnectDialog({ deviceId: ws.deviceId, path: ws.root });
+        });
+        if (status === 'connecting') return { state: status, tone: 'info', busy: true, title: tr('codeStudio.workspaceStatusConnecting', 'Connecting…') + ' ' + host, text: '', actions: [] };
+        if (status === 'lost') {
+            const seconds = state.workspaceRetryAt ? Math.max(0, Math.ceil((state.workspaceRetryAt - Date.now()) / 1000)) : -1;
+            return {
+                state: status, tone: 'warning', title: tr('codeStudio.workspaceLost', 'Connection to {{host}} lost', { host }), counts: seconds >= 0,
+                text: seconds >= 0 ? tr('codeStudio.workspaceRetryIn', 'Retrying in {{seconds}} s', { seconds }) : '', actions: [reconnect, local]
+            };
         }
+        const { title, text } = workspaceTrouble(status === 'hostkey' ? 'unknown_host_key' : error.kind, { host, path: activeWorkspace().root });
+        return { state: status, tone: status === 'hostkey' ? 'warning' : 'danger', title, text, actions: [status === 'hostkey' || error.kind === 'host_key_mismatch' ? review : reconnect, local] };
     }
 
     function workspaceRenderChrome() {
@@ -32679,7 +34183,6 @@
             workspaceRenderChrome();
         });
         if (saved) await workspaceConnectActive(target);
-        if (isLiveInstance(target)) runWithInstance(target, restoreFolders);
     }
 
     async function workspaceConnectActive(target, options = {}) {
@@ -32778,15 +34281,21 @@
         workspaceRenderChrome();
         if (!wasLost) return;
         flashStatus(tr('codeStudio.workspaceReconnected', 'Reconnected to {{host}}', { host: workspaceHostLabel() }));
-        refreshFiles(instance.currentPath);
-        restoreFolders();
-        scheduleGitRefresh();
         const open = typeof WebSocket !== 'undefined' ? WebSocket.OPEN : 1;
         if (canWrite() && (instance.terminalSessions || []).every(session => !session.ws || session.ws.readyState !== open)) {
             closeTerminalSessionSockets(instance);
             startTerminal();
             renderTerminal();
         }
+        workspaceCatchUp();
+    }
+
+    // The files can be read again: everything that shows them asks once more.
+    function workspaceCatchUp() {
+        const instance = state;
+        refreshFiles(instance.currentPath);
+        restoreFolders();
+        scheduleGitRefresh();
         if (instance.lsp) {
             Object.keys(instance.lsp.connections).forEach(language => {
                 const conn = instance.lsp.connections[language];
@@ -32886,17 +34395,32 @@
                 }
             }
             if (!isLiveInstance(target)) return false;
-            runWithInstance(target, () => {
-                workspaceActivate(next);
-                restoreFolders();
-            });
-            await runAsyncStep(target, () => refreshFiles(WORKSPACE_ROOT));
-            await runAsyncStep(target, restoreTabs);
-            await runAsyncStep(target, workspaceReady);
+            runWithInstance(target, () => workspaceActivate(next));
+            const opened = runAsyncStep(target, () => workspaceOpen());
+            if (next.kind === 'ssh') return await opened;
+            // A container that takes minutes, or has trouble, opens the workspace later. The way back stays free meanwhile.
+            opened.catch(err => { if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err)); });
+            await Promise.race([opened, containerSettles().then(() => (target.containerWait ? null : opened))]);
             return isLiveInstance(target);
         } finally {
             if (isLiveInstance(target)) target.workspaceSwitching = false;
         }
+    }
+
+    // The files and the tabs of the workspace that the window has just turned to. Everything stops when the window closes or
+    // turns to another one meanwhile, also when it comes back to this one later. container: what the server has just said
+    // about it. path: opened in addition.
+    async function workspaceOpen({ container, path } = {}) {
+        const target = state;
+        const visit = target.workspaceVisit = Symbol('workspace');
+        const here = () => isLiveInstance(target) && target.workspaceVisit === visit;
+        if (!workspaceIsRemote(target) && !await openContainer(target, here, container)) return false;
+        const steps = [() => { restoreFolders(); return refreshFiles(WORKSPACE_ROOT); }, restoreTabs, () => path && openPath(path), workspaceReady];
+        for (const step of steps) {
+            if (!here()) return false;
+            await runAsyncStep(target, step);
+        }
+        return isLiveInstance(target);
     }
 
     // Tears the old workspace down (explorer, search, git, problems, terminals, LSP, tabs) and applies the new session.
@@ -32904,7 +34428,8 @@
         const instance = state;
         saveState(); // the leaving workspace's session
         closeOverlays(instance.windowId);
-        instance.booted = false;
+        instance.booted = instance.containerWait = false;
+        instance.workspaceVisit = null; // Whoever still opened the old one stops, see workspaceOpen().
         coverEditor(tr('codeStudio.openingWorkspace', 'Opening {{name}}…', { name: workspaceDisplayLabel(next) }));
         // Requests of the old workspace that are still in flight must not land in the new one.
         instance.treeRequest = instance.openRequest = instance.pathRequest = instance.gitRequest = instance.projectRequest = Symbol('workspace');
@@ -32944,6 +34469,7 @@
         instance.workspaceError = null;
         instance.workspaceWasLost = false;
         workspaceClearRetry(instance);
+        wakeContainerWaiters();
         WS_MODEL.writeActive(localStorage, next.id);
         applyWorkspaceSession(next.id);
         setProblems([]);
@@ -32956,6 +34482,506 @@
     }
 
 ;
+/* ui/js/desktop/apps/code-studio/container-start-model.js */
+(function (root, factory) {
+    const api = factory();
+    if (typeof module === 'object' && module.exports) module.exports = api;
+    else root.CodeStudioContainerStartModel = api;
+})(typeof window !== 'undefined' ? window : globalThis, function () {
+    'use strict';
+
+    // What the answers of the server say about the container of the local workspace. A need is one word: 'missing', 'stopped',
+    // 'busy', or for a container that does not match the settings 'workspace_folder', 'network' and 'settings'. '' means it
+    // can be used. Nothing here knows a window or sends a request, see container-start.js.
+
+    const REPLACE_NEEDS = ['workspace_folder', 'network', 'settings'];
+    const DENIED = ['docker_disabled', 'docker_readonly', 'code_studio_disabled', 'desktop_disabled', 'desktop_scope_required', 'desktop_readonly', 'unauthorized', 'access_revoked'];
+
+    function codeOf(err) {
+        return String(err && (err.body && err.body.code || err.code) || '');
+    }
+
+    function needOf(code, reason) {
+        if (code === 'container_not_running') return ['stopped', 'busy'].includes(reason) ? reason : 'missing';
+        return code === 'container_replace_needed' ? (REPLACE_NEEDS.includes(reason) ? reason : 'settings') : '';
+    }
+
+    // What a refused request needs before it can be sent again. '' when the refusal is about something else.
+    function needOfError(err) {
+        return needOf(codeOf(err), err && err.body && err.body.reason);
+    }
+
+    function isReplaceNeed(need) { return REPLACE_NEEDS.includes(need); }
+
+    // The answer of GET /status. An older server says only whether the container runs.
+    function readStatus(answer) {
+        const studio = answer && answer.code_studio || {};
+        const told = typeof studio.start_needed === 'string';
+        const need = told ? studio.start_needed : studio.running === false ? 'stopped' : '';
+        return { enabled: !!studio.enabled, need, start: answer && answer.start || null, update: answer && answer.update || null };
+    }
+
+    function jobRuns(job) {
+        return !!job && !job.ended_at && job.state !== 'done' && job.state !== 'failed';
+    }
+
+    // Somebody waits for the job that began at startedAt. What to do after this status:
+    //   { act: 'wait', phase }   it still runs, or another page has the container in its hands
+    //   { act: 'ready' }         the container can be used
+    //   { act: 'failed', job }   the job has ended without it
+    //   { act: 'start' }         nobody is at work any more, and the container is still not there
+    function nextStep(status, startedAt) {
+        const job = [status.start, status.update].find(jobRuns);
+        if (job) return { act: 'wait', phase: phaseOf(job.state), job };
+        if (status.start && startedAt && status.start.started_at === startedAt && status.start.state === 'failed') return { act: 'failed', job: status.start };
+        if (!status.need) return { act: 'ready' };
+        return status.need === 'busy' ? { act: 'wait', phase: 'busy', job: null } : { act: 'start' };
+    }
+
+    function phaseOf(state) { return ['loading', 'ending'].includes(state) ? state : 'starting'; }
+
+    // Why there is no container after an attempt: kind 'replace' (the user has to decide), 'denied' (somebody else has to) or
+    // 'failed'. left says what there is now, as the server names it.
+    function troubleOf(err) {
+        const need = needOfError(err);
+        const code = codeOf(err);
+        const body = err && err.body || {};
+        const kind = isReplaceNeed(need) ? 'replace' : DENIED.includes(code) || Number(err && err.status) === 401 ? 'denied' : 'failed';
+        return { kind, code, need, left: String(body.message_code || ''), error: err };
+    }
+
+    // Reading alone may start a container that only stands still, so whoever may not send a start goes on in that case.
+    function readingStarts(err, need) {
+        return codeOf(err) === 'desktop_scope_required' && (need === 'stopped' || need === '');
+    }
+
+    return { needOf, needOfError, isReplaceNeed, readStatus, jobRuns, nextStep, phaseOf, troubleOf, readingStarts };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/container-start.js */
+    // The container of the local workspace. Files, terminals, Git and language servers all need it, and each of them can be the
+    // first to find out that it does not run. It is started here and nowhere else: once, however many windows and requests wait
+    // for it. An SSH workspace has none.
+    //
+    //   openContainer(target, here)   the first step of a window with the local workspace: waits until its files can be read
+    //   containerForRequest(...)      api() calls this for a refused request; afterwards the request can be sent again
+    //   startContainer(options)       resolves when the container can be used, with one promise for everybody who asks
+    //   askContainer()                for a connection that was refused: browsers do not tell why, GET /status does
+    //   containerIsAway()             no connection can be opened now
+    //   containerNote()               what a window says about it: the banner, the page in the place of the editor, the status bar
+    //
+    // The rules of the answers are in container-start-model.js.
+
+    const CONTAINER_MODEL = window.CodeStudioContainerStartModel;
+    const CONTAINER_POLL_MS = 1500;
+    const CONTAINER_LOOK_MS = 20000; // While it is missing: another page or the settings may have brought it back.
+    const CONTAINER_LOST_ANSWERS = 5;
+    const CONTAINER_TRIES = 6;
+    const CONTAINER_NOTE_MS = 1200;  // A container that only stands still is back before that; a banner would flicker.
+
+    // One for all windows, because there is one local workspace.
+    const containerStart = {
+        promise: null,
+        away: false,     // somebody was told that the container cannot be used
+        need: '',        // what the server said last
+        phase: '',       // 'starting', 'loading', 'ending', 'busy' or 'asking', while promise is there
+        since: 0,        // of this phase
+        began: 0,        // of the whole attempt
+        trouble: null,   // why the last attempt ended without a container, see troubleOf() of the model
+        keptFor: '',     // the reason for which the user did not want to replace it now
+        denied: '',      // the code with which the server refused to replace it for this user
+        waiters: new Set(),
+        timer: 0
+    };
+
+    function containerIsAway() { return containerStart.away; }
+
+    // Text and facts of the reason. An error like this one says in every place why something did not happen.
+    function containerError({ code, need, error }) {
+        if (error && error.status && !CONTAINER_MODEL.isReplaceNeed(need)) return error;
+        const failed = new Error(errorText(error || { code: code || 'container_not_running' }));
+        return Object.assign(failed, { code: code || 'container_not_running', status: 409, body: error && error.body });
+    }
+
+    /* ---- Starting ---- */
+
+    // again: try once more although the last attempt failed. ask: the user pressed the button, so the question comes again.
+    function startContainer({ again = false, ask = false } = {}) {
+        const box = containerStart;
+        if (box.promise) return box.promise;
+        if (box.trouble && !again && !ask) return Promise.reject(containerError(box.trouble));
+        if (ask) box.keptFor = box.denied = '';
+        const now = Date.now();
+        // A window that shows the trouble goes over to the new attempt without a gap.
+        Object.assign(box, { began: box.trouble ? 0 : now, trouble: null, phase: 'starting', since: now });
+        box.promise = bringContainer().then(() => {
+            const returned = box.away;
+            Object.assign(box, { promise: null, away: false, need: '', phase: '', keptFor: '', denied: '' });
+            containerChanged();
+            if (returned) containerReturned();
+        }, err => {
+            const trouble = CONTAINER_MODEL.troubleOf(err);
+            if (!trouble.need && CONTAINER_MODEL.isReplaceNeed(box.need)) trouble.need = box.need;
+            if (trouble.need && trouble.kind === 'denied') box.denied = trouble.code;
+            Object.assign(box, { promise: null, away: true, phase: '', trouble });
+            containerChanged();
+            throw containerError(trouble);
+        });
+        box.promise.catch(() => {}); // Whoever waits gets the error; nobody has to.
+        containerChanged();
+        return box.promise;
+    }
+
+    async function bringContainer() {
+        const box = containerStart;
+        let replace = false;
+        for (let round = 1; ; round += 1) {
+            try {
+                const answer = await sendRequest('/api/code-studio/start', { method: 'POST', body: replace ? JSON.stringify({ replace }) : undefined }, WS_MODEL.LOCAL_ID);
+                const job = answer && CONTAINER_MODEL.jobRuns(answer.start) ? answer.start : null;
+                if (!job) break;
+                replace = false;
+                noteContainerPhase(CONTAINER_MODEL.phaseOf(job.state));
+                if (await containerJobEnds(job.started_at)) break;
+            } catch (err) {
+                const code = GIT_MODEL.errorCode(err);
+                const need = CONTAINER_MODEL.needOfError(err) || (code === 'container_busy' ? 'busy' : '');
+                if (CONTAINER_MODEL.readingStarts(err, box.need)) break;
+                if (!need || round >= CONTAINER_TRIES) throw err;
+                box.away = true;
+                box.need = need;
+                if (CONTAINER_MODEL.isReplaceNeed(need)) {
+                    if (!await askToReplaceContainer(need)) throw err;
+                    replace = true;
+                    noteContainerPhase('ending');
+                } else {
+                    noteContainerPhase(need === 'busy' ? 'busy' : 'starting');
+                    if (need === 'busy' && await containerJobEnds('')) break;
+                }
+                continue;
+            }
+            if (round >= CONTAINER_TRIES) throw codedError('container_start_failed');
+        }
+        // What the bar tells about it (its network, when it stops) comes from the status. It is no reason to wait.
+        if (box.away) readContainerStatus().catch(() => {});
+    }
+
+    function codedError(code, body) {
+        const error = new Error(code);
+        return Object.assign(error, { code, status: 503, body: Object.assign({ code }, body) });
+    }
+
+    // Asks until the job has ended. True: the container can be used. False: nobody is at work any more, so it has to be started.
+    async function containerJobEnds(startedAt) {
+        let silent = 0;
+        for (;;) {
+            await new Promise(resolve => setTimeout(resolve, CONTAINER_POLL_MS));
+            let status;
+            try {
+                status = await readContainerStatus();
+                silent = 0;
+            } catch (err) {
+                silent += 1;
+                if (err.status === 401 || err.status === 403 || silent >= CONTAINER_LOST_ANSWERS) throw err;
+                continue;
+            }
+            const step = CONTAINER_MODEL.nextStep(status, startedAt);
+            if (step.act === 'ready') return true;
+            if (step.act === 'start') return false;
+            if (step.act === 'failed') throw codedError(step.job.code || 'container_start_failed', step.job);
+            if (step.job && step.job === status.start) startedAt = step.job.started_at;
+            noteContainerPhase(step.phase);
+        }
+    }
+
+    function noteContainerPhase(phase) {
+        const box = containerStart;
+        box.away = true;
+        if (box.phase !== phase) box.since = Date.now();
+        box.phase = phase;
+        containerChanged();
+    }
+
+    /* ---- Who asks ---- */
+
+    // A request of this window was refused because of the container. Resolves when it can be sent again. What was refused has
+    // done nothing, so it may be repeated, but only for the workspace it was meant for.
+    async function containerForRequest(instance, error, signal) {
+        const box = containerStart;
+        const here = () => !instance || (isLiveInstance(instance) && !workspaceIsRemote(instance));
+        if (!here()) throw workspaceChangedError(false); // It left while the request was on its way.
+        const need = CONTAINER_MODEL.needOfError(error);
+        const changed = !!box.trouble && need !== box.trouble.need && (need === 'busy' || !!box.trouble.need);
+        if (!box.promise) box.need = need;
+        if (!box.away) {
+            box.away = true;
+            containerChanged();
+        }
+        const started = startContainer({ again: changed });
+        const attempt = box.promise;
+        // Nobody waits for minutes for what nobody wants any more.
+        if (attempt) await Promise.race([containerMoves(() => !here() || box.promise !== attempt), ...(signal ? [aborted(signal)] : [])]);
+        if (!here()) throw workspaceChangedError(false);
+        await started;
+    }
+
+    function aborted(signal) {
+        return new Promise((_, reject) => {
+            const stop = () => reject(signal.reason || new DOMException('Aborted', 'AbortError'));
+            if (signal.aborted) stop();
+            else signal.addEventListener('abort', stop, { once: true });
+        });
+    }
+
+    // A connection to the container was refused or has broken. Resolves with what the server says it needs, '' for nothing.
+    async function askContainer() {
+        const status = await readContainerStatus();
+        if (status.need && !containerStart.promise) {
+            Object.assign(containerStart, { away: true, need: status.need });
+            containerChanged();
+        }
+        return status;
+    }
+
+    // A window turns to the local workspace. While that takes long, or when it does not work, the window says why in the
+    // place of the editor and goes on by itself as soon as the container runs. Everything that needs no container works.
+    // False: the window has left before.
+    // status: what the server has just said, if it was asked.
+    async function openContainer(target, here, status) {
+        const box = containerStart;
+        if (status && status.need) Object.assign(box, { away: true, need: status.need });
+        target.containerWait = true;
+        startContainer({ again: true }).catch(() => {}); // The trouble stands in the window.
+        if (status && !box.away) {
+            target.containerWait = false;
+            return true; // It runs. The start only tells the server that somebody came.
+        }
+        runWithInstance(target, showContainerState); // Another window may have begun long ago.
+        addDisposer(target, () => setTimeout(wakeContainerWaiters));
+        await containerMoves(() => !here() || (!box.promise && !box.trouble));
+        if (!here()) return false;
+        target.containerWait = false;
+        if (shellPart('.cs-container-page')) runWithInstance(target, () => coverEditor(tr('codeStudio.openingWorkspace', 'Opening {{name}}\u2026', { name: workspaceDisplayLabel() })));
+        return true;
+    }
+
+    // Resolves with the next change after which done() holds.
+    function containerMoves(done) {
+        return new Promise(resolve => {
+            const look = () => {
+                if (!done()) return;
+                containerStart.waiters.delete(look);
+                resolve();
+            };
+            containerStart.waiters.add(look);
+            look();
+        });
+    }
+
+    function wakeContainerWaiters() {
+        Array.from(containerStart.waiters).forEach(look => look());
+    }
+
+    // Resolves when nothing more comes soon: the container runs, there is trouble, or it takes minutes.
+    function containerSettles() {
+        const box = containerStart;
+        return containerMoves(() => !box.promise || box.phase !== 'starting');
+    }
+
+    /* ---- The question ---- */
+
+    async function askToReplaceContainer(need) {
+        const box = containerStart;
+        const target = [currentInstance(), ...instances.values()].find(instance => isLiveInstance(instance) && !workspaceIsRemote(instance));
+        if (!target || box.keptFor === need || box.denied) return false;
+        if (target.readOnly) {
+            box.denied = 'desktop_readonly';
+            return false;
+        }
+        noteContainerPhase('asking');
+        const answer = await runWithInstance(target, () => askChoice({
+            title: tr('codeStudio.containerReplaceTitle', 'Replace the container?'), message: containerNeedText(need),
+            details: [
+                tr('codeStudio.containerReplaceStays', 'Everything in /workspace stays.'),
+                tr('codeStudio.containerReplaceEnds', 'Running programs and terminals end.'),
+                tr('codeStudio.containerReplaceGone', 'What was installed outside of /workspace is gone.')
+            ],
+            // It comes unasked, maybe while somebody types: Enter must not end any programs.
+            focus: 'cancel', prose: true, choices: [{ id: 'replace', kind: 'primary', label: tr('codeStudio.containerReplace', 'Replace container') }], cancelLabel: tr('codeStudio.notNow', 'Not now')
+        }));
+        if (answer !== 'replace' && isLiveInstance(target)) box.keptFor = need;
+        return answer === 'replace';
+    }
+
+    function containerNeedText(need) {
+        if (need === 'workspace_folder') return tr('codeStudio.containerNeedFolder', 'The container uses another folder than the one in the settings of AuraGo.');
+        if (need === 'network') return tr('codeStudio.containerNeedNetwork', 'The network access of the container does not match the settings of AuraGo.');
+        return tr('codeStudio.containerNeedSettings', 'The container does not match the settings of AuraGo.');
+    }
+
+    /* ---- What the windows know and say ---- */
+
+    // The windows take over what the server says about the container and about the desktop.
+    async function readContainerStatus() {
+        const revisions = new Map(Array.from(instances.values(), instance => [instance, instance.policyRevision]));
+        const answer = await sendRequest('/api/code-studio/status', undefined, WS_MODEL.LOCAL_ID);
+        instances.forEach(instance => runWithInstance(instance, () => rememberContainerStatus(answer, revisions.get(instance))));
+        return CONTAINER_MODEL.readStatus(answer);
+    }
+
+    // policyRevision: an event of the desktop that came while the request was on its way knows better.
+    function rememberContainerStatus(answer, policyRevision) {
+        const info = Object.assign({}, answer && answer.code_studio);
+        if (answer && answer.ai) info.ai = answer.ai;
+        state.containerInfo = info;
+        if (policyRevision === state.policyRevision && typeof info.read_only === 'boolean') applyStudioPolicy(info.read_only);
+        info.read_only = state.readOnly;
+    }
+
+    // { tone, busy, early, icon, title, text, actions: [{ id, label, icon, primary, run }] }, or null when there is nothing to say.
+    // early: it may be over before anybody has read it.
+    function containerNote() {
+        const { away, promise, phase, began, trouble } = containerStart;
+        if (!away || (!promise && !trouble)) return null;
+        if (promise) return { tone: 'info', busy: phase !== 'asking', early: phase === 'starting' && Date.now() - began < CONTAINER_NOTE_MS, icon: 'container', ...containerPhaseText(phase), actions: [] };
+        const again = { id: 'again', label: tr('codeStudio.tryAgain', 'Try again'), icon: 'refresh', primary: true, run: () => startContainer({ again: true }) };
+        if (trouble.kind === 'failed') {
+            return {
+                tone: 'danger', icon: 'error', title: tr('codeStudio.containerStartFailed', 'The container could not be started'),
+                text: [errorText(trouble.error), containerLeftText(trouble.left)].filter(Boolean).join(' '), actions: [again]
+            };
+        }
+        const title = trouble.need ? tr('codeStudio.containerReplaceNeeded', 'The container has to be replaced') : tr('codeStudio.terminalNoContainer', 'The container is not running');
+        const code = trouble.kind === 'denied' ? trouble.code || 'unauthorized' : containerStart.denied;
+        if (code) {
+            const text = [trouble.need && containerNeedText(trouble.need), containerDeniedText(code)].filter(Boolean).join(' ');
+            return { tone: 'warning', icon: 'lock', title, text, actions: [{ ...again, run: () => startContainer({ ask: true }) }] };
+        }
+        return {
+            tone: 'info', icon: 'container', title, text: containerNeedText(trouble.need) + ' ' + tr('codeStudio.containerUntilThen', 'Until then the local workspace cannot be used.'),
+            actions: [{ id: 'replace', label: tr('codeStudio.containerReplaceAsk', 'Replace…'), primary: true, run: () => startContainer({ ask: true }) }]
+        };
+    }
+
+    function containerPhaseText(phase) {
+        const minutes = Math.floor((Date.now() - containerStart.since) / 60000);
+        const since = minutes ? ' ' + tr('codeStudio.containerSince', 'Running for {{time}}.', { time: formatNumber(minutes, { style: 'unit', unit: 'minute', unitDisplay: 'long' }) }) : '';
+        switch (phase) {
+            case 'loading': return {
+                title: tr('codeStudio.containerLoading', 'The image of the workspace is loading'),
+                text: tr('codeStudio.containerLoadingText', 'The first time this takes a few minutes. The settings and folders on an SSH server can be used meanwhile.') + since
+            };
+            case 'ending': return { title: tr('codeStudio.containerEnding', 'The old container is ending…'), text: '' };
+            case 'busy': return { title: tr('codeStudio.containerBusy', 'The container is being changed'), text: tr('codeStudio.containerBusyText', 'Somebody is starting, stopping or renewing it. It goes on by itself.') + since };
+            case 'asking': return { title: tr('codeStudio.containerReplaceNeeded', 'The container has to be replaced'), text: containerNeedText(containerStart.need) };
+            default: return { title: tr('codeStudio.starting', 'Starting container…'), text: '' };
+        }
+    }
+
+    // Who can help when this user may not.
+    function containerDeniedText(code) {
+        switch (code) {
+            case 'desktop_readonly': return tr('codeStudio.containerAskWritable', 'The desktop is read-only. An administrator of AuraGo can change that in the settings.');
+            case 'desktop_scope_required': return CONTAINER_MODEL.isReplaceNeed(containerStart.need) ? tr('codeStudio.containerAskAdmin', 'Only an administrator of AuraGo may do that.')
+                : tr('codeStudio.containerAskWriter', 'Your access may only read. Somebody with write access to the desktop can start it.');
+            case 'docker_disabled': return tr('codeStudio.containerAskDocker', 'Docker is switched off. An administrator of AuraGo can switch it on in the settings.');
+            case 'docker_readonly': return tr('codeStudio.containerAskDockerWrite', 'AuraGo may only read from Docker. An administrator can change that in the settings.');
+            default: return errorText(containerStart.trouble && containerStart.trouble.error || { code });
+        }
+    }
+
+    // What there is after an attempt that failed. Nothing to add when nothing has changed that the user would notice.
+    function containerLeftText(left) {
+        switch (left) {
+            case 'workspace_unchanged': return tr('codeStudio.containerUnchanged', 'Nothing was ended or changed.');
+            case 'workspace_restored': return tr('codeStudio.containerRestored', 'The old container runs again. Its programs and terminals have ended, your files are unchanged.');
+            case 'workspace_stopped': return tr('codeStudio.containerGone', 'The old container has ended. The next start creates a new one, your files are unchanged.');
+            default: return '';
+        }
+    }
+
+    // Every window shows the new state, and whoever waits looks again.
+    function containerChanged() {
+        const box = containerStart;
+        clearTimeout(box.timer);
+        box.timer = 0;
+        if (box.away && box.promise) box.timer = setTimeout(containerChanged, Math.max(CONTAINER_NOTE_MS - (Date.now() - box.began), 0) || 30000);
+        else if (box.trouble) box.timer = setTimeout(lookForContainer, CONTAINER_LOOK_MS);
+        instances.forEach(instance => { if (!workspaceIsRemote(instance)) runWithInstance(instance, showContainerState); });
+        wakeContainerWaiters();
+    }
+
+    // The trouble may be over without anybody pressing a button here.
+    async function lookForContainer() {
+        const box = containerStart;
+        const watched = !document.hidden && Array.from(instances.values()).some(instance => !workspaceIsRemote(instance));
+        const status = watched ? await readContainerStatus().catch(() => null) : null;
+        if (box.promise || !box.trouble) return;
+        const moved = status && (!status.need || status.need === 'busy' || (!!box.trouble.need && status.need !== box.trouble.need));
+        if (moved) startContainer({ again: true });
+        else box.timer = setTimeout(lookForContainer, CONTAINER_LOOK_MS);
+    }
+
+    function showContainerState() {
+        if (!studioRoot()) return;
+        studioRoot().toggleAttribute('data-container-trouble', !!containerStart.trouble && state.containerWait);
+        renderStatus();
+        workspaceRenderBanner();
+        if (state.containerWait) coverWithContainerNote();
+        state.terminalSessions.filter(session => session.status === 'connecting' && !session.ws).forEach(session => renderTerminalNote(session, true));
+    }
+
+    // The page in the place of the editor while the workspace cannot open. A tab without a file, like the settings, lies above.
+    function coverWithContainerNote() {
+        const cover = shellPart('[data-editor-cover]');
+        const note = containerNote();
+        if (!cover || !note) return;
+        if (note.busy && !note.text) {
+            coverEditor(note.title);
+            return;
+        }
+        const signature = [note.title, note.tone, note.actions.map(action => action.id)].join('|');
+        const page = cover.querySelector('.cs-container-page');
+        if (page && page.dataset.signature === signature) {
+            setText(page.querySelector('.cs-empty-hint'), note.text); // Only the time goes on: nothing is read out again.
+            return;
+        }
+        const focused = cover.contains(document.activeElement);
+        const elsewhere = [
+            { id: 'ssh', label: commandLabel('workspace-connect'), icon: 'server-connect', run: () => runCommand('workspace-connect') },
+            { id: 'settings', label: commandLabel('open-settings'), icon: 'settings', run: () => runCommand('open-settings') }
+        ];
+        const actions = [...note.actions, ...elsewhere];
+        cover.hidden = false;
+        cover.dataset.yields = '';
+        cover.innerHTML = emptyPage(note.icon, note.title, note.text, {
+            role: note.tone === 'danger' ? 'alert' : 'status',
+            actions: actions.map(({ id, label, icon, primary }) => `<button type="button" class="cs-btn${primary ? ' is-primary' : ''}" data-container-action="${id}">${csIcon(icon || 'container', 14)}<span>${esc(label)}</span></button>`).join('')
+        });
+        const shown = cover.firstElementChild;
+        shown.classList.add('cs-container-page');
+        shown.dataset.signature = signature;
+        shown.dataset.tone = note.tone;
+        if (note.busy) shown.querySelector('svg').replaceWith(Object.assign(document.createElement('span'), { className: 'cs-loader', ariaHidden: 'true' }));
+        shown.querySelectorAll('[data-container-action]').forEach(button => button.addEventListener('click', bind(() => actions.find(action => action.id === button.dataset.containerAction).run())));
+        if (focused) (shown.querySelector('.is-primary') || shown.querySelector('button')).focus();
+    }
+
+    // The container is back after somebody missed it: the windows that were open catch up with what they could not read.
+    function containerReturned() {
+        instances.forEach(instance => {
+            if (workspaceIsRemote(instance) || !instance.booted) return;
+            runWithInstance(instance, () => {
+                flashStatus(tr('codeStudio.containerBack', 'The container is running'));
+                state.terminalSessions.filter(session => session.status === 'closed' && ['lost', 'unreachable'].includes(session.end && session.end.kind)).forEach(session => { if (canWrite()) openTerminalSocket(session); });
+                startTerminal();
+                workspaceCatchUp();
+            });
+        });
+    }
+
+;
 /* ui/js/desktop/apps/code-studio/workspace-menu.js */
     // Where this window works: the item in the status bar and the menu that both it and the deck open.
 
@@ -32963,10 +34989,11 @@
         const remote = workspaceIsRemote();
         const status = workspaceChipState();
         const ws = activeWorkspace();
-        const failed = ['lost', 'error', 'hostkey'].includes(status) || (!remote && state.containerStatus === 'error');
+        const container = remote ? '' : containerStatus();
+        const failed = ['lost', 'error', 'hostkey'].includes(status) || container === 'error';
         return {
             text: remote ? tr('codeStudio.workspaceChipRemote', 'SSH: {{name}}', { name: ws.deviceName || ws.host }) : tr('codeStudio.container', 'Container'),
-            icon: failed ? 'warning' : remote ? 'server' : 'container', busy: status === 'connecting' || (!remote && state.containerStatus === 'starting'), tone: failed ? 'danger' : '',
+            icon: failed ? 'warning' : remote ? 'server' : 'container', busy: status === 'connecting' || container === 'starting', tone: failed ? 'danger' : '',
             title: remote ? `${workspaceDisplayLabel(ws)} \u2014 ${workspaceHostLabel(ws)}\n${workspaceStatusText(status)}` : containerStatusLabel(),
             menu: true, dataset: { statusRemote: '', remoteState: status }, run: element => openWorkspaceMenu(element)
         };
@@ -39341,8 +41368,7 @@
 
 ;
 /* ui/js/desktop/apps/code-studio/start-model.js */
-/* Start page of Code Studio: what the state of Git says in one sentence, and the tasks that stand in the code. No DOM access
-   and no texts. Runs in the code-studio bundle (window.CodeStudioStartModel) and under node (start-model.test.cjs). */
+/* Start page of Code Studio: what the state of Git says in one sentence. No DOM access and no texts. Runs in the code-studio bundle (window.CodeStudioStartModel) and under node (start-model.test.cjs). */
 (function (root, factory) {
     'use strict';
     const api = factory();
@@ -39352,10 +41378,6 @@
     'use strict';
 
     const MAX_FACTS = 3;
-    // For the search of the server, which knows POSIX expressions only. taskOf() sorts out what is no task.
-    const TASK_QUERY = 'TODO|FIXME';
-    const TASK_LIMIT = 200;
-    const MAX_TASK_TEXT = 200;
 
     function count(value) { return Math.max(0, Math.floor(Number(value) || 0)); }
 
@@ -39388,30 +41410,7 @@
         return first ? first.toLocaleUpperCase(language || undefined) + text.slice(first.length) : '';
     }
 
-    // The task in a line of code: { tag, text }, or null. It has to stand in a comment or a list, so that a variable or a
-    // text with this name is none.
-    const TASK = /(?:\/\/|#|\/\*|^\s*[*+-]\s|<!--|--|;|%|"""|'''|^\s*(?:REM|')\s)(?:[^\w]*|.*[\s([*])(TODO|FIXME)(?![\w-])(?:\([^)]*\))?\s*[:\-\u2013\u2014]?\s*(.*)$/;
-
-    function taskOf(line) {
-        const match = TASK.exec(String(line || '').slice(0, 2000));
-        if (!match) return null;
-        const text = match[2].replace(/\s*(?:\*\/|-->|"""|''')\s*$/, '').trim();
-        return text ? { tag: match[1], text: text.slice(0, MAX_TASK_TEXT) } : null;
-    }
-
-    // results: [{ path, line, preview }] of the search. The files used last come first, the rest stays in its order.
-    function tasksOf(results, recent) {
-        const rank = new Map((recent || []).map((path, index) => [path, index]));
-        const place = task => (rank.has(task.path) ? rank.get(task.path) : rank.size);
-        return (Array.isArray(results) ? results : [])
-            .map(hit => (hit && hit.path ? Object.assign({ path: hit.path, line: Math.max(1, Number(hit.line) || 1) }, taskOf(hit.preview)) : null))
-            .filter(task => task && task.tag)
-            .map((task, index) => ({ task, index }))
-            .sort((a, b) => place(a.task) - place(b.task) || a.index - b.index)
-            .map(({ task }) => task);
-    }
-
-    return { TASK_QUERY, TASK_LIMIT, gitFacts, numberWord, capitalize, taskOf, tasksOf };
+    return { gitFacts, numberWord, capitalize };
 });
 
 ;
@@ -39440,7 +41439,10 @@
     // keyboard in it is not disturbed. Every other tab brings back the docks that the start page had hidden.
     function startPageStays(editor, tab) {
         if (tab && state.layout) changeLayout(LAYOUT_MODEL.setScene(state.layout, tab.kind === 'start' ? 'start' : ''), { save: false });
-        if (tab || !state.startPage || editor.firstElementChild !== state.startPage.element) return false;
+        if (tab || !state.startPage || editor.firstElementChild !== state.startPage.element) {
+            delete studioRoot().dataset.home;
+            return false;
+        }
         showOpening(false);
         refreshStartPage();
         return true;
@@ -39457,6 +41459,9 @@
     function placeStartPage(host) {
         const page = state.startPage || (state.startPage = buildStartPage());
         host.append(page.element);
+        // The rail marks "Home" by it. A selector that looks for the page inside the window (":has()") would be checked by
+        // the browser after every change in the window, also after every key.
+        studioRoot().dataset.home = '';
         // An element that was taken out has lost its place and the keyboard.
         page.element.scrollTop = page.top;
         if (page.focused && document.activeElement === document.body) page.focused.focus({ preventScroll: true });
@@ -39758,6 +41763,7 @@
         row.classList.toggle('is-plain', !!item.plain);
         setText(name, item.name);
         setText(detail, item.detail || '');
+        row.classList.toggle('has-detail', !!item.detail);
         detail.classList.toggle('is-code', !!item.code);
         setText(end, item.end || '');
         end.classList.toggle('cs-kbd', !!item.keys);
@@ -39888,60 +41894,23 @@
     registerStartSection({
         id: 'tasks', order: 30, column: 'side',
         render: host => {
-            readStartTasks();
-            const { list, more } = state.startTasks;
-            const items = list.slice(0, list.length > START_TASKS + 1 ? START_TASKS : START_TASKS + 1).map(task => ({
-                key: `${task.path}:${task.line}`, tag: task.tag, tone: task.tag === 'FIXME' ? 'danger' : 'warning', name: task.text,
-                end: `${baseName(task.path)}:${task.line}`, title: `${codeStudioDesktopPath(task.path)}:${task.line}\n${task.text}`,
-                run: () => openFromStart(task.path, () => jumpToLine(task.line, 1, false)), beside: () => openToSide(task.path)
+            // Read once and then only after something has changed. What is known stays on screen until the answer is here.
+            const { files, cut, stale, loading } = codeTasks();
+            if (state.booted && stale && !loading) queueMicrotask(bind(() => { refreshCodeTasks(); }));
+            const list = TODO_MODEL.recentTasks(files, state.recentFiles);
+            const total = TODO_MODEL.countTasks(files);
+            const items = list.slice(0, total > START_TASKS + 1 ? START_TASKS : START_TASKS + 1).map(task => ({
+                key: taskKey(task), tag: task.tag, tone: taskTone(task.tag), name: task.text, end: `${baseName(task.path)}:${task.line}`, title: `${taskPlaceLabel(task)}\n${taskSentence(task)}`,
+                run: () => openFromStart(task.path, () => jumpToLine(task.line, task.column, false)), beside: () => openCodeTask(task, { side: true })
             }));
-            if (list.length > items.length) {
-                items.push({ key: 'more', plain: true, icon: 'search', name: more ? tr('codeStudio.startAllTasks', 'Show all') : tr('codeStudio.startAllTasksCount', 'Show all {{count}}', { count: formatNumber(list.length) }), run: showAllTasks });
+            if (total > items.length) {
+                items.push({ key: 'more', plain: true, icon: 'todo', name: cut ? tr('codeStudio.startAllTasks', 'Show all') : tr('codeStudio.startAllTasksCount', 'Show all {{count}}', { count: formatNumber(total) }), run: () => showView('tasks', { focus: true }) });
             }
             return drawStartList(host, tr('codeStudio.startTasks', 'Open tasks in the code'), items);
         }
     });
 
-    // Asks once and then only after something in the files has changed. What is known stays on screen until the answer is here.
-    function readStartTasks() {
-        const target = state;
-        const known = target.startTasks || (target.startTasks = { list: [], more: false, workspace: '', request: null, stale: true });
-        if (known.workspace !== target.workspaceId) Object.assign(known, { list: [], more: false, workspace: target.workspaceId, request: null, stale: true });
-        if (!target.booted || !known.stale || known.request) return;
-        known.stale = false;
-        const request = known.request = Symbol('tasks');
-        const current = () => isLiveInstance(target) && known.request === request;
-        requestsOf(target)(() => apiClient.search({ q: START_MODEL.TASK_QUERY, regex: 'true', case: 'true', whole: 'false', limit: String(START_MODEL.TASK_LIMIT) })).then(answer => {
-            if (!current()) return;
-            known.request = null;
-            Object.assign(known, { list: START_MODEL.tasksOf(answer.results, target.recentFiles), more: answer.truncated === true });
-            runWithInstance(target, () => refreshStartPage('tasks'));
-        }, () => { if (current()) known.request = null; }); // Without an answer the list is not there. The next change asks again.
-    }
-
-    function startTasksChanged() {
-        if (!state.startTasks) return;
-        state.startTasks.stale = true;
-        refreshStartPage('tasks');
-    }
-
-    function showAllTasks() {
-        showView('search');
-        const form = searchForm();
-        Object.assign(form.elements.regex, { checked: true });
-        Object.assign(form.elements.case, { checked: true });
-        Object.assign(form.elements.whole, { checked: false });
-        form.elements.include.value = form.elements.exclude.value = '';
-        form.elements.q.value = START_MODEL.TASK_QUERY;
-        runSearch();
-        focusSearch();
-    }
-
-    on('file-save', startTasksChanged);
-    on('agent-turn', event => {
-        refreshStartPage('aura');
-        if (event && event.phase === 'end') startTasksChanged();
-    });
+    on('agent-turn', () => refreshStartPage('aura'));
     on('workspace', () => {
         refreshStartPage();
         if (startPageIsShown() && document.activeElement === document.body && studioHasFocus()) focusStartPage();
@@ -40152,21 +42121,17 @@
     }
 
     function containerStatusLabel() {
-        switch (state.containerStatus) {
+        switch (containerStatus()) {
             case 'running': return tr('codeStudio.containerRunning', 'Container running');
-            case 'error': return tr('codeStudio.containerFailed', 'Container error');
+            case 'error': return (containerNote() || {}).title || tr('codeStudio.containerFailed', 'Container error');
             default: return tr('codeStudio.containerStarting', 'Container starting…');
         }
     }
 
-    function containerWaitMessage(payload) {
-        const info = payload || {};
-        const detail = String(info.state || '').trim();
-        const problem = String(info.error || '').trim();
-        if (detail && problem) return detail + ': ' + problem;
-        if (problem) return problem;
-        if (detail && detail !== 'running') return detail;
-        return tr('codeStudio.starting', 'Starting container…');
+    function containerStatus() {
+        const note = containerNote();
+        if (state.phase === 'error' || (note && !note.busy)) return 'error';
+        return note || !state.containerInfo || state.containerWait ? 'starting' : 'running';
     }
 
     function containerIdleLabel(info) {
@@ -40640,10 +42605,14 @@
         ['panel-terminal', () => tr('codeStudio.panelTerminal', 'Terminal'), { icon: 'terminal', shortcut: 'Control+`', checked: () => viewIsVisible('terminal'), run: () => toggleTerminal() }],
         ['panel-problems', () => tr('codeStudio.panelProblems', 'Problems'), { icon: 'warning', shortcut: 'Ctrl+Shift+M', checked: () => viewIsVisible('problems'), run: () => showView('problems', { focus: true }) }],
         ['panel-output', () => tr('codeStudio.panelOutput', 'Output'), { icon: 'output', shortcut: 'Ctrl+Shift+U', checked: () => viewIsVisible('output'), run: () => showView('output', { focus: true }) }],
-        ['split-right', () => tr('codeStudio.splitRight', 'Split Right'), { icon: 'split-right', checked: () => state.splitMode === 'right', run: () => splitEditor('right') }],
-        ['split-down', () => tr('codeStudio.splitDown', 'Split Down'), { icon: 'split-down', checked: () => state.splitMode === 'down', run: () => splitEditor('down') }],
+        ['split-right', () => tr('codeStudio.splitRight', 'Split Right'), {
+            icon: 'split-right', checked: () => state.splitMode === 'right', why: () => tr('codeStudio.noFileOpen', 'No file open'), when: () => canSplitEditor('right'), run: () => splitEditor('right')
+        }],
+        ['split-down', () => tr('codeStudio.splitDown', 'Split Down'), {
+            icon: 'split-down', checked: () => state.splitMode === 'down', why: () => tr('codeStudio.noFileOpen', 'No file open'), when: () => canSplitEditor('down'), run: () => splitEditor('down')
+        }],
         ['toggle-split', () => tr('codeStudio.toggleSplit', 'Toggle Split Editor'), {
-            icon: 'split-right', shortcut: 'Ctrl+' + String.fromCharCode(92), why: () => tr('codeStudio.noFileOpen', 'No file open'), when: () => !!state.splitMode || isSourceTab(activeTab()), run: () => toggleSplitEditor()
+            icon: 'split-right', shortcut: 'Ctrl+' + String.fromCharCode(92), why: () => tr('codeStudio.noFileOpen', 'No file open'), when: () => canSplitEditor('right'), run: () => toggleSplitEditor()
         }],
         ['zen', () => tr('codeStudio.zenMode', 'Zen mode'), { icon: 'zen', shortcut: 'Ctrl+K', checked: () => state.zenMode, run: () => toggleZenMode() }],
         ['zoom-in', () => tr('codeStudio.zoomIn', 'Zoom In'), { icon: 'zoom-in', shortcut: 'Ctrl+=',
@@ -40743,12 +42712,12 @@
             '-', 'save', 'save-all', '?reload-from-disk', '?overwrite-on-disk', '?send-email', '-', '?keep-tab', '?pin-tab', '?move-tab-left', '?move-tab-right', 'close-tab', 'close-others', 'close-saved', 'close-all', 'reopen-tab', '-', 'open-settings', 'color-theme', 'shortcuts']],
         ['edit', () => tr('desktop.menu_edit', 'Edit'), ['undo', 'redo', '?undo-removal', '-', 'find', '?find-next', '?find-previous', '?find-select-all', 'replace', '-', 'search', 'search-replace', '-', 'toggle-comment', 'format-document', '-', 'expand-selection', 'shrink-selection', 'select-next-occurrence', '-',
             'move-line-up', 'move-line-down', 'copy-line-up', 'copy-line-down', 'delete-line', '-', 'fold', 'unfold', '-', 'lsp-rename', 'lsp-quick-fix', 'insert-snippet', '?change-color']],
-        ['view', () => tr('desktop.menu_view', 'View'), ['command-palette', 'home', '-', 'layout-code', '?layout-debug', 'layout-review', '-', 'sidebar', 'bottom-dock', 'right-dock', '-', 'outline', 'git-panel',
+        ['view', () => tr('desktop.menu_view', 'View'), ['command-palette', 'home', '-', 'layout-code', '?layout-debug', 'layout-review', '-', 'sidebar', 'bottom-dock', 'right-dock', '-', 'outline', 'git-panel', 'tasks-panel',
             'agent-panel', 'html-preview', '?preview-browser-tab', '-', 'panel-terminal', 'panel-problems', 'panel-output', '-', 'split-right', 'split-down', 'toggle-split', 'zen', '-',
             [() => tr('codeStudio.menuInEditor', 'In the editor'), ['toggle-minimap', 'toggle-sticky-scroll', 'toggle-indent-guides', 'toggle-bracket-colors', 'toggle-color-swatches', '-', 'change-marks', 'blame-line', '?git-toggle-blame', '-',
                 'toggle-code-hints', 'toggle-reference-counts', 'toggle-snippets']], '-', 'zoom-in', 'zoom-out', 'zoom-reset']],
         ['go', () => tr('codeStudio.menuGo', 'Go to'), ['navigate-back', 'navigate-forward', 'switch-tab', '-', 'go-to-file', 'go-to-symbol', 'go-to-project-symbol', 'go-to-line', '-', 'lsp-definition', 'lsp-implementation', 'lsp-type-definition', 'lsp-references', 'lsp-call-hierarchy', '-', '?git-file-history', '-', 'filter-files', '?reveal-file', '-',
-            'next-problem', 'previous-problem', 'next-change', 'previous-change', '?next-conflict', '?previous-conflict', '?search-next', '?search-previous']],
+            'next-problem', 'previous-problem', 'next-change', 'previous-change', '?next-conflict', '?previous-conflict', '?search-next', '?search-previous', '?task-next', '?task-previous']],
         ['run', () => tr('desktop.menu_run', 'Run'), ['run-entry', 'run-current', 'stop-run', '-', 'run-checks', '-', 'new-terminal', 'terminal-split', 'terminal-find', 'terminal-clear']]
     ];
 

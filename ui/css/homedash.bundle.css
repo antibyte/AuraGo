@@ -120,18 +120,32 @@
 .hd-body { position: relative; min-width: 0; min-height: 0; }
 .hd-state { min-height: calc(var(--hd-text-s) * 1.35); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--hd-ink-muted); font-size: var(--hd-text-s); }
 .hd-numeral { font-family: var(--hd-font-num); font-feature-settings: var(--hd-num-features); font-variant-numeric: tabular-nums; }
-.hd-root :is(button, [role="slider"], [role="switch"], [role="radio"], [role="spinbutton"]):focus { outline: none; }
-.hd-root :is(button, [role="slider"], [role="switch"], [role="radio"], [role="spinbutton"]):is(:focus-visible, [data-hd-focus="ring"]) { box-shadow: 0 0 0 2px var(--hd-focus-gap), 0 0 0 4px var(--hd-focus); }
+.hd-root :where(button):focus:not(._),
+.hd-root [role="slider"]:focus,
+.hd-root [role="switch"]:focus,
+.hd-root [role="radio"]:focus,
+.hd-root [role="spinbutton"]:focus { outline: none; }
+.hd-root :where(button):is(:focus-visible, [data-hd-focus="ring"]):not(._),
+.hd-root [role="slider"]:is(:focus-visible, [data-hd-focus="ring"]),
+.hd-root [role="switch"]:is(:focus-visible, [data-hd-focus="ring"]),
+.hd-root [role="radio"]:is(:focus-visible, [data-hd-focus="ring"]),
+.hd-root [role="spinbutton"]:is(:focus-visible, [data-hd-focus="ring"]) { box-shadow: 0 0 0 2px var(--hd-focus-gap), 0 0 0 4px var(--hd-focus); }
 .hd-root [aria-disabled="true"] { cursor: default; }
 .hd-root.hd-root ::selection { background: var(--hd-selected); color: var(--hd-selected-ink); }
 .hd-root.hd-root { scrollbar-color: var(--hd-ink-faint) transparent; }
 /* Backdrops (visual part 5): the root itself or a .hd-backdrop layer below it. */
-:is(.hd-root.hd-backdrop, .hd-root .hd-backdrop) { background: var(--hd-canvas); }
-:is(.hd-root[data-hd-backdrop="theme"].hd-backdrop, .hd-root[data-hd-backdrop="theme"] .hd-backdrop) { background: var(--hd-canvas-fill); }
-:is(.hd-root[data-hd-backdrop="solid"].hd-backdrop, .hd-root[data-hd-backdrop="solid"] .hd-backdrop) { background: var(--hd-canvas); }
-:is(.hd-root[data-hd-backdrop="gradient"].hd-backdrop, .hd-root[data-hd-backdrop="gradient"] .hd-backdrop) { background: radial-gradient(60% 50% at 15% 0%, color-mix(in srgb, var(--hd-accent) 9%, transparent), transparent), linear-gradient(160deg, var(--hd-canvas), var(--hd-canvas-2)); }
+.hd-root.hd-backdrop,
+:is(.hd-root .hd-backdrop) { background: var(--hd-canvas); }
+.hd-root[data-hd-backdrop="theme"].hd-backdrop,
+:is(.hd-root[data-hd-backdrop="theme"] .hd-backdrop) { background: var(--hd-canvas-fill); }
+.hd-root[data-hd-backdrop="solid"].hd-backdrop,
+:is(.hd-root[data-hd-backdrop="solid"] .hd-backdrop) { background: var(--hd-canvas); }
+.hd-root[data-hd-backdrop="gradient"].hd-backdrop,
+:is(.hd-root[data-hd-backdrop="gradient"] .hd-backdrop) { background: radial-gradient(60% 50% at 15% 0%, color-mix(in srgb, var(--hd-accent) 9%, transparent), transparent), linear-gradient(160deg, var(--hd-canvas), var(--hd-canvas-2)); }
 /* Rotated dial and gauge groups (viewBox 0 0 200 200, centre 100,100); CSS transitions sweep them along the arc. */
-:is(.hd-dial-handle, .hd-gauge-needle, .hd-gauge-cap) { transform-box: view-box; transform-origin: 100px 100px; transform: rotate(var(--hd-angle, 0deg)); }
+.hd-dial-handle,
+.hd-gauge-needle,
+.hd-gauge-cap { transform-box: view-box; transform-origin: 100px 100px; transform: rotate(var(--hd-angle, 0deg)); }
 .hd-dial-current { transform-box: view-box; transform-origin: 100px 100px; transform: rotate(var(--hd-angle-cur, 0deg)); }
 .hd-dial-active[data-buf] { opacity: 0; }
 .hd-dial[data-buf="a"] .hd-dial-active[data-buf="a"], .hd-dial[data-buf="b"] .hd-dial-active[data-buf="b"] { opacity: 1; }
@@ -140,7 +154,8 @@
 /* HomeDash primitives: family-neutral structure of every primitive (sizes, hit areas, layout). Decor is hidden by default; families show what they paint.
    Written from the plan blocks "Shared structure" and the Geometry blocks of H1-H8 (unqualified primitive rules). Motion gates and painting live elsewhere. */
 /* Shared structure */
-:where(.hd-dial-svg, .hd-gauge-svg) path { fill: none; }
+:where(.hd-dial-svg) path,
+:where(.hd-gauge-svg) path { fill: none; }
 .hd-toggle-key, .hd-toggle-legend, .hd-toggle-led, .hd-dial-glow, .hd-dial-lead, .hd-dial-gaps, .hd-dial-dots, .hd-dial-dots-lit, .hd-dial-ticks, .hd-dial-ticks-major,
 .hd-dial-numeral, .hd-dial-needle, .hd-dial-knob-shadow, .hd-dial-knurl, .hd-dial-cap, .hd-dial-legend, .hd-dial-word, .hd-dial-caption, .hd-seg-rotary,
 .hd-gauge-face, .hd-gauge-needle-glow, .hd-gauge-needle-shadow, .hd-gauge-glow, .hd-gauge-lead, .hd-gauge-gaps, .hd-gauge-arc-zone, .hd-spark-grid, .hd-spark-halo { display: none; }
@@ -183,7 +198,8 @@
 .hd-dial-readout { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
 .hd-dial-readout > .hd-numeral { font-size: calc(min(var(--hd-body-w), var(--hd-body-h)) * var(--hd-dial-num-k)); line-height: 1; }
 .hd-dial-readout > .hd-seg7 { block-size: calc(min(var(--hd-body-w), var(--hd-body-h)) * 0.2); }
-.hd-dial[data-hd-word="true"] .hd-dial-readout > :is(.hd-numeral, .hd-seg7) { display: none; }
+.hd-dial[data-hd-word="true"] .hd-dial-readout > .hd-numeral,
+.hd-dial[data-hd-word="true"] .hd-dial-readout > .hd-seg7 { display: none; }
 .hd-dial[data-hd-word="true"] .hd-dial-word { display: block; font-size: calc(min(var(--hd-body-w), var(--hd-body-h)) * var(--hd-dial-num-k) * 0.42); color: var(--hd-ink-muted); }
 .hd-dial-knurl { position: absolute; inset: 13%; border-radius: var(--hd-radius-pill); }
 .hd-dial-cap { position: absolute; inset: 19%; border-radius: var(--hd-radius-pill); }
@@ -195,20 +211,30 @@
 .hd-gauge-face { position: absolute; inset: 0; border-radius: var(--hd-radius-pill); }
 .hd-gauge-bezel, .hd-gauge-glass { position: absolute; border-radius: var(--hd-radius-pill); } .hd-gauge-bezel { inset: 0; } .hd-gauge-glass { inset: 4%; }
 .hd-gauge-readout { position: absolute; inset-inline-start: 50%; inset-block-start: 77.4%; translate: -50% -50%; font-size: calc(min(var(--hd-body-w), calc(var(--hd-body-h) / 0.84)) * 0.11); }
-.hd-gauge[data-hd-gauge="needle"] :is(.hd-gauge-min, .hd-gauge-max) { display: none; }
+.hd-gauge[data-hd-gauge="needle"] .hd-gauge-min,
+.hd-gauge[data-hd-gauge="needle"] .hd-gauge-max { display: none; }
 .hd-gauge[data-hd-gauge="needle"] .hd-gauge-readout { inset-block-start: 81%; } /* the needle tail reaches 74 % of the box (y 124 of 168) and the 11 % readout is 18 px high, so its top (81 % - 5.5 %) clears the tail by 2px; Tactile keeps its own 74 % (widgets.css) */
 .hd-gauge-numeral { font-size: 15px; text-anchor: middle; dominant-baseline: middle; }
 .hd-gauge[data-hd-gauge="arc"] .hd-gauge-readout { inset-block-start: 58.1%; font-size: min(28cqmin, calc(min(var(--hd-body-w), calc(var(--hd-body-h) / 0.86)) * 0.25)); }
 /* H6 legends sit in the bottom gap beside the arc end caps. The caps are centred at (37.8, 162.2) and (162.2, 162.2) of the 200 x 172 box, so 162.2 / 172 = 94.3 % down.
    The widest cap is the Glass cap dot (r 10 units), so its inner edge is at 37.8 + 10 = 47.8 units = 23.9 % of the width; the legends keep 4px beyond it. */
-.hd-gauge[data-hd-gauge="arc"] :is(.hd-gauge-min, .hd-gauge-max) { position: absolute; inset-block-start: 94.3%; translate: 0 -50%; font-size: 11px; line-height: 1; color: var(--hd-ink-muted); white-space: nowrap; }
+.hd-gauge[data-hd-gauge="arc"] .hd-gauge-min,
+.hd-gauge[data-hd-gauge="arc"] .hd-gauge-max { position: absolute; inset-block-start: 94.3%; translate: 0 -50%; font-size: 11px; line-height: 1; color: var(--hd-ink-muted); white-space: nowrap; }
 .hd-gauge[data-hd-gauge="arc"] .hd-gauge-min { inset-inline-start: calc(23.9% + 4px); } .hd-gauge[data-hd-gauge="arc"] .hd-gauge-max { inset-inline-end: calc(23.9% + 4px); }
 .hd-gauge-arc-zone { opacity: 0; } .hd-gauge[data-hd-tone="warn"] .hd-gauge-arc-zone { stroke: var(--hd-warn); opacity: 1; } .hd-gauge[data-hd-tone="crit"] .hd-gauge-arc-zone { stroke: var(--hd-alert); opacity: 1; }
 /* Unit scale (deviation: the plan gives --hd-unit-scale as a bare number, which is invalid as a font-size) */
 .hd-numeral .hd-num-unit { font-size: calc(var(--hd-unit-scale) * 1em); }
 /* Empty numeral (no value): only the en dash shows. Frac, degree, unit and trend are dropped; the temperature readout keeps its box width by hiding them instead. */
-.hd-widget .hd-numeral[data-hd-empty="true"] :is(.hd-num-frac, .hd-num-deg, .hd-num-unit, .hd-num-trend), .hd-widget .hd-seg7[data-hd-empty="true"] .hd-seg7-unit { display: none; }
-.hd-widget .hd-tread .hd-numeral[data-hd-empty="true"] :is(.hd-num-frac, .hd-num-deg, .hd-num-unit, .hd-num-trend), .hd-widget .hd-tread .hd-seg7[data-hd-empty="true"] .hd-seg7-unit { display: revert; visibility: hidden; }
+.hd-widget .hd-numeral[data-hd-empty="true"] .hd-num-frac,
+.hd-widget .hd-numeral[data-hd-empty="true"] .hd-num-deg,
+.hd-widget .hd-numeral[data-hd-empty="true"] .hd-num-unit,
+.hd-widget .hd-numeral[data-hd-empty="true"] .hd-num-trend,
+.hd-widget .hd-seg7[data-hd-empty="true"] .hd-seg7-unit { display: none; }
+.hd-widget .hd-tread .hd-numeral[data-hd-empty="true"] .hd-num-frac,
+.hd-widget .hd-tread .hd-numeral[data-hd-empty="true"] .hd-num-deg,
+.hd-widget .hd-tread .hd-numeral[data-hd-empty="true"] .hd-num-unit,
+.hd-widget .hd-tread .hd-numeral[data-hd-empty="true"] .hd-num-trend,
+.hd-widget .hd-tread .hd-seg7[data-hd-empty="true"] .hd-seg7-unit { display: revert; visibility: hidden; }
 /* H7 temperature readout */
 .hd-tread { display: flex; align-items: flex-end; inline-size: 100%; }
 /* Width term: hd-prim-displays.js estimates the width of the readout in em of its integer (--hd-num-em, at least 3.3), so a long value (1,234.5 Mbit/s) gets smaller instead of leaving the card. */
@@ -298,7 +324,8 @@
 /* Motion (gate selector only; transform and opacity only). A thumb or fill follows a remote value change; during a drag it follows the pointer without a transition.
    The armed bar runs down over the 4s arm window; under reduced motion it stays full and the state line carries the countdown words. */
 @media (prefers-reduced-motion: no-preference) {
-  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-slider:not([data-hd-dragging]) :is(.hd-slider-fill, .hd-slider-thumb) { transition: transform var(--hd-dur-state) var(--hd-ease-standard); }
+  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-slider:not([data-hd-dragging]) .hd-slider-fill,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-slider:not([data-hd-dragging]) .hd-slider-thumb { transition: transform var(--hd-dur-state) var(--hd-ease-standard); }
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-ct:not([data-hd-dragging]) .hd-ct-thumb { transition: transform var(--hd-dur-state) var(--hd-ease-standard); }
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-wheel:not([data-hd-dragging]) .hd-wheel-thumb { transition: transform var(--hd-dur-state) var(--hd-ease-standard); }
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-armed="true"] .hd-arm { animation: hd-arm-run 4000ms linear forwards; }
@@ -361,7 +388,8 @@
 
 /* T5 Glass layers: theme edge on the frame, theme glow on a focused control, gradient-backdrop blur on the frame. */
 .hd-widget[data-hd-family="glass"] > .hd-frame::after { content: ""; position: absolute; inset: 0; border-radius: var(--hd-frame-r); box-shadow: var(--hd-theme-edge); pointer-events: none; }
-.hd-widget[data-hd-family="glass"] :is(.hd-toggle, .hd-seg-opt):is(:focus-visible, [data-hd-focus="ring"])::before { content: ""; position: absolute; inset: 0; border-radius: var(--hd-radius-control); box-shadow: var(--hd-theme-glow); pointer-events: none; }
+.hd-widget[data-hd-family="glass"] .hd-toggle:is(:focus-visible, [data-hd-focus="ring"])::before,
+.hd-widget[data-hd-family="glass"] .hd-seg-opt:is(:focus-visible, [data-hd-focus="ring"])::before { content: ""; position: absolute; inset: 0; border-radius: var(--hd-radius-control); box-shadow: var(--hd-theme-glow); pointer-events: none; }
 .hd-widget[data-hd-family="glass"] .hd-rocker:is(:focus-visible, [data-hd-focus="ring"])::before { content: ""; position: absolute; inset: 0; border-radius: var(--hd-g-bezel-r); box-shadow: var(--hd-theme-glow); pointer-events: none; }
 .hd-widget[data-hd-family="glass"] .hd-push:is(:focus-visible, [data-hd-focus="ring"])::before { content: ""; position: absolute; inset: 0; border-radius: var(--hd-corners-control); box-shadow: var(--hd-theme-glow); pointer-events: none; }
 .hd-widget[data-hd-family="glass"] .hd-dial:is(:focus-visible, [data-hd-focus="ring"])::before { content: ""; position: absolute; inset: 0; border-radius: var(--hd-radius-pill); box-shadow: var(--hd-theme-glow); pointer-events: none; }
@@ -405,7 +433,9 @@
 .hd-widget[data-hd-family="glass"] .hd-dial-track { stroke: var(--hd-track); stroke-width: calc(var(--hd-stroke-arc) * 200); stroke-linecap: round; }
 .hd-widget[data-hd-family="glass"][data-hd-type="light"] .hd-dial-arc { stroke: var(--hd-light-on); stroke-width: calc(var(--hd-stroke-arc) * 200); stroke-linecap: round; }
 /* A zero value is the dash "0 1000": its round caps would draw a dot at the path start and another at the path end. Butt caps draw nothing. The style query reads the fraction through the nearest style container: --hd-value is an inherited custom property, so the arc path (inside .hd-dial or .hd-gauge) sees the 0.0000 the primitive wrote (checked in the lab with a probe colour: only the value 0 cells matched). */
-@container style(--hd-value: 0.0000) { .hd-widget[data-hd-family="glass"][data-hd-type][data-hd-variant] :is(.hd-dial-arc, .hd-gauge-arc, .hd-gauge-arc-zone) { stroke-linecap: butt; } }
+@container style(--hd-value: 0.0000) { .hd-widget[data-hd-family="glass"][data-hd-type][data-hd-variant] .hd-dial-arc,
+.hd-widget[data-hd-family="glass"][data-hd-type][data-hd-variant] .hd-gauge-arc,
+.hd-widget[data-hd-family="glass"][data-hd-type][data-hd-variant] .hd-gauge-arc-zone { stroke-linecap: butt; } }
 .hd-widget[data-hd-family="glass"] .hd-dial-knob { fill: var(--hd-thumb); stroke: var(--hd-thumb-edge); stroke-width: var(--hd-g-edge-u); }
 .hd-widget[data-hd-family="glass"] .hd-dial-knob-shadow { display: inline; fill: var(--hd-shadow-ink); opacity: var(--hd-g-shadow-a); }
 .hd-widget[data-hd-family="glass"] .hd-dial-readout > .hd-numeral { font-weight: var(--hd-num-weight); letter-spacing: var(--hd-num-tracking); }
@@ -471,10 +501,12 @@
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="glass"][data-hd-pending="true"] .hd-dial::after,
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="glass"][data-hd-pending="true"] .hd-rocker-half::after { animation: hd-spin 1s linear infinite; }
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="glass"] .hd-dial:not([data-hd-dragging]) .hd-dial-arc { transition: stroke-dasharray var(--hd-dur-remote) var(--hd-ease-remote); }
-  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="glass"] .hd-dial:not([data-hd-dragging]) :is(.hd-dial-handle, .hd-dial-current) { transition: transform var(--hd-dur-remote) var(--hd-ease-remote); }
+  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="glass"] .hd-dial:not([data-hd-dragging]) .hd-dial-handle,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="glass"] .hd-dial:not([data-hd-dragging]) .hd-dial-current { transition: transform var(--hd-dur-remote) var(--hd-ease-remote); }
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="glass"] .hd-dial-active { transition: opacity var(--hd-dur-xfade) var(--hd-ease-standard); }
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="glass"] .hd-seg-indicator { transition: transform var(--hd-dur-fill) var(--hd-ease-standard); }
-  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="glass"] :is(.hd-gauge-needle, .hd-gauge-needle-shadow) { transition: transform var(--hd-dur-needle-f) var(--hd-ease-needle); }
+  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="glass"] .hd-gauge-needle,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="glass"] .hd-gauge-needle-shadow { transition: transform var(--hd-dur-needle-f) var(--hd-ease-needle); }
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="glass"] .hd-gauge-arc { transition: stroke-dasharray var(--hd-dur-remote) var(--hd-ease-remote); }
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="glass"] .hd-gauge-arc-zone { transition: stroke-dasharray var(--hd-dur-remote) var(--hd-ease-remote), opacity var(--hd-dur-zone) var(--hd-ease-standard); }
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="glass"] .hd-gauge-cap { transition: transform var(--hd-dur-remote) var(--hd-ease-remote); }
@@ -485,11 +517,16 @@
 /* Shared state language, Glass column. Unavailable: dashed border (widgets.css), dimmed body, hollow thumb. Readonly: lock badge (widgets.css), flat thumb and handle. */
 .hd-widget[data-hd-family="glass"][data-hd-status="unavailable"] .hd-body { --hd-ink-muted: var(--hd-ink); } /* dimmed text must still read 4.5:1: full ink at 60 % (muted at 50 % measured 2.29:1) */
 .hd-widget[data-hd-family="glass"][data-hd-status="unavailable"] .hd-body { opacity: 0.6; }
-.hd-widget[data-hd-family="glass"][data-hd-status="unavailable"] :is(.hd-dial-arc, .hd-gauge-arc, .hd-gauge-arc-zone) { display: none; } /* no value, nothing to draw (it drew a zero-length dash) */
+.hd-widget[data-hd-family="glass"][data-hd-status="unavailable"] .hd-dial-arc,
+.hd-widget[data-hd-family="glass"][data-hd-status="unavailable"] .hd-gauge-arc,
+.hd-widget[data-hd-family="glass"][data-hd-status="unavailable"] .hd-gauge-arc-zone { display: none; } /* no value, nothing to draw (it drew a zero-length dash) */
 .hd-widget[data-hd-family="glass"][data-hd-status="unavailable"] .hd-toggle-thumb { background: transparent; box-shadow: inset 0 0 0 var(--hd-stroke-1) var(--hd-ink-faint); }
-.hd-widget[data-hd-family="glass"][data-hd-status="unavailable"] :is(.hd-dial-knob, .hd-gauge-capdot, .hd-gauge-hub) { fill: transparent; stroke: var(--hd-ink-faint); stroke-width: var(--hd-stroke-1); vector-effect: non-scaling-stroke; }
+.hd-widget[data-hd-family="glass"][data-hd-status="unavailable"] .hd-dial-knob,
+.hd-widget[data-hd-family="glass"][data-hd-status="unavailable"] .hd-gauge-capdot,
+.hd-widget[data-hd-family="glass"][data-hd-status="unavailable"] .hd-gauge-hub { fill: transparent; stroke: var(--hd-ink-faint); stroke-width: var(--hd-stroke-1); vector-effect: non-scaling-stroke; }
 .hd-widget[data-hd-family="glass"][data-hd-status="unavailable"] .hd-dial-knob-shadow { display: none; }
-.hd-widget[data-hd-family="glass"][data-hd-readonly="true"] :is(.hd-toggle-thumb, .hd-seg-indicator::before) { box-shadow: var(--hd-thumb-ring); } /* the edge ring stays, the lift shadows go */
+.hd-widget[data-hd-family="glass"][data-hd-readonly="true"] :where(.hd-toggle-thumb):not(._):not(_),
+.hd-widget[data-hd-family="glass"][data-hd-readonly="true"] :is(.hd-seg-indicator::before) { box-shadow: var(--hd-thumb-ring); } /* the edge ring stays, the lift shadows go */
 .hd-widget[data-hd-family="glass"][data-hd-readonly="true"] .hd-dial-knob-shadow { display: none; }
 /* ===== M3 (Task 18): paint of the W1 controls, the light sheet and the P1 states. Structure (sizes, positions, hit areas) lives in primitives.css, widgets.css and page.css; this part only paints. ===== */
 @keyframes hd-g-halo { 0% { opacity: 0; transform: scale(1); } 40% { opacity: 1; transform: scale(1.06); } 100% { opacity: 0; transform: scale(1); } }
@@ -546,27 +583,52 @@
 .hd-widget[data-hd-family="glass"] .hd-ltile:is(:focus-visible, [data-hd-focus="ring"]) { outline: none; box-shadow: 0 0 0 2px var(--hd-focus-gap), 0 0 0 4px var(--hd-focus), var(--hd-edge-hi), var(--hd-g-surface-edge); }
 
 /* Slider (h and v), the fader cap, the colour temperature strip and the wheel. The thumb is the near-white Glass thumb; the fill ends under its centre (structure). */
-.hd-widget[data-hd-family="glass"] :is(.hd-slider-track, .hd-bar-track) { background: var(--hd-track); box-shadow: var(--hd-track-inset); }
-.hd-widget[data-hd-family="glass"] :is(.hd-slider-fill, .hd-bar-fill, .hd-bar-bulb) { background: var(--hd-value-colour); }
+.hd-widget[data-hd-family="glass"] .hd-slider-track,
+.hd-widget[data-hd-family="glass"] .hd-bar-track { background: var(--hd-track); box-shadow: var(--hd-track-inset); }
+.hd-widget[data-hd-family="glass"] .hd-slider-fill,
+.hd-widget[data-hd-family="glass"] .hd-bar-fill,
+.hd-widget[data-hd-family="glass"] .hd-bar-bulb { background: var(--hd-value-colour); }
 .hd-widget[data-hd-family="glass"][data-hd-type="light"] .hd-slider-fill { background: var(--hd-light-on); }
-.hd-root[data-hd-scheme="light"] .hd-widget[data-hd-family="glass"] :is(.hd-slider-track, .hd-bar-track) { background: var(--hd-g-wash); } /* a pale slot on a light card, so the deepened fill keeps 3:1 against it */
-.hd-root[data-hd-scheme="light"] .hd-widget[data-hd-family="glass"] :is(.hd-slider-fill, .hd-bar-fill, .hd-bar-bulb) { background: color-mix(in srgb, var(--hd-value-colour) 80%, var(--hd-ink)); }
+.hd-root[data-hd-scheme="light"] .hd-widget[data-hd-family="glass"] .hd-slider-track,
+.hd-root[data-hd-scheme="light"] .hd-widget[data-hd-family="glass"] .hd-bar-track { background: var(--hd-g-wash); } /* a pale slot on a light card, so the deepened fill keeps 3:1 against it */
+.hd-root[data-hd-scheme="light"] .hd-widget[data-hd-family="glass"] .hd-slider-fill,
+.hd-root[data-hd-scheme="light"] .hd-widget[data-hd-family="glass"] .hd-bar-fill,
+.hd-root[data-hd-scheme="light"] .hd-widget[data-hd-family="glass"] .hd-bar-bulb { background: color-mix(in srgb, var(--hd-value-colour) 80%, var(--hd-ink)); }
 .hd-root[data-hd-scheme="light"] .hd-widget[data-hd-family="glass"][data-hd-type="light"] .hd-slider-fill { background: color-mix(in srgb, var(--hd-light-on) 90%, var(--hd-ink)); }
-.hd-root[data-hd-scheme="dark"] .hd-widget[data-hd-family="glass"] :is(.hd-slider-fill, .hd-bar-fill, .hd-bar-bulb) { background: color-mix(in srgb, var(--hd-value-colour) 75%, var(--hd-ink)); } /* a deep accent (violet) stays 3:1 against the dark track */
+.hd-root[data-hd-scheme="dark"] .hd-widget[data-hd-family="glass"] .hd-slider-fill,
+.hd-root[data-hd-scheme="dark"] .hd-widget[data-hd-family="glass"] .hd-bar-fill,
+.hd-root[data-hd-scheme="dark"] .hd-widget[data-hd-family="glass"] .hd-bar-bulb { background: color-mix(in srgb, var(--hd-value-colour) 75%, var(--hd-ink)); } /* a deep accent (violet) stays 3:1 against the dark track */
 .hd-root[data-hd-scheme="dark"] .hd-widget[data-hd-family="glass"][data-hd-type="light"] .hd-slider-fill { background: var(--hd-light-on); }
-.hd-widget[data-hd-family="glass"] :is(.hd-slider-thumb, .hd-ct-thumb) { background: var(--hd-thumb); box-shadow: var(--hd-thumb-shadow); }
+.hd-widget[data-hd-family="glass"] .hd-slider-thumb,
+.hd-widget[data-hd-family="glass"] .hd-ct-thumb { background: var(--hd-thumb); box-shadow: var(--hd-thumb-shadow); }
 .hd-widget[data-hd-family="glass"] .hd-slider[data-hd-variant="v"] .hd-slider-thumb { background: linear-gradient(var(--hd-ink-faint), var(--hd-ink-faint)) 50% calc(50% - 3px) / 14px 2px no-repeat, linear-gradient(var(--hd-ink-faint), var(--hd-ink-faint)) 50% calc(50% + 3px) / 14px 2px no-repeat, var(--hd-thumb); }
 .hd-widget[data-hd-family="glass"] .hd-ct-track { box-shadow: var(--hd-track-inset), inset 0 0 0 var(--hd-stroke-hair) color-mix(in srgb, var(--hd-edge-tint) 18%, transparent), 0 0 0 var(--hd-stroke-hair) color-mix(in srgb, var(--hd-shadow-ink) var(--hd-sa-2), transparent); }
 .hd-widget[data-hd-family="glass"] .hd-wheel-canvas { outline: var(--hd-stroke-hair) solid color-mix(in srgb, var(--hd-edge-tint) 30%, transparent); outline-offset: calc(var(--hd-stroke-hair) * -1); box-shadow: 0 0 0 var(--hd-stroke-hair) color-mix(in srgb, var(--hd-shadow-ink) var(--hd-sa-2), transparent), 0 6px 16px -4px color-mix(in srgb, var(--hd-shadow-ink) var(--hd-sa-3), transparent); }
 .hd-widget[data-hd-family="glass"] .hd-wheel-thumb { background: var(--hd-wheel-colour, var(--hd-thumb)); border: var(--hd-stroke-2) solid var(--hd-thumb); box-shadow: var(--hd-thumb-shadow); }
-.hd-widget[data-hd-family="glass"] :is(.hd-slider, .hd-ct, .hd-wheel)[data-hd-dragging] :is(.hd-slider-thumb, .hd-ct-thumb, .hd-wheel-thumb) { scale: 1.12; box-shadow: var(--hd-thumb-ring), 0 2px 3px color-mix(in srgb, var(--hd-shadow-ink) var(--hd-sa-3), transparent), 0 8px 16px color-mix(in srgb, var(--hd-shadow-ink) var(--hd-sa-4), transparent); }
-.hd-widget[data-hd-family="glass"] :is(.hd-slider-thumb, .hd-ct-thumb, .hd-wheel-thumb)::after { content: ""; position: absolute; inset: -3px; border-radius: var(--hd-radius-pill); background: var(--hd-pending-ring); -webkit-mask: var(--hd-ring-mask); mask: var(--hd-ring-mask); opacity: 0; pointer-events: none; }
+.hd-widget[data-hd-family="glass"] :is(.hd-slider, .hd-ct, .hd-wheel)[data-hd-dragging] .hd-slider-thumb,
+.hd-widget[data-hd-family="glass"] :is(.hd-slider, .hd-ct, .hd-wheel)[data-hd-dragging] .hd-ct-thumb,
+.hd-widget[data-hd-family="glass"] :is(.hd-slider, .hd-ct, .hd-wheel)[data-hd-dragging] .hd-wheel-thumb { scale: 1.12; box-shadow: var(--hd-thumb-ring), 0 2px 3px color-mix(in srgb, var(--hd-shadow-ink) var(--hd-sa-3), transparent), 0 8px 16px color-mix(in srgb, var(--hd-shadow-ink) var(--hd-sa-4), transparent); }
+.hd-widget[data-hd-family="glass"] .hd-slider-thumb::after,
+.hd-widget[data-hd-family="glass"] .hd-ct-thumb::after,
+.hd-widget[data-hd-family="glass"] .hd-wheel-thumb::after { content: ""; position: absolute; inset: -3px; border-radius: var(--hd-radius-pill); background: var(--hd-pending-ring); -webkit-mask: var(--hd-ring-mask); mask: var(--hd-ring-mask); opacity: 0; pointer-events: none; }
 .hd-widget[data-hd-family="glass"] .hd-slider[data-hd-variant="v"] .hd-slider-thumb::after { inset: 0; margin: auto; inline-size: 18px; block-size: 18px; }
-.hd-widget[data-hd-family="glass"][data-hd-pending="true"] :is(.hd-slider-thumb, .hd-ct-thumb, .hd-wheel-thumb)::after { opacity: 1; }
-.hd-widget[data-hd-family="glass"] :is(.hd-slider-thumb, .hd-ct-thumb, .hd-wheel-thumb)::before { content: ""; position: absolute; inset: -2px; border-radius: var(--hd-radius-pill); box-shadow: 0 0 0 var(--hd-stroke-1) var(--hd-ok-ink); opacity: 0; pointer-events: none; }
-.hd-widget[data-hd-family="glass"][data-hd-confirmed="true"] :is(.hd-slider-thumb, .hd-ct-thumb, .hd-wheel-thumb)::before { opacity: 1; }
-.hd-widget[data-hd-family="glass"] :is(.hd-slider, .hd-pick, .hd-step, .hd-more, .hd-sheet-close):is(:focus-visible, [data-hd-focus="ring"])::before { content: ""; position: absolute; inset: 0; border-radius: var(--hd-radius-control); box-shadow: var(--hd-theme-glow); pointer-events: none; }
-.hd-widget[data-hd-family="glass"] :is(.hd-pick, .hd-step, .hd-step-value) { position: relative; }
+.hd-widget[data-hd-family="glass"][data-hd-pending="true"] .hd-slider-thumb::after,
+.hd-widget[data-hd-family="glass"][data-hd-pending="true"] .hd-ct-thumb::after,
+.hd-widget[data-hd-family="glass"][data-hd-pending="true"] .hd-wheel-thumb::after { opacity: 1; }
+.hd-widget[data-hd-family="glass"] .hd-slider-thumb::before,
+.hd-widget[data-hd-family="glass"] .hd-ct-thumb::before,
+.hd-widget[data-hd-family="glass"] .hd-wheel-thumb::before { content: ""; position: absolute; inset: -2px; border-radius: var(--hd-radius-pill); box-shadow: 0 0 0 var(--hd-stroke-1) var(--hd-ok-ink); opacity: 0; pointer-events: none; }
+.hd-widget[data-hd-family="glass"][data-hd-confirmed="true"] .hd-slider-thumb::before,
+.hd-widget[data-hd-family="glass"][data-hd-confirmed="true"] .hd-ct-thumb::before,
+.hd-widget[data-hd-family="glass"][data-hd-confirmed="true"] .hd-wheel-thumb::before { opacity: 1; }
+.hd-widget[data-hd-family="glass"] .hd-slider:is(:focus-visible, [data-hd-focus="ring"])::before,
+.hd-widget[data-hd-family="glass"] .hd-pick:is(:focus-visible, [data-hd-focus="ring"])::before,
+.hd-widget[data-hd-family="glass"] .hd-step:is(:focus-visible, [data-hd-focus="ring"])::before,
+.hd-widget[data-hd-family="glass"] .hd-more:is(:focus-visible, [data-hd-focus="ring"])::before,
+.hd-widget[data-hd-family="glass"] .hd-sheet-close:is(:focus-visible, [data-hd-focus="ring"])::before { content: ""; position: absolute; inset: 0; border-radius: var(--hd-radius-control); box-shadow: var(--hd-theme-glow); pointer-events: none; }
+.hd-widget[data-hd-family="glass"] .hd-pick,
+.hd-widget[data-hd-family="glass"] .hd-step,
+.hd-widget[data-hd-family="glass"] .hd-step-value { position: relative; }
 
 /* Picker (select list trigger): the same slab as the chip; the chevron is muted; an open list presses it in. */
 .hd-widget[data-hd-family="glass"] .hd-pick { background: var(--hd-g-sheen), color-mix(in srgb, var(--hd-edge-tint) 10%, var(--hd-surface)); color: var(--hd-ink); font-weight: 500; box-shadow: var(--hd-edge-hi), var(--hd-g-surface-edge); }
@@ -617,23 +679,53 @@
 .hd-widget[data-hd-family="glass"] .hd-mi-label { font-weight: var(--hd-label-weight); }
 
 /* State table (Glass column). Error: an alert ring on the control (the shake and the state line are structure). Armed: an accent ring; the bar is the accent (structure). */
-.hd-widget[data-hd-family="glass"][data-hd-status="error"] :is(.hd-push, .hd-pick, .hd-ltile, .hd-seg, .hd-stepper) { outline: var(--hd-stroke-1) solid var(--hd-alert); outline-offset: 1px; }
-.hd-widget[data-hd-family="glass"][data-hd-armed="true"] :is(.hd-push, .hd-pick, .hd-ltile, .hd-seg, .hd-stepper) { outline: var(--hd-stroke-2) solid var(--hd-accent); outline-offset: 2px; }
-.hd-widget[data-hd-family="glass"][data-hd-status="error"] :is(.hd-slider-thumb, .hd-ct-thumb) { box-shadow: var(--hd-thumb-shadow), 0 0 0 var(--hd-stroke-1) var(--hd-alert); }
+.hd-widget[data-hd-family="glass"][data-hd-status="error"] .hd-push,
+.hd-widget[data-hd-family="glass"][data-hd-status="error"] .hd-pick,
+.hd-widget[data-hd-family="glass"][data-hd-status="error"] .hd-ltile,
+.hd-widget[data-hd-family="glass"][data-hd-status="error"] .hd-seg,
+.hd-widget[data-hd-family="glass"][data-hd-status="error"] .hd-stepper { outline: var(--hd-stroke-1) solid var(--hd-alert); outline-offset: 1px; }
+.hd-widget[data-hd-family="glass"][data-hd-armed="true"] .hd-push,
+.hd-widget[data-hd-family="glass"][data-hd-armed="true"] .hd-pick,
+.hd-widget[data-hd-family="glass"][data-hd-armed="true"] .hd-ltile,
+.hd-widget[data-hd-family="glass"][data-hd-armed="true"] .hd-seg,
+.hd-widget[data-hd-family="glass"][data-hd-armed="true"] .hd-stepper { outline: var(--hd-stroke-2) solid var(--hd-accent); outline-offset: 2px; }
+.hd-widget[data-hd-family="glass"][data-hd-status="error"] .hd-slider-thumb,
+.hd-widget[data-hd-family="glass"][data-hd-status="error"] .hd-ct-thumb { box-shadow: var(--hd-thumb-shadow), 0 0 0 var(--hd-stroke-1) var(--hd-alert); }
 /* Unavailable: hollow controls, no fill, dashed card (widgets.css). */
-.hd-widget[data-hd-family="glass"][data-hd-status="unavailable"][data-hd-status] :is(.hd-push, .hd-pick, .hd-step) { background: transparent; box-shadow: inset 0 0 0 var(--hd-stroke-1) var(--hd-ink-faint); }
+.hd-widget[data-hd-family="glass"][data-hd-status="unavailable"][data-hd-status] .hd-push,
+.hd-widget[data-hd-family="glass"][data-hd-status="unavailable"][data-hd-status] .hd-pick,
+.hd-widget[data-hd-family="glass"][data-hd-status="unavailable"][data-hd-status] .hd-step { background: transparent; box-shadow: inset 0 0 0 var(--hd-stroke-1) var(--hd-ink-faint); }
 .hd-widget[data-hd-family="glass"][data-hd-status="unavailable"] .hd-ltile-wash { display: none; }
-.hd-widget[data-hd-family="glass"][data-hd-status="unavailable"] :is(.hd-slider-fill, .hd-bar-fill, .hd-bar-bulb) { display: none; }
-.hd-widget[data-hd-family="glass"][data-hd-status="unavailable"] :is(.hd-slider-thumb, .hd-ct-thumb, .hd-wheel-thumb) { background: transparent; border-color: transparent; box-shadow: inset 0 0 0 var(--hd-stroke-1) var(--hd-ink-faint); }
+.hd-widget[data-hd-family="glass"][data-hd-status="unavailable"] .hd-slider-fill,
+.hd-widget[data-hd-family="glass"][data-hd-status="unavailable"] .hd-bar-fill,
+.hd-widget[data-hd-family="glass"][data-hd-status="unavailable"] .hd-bar-bulb { display: none; }
+.hd-widget[data-hd-family="glass"][data-hd-status="unavailable"] .hd-slider-thumb,
+.hd-widget[data-hd-family="glass"][data-hd-status="unavailable"] .hd-ct-thumb,
+.hd-widget[data-hd-family="glass"][data-hd-status="unavailable"] .hd-wheel-thumb { background: transparent; border-color: transparent; box-shadow: inset 0 0 0 var(--hd-stroke-1) var(--hd-ink-faint); }
 .hd-widget[data-hd-family="glass"][data-hd-status="unavailable"] .hd-push[data-hd-variant="tile"] .hd-ico { background: transparent; box-shadow: none; }
 /* Read-only: full strength, no lift shadows (the lock badge is structure). */
-.hd-widget[data-hd-family="glass"][data-hd-readonly="true"] :is(.hd-push, .hd-pick, .hd-step, .hd-ltile):not([aria-checked="true"], [data-hd-on="true"]) { box-shadow: var(--hd-edge-hi), var(--hd-thumb-ring); }
-.hd-widget[data-hd-family="glass"][data-hd-readonly="true"] :is(.hd-slider-thumb, .hd-ct-thumb, .hd-wheel-thumb) { box-shadow: var(--hd-thumb-ring); }
+.hd-widget[data-hd-family="glass"][data-hd-readonly="true"] .hd-push:not([aria-checked="true"], [data-hd-on="true"]),
+.hd-widget[data-hd-family="glass"][data-hd-readonly="true"] .hd-pick:not([aria-checked="true"], [data-hd-on="true"]),
+.hd-widget[data-hd-family="glass"][data-hd-readonly="true"] .hd-step:not([aria-checked="true"], [data-hd-on="true"]),
+.hd-widget[data-hd-family="glass"][data-hd-readonly="true"] .hd-ltile:not([aria-checked="true"], [data-hd-on="true"]) { box-shadow: var(--hd-edge-hi), var(--hd-thumb-ring); }
+.hd-widget[data-hd-family="glass"][data-hd-readonly="true"] .hd-slider-thumb,
+.hd-widget[data-hd-family="glass"][data-hd-readonly="true"] .hd-ct-thumb,
+.hd-widget[data-hd-family="glass"][data-hd-readonly="true"] .hd-wheel-thumb { box-shadow: var(--hd-thumb-ring); }
 
 /* Motion (gate selector only; transform and opacity only). The busy ring sweeps; a confirmed thumb or glyph pulses 1 > 1.06 > 1 once. */
 @media (prefers-reduced-motion: no-preference) {
-  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="glass"][data-hd-pending="true"] :is(.hd-push, .hd-pick, .hd-step-value, .hd-ltile, .hd-ltile > .hd-iconbadge, .hd-slider-thumb, .hd-ct-thumb, .hd-wheel-thumb, .hd-seg-indicator)::after { animation: hd-spin 1s linear infinite; }
-  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="glass"][data-hd-confirmed="true"] :is(.hd-slider-thumb, .hd-ct-thumb, .hd-wheel-thumb)::before { animation: hd-g-halo var(--hd-dur-dip) var(--hd-ease-standard); }
+  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="glass"][data-hd-pending="true"] :where(.hd-push):not(._):not(._)::after,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="glass"][data-hd-pending="true"] :where(.hd-pick):not(._):not(._)::after,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="glass"][data-hd-pending="true"] :where(.hd-step-value):not(._):not(._)::after,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="glass"][data-hd-pending="true"] :where(.hd-ltile):not(._):not(._)::after,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="glass"][data-hd-pending="true"] :is(.hd-ltile > .hd-iconbadge)::after,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="glass"][data-hd-pending="true"] :where(.hd-slider-thumb):not(._):not(._)::after,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="glass"][data-hd-pending="true"] :where(.hd-ct-thumb):not(._):not(._)::after,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="glass"][data-hd-pending="true"] :where(.hd-wheel-thumb):not(._):not(._)::after,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="glass"][data-hd-pending="true"] :where(.hd-seg-indicator):not(._):not(._)::after { animation: hd-spin 1s linear infinite; }
+  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="glass"][data-hd-confirmed="true"] .hd-slider-thumb::before,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="glass"][data-hd-confirmed="true"] .hd-ct-thumb::before,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="glass"][data-hd-confirmed="true"] .hd-wheel-thumb::before { animation: hd-g-halo var(--hd-dur-dip) var(--hd-ease-standard); }
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="glass"][data-hd-confirmed="true"] .hd-push .hd-ico { animation: hd-g-pulse var(--hd-dur-dip) var(--hd-ease-standard); }
 }
 
@@ -746,10 +838,13 @@
    Readonly: the lock badge (widgets.css) and no lift shadow under the hardware. Alert: red LED plus a 1px red rim (--hd-ring-alert, widgets.css). */
 .hd-widget[data-hd-family="tactile"] .hd-title { color: var(--hd-t-legend); text-shadow: var(--hd-t-emboss); }
 .hd-widget[data-hd-family="tactile"] .hd-state { color: color-mix(in srgb, var(--hd-t-muted) 55%, var(--hd-t-legend)); } /* the plain muted ink measures 4.47:1 on the lightest panel stop */
-.hd-widget[data-hd-family="tactile"][data-hd-stale="true"] :is(.hd-numeral, .hd-seg7) { color: color-mix(in srgb, var(--hd-t-muted) 55%, var(--hd-t-legend)); } /* the plain muted ink falls to 4.47:1 on the brushed card at 2 dppx */
+.hd-widget[data-hd-family="tactile"][data-hd-stale="true"] .hd-numeral,
+.hd-widget[data-hd-family="tactile"][data-hd-stale="true"] .hd-seg7 { color: color-mix(in srgb, var(--hd-t-muted) 55%, var(--hd-t-legend)); } /* the plain muted ink falls to 4.47:1 on the brushed card at 2 dppx */
 .hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] { --hd-card-bg: var(--hd-t-hatch), var(--hd-t-panel); }
 .hd-widget[data-hd-family="tactile"][data-hd-readonly="true"] { --hd-shadow-cast: 0 0 0 0 transparent; }
-.hd-widget[data-hd-family="tactile"] :is(.hd-toggle, .hd-rocker, .hd-dial):is(:focus-visible, [data-hd-focus="ring"]) :is(.hd-toggle-thumb, .hd-rocker-paddle, .hd-dial-cap) { translate: 0 -1px; }
+.hd-widget[data-hd-family="tactile"] :is(.hd-toggle, .hd-rocker, .hd-dial):is(:focus-visible, [data-hd-focus="ring"]) .hd-toggle-thumb,
+.hd-widget[data-hd-family="tactile"] :is(.hd-toggle, .hd-rocker, .hd-dial):is(:focus-visible, [data-hd-focus="ring"]) .hd-rocker-paddle,
+.hd-widget[data-hd-family="tactile"] :is(.hd-toggle, .hd-rocker, .hd-dial):is(:focus-visible, [data-hd-focus="ring"]) .hd-dial-cap { translate: 0 -1px; }
 
 /* H1 slide switch (pill): recessed slot, steel lever with grip lines, engraved O and I legends, LED to the right. */
 .hd-widget[data-hd-family="tactile"] .hd-toggle { --hd-tgl-w: 48px; --hd-tgl-h: 14px; --hd-tgl-travel: 20px; }
@@ -774,19 +869,29 @@
 .hd-widget[data-hd-family="tactile"] .hd-rocker[aria-checked="false"] .hd-rocker-half[data-half="off"]::before { opacity: 1; }
 .hd-widget[data-hd-family="tactile"] .hd-rocker-legend { --hd-t-ls: clamp(11px, 14cqmin, 16px); position: relative; font: 600 var(--hd-t-ls) / 1 var(--hd-font-label); color: var(--hd-t-faceink); text-shadow: var(--hd-t-emboss); }
 /* The off legend is the IEC ring: the letter stays for size and screen readers (font-size 0), the ring is drawn in the legend colour with the same emboss. */
-.hd-widget[data-hd-family="tactile"] :is(.hd-toggle-legend[data-glyph="off"], .hd-rocker-half[data-half="off"] .hd-rocker-legend) { font-size: 0; text-shadow: none; }
-.hd-widget[data-hd-family="tactile"] :is(.hd-toggle-legend[data-glyph="off"], .hd-rocker-half[data-half="off"] .hd-rocker-legend)::after { content: ""; position: absolute; inset-block-start: 50%; inset-inline-start: 50%; translate: -50% -50%; box-sizing: border-box;
+.hd-widget[data-hd-family="tactile"] :where(.hd-toggle-legend[data-glyph="off"]):not(._):not(._):not(._),
+.hd-widget[data-hd-family="tactile"] :is(.hd-rocker-half[data-half="off"] .hd-rocker-legend) { font-size: 0; text-shadow: none; }
+.hd-widget[data-hd-family="tactile"] :where(.hd-toggle-legend[data-glyph="off"]):not(._):not(._):not(._)::after,
+.hd-widget[data-hd-family="tactile"] :is(.hd-rocker-half[data-half="off"] .hd-rocker-legend)::after { content: ""; position: absolute; inset-block-start: 50%; inset-inline-start: 50%; translate: -50% -50%; box-sizing: border-box;
   inline-size: calc(var(--hd-t-ls) * 0.72); block-size: calc(var(--hd-t-ls) * 0.72); border: calc(var(--hd-t-ls) * 0.17) solid var(--hd-t-legend); border-radius: var(--hd-radius-pill); box-shadow: var(--hd-t-emboss); }
 .hd-widget[data-hd-family="tactile"] .hd-toggle-legend[data-glyph="off"]::after { inset-inline-start: 3px; }
-.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] :is(.hd-toggle-legend[data-glyph="off"], .hd-rocker-half[data-half="off"] .hd-rocker-legend)::after { display: none; }
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] :where(.hd-toggle-legend[data-glyph="off"]):not(._):not(._):not(._)::after,
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] :is(.hd-rocker-half[data-half="off"] .hd-rocker-legend)::after { display: none; }
 .hd-widget[data-hd-family="tactile"] .hd-rocker-led { display: block; border-radius: var(--hd-radius-pill); background: var(--hd-t-led-off); box-shadow: 0 0 0 var(--hd-stroke-hair) var(--hd-t-window); } /* the LED sits in a black collar over the paddle corner */
 .hd-widget[data-hd-family="tactile"] .hd-rocker-led::after { content: ""; position: absolute; inset: 0; border-radius: var(--hd-radius-pill); background: var(--hd-t-led); box-shadow: var(--hd-t-led-halo); opacity: 0; }
 .hd-widget[data-hd-family="tactile"]:is([data-hd-on="true"], [data-hd-pending="true"], [data-hd-tone="crit"], [data-hd-status="error"]) .hd-rocker-led::after { opacity: 1; }
 
 /* H3 dimmer knob: LED dot crescent, printed ticks, knurled ring, steel cap with a pointer; the arc, handle and numeral are not drawn (the state line carries the value). */
-.hd-widget[data-hd-family="tactile"] :is(.hd-dial-track, .hd-dial-arc, .hd-dial-handle, .hd-dial-readout) { display: none; }
-.hd-widget[data-hd-family="tactile"] :is(.hd-dial-dots, .hd-dial-dots-lit, .hd-dial-ticks, .hd-dial-legend) { display: inline; }
-.hd-widget[data-hd-family="tactile"] :is(.hd-dial-knurl, .hd-dial-cap) { display: block; }
+.hd-widget[data-hd-family="tactile"] .hd-dial-track,
+.hd-widget[data-hd-family="tactile"] .hd-dial-arc,
+.hd-widget[data-hd-family="tactile"] .hd-dial-handle,
+.hd-widget[data-hd-family="tactile"] .hd-dial-readout { display: none; }
+.hd-widget[data-hd-family="tactile"] .hd-dial-dots,
+.hd-widget[data-hd-family="tactile"] .hd-dial-dots-lit,
+.hd-widget[data-hd-family="tactile"] .hd-dial-ticks,
+.hd-widget[data-hd-family="tactile"] .hd-dial-legend { display: inline; }
+.hd-widget[data-hd-family="tactile"] .hd-dial-knurl,
+.hd-widget[data-hd-family="tactile"] .hd-dial-cap { display: block; }
 .hd-widget[data-hd-family="tactile"] .hd-dial-knurl { background: var(--hd-t-knurl); -webkit-mask: var(--hd-t-ring-86); mask: var(--hd-t-ring-86); box-shadow: var(--hd-shadow-cast); }
 .hd-widget[data-hd-family="tactile"] .hd-dial-cap { background: var(--hd-t-steel); box-shadow: var(--hd-lip), var(--hd-shadow-contact); }
 .hd-widget[data-hd-family="tactile"] .hd-dial-pointer { background: var(--hd-t-pointer); }
@@ -801,12 +906,16 @@
 /* H4 thermostat knob: the face is the card panel with printed ticks and numerals, a red needle at the current value (under the knob), a steel cap with a knurled rim and a pointer
    at the target. The readout is a black window in the middle of the cap (it paints above the pointer, so the pointer shows beyond the window); the action is the lamp under it. */
 .hd-widget[data-hd-family="tactile"][data-hd-type="climate"] .hd-dial-readout { display: flex; inset: 38% 31%; background: var(--hd-t-window); box-shadow: var(--hd-window-shadow); border-radius: var(--hd-radius-control); }
-.hd-widget[data-hd-family="tactile"][data-hd-type="climate"] :is(.hd-dial-legend, .hd-dial-action, .hd-dial-marker) { display: none; }
+.hd-widget[data-hd-family="tactile"][data-hd-type="climate"] .hd-dial-legend,
+.hd-widget[data-hd-family="tactile"][data-hd-type="climate"] .hd-dial-action,
+.hd-widget[data-hd-family="tactile"][data-hd-type="climate"] .hd-dial-marker { display: none; }
 .hd-widget[data-hd-family="tactile"][data-hd-type="climate"] .hd-dial-readout > .hd-numeral { font-size: calc(var(--hd-th-d) * 0.13); font-weight: var(--hd-num-weight); color: var(--hd-t-amber); text-shadow: var(--hd-vfd-glow); }
 .hd-widget[data-hd-family="tactile"][data-hd-type="climate"] .hd-dial-readout .hd-num-unit { color: var(--hd-t-amber); }
 .hd-widget[data-hd-family="tactile"][data-hd-type="climate"] .hd-dial-sub { color: var(--hd-t-amber); }
 .hd-widget[data-hd-family="tactile"][data-hd-type="climate"] .hd-dial-sub .hd-numeral { font-weight: var(--hd-num-weight-small); }
-.hd-widget[data-hd-family="tactile"][data-hd-type="climate"][data-hd-stale="true"] .hd-dial-readout :is(.hd-numeral, .hd-dial-sub, .hd-num-unit) { color: color-mix(in srgb, var(--hd-t-amber) 60%, transparent); text-shadow: none; }
+.hd-widget[data-hd-family="tactile"][data-hd-type="climate"][data-hd-stale="true"] .hd-dial-readout .hd-numeral,
+.hd-widget[data-hd-family="tactile"][data-hd-type="climate"][data-hd-stale="true"] .hd-dial-readout .hd-dial-sub,
+.hd-widget[data-hd-family="tactile"][data-hd-type="climate"][data-hd-stale="true"] .hd-dial-readout .hd-num-unit { color: color-mix(in srgb, var(--hd-t-amber) 60%, transparent); text-shadow: none; }
 .hd-widget[data-hd-family="tactile"][data-hd-type="climate"] .hd-dial-ticks { stroke: color-mix(in srgb, var(--hd-t-legend) 65%, transparent); }
 .hd-widget[data-hd-family="tactile"][data-hd-type="climate"] .hd-dial-ticks-major { display: inline; stroke: var(--hd-t-legend); stroke-width: var(--hd-stroke-2); vector-effect: non-scaling-stroke; }
 .hd-widget[data-hd-family="tactile"][data-hd-type="climate"] .hd-dial-numeral { display: inline; fill: var(--hd-t-legend); font: 600 13.5px var(--hd-font-label); text-anchor: middle; dominant-baseline: central; }
@@ -867,7 +976,8 @@
 .hd-widget[data-hd-family="tactile"] .hd-gauge-hub { fill: var(--hd-t-faceink); }
 .hd-widget[data-hd-family="tactile"] .hd-gauge-readout { color: var(--hd-t-faceink); font-weight: var(--hd-num-weight); }
 .hd-widget[data-hd-family="tactile"] .hd-gauge-readout .hd-num-unit { color: var(--hd-t-faceink); }
-.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] :is(.hd-gauge-needle, .hd-gauge-needle-shadow) { display: none; } /* no value, no needle: a dimmed needle (40 %: 1.51:1, 70 %: 2.11:1 on the face) still reads as a reading */
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] .hd-gauge-needle,
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] .hd-gauge-needle-shadow { display: none; } /* no value, no needle: a dimmed needle (40 %: 1.51:1, 70 %: 2.11:1 on the face) still reads as a reading */
 
 /* H7 big temperature readout: amber VFD digits in a black window across the body (right aligned, so a changing value never shifts the box). The title above is the engraved plate. */
 .hd-widget[data-hd-family="tactile"] .hd-vfd { flex: 1 1 auto; display: flex; justify-content: flex-end; align-items: flex-end; box-sizing: border-box; background: var(--hd-t-window); box-shadow: var(--hd-window-shadow); border-radius: var(--hd-radius-control); padding: 5px 10px; }
@@ -896,57 +1006,95 @@
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"] .hd-toggle-thumb { transition: transform var(--hd-dur-toggle) var(--hd-ease-snap); }
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"] .hd-rocker-paddle { transition: transform var(--hd-dur-toggle) var(--hd-ease-snap); }
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"] .hd-rocker-half::before { transition: opacity var(--hd-dur-toggle) var(--hd-ease-snap); }
-  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"] :is(.hd-toggle-led, .hd-rocker-led)::after { transition: opacity var(--hd-dur-led) linear var(--hd-dur-toggle); }
-  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"][data-hd-pending="true"] :is(.hd-toggle-led, .hd-rocker-led)::after { animation: hd-blink 500ms steps(1) infinite; }
+  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"] .hd-toggle-led::after,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"] .hd-rocker-led::after { transition: opacity var(--hd-dur-led) linear var(--hd-dur-toggle); }
+  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"][data-hd-pending="true"] .hd-toggle-led::after,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"][data-hd-pending="true"] .hd-rocker-led::after { animation: hd-blink 500ms steps(1) infinite; }
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"] .hd-dial:not([data-hd-dragging]) .hd-dial-pointer { transition: transform var(--hd-dur-remote) var(--hd-ease-remote); }
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"][data-hd-pending="true"] .hd-dial-dots-lit { animation: hd-blink 500ms steps(1) infinite; }
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"] .hd-dial:not([data-hd-dragging]) .hd-dial-current { transition: transform var(--hd-dur-remote) var(--hd-ease-remote); }
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"] .hd-seg-opt::before, .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"] .hd-seg-opt::after { transition: opacity var(--hd-dur-toggle) var(--hd-ease-snap); }
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"] .hd-lamp-dot::after { transition: opacity var(--hd-dur-led) linear; }
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"][data-hd-pending="true"] .hd-lamp-dot::after { animation: hd-blink 500ms steps(1) infinite; }
-  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"] :is(.hd-gauge-needle, .hd-gauge-needle-shadow) { transition: transform var(--hd-dur-needle-f) var(--hd-ease-needle); }
+  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"] .hd-gauge-needle,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"] .hd-gauge-needle-shadow { transition: transform var(--hd-dur-needle-f) var(--hd-ease-needle); }
 }
 
 /* Unavailable: hollow lamp ring, legends read a dash. */
-.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] :is(.hd-toggle-led, .hd-rocker-led) { background: transparent; box-shadow: inset 0 0 0 var(--hd-stroke-hair) var(--hd-t-muted); }
-.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] :is(.hd-toggle-led, .hd-rocker-led)::after { opacity: 0; }
-.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] :is(.hd-toggle-legend, .hd-rocker-legend, .hd-dial-legend) { font-size: 0; }
-.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] :is(.hd-toggle-legend, .hd-rocker-legend, .hd-dial-legend)::before { content: "—"; font-size: 11px; }
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] .hd-toggle-led,
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] .hd-rocker-led { background: transparent; box-shadow: inset 0 0 0 var(--hd-stroke-hair) var(--hd-t-muted); }
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] .hd-toggle-led::after,
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] .hd-rocker-led::after { opacity: 0; }
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] .hd-toggle-legend,
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] .hd-rocker-legend,
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] .hd-dial-legend { font-size: 0; }
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] .hd-toggle-legend::before,
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] .hd-rocker-legend::before,
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] .hd-dial-legend::before { content: "—"; font-size: 11px; }
 /* Square-corner themes (Amiga, Cyberpunk, Voxel World): cards, bezels and rectangular controls lose their radii; dials, knobs, LEDs and thumbs stay round (--hd-radius-pill). */
 .hd-root[data-hd-corners="square"] .hd-widget[data-hd-family="tactile"] { --hd-radius-card: 0px; --hd-radius-control: 0px; --hd-t-bezel-r: 0px; }
 /* ===== M3 (Task 19): paint of the W1 controls, the light sheet and the P1 states. Structure (sizes, positions, hit areas) lives in primitives.css, widgets.css and page.css; this part only paints.
    Hardware language: domed bakelite keys, slot sliders with steel and bakelite caps, VFD windows for readouts, one pilot LED per control for every state. ===== */
-.hd-widget[data-hd-family="tactile"][data-hd-armed="true"]:not([data-hd-status="error"]) :is(.hd-push[data-hd-variant], .hd-pick, .hd-ltile, .hd-step-value, .hd-slider-thumb, .hd-ct-thumb, .hd-wheel-thumb)::after { background: var(--hd-t-pilot); box-shadow: var(--hd-vfd-glow); } /* armed: amber, whatever else the widget shows */
+.hd-widget[data-hd-family="tactile"][data-hd-armed="true"]:not([data-hd-status="error"]) .hd-push[data-hd-variant]::after,
+.hd-widget[data-hd-family="tactile"][data-hd-armed="true"]:not([data-hd-status="error"]) :where(.hd-pick):not(._):not(._)::after,
+.hd-widget[data-hd-family="tactile"][data-hd-armed="true"]:not([data-hd-status="error"]) :where(.hd-ltile):not(._):not(._)::after,
+.hd-widget[data-hd-family="tactile"][data-hd-armed="true"]:not([data-hd-status="error"]) :where(.hd-step-value):not(._):not(._)::after,
+.hd-widget[data-hd-family="tactile"][data-hd-armed="true"]:not([data-hd-status="error"]) :where(.hd-slider-thumb):not(._):not(._)::after,
+.hd-widget[data-hd-family="tactile"][data-hd-armed="true"]:not([data-hd-status="error"]) :where(.hd-ct-thumb):not(._):not(._)::after,
+.hd-widget[data-hd-family="tactile"][data-hd-armed="true"]:not([data-hd-status="error"]) :where(.hd-wheel-thumb):not(._):not(._)::after { background: var(--hd-t-pilot); box-shadow: var(--hd-vfd-glow); } /* armed: amber, whatever else the widget shows */
 .hd-widget[data-hd-family="tactile"][data-hd-armed="true"] .hd-arm { display: none; } /* armed is the blinking amber LED; the bar is hidden */
 
 /* Keys: push chip (switch push, action button, light power chip), switch tile and picker are domed bakelite; the stepper keys likewise. */
-.hd-widget[data-hd-family="tactile"] :is(.hd-push[data-hd-variant="chip"], .hd-push[data-hd-variant="tile"], .hd-pick, .hd-step) { position: relative; color: var(--hd-t-faceink); background: var(--hd-t-bakelite); border-radius: var(--hd-radius-control); box-shadow: var(--hd-lip), var(--hd-t-edge-low), var(--hd-shadow-cast); }
+.hd-widget[data-hd-family="tactile"] .hd-push[data-hd-variant="chip"],
+.hd-widget[data-hd-family="tactile"] .hd-push[data-hd-variant="tile"],
+.hd-widget[data-hd-family="tactile"] :where(.hd-pick):not(._):not(._),
+.hd-widget[data-hd-family="tactile"] :where(.hd-step):not(._):not(._) { position: relative; color: var(--hd-t-faceink); background: var(--hd-t-bakelite); border-radius: var(--hd-radius-control); box-shadow: var(--hd-lip), var(--hd-t-edge-low), var(--hd-shadow-cast); }
 .hd-widget[data-hd-family="tactile"] .hd-push[data-hd-variant="tile"] { border-radius: var(--hd-t-bezel-r); }
-.hd-widget[data-hd-family="tactile"] :is(.hd-push[data-hd-variant="chip"], .hd-pick) { font: 600 14px / 1 var(--hd-font-label); letter-spacing: var(--hd-label-tracking); text-shadow: var(--hd-t-emboss); }
+.hd-widget[data-hd-family="tactile"] .hd-push[data-hd-variant="chip"],
+.hd-widget[data-hd-family="tactile"] :where(.hd-pick):not(._):not(._) { font: 600 14px / 1 var(--hd-font-label); letter-spacing: var(--hd-label-tracking); text-shadow: var(--hd-t-emboss); }
 .hd-widget[data-hd-family="tactile"] .hd-step { font: 600 20px / 1 var(--hd-font-label); text-shadow: var(--hd-t-emboss); }
 /* Pressed: flat, darker, recessed, no cast shadow (on, open list, held key). */
-.hd-widget[data-hd-family="tactile"] :is(.hd-push[data-hd-variant]:is([aria-checked="true"], [data-hd-on="true"]), .hd-pick[aria-expanded="true"]),
-.hd-widget[data-hd-family="tactile"] :is(.hd-push[data-hd-variant], .hd-step):active:not([aria-disabled="true"]) { background: var(--hd-t-half-down); box-shadow: var(--hd-recess); }
+.hd-widget[data-hd-family="tactile"] :is(.hd-push[data-hd-variant]:is([aria-checked="true"], [data-hd-on="true"])),
+.hd-widget[data-hd-family="tactile"] :where(.hd-pick[aria-expanded="true"]):not(._):not(._):not(._),
+.hd-widget[data-hd-family="tactile"] .hd-push[data-hd-variant]:active:not([aria-disabled="true"]),
+.hd-widget[data-hd-family="tactile"] :where(.hd-step):active:not([aria-disabled="true"]):not(._):not(._) { background: var(--hd-t-half-down); box-shadow: var(--hd-recess); }
 .hd-widget[data-hd-family="tactile"] .hd-step[aria-disabled="true"] { opacity: 0.45; background: var(--hd-t-half-down); box-shadow: var(--hd-recess); }
 .hd-widget[data-hd-family="tactile"][data-hd-readonly="true"] .hd-step[aria-disabled="true"] { opacity: 1; background: var(--hd-t-bakelite); box-shadow: var(--hd-lip), var(--hd-t-edge-low); }
 /* Focus: the M0 ring, and the hardware lifts 1 px. */
-.hd-widget[data-hd-family="tactile"] :is(.hd-push[data-hd-variant], .hd-pick, .hd-step):is(:focus-visible, [data-hd-focus="ring"]) { translate: 0 -1px; box-shadow: 0 0 0 2px var(--hd-focus-gap), 0 0 0 4px var(--hd-focus), var(--hd-lip), var(--hd-t-edge-low), var(--hd-shadow-cast); }
-.hd-widget[data-hd-family="tactile"] :is(.hd-push[data-hd-variant]:is([aria-checked="true"], [data-hd-on="true"]), .hd-pick[aria-expanded="true"]):is(:focus-visible, [data-hd-focus="ring"]) { box-shadow: 0 0 0 2px var(--hd-focus-gap), 0 0 0 4px var(--hd-focus), var(--hd-recess); }
+.hd-widget[data-hd-family="tactile"] .hd-push[data-hd-variant]:is(:focus-visible, [data-hd-focus="ring"]),
+.hd-widget[data-hd-family="tactile"] :where(.hd-pick):is(:focus-visible, [data-hd-focus="ring"]):not(._):not(._),
+.hd-widget[data-hd-family="tactile"] :where(.hd-step):is(:focus-visible, [data-hd-focus="ring"]):not(._):not(._) { translate: 0 -1px; box-shadow: 0 0 0 2px var(--hd-focus-gap), 0 0 0 4px var(--hd-focus), var(--hd-lip), var(--hd-t-edge-low), var(--hd-shadow-cast); }
+.hd-widget[data-hd-family="tactile"] :is(.hd-push[data-hd-variant]:is([aria-checked="true"], [data-hd-on="true"])):is(:focus-visible, [data-hd-focus="ring"]),
+.hd-widget[data-hd-family="tactile"] :where(.hd-pick[aria-expanded="true"]):is(:focus-visible, [data-hd-focus="ring"]):not(._):not(._):not(._) { box-shadow: 0 0 0 2px var(--hd-focus-gap), 0 0 0 4px var(--hd-focus), var(--hd-recess); }
 .hd-widget[data-hd-family="tactile"] .hd-pick > .hd-ico { color: var(--hd-t-faceink); }
 
 /* Pilot LED. Keys carry an unlit dome (::before) and a lit layer (::after); the picker, the stepper readout, the light tile and the thumbs show the lit layer only. The lit layer follows --hd-led:
    green steady on and confirmed, amber pending and armed (blinking under motion, static otherwise), red error (3 blinks). It sits in a corner or on the icon, never over a word. */
-.hd-widget[data-hd-family="tactile"] :is(.hd-push[data-hd-variant="chip"], .hd-push[data-hd-variant="tile"], .hd-ltile)::before { content: ""; position: absolute; z-index: 1; inset-block-start: 6px; inset-inline-end: 6px; inline-size: 6px; block-size: 6px; border-radius: var(--hd-radius-pill); background: var(--hd-t-led-off); box-shadow: 0 0 0 var(--hd-stroke-hair) var(--hd-t-window); pointer-events: none; }
-.hd-widget[data-hd-family="tactile"] :is(.hd-push[data-hd-variant="chip"], .hd-push[data-hd-variant="tile"], .hd-ltile, .hd-step-value)::after { content: ""; position: absolute; z-index: 1; inset-block-start: 6px; inset-inline-end: 6px; inline-size: 6px; block-size: 6px; border-radius: var(--hd-radius-pill); background: var(--hd-t-led); box-shadow: var(--hd-t-led-halo); opacity: 0; pointer-events: none; }
+.hd-widget[data-hd-family="tactile"] .hd-push[data-hd-variant="chip"]::before,
+.hd-widget[data-hd-family="tactile"] .hd-push[data-hd-variant="tile"]::before,
+.hd-widget[data-hd-family="tactile"] :where(.hd-ltile):not(._):not(._)::before { content: ""; position: absolute; z-index: 1; inset-block-start: 6px; inset-inline-end: 6px; inline-size: 6px; block-size: 6px; border-radius: var(--hd-radius-pill); background: var(--hd-t-led-off); box-shadow: 0 0 0 var(--hd-stroke-hair) var(--hd-t-window); pointer-events: none; }
+.hd-widget[data-hd-family="tactile"] .hd-push[data-hd-variant="chip"]::after,
+.hd-widget[data-hd-family="tactile"] .hd-push[data-hd-variant="tile"]::after,
+.hd-widget[data-hd-family="tactile"] :where(.hd-ltile):not(._):not(._)::after,
+.hd-widget[data-hd-family="tactile"] :where(.hd-step-value):not(._):not(._)::after { content: ""; position: absolute; z-index: 1; inset-block-start: 6px; inset-inline-end: 6px; inline-size: 6px; block-size: 6px; border-radius: var(--hd-radius-pill); background: var(--hd-t-led); box-shadow: var(--hd-t-led-halo); opacity: 0; pointer-events: none; }
 .hd-widget[data-hd-family="tactile"] .hd-push[data-hd-variant="tile"]::before, .hd-widget[data-hd-family="tactile"] .hd-push[data-hd-variant="tile"]::after { inset-block-start: 9px; inset-inline-end: 9px; }
 .hd-widget[data-hd-family="tactile"] .hd-step-value { position: relative; }
 .hd-widget[data-hd-family="tactile"] .hd-step-value::after { inset-block-start: 4px; inset-inline-end: 3px; }
 .hd-widget[data-hd-family="tactile"] .hd-pick::after { content: ""; position: absolute; inset-block-start: 50%; inset-inline-end: 17px; inline-size: 6px; block-size: 6px; margin-block-start: -3px; border-radius: var(--hd-radius-pill); background: var(--hd-t-led); box-shadow: var(--hd-t-led-halo); opacity: 0; pointer-events: none; }
 /* A picker under 90 px wide has no chevron column: the label is centred over the whole key, so the LED leaves the middle for the top corner, above the text. */
 @container hd-widget (max-width: 99px) { .hd-widget[data-hd-family="tactile"] .hd-pick::after { inset-block-start: 5px; inset-inline-end: 5px; margin-block-start: 0; } }
-.hd-widget[data-hd-family="tactile"] :is(.hd-slider-thumb, .hd-ct-thumb, .hd-wheel-thumb)::after { content: ""; position: absolute; inset: 0; margin: auto; inline-size: 6px; block-size: 6px; border-radius: var(--hd-radius-pill); background: var(--hd-t-led); box-shadow: var(--hd-t-led-halo); opacity: 0; pointer-events: none; }
-.hd-widget[data-hd-family="tactile"] :is(.hd-push[data-hd-variant], .hd-ltile):is([aria-checked="true"], [data-hd-on="true"])::after { opacity: 1; }
-.hd-widget[data-hd-family="tactile"]:is([data-hd-pending="true"], [data-hd-armed="true"], [data-hd-confirmed="true"], [data-hd-status="error"], [data-hd-tone="crit"]) :is(.hd-push[data-hd-variant], .hd-pick, .hd-ltile, .hd-step-value, .hd-slider-thumb, .hd-ct-thumb, .hd-wheel-thumb)::after { opacity: 1; }
+.hd-widget[data-hd-family="tactile"] .hd-slider-thumb::after,
+.hd-widget[data-hd-family="tactile"] .hd-ct-thumb::after,
+.hd-widget[data-hd-family="tactile"] .hd-wheel-thumb::after { content: ""; position: absolute; inset: 0; margin: auto; inline-size: 6px; block-size: 6px; border-radius: var(--hd-radius-pill); background: var(--hd-t-led); box-shadow: var(--hd-t-led-halo); opacity: 0; pointer-events: none; }
+.hd-widget[data-hd-family="tactile"] .hd-push[data-hd-variant]:is([aria-checked="true"], [data-hd-on="true"])::after,
+.hd-widget[data-hd-family="tactile"] :where(.hd-ltile):is([aria-checked="true"], [data-hd-on="true"]):not(._):not(._)::after { opacity: 1; }
+.hd-widget[data-hd-family="tactile"]:is([data-hd-pending="true"], [data-hd-armed="true"], [data-hd-confirmed="true"], [data-hd-status="error"], [data-hd-tone="crit"]) .hd-push[data-hd-variant]::after,
+.hd-widget[data-hd-family="tactile"]:is([data-hd-pending="true"], [data-hd-armed="true"], [data-hd-confirmed="true"], [data-hd-status="error"], [data-hd-tone="crit"]) :where(.hd-pick):not(._):not(._)::after,
+.hd-widget[data-hd-family="tactile"]:is([data-hd-pending="true"], [data-hd-armed="true"], [data-hd-confirmed="true"], [data-hd-status="error"], [data-hd-tone="crit"]) :where(.hd-ltile):not(._):not(._)::after,
+.hd-widget[data-hd-family="tactile"]:is([data-hd-pending="true"], [data-hd-armed="true"], [data-hd-confirmed="true"], [data-hd-status="error"], [data-hd-tone="crit"]) :where(.hd-step-value):not(._):not(._)::after,
+.hd-widget[data-hd-family="tactile"]:is([data-hd-pending="true"], [data-hd-armed="true"], [data-hd-confirmed="true"], [data-hd-status="error"], [data-hd-tone="crit"]) :where(.hd-slider-thumb):not(._):not(._)::after,
+.hd-widget[data-hd-family="tactile"]:is([data-hd-pending="true"], [data-hd-armed="true"], [data-hd-confirmed="true"], [data-hd-status="error"], [data-hd-tone="crit"]) :where(.hd-ct-thumb):not(._):not(._)::after,
+.hd-widget[data-hd-family="tactile"]:is([data-hd-pending="true"], [data-hd-armed="true"], [data-hd-confirmed="true"], [data-hd-status="error"], [data-hd-tone="crit"]) :where(.hd-wheel-thumb):not(._):not(._)::after { opacity: 1; }
 .hd-widget[data-hd-family="tactile"]:is([data-hd-pending="true"], [data-hd-armed="true"], [data-hd-confirmed="true"], [data-hd-status="error"], [data-hd-tone="crit"]) .hd-pick > .hd-ico { opacity: 0; }
 /* Segmented select: the selected key's pilot follows the state colour as well. */
 .hd-widget[data-hd-family="tactile"][data-hd-type="select"]:is([data-hd-status="error"], [data-hd-tone="crit"]) .hd-seg-opt::after { background: var(--hd-t-led); box-shadow: var(--hd-t-led-halo); }
@@ -971,12 +1119,20 @@
 .hd-widget[data-hd-family="tactile"] .hd-ltile:is(:focus-visible, [data-hd-focus="ring"]) { outline: none; translate: 0 -1px; box-shadow: 0 0 0 2px var(--hd-focus-gap), 0 0 0 4px var(--hd-focus), var(--hd-window-shadow), var(--hd-shadow-cast); }
 
 /* Slider (h and v), fader cap, colour temperature strip, wheel. The slot is a black recess with an amber fill (3:1 against the slot in every scheme and accent); caps are steel (h) and bakelite with grip lines (fader). */
-.hd-widget[data-hd-family="tactile"] :is(.hd-slider-track, .hd-bar-track) { background: var(--hd-sunken); box-shadow: var(--hd-recess), 0 0 0 1px var(--hd-t-hairline); }
-.hd-widget[data-hd-family="tactile"] :is(.hd-slider-fill, .hd-bar-fill, .hd-bar-bulb) { background: var(--hd-t-amber); }
-.hd-widget[data-hd-family="tactile"] :is(.hd-slider-thumb, .hd-ct-thumb) { background: var(--hd-t-steel); box-shadow: var(--hd-lip), var(--hd-shadow-contact); }
+.hd-widget[data-hd-family="tactile"] .hd-slider-track,
+.hd-widget[data-hd-family="tactile"] .hd-bar-track { background: var(--hd-sunken); box-shadow: var(--hd-recess), 0 0 0 1px var(--hd-t-hairline); }
+.hd-widget[data-hd-family="tactile"] .hd-slider-fill,
+.hd-widget[data-hd-family="tactile"] .hd-bar-fill,
+.hd-widget[data-hd-family="tactile"] .hd-bar-bulb { background: var(--hd-t-amber); }
+.hd-widget[data-hd-family="tactile"] .hd-slider-thumb,
+.hd-widget[data-hd-family="tactile"] .hd-ct-thumb { background: var(--hd-t-steel); box-shadow: var(--hd-lip), var(--hd-shadow-contact); }
 .hd-widget[data-hd-family="tactile"] .hd-slider[data-hd-variant="v"] .hd-slider-thumb { border-radius: var(--hd-radius-control); background: var(--hd-t-grip), var(--hd-t-bakelite); box-shadow: var(--hd-lip), var(--hd-t-edge-low), var(--hd-shadow-cast); }
-.hd-widget[data-hd-family="tactile"] :is(.hd-slider, .hd-ct, .hd-wheel)[data-hd-dragging] :is(.hd-slider-thumb, .hd-ct-thumb, .hd-wheel-thumb) { translate: 0 1px; box-shadow: var(--hd-lip), var(--hd-shadow-contact); }
-.hd-widget[data-hd-family="tactile"] :is(.hd-slider, .hd-ct, .hd-wheel):is(:focus-visible, [data-hd-focus="ring"]) :is(.hd-slider-thumb, .hd-ct-thumb, .hd-wheel-thumb) { translate: 0 -1px; }
+.hd-widget[data-hd-family="tactile"] :is(.hd-slider, .hd-ct, .hd-wheel)[data-hd-dragging] .hd-slider-thumb,
+.hd-widget[data-hd-family="tactile"] :is(.hd-slider, .hd-ct, .hd-wheel)[data-hd-dragging] .hd-ct-thumb,
+.hd-widget[data-hd-family="tactile"] :is(.hd-slider, .hd-ct, .hd-wheel)[data-hd-dragging] .hd-wheel-thumb { translate: 0 1px; box-shadow: var(--hd-lip), var(--hd-shadow-contact); }
+.hd-widget[data-hd-family="tactile"] :is(.hd-slider, .hd-ct, .hd-wheel):is(:focus-visible, [data-hd-focus="ring"]) .hd-slider-thumb,
+.hd-widget[data-hd-family="tactile"] :is(.hd-slider, .hd-ct, .hd-wheel):is(:focus-visible, [data-hd-focus="ring"]) .hd-ct-thumb,
+.hd-widget[data-hd-family="tactile"] :is(.hd-slider, .hd-ct, .hd-wheel):is(:focus-visible, [data-hd-focus="ring"]) .hd-wheel-thumb { translate: 0 -1px; }
 .hd-widget[data-hd-family="tactile"] .hd-ct-track { box-shadow: var(--hd-recess), 0 0 0 2px var(--hd-t-window), 0 0 0 3px var(--hd-t-hairline); }
 .hd-widget[data-hd-family="tactile"] .hd-wheel::before { content: ""; position: absolute; inset: -6px; border-radius: var(--hd-radius-pill); background: var(--hd-t-steel); box-shadow: var(--hd-shadow-cast); }
 .hd-widget[data-hd-family="tactile"] .hd-wheel-canvas { box-shadow: 0 0 0 2px var(--hd-t-window); }
@@ -1010,33 +1166,69 @@
 
 /* Light sheet: a steel rim around the panel (the frame), engraved labels, a bakelite close key. */
 .hd-widget[data-hd-family="tactile"][data-kind="moreinfo"] > .hd-frame { box-shadow: var(--hd-t-shadow-card), var(--hd-shadow-cast); }
-.hd-widget[data-hd-family="tactile"][data-kind="moreinfo"] :is(.hd-sub, .hd-foot, .hd-mi-source, .hd-mi-reason) { color: color-mix(in srgb, var(--hd-t-muted) 55%, var(--hd-t-legend)); }
+.hd-widget[data-hd-family="tactile"][data-kind="moreinfo"] .hd-sub,
+.hd-widget[data-hd-family="tactile"][data-kind="moreinfo"] .hd-foot,
+.hd-widget[data-hd-family="tactile"][data-kind="moreinfo"] .hd-mi-source,
+.hd-widget[data-hd-family="tactile"][data-kind="moreinfo"] .hd-mi-reason { color: color-mix(in srgb, var(--hd-t-muted) 55%, var(--hd-t-legend)); }
 .hd-widget[data-hd-family="tactile"] .hd-mi-label { color: color-mix(in srgb, var(--hd-t-muted) 55%, var(--hd-t-legend)); font: 600 12px / 1.3 var(--hd-font-label); letter-spacing: var(--hd-label-tracking); text-shadow: var(--hd-t-emboss); }
 .hd-widget[data-hd-family="tactile"] .hd-sheet-close { border-radius: var(--hd-radius-pill); color: var(--hd-t-faceink); background: var(--hd-t-bakelite); box-shadow: var(--hd-lip), var(--hd-t-edge-low), var(--hd-shadow-cast); }
 .hd-widget[data-hd-family="tactile"] .hd-sheet-close:active { background: var(--hd-t-half-down); box-shadow: var(--hd-recess); }
 .hd-widget[data-hd-family="tactile"] .hd-sheet-close:is(:focus-visible, [data-hd-focus="ring"]) { translate: 0 -1px; box-shadow: 0 0 0 2px var(--hd-focus-gap), 0 0 0 4px var(--hd-focus), var(--hd-lip), var(--hd-t-edge-low), var(--hd-shadow-cast); }
 
 /* State table (Tactile column) for the W1 controls. Unavailable: hollow keys and slots, no wash, no fill, dimmed lens. Read-only: the cast shadow goes (--hd-shadow-cast), the lock badge is structure. */
-.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] :is(.hd-push[data-hd-variant], .hd-pick, .hd-step, .hd-ltile, .hd-sheet-close) { color: var(--hd-t-legend); background: transparent; text-shadow: none; box-shadow: inset 0 0 0 var(--hd-stroke-hair) var(--hd-t-muted); }
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] .hd-push[data-hd-variant],
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] :where(.hd-pick):not(._):not(._),
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] :where(.hd-step):not(._):not(._),
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] :where(.hd-ltile):not(._):not(._),
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] :where(.hd-sheet-close):not(._):not(._) { color: var(--hd-t-legend); background: transparent; text-shadow: none; box-shadow: inset 0 0 0 var(--hd-stroke-hair) var(--hd-t-muted); }
 .hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] .hd-pick > .hd-ico { color: var(--hd-t-legend); }
-.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] :is(.hd-push[data-hd-variant], .hd-ltile)::before { background: transparent; box-shadow: inset 0 0 0 var(--hd-stroke-hair) var(--hd-t-muted); }
-.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] .hd-ltile-wash, .hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] :is(.hd-slider-fill, .hd-bar-fill, .hd-bar-bulb) { display: none; }
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] .hd-push[data-hd-variant]::before,
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] :where(.hd-ltile):not(._):not(._)::before { background: transparent; box-shadow: inset 0 0 0 var(--hd-stroke-hair) var(--hd-t-muted); }
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] .hd-ltile-wash,
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] .hd-slider-fill,
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] .hd-bar-fill,
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] .hd-bar-bulb { display: none; }
 .hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] .hd-ltile > .hd-iconbadge { color: var(--hd-t-legend); background: transparent; box-shadow: inset 0 0 0 var(--hd-stroke-hair) var(--hd-t-muted); }
 .hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] .hd-push[data-hd-variant="tile"] .hd-ico { color: var(--hd-t-legend); background: transparent; box-shadow: none; }
-.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] :is(.hd-slider-thumb, .hd-ct-thumb, .hd-wheel-thumb) { background: transparent; border-color: transparent; box-shadow: inset 0 0 0 var(--hd-stroke-hair) var(--hd-t-muted); }
-.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] :is(.hd-slider-track, .hd-bar-track) { background: transparent; box-shadow: inset 0 0 0 var(--hd-stroke-hair) var(--hd-t-muted); }
-.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] :is(.hd-push[data-hd-variant], .hd-pick, .hd-ltile, .hd-step-value, .hd-slider-thumb, .hd-ct-thumb, .hd-wheel-thumb)::after { opacity: 0; }
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] .hd-slider-thumb,
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] .hd-ct-thumb,
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] .hd-wheel-thumb { background: transparent; border-color: transparent; box-shadow: inset 0 0 0 var(--hd-stroke-hair) var(--hd-t-muted); }
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] .hd-slider-track,
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] .hd-bar-track { background: transparent; box-shadow: inset 0 0 0 var(--hd-stroke-hair) var(--hd-t-muted); }
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] .hd-push[data-hd-variant]::after,
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] :where(.hd-pick):not(._):not(._)::after,
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] :where(.hd-ltile):not(._):not(._)::after,
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] :where(.hd-step-value):not(._):not(._)::after,
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] :where(.hd-slider-thumb):not(._):not(._)::after,
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] :where(.hd-ct-thumb):not(._):not(._)::after,
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] :where(.hd-wheel-thumb):not(._):not(._)::after { opacity: 0; }
 
 /* Motion (gate selector only; transform and opacity only): pending and armed blink the LED at 2 Hz, an error blinks it three times; a confirmed LED stays lit. */
 @media (prefers-reduced-motion: no-preference) {
-  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"]:is([data-hd-pending="true"], [data-hd-armed="true"]) :is(.hd-push[data-hd-variant], .hd-pick, .hd-ltile, .hd-step-value, .hd-slider-thumb, .hd-ct-thumb, .hd-wheel-thumb)::after { animation: hd-blink 500ms steps(1) infinite; }
-  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"][data-hd-status="error"]:not([data-hd-pending="true"], [data-hd-armed="true"]) :is(.hd-push[data-hd-variant], .hd-pick, .hd-ltile, .hd-step-value, .hd-slider-thumb, .hd-ct-thumb, .hd-wheel-thumb)::after { animation: hd-blink 500ms steps(1) 3; }
+  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"]:is([data-hd-pending="true"], [data-hd-armed="true"]) .hd-push[data-hd-variant]::after,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"]:is([data-hd-pending="true"], [data-hd-armed="true"]) :where(.hd-pick):not(._):not(._)::after,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"]:is([data-hd-pending="true"], [data-hd-armed="true"]) :where(.hd-ltile):not(._):not(._)::after,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"]:is([data-hd-pending="true"], [data-hd-armed="true"]) :where(.hd-step-value):not(._):not(._)::after,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"]:is([data-hd-pending="true"], [data-hd-armed="true"]) :where(.hd-slider-thumb):not(._):not(._)::after,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"]:is([data-hd-pending="true"], [data-hd-armed="true"]) :where(.hd-ct-thumb):not(._):not(._)::after,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"]:is([data-hd-pending="true"], [data-hd-armed="true"]) :where(.hd-wheel-thumb):not(._):not(._)::after { animation: hd-blink 500ms steps(1) infinite; }
+  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"][data-hd-status="error"]:not([data-hd-pending="true"], [data-hd-armed="true"]) .hd-push[data-hd-variant]::after,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"][data-hd-status="error"]:not([data-hd-pending="true"], [data-hd-armed="true"]) :where(.hd-pick):not(._):not(._)::after,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"][data-hd-status="error"]:not([data-hd-pending="true"], [data-hd-armed="true"]) :where(.hd-ltile):not(._):not(._)::after,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"][data-hd-status="error"]:not([data-hd-pending="true"], [data-hd-armed="true"]) :where(.hd-step-value):not(._):not(._)::after,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"][data-hd-status="error"]:not([data-hd-pending="true"], [data-hd-armed="true"]) :where(.hd-slider-thumb):not(._):not(._)::after,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"][data-hd-status="error"]:not([data-hd-pending="true"], [data-hd-armed="true"]) :where(.hd-ct-thumb):not(._):not(._)::after,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"][data-hd-status="error"]:not([data-hd-pending="true"], [data-hd-armed="true"]) :where(.hd-wheel-thumb):not(._):not(._)::after { animation: hd-blink 500ms steps(1) 3; }
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="tactile"][data-hd-type="select"]:is([data-hd-pending="true"], [data-hd-armed="true"]) .hd-seg-opt[aria-checked="true"]::after { animation: hd-blink 500ms steps(1) infinite; }
 }
 .hd-widget[data-hd-family="tactile"] .hd-slider[data-hd-variant="v"] .hd-slider-thumb::after { inset-inline: auto 6px; margin-inline: 0; } /* the fader cap keeps its LED beside the grip lines */
-.hd-widget[data-hd-family="tactile"] :is(.hd-push[data-hd-variant="chip"], .hd-pick) { background: linear-gradient(180deg, color-mix(in srgb, var(--hd-t-faceink-d) var(--hd-t-spec), transparent), transparent 55%), var(--hd-t-bakelite-c); } /* wide keys: a top-lit sheen instead of the round specular spot */
-.hd-widget[data-hd-family="tactile"] :is(.hd-push[data-hd-variant]:is([aria-checked="true"], [data-hd-on="true"]), .hd-pick[aria-expanded="true"]), .hd-widget[data-hd-family="tactile"] .hd-push[data-hd-variant]:active:not([aria-disabled="true"]) { background: var(--hd-t-half-down); }
-.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] :is(.hd-push[data-hd-variant], .hd-pick) { background: transparent; }
+.hd-widget[data-hd-family="tactile"] .hd-push[data-hd-variant="chip"],
+.hd-widget[data-hd-family="tactile"] :where(.hd-pick):not(._):not(._) { background: linear-gradient(180deg, color-mix(in srgb, var(--hd-t-faceink-d) var(--hd-t-spec), transparent), transparent 55%), var(--hd-t-bakelite-c); } /* wide keys: a top-lit sheen instead of the round specular spot */
+.hd-widget[data-hd-family="tactile"] :is(.hd-push[data-hd-variant]:is([aria-checked="true"], [data-hd-on="true"])),
+.hd-widget[data-hd-family="tactile"] :where(.hd-pick[aria-expanded="true"]):not(._):not(._):not(._),
+.hd-widget[data-hd-family="tactile"] .hd-push[data-hd-variant]:active:not([aria-disabled="true"]) { background: var(--hd-t-half-down); }
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] .hd-push[data-hd-variant],
+.hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] :where(.hd-pick):not(._):not(._) { background: transparent; }
 .hd-widget[data-hd-family="tactile"][data-kind="moreinfo"] > .hd-frame { box-shadow: 0 0 0 var(--hd-stroke-hair) var(--hd-t-knurl-a), var(--hd-t-shadow-card), var(--hd-shadow-cast); } /* a dark outer edge so the steel rim reads on the light panel too */
 .hd-pop-layer > .hd-sheet.hd-widget[data-hd-family="tactile"][data-kind="listbox"] { box-shadow: 0 0 0 var(--hd-stroke-hair) var(--hd-t-knurl-a), var(--hd-t-shadow-card), var(--hd-shadow-cast); }
 /* Gate W-T r1. T-1: in the dark scheme a pressed (on) key lights its legend and icon amber and glows from inside, so on differs from off in luminance, not only by the LED. */
@@ -1045,7 +1237,9 @@
 .hd-root[data-hd-scheme="dark"] .hd-widget[data-hd-family="tactile"] .hd-push[data-hd-variant="tile"][aria-checked="true"] { box-shadow: var(--hd-recess), inset 0 0 18px color-mix(in srgb, var(--hd-t-amber) 28%, transparent); }
 .hd-root[data-hd-scheme="dark"] .hd-widget[data-hd-family="tactile"][data-hd-type="select"] .hd-seg-opt[aria-checked="true"] { color: var(--hd-t-vfd); text-shadow: var(--hd-vfd-glow); }
 .hd-root[data-hd-scheme="dark"] .hd-widget[data-hd-family="tactile"][data-hd-type="select"] .hd-seg-opt[aria-checked="true"]::before { box-shadow: var(--hd-recess), inset 0 0 12px color-mix(in srgb, var(--hd-t-amber) 28%, transparent); }
-.hd-root[data-hd-scheme="dark"] .hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] :is(.hd-push[data-hd-variant="chip"], .hd-pick, .hd-push[data-hd-variant="tile"]) { color: var(--hd-t-legend); text-shadow: none; box-shadow: inset 0 0 0 var(--hd-stroke-hair) var(--hd-t-muted); }
+.hd-root[data-hd-scheme="dark"] .hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] .hd-push[data-hd-variant="chip"],
+.hd-root[data-hd-scheme="dark"] .hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] :where(.hd-pick):not(._):not(._),
+.hd-root[data-hd-scheme="dark"] .hd-widget[data-hd-family="tactile"][data-hd-status="unavailable"] .hd-push[data-hd-variant="tile"] { color: var(--hd-t-legend); text-shadow: none; box-shadow: inset 0 0 0 var(--hd-stroke-hair) var(--hd-t-muted); }
 .hd-root[data-hd-scheme="dark"] .hd-widget[data-hd-family="tactile"][data-hd-type="select"][data-hd-status="unavailable"] .hd-seg-opt[aria-checked="true"] { color: var(--hd-t-legend); text-shadow: none; }
 /* T-2: in the dark scheme the steel rims are a tonal brushed bezel (lit top left, no brighter than a widget edge highlight), not bright white. */
 .hd-root[data-hd-scheme="dark"] .hd-widget[data-hd-family="tactile"][data-kind="moreinfo"] > .hd-frame::after, .hd-root[data-hd-scheme="dark"] .hd-pop-layer > .hd-sheet.hd-widget[data-hd-family="tactile"][data-kind="listbox"]::after, .hd-root[data-hd-scheme="dark"] .hd-widget[data-hd-family="tactile"] .hd-wheel::before { background: linear-gradient(135deg, color-mix(in srgb, var(--hd-t-knurl-b) 80%, var(--hd-t-faceink-d)), var(--hd-t-knurl-b) 35%, var(--hd-t-knurl-a) 70%, color-mix(in srgb, var(--hd-t-knurl-a) 85%, var(--hd-t-knurl-b))); }
@@ -1083,11 +1277,18 @@
 .hd-widget[data-hd-family="minimal"] { color: var(--hd-ink); --hd-shake: 4px; } /* the error cue shakes 4 px (structure animation) */
 .hd-widget[data-hd-family="minimal"] .hd-head > .hd-icon { display: none; } /* the title already names the thing: no icon, so label, numeral and state share one left edge (M5) */
 .hd-widget[data-hd-family="minimal"] .hd-numeral .hd-num-unit { font-weight: 400; color: var(--hd-ink-muted); }
-.hd-widget[data-hd-family="minimal"] :is(.hd-dial-readout > .hd-numeral, .hd-gauge-readout .hd-numeral, .hd-tread .hd-numeral, .hd-body > .hd-numeral) { font-weight: var(--hd-num-weight); letter-spacing: var(--hd-num-tracking); }
+.hd-widget[data-hd-family="minimal"] :is(.hd-dial-readout > .hd-numeral),
+.hd-widget[data-hd-family="minimal"] :is(.hd-gauge-readout .hd-numeral),
+.hd-widget[data-hd-family="minimal"] :is(.hd-tread .hd-numeral),
+.hd-widget[data-hd-family="minimal"] :is(.hd-body > .hd-numeral) { font-weight: var(--hd-num-weight); letter-spacing: var(--hd-num-tracking); }
 
 /* Shared state language, Minimal column. Unavailable: every ink is the muted ink, 4.5:1 (the faint ink measured 2.57:1; the dashed border is in widgets.css). Readonly: lock badge only. Alert: triangle badge (widgets.css) and the value in alert ink, no ring. */
 .hd-widget[data-hd-family="minimal"][data-hd-status="unavailable"] { --hd-ink: var(--hd-ink-muted); }
-.hd-widget[data-hd-family="minimal"][data-hd-tone="crit"] :is(.hd-dial-readout > .hd-numeral, .hd-gauge-readout .hd-numeral, .hd-tread .hd-numeral, .hd-body > .hd-numeral, .hd-tread .hd-seg7) { color: var(--hd-alert-ink); }
+.hd-widget[data-hd-family="minimal"][data-hd-tone="crit"] :is(.hd-dial-readout > .hd-numeral),
+.hd-widget[data-hd-family="minimal"][data-hd-tone="crit"] :is(.hd-gauge-readout .hd-numeral),
+.hd-widget[data-hd-family="minimal"][data-hd-tone="crit"] :is(.hd-tread .hd-numeral),
+.hd-widget[data-hd-family="minimal"][data-hd-tone="crit"] :is(.hd-body > .hd-numeral),
+.hd-widget[data-hd-family="minimal"][data-hd-tone="crit"] :is(.hd-tread .hd-seg7) { color: var(--hd-alert-ink); }
 
 /* H1 toggle switch (pill): 1.5 px ink outline and an ink thumb, filled ink with a surface thumb when on. */
 .hd-widget[data-hd-family="minimal"] .hd-toggle { --hd-tgl-inset: 6px; --hd-m-ring: var(--hd-ink); }
@@ -1131,7 +1332,8 @@
 /* H4 thermostat dial: the active segment (current to target) is a 3 px line in the action colour; no ticks. */
 .hd-widget[data-hd-family="minimal"][data-hd-type="climate"] .hd-dial-arc { display: none; }
 .hd-widget[data-hd-family="minimal"] .hd-dial-active { stroke: var(--hd-act); stroke-width: var(--hd-m-arc-u); stroke-linecap: butt; }
-@supports (width: calc(1px / 1px)) { .hd-widget[data-hd-family="minimal"] :is(.hd-dial-arc, .hd-dial-active) { stroke-width: calc(var(--hd-m-arc-w) * 200 / var(--hd-m-d)); } }
+@supports (width: calc(1px / 1px)) { .hd-widget[data-hd-family="minimal"] .hd-dial-arc,
+.hd-widget[data-hd-family="minimal"] .hd-dial-active { stroke-width: calc(var(--hd-m-arc-w) * 200 / var(--hd-m-d)); } }
 .hd-widget[data-hd-family="minimal"] .hd-dial-marker { fill: var(--hd-ink-muted); }
 .hd-widget[data-hd-family="minimal"] .hd-dial-action { display: block; color: var(--hd-ink-muted); }
 .hd-widget[data-hd-family="minimal"] .hd-dial-sub { color: var(--hd-ink-muted); }
@@ -1171,7 +1373,8 @@
 .hd-widget[data-hd-family="minimal"] .hd-num-trend { color: var(--hd-ink-muted); }
 
 /* H8 sensor tile with sparkline: a 1.25 px ink line and an end dot; no area, no halo, no grid. */
-.hd-widget[data-hd-family="minimal"] :is(.hd-spark-fill, .hd-spark-area) { display: none; } /* without fade the module appends the area to the plot itself */
+.hd-widget[data-hd-family="minimal"] .hd-spark-fill,
+.hd-widget[data-hd-family="minimal"] .hd-spark-area { display: none; } /* without fade the module appends the area to the plot itself */
 .hd-widget[data-hd-family="minimal"] .hd-spark-line { fill: none; stroke: var(--hd-ink); stroke-width: var(--hd-m-spark-w); stroke-linejoin: round; stroke-linecap: round; }
 .hd-widget[data-hd-family="minimal"] .hd-spark-last { fill: var(--hd-ink); }
 
@@ -1183,10 +1386,12 @@
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="minimal"][data-hd-pending="true"] .hd-toggle-thumb::after,
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="minimal"][data-hd-pending="true"] .hd-dial::after { animation: hd-spin 1.2s linear infinite; }
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="minimal"] .hd-dial:not([data-hd-dragging]) .hd-dial-arc { transition: stroke-dasharray var(--hd-dur-remote) var(--hd-ease-remote); }
-  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="minimal"] .hd-dial:not([data-hd-dragging]) :is(.hd-dial-handle, .hd-dial-current) { transition: transform var(--hd-dur-remote) var(--hd-ease-remote); }
+  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="minimal"] .hd-dial:not([data-hd-dragging]) .hd-dial-handle,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="minimal"] .hd-dial:not([data-hd-dragging]) .hd-dial-current { transition: transform var(--hd-dur-remote) var(--hd-ease-remote); }
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="minimal"] .hd-dial-active { transition: opacity var(--hd-dur-xfade) var(--hd-ease-standard); }
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="minimal"] .hd-seg-indicator { transition: transform var(--hd-dur-fill) var(--hd-ease-standard); }
-  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="minimal"] :is(.hd-gauge-needle, .hd-gauge-needle-shadow) { transition: transform var(--hd-dur-needle-f) var(--hd-ease-standard); }
+  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="minimal"] .hd-gauge-needle,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="minimal"] .hd-gauge-needle-shadow { transition: transform var(--hd-dur-needle-f) var(--hd-ease-standard); }
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="minimal"] .hd-gauge-arc { transition: stroke-dasharray var(--hd-dur-remote) var(--hd-ease-remote); }
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="minimal"] .hd-gauge-arc-zone { transition: stroke-dasharray var(--hd-dur-remote) var(--hd-ease-remote), opacity var(--hd-dur-zone) var(--hd-ease-standard); }
 }
@@ -1246,12 +1451,19 @@
 
 /* Slider (h and v), the fader cap, the colour temperature strip and the wheel. The track is a 2 px ink line, the fill is the 6 px value bar (the value colour pulled toward the ink, 3:1 on the card in every
    scheme and accent), the thumb is an ink dot with a ring of the card colour; the fader cap is an outlined rectangle with one grip line. */
-.hd-widget[data-hd-family="minimal"] :is(.hd-slider-track, .hd-bar-track) { background: transparent; border-radius: 0; }
-.hd-widget[data-hd-family="minimal"] :is(.hd-slider-track, .hd-bar-track)::before { content: ""; position: absolute; inset-inline: 0; inset-block-start: 50%; block-size: var(--hd-stroke-2); margin-block-start: calc(var(--hd-stroke-2) / -2); background: color-mix(in srgb, var(--hd-track-line) 30%, transparent); }
-.hd-widget[data-hd-family="minimal"] :is(.hd-slider[data-hd-variant="v"] .hd-slider-track, .hd-bar[data-hd-variant="v"] .hd-bar-track)::before { inset-inline: auto; inset-block: 0; inset-inline-start: 50%; inline-size: var(--hd-stroke-2); block-size: auto; margin-block-start: 0; margin-inline-start: calc(var(--hd-stroke-2) / -2); }
-.hd-widget[data-hd-family="minimal"] :is(.hd-slider-fill, .hd-bar-fill, .hd-bar-bulb) { border-radius: 0; background: color-mix(in srgb, var(--hd-value-colour) 45%, var(--hd-ink)); }
-.hd-widget[data-hd-family="minimal"] :is(.hd-slider-thumb, .hd-ct-thumb)::before { content: ""; position: absolute; box-sizing: border-box; inset: 0; margin: auto; inline-size: calc(var(--hd-m-dot-r) * 2px); block-size: calc(var(--hd-m-dot-r) * 2px); border-radius: var(--hd-radius-pill); background: var(--hd-thumb); box-shadow: 0 0 0 3px var(--hd-surface-solid); }
-.hd-widget[data-hd-family="minimal"] :is(.hd-slider, .hd-ct)[data-hd-dragging] :is(.hd-slider-thumb, .hd-ct-thumb)::before { scale: 1.25; }
+.hd-widget[data-hd-family="minimal"] .hd-slider-track,
+.hd-widget[data-hd-family="minimal"] .hd-bar-track { background: transparent; border-radius: 0; }
+.hd-widget[data-hd-family="minimal"] .hd-slider-track::before,
+.hd-widget[data-hd-family="minimal"] .hd-bar-track::before { content: ""; position: absolute; inset-inline: 0; inset-block-start: 50%; block-size: var(--hd-stroke-2); margin-block-start: calc(var(--hd-stroke-2) / -2); background: color-mix(in srgb, var(--hd-track-line) 30%, transparent); }
+.hd-widget[data-hd-family="minimal"] :is(.hd-slider[data-hd-variant="v"] .hd-slider-track)::before,
+.hd-widget[data-hd-family="minimal"] :is(.hd-bar[data-hd-variant="v"] .hd-bar-track)::before { inset-inline: auto; inset-block: 0; inset-inline-start: 50%; inline-size: var(--hd-stroke-2); block-size: auto; margin-block-start: 0; margin-inline-start: calc(var(--hd-stroke-2) / -2); }
+.hd-widget[data-hd-family="minimal"] .hd-slider-fill,
+.hd-widget[data-hd-family="minimal"] .hd-bar-fill,
+.hd-widget[data-hd-family="minimal"] .hd-bar-bulb { border-radius: 0; background: color-mix(in srgb, var(--hd-value-colour) 45%, var(--hd-ink)); }
+.hd-widget[data-hd-family="minimal"] .hd-slider-thumb::before,
+.hd-widget[data-hd-family="minimal"] .hd-ct-thumb::before { content: ""; position: absolute; box-sizing: border-box; inset: 0; margin: auto; inline-size: calc(var(--hd-m-dot-r) * 2px); block-size: calc(var(--hd-m-dot-r) * 2px); border-radius: var(--hd-radius-pill); background: var(--hd-thumb); box-shadow: 0 0 0 3px var(--hd-surface-solid); }
+.hd-widget[data-hd-family="minimal"] :is(.hd-slider, .hd-ct)[data-hd-dragging] .hd-slider-thumb::before,
+.hd-widget[data-hd-family="minimal"] :is(.hd-slider, .hd-ct)[data-hd-dragging] .hd-ct-thumb::before { scale: 1.25; }
 .hd-widget[data-hd-family="minimal"] .hd-slider[data-hd-variant="v"] .hd-slider-thumb { background: var(--hd-surface-solid); border: var(--hd-stroke-1) solid var(--hd-track-line); border-radius: var(--hd-m-rect-r); }
 .hd-widget[data-hd-family="minimal"] .hd-slider[data-hd-variant="v"] .hd-slider-thumb::before { inline-size: 14px; block-size: var(--hd-stroke-2); border-radius: 0; box-shadow: none; }
 .hd-widget[data-hd-family="minimal"] .hd-slider[data-hd-variant="v"][data-hd-dragging] .hd-slider-thumb { background: var(--hd-track-fill); }
@@ -1260,11 +1472,17 @@
 .hd-widget[data-hd-family="minimal"] .hd-wheel-canvas { box-shadow: 0 0 0 var(--hd-stroke-hair) var(--hd-ink); }
 .hd-widget[data-hd-family="minimal"] .hd-wheel-thumb { background: var(--hd-wheel-colour, var(--hd-thumb)); border: var(--hd-stroke-2) solid var(--hd-ink); box-shadow: 0 0 0 var(--hd-stroke-2) var(--hd-surface-solid); }
 .hd-widget[data-hd-family="minimal"] .hd-wheel[data-hd-dragging] .hd-wheel-thumb { scale: 1.25; }
-.hd-widget[data-hd-family="minimal"] :is(.hd-slider-thumb, .hd-ct-thumb, .hd-wheel-thumb)::after { content: ""; position: absolute; box-sizing: border-box; inset: -4px; border-radius: var(--hd-radius-pill); box-shadow: inset 0 0 0 var(--hd-stroke-hair) var(--hd-ink); -webkit-mask: var(--hd-arc-mask-75); mask: var(--hd-arc-mask-75); opacity: 0; pointer-events: none; }
+.hd-widget[data-hd-family="minimal"] .hd-slider-thumb::after,
+.hd-widget[data-hd-family="minimal"] .hd-ct-thumb::after,
+.hd-widget[data-hd-family="minimal"] .hd-wheel-thumb::after { content: ""; position: absolute; box-sizing: border-box; inset: -4px; border-radius: var(--hd-radius-pill); box-shadow: inset 0 0 0 var(--hd-stroke-hair) var(--hd-ink); -webkit-mask: var(--hd-arc-mask-75); mask: var(--hd-arc-mask-75); opacity: 0; pointer-events: none; }
 .hd-widget[data-hd-family="minimal"] .hd-slider[data-hd-variant="v"] .hd-slider-thumb::after { inset: 0; margin: auto; inline-size: 16px; block-size: 16px; }
-.hd-widget[data-hd-family="minimal"][data-hd-pending="true"] :is(.hd-slider-thumb, .hd-ct-thumb, .hd-wheel-thumb)::after { opacity: 1; }
+.hd-widget[data-hd-family="minimal"][data-hd-pending="true"] .hd-slider-thumb::after,
+.hd-widget[data-hd-family="minimal"][data-hd-pending="true"] .hd-ct-thumb::after,
+.hd-widget[data-hd-family="minimal"][data-hd-pending="true"] .hd-wheel-thumb::after { opacity: 1; }
 .hd-widget[data-hd-family="minimal"][data-hd-pending="true"] .hd-slider[data-hd-variant="v"] .hd-slider-thumb::before { opacity: 0; }
-.hd-widget[data-hd-family="minimal"] :is(.hd-pick, .hd-stepper .hd-step, .hd-step-value) { position: relative; }
+.hd-widget[data-hd-family="minimal"] :where(.hd-pick):not(._):not(._),
+.hd-widget[data-hd-family="minimal"] :is(.hd-stepper .hd-step),
+.hd-widget[data-hd-family="minimal"] :where(.hd-step-value):not(._):not(._) { position: relative; }
 
 /* Picker (select list trigger): a hairline field; the chevron is muted; an open list takes the ink outline. */
 .hd-widget[data-hd-family="minimal"] .hd-pick { color: var(--hd-ink); background: transparent; border: var(--hd-stroke-hair) solid var(--hd-ink-muted); border-radius: var(--hd-m-rect-r); font-weight: 500; }
@@ -1314,18 +1532,35 @@
 .hd-widget[data-hd-family="minimal"] .hd-mi-label { font-weight: var(--hd-label-weight); }
 
 /* State table, Minimal column. Unavailable: the ink is the muted ink (above), keys and fields are hollow with a dashed outline, no wash, no fill, hollow dots. Read-only: the lock badge only. */
-.hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-status="unavailable"] :is(.hd-push[data-hd-variant="chip"], .hd-pick, .hd-stepper .hd-step) { color: var(--hd-ink); background: transparent; border-style: dashed; border-color: var(--hd-ink-muted); }
+.hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-status="unavailable"] .hd-push[data-hd-variant="chip"],
+.hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-status="unavailable"] :where(.hd-pick):not(._):not(._),
+.hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-status="unavailable"] :is(.hd-stepper .hd-step) { color: var(--hd-ink); background: transparent; border-style: dashed; border-color: var(--hd-ink-muted); }
 .hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-status="unavailable"] .hd-push[data-hd-variant="tile"][aria-checked] { background: transparent; }
 .hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-status="unavailable"] .hd-push[data-hd-variant="tile"][aria-checked] .hd-ico { color: var(--hd-ink); background: transparent; box-shadow: 0 0 0 6px var(--hd-surface-solid), 0 0 0 calc(6px + var(--hd-stroke-1)) var(--hd-ink-muted); }
-.hd-widget[data-hd-family="minimal"][data-hd-status="unavailable"] :is(.hd-ltile-wash, .hd-slider-fill, .hd-bar-fill, .hd-bar-bulb) { display: none; }
+.hd-widget[data-hd-family="minimal"][data-hd-status="unavailable"] .hd-ltile-wash,
+.hd-widget[data-hd-family="minimal"][data-hd-status="unavailable"] .hd-slider-fill,
+.hd-widget[data-hd-family="minimal"][data-hd-status="unavailable"] .hd-bar-fill,
+.hd-widget[data-hd-family="minimal"][data-hd-status="unavailable"] .hd-bar-bulb { display: none; }
 .hd-widget[data-hd-family="minimal"][data-hd-status="unavailable"] .hd-ltile > .hd-iconbadge { color: var(--hd-ink); background: transparent; }
-.hd-widget[data-hd-family="minimal"][data-hd-status="unavailable"] :is(.hd-slider-thumb, .hd-ct-thumb)::before { background: var(--hd-surface-solid); border: var(--hd-stroke-1) solid var(--hd-ink); }
+.hd-widget[data-hd-family="minimal"][data-hd-status="unavailable"] .hd-slider-thumb::before,
+.hd-widget[data-hd-family="minimal"][data-hd-status="unavailable"] .hd-ct-thumb::before { background: var(--hd-surface-solid); border: var(--hd-stroke-1) solid var(--hd-ink); }
 .hd-widget[data-hd-family="minimal"][data-hd-status="unavailable"] .hd-wheel-thumb { background: var(--hd-surface-solid); }
-.hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-status="unavailable"] :is(.hd-push[data-hd-variant], .hd-pick, .hd-step-value, .hd-seg-indicator)::after { opacity: 0; }
+.hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-status="unavailable"] .hd-push[data-hd-variant]::after,
+.hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-status="unavailable"] :where(.hd-pick):not(._):not(._)::after,
+.hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-status="unavailable"] :where(.hd-step-value):not(._):not(._)::after,
+.hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-status="unavailable"] :where(.hd-seg-indicator):not(._):not(._)::after { opacity: 0; }
 
 /* Motion (gate selector only; transform and opacity only). The busy ring turns once per 1.2 s; reduced and none keep it still. */
 @media (prefers-reduced-motion: no-preference) {
-  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-pending="true"] :is(.hd-push[data-hd-variant], .hd-pick, .hd-step-value, .hd-ltile, .hd-ltile > .hd-iconbadge, .hd-slider-thumb, .hd-ct-thumb, .hd-wheel-thumb, .hd-seg-indicator)::after { animation: hd-spin 1.2s linear infinite; }
+  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-pending="true"] .hd-push[data-hd-variant]::after,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-pending="true"] :where(.hd-pick):not(._):not(._)::after,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-pending="true"] :where(.hd-step-value):not(._):not(._)::after,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-pending="true"] :where(.hd-ltile):not(._):not(._)::after,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-pending="true"] :is(.hd-ltile > .hd-iconbadge)::after,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-pending="true"] :where(.hd-slider-thumb):not(._):not(._)::after,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-pending="true"] :where(.hd-ct-thumb):not(._):not(._)::after,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-pending="true"] :where(.hd-wheel-thumb):not(._):not(._)::after,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="minimal"]:not([data-hd-type="climate"])[data-hd-pending="true"] :where(.hd-seg-indicator):not(._):not(._)::after { animation: hd-spin 1.2s linear infinite; }
 }
 
 /* ui/css/homedash-family-instrument.css */
@@ -1396,7 +1631,8 @@
 /* Pending, static form (outside the motion gate, so motion none and reduced still show it): the one lit element of the control sits at half light. The motion block replaces it by the blink. */
 .hd-widget[data-hd-family="instrument"][data-hd-pending="true"] .hd-rocker[aria-checked="true"] .hd-rocker-half[data-half="on"]::after,
 .hd-widget[data-hd-family="instrument"][data-hd-pending="true"] .hd-rocker[aria-checked="false"] .hd-rocker-half[data-half="off"]::after { opacity: 0.5; }
-.hd-widget[data-hd-family="instrument"][data-hd-pending="true"] :is(.hd-dial-lead, .hd-gauge-lead) { opacity: 0.5; }
+.hd-widget[data-hd-family="instrument"][data-hd-pending="true"] .hd-dial-lead,
+.hd-widget[data-hd-family="instrument"][data-hd-pending="true"] .hd-gauge-lead { opacity: 0.5; }
 /* The climate readout is text and keeps full strength (a dimmed readout drops below 4.5:1): its static pending form is a dashed hairline box in the HUD tint, which the blink replaces. */
 .hd-widget[data-hd-family="instrument"][data-hd-type="climate"][data-hd-pending="true"] .hd-dial-readout > .hd-seg7 { outline: var(--hd-stroke-hair) dashed var(--hd-i-hud); outline-offset: 3px; }
 
@@ -1484,7 +1720,7 @@
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"] .hd-dial-readout[data-hd-tick="b"] { animation: hd-flash-b var(--hd-dur-flash) linear; }
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"] .hd-seg-indicator { transition: transform var(--hd-dur-fill) var(--hd-ease-toggle); }
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"] .hd-dial-active { transition: opacity var(--hd-dur-xfade) var(--hd-ease-toggle); }
-  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"] .hd-dial:not([data-hd-dragging]) :is(.hd-dial-current) { transition: transform var(--hd-dur-remote) var(--hd-ease-remote); }
+  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"] .hd-dial:not([data-hd-dragging]) .hd-dial-current { transition: transform var(--hd-dur-remote) var(--hd-ease-remote); }
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-pending="true"] .hd-toggle-track::after,
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-pending="true"] .hd-rocker-half::after,
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-pending="true"] .hd-dial-lead,
@@ -1543,7 +1779,8 @@
 .hd-widget[data-hd-family="instrument"][data-hd-type="entity"] .hd-tile > .hd-iconbadge { color: var(--hd-i-val); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"] :is(.hd-gauge-needle, .hd-gauge-needle-shadow) { transition: transform var(--hd-dur-needle-f) var(--hd-ease-needle); }
+  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"] .hd-gauge-needle,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"] .hd-gauge-needle-shadow { transition: transform var(--hd-dur-needle-f) var(--hd-ease-needle); }
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"] :is(.hd-tread, .hd-body > .hd-seg7)[data-hd-tick="a"] { animation: hd-dip-a var(--hd-dur-dip) var(--hd-ease-hud); }
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"] :is(.hd-tread, .hd-body > .hd-seg7)[data-hd-tick="b"] { animation: hd-dip-b var(--hd-dur-dip) var(--hd-ease-hud); }
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-pending="true"] .hd-gauge-lead { animation: hd-blink calc(4 * var(--hd-dur-chase)) steps(1) infinite; }
@@ -1563,7 +1800,8 @@
 /* Round 1. NO DATA: the sensor tile keeps its body in the grid (the spark is positioned against the frame), the other heroes centre the box in the body. */
 .hd-widget[data-hd-family="instrument"][data-hd-status="unavailable"][data-hd-type="sensor"] .hd-body::after { position: static; translate: none; grid-area: 1 / 1; place-self: center; }
 /* The needle has no tail (as Minimal): shape and glow are cut at the hub, in their own box, so the cut turns with the needle (88 up, 24 down of 112 units). */
-.hd-widget[data-hd-family="instrument"] :is(.hd-gauge-needle-shape, .hd-gauge-needle-glow) { clip-path: inset(0 0 21.4286% 0) fill-box; }
+.hd-widget[data-hd-family="instrument"] .hd-gauge-needle-shape,
+.hd-widget[data-hd-family="instrument"] .hd-gauge-needle-glow { clip-path: inset(0 0 21.4286% 0) fill-box; }
 /* H4: the action word is the caption of the target readout, so the TARGET caption goes; four pixels between the stacked lines. */
 .hd-widget[data-hd-family="instrument"] .hd-dial-caption[data-for="main"] { display: none; }
 .hd-widget[data-hd-family="instrument"][data-hd-type="climate"] .hd-dial-readout { gap: 4px; }
@@ -1581,8 +1819,14 @@
    Rules that are probed as text backdrops (gradients, filling pseudo-elements) stay under 20 % of --hd-i-val; the bright bars and brackets are masked or sit outside the text. ===== */
 /* Error: the control wears the alert colour as a whole (one glow colour); the head keeps the HUD. */
 .hd-widget[data-hd-family="instrument"][data-hd-status="error"] :is(.hd-lrow, .hd-lcol, .hd-nrow) > .hd-numeral, .hd-widget[data-hd-family="instrument"][data-hd-status="error"] .hd-step-value .hd-numeral, .hd-widget[data-hd-family="instrument"][data-hd-status="error"] .hd-ltile[data-hd-on="true"] > .hd-numeral, .hd-widget[data-hd-family="instrument"][data-hd-status="error"] .hd-pick, .hd-widget[data-hd-family="instrument"][data-hd-status="error"] .hd-stepper .hd-step, .hd-widget[data-hd-family="instrument"][data-hd-status="error"] .hd-ltile[data-hd-on="true"] > .hd-iconbadge, .hd-widget[data-hd-family="instrument"][data-hd-status="error"] .hd-push[data-hd-variant]:is([aria-checked="true"], [data-hd-on="true"]) { color: var(--hd-alert); }
-.hd-widget[data-hd-family="instrument"][data-hd-status="error"] :is(.hd-slider-fill, .hd-bar-fill, .hd-bar-bulb) { background: var(--hd-alert); }
-.hd-widget[data-hd-family="instrument"][data-hd-status="error"] :is(.hd-slider-thumb, .hd-ct-thumb)::before, .hd-widget[data-hd-family="instrument"][data-hd-status="error"] .hd-push[data-hd-variant="chip"]::after, .hd-widget[data-hd-family="instrument"][data-hd-status="error"] .hd-push[data-hd-variant="tile"]::before, .hd-widget[data-hd-family="instrument"][data-hd-status="error"] .hd-ltile .hd-ltile-wash::after { background: var(--hd-alert); box-shadow: 0 0 0 1px var(--hd-i-mid), 0 0 10px color-mix(in srgb, var(--hd-alert) 55%, transparent); }
+.hd-widget[data-hd-family="instrument"][data-hd-status="error"] .hd-slider-fill,
+.hd-widget[data-hd-family="instrument"][data-hd-status="error"] .hd-bar-fill,
+.hd-widget[data-hd-family="instrument"][data-hd-status="error"] .hd-bar-bulb { background: var(--hd-alert); }
+.hd-widget[data-hd-family="instrument"][data-hd-status="error"] .hd-slider-thumb::before,
+.hd-widget[data-hd-family="instrument"][data-hd-status="error"] .hd-ct-thumb::before,
+.hd-widget[data-hd-family="instrument"][data-hd-status="error"] .hd-push[data-hd-variant="chip"]::after,
+.hd-widget[data-hd-family="instrument"][data-hd-status="error"] .hd-push[data-hd-variant="tile"]::before,
+.hd-widget[data-hd-family="instrument"][data-hd-status="error"] .hd-ltile .hd-ltile-wash::after { background: var(--hd-alert); box-shadow: 0 0 0 1px var(--hd-i-mid), 0 0 10px color-mix(in srgb, var(--hd-alert) 55%, transparent); }
 .hd-widget[data-hd-family="instrument"][data-hd-status="error"] .hd-ltile .hd-ltile-wash { background: linear-gradient(0deg, color-mix(in srgb, var(--hd-alert) 20%, transparent), color-mix(in srgb, var(--hd-alert) 6%, transparent)); }
 .hd-widget[data-hd-family="instrument"] .hd-arm { border-radius: 0; background: var(--hd-i-val); box-shadow: var(--hd-glow); }
 
@@ -1626,14 +1870,21 @@
 
 /* Slider (h and v), the fader cap, the colour temperature strip and the wheel. The track is a dim ladder, the fill is the lit ladder (same colour as the readout), the gaps are 20 cuts in the panel
    colour over both; the thumb is a lead bar in the glow colour (the fader cap is a bracketed key with a lit grip). */
-.hd-widget[data-hd-family="instrument"] :is(.hd-slider-track, .hd-bar-track) { background: color-mix(in srgb, var(--hd-i-hud) 14%, transparent); border-radius: 0; }
-.hd-widget[data-hd-family="instrument"] :is(.hd-slider-fill, .hd-bar-fill, .hd-bar-bulb) { background: var(--hd-i-val); border-radius: 0; }
-.hd-widget[data-hd-family="instrument"] :is(.hd-slider-track, .hd-bar-track)::after { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, transparent calc(100% - 2px), var(--hd-i-mid) 0) 0 0 / 5% 100% repeat-x; pointer-events: none; }
-.hd-widget[data-hd-family="instrument"] :is(.hd-slider[data-hd-variant="v"] .hd-slider-track, .hd-bar[data-hd-variant="v"] .hd-bar-track)::after { background: linear-gradient(180deg, transparent calc(100% - 2px), var(--hd-i-mid) 0) 0 0 / 100% 5% repeat-y; }
+.hd-widget[data-hd-family="instrument"] .hd-slider-track,
+.hd-widget[data-hd-family="instrument"] .hd-bar-track { background: color-mix(in srgb, var(--hd-i-hud) 14%, transparent); border-radius: 0; }
+.hd-widget[data-hd-family="instrument"] .hd-slider-fill,
+.hd-widget[data-hd-family="instrument"] .hd-bar-fill,
+.hd-widget[data-hd-family="instrument"] .hd-bar-bulb { background: var(--hd-i-val); border-radius: 0; }
+.hd-widget[data-hd-family="instrument"] .hd-slider-track::after,
+.hd-widget[data-hd-family="instrument"] .hd-bar-track::after { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(90deg, transparent calc(100% - 2px), var(--hd-i-mid) 0) 0 0 / 5% 100% repeat-x; pointer-events: none; }
+.hd-widget[data-hd-family="instrument"] :is(.hd-slider[data-hd-variant="v"] .hd-slider-track)::after,
+.hd-widget[data-hd-family="instrument"] :is(.hd-bar[data-hd-variant="v"] .hd-bar-track)::after { background: linear-gradient(180deg, transparent calc(100% - 2px), var(--hd-i-mid) 0) 0 0 / 100% 5% repeat-y; }
 .hd-widget[data-hd-family="instrument"] .hd-slider-thumb, .hd-widget[data-hd-family="instrument"] .hd-ct-thumb { z-index: 2; border-radius: 0; }
-.hd-widget[data-hd-family="instrument"] :is(.hd-slider-thumb, .hd-ct-thumb)::before { content: ""; position: absolute; inset-block: 0; inset-inline: 0; margin-inline: auto; inline-size: 3px; background: var(--hd-i-val); box-shadow: 0 0 0 1px var(--hd-i-mid), var(--hd-glow); }
+.hd-widget[data-hd-family="instrument"] .hd-slider-thumb::before,
+.hd-widget[data-hd-family="instrument"] .hd-ct-thumb::before { content: ""; position: absolute; inset-block: 0; inset-inline: 0; margin-inline: auto; inline-size: 3px; background: var(--hd-i-val); box-shadow: 0 0 0 1px var(--hd-i-mid), var(--hd-glow); }
 .hd-widget[data-hd-family="instrument"] .hd-ct-thumb::before { inset-block: -3px; }
-.hd-widget[data-hd-family="instrument"] :is(.hd-slider, .hd-ct)[data-hd-dragging] :is(.hd-slider-thumb, .hd-ct-thumb)::before { inline-size: 5px; box-shadow: 0 0 0 1px var(--hd-i-mid), 0 0 14px var(--hd-i-val); }
+.hd-widget[data-hd-family="instrument"] :is(.hd-slider, .hd-ct)[data-hd-dragging] .hd-slider-thumb::before,
+.hd-widget[data-hd-family="instrument"] :is(.hd-slider, .hd-ct)[data-hd-dragging] .hd-ct-thumb::before { inline-size: 5px; box-shadow: 0 0 0 1px var(--hd-i-mid), 0 0 14px var(--hd-i-val); }
 .hd-widget[data-hd-family="instrument"] .hd-slider[data-hd-variant="v"] .hd-slider-thumb { background: linear-gradient(var(--hd-i-key-wash), var(--hd-i-key-wash)), var(--hd-i-mid); border: var(--hd-stroke-hair) solid var(--hd-i-key-edge); border-radius: var(--hd-radius-control); }
 .hd-widget[data-hd-family="instrument"] .hd-slider[data-hd-variant="v"] .hd-slider-thumb::before { inset: 0; margin: auto; inline-size: 16px; block-size: 2px; box-shadow: var(--hd-glow); }
 .hd-widget[data-hd-family="instrument"] .hd-slider[data-hd-variant="v"][data-hd-dragging] .hd-slider-thumb::before { inline-size: 22px; block-size: 3px; box-shadow: 0 0 14px var(--hd-i-val); }
@@ -1641,8 +1892,11 @@
 .hd-widget[data-hd-family="instrument"] .hd-wheel-canvas { box-shadow: 0 0 0 var(--hd-stroke-hair) var(--hd-i-key-edge), 0 0 0 4px var(--hd-i-mid), 0 0 0 5px color-mix(in srgb, var(--hd-i-hud) 25%, transparent); }
 .hd-widget[data-hd-family="instrument"] .hd-wheel-thumb { background: var(--hd-wheel-colour, var(--hd-thumb)); border: var(--hd-stroke-2) solid var(--hd-i-val); box-shadow: 0 0 0 var(--hd-stroke-2) var(--hd-i-mid), var(--hd-glow); }
 .hd-widget[data-hd-family="instrument"] .hd-wheel[data-hd-dragging] .hd-wheel-thumb { scale: 1.12; }
-.hd-widget[data-hd-family="instrument"] :is(.hd-slider-thumb, .hd-ct-thumb, .hd-wheel-thumb)::after { display: none; }
-.hd-widget[data-hd-family="instrument"][data-hd-confirmed="true"] :is(.hd-slider-thumb, .hd-ct-thumb)::before { background: var(--hd-i-ok); }
+.hd-widget[data-hd-family="instrument"] .hd-slider-thumb::after,
+.hd-widget[data-hd-family="instrument"] .hd-ct-thumb::after,
+.hd-widget[data-hd-family="instrument"] .hd-wheel-thumb::after { display: none; }
+.hd-widget[data-hd-family="instrument"][data-hd-confirmed="true"] .hd-slider-thumb::before,
+.hd-widget[data-hd-family="instrument"][data-hd-confirmed="true"] .hd-ct-thumb::before { background: var(--hd-i-ok); }
 
 /* Readouts of the rows and the stepper: Share Tech Mono in the glow colour; the unit is the muted ink (the base rule). */
 .hd-widget[data-hd-family="instrument"] :is(.hd-lrow, .hd-lcol, .hd-nrow) > .hd-numeral, .hd-widget[data-hd-family="instrument"] .hd-step-value .hd-numeral { font-family: var(--hd-font-num); font-weight: 400; letter-spacing: 0; color: var(--hd-i-val); }
@@ -1690,13 +1944,27 @@
 /* State table, Instrument column. Armed: a HUD ring around the control plus the bar (above). Error: an alert ring; the glow colour is the alert colour (above); the shake and the state line are structure.
    Pending (static form, also under reduced and none): the lit element at half light and a dashed hairline on the key; the motion block replaces the half light by the blink.
    Unavailable: the body goes dark with the NO DATA box (above). Stale: lit segments fall back to the muted ink (above). Read-only: the lock badge only. Focus: the M0 ring in the HUD colour (base). */
-.hd-widget[data-hd-family="instrument"]:not([data-hd-type="climate"])[data-hd-armed="true"] :is(.hd-push, .hd-pick, .hd-ltile, .hd-seg, .hd-stepper, .hd-slider) { outline: var(--hd-stroke-2) solid var(--hd-i-val); outline-offset: 2px; }
-.hd-widget[data-hd-family="instrument"]:not([data-hd-type="climate"])[data-hd-status="error"] :is(.hd-push, .hd-pick, .hd-ltile, .hd-seg, .hd-stepper) { outline: var(--hd-stroke-1) solid var(--hd-alert); outline-offset: 1px; }
-.hd-widget[data-hd-family="instrument"][data-hd-pending="true"] :is(.hd-push[data-hd-variant="chip"], .hd-pick, .hd-ltile) { border-style: dashed; }
+.hd-widget[data-hd-family="instrument"]:not([data-hd-type="climate"])[data-hd-armed="true"] .hd-push,
+.hd-widget[data-hd-family="instrument"]:not([data-hd-type="climate"])[data-hd-armed="true"] .hd-pick,
+.hd-widget[data-hd-family="instrument"]:not([data-hd-type="climate"])[data-hd-armed="true"] .hd-ltile,
+.hd-widget[data-hd-family="instrument"]:not([data-hd-type="climate"])[data-hd-armed="true"] .hd-seg,
+.hd-widget[data-hd-family="instrument"]:not([data-hd-type="climate"])[data-hd-armed="true"] .hd-stepper,
+.hd-widget[data-hd-family="instrument"]:not([data-hd-type="climate"])[data-hd-armed="true"] .hd-slider { outline: var(--hd-stroke-2) solid var(--hd-i-val); outline-offset: 2px; }
+.hd-widget[data-hd-family="instrument"]:not([data-hd-type="climate"])[data-hd-status="error"] .hd-push,
+.hd-widget[data-hd-family="instrument"]:not([data-hd-type="climate"])[data-hd-status="error"] .hd-pick,
+.hd-widget[data-hd-family="instrument"]:not([data-hd-type="climate"])[data-hd-status="error"] .hd-ltile,
+.hd-widget[data-hd-family="instrument"]:not([data-hd-type="climate"])[data-hd-status="error"] .hd-seg,
+.hd-widget[data-hd-family="instrument"]:not([data-hd-type="climate"])[data-hd-status="error"] .hd-stepper { outline: var(--hd-stroke-1) solid var(--hd-alert); outline-offset: 1px; }
+.hd-widget[data-hd-family="instrument"][data-hd-pending="true"] .hd-push[data-hd-variant="chip"],
+.hd-widget[data-hd-family="instrument"][data-hd-pending="true"] :where(.hd-pick):not(._):not(._),
+.hd-widget[data-hd-family="instrument"][data-hd-pending="true"] :where(.hd-ltile):not(._):not(._) { border-style: dashed; }
 .hd-widget[data-hd-family="instrument"][data-hd-pending="true"] .hd-push[data-hd-variant="chip"]::after { opacity: 0.5; }
 .hd-widget[data-hd-family="instrument"][data-hd-pending="true"] .hd-push[data-hd-variant="tile"]::before { opacity: 0.5; }
-.hd-widget[data-hd-family="instrument"][data-hd-pending="true"] :is(.hd-push .hd-ico, .hd-pick > .hd-ico, .hd-ltile > .hd-iconbadge) { opacity: 0.5; }
-.hd-widget[data-hd-family="instrument"][data-hd-pending="true"] :is(.hd-slider-thumb, .hd-ct-thumb)::before { opacity: 0.5; }
+.hd-widget[data-hd-family="instrument"][data-hd-pending="true"] :is(.hd-push .hd-ico),
+.hd-widget[data-hd-family="instrument"][data-hd-pending="true"] :is(.hd-pick > .hd-ico),
+.hd-widget[data-hd-family="instrument"][data-hd-pending="true"] :is(.hd-ltile > .hd-iconbadge) { opacity: 0.5; }
+.hd-widget[data-hd-family="instrument"][data-hd-pending="true"] .hd-slider-thumb::before,
+.hd-widget[data-hd-family="instrument"][data-hd-pending="true"] .hd-ct-thumb::before { opacity: 0.5; }
 .hd-widget[data-hd-family="instrument"][data-hd-pending="true"] .hd-ltile .hd-ltile-wash { opacity: 0.5; }
 .hd-widget[data-hd-family="instrument"][data-hd-pending="true"] .hd-wheel-thumb { opacity: 0.6; }
 .hd-widget[data-hd-family="instrument"][data-hd-pending="true"] .hd-step-value::after { opacity: 1; }
@@ -1711,16 +1979,29 @@
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"] .hd-ltile::after,
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"] .hd-pick::before { transition: opacity var(--hd-dur-toggle) var(--hd-ease-toggle); }
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-pending="true"] .hd-push[data-hd-variant="chip"]::after,
-  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-pending="true"] .hd-push[data-hd-variant="tile"]::before,
-  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-pending="true"] :is(.hd-push .hd-ico, .hd-pick > .hd-ico, .hd-ltile > .hd-iconbadge, .hd-ltile .hd-ltile-wash, .hd-wheel-thumb),
-  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-pending="true"] :is(.hd-slider-thumb, .hd-ct-thumb)::before,
-  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-pending="true"] .hd-step-value::after,
-  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-pending="true"] .hd-seg-indicator::after { animation: hd-blink calc(4 * var(--hd-dur-chase)) steps(1) infinite; }
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-pending="true"] .hd-push[data-hd-variant="tile"]::before,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-pending="true"] :is(.hd-push .hd-ico),
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-pending="true"] :is(.hd-pick > .hd-ico),
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-pending="true"] :is(.hd-ltile > .hd-iconbadge),
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-pending="true"] :is(.hd-ltile .hd-ltile-wash),
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-pending="true"] :where(.hd-wheel-thumb):not(._):not(._),
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-pending="true"] .hd-slider-thumb::before,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-pending="true"] .hd-ct-thumb::before,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-pending="true"] .hd-step-value::after,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-pending="true"] .hd-seg-indicator::after { animation: hd-blink calc(4 * var(--hd-dur-chase)) steps(1) infinite; }
   .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-status="error"] .hd-push[data-hd-variant="chip"]::after,
-  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-status="error"] :is(.hd-push .hd-ico, .hd-pick > .hd-ico, .hd-ltile > .hd-iconbadge, .hd-ltile .hd-ltile-wash),
-  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-status="error"] :is(.hd-slider-thumb, .hd-ct-thumb)::before { animation: hd-pulse 240ms linear 6; }
-  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-confirmed="true"] :is(.hd-push .hd-ico, .hd-pick > .hd-ico, .hd-ltile > .hd-iconbadge, .hd-wheel-thumb),
-  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-confirmed="true"] :is(.hd-slider-thumb, .hd-ct-thumb)::before { animation: hd-flash-a var(--hd-dur-flash) linear; }
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-status="error"] :is(.hd-push .hd-ico),
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-status="error"] :is(.hd-pick > .hd-ico),
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-status="error"] :is(.hd-ltile > .hd-iconbadge),
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-status="error"] :is(.hd-ltile .hd-ltile-wash),
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-status="error"] .hd-slider-thumb::before,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-status="error"] .hd-ct-thumb::before { animation: hd-pulse 240ms linear 6; }
+  .hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-confirmed="true"] :is(.hd-push .hd-ico),
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-confirmed="true"] :is(.hd-pick > .hd-ico),
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-confirmed="true"] :is(.hd-ltile > .hd-iconbadge),
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-confirmed="true"] :where(.hd-wheel-thumb):not(._):not(._),
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-confirmed="true"] .hd-slider-thumb::before,
+.hd-root:not([data-hd-motion="reduced"]):not([data-hd-motion="none"]) .hd-widget[data-hd-family="instrument"][data-hd-confirmed="true"] .hd-ct-thumb::before { animation: hd-flash-a var(--hd-dur-flash) linear; }
 }
 
 /* ui/css/homedash-widgets.css */
@@ -1738,7 +2019,8 @@
 .hd-widget .hd-head { grid-area: head; }
 .hd-widget .hd-head > .hd-icon { display: inline-grid; place-items: center; flex: none; inline-size: var(--hd-head-h); block-size: var(--hd-head-h); } /* the badge is as high as the head row; families paint its disc */
 .hd-widget .hd-head > .hd-icon .hd-ico { inline-size: 14px; block-size: 14px; }
-.hd-widget .hd-head > :is(.hd-icon, .hd-sub):empty { display: none; } /* empty head spans take no flex gap: the title starts at the padding edge */
+.hd-widget .hd-head > .hd-icon:empty,
+.hd-widget .hd-head > .hd-sub:empty { display: none; } /* empty head spans take no flex gap: the title starts at the padding edge */
 .hd-widget .hd-title { font: var(--hd-label-weight) var(--hd-label-size) / var(--hd-head-h) var(--hd-font-label); letter-spacing: var(--hd-label-tracking); color: var(--hd-ink-muted); }
 .hd-widget .hd-body { grid-area: body; display: grid; place-items: center; }
 .hd-widget .hd-state { grid-area: state; box-sizing: border-box; font: 400 12.5px / var(--hd-state-h) var(--hd-font-ui); }
@@ -1780,7 +2062,8 @@
 .hd-widget[data-hd-status="error"] .hd-state::before { content: ""; display: inline-block; inline-size: 12px; block-size: 12px; margin-inline-end: 4px; vertical-align: -1px;
   background: var(--hd-alert-ink); -webkit-mask: var(--hd-mask-error) center / contain no-repeat; mask: var(--hd-mask-error) center / contain no-repeat; }
 .hd-widget [data-hd-disabled="true"] { opacity: 0.45; }
-.hd-widget[data-hd-stale="true"] :is(.hd-numeral, .hd-seg7) { color: var(--hd-ink-muted); }
+.hd-widget[data-hd-stale="true"] .hd-numeral,
+.hd-widget[data-hd-stale="true"] .hd-seg7 { color: var(--hd-ink-muted); }
 /* H1 pill row layout */
 /* 2x1: title row (head left, toggle right, centred on each other), then the state line across the full width. */
 @container hd-widget (aspect-ratio >= 1.6) { .hd-widget[data-hd-type="switch"][data-hd-variant="pill"] > .hd-frame { grid-template: "head body" minmax(0, 1fr) "state state" var(--hd-state-h) / minmax(0, 1fr) auto; }
@@ -1797,7 +2080,8 @@
   .hd-widget[data-hd-type="climate"][data-hd-variant="dial"] > .hd-frame:has(> .hd-body[data-hd-quiet="true"]) > .hd-state { position: absolute; inline-size: 1px; block-size: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); }
 }
 @container hd-widget (max-height: 259px) { .hd-widget[data-hd-type="climate"]:where([data-hd-variant="dial"]) .hd-body { grid-template-rows: minmax(0, 1fr); --hd-th-d: calc(min(var(--hd-body-w), var(--hd-body-h)) * 0.86); }
-  .hd-widget[data-hd-type="climate"]:where([data-hd-variant="dial"]) :is(.hd-seg, .hd-climate-steps) { display: none; }
+  .hd-widget[data-hd-type="climate"]:where([data-hd-variant="dial"]) .hd-seg,
+.hd-widget[data-hd-type="climate"]:where([data-hd-variant="dial"]) .hd-climate-steps { display: none; }
   .hd-widget[data-hd-type="climate"]:where([data-hd-variant="dial"]) .hd-climate-dialbox { block-size: var(--hd-th-d); }
   .hd-widget[data-hd-type="climate"]:where([data-hd-variant="dial"]) .hd-dial-action { display: none; } } /* 2x2: the stack is target + current only, centred on the ring */
 .hd-widget[data-hd-type="climate"]:where([data-hd-variant="dial"]) .hd-dial-action { font: var(--hd-label-weight) var(--hd-label-size) / 1.2 var(--hd-font-label); letter-spacing: var(--hd-label-tracking); }
@@ -1822,7 +2106,9 @@
 .hd-widget[data-hd-type="climate"]:where([data-hd-variant="dial"]) .hd-dial-readout > .hd-numeral { font-size: calc(var(--hd-th-d) * var(--hd-thermo-num-k)); }
 .hd-widget[data-hd-type="climate"]:where([data-hd-variant="dial"]) .hd-dial-marker { translate: 0 -5px; }
 /* The thermometer glyph and the main readout carry the unit; at 0.42 of the small current-temperature numeral it would be an unreadable 5-7 px. */
-.hd-widget[data-hd-type="climate"]:where([data-hd-variant="dial"]) .hd-dial-sub :is(.hd-num-unit, .hd-num-deg, .hd-seg7-unit) { display: none; }
+.hd-widget[data-hd-type="climate"]:where([data-hd-variant="dial"]) .hd-dial-sub .hd-num-unit,
+.hd-widget[data-hd-type="climate"]:where([data-hd-variant="dial"]) .hd-dial-sub .hd-num-deg,
+.hd-widget[data-hd-type="climate"]:where([data-hd-variant="dial"]) .hd-dial-sub .hd-seg7-unit { display: none; }
 .hd-widget[data-hd-type="climate"]:where([data-hd-variant="dial"]) .hd-dial:not([data-buf]) .hd-dial-current { display: none; } /* no value or no current temperature: no marker, no needle */
 .hd-body[data-hd-action="heating"] { --hd-act: var(--hd-heat); } .hd-body[data-hd-action="cooling"] { --hd-act: var(--hd-cool); }
 .hd-body[data-hd-action="idle"] { --hd-act: color-mix(in srgb, var(--hd-ink) 35%, transparent); } .hd-body[data-hd-action="off"] .hd-dial-active { display: none; }
@@ -1848,10 +2134,13 @@
 .hd-widget[data-hd-type="sensor"][data-hd-variant="sparkline"] > .hd-frame { grid-template: "head" var(--hd-head-h) "body" auto "state" var(--hd-state-h) "." 1fr / minmax(0, 1fr); }
 @container hd-widget (aspect-ratio >= 1.6) { .hd-widget[data-hd-type="sensor"][data-hd-variant="sparkline"] > .hd-frame { grid-template: "head head" var(--hd-head-h) "body state" auto ". ." 1fr / auto minmax(0, 1fr); } }
 /* 2x1: the body column never shrinks below the numeral, the state column takes the rest (right-aligned, ellipsis, 12px column gap) on the numeral baseline. */
-@container hd-widget (aspect-ratio >= 1.6) { .hd-widget[data-hd-type="sensor"][data-hd-variant="sparkline"] :is(.hd-body, .hd-state) { align-self: baseline; }
+@container hd-widget (aspect-ratio >= 1.6) { .hd-widget[data-hd-type="sensor"][data-hd-variant="sparkline"] .hd-body,
+.hd-widget[data-hd-type="sensor"][data-hd-variant="sparkline"] .hd-state { align-self: baseline; }
   .hd-widget[data-hd-type="sensor"][data-hd-variant="sparkline"] .hd-state { text-align: end; } }
-.hd-widget[data-hd-type="sensor"] :is(.hd-spark, .hd-spark-fill) { position: absolute; inset-inline-start: 0; inset-block-end: 0; }
-.hd-widget[data-hd-type="sensor"][data-hd-family="tactile"] :is(.hd-spark, .hd-spark-fill) { inset-inline-start: 8px; inset-block-end: 8px; }
+.hd-widget[data-hd-type="sensor"] .hd-spark,
+.hd-widget[data-hd-type="sensor"] .hd-spark-fill { position: absolute; inset-inline-start: 0; inset-block-end: 0; }
+.hd-widget[data-hd-type="sensor"][data-hd-family="tactile"] .hd-spark,
+.hd-widget[data-hd-type="sensor"][data-hd-family="tactile"] .hd-spark-fill { inset-inline-start: 8px; inset-block-end: 8px; }
 .hd-widget[data-hd-type="sensor"] .hd-body > .hd-numeral { font-size: 22cqmin; }
 /* M2 entity tile (SCR-M2-1, SCR-M2-3 layout): the numeral (or the lamp) starts at the top like the sensor numeral and uses its size rule;
    the icon badge anchors the bottom-left on the card padding (bottom inset equals left inset in every family; markup order stays icon, numeral, lamp; the grid rows reorder it). The numeral colour is inherited,
@@ -1941,14 +2230,16 @@
   .hd-widget[data-hd-type="light"][data-hd-variant="fader"] > .hd-frame > .hd-state { position: absolute; inline-size: 1px; block-size: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); }
 }
 /* A 2x1 sparkline under 96px high (hd-w-sensor.js draws the chart for the right 45 %) keeps the numeral clear of the trace. */
-@container hd-widget (max-height: 95px) and (aspect-ratio >= 1.6) { .hd-widget[data-hd-type="sensor"][data-hd-variant="sparkline"] :is(.hd-spark, .hd-spark-fill) { inset-inline-start: 55%; } }
+@container hd-widget (max-height: 95px) and (aspect-ratio >= 1.6) { .hd-widget[data-hd-type="sensor"][data-hd-variant="sparkline"] .hd-spark,
+.hd-widget[data-hd-type="sensor"][data-hd-variant="sparkline"] .hd-spark-fill { inset-inline-start: 55%; } }
 /* Confirmed (rule 3): the check glyph leads the state line for the 600ms the flag lives. */
 .hd-widget[data-hd-confirmed="true"] .hd-state::before { content: ""; display: inline-block; inline-size: 12px; block-size: 12px; margin-inline-end: 4px; vertical-align: -1px;
   background: var(--hd-ok-ink); -webkit-mask: var(--hd-mask-check) center / contain no-repeat; mask: var(--hd-mask-check) center / contain no-repeat; }
 /* Push chip and tile. Chip: 44px high, icon 20 and the word, full width at 1x1, 152px at the start from 2x1 on. Tile: fills the body, icon 28 (40 from 200px tall), label hidden. */
 .hd-widget:is([data-hd-type="switch"], [data-hd-type="action"], [data-hd-type="light"]) .hd-push[data-hd-variant="chip"] { grid-auto-flow: column; grid-auto-columns: max-content; justify-content: center; align-content: center;
   column-gap: 8px; inline-size: 100%; block-size: 44px; padding: 0 12px; font: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-:where(.hd-widget:is([data-hd-type="switch"], [data-hd-type="action"], [data-hd-type="light"]) .hd-push[data-hd-variant="chip"], .hd-widget[data-hd-type="switch"] .hd-push[data-hd-variant="tile"]) { color: inherit; } /* WS-11: zero specificity, so a family's on-ink at normal specificity wins */
+:where(.hd-widget:is([data-hd-type="switch"], [data-hd-type="action"], [data-hd-type="light"]) .hd-push[data-hd-variant="chip"]),
+:where(.hd-widget[data-hd-type="switch"] .hd-push[data-hd-variant="tile"]) { color: inherit; } /* WS-11: zero specificity, so a family's on-ink at normal specificity wins */
 .hd-widget:is([data-hd-type="switch"], [data-hd-type="action"], [data-hd-type="light"]) .hd-push[data-hd-variant="chip"] .hd-ico { inline-size: 20px; block-size: 20px; }
 .hd-widget .hd-push[data-hd-variant="chip"] .hd-push-label { white-space: nowrap; }
 .hd-widget .hd-push .hd-push-label:empty { display: none; }
@@ -2098,11 +2389,13 @@
 .hd-sicon { display: grid; grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: center; row-gap: 2px; box-sizing: border-box; inline-size: 100%; min-inline-size: 0; }
 .hd-sicon > .hd-iconbadge { display: inline-grid; place-items: center; inline-size: clamp(12px, min(calc(var(--hd-body-h) * 0.4), var(--hd-body-w)), 72px); block-size: clamp(12px, min(calc(var(--hd-body-h) * 0.4), var(--hd-body-w)), 72px); color: var(--hd-value-colour, var(--hd-accent)); }
 .hd-sicon > .hd-iconbadge .hd-ico { inline-size: 100%; block-size: 100%; }
-.hd-sicon > :is(.hd-numeral, .hd-seg7) { max-inline-size: 100%; font-size: min(calc(var(--hd-body-h) * 0.5), calc(var(--hd-body-w) / 3.4), 56px); line-height: 1; white-space: nowrap; }
+.hd-sicon > .hd-numeral,
+.hd-sicon > .hd-seg7 { max-inline-size: 100%; font-size: min(calc(var(--hd-body-h) * 0.5), calc(var(--hd-body-w) / 3.4), 56px); line-height: 1; white-space: nowrap; }
 @container hd-widget (aspect-ratio >= 1.6) and (max-height: 139px) {
   .hd-sicon { grid-auto-flow: column; grid-template-columns: none; justify-content: center; align-items: center; column-gap: 8px; row-gap: 0; }
   .hd-sicon > .hd-iconbadge { inline-size: min(28px, calc(var(--hd-body-h) * 0.95)); block-size: min(28px, calc(var(--hd-body-h) * 0.95)); }
-  .hd-sicon > :is(.hd-numeral, .hd-seg7) { font-size: min(calc(var(--hd-body-h) * 0.9), 40px); }
+  .hd-sicon > .hd-numeral,
+.hd-sicon > .hd-seg7 { font-size: min(calc(var(--hd-body-h) * 0.9), 40px); }
 }
 .hd-widget[data-hd-stale="true"] .hd-sicon > .hd-iconbadge { color: var(--hd-ink-muted); }
 .hd-sicon > .hd-seg7 { font-size: min(calc(var(--hd-body-h) * 0.5), calc((var(--hd-body-w) - 12px) / 5.6), 56px); }
@@ -2134,8 +2427,10 @@
   .hd-widget[data-hd-type="entity"] > .hd-frame:has(.hd-lamp:not([hidden])) > .hd-state { padding-inline-start: 22px; }
 }
 /* A zone or entity tone turns the fill (and the thermometer bulb) to the warning or alert colour; specificity above the family fill rules. */
-.hd-root .hd-widget .hd-bar[data-hd-tone="warn"] :is(.hd-bar-fill, .hd-bar-bulb) { background: var(--hd-warn); }
-.hd-root .hd-widget .hd-bar[data-hd-tone="crit"] :is(.hd-bar-fill, .hd-bar-bulb) { background: var(--hd-alert); }
+.hd-root .hd-widget .hd-bar[data-hd-tone="warn"] .hd-bar-fill,
+.hd-root .hd-widget .hd-bar[data-hd-tone="warn"] .hd-bar-bulb { background: var(--hd-warn); }
+.hd-root .hd-widget .hd-bar[data-hd-tone="crit"] .hd-bar-fill,
+.hd-root .hd-widget .hd-bar[data-hd-tone="crit"] .hd-bar-bulb { background: var(--hd-alert); }
 .hd-widget[data-hd-family="minimal"] .hd-bar[data-hd-shape="thermo"] { grid-template-rows: auto minmax(0, 1fr); }
 .hd-widget[data-hd-family="minimal"] .hd-bar-bulb { display: none; }
 /* Motion (gate selector only; transform and opacity only; never under reduced motion). Error cue: the control shakes 3 cycles in 320ms (--hd-shake sets the distance, 6px by default).
@@ -2462,7 +2757,9 @@
 @container hd-widget (max-width: 79px) { .hd-widget[data-hd-theme="instrument"] .hd-title { letter-spacing: -0.04em; } }
 
 /* The level of a slider or a bar in the line-drawn themes: the accent itself, not a mix with the ink. */
-.hd-widget:is([data-hd-theme="minimal"], [data-hd-theme="blueprint"], [data-hd-theme="deco"]) :is(.hd-slider-fill, .hd-bar-fill, .hd-bar-bulb) { background: color-mix(in srgb, var(--hd-value-colour) 90%, var(--hd-ink)); }
+.hd-widget:is([data-hd-theme="minimal"], [data-hd-theme="blueprint"], [data-hd-theme="deco"]) .hd-slider-fill,
+.hd-widget:is([data-hd-theme="minimal"], [data-hd-theme="blueprint"], [data-hd-theme="deco"]) .hd-bar-fill,
+.hd-widget:is([data-hd-theme="minimal"], [data-hd-theme="blueprint"], [data-hd-theme="deco"]) .hd-bar-bulb { background: color-mix(in srgb, var(--hd-value-colour) 90%, var(--hd-ink)); }
 
 /* A tab strip that belongs to the theme. */
 .hd-root[data-hd-theme="blueprint"] .hd-tab, .hd-root[data-hd-theme="deco"] .hd-tab { border-radius: 2px; }
@@ -2485,8 +2782,10 @@
   -webkit-mask: var(--hd-mask-full) content-box, var(--hd-mask-full); -webkit-mask-composite: xor; mask: var(--hd-mask-full) content-box exclude, var(--hd-mask-full); }
 .hd-widget[data-hd-theme="aurora"][data-hd-status="unavailable"] > .hd-frame::after { content: none; }
 /* Lit parts glow: the arc and the track fill carry the light of the sky. */
-.hd-root[data-hd-scheme="dark"] .hd-widget[data-hd-theme="aurora"] :is(.hd-slider-fill, .hd-bar-fill) { box-shadow: 0 0 14px color-mix(in srgb, var(--hd-on) 42%, transparent); }
-.hd-root[data-hd-scheme="dark"] .hd-widget[data-hd-theme="aurora"] :is(.hd-dial-active, .hd-spark) { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--hd-accent) 46%, transparent)); }
+.hd-root[data-hd-scheme="dark"] .hd-widget[data-hd-theme="aurora"] .hd-slider-fill,
+.hd-root[data-hd-scheme="dark"] .hd-widget[data-hd-theme="aurora"] .hd-bar-fill { box-shadow: 0 0 14px color-mix(in srgb, var(--hd-on) 42%, transparent); }
+.hd-root[data-hd-scheme="dark"] .hd-widget[data-hd-theme="aurora"] .hd-dial-active,
+.hd-root[data-hd-scheme="dark"] .hd-widget[data-hd-theme="aurora"] .hd-spark { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--hd-accent) 46%, transparent)); }
 .hd-root[data-hd-theme="aurora"] .hd-tab[aria-selected="true"] { background: color-mix(in srgb, var(--hd-accent) 17%, transparent); color: var(--hd-ink); }
 
 /* ui/css/homedash-theme-blueprint.css */
@@ -2512,7 +2811,8 @@
 .hd-widget[data-hd-theme="blueprint"] .hd-dial-active { stroke: var(--hd-accent); }
 .hd-widget[data-hd-theme="blueprint"] .hd-spark-line { stroke: var(--hd-accent); }
 .hd-widget[data-hd-theme="blueprint"] { --hd-track-fill: var(--hd-accent); --hd-thumb: var(--hd-ink); --hd-thumb-on: var(--hd-on-ink); }
-.hd-root[data-hd-theme="blueprint"] :is(.hd-tab, .hd-page-empty) { font-family: "HomeDash Share Tech Mono", "Geist Mono", monospace; }
+.hd-root[data-hd-theme="blueprint"] .hd-tab,
+.hd-root[data-hd-theme="blueprint"] .hd-page-empty { font-family: "HomeDash Share Tech Mono", "Geist Mono", monospace; }
 
 /* ui/css/homedash-theme-clay.css */
 /* HomeDash theme Clay (style family Glass): thick, matt, rounded pieces. Each kind of widget has its own pastel, light falls from above, the lower edge turns away from it. */
@@ -2567,7 +2867,10 @@
 @container hd-widget (max-width: 139px) { .hd-widget[data-hd-theme="deco"] { --hd-d-in: 3px; --hd-d-r: 7px; } }
 @container hd-widget (min-width: 100px) and (max-width: 139px) { .hd-widget[data-hd-theme="deco"] > .hd-frame { --hd-pad-i: 11px; } }
 /* Under 100px the wide letters would leave five characters of a title: labels change to the narrower Geist, the inner line leaves. */
-@container hd-widget (max-width: 159px) { .hd-widget[data-hd-theme="deco"] :is(.hd-title, .hd-state, .hd-pick, .hd-seg-opt) { font-family: "Geist", system-ui, sans-serif; } }
+@container hd-widget (max-width: 159px) { .hd-widget[data-hd-theme="deco"] .hd-title,
+.hd-widget[data-hd-theme="deco"] .hd-state,
+.hd-widget[data-hd-theme="deco"] .hd-pick,
+.hd-widget[data-hd-theme="deco"] .hd-seg-opt { font-family: "Geist", system-ui, sans-serif; } }
 @container hd-widget (max-width: 99px) { .hd-widget[data-hd-theme="deco"]:not([data-kind]) > .hd-frame::after { content: none; } .hd-widget[data-hd-theme="deco"] > .hd-frame { --hd-pad-i: 6px; } }
 @container hd-widget (max-width: 79px) { .hd-widget[data-hd-theme="deco"] > .hd-frame { --hd-pad-i: 4px; } }
 @container hd-widget (max-height: 95px) { .hd-widget[data-hd-theme="deco"]:not([data-kind]) > .hd-frame::after { content: none; } }
@@ -2575,7 +2878,8 @@
 .hd-widget[data-hd-theme="deco"][data-hd-tone="crit"] { --hd-d-brass: var(--hd-alert); }
 .hd-widget[data-hd-theme="deco"] .hd-dial-active { stroke: var(--hd-accent); }
 .hd-widget[data-hd-theme="deco"] .hd-spark-line { stroke: var(--hd-accent); }
-.hd-root[data-hd-theme="deco"] :is(.hd-tab, .hd-page-empty-title) { font-family: "HomeDash Montserrat", "Geist", system-ui, sans-serif; letter-spacing: 0.03em; }
+.hd-root[data-hd-theme="deco"] .hd-tab,
+.hd-root[data-hd-theme="deco"] .hd-page-empty-title { font-family: "HomeDash Montserrat", "Geist", system-ui, sans-serif; letter-spacing: 0.03em; }
 /* The wide Deco figures share the row of a small light tile with the badge: both step down so that a full 100 % stays readable. */
 @container hd-widget (min-height: 96px) and (max-height: 199px) and (min-width: 140px) and (max-width: 179px) {
   .hd-widget[data-hd-family="minimal"][data-hd-theme="deco"] .hd-ltile { --hd-lt-badge: 28px; column-gap: 6px; }

@@ -131,7 +131,7 @@ func (b *codeStudioFixtureBackend) register(mux *http.ServeMux) {
 			_ = json.NewDecoder(r.Body).Decode(&body)
 			if _, exists := b.files[body.Path]; body.CreateOnly && (exists || b.dirs[body.Path]) {
 				w.WriteHeader(http.StatusConflict)
-				writeJSON(w, map[string]string{"error": "file already exists"})
+				writeJSON(w, map[string]string{"error": "file already exists", "code": "file_exists"})
 				return
 			}
 			b.files[body.Path] = body.Content
