@@ -6,7 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
+	"unicode"
 )
 
 // Branches, remote branches and tags as labels of the graph, and undo of the last commit.
@@ -15,6 +17,85 @@ type codeStudioGitGraphRef struct {
 	Type    string `json:"type"` // branch, remote, tag, or head when HEAD is detached
 	Name    string `json:"name"`
 	Current bool   `json:"current"`
+}
+
+// codeStudioGitNamed is a branch or a tag that a request names, or a commit by its hash.
+type codeStudioGitNamed struct {
+	Ref     string // its full name, "" for a hash
+	Hash    string // of the commit
+	Parents []string
+}
+
+// validCodeStudioGitRef follows git check-ref-format: a branch "fix#12" of somebody else is
+// a branch, too. None of these names is a pattern.
+func validCodeStudioGitRef(name string) bool {
+	if name == "" || len(name) > 1024 || name == "@" || strings.ContainsAny(name, ` ~^:?*[\`) || strings.ContainsFunc(name, unicode.IsControl) ||
+		strings.Contains(name, "..") || strings.Contains(name, "@{") || strings.HasPrefix(name, "-") || strings.HasSuffix(name, ".") {
+		return false
+	}
+	return !slices.ContainsFunc(strings.Split(name, "/"), func(part string) bool {
+		return part == "" || part[0] == '.' || strings.HasSuffix(part, ".lock")
+	})
+}
+
+// findCodeStudioGitRef resolves a name in the given spaces of refs. The first one that has
+// it wins; a full name (refs/heads/...) says itself which one is meant.
+func findCodeStudioGitRef(ctx context.Context, b codeStudioBackend, name string, spaces ...string) (string, error) {
+	if !validCodeStudioGitRef(name) {
+		return "", errCodeStudioGitInvalidRef
+	}
+	names := make([]string, len(spaces))
+	for i, space := range spaces {
+		if names[i] = space + name; strings.HasPrefix(name, space) {
+			names = []string{name}
+			break
+		}
+	}
+	output, err := codeStudioGitRead(ctx, b, codeStudioGitTimeout, append([]string{"for-each-ref", "--format=%(refname)"}, names...)...)
+	if err != nil {
+		return "", err
+	}
+	found := strings.Split(output, "\n")
+	for _, name := range names {
+		if slices.Contains(found, name) {
+			return name, nil
+		}
+	}
+	return "", nil
+}
+
+// findCodeStudioGitCommit resolves what a request wants to merge, to pick or to go to.
+func findCodeStudioGitCommit(ctx context.Context, b codeStudioBackend, name string) (codeStudioGitNamed, error) {
+	ref, err := findCodeStudioGitRef(ctx, b, name, "refs/heads/", "refs/remotes/", "refs/tags/")
+	if err != nil {
+		return codeStudioGitNamed{}, err
+	}
+	if ref == "" {
+		if !codeStudioGitHashPattern.MatchString(name) {
+			return codeStudioGitNamed{}, errCodeStudioGitRefNotFound
+		}
+		hash, parents, err := codeStudioGitCommitOf(ctx, b, name)
+		return codeStudioGitNamed{Hash: hash, Parents: parents}, err
+	}
+	output, err := codeStudioGitRead(ctx, b, codeStudioGitTimeout, "rev-list", "--parents", "--max-count=1", ref, "--")
+	fields := strings.Fields(output)
+	if err == nil && len(fields) == 0 {
+		err = errCodeStudioGitRefNotFound // the tag of a file, for example
+	}
+	if err != nil {
+		return codeStudioGitNamed{}, err
+	}
+	return codeStudioGitNamed{Ref: ref, Hash: fields[0], Parents: fields[1:]}, nil
+}
+
+// words describes it as Git does in the message of a merge.
+func (n codeStudioGitNamed) words() string {
+	for space, words := range map[string]string{"refs/heads/": "branch", "refs/remotes/": "remote-tracking branch", "refs/tags/": "tag"} {
+		if name, ok := strings.CutPrefix(n.Ref, space); ok {
+			return words + " '" + name + "'"
+		}
+	}
+	return "commit '" + n.Hash + "'"
 }
 
 type codeStudioGitRefs struct {

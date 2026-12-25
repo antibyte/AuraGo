@@ -217,6 +217,8 @@ func TestCodeStudioGitRoutesTakeRepository(t *testing.T) {
 		{h.handleGitFile, "file?ref=HEAD&path=a", nil},
 		{h.handleGitStageContent, "stage-content?", body{"path": "a", "expected_blob": hash, "content": ""}},
 		{h.handleGitUndoCommit, "undo-commit?", body{"head": hash}},
+		{h.handleGitOperation, "operation?", nil},
+		{h.handleGitOperation, "operation?", body{"kind": "merge", "action": "start", "head": hash, "ref": "dev"}},
 		{h.handleGitRemote, "remote?", nil},
 		{h.handleGitRemote, "remote?", body{"action": "add", "name": "o", "url": "https://example.invalid/a.git"}},
 		{h.handleGitTag, "tag?", nil},

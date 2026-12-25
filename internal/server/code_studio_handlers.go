@@ -107,6 +107,7 @@ func registerCodeStudioRoutes(mux *http.ServeMux, s *Server) {
 	mux.HandleFunc("/api/code-studio/git/diff", handlers.handleGitDiff)
 	mux.HandleFunc("/api/code-studio/git/hunk", handlers.handleGitHunk)
 	mux.HandleFunc("/api/code-studio/git/sync", handlers.handleGitSync)
+	mux.HandleFunc("/api/code-studio/git/operation", handlers.handleGitOperation)
 	mux.HandleFunc("/api/code-studio/git/stash", handlers.handleGitStash)
 	mux.HandleFunc("/api/code-studio/git/commit", handlers.handleGitCommit)
 	mux.HandleFunc("/api/code-studio/git/branch", handlers.handleGitBranch)
