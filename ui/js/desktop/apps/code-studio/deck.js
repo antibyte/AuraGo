@@ -29,10 +29,7 @@
                 </button>
             </div>
             <div class="cs-deck-side" data-side="right">
-                <div class="cs-run" role="group" aria-label="${esc(tr('desktop.menu_run', 'Run'))}">
-                    <button type="button" class="cs-run-entry" data-run-entry aria-haspopup="menu"><span class="cs-run-badge"></span><span class="cs-run-label"></span>${csIcon('chevron-down', 12)}</button>
-                    <button type="button" class="cs-run-start" data-action="run">${csIcon('run', 14)}</button>
-                </div>
+                ${deckRunMarkup()}
                 <div class="cs-deck-docks" role="group" aria-label="${esc(tr('codeStudio.docks', 'Panels'))}">${DECK_DOCKS.map(([id, dock]) => command('cs-iconbtn', id, 'panel-' + dock, 17)).join('')}</div>
             </div>
             <div data-window-menu-host hidden></div>`;
@@ -74,8 +71,7 @@
         };
         click('[data-ws-switcher]', button => openWorkspaceMenu(button));
         click('[data-action="command-palette"]', () => runCommand('go-to-file'));
-        click('[data-action="run"]', () => runCommand('run-entry'));
-        click('[data-run-entry]', button => openMenu(button, runEntryMenu, { label: tr('codeStudio.runWhat', 'Run'), minWidth: 240 }));
+        wireDeckRun(element.querySelector('.cs-run'));
         click('[data-deck-layouts]', button => openMenu(button, () => deckLayoutMenu(state.deck.level >= 2), { label: tr('codeStudio.layout', 'Layout') }));
         click('[data-deck-menu]', button => openMenu(button, deckMenu, { label: tr('codeStudio.menu', 'Menu') }));
         element.addEventListener('contextmenu', bind(event => { if (event.target.closest('button')) event.preventDefault(); }));
@@ -173,29 +169,9 @@
         setAttribute(project, 'title', `${where}\n${commandLabel('workspace-switch')}`);
         setAttribute(project, 'aria-label', `${tr('codeStudio.workspaceMenu', 'Workspaces')}: ${where}`);
         setAttribute(find('[data-action="command-palette"]'), 'title', commandTitle('go-to-file'));
-        project.disabled = find('[data-run-entry]').disabled = find('[data-action="command-palette"]').disabled = !ready;
-        renderDeckRun(element, ready);
+        project.disabled = find('[data-action="command-palette"]').disabled = !ready;
+        renderDeckRun(find('.cs-run'), ready);
         fitDeck();
-    }
-
-    function renderDeckRun(element, ready) {
-        const entry = selectedRunEntry();
-        const label = runEntryLabel(entry);
-        const button = element.querySelector('[data-run-entry]');
-        const badge = button.querySelector('.cs-run-badge');
-        const sign = entry === CURRENT_FILE_ENTRY ? '' : RUN_ENTRY_FILES[entry.kind];
-        if (badge.dataset.sign !== sign + '|') {
-            badge.dataset.sign = sign + '|';
-            badge.innerHTML = sign ? fileBadge(sign) : csIcon('run-file', 14);
-        }
-        setText(button.querySelector('.cs-run-label'), label);
-        const choose = tr('codeStudio.runChoose', 'Choose what to run: {{name}}', { name: label });
-        setAttribute(button, 'title', choose);
-        setAttribute(button, 'aria-label', choose);
-        const start = element.querySelector('[data-action="run"]');
-        start.disabled = !ready || !commandAvailable('run-entry');
-        setAttribute(start, 'title', titleWithReason(commandTitle('run-entry'), entry === CURRENT_FILE_ENTRY ? 'run' : 'run-entry'));
-        setAttribute(start, 'aria-label', commandLabel('run-entry'));
     }
 
     /* ---- Fitting ---- */
@@ -209,7 +185,7 @@
         const { element } = deck;
         const width = element.clientWidth;
         if (!width) return;
-        const texts = [width, projectName(), element.querySelector('.cs-run-label').textContent, document.body.dataset.theme, document.body.dataset.globalMenus, layoutAvailable('debug')].join('|');
+        const texts = [width, projectName(), deckRunText(element.querySelector('.cs-run')), document.body.dataset.theme, document.body.dataset.globalMenus, layoutAvailable('debug')].join('|');
         if (deck.measured === texts) return;
         deck.measured = texts;
         const sides = Array.from(element.querySelectorAll('.cs-deck-side'));

@@ -114,10 +114,7 @@ shared parts, then each feature with its model before its consumers, and `app.js
   ready-made tasks (explain/tests/comments/refactor), code to take over, sending and stopping, and the view.
 - `sensitive-model.js`, `ai-model.js`, `ai-api.js`, `ai-activity.js` - The AI in the editor: which files and keys never leave the page;
   limits, codes and ways out, without DOM; requests and state; what is running. `file-watch.js` hears what others write to the disk.
-- `terminal.js`, `terminal-connection.js`, `terminal-view.js`, `terminal-list.js`, `terminal-commands.js`,
-  `terminal-input.js`, `terminal-links.js`, `terminal-find.js`, `terminal-model.js` - Terminals: sessions with xterm.js,
-  socket and how it ends, panes, split and size, the list with names, commands and the free shell for a run, copy, paste
-  and menus, links, search, and the rules without DOM.
+- `terminal*.js`, `project*.js`, `run*.js`, `tools*.js`, `test*.js`, `port*.js`, `clone-*.js`, `publish*.js` - Read `RUNS.md`.
 - `problems-model.js`, `problems.js`, `problems-view.js`, `output.js` - Checks and their problems: grouping
   without DOM, collecting them with the marks in the editor, the list with filter and quick fix, and what tools printed.
 - `symbols-model.js`, `symbols.js` - The one list of symbols of a file: `symbolsOfTab(tab)`, from the server or from the scan.
@@ -136,9 +133,7 @@ shared parts, then each feature with its model before its consumers, and `app.js
   `workspace-connect-form.js`, `workspace-connect-folders.js` - Container and SSH folders: calculations, connection with
   banner and switching, cause and remedy of a failure, the menu, and the connect dialog with its list, its form for a new
   computer and its folder side.
-- `project.js`, `run-entries.js`, `run-file.js` - Project name, what can be run in it, and running the file on screen.
-- `preview-model.js`, `preview.js`, `preview-view.js` - The HTML preview: calculations, opening and following
-  files, tokens and messages, and what is drawn.
+- `preview-model.js`, `preview.js`, `preview-view.js`, `preview-sources.js` - The HTML preview and what else its dock can show.
 - `start.js`, `start-lists.js`, `start-model.js` - The start page: headline, field for Aura and keyboard; its
   lists; its sentences and tasks without DOM.
 - `settings.js`, `settings-view.js`, `settings-appearance.js`, `settings-ai.js`, `format.js` - Stored settings and
@@ -265,7 +260,7 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   Verify `TestCodeStudioCommandSearchBrowser`, `TestCodeStudioProjectIndexBrowser` and `node --test` for
   `palette-model`, `project-index-model`, `shortcut-keys` and `commands.test.cjs`.
 - One live `readOnly` policy (`policy.js`) comes from status and `aurago:desktop-policy` events for both editor panes, actions,
-  menus, uploads, terminal and Git. Revocation closes terminal sessions and retains editor and commit drafts. Re-enabling
+  menus, uploads, terminal and Git. Revocation closes the shells, ends no run and retains editor and commit drafts. Re-enabling
   restores controls; Plus opens a new shell. UI guards complement server authorization. Late status replies cannot overwrite a
   newer policy event; verify `TestDesktopCodeStudioLateStatusKeepsCurrentPolicy`. Insights is disabled without its shared UI;
   source links normalize both workspace-prefixed and relative paths.
@@ -407,7 +402,7 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   of a desktop window lies over the strip. Verify `TestCodeStudioTabDragBrowser` and `tab-drop-model.test.cjs`.
 - Save, Save All and Run share a per-tab serialized save queue. A completion clears dirty state only for the saved buffer; later
   edits remain intact. Rename/delete wait for pending saves; a save meanwhile is written after the path change. Run retains its
-  document and terminal session and stops after a failed/superseded save or a removed/renamed document.
+  document and stops after a failed/superseded save or a removed/renamed document.
 - Keep editor rendering incremental. Textarea content updates synchronously; syntax highlighting coalesces at 100 ms and is
   cancelled on disposal. Zoom measures both split views. Responsive rules use the inline size of the window, and reduced motion
   disables app/overlay animations. Preserve theme tokens and hidden-panel contracts.
@@ -531,32 +526,8 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   the list and the comparison the full pane in turn and provide a way back from the comparison (`data-git-back`). Verify
   `TestDesktopCodeStudioGit*Browser`, the diff, live policy and workspace tests and all 16 desktop locale files.
 
-### Running, terminal and problems
+### Problems and languages
 
-- The terminal sends keys as binary UTF-8 frames of at most 16,000 characters and `{"type":"resize","cols","rows"}` as a text
-  frame, only for a new size and never for a hidden or tiny screen. Closing a shell or the window sends `{"type":"end"}` before
-  `close()`. A server text frame `{"type":"line"}` marks a shell without a screen (`session.lineMode`): nothing can be stopped
-  there. F5 and Run save through the tab queue, then write the command and a newline as one binary frame to a terminal where
-  nothing runs or is typed. They do not call `POST /api/code-studio/exec`. A file without a runner (`codeStudio.noRunner`) does
-  not write to the terminal. `runCommandFor` in `run-file.js` has the runners.
-- Each terminal keeps its own DOM pane; xterm opens exactly once. Choosing, splitting and closing the dock only show and
-  hide panes, so the screen stays. Session disposal removes the pane, socket handlers, data subscription and window
-  disposer. Closing the last terminal leaves no session. Verify
-  `TestDesktopCodeStudioPersistentTerminalDOMAndCleanup` and `TestCodeStudioTerminalSessionsBrowser`.
-- No program tells the terminal that it runs. `terminal-model.js` (pure) knows it from Enter and from the prompt that
-  returns; `terminalIsBusy(session)` is the one question for Stop, for a run that looks for a free shell and for
-  leaving a workspace (`terminalSettle`). Stop sends byte `0x03` and is there only while something runs.
-- What ended a terminal connection stands in its pane (`terminalClosed`, `renderTerminalNote`). It never comes back by
-  itself after 4401 (signed out) and 4403 (forbidden), once after 1012 (new settings), otherwise with "Connect" or
-  Enter. A new shell writes below the old text. Verify `TestCodeStudioTerminalEndsBrowser`.
-- Output of a terminal is untrusted: it writes nothing into the clipboard (no OSC 52), only `http` and `https` addresses
-  open, with Ctrl or Cmd held (a tap on a touch screen) and without an opener, and a printed file opens only when the project has it. Pasted text
-  loses control characters and a line break at its end; several lines are shown first unless the shell knows pasted text.
-  Verify `TestCodeStudioTerminalInputBrowser` and `terminal-model.test.cjs`.
-- Other parts put a row above the shells with `addTerminalItem({ id, order, label, trailing, mount, show, hide, focus, close,
-  dispose })`, bring it forward with `showTerminalItem(id, { focus })` and give a screen of their own `terminalOptions()`.
-  `prepareInTerminal(command)` types a command that the user starts with Enter: one line without control characters,
-  never behind text somebody has typed.
 - Problems and Output take text from checks and language servers. `problems-model.js` (pure) groups, filters and strips colour
   codes; names are written from the project root on, never as `/workspace/...`. Lists draw only the rows in sight. A check that
   fails without a readable problem is not called clean and leads to the output. A check that ends after the window has left its
@@ -574,16 +545,11 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
     record the answer in `ui/testdata/code-studio-lsp/` (its README says how).
   - Verify `TestDesktopCodeStudioCodeIntelligenceBrowser`, `TestDesktopCodeStudioWithoutLanguageServerBrowser`,
     `TestDesktopCodeStudioLSPBrowser` and `lsp-*.test.cjs`, `symbols-model.test.cjs`.
-- C and Rust: Run compiles (C17 with GCC) into a private `mktemp` directory (`$cs_run_dir`), starts only a successful build and cleans up.
-  The first visit to the container opens its `hello.*` samples as tabs. Verify `TestDesktopCodeStudioC` and the CodeContainer tests.
-- JavaScript family: `languageForPath` returns `javascript` (`.js`, `.mjs`, `.cjs`), `jsx`, `typescript` or `tsx`; the editor picks the
-  CodeMirror dialect from that id, the textarea fallback maps `jsx` and `tsx` for highlight.js. Run takes `node`, and `tsx` for `.jsx`,
-  `.ts` and `.tsx`. Problems come from `node --check` or the TypeScript compiler of the project, else of the runtime; never use
-  `npx --no-install` for it, which finds no global binary. Verify `TestDesktopCodeStudioNode`.
-- WasBas: `languageForPath` returns `wasbas` for `.bas` (no CodeMirror mode). Run writes `wasbas-dev run '<workspace>'` when the
-  workspace has an entry file (`wasbas.json`, `src/main.bas` or `main.bas`), so that its modules resolve, else `wasbas-dev run '<path>'`.
-  The project check is `wasbas-dev check .`. Format Document asks the language server, because the image has no formatter;
-  `lsp-fixes.js` takes the quick fixes a finding carries in `data`. Verify `lsp-protocol`, `outline-wasbas` and `run-command.test.cjs`.
+- C and Rust reuse the parsers of CodeMirror. The first visit to the container opens its `hello.*` samples as tabs.
+- JavaScript family: the ids `javascript`, `jsx`, `typescript`, `tsx` (`languageForPath`) choose the CodeMirror dialect. Problems come from
+  `node --check` or the TypeScript compiler of the project, else of the runtime; `npx --no-install` finds no global binary: never use it.
+- WasBas: `.bas` is `wasbas` (no CodeMirror mode), checked with `wasbas-dev check .`. Format Document asks the language server, because the
+  image has no formatter; `lsp-fixes.js` takes the fixes a finding carries in `data`. Verify `lsp-protocol` and `outline-wasbas.test.cjs`.
 
 ### Aura, AI and the preview
 
@@ -626,11 +592,9 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
 
 - `node --test ui/js/desktop/apps/code-studio/*.test.cjs`; the names of `*.test.cjs` above mean files of this folder.
 - `go test ./ui -run '(?i)(CodeStudio|LineBudget|I18n|Theme|Bundle)'`
-- Browser: `TestCodeStudio*Browser` and `TestDesktopCodeStudio*Browser` render the real shell,
-  bundle, CodeMirror and xterm against an in-memory backend (no Docker) with
-  `AURAGO_RUN_BROWSER_SMOKE=1`; set `AURAGO_BROWSER_ARTIFACT_DIR` for screenshots. Small windows, forced colours, a full
-  storage: `ui/code_studio_room_browser_test.go`. Text of servers and programs stays text: `ui/code_studio_foreign_text_browser_test.go`.
+- Browser: `TestCodeStudio*Browser` and `TestDesktopCodeStudio*Browser` with `AURAGO_RUN_BROWSER_SMOKE=1` draw the real shell and bundle over a
+  backend in memory. Small windows: `ui/code_studio_room_browser_test.go`; foreign text: `ui/code_studio_foreign_text_browser_test.go`.
 
 ## Child DOX Index
 
-None.
+- `RUNS.md` - Terminals, runs, tests, ports and projects. It lies here because its files do.

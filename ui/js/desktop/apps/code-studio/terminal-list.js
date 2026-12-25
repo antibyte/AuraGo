@@ -8,11 +8,14 @@
     //     menu()                         items for its context menu
     //     mount(host)                    builds its screen, called when it is shown for the first time
     //     show(), hide(), focus()        its screen comes, goes, gets the keyboard
+    //     fit()                          the room for the screen has changed
+    //     term()                         its xterm, if it has one: it follows the theme and the size of the code
     //     search()                       { term, host }: the xterm to search in, and the element the search bar floats in
     //     close(), closeLabel            what the cross and Delete do, without close() there is no cross
     //     dispose()                      it is removed, or the window closes
     //   })
     //   row.update({ label, ... })   row.remove()   showTerminalItem(id, { focus: true })
+    //   chooseTerminalItem(id)       the same without opening the terminal view: it is there when the view is
 
     function terminalItems() {
         if (!state.terminalItems) state.terminalItems = [];
@@ -43,6 +46,7 @@
         renderTerminal();
         return {
             update: live(changes => {
+                if (Object.keys(changes).every(key => item[key] === changes[key])) return;
                 Object.assign(item, changes, { id: item.id });
                 renderTerminal();
             }),
@@ -60,15 +64,32 @@
     }
 
     function showTerminalItem(id, { focus = false } = {}) {
-        const item = terminalItems().find(entry => entry.id === id);
-        if (!item) return;
-        const before = activeTerminalItem();
+        // It is chosen before the view opens: an empty view would start a shell nobody has asked for.
+        if (!chooseTerminalItem(id)) return;
         showView('terminal');
+        openChosenTerminalItem();
+        if (focus) callTerminalItem(activeTerminalItem(), 'focus');
+    }
+
+    function chooseTerminalItem(id) {
+        const item = terminalItems().find(entry => entry.id === id);
+        if (!item) return false;
+        const before = activeTerminalItem();
+        if (before !== item) {
+            hideTerminalItem(before);
+            state.activeTerminalItem = id;
+            closeTerminalFind();
+            renderTerminal();
+        }
+        if (viewIsVisible('terminal')) openChosenTerminalItem();
+        return true;
+    }
+
+    // The chosen row gets its screen as soon as there is a place for it.
+    function openChosenTerminalItem() {
+        const item = activeTerminalItem();
         const main = shellPart('.cs-terminal-main');
-        if (!main) return;
-        if (before && before !== item) hideTerminalItem(before);
-        state.activeTerminalItem = id;
-        closeTerminalFind();
+        if (!item || !main || (item.host && !item.host.hidden)) return;
         if (!item.host) {
             item.host = document.createElement('div');
             item.host.className = 'cs-terminal-item';
@@ -78,7 +99,6 @@
         item.host.hidden = false;
         renderTerminal();
         callTerminalItem(item, 'show');
-        if (focus) callTerminalItem(item, 'focus');
     }
 
     function hideTerminalItem(item) {

@@ -121,16 +121,18 @@
     registerStartSection({
         id: 'run', order: 10, column: 'side',
         render: host => {
-            const entries = window.CodeStudioRunEntries.startersFirst(runEntries().filter(entry => entry !== CURRENT_FILE_ENTRY));
+            const entries = RUN_ENTRY_MODEL.startersFirst(projectRunEntries());
+            const tests = testStartRow();
             const items = entries.slice(0, entries.length > START_RUN + 1 ? START_RUN : START_RUN + 1).map(entry => ({
-                key: entry.id, icon: 'run', tone: 'success', name: runEntryLabel(entry), detail: entry.command, code: true, title: entry.command,
-                reason: !runEntryAvailable(entry) ? tr('codeStudio.readOnlyReason', 'The desktop is read-only.') : workspaceIsLost() ? startOfflineText() : '',
+                key: RUN_ENTRY_MODEL.entryKey(entry), icon: 'run', tone: 'success', name: runEntryLabel(entry), detail: RUNS.cleanLabel(entry.command, 200), code: true, title: RUNS.cleanLabel(entry.command, 200),
+                reason: runEntryReason(entry) || (workspaceIsLost() ? startOfflineText() : ''),
                 run: () => {
                     selectRunEntry(entry);
                     runCommand('run-entry');
                 }
             }));
             if (entries.length > items.length) items.push({ key: 'more', plain: true, icon: 'more', name: moreText(entries.length - items.length), run: () => openMenu(host.querySelector('[data-key="more"]'), runEntryMenu, { label: tr('codeStudio.runWhat', 'Run') }) });
+            if (tests) items.push(tests);
             return drawStartList(host, tr('codeStudio.startRun', 'Run'), items);
         }
     });

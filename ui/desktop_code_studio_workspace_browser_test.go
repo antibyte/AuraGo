@@ -107,7 +107,7 @@ func TestDesktopCodeStudioWorkspaceBrowser(t *testing.T) {
 		const chip=csRoot().querySelector('[data-status-remote]'),sw=csDeck().querySelector('[data-ws-switcher]');
 		if(chip.dataset.remoteState!=='connected'||!chip.textContent.includes('Build box'))throw new Error('chip '+chip.outerHTML.slice(0,160));
 		// The folder gives the name, before and after the project was read: no file in it has one.
-		await csWait(()=>csState().project,5000);
+		await csWait(()=>csInner('projectsAreRead')(),5000);
 		if(sw.textContent.trim()!=='proj'||!sw.title.includes('dev@10.0.0.5'))throw new Error('switcher '+sw.textContent);
 		if(csRoot().closest('.vd-window').querySelector('.vd-window-subtitle').textContent!=='dev@10.0.0.5:~/proj')throw new Error('subtitle');
 		if(JSON.parse(localStorage.getItem('aurago.codeStudio.workspace.v1')).id!=='ws-1')throw new Error('active workspace not stored');

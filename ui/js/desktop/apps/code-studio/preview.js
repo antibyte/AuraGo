@@ -45,8 +45,9 @@
         return state.htmlPreview;
     }
 
+    // The page of the workspace is on screen, and not another source, see preview-sources.js.
     function previewIsOpen() {
-        return viewIsVisible('preview');
+        return viewIsVisible('preview') && previewSourceId() === 'page';
     }
 
     function isPreviewablePath(path) {
@@ -71,7 +72,7 @@
         if (options && options.pin === true) preview.pinned = true;
         const built = !!preview.pane;
         preview.opening = true;
-        showView('preview');
+        showPreviewSource('page');
         preview.opening = false;
         if (built && !same) navigatePreview(); // Building the view loads the page by itself.
         syncPreviewEyeButton();
@@ -80,12 +81,13 @@
     function openPreviewForActive() {
         const path = previewableActivePath();
         if (path) openPreview(path);
-        else showView('preview');
+        else showPreviewSource('page');
     }
 
     function togglePreviewPane() {
         if (besidePath()) toggleBeside();
-        else if (previewIsOpen()) hideDock('right');
+        else if (viewIsVisible('preview')) hideDock('right');
+        else if (previewSourceId() !== 'page') showView('preview');
         else openPreviewForActive();
     }
 
@@ -110,6 +112,7 @@
     // token is dropped and a token request still on its way is ignored when it lands.
     function resetPreview() {
         const preview = previewState();
+        resetPreviewSources();
         preview.navigation += 1;
         Object.assign(preview, { path: '', directory: false, suffix: '', base: '', expiresAt: '', tokenRequest: null, console: [], consoleOpen: false, followedPath: '', pinned: false });
         if (!preview.pane) return;
@@ -354,6 +357,7 @@
     registerCommand({
         id: 'preview-reload', category: 'view', icon: 'refresh', label: () => tr('codeStudio.previewReload', 'Reload preview'),
         words: ['refresh preview', 'reload page', 'vorschau neu laden', 'seite neu laden'],
-        when: () => previewIsOpen() && !!previewState().path, run: () => { navigatePreview(); }
+        when: () => (previewSourceId() === 'page' ? previewIsOpen() && !!previewState().path : viewIsVisible('preview') && callPreviewSource(previewSourceId(), 'canReload', true)),
+        run: () => { if (previewSourceId() === 'page') navigatePreview(); else callPreviewSource(previewSourceId(), 'reload'); }
     });
     on('layout', syncPreviewEyeButton);

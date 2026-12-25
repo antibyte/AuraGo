@@ -1,151 +1,150 @@
-/* Code Studio run entries: which commands a project offers, read from its file list, package.json, Makefile and
-   Cargo.toml. Pure functions without DOM access. Every command ends up in a shell line, so a name that is not a plain word
-   is left out instead of being quoted. Runs in the code-studio bundle (window.CodeStudioRunEntries) and under node
-   (run-entries.test.cjs). */
+/* What can be started in a workspace, and with which command. An entry is
+     { id, dir, kind, label, command }
+   id is kind + ':' + name, dir the folder of its project ('' is the root of the workspace), command a line for a shell that
+   stands in dir, so it never holds a path of the computer. label is what the user reads, '' for the kinds 'app' and 'file',
+   which run-choice.js names. Own entries (kind 'own', see run-config.js) also have cwd, env, again and preview.
+   Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioRunEntries, behind run-model.js) and
+   under node (run-entries.test.cjs). */
 (function (root, factory) {
     'use strict';
-    const api = factory();
+    const api = factory(root && root.CodeStudioRuns);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioRunEntries = api;
-})(typeof window !== 'undefined' ? window : null, () => {
+})(typeof window !== 'undefined' ? window : null, RUNS => {
     'use strict';
 
-    const WORKSPACE_ROOT = '/workspace';
-    // A plain word that no shell and no command line reads as anything else (a leading "-" would be an option).
-    const SAFE_NAME = /^[A-Za-z0-9_][A-Za-z0-9:._-]*$/;
+    const { shellQuote, cleanLabel } = RUNS;
+
     // npm runs these by itself; starting them by hand is never what the user wants from a run menu.
     const LIFECYCLE = ['install', 'preinstall', 'postinstall', 'prepare', 'preprepare', 'postprepare', 'prepublish', 'prepublishOnly',
         'publish', 'postpublish', 'prepack', 'postpack', 'preversion', 'version', 'postversion', 'dependencies'];
     // The scripts that start something come first, in this order; the others keep the order of the file.
-    const START_SCRIPTS = ['dev', 'start', 'serve', 'preview'];
+    const START_SCRIPTS = ['dev', 'start', 'serve', 'preview', 'build'];
     const MAX_PER_SOURCE = 200;
+    const MAX_KEY = 200;
 
-    function own(object, key) { return Object.prototype.hasOwnProperty.call(object, key); }
-
-    function entry(kind, label, command) { return { id: kind + ':' + label, kind, label, command }; }
-
-    // Paths may be absolute (/workspace/a), relative (./a) or listing entries ({ path, type }). The result is relative.
-    function relativeFiles(files) {
-        const result = new Set();
-        for (const item of files && typeof files !== 'string' && typeof files[Symbol.iterator] === 'function' ? files : []) {
-            if (item && typeof item === 'object' && item.type === 'directory') continue;
-            let path = String((item && typeof item === 'object' ? item.path : item) || '').replaceAll('\x5c', '/');
-            if (path.startsWith(WORKSPACE_ROOT + '/')) path = path.slice(WORKSPACE_ROOT.length + 1);
-            path = path.replace(/^(\.?\/)+/, '');
-            if (path) result.add(path);
-        }
-        return result;
+    // A word of a command line. What a shell could read as more than a word is quoted. '' for a name that cannot be one: a
+    // leading "-" would be an option, and a control character is no part of a name anybody chose.
+    function word(name) {
+        if (!name || name.startsWith('-') || /[\u0000-\u001f\u007f]/.test(name)) return '';
+        return /^[A-Za-z0-9_.][A-Za-z0-9_.:/@+-]*$/.test(name) ? name : shellQuote(name);
     }
 
-    function parseObject(value) {
-        let parsed = value;
-        if (typeof value === 'string') {
-            try { parsed = JSON.parse(value.replace(/^\uFEFF/, '')); } catch (_) { return null; }
-        }
-        return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+    // The same for a file, seen from the folder the command runs in.
+    function fileWord(name) { return word(name.startsWith('-') ? './' + name : name); }
+
+    function entry(kind, name, command, label) { return { id: kind + ':' + name, kind, label: cleanLabel(label === undefined ? name : label), command }; }
+
+    // The key of an entry in its workspace. It goes along with each run it starts, and the server takes 200 characters.
+    function entryKey(item) {
+        if (!item) return '';
+        const key = `${item.dir || ''}|${item.id}`;
+        if (key.length <= MAX_KEY) return key;
+        let hash = 0;
+        for (let i = 0; i < key.length; i += 1) hash = (hash * 31 + key.charCodeAt(i)) | 0;
+        return `${key.slice(0, MAX_KEY - 12)}~${(hash >>> 0).toString(36)}`;
     }
 
-    // "npm run" also works in projects of other package managers once their packages are installed, and npm is the one
-    // that is always there.
-    function packageEntries(packageJson) {
-        const scripts = parseObject(packageJson)?.scripts;
-        if (!scripts || typeof scripts !== 'object' || Array.isArray(scripts)) return [];
-        const names = Object.keys(scripts).filter(name => {
-            if (!SAFE_NAME.test(name) || typeof scripts[name] !== 'string' || !scripts[name].trim() || LIFECYCLE.includes(name)) return false;
-            const hook = /^(?:pre|post)(.+)$/.exec(name);
-            return !hook || !own(scripts, hook[1]);
-        });
+    // Earlier versions knew only the root and stored "npm:dev" for "|npm:dev".
+    function sameKey(stored, key) { return !!stored && (stored === key || (!stored.includes('|') && '|' + stored === key)); }
+
+    /* ---- What a project offers ---- */
+
+    // "test" belongs to the tests.
+    function packageEntries({ scripts, manager }) {
+        const names = scripts.map(script => script.name);
         const rank = name => (START_SCRIPTS.includes(name) ? START_SCRIPTS.indexOf(name) : START_SCRIPTS.length);
-        return names.sort((a, b) => rank(a) - rank(b)).map(name => entry('npm', name, 'npm run ' + name));
+        return names.filter(name => {
+            const hook = /^(?:pre|post)(.+)$/.exec(name);
+            return word(name) && name !== 'test' && !LIFECYCLE.includes(name) && !(hook && names.includes(hook[1]));
+        }).sort((a, b) => rank(a) - rank(b)).map(name => entry('npm', name, `${manager || 'npm'} run ${word(name)}`));
     }
 
-    // Reads the explicit rules of a Makefile. Recipes, variables, patterns, special targets and "define" blocks are no
-    // targets. A target that looks like a file (main.o) only counts when .PHONY names it.
-    function makeTargets(makefile) {
-        const lines = String(makefile || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/\\\n[ \t]*/g, ' ').split('\n');
-        const targets = [];
-        const phony = new Set();
-        let inDefine = false;
-        for (const line of lines) {
-            if (inDefine) {
-                if (/^ *endef\b/.test(line)) inDefine = false;
-                continue;
-            }
-            if (/^ *(?:override +|export +)*define\b/.test(line)) {
-                inDefine = !/^[^#]*\bendef\b/.test(line);
-                continue;
-            }
-            if (line.startsWith('\t')) continue;
-            const text = line.replace(/#.*$/, '');
-            const rule = /^ *([^:=\s][^:=]*?)\s*::?(?![:=])(.*)$/.exec(text);
-            if (!rule) continue;
-            const names = rule[1].split(/\s+/);
-            if (names.includes('.PHONY')) {
-                rule[2].split(';')[0].split(/\s+/).filter(Boolean).forEach(name => phony.add(name));
-                continue;
-            }
-            // "target: NAME = value" only sets a variable for the target.
-            if (/^\s*(?:(?:export|override|private)\s+)*[\w.-]+\s*(?::{1,3}|[+?!])?=/.test(rule[2])) continue;
-            names.forEach(name => { if (!targets.includes(name)) targets.push(name); });
-        }
-        return targets.filter(name => SAFE_NAME.test(name) && (phony.has(name) || !/\.[A-Za-z0-9]+$/.test(name)));
-    }
-
-    function makeEntries(makefile) {
-        return makeTargets(makefile).map(name => entry('make', name, 'make ' + name));
-    }
-
-    function goEntries(files) {
-        if (!files.has('go.mod')) return [];
-        const entries = files.has('main.go') ? [entry('go', '.', 'go run .')] : [];
-        const commands = [...files].map(path => /^cmd\/([^/]+)\/main\.go$/.exec(path)).filter(Boolean).map(match => match[1]);
-        commands.filter(name => SAFE_NAME.test(name)).sort()
-            .forEach(name => entries.push(entry('go', 'cmd/' + name, 'go run ./cmd/' + name)));
-        return entries;
-    }
-
-    // The two values "cargo run" depends on. A full TOML reader would be too much for one name.
-    function cargoPackage(cargoToml) {
-        const section = /(?:^|\n)[ \t]*\[package\][ \t]*(?:#[^\n]*)?\n([\s\S]*?)(?=\n[ \t]*\[|$)/.exec(String(cargoToml || '').replace(/\r\n?/g, '\n'));
-        const value = key => {
-            const match = section && new RegExp('(?:^|\\n)[ \\t]*' + key + '[ \\t]*=[ \\t]*["\']([^"\']+)["\']').exec(section[1]);
-            return match ? match[1] : '';
-        };
-        return { name: value('name'), defaultRun: value('default-run') };
+    function goEntries({ files, kinds }) {
+        if (!kinds.includes('go')) return [];
+        const programs = files.map(path => /^cmd\/([^/]+)\/main\.go$/.exec(path)).filter(match => match && word(match[1])).map(match => match[1]).sort();
+        return [...(files.includes('main.go') ? [entry('go', '.', 'go run .', 'go run .')] : []), ...programs.map(name => entry('go', 'cmd/' + name, 'go run ' + word('./cmd/' + name)))];
     }
 
     // Cargo refuses a plain "cargo run" when a package has several programs, so each one is then named.
-    function cargoEntries(files, cargoToml) {
-        if (!files.has('Cargo.toml')) return [];
-        const programs = [...files].map(path => /^src\/bin\/(?:([^/]+)\.rs|([^/]+)\/main\.rs)$/.exec(path)).filter(Boolean)
-            .map(match => match[1] || match[2]).filter(name => SAFE_NAME.test(name)).sort();
-        const main = files.has('src/main.rs');
-        const plain = entry('cargo', 'run', 'cargo run');
+    function cargoEntries({ files, kinds, cargo }) {
+        if (!kinds.includes('rust')) return [];
+        const { name = '', defaultRun = '', programs: declared = [] } = cargo || {};
+        const found = files.map(path => /^src\/bin\/(?:([^/]+)\.rs|([^/]+)\/main\.rs)$/.exec(path)).filter(Boolean).map(match => match[1] || match[2]);
+        const own = declared.filter(program => program.path);
+        const main = files.includes('src/main.rs');
+        // The program in src/main.rs has the name of the package, unless Cargo.toml gives it another one.
+        const mainName = (own.find(program => program.path === 'src/main.rs') || { name }).name;
+        const programs = [...new Set([...found, ...own.filter(program => program.path !== 'src/main.rs').map(program => program.name)])].filter(word).sort();
+        const plain = entry('cargo', 'run', 'cargo run', 'cargo run');
         if (programs.length + (main ? 1 : 0) <= 1) return main || programs.length ? [plain] : [];
-        const { name, defaultRun } = cargoPackage(cargoToml);
-        // The program in src/main.rs has the name of the package. Without Cargo.toml it stays unknown and is left out.
-        const named = [...new Set([...(main && SAFE_NAME.test(name) ? [name] : []), ...programs])]
-            .filter(program => program !== defaultRun)
-            .map(program => entry('cargo', program, 'cargo run --bin ' + program));
+        const named = [...(main && word(mainName) ? [mainName] : []), ...programs].filter(program => program !== defaultRun).map(program => entry('cargo', program, 'cargo run --bin ' + word(program)));
         return defaultRun ? [plain, ...named] : named;
     }
 
-    // files: the project's paths. packageJson: text or object. makefile, cargoToml: text. All of them belong to the
-    // workspace root. Returns [{ id, kind: 'npm'|'make'|'go'|'cargo', label, command }]; the entry for the current file is
-    // added by the run control, because it follows the active tab.
-    function detectRunEntries({ files, packageJson, makefile, cargoToml } = {}) {
-        const paths = relativeFiles(files);
+    function pythonOf(project) { return project && project.environment ? project.environment + '/bin/python' : 'python3'; }
+
+    // Nothing is guessed from a dependency: only a file that is there can be started. The programs of the project itself lie
+    // in its environment.
+    function pythonEntries(project) {
+        const { files, kinds, environment, python } = project;
+        if (!kinds.includes('python')) return [];
+        const program = ['main.py', 'app.py', 'app/main.py'].find(name => files.includes(name));
+        const entries = files.includes('manage.py') ? [entry('python', 'manage.py', `${pythonOf(project)} manage.py runserver 127.0.0.1:8000`, 'manage.py runserver')] : program ? [entry('python', program, `${pythonOf(project)} ${program}`)] : [];
+        const scripts = environment && python ? python.scripts.filter(script => word(script.name) && !script.name.includes('/')) : [];
+        return entries.concat(scripts.map(({ name }) => entry('python', 'script/' + name, word(`${environment}/bin/${name}`), name)));
+    }
+
+    // project: from describeProject() of project-model.js. docker: whether the workspace has Docker. local: apps of the
+    // desktop lie in the local workspace only.
+    function detectRunEntries(project, { docker = false, local = false } = {}) {
+        const has = kind => project.kinds.includes(kind);
         const seen = new Set();
-        return [packageEntries(packageJson), goEntries(paths), cargoEntries(paths, cargoToml), makeEntries(makefile)]
-            .flatMap(entries => entries.slice(0, MAX_PER_SOURCE))
-            .filter(item => !seen.has(item.id) && seen.add(item.id));
+        return [
+            packageEntries(project), goEntries(project), cargoEntries(project), pythonEntries(project),
+            has('wasbas') ? [entry('wasbas', '.', 'wasbas-dev run .', 'wasbas-dev run')] : [],
+            has('app') && local ? [entry('app', 'publish', '', '')] : [],
+            project.targets.map(name => entry('make', name, 'make ' + name)),
+            has('compose') && docker ? [entry('compose', 'up', 'docker compose up', 'docker compose up')] : []
+        ].flatMap(entries => entries.slice(0, MAX_PER_SOURCE)).filter(item => !seen.has(item.id) && seen.add(item.id)).map(item => ({ dir: project.dir, ...item }));
+    }
+
+    // own: what the user has written down comes first and takes the place of a found entry that does the same.
+    function mergeEntries(detected, own) {
+        const taken = new Set((own || []).map(item => `${item.cwd || ''}|${item.command}`));
+        return [...(own || []), ...(detected || []).filter(item => item.kind === 'app' || !taken.has(`${item.dir}|${item.command}`))];
     }
 
     // For a short list: what starts the program comes before what builds or checks it.
     function startersFirst(entries) {
-        const starts = item => item.kind === 'go' || item.kind === 'cargo' || item.label === 'run' || START_SCRIPTS.includes(item.label);
+        const starts = item => ['own', 'go', 'cargo', 'python', 'wasbas', 'app'].includes(item.kind) || item.label === 'run' || START_SCRIPTS.slice(0, 4).includes(item.label);
         return [...entries.filter(starts), ...entries.filter(item => !starts(item))];
     }
 
-    return { detectRunEntries, startersFirst, makeTargets, SAFE_NAME };
+    /* ---- One file ---- */
+
+    // Compiles into a folder that goes away with the program.
+    function compiled(compiler) {
+        return `(cs_run_dir=$(mktemp -d /tmp/cs-run.XXXXXX) && trap 'rm -rf "$cs_run_dir"' EXIT && ${compiler} -o "$cs_run_dir/program" && "$cs_run_dir/program")`;
+    }
+
+    // How a file is started. path: from the workspace on. language: as languageForPath() names it. project: the one it
+    // belongs to, or null. => { command, dir } or null when nothing starts such a file
+    function runCommandFor(path, language, project) {
+        const dir = project ? project.dir : '';
+        const file = fileWord(dir ? path.slice(dir.length + 1) : path);
+        const ext = path.split('.').pop().toLowerCase();
+        const line = command => (file ? { command, dir } : null);
+        if (language === 'go') return line('go run ' + file);
+        if (language === 'python') return line(`${pythonOf(project)} ${file}`);
+        // A module of a WasBas project is not started by itself: the program of the project imports it.
+        if (language === 'wasbas') return line('wasbas-dev run ' + (project && project.kinds.includes('wasbas') ? '.' : file));
+        if (['js', 'mjs', 'cjs'].includes(ext)) return line('node ' + file);
+        if (['jsx', 'ts', 'tsx'].includes(ext)) return line('tsx ' + file);
+        if (ext === 'c') return line(compiled(`gcc -std=c17 -Wall -Wextra -x c ${file}`));
+        if (language === 'rust') return line(compiled(`rustc ${file}`));
+        return null;
+    }
+
+    return { detectRunEntries, mergeEntries, startersFirst, entryKey, sameKey, runCommandFor };
 });

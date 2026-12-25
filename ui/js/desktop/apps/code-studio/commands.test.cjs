@@ -54,9 +54,8 @@ test('a command that can be grey says why', () => {
     const { menus, commands } = loadCommands('en');
     const optional = new Set(menus.flatMap(menu => menu.entries.filter(entry => entry[0] === '?').map(entry => entry.slice(1))));
     const silent = commands.filter(command => command.waits && !command.why && !command.needsFile && !optional.has(command.id)).map(command => command.id);
-    // run-entry is only grey on a read-only desktop or without a file, and both reasons are known anyhow. The other two wait
-    // for a part of the desktop that is always there.
-    assert.deepEqual(silent.sort(), ['knowledge', 'open-file-dialog', 'run-entry']);
+    // These two wait for a part of the desktop that is always there.
+    assert.deepEqual(silent.sort(), ['knowledge', 'open-file-dialog']);
 });
 
 test('every shortcut is shown in a menu or belongs to a command that the search shows', () => {
