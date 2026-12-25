@@ -72,12 +72,12 @@ func ExecuteArchive(ctx context.Context, workspaceDir, operation, archivePath, t
 	closed := ClosedFolderFrom(ctx)
 	switch operation {
 	case "create":
-		if err := requireUnprotectedNotesPath(archivePath, true); err != nil {
+		if err := requireChangeablePath(archivePath); err != nil {
 			return encode(archiveResult{Status: "error", Message: err.Error()})
 		}
 		return encode(archiveCreate(closed, archivePath, targetDir, sourceFiles, format))
 	case "extract":
-		if err := requireUnprotectedNotesPath(targetDir, true); err != nil {
+		if err := requireChangeablePath(targetDir); err != nil {
 			return encode(archiveResult{Status: "error", Message: err.Error()})
 		}
 		// An entry of the archive could lie in the closed folder.
@@ -618,7 +618,7 @@ func archiveSafeDestination(baseDir, name string) (string, error) {
 }
 
 func archiveEnsureSafePath(baseDir, dest string, dirTarget bool) error {
-	if err := requireUnprotectedNotesPath(dest, true); err != nil {
+	if err := requireChangeablePath(dest); err != nil {
 		return err
 	}
 	rel, err := filepath.Rel(baseDir, dest)

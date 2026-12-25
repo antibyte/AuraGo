@@ -151,7 +151,8 @@ for one do
     case $(ours ls-files -s -- "$one") in "160000 "*) continue ;; esac
   fi
   ours ls-files --others -z -- "$one"
-  if [ -z "$(ours ls-files --cached --others -- "$one" | head -n 1)" ] && holds "$one"; then printf "%s/\000" "$one"; fi
+  # Without the slash the index names the file whose place the folder has taken.
+  if [ -z "$(ours ls-files --cached --others -- "$one/" | head -n 1)" ] && holds "$one"; then printf "%s/\000" "$one"; fi
   ours ls-files -s -- "$one" | sed -n "s/^160000 [0-9a-f]* [0-3].//p" | while IFS= read -r sub; do
     case $sub in \"*) sub=$one ;; esac
     if holds "$sub"; then printf "%s/\000" "$sub"; fi

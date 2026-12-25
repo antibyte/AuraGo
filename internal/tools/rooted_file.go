@@ -10,6 +10,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"aurago/internal/fileutil"
 )
 
 // rootedToolPath binds a previously validated tool path to an open directory.
@@ -38,6 +40,14 @@ func rootedToolPath(path string) (*os.Root, string, error) {
 	}
 	root, err := os.OpenRoot(base)
 	return root, rel, err
+}
+
+// rootedToolTarget is rootedToolPath for something that a tool is going to change.
+func rootedToolTarget(path string) (*os.Root, string, error) {
+	if fileutil.InGitFolder(path) {
+		return nil, "", errGitFolder
+	}
+	return rootedToolPath(path)
 }
 
 func rootedToolReadFile(path string) ([]byte, error) {
@@ -97,7 +107,7 @@ func rootedToolStat(path string) (os.FileInfo, error) {
 }
 
 func rootedToolMkdirAll(path string, mode os.FileMode) error {
-	root, rel, err := rootedToolPath(path)
+	root, rel, err := rootedToolTarget(path)
 	if err != nil {
 		return err
 	}
@@ -106,7 +116,7 @@ func rootedToolMkdirAll(path string, mode os.FileMode) error {
 }
 
 func rootedToolChmod(path string, mode os.FileMode) error {
-	root, rel, err := rootedToolPath(path)
+	root, rel, err := rootedToolTarget(path)
 	if err != nil {
 		return err
 	}
@@ -128,7 +138,7 @@ func rootedToolWriteFromReaderAtomic(path string, source io.Reader) error {
 }
 
 func rootedToolWriteFromReaderAtomicMode(path string, source io.Reader, mode os.FileMode) error {
-	root, rel, err := rootedToolPath(path)
+	root, rel, err := rootedToolTarget(path)
 	if err != nil {
 		return err
 	}

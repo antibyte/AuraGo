@@ -28,7 +28,7 @@ var codeStudioEnterScript string
 //go:embed code_studio_file_list.sh
 var codeStudioFileListScript string
 
-var codeStudioFileList = codeStudioProgram(codeStudioGitShell, codeStudioGitRawShell, codeStudioEnterScript, codeStudioFileListScript)
+var codeStudioFileList = codeStudioProgram(codeStudioGitOwnShell, codeStudioGitRawShell, codeStudioEnterScript, codeStudioFileListScript)
 
 const (
 	// codeStudioFileListLimit is how many names one answer has at most.

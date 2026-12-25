@@ -53,7 +53,11 @@ func (h codeStudioHandlers) keepCodeStudioGitLosses(ctx context.Context, b codeS
 	if err != nil {
 		return losses, err
 	}
-	if losses.changed, _, err = codeStudioGitInTheWay(ctx, b, codeStudioGitWay{writes: []string{"index " + to + " -"}}); err != nil {
+	way := codeStudioGitWay{writes: []string{"index " + to + " -"}}
+	if hard { // it brings missing files back, and what stands in the place of one goes
+		way.writes, way.names = append(way.writes, "names - -"), lists["gone"]
+	}
+	if losses.changed, _, err = codeStudioGitInTheWay(ctx, b, way); err != nil {
 		return losses, err
 	}
 	set := func(paths []string) map[string]bool {

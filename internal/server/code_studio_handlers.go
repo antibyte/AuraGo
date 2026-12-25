@@ -559,9 +559,11 @@ func (h codeStudioHandlers) handleGitStatus(w http.ResponseWriter, r *http.Reque
 		"branch":        tracking.Branch,
 		"tracking":      tracking,
 		"status_failed": statusFailed,
-		"changes":       changes,
-		"log":           logEntries,
-		"is_repo":       isRepo,
+		// Git shows nothing here before the user has allowed the programs.
+		"programs_blocked": statusResult.ExitCode == codeStudioGitBlocked,
+		"changes":          changes,
+		"log":              logEntries,
+		"is_repo":          isRepo,
 	}, consent))
 }
 

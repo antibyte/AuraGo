@@ -7,8 +7,9 @@ package server
 // write lies in a folder of its own among the temporary files.
 
 // codeStudioSnapshotNames is the common part. "$1" is the root of the workspace.
-var codeStudioSnapshotNames = codeStudioGitShell + codeStudioGitRawShell + `exec 2>/dev/null
+var codeStudioSnapshotNames = codeStudioGitOwnShell + codeStudioGitRawShell + `exec 2>/dev/null
 cd "$1" || exit 3
+AURAGO_ROOT=$(pwd -P)
 export LC_ALL=C GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL= GIT_TERMINAL_PROMPT=0 COPYFILE_DISABLE=1
 umask 077
 
@@ -29,11 +30,13 @@ rank() {
 names() {
   : >"$to.names"
   : >"$to.hidden"
-  if ask_git rev-parse --is-inside-work-tree >&2 && ! ask_git check-ignore -q "$PWD"; then
+  if own_tree . && ask_git rev-parse --is-inside-work-tree >&2 && ! ask_git check-ignore -q "$PWD"; then
     echo . >"$to.repos"
   else
     set -- -name node_modules -o -name __pycache__ -o -name .venv -o -name .cache
-    find . \( "$@" \) -prune -o -name .git -prune -print0 | lines | sed 's|/\.git$||' | head -n 200 >"$to.repos"
+    find . \( "$@" \) -prune -o -name .git -prune -print0 | lines | sed 's|/\.git$||' | head -n 200 | while IFS= read -r at; do
+      if (cd "$at" && own_tree .); then printf '%s\n' "$at"; fi # else its files are like all others
+    done >"$to.repos"
     find . -name .git -prune -o \( "$@" \) -prune -print0 | lines >"$to.hidden"
     while IFS= read -r at; do
       set -- "$@" -o -path "$(printf '%s\n' "$at" | sed 's/[][*?]/[&]/g')"

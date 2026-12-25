@@ -141,7 +141,7 @@ func (h codeStudioHandlers) previewGitUntracked(w http.ResponseWriter, r *http.R
 		// The folder of the repository can itself be a link inside the workspace. Git listed
 		// the file, so below that folder only the file could be another one.
 		link := true
-		if _, ok := b.(codeStudioGitRepoBackend); ok {
+		if codeStudioGitRepoBelow(b) != "" {
 			result, err := b.Exec(r.Context(), []string{"sh", "-c", `[ ! -L "$1" ]`, "aurago-git", b.Info().Root + "/" + file}, "", nil, 10*time.Second)
 			if err != nil {
 				writeCodeStudioOpError(w, err)

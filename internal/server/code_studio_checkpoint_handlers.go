@@ -365,15 +365,22 @@ func (h codeStudioHandlers) handleCheckpointRestore(w http.ResponseWriter, r *ht
 		h.writeCheckpointError(w, r, err)
 		return
 	}
-	lock, _ := codeStudioUndoLocks.LoadOrStore(ws, &sync.Mutex{})
-	lock.(*sync.Mutex).Lock()
-	defer lock.(*sync.Mutex).Unlock()
+	unlock, err := lockCodeStudioUndo(r.Context(), ws)
+	if err != nil {
+		h.writeCheckpointError(w, r, err)
+		return
+	}
+	defer unlock()
 	c, store, ok := h.openCheckpoint(w, r)
 	if !ok {
 		return
 	}
 	if c.State == codehistory.CheckpointOpen {
 		h.writeCheckpointError(w, r, errCodeStudioCheckpointRunning)
+		return
+	}
+	if h.agentWorksIn(ws) {
+		h.writeCheckpointError(w, r, errCodeStudioTurnRunning)
 		return
 	}
 	// Goes on without the client: half an undo helps nobody.
@@ -401,7 +408,25 @@ func (h codeStudioHandlers) handleCheckpointRestore(w http.ResponseWriter, r *ht
 		"kept_folders": result.keptFolders, "kept": result.kept, "not_kept": result.notKept})
 }
 
-var codeStudioUndoLocks sync.Map // workspace -> *sync.Mutex
+var codeStudioUndoLocks sync.Map // workspace -> chan struct{} with one place
+
+// lockCodeStudioUndo waits until nobody else brings files of the workspace back.
+func lockCodeStudioUndo(ctx context.Context, ws string) (unlock func(), err error) {
+	place, _ := codeStudioUndoLocks.LoadOrStore(ws, make(chan struct{}, 1))
+	lock := place.(chan struct{})
+	select {
+	case lock <- struct{}{}:
+		return func() { <-lock }, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+// An undo and a turn of the agent never run in one workspace at the same time.
+var (
+	errCodeStudioTurnRunning = &codeStudioRemoteError{Status: http.StatusConflict, Code: "agent_working", Message: "The agent is working in this workspace. Files can be brought back when it is done."}
+	errCodeStudioUndoRunning = &codeStudioRemoteError{Status: http.StatusConflict, Code: "restore_running", Message: "Files of this workspace are being brought back. Try again when that is done."}
+)
 
 var errCodeStudioCheckpointRunning = &codeStudioRemoteError{Status: http.StatusConflict, Code: "checkpoint_running", Message: "The agent still works on this request."}
 

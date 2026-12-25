@@ -312,7 +312,7 @@ func (h codeStudioHandlers) handleGitInit(w http.ResponseWriter, r *http.Request
 		writeCodeStudioBackendError(w, err)
 		return
 	}
-	if repo, ok := b.(codeStudioGitRepoBackend); ok {
+	if repo, _ := b.(codeStudioGitRepoBackend); repo.repo != "" {
 		// Another repository around the folder does not matter; the check is part of the command.
 		repo.create = true
 		if h.runGitSteps(w, r, repo, [][]string{{"init"}}) {

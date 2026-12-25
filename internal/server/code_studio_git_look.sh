@@ -6,20 +6,24 @@
 # Then a file can look changed that is not. Nobody is asked about the rest: hooks, of which git diff
 # has one and which can be a setting since Git 2.54, and the conversions of git blame.
 #
+# The agent can write every file of the project outside of .git. If the repository has settings in
+# such a file, a new program can come into it between the look at the settings and the command. So
+# "include.path" needs the consent as well, and nothing runs without it. The same goes for
+# "config.path": that is the file with the settings of the repository itself, see own_tree.
+#
 #   ask_programs ROOT  finds the programs of the repository at ROOT, before the first look
 #   look git...        runs a command
 #   look_last git...   the same, and Git takes the place of this shell
 #
-# $programs has those that need the consent of the user, sorted, one in each line: the setting,
-# \001 and the command, whose line breaks are \001 as well. AURAGO_PROGRAMS has what he has allowed.
-# The settings are read anew each time: the agent can write a file that they include.
+# $programs has those that need the consent of the user, sorted, one in each line: the submodule with
+# a slash at the end or nothing, \002, the setting, \001 and the command, whose line breaks are \001
+# as well. AURAGO_PROGRAMS has what he has allowed. The settings are read anew each time.
 #
 # Some SSH hosts take only short commands, and a single quote needs 17 bytes behind two shells.
 
-keys="^(filter|lfs[.]extension)[.].*[.](clean|smudge|process)\$|^hook[.].*[.]command\$|^diff[.].*[.]textconv\$"
-allowed=$AURAGO_PROGRAMS programs="" off="" hooks="" blocked="" submodules=dirty textconv=1
-nl="
-"
+keys="^(filter|lfs[.]extension)[.].*[.](clean|smudge|process)\$|^hook[.].*[.]command\$|^diff[.].*[.]textconv\$|^include(if[.].*)?[.]path\$"
+allowed=$AURAGO_PROGRAMS programs="" off="" hooks="" blocked="" submodules=dirty textconv=1 place=""
+odd=$(printf "\001\002")
 unset AURAGO_PROGRAMS
 LC_ALL=C
 export LC_ALL
@@ -30,9 +34,9 @@ as_lines() {
 
 # Every setting is two lines, the first one says whose it is. Prints "+" and a program that needs
 # the consent, "-" and a filter to switch off, "~" and a hook to switch off, "!textconv" if there is
-# such a program. A name with "=" or \001 cannot be switched off.
+# such a program, "-=" for what cannot be switched off: a name with "=" or \001, an included file.
 sort_out() {
-  awk '
+  place=$place awk '
     function filter(key) { sub(/[.][^.]*$/, "", key); return key }
     function known(key, text,  name, verb, at) {
       if (key == "filter.lfs.clean") return text ~ /^git-lfs clean (-- )?%f$/
@@ -51,19 +55,24 @@ sort_out() {
     !(at = index($0, "\001")) { next }
     {
       key = substr($0, 1, at - 1)
+      if (users) trusted[$0]
+      else if (key ~ /^include/) files[$0]
+      if (key ~ /^include/) next
       command[key] = substr($0, at + 1)
       own[key] = users
-      if (users) trusted[$0]
     }
     END {
       if (!NR) exit 1
+      where = "+" ENVIRON["place"] "\002"
+      # A relative path is another file than the one that the user includes.
+      for (line in files) if (!(line in trusted && line ~ /\001[\/~]/)) print where line "\n-="
       for (key in command) {
         line = key "\001" command[key]
         if (own[key] || command[key] == "" || line in trusted || known(key, command[key])) continue
         if (key ~ /^diff/) { print "!textconv"; continue }
         if (index(key, "\002")) print "-="
         if (key ~ /^hook/ && !index(key, "=")) { print "~" filter(key); continue }
-        print "+" line
+        print where line
         if (key ~ /^lfs/) extended = 1
         else print "-" filter(key)
       }
@@ -101,14 +110,25 @@ programs_of() {
   esac
 }
 
-# Git goes into the submodules, which have settings of their own. "!" is one that cannot be read.
+loosely() {
+  if [ -n "$1" ]; then printf "+%s\002config.path\001%s\n-=\n" "$place" "$1"; fi
+}
+
+# Git goes into the submodules, which have settings of their own. "!" is one that nobody can look
+# into: its name has a line break or \001, its settings cannot be read, or its files are elsewhere.
 programs_below() {
-  mark=$(printf "\001")
   ask_git ls-files -s -z | as_lines | sed -n "s/^160000 [0-9a-f]* [0-9][[:space:]]//p" | while IFS= read -r one; do
-    case $one in *"$mark"*) echo "!" ;; esac
+    case $one in
+      *["$odd"]*)
+        echo "!"
+        continue
+        ;;
+    esac
     if [ -e "./$one/.git" ]; then
       (
-        cd "./$one" && GIT_DIR=.git && export GIT_DIR || exit 1
+        cd "./$one" && GIT_DIR=.git && export GIT_DIR && own_tree . || exit 1
+        place=$place$one/
+        loosely "$loose"
         settings_of ask_git
         programs_of $? ask_git && programs_below
       ) || echo "!"
@@ -123,13 +143,14 @@ ask_programs() {
     ask_git -C "$1" config --get-regexp "$keys" >/dev/null
     exit 128
   fi
+  list=$(loosely "$AURAGO_LOOSE")$nl$list
   # Without the file that lists the submodules nobody expects one, and Git only compares its commit.
   if [ -e "$1/.git" ] && [ -f "$1/.gitmodules" ]; then
     below=$(cd "$1" && programs_below)
     case $nl$below$nl in *"$nl!$nl"*) ;; *) submodules="" ;; esac
     list=$list$nl$below
   fi
-  if [ -z "$list" ]; then return; fi
+  if [ "$list" = "$nl" ]; then return; fi
   list=$(printf "%s\n" "$list" | sort -u)
   case $list in *!textconv*) textconv="" ;; esac
   programs=$(printf "%s\n" "$list" | sed -n "s/^+//p")

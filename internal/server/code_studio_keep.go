@@ -108,6 +108,7 @@ func (h codeStudioHandlers) removeCodeStudioPath(ctx context.Context, b codeStud
 	h.notifyWorkspaceChange(b.Info().ID, path)
 	kept := removal.answer(ctx, true)
 	h.endCodeStudioHistory(ctx, b.Info().ID, path)
+	h.forgetGitConsent(ctx, b.Info().ID, path)
 	return kept, nil
 }
 

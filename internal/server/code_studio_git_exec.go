@@ -39,12 +39,12 @@ exit "$code"`
 // in one round trip, as NUL-terminated key=value records.
 const codeStudioGitStateScript = `cd "$3" || exit 1
 dir=$("$@" rev-parse --git-dir 2>/dev/null) || exec "$@" rev-parse --git-dir
-printf 'prefix=%s\000' "$("$@" rev-parse --show-prefix 2>/dev/null)"
-printf 'head=%s\000' "$("$@" rev-parse --verify --quiet HEAD 2>/dev/null)"
-printf 'branch=%s\000' "$("$@" symbolic-ref --quiet HEAD 2>/dev/null)"
-if [ -s "$("$@" rev-parse --git-path shallow 2>/dev/null)" ]; then printf 'shallow=1\000'; fi
+printf "prefix=%s\000" "$("$@" rev-parse --show-prefix 2>/dev/null)"
+printf "head=%s\000" "$("$@" rev-parse --verify --quiet HEAD 2>/dev/null)"
+printf "branch=%s\000" "$("$@" symbolic-ref --quiet HEAD 2>/dev/null)"
+if [ -s "$("$@" rev-parse --git-path shallow 2>/dev/null)" ]; then printf "shallow=1\000"; fi
 for name in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD rebase-merge rebase-apply sequencer BISECT_LOG; do
-  if [ -e "$dir/$name" ]; then printf 'running=%s\000' "$name"; fi
+  if [ -e "$dir/$name" ]; then printf "running=%s\000" "$name"; fi
 done
 exit 0`
 
@@ -120,8 +120,8 @@ func codeStudioGitRead(ctx context.Context, b codeStudioBackend, timeout time.Du
 // away.
 func codeStudioGitLong(ctx context.Context, b codeStudioBackend, limit time.Duration, long bool, args ...string) (codeStudioExecResult, error) {
 	argv := codeStudioGitCommand(b, append(slices.Clone(codeStudioGitEnglish), "GCM_INTERACTIVE=never", "GIT_EDITOR=:", "GIT_SEQUENCE_EDITOR=:"), args...)
-	repo, below := b.(codeStudioGitRepoBackend)
-	if below {
+	repo, checked := b.(codeStudioGitRepoBackend)
+	if checked {
 		argv, b = repo.guarded(argv), repo.codeStudioBackend
 	}
 	streams, err := codeStudioStreamsOf(b)
@@ -133,8 +133,8 @@ func codeStudioGitLong(ctx context.Context, b codeStudioBackend, limit time.Dura
 	output := newCodeStudioCappedBuffer(codeStudioExecOutputLimit)
 	code, err := streams.Stream(ctx, codeStudioStream{Argv: argv, Stdout: output, Stderr: output, Long: long})
 	result := codeStudioExecResult{ExitCode: code, Output: output.String()}
-	if err == nil && below {
-		err = codeStudioGitRepoRefusal(result)
+	if err == nil && checked {
+		err = repo.refusal(result)
 	}
 	return result, err
 }
@@ -187,7 +187,7 @@ func codeStudioGitFailure(result codeStudioExecResult) error {
 		return codeStudioGitError(http.StatusConflict, "git_not_installed", "Git is not installed in this workspace.")
 	case codeStudioGitNotRepository(text):
 		return codeStudioGitError(http.StatusConflict, "git_not_repository", "This folder is not a Git repository.")
-	case result.ExitCode == 95 && has("aurago-programs: blocked"):
+	case result.ExitCode == codeStudioGitBlocked && has("aurago-programs: blocked"):
 		return errCodeStudioGitProgramsBlocked
 	case has("safe.barerepository"):
 		return codeStudioGitError(http.StatusConflict, "git_bare_repository", "This folder is a repository without files of its own. Code Studio does not open it.")

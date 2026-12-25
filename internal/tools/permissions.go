@@ -11,6 +11,7 @@ import (
 
 	"aurago/internal/config"
 	"aurago/internal/desktop"
+	"aurago/internal/fileutil"
 	"aurago/internal/sandbox"
 )
 
@@ -247,6 +248,21 @@ func requireUnprotectedNotesPath(path string, parents bool) error {
 	perms, _ := currentRuntimePermissions()
 	if sandbox.ProtectedFilePath(path, perms.ProtectedNotesRoots, parents) {
 		return fmt.Errorf("Desktop Notes are protected; use desktop_notes to list, read, search or create. Existing notes cannot be changed or deleted")
+	}
+	return nil
+}
+
+// errGitFolder keeps the file tools out of the folder .git of every repository. Its settings and
+// hooks are commands that run as soon as somebody uses the repository.
+var errGitFolder = errors.New("file tools cannot change anything in the .git folder of a repository; run the git command for it, if commands are allowed")
+
+// requireChangeablePath is the check in front of every change of a file by a tool. path is resolved.
+func requireChangeablePath(path string) error {
+	if err := requireUnprotectedNotesPath(path, true); err != nil {
+		return err
+	}
+	if fileutil.InGitFolder(path) {
+		return errGitFolder
 	}
 	return nil
 }

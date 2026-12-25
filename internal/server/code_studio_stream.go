@@ -14,13 +14,13 @@ import (
 // files, the archive of a folder and the copy of one. A request that ends takes its program
 // with it.
 
-// codeStudioProgram puts shell scripts together and leaves out the lines that are only a
-// comment. An SSH host can limit the length of a command (Dropbear takes 9000 bytes).
+// codeStudioProgram puts shell scripts together and leaves out indentation and the lines that
+// are only a comment. An SSH host can limit the length of a command (Dropbear takes 9000 bytes).
 func codeStudioProgram(scripts ...string) string {
 	var program strings.Builder
 	for line := range strings.Lines(strings.Join(scripts, "\n")) {
 		if text := strings.TrimSpace(line); text != "" && !strings.HasPrefix(text, "#") {
-			program.WriteString(line)
+			program.WriteString(strings.TrimLeft(line, " \t"))
 		}
 	}
 	return program.String()

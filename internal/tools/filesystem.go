@@ -525,7 +525,7 @@ func executeFilesystemResultWithOptions(operation, path, destination, content st
 				if err != nil {
 					return FSResult{Status: "error", Message: err.Error()}
 				}
-				if err := requireUnprotectedNotesPath(resolved, true); err != nil {
+				if err := requireChangeablePath(resolved); err != nil {
 					return FSResult{Status: "error", Message: err.Error()}
 				}
 				if operation == "delete" || operation == "move" {

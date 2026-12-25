@@ -4041,6 +4041,13 @@ anzuzeigen. `git/status` nennt sie in `programs` (`{"name", "kind", "command"}`)
 Liste geändert, kommt `409 git_programs_changed`. Programme aus Deinen eigenen
 Git-Einstellungen, git-lfs und git-crypt brauchen keine Zustimmung. Befehle, die Du selbst
 startest, etwa ein Commit oder ein Checkout, führen Hooks und Filter aus wie Git im Terminal.
+Gehört ein Eintrag zu einem Submodul, steht dessen Ordner in `folder`. Ein Eintrag mit
+`"kind": "path"` ist kein Programm, sondern eine Datei, aus der das Repository weitere
+Einstellungen liest. Weil sich so eine Datei jederzeit ändern kann, zeigt Code Studio ohne
+Deine Zustimmung keine Änderungen an (`programs_blocked`). Löschst, verschiebst oder ersetzt Du
+einen Ordner in Code Studio, gilt die Zustimmung für die Repositorys darin nicht mehr. Ein
+Repository, das seine Dateien laut Einstellungen in einem anderen Ordner hat, öffnet Code
+Studio nicht: `409 git_files_elsewhere`.
 
 **Nichts wird stillschweigend ersetzt.** Bevor ein Checkout, ein Wechsel, ein Pull, ein
 Merge, ein Rebase, ein Cherry-Pick, ein Revert, ein Stash oder ein Verwerfen Dateien

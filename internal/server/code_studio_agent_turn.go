@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"aurago/internal/agent"
@@ -174,10 +175,13 @@ func (s *Server) beginCodeStudioTurn(ctx context.Context, chat desktopChatContex
 	}
 	h := newCodeStudioHandlers(s)
 	turn := &codeStudioTurn{h: h, main: newCodeStudioTurnRecorder(h, chat.chatWorkspaceID(), strings.TrimSpace(chat.CheckpointID))}
-	if turn.main.id != "" {
-		if err := turn.claim(ctx, desktopChatSessionFor(chat), message); err != nil {
-			return ctx, nil, err
-		}
+	err := turn.enter(ctx)
+	if err == nil && turn.main.id != "" {
+		err = turn.claim(ctx, desktopChatSessionFor(chat), message)
+	}
+	if err != nil {
+		codeStudioWorking.Delete(turn)
+		return ctx, nil, err
 	}
 	return agent.WithDelegatedValues(turn.attach(ctx), turn.attach), turn, nil
 }
@@ -193,6 +197,34 @@ func attachCodeStudioAsk(ctx context.Context) context.Context {
 func (t *codeStudioTurn) attach(ctx context.Context) context.Context {
 	ctx = desktop.WithContentGuard(t.h.server.withClosedWorkspace(ctx, t.main.ws), codeStudioSecretGuard{})
 	return desktop.WithMutationObserver(context.WithValue(ctx, codeStudioTurnKey{}, t), codeStudioTurnObserver{t})
+}
+
+// codeStudioWorking holds the turns that can change files right now. Nothing is brought back
+// meanwhile, and no turn begins while files are being brought back: the undo would take the
+// work of the turn for that of the user, or the turn would record the undo as its own work.
+var codeStudioWorking sync.Map // of *codeStudioTurn
+
+func (h codeStudioHandlers) agentWorksIn(ws string) (working bool) {
+	codeStudioWorking.Range(func(turn, _ any) bool {
+		t := turn.(*codeStudioTurn)
+		working = t.h.server == h.server && t.main.ws == ws
+		return !working
+	})
+	return working
+}
+
+// enter waits for an undo in the workspace of the turn. The undo looks for turns when it has
+// its lock already, so one of the two always sees the other.
+func (t *codeStudioTurn) enter(ctx context.Context) error {
+	codeStudioWorking.Store(t, nil)
+	ctx, cancel := context.WithTimeout(ctx, codeStudioTurnClaimWait)
+	defer cancel()
+	done, err := lockCodeStudioUndo(ctx, t.main.ws)
+	if err != nil {
+		return errCodeStudioUndoRunning
+	}
+	done()
+	return nil
 }
 
 func (t *codeStudioTurn) claim(ctx context.Context, sessionID, message string) error {
@@ -269,6 +301,7 @@ func (t *codeStudioTurn) finish(ctx context.Context) map[string]any {
 	if t == nil {
 		return nil
 	}
+	codeStudioWorking.Delete(t)
 	c, complete := t.main.finish(ctx)
 	switch {
 	case t.main.id == "":

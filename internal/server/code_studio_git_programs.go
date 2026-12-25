@@ -30,6 +30,10 @@ const (
 	codeStudioGitProgramsAsk     = "ask"
 	codeStudioGitProgramsAllowed = "allowed"
 	codeStudioGitProgramsRefused = "refused"
+
+	// codeStudioGitBlocked is the exit code of code_studio_git_look.sh when a program cannot be
+	// switched off.
+	codeStudioGitBlocked = 95
 )
 
 var (
@@ -38,16 +42,18 @@ var (
 	errCodeStudioGitProgramsBlocked = codeStudioGitError(http.StatusConflict, "git_programs_blocked", "Git cannot show this without a program that this repository names. Allow its programs first, or remove the setting.")
 )
 
-// codeStudioGitProgram is one command in the settings of a repository.
+// codeStudioGitProgram is one command in the settings of a repository, or a file with settings
+// that the agent can change.
 type codeStudioGitProgram struct {
-	Name    string `json:"name"`    // of the filter; an extension of git-lfs is "lfs.extension.<name>", a hook "hook.<name>"
-	Kind    string `json:"kind"`    // clean, smudge or process, of a hook command
-	Command string `json:"command"` // without control characters
+	Name    string `json:"name"`             // of the filter; an extension of git-lfs is "lfs.extension.<name>", a hook "hook.<name>", a file "include", "includeif.<condition>" or "config"
+	Kind    string `json:"kind"`             // clean, smudge or process, of a hook command, of a file path
+	Folder  string `json:"folder,omitempty"` // of the submodule that has it, with a slash at the end
+	Command string `json:"command"`          // or the file; without control characters
 	Cut     bool   `json:"cut,omitempty"`
 }
 
-// codeStudioGitPrograms is the text of the script: one program in each line, the setting, \x01
-// and the command.
+// codeStudioGitPrograms is the text of the script: one program in each line, the submodule or
+// nothing, \x02, the setting, \x01 and the command.
 type codeStudioGitPrograms string
 
 func (p codeStudioGitPrograms) id() string {
@@ -75,13 +81,15 @@ func (p codeStudioGitPrograms) shown() ([]codeStudioGitProgram, bool) {
 		if len(list) == codeStudioGitProgramsShown {
 			break
 		}
+		folder, line, _ := strings.Cut(line, "\x02")
 		key, command, _ := strings.Cut(line, "\x01")
 		at := strings.LastIndexByte(key, '.')
 		one := codeStudioGitProgram{Kind: key[at+1:]}
-		nameCut := false
+		nameCut, folderCut := false, false
+		one.Folder, folderCut = codeStudioGitProgramText(folder)
 		one.Name, nameCut = codeStudioGitProgramText(strings.TrimPrefix(key[:max(at, 0)], "filter."))
 		one.Command, one.Cut = codeStudioGitProgramText(command)
-		one.Cut = one.Cut || nameCut
+		one.Cut = one.Cut || nameCut || folderCut
 		complete = complete && !one.Cut
 		list = append(list, one)
 	}
@@ -181,6 +189,27 @@ func (s *codeStudioWorkspaceStore) SaveGitConsent(ctx context.Context, workspace
 		return fmt.Errorf("save consent for git programs: %w", err)
 	}
 	return nil
+}
+
+// ForgetGitConsent takes back what the user has said about the repositories in a folder, "" for
+// all of the workspace. Another project can get the same name.
+func (s *codeStudioWorkspaceStore) ForgetGitConsent(ctx context.Context, workspace, folder string) error {
+	_, err := s.db.ExecContext(ctx, `DELETE FROM code_studio_git_programs WHERE workspace = ? AND (? = '' OR repo = ? OR substr(repo, 1, length(?) + 1) = ? || '/')`,
+		workspace, folder, folder, folder, folder)
+	return err
+}
+
+// forgetGitConsent is ForgetGitConsent for paths of a workspace that were moved or removed.
+func (h codeStudioHandlers) forgetGitConsent(ctx context.Context, workspace string, vpaths ...string) {
+	store, err := h.workspaceStore(ctx)
+	for _, vpath := range vpaths {
+		if err == nil {
+			err = store.ForgetGitConsent(ctx, workspace, codeStudioRelativePath(vpath))
+		}
+	}
+	if err != nil {
+		h.codeStudioLogger().Warn("Code Studio could not take back which Git programs are allowed", "workspace", workspace, "error", err)
+	}
 }
 
 func (h codeStudioHandlers) gitConsent(ctx context.Context, workspace, repo string) (codeStudioGitConsent, error) {

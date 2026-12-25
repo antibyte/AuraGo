@@ -162,6 +162,7 @@ func (h codeStudioHandlers) copyCodeStudioFile(ctx context.Context, b codeStudio
 	if err != nil {
 		return result, err
 	}
+	h.forgetGitConsent(ctx, b.Info().ID, to)
 	h.notifyWorkspaceChange(b.Info().ID, to)
 	result.kept = replaced.answer(ctx, false)
 	return result, nil

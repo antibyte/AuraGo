@@ -48,7 +48,7 @@ func ExecuteGog(ctx context.Context, cfg *config.Config, vault *security.Vault, 
 		if err != nil || output == "" {
 			return gog.Failure("file_access_denied")
 		}
-		if err = requireUnprotectedNotesPath(target, true); err != nil {
+		if err = requireChangeablePath(target); err != nil {
 			return gog.Failure("file_access_denied")
 		}
 		if _, err = rootedToolLstat(target); !os.IsNotExist(err) {

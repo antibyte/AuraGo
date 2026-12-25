@@ -159,7 +159,7 @@ func (o *codeStudioGitOperation) answer(ctx context.Context) map[string]any {
 }
 
 func (o *codeStudioGitOperation) run(ctx context.Context) (err error) {
-	if o.before, err = readCodeStudioGitOperation(ctx, o.b); err != nil {
+	if o.before, err = readCodeStudioGitOperationAndChanges(ctx, o.b); err != nil {
 		return err
 	}
 	running := o.before.Kind
@@ -404,7 +404,7 @@ func (o *codeStudioGitOperation) git(ctx context.Context, settings []string, arg
 	defer o.h.notifyWorkspaceChange(o.b.Info().ID)
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), codeStudioGitTakeBackTime)
 	defer cancel()
-	after, stateErr := readCodeStudioGitOperation(ctx, o.b)
+	after, stateErr := readCodeStudioGitOperationAndChanges(ctx, o.b)
 	if o.after = after; err != nil {
 		if stateErr == nil && o.req.Action == "start" && after.ours() {
 			o.takeBack(ctx)
@@ -448,7 +448,7 @@ func (o *codeStudioGitOperation) waits(ctx context.Context, result codeStudioExe
 		} else if skipped.ExitCode != 0 {
 			return codeStudioGitFailure(skipped)
 		}
-		state, err := readCodeStudioGitOperation(ctx, o.b)
+		state, err := readCodeStudioGitOperationAndChanges(ctx, o.b)
 		if o.after = state; err != nil {
 			return err
 		}

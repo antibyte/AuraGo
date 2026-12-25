@@ -21,6 +21,9 @@ func writeS3DownloadRooted(cfg S3Config, dest string, src io.Reader, expected in
 	if err := requireUnprotectedSystemPath(dest, dest); err != nil {
 		return 0, err
 	}
+	if err := requireChangeablePath(dest); err != nil {
+		return 0, err
+	}
 	if cfg.Config != nil && IsProtectedSystemPath(dest, cfg.WorkspaceDir, cfg.Config) {
 		return 0, fmt.Errorf("download destination is protected")
 	}

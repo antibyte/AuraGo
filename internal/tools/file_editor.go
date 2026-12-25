@@ -317,7 +317,7 @@ func fileDeleteLines(resolved string, startLine, endLine int, encode func(FileEd
 
 // writeFileAtomic writes data to a file atomically using a temporary file and rename.
 func writeFileAtomic(path string, data []byte) error {
-	if err := requireUnprotectedNotesPath(path, true); err != nil {
+	if err := requireChangeablePath(path); err != nil {
 		return err
 	}
 	return rootedToolWriteFileAtomic(path, data)

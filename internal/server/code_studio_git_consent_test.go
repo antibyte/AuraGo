@@ -153,19 +153,26 @@ func TestCodeStudioGitProgramsNeedAConsent(t *testing.T) {
 		// Another command under the same name, here in a file that the settings include.
 		studioGitWrite(t, c.dir, "shared.cfg", "")
 		c.git("config", "include.path", "../shared.cfg")
-		if answer := c.status("app"); answer.State != "allowed" {
-			t.Errorf("an included file without programs: %+v", answer)
+		included := c.status("app") // the agent can write such a file at any time
+		if included.State != "ask" || included.ID == asks.ID || included.Count != 2 || !included.Failed || c.ran() != "" {
+			t.Errorf("an included file without programs: %+v", included)
+		}
+		c.say(http.StatusOK, "", "app", included.ID, true)
+		if answer := c.status("app"); answer.State != "allowed" || answer.Failed || answer.changed() != "?? shared.cfg" || c.ran() == "" {
+			t.Errorf("with the consent for the file: %+v", answer)
 		}
 		studioGitWrite(t, c.dir, "shared.cfg", "[filter \"up\"]\n\tclean = "+c.program+" --again\n")
-		if answer := c.status("app"); answer.State != "ask" || answer.ID == asks.ID || c.ran() != "" {
+		if answer := c.status("app"); answer.State != "ask" || answer.ID == included.ID || c.ran() != "" {
 			t.Errorf("another command: %+v", answer)
 		}
-		c.say(http.StatusConflict, "git_programs_changed", "app", asks.ID, true)
+		c.say(http.StatusConflict, "git_programs_changed", "app", included.ID, true)
 
 		studioGitWrite(t, c.dir, "shared.cfg", "")
 		if answer := c.status("app"); answer.State != "allowed" {
 			t.Errorf("the allowed command again: %+v", answer)
 		}
+		c.git("config", "--unset", "include.path")
+		c.ran()
 		if answer := c.say(http.StatusOK, "", "app", asks.ID, false); answer.State != "refused" {
 			t.Errorf("refused: %+v", answer)
 		}

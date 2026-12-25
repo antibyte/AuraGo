@@ -43,6 +43,16 @@ func (f studioGitFixture) ExecWithStdin(ctx context.Context, _ string, argv []st
 		f.before(argv)
 	}
 	env := append([]string{}, f.env...)
+	var guard []string // the check in front of every command, which gets the real folder
+	if len(argv) > 5 && argv[0] == "sh" && argv[2] == codeStudioGitRootScript && argv[4] == "/workspace" {
+		guard, argv = []string{"-c", argv[2], argv[3], filepath.ToSlash(f.dir)}, argv[5:]
+	}
+	run := func(program string, args []string) (codeStudioExecResult, error) {
+		if guard != nil {
+			program, args = studioGitShell(), slices.Concat(guard, []string{program}, args)
+		}
+		return studioGitRunCombined(ctx, exec.CommandContext(ctx, program, args...), env, input)
+	}
 	if argv[0] == "env" {
 		argv = argv[1:]
 		for len(argv) > 0 && strings.Contains(argv[0], "=") {
@@ -62,7 +72,7 @@ func (f studioGitFixture) ExecWithStdin(ctx context.Context, _ string, argv []st
 				args[i] = filepath.ToSlash(f.dir) + rest
 			}
 		}
-		return studioGitRunCombined(ctx, exec.CommandContext(ctx, studioGitShell(), args...), env, input)
+		return run(studioGitShell(), args)
 	}
 	command := argv
 	if len(argv) > 4 && argv[0] == "sh" && argv[1] == "-c" && argv[3] == "aurago-git" {
@@ -80,7 +90,7 @@ func (f studioGitFixture) ExecWithStdin(ctx context.Context, _ string, argv []st
 		return codeStudioExecResult{}, fmt.Errorf("unexpected command %q", argv)
 	}
 	args[len(args)-len(command)+2] = filepath.ToSlash(f.dir)
-	return studioGitRunCombined(ctx, exec.CommandContext(ctx, program, args...), env, input)
+	return run(program, args)
 }
 
 // StartProcess runs a command to its end and then hands out what it has printed.

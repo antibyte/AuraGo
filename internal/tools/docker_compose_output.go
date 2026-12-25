@@ -254,7 +254,7 @@ func resolveDockerComposeOutputPath(cfg DockerConfig, value string) (root, rel, 
 			return deny("compose --output target %q is not a regular file", value)
 		}
 	}
-	if err := requireUnprotectedNotesPath(resolvedTarget, true); err != nil {
+	if err := requireChangeablePath(resolvedTarget); err != nil {
 		return deny("%v", err)
 	}
 	if err := requireUnprotectedSystemPath(resolvedTarget, value); err != nil {
