@@ -482,7 +482,7 @@ func TestDesktopCodeStudioBrowser(t *testing.T) {
 	check("a second press on the rail closes the left dock", `()=>csRoot().dataset.left==='closed' && !csShown(csView('git'))`)
 
 	// Agent chat renders code blocks without mangling them.
-	page.MustEval(`async()=>{CodeStudioApp.command('showView',['aura']);const form=csRoot().querySelector('[data-agent-form]');form.elements.message.value='Hilf mir';form.requestSubmit();await csWait(()=>csRoot().querySelector('.cs-agent-message.agent pre code'),10000);}`)
+	page.MustEval(`async()=>{CodeStudioApp.command('showView',['aura']);csState().aura.conversation.mode='ask';const form=csRoot().querySelector('[data-agent-form]');form.elements.message.value='Hilf mir';form.requestSubmit();await csWait(()=>csRoot().querySelector('.cs-agent-message.agent pre code'),10000);}`)
 	snapshot("cs-06-agent")
 	check("agent code block keeps its lines intact", `()=>{const code=csRoot().querySelector('.cs-agent-message.agent pre code');return !!code && code.textContent.includes('x := a * b * c') && code.textContent.includes('// # not a heading') && !code.querySelector('p,h1,em,strong');}`)
 	check("agent markdown lists render as lists", `()=>csRoot().querySelectorAll('.cs-agent-message.agent ul li').length===2 && csRoot().querySelectorAll('.cs-agent-message.agent ol li').length===2`)

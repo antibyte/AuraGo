@@ -13,7 +13,7 @@ func TestCodeStudioAgentContextIncludesCurrentContent(t *testing.T) {
 	js := readDesktopAssetText(t, "js/desktop/apps/code-studio.js")
 	for _, want := range []string{
 		"const secret = !!tab && [content, selection ? selection.text : ''].some(text => holdsCredentials(tab.path, text));",
-		"const fileText = tab && !selection && !secret ? AURA_CONTEXT.firstBytes(content, ROOM.file) : '';",
+		"const fileText = tab && !only && !secret ? AURA_CONTEXT.firstBytes(content, ROOM.file) : '';",
 		"const selected = selection && !secret ? AURA_CONTEXT.firstBytes(selection.text, ROOM.selection) : '';",
 		"current_content: fileText,",
 		"selected_text: selected,",

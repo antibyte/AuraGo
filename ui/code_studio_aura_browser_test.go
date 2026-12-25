@@ -142,6 +142,23 @@ func TestCodeStudioAuraReloadBrowser(t *testing.T) {
 	lab.idle()
 	lab.is("the field was left alone", `au.box().value==='halb getippt'`)
 
+	// Turn 4 was cut off before the server had its words. The next one gets that number, and it ends well.
+	lab.do(`const key='aurago.codeStudio.aura.v1',memory=JSON.parse(localStorage.getItem(key));memory.cut['` + id + `'].push(4);localStorage.setItem(key,JSON.stringify(memory));`)
+	lab.again()
+	lab.until("three turns", `au.asked().join()==='Eins,Zwei,Zwei'`)
+	lab.do(`await au.ask({text:'Drei',send:true})`)
+	turn = lab.arrives(3)
+	turn.say("Fertig.")
+	turn.done()
+	lab.idle()
+	lab.again()
+	lab.until("all four, and only the second was broken off", `au.asked().join()==='Eins,Zwei,Zwei,Drei'&&au.aura().turns.map(turn=>turn.status).join()==='done,interrupted,done,done'`)
+
+	// A text with a key has no copy in the browser, and it is still there after a look at another workspace.
+	const secret = `halb getippt\n-----BEGIN ` + `PRIVATE KEY-----\nMIIEv`
+	lab.do(`au.box().value='` + secret + `';au.box().dispatchEvent(new Event('input',{bubbles:true}));await new Promise(r=>setTimeout(r,1400))`)
+	lab.is("no copy of the key", `(await ks.drafts()).every(([,text])=>!String(text).includes('MIIEv'))`)
+
 	lab.do(`await CodeStudioApp.command('switchWorkspace',['` + codeStudioLabRemote + `']);await csWait(()=>au.window().workspaceId==='` + codeStudioLabRemote + `'&&au.window().phase!=='loading',12000)`)
 	lab.until("an empty panel", `!au.asked().length&&au.box().value===''&&csShown(au.$('.cs-agent-welcome'))`)
 	lab.click(`csRoot().querySelector('[data-view-action="conversations"]')`)
@@ -153,7 +170,7 @@ func TestCodeStudioAuraReloadBrowser(t *testing.T) {
 	turn.done()
 	lab.idle()
 	lab.do(`await CodeStudioApp.command('switchWorkspace',['local']);await csWait(()=>au.window().workspaceId==='local',12000)`)
-	lab.until("the first conversation and its field", `au.asked().join()==='Eins,Zwei,Zwei'&&au.box().value==='halb getippt'`)
+	lab.until("the first conversation and its field", `au.asked().join()==='Eins,Zwei,Zwei,Drei'&&au.box().value==='` + secret + `'`)
 	lab.clean()
 }
 
@@ -257,6 +274,18 @@ func TestCodeStudioAuraContextBrowser(t *testing.T) {
 	lab.do(`const v=ks.front(0).view;v.dispatch({changes:{from:v.state.doc.line(4).from,insert:'\t// neu\n'}});await new Promise(r=>setTimeout(r,700));`)
 	lab.is("text that is another one is not replaced", `!csShown(au.last().querySelector('[data-agent-apply]'))||au.last().querySelector('[data-agent-apply]').disabled`)
 
+	// The bar at the selection hands the same lines over as an attachment. They go along once.
+	known := lab.count()
+	lab.do(`const v=ks.front(0).view,d=v.state.doc;v.dispatch({selection:{anchor:d.line(3).from,head:d.line(6).to}});await au.ask({text:'Und das?',mode:'ask',send:true,attachments:[{kind:'range',path:'/workspace/store/store.go',from:3,to:6,label:'store.go, 3',text:v.state.sliceDoc(d.line(3).from,d.line(6).to)}]})`)
+	turn = lab.arrives(known)
+	lab.expect("neither the selection nor the whole file besides", text(turn.Context["selected_text"])+text(turn.Context["current_content"]), "")
+	along, _ := turn.Context["attachments"].([]any)
+	if len(along) != 1 || !strings.Contains(text(along[0].(map[string]any)["text"]), "// neu") {
+		lab.fatal("the lines: %v", turn.Context["attachments"])
+	}
+	turn.done()
+	lab.idle()
+
 	// A name from the list, chosen with the keyboard. The first Enter belongs to an input method.
 	lab.do(`const v=ks.front(0).view;v.dispatch({selection:{anchor:0}});`)
 	lab.write("Sieh @sto")
@@ -268,10 +297,10 @@ func TestCodeStudioAuraContextBrowser(t *testing.T) {
 	lab.press(0, input.Enter)
 	lab.until("the name in the text", `/^Sieh @\S+ $/.test(au.box().value)&&au.chips().length===2`)
 	lab.keys("an")
-	known := lab.count()
+	known = lab.count()
 	lab.keys("\n")
 	turn = lab.arrives(known)
-	along, _ := turn.Context["attachments"].([]any)
+	along, _ = turn.Context["attachments"].([]any)
 	if len(along) != 1 {
 		lab.fatal("attachments %v", turn.Context["attachments"])
 	}

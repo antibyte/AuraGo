@@ -48,10 +48,19 @@
     }
 
     // The window or the page goes while Aura works. The server ends the turn then, and nobody is there to say it.
-    function rememberAuraCut({ conversation, turn, connection }) {
+    function rememberAuraCut(running) {
+        const { conversation, connection } = running;
         if (!connection || !conversation.id) return;
-        const at = conversation.turns.filter(item => item.heard || item === turn).indexOf(turn) + 1;
-        changeAuraMemory(memory => { memory.cut.set(conversation.id, [...new Set([...(memory.cut.get(conversation.id) || []).slice(-20), at])]); });
+        changeAuraMemory(memory => { memory.cut.set(conversation.id, [...new Set([...(memory.cut.get(conversation.id) || []).slice(-20), auraTurnNumber(running)])]); });
+    }
+
+    // Among those that the server has.
+    function auraTurnNumber({ conversation, turn }) { return conversation.turns.filter(item => item.heard || item === turn).indexOf(turn) + 1; }
+
+    // The window can go before the server has the words of a turn. Its number then belongs to the next one.
+    function forgetAuraCuts({ id }, last) {
+        const cuts = readAuraMemory().cut.get(id) || [];
+        if (cuts.some(number => number > last)) changeAuraMemory(memory => { memory.cut.set(id, cuts.filter(number => number <= last)); });
     }
 
     /* ---- The one that is shown ---- */
@@ -145,6 +154,7 @@
             const [{ messages, title }, { checkpoints }] = read;
             const own = (checkpoints || []).filter(checkpoint => checkpoint.conversation_id === conversation.id);
             const stored = AURA_MODEL.storedTurns(messages, own, readAuraMemory().cut.get(conversation.id));
+            forgetAuraCuts(conversation, stored.length);
             const turns = AURA_MODEL.mergeTurns(conversation.turns.slice(0, known), stored, conversation.turns.slice(known));
             conversation.turns = turns.map(turn => (turn.user ? turn : Object.assign(turn, {
                 id: ++auraTurnIds, user: { text: turn.text, chips: [] }, request: { text: turn.text, mode: turn.checkpointId ? 'agent' : 'ask', attachments: [], intent: '' }, took: 0

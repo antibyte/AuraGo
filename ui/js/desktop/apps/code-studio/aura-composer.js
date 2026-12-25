@@ -282,17 +282,30 @@
     // The window or the workspace goes: what still waits for a pause is written now.
     function leaveAuraDraft() { if (state.aura.field.draftSince) writeAuraDraft(); }
 
+    // What has no copy, because it holds credentials or no copies are wanted, stays in the page while the window is elsewhere.
+    const auraLeftFields = new Map(); // workspace#place -> { text, attachments }
+
+    function keepAuraField() {
+        const place = `${state.workspaceId}#${state.sessionPlace}`;
+        const value = auraDraftValue();
+        if (value) auraLeftFields.set(place, value);
+        else auraLeftFields.delete(place);
+    }
+
     async function takeAuraDraft(target) {
         const here = sameWorkspace(target);
+        const place = `${target.workspaceId}#${target.sessionPlace}`;
+        const left = auraLeftFields.get(place);
         const found = await draftsFor(target, 'aura');
         // Another window that has closed leaves its text to the last one that is there.
         const mine = found.get(String(target.sessionPlace)) || (windowsOnWorkspace(target.workspaceId).length === 1 ? Array.from(found.values())[0] : null);
-        if (!mine || !here() || hasAuraDraft(target)) return;
-        let value = null;
-        try { value = JSON.parse(mine.text); } catch (_) { /* not from here */ }
+        if ((!mine && !left) || !here() || hasAuraDraft(target)) return;
+        let value = left;
+        try { value = value || JSON.parse(mine.text); } catch (_) { /* not from here */ }
         if (!value || typeof value.text !== 'string') return;
         runWithInstance(target, () => {
-            state.aura.field.draft = { key: mine.draft.key, id: mine.draft.id };
+            auraLeftFields.delete(place);
+            if (mine) state.aura.field.draft = { key: mine.draft.key, id: mine.draft.id };
             state.aura.attachments = (Array.isArray(value.attachments) ? value.attachments : []).filter(item => item && AURA_KINDS.includes(item.kind));
             setAuraDraft(value.text);
         });

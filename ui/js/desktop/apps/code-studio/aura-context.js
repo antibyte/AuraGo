@@ -23,13 +23,15 @@
     /* ---- What comes along by itself ---- */
 
     // leftOut: { file: path, selection: 'path:from:to', problems: path }, what the user has taken out. It holds for this very thing.
-    function auraOwnParts() {
+    // covered: the selected lines are among the attachments already, as with the tasks of the bar at the selection.
+    function auraOwnParts(attachments) {
         const tab = activeTab();
         const { leftOut } = state.aura;
-        if (!isSourceTab(tab) || leftOut.file === tab.path) return { tab: null, selection: null, problems: [] };
+        if (!isSourceTab(tab) || leftOut.file === tab.path) return { tab: null, selection: null, covered: false, problems: [] };
         const selection = auraSelection(tab);
         const problems = leftOut.problems === tab.path ? [] : auraProblems(tab, selection);
-        return { tab, selection: selection && leftOut.selection === selection.key ? null : selection, problems };
+        const covered = !!selection && attachments.some(({ kind, path, from, to, text }) => kind === 'range' && text && path === tab.path && from <= selection.line && to >= selection.last);
+        return { tab, selection: covered || (selection && leftOut.selection === selection.key) ? null : selection, covered, problems };
     }
 
     function auraSelection(tab) {
@@ -78,18 +80,19 @@
     // context: for the server, see its codeStudioChatContext. chips: [{ key, state, text, sent }], what each of them sends. names:
     // the same in words, for the message in the log. source: the text that code of the answer may take the place of.
     function collectAura({ attachments = [] } = {}) {
-        const { tab, selection, problems } = auraOwnParts();
+        const { tab, selection, covered, problems } = auraOwnParts(attachments);
         const { ROOM } = AURA_CONTEXT;
         const content = tab ? editorValue(tab) : '';
         // Both are left out together: one of them alone can show too little of a key.
         const secret = !!tab && [content, selection ? selection.text : ''].some(text => holdsCredentials(tab.path, text));
-        const fileText = tab && !selection && !secret ? AURA_CONTEXT.firstBytes(content, ROOM.file) : '';
+        const only = !!selection || covered; // the lines, not the whole file
+        const fileText = tab && !only && !secret ? AURA_CONTEXT.firstBytes(content, ROOM.file) : '';
         const selected = selection && !secret ? AURA_CONTEXT.firstBytes(selection.text, ROOM.selection) : '';
         const cursor = tab ? codeStudioCursor() : { line: 0, column: 0 };
         const own = problems.length ? [{ kind: 'problem', path: tab.path, from: selection ? selection.line : 0, to: selection ? selection.last : 0, label: auraProblemCount(problems), text: AURA_CONTEXT.problemText(problems), chip: 'problems' }] : [];
         const list = AURA_CONTEXT.prepare([...own, ...attachments.map(auraLiveText)], holdsCredentials);
         const chips = [
-            ...(tab ? [{ key: 'file', text: fileText, state: secret ? 'secret' : fileText.length < content.length && !selection ? 'cut' : '' }] : []),
+            ...(tab ? [{ key: 'file', text: fileText, state: secret ? 'secret' : fileText.length < content.length && !only ? 'cut' : '' }] : []),
             ...(selection ? [{ key: 'selection', text: selected, state: secret ? 'secret' : selected.length < selection.text.length ? 'cut' : '' }] : []),
             ...list.map(({ item, state: mark, sent }) => ({ key: item.chip || auraItemKey(item), text: sent && sent.text || '', state: mark, sent }))
         ];
@@ -115,7 +118,7 @@
     // { key, icon | badge, text, title, state, item }. Drawn with every move of the cursor, so nothing here reads a whole text;
     // whether something is too long or holds a key is looked at in a pause, see markAuraChips().
     function auraChipItems(attachments = auraFieldAttachments()) {
-        const { tab, selection, problems } = auraOwnParts();
+        const { tab, selection, problems } = auraOwnParts(attachments);
         const items = [];
         if (tab) items.push({ key: 'file', badge: tab.path, text: baseName(tab.path), title: tab.path, secret: SENSITIVE_MODEL.isSensitivePath(tab.path) });
         if (selection) items.push({ key: 'selection', text: selection.line ? auraLines(selection.line, selection.last) : tr('codeStudio.auraSelection', 'Selection'), title: tr('codeStudio.auraOnlySelection', 'Only the selected lines go along.') });
@@ -217,7 +220,7 @@
         else if (sent.state === 'cut') notes.push(tr('codeStudio.auraCutText', 'There is room for the part below. Aura can read the rest herself.'));
         else if (sent.state === 'name') notes.push(tr('codeStudio.auraNameText', 'A message has room for 64 KB. Only the name of this goes along.'));
         else if (sent.state === 'out') notes.push(tr('codeStudio.auraOutText', 'The message is full. Nothing of this goes along.'));
-        else if (key === 'file' && context.selected_text) notes.push(tr('codeStudio.auraNameSelection', 'Only the name goes along, because you have selected something in it.'));
+        else if (key === 'file' && !sent.text && editorValue(activeTab())) notes.push(tr('codeStudio.auraNameSelection', 'Only the name goes along, because you have selected something in it.'));
         else if (!sent.text) notes.push(item && item.kind === 'file' ? tr('codeStudio.auraReadsHerself', 'The path goes along. Aura reads the file herself.') : tr('codeStudio.auraNoText', 'Only the name goes along.'));
         if (item && item.left && item.left.length) notes.push(tr('codeStudio.auraLeftOut', 'Not in it: {{files}}', { files: item.left.map(auraLeftName).join(', ') }));
         if (key === 'file' && context.open_files.length > 1) notes.push(tr('codeStudio.auraOpenFiles', 'Also the names of the open files: {{files}}', { files: context.open_files.map(baseName).join(', ') }));
@@ -254,7 +257,7 @@
         if (item) dropAuraAttachment(item);
         else {
             const tab = activeTab();
-            const { selection } = auraOwnParts();
+            const { selection } = auraOwnParts([]);
             aura.leftOut = { ...aura.leftOut, [key]: key === 'selection' ? selection && selection.key : tab && tab.path };
         }
         renderAgentContext();

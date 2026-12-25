@@ -303,6 +303,7 @@
         turn.took = Date.now() - running.startedAt;
         clearAuraRunning(running);
         if (turn.error && turn.error.code === 'connection_lost' && Date.now() - state.aura.leaving < AURA_LEAVE_MS) rememberAuraCut(running); // The page goes.
+        else if (turn.heard) forgetAuraCuts(conversation, auraTurnNumber(running) - 1);
         if (turn.checkpointId && !turn.heard) dropUnusedCheckpoint(state, turn);
         if (turn.error && turn.error.code === 'conversation_running') noteAuraElsewhere(conversation);
         if (!turn.parts.length && turn.status === 'done') turn.parts.push({ id: 0, kind: 'text', text: tr('desktop.done', 'Done'), closed: true });
@@ -375,6 +376,7 @@
         stopAura({ closing: true });
         dropAuraWaiting();
         leaveAuraDraft();
+        keepAuraField();
         closeAuraMentions();
         Object.assign(state.aura, { conversation: newConversation(state.workspaceId), draft: '', attachments: [], leftOut: {}, field: {} });
         if (state.auraPanel) state.auraPanel.box.value = '';
