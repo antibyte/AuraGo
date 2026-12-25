@@ -259,22 +259,35 @@ func codeStudioTerminalExecPayload(cmd []string, nonce string) map[string]interf
 	return payload
 }
 
+const codeStudioShellRetry = 300 * time.Millisecond
+
 // openCodeStudioTerminalSession starts a non-login shell. Bash is preferred.
-// A failed create or start retries /bin/sh so a missing bash does not hide the
-// image PATH behind a login profile.
+// A busy Docker refuses a single request now and then, so bash gets a second
+// chance: the user would keep the poorer shell for as long as the terminal
+// lives. After that /bin/sh, so a missing bash does not hide the image PATH
+// behind a login profile.
 func openCodeStudioTerminalSession(ctx context.Context, cfg tools.DockerConfig, containerID string) (*dockerContainerTerminalSession, error) {
-	session, bashErr := startCodeStudioTerminalSession(ctx, cfg, containerID, []string{"/bin/bash"})
-	if bashErr == nil {
-		return session, nil
+	var failed error
+	for i, shell := range []string{"/bin/bash", "/bin/bash", "/bin/sh"} {
+		if i == 1 {
+			select {
+			case <-ctx.Done():
+			case <-time.After(codeStudioShellRetry):
+			}
+		}
+		if ctx.Err() != nil && failed != nil {
+			break
+		}
+		session, err := startCodeStudioTerminalSession(ctx, cfg, containerID, []string{shell})
+		if err == nil {
+			if i > 0 {
+				slog.Default().Warn("code studio terminal needed another try", "shell", shell, "error", failed)
+			}
+			return session, nil
+		}
+		failed = errors.Join(failed, fmt.Errorf("%s: %w", shell, err))
 	}
-	if ctx.Err() != nil {
-		return nil, bashErr
-	}
-	session, shErr := startCodeStudioTerminalSession(ctx, cfg, containerID, []string{"/bin/sh"})
-	if shErr == nil {
-		return session, nil
-	}
-	return nil, fmt.Errorf("bash: %v; sh: %w", bashErr, shErr)
+	return nil, failed
 }
 
 func startCodeStudioTerminalSession(ctx context.Context, cfg tools.DockerConfig, containerID string, cmd []string) (*dockerContainerTerminalSession, error) {
