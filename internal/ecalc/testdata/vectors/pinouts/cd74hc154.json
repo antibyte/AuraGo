@@ -1,0 +1,58 @@
+{
+  "pinout": "cd74hc154",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 22,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "Y0#",
+          "type": "signal",
+          "ref": "Texas Instruments CD74HC154, SCHS152D, Pinout"
+        },
+        {
+          "number": "2",
+          "name": "Y1#",
+          "type": "signal",
+          "ref": "Texas Instruments CD74HC154, SCHS152D, Pinout"
+        },
+        {
+          "number": "12",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Texas Instruments CD74HC154, SCHS152D, Pinout"
+        },
+        {
+          "number": "23",
+          "name": "A0",
+          "type": "signal",
+          "ref": "Texas Instruments CD74HC154, SCHS152D, Pinout"
+        },
+        {
+          "number": "24",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Texas Instruments CD74HC154, SCHS152D, Pinout"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "4-to-16 decoder",
+          "ref": "Texas Instruments CD74HC154, SCHS152D, Pinout"
+        },
+        {
+          "param": "interface",
+          "text": "HC logic",
+          "ref": "Texas Instruments CD74HC154, SCHS152D, Pinout"
+        }
+      ]
+    }
+  ]
+}

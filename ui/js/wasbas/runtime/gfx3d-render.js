@@ -393,6 +393,7 @@
       } finally {
         if (backdrop) g.scene.remove(backdrop);
       }
+      retire(g);
       if (ds.half && world.bloom.strength > 0) bloom(THREE, ds, world.bloom, w, h);
       output(THREE, ds, world.exposure);
     } finally {
@@ -413,9 +414,16 @@
     }
   }
 
+  // retire disposes the materials of the entities freed since the last frame (g.free).
+  function retire(g) {
+    for (const m of g.retired) m.dispose();
+    g.retired.length = 0;
+  }
+
   // dispose frees g's resources (ClearWorld, run end, drop). The shared primitive geometries stay owned: they are
   // uploaded again when a later primitive uses them. The device keeps its renderer, bloom pass and output quad.
   function dispose(g) {
+    if (g.effects) g.effects.dispose();
     const gs = worlds.get(g) || null;
     const device = gs ? gs.device : null;
     const ds = device ? devices.get(device) || null : null;
@@ -432,6 +440,7 @@
           o.shadow.map = null;
         }
       });
+      retire(g);
       for (const res of g.owned) free(res);
       g.owned.clear();
       for (const geo of g.geoCache.values()) g.owned.add(geo);

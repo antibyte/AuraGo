@@ -1,10 +1,9 @@
 (function () {
     'use strict';
 
-    // Background jobs, project refresh, export and AI generation dialogs.
+    // Background jobs, project refresh, the dialog frame, the queue of the export workspace, AI generation and voiceover dialogs.
     const P = window.VideoStudioParts;
     const { API, TERMINAL } = P;
-    const I = (...args) => P.I(...args);
     const T = (...args) => P.T(...args);
     const assetAtProjectRate = (...args) => P.assetAtProjectRate(...args);
     const canonicalProject = (...args) => P.canonicalProject(...args);
@@ -15,8 +14,6 @@
     const icon = (...args) => P.icon(...args);
     const idempotencyKey = (...args) => P.idempotencyKey(...args);
     const keepOwnedAssetFields = (...args) => P.keepOwnedAssetFields(...args);
-    const mutate = (...args) => P.mutate(...args);
-    const projectDuration = (...args) => P.projectDuration(...args);
     const renderAssets = (...args) => P.renderAssets(...args);
     const renderUI = (...args) => P.renderUI(...args);
     const request = (...args) => P.request(...args);
@@ -69,8 +66,27 @@
         }
         return ({ reverse_range_too_long: ['reverseTooLong', 'Reverse works on up to 5 minutes at a time.'], reverse_failed: ['reverseFailed', 'The clip could not be reversed.'], still_failed: ['stillFailed', 'The frame could not be captured.'], frame_export_failed: ['frameExportFailed', 'The frame could not be exported.'], no_audio: ['noAudioToRender', 'There is no audible audio to export.'], project_size_limit: ['projectStorageFull', 'This project has reached its storage limit. Remove media or use another project.'], asset_size_limit: ['fileTooLarge', 'The file is larger than the server limit.'], request_too_large: ['requestTooLarge', 'The request exceeds the server size limit.'], budget_blocked: ['budgetBlocked', 'Generation or voice synthesis is blocked by the current budget policy.'], generation_import_failed: ['generatedImportFailed', 'The generated clip could not be added to this project.'], insufficient_disk_space: ['diskSpaceLow', 'The server does not have enough free disk space for this export.'], render_too_many_inputs: ['tooManyClipsAtOnce', 'Too many clips play at the same time in one part of the timeline. Remove or shorten some of the overlapping clips.'], render_too_many_luts: ['tooManyLUTsAtOnce', 'Too many LUT effects play at the same time in one part of the timeline. Remove some of them there.'], export_size_limit: ['exportTooLarge', 'The video is larger than the export size limit set in the Video Studio settings.'], duplicate_quota: ['duplicateTooLarge', 'The copy would exceed this project\'s storage limit.'], duplicate_failed: ['duplicateFailed', 'The project could not be copied.'], invalid_range: ['invalidRange', 'The in/out range is not valid.'], media_in_use: ['mediaInUse', 'This media is still in use. Save the project and try again.'], range_render_failed: ['rangeFailed', 'The range could not be rendered. Try again.'], range_too_long: ['rangeTooLong', 'Render range exactly works on up to 60 seconds. Move the in and out points closer together.'], feature_unavailable: ['featureUnavailable', 'The server\'s FFmpeg lacks a filter this project needs. Update FFmpeg or remove that effect or transition.'], source_aspect_extreme: ['sourceAspectExtreme', 'This video is too wide or too tall. Its longer side may be at most 16 times its shorter side.'], voiceover_failed: ['voiceover.failed', 'The voiceover could not be created.'], voiceover_provider_failed: ['voiceover.providerFailed', 'The voice provider could not read the text. Try again later or choose another voice.'], voiceover_unavailable: ['voiceover.unavailable', 'Voiceover needs a ready text-to-speech voice.'], voice_unknown: ['voiceover.voiceUnknown', 'The chosen voice is not available. Choose another voice.'], voiceover_too_long: ['voiceover.tooLong', 'The text has too many parts for one voiceover. Shorten it or join short lines.'], invalid_text: ['voiceover.invalidText', 'Enter a text of 1 to 5000 characters.'], asset_count_limit: ['voiceover.assetLimit', 'This project has reached its media limit. Remove media first.'] })[job.error] || ['jobFailed', 'This task could not be completed.'];
     }
-    // The download name: the project name, " (in-out)" for a range export, then ".mp4" (or ".m4a" for audio-only).
+    // The server keeps no file name and tells the size and the quality only at the end. What an export was started with stays
+    // in this browser, for the latest ones: id -> { name, width, height, quality, audio_only, options }.
+    const PREF_EXPORTS = 'aurago.videoStudio.exports', EXPORTS_KEPT = 60;
+    function keptExports() {
+        try { const list = JSON.parse(P.readPref(PREF_EXPORTS) || '[]'); return Array.isArray(list) ? list.filter(entry => Array.isArray(entry) && entry[0] && entry[1] && typeof entry[1] === 'object') : []; } catch (_) { return []; }
+    }
+    function exportInfo(s, id) {
+        if (!id || !s.id) return null;
+        if (!s.exportInfos) s.exportInfos = new Map(keptExports());
+        return s.exportInfos.get(id) || null;
+    }
+    function keepExport(s, job, info) {
+        exportInfo(s, job.id);
+        s.exportInfos.set(job.id, info);
+        P.writePref(PREF_EXPORTS, JSON.stringify(keptExports().filter(entry => entry[0] !== job.id).concat([[job.id, info]]).slice(-EXPORTS_KEPT)));
+    }
+    // The download name: the chosen name, or the project name with " (in-out)" for a range export; then ".mp4" (or ".m4a" for
+    // audio-only).
     function exportName(s, job) {
+        const kept = job && exportInfo(s, job.id);
+        if (kept && kept.name) return kept.name + (kept.audio_only ? '.m4a' : '.mp4');
         const base = String(s.project && s.project.name || tr(s, 'untitled', 'Untitled project')).replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 80);
         const ext = job && job.result && job.result.audio_only ? '.m4a' : '.mp4';
         return base + (job && job.result && job.result.range ? ' (in-out)' : '') + ext;
@@ -85,7 +101,7 @@
         if (s.notifiedJobs.has(job.id) || s.jobLocalStops.has(job.id) || s.disposed) return;
         s.notifiedJobs.add(job.id);
         const artifact = job.artifact && safeSameOrigin(job.artifact.download_url);
-        if (job.kind === 'render' && job.status === 'succeeded' && artifact) showNotice(s, 'exportReady', 'Your video is ready.', false, { href: artifact, download: exportName(s, job), label: tr(s, 'download', 'Download') });
+        if (job.kind === 'render' && job.status === 'succeeded' && artifact) showNotice(s, ...(job.result && job.result.audio_only ? ['exportSoundReady', 'The sound file is ready.'] : ['exportReady', 'Your video is ready.']), false, { href: artifact, download: exportName(s, job), label: tr(s, 'download', 'Download') });
         else if (job.kind === 'generate' && job.status === 'succeeded') showNotice(s, 'generationReady', 'The generated clip is in your media library.', false);
         else if ((job.kind === 'still' || job.kind === 'frame_export') && job.status === 'succeeded' && artifact) showNotice(s, 'frameExported', 'Your frame is ready.', false, { href: artifact, download: exportFrameName(s, job), label: tr(s, 'download', 'Download') });
         else if (job.kind === 'reverse' && job.status === 'succeeded') showNotice(s, 'reverseReady', 'The reversed clip is in your media library.', false);
@@ -111,6 +127,9 @@
     function renderJobsButton(s) {
         const button = s.q('[data-action="jobs"]');
         if (!button) return;
+        // The e-mail button joins the end of the row; it stands before the export button, which keeps the right edge.
+        const mail = s.q('[data-email-export]'), exportButton = s.q('.vs-export-button');
+        if (mail && exportButton && mail.nextElementSibling !== exportButton) mail.parentNode.insertBefore(mail, exportButton);
         const jobs = visibleJobs(s);
         const active = jobs.filter(job => !TERMINAL.includes(job.status));
         const failed = jobs.filter(job => job.status === 'failed');
@@ -118,31 +137,238 @@
         button.classList.toggle('is-busy', !!active.length);
         button.classList.toggle('has-failure', !active.length && !!failed.length);
         const render = active.find(job => job.kind === 'render');
-        s.q('[data-jobs-icon]').innerHTML = icon(active.length ? 'spinner' : failed.length ? 'alert' : 'check', 16, 'vs-icon' + (active.length ? ' vs-spin' : ''));
-        s.q('[data-jobs-label]').textContent = render ? tr(s, 'exportingPercent', 'Exporting {{percent}} %').replace('{{percent}}', String(Math.round(clamp(Number(render.progress || 0), 0, 1) * 100))) : active.length ? trCount(s, 'jobsRunning', active.length, '1 running', '{{count}} running') : tr(s, 'jobsDone', 'Tasks');
+        // The ring shows how far the running tasks are, the number how many run (or, when none does, how many are listed).
+        const share = active.length ? active.reduce((sum, job) => sum + clamp(Number(job.progress || 0), 0, 1), 0) / active.length : 1, length = 2 * Math.PI * 10;
+        s.q('[data-jobs-icon]').innerHTML = `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" class="vs-ring-track"/>${share > 0 ? `<circle cx="12" cy="12" r="10" class="vs-ring-value" stroke-linecap="round" stroke-dasharray="${(length * share).toFixed(2)} ${length.toFixed(2)}" transform="rotate(-90 12 12)"/>` : ''}</svg><b aria-hidden="true">${active.length || jobs.length}</b>`;
+        const label = s.q('[data-jobs-label]');
+        label.textContent = render ? tr(s, 'exportingPercent', 'Exporting {{percent}} %').replace('{{percent}}', String(Math.round(clamp(Number(render.progress || 0), 0, 1) * 100))) : active.length ? trCount(s, 'jobsRunning', active.length, '1 running', '{{count}} running') : failed.length ? tr(s, 'job_failed', 'Failed') : tr(s, 'job_succeeded', 'Completed');
+        button.title = tr(s, 'backgroundJobs', 'Background jobs') + ': ' + label.textContent;
+        button.setAttribute('aria-label', button.title);
     }
     function renderJobs(s) {
         const host = s.q('[data-jobs]');
         if (!host) return;
-        const visible = visibleJobs(s);
+        // A task cannot disappear under a pressed pointer.
+        if (P.whenFree) P.whenFree(s, 'header:jobs', () => drawJobs(s, host)); else drawJobs(s, host);
+        renderJobsButton(s);
+        if (window.VideoStudioPlan && window.VideoStudioPlan.jobsChanged) window.VideoStudioPlan.jobsChanged(s);
+        if (P.notify) P.notify(P.onJobs, s);
+    }
+    function drawJobs(s, host) {
+        const visible = visibleJobs(s), percentOf = job => Math.round(clamp(Number(job.progress || 0), 0, 1) * 100);
+        const stateOf = job => tr(s, 'job_' + job.status, job.status) + (TERMINAL.includes(job.status) ? '' : ', ' + percentOf(job) + ' %');
+        // The poll changes only the progress most of the time: then the buttons stay the same elements (focus, tooltip).
+        const key = JSON.stringify(visible.map(job => [job.id, job.kind, job.status, job.error, job.artifact && job.artifact.download_url]));
+        if (host._vsJobs === key && host.childElementCount) {
+            syncQueueLink(s);
+            visible.forEach(job => {
+                const item = host.querySelector(`[data-job="${window.CSS && CSS.escape ? CSS.escape(job.id) : job.id}"]`), bar = item && item.querySelector('.vs-job-bar');
+                if (!bar) return;
+                item.querySelector('.vs-job-state').textContent = stateOf(job);
+                bar.setAttribute('aria-valuenow', String(percentOf(job)));
+                bar.firstElementChild.style.width = percentOf(job) + '%';
+            });
+            return;
+        }
+        host._vsJobs = key;
+        const link = `<button type="button" class="vs-text-button vs-jobs-open" data-queue-open><span>${esc(s, tr(s, 'exportOpen', 'Open exports'))}</span>${icon('chevronRight', 14)}</button>`;
+        const active = document.activeElement, inside = active && host.contains(active) ? active.closest('[data-job]') : null, focused = inside ? inside.dataset.job : '';
+        const tool = (data, name, text) => `<button type="button" class="vs-icon-button is-dense is-quiet" ${data} aria-label="${text}" title="${text}">${icon(name, 16)}</button>`;
         host.innerHTML = visible.length ? visible.map(job => {
-            const percent = Math.round(clamp(Number(job.progress || 0), 0, 1) * 100);
+            const percent = percentOf(job);
             const terminal = TERMINAL.includes(job.status);
             const failure = job.status === 'failed' || (job.external_status_unknown && ['cancelled', 'interrupted'].includes(job.status)) ? jobFailure(job) : null;
             const artifact = job.artifact && safeSameOrigin(job.artifact.download_url);
-            const kindIcon = job.kind === 'render' ? 'export' : job.kind === 'generate' ? 'sparkle' : job.kind === 'voiceover' ? 'audio' : job.kind === 'frame_export' ? 'image' : 'film';
             const dlName = job.kind === 'render' ? exportName(s, job) : (job.kind === 'still' || job.kind === 'frame_export') ? exportFrameName(s, job) : '';
-            return `<article class="vs-job vs-job-${esc(s, job.status)}"><div class="vs-job-heading">${icon(kindIcon, 15)}<strong>${esc(s, tr(s, 'job_' + job.kind, job.kind))}</strong><span class="vs-job-state">${esc(s, tr(s, 'job_' + job.status, job.status))}</span></div>${terminal ? '' : `<progress max="100" value="${percent}" aria-label="${esc(s, tr(s, 'job_' + job.kind, job.kind))}"></progress>`}<div class="vs-job-footer"><small>${terminal ? '' : percent + ' %'}</small><span>${artifact ? `<a href="${esc(s, artifact)}" download="${esc(s, dlName)}">${icon('download', 14)} ${esc(s, tr(s, 'download', 'Download'))}</a>` : ''}${!terminal && job.kind !== 'generate' ? `<button type="button" data-cancel-job="${esc(s, job.id)}">${esc(s, tr(s, 'cancelJob', 'Cancel'))}</button>` : ''}${!terminal && job.kind === 'generate' ? `<button type="button" data-stop-watch="${esc(s, job.id)}">${esc(s, tr(s, 'stopTracking', 'Stop tracking'))}</button>` : ''}</span></div>${failure ? '<small class="vs-job-error">' + esc(s, fill(tr(s, failure[0], failure[1]), failure[2])) + '</small>' : ''}</article>`;
-        }).join('') : `<p class="vs-hint">${esc(s, tr(s, 'noJobs', 'No tasks right now.'))}</p>`;
-        renderJobsButton(s);
-        if (window.VideoStudioPlan && window.VideoStudioPlan.jobsChanged) window.VideoStudioPlan.jobsChanged(s);
+            const id = esc(s, job.id), name = esc(s, job.kind === 'render' ? dlName : tr(s, 'job_' + job.kind, job.kind)), download = esc(s, tr(s, 'download', 'Download'));
+            const tools = (artifact ? `<a class="vs-icon-button is-dense is-quiet" href="${esc(s, artifact)}" download="${esc(s, dlName)}" aria-label="${download}" title="${download}">${icon('download', 16)}</a>` : '')
+                + (terminal ? tool(`data-stop-watch="${id}"`, 'close', esc(s, tr(s, 'jobRemove', 'Remove from the list'))) : job.kind === 'generate' ? tool(`data-stop-watch="${id}"`, 'close', esc(s, tr(s, 'stopTracking', 'Stop tracking'))) : tool(`data-cancel-job="${id}"`, 'close', esc(s, tr(s, 'cancelJob', 'Cancel'))));
+            return `<article class="vs-job vs-job-${esc(s, job.status)}" data-job="${id}"><strong>${name}</strong><span class="vs-job-tools">${tools}</span><small class="vs-job-state">${esc(s, stateOf(job))}</small>${terminal ? '' : `<div class="vs-job-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" aria-label="${name}"><i style="width:${percent}%"></i></div>`}${failure ? '<small class="vs-job-error">' + esc(s, fill(tr(s, failure[0], failure[1]), failure[2])) + '</small>' : ''}</article>`;
+        }).join('') : `<p class="vs-pop-none">${esc(s, tr(s, 'noJobs', 'No tasks right now.'))}</p>`;
+        host.insertAdjacentHTML('beforeend', link);
+        syncQueueLink(s);
+        if (focused) {
+            const item = Array.from(host.querySelectorAll('[data-job]')).find(node => node.dataset.job === focused), next = (item || host).querySelector('a,button');
+            if (next) next.focus({ preventScroll: true }); else if (!s.q('[data-jobs-popover]').hidden) s.app.focus({ preventScroll: true });
+        }
     }
+    // The way from the tasks to the exports: hidden where it leads nowhere.
+    function syncQueueLink(s) {
+        const link = s.q('[data-queue-open]'), gate = s.q('.vs-export-button');
+        if (link) link.hidden = s.workspace === 'export' || !gate || gate.disabled;
+    }
+
+    // ---- The queue of the export workspace --------------------------------------------------------------------------------
+    const QUEUE = [['running', 'queueRunning', 'Running'], ['open', 'queueOpen', 'Not finished'], ['done', 'queueDone', 'Finished']];
+    const queueGroup = job => (!TERMINAL.includes(job.status) ? 'running' : job.status === 'succeeded' ? 'done' : 'open');
+    const shareOf = job => clamp(Number(job.progress || 0), 0, 1);
+    function queueMarkup(s, label) {
+        return `<div class="vs-panel-head"><h2>${label('exportQueue', 'Exports')}</h2></div>
+<div class="vs-queue-list" data-queue-list>${QUEUE.map(([id, key, fallback]) => `<section data-queue-group="${id}" aria-label="${label(key, fallback)}" hidden><h3 class="vs-group-title">${label(key, fallback)}</h3><div></div></section>`).join('')}<p class="vs-queue-none" data-queue-none>${label('queueNone', 'Finished videos appear here.')}</p></div>`;
+    }
+    // "today 11:20", "yesterday 18:05", before that the day.
+    function finishedAt(value) {
+        const date = new Date(value), locale = P.uiLocale(), midnight = new Date();
+        if (!value || Number.isNaN(date.getTime())) return '';
+        const days = Math.round((new Date(date).setHours(0, 0, 0, 0) - midnight.setHours(0, 0, 0, 0)) / 86400000);
+        try {
+            if (days > -2) return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(Math.min(0, days), 'day') + '\xa0' + date.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' }).replace(/\s/g, '\xa0');
+            return date.toLocaleDateString(locale, Object.assign({ day: 'numeric', month: 'short' }, days < -300 ? { year: 'numeric' } : {}));
+        } catch (_) { return date.toLocaleDateString(); }
+    }
+    // What is known about an export: the server says it at the end, before that this browser remembers what it was started with.
+    function queueFacts(s, job) {
+        const result = job.result || {}, info = exportInfo(s, job.id) || {}, sound = !!(result.audio_only || info.audio_only), width = result.width || info.width, height = result.height || info.height;
+        const quality = { draft: ['exportQualityDraft', 'Draft (fast)'], standard: ['exportQualityStandard', 'Standard (balanced)'], high: ['exportQualityHigh', 'High'], master: ['exportQualityMaster', 'Master (visually lossless)'] }[result.quality || info.quality];
+        return {
+            sound, file: exportName(s, job), tall: !sound && height > width,
+            size: sound ? tr(s, 'exportSound', 'Sound only') : width && height ? width + ' × ' + height : '',
+            // The names of the qualities explain themselves in brackets; here is no room for that.
+            quality: quality && !sound ? tr(s, quality[0], quality[1]).replace(/\s*[(（].*$/, '') : '',
+            length: result.duration_frames ? clockSeconds(Math.round(window.VideoStudioTime.framesToSeconds(result.duration_frames, s.project))) : '',
+            url: job.status === 'succeeded' && job.artifact ? safeSameOrigin(job.artifact.download_url) : ''
+        };
+    }
+    function queueRow(s, job, group) {
+        const facts = queueFacts(s, job), id = esc(s, job.id), file = esc(s, facts.file), name = esc(s, facts.file.replace(/\.(mp4|m4a)$/, '')), list = (...parts) => parts.filter(Boolean).map(part => esc(s, part)).join(', ');
+        const tool = (attrs, glyph, size, text) => `<button type="button" class="vs-icon-button is-dense is-quiet" ${attrs} aria-label="${file}: ${esc(s, text)}" data-tip="${esc(s, text)}">${icon(glyph, size)}</button>`;
+        const lines = [], tools = [];
+        if (group === 'running') {
+            lines.push(`<small>${list(facts.size, facts.quality) || esc(s, tr(s, 'job_' + job.status, job.status))}</small>`, `<div class="vs-queue-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="${file}"><i></i></div>`, '<small data-queue-progress>&nbsp;</small>');
+            tools.push(tool(`data-cancel-job="${id}"`, 'close', 16, tr(s, 'exportCancel', 'Cancel the export')));
+        } else if (group === 'done') {
+            lines.push(`<small>${list(facts.size, facts.length)}</small>`, `<small>${list(facts.url ? P.formatBytes(job.artifact.size, P.uiLocale()) : tr(s, 'job_succeeded', 'Completed'), finishedAt(job.finished_at))}</small>`);
+            if (facts.url) tools.push(`<a class="vs-icon-button is-dense is-quiet" href="${esc(s, facts.url)}" download="${file}" data-queue-get aria-label="${file}: ${esc(s, tr(s, 'download', 'Download'))}" data-tip="${esc(s, tr(s, 'download', 'Download'))}">${icon('download', 18)}</a>`);
+            if (facts.url && window.AuraDesktopEmail && window.AuraDesktopEmail.open) tools.push(tool(`data-queue-mail="${id}"`, 'mail', 18, mailText(s)));
+        } else {
+            const failure = job.status === 'failed' ? jobFailure(job) : null, info = exportInfo(s, job.id);
+            if (facts.size) lines.push(`<small>${list(facts.size, facts.quality)}</small>`);
+            lines.push(failure ? `<small class="vs-queue-reason">${esc(s, fill(tr(s, failure[0], failure[1]), failure[2]))}</small>` : `<small>${esc(s, tr(s, 'job_' + job.status, job.status))}</small>`);
+            if (info && info.options) tools.push(tool(`data-queue-again="${id}"`, 'reset', 18, tr(s, 'exportAgain', 'Start again')));
+            tools.push(tool(`data-stop-watch="${id}"`, 'close', 16, tr(s, 'jobRemove', 'Remove from the list')));
+        }
+        const play = facts.url ? `<button type="button" data-queue-play="${id}" aria-label="${file}: ${esc(s, tr(s, 'play', 'Play'))}" data-tip="${esc(s, tr(s, 'play', 'Play'))}">${icon('play', 18)}</button>` : '';
+        return `<article class="vs-queue-item is-${group}" data-queue-job="${id}"><span class="vs-queue-pic${facts.sound ? ' is-sound' : ''}" data-queue-face="${id}">${icon(facts.sound ? 'wave' : 'video', 18)}${facts.sound ? '<canvas class="vs-export-wave"></canvas>' : ''}${play}</span><div class="vs-queue-words"><strong>${name}</strong>${lines.join('')}</div><span class="vs-queue-tools">${tools.join('')}</span></article>`;
+    }
+    const mailText = s => { const text = s.ctx.t ? s.ctx.t('desktop.email_export') : ''; return text && text !== 'desktop.email_export' ? text : 'Email …'; };
+    // "64 %, about 40 s left": from the speed since this window first saw the export, once that says something.
+    function progressText(s, job) {
+        const share = shareOf(job), percent = Math.floor(share * 100), now = performance.now(), speeds = s.exportSpeeds || (s.exportSpeeds = new Map());
+        if (job.status === 'queued') return tr(s, 'job_queued', 'Queued');
+        const first = speeds.get(job.id);
+        if (!first || share < first.share) { speeds.set(job.id, { at: now, share }); return percent + ' %'; }
+        const gone = (now - first.at) / 1000, done = share - first.share;
+        if (gone < 3 || done < .02 || share >= 1) return percent + ' %';
+        const left = (1 - share) * gone / done, step = left > 20 ? 5 : 1;
+        return fill(tr(s, 'exportRemaining', '{{percent}} %, about {{time}} left'), { percent, time: left >= 90 ? Math.round(left / 60) + ' min' : Math.max(1, Math.round(left / step) * step) + ' s' });
+    }
+    // Rows are kept as they are until their words change, so a poll never takes the focus from a button or closes a tooltip.
+    function renderQueue(s) {
+        const host = s.q('[data-queue-list]');
+        if (!host || !s.project) return;
+        const jobs = visibleJobs(s).filter(job => job.kind === 'render' && (job.status !== 'cancelled' || s.exportsSeen && s.exportsSeen.has(job.id))), rows = new Map(Array.from(host.querySelectorAll('[data-queue-job]'), row => [row.dataset.queueJob, row]));
+        const active = document.activeElement, focused = host.contains(active) ? active.closest('[data-queue-job]') : null, focusedAt = focused ? Array.from(rows.values()).indexOf(focused) : -1;
+        rows.forEach((row, id) => { if (!jobs.some(job => job.id === id)) { row.remove(); rows.delete(id); } });
+        QUEUE.forEach(([group]) => {
+            const section = host.querySelector(`[data-queue-group="${group}"]`), body = section.lastElementChild, listed = jobs.filter(job => queueGroup(job) === group);
+            // The one that is being made stands first, then those that wait, in their order.
+            if (group === 'running') listed.sort((a, b) => (a.status === 'queued') - (b.status === 'queued') || String(a.created_at || '').localeCompare(String(b.created_at || '')));
+            if (group === 'done') listed.sort((a, b) => String(b.finished_at || '').localeCompare(String(a.finished_at || '')));
+            listed.forEach((job, index) => {
+                const html = queueRow(s, job, group);
+                let row = rows.get(job.id);
+                if (!row || row._vsHtml !== html) {
+                    const box = document.createElement('div');
+                    box.innerHTML = html;
+                    const next = box.firstElementChild;
+                    next._vsHtml = html;
+                    if (row) row.remove();
+                    row = next;
+                    rows.set(job.id, row);
+                }
+                if (body.children[index] !== row) body.insertBefore(row, body.children[index] || null);
+                if (group !== 'running') return;
+                const share = shareOf(job) * 100, bar = row.querySelector('.vs-queue-bar'), text = progressText(s, job), words = row.querySelector('[data-queue-progress]');
+                bar.setAttribute('aria-valuenow', String(Math.floor(share)));
+                bar.firstElementChild.style.width = share.toFixed(1) + '%';
+                if (words.textContent !== text) words.textContent = text;
+            });
+            section.hidden = !listed.length;
+        });
+        host.querySelector('[data-queue-none]').hidden = !!jobs.length;
+        // The row the focus was in is gone or was drawn anew: its first button, else the next row, else the app.
+        if (focused && !focused.isConnected) {
+            const row = rows.get(focused.dataset.queueJob) || Array.from(host.querySelectorAll('[data-queue-job]'))[Math.min(focusedAt, rows.size - 1)], next = row && row.querySelector('.vs-queue-tools :is(a, button), button');
+            (next || s.app).focus({ preventScroll: true });
+        }
+        if (P.drawQueueFaces) P.drawQueueFaces(s);
+    }
+    const jobById = (s, id) => s.jobs.find(job => job.id === id);
+    // A finished export plays in the studio itself.
+    function playExport(s, id) {
+        const job = jobById(s, id), facts = job && queueFacts(s, job);
+        if (!facts || !facts.url) return;
+        if (s.preview && s.preview.isPlaying()) s.preview.pause();
+        const kind = facts.sound ? 'audio' : 'video', title = `vs-player-title-${esc(s, s.id)}`;
+        const host = openModal(s, `<section class="vs-modal vs-player-modal${facts.tall ? ' is-tall' : ''}" role="dialog" aria-modal="true" aria-labelledby="${title}"><header><h2 id="${title}">${esc(s, facts.file)}</h2>${closeMarkup(s)}</header><div class="vs-modal-body"><${kind} src="${esc(s, facts.url)}" controls autoplay playsinline></${kind}></div></section>`);
+        host.querySelector(kind).focus({ preventScroll: true });
+    }
+    function mailExport(s, id) {
+        const job = jobById(s, id), facts = job && queueFacts(s, job), helper = window.AuraDesktopEmail, epoch = s.projectEpoch;
+        if (!facts || !facts.url || !helper || !helper.open) return;
+        return helper.open(s.id, { formats: [{ id, label: facts.file }], subject: s.project.name, signal: s.abort.signal, isCurrent: () => !s.disposed && epoch === s.projectEpoch, createFiles: (_, signal) => helper.files([{ url: facts.url, name: facts.file }], signal) });
+    }
+    // The same settings once more; the row it replaces leaves the list when the new export is there.
+    async function repeatExport(s, id) {
+        const info = exportInfo(s, id);
+        if (!info || !info.options || P.refuse(s) || !P.startExport || s.exportRepeats) return;
+        s.exportRepeats = true;
+        try { if (await P.startExport(s, info.options)) { s.jobLocalStops.add(id); renderJobs(s); } } finally { s.exportRepeats = false; }
+    }
+    function openQueueMenu(s, event) {
+        const row = event.target.closest('[data-queue-job]'), job = row && jobById(s, row.dataset.queueJob);
+        if (!job || !P.openMenu) return;
+        const facts = queueFacts(s, job), id = job.id, items = [], press = selector => { const button = row.querySelector(selector); return button ? () => button.click() : null; };
+        const add = (label, glyph, run) => { if (run) items.push({ label, icon: glyph, run }); };
+        if (facts.url) add(tr(s, 'play', 'Play'), 'play', () => playExport(s, id));
+        if (facts.url) add(tr(s, 'download', 'Download'), 'download', press('[data-queue-get]'));
+        add(mailText(s), 'mail', press('[data-queue-mail]'));
+        add(tr(s, 'exportAgain', 'Start again'), 'reset', press('[data-queue-again]'));
+        if (TERMINAL.includes(job.status)) add(tr(s, 'jobRemove', 'Remove from the list'), 'close', () => { s.jobLocalStops.add(id); renderJobs(s); });
+        else add(tr(s, 'exportCancel', 'Cancel the export'), 'close', () => cancelJob(s, id));
+        event.preventDefault();
+        P.openMenu(s, event.clientX, event.clientY, items, facts.file, () => (row.isConnected ? row.querySelector('.vs-queue-tools :is(a, button)') : null));
+    }
+    function mountQueue(s) { const host = s.q('[data-queue]'); if (host) host.addEventListener('contextmenu', event => openQueueMenu(s, event), { signal: s.abort.signal }); }
+    function onQueueClick(s, event) {
+        const button = event.target.closest('[data-queue-open], [data-queue-play], [data-queue-mail], [data-queue-again]');
+        if (!button || button.disabled) return false;
+        const { queuePlay, queueMail, queueAgain } = button.dataset;
+        if (queuePlay) playExport(s, queuePlay);
+        else if (queueMail) mailExport(s, queueMail);
+        else if (queueAgain) repeatExport(s, queueAgain);
+        else P.openExport(s);
+        return true;
+    }
+    // A cancelled export stays in the queue of the window that saw it run, for "Start again". Older ones are only in the list of
+    // tasks: what was given up on purpose does not stand above the finished files for ever.
+    function drawQueue(s) {
+        const seen = s.exportsSeen || (s.exportsSeen = new Set());
+        s.jobs.forEach(job => { if (job.kind === 'render' && !TERMINAL.includes(job.status)) seen.add(job.id); });
+        if (s.workspace === 'export') P.whenFree(s, 'queue', () => renderQueue(s));
+    }
+    P.regions = P.regions || {};
+    P.regions.queue = { ws: 'export', markup: queueMarkup, mount: mountQueue, render: renderQueue };
+    (P.onJobs = P.onJobs || []).push(drawQueue);
+    (P.onClick = P.onClick || []).push(onQueueClick);
+    (P.onWorkspace = P.onWorkspace || []).push(syncQueueLink);
+
     function safeSameOrigin(raw) {
         try { const url = new URL(raw, location.origin); return url.origin === location.origin ? url.href : ''; } catch (_) { return ''; }
     }
     // onFailed(error) runs when the job can no longer be followed (its poll failed, or the server no longer knows it); a job
     // that ends failed or cancelled is reported by the job list instead.
-    async function createJob(s, payload, expectedProjectId, expectedEpoch, onSucceeded, onFailed) {
+    async function createJob(s, payload, expectedProjectId, expectedEpoch, onSucceeded, onFailed, onCreated) {
         const projectId = expectedProjectId || s.projectId, epoch = expectedEpoch == null ? s.projectEpoch : expectedEpoch;
         if (!projectId || projectId !== s.projectId || epoch !== s.projectEpoch) throw new Error('project_changed');
         const key = idempotencyKey();
@@ -156,6 +382,7 @@
         if (s.disposed || epoch !== s.projectEpoch || projectId !== s.projectId) return null;
         const job = response.body.job || response.body;
         if (!s.jobs.some(item => item.id === job.id)) s.jobs.unshift(job);
+        if (onCreated) onCreated(job);
         renderJobs(s);
         pollJob(s, job.id, projectId, epoch, onSucceeded).catch(error => { if (onFailed && !s.disposed && epoch === s.projectEpoch && projectId === s.projectId) onFailed(error, job); });
         return job;
@@ -277,78 +504,30 @@
         runJobHooks(s);
         return true;
     }
+    // A dialog has a head with its name and the way out, a body that scrolls, and a foot with its buttons.
+    function closeMarkup(s) { const text = esc(s, tr(s, 'close', 'Close')); return `<button type="button" class="vs-modal-close" data-modal-close aria-label="${text}" data-tip="${text}" data-keys="Esc">${icon('close', 18)}</button>`; }
     function openModal(s, markup) {
         const host = s.q('[data-modal-host]');
         closePopovers(s);
+        // Closing gives the focus back to the control that opened the dialog.
+        const from = document.activeElement, opener = from !== s.app && s.app.contains(from) && !host.contains(from) ? from : null;
         host.innerHTML = `<div class="vs-modal-backdrop">${markup}</div>`;
-        host.querySelectorAll('[data-modal-close]').forEach(button => button.addEventListener('click', () => { host.replaceChildren(); s.app.focus({ preventScroll: true }); }, { once: true }));
-        host.querySelector('.vs-modal textarea,.vs-modal select,.vs-modal input,.vs-modal [type="submit"]')?.focus();
+        host.querySelectorAll('[data-modal-close]').forEach(button => button.addEventListener('click', () => {
+            host.replaceChildren();
+            // Everything behind the dialog is inert until the shell notices that it is gone.
+            if (P.syncInert) P.syncInert(s);
+            if (opener && opener.isConnected) opener.focus({ preventScroll: true });
+            if (!opener || document.activeElement !== opener) s.app.focus({ preventScroll: true });
+        }, { once: true }));
+        host.querySelector('.vs-modal textarea,.vs-modal select,.vs-modal input,.vs-modal [type="submit"]')?.focus({ preventScroll: true });
         return host;
     }
     // The renderer's length (EnabledDuration in Go): the end of the last enabled clip. Disabled clips do not count. The
-    // export dialog and the range check (video-studio-rangerender.js) share it.
+    // export form and the range check (video-studio-rangerender.js) share it.
     function enabledEnd(project) {
         let end = 0;
         ((project && project.tracks) || []).forEach(track => (track.clips || []).forEach(clip => { if (!clip.disabled && clip.start >= 0 && clip.duration > 0) end = Math.max(end, clip.start + clip.duration); }));
         return end;
-    }
-    function openExport(s) {
-        if (!s.projectId || s.readonly) return;
-        const projectId = s.projectId, epoch = s.projectEpoch;
-        const size = `${s.project.width}x${s.project.height}`;
-        // The in/out points are clamped to the renderer's length (enabledEnd), so the request always satisfies
-        // 0 ≤ start < end ≤ EnabledDuration.
-        const range = P.inOut(s), length = enabledEnd(s.project);
-        const inFrame = range.in == null ? null : Math.max(0, Math.min(range.in, length));
-        const outFrame = range.out == null ? null : Math.max(0, Math.min(range.out, length));
-        const hasRange = inFrame != null && outFrame != null && outFrame > inFrame;
-        const rangeText = hasRange ? `${I().formatTime(inFrame, s.project)}–${I().formatTime(outFrame, s.project)}` : '';
-        const rangeScope = hasRange ? `<label class="vs-field vs-field-wide"><span>${esc(s, tr(s, 'exportScope', 'What to export'))}</span><select data-export-scope><option value="whole">${esc(s, tr(s, 'exportWhole', 'Whole project'))}</option><option value="range">${esc(s, fill(tr(s, 'exportInOut', 'Only the in/out range ({{range}})'), { range: rangeText }))}</option></select></label>` : '';
-        const qualityOptions = [['standard', 'exportQualityStandard', 'Standard (balanced)'], ['draft', 'exportQualityDraft', 'Draft (fast)'], ['high', 'exportQualityHigh', 'High'], ['master', 'exportQualityMaster', 'Master (visually lossless)']].map(([val, key, fb]) => `<option value="${val}">${esc(s, tr(s, key, fb))}</option>`).join('');
-        const bitrateOptions = [['192k', '192 kbps'], ['128k', '128 kbps'], ['256k', '256 kbps'], ['320k', '320 kbps']].map(([val, lbl]) => `<option value="${val}">${lbl}</option>`).join('');
-        const videoFormatText = `MP4 · H.264 · ${window.VideoStudioTime.rateLabel(s.project, P.uiLocale())}`;
-        const host = openModal(s, `<form class="vs-modal" data-export-form role="dialog" aria-modal="true" aria-labelledby="vs-export-title-${esc(s, s.id)}"><button type="button" class="vs-modal-close" data-modal-close aria-label="${esc(s, tr(s, 'close', 'Close'))}">${icon('close', 18)}</button><span class="vs-modal-icon">${icon('export', 22)}</span><h2 id="vs-export-title-${esc(s, s.id)}">${esc(s, tr(s, 'exportVideo', 'Export video'))}</h2><p>${esc(s, tr(s, 'exportIntro', 'The video is rendered on the server. You can keep editing while it runs and download it when it is ready.'))}</p><dl class="vs-facts"><div><dt>${esc(s, tr(s, 'length', 'Length'))}</dt><dd>${esc(s, I().formatTime(projectDuration(s), s.project))}</dd></div><div><dt>${esc(s, tr(s, 'fileName', 'File'))}</dt><dd>${esc(s, exportName(s))}</dd></div><div><dt>${esc(s, tr(s, 'fileFormat', 'Format'))}</dt><dd>${esc(s, videoFormatText)}</dd></div></dl><label class="vs-field vs-field-wide"><span>${esc(s, tr(s, 'resolution', 'Resolution and aspect ratio'))}</span><select data-export-size>${s.q('[data-canvas]').innerHTML}</select></label><div class="vs-field-row"><label class="vs-field"><span>${esc(s, tr(s, 'exportQuality', 'Video quality'))}</span><select data-export-quality>${qualityOptions}</select></label><label class="vs-field"><span>${esc(s, tr(s, 'exportAudioBitrate', 'Audio quality'))}</span><select data-export-audio-bitrate>${bitrateOptions}</select></label></div>${rangeScope}<label class="vs-check"><input type="checkbox" data-export-normalize><span>${esc(s, tr(s, 'exportNormalizeAudio', 'Normalize loudness (-14 LUFS)'))}</span></label><label class="vs-check"><input type="checkbox" data-export-audio-only><span>${esc(s, tr(s, 'exportAudioOnly', 'Audio only (.m4a)'))}</span></label><div class="vs-modal-actions"><button type="button" data-modal-close>${esc(s, tr(s, 'cancel', 'Cancel'))}</button><button type="submit" class="vs-primary">${icon('export', 16)}<span>${esc(s, tr(s, 'startExport', 'Start export'))}</span></button></div></form>`);
-        const sizeSelect = host.querySelector('[data-export-size]'), qualitySelect = host.querySelector('[data-export-quality]'), scopeSelect = host.querySelector('[data-export-scope]'), audioOnlyCheck = host.querySelector('[data-export-audio-only]');
-        sizeSelect.value = size;
-        const syncExportFacts = () => {
-            const ranged = !!(scopeSelect && scopeSelect.value === 'range' && hasRange), audioOnly = !!audioOnlyCheck?.checked, facts = host.querySelectorAll('.vs-facts dd');
-            sizeSelect.disabled = audioOnly;
-            qualitySelect.disabled = audioOnly;
-            facts[0].textContent = I().formatTime(ranged ? outFrame - inFrame : projectDuration(s), s.project);
-            facts[1].textContent = exportName(s, { result: { range: ranged, audio_only: audioOnly } });
-            facts[2].textContent = audioOnly ? 'M4A · AAC' : videoFormatText;
-        };
-        scopeSelect?.addEventListener('change', syncExportFacts);
-        audioOnlyCheck?.addEventListener('change', syncExportFacts);
-        host.querySelector('[data-export-form]').addEventListener('submit', async event => {
-            event.preventDefault();
-            if (s.disposed || epoch !== s.projectEpoch || projectId !== s.projectId) { host.replaceChildren(); return; }
-            const [width, height] = sizeSelect.value.split('x').map(Number);
-            const scope = scopeSelect?.value || 'whole';
-            const audioOnly = !!audioOnlyCheck?.checked;
-            const payload = scope === 'range' && hasRange ? { kind: 'render', range: { start: inFrame, end: outFrame } } : { kind: 'render' };
-            payload.audio_bitrate = host.querySelector('[data-export-audio-bitrate]')?.value || '192k';
-            if (host.querySelector('[data-export-normalize]')?.checked) payload.normalize_audio = true;
-            if (audioOnly) payload.audio_only = true;
-            else payload.quality = qualitySelect?.value || 'standard';
-            if (!audioOnly && (width !== s.project.width || height !== s.project.height)) mutate(s, 'export canvas', project => { project.width = width; project.height = height; });
-            host.replaceChildren();
-            await P.flushArtwork(s);
-            if (s.disposed || epoch !== s.projectEpoch || projectId !== s.projectId) return;
-            if (!(await P.saveUntilClean(s))) return;
-            if (s.disposed || epoch !== s.projectEpoch || projectId !== s.projectId) return;
-            const start = () => createJob(s, payload, projectId, epoch);
-            try {
-                try { await start(); }
-                catch (error) {
-                    // After "Replace latest" the project is saved with the observed ETag: start the export once more.
-                    const resolved = (error.status === 412 || error.status === 428) && !s.conflict && !s.dirty && epoch === s.projectEpoch && projectId === s.projectId;
-                    if (!resolved) throw error;
-                    await start();
-                }
-                if (epoch === s.projectEpoch && projectId === s.projectId) showNotice(s, 'exportStarted', 'Export started. You can keep editing while it runs.', false);
-            } catch (_) { if (epoch === s.projectEpoch && projectId === s.projectId) showNotice(s, 'exportFailed', 'Could not start the export.', true); }
-        });
     }
     async function openAI(s) {
         const generation = s.status && s.status.generation;
@@ -358,10 +537,15 @@
         const supportsAspectRatio = String(generation.provider || '').toLowerCase() !== 'minimax';
         const images = s.project.assets.filter(asset => asset.kind === 'image' && !window.VideoStudioMedia.isArtwork(asset));
         const supportsStartImage = Array.isArray(generation.image_modes) && generation.image_modes.includes('first_frame');
-        const imageField = supportsStartImage ? `<label class="vs-field vs-field-wide"><span>${esc(s, tr(s, 'startImage', 'Start image (optional)'))}</span><select data-ai-image><option value="">${esc(s, tr(s, 'none', 'None'))}</option>${images.map(asset => `<option value="${esc(s, asset.id)}">${esc(s, asset.name)}</option>`).join('')}</select></label>` : '';
-        const host = openModal(s, `<form class="vs-modal vs-ai-modal" data-ai-form role="dialog" aria-modal="true" aria-labelledby="vs-ai-title-${esc(s, s.id)}"><button type="button" class="vs-modal-close" data-modal-close aria-label="${esc(s, tr(s, 'close', 'Close'))}">${icon('close', 18)}</button><span class="vs-modal-icon">${icon('sparkle', 22)}</span><h2 id="vs-ai-title-${esc(s, s.id)}">${esc(s, tr(s, 'generateTitle', 'Generate a clip'))}</h2><p>${esc(s, tr(s, 'aiHint', 'Generated clips appear in your media library. Add them to the timeline when you are ready.'))}</p><label class="vs-field vs-field-wide"><span>${esc(s, tr(s, 'prompt', 'Describe the clip'))}</span><textarea data-ai-prompt rows="4" maxlength="2000" required placeholder="${esc(s, tr(s, 'promptHint', 'A slow aerial view over a quiet coastline at dawn'))}"></textarea></label>${window.AuraDictation ? `<div style="display:flex;justify-content:flex-end;margin-top:4px">${window.AuraDictation.buttonMarkup({ target: '[data-ai-prompt]', scope: '[data-ai-form]' })}</div>` : ''}<div class="vs-field-row" data-ai-options><label class="vs-field"><span>${esc(s, tr(s, 'duration', 'Duration'))}</span><select data-ai-duration>${durations.map(value => `<option value="${Number(value)}">${Number(value)} ${esc(s, tr(s, 'seconds', 'seconds'))}</option>`).join('')}</select></label></div>${imageField}<div class="vs-ai-provider">${icon('info', 13)} ${esc(s, tr(s, 'usingModel', 'Provider'))}${generation.provider ? ': ' + esc(s, generation.provider) : ''}</div><div class="vs-modal-actions"><button type="button" data-modal-close>${esc(s, tr(s, 'cancel', 'Cancel'))}</button><button type="submit" class="vs-primary">${icon('sparkle', 16)}<span>${esc(s, tr(s, 'generateSubmit', 'Generate'))}</span></button></div></form>`);
+        const text = (key, fallback) => esc(s, tr(s, key, fallback)), title = `vs-ai-title-${esc(s, s.id)}`;
+        const imageField = supportsStartImage ? `<label class="vs-dialog-field"><span>${text('startImage', 'Start image (optional)')}</span><select data-ai-image><option value="">${text('none', 'None')}</option>${images.map(asset => `<option value="${esc(s, asset.id)}">${esc(s, asset.name)}</option>`).join('')}</select></label>` : '';
+        const dictation = window.AuraDictation ? window.AuraDictation.buttonMarkup({ target: '[data-ai-prompt]', scope: '[data-ai-form]' }) : '';
+        const host = openModal(s, `<form class="vs-modal vs-ai-modal" data-ai-form role="dialog" aria-modal="true" aria-labelledby="${title}"><header><h2 id="${title}">${text('generateTitle', 'Generate a clip')}</h2>${closeMarkup(s)}</header>`
+            + `<div class="vs-modal-body"><div class="vs-dialog-write"><label class="vs-dialog-field"><span>${text('prompt', 'Describe the clip')}</span><textarea data-ai-prompt rows="4" maxlength="2000" required placeholder="${text('promptHint', 'A slow aerial view over a quiet coastline at dawn')}"></textarea></label><div class="vs-dialog-under"><span>${text('aiHint', 'Generated clips appear in your media library. Add them to the timeline when you are ready.')}</span>${dictation}</div></div>`
+            + `<div class="vs-dialog-pair" data-ai-options><label class="vs-dialog-field"><span>${text('duration', 'Duration')}</span><select data-ai-duration>${durations.map(value => `<option value="${Number(value)}">${Number(value)} ${text('seconds', 'seconds')}</option>`).join('')}</select></label></div>${imageField}</div>`
+            + `<footer><p class="vs-dialog-note">${generation.provider ? text('usingModel', 'Provider') + ': ' + esc(s, generation.provider) : ''}</p><button type="button" class="vs-button" data-modal-close>${text('cancel', 'Cancel')}</button><button type="submit" class="vs-primary">${text('generateSubmit', 'Generate')}</button></footer></form>`);
         const ratioLabel = document.createElement('label');
-        ratioLabel.className = 'vs-field';
+        ratioLabel.className = 'vs-dialog-field';
         const ratioText = document.createElement('span'); ratioText.textContent = tr(s, 'aspectRatio', 'Aspect ratio'); ratioLabel.append(ratioText);
         const ratioSelect = document.createElement('select'); ratioSelect.dataset.aiRatio = '';
         [['16:9', 'ratioLandscape', '16:9'], ['9:16', 'ratioPortrait', '9:16'], ['1:1', 'ratioSquare', '1:1']].forEach(([value, key, fallback]) => {
@@ -403,17 +587,14 @@
         if (!info || !info.available || s.readonly || !s.projectId || !s.project) return showNotice(s, 'voiceover.unavailable', 'Voiceover needs a ready text-to-speech voice.', true);
         const projectId = s.projectId, epoch = s.projectEpoch, title = esc(s, 'vs-voiceover-title-' + s.id);
         const text = (key, fallback) => esc(s, tr(s, key, fallback));
-        const host = openModal(s, `<form class="vs-modal vs-voiceover-modal" data-voiceover-form role="dialog" aria-modal="true" aria-labelledby="${title}">`
-            + `<button type="button" class="vs-modal-close" data-modal-close aria-label="${text('close', 'Close')}">${icon('close', 18)}</button>`
-            + `<span class="vs-modal-icon">${icon('audio', 22)}</span><h2 id="${title}">${text('voiceover.title', 'Create a voiceover')}</h2>`
-            + `<p>${text('voiceover.intro', 'The active text-to-speech voice reads your text. The result is one audio file in the media library.')}</p>`
-            + `<label class="vs-field vs-field-wide"><span>${text('voiceover.text', 'Text')}</span><textarea data-voiceover-text rows="7" maxlength="${VOICEOVER_MAX}" required placeholder="${text('voiceover.textHint', 'What should be read aloud? A blank line makes a longer pause.')}"></textarea></label>`
-            + `<div class="vs-voiceover-meta"><span data-voiceover-count></span><span data-voiceover-estimate></span></div>`
-            + `<label class="vs-field vs-field-wide" data-voiceover-voice-field hidden><span>${text('voiceover.voice', 'Voice')}</span><select data-voiceover-voice></select></label>`
-            + `<p class="vs-ai-provider" data-voiceover-provider>${icon('info', 13)} <span>${text('voiceover.loadingVoices', 'Loading voices…')}</span></p>`
-            + `<p class="vs-hint" data-voiceover-note hidden></p>`
-            + `<label class="vs-check"><input type="checkbox" data-voiceover-place checked><span>${text('voiceover.place', 'Place at the playhead')}</span></label>`
-            + `<div class="vs-modal-actions"><button type="button" data-modal-close>${text('cancel', 'Cancel')}</button><button type="submit" class="vs-primary" data-voiceover-submit>${icon('audio', 16)}<span>${text('voiceover.submit', 'Create voiceover')}</span></button></div></form>`);
+        const host = openModal(s, `<form class="vs-modal vs-voiceover-modal" data-voiceover-form role="dialog" aria-modal="true" aria-labelledby="${title}"><header><h2 id="${title}">${text('voiceover.title', 'Create a voiceover')}</h2>${closeMarkup(s)}</header>`
+            + `<div class="vs-modal-body"><p class="vs-dialog-text">${text('voiceover.intro', 'The active text-to-speech voice reads your text. The result is one audio file in the media library.')}</p>`
+            + `<div class="vs-dialog-write"><label class="vs-dialog-field"><span>${text('voiceover.text', 'Text')}</span><textarea data-voiceover-text rows="7" maxlength="${VOICEOVER_MAX}" required placeholder="${text('voiceover.textHint', 'What should be read aloud? A blank line makes a longer pause.')}"></textarea></label>`
+            + `<div class="vs-dialog-under vs-voiceover-meta"><span data-voiceover-count></span><span data-voiceover-estimate></span></div></div>`
+            + `<label class="vs-dialog-field" data-voiceover-voice-field hidden><span>${text('voiceover.voice', 'Voice')}</span><select data-voiceover-voice></select></label>`
+            + `<p class="vs-dialog-text" data-voiceover-note hidden></p>`
+            + `<label class="vs-check"><input type="checkbox" data-voiceover-place checked><span>${text('voiceover.place', 'Place at the playhead')}</span></label></div>`
+            + `<footer><p class="vs-dialog-note" data-voiceover-provider><span>${text('voiceover.loadingVoices', 'Loading voices…')}</span></p><button type="button" class="vs-button" data-modal-close>${text('cancel', 'Cancel')}</button><button type="submit" class="vs-primary" data-voiceover-submit>${text('voiceover.submit', 'Create voiceover')}</button></footer></form>`);
         const form = host.querySelector('[data-voiceover-form]');
         const field = form.querySelector('[data-voiceover-text]'), select = form.querySelector('[data-voiceover-voice]');
         const providerLine = (provider, voice) => { form.querySelector('[data-voiceover-provider] span').textContent = fill(tr(s, 'voiceover.provider', 'Voice: {{provider}} · {{voice}}'), { provider: provider || '–', voice: voice || '–' }); };
@@ -594,5 +775,5 @@
     // A paused stage repaints so it picks up the proxy (or the original again); a playing one picks it up on its next frame.
     function repaintPaused(s) { if (s.preview && s.project && !s.preview.isPlaying()) s.preview.seek(s.frame); }
 
-    Object.assign(P, { installEmailExports, loadJobs, fill, jobFailure, exportName, announceJob, visibleJobs, renderJobsButton, renderJobs, safeSameOrigin, createJob, pollJob, cancelJob, refreshProject, openModal, openExport, enabledEnd, openAI, loadVoices, openVoiceover, queueProxy, pumpProxies, proxyState, previewMediaURL, noteFinishedJob });
+    Object.assign(P, { installEmailExports, loadJobs, fill, jobFailure, exportName, exportInfo, keepExport, announceJob, visibleJobs, renderJobsButton, renderJobs, safeSameOrigin, createJob, pollJob, cancelJob, refreshProject, openModal, enabledEnd, openAI, loadVoices, openVoiceover, queueProxy, pumpProxies, proxyState, previewMediaURL, noteFinishedJob });
 })();

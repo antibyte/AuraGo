@@ -122,8 +122,8 @@ func TestChatOceanAquariumKitAndBundle(t *testing.T) {
 		record
 	}
 	readJSON(vendor+"manifest.json", &bundle)
-	if bundle.Three != "0.187.0" {
-		t.Errorf("renderer bundle uses three %q, want 0.187.0; %s", bundle.Three, rebuild)
+	if bundle.Three != "0.188.0" {
+		t.Errorf("renderer bundle uses three %q, want 0.188.0; %s", bundle.Three, rebuild)
 	}
 	if !matches(vendor+"ocean-aquarium.esm.js", bundle.record) {
 		t.Errorf("renderer bundle differs from its manifest; %s", rebuild)

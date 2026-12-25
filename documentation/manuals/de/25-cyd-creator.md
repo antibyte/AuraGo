@@ -83,7 +83,8 @@ Technische Details für Admins (Konfiguration, Docker, OTA-Protokoll, Fehlercode
    Warnungen unter **Probleme**. Im Designer und in schmalen Fenstern ist der Bereich zuerst eingeklappt; zieh an seinem
    Griff oder nutze den Umschalter, um ihn zu öffnen. Ein Klick auf ein Problem zeigt das Widget im Designer oder öffnet
    die Datei an der Zeile.
-6. Stecke das Board an und klicke **Flashen**. Prüfe im Dialog den **Build** (der neueste erfolgreiche ist vorausgewählt)
+6. Stecke das Board an und klicke **Flashen**. Der Dialog zeigt erfolgreiche Builds für das aktuelle Boardprofil.
+   Prüfe den **Build** (der neueste passende ist vorausgewählt)
    und die Installationsart (siehe unten), dann klicke **Verbinden und flashen** und wähle den Port im Browser-Dialog.
    Reagiert das Board nicht, halte beim Verbinden die BOOT-Taste gedrückt. Der Dialog markiert jeden Schritt, sobald er
    läuft: Vorbereiten, Verbinden, Schreiben, Prüfen und Neustart. Danach öffnet sich der serielle Monitor von selbst
@@ -141,8 +142,9 @@ ihn nie. Danach meldet sich das Gerät regelmäßig bei AuraGo (ab Werk jede Min
 **Geräte** in der Werkzeugleiste listet die Boards des Projekts mit Status (*Online*, *Offline*, *Wartet auf
 ersten Kontakt*), laufendem Build, letztem Kontakt, IP-Adresse und WLAN-Signal:
 
-- **Aktualisieren auf** wählt einen erfolgreichen Build. Das Gerät holt ihn beim nächsten Kontakt, zeigt einen
-  Fortschrittsbalken und startet neu.
+- **Aktualisieren auf** zeigt nur erfolgreiche Builds für dieses Boardprofil mit aktiver AuraGo-Verbindung.
+  Fehlt der gewünschte Build, schalte die Verbindung ein und baue die App erneut. Das Gerät holt den gewählten
+  Build beim nächsten Kontakt, zeigt einen Fortschrittsbalken und startet neu.
 - Stürzt ein per WLAN installierter Build dreimal hintereinander ab, bevor er sich stabil gemeldet hat, kehrt das
   Gerät von selbst zum vorigen Build zurück. Wählst du danach denselben Build erneut, passiert nichts, bis das Board
   neu startet: Baue für einen neuen Versuch neu oder schalte das Board aus und wieder ein.
@@ -179,8 +181,8 @@ das Board mit einer alten HTTP-Konfiguration Updates, meldet seinen Status aber 
 ## Icon-Bibliothek
 
 Wähle ein Bild oder eine Schaltfläche und öffne im Inspector die
-**Icon-Bibliothek**. Sie enthält 110 Motive in vier Stilen, jeweils farbig oder
-monochrom sowie statisch oder animiert: insgesamt 1.760 Varianten. Suche nach
+**Icon-Bibliothek**. Sie enthält 160 Motive in vier Stilen, jeweils farbig oder
+monochrom sowie statisch oder animiert. Das ergibt 2.560 Varianten. Suche nach
 einem Namen, filtere nach Kategorie und wähle 24, 32, 48 oder 64 Pixel als
 Bildauflösung. Die Darstellungsgröße von Bild-Widgets änderst du über den Rahmen
 im Designer oder über Breite/Höhe im Inspector; die Proportionen bleiben erhalten.
@@ -191,10 +193,14 @@ hilft dir bei der Auswahl. Monochrome Icons übernehmen die Textfarbe des
 Gerätethemas. Eine eigene Icon-Farbe kannst du im Inspector setzen.
 
 Du findest Haushaltsgeräte, Energie- und Naturmotive, Netzwerkgeräte,
-Alltagsgegenstände sowie Tiere und Figuren. 32 Motive besitzen Animationen aus
-sechs Einzelbildern, darunter Gopher, Kaffeemaschine, Roboter und Rakete. Weitere
-Motive bieten einfache Bewegungseffekte; jede Animation lässt sich auch als
-Standbild verwenden.
+Fahrzeuge, Alltagsgegenstände und Tiere. 52 Motive besitzen Animationen aus
+sechs Einzelbildern, darunter Kaffeemaschine, Equalizer, Schmetterling und
+Leuchtturm. Wähle unter **Kategorie** den Filter **Bildfolgen** und stelle
+**Animation** auf **Animiert**, um sie in der Vorschau abzuspielen.
+Weitere Motive bieten einfache Bewegungseffekte. Jede Animation
+lässt sich auch als Standbild verwenden. Damit ältere Animationen auf dem
+Gerät ruhiger laufen, baue die Firmware neu und installiere sie. Du kannst
+die bereits eingefügten Icons im Projekt behalten.
 
 Nur ausgewählte Varianten werden übernommen. Wiederverwendete Bilder und
 Frames belegen ihren Bildspeicher einmal. Reicht das Budget nicht, wähle eine
@@ -214,9 +220,10 @@ einmal in CYD Creator, bevor du exportierst. WLAN-Daten und Geräteschlüssel si
 so exportiert, wie er ist: **Prüfe `src/app` auf Schlüssel oder Passwörter, bevor du das Archiv weitergibst.**
 Ein Export darf entpackt höchstens 128 MiB groß werden; es laufen höchstens zwei Exporte gleichzeitig.
 
-**ZIP importieren** auf der Startseite öffnet einen CYD-Creator-Export als neues Projekt; ein bestehendes Projekt
-wird nie überschrieben. Das Archiv darf höchstens 20 MiB groß sein und höchstens 500 Einträge haben; auch die
-übernommenen Dateien dürfen entpackt nicht mehr als 20 MiB belegen. Erzeugte Dateien, Schriften und die README im
+**ZIP importieren** öffnet auf der Startseite einen Export als neues Projekt. Bestehende Projekte bleiben erhalten.
+Das ZIP und die übernommenen Dateien nach dem Entpacken dürfen jeweils höchstens 20 MiB groß sein. Zusätzlich
+zu den bis zu 4.096 im Layout aufgeführten Bilddateien sind 500 weitere Einträge erlaubt.
+Erzeugte Dateien, Schriften und die README im
 Archiv werden ignoriert und neu erzeugt. CYD Creator lehnt ein Archiv ab, wenn
 
 - es kein ZIP ist oder `cyd.project.json` fehlt oder beschädigt ist,
@@ -253,7 +260,7 @@ Archiv werden ignoriert und neu erzeugt. CYD Creator lehnt ein Archiv ab, wenn
   Ein Fehler mit dem Hinweis *erzeugt* steckt im erzeugten Code: Das ist ein Problem von CYD Creator, nicht deines
   Codes. CYD Creator hebt ab Werk die letzten fünf Builds pro Projekt auf, dazu immer den neuesten erfolgreichen und
   jeden, den ein Gerät nutzt.
-- **Themes.** Klar, Nacht, Terminal, Sandstorm, Dark Sun, Synthwave und Hoher Kontrast. Jedes Widget lässt sich in
+- **Themes.** Klar, Nacht, Terminal, Sandstorm, Dark Sun, Synthwave, Hoher Kontrast, Meerglas und Polarlicht. Jedes Widget lässt sich in
   den Eigenschaften zusätzlich einzeln einfärben.
 - **Sprachen.** Die Oberfläche von CYD Creator gibt es in den 16 Sprachen von AuraGo. Das Gerät selbst spricht
   Deutsch, Englisch, Dänisch, Französisch, Italienisch, Niederländisch, Norwegisch, Polnisch, Portugiesisch,

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -61,6 +62,26 @@ func newDeviceEnv(t *testing.T) (*testEnv, *deviceClock) {
 	return &testEnv{svc: svc, builder: builder, dir: dir, cfg: cfg}, clock
 }
 
+func (env *testEnv) createDeviceProject(t *testing.T, name string) ProjectSummary {
+	t.Helper()
+	p := env.createProject(t, name)
+	env.setProjectLink(t, p.ID, true)
+	return p
+}
+
+func (env *testEnv) setProjectLink(t *testing.T, id string, link bool) {
+	t.Helper()
+	ctx := context.Background()
+	layout, version, _, err := env.svc.GetLayout(ctx, id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	layout.Settings.AuraGoLink = link
+	if _, issues, err := env.svc.PutLayout(ctx, id, layout, version, OriginUser); err != nil || HasErrors(issues) {
+		t.Fatalf("set link = %t: %v, %v", link, err, issues)
+	}
+}
+
 // succeededBuild runs a build with the fake builder and returns it finished.
 func succeededBuild(t *testing.T, env *testEnv, projectID string) Build {
 	t.Helper()
@@ -92,7 +113,7 @@ func mintTestDevice(t *testing.T, env *testEnv, projectID, buildID string) (Mint
 func TestMintDeviceWritesTheConfigBlobAndStoresOnlyTheTokenHash(t *testing.T) {
 	env, _ := newDeviceEnv(t)
 	ctx := context.Background()
-	p := env.createProject(t, "Wetter")
+	p := env.createDeviceProject(t, "Wetter")
 	build := succeededBuild(t, env, p.ID)
 	events, cancel := env.svc.Subscribe(p.ID)
 	defer cancel()
@@ -148,8 +169,8 @@ func TestMintDeviceWritesTheConfigBlobAndStoresOnlyTheTokenHash(t *testing.T) {
 func TestMintDeviceNeedsASucceededBuildOfTheSameProject(t *testing.T) {
 	env, _ := newDeviceEnv(t)
 	ctx := context.Background()
-	p := env.createProject(t, "Eins")
-	other := env.createProject(t, "Zwei")
+	p := env.createDeviceProject(t, "Eins")
+	other := env.createDeviceProject(t, "Zwei")
 	otherBuild := succeededBuild(t, env, other.ID)
 
 	mint := func(projectID, buildID string) error {
@@ -180,7 +201,7 @@ func TestMintDeviceNeedsASucceededBuildOfTheSameProject(t *testing.T) {
 func TestMintDeviceChecksOTAAndTheEndpoint(t *testing.T) {
 	env, _ := newDeviceEnv(t)
 	ctx := context.Background()
-	p := env.createProject(t, "Endpoint")
+	p := env.createDeviceProject(t, "Endpoint")
 	build := succeededBuild(t, env, p.ID)
 	mint := func(e DeviceEndpoint, name string) (MintedDevice, error) {
 		return env.svc.MintDevice(ctx, p.ID, MintDeviceInput{BuildID: build.ID, Name: name, Endpoint: e})
@@ -237,7 +258,7 @@ func TestMintDeviceChecksOTAAndTheEndpoint(t *testing.T) {
 func TestListDevicesOnlineStateAndPendingExpiry(t *testing.T) {
 	env, clock := newDeviceEnv(t)
 	ctx := context.Background()
-	p := env.createProject(t, "Liste")
+	p := env.createDeviceProject(t, "Liste")
 	build := succeededBuild(t, env, p.ID)
 	active, _ := mintTestDevice(t, env, p.ID, build.ID)
 	pending, _ := mintTestDevice(t, env, p.ID, build.ID)
@@ -275,7 +296,7 @@ func TestListDevicesOnlineStateAndPendingExpiry(t *testing.T) {
 func TestUpdateDeviceRenamesAndSetsTheOTATarget(t *testing.T) {
 	env, _ := newDeviceEnv(t)
 	ctx := context.Background()
-	p := env.createProject(t, "Ziel")
+	p := env.createDeviceProject(t, "Ziel")
 	first := succeededBuild(t, env, p.ID)
 	minted, _ := mintTestDevice(t, env, p.ID, first.ID)
 	id := minted.Device.ID
@@ -294,7 +315,7 @@ func TestUpdateDeviceRenamesAndSetsTheOTATarget(t *testing.T) {
 		t.Fatalf("updated = %+v", d)
 	}
 
-	other := env.createProject(t, "Fremd")
+	other := env.createDeviceProject(t, "Fremd")
 	foreign := succeededBuild(t, env, other.ID).ID
 	empty := ""
 	bad := "\x00"
@@ -329,7 +350,7 @@ func TestUpdateDeviceRenamesAndSetsTheOTATarget(t *testing.T) {
 func TestRevokeDeviceDeletesTheDevice(t *testing.T) {
 	env, _ := newDeviceEnv(t)
 	ctx := context.Background()
-	p := env.createProject(t, "Weg")
+	p := env.createDeviceProject(t, "Weg")
 	build := succeededBuild(t, env, p.ID)
 	minted, token := mintTestDevice(t, env, p.ID, build.ID)
 	events, cancel := env.svc.Subscribe(p.ID)
@@ -383,7 +404,7 @@ func storedDeviceEvents(t *testing.T, env *testEnv, projectID string) []string {
 func TestListDevicesPurgesUnderTheProjectLock(t *testing.T) {
 	env, clock := newDeviceEnv(t)
 	ctx := context.Background()
-	p := env.createProject(t, "Sperre")
+	p := env.createDeviceProject(t, "Sperre")
 	build := succeededBuild(t, env, p.ID)
 	minted, _ := mintTestDevice(t, env, p.ID, build.ID)
 	clock.advance(DevicePendingTTL)
@@ -421,7 +442,7 @@ func TestListDevicesPurgesUnderTheProjectLock(t *testing.T) {
 func TestUpdateDeviceOnAnExpiredOrRemovedDevice(t *testing.T) {
 	env, clock := newDeviceEnv(t)
 	ctx := context.Background()
-	p := env.createProject(t, "Spaet")
+	p := env.createDeviceProject(t, "Spaet")
 	build := succeededBuild(t, env, p.ID)
 	minted, _ := mintTestDevice(t, env, p.ID, build.ID)
 	clock.advance(DevicePendingTTL)
@@ -492,7 +513,7 @@ func TestDeviceNamesRefuseInvisibleAndBrokenText(t *testing.T) {
 
 	env, _ := newDeviceEnv(t)
 	ctx := context.Background()
-	p := env.createProject(t, "Namen")
+	p := env.createDeviceProject(t, "Namen")
 	build := succeededBuild(t, env, p.ID)
 	rlo := "\xe2\x80\xaeabc"
 	if _, err := env.svc.MintDevice(ctx, p.ID, MintDeviceInput{BuildID: build.ID, Name: rlo, Endpoint: testDeviceEndpoint}); ErrorCode(err) != CodeBadRequest {
@@ -520,7 +541,7 @@ func TestDefaultDeviceNames(t *testing.T) {
 
 	env, _ := newDeviceEnv(t)
 	ctx := context.Background()
-	p := env.createProject(t, "Zahl")
+	p := env.createDeviceProject(t, "Zahl")
 	build := succeededBuild(t, env, p.ID)
 	var ids []string
 	for i := 0; i < 3; i++ {
@@ -539,7 +560,7 @@ func TestDefaultDeviceNames(t *testing.T) {
 func TestMintDeviceRefusesTheDeviceOverTheLimit(t *testing.T) {
 	env, _ := newDeviceEnv(t)
 	ctx := context.Background()
-	p := env.createProject(t, "Voll")
+	p := env.createDeviceProject(t, "Voll")
 	build := succeededBuild(t, env, p.ID)
 	created := formatTime(env.svc.now())
 	for i := 0; i < maxDevicesPerProject; i++ {
@@ -562,10 +583,65 @@ func TestMintDeviceRefusesTheDeviceOverTheLimit(t *testing.T) {
 	}
 }
 
+func TestLegacyFirmwareLink(t *testing.T) {
+	env, _ := newDeviceEnv(t)
+	ctx := context.Background()
+	p := env.createDeviceProject(t, "Previous version")
+	for _, tc := range []struct {
+		name                string
+		image               string
+		validHash, wantLink bool
+	}{
+		{"offline", "offline firmware", true, false},
+		{"damaged", "bad /api/cyd-creator/device/heartbeat", false, false},
+		{"linked", "old /api/cyd-creator/device/heartbeat", true, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			b := succeededBuild(t, env, p.ID)
+			image := []byte(tc.image)
+			fw := ArtifactInfo{Name: ArtifactFirmwareBin, Size: int64(len(image)), SHA256: sha256Hex(image)}
+			if !tc.validHash {
+				fw.SHA256 = sha256Hex([]byte("previous bytes"))
+			}
+			if err := os.WriteFile(filepath.Join(env.svc.artifactsDir, b.ID, fw.Name), image, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			artifacts, err := json.Marshal([]ArtifactInfo{fw})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := env.svc.db.Exec("UPDATE cc_builds SET artifacts=? WHERE id=?", string(artifacts), b.ID); err != nil {
+				t.Fatal(err)
+			}
+			builds, err := env.svc.ListBuilds(ctx, p.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			found := false
+			for _, build := range builds {
+				if build.ID == b.ID {
+					link := build.Artifacts[0].AuraGoLink
+					found = link != nil && *link
+				}
+			}
+			if found != tc.wantLink {
+				t.Fatalf("listed link = %v, want %v", found, tc.wantLink)
+			}
+			_, _, err = env.svc.firmwareBuild(ctx, p.ID, b.ID)
+			if tc.wantLink && err != nil {
+				t.Fatal(err)
+			}
+			if !tc.wantLink {
+				wantCode(t, err, CodeBadRequest)
+			}
+		})
+	}
+}
+
 func TestFirmwareBuildRules(t *testing.T) {
 	env, _ := newDeviceEnv(t)
 	ctx := context.Background()
-	p := env.createProject(t, "Regeln")
+	p := env.createDeviceProject(t, "Regeln")
 	first := succeededBuild(t, env, p.ID)
 	mint := func(buildID string) error {
 		_, err := env.svc.MintDevice(ctx, p.ID, MintDeviceInput{BuildID: buildID, Endpoint: testDeviceEndpoint})
@@ -600,8 +676,8 @@ func TestFirmwareBuildRules(t *testing.T) {
 func TestDeleteProjectRemovesItsDevices(t *testing.T) {
 	env, _ := newDeviceEnv(t)
 	ctx := context.Background()
-	p := env.createProject(t, "Abriss")
-	keep := env.createProject(t, "Bleibt")
+	p := env.createDeviceProject(t, "Abriss")
+	keep := env.createDeviceProject(t, "Bleibt")
 	build := succeededBuild(t, env, p.ID)
 	_, token := mintTestDevice(t, env, p.ID, build.ID)
 	kept, _ := mintTestDevice(t, env, keep.ID, succeededBuild(t, env, keep.ID).ID)

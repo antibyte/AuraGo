@@ -1,0 +1,266 @@
+# Pin maps, orientation and references in documentation/ecalc-sources/pinouts/.
+
+- id: adafruit_mcp4725
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Adafruit MCP4725 STEMMA QT", da: "Adafruit MCP4725 STEMMA QT", de: "Adafruit MCP4725 STEMMA QT", el: "Adafruit MCP4725 STEMMA QT", en: "Adafruit MCP4725 STEMMA QT", es: "Adafruit MCP4725 STEMMA QT", fr: "Adafruit MCP4725 STEMMA QT", hi: "Adafruit MCP4725 STEMMA QT", it: "Adafruit MCP4725 STEMMA QT", ja: "Adafruit MCP4725 STEMMA QT", nl: "Adafruit MCP4725 STEMMA QT", "no": "Adafruit MCP4725 STEMMA QT", pl: "Adafruit MCP4725 STEMMA QT", pt: "Adafruit MCP4725 STEMMA QT", sv: "Adafruit MCP4725 STEMMA QT", zh: "Adafruit MCP4725 STEMMA QT"}
+  doc: {en: "A single analogue output on a header and screw terminal. Top view. Read the lower row first, then the upper row if fitted, each from left to right.", de: "Ein Analogausgang auf Stiftleiste und Schraubklemme. Draufsicht. Zuerst die untere und dann die obere Reihe, jeweils von links nach rechts."}
+  notes: {en: "A0 selects the address. Both VOUT contacts share one output.", de: "A0 wählt die Adresse. Beide VOUT-Kontakte führen denselben Ausgang."}
+  tags: ["adafruit_mcp4725", "adafruit", "mcp4725", "i2c", "dac", "daw", "wandler", "stemma", "qt", "qwiic"]
+  source: "Adafruit MCP4725 STEMMA QT, EAGLE board layout and signal assignments"
+  shape: {type: "board", connector: "none", bottom: ["1", "2", "3", "4", "5", "6"], top: ["7", "8"]}
+  specs:
+    - {param: "type", text: {en: "12-bit DAC", de: "12-Bit-DAC"}}
+    - {param: "interface", text: {en: "I²C", de: "I²C"}}
+  pins:
+    - {number: "1", name: "VIN", type: "power", function: {en: "Supply input", de: "Versorgungseingang"}}
+    - {number: "2", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "3", name: "SCL", type: "signal", function: {en: "I²C serial clock", de: "I²C-Takt"}}
+    - {number: "4", name: "SDA", type: "data", function: {en: "I²C serial data", de: "I²C-Daten"}}
+    - {number: "5", name: "A0", type: "signal", function: {en: "Bit 0 of word A", de: "Bit 0 des Wortes A"}}
+    - {number: "6", name: "VOUT", type: "signal", function: {en: "Analogue voltage output", de: "Analoger Spannungsausgang"}}
+    - {number: "7", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "8", name: "VOUT", type: "signal", function: {en: "Analogue voltage output", de: "Analoger Spannungsausgang"}}
+
+- id: adafruit_mcp4728
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Adafruit MCP4728 STEMMA QT", da: "Adafruit MCP4728 STEMMA QT", de: "Adafruit MCP4728 STEMMA QT", el: "Adafruit MCP4728 STEMMA QT", en: "Adafruit MCP4728 STEMMA QT", es: "Adafruit MCP4728 STEMMA QT", fr: "Adafruit MCP4728 STEMMA QT", hi: "Adafruit MCP4728 STEMMA QT", it: "Adafruit MCP4728 STEMMA QT", ja: "Adafruit MCP4728 STEMMA QT", nl: "Adafruit MCP4728 STEMMA QT", "no": "Adafruit MCP4728 STEMMA QT", pl: "Adafruit MCP4728 STEMMA QT", pt: "Adafruit MCP4728 STEMMA QT", sv: "Adafruit MCP4728 STEMMA QT", zh: "Adafruit MCP4728 STEMMA QT"}
+  doc: {en: "Four independently adjustable voltage outputs. Top view. Read the lower row first, then the upper row if fitted, each from left to right.", de: "Vier einzeln einstellbare Spannungsausgänge. Draufsicht. Zuerst die untere und dann die obere Reihe, jeweils von links nach rechts."}
+  notes: {en: "LDAC# can update the outputs together. RDY reports device status.", de: "LDAC# kann die Ausgänge gemeinsam aktualisieren. RDY meldet den Gerätestatus."}
+  tags: ["adafruit_mcp4728", "adafruit", "mcp4728", "i2c", "dac", "daw", "quad", "wandler", "stemma", "qt", "qwiic"]
+  source: "Adafruit MCP4728 STEMMA QT, EAGLE board layout and signal assignments"
+  shape: {type: "board", connector: "none", bottom: ["1", "2", "3", "4", "5", "6"], top: ["7", "8", "9", "10", "11", "12"]}
+  specs:
+    - {param: "type", text: {en: "Quad 12-bit DAC", de: "Vierfach-12-Bit-DAC"}}
+    - {param: "interface", text: {en: "I²C", de: "I²C"}}
+  pins:
+    - {number: "1", name: "VIN", type: "power", function: {en: "Supply input", de: "Versorgungseingang"}}
+    - {number: "2", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "3", name: "SCL", type: "signal", function: {en: "I²C serial clock", de: "I²C-Takt"}}
+    - {number: "4", name: "SDA", type: "data", function: {en: "I²C serial data", de: "I²C-Daten"}}
+    - {number: "5", name: "LDAC#", type: "signal", function: {en: "Transfer data to the DAC output register", de: "Daten ins DAC-Ausgangsregister übernehmen"}}
+    - {number: "6", name: "RDY", type: "signal", function: {en: "Ready or busy status", de: "Bereitschafts- oder Belegtsignal"}}
+    - {number: "7", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "8", name: "VOUTA", type: "signal", function: {en: "Analogue output A", de: "Analogausgang A"}}
+    - {number: "9", name: "VOUTB", type: "signal", function: {en: "Analogue output B", de: "Analogausgang B"}}
+    - {number: "10", name: "VOUTC", type: "signal", function: {en: "Analogue output C", de: "Analogausgang C"}}
+    - {number: "11", name: "VOUTD", type: "signal", function: {en: "Analogue output D", de: "Analogausgang D"}}
+    - {number: "12", name: "VIN", type: "power", function: {en: "Supply input", de: "Versorgungseingang"}}
+
+- id: adafruit_mpr121
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Adafruit MPR121 STEMMA QT", da: "Adafruit MPR121 STEMMA QT", de: "Adafruit MPR121 STEMMA QT", el: "Adafruit MPR121 STEMMA QT", en: "Adafruit MPR121 STEMMA QT", es: "Adafruit MPR121 STEMMA QT", fr: "Adafruit MPR121 STEMMA QT", hi: "Adafruit MPR121 STEMMA QT", it: "Adafruit MPR121 STEMMA QT", ja: "Adafruit MPR121 STEMMA QT", nl: "Adafruit MPR121 STEMMA QT", "no": "Adafruit MPR121 STEMMA QT", pl: "Adafruit MPR121 STEMMA QT", pt: "Adafruit MPR121 STEMMA QT", sv: "Adafruit MPR121 STEMMA QT", zh: "Adafruit MPR121 STEMMA QT"}
+  doc: {en: "Touch controller with twelve electrode connections. Top view. Read the lower row first, then the upper row if fitted, each from left to right.", de: "Touch-Controller mit zwölf Elektrodenanschlüssen. Draufsicht. Zuerst die untere und dann die obere Reihe, jeweils von links nach rechts."}
+  notes: {en: "The electrode row starts with E11 and ends with E0 and GND.", de: "Die Elektrodenreihe beginnt mit E11 und endet mit E0 und GND."}
+  tags: ["adafruit_mpr121", "adafruit", "mpr121", "touch", "kapazitiv", "sensor", "i2c", "mpr121q", "stemma", "qt", "qwiic"]
+  source: "Adafruit MPR121 STEMMA QT, EAGLE board layout and signal assignments"
+  shape: {type: "board", connector: "none", bottom: ["1", "2", "3", "4", "5", "6", "7"], top: ["8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20"]}
+  specs:
+    - {param: "type", text: {en: "12-channel touch sensor", de: "12-Kanal-Berührungssensor"}}
+    - {param: "interface", text: {en: "I²C", de: "I²C"}}
+  pins:
+    - {number: "1", name: "VIN", type: "power", function: {en: "Supply input", de: "Versorgungseingang"}}
+    - {number: "2", name: "3Vo", type: "power", function: {en: "Regulated 3.3 V output", de: "Geregelter 3,3-V-Ausgang"}}
+    - {number: "3", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "4", name: "SCL", type: "signal", function: {en: "I²C serial clock", de: "I²C-Takt"}}
+    - {number: "5", name: "SDA", type: "data", function: {en: "I²C serial data", de: "I²C-Daten"}}
+    - {number: "6", name: "IRQ#", type: "signal", function: {en: "Touch interrupt, active low", de: "Berührungsinterrupt, aktiv bei Low"}}
+    - {number: "7", name: "ADDR", type: "signal", function: {en: "I²C address selection", de: "Auswahl der I²C-Adresse"}}
+    - {number: "8", name: "E11", type: "signal", function: {en: "Capacitive electrode 11", de: "Kapazitive Elektrode 11"}}
+    - {number: "9", name: "E10", type: "signal", function: {en: "Capacitive electrode 10", de: "Kapazitive Elektrode 10"}}
+    - {number: "10", name: "E9", type: "signal", function: {en: "Capacitive electrode 9", de: "Kapazitive Elektrode 9"}}
+    - {number: "11", name: "E8", type: "signal", function: {en: "Capacitive electrode 8", de: "Kapazitive Elektrode 8"}}
+    - {number: "12", name: "E7", type: "signal", function: {en: "Capacitive electrode 7", de: "Kapazitive Elektrode 7"}}
+    - {number: "13", name: "E6", type: "signal", function: {en: "Capacitive electrode 6", de: "Kapazitive Elektrode 6"}}
+    - {number: "14", name: "E5", type: "signal", function: {en: "Capacitive electrode 5", de: "Kapazitive Elektrode 5"}}
+    - {number: "15", name: "E4", type: "signal", function: {en: "Capacitive electrode 4", de: "Kapazitive Elektrode 4"}}
+    - {number: "16", name: "E3", type: "signal", function: {en: "Capacitive electrode 3", de: "Kapazitive Elektrode 3"}}
+    - {number: "17", name: "E2", type: "signal", function: {en: "Capacitive electrode 2", de: "Kapazitive Elektrode 2"}}
+    - {number: "18", name: "E1", type: "signal", function: {en: "Capacitive electrode 1", de: "Kapazitive Elektrode 1"}}
+    - {number: "19", name: "E0", type: "signal", function: {en: "Capacitive electrode 0", de: "Kapazitive Elektrode 0"}}
+    - {number: "20", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+
+- id: adafruit_tca9548a
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Adafruit TCA9548A", da: "Adafruit TCA9548A", de: "Adafruit TCA9548A", el: "Adafruit TCA9548A", en: "Adafruit TCA9548A", es: "Adafruit TCA9548A", fr: "Adafruit TCA9548A", hi: "Adafruit TCA9548A", it: "Adafruit TCA9548A", ja: "Adafruit TCA9548A", nl: "Adafruit TCA9548A", "no": "Adafruit TCA9548A", pl: "Adafruit TCA9548A", pt: "Adafruit TCA9548A", sv: "Adafruit TCA9548A", zh: "Adafruit TCA9548A"}
+  doc: {en: "Bus switch with two parallel rows of twelve pins. Top view, VIN at the upper left. Both rows read downwards.", de: "Busumschalter mit zwei parallelen Reihen zu je zwölf Pins. Draufsicht mit VIN oben links. Beide Reihen laufen von oben nach unten."}
+  notes: {en: "SDA and SCL go to the controller. Channels 2 to 7 run up the right edge.", de: "SDA und SCL führen zum Controller. Die Kanäle 2 bis 7 laufen rechts von unten nach oben."}
+  tags: ["adafruit_tca9548a", "adafruit", "tca9548a", "i2c", "mux", "switch", "umschalter", "multiplexer"]
+  source: "Adafruit TCA9548A, EAGLE board layout and signal assignments"
+  shape: {type: "board", connector: "none", left: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"], right: ["13", "14", "15", "16", "17", "18", "19", "20", "21", "22", "23", "24"]}
+  specs:
+    - {param: "type", text: {en: "8-channel multiplexer", de: "8-Kanal-Multiplexer"}}
+    - {param: "interface", text: {en: "I²C", de: "I²C"}}
+  pins:
+    - {number: "1", name: "VIN", type: "power", function: {en: "Supply input", de: "Versorgungseingang"}}
+    - {number: "2", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "3", name: "SDA", type: "data", function: {en: "I²C serial data", de: "I²C-Daten"}}
+    - {number: "4", name: "SCL", type: "signal", function: {en: "I²C serial clock", de: "I²C-Takt"}}
+    - {number: "5", name: "RST#", type: "signal", function: {en: "Reset input, active low", de: "Reset-Eingang, aktiv bei Low"}}
+    - {number: "6", name: "A0", type: "signal", function: {en: "Bit 0 of word A", de: "Bit 0 des Wortes A"}}
+    - {number: "7", name: "A1", type: "signal", function: {en: "Bit 1 of word A", de: "Bit 1 des Wortes A"}}
+    - {number: "8", name: "A2", type: "signal", function: {en: "Bit 2 of word A", de: "Bit 2 des Wortes A"}}
+    - {number: "9", name: "SD0", type: "data", function: {en: "I²C data on channel 0", de: "I²C-Daten auf Kanal 0"}}
+    - {number: "10", name: "SC0", type: "signal", function: {en: "I²C clock on channel 0", de: "I²C-Takt auf Kanal 0"}}
+    - {number: "11", name: "SD1", type: "data", function: {en: "I²C data on channel 1", de: "I²C-Daten auf Kanal 1"}}
+    - {number: "12", name: "SC1", type: "signal", function: {en: "I²C clock on channel 1", de: "I²C-Takt auf Kanal 1"}}
+    - {number: "13", name: "SC7", type: "signal", function: {en: "I²C clock on channel 7", de: "I²C-Takt auf Kanal 7"}}
+    - {number: "14", name: "SD7", type: "data", function: {en: "I²C data on channel 7", de: "I²C-Daten auf Kanal 7"}}
+    - {number: "15", name: "SC6", type: "signal", function: {en: "I²C clock on channel 6", de: "I²C-Takt auf Kanal 6"}}
+    - {number: "16", name: "SD6", type: "data", function: {en: "I²C data on channel 6", de: "I²C-Daten auf Kanal 6"}}
+    - {number: "17", name: "SC5", type: "signal", function: {en: "I²C clock on channel 5", de: "I²C-Takt auf Kanal 5"}}
+    - {number: "18", name: "SD5", type: "data", function: {en: "I²C data on channel 5", de: "I²C-Daten auf Kanal 5"}}
+    - {number: "19", name: "SC4", type: "signal", function: {en: "I²C clock on channel 4", de: "I²C-Takt auf Kanal 4"}}
+    - {number: "20", name: "SD4", type: "data", function: {en: "I²C data on channel 4", de: "I²C-Daten auf Kanal 4"}}
+    - {number: "21", name: "SC3", type: "signal", function: {en: "I²C clock on channel 3", de: "I²C-Takt auf Kanal 3"}}
+    - {number: "22", name: "SD3", type: "data", function: {en: "I²C data on channel 3", de: "I²C-Daten auf Kanal 3"}}
+    - {number: "23", name: "SC2", type: "signal", function: {en: "I²C clock on channel 2", de: "I²C-Takt auf Kanal 2"}}
+    - {number: "24", name: "SD2", type: "data", function: {en: "I²C data on channel 2", de: "I²C-Daten auf Kanal 2"}}
+
+- id: adafruit_si5351a
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Adafruit Si5351A", da: "Adafruit Si5351A", de: "Adafruit Si5351A", el: "Adafruit Si5351A", en: "Adafruit Si5351A", es: "Adafruit Si5351A", fr: "Adafruit Si5351A", hi: "Adafruit Si5351A", it: "Adafruit Si5351A", ja: "Adafruit Si5351A", nl: "Adafruit Si5351A", "no": "Adafruit Si5351A", pl: "Adafruit Si5351A", pt: "Adafruit Si5351A", sv: "Adafruit Si5351A", zh: "Adafruit Si5351A"}
+  doc: {en: "Three programmable clock outputs on the seven-pin header. Top view with the pin header at the bottom, numbered from the left.", de: "Drei programmierbare Taktausgänge an der siebenpoligen Stiftleiste. Draufsicht mit der Stiftleiste unten, von links gezählt."}
+  notes: {en: "The SMA footprints above repeat CLK0, CLK1 and CLK2 in that order. VIN is at the far right.", de: "Die oberen SMA-Plätze führen ebenfalls CLK0, CLK1 und CLK2 in dieser Reihenfolge. VIN liegt ganz rechts."}
+  tags: ["adafruit_si5351a", "adafruit", "si5351a", "i2c", "clock", "takt", "hf", "rf", "sma", "synthesizer"]
+  source: "Adafruit Si5351A, EAGLE board layout and signal assignments"
+  shape: {type: "board", connector: "none", bottom: ["1", "2", "3", "4", "5", "6", "7"]}
+  specs:
+    - {param: "type", text: {en: "Clock generator", de: "Taktgenerator"}}
+    - {param: "interface", text: {en: "I²C", de: "I²C"}}
+  pins:
+    - {number: "1", name: "CLK0", type: "signal", function: {en: "Programmable clock output 0", de: "Programmierbarer Taktausgang 0"}}
+    - {number: "2", name: "CLK1", type: "signal", function: {en: "Programmable clock output 1", de: "Programmierbarer Taktausgang 1"}}
+    - {number: "3", name: "CLK2", type: "signal", function: {en: "Programmable clock output 2", de: "Programmierbarer Taktausgang 2"}}
+    - {number: "4", name: "SCL", type: "signal", function: {en: "I²C serial clock", de: "I²C-Takt"}}
+    - {number: "5", name: "SDA", type: "data", function: {en: "I²C serial data", de: "I²C-Daten"}}
+    - {number: "6", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "7", name: "VIN", type: "power", function: {en: "Supply input", de: "Versorgungseingang"}}
+
+- id: adafruit_max31865
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Adafruit MAX31865 RTD", da: "Adafruit MAX31865 RTD", de: "Adafruit MAX31865 RTD", el: "Adafruit MAX31865 RTD", en: "Adafruit MAX31865 RTD", es: "Adafruit MAX31865 RTD", fr: "Adafruit MAX31865 RTD", hi: "Adafruit MAX31865 RTD", it: "Adafruit MAX31865 RTD", ja: "Adafruit MAX31865 RTD", nl: "Adafruit MAX31865 RTD", "no": "Adafruit MAX31865 RTD", pl: "Adafruit MAX31865 RTD", pt: "Adafruit MAX31865 RTD", sv: "Adafruit MAX31865 RTD", zh: "Adafruit MAX31865 RTD"}
+  doc: {en: "Resistance thermometer interface with four terminal positions. Top view. Read the lower row first, then the upper row if fitted, each from left to right.", de: "Messverstärker für Widerstandsthermometer mit vier Schraubanschlüssen. Draufsicht. Zuerst die untere und dann die obere Reihe, jeweils von links nach rechts."}
+  notes: {en: "F supplies excitation and RTD senses voltage. Match the jumpers and reference resistor to the sensor and lead count.", de: "F führt den Messstrom, RTD misst die Spannung. Lötbrücken und Referenzwiderstand auf Fühler und Leiterzahl abstimmen."}
+  tags: ["adafruit_max31865", "adafruit", "max31865", "pt100", "pt1000", "rtd", "temperatur", "temperaturfühler", "spi"]
+  source: "Adafruit MAX31865 RTD, EAGLE board layout and signal assignments"
+  shape: {type: "board", connector: "none", bottom: ["1", "2", "3", "4", "5", "6", "7", "8"], top: ["9", "10", "11", "12"]}
+  specs:
+    - {param: "type", text: {en: "RTD converter", de: "RTD-Wandler"}}
+    - {param: "interface", text: {en: "SPI", de: "SPI"}}
+  pins:
+    - {number: "1", name: "VIN", type: "power", function: {en: "Supply input", de: "Versorgungseingang"}}
+    - {number: "2", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "3", name: "3Vo", type: "power", function: {en: "Regulated 3.3 V output", de: "Geregelter 3,3-V-Ausgang"}}
+    - {number: "4", name: "SCLK", type: "signal", function: {en: "Serial clock input", de: "Serieller Takteingang"}}
+    - {number: "5", name: "SDO", type: "data", function: {en: "Serial data output", de: "Serieller Datenausgang"}}
+    - {number: "6", name: "SDI", type: "data", function: {en: "Serial data input", de: "Serieller Dateneingang"}}
+    - {number: "7", name: "CS#", type: "signal", function: {en: "Chip select, active low", de: "Chipauswahl, aktiv bei Low"}}
+    - {number: "8", name: "DRDY#", type: "signal", function: {en: "Conversion ready, active low", de: "Messwert bereit, aktiv bei Low"}}
+    - {number: "9", name: "F-", type: "signal", function: {en: "Negative excitation lead", de: "Negative Stromleitung"}}
+    - {number: "10", name: "RTD-", type: "signal", function: {en: "Negative sense lead", de: "Negative Messleitung"}}
+    - {number: "11", name: "RTD+", type: "signal", function: {en: "Positive sense lead", de: "Positive Messleitung"}}
+    - {number: "12", name: "F+", type: "signal", function: {en: "Positive excitation lead", de: "Positive Stromleitung"}}
+
+- id: adafruit_max31855
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Adafruit MAX31855 v2", da: "Adafruit MAX31855 v2", de: "Adafruit MAX31855 v2", el: "Adafruit MAX31855 v2", en: "Adafruit MAX31855 v2", es: "Adafruit MAX31855 v2", fr: "Adafruit MAX31855 v2", hi: "Adafruit MAX31855 v2", it: "Adafruit MAX31855 v2", ja: "Adafruit MAX31855 v2", nl: "Adafruit MAX31855 v2", "no": "Adafruit MAX31855 v2", pl: "Adafruit MAX31855 v2", pt: "Adafruit MAX31855 v2", sv: "Adafruit MAX31855 v2", zh: "Adafruit MAX31855 v2"}
+  doc: {en: "Thermocouple interface with a read-only serial port. Top view. Read the lower row first, then the upper row if fitted, each from left to right.", de: "Thermoelement-Modul mit serieller Lese-Schnittstelle. Draufsicht. Zuerst die untere und dann die obere Reihe, jeweils von links nach rechts."}
+  notes: {en: "Check the thermocouple polarity and the supported probe type. DO goes to the controller data input.", de: "Polarität und unterstützten Thermoelementtyp prüfen. DO führt zum Dateneingang des Controllers."}
+  tags: ["adafruit_max31855", "adafruit", "max31855", "thermoelement", "thermocouple", "temperatur", "spi", "typ-k"]
+  source: "Adafruit MAX31855 v2, EAGLE board layout and signal assignments"
+  shape: {type: "board", connector: "none", bottom: ["1", "2", "3", "4", "5", "6"], top: ["7", "8"]}
+  specs:
+    - {param: "type", text: {en: "Thermocouple amplifier", de: "Thermoelementverstärker"}}
+    - {param: "interface", text: {en: "SPI", de: "SPI"}}
+  pins:
+    - {number: "1", name: "VIN", type: "power", function: {en: "Supply input", de: "Versorgungseingang"}}
+    - {number: "2", name: "3Vo", type: "power", function: {en: "Regulated 3.3 V output", de: "Geregelter 3,3-V-Ausgang"}}
+    - {number: "3", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "4", name: "DO", type: "data", function: {en: "Serial data output", de: "Serieller Datenausgang"}}
+    - {number: "5", name: "CS#", type: "signal", function: {en: "Chip select, active low", de: "Chipauswahl, aktiv bei Low"}}
+    - {number: "6", name: "CLK", type: "signal", function: {en: "Serial clock input", de: "Serieller Takteingang"}}
+    - {number: "7", name: "T-", type: "signal", function: {en: "Negative thermocouple lead", de: "Minusleitung des Thermoelements"}}
+    - {number: "8", name: "T+", type: "signal", function: {en: "Positive thermocouple lead", de: "Plusleitung des Thermoelements"}}
+
+- id: adafruit_sht31
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Adafruit SHT31-D STEMMA QT", da: "Adafruit SHT31-D STEMMA QT", de: "Adafruit SHT31-D STEMMA QT", el: "Adafruit SHT31-D STEMMA QT", en: "Adafruit SHT31-D STEMMA QT", es: "Adafruit SHT31-D STEMMA QT", fr: "Adafruit SHT31-D STEMMA QT", hi: "Adafruit SHT31-D STEMMA QT", it: "Adafruit SHT31-D STEMMA QT", ja: "Adafruit SHT31-D STEMMA QT", nl: "Adafruit SHT31-D STEMMA QT", "no": "Adafruit SHT31-D STEMMA QT", pl: "Adafruit SHT31-D STEMMA QT", pt: "Adafruit SHT31-D STEMMA QT", sv: "Adafruit SHT31-D STEMMA QT", zh: "Adafruit SHT31-D STEMMA QT"}
+  doc: {en: "Digital humidity sensor with a separate alert pin. Top view with the pin header at the bottom, numbered from the left.", de: "Digitaler Feuchtesensor mit getrenntem Alarmausgang. Draufsicht mit der Stiftleiste unten, von links gezählt."}
+  notes: {en: "ADDR selects the bus address. RST# resets the sensor when pulled low.", de: "ADDR wählt die Busadresse. Low an RST# setzt den Sensor zurück."}
+  tags: ["adafruit_sht31", "adafruit", "sht31", "humidity", "feuchtigkeit", "temperatur", "sht31d", "sensor", "i2c", "stemma", "qt", "qwiic"]
+  source: "Adafruit SHT31-D STEMMA QT, EAGLE board layout and signal assignments"
+  shape: {type: "board", connector: "none", bottom: ["1", "2", "3", "4", "5", "6", "7"]}
+  specs:
+    - {param: "type", text: {en: "Humidity and temperature", de: "Luftfeuchte und Temperatur"}}
+    - {param: "interface", text: {en: "I²C", de: "I²C"}}
+  pins:
+    - {number: "1", name: "VIN", type: "power", function: {en: "Supply input", de: "Versorgungseingang"}}
+    - {number: "2", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "3", name: "SCL", type: "signal", function: {en: "I²C serial clock", de: "I²C-Takt"}}
+    - {number: "4", name: "SDA", type: "data", function: {en: "I²C serial data", de: "I²C-Daten"}}
+    - {number: "5", name: "ADDR", type: "signal", function: {en: "I²C address selection", de: "Auswahl der I²C-Adresse"}}
+    - {number: "6", name: "RST#", type: "signal", function: {en: "Reset input, active low", de: "Reset-Eingang, aktiv bei Low"}}
+    - {number: "7", name: "ALERT", type: "signal", function: {en: "Threshold alert output", de: "Alarmausgang für Grenzwerte"}}
+
+- id: adafruit_ina260
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Adafruit INA260", da: "Adafruit INA260", de: "Adafruit INA260", el: "Adafruit INA260", en: "Adafruit INA260", es: "Adafruit INA260", fr: "Adafruit INA260", hi: "Adafruit INA260", it: "Adafruit INA260", ja: "Adafruit INA260", nl: "Adafruit INA260", "no": "Adafruit INA260", pl: "Adafruit INA260", pt: "Adafruit INA260", sv: "Adafruit INA260", zh: "Adafruit INA260"}
+  doc: {en: "Power monitor with integrated shunt and two screw terminals. Top view. Read the lower row first, then the upper row if fitted, each from left to right.", de: "Leistungsmesser mit integriertem Shunt und zwei Schraubklemmen. Draufsicht. Zuerst die untere und dann die obere Reihe, jeweils von links nach rechts."}
+  notes: {en: "IN+ and IN− are repeated on the header. VBUS is a measurement input. Use the terminals for load current.", de: "IN+ und IN− sind auch an der Stiftleiste verfügbar. VBUS ist ein Messeingang. Für den Laststrom die Schraubklemmen verwenden."}
+  tags: ["adafruit_ina260", "adafruit", "ina260", "i2c", "sensor", "power", "shunt", "current", "strom"]
+  source: "Adafruit INA260, EAGLE board layout and signal assignments"
+  shape: {type: "board", connector: "none", bottom: ["1", "2", "3", "4", "5", "6", "7", "8"], top: ["9", "10"]}
+  specs:
+    - {param: "type", text: {en: "Current and power monitor", de: "Strom- und Leistungsmesser"}}
+    - {param: "interface", text: {en: "I²C", de: "I²C"}}
+  pins:
+    - {number: "1", name: "VIN", type: "power", function: {en: "Supply input", de: "Versorgungseingang"}}
+    - {number: "2", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "3", name: "SCL", type: "signal", function: {en: "I²C serial clock", de: "I²C-Takt"}}
+    - {number: "4", name: "SDA", type: "data", function: {en: "I²C serial data", de: "I²C-Daten"}}
+    - {number: "5", name: "ALERT", type: "signal", function: {en: "Threshold alert output", de: "Alarmausgang für Grenzwerte"}}
+    - {number: "6", name: "VBUS", type: "signal", function: {en: "Bus voltage measurement input", de: "Messeingang für die Busspannung"}}
+    - {number: "7", name: "IN+", type: "power", function: {en: "Positive current path terminal", de: "Positiver Anschluss des Strompfads"}}
+    - {number: "8", name: "IN-", type: "power", function: {en: "Negative current path terminal", de: "Negativer Anschluss des Strompfads"}}
+    - {number: "9", name: "IN+", type: "power", function: {en: "Positive current path terminal", de: "Positiver Anschluss des Strompfads"}}
+    - {number: "10", name: "IN-", type: "power", function: {en: "Negative current path terminal", de: "Negativer Anschluss des Strompfads"}}
+
+- id: adafruit_bme680
+  kind: pinout
+  category: pinouts
+  group: modules
+  name: {cs: "Adafruit BME680 STEMMA QT", da: "Adafruit BME680 STEMMA QT", de: "Adafruit BME680 STEMMA QT", el: "Adafruit BME680 STEMMA QT", en: "Adafruit BME680 STEMMA QT", es: "Adafruit BME680 STEMMA QT", fr: "Adafruit BME680 STEMMA QT", hi: "Adafruit BME680 STEMMA QT", it: "Adafruit BME680 STEMMA QT", ja: "Adafruit BME680 STEMMA QT", nl: "Adafruit BME680 STEMMA QT", "no": "Adafruit BME680 STEMMA QT", pl: "Adafruit BME680 STEMMA QT", pt: "Adafruit BME680 STEMMA QT", sv: "Adafruit BME680 STEMMA QT", zh: "Adafruit BME680 STEMMA QT"}
+  doc: {en: "Measures pressure, humidity, temperature and gas resistance. Top view with the pin header at the bottom, numbered from the left.", de: "Misst Druck, Feuchte, Temperatur und Gaswiderstand. Draufsicht mit der Stiftleiste unten, von links gezählt."}
+  notes: {en: "In I²C mode SDI carries SDA and SDO selects the address. Use CS# for SPI selection.", de: "Im I²C-Betrieb führt SDI das SDA-Signal und SDO wählt die Adresse. CS# dient der SPI-Auswahl."}
+  tags: ["adafruit_bme680", "adafruit", "bme680", "i2c", "bosch", "spi", "gas", "feuchte", "temperatur", "druck", "luftqualität", "stemma", "qt", "qwiic"]
+  source: "Adafruit BME680 STEMMA QT, EAGLE board layout and signal assignments"
+  shape: {type: "board", connector: "none", bottom: ["1", "2", "3", "4", "5", "6", "7"]}
+  specs:
+    - {param: "type", text: {en: "Environmental sensor", de: "Umweltsensor"}}
+    - {param: "interface", text: {en: "I²C / SPI", de: "I²C / SPI"}}
+  pins:
+    - {number: "1", name: "VIN", type: "power", function: {en: "Supply input", de: "Versorgungseingang"}}
+    - {number: "2", name: "3Vo", type: "power", function: {en: "Regulated 3.3 V output", de: "Geregelter 3,3-V-Ausgang"}}
+    - {number: "3", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "4", name: "SCK/SCL", type: "signal", function: {en: "SPI clock or I²C clock", de: "SPI-Takt oder I²C-Takt"}}
+    - {number: "5", name: "SDO/ADR", type: "data", function: {en: "SPI data out or I²C address selection", de: "SPI-Datenausgang oder I²C-Adresswahl"}}
+    - {number: "6", name: "SDI/SDA", type: "data", function: {en: "SPI data in or I²C data", de: "SPI-Dateneingang oder I²C-Daten"}}
+    - {number: "7", name: "CS#", type: "signal", function: {en: "Chip select, active low", de: "Chipauswahl, aktiv bei Low"}}

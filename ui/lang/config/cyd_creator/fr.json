@@ -1,4 +1,6 @@
 {
+  "config.cyd_creator.simulator_disabled_label": "Désactiver le simulateur",
+  "config.cyd_creator.simulator_disabled_help": "Arrête les simulations et les tests automatiques de démarrage. La compilation reste disponible.",
   "config.cyd_creator.agent_title": "Agent",
   "config.cyd_creator.build_timeout_seconds_label": "Délai maximal du build (secondes)",
   "config.cyd_creator.build_title": "Conteneur de compilation",

@@ -1137,7 +1137,8 @@ func filterToolSchemas(schemas []openai.Tool, frequentTools, alwaysInclude []str
 }
 
 func filterToolSchemasWithReport(schemas []openai.Tool, opts toolSchemaFilterOptions, logger *slog.Logger) toolSchemaFilterResult {
-	originalBytes, originalLargest := measureToolSchemaSizes(schemas, 5)
+	sizes := make(toolSchemaSizes, len(schemas))
+	originalBytes, originalLargest := sizes.measure(schemas, 5, true)
 	report := toolSchemaFilterReport{
 		OriginalToolCount:    len(schemas),
 		OriginalSchemaBytes:  originalBytes,
@@ -1201,7 +1202,7 @@ func filterToolSchemasWithReport(schemas []openai.Tool, opts toolSchemaFilterOpt
 	keptSchemaTokens := 0
 	keptClass := make(map[string]string, len(schemas))
 	add := func(schema openai.Tool, class string) bool {
-		tokens := estimateSingleToolSchemaTokens(schema)
+		tokens := roughTokenEstimate(sizes.bytes(schema, false))
 		if schema.Function == nil {
 			kept = append(kept, schema)
 			report.KeptHardAlways++
@@ -1243,7 +1244,7 @@ func filterToolSchemasWithReport(schemas []openai.Tool, opts toolSchemaFilterOpt
 		name := s.Function.Name
 		schemaByName[name] = s
 		schemaOrder = append(schemaOrder, name)
-		schemaTokens[name] = estimateSingleToolSchemaTokens(s)
+		schemaTokens[name] = roughTokenEstimate(sizes[name])
 	}
 
 	for _, name := range schemaOrder {
@@ -1316,7 +1317,7 @@ func filterToolSchemasWithReport(schemas []openai.Tool, opts toolSchemaFilterOpt
 
 	finalDropped := len(schemas) - len(kept)
 	report.FinalToolCount = len(kept)
-	report.FinalSchemaBytes, report.LargestSchemas = measureToolSchemaSizes(kept, 5)
+	report.FinalSchemaBytes, report.LargestSchemas = sizes.measure(kept, 5, false)
 	report.FinalSchemaTokens = roughTokenEstimate(report.FinalSchemaBytes)
 	report.Dropped = finalDropped
 	keptSet := make(map[string]bool, len(kept))
@@ -1377,6 +1378,10 @@ func buildAdaptiveKnapsackOrder(preferredOrder []string, consumed, hardSet, rese
 }
 
 func measureToolSchemaSizes(schemas []openai.Tool, limit int) (int, []toolSchemaSizeEntry) {
+	return toolSchemaSizes(nil).measure(schemas, limit, true)
+}
+
+func (sizes toolSchemaSizes) measure(schemas []openai.Tool, limit int, initial bool) (int, []toolSchemaSizeEntry) {
 	if limit <= 0 {
 		limit = 5
 	}
@@ -1386,11 +1391,10 @@ func measureToolSchemaSizes(schemas []openai.Tool, limit int) (int, []toolSchema
 		if schema.Function == nil {
 			continue
 		}
-		encoded, err := json.Marshal(schema)
-		if err != nil {
+		size := sizes.bytes(schema, initial)
+		if size < 0 {
 			continue
 		}
-		size := len(encoded)
 		total += size
 		entries = append(entries, toolSchemaSizeEntry{
 			Name:        schema.Function.Name,

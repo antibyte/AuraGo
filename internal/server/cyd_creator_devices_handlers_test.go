@@ -30,6 +30,15 @@ func newCYDDeviceFixture(t *testing.T) *cydDeviceFixture {
 	f := newCYDTestServer(t)
 	f.s.Cfg.Server.Host, f.s.Cfg.Server.Port = "192.168.1.5", 8088
 	p := f.createProject(t, "Wetter")
+	ctx := context.Background()
+	layout, version, _, err := f.svc.GetLayout(ctx, p.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	layout.Settings.AuraGoLink = true
+	if _, _, err := f.svc.PutLayout(ctx, p.ID, layout, version, cydcreator.OriginUser); err != nil {
+		t.Fatal(err)
+	}
 	return &cydDeviceFixture{cydTestFixture: f, project: p, build: f.succeededBuild(t, p.ID)}
 }
 

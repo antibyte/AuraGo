@@ -17,7 +17,23 @@ Run `python assets/voxel-territory/master.py --check` to verify the active mix.
 The separate `prepare.mjs` recipe below reconstructs the complete historical
 pack in `disposable/_vt_legacy_audio/foley/`.
 
-## Supplied grenade, mortar and rocket recordings
+## Material contacts and head passes
+
+The `strike-*` and `near-head` WAVs are original OpenAI Sound effects edited
+for this game. Each 48 kHz mono master contains five distinct performances
+in 24,000-sample slots. Keep the attack inside the first 40 ms and the last
+37.5 ms quiet. The game plays 480 ms from one slot with a short gain envelope.
+This keeps each shuffle independent without fetching 40 files. Regenerate
+the eight Vorbis banks from the edited masters with the standard recipe.
+
+## Original ordnance and reload recordings
+
+OpenAI Sound supplied the five Panzerfaust and five mortar impacts, the mortar
+launch with a short metal slide and five reloads. Preserve the approved 48 kHz
+mono edits in `../masters/foley/`. The impacts use the base name for take one
+and suffixes `-2` through `-5`. Reload names follow the weapon profiles.
+
+## Supplied grenade and rocket recordings
 
 The four supplied `small_but_intense_ex_#…` MP3s map in take order to
 `hand-grenade`, `hand-grenade-2`, `hand-grenade-3` and `hand-grenade-4`.
@@ -28,17 +44,15 @@ to retain the first clink and rattle. The shoulder launcher uses 0.635 to 4.65
 seconds of its MP3 to preserve the attack and natural decay. Master hashes
 identify all six inputs.
 
-The mortar impact and smoke grenade recordings were supplied via freesound_community
+The smoke grenade recording was supplied via freesound_community
 on Pixabay under the [Pixabay Content License](https://pixabay.com/service/license-summary/).
 
-- Mortar impact — [Explosion by FlashTrauma (Freesound)](https://pixabay.com/sound-effects/film-special-effects-explosion-6055/)
 - Smoke grenade — [Gas Grenade by Themiwa100 (Freesound)](https://pixabay.com/sound-effects/film-special-effects-gas-grenade-95255/)
 
-Keep all eight original MP3s outside the tree. Place
-`freesound_community-explosion-6055.mp3` and `freesound_community-gas-grenade-95255.mp3`
-in one local directory and use
+Keep all seven original MP3s outside the tree. Place
+`freesound_community-gas-grenade-95255.mp3` in a local directory and use
 `python assets/voxel-territory/master.py --check --pixabay-dir DIR --hand-grenade TAKE1 TAKE2 TAKE3 TAKE4 --grenade-impact LANDING --rocket-launch LAUNCH`
-to compare all eight mono effects. Omit `--check`
+to compare all seven mono effects. Omit `--check`
 to render. Ordinary builds verify the shipped audio and need no external files.
 
 ## CC0 sources and credits

@@ -2703,7 +2703,7 @@ Siehe [Virtual Computers](../../virtual_computers.md) für Modi, Screenshots, VN
 
 **System World** (Systemwelt) zeigt Dein System als Insel auf dem Virtual Desktop: Terrassen über einer Lagune, Wasserfälle in den Klippen dahinter, Gärten, ein Hafen und sieben Gebäude. Jedes Gebäude steht für einen Bereich, zum Beispiel der Agent-Turm, das Gedächtnis-Archiv oder die Kupfergießerei für die Infrastruktur. Alles läuft lokal im Browser. Erkundung und dekoratives Leben rufen nie ein LLM auf.
 
-Die Laterne auf jedem Gebäude zeigt den Zustand: Bernstein heißt Leerlauf, Grün läuft, Rot ist ein Fehler, Grau sind alte oder fehlende Daten. Du kannst die Insel von oben ansehen, durch die Straßen und Hallen gehen, Straßenbahn fahren, mit dem Lift zum Sky-Deck hinauf und mit dem Schwebe-Rucksack fliegen. Fernrohre zoomen auf einen Bereich und nennen seinen aktuellen Zustand. Tageszeit und Wetter stellst Du in der App ein, Ton und Musik schaltest Du bei Bedarf dazu. Das Leben auf den Straßen ist Dekoration und behauptet keine erledigte Systemarbeit.
+Die Laterne auf jedem Gebäude zeigt den Zustand: Bernstein heißt Leerlauf, Grün läuft, Rot ist ein Fehler, Grau sind alte oder fehlende Daten. Du kannst die Insel von oben ansehen, durch die Straßen und Hallen gehen, Straßenbahn fahren, mit dem Lift zum Sky-Deck hinauf und mit dem Schwebe-Rucksack fliegen. Fernrohre zoomen auf einen Bereich und nennen seinen aktuellen Zustand. Mit dem Rennboot fährst Du zu vier kleinen Inseln, liest die Informationsterminals, spielst in der Spielhalle und telefonierst aus der Telefonzelle; das Telefon braucht eine eingerichtete **Live Speech**. Tageszeit und Wetter stellst Du in der App ein, Ton und Musik schaltest Du bei Bedarf dazu. Das Leben auf den Straßen ist Dekoration und behauptet keine erledigte Systemarbeit.
 
 Details: der [System-World-Deep-Dive](../../system-world-2.md).
 
@@ -2719,7 +2719,7 @@ Details: der [System-World-Deep-Dive](../../system-world-2.md).
 - Speichern prüft die beim Öffnen gelesene Version (Konflikt: Ersetzen / Kopie speichern / Abbrechen); ungespeicherte Entwürfe bleiben browser-lokal wiederherstellbar.
 - **Agent-Zugriff ist standardmäßig Aus**, unabhängig vom Aktivierungsschalter: **Lesen** erlaubt Inspektion und Vorschauen, **Lesen und Schreiben** zusätzlich Modellbearbeitung und Desktop-Dateischreibungen. Desktop-Agent-Zugriff und Schreibschutz bleiben Obergrenzen.
 - Version 1 braucht einen offenen Browser-Editor — kein Headless-CAD, keine gleichzeitige Ko-Bearbeitung, keine direkte Druckersteuerung.
-- Upstream ist Layerling **1.200.0** (AGPL-3.0-only); die Quelltext-Links im Editor liefern das korrespondierende Archiv.
+- Upstream ist Layerling **1.214.0** (AGPL-3.0-only); die Quelltext-Links im Editor liefern das korrespondierende Archiv.
 
 Details: der [Layerling-Deep-Dive](../../layerling.md).
 

@@ -1,0 +1,60 @@
+{
+  "pinout": "rpi_csi_15",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 4,
+        "data": 5,
+        "signal": 3,
+        "io": 2,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Raspberry Pi Camera documentation, 15-pin connector pinout"
+        },
+        {
+          "number": "2",
+          "name": "CAM_DN0",
+          "type": "data",
+          "ref": "Raspberry Pi Camera documentation, 15-pin connector pinout"
+        },
+        {
+          "number": "8",
+          "name": "CAM_CN",
+          "type": "signal",
+          "ref": "Raspberry Pi Camera documentation, 15-pin connector pinout"
+        },
+        {
+          "number": "14",
+          "name": "SDA",
+          "type": "data",
+          "ref": "Raspberry Pi Camera documentation, 15-pin connector pinout"
+        },
+        {
+          "number": "15",
+          "name": "3V3",
+          "type": "power",
+          "ref": "Raspberry Pi Camera documentation, 15-pin connector pinout"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Camera connector",
+          "ref": "Raspberry Pi Camera documentation, 15-pin connector pinout"
+        },
+        {
+          "param": "interface",
+          "text": "MIPI CSI-2",
+          "ref": "Raspberry Pi Camera documentation, 15-pin connector pinout"
+        }
+      ]
+    }
+  ]
+}

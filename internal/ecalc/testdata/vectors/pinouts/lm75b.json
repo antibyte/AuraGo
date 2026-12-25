@@ -1,0 +1,59 @@
+{
+  "pinout": "lm75b",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 1,
+        "signal": 5,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "SDA",
+          "type": "data",
+          "ref": "NXP LM75BD, Pinning information, SO8"
+        },
+        {
+          "number": "2",
+          "name": "SCL",
+          "type": "signal",
+          "ref": "NXP LM75BD, Pinning information, SO8"
+        },
+        {
+          "number": "4",
+          "name": "GND",
+          "type": "ground",
+          "ref": "NXP LM75BD, Pinning information, SO8"
+        },
+        {
+          "number": "7",
+          "name": "A0",
+          "type": "signal",
+          "ref": "NXP LM75BD, Pinning information, SO8"
+        },
+        {
+          "number": "8",
+          "name": "VCC",
+          "type": "power",
+          "ref": "NXP LM75BD, Pinning information, SO8"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Temperature sensor",
+          "ref": "NXP LM75BD, Pinning information, SO8"
+        },
+        {
+          "param": "interface",
+          "text": "I²C",
+          "ref": "NXP LM75BD, Pinning information, SO8"
+        }
+      ]
+    }
+  ]
+}

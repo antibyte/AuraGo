@@ -1,14 +1,22 @@
 # Storymaker graphics library
 
-Three articulated 3D Desktop pets (Hoodie, Professor and Punk), twelve day/night environments and eighty illustrated props. Separate Storymaker derivatives add facial morphs and missing explainer poses. Existing stories and the twelve retired character IDs remain supported through aliases; human bitmap sprites are no longer delivered.
+Three articulated 3D Desktop pets (Hoodie, Professor and Punk), twelve day/night environments, the drawn board, 180 illustrated props and 111 sounds. Separate Storymaker derivatives add facial morphs and missing explainer poses. Existing stories and the twelve retired character IDs remain supported through aliases; human bitmap sprites are no longer delivered.
 
 [AGENTS.md](AGENTS.md) owns production; [ASSET-CONTRACT.md](ASSET-CONTRACT.md) specifies schemas, bounds, rights and review. Original Desktop pets remain unchanged. models/ holds derived GLBs, motion packs and provenance; masters/ retains ImageGen environments/props and real player previews.
 
 Build models with node scripts/build-storymaker-models.mjs, then the catalog with node scripts/build-storymaker-catalog.mjs and the runtime with npm run build:ui. Both asset builders support --check. Render library previews with node scripts/test-storymaker-raster-browser.mjs --previews --canvas and rebuild the catalog. Builds are offline and deterministic.
 
-Local PixiJS 8.22.0 composes the scene, Three.js 0.186.1 draws skinned characters, and paused GSAP 3.15.1 timelines sample compiler time. Characters require WebGL2; software rendering supports headless export. See the asset contract for the test matrix. Source-pet notices are copied with each derived model; geometry and motion rights remain separate.
+Local PixiJS composes the scene, Three.js draws skinned characters, and paused GSAP timelines sample compiler time. The root package.json pins the versions. Characters require WebGL2; software rendering supports headless export. See the asset contract for the test matrix. Source-pet notices are copied with each derived model; geometry and motion rights remain separate.
 
-## Sound effects
+## Layered illustrations and additional sounds
+
+`motion/` contains original SVG compositions for weather and nature, animals, travel, everyday objects and concepts. Run `node assets/storymaker/motion/paint.mjs --sheet` after drawing changes to repaint the 100 retained atlases with `@napi-rs/canvas` and review the contact sheet in `ui/reports/storymaker-raster/motion.png`. Each atlas contains a still for the library and transparent layers for the player.
+
+`motion/sound.py` prepares 80 effects and 20 ambience loops from the local Game Maker, Kenney RPG and System World recordings. Per-source CC0 credits, source links, levels and output hashes are in [the sound inventory](masters/motion/sounds/index.json). To remaster, run `python assets/storymaker/motion/sound.py` with NumPy, SciPy and SoundFile. The normal offline catalog build reads retained masters and needs neither Python nor the drawing tools.
+
+Run `node scripts/build-storymaker-catalog.mjs` after either change, then run it with `--check`. The catalog includes all earlier entries and delivers one atlas per requested motif.
+
+## Original synthesized sound effects
 
 `sfx/*.wav` holds 41 takes of eleven sounds. They are not downloads. Each take was rendered once at development time with
 earshot 0.4.0 (git 591fa3e, bank forge_v2r6+forge04r1+fit1+pluck1). `scripts/build-storymaker-catalog.mjs` copies them

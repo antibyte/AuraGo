@@ -40,12 +40,13 @@ func cydDesignerCapsFromCatalog(t *testing.T) map[string]any {
 			"id": board.ID, "label": board.Label, "status": board.Status, "chip": board.Chip, "flash_mb": board.FlashMB, "psram": board.PSRAM,
 			"display": map[string]any{"driver": board.Display.Driver, "width": board.Display.Width, "height": board.Display.Height, "native_orientation": board.Display.NativeOrientation},
 		}},
-		"fonts":     map[string]any{"families": cydcreator.FontFamilies, "sizes": cydcreator.FontSizes},
-		"languages": cydcreator.Languages,
-		"libraries": cydcreator.Libraries(),
-		"symbols":   cydcreator.Symbols,
-		"themes":    themes,
-		"widgets":   cydcreator.WidgetCatalog(),
+		"fonts":        map[string]any{"families": cydcreator.FontFamilies, "sizes": cydcreator.FontSizes},
+		"icon_offsets": cydcreator.IconOffsets(),
+		"languages":    cydcreator.Languages,
+		"libraries":    cydcreator.Libraries(),
+		"symbols":      cydcreator.Symbols,
+		"themes":       themes,
+		"widgets":      cydcreator.WidgetCatalog(),
 	}
 	data, err := json.Marshal(caps)
 	if err != nil {

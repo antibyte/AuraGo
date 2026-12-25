@@ -1,0 +1,59 @@
+{
+  "pinout": "adafruit_sht31",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 1,
+        "ground": 1,
+        "signal": 4,
+        "data": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VIN",
+          "type": "power",
+          "ref": "Adafruit SHT31-D STEMMA QT, EAGLE board layout and signal assignments"
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Adafruit SHT31-D STEMMA QT, EAGLE board layout and signal assignments"
+        },
+        {
+          "number": "4",
+          "name": "SDA",
+          "type": "data",
+          "ref": "Adafruit SHT31-D STEMMA QT, EAGLE board layout and signal assignments"
+        },
+        {
+          "number": "6",
+          "name": "RST#",
+          "type": "signal",
+          "ref": "Adafruit SHT31-D STEMMA QT, EAGLE board layout and signal assignments"
+        },
+        {
+          "number": "7",
+          "name": "ALERT",
+          "type": "signal",
+          "ref": "Adafruit SHT31-D STEMMA QT, EAGLE board layout and signal assignments"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Humidity and temperature",
+          "ref": "Adafruit SHT31-D STEMMA QT, EAGLE board layout and signal assignments"
+        },
+        {
+          "param": "interface",
+          "text": "I²C",
+          "ref": "Adafruit SHT31-D STEMMA QT, EAGLE board layout and signal assignments"
+        }
+      ]
+    }
+  ]
+}

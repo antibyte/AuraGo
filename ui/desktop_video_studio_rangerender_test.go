@@ -70,6 +70,41 @@ assert.equal(P.jobFailure({status: 'failed', error: 'render_too_many_inputs'})[0
 	}
 }
 
+// The result of a range check goes out of date with an edit that this range shows or sounds, and with no other. The
+// range check and "Export current frame" are offered only while the server can render the project.
+func TestVideoStudioRangeRenderFreshness(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("Node.js required for Video Studio range checks")
+	}
+	script := `
+const assert = require('node:assert/strict');
+global.window = {};
+for (const name of ['time', 'effects', 'timeline', 'core', 'jobs', 'transport', 'rangerender']) require('./js/desktop/apps/video-studio-' + name + '.js');
+const P = window.VideoStudioParts, range = {start: 30, end: 90};
+const project = () => ({width: 1280, height: 720, fps: 30, name: 'A', markers: [], tracks: [
+  {id: 'v', kind: 'video', name: 'V1', clips: [{id: 'a', asset_id: 'x', start: 0, offset: 0, duration: 60, opacity: 1}, {id: 'b', asset_id: 'x', start: 60, offset: 0, duration: 60}, {id: 'c', asset_id: 'x', start: 120, offset: 0, duration: 60}]},
+  {id: 'm', kind: 'audio', name: 'A1', clips: [{id: 'd', asset_id: 'y', start: 0, offset: 0, duration: 300, volume: 1}]}]});
+const stale = edit => { const p = project(); edit(p); return P.rangePrint(p, range) !== P.rangePrint(project(), range); };
+assert.equal(stale(() => {}), false);
+for (const [name, edit] of Object.entries({
+  opacity: p => { p.tracks[0].clips[0].opacity = 0.5; }, trim: p => { p.tracks[0].clips[1].start = 61; }, volume: p => { p.tracks[1].clips[0].volume = 0.2; },
+  mute: p => { p.tracks[1].muted = true; }, hidden: p => { p.tracks[0].hidden = true; }, size: p => { p.width = 1920; }, cut: p => { p.tracks[0].clips.splice(0, 1); }
+})) assert.equal(stale(edit), true, name + ' changes the range');
+for (const [name, edit] of Object.entries({
+  outside: p => { p.tracks[0].clips[2].opacity = 0.5; }, 'project name': p => { p.name = 'B'; }, 'track name': p => { p.tracks[0].name = 'Main'; },
+  colour: p => { p.tracks[0].clips[0].label = 'teal'; }, marker: p => { p.markers.push({id: 'k', frame: 40}); }, 'in and out': p => { p.in_point = 1; p.out_point = 9; }
+})) assert.equal(stale(edit), false, name + ' does not');
+
+const session = extra => Object.assign({project: project(), projectId: 'p', status: {ffmpeg_ready: true}, readonly: false, featureDisabled: false}, extra);
+assert.equal(P.canExportFrame(session()), true);
+for (const extra of [{project: null}, {projectId: ''}, {status: null}, {status: {ffmpeg_ready: false}}, {readonly: true}, {featureDisabled: true}, {project: {fps: 30, tracks: []}}]) assert.equal(P.canExportFrame(session(extra)), false, JSON.stringify(extra).slice(0, 60));
+`
+	if output, err := exec.Command(node, "-e", script).CombinedOutput(); err != nil {
+		t.Fatalf("range freshness checks: %v\n%s", err, output)
+	}
+}
+
 // Every desktop locale carries the range check strings, keeps the placeholders and translates the sentences.
 func TestVideoStudioRangeRenderLocales(t *testing.T) {
 	files, err := filepath.Glob(filepath.Join("lang", "desktop", "*.json"))

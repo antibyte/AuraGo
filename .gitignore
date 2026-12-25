@@ -107,6 +107,8 @@ node_modules/
 # Logs
 log/
 *.log
+# Deterministic command traces for the WasBas gallery tests.
+!internal/wasbas/examples/*/expect.log
 
 # IDEs
 .vscode/
@@ -114,6 +116,7 @@ log/
 # Vaults
 *.vault
 *.bin
+!ui/js/vendor/layerling/source-[12].bin
 !ui/js/vendor/espsdr/firmware/**/*.bin
 !internal/cyd/firmware/
 !internal/cyd/firmware/**/

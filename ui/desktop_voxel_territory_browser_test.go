@@ -326,17 +326,23 @@ await start();window.loaded=true;
 		page.MustWait(`()=>menuTracks[0].source.context.currentTime-menuTracks[0].at>203`)
 		t.Log("Played the full title and crossed the loop boundary")
 	}
-	if os.Getenv("AURAGO_VT_SURVEY") == "1" {
+	if os.Getenv("AURAGO_VT_SURVEY") == "1" || os.Getenv("AURAGO_VT_AUDIO") == "1" {
 		decoded := page.MustEval(`async()=>{
             const ctx=new OfflineAudioContext(2,1,48000);
             const {audio}=await(await fetch('/js/vendor/voxel-territory/manifest.json')).json();
             const files=Object.keys(audio);
             const beds=new Set('sea wind ridge rain works rail frost crypt passage'.split(' ').map(id=>'foley/'+id+'.ogg'));
             const grenades=['','-2','-3','-4'].map(take=>'foley/hand-grenade'+take+'.ogg');
-            const distinct=[...grenades,'foley/grenade-impact.ogg','foley/grenade-soft.ogg','foley/mortar-impact.ogg','foley/blast-dry.ogg',
-                'foley/rocket-launch.ogg','foley/rocket-impact.ogg','foley/blast-heavy.ogg'];
+            const reports=['luger','mp40','thompson','k43','mg42'].map(id=>'foley/shot-'+id+'.ogg');
+            const falls=['','-2','-3','-4','-5'].map(take=>'foley/fall'+take+'.ogg');
+            const impacts=['rocket','mortar'].flatMap(id=>['','-2','-3','-4','-5'].map(t=>'foley/'+id+'-impact'+t+'.ogg'));
+            const reloads=['carbine','pistol','compact','scope','heavy'].map(id=>'foley/reload-'+id+'.ogg');
+            const contacts=['stone','wood','metal','glass','dirt','snow','water'].map(id=>'foley/strike-'+id+'.ogg');
+            contacts.push('foley/near-head.ogg');
+            const distinct=[...contacts,...reports,...falls,...grenades,...impacts,...reloads,'foley/grenade-impact.ogg','foley/grenade-soft.ogg',
+                'foley/mortar-launch.ogg','foley/blast-dry.ogg','foley/rocket-launch.ogg','foley/blast-heavy.ogg'];
             if(!distinct.every(path=>audio[path])||new Set(distinct.map(path=>audio[path].sha256)).size!==distinct.length)
-                throw Error('missing or duplicate launch, impact or explosion sound');
+                throw Error('missing or duplicate gunshot, collapse, launch, impact or explosion sound');
             for(const pair of [['rocket-launch','shot2'],['mortar-impact','blast-heavy'],['gas-grenade','vent']]){
                 const [grenade,other]=pair.map(id=>audio['foley/'+id+'.ogg']);
                 if(!grenade||!other||grenade.sha256===other.sha256)throw Error('missing ordnance recording '+pair[0]);
@@ -396,10 +402,31 @@ await start();window.loaded=true;
                         throw Error('valve radio loop duration or seam '+path);
                     if(tools.includes(path)&&(clip.duration<4||Math.abs(samples[0]-samples.at(-1))>.065))
                         throw Error('broken repair loop '+path);
+                    if(contacts.includes(path)){
+                        if(samples.length!==120000)throw Error('wrong slot count '+path);
+                        const takes=new Set();
+                        for(let i=0;i<samples.length;i+=24000){
+                            const attack=samples.subarray(i,i+1920);
+                            if(!attack.some(v=>Math.abs(v)>.12)||samples.subarray(i+22200,i+24000).some(v=>Math.abs(v)>.002))
+                                throw Error('late or overlapping contact '+path);
+                            takes.add(attack.join(','));
+                        }
+                        if(takes.size!==5)throw Error('duplicate contact '+path);
+                    }
+                    if(reports.includes(path)&&(clip.duration>=1||!samples.subarray(0,clip.sampleRate*.02).some(v=>Math.abs(v)>.15)))
+                        throw Error('late or extended firearm report '+path);
+                    if(falls.includes(path)&&(clip.duration<2||!samples.subarray(0,clip.sampleRate*.08).some(v=>Math.abs(v)>.05)
+                        ||samples.subarray(-480).some(v=>Math.abs(v)>.015)))throw Error('late or truncated collapse '+path);
                     if(path==='foley/rocket-launch.ogg'&&!samples.subarray(0,2400).some(v=>Math.abs(v)>.15))
                         throw Error('late rocket launch');
-                    if(path==='foley/rocket-impact.ogg'&&(clip.duration<4.74||
-                        !samples.subarray(0,720).some(v=>Math.abs(v)>.15)))throw Error('late or truncated rocket impact');
+                    if(impacts.includes(path)&&(clip.duration<1.7||!samples.subarray(0,clip.sampleRate*.02).some(v=>Math.abs(v)>.15)))
+                        throw Error('late or truncated ordnance impact '+path);
+                    if(reloads.includes(path)&&(clip.duration<1||!samples.subarray(0,clip.sampleRate*.1).some(v=>Math.abs(v)>.1)))
+                        throw Error('late or truncated reload '+path);
+                    if(path==='foley/mortar-launch.ogg'&&(clip.duration<2||!samples.subarray(0,clip.sampleRate*.1).some(v=>Math.abs(v)>.1)
+                        ||samples.subarray(0,clip.sampleRate*.21).some(v=>Math.abs(v)>.4)
+                        ||!samples.subarray(clip.sampleRate*.22,clip.sampleRate*.26).some(v=>Math.abs(v)>.55)))
+                        throw Error('missing mortar slide or mistimed ignition');
                     if(grenades.includes(path)&&(clip.duration<5.9||clip.duration>6.001||
                         !samples.subarray(0,960).some(v=>Math.abs(v)>.15)))throw Error('late or truncated grenade '+path);
                     if(path==='foley/dry-fire.ogg'&&(clip.duration>.2||!samples.subarray(0,1200).some(v=>Math.abs(v)>.12)))
@@ -420,8 +447,8 @@ await start();window.loaded=true;
             }));
             return files.length;
         }`).Int()
-		if decoded != 476 {
-			t.Fatalf("expected 476 audio clips, got %d", decoded)
+		if decoded != 507 {
+			t.Fatalf("expected 507 audio clips, got %d", decoded)
 		}
 		t.Logf("Decoded %d audio clips", decoded)
 	}

@@ -6394,10 +6394,16 @@ class DocTile extends CompositeTile {
     }
 }
 class BlockWrapperTile extends CompositeTile {
-    constructor(dom, wrapper, partial) {
+    constructor(dom, wrapper, partialTop) {
         super(dom);
         this.wrapper = wrapper;
-        this._attrs = partial ? combineAttrs(this.wrapper.attributes, { class: "cm-wrapper-partial-top" }) : this.wrapper.attributes;
+        this._attrs = partialTop ? combineAttrs(this.wrapper.attributes, { class: "cm-wrapper-partial-top" }) : this.wrapper.attributes;
+        this.flags |= 4 /* TileFlag.AttrsDirty */;
+    }
+    // Called by the builder when a block gap covers the end of the
+    // wrapper
+    setPartialBottom() {
+        this._attrs = combineAttrs(this._attrs, { class: "cm-wrapper-partial-bottom" });
     }
     isBlock() { return true; }
     covers(side) {
@@ -6406,11 +6412,8 @@ class BlockWrapperTile extends CompositeTile {
         return side < 0 ? this.children[0].covers(-1) : this.lastChild.covers(1);
     }
     get domAttrs() { return this._attrs; }
-    static of(wrapper, partial, dom) {
-        let tile = new BlockWrapperTile(dom || document.createElement(wrapper.tagName), wrapper, partial);
-        if (!dom)
-            tile.flags |= 4 /* TileFlag.AttrsDirty */;
-        return tile;
+    static of(wrapper, partialTop, dom) {
+        return new BlockWrapperTile(dom || document.createElement(wrapper.tagName), wrapper, partialTop);
     }
 }
 class LineTile extends CompositeTile {
@@ -6709,13 +6712,20 @@ class TilePointer {
     get root() { return (this.parents.length ? this.parents[0].tile : this.tile); }
 }
 
-// Used to track open block wrappers
-class OpenWrapper {
+// Used to track block wrapper active at a given output position
+class ActiveWrapper {
     constructor(from, to, wrapper, rank) {
         this.from = from;
         this.to = to;
         this.wrapper = wrapper;
         this.rank = rank;
+    }
+}
+// Represents an actual, instantiated block wrapper tile
+class OpenWrapper {
+    constructor(tile, to) {
+        this.tile = tile;
+        this.to = to;
     }
 }
 // This class builds up a new document tile using input from either
@@ -6740,8 +6750,9 @@ class TileBuilder {
         this.lastBlock = null;
         this.afterWidget = null;
         this.pos = 0;
-        this.wrappers = [];
+        this.activeWrappers = [];
         this.wrapperPos = 0;
+        this.openWrappers = [];
         this.lastGapEnd = 0;
     }
     addText(text, marks, openStart, tile) {
@@ -6817,10 +6828,16 @@ class TileBuilder {
         this.afterWidget = null;
     }
     addBlockWidget(widget) {
-        this.getBlockPos().append(widget);
-        this.pos += widget.length;
-        if (widget.widget instanceof BlockGapWidget)
+        if (widget.widget instanceof BlockGapWidget) {
+            while (this.openWrappers.length)
+                this.openWrappers.pop().tile.setPartialBottom();
+            this.root.append(widget);
             this.lastGapEnd = this.pos;
+        }
+        else {
+            this.getBlockPos().append(widget);
+        }
+        this.pos += widget.length;
         this.lastBlock = widget;
         this.endLine();
     }
@@ -6884,40 +6901,49 @@ class TileBuilder {
             this.curLine = this.afterWidget = null;
         }
     }
-    updateBlockWrappers() {
+    updateActiveWrappers() {
+        let active = this.activeWrappers;
         if (this.wrapperPos > this.pos + 10000 /* C.WrapperReset */) {
             this.blockWrappers.goto(this.pos);
-            this.wrappers.length = 0;
+            active.length = 0;
         }
-        for (let i = this.wrappers.length - 1; i >= 0; i--)
-            if (this.wrappers[i].to < this.pos)
-                this.wrappers.splice(i, 1);
+        for (let i = active.length - 1; i >= 0; i--)
+            if (active[i].to < this.pos)
+                active.splice(i, 1);
         for (let cur = this.blockWrappers; cur.value && cur.from <= this.pos; cur.next())
             if (cur.to >= this.pos) {
                 let rank = (cur.rank * 102) + cur.value.rank;
-                let wrap = new OpenWrapper(cur.from, cur.to, cur.value, rank), i = this.wrappers.length;
-                while (i > 0 && (this.wrappers[i - 1].rank - wrap.rank || this.wrappers[i - 1].to - wrap.to) < 0)
+                let wrap = new ActiveWrapper(cur.from, cur.to, cur.value, rank), i = active.length;
+                while (i > 0 && (active[i - 1].rank - wrap.rank || active[i - 1].to - wrap.to) < 0)
                     i--;
-                this.wrappers.splice(i, 0, wrap);
+                active.splice(i, 0, wrap);
             }
         this.wrapperPos = this.pos;
     }
-    getBlockPos() {
-        var _a;
-        this.updateBlockWrappers();
-        let parent = this.root;
-        for (let wrap of this.wrappers) {
-            let last = parent.lastChild;
-            if (wrap.from < this.pos && last instanceof BlockWrapperTile && last.wrapper.eq(wrap.wrapper)) {
-                parent = last;
+    updateOpenWrappers() {
+        while (this.openWrappers.length > this.activeWrappers.length)
+            this.openWrappers.pop();
+        let base = this.root;
+        for (let i = 0, matching = true; i < this.activeWrappers.length; i++) {
+            let active = this.activeWrappers[i], open = matching && i < this.openWrappers.length ? this.openWrappers[i] : null;
+            if (open && open.to >= this.pos && open.tile.wrapper.eq(active.wrapper)) {
+                // Already there
+                base = this.openWrappers[i].tile;
             }
             else {
-                let tile = BlockWrapperTile.of(wrap.wrapper, wrap.from < this.lastGapEnd, (_a = this.cache.find(BlockWrapperTile, t => t.wrapper.eq(wrap.wrapper))) === null || _a === void 0 ? void 0 : _a.dom);
-                parent.append(tile);
-                parent = tile;
+                let cached = this.cache.find(BlockWrapperTile, t => t.wrapper.eq(active.wrapper));
+                let tile = BlockWrapperTile.of(active.wrapper, active.from < this.lastGapEnd, cached === null || cached === void 0 ? void 0 : cached.dom);
+                this.openWrappers[i] = new OpenWrapper(tile, active.to);
+                base.append(tile);
+                base = tile;
+                matching = false;
             }
         }
-        return parent;
+        return base;
+    }
+    getBlockPos() {
+        this.updateActiveWrappers();
+        return this.updateOpenWrappers();
     }
     blockPosCovered() {
         let last = this.lastBlock;
@@ -7518,7 +7544,7 @@ class DocView {
     }
     // Sync the DOM selection to this.state.selection
     updateSelection(mustRead = false, fromPointer = false) {
-        let { view } = this;
+        let { view } = this, main = view.state.selection.main;
         if (mustRead || !view.observer.selectionRange.focusNode)
             view.observer.readSelectionRange();
         let { dom } = this.tile;
@@ -7533,7 +7559,7 @@ class DocView {
         }
         let force = this.forceSelection;
         this.forceSelection = false;
-        let main = view.state.selection.main, anchor, head;
+        let anchor, head;
         if (main.empty) {
             head = anchor = this.inlineDOMNearPos(main.anchor, main.assoc || 1);
         }
@@ -7550,7 +7576,6 @@ class DocView {
             force = true;
         }
         let domSel = view.observer.selectionRange;
-        // If the selection is already here, or in an equivalent position, don't touch it
         if (force || !domSel.focusNode || (!isEquivalentPosition(anchor.node, anchor.offset, domSel.anchorNode, domSel.anchorOffset) ||
             !isEquivalentPosition(head.node, head.offset, domSel.focusNode, domSel.focusOffset)) && !this.suppressWidgetCursorChange(domSel, main)) {
             view.observer.ignore(() => {
@@ -7784,9 +7809,6 @@ class DocView {
         }
         return scan(tile, offset);
     }
-    // Returns an array of line heights in the given range, possibly
-    // prefixed by a negative number indicating the extra space above
-    // the line.
     measureVisibleLineHeights(viewport) {
         let result = [], { from, to } = viewport;
         let contentWidth = this.view.contentDOM.clientWidth;
@@ -7837,6 +7859,9 @@ class DocView {
         let { tile } = this.tile.resolveBlock(pos, 1);
         return getComputedStyle(tile.dom).direction == "rtl" ? Direction.RTL : Direction.LTR;
     }
+    // Returns an array of line heights in the given range, possibly
+    // prefixed by a negative number indicating the extra space above
+    // the line.
     measureTextSize() {
         let lineMeasure = this.tile.blockTiles(tile => {
             if (tile.isLine() && tile.children.length && tile.length <= 20) {
@@ -8484,6 +8509,7 @@ class DOMReader {
         this.text = "";
         this.afterBreak = true;
         this.lineSeparator = view.state.facet(EditorState.lineSeparator);
+        this.top = view.contentDOM;
     }
     append(text) {
         this.text += text;
@@ -8504,7 +8530,7 @@ class DOMReader {
                     if (tile && !tile.parent)
                         break;
                     this.findPointAtEnd(cur);
-                    if ((tile ? tile.breakAfter : isBlockElement(cur)) && !isEmptyToEnd(cur, end))
+                    if ((tile ? tile.breakAfter : isBlockElement(cur)) && !this.isAtDocEnd(cur))
                         this.lineBreak();
                 }
                 else if (next == end) {
@@ -8544,7 +8570,7 @@ class DOMReader {
                         cur = child;
                         continue;
                     }
-                    else if (tile ? tile.breakAfter : isBlockElement(cur) && !isEmptyToEnd(cur, end)) {
+                    else if (tile ? tile.breakAfter : isBlockElement(cur) && !this.isAtDocEnd(cur)) {
                         this.lineBreak();
                     }
                 }
@@ -8595,6 +8621,26 @@ class DOMReader {
             if (isText(node) ? point.node == node : node.contains(point.node))
                 point.pos = this.text.length + (isAtEnd(node, point.node, point.offset) ? length : 0);
     }
+    isAtDocEnd(node) {
+        let widgets;
+        scan: for (let cur = node;;) {
+            let next = cur.nextSibling;
+            while (!next) {
+                let parent = cur.parentNode;
+                if (!parent || parent == this.top)
+                    break scan;
+                cur = parent;
+                next = cur.nextSibling;
+            }
+            let tile = Tile.get(next);
+            if (!(tile === null || tile === void 0 ? void 0 : tile.isWidget()))
+                return false;
+            if (tile)
+                (widgets || (widgets = [])).push(tile);
+            cur = next;
+        }
+        return !(widgets && widgets.some(w => { var _a; return (_a = w.overrideDOMText) === null || _a === void 0 ? void 0 : _a.length; }));
+    }
 }
 function isAtEnd(parent, node, offset) {
     for (;;) {
@@ -8605,23 +8651,6 @@ function isAtEnd(parent, node, offset) {
         offset = domIndex(node) + 1;
         node = node.parentNode;
     }
-}
-function isEmptyToEnd(node, end) {
-    let widgets;
-    for (let cur = node.nextSibling; cur && node != end; cur = cur.nextSibling) {
-        let tile = Tile.get(node);
-        if (!(tile === null || tile === void 0 ? void 0 : tile.isWidget()))
-            return false;
-        if (tile)
-            (widgets || (widgets = [])).push(tile);
-    }
-    if (widgets)
-        for (let w of widgets) {
-            let override = w.overrideDOMText;
-            if (override === null || override === void 0 ? void 0 : override.length)
-                return false;
-        }
-    return true;
 }
 class DOMPoint {
     constructor(node, offset) {
@@ -8672,7 +8701,9 @@ class DOMChange {
                 (vp.from > 0 || vp.to < view.state.doc.length)) {
                 let from = Math.min(head, anchor), to = Math.max(head, anchor);
                 let offFrom = vp.from - from, offTo = vp.to - to;
-                if ((offFrom == 0 || offFrom == 1 || from == 0) && (offTo == 0 || offTo == -1 || to == view.state.doc.length)) {
+                if ((offFrom == 0 || offFrom == 1 || from == 0) &&
+                    (offTo == 0 || offTo == -1 || to == view.state.doc.length) &&
+                    !(anchor == curSel.main.anchor && !curSel.main.empty)) {
                     head = 0;
                     anchor = view.state.doc.length;
                 }
@@ -9519,10 +9550,10 @@ handlers.mousedown = (view, event) => {
     }
     if (!style && event.button == 0)
         style = basicMouseSelection(view, event);
+    let { hasFocus } = view;
     if (style) {
-        let mustFocus = !view.hasFocus;
-        view.inputState.startMouseSelection(new MouseSelection(view, event, style, mustFocus));
-        if (mustFocus)
+        view.inputState.startMouseSelection(new MouseSelection(view, event, style, !hasFocus));
+        if (!hasFocus)
             view.observer.ignore(() => {
                 focusPreventScroll(view.contentDOM);
                 let active = view.root.activeElement;
@@ -9536,6 +9567,8 @@ handlers.mousedown = (view, event) => {
         }
     }
     else {
+        if (!hasFocus && event.button == 2 && !view.state.selection.main.empty)
+            view.focus();
         view.inputState.setSelectionOrigin("select.pointer");
     }
     return false;
@@ -9980,20 +10013,12 @@ class HeightOracle {
 // arrive at the right nodes. The `heights` array is a sequence of
 // block heights, starting from position `from`.
 class MeasuredHeights {
-    constructor(from, heights, gaps) {
+    constructor(from, heights) {
         this.from = from;
         this.heights = heights;
-        this.gaps = gaps;
         this.index = 0;
     }
     get more() { return this.index < this.heights.length; }
-    hasGap(from, to) {
-        if (this.gaps)
-            for (let g of this.gaps)
-                if (g.from < to && g.to > from)
-                    return true;
-        return false;
-    }
 }
 /**
 Record used to represent information about a block-level element
@@ -10260,15 +10285,10 @@ class HeightMapText extends HeightMapBlock {
         }
     }
     updateHeight(oracle, offset = 0, force = false, measured) {
-        let estimate = false;
         if (measured && measured.from <= offset && measured.more) {
             this.setMeasuredHeight(measured);
-            estimate = measured.hasGap(offset, offset + this.length);
         }
         else if (force || this.outdated) {
-            estimate = true;
-        }
-        if (estimate) {
             this.spaceAbove = 0;
             this.setHeight(Math.max(this.widgetHeight, oracle.heightForLine(this.length - this.collapsed)) +
                 this.breaks * oracle.lineHeight);
@@ -10783,8 +10803,9 @@ class ViewState {
         // The vertical position (document-relative) to which to anchor the
         // scroll position. -1 means anchor to the end of the document.
         this.scrollAnchorPos = 0;
-        // The height at the anchor position. Set by the DOM update phase.
-        // -1 means no height available.
+        // The height at the anchor position, in unscaled document height
+        // units. Set by the DOM update phase. -1 means no height
+        // available.
         this.scrollAnchorHeight = -1;
         // See VP.MaxDOMHeight
         this.scaler = IdScaler;
@@ -10967,8 +10988,7 @@ class ViewState {
             clearHeightChangeFlag();
             for (let vp of this.viewports) {
                 let heights = vp.from == this.viewport.from ? lineHeights : view.docView.measureVisibleLineHeights(vp);
-                let wrapGaps = this.lineGaps.length && this.heightOracle.lineWrapping ? this.lineGaps : null;
-                this.heightMap = (refresh ? HeightMap.empty().applyChanges(this.stateDeco, Text.empty, this.heightOracle, [new ChangedRange(0, 0, 0, view.state.doc.length)]) : this.heightMap).updateHeight(oracle, 0, refresh, new MeasuredHeights(vp.from, heights, wrapGaps));
+                this.heightMap = (refresh ? HeightMap.empty().applyChanges(this.stateDeco, Text.empty, this.heightOracle, [new ChangedRange(0, 0, 0, view.state.doc.length)]) : this.heightMap).updateHeight(oracle, 0, refresh, new MeasuredHeights(vp.from, heights));
             }
             if (heightChangeFlag)
                 result |= 2 /* UpdateFlag.Height */;
@@ -11092,7 +11112,7 @@ class ViewState {
                     if (lineStart > from)
                         to = lineStart;
                 }
-                let size = this.gapSize(line, from, to, structure);
+                let size = this.gapSize(line, from, to, structure, current);
                 let displaySize = wrapping || size < 2000000 /* VP.MaxHorizGap */ ? size : 2000000 /* VP.MaxHorizGap */;
                 gap = new LineGap(from, to, size, displaySize);
             }
@@ -11160,10 +11180,16 @@ class ViewState {
         }
         return gaps;
     }
-    gapSize(line, from, to, structure) {
+    gapSize(line, from, to, structure, current) {
         let fraction = findFraction(structure, to) - findFraction(structure, from);
         if (this.heightOracle.lineWrapping) {
-            return line.height * fraction;
+            let { height, length } = line;
+            for (let gap of current)
+                if (gap.from >= line.from && gap.to <= line.to) {
+                    height -= gap.size;
+                    length -= gap.to - gap.from;
+                }
+            return (height / length) * line.length * fraction;
         }
         else {
             return structure.total * this.heightOracle.charWidth * fraction;
@@ -11441,6 +11467,10 @@ const baseTheme$1$2 = /*@__PURE__*/buildTheme("." + baseThemeID, {
     ".cm-wrapper-partial-top": {
         borderTopWidth: "0 !important",
         paddingTop: "0 !important"
+    },
+    ".cm-wrapper-partial-bottom": {
+        borderBottomWidth: "0 !important",
+        paddingBottom: "0 !important"
     },
     ".cm-layer": {
         userSelect: "none", // #1708
@@ -12068,6 +12098,7 @@ class DOMObserver {
         }
         let startState = this.view.state;
         if (browser.android && browser.chrome && !domChange.domChanged && domChange.newSel &&
+            !domChange.newSel.main.eq(startState.selection.main) &&
             (domChange.newSel.main.from == startState.selection.main.from ||
                 domChange.newSel.main.to == startState.selection.main.to))
             this.view.inputState.scheduleAndroidSelectionEnd();
@@ -12780,7 +12811,7 @@ class EditorView {
                 if (scrollAnchorHeight < 0) {
                     if (isScrolledToBottom(scroll || this.win)) {
                         scrollAnchorPos = -1;
-                        scrollAnchorHeight = this.viewState.heightMap.height / this.viewState.scaleY;
+                        scrollAnchorHeight = this.viewState.heightMap.height;
                     }
                     else {
                         let block = this.viewState.scrollAnchorAt(scrollOffset);
@@ -12860,12 +12891,18 @@ class EditorView {
                                     this.inputState.offsetContentBy(diff, scroll);
                                 }
                                 else {
-                                    if (!scroll)
-                                        this.win.scrollBy(0, diff);
-                                    else if (scrollAnchorPos < 0)
-                                        scroll.scrollTop = scroll.scrollHeight;
-                                    else
-                                        scroll.scrollTop += diff;
+                                    if (scrollAnchorPos < 0) {
+                                        if (!scroll)
+                                            this.win.scrollTo(0, 1e9);
+                                        else
+                                            scroll.scrollTop = scroll.scrollHeight;
+                                    }
+                                    else {
+                                        if (!scroll)
+                                            this.win.scrollBy(0, diff);
+                                        else
+                                            scroll.scrollTop += diff;
+                                    }
                                 }
                                 scrollAnchorHeight = -1;
                                 continue;
@@ -34966,8 +35003,8 @@ const pasteURLAsLink = /*@__PURE__*/EditorView.domEventHandlers({
 });
 
 // This file was generated by lezer-generator. You probably shouldn't edit it.
-const blockEnd = 63,
-  eof$1 = 64,
+const blockEnd = 67,
+  eof$1 = 68,
   DirectiveEnd = 1,
   DocEnd = 2,
   sequenceStartMark = 3,
@@ -34975,20 +35012,25 @@ const blockEnd = 63,
   explicitMapStartMark = 5,
   explicitMapContinueMark = 6,
   flowMapMark = 7,
-  mapStartMark = 65,
-  mapContinueMark = 66,
+  mapStartMark = 69,
+  mapContinueMark = 70,
   Literal = 8,
   QuotedLiteral = 9,
   Anchor = 10,
   Alias = 11,
   Tag = 12,
   BlockLiteralContent = 13,
-  BracketL$1 = 19,
-  FlowSequence = 20,
-  Colon = 29,
-  BraceL$1 = 33,
-  FlowMapping = 34,
-  BlockLiteralHeader = 47;
+  BoolLiteral = 14,
+  IntLiteral = 15,
+  FloatLiteral = 16,
+  NullLiteral = 17,
+  BracketL$1 = 23,
+  FlowSequence = 24,
+  Colon = 33,
+  BraceL$1 = 37,
+  FlowMapping = 38,
+  BlockLiteralHeader = 51,
+  Dialect_coreSchema = 0;
 
 const
   type_Top = 0, // Top document level
@@ -35311,6 +35353,15 @@ const blockLiteral = new ExternalTokenizer((input, stack) => {
   input.acceptTokenTo(BlockLiteralContent, upto);
 });
 
+function resolveTag(lit, stack) {
+  if (!stack.dialectEnabled(Dialect_coreSchema)) return -1
+  if (/^(?:null|Null|NULL|~)$/.test(lit)) return NullLiteral
+  if (/^(?:true|True|TRUE|false|False|FALSE)$/.test(lit)) return BoolLiteral
+  if (/^([-+]?\d+|0o[0-7]+|0x[\da-fA-F]+)$/.test(lit)) return IntLiteral
+  if (/^([-+]?(\.\d+|\d+(\.\d*)?)([eE][-+]?\d+)?|\.inf|\.Inf|\.INF|\.nan|\.NaN|\.NAN)$/.test(lit)) return FloatLiteral
+  return -1
+}
+
 const yamlHighlighting = styleTags({
   DirectiveName: tags$1.keyword,
   DirectiveContent: tags$1.attributeValue,
@@ -35319,6 +35370,10 @@ const yamlHighlighting = styleTags({
   BlockLiteralHeader: tags$1.special(tags$1.string),
   BlockLiteralContent: tags$1.content,
   Literal: tags$1.content,
+  BoolLiteral: tags$1.bool,
+  IntLiteral: tags$1.integer,
+  FloatLiteral: tags$1.float,
+  NullLiteral: tags$1.null,
   "Key/Literal Key/QuotedLiteral": tags$1.definition(tags$1.propertyName),
   "Anchor Alias": tags$1.labelName,
   Tag: tags$1.typeName,
@@ -35332,23 +35387,25 @@ const yamlHighlighting = styleTags({
 // This file was generated by lezer-generator. You probably shouldn't edit it.
 const parser$5 = LRParser.deserialize({
   version: 14,
-  states: "5lQ!ZQgOOO#PQfO'#CpO#uQfO'#DOOOQR'#Dv'#DvO$qQgO'#DRO%gQdO'#DUO%nQgO'#DUO&ROaO'#D[OOQR'#Du'#DuO&{QgO'#D^O'rQgO'#D`OOQR'#Dt'#DtO(iOqO'#DbOOQP'#Dj'#DjO(zQaO'#CmO)YQgO'#CmOOQP'#Cm'#CmQ)jQaOOQ)uQgOOQ]QgOOO*PQdO'#CrO*nQdO'#CtOOQO'#Dw'#DwO+]Q`O'#CxO+hQdO'#CwO+rQ`O'#CwOOQO'#Cv'#CvO+wQdO'#CvOOQO'#Cq'#CqO,UQ`O,59[O,^QfO,59[OOQR,59[,59[OOQO'#Cx'#CxO,eQ`O'#DPO,pQdO'#DPOOQO'#Dx'#DxO,zQdO'#DxO-XQ`O,59jO-aQfO,59jOOQR,59j,59jOOQR'#DS'#DSO-hQcO,59mO-sQgO'#DVO.TQ`O'#DVO.YQcO,59pOOQR'#DX'#DXO#|QfO'#DWO.hQcO'#DWOOQR,59v,59vO.yOWO,59vO/OOaO,59vO/WOaO,59vO/cQgO'#D_OOQR,59x,59xO0VQgO'#DaOOQR,59z,59zOOQP,59|,59|O0yOaO,59|O1ROaO,59|O1aOqO,59|OOQP-E7h-E7hO1oQgO,59XOOQP,59X,59XO2PQaO'#DeO2_QgO'#DeO2oQgO'#DkOOQP'#Dk'#DkQ)jQaOOO3PQdO'#CsOOQO,59^,59^O3kQdO'#CuOOQO,59`,59`OOQO,59c,59cO4VQdO,59cO4aQdO'#CzO4kQ`O'#CzOOQO,59b,59bOOQU,5:Q,5:QOOQR1G.v1G.vO4pQ`O1G.vOOQU-E7d-E7dO4xQdO,59kOOQO,59k,59kO5SQdO'#DQO5^Q`O'#DQOOQO,5:d,5:dOOQU,5:R,5:ROOQR1G/U1G/UO5cQ`O1G/UOOQU-E7e-E7eO5kQgO'#DhO5xQcO1G/XOOQR1G/X1G/XOOQR,59q,59qO6TQgO,59qO6eQdO'#DiO6lQgO'#DiO7PQcO1G/[OOQR1G/[1G/[OOQR,59r,59rO#|QfO,59rOOQR1G/b1G/bO7_OWO1G/bO7dOaO1G/bOOQR,59y,59yOOQR,59{,59{OOQP1G/h1G/hO7lOaO1G/hO7tOaO1G/hO8POaO1G/hOOQP1G.s1G.sO8_QgO,5:POOQP,5:P,5:POOQP,5:V,5:VOOQP-E7i-E7iOOQO,59_,59_OOQO,59a,59aOOQO1G.}1G.}OOQO,59f,59fO8oQdO,59fOOQR7+$b7+$bP,XQ`O'#DfOOQO1G/V1G/VOOQO,59l,59lO8yQdO,59lOOQR7+$p7+$pP9TQ`O'#DgOOQR'#DT'#DTOOQR,5:S,5:SOOQR-E7f-E7fOOQR7+$s7+$sOOQR1G/]1G/]O9YQgO'#DYO9jQ`O'#DYOOQR,5:T,5:TO#|QfO'#DZO9oQcO'#DZOOQR-E7g-E7gOOQR7+$v7+$vOOQR1G/^1G/^OOQR7+$|7+$|O:QOWO7+$|OOQP7+%S7+%SO:VOaO7+%SO:_OaO7+%SOOQP1G/k1G/kOOQO1G/Q1G/QOOQO1G/W1G/WOOQR,59t,59tO:jQgO,59tOOQR,59u,59uO#|QfO,59uOOQR<<Hh<<HhOOQP<<Hn<<HnO:zOaO<<HnOOQR1G/`1G/`OOQR1G/a1G/aOOQPAN>YAN>Y",
-  stateData: ";S~O!fOS!gOS^OS~OP_OQbORSOTUOWROXROYYOZZO[XOcPOqQO!PVO!V[O!cTO~O`cO~P]OVkOWROXROYeOZfO[dOcPOmhOqQO~OboO~P!bOVtOWROXROYeOZfO[dOcPOmrOqQO~OpwO~P#WORSOTUOWROXROYYOZZO[XOcPOqQO!PVO!cTO~OSvP!avP!bvP~P#|OWROXROYeOZfO[dOcPOqQO~OmzO~P%OOm!OOUzP!azP!bzP!dzP~P#|O^!SO!b!QO!f!TO!g!RO~ORSOTUOWROXROcPOqQO!PVO!cTO~OY!UOP!QXQ!QX!V!QX!`!QXS!QX!a!QX!b!QXU!QXm!QX!d!QX~P&aO[!WOP!SXQ!SX!V!SX!`!SXS!SX!a!SX!b!SXU!SXm!SX!d!SX~P&aO^!ZO!W![O!b!YO!f!]O!g!YO~OP!_O!V[OQaX!`aX~OPaXQaX!VaX!`aX~P#|OP!bOQ!cO!V[O~OP_O!V[O~P#|OWROXROY!fOcPOqQObfXmfXofXpfX~OWROXRO[!hOcPOqQObhXmhXohXphX~ObeXmlXoeX~ObkXokX~P%OOm!kO~Om!lObnPonP~P%OOb!pOo!oO~Ob!pO~P!bOm!sOosXpsX~OosXpsX~P%OOm!uOotPptP~P%OOo!xOp!yO~Op!yO~P#WOS!|O!a#OO!b#OO~OUyX!ayX!byX!dyX~P#|Om#QO~OU#SO!a#UO!b#UO!d#RO~Om#WOUzX!azX!bzX!dzX~O]#XO~O!b#XO!g#YO~O^#ZO!b#XO!g#YO~OP!RXQ!RX!V!RX!`!RXS!RX!a!RX!b!RXU!RXm!RX!d!RX~P&aOP!TXQ!TX!V!TX!`!TXS!TX!a!TX!b!TXU!TXm!TX!d!TX~P&aO!b#^O!g#^O~O^#_O!b#^O!f#`O!g#^O~O^#_O!W#aO!b#^O!g#^O~OPaaQaa!Vaa!`aa~P#|OP#cO!V[OQ!XX!`!XX~OP!XXQ!XX!V!XX!`!XX~P#|OP_O!V[OQ!_X!`!_X~P#|OWROXROcPOqQObgXmgXogXpgX~OWROXROcPOqQObiXmiXoiXpiX~Obkaoka~P%OObnXonX~P%OOm#kO~Ob#lOo!oO~Oosapsa~P%OOotXptX~P%OOm#pO~Oo!xOp#qO~OSwP!awP!bwP~P#|OS!|O!a#vO!b#vO~OUya!aya!bya!dya~P#|Om#xO~P%OOm#{OU}P!a}P!b}P!d}P~P#|OU#SO!a$OO!b$OO!d#RO~O]$QO~O!b$QO!g$RO~O!b$SO!g$SO~O^$TO!b$SO!g$SO~O^$TO!b$SO!f$UO!g$SO~OP!XaQ!Xa!V!Xa!`!Xa~P#|Obnaona~P%OOotapta~P%OOo!xO~OU|X!a|X!b|X!d|X~P#|Om$ZO~Om$]OU}X!a}X!b}X!d}X~O]$^O~O!b$_O!g$_O~O^$`O!b$_O!g$_O~OU|a!a|a!b|a!d|a~P#|O!b$cO!g$cO~O",
-  goto: ",]!mPPPPPPPPPPPPPPPPP!nPP!v#v#|$`#|$c$f$j$nP%VPPP!v%Y%^%a%{&O%a&R&U&X&_&b%aP&e&{&e'O'RPP']'a'g'm's'y(XPPPPPPPP(_)e*X+c,VUaObcR#e!c!{ROPQSTUXY_bcdehknrtvz!O!U!W!_!b!c!f!h!k!l!s!u!|#Q#R#S#W#c#k#p#x#{$Z$]QmPR!qnqfPQThknrtv!k!l!s!u#R#k#pR!gdR!ieTlPnTjPnSiPnSqQvQ{TQ!mkQ!trQ!vtR#y#RR!nkTsQvR!wt!RWOSUXY_bcz!O!U!W!_!b!c!|#Q#S#W#c#x#{$Z$]RySR#t!|R|TR|UQ!PUR#|#SR#z#RR#z#SyZOSU_bcz!O!_!b!c!|#Q#S#W#c#x#{$Z$]R!VXR!XYa]O^abc!a!c!eT!da!eQnPR!rnQvQR!{vQ!}yR#u!}Q#T|R#}#TW^Obc!cS!^^!aT!aa!eQ!eaR#f!eW`Obc!cQxSS}U#SQ!`_Q#PzQ#V!OQ#b!_Q#d!bQ#s!|Q#w#QQ$P#WQ$V#cQ$Y#xQ$[#{Q$a$ZR$b$]xZOSU_bcz!O!_!b!c!|#Q#S#W#c#x#{$Z$]Q!VXQ!XYQ#[!UR#]!W!QWOSUXY_bcz!O!U!W!_!b!c!|#Q#S#W#c#x#{$Z$]pfPQThknrtv!k!l!s!u#R#k#pQ!gdQ!ieQ#g!fR#h!hSgPn^pQTkrtv#RQ!jhQ#i!kQ#j!lQ#n!sQ#o!uQ$W#kR$X#pQuQR!zv",
-  nodeNames: "⚠ DirectiveEnd DocEnd - - ? ? ? Literal QuotedLiteral Anchor Alias Tag BlockLiteralContent Comment Stream BOM Document ] [ FlowSequence Item Tagged Anchored Anchored Tagged FlowMapping Pair Key : Pair , } { FlowMapping Pair Pair BlockSequence Item Item BlockMapping Pair Pair Key Pair Pair BlockLiteral BlockLiteralHeader Tagged Anchored Anchored Tagged Directive DirectiveName DirectiveContent Document",
-  maxTerm: 74,
+  states: "5lQ!gQgOOO#iQfO'#CtO$kQfO'#DSOOQR'#Dz'#DzO%sQgO'#DVO&uQdO'#DYO&|QgO'#DYO'aOaO'#D`OOQR'#Dy'#DyO(gQgO'#DbO)^QgO'#DdOOQR'#Dx'#DxO*TOqO'#DfOOQP'#Dn'#DnO*fQaO'#CqO*tQgO'#CqOOQP'#Cq'#CqQ+UQaOOQ+aQgOOQ]QgOOO,VQdO'#CvO,jQdO'#CxOOQO'#D{'#D{O,}Q`O'#C|O-YQdO'#C{O-dQ`O'#C{OOQO'#Cz'#CzO-iQdO'#CzOOQO'#Cu'#CuO-vQ`O,59`O.OQfO,59`OOQR,59`,59`OOQO'#C|'#C|O.VQ`O'#DTO.bQdO'#DTOOQO'#D|'#D|O.lQdO'#D|O.yQ`O,59nO/RQfO,59nOOQR,59n,59nOOQR'#DW'#DWO/YQcO,59qO/eQgO'#DZO/uQ`O'#DZO/zQcO,59tOOQR'#D]'#D]O$rQfO'#D[O0YQcO'#D[OOQR,59z,59zO0kOWO,59zO0pOaO,59zO0xOaO,59zO1TQgO'#DcOOQR,59|,59|O1wQgO'#DeOOQR,5:O,5:OOOQP,5:Q,5:QO2kOaO,5:QO2sOaO,5:QO3ROqO,5:QOOQP-E7l-E7lO3aQgO,59]OOQP,59],59]O3qQaO'#DiO4PQgO'#DiO4aQgO'#DoOOQP'#Do'#DoQ+UQaOOO4qQdO'#CwOOQO,59b,59bO5RQdO'#CyOOQO,59d,59dOOQO,59g,59gO5cQdO,59gO5mQdO'#DOO5wQ`O'#DOOOQO,59f,59fOOQU,5:U,5:UOOQR1G.z1G.zO5|Q`O1G.zOOQU-E7h-E7hO6UQdO,59oOOQO,59o,59oO6`QdO'#DUO6jQ`O'#DUOOQO,5:h,5:hOOQU,5:V,5:VOOQR1G/Y1G/YO6oQ`O1G/YOOQU-E7i-E7iO6wQgO'#DlO7UQcO1G/]OOQR1G/]1G/]OOQR,59u,59uO7aQgO,59uO7qQdO'#DmO7xQgO'#DmO8]QcO1G/`OOQR1G/`1G/`OOQR,59v,59vO$rQfO,59vOOQR1G/f1G/fO8kOWO1G/fO8pOaO1G/fOOQR,59},59}OOQR,5:P,5:POOQP1G/l1G/lO8xOaO1G/lO9QOaO1G/lO9]OaO1G/lOOQP1G.w1G.wO9kQgO,5:TOOQP,5:T,5:TOOQP,5:Z,5:ZOOQP-E7m-E7mOOQO,59c,59cOOQO,59e,59eOOQO1G/R1G/ROOQO,59j,59jO9{QdO,59jOOQR7+$f7+$fP-yQ`O'#DjOOQO1G/Z1G/ZOOQO,59p,59pO:VQdO,59pOOQR7+$t7+$tP:aQ`O'#DkOOQR'#DX'#DXOOQR,5:W,5:WOOQR-E7j-E7jOOQR7+$w7+$wOOQR1G/a1G/aO:fQgO'#D^O:vQ`O'#D^OOQR,5:X,5:XO$rQfO'#D_O:{QcO'#D_OOQR-E7k-E7kOOQR7+$z7+$zOOQR1G/b1G/bOOQR7+%Q7+%QO;^OWO7+%QOOQP7+%W7+%WO;cOaO7+%WO;kOaO7+%WOOQP1G/o1G/oOOQO1G/U1G/UOOQO1G/[1G/[OOQR,59x,59xO;vQgO,59xOOQR,59y,59yO$rQfO,59yOOQR<<Hl<<HlOOQP<<Hr<<HrO<WOaO<<HrOOQR1G/d1G/dOOQR1G/e1G/eOOQPAN>^AN>^",
+  stateData: "<`~O!jOS!kOSbOS~OP_OQbORSOTUOWROXROYYOZZO[XO^RO_RO`ROaROgPOuQO!TVO!Z[O!gTO~OdcO~P]OVkOWROXROYeOZfO[dO^RO_RO`ROaROgPOqhOuQO~OfoO~P!nOVtOWROXROYeOZfO[dO^RO_RO`ROaROgPOqrOuQO~OtwO~P#pORSOTUOWROXROYYOZZO[XO^RO_RO`ROaROgPOuQO!TVO!gTO~OSzP!ezP!fzP~P$rOWROXROYeOZfO[dO^RO_RO`ROaROgPOuQO~OqzO~P&QOq!OOU!OP!e!OP!f!OP!h!OP~P$rOb!SO!f!QO!j!TO!k!RO~ORSOTUOWROXRO^RO_RO`ROaROgPOuQO!TVO!gTO~OY!UOP!UXQ!UX!Z!UX!d!UXS!UX!e!UX!f!UXU!UXq!UX!h!UX~P'oO[!WOP!WXQ!WX!Z!WX!d!WXS!WX!e!WX!f!WXU!WXq!WX!h!WX~P'oOb!ZO![![O!f!YO!j!]O!k!YO~OP!_O!Z[OQeX!deX~OPeXQeX!ZeX!deX~P$rOP!bOQ!cO!Z[O~OP_O!Z[O~P$rOWROXRO^RO_RO`ROaROgPOuQO~OY!fOfjXqjXsjXtjX~P+kO[!hOflXqlXslXtlX~P+kOfiXqpXsiX~OfoXsoX~P&QOq!kO~Oq!lOfrPsrP~P&QOf!pOs!oO~Of!pO~P!nOq!sOswXtwX~OswXtwX~P&QOq!uOsxPtxP~P&QOs!xOt!yO~Ot!yO~P#pOS!|O!e#OO!f#OO~OU}X!e}X!f}X!h}X~P$rOq#QO~OU#SO!e#UO!f#UO!h#RO~Oq#WOU!OX!e!OX!f!OX!h!OX~O]#XO~O!f#XO!k#YO~Ob#ZO!f#XO!k#YO~OP!VXQ!VX!Z!VX!d!VXS!VX!e!VX!f!VXU!VXq!VX!h!VX~P'oOP!XXQ!XX!Z!XX!d!XXS!XX!e!XX!f!XXU!XXq!XX!h!XX~P'oO!f#^O!k#^O~Ob#_O!f#^O!j#`O!k#^O~Ob#_O![#aO!f#^O!k#^O~OPeaQea!Zea!dea~P$rOP#cO!Z[OQ!]X!d!]X~OP!]XQ!]X!Z!]X!d!]X~P$rOP_O!Z[OQ!cX!d!cX~P$rOfkXqkXskXtkX~P+kOfmXqmXsmXtmX~P+kOfoasoa~P&QOfrXsrX~P&QOq#kO~Of#lOs!oO~Oswatwa~P&QOsxXtxX~P&QOq#pO~Os!xOt#qO~OS{P!e{P!f{P~P$rOS!|O!e#vO!f#vO~OU}a!e}a!f}a!h}a~P$rOq#xO~P&QOq#{OU!RP!e!RP!f!RP!h!RP~P$rOU#SO!e$OO!f$OO!h#RO~O]$QO~O!f$QO!k$RO~O!f$SO!k$SO~Ob$TO!f$SO!k$SO~Ob$TO!f$SO!j$UO!k$SO~OP!]aQ!]a!Z!]a!d!]a~P$rOfrasra~P&QOsxatxa~P&QOs!xO~OU!QX!e!QX!f!QX!h!QX~P$rOq$ZO~Oq$]OU!RX!e!RX!f!RX!h!RX~O]$^O~O!f$_O!k$_O~Ob$`O!f$_O!k$_O~OU!Qa!e!Qa!f!Qa!h!Qa~P$rO!f$cO!k$cO~O",
+  goto: ",a!qPPPPPPPPPPPPPPPPPPPPP!rPP!z#z$Q$d$Q$g$j$n$rP%ZPPP!z%^%b%e&P&S%e&V&Y&]&c&f%eP&i'P&i'S'VPP'a'e'k'q'w'}(]PPPPPPPP(c)i*]+g,ZUaObcR#e!c!{ROPQSTUXY_bcdehknrtvz!O!U!W!_!b!c!f!h!k!l!s!u!|#Q#R#S#W#c#k#p#x#{$Z$]QmPR!qnqfPQThknrtv!k!l!s!u#R#k#pR!gdR!ieTlPnTjPnSiPnSqQvQ{TQ!mkQ!trQ!vtR#y#RR!nkTsQvR!wt!RWOSUXY_bcz!O!U!W!_!b!c!|#Q#S#W#c#x#{$Z$]RySR#t!|R|TR|UQ!PUR#|#SR#z#RR#z#SyZOSU_bcz!O!_!b!c!|#Q#S#W#c#x#{$Z$]R!VXR!XYa]O^abc!a!c!eT!da!eQnPR!rnQvQR!{vQ!}yR#u!}Q#T|R#}#TW^Obc!cS!^^!aT!aa!eQ!eaR#f!eW`Obc!cQxSS}U#SQ!`_Q#PzQ#V!OQ#b!_Q#d!bQ#s!|Q#w#QQ$P#WQ$V#cQ$Y#xQ$[#{Q$a$ZR$b$]xZOSU_bcz!O!_!b!c!|#Q#S#W#c#x#{$Z$]Q!VXQ!XYQ#[!UR#]!W!QWOSUXY_bcz!O!U!W!_!b!c!|#Q#S#W#c#x#{$Z$]pfPQThknrtv!k!l!s!u#R#k#pQ!gdQ!ieQ#g!fR#h!hSgPn^pQTkrtv#RQ!jhQ#i!kQ#j!lQ#n!sQ#o!uQ$W#kR$X#pQuQR!zv",
+  nodeNames: "⚠ DirectiveEnd DocEnd - - ? ? ? Literal QuotedLiteral Anchor Alias Tag BlockLiteralContent BoolLiteral IntLiteral FloatLiteral NullLiteral Comment Stream BOM Document ] [ FlowSequence Item Tagged Anchored Anchored Tagged FlowMapping Pair Key : Pair , } { FlowMapping Pair Pair BlockSequence Item Item BlockMapping Pair Pair Key Pair Pair BlockLiteral BlockLiteralHeader Tagged Anchored Anchored Tagged Directive DirectiveName DirectiveContent Document",
+  maxTerm: 78,
   context: indentation,
   nodeProps: [
-    ["isolate", -3,8,9,14,""],
-    ["openedBy", 18,"[",32,"{"],
-    ["closedBy", 19,"]",33,"}"]
+    ["isolate", -3,8,9,18,""],
+    ["openedBy", 22,"[",36,"{"],
+    ["closedBy", 23,"]",37,"}"]
   ],
   propSources: [yamlHighlighting],
   skippedNodes: [0],
   repeatNodeCount: 6,
-  tokenData: "-Y~RnOX#PXY$QYZ$]Z]#P]^$]^p#Ppq$Qqs#Pst$btu#Puv$yv|#P|}&e}![#P![!]'O!]!`#P!`!a'i!a!}#P!}#O*g#O#P#P#P#Q+Q#Q#o#P#o#p+k#p#q'i#q#r,U#r;'S#P;'S;=`#z<%l?HT#P?HT?HU,o?HUO#PQ#UU!WQOY#PZp#Ppq#hq;'S#P;'S;=`#z<%lO#PQ#kTOY#PZs#Pt;'S#P;'S;=`#z<%lO#PQ#}P;=`<%l#P~$VQ!f~XY$Qpq$Q~$bO!g~~$gS^~OY$bZ;'S$b;'S;=`$s<%lO$b~$vP;=`<%l$bR%OX!WQOX%kXY#PZ]%k]^#P^p%kpq#hq;'S%k;'S;=`&_<%lO%kR%rX!WQ!VPOX%kXY#PZ]%k]^#P^p%kpq#hq;'S%k;'S;=`&_<%lO%kR&bP;=`<%l%kR&lUoP!WQOY#PZp#Ppq#hq;'S#P;'S;=`#z<%lO#PR'VUmP!WQOY#PZp#Ppq#hq;'S#P;'S;=`#z<%lO#PR'p[!PP!WQOY#PZp#Ppq#hq{#P{|(f|}#P}!O(f!O!R#P!R![)p![;'S#P;'S;=`#z<%lO#PR(mW!PP!WQOY#PZp#Ppq#hq!R#P!R![)V![;'S#P;'S;=`#z<%lO#PR)^U!PP!WQOY#PZp#Ppq#hq;'S#P;'S;=`#z<%lO#PR)wY!PP!WQOY#PZp#Ppq#hq{#P{|)V|}#P}!O)V!O;'S#P;'S;=`#z<%lO#PR*nUcP!WQOY#PZp#Ppq#hq;'S#P;'S;=`#z<%lO#PR+XUbP!WQOY#PZp#Ppq#hq;'S#P;'S;=`#z<%lO#PR+rUqP!WQOY#PZp#Ppq#hq;'S#P;'S;=`#z<%lO#PR,]UpP!WQOY#PZp#Ppq#hq;'S#P;'S;=`#z<%lO#PR,vU`P!WQOY#PZp#Ppq#hq;'S#P;'S;=`#z<%lO#P",
+  tokenData: "-Y~RnOX#PXY$QYZ$]Z]#P]^$]^p#Ppq$Qqs#Pst$btu#Puv$yv|#P|}&e}![#P![!]'O!]!`#P!`!a'i!a!}#P!}#O*g#O#P#P#P#Q+Q#Q#o#P#o#p+k#p#q'i#q#r,U#r;'S#P;'S;=`#z<%l?HT#P?HT?HU,o?HUO#PQ#UU![QOY#PZp#Ppq#hq;'S#P;'S;=`#z<%lO#PQ#kTOY#PZs#Pt;'S#P;'S;=`#z<%lO#PQ#}P;=`<%l#P~$VQ!j~XY$Qpq$Q~$bO!k~~$gSb~OY$bZ;'S$b;'S;=`$s<%lO$b~$vP;=`<%l$bR%OX![QOX%kXY#PZ]%k]^#P^p%kpq#hq;'S%k;'S;=`&_<%lO%kR%rX![Q!ZPOX%kXY#PZ]%k]^#P^p%kpq#hq;'S%k;'S;=`&_<%lO%kR&bP;=`<%l%kR&lUsP![QOY#PZp#Ppq#hq;'S#P;'S;=`#z<%lO#PR'VUqP![QOY#PZp#Ppq#hq;'S#P;'S;=`#z<%lO#PR'p[!TP![QOY#PZp#Ppq#hq{#P{|(f|}#P}!O(f!O!R#P!R![)p![;'S#P;'S;=`#z<%lO#PR(mW!TP![QOY#PZp#Ppq#hq!R#P!R![)V![;'S#P;'S;=`#z<%lO#PR)^U!TP![QOY#PZp#Ppq#hq;'S#P;'S;=`#z<%lO#PR)wY!TP![QOY#PZp#Ppq#hq{#P{|)V|}#P}!O)V!O;'S#P;'S;=`#z<%lO#PR*nUgP![QOY#PZp#Ppq#hq;'S#P;'S;=`#z<%lO#PR+XUfP![QOY#PZp#Ppq#hq;'S#P;'S;=`#z<%lO#PR+rUuP![QOY#PZp#Ppq#hq;'S#P;'S;=`#z<%lO#PR,]UtP![QOY#PZp#Ppq#hq;'S#P;'S;=`#z<%lO#PR,vUdP![QOY#PZp#Ppq#hq;'S#P;'S;=`#z<%lO#P",
   tokenizers: [newlines, blockMark, literals, blockLiteral, 0, 1],
-  topRules: {"Stream":[0,15]},
+  topRules: {"Stream":[0,19]},
+  dialects: {coreSchema: 0},
+  specialized: [{term: 8, get: (value, stack) => (resolveTag(value, stack) << 1), external: resolveTag}],
   tokenPrec: 0
 });
 
@@ -35370,12 +35427,13 @@ const parser$4 = /*@__PURE__*/LRParser.deserialize({
 
 /**
 A language provider based on the [Lezer YAML
-parser](https://github.com/lezer-parser/yaml), extended with
+parser](https://code.haverbeke.berlin/lezer/yaml), extended with
 highlighting and indentation information.
 */
 const yamlLanguage = /*@__PURE__*/LRLanguage.define({
     name: "yaml",
     parser: /*@__PURE__*/parser$5.configure({
+        dialect: "coreSchema",
         props: [
             /*@__PURE__*/indentNodeProp.add({
                 Stream: cx => {

@@ -221,7 +221,7 @@ func smCheckRasterPropsAndEnvironments(t *testing.T) {
 			}
 		}
 	}
-	if props != 80 || envs != 13 {
+	if props != 180 || envs != 13 {
 		t.Errorf("got %d props and %d environments", props, envs)
 	}
 }

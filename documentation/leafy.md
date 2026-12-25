@@ -53,7 +53,7 @@ both the outbreak and recovery.
 
 ## Runtime and persistence
 
-- Existing local Three.js 0.187.0, loaded only with the widget. Botanical leaf textures on eight curved
+- Existing local Three.js 0.188.0, loaded only with the widget. Botanical leaf textures on eight curved
   mesh variations, tapered stems, ceramic pot, moss, tendrils and seasonal flowers.
   Fruity light uses ivory ceramic; dark themes use graphite.
 - One transparent canvas inside the workspace, above icons/widgets and below windows. The canvas

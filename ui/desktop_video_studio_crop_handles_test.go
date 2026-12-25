@@ -44,6 +44,7 @@ require('./js/desktop/apps/video-studio-keyframe-edit.js');
 require('./js/desktop/apps/video-studio-picture.js');
 require('./js/desktop/apps/video-studio-inspector.js');
 require('./js/desktop/apps/video-studio-core.js');
+require('./js/desktop/apps/video-studio-fields.js');
 require('./js/desktop/apps/video-studio-stage.js');
 const P = window.VideoStudioParts;
 const near = (a, b, message) => assert(Math.abs(a - b) < 1e-9, message + ': ' + a + ' vs ' + b);
@@ -113,6 +114,24 @@ untouched(P.cropDrag(BETWEEN, false, false, 'w', 0.05, 0.3), ['t', 'r', 'b'], 't
 untouched(P.cropDrag(BETWEEN, false, false, 'e', -0.02, 0.3), ['l', 't', 'b'], 'the right handle');
 untouched(P.cropDrag(BETWEEN, false, false, 'n', 0.3, 0.02), ['l', 'r', 'b'], 'the top handle');
 untouched(P.cropDrag(BETWEEN, false, false, 'se', -0.02, -0.02), ['l', 't'], 'the bottom right corner');
+
+// The box of a clip on the picture (movedBox, scaledBox): a move holds on to the middle and to visible guide lines, and
+// Alt (snap: false) lets go. A corner keeps the shape and the opposite corner; Ctrl keeps the centre, Shift frees both
+// sides.
+const small = {x: 0.1, y: 0.1, width: 0.4, height: 0.4}, view = {w: 1000, h: 500, turn: 0}, far = {snap: false, places: [0.5]};
+let box = P.movedBox(small, 0.205, 0.02, {snap: true, places: [0.5]});
+near(box.box.x, 0.3, 'the middle holds'); assert.equal(box.x, 0.5); assert.equal(box.y, null); near(box.box.y, 0.12, 'the other axis runs freely');
+near(P.movedBox(small, 0.205, 0.02, far).box.x, 0.305, 'without snapping'); assert.equal(P.movedBox(small, 0.205, 0.02, far).x, null);
+box = P.movedBox(small, -0.045, 0, {snap: true, places: [0.5, 0.05, 0.95]});
+near(box.box.x, 0.05, 'an edge holds on to the safe area'); assert.equal(box.x, 0.05);
+box = P.scaledBox(small, 'se', 100, 50, view, far).box;
+near(box.width / box.height, 1, 'a corner keeps the shape'); near(box.width, 0.5, 'and follows the pointer'); near(box.x, 0.1, 'the opposite corner stays');
+box = P.scaledBox(small, 'nw', 40, 20, view, Object.assign({centre: true}, far)).box;
+near(box.x + box.width / 2, 0.3, 'Ctrl keeps the centre'); near(box.width, 0.32, 'and works on both sides');
+box = P.scaledBox(small, 'se', 100, -50, view, Object.assign({free: true}, far)).box;
+near(box.width, 0.5, 'Shift: the width alone'); near(box.height, 0.3, 'and the height alone');
+box = P.scaledBox(small, 'se', -5000, -5000, view, far).box;
+assert(box.width >= 0.03 - 1e-9 && box.height >= 0.03 - 1e-9, 'a box never vanishes');
 untouched(P.cropDrag(BETWEEN, false, false, 'move', 0, 0.01), ['l', 'r'], 'a vertical move');
 untouched(P.cropDrag(BETWEEN, false, false, 'move', 0.01, 0), ['t', 'b'], 'a horizontal move');
 untouched(P.cropDrag(BETWEEN, true, false, 'w', 0.05, 0), ['l', 't', 'b'], 'the screen left handle of a flipped picture moves the source right side');

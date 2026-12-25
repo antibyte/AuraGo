@@ -1,0 +1,59 @@
+{
+  "pinout": "avr_updi_6",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 1,
+        "power": 1,
+        "nc": 3,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "UPDI",
+          "type": "data",
+          "ref": "Microchip, 100-mil 6-pin UPDI connector diagram"
+        },
+        {
+          "number": "2",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Microchip, 100-mil 6-pin UPDI connector diagram"
+        },
+        {
+          "number": "3",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Microchip, 100-mil 6-pin UPDI connector diagram"
+        },
+        {
+          "number": "5",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Microchip, 100-mil 6-pin UPDI connector diagram"
+        },
+        {
+          "number": "6",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Microchip, 100-mil 6-pin UPDI connector diagram"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Debug header",
+          "ref": "Microchip, 100-mil 6-pin UPDI connector diagram"
+        },
+        {
+          "param": "interface",
+          "text": "UPDI",
+          "ref": "Microchip, 100-mil 6-pin UPDI connector diagram"
+        }
+      ]
+    }
+  ]
+}

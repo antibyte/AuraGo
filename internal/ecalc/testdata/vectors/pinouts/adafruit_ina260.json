@@ -1,0 +1,59 @@
+{
+  "pinout": "adafruit_ina260",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 5,
+        "ground": 1,
+        "signal": 3,
+        "data": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VIN",
+          "type": "power",
+          "ref": "Adafruit INA260, EAGLE board layout and signal assignments"
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Adafruit INA260, EAGLE board layout and signal assignments"
+        },
+        {
+          "number": "5",
+          "name": "ALERT",
+          "type": "signal",
+          "ref": "Adafruit INA260, EAGLE board layout and signal assignments"
+        },
+        {
+          "number": "9",
+          "name": "IN+",
+          "type": "power",
+          "ref": "Adafruit INA260, EAGLE board layout and signal assignments"
+        },
+        {
+          "number": "10",
+          "name": "IN-",
+          "type": "power",
+          "ref": "Adafruit INA260, EAGLE board layout and signal assignments"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Current and power monitor",
+          "ref": "Adafruit INA260, EAGLE board layout and signal assignments"
+        },
+        {
+          "param": "interface",
+          "text": "I²C",
+          "ref": "Adafruit INA260, EAGLE board layout and signal assignments"
+        }
+      ]
+    }
+  ]
+}

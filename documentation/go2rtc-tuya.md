@@ -6,7 +6,7 @@ Open **Configuration → go2rtc → Tuya accounts**, or **Network Cameras → Tu
 
 - **Tuya Smart:** select the account's region, enter its email and password, and save. **Check saved account** or **Find cameras** lists supported cameras, including shared cameras returned by Tuya. A partial search is explicitly marked incomplete.
 - **Tuya Cloud:** create and link a project in the Tuya Developer Platform, authorize **IoT Video Live Stream**, then enter its region, client ID, client secret and UID. Add each camera using its device ID. Cloud projects do not use the Smart account discovery endpoint.
-- Direct Smart login in the pinned go2rtc 1.10.0 does not support Smart Life accounts. Use the Cloud project method for those accounts; AuraGo never removes or re-pairs devices automatically.
+- Direct Smart login in the pinned go2rtc 1.11.0 does not support Smart Life accounts. Use the Cloud project method for those accounts; AuraGo never removes or re-pairs devices automatically.
 - Regions are selected explicitly. Smart and Cloud use separate fixed endpoint tables; the application does not try credentials against other regions.
 
 Choose **HD** as the main stream and **SD** as the optional substream. Test each selected quality before adding a camera. If HD fails, **Use SD** changes the selection explicitly and removes the duplicate substream. Some cameras do not offer HD through Tuya WebRTC. A successful probe verifies a JPEG frame and reports its dimensions and codecs; these are the bounded test image's dimensions, not a claim about the camera's maximum resolution.
@@ -37,4 +37,4 @@ Local regression coverage uses private HTTP/Docker fixtures, real JPEGs and the 
 
 Real Tuya login, camera interoperability, simultaneous HD/SD use, battery behavior and audible talk require a separately enabled device acceptance test. No production instance is restarted by the local tests.
 
-References: [go2rtc 1.10.0 Tuya](https://github.com/AlexxIT/go2rtc/blob/v1.10.0/internal/tuya/README.md), [Tuya regional endpoints](https://developer.tuya.com/en/docs/iot/api-request?id=Ka4a8uuo1j4t4).
+References: [go2rtc 1.11.0 Tuya](https://github.com/AlexxIT/go2rtc/blob/v1.11.0/internal/tuya/README.md), [Tuya regional endpoints](https://developer.tuya.com/en/docs/iot/api-request?id=Ka4a8uuo1j4t4).

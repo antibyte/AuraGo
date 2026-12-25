@@ -297,7 +297,7 @@
 
     // stripLine(text, inBlock) -> {code, inBlock}: the line without comments; strings become "" so that their
     // content cannot look like code.
-    function stripLine(text, inBlock) {
+    function stripLine(text, inBlock, onString) {
         const source = String(text == null ? '' : text);
         let out = '';
         let block = !!inBlock;
@@ -320,6 +320,7 @@
                             j += 2;
                             continue;
                         }
+                        if (onString) onString(source.slice(i + 1, j).replace(/""/g, '"'));
                         j++;
                         break;
                     }
@@ -341,6 +342,33 @@
             i++;
         }
         return { code: out, inBlock: block };
+    }
+
+    // Match the compiler's string boundaries without treating disabled
+    // loaders or strings embedded in an example as asset dependencies.
+    function eachString(text, visit) {
+        let block = false;
+        for (const line of text.split(/\r\n?|\n/)) block = stripLine(line, block, visit).inBlock;
+    }
+
+    // A loader is an executable statement. Find the last safe line break
+    // before the cursor, but keep the file's mandatory preamble first.
+    function statementBoundary(doc, wanted) {
+        let header = true, directive = false, block = false, continued = false, depth = 0, safe = 0;
+        for (let n = 1; n <= doc.lines && (header || n <= wanted); n++) {
+            const text = doc.line(n).text;
+            const line = stripLine(text, block);
+            if (!continued) {
+                directive = header && (/^\s*(?:Option|Import)\b/i.test(line.code) ||
+                    (n === 1 && /^\s*'\$DIALECT\b/i.test(text)));
+                if (line.code.trim() && !directive) header = false;
+            }
+            block = line.inBlock;
+            depth = Math.max(0, depth + parenDelta(line.code));
+            continued = block || depth > 0 || CONT_RE.test(line.code);
+            if (!continued && (n <= wanted || directive)) safe = n;
+        }
+        return safe;
     }
 
     function parenDelta(code) {
@@ -681,7 +709,7 @@
     }
 
     IDE.lang = {
-        support,
+        support, eachString, statementBoundary,
         internal: { createParser, wordSets, stripLine, stepLine, lineIndent, foldEnd, arraySource, initialScan: () => INITIAL_SCAN }
     };
 })();
@@ -1282,7 +1310,7 @@
     const WASBAS_WORDS = {
         keywords: 'AddHandler|AddressOf|And|AndAlso|As|Async|Await|ByRef|ByVal|Call|Case|Catch|Class|Const|Continue|CType|Data|Delegate|Dim|DirectCast|Do|Else|ElseIf|End|Enum|Eqv|Erase|Event|Exit|False|Finally|For|Function|GoSub|GoTo|If|Imp|Implements|Import|Inherits|Input|Interface|Is|IsNot|Iterator|Let|Line|LineInput|Loop|Me|Mod|MyBase|Namespace|New|Next|Not|Nothing|On|Operator|Option|Optional|Or|OrElse|Preserve|Print|Property|RaiseEvent|Read|ReDim|RemoveHandler|Restore|Return|Select|Shared|Static|Step|Stop|Sub|Then|Throw|To|True|Try|TryCast|Type|TypeOf|Until|Using|Wend|While|With|Xor|Yield'.split('|'),
         types: 'Boolean|Byte|Char|Date|Decimal|Double|Integer|Long|SByte|Short|Single|String|UInteger|ULong|UShort'.split('|'),
-        builtins: 'Len|Mid|Mid$|Left|Left$|Right|Right$|InStr|UCase|UCase$|LCase|LCase$|Trim|Trim$|LTrim|LTrim$|RTrim|RTrim$|Str|Str$|Val|Chr|Chr$|Asc|String|String$|Space|Space$|Replace|Split|Join|Format|Abs|Sgn|Int|Fix|CInt|CLng|CSng|CDbl|Sqr|Sin|Cos|Tan|Atn|Exp|Log|Rnd|Randomize|Min|Max|Print|Input|LineInput|InKey|InKey$|Sleep|Cls|Locate|Color|Width|Timer|End|Stop|CopyArray|LBound|UBound|ReDim|Erase|Data|Read|Restore|CRLF|LF|TAB|QUOTE|Screen|ScreenWidth|ScreenHeight|PSet|Line|Rect|Circle|Ellipse|Triangle|LineWidth|SetAlpha|SetBlend|TextSize|DrawText|Camera|CameraOff|LoadImage|CreateImage|FreeImage|ImageWidth|ImageHeight|SetFrames|DrawImage|DrawSprite|SetPixel|GetPixel|Flip|SetFPS|DeltaTime|FixedStep|Millisecs|RGB|KeyDown|KeyHit|MouseX|MouseY|MouseZ|MouseDown|MouseHit|JoyCount|JoyDown|JoyAxis|TouchCount|TouchX|TouchY|KEY_ESCAPE|KEY_1|KEY_2|KEY_3|KEY_4|KEY_5|KEY_6|KEY_7|KEY_8|KEY_9|KEY_0|KEY_MINUS|KEY_EQUALS|KEY_BACKSPACE|KEY_TAB|KEY_Q|KEY_W|KEY_E|KEY_R|KEY_T|KEY_Y|KEY_U|KEY_I|KEY_O|KEY_P|KEY_LBRACKET|KEY_RBRACKET|KEY_ENTER|KEY_CTRL|KEY_A|KEY_S|KEY_D|KEY_F|KEY_G|KEY_H|KEY_J|KEY_K|KEY_L|KEY_SEMICOLON|KEY_APOSTROPHE|KEY_GRAVE|KEY_SHIFT|KEY_BACKSLASH|KEY_Z|KEY_X|KEY_C|KEY_V|KEY_B|KEY_N|KEY_M|KEY_COMMA|KEY_PERIOD|KEY_SLASH|KEY_RSHIFT|KEY_ALT|KEY_SPACE|KEY_F1|KEY_F2|KEY_F3|KEY_F4|KEY_F5|KEY_F6|KEY_F7|KEY_F8|KEY_F9|KEY_F10|KEY_F11|KEY_F12|KEY_RCTRL|KEY_RALT|KEY_HOME|KEY_UP|KEY_PGUP|KEY_LEFT|KEY_RIGHT|KEY_END|KEY_DOWN|KEY_PGDN|KEY_INSERT|KEY_DELETE|LoadSound|PlaySound|StopSound|FreeSound|Sound|Beep|RenderWorld|WorldClearColor|WorldFog|WorldFogDensity|WorldSky|WorldSun|WorldEnvironment|WorldShadows|WorldExposure|WorldBloom|ClearWorld|CreateCamera|CameraFOV|CameraRange|CameraOrtho|CameraPick|PickedEntity|PickedX|PickedY|PickedZ|CameraProject|ProjectedX|ProjectedY|CreatePivot|CreateCube|CreateSphere|CreateCylinder|CreateCone|CreatePlane|CreateTorus|CreateMesh|AddVertex|AddTriangle|VertexColor|LoadMesh|FindChild|CopyEntity|FreeEntity|PositionEntity|MoveEntity|TranslateEntity|RotateEntity|TurnEntity|ScaleEntity|PointEntity|LookAt|EntityParent|ShowEntity|HideEntity|EntityX|EntityY|EntityZ|EntityPitch|EntityYaw|EntityRoll|EntityDistance|EntityPickable|EntityColor|EntityPBR|EntityEmissive|EntityAlpha|EntityWireframe|EntityFlat|EntityShadow|EntityTexture|LoadTexture|CreateTexture|TextureRepeat|FreeTexture|CreateLight|LightColor|LightRange|LightCone|LightShadow|CreateEmitter|EmitterRate|EmitterMotion|EmitterLook|EmitBurst|CreatePoints|AddPoint|Animate|AnimationCount|PhysicsGravity|AddBody|RemoveBody|BodyMaterial|BodyDamping|ApplyImpulse|SetVelocity|VelocityX|VelocityY|VelocityZ|BodySleeping|PhysicsStep|CollisionCount|CollisionA|CollisionB|CollisionSpeed|EmitSound|SoundListener|LoopSound|SoundLevel|MicLevel|SIMDActive|GuiAdd|GuiSet|GuiGet|GuiEvent|JsonValid|JsonError|JsonType|JsonHas|JsonGet|JsonValue|JsonCount|JsonKey|JsonSet|JsonRemove|JsonQuote|JsonPretty|JsonCompact|XmlValid|XmlError|XmlName|XmlText|XmlAttr|XmlCount|XmlChild|XmlGet|XmlSetText|XmlSetAttr|XmlEscape|UrlEncode|UrlDecode|HttpGet|HttpPost|HttpRequest|HttpStatus|HttpBody|HttpHeader|SocketOpen|SocketSend|SocketAvailable|SocketReceive|NetState|NetError|NetClose|FrameWidth|FrameHeight|FrameCount|DrawSpriteQuad|SynthPatch|SynthEnvelope|SynthFilter|SynthEffect|SynthNote|SynthStop|MidiMessage|LoadMidi|LoadMod|ModRow|ModOrder|LoadBfxr|Bfxr|SoundPlaying|SoundPosition|SoundDuration|Speak|Speaking|StopSpeech|SpeechVoice|HostCan|HostMode|HostVersion|HostState|HostResult|HostError|HostClose|AgentAsk|Decide|FileRead|FileWrite|FileAppend|FileExists|FileList|FileDelete|FolderCreate|FileReadBytes|FileWriteBytes|DbOpen|DbClose|DbCreateTable|DbInsert|DbSelect|DbUpdate|DbDelete|DbQuery|DocxCreate|XlsxCreate|PdfCreate|ServerCall|ServerUser|ServerRole|ServiceRequest|ServiceSocketOpen|ServiceSocketSend|ServiceSocketReceive|ServiceSocketClose|ChannelOpen|ChannelSend|ChannelReceive|ChannelBroadcast|ChannelClose|MicRequest|MicOn|MicOff|MicRecord|MicStart|MicStop|MicUtterance|CamRequest|CamOn|CamOff|CamImage|CamFrame|CamSnapshot|CamWidth|CamHeight|AiWait|AiReady|AiProgress|AiContext|Narrate|Narrating|NarrationLevel|StopNarrating|SpeechSound|NarratorWait|NarratorReady|NarratorProgress|NarratorVoices|NarratorVoice|NarratorLanguage|CByte|CSByte|CShort|CUShort|Point|Eof|Lof|FreeFile|SaveData|LoadData|DeleteData|Erl'.split('|')
+        builtins: 'Len|Mid|Mid$|Left|Left$|Right|Right$|InStr|UCase|UCase$|LCase|LCase$|Trim|Trim$|LTrim|LTrim$|RTrim|RTrim$|Str|Str$|Val|Chr|Chr$|Asc|String|String$|Space|Space$|Replace|Split|Join|Format|Abs|Sgn|Int|Fix|CInt|CLng|CSng|CDbl|Sqr|Sin|Cos|Tan|Atn|Exp|Log|Rnd|Randomize|Min|Max|Print|Input|LineInput|InKey|InKey$|Sleep|Cls|Locate|Color|Width|Timer|End|Stop|CopyArray|LBound|UBound|ReDim|Erase|Data|Read|Restore|CRLF|LF|TAB|QUOTE|Screen|ScreenWidth|ScreenHeight|PSet|Line|Rect|Circle|Ellipse|Triangle|LineWidth|SetAlpha|SetBlend|TextSize|DrawText|Camera|CameraOff|LoadImage|CreateImage|FreeImage|ImageWidth|ImageHeight|SetFrames|DrawImage|DrawSprite|SetPixel|GetPixel|Flip|SetFPS|DeltaTime|FixedStep|Millisecs|RGB|KeyDown|KeyHit|MouseX|MouseY|MouseZ|MouseDown|MouseHit|JoyCount|JoyDown|JoyAxis|TouchCount|TouchX|TouchY|KEY_ESCAPE|KEY_1|KEY_2|KEY_3|KEY_4|KEY_5|KEY_6|KEY_7|KEY_8|KEY_9|KEY_0|KEY_MINUS|KEY_EQUALS|KEY_BACKSPACE|KEY_TAB|KEY_Q|KEY_W|KEY_E|KEY_R|KEY_T|KEY_Y|KEY_U|KEY_I|KEY_O|KEY_P|KEY_LBRACKET|KEY_RBRACKET|KEY_ENTER|KEY_CTRL|KEY_A|KEY_S|KEY_D|KEY_F|KEY_G|KEY_H|KEY_J|KEY_K|KEY_L|KEY_SEMICOLON|KEY_APOSTROPHE|KEY_GRAVE|KEY_SHIFT|KEY_BACKSLASH|KEY_Z|KEY_X|KEY_C|KEY_V|KEY_B|KEY_N|KEY_M|KEY_COMMA|KEY_PERIOD|KEY_SLASH|KEY_RSHIFT|KEY_ALT|KEY_SPACE|KEY_F1|KEY_F2|KEY_F3|KEY_F4|KEY_F5|KEY_F6|KEY_F7|KEY_F8|KEY_F9|KEY_F10|KEY_F11|KEY_F12|KEY_RCTRL|KEY_RALT|KEY_HOME|KEY_UP|KEY_PGUP|KEY_LEFT|KEY_RIGHT|KEY_END|KEY_DOWN|KEY_PGDN|KEY_INSERT|KEY_DELETE|LoadSound|PlaySound|StopSound|FreeSound|Sound|Beep|RenderWorld|WorldClearColor|WorldFog|WorldFogDensity|WorldSky|WorldSun|WorldEnvironment|WorldShadows|WorldExposure|WorldBloom|ClearWorld|CreateCamera|CameraFOV|CameraRange|CameraOrtho|CameraPick|PickedEntity|PickedX|PickedY|PickedZ|CameraProject|ProjectedX|ProjectedY|CreatePivot|CreateCube|CreateSphere|CreateCylinder|CreateCone|CreatePlane|CreateTorus|CreateMesh|AddVertex|AddTriangle|VertexColor|LoadMesh|FindChild|CopyEntity|FreeEntity|PositionEntity|MoveEntity|TranslateEntity|RotateEntity|TurnEntity|ScaleEntity|PointEntity|LookAt|EntityParent|ShowEntity|HideEntity|EntityX|EntityY|EntityZ|EntityPitch|EntityYaw|EntityRoll|EntityDistance|EntityPickable|EntityColor|EntityPBR|EntityEmissive|EntityAlpha|EntityWireframe|EntityFlat|EntityShadow|EntityTexture|LoadTexture|CreateTexture|TextureRepeat|FreeTexture|CreateLight|LightColor|LightRange|LightCone|LightShadow|CreateEmitter|EmitterRate|EmitterMotion|EmitterLook|EmitBurst|CreatePoints|AddPoint|Animate|AnimationCount|PhysicsGravity|AddBody|RemoveBody|BodyMaterial|BodyDamping|ApplyImpulse|SetVelocity|VelocityX|VelocityY|VelocityZ|BodySleeping|PhysicsStep|CollisionCount|CollisionA|CollisionB|CollisionSpeed|EmitSound|SoundListener|LoopSound|SoundLevel|MicLevel|SIMDActive|GuiAdd|GuiSet|GuiGet|GuiEvent|JsonValid|JsonError|JsonType|JsonHas|JsonGet|JsonValue|JsonCount|JsonKey|JsonSet|JsonRemove|JsonQuote|JsonPretty|JsonCompact|XmlValid|XmlError|XmlName|XmlText|XmlAttr|XmlCount|XmlChild|XmlGet|XmlSetText|XmlSetAttr|XmlEscape|UrlEncode|UrlDecode|HttpGet|HttpPost|HttpRequest|HttpStatus|HttpBody|HttpHeader|SocketOpen|SocketSend|SocketAvailable|SocketReceive|NetState|NetError|NetClose|FrameWidth|FrameHeight|FrameCount|DrawSpriteQuad|SynthPatch|SynthEnvelope|SynthFilter|SynthEffect|SynthNote|SynthStop|MidiMessage|LoadMidi|LoadMod|ModRow|ModOrder|LoadBfxr|Bfxr|SoundPlaying|SoundPosition|SoundDuration|Speak|Speaking|StopSpeech|SpeechVoice|HostCan|HostMode|HostVersion|HostState|HostResult|HostError|HostClose|AgentAsk|Decide|FileRead|FileWrite|FileAppend|FileExists|FileList|FileDelete|FolderCreate|FileReadBytes|FileWriteBytes|DbOpen|DbClose|DbCreateTable|DbInsert|DbSelect|DbUpdate|DbDelete|DbQuery|DocxCreate|XlsxCreate|PdfCreate|ServerCall|ServerUser|ServerRole|ServiceRequest|ServiceSocketOpen|ServiceSocketSend|ServiceSocketReceive|ServiceSocketClose|ChannelOpen|ChannelSend|ChannelReceive|ChannelBroadcast|ChannelClose|MicRequest|MicOn|MicOff|MicRecord|MicStart|MicStop|MicUtterance|CamRequest|CamOn|CamOff|CamImage|CamFrame|CamSnapshot|CamWidth|CamHeight|AiWait|AiReady|AiProgress|AiContext|Narrate|Narrating|NarrationLevel|StopNarrating|SpeechSound|NarratorWait|NarratorReady|NarratorProgress|NarratorVoices|NarratorVoice|NarratorLanguage|AnimationName|PlayAnimation|AnimationPlaying|CByte|CSByte|CShort|CUShort|Point|Eof|Lof|FreeFile|SaveData|LoadData|DeleteData|Erl'.split('|')
     };
 
 ;

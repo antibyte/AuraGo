@@ -14,12 +14,17 @@ Production order (from repository root, using the installed Blender executable):
 
 1. Run Blender headless with `--python assets/game-maker-worlds/build.py`.
 2. Run `render_review.py` to inspect the exported GLBs, not the authoring meshes.
-3. Run `render_sprites.py` for the native-resolution maritime frames.
-4. Run `build_isometric.py`, then `render_sprites.py -- --source
-   assets/game-maker-worlds/production/isometric-glb --views isometric`.
-5. Run `python assets/game-maker-worlds/pack_sprites.py --view top`, then `side`
-   and `isometric`. Packing quantizes colors without dithering and adds a
-   one-pixel silhouette outline; it never resizes individual animation frames.
+3. If the isometric source models changed, run `build_isometric.py` in Blender.
+4. With the root npm dependencies installed, run
+   `node assets/game-maker-worlds/render-pixels.mjs`. It loads the runtime
+   maritime models and the local isometric GLBs, samples their animation tracks,
+   projects sockets and rasterizes indexed frames on the CPU. The camera fits
+   the entire movement once. The intermediates stay in `production/sprites/baked/`.
+   Positional motif IDs limit a review render to those motifs.
+5. Run `python assets/game-maker-worlds/pack_sprites.py --view top --baked`,
+   then repeat for `side` and `isometric`. Use `--out <draft>` for review.
+   Run `python assets/game-maker-worlds/register_packs.py` after publication.
+   The older Blender sprite path without `--baked` targets 1.0.0.
 6. Run `python assets/game-maker-worlds/verify.py`. Reports and contact sheets go
    under ignored `reports/game-maker-worlds/`, not the delivered resources.
 

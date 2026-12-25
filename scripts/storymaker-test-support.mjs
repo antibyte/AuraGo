@@ -148,20 +148,25 @@ export function realmGlobals(extra = {}) {
 // The part lists are final from the first task; a source file that a later task creates is simply not loaded yet. The
 // static guard (10-static-guards.mjs) fails the suite when a listed file is missing, so a typo cannot hide here.
 const present = files => files.filter(f => fs.existsSync(path.join(root, f)));
-const joined = files => present(files).map(f => '\n;\n/* ' + f + ' */\n' + read(f)).join('\n');
+const assemble = files => present(files).map(f => '\n;\n/* ' + f + ' */\n' + read(f)).join('\n');
+// Read the two immutable bundles before worker deadlines start. Each worker
+// still evaluates the source in its own fresh VM, including on slow disks.
+const playerText = assemble(storymakerPlayerParts);
+const hostText = assemble(storymakerHostParts);
 
 // loadParts(files, globals): runs the given source files, in order, in a fresh vm context.
 export function loadParts(files, globals = {}) {
     const g = realmGlobals(globals);
     const context = vm.createContext(g);
     vm.runInContext('globalThis.self = globalThis;', context);
-    vm.runInContext(joined(files), context, { filename: 'storymaker-parts.js' });
+    const source = files === storymakerPlayerParts ? playerText : files === storymakerHostParts ? hostText : assemble(files);
+    vm.runInContext(source, context, { filename: 'storymaker-parts.js' });
     return context;
 }
 
 export const loadPlayer = (globals = {}) => loadParts(storymakerPlayerParts, globals);
-export const playerSource = () => joined(storymakerPlayerParts);
-export const hostSource = () => joined(storymakerHostParts);
+export const playerSource = () => playerText;
+export const hostSource = () => hostText;
 
 // core(ctx): the StorymakerCore of a vm context.
 export const coreOf = context => context.StorymakerCore;

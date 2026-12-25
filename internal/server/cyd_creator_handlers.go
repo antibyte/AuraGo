@@ -43,6 +43,8 @@ func cydCreatorCoreRoutes(s *Server) []cydRoute {
 		{Method: http.MethodPost, Pattern: "projects/{id}/builds", Write: true, Handler: s.cydStartBuild},
 		{Method: http.MethodGet, Pattern: "projects/{id}/builds", Handler: s.cydListBuilds},
 		{Method: http.MethodGet, Pattern: "builds/{id}", Handler: s.cydGetBuild},
+		{Method: http.MethodPost, Pattern: "builds/{id}/retest", Write: true, Handler: s.cydRetest},
+		{Method: http.MethodGet, Pattern: "builds/{id}/simulate", Write: true, Handler: s.cydSimulate},
 		{Method: http.MethodPost, Pattern: "builds/{id}/cancel", Stop: true, Handler: s.cydCancelBuild},
 		{Method: http.MethodGet, Pattern: "builds/{id}/log", Handler: s.cydBuildLog},
 		{Method: http.MethodGet, Pattern: "builds/{id}/artifacts/{name}", Handler: s.cydArtifact},
@@ -107,6 +109,7 @@ func (s *Server) cydCapabilities(w http.ResponseWriter, r *http.Request, _ map[s
 	caps := s.CYDCreator.Capabilities(r.Context())
 	cfg := s.ConfigSnapshot()
 	caps.Enabled = cfg != nil && cfg.CYDCreator.Enabled
+	caps.SimulatorDisabled = cfg == nil || cfg.CYDCreator.SimulatorDisabled
 	caps.ReadOnly = cfg == nil || cfg.VirtualDesktop.ReadOnly
 	if raw, isBearer := bearerCredential(r.Header.Get("Authorization")); isBearer && !desktopTokenHasScope(s, raw, desktopScopeAdmin) {
 		caps.ReadOnly = true

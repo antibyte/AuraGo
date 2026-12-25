@@ -98,32 +98,40 @@
         if (!marker) return false;
         if (s.readonly) return readonlyNotice(s);
         closeMarkerPopover(s, false);
-        const uid = esc(s, s.id), io = inOut(s), canRange = io.in != null && io.out != null;
-        const colors = palette().map(color => `<label class="vs-swatch-option"><input type="radio" name="vs-marker-color-${uid}" value="${color}" ${marker.color === color ? 'checked' : ''}><span class="vs-swatch" style="--vs-swatch:var(--vs-label-${color})"></span><span>${label(s, 'color_' + color, color)}</span></label>`).join('');
+        const io = inOut(s), canRange = io.in != null && io.out != null;
+        let color = palette().includes(marker.color) ? marker.color : '';
+        const swatch = (value, key, fallback) => `<button type="button" class="vs-swatch" data-marker-color="${value}"${value ? ` style="--vs-swatch:var(--vs-label-${value})"` : ''} aria-pressed="${value === color}" title="${label(s, key, fallback)}" aria-label="${label(s, key, fallback)}"></button>`;
         const pop = document.createElement('form');
         pop.className = 'vs-marker-pop';
         pop.setAttribute('role', 'dialog');
         pop.setAttribute('aria-label', tr(s, 'marker', 'Marker'));
         pop.innerHTML = `<div class="vs-marker-head"><strong>${label(s, 'marker', 'Marker')}</strong><span class="vs-hint">${esc(s, Time().formatTime(marker.frame, s.project))}</span></div>`
             + `<label class="vs-field vs-field-wide"><span>${label(s, 'markerName', 'Name')}</span><input type="text" maxlength="120" data-marker-name value="${esc(s, marker.name || '')}"></label>`
-            + `<fieldset class="vs-marker-colors"><legend>${label(s, 'markerColor', 'Color')}</legend><label class="vs-swatch-option"><input type="radio" name="vs-marker-color-${uid}" value="" ${marker.color ? '' : 'checked'}><span class="vs-swatch"></span><span>${label(s, 'markerNoColor', 'No color')}</span></label>${colors}</fieldset>`
-            + `<label class="vs-field vs-field-wide"><span>${label(s, 'markerNote', 'Note')}</span><textarea rows="3" maxlength="2000" data-marker-note>${esc(s, marker.note || '')}</textarea></label>`
-            + `<div class="vs-field-row"><label class="vs-field"><span>${label(s, 'duration', 'Duration')}</span><input type="text" inputmode="decimal" spellcheck="false" data-marker-duration value="${esc(s, Time().formatTime(marker.duration || 0, s.project))}"></label></div>`
-            + `<p class="vs-hint">${label(s, 'timeHint', 'Enter seconds (4,5) or minutes:seconds (1:04.5).')}</p>`
-            + `<div class="vs-marker-actions"><button type="button" class="vs-chip-button" data-marker-range ${canRange ? '' : 'disabled'} title="${label(s, 'markerNeedsRange', 'Set the in and out points first.')}">${label(s, 'markerRange', 'Range from in/out')}</button><button type="button" class="vs-chip-button vs-danger" data-marker-delete>${label(s, 'markerDelete', 'Delete marker')}</button><span class="vs-spacer"></span><button type="button" class="vs-chip-button" data-marker-cancel>${label(s, 'cancel', 'Cancel')}</button><button type="submit" class="vs-primary">${label(s, 'apply', 'Apply')}</button></div>`;
+            + `<div class="vs-swatches" role="group" aria-label="${label(s, 'markerColor', 'Color')}">${swatch('', 'markerNoColor', 'No color')}${palette().map(value => swatch(value, 'color_' + value, value)).join('')}</div>`
+            + `<label class="vs-field vs-field-wide"><span>${label(s, 'markerNote', 'Note')}</span><textarea rows="2" maxlength="2000" data-marker-note>${esc(s, marker.note || '')}</textarea></label>`
+            + `<div class="vs-field-row"><label class="vs-field"><span>${label(s, 'duration', 'Duration')}</span><input type="text" inputmode="decimal" spellcheck="false" data-marker-duration title="${label(s, 'timeHint', 'Enter seconds (4,5) or minutes:seconds (1:04.5).')}" value="${esc(s, Time().formatTime(marker.duration || 0, s.project))}"></label>`
+            + `<button type="button" class="vs-button" data-marker-range ${canRange ? '' : `disabled title="${label(s, 'markerNeedsRange', 'Set the in and out points first.')}"`}>${label(s, 'markerRange', 'Range from in/out')}</button></div>`
+            + `<div class="vs-marker-actions"><button type="button" class="vs-icon-button vs-danger" data-marker-delete title="${label(s, 'markerDelete', 'Delete marker')}" aria-label="${label(s, 'markerDelete', 'Delete marker')}">${window.VideoStudioIcons.svg('trash', 16)}</button><button type="button" class="vs-button" data-marker-cancel>${label(s, 'cancel', 'Cancel')}</button><button type="submit" class="vs-primary">${label(s, 'apply', 'Apply')}</button></div>`;
         const abort = new AbortController(), signal = abort.signal;
         s.app.append(pop);
         const box = s.app.getBoundingClientRect(), place = point || pointOfPlayhead(s);
         pop.style.left = clamp(place.x - box.left, 4, Math.max(4, box.width - pop.offsetWidth - 4)) + 'px';
-        pop.style.top = clamp(place.y - box.top + 6, 4, Math.max(4, box.height - pop.offsetHeight - 4)) + 'px';
+        // Below the flag, or above the ruler where the window ends: the flag stays in view.
+        const y = place.y - box.top, above = y - pop.offsetHeight - 36, room = box.height - pop.offsetHeight - 4;
+        pop.style.top = (y + 6 > room && above >= 4 ? above : clamp(y + 6, 4, Math.max(4, room))) + 'px';
         s.markerPop = { el: pop, id, abort };
         pop.addEventListener('submit', event => {
             event.preventDefault();
             const duration = Time().parseTime(pop.querySelector('[data-marker-duration]').value, s.project);
             if (duration == null) { showNotice(s, 'invalidTime', 'Enter a time like 4,5 or 1:04.5.', true); return; }
-            const checked = pop.querySelector('input[type="radio"]:checked'), current = markerById(s, id);
-            const fields = { duration, name: pop.querySelector('[data-marker-name]').value, color: checked ? checked.value : '', note: pop.querySelector('[data-marker-note]').value };
+            const current = markerById(s, id), fields = { duration, name: pop.querySelector('[data-marker-name]').value, color, note: pop.querySelector('[data-marker-note]').value };
             if (!current || sameFields(current, fields) || updateMarker(s, id, fields)) closeMarkerPopover(s, true);
+        }, { signal });
+        pop.querySelector('.vs-swatches').addEventListener('click', event => {
+            const button = event.target.closest('[data-marker-color]');
+            if (!button) return;
+            color = button.dataset.markerColor;
+            pop.querySelectorAll('[data-marker-color]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
         }, { signal });
         pop.querySelector('[data-marker-cancel]').addEventListener('click', () => closeMarkerPopover(s, true), { signal });
         pop.querySelector('[data-marker-delete]').addEventListener('click', () => { closeMarkerPopover(s, true); deleteMarker(s, id); }, { signal });
@@ -155,7 +163,13 @@
         if (!marker) return null;
         const ro = !!s.readonly, io = inOut(s), point = { x, y };
         const items = [
-            { label: tr(s, 'markerGoTo', 'Go to marker'), run: () => jumpToMarker(s, id) },
+            { title: `${marker.name || tr(s, 'marker', 'Marker')}, ${Time().formatTime(marker.frame, s.project)}` },
+            {
+                label: tr(s, 'markerColor', 'Color'), disabled: ro,
+                choices: [''].concat(palette()).map(value => ({ label: value ? tr(s, 'color_' + value, value) : tr(s, 'markerNoColor', 'No color'), color: value ? `var(--vs-label-${value})` : '', checked: (marker.color || '') === value, run: () => { if ((marker.color || '') !== value) updateMarker(s, id, { color: value }); } }))
+            },
+            { separator: true },
+            { label: tr(s, 'markerGoTo', 'Go to marker'), icon: 'marker', run: () => jumpToMarker(s, id) },
             { label: tr(s, 'markerEdit', 'Edit marker…'), disabled: ro, run: () => openMarkerPopover(s, id, point) },
             { label: tr(s, 'markerMoveHere', 'Move to playhead'), disabled: ro, run: () => moveMarkerToPlayhead(s, id) },
             { label: tr(s, 'markerRange', 'Range from in/out'), disabled: ro || io.in == null || io.out == null, run: () => markerRangeFromInOut(s, id) },

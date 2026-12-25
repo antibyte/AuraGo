@@ -744,6 +744,10 @@
       requires: [], vendor: [],
       runtime: [{ file: 'tts.js', realOnly: false }],
     },
+    wb_fx: {
+      requires: [], vendor: [],
+      runtime: [{ file: 'effects.js', realOnly: false }],
+    },
     wb_g3d: {
       requires: [],
       vendor: [

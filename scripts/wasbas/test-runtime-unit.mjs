@@ -700,12 +700,12 @@ check('wb_gui uses per-run names, string properties, radio groups and determinis
   assert.equal(add('Timer', 'Early'), 5);
   assert.equal(add('form', 'Main'), 0);
   assert.equal(get('main', 'theme'), 'VB6');
-  for (const id of ['AuraGoDark', 'AuraGoLight', 'iOS', 'Futuristic', 'GlossyBlack', 'Glass']) {
+  for (const id of ['AuraGoDark', 'AuraGoLight', 'iOS', 'Futuristic', 'GlossyBlack', 'Glass', 'Ubuntu', 'Amiga']) {
     assert.equal(set('main', 'Theme', id.toLowerCase()), 0);
     assert.equal(get('Main', 'Theme'), id);
   }
   assert.equal(set('Main', 'Theme', 'unknown'), 5);
-  assert.equal(get('Main', 'Theme'), 'Glass');
+  assert.equal(get('Main', 'Theme'), 'Amiga');
   assert.equal(add('Form', 'Other'), 0);
   assert.equal(get('Main', 'Active'), '0');
   assert.equal(get('Other', 'Active'), '1');
@@ -943,13 +943,14 @@ check('gfx-webgl: createGfxDevice falls back to the 2D device on a fresh canvas 
     assert.deepEqual(canvas.asked, ['webgl2'], mode);
     assert.ok(got.canvas !== canvas && canvas.replacedBy === got.canvas, mode + ': a fresh canvas takes its place');
     assert.equal(got.canvas.attrs.class, 'wb-canvas', mode + ': with the same attributes');
-    assert.deepEqual(Object.keys(got.device).sort(), Object.keys(webgl.device).filter((k) => !EXTERNAL_HOOKS.includes(k)).sort(), mode + ': the same 24 methods besides the external hooks');
+    assert.deepEqual(Object.keys(got.device).sort(), Object.keys(webgl.device).filter((k) => !EXTERNAL_HOOKS.includes(k)).sort(), mode + ': the same methods besides the external hooks');
   }
   const { canvas } = fakeGLCanvas(false);
   const plain = R.createGfxDevice(canvas, '2d');
   assert.ok(plain.kind === '2d' && plain.canvas === canvas && canvas.replacedBy === null, 'mode 2d keeps the canvas');
   assert.deepEqual(canvas.asked, ['2d']);
-  assert.equal(Object.keys(plain.device).length, 24);
+  assert.equal(Object.keys(plain.device).length, 25);
+  assert.equal(typeof plain.device.effect, 'function');
 });
 
 check('gfx-webgl: endExternal restores program, vertex array, buffer, back buffer and blending after foreign GL calls; drawLayer draws at once (P6 C1)', () => {

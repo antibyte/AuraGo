@@ -602,6 +602,7 @@ func homepageStudioNodeSources(t *testing.T) string {
 	sources := map[string]string{
 		"main":     readDesktopAssetText(t, "js/desktop/apps/homepage-studio.js"),
 		"sites":    readDesktopAssetText(t, "js/desktop/apps/homepage-studio-sites.js"),
+		"designs":  readDesktopAssetText(t, "js/desktop/apps/homepage-studio-designs.js"),
 		"preview":  readDesktopAssetText(t, "js/desktop/apps/homepage-studio-preview.js"),
 		"annotate": readDesktopAssetText(t, "js/desktop/apps/homepage-studio-annotate.js"),
 		"shared":   readDesktopAssetText(t, "js/shared/shared-core.js"),

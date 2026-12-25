@@ -30,6 +30,26 @@ func g3dRaw(name string, result types.Type, params ...Param) Overload {
 	return ov(BindHost, "wb_g3d."+name, result, params...)
 }
 
+func animationBuiltins() []*Builtin {
+	e := arg("entity", tI)
+	list := []*Builtin{
+		fn("AnimationName", "3d", "Returns the name of a zero-based model clip or an empty string.", nil,
+			g3dOv("animation_name", tStr, e, arg("clip", tI))),
+		sub("PlayAnimation", "3d", "Starts a named model clip once or in a loop. A negative speed plays backwards.", nil,
+			g3dOv("play_animation", tV, e, arg("name", tStr), optArgF("speed", tD, 1), optArg("looping", tB, -1))),
+		fn("AnimationPlaying", "3d", "Reports whether the model's animation is advancing.", nil,
+			g3dOv("animation_playing", tB, e)),
+	}
+	for i, doc := range []string{
+		"Liefert den Namen eines Modellclips ab Index 0 oder eine leere Zeichenkette.",
+		"Startet einen Modellclip per Name einmal oder in Schleife. Eine negative Geschwindigkeit spielt rückwärts.",
+		"Gibt an, ob die Animation des Modells gerade läuft.",
+	} {
+		list[i].Phase, list[i].DocDE = 7, doc
+	}
+	return list
+}
+
 // g3dBuiltins are the 3D builtins of P6 Part 0 section 5.1 (rows 93-175), in
 // row order.
 func g3dBuiltins() []*Builtin {

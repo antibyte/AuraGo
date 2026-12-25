@@ -118,6 +118,37 @@
         });
     }
 
+    // Catalog files use the project and export budgets. The tighter gallery
+    // limits above continue to apply to every example received from the server.
+    const catalogPath = /^assets\/gm-([a-f0-9]{12})-(?:[a-z0-9_-]+\.(?:png|glb|wav)|license\.txt)$/;
+    const licensePath = key => 'assets/gm-' + key + '-license.txt';
+
+    function catalogAssets(encoded) {
+        const files = new Map();
+        let total = 0;
+        for (const [path, data] of Object.entries(encoded || {})) {
+            const match = catalogPath.exec(path);
+            if (!match || typeof data !== 'string' || data.length > 24 * 1024 * 1024 ||
+                !Object.hasOwn(encoded, licensePath(match[1]))) throw codeError('bad_path', { path });
+            const raw = atob(data);
+            total += raw.length;
+            if (!raw.length || raw.length > 16 * 1024 * 1024 || total > 64 * 1024 * 1024) throw codeError('bad_path', { path });
+            const bytes = new Uint8Array(raw.length);
+            for (let i = 0; i < bytes.length; i++) bytes[i] = raw.charCodeAt(i);
+            files.set(path, bytes);
+        }
+        return files;
+    }
+
+    function projectAssets(map) {
+        const files = [];
+        for (const [path, bytes] of map) {
+            if ((!catalogPath.test(path) && !ASSET_RE.test(path)) || !(bytes instanceof Uint8Array)) throw codeError('bad_path', { path });
+            files.push({ name: path.slice(7), bytes });
+        }
+        return files;
+    }
+
     async function mapLimit(items, limit, fn) {
         const out = new Array(items.length);
         let next = 0;
@@ -300,15 +331,52 @@
         }
 
         // uploadAsset writes one decoded asset create-only into dir (POST /api/desktop/upload) and returns the saved path.
-        async function uploadAsset(dir, asset) {
+        async function uploadAsset(dir, asset, signal) {
             const form = new FormData();
             form.set('path', dir);
             form.set('file', new Blob([asset.bytes]), asset.name);
-            const body = await api('/api/desktop/upload', { method: 'POST', headers: { 'If-None-Match': '*' }, body: form });
+            const body = await api('/api/desktop/upload', { method: 'POST', signal, headers: { 'If-None-Match': '*' }, body: form });
             return String((body && body.path) || '');
         }
 
-        async function copyExample(detail, requestedName) {
+        // Reusing the same pack must never replace a file edited by the user.
+        async function importAssets(root, files, signal) {
+            guardWrite();
+            // Mandatory catalog files must still fit in a future offline export.
+            // Other project assets can be deselected in the export dialog.
+            const locked = (await listAssets(root)).filter(item => catalogPath.test(item.path));
+            const existing = new Set(locked.map(item => item.path));
+            let total = locked.reduce((sum, item) => sum + item.size, 0);
+            const uploads = [];
+            for (const asset of projectAssets(files)) {
+                const path = 'assets/' + asset.name;
+                if (!catalogPath.test(path)) throw codeError('bad_path', { path });
+                if (!existing.has(path)) {
+                    total += asset.bytes.byteLength;
+                    uploads.push(asset);
+                    continue;
+                }
+                const res = await fetch('/api/wasbas/asset?path=' + encodeURIComponent(root + '/' + path),
+                    { signal, credentials: 'same-origin', cache: 'no-store' });
+                const bytes = res.ok ? new Uint8Array(await res.arrayBuffer()) : null;
+                if (!bytes || bytes.length !== asset.bytes.length || !bytes.every((b, i) => b === asset.bytes[i])) {
+                    throw codeError('file_exists', { path });
+                }
+            }
+            if (total > 64 * 1024 * 1024) throw codeError('asset_limit');
+            // If interrupted, a reusable notice is harmless. A media file
+            // without its required notice would prevent subsequent exports.
+            uploads.sort((a, b) => Number(b.name.endsWith('.txt')) - Number(a.name.endsWith('.txt')));
+            for (const asset of uploads) {
+                signal.throwIfAborted();
+                const path = 'assets/' + asset.name;
+                if (await uploadAsset(root + '/assets', asset, signal) !== root + '/' + path) {
+                    throw codeError('file_exists', { path });
+                }
+            }
+        }
+
+        async function copyExample(detail, requestedName, snapshot) {
             guardWrite();
             const id = requestedName === undefined ? String((detail && detail.id) || '') : String(requestedName).trim();
             const files = Array.isArray(detail && detail.files) ? detail.files.filter(file => file && typeof file.path === 'string') : [];
@@ -317,7 +385,7 @@
                 const rel = normalize(file.path);
                 if (!safeRel(rel) || hidden(rel)) throw codeError('bad_path', { path: file.path });
             }
-            const assets = exampleAssets(detail);
+            const assets = snapshot ? projectAssets(snapshot) : exampleAssets(detail);
             const used = new Set((await listDir(ROOT)).map(entry => String((entry && entry.name) || '').toLowerCase()));
             let name = '';
             for (let n = 1; n <= (requestedName === undefined ? 99 : 1) && !name; n++) {
@@ -367,9 +435,24 @@
             return { root: result.path || dest };
         }
 
-        return { list, create, open, save, createFile, copyExample, listAssets, manage };
+        return { list, create, open, save, createFile, copyExample, listAssets, importAssets, manage };
     }
 
     IDE.createProjects = createProjects;
-    IDE.projectUtil = { ROOT, MANIFEST, MANIFEST_TEXT, MAIN_PATH, MAX_BAS, mainText, validName, validNewFile, safeRel, normalize, dirname, basename, joinPath, freeName, exampleAssets };
+    // sourceFiles keeps the valid, distinct .bas files of a manual example or generated program.
+    function sourceFiles(source) {
+        const list = source && Array.isArray(source.files) ? source.files : [];
+        const seen = new Set();
+        const files = [];
+        for (const file of list) {
+            if (!file || files.length >= MAX_BAS) continue;
+            const path = normalize(String(file.path || file.name || ''));
+            if (!validNewFile(path) || seen.has(path.toLowerCase())) continue;
+            seen.add(path.toLowerCase());
+            files.push({ path, text: String(file.text == null ? '' : file.text), version: '' });
+        }
+        return files;
+    }
+
+    IDE.projectUtil = { ROOT, MANIFEST, MANIFEST_TEXT, MAIN_PATH, MAX_BAS, mainText, validName, validNewFile, safeRel, normalize, dirname, basename, joinPath, freeName, sourceFiles, exampleAssets, catalogAssets, catalogPath, licensePath };
 })();

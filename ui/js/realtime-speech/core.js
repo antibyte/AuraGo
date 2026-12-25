@@ -113,6 +113,44 @@
 		return '';
 	}
 
+    // Machine-readable error codes let a surface choose its own reaction (the
+    // System World phone booth picks a tone). DOMException has a read-only
+    // numeric code, so the property is defined, not assigned.
+    function tagError(error, code) {
+        if (error && typeof error === 'object') {
+            try { Object.defineProperty(error, 'code', { value: code, configurable: true, writable: true }); } catch (_) { }
+        }
+        return error;
+    }
+
+    function codedError(code, message) {
+        return tagError(new Error(message), code);
+    }
+
+    function errorCode(error) {
+        if (!error) return '';
+        if (typeof error.code === 'string' && error.code) return error.code;
+        if (error.status === 429) return 'rate_limited';
+        if (error.status === 401 || error.status === 403) return 'forbidden';
+        if (error.status >= 500) return 'server_error';
+        if (error.status) return 'request_failed';
+        // fetch() rejects with a TypeError when the server cannot be reached.
+        if (error.name === 'TypeError' && /fetch|network|load failed/i.test(String(error.message))) return 'offline';
+        return '';
+    }
+
+    function cancelledError() {
+        return codedError('cancelled', 'The live speech start was cancelled.');
+    }
+
+    function microphoneCode(error) {
+        const name = error && error.name;
+        if (name === 'NotAllowedError' || name === 'SecurityError') return 'mic_denied';
+        if (name === 'NotFoundError' || name === 'OverconstrainedError') return 'mic_missing';
+        if (name === 'NotReadableError' || name === 'AbortError') return 'mic_unavailable';
+        return errorCode(error) || 'mic_unavailable';
+    }
+
     class RealtimeSpeechRuntime extends EventTarget {
         constructor() {
             super();
@@ -198,6 +236,7 @@
             }, detail || {});
             if (state === 'connecting') this.lastErrorMessage = '';
             if (state === 'error') {
+                stateDetail.code = errorCode(stateDetail.error) || stateDetail.code || '';
                 this.lastErrorMessage = safeErrorMessage(stateDetail.message || stateDetail.error);
                 stateDetail.message = this.lastErrorMessage;
                 if (window.console && typeof window.console.error === 'function') {
@@ -265,10 +304,20 @@
             return profiles.find(profile => profile.id === id) || null;
         }
 
+        // With noTakeover, start() never joins or moves a session that someone
+        // else holds: it rejects with code session_active (this page) or
+        // session_busy (another tab or feature) and asks nothing.
         async start(options) {
             options = options || {};
-            await this.initialize();
-            if (!this.config.enabled) throw new Error(text('chat.realtime_disabled', 'Realtime Speech is disabled.'));
+            try {
+                await this.initialize();
+            } catch (error) {
+                throw tagError(error, errorCode(error));
+            }
+            if (!this.config.enabled) throw codedError('disabled', text('chat.realtime_disabled', 'Realtime Speech is disabled.'));
+            if (options.noTakeover && (this.sessionId || this.adapter)) {
+                throw codedError('session_active', text('chat.realtime_takeover_title', 'Microphone already in use'));
+            }
             if (this.sessionId) {
                 if (options.surface) {
                     this.surface = options.surface === 'desktop' ? 'desktop' : 'webchat';
@@ -280,11 +329,11 @@
 
             const profileId = options.profileId || this.config.default_profile;
             const profile = this.profileByID(profileId);
-            if (!profile || !profile.enabled) throw new Error(text('chat.realtime_profile_unavailable', 'The selected live speech profile is unavailable.'));
+            if (!profile || !profile.enabled) throw codedError('profile_unavailable', text('chat.realtime_profile_unavailable', 'The selected live speech profile is unavailable.'));
             const keyless = profile.provider === 'speech_lab';
-            if (!keyless && !profile.api_key_set) throw new Error(text('chat.realtime_profile_key_missing', 'The selected profile has no API key.'));
+            if (!keyless && !profile.api_key_set) throw codedError('key_missing', text('chat.realtime_profile_key_missing', 'The selected profile has no API key.'));
             const Adapter = window.AuraRealtimeProviders && window.AuraRealtimeProviders[profile.provider];
-            if (!Adapter) throw new Error('Unsupported realtime speech provider: ' + profile.provider);
+            if (!Adapter) throw codedError('unsupported_provider', 'Unsupported realtime speech provider: ' + profile.provider);
 
             this.surface = options.surface === 'desktop' ? 'desktop' : 'webchat';
             this.chatSessionId = this.surface === 'desktop' ? 'virtual-desktop' : (options.chatSessionId || activeWebSessionID());
@@ -295,35 +344,58 @@
             this.audioGate = new window.AuraRealtimeAudio.RealtimeAudioGate();
             this.bindAudioGate(this.audioGate);
             this.audioDevice = String(options.audioDevice || '');
+            // stop() may run while this start still waits for a permission
+            // prompt or the server; whatever arrives afterwards is released.
+            const adapter = this.adapter;
+            const gate = this.audioGate;
+            const assertCurrent = () => { if (this.adapter !== adapter) throw cancelledError(); };
 
             try {
                 if (window.AuraBrowserAudioLease) {
                     try {
-                        this.audioLease = await window.AuraBrowserAudioLease.acquire('realtime-speech', 'realtime-speech:' + this.clientId);
+                        const lease = await window.AuraBrowserAudioLease.acquire('realtime-speech', 'realtime-speech:' + this.clientId);
+                        if (this.adapter !== adapter) {
+                            window.AuraBrowserAudioLease.release(lease.token);
+                            throw cancelledError();
+                        }
+                        this.audioLease = lease;
                     } catch (leaseError) {
                         if (leaseError && leaseError.code === 'audio_session_busy') {
-                            throw new Error(text('chat.realtime_takeover_title', 'Microphone already in use'));
+                            throw codedError('session_busy', text('chat.realtime_takeover_title', 'Microphone already in use'));
                         }
                         throw leaseError;
                     }
                 }
                 // With a server headset the browser microphone stays closed until
                 // the bridge reports the headset lost.
-                await this.audioGate.start({ input: this.audioDevice ? 'external' : 'browser' });
+                try {
+                    assertCurrent();
+                    await gate.start({ input: this.audioDevice ? 'external' : 'browser' });
+                } catch (error) {
+                    throw tagError(error, errorCode(error) || microphoneCode(error));
+                }
+                assertCurrent();
                 await this.connectAdapter(!!options.takeover);
                 this.channelPost({ type: 'active', sessionId: this.sessionId });
                 this.touch();
             } catch (error) {
+                if (this.adapter !== adapter) {
+                    try { await gate.stop(); } catch (_) { }
+                    try { await adapter.close(); } catch (_) { }
+                    throw cancelledError();
+                }
                 if (error && error.status === 409 && error.body && error.body.takeover_available && !options.takeover) {
                     const conflictSessionId = String(error.body.active_session_id || '');
                     const peerActive = await this.probeActiveSession(conflictSessionId);
-                    const takeOver = peerActive === false ? true : await this.confirmTakeover();
+                    // A session nobody answers for is stale; taking it over harms nobody.
+                    const takeOver = peerActive === false ? true : !options.noTakeover && await this.confirmTakeover();
                     if (takeOver) {
                         await this.stop({ notifyServer: false });
                         this.channelPost({ type: 'takeover', sessionId: conflictSessionId });
                         return this.start(Object.assign({}, options, { takeover: true }));
                     }
                 }
+                if (error && error.status === 409 && error.body && error.body.takeover_available) tagError(error, 'session_busy');
                 await this.setState('error', { error, message: safeErrorMessage(error) });
                 await this.stop();
                 this.setState('error', { error, message: safeErrorMessage(error) });
@@ -332,9 +404,14 @@
         }
 
         async connectAdapter(takeover) {
-            const response = await this.adapter.connect({
+            const adapter = this.adapter;
+            const response = await adapter.connect({
                 createSession: async extra => {
                     const created = await this.createSession(extra, takeover);
+                    if (this.adapter !== adapter) {
+                        void this.deleteSession(created.session_id);
+                        throw cancelledError();
+                    }
                     this.sessionId = created.session_id;
                     this.openHeadsetBridge();
                     return created;
@@ -342,6 +419,7 @@
                 conversationId: '',
                 resumptionHandle: ''
             });
+            if (this.adapter !== adapter) throw cancelledError();
             this.sessionId = response.session_id;
             this.openHeadsetBridge();
             this.setState('listening');
@@ -381,7 +459,7 @@
                 const detail = event.detail || {};
                 if (detail.state === 'metadata') return;
                 if (detail.state === 'disconnected' && this.state !== 'parked' && this.state !== 'closed') {
-                    this.setState('error', { message: text('chat.realtime_connection_lost', 'The live speech connection was interrupted.') });
+                    this.setState('error', { code: 'connection_lost', message: text('chat.realtime_connection_lost', 'The live speech connection was interrupted.') });
                     return;
                 }
                 if (detail.state && detail.state !== 'closed') this.setState(detail.state, detail);
@@ -405,7 +483,7 @@
             });
             adapter.addEventListener('error', event => {
                 const error = event.detail && event.detail.error ? event.detail.error : new Error('Realtime provider error');
-                this.setState('error', { error, message: error.message });
+                this.setState('error', { error, message: error.message, code: 'provider_error' });
             });
         }
 
@@ -422,7 +500,7 @@
             gate.addEventListener('speechend', () => this.handleSpeechEnd());
             gate.addEventListener('error', event => {
                 const error = event.detail && event.detail.error;
-                this.emit('error', { error, message: error && error.message });
+                this.emit('error', { error, message: error && error.message, code: errorCode(error) });
             });
         }
 
@@ -1066,6 +1144,19 @@
             });
         }
 
+        async deleteSession(sessionId) {
+            try {
+                await Common.apiFetch('/api/realtime-speech/sessions/' + encodeURIComponent(sessionId) +
+                    '?client_id=' + encodeURIComponent(this.clientId), {
+                    method: 'DELETE',
+                    credentials: 'same-origin',
+                    cache: 'no-store',
+                    headers: { 'X-Realtime-Speech-Client-ID': this.clientId },
+                    keepalive: true
+                });
+            } catch (_) { }
+        }
+
         async stop(options) {
             options = Object.assign({ notifyServer: true }, options || {});
             this.stopActionProgress();
@@ -1107,18 +1198,7 @@
             if (audioLease && window.AuraBrowserAudioLease) {
                 window.AuraBrowserAudioLease.release(audioLease.token);
             }
-            if (options.notifyServer && sessionId) {
-                try {
-                    await Common.apiFetch('/api/realtime-speech/sessions/' + encodeURIComponent(sessionId) +
-                        '?client_id=' + encodeURIComponent(this.clientId), {
-                        method: 'DELETE',
-                        credentials: 'same-origin',
-                        cache: 'no-store',
-                        headers: { 'X-Realtime-Speech-Client-ID': this.clientId },
-                        keepalive: true
-                    });
-                } catch (_) { }
-            }
+            if (options.notifyServer && sessionId) await this.deleteSession(sessionId);
             this.profile = null;
             this.setState('idle');
             this.channelPost({ type: 'stopped', sessionId });

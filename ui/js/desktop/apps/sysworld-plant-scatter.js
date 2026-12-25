@@ -282,3 +282,40 @@ export function scatterIsland({ heightAt, maskAt, normalAt, seed = 1, exclude: o
   }
   return list;
 }
+
+// Half the width of what must touch the ground, in metres at size 1: trunks with their roots, the feet of bushes.
+const FOOT = { cypress: .35, pine: .6, carob: .6, jacaranda: .5, olive: .6, palm: .4, fanpalm: .4, banana: .35, shrub: .55, hibiscus: .45, bougain: .5 };
+const HANGS = new Set(['bougainhang', 'vine']);
+
+// Moves planned plants onto the drawn ground (`surfaceAt`; the cliffs stand up to five metres off the height field):
+// upright ones down to the lowest point under their foot, hanging ones to the real lip of the rock. A plant without a
+// place to stand is left out.
+export function settle(list, heightAt, surfaceAt) {
+  return list.filter(e => {
+    if (HANGS.has(e.kind)) {
+      const ox = Math.sin(e.yaw), oz = Math.cos(e.yaw), step = .4;
+      let x = e.x - ox * 3, z = e.z - oz * 3, y = surfaceAt(x, z), k = 0;
+      for (; k < 24; k++) {
+        const next = surfaceAt(x + ox * step, z + oz * step);
+        if (next < y - .7) break;
+        x += ox * step; z += oz * step; y = next;
+      }
+      if (k === 24 || y - surfaceAt(x + ox * 2.4, z + oz * 2.4) < 1.8) return false;
+      // the crown lies on the edge; a needle of rock is too narrow for it
+      const w = .5 * Math.min(1.2, e.size), side = Math.min(surfaceAt(x + oz * w, z - ox * w), surfaceAt(x - oz * w, z + ox * w));
+      y = Math.min(y, surfaceAt(x - ox * .4, z - oz * .4));
+      if (y < 1.8 || side < y - .8) return false;
+      e.x = x - ox * .12; e.z = z - oz * .12; e.y = Math.min(y, side + .3);
+      return true;
+    }
+    const r = (FOOT[e.kind] || .25) * e.size, planned = e.y - heightAt(e.x, e.z);
+    let low = surfaceAt(e.x, e.z), high = low;
+    for (let k = 0; k < 8; k++) {
+      const h = surfaceAt(e.x + Math.sin(k * Math.PI / 4) * r, e.z + Math.cos(k * Math.PI / 4) * r);
+      if (h < low) low = h; else if (h > high) high = h;
+    }
+    if (low < 1.2 || high - low > .35 + r * 1.3) return false;
+    e.y = low + planned;
+    return true;
+  });
+}

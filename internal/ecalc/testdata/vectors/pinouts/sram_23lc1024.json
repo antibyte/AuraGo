@@ -1,0 +1,59 @@
+{
+  "pinout": "sram_23lc1024",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 2,
+        "data": 4,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "CS#",
+          "type": "signal",
+          "ref": "Microchip 23LC1024, Package Types"
+        },
+        {
+          "number": "2",
+          "name": "SO/SIO1",
+          "type": "data",
+          "ref": "Microchip 23LC1024, Package Types"
+        },
+        {
+          "number": "4",
+          "name": "VSS",
+          "type": "ground",
+          "ref": "Microchip 23LC1024, Package Types"
+        },
+        {
+          "number": "7",
+          "name": "HOLD#/SIO3",
+          "type": "data",
+          "ref": "Microchip 23LC1024, Package Types"
+        },
+        {
+          "number": "8",
+          "name": "VCC",
+          "type": "power",
+          "ref": "Microchip 23LC1024, Package Types"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "1 Mbit SRAM",
+          "ref": "Microchip 23LC1024, Package Types"
+        },
+        {
+          "param": "interface",
+          "text": "SPI / SDI / SQI",
+          "ref": "Microchip 23LC1024, Package Types"
+        }
+      ]
+    }
+  ]
+}

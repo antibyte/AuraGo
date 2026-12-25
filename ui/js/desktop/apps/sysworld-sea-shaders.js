@@ -1,4 +1,6 @@
+import * as THREE from 'three';
 import { WAVES } from './sysworld-sea-waves.js';
+import { boats } from './sysworld-island-city-layout.js';
 // GLSL of the sea. SHORE_GLSL is also handed to the terrain material for the wet sand band.
 
 // World-space shore functions: field lookup, the swash run-up and wetness(worldXZ, t).
@@ -55,6 +57,93 @@ float wetness(vec2 worldXZ,float t){
 
 export const MESH_WAVES = 6;
 
+// The race boat's wake (sysworld-wake.js owns the uniforms). Off (swWakeFrame.w = 0, no hull size) the sea is as if it
+// were not there.
+export const idleWake = () => ({
+  swWakeMap: { value: null }, swWakeHeight: { value: null }, swWakeFrame: { value: new THREE.Vector4(0, 0, 1, 0) },
+  swWakeVee: { value: 0 }, swWakeHull: { value: new THREE.Vector4(0, 0, 1, 0) }, swWakeHullY: { value: new THREE.Vector3() },
+  swWakeHullSize: { value: new THREE.Vector2() }, swWakeLamp: { value: 0 },
+  swWakeTower: { value: new THREE.Vector3(1, 0, 0) }, swWakeTowerAt: { value: new THREE.Vector3() },
+});
+// Reads the wake at world xz. With the maps around the boat (swWakeFrame.w = 1) this is two texture reads that fade
+// towards the border. The low tier compiles a plain V from the boat's pose instead (SW_WAKE_PLAIN, w = 2). Kept free of
+// early returns: these are called several times per pixel and vertex, and the D3D compiler pays for every branch.
+const WAKE_GLSL = `
+uniform sampler2D swWakeMap;uniform sampler2D swWakeHeight;uniform vec4 swWakeFrame;uniform vec4 swWakeHull;uniform float swWakeVee;
+#ifdef SW_WAKE_PLAIN
+float swWakeSq(float v){return v*v;}
+// x foam density, y freshness, z height (m) of the V
+vec3 swWakePlain(vec2 p){
+  vec2 off=p-swWakeHull.xy,f=swWakeHull.zw;
+  float back=-dot(off,f),side=abs(dot(off,vec2(-f.y,f.x))),d=back+3.4,astern=max(back-4.4,0.0),on=swWakeVee*step(1.5,swWakeFrame.w);
+  float arm=exp(-swWakeSq((side-0.5-d*0.35)/(0.35+max(d,0.0)*0.025)))*smoothstep(-0.8,1.6,d)*exp(-max(d,0.0)/26.0);
+  float wash=exp(-swWakeSq(side/(0.85+astern*0.045)))*smoothstep(3.7,5.0,back)*exp(-astern/22.0);
+  float density=max(arm*0.7,wash*0.95)*on;
+  return vec3(density,density*exp(-astern/9.0),arm*0.13*on);
+}
+// x foam density, y freshness, z breaking crest
+vec3 swWakeFoam(vec2 p){return vec3(swWakePlain(p).xy,0.0);}
+float swWakeLift(vec2 p){return swWakePlain(p).z;}
+float swWakeAir(vec2 p){return swWakePlain(p).x;}
+#else
+// weight of the maps at uv: 0 while they are off and beyond their border
+float swWakeAt(vec2 uv){vec2 e=clamp(min(uv,1.0-uv)/0.07,0.0,1.0);return e.x*e.y*step(0.5,swWakeFrame.w);}
+vec2 swWakeUv(vec2 p){return (p-swWakeFrame.xy)*swWakeFrame.z+0.5;}
+vec3 swWakeFoam(vec2 p){vec2 uv=swWakeUv(p);return vec3(textureLod(swWakeMap,uv,0.0).rg,textureLod(swWakeHeight,uv,0.0).b)*swWakeAt(uv);}
+float swWakeLift(vec2 p){vec2 uv=swWakeUv(p),h=textureLod(swWakeHeight,uv,0.0).rg;return (h.x-h.y)*swWakeAt(uv);}
+float swWakeAir(vec2 p){vec2 uv=swWakeUv(p);return textureLod(swWakeMap,uv,0.0).r*swWakeAt(uv);}
+#endif`;
+
+// Half beam of the race boat at 17 stations from x = -4.25 in steps of 0.5 m, cut from its model at two heights
+// (waterline and 0.35 m above it). The sea inside the open cockpit part of this is not drawn, at any trim and heel.
+const HULL_GLSL = `
+uniform vec3 swWakeHullY;uniform vec2 swWakeHullSize;uniform float swWakeLamp;uniform vec3 swWakeTower,swWakeTowerAt;
+const float swHullMid[17]=float[17](0.52,1.07,1.11,1.14,1.16,1.17,1.15,1.12,1.10,1.04,0.89,0.68,0.44,0.18,0.0,0.0,0.0);
+const float swHullTop[17]=float[17](0.55,1.11,1.15,1.18,1.21,1.23,1.21,1.18,1.14,1.09,1.00,0.86,0.73,0.55,0.29,0.04,0.0);
+// 1 under the hull, fading out within a metre around it.
+float swWakeUnderHull(vec2 p){
+  if(swWakeHullSize.x<=0.0)return 0.0;
+  vec2 f=swWakeHull.zw,flat_=p-swWakeHull.xy;
+  float x=dot(flat_,f),z=dot(flat_,vec2(-f.y,f.x));
+  return (1.0-smoothstep(4.6,5.8,abs(x+0.3)))*(1.0-smoothstep(1.0,1.9,abs(z)));
+}
+bool swWakeInHull(vec3 p){
+  vec2 f=swWakeHull.zw,flat_=p.xz-swWakeHull.xy;
+  if(dot(flat_,flat_)>swWakeHullSize.x*swWakeHullSize.x+4.0)return false;
+  float x=dot(flat_,f),z=dot(flat_,vec2(-f.y,f.x)),y=p.y-swWakeHullY.x;
+  float cp=cos(swWakeHullY.y),sp=sin(swWakeHullY.y),cr=cos(swWakeHullY.z),sr=sin(swWakeHullY.z);
+  float lx=x*cp+y*sp,up=y*cp-x*sp,ly=up*cr+z*sr,lz=z*cr-up*sr;
+  float at=(lx+4.25)/0.5;
+  // Water can only show in the open cockpit, whose floor lies just below the rest waterline; the closed hull hides it
+  // everywhere else. A wider cut opened holes under the stern and showed the screws through the sea.
+  if(ly<-0.06||ly>0.95||lx<-1.75||lx>2.0)return false;
+  int i=int(at);float t=at-float(i);
+  float mid=mix(swHullMid[i],swHullMid[i+1],t),top=mix(swHullTop[i],swHullTop[i+1],t);
+  return abs(lz)<mix(mid,top,clamp(ly/0.35,0.0,1.0))-0.04;
+}`;
+// The gondolas at the quay are open and their floor lies below the waves: no water inside the hull. The curves are those
+// of gondola() in assets/system-world/island/models/props.py; the other boats have a deck above the sea.
+const GONDOLAS = boats().filter(b => b.asset === 'gondola');
+const GONDOLA_GLSL = `
+const vec4 swGondola[${GONDOLAS.length}]=vec4[${GONDOLAS.length}](${GONDOLAS.map(b => `vec4(${[b.x, b.z, Math.cos(b.yaw), -Math.sin(b.yaw)].map(v => v.toFixed(5)).join(',')})`).join(',')});
+bool swInGondola(vec3 p){
+  for(int i=0;i<${GONDOLAS.length};i++){
+    vec2 off=p.xz-swGondola[i].xy,f=swGondola[i].zw;
+    if(dot(off,off)>11.5)continue;
+    float x=dot(off,f)/3.3,z=abs(dot(off,vec2(-f.y,f.x))),e=abs(x);
+    if(e>1.0)return false;
+    float top=0.42+0.85*pow(e,3.2),keel=-0.16+0.55*pow(e,3.4),s=pow(clamp((p.y-keel)/(top-keel),0.0,1.0),1.0/2.2);
+    return z<0.97*0.62*pow(sin((x*0.48+0.5)*3.14159265),0.55)*(1.0-pow(1.0-s,2.2));
+  }
+  return false;
+}`;
+// The same cut for whatever is drawn at the height of the surface (the sea life): swSeaCut(point on the sea).
+const CUT_GLSL = `${HULL_GLSL}${GONDOLA_GLSL}
+bool swSeaCut(vec3 p){return (swWakeHullSize.x>0.0&&swWakeInHull(p))||swInGondola(p);}`;
+export const HULL_CUT_GLSL = `uniform vec4 swWakeHull;${CUT_GLSL}
+`;
+export const hullUniforms = wake => ({ swWakeHull: wake.swWakeHull, swWakeHullY: wake.swWakeHullY, swWakeHullSize: wake.swWakeHullSize });
+
 const waveDefines = count => `#define SW_WAVES ${count}
 const vec4 swSeaDir[8]=vec4[8](${WAVES.map(w => `vec4(${w.dx.toFixed(6)},${w.dz.toFixed(6)},${w.k.toFixed(6)},${w.amplitude.toFixed(5)})`).join(',')});
 const vec4 swSeaMore[8]=vec4[8](${WAVES.map(w => `vec4(${w.omega.toFixed(6)},${w.phase.toFixed(4)},${w.steep.toFixed(3)},${w.shelter.toFixed(3)})`).join(',')});
@@ -63,10 +152,11 @@ float swSeaTheta(int i,vec2 p,float t){vec2 d=swSeaDir[i].xy;float k=swSeaDir[i]
   return k*dot(d,p)-swSeaMore[i].x*t+swSeaMore[i].y+1.5*sin(dot(vec2(-d.y,d.x),p)*k*0.23+swSeaMore[i].y*3.0);}
 float swSeaAmp(int i,float depth,float expo){return swSeaDir[i].w*(1.0+(expo-1.0)*swSeaMore[i].w)*smoothstep(0.0,0.3+swSeaLength[i]*0.07,depth);}`;
 
-export function seaVertexShader(count) {
-  return `${waveDefines(count)}
+export function seaVertexShader(count, plainWake = false) {
+  return `${plainWake ? '#define SW_WAKE_PLAIN\n' : ''}${waveDefines(count)}
 #define SW_MESH_WAVES ${Math.min(count, MESH_WAVES)}
 ${SHORE_GLSL}
+${WAKE_GLSL}
 uniform vec4 swSeaGrid;uniform vec2 swSeaPolar;
 varying vec3 vSwWorld;varying vec2 vSwRest;varying float vSwWave;
 void main(){
@@ -81,6 +171,8 @@ void main(){
     float theta=swSeaTheta(i,p,swSeaClock);
     d.xz+=swSeaDir[i].xy*(cos(theta)*a*swSeaMore[i].z);d.y+=sin(theta)*a;
   }
+  // the waves of the boat, only where the grid is fine enough to carry them
+  d.y+=swWakeLift(p)*(1.0-smoothstep(0.9,2.4,spacing));
   vec3 world=vec3(p.x+d.x,d.y,p.y+d.z);
   vSwWave=d.y;
   // Over beaches the mesh is lifted above the sand so that the run-up can be drawn per pixel on the true terrain.
@@ -178,6 +270,11 @@ vec3 swSeaEnvironment(vec3 origin,vec3 dir,vec3 broad,float spread,vec3 skyUp){
 }`;
 
 const FRAGMENT_MAIN = `
+// 1 where the picture shows the race boat's own bottom at p, 0 for the bed and everything beside the boat.
+float swBoatBelow(vec3 p){
+  float under=smoothstep(0.45,0.75,swWakeUnderHull(p.xz));
+  return under>0.0?under*smoothstep(0.2,0.5,p.y-swSeaFieldAt(p.xz).y):0.0;
+}
 void main(){
   if(swSeaDebug>0.5){gl_FragColor=vec4(vSwWorld,1.0);return;}
   vec3 ray=normalize(vSwWorld-cameraPosition);
@@ -185,6 +282,7 @@ void main(){
   float lifted=step(0.004,vSwWorld.y-vSwWave);
   if(lifted>0.5&&ray.y<-0.001&&cameraPosition.y>vSwWave+0.05)P=cameraPosition+ray*((cameraPosition.y-vSwWave)/-ray.y);
   vec3 V=-ray;
+  if(swSeaCut(P))discard;
 
   vec2 uv=gl_FragCoord.xy/swSeaResolution;
   float depth=texture(swSeaDepth,uv).r;
@@ -268,8 +366,10 @@ void main(){
   }
   // anything standing in the water (rocks and hulls that are not in the height field)
   if(!open&&thick>0.0&&thick<0.35&&beach<0.5&&floorPos.y>-0.35){
-    float touch=(1.0-smoothstep(0.02,0.35,thick))*0.5*smoothstep(0.02,0.12,abs(ground.y-floorPos.y));
-    foam=max(foam,touch);
+    // Narrow, and by the way over the water: by depth alone a low view would whiten a whole side of a boat. The lace
+    // lies on the water; read where the ray meets an upright wall it would hang down from it as stripes.
+    float touch=(1.0-smoothstep(0.02,0.35,thick))*(1.0-smoothstep(0.05,0.4,distance(P.xz,floorPos.xz)))*0.5*smoothstep(0.02,0.12,abs(ground.y-floorPos.y));
+    if(touch>foam){foam=touch;carried=0.0;shoreAt=P.xz;}
   }
 
   float onSand=0.0;
@@ -298,6 +398,21 @@ void main(){
     variance+=(1.0-fade*fade)*a*a*0.25;
   }
   vec2 longSlope=slope;
+  // the boat's wake: its waves tilt the surface (and with it what the water mirrors), its churn breaks it up
+  vec3 wake=swWakeFoam(P.xz);
+  vec2 wakeSlope=vec2(0.0),churned=vec2(0.0);
+  if(swWakeFrame.w>0.5){
+    vec2 e=vec2(0.4,0.0);
+    wakeSlope=vec2(swWakeLift(P.xz+e.xy)-swWakeLift(P.xz-e.xy),swWakeLift(P.xz+e.yx)-swWakeLift(P.xz-e.yx))/(2.0*e.x)*(1.0-smoothstep(0.7,2.5,footprint));
+    longSlope+=wakeSlope;
+    float stir=clamp(wake.x*0.35+wake.y*0.8+wake.z*0.4,0.0,1.0)*(1.0-smoothstep(0.08,0.5,footprint));
+    if(stir>0.01){
+      vec2 q=P.xz/2.6+vec2(swSeaClock*0.021,-swSeaClock*0.013),k=vec2(0.035,0.0);
+      float here=texture(swSeaPattern,q).g+texture(swSeaPattern,q*0.41).b*1.6;
+      churned=vec2(texture(swSeaPattern,q+k.xy).g+texture(swSeaPattern,(q+k.xy)*0.41).b*1.6-here,
+        texture(swSeaPattern,q+k.yx).g+texture(swSeaPattern,(q+k.yx)*0.41).b*1.6-here)*(0.95*stir);
+    }
+  }
   vec2 blow=P.xz+vec2(swSeaClock*1.1,-swSeaClock*0.45);
   float gust=smoothstep(0.2,0.8,swSeaValue(mat2(0.8,0.6,-0.6,0.8)*blow/67.0)*0.6+swSeaValue(mat2(0.28,-0.96,0.96,0.28)*blow/23.0)*0.25+swSeaValue(blow/191.0+31.0)*0.35-0.1);
   float wind=(0.45+0.55*expo)*(0.62+0.62*gust);
@@ -309,11 +424,13 @@ void main(){
 #if SW_LAYERS>2
   r+=swSeaRipple(swSeaSlopesB,P.xz+bend.yx*15.0,71.0,vec2(0.326,-0.946),vec2(0.0072,-0.0031),0.038*wind*calm);
 #endif
-  slope+=r.xy;variance+=r.z;
+  r.xy*=1.0-0.45*wake.y;
+  slope+=r.xy;variance+=r.z+0.018*wake.x+0.02*wake.y;
   float keep=1.0-0.9*smoothstep(0.1,1.4,footprint);
   variance+=(1.0-keep*keep)*dot(slope,slope)*0.5;
   slope*=keep;
   slope+=-inland*crestSlope;
+  slope+=wakeSlope+churned;
   if(onSand>0.5){slope*=0.3;variance*=0.2;}
   vec3 N=normalize(vec3(-slope.x,1.0,-slope.y));
   float facing=dot(N,V);
@@ -327,14 +444,18 @@ void main(){
   vec3 skyUp=skyRadiance(vec3(0.0,1.0,0.0));
 
   // ---- refraction, absorption, caustics ----
-  vec2 ruv=uv;vec3 seen=floorPos;float seenThick=thick,seenPath=path;
-  if(!open&&thick>0.02){
+  // The race boat ends at the waterline. Its bottom would be a shallow bed to the optics below, and stood in the clear
+  // sea as a block of another colour; the water there is as deep as beside the boat and shows the bed beside it.
+  float column=max(P.y-field.y,0.1),slant=max(sqrt(1.0-0.565*(1.0-V.y*V.y)),0.66);
+  float deep=open||onSand>0.5?thick:mix(thick,max(thick,column),swBoatBelow(floorPos));
+  vec2 ruv=uv;vec3 seen=floorPos;float seenThick=deep,seenPath=max(path,deep);
+  if(!open&&deep>0.02){
     // Aim along the bent ray at the depth the field knows below this point; the grab supplies the colour there.
     // Depth for the optics stays the smooth field value wherever the grab cannot see that spot, so no edges appear.
     vec3 bent=refract(-V,N,0.752);bent.y=min(bent.y,-0.3);
-    vec2 under=P.xz+bent.xz*(min(thick,8.0)/-bent.y);
+    vec2 under=P.xz+bent.xz*(min(deep,8.0)/-bent.y);
     float bed=(swSeaFieldAt(under).y*2.0+swSeaFieldAt(under+vec2(2.4,1.7)).y+swSeaFieldAt(under-vec2(2.4,1.7)).y)*0.25;
-    float aim=clamp(min(P.y-bed,thick*1.4),0.02,12.0);
+    float aim=clamp(min(P.y-bed,deep*1.4),0.02,12.0);
     seenThick=aim;
     // The bend dies away towards the border of the picture: past it nothing was drawn, and its last row would be
     // drawn out into streaks.
@@ -360,11 +481,25 @@ void main(){
       reach*=0.55;
     }
     // ripples shift the picture a little more than the bent ray alone would
-    seenPath=seenThick/max(sqrt(1.0-0.565*(1.0-V.y*V.y)),0.66);
+    seenPath=seenThick/slant;
   }
   // Light bends to at least 41 degrees below the surface, so a thin film is a short way at any angle of view.
-  if(!open){seenThick=min(seenThick,thick*2.3+0.03);seenPath=min(seenPath,seenThick/0.66);}
+  if(!open){seenThick=min(seenThick,deep*2.3+0.03);seenPath=min(seenPath,seenThick/0.66);}
   vec3 floorColor=open?vec3(0.0):textureLod(swSeaColor,ruv,0.0).rgb;
+  float own=open||onSand>0.5?0.0:swBoatBelow(seen),bedSeen=1.0;
+  if(own>0.0){
+    vec2 near=normalize(cameraPosition.xz-P.xz+vec2(1e-4));vec3 bed=vec3(0.0);float found=0.0;
+    for(int i=0;i<3&&found<0.5;i++){
+      vec2 at=P.xz+near*(1.5+2.0*float(i));float y=swSeaFieldAt(at).y;
+      vec4 c=swSeaViewProj*vec4(at.x,y,at.y,1.0);vec2 u=c.xy/max(c.w,0.01)*0.5+0.5;
+      if(c.w>0.5&&all(greaterThan(u,vec2(0.002)))&&all(lessThan(u,vec2(0.998)))){
+        vec3 q=swSeaWorldAt(u,texture(swSeaDepth,u).r);
+        if(distance(q.xz,at)<4.0&&swBoatBelow(q)<0.01&&q.y<P.y-0.2){bed=textureLod(swSeaColor,u,0.0).rgb;found=1.0;}
+      }
+    }
+    floorColor=mix(floorColor,bed,own);bedSeen=mix(1.0,found,own);
+    seenThick=mix(seenThick,column,own);seenPath=mix(seenPath,column/slant,own);seen=mix(seen,vec3(P.x,field.y,P.z),own);
+  }
   float sunUp=smoothstep(0.03,0.45,L.y);
   float causticK=smoothstep(0.02,0.5,seenThick)*exp(-seenThick*0.2)*lit*(0.35+0.65*sunUp)*(1.0-onSand*0.5);
   if(!open&&causticK>0.01){
@@ -380,7 +515,7 @@ void main(){
   floorColor=mix(floorColor,bedLight*vec3(1.1,1.0,0.8),smoothstep(0.8,5.0,seenThick)*0.72);
   vec3 sigma=vec3(0.62,0.118,0.086);
   vec3 through=exp(-sigma*(seenPath+seenThick*0.8))*mix(vec3(1.0),vec3(0.8,0.86,0.86),smoothstep(0.0,0.25,seenThick));
-  float floorSeen=1.0-smoothstep(3.8,9.6,seenThick);
+  float floorSeen=(1.0-smoothstep(3.8,9.6,seenThick))*bedSeen;
   float optical=seenThick+14.0*smoothstep(6.0,10.2,seenThick);
   float deepness=smoothstep(1.2,11.5,optical);
   vec3 body=mix(swSeaShallowColor*0.95,swSeaDeepColor*1.3,sqrt(deepness))*(0.55+0.45*lit);
@@ -393,6 +528,16 @@ void main(){
   // the glow belongs to crests seen against the sun; elsewhere it would paint the swell as even stripes
   float patchy=smoothstep(0.3,0.75,swSeaValue(P.xz/13.0+swSeaClock*0.11));
   water+=swSeaScatterColor*swSeaSunLight*(0.025*patchy*(1.0-smoothstep(30.0,160.0,dist))+0.6*against*crest*(0.4+0.6*patchy)*(1.0-0.9*smoothstep(0.3,0.7,L.y)))*crest*lit*smoothstep(0.2,1.5,thick);
+
+  // air churned into the water lights it up turquoise, wider and longer than the white on top
+  if(swWakeFrame.w>0.5&&onSand<0.5){
+    float air=(wake.x*2.0+swWakeAir(P.xz+vec2(1.3,0.7))+swWakeAir(P.xz-vec2(1.3,0.7))
+      +swWakeAir(P.xz+vec2(-0.8,1.5))+swWakeAir(P.xz-vec2(-0.8,1.5)))/6.0;
+    if(air>0.004){
+      vec3 bright=vec3(0.035,0.33,0.31)*(swSeaSunLight*lit*0.22+skyUp*0.8);
+      water=mix(water,bright,smoothstep(0.0,0.6,air)*(0.42+0.38*wake.y));
+    }
+  }
 
   // ---- reflection and sun glitter ----
   float rough=clamp(sqrt(variance*2.0),0.0,1.0);
@@ -443,6 +588,36 @@ void main(){
   }
   color+=spec*surface*(onSand>0.5?0.25:1.0);
 
+  // ---- the boat's search light: a long field that widens with the distance and breaks up in the waves ----
+  vec3 beam=vec3(0.0);
+#ifndef SW_WAKE_PLAIN
+  if(swWakeLamp>0.0&&onSand<0.5){
+    vec2 f=swWakeHull.zw;
+    vec3 way=P-vec3(swWakeHull.x+f.x*2.2,swWakeHullY.x+1.13,swWakeHull.y+f.y*2.2);
+    float reach=max(length(way),0.5);way/=reach;
+    vec2 off=vec2(dot(way.xz,vec2(-f.y,f.x))/0.17,(way.y+0.045)/0.062);
+    beam=vec3(1.0,0.84,0.58)*swWakeLamp*exp(-dot(off,off))*smoothstep(0.0,0.4,dot(way.xz,f))/(1.0+reach*reach/900.0);
+    // the sides of the waves that face the lamp catch it, the water between them hardly
+    float caught=smoothstep(0.03,0.32,dot(N,-way));
+    color+=beam*(vec3(0.035,0.075,0.085)+caught*(0.28+0.5*caught));
+  }
+  // ---- the lighthouse: its beams sweep over the waves, which throw the lamp back like they do the sun ----
+  if(swWakeTower.z>0.0&&onSand<0.5){
+    vec3 way=P-swWakeTowerAt;float reach=max(length(way.xz),1.0);
+    float side=(way.x*swWakeTower.y-way.z*swWakeTower.x)/(reach*0.085);
+    float fan=swWakeTower.z*exp(-side*side)*smoothstep(12.0,40.0,reach)*(1.0-smoothstep(150.0,330.0,reach))/(1.0+reach*reach/12000.0);
+    if(fan>0.003){
+      way=normalize(way);
+      vec3 half_=normalize(V-way);
+      float nh=max(dot(N,half_),0.0),wide=0.006+variance*1.6+dist*0.00002,q=nh*nh*(wide-1.0)+1.0;
+      float gleam=min(wide/(3.14159*q*q),18.0)*(0.02+0.98*pow(1.0-clamp(dot(V,half_),0.0,1.0),5.0))*max(dot(N,-way),0.0);
+      // the water itself only takes on a little green; the flanks turned to the tower carry the light
+      float flank=max(dot(N,-way)+way.y-0.02,0.0);
+      color+=fan*surface*(vec3(0.002,0.012,0.013)+vec3(1.0,0.83,0.56)*(flank*flank/(0.12+flank)*0.36+gleam*2.2));
+    }
+  }
+#endif
+
   // ---- foam ----
   if(foam>0.015){
     float alpha=swSeaLace(shoreAt,inland*carried,clamp(foam,0.0,1.0));
@@ -454,17 +629,44 @@ void main(){
     }
     color=mix(color,white,alpha);
   }
+  // ---- the boat's foam: the same lace as at the shore, churned solid where it is fresh ----
+  if((wake.x>0.012||wake.z>0.08)&&onSand<0.5){
+    float density=clamp(wake.x,0.0,1.0),fresh=clamp(wake.y,0.0,1.0);
+    float froth=texture(swSeaPattern,P.xz/1.45+swSeaClock*vec2(0.017,0.011)).g;
+    float grain=texture(swSeaPattern,P.xz/0.53-swSeaClock*vec2(0.031,0.009)).g;
+    float clots=texture(swSeaPattern,mat2(0.6,0.8,-0.8,0.6)*P.xz/4.3).b;
+    float alpha=swSeaLace(P.xz,vec2(0.0),density*0.86);
+    // the noise only tears what is there: without fresh churn it must not sprinkle any white of its own
+    float core=smoothstep(0.3,0.95,fresh*(0.3+0.85*density)+(froth-0.5)*0.75+(clots-0.5)*0.85)*smoothstep(0.04,0.35,fresh);
+    alpha=max(alpha,core*(0.62+0.33*grain));
+    // far off the lace is below a pixel: what is left is its mean
+    alpha=max(alpha,smoothstep(0.25,1.4,footprint)*smoothstep(0.02,0.7,density)*0.62);
+    // the bow waves break in torn feathers along their crests
+    // (a threshold, not a faint mix: a few percent of sunlit white on dark water already reads as a drawn line)
+    alpha=max(alpha,smoothstep(0.16,0.62,wake.z*(0.2+1.6*smoothstep(0.38,0.72,froth*0.55+clots*0.65)))*(0.6+0.3*grain));
+    // lit like the shore foam; its heaps turn towards and away from the sun
+    // and every clot has a side towards the sun: the same pattern read a little further that way
+    vec2 sunward=normalize(L.xz+vec2(1e-4))*0.055;
+    float heap=froth*0.6+grain*0.4-texture(swSeaPattern,(P.xz+sunward*2.2)/1.45+swSeaClock*vec2(0.017,0.011)).g*0.6-texture(swSeaPattern,(P.xz+sunward)/0.53-swSeaClock*vec2(0.031,0.009)).g*0.4;
+    float form=clamp(0.5+heap*1.5,0.0,1.0)*(1.0-smoothstep(0.05,0.3,footprint))+0.5*smoothstep(0.05,0.3,footprint);
+    float relief=clamp(1.0+(dot(N,L)-L.y)*0.9,0.62,1.35)*(0.84+0.3*froth*fresh+0.16*(1.0-fresh));
+    vec3 white=vec3(0.82,0.85,0.86)*(swSeaSunLight*lit*(0.27+0.08*max(L.y,0.0))*(0.3+1.1*form)+skyUp*(0.55+0.4*form)+swSeaSunLight*0.03)*relief;
+    white*=mix(vec3(0.84,0.95,0.98),vec3(1.0),max(fresh,wake.z));
+    color=mix(color,white+beam*0.7,clamp(alpha,0.0,0.95));
+  }
   gl_FragColor=vec4(color,1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
 
-export function seaFragmentShader({ waves, ssr, layers, skyGlsl }) {
-  return `#define SW_SSR ${ssr}
+export function seaFragmentShader({ waves, ssr, layers, skyGlsl, plainWake = false }) {
+  return `${plainWake ? '#define SW_WAKE_PLAIN\n' : ''}#define SW_SSR ${ssr}
 #define SW_SSR_GROW ${ssr > 24 ? '1.14' : '1.22'}
 #define SW_LAYERS ${layers}
 ${waveDefines(waves)}
 ${SHORE_GLSL}
+${WAKE_GLSL}
+${CUT_GLSL}
 ${FRAGMENT_PARS}
 ${skyGlsl}
 ${REFLECT}

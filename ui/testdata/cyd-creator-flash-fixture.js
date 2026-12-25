@@ -1,8 +1,7 @@
 // CYD Creator flash fixture (plan 5), loaded after cyd-creator-fixture.js by
 // TestDesktopCYDCreatorFlashBrowser: device, artefact, backtrace, export and import routes on top of the
-// shell fixture, the cydcc offset on every board profile, two green builds for the seeded project (whose
-// layout gets the AuraGo link): ccb_green_000002 carries the link's heartbeat path in its images,
-// ccb_green_000001 does not. A fake navigator.serial with a scripted CYD (boot log and a panic after
+// shell fixture, the cydcc offset on every board profile, two linked builds, an offline USB build
+// and a build for another board with the same chip. A fake navigator.serial with a scripted CYD (boot log and a panic after
 // every RTS reset) and a fake esptool module that records every write (address, size and which image,
 // blob or 0xFF fill it was) and the partition table a full install left on the board.
 // window.cydFlashFixture.install() wires the fake esptool and the file picker once the app modules loaded.
@@ -49,26 +48,27 @@
         return bytes;
     }
 
-    // ── seed: the board profiles' cydcc offset, AuraGo link on, two green builds ──
+    // ── seed: the board profiles' cydcc offset, AuraGo link on, mixed build history ──
     fx.state.caps.boards.forEach(board => { board.config_offset = CONFIG_OFFSET; });
     const seeded = Array.from(fx.state.projects.values())[0];
     fx.state.layouts.get(seeded.id).project.settings.aurago_link = true;
-    const ready = Promise.all(['ccb_green_000001', 'ccb_green_000002'].map(async (id, i) => {
-        const link = id === 'ccb_green_000002';
+    const ready = Promise.all(['ccb_other_000000', 'ccb_link_000000', 'ccb_green_000001', 'ccb_green_000002'].map(async (id, i) => {
+        const link = id !== 'ccb_green_000001';
         // merged.bin reaches past the partition table (0x8000 + 0xC00) like a real one; the marker sits after it.
         const merged = image(0x9000, 0, link, 0x8E00);
         const app = image(0x2000, 7, link, 0x100);
+        merged[0] = app[0] = i;
         const sha = { merged: hex(await crypto.subtle.digest('SHA-256', merged)), app: hex(await crypto.subtle.digest('SHA-256', app)) };
         state.images[id] = { merged, app, sha };
         const build = {
-            id, project_id: seeded.id, job_id: '', origin: 'user', status: 'succeeded', board: seeded.board, project_version: 1, error_code: '',
+            id, project_id: seeded.id, job_id: '', origin: 'user', status: 'succeeded', board: id === 'ccb_other_000000' ? 'esp32-3248s035c' : seeded.board, project_version: 1, error_code: '',
             diagnostics: [], usage: { flash_used: 1210000, flash_total: 1966080, ram_used: 81234, ram_total: 327680, duration_ms: 4100, warnings: 0 },
-            artifacts: [{ name: 'merged.bin', size: merged.length, sha256: sha.merged }, { name: 'firmware.bin', size: app.length, sha256: sha.app }],
+            artifacts: [{ name: 'merged.bin', size: merged.length, sha256: sha.merged }, { name: 'firmware.bin', size: app.length, sha256: sha.app, aurago_link: link }],
             created_at: iso(-600000 + i * 60000), started_at: iso(-600000 + i * 60000), finished_at: iso(-590000 + i * 60000)
         };
         fx.state.builds.set(id, build);
         return build;
-    })).then(builds => { seeded.last_build = builds[1]; });
+    })).then(builds => { seeded.last_build = builds.at(-1); });
 
     function deviceFor(projectId, buildId) {
         const id = 'ccd_' + String(++devSeq).padStart(12, '0');

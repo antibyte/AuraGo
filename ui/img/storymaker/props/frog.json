@@ -1,0 +1,1 @@
+{"viewbox":[0,0,120,120],"image":{"file":"textures/props/frog.png","rect":[0,0,480,480]},"motion":[{"rect":[480,0,480,480]},{"rect":[960,0,480,480],"seconds":2,"x":60,"y":84,"grow":0.12,"dim":0.32},{"rect":[0,480,480,480]}]}

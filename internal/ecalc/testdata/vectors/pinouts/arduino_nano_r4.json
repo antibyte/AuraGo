@@ -1,0 +1,60 @@
+{
+  "pinout": "arduino_nano_r4",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "io": 22,
+        "power": 5,
+        "signal": 3,
+        "ground": 3,
+        "data": 1
+      },
+      "pins": [
+        {
+          "number": "JP1.1",
+          "name": "D13",
+          "type": "io",
+          "ref": "Arduino Nano R4 ABX00142, full pinout and datasheet §4.1"
+        },
+        {
+          "number": "JP1.2",
+          "name": "3V3",
+          "type": "power",
+          "ref": "Arduino Nano R4 ABX00142, full pinout and datasheet §4.1"
+        },
+        {
+          "number": "JP2.2",
+          "name": "D0",
+          "type": "io",
+          "ref": "Arduino Nano R4 ABX00142, full pinout and datasheet §4.1"
+        },
+        {
+          "number": "Q.3",
+          "name": "SDA0",
+          "type": "data",
+          "ref": "Arduino Nano R4 ABX00142, full pinout and datasheet §4.1"
+        },
+        {
+          "number": "Q.4",
+          "name": "SCL0",
+          "type": "signal",
+          "ref": "Arduino Nano R4 ABX00142, full pinout and datasheet §4.1"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Renesas RA4M1",
+          "ref": "Arduino Nano R4 ABX00142, full pinout and datasheet §4.1"
+        },
+        {
+          "param": "interface",
+          "text": "USB-C / I²C / SPI / UART",
+          "ref": "Arduino Nano R4 ABX00142, full pinout and datasheet §4.1"
+        }
+      ]
+    }
+  ]
+}

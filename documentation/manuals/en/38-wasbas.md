@@ -59,6 +59,17 @@ The profiles are not just cosmetics. **Debug** and **IDE** build the code with t
 error with a line number; an endless-loop program stops there with a limit error. **Release** lets it
 run. The result of a program that ends normally is the same in all three profiles.
 
+### Testing the preview with a model
+
+Run the program with **F5**. Choose **Test preview** next to Full screen in the preview header.
+Select a model that accepts images and describe a specific check, such as “Enter 42 and verify
+the total after clicking Add”.
+
+Starting the test allows up to six potentially billable calls. The model receives screenshots
+of the program area and can use a virtual mouse and keyboard there. The program can act on
+these inputs. Use test data and check that the provider may see the output. Choose **Stop**
+in the test report to end the test. A finished program can still show its final output for review.
+
 ## Projects and files
 
 A project is a folder of WasBas files. The IDE keeps every project under the name `WasBas` in your
@@ -204,10 +215,9 @@ main window ends the generated loop**, a second window only closes itself and le
 
 ### Form themes
 
-Above the form stand six previews. The two halves of **AuraGo** choose between the dark and the light
-Desktop palette. You can also select the form in the object list and set **Theme**. The choice applies to
-the whole form, including controls you add later, and it is saved with the other changes in the BASIC
-source.
+Select the window in the object list and pick one of the nine tiles under **Design** in the inspector.
+The theme applies to the whole window, including controls you add later. WasBas records the choice
+in the BASIC source when you save.
 
 | Preview | Theme value | Look |
 | --- | --- | --- |
@@ -217,6 +227,18 @@ source.
 | Futuristic | `Futuristic` | luminous technical display |
 | Glossy Black | `GlossyBlack` | polished black panels |
 | Glass | `Glass` | translucent glass |
+| Ubuntu | `Ubuntu` | charcoal title bar, light panels and orange accents |
+| Amiga | `Amiga` | Workbench-style blue title bar, bevelled buttons and monospaced text |
+
+Drag **Icon** onto a form and open its **Icon** property. Filter 100 motifs by category or search by
+label or BASIC name. New icons are for display only. To trigger an action, turn on **Clickable** under
+**Behavior** and bind the **Click** event. Use `GuiSet "Icon1", "Clickable", "0"` to turn off interaction
+without dimming the icon. Under **Icon color**, select **Color** to follow the theme, or **Black** or
+**White** to keep a single color across themes. A toolbar uses one setting for all its icons.
+Use the same picker in the title bar, buttons, labels, links, checkboxes,
+option buttons, frames, status bars, images and picture boxes. A valid picture takes precedence.
+Under **Icons** choose the corresponding menu, toolbar, tab or tree entry. For example,
+`GuiSet "Tools1", "Icons", "open||save"` leaves the middle entry empty.
 
 Existing forms open in the classic VB6 style. With `GuiSet "Form1", "Theme", "Glass"` you switch the
 design while the program runs; an explicit colour wins over the theme. The exported HTML contains every

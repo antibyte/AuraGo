@@ -146,6 +146,14 @@
       "words": "shift it works runner too that not answer request half second replaced by fresh console says so restart stops runs again changed since last same what new version first build profile chooses how built profiles are called debug ide release selected your choice remembered this browser changes compiler but prints every only loop never behaves differently with limit error lets chapter 40 explains differences between format arranges text current alt f section editor below describes formatting save writes ctrl s projects files happens somewhere else export downloads an html app for device or server package unsaved edits included handbook opens f1 preview header shows status ready building while on waiting input waits to type line press enter sleeping pauses moment purpose"
     },
     {
+      "id": "ide--testing-a-running-preview",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Testing a running preview",
+      "text": "Start a program with F5 and choose Test preview next to Full screen. Select a model that accepts images and give it a test goal. For example, ask it to type a name, submit the form and check the greeting. Check the visible data and use a safe test account. The program can act on inputs just as it d…",
+      "words": "does when you starting allows up six potentially billable calls each sends selected provider previous screenshot of area click move drag scroll hold key or wait then inspect result report below shows latest image observation stop there cancel restarting ends finished final visual only"
+    },
+    {
       "id": "ide--projects-and-files",
       "chapter": "ide",
       "kind": "section",
@@ -230,8 +238,16 @@
       "chapter": "ide",
       "kind": "section",
       "title": "Form themes",
-      "text": "Select the window, then pick a tile in the Design section at the top of the inspector. The seven tiles are VB6, AuraGo Dark, AuraGo Light, iOS, Futuristic, Glossy Black and Glass. The current tile is marked. The choice applies to the whole window, including elements you add later. Undo and redo wor…",
-      "words": "work here too existing forms open classic style appearance theme value windows controls desktop auragodark or auragolight inspired rounded luminous technical display polished panels glossyblack translucent save project keep basic source standalone html includes every works offline an explicit control colour takes precedence over its preserves client coordinates canvas contents timer state selected use guiset inside event switch styles while program runs for example enter these lines button s click procedure"
+      "text": "Select the window, then pick one of the nine tiles under Design at the top of the inspector. The current tile is marked. The choice applies to the whole window, including elements you add later. Undo and redo work here too. Forms without a theme open in the classic VB6 style. Appearance Theme value…",
+      "words": "windows controls aurago desktop auragodark or auragolight ios inspired rounded luminous technical display futuristic polished black panels glossyblack translucent glass charcoal title bar light orange accents ubuntu workbench blue bevelled buttons monospaced text amiga save project keep basic source standalone html includes every works offline an explicit control colour takes precedence over its preserves client coordinates canvas contents timer state selected use guiset inside event switch styles while program runs for example enter these lines button s click procedure"
+    },
+    {
+      "id": "ide--choosing-icons",
+      "chapter": "ide",
+      "kind": "section",
+      "title": "Choosing icons",
+      "text": "Drag Icon onto a form, then open Icon in its content properties. Search by label or BASIC name, or filter the 100 designs by category. The preview uses the form theme. Changing themes keeps the same motif, including in an offline HTML export. Resize the control to scale the icon. Under Icon color,…",
+      "words": "choose for artwork black white single ink choice applies every on selected new are display only they keep their colors and stay out of tab order use as button turn clickable behavior add tooltip bind click turning off preserves your handlers older forms without this property picker adds title link checkbox option frame status bar image picture box valid takes precedence over menus toolbars tabs tree entries select entry first empty slot leaves that undecorated example with three save decorates third no clear"
     },
     {
       "id": "ide--layout-and-properties",
@@ -455,7 +471,7 @@
       "kind": "section",
       "title": "The examples gallery",
       "text": "Expand any category under Examples. WasBas remembers the open groups in this browser. Type in the sidebar to search names, descriptions and groups, including collapsed groups. Clearing the search restores the previous layout. Opening the same example again keeps your edits. Try GUI & forms first. T…",
-      "words": "these start automatically switch design inspect their controls wavescope layers 31 waveforms pause animation compare seven theme variants orbit lab animates 96 objects a 3d canvas choose shape change viewing angle step grid plays pattern on 16 by 8 click cell toggle note enable sound listen move tempo slider timer interval show range of programs from short that draw single picture longer games simulations each is complete program read an after you finish part i run it see how larger built audio meters pulse 128 release press f5 hear music optional microphone button appears for miclevel shares levels one simdactive meaning speed display eight are qbasic demos screen 13 starlight neon plasma inferno tunnel metaballs rain pond julia morph vector cubes computes whole anew every frame small at top shows its frames per second millions pixels mpx s or iterations miter keys all amount detail space pauses h hides esc ends demo they written qb mode with statements wait play describe"
+      "words": "these start automatically switch design inspect their controls wavescope layers 31 waveforms pause animation compare form themes orbit lab animates 96 objects a 3d canvas choose shape change viewing angle step grid plays pattern on 16 by 8 click cell toggle note enable sound listen move tempo slider timer interval show range of programs from short that draw single picture longer games simulations each is complete program read an after you finish part i run it see how larger built audio meters pulse 128 release press f5 hear music optional microphone button appears for miclevel shares levels one simdactive meaning speed display eight are qbasic demos screen 13 starlight neon plasma inferno tunnel metaballs rain pond julia morph vector cubes computes whole anew every frame small at top shows its frames per second millions pixels mpx s or iterations miter keys all amount detail space pauses h hides esc ends demo they written qb mode with statements wait play describe"
     },
     {
       "id": "ide--the-handbook-and-f1",
@@ -4362,6 +4378,14 @@
       "words": "not cut has frame whole drawsprite draws cell call x y angle scale centers on point turns it clockwise degrees scales last three arguments optional defaults 1 must be number minus any other raises runtime error 5 or less nothing next program paints four different colors then shows after another with new every animation picture 40 which uses because multiple 4 each block color here makes change clear real drawn changes animate drawing images follow camera like all sets its own transform for explains"
     },
     {
+      "id": "images--sharing-a-sprite-sheet",
+      "chapter": "images",
+      "kind": "section",
+      "title": "Sharing a sprite sheet",
+      "text": "Use Insert asset → Sprite sheets to copy a whole Game Maker grid. Pick an action to preview its cells and insert that sequence. 2D also offers individual actions such as boar hit up-right. WasBas packs the selected action into one strip, even when the source frames come from different atlases. It k…",
+      "words": "keeps intentional holds pivot original speed inserted lines set playback put suggested update draw calls inside your loop before flip for own file spritesheet load assets hero png 16 24 makes of pixel existing image pass handle constructor sets s frame start at zero run left then top bottom count counts complete keep this unchanged while sprites free once with freeimage tiles after last define name first fps looping pingpong registers inclusive range indices takes integer array in order defaults true ping pong false each play starts independent clock on names ignore case new definition same affects future plays unknown invalid or nonpositive rate raise rt5 actor playsequence poses 4 ordered directly optional flags pauseanimation resumeanimation preserve fractional progress leave motion running imagehandle identifies shared"
+    },
+    {
       "id": "images--moving-and-deforming-a-sprite2d",
       "chapter": "images",
       "kind": "section",
@@ -4632,6 +4656,14 @@
       "title": "2D particles",
       "text": "Sparks, fire, smoke, rain and fireworks from emitters, with presets, layers, zones, collision, chains of emitters, speed tips and the same result on every run.",
       "words": ""
+    },
+    {
+      "id": "particles--drawing-an-effect-in-one-call",
+      "chapter": "particles",
+      "kind": "section",
+      "title": "Drawing an effect in one call",
+      "text": "Try Effect2D when you want a ready-made effect. Call it once per frame at the point where it belongs. For example, the following loop draws a fire with drifting sparks. No handle or update call is needed. See EffectName2D for the full selection, including procedural shaders, and Effect3D for the wo…",
+      "words": "world space version collision wind particles emitted by moving object commands below give control of individual emitters"
     },
     {
       "id": "particles--emitters-and-particles",
@@ -7890,6 +7922,14 @@
       "words": "meshopt work that needs draco ktx2 compression refers to other raises runtime error 73 message names reason for example extension khr_draco_mesh_compression is not supported path in quotes another compile wb6006 bad 52 missing does decode 53 findchild named part such as wheel upper lower case do match exactly finds name spaces dots also found form three js stores become _ characters are left out never 0 no has an empty child you can still move same gives again bring clips animations animationcount their number animate plays clip 1 so on loop one at time speed leave 2 twice fast playing only changes stops past last nothing each renderworld ship turned by 180 degrees because front along z"
     },
     {
+      "id": "3d-look--choose-an-animation-by-name",
+      "chapter": "3d-look",
+      "kind": "section",
+      "title": "Choose an animation by name",
+      "text": "In Insert asset → 3D, try diver swim. Select a clip or choose No animation for a stationary start. WasBas embeds the shared bone tracks in the imported GLB. The program can use any of its clips offline. The model file defines the order, so use AnimationName to inspect a numbered clip or PlayAnimati…",
+      "words": "playanimation request particular action once when changes calling again restarts it each copy has independent skeleton single play holds final pose and animationplaying becomes false with object interface mesh load path actor playnamed clipname 0 playing"
+    },
+    {
       "id": "3d-look--sky-sun-and-fog",
       "chapter": "3d-look",
       "kind": "section",
@@ -8560,6 +8600,22 @@
       "title": "AnimationCount",
       "text": "Returns the number of animation clips of a model from LoadMesh. entity — the handle of an entity. An Integer: the number of clips. It is 0 for an entity without clips, such as a primitive or a pivot. Runtime error rt5 (Illegal function call) when the entity does not exist. The clips are numbered fr…",
       "words": "in order file animate plays them copyentity copy has same interpreter and node mode always since they do read files"
+    },
+    {
+      "id": "ref-animationname",
+      "chapter": "reference-a",
+      "kind": "ref",
+      "title": "AnimationName",
+      "text": "Reads the name stored in a model's animation clip. entity — a live entity handle. clip — the zero-based index in the file. A String. Missing clips and the headless interpreter return an empty string. Runtime error rt5 for an invalid handle. AnimationCount · PlayAnimation · 3d-look",
+      "words": ""
+    },
+    {
+      "id": "ref-animationplaying",
+      "chapter": "reference-a",
+      "kind": "ref",
+      "title": "AnimationPlaying",
+      "text": "Checks playback on a single model instance. entity — a live entity handle. A Boolean. True while the clip is advancing, False at zero speed, after stopping, after a single play finishes or when no clips are available. Runtime error rt5 for an invalid handle. PlayAnimation · Animate · RenderWorld",
+      "words": ""
     },
     {
       "id": "ref-applyimpulse",
@@ -9279,7 +9335,7 @@
       "kind": "ref",
       "title": "CreateTexture",
       "text": "Creates a texture from the pixels of an image and returns its handle. The image comes from CreateImage or LoadImage. image — the handle of an image. An Integer texture handle. Texture handles have their own count, separate from entity handles, starting at 1. Runtime error rt5 (Illegal function call…",
-      "words": "when is not live rt7 out memory 024 textures are freetexture frees one copies it created later setpixel on does change create new instead row 0 top that more than half transparent cut surface other shown fully entityalpha makes whole see through entitytexture puts texturerepeat tiles loadtexture 3d look"
+      "words": "when is not live rt7 out memory 024 textures are freetexture frees one copies it created later setpixel on does change create new instead row 0 top that more than half transparent cut surface other shown fully entityalpha makes whole see through gives outs soft edges entitytexture puts texturerepeat tiles loadtexture 3d look"
     },
     {
       "id": "ref-createtorus",
@@ -9351,7 +9407,7 @@
       "kind": "ref",
       "title": "Data",
       "text": "Statement Lists constant numbers and strings for Read. The items of all Data statements form one list, in the order in which the statements stand in the program. item — a number, with an optional + or - sign, or a string in double quotes, as in \"apple\". Every other item is a compile error. Compile…",
-      "words": "wb1010 default dialect when neither nor example name expression such 1 2 runtime rt4 out needs after last rt13 type mismatch takes into numeric variable can anywhere module before code that reads it each continues took restore moves back to first label stored converted reading integer converts gives text was written only constants be listed keep values computes store them array qb mode may also unquoted 25 not raises there empty 0 chapter teaches context dim"
+      "words": "wb1010 default dialect when neither nor example name expression such 1 2 runtime rt4 out needs after last rt13 type mismatch takes into numeric variable can anywhere main file before code that reads it imported module stands inside procedure each continues took restore moves back to first label stored converted reading integer converts gives text was written only constants be listed keep values computes store them array qb mode may also unquoted 25 not raises there empty 0 chapter teaches context dim"
     },
     {
       "id": "ref-date",
@@ -9589,8 +9645,40 @@
       "id": "reference-e",
       "chapter": "reference-e",
       "kind": "chapter",
-      "title": "Ellipse to Extract",
-      "text": "The builtin Ellipse, the keywords, builtins and the classes Entity and Exception from Else to Extract, with their forms, rules and examples.",
+      "title": "Effect2D to Extract",
+      "text": "Effects, Ellipse, the keywords, builtins and the classes Entity and Exception from Else to Extract, with their forms, rules and examples.",
+      "words": ""
+    },
+    {
+      "id": "ref-effect2d",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "Effect2D",
+      "text": "Command Draw one frame of an effect at x, y. Repeat the call before each Flip. The simplest moving fire needs just Effect2D \"fire\", 160, 90 inside the frame loop. The current camera and SetAlpha apply. A later drawing command can cover the effect. WebGL2 draws procedural shaders. On a Canvas2D devi…",
+      "words": "device same particles use simpler shapes name is 30 strings in effectname2d case does not matter give centre pixels or units for effect3d add z world size scale measured it defaults to 96 2d 1 3d typical extends about either side sparks travel farther age elapsed time seconds omit running clock which repeats bursts pass 0 impact count upwards shot hold value freeze tint rgb colour default selects preset palette density multiplies number from 4 only large layers remain pure particle then disappears speed 100 you see initial rotation turns whole clockwise degrees around vertical axis starts opacity runs invisible full strength seed integer change vary paths simultaneous effects without changing rnd arguments after position are optional positional error 5 means unknown invalid must be positive most 000 explicit between coordinates limited magnitude 10 12 8 respectively"
+    },
+    {
+      "id": "ref-effect3d",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "Effect3D",
+      "text": "Command Queues one frame at a point in the world. Place the call before RenderWorld. The camera projects the particles, floor seals, upright sheets and spherical shells. Opaque surfaces hide what lies behind them. Effects do not write depth or create entity handles. Each successful render consumes…",
+      "words": "queue submit again for second clearworld discards pending 3d display requires webgl2 see effect2d common arguments limits effectname3d names layer particle uses of 8 192 slots between renders full raises error 7 reduce density draw fewer missing device 73"
+    },
+    {
+      "id": "ref-effectname2d",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "EffectName2D",
+      "text": "Function Returns the preset at an Integer index from 1 through 30. Any other index returns an empty string. Use this list in a menu or try the Lightworks 2D example. Index 2D name 3D name 1 fire fire 2 sparkles sparkles 3 lightning lightning 4 explosion explosion 5 spellcast spellcast 6 smoke smoke…",
+      "words": "7 fireworks 8 portal 9 shockwave 10 healing 11 rain meteorshower 12 snow blizzard 13 confetti crystalburst 14 bubbles fountain 15 hearts spiritwisps 16 slash tornado 17 laser orbitalstrike 18 muzzleflash thruster 19 comet meteor 20 fireflies galaxy 21 aurora northernlights 22 plasma reactor 23 nebula supernova 24 ripple waterfall 25 sunburst lightpillars 26 vortex singularity 27 hologram forcefield 28 frost icespikes 29 toxic lavageyser eclipse wormhole with explicit age and end after seconds of scaled time all effects continue to restart burst reset its zero"
+    },
+    {
+      "id": "ref-effectname3d",
+      "chapter": "reference-e",
+      "kind": "ref",
+      "title": "EffectName3D",
+      "text": "Function Returns the name in the 3D column of the EffectName2D table. The index is 1 through 30. Other values return an empty string. Open Aether 3D to inspect the effects from different angles.",
       "words": ""
     },
     {
@@ -9999,7 +10087,7 @@
       "kind": "ref",
       "title": "EntityAlpha",
       "text": "Sets the opacity of an entity and of every mesh below it. entity — the handle of an entity. alpha — a Double from 0 (invisible) to 1 (solid, the default). Runtime error rt5 (Illegal function call) when the entity does not exist or alpha is outside 0 to 1. An entity with alpha 0 cannot be seen, but…",
-      "words": "camerapick still hits hideentity hides both transparent surfaces are drawn after ones where several entities overlap nearer one can first interpreter node model mode check value keep no materials entitycolor createtexture 3d look"
+      "words": "camerapick still hits hideentity hides both transparent surfaces are drawn after ones where several entities overlap nearer one can first on see through pixels its entitytexture fade out softly instead being cut fine pattern set unset then looks like smoke mist distance interpreter node model mode check value keep no materials entitycolor createtexture 3d look"
     },
     {
       "id": "ref-entitycolor",
@@ -10535,7 +10623,7 @@
       "kind": "ref",
       "title": "GuiSet",
       "text": "Changes a form or control property. name — the target control or form. property — the name of the property. value — text, including numeric values such as \"1\" for true or \"0\" for false. None. Runtime error 5 for a missing control, invalid property identifier, read-only Name, Kind or Parent, an inva…",
-      "words": "active request more than 32 properties above 16 384 utf units use names in grid custom store setting code does not queue change event set to show and raise visible hide remove its entry from window strip left top move without generating theme accepts vb6 default auragodark auragolight ios futuristic glossyblack glass ignore case unknown raises guiget reads canonical see ide visual selector guiadd guievent"
+      "words": "active request more than 32 properties above 16 384 utf units use names in grid custom store setting code does not queue change event set to show and raise visible hide remove its entry from window strip left top move without generating icon takes built save standalone starts with star icon1 clickable display mouse events keyboard input focus button guiadd defaults compatibility designer explicitly sets newly inserted icons inside other controls follow their host menubar toolbar tabstrip treeview matches items by position example new print empty unknown draw no changing s theme restyles automatically iconcolor white outline black also keeps color across themes restores default artwork applies whole all entries menu tab tree accepts vb6 auragodark auragolight ios futuristic glossyblack glass ubuntu amiga ignore case raises guiget reads canonical see ide visual selector guievent"
     },
     {
       "id": "reference-h",
@@ -11471,7 +11559,7 @@
       "kind": "ref",
       "title": "LoadTexture",
       "text": "Loads a picture file from the assets folder of the project as a texture and returns its handle. The program waits until the file is loaded. path — the path of the file. It must start with assets/, and it may name a subfolder, such as assets/textures/wood.png. An Integer texture handle. Texture hand…",
-      "words": "handles have their own count separate entity starting at 1 runtime error rt52 bad or number when does not part starts dot ends space rt53 found missing cannot be decoded wider taller than 4096 pixels rt7 out memory 024 are live reads files that loadimage row 0 top more half transparent cut surface load once before frame loop entitytexture puts on entities texturerepeat tiles interpreter node model mode check exists then return handbook s checker has no asset so every stops 53 there createtexture freetexture 3d look"
+      "words": "handles have their own count separate entity starting at 1 runtime error rt52 bad or number when does not part starts dot ends space rt53 found missing cannot be decoded wider taller than 4096 pixels rt7 out memory 024 are live reads files that loadimage row 0 top more half transparent cut surface entityalpha gives these outs soft edges load once before frame loop entitytexture puts on entities texturerepeat tiles interpreter node model mode check exists then return handbook s checker has no asset so every stops 53 there createtexture freetexture 3d look"
     },
     {
       "id": "ref-locate",
@@ -11818,6 +11906,14 @@
       "words": ""
     },
     {
+      "id": "cls-mesh-clipname",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Mesh.ClipName",
+      "text": "mesh.ClipName(index) returns the name at the zero-based clip index, or an empty string. See AnimationName.",
+      "words": ""
+    },
+    {
       "id": "cls-mesh-copy",
       "chapter": "reference-m",
       "kind": "cls",
@@ -11831,6 +11927,22 @@
       "kind": "cls",
       "title": "Mesh.Play",
       "text": "Plays an animation clip of a loaded model in a loop, with Animate. Clip -1 stops it. clip — the clip number, from 0, or -1 to stop. speed — the playing speed, a Double that defaults to 1. Animate · AnimationCount · Mesh.Load",
+      "words": ""
+    },
+    {
+      "id": "cls-mesh-playing",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Mesh.Playing",
+      "text": "mesh.Playing is True while this instance's clip advances. See AnimationPlaying.",
+      "words": ""
+    },
+    {
+      "id": "cls-mesh-playnamed",
+      "chapter": "reference-m",
+      "kind": "cls",
+      "title": "Mesh.PlayNamed",
+      "text": "mesh.PlayNamed(name [, speed, looping]) starts a clip by name. For example, mesh.PlayNamed(\"hit\", 1, False) plays once. See PlayAnimation.",
       "words": ""
     },
     {
@@ -12498,6 +12610,14 @@
       "words": "1 84 n0 pause p o octave 0 6 default 4 one down up o3 c middle l 64 where quarter t tempo 32 255 per minute 120 5 times as long again for each dot mn ml ms sound 7 8 their all 3 mf mb wait them background runtime error illegal function call x an unknown letter missing out range longer than hour queued before still see rt5 compile wb4104 on off stop wb4001 lasts 240000 milliseconds n46 440 hz with waits only own returns at once so game loop keeps running wasbas has no limit waiting settings stay whole run they apply too that handler traps reported line prelude qbsound bas timer differences"
     },
     {
+      "id": "ref-playanimation",
+      "chapter": "reference-p",
+      "kind": "ref",
+      "title": "PlayAnimation",
+      "text": "Starts a model clip by name. Call once per action change. entity — a live entity handle. name — a clip name, matched without regard to case. speed — optional playback multiplier, default 1. Negative values play backwards from the end. Zero pauses playback. looping — optional, True by default. False…",
+      "words": "plays and holds final pose runtime error rt5 for an invalid or non finite each restarts matching unknown leaves current unchanged renderworld advances use animate stop release interpreter has no clips animationname animationcount animationplaying loadmesh 3d look"
+    },
+    {
       "id": "ref-playsound",
       "chapter": "reference-p",
       "kind": "ref",
@@ -12751,7 +12871,7 @@
       "kind": "ref",
       "title": "Restore",
       "text": "Statement Moves the Read pointer back, so that the next Read takes the first item of the Data statements, or the first item after label. label — optional, a line label that is placed before a Data statement. None of its own. A later Read can raise runtime error 4 when no item is left. Restore with…",
-      "words": "to program items describes reading and their errors goto"
+      "words": "to program items main file come then those imported modules describes reading and their errors goto"
     },
     {
       "id": "ref-resume",
@@ -13578,6 +13698,14 @@
       "words": ""
     },
     {
+      "id": "cls-sprite2d-imagehandle",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.ImageHandle",
+      "text": "s.ImageHandle returns the shared image. Use FrameCount to inspect the grid.",
+      "words": ""
+    },
+    {
       "id": "cls-sprite2d-new",
       "chapter": "reference-s",
       "kind": "cls",
@@ -13591,6 +13719,14 @@
       "kind": "cls",
       "title": "Sprite2D.Overlaps",
       "text": "Test the two transformed triangles of each sprite, including transparent pixels. A shared edge alone has no area. Example — If s.Overlaps(wall) Then Print \"overlap\"",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-pauseanimation",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.PauseAnimation",
+      "text": "s.PauseAnimation() suspends frame changes until Sprite2D.ResumeAnimation. Position and other movement continue.",
       "words": ""
     },
     {
@@ -13634,6 +13770,14 @@
       "words": ""
     },
     {
+      "id": "cls-sprite2d-playsequence",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.PlaySequence",
+      "text": "s.PlaySequence(cells, fps [, looping, pingPong]) copies the given Integer array and plays its zero-based frame numbers in order. Include a number twice to hold a pose. Looping defaults to True and ping-pong to False. Out-of-range cells and nonpositive rates raise rt5. Use SpriteSheet.Sequence to na…",
+      "words": "name reusable"
+    },
+    {
       "id": "cls-sprite2d-position",
       "chapter": "reference-s",
       "kind": "cls",
@@ -13647,6 +13791,14 @@
       "kind": "cls",
       "title": "Sprite2D.ResetWarp",
       "text": "Reset all four local corner offsets and both shear factors. Keep the pivot, rotation and scale. Example — s.ResetWarp()",
+      "words": ""
+    },
+    {
+      "id": "cls-sprite2d-resumeanimation",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "Sprite2D.ResumeAnimation",
+      "text": "s.ResumeAnimation() resumes a paused clip at the same time within its frame. It leaves stopped and finished clips alone.",
       "words": ""
     },
     {
@@ -13864,6 +14016,78 @@
       "title": "Sqr",
       "text": "Returns the square root of x. x — the number to take the root of, a Double. An Integer is converted to Double. A Double. The root of 16 is the Double 4. Runtime error 5 (Illegal function call) when x is negative or not a number. See rt5. Sqr(0) is 0. Test a number for being negative before you take…",
       "words": "its so that program never raises sin abs int math"
+    },
+    {
+      "id": "cls-spritesheet",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SpriteSheet",
+      "text": "A grid of equal cells and named clips shared by independent Sprite2D players. See images for a complete example.",
+      "words": ""
+    },
+    {
+      "id": "cls-spritesheet-count",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SpriteSheet.Count",
+      "text": "tiles.Count counts complete cells. The first is zero and the last is tiles.Count - 1.",
+      "words": ""
+    },
+    {
+      "id": "cls-spritesheet-createsprite",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SpriteSheet.CreateSprite",
+      "text": "tiles.CreateSprite([x, y]) returns a sprite on the shared image. Coordinates default to zero.",
+      "words": ""
+    },
+    {
+      "id": "cls-spritesheet-define",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SpriteSheet.Define",
+      "text": "tiles.Define(name, first, last, fps [, looping, pingPong]) names an inclusive range. tiles.Define(\"jump\", 5, 2, 8, False) plays cells 5 through 2 once when started.",
+      "words": ""
+    },
+    {
+      "id": "cls-spritesheet-handle",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SpriteSheet.Handle",
+      "text": "tiles.Handle is the image handle. Release it once with FreeImage when all players are done.",
+      "words": ""
+    },
+    {
+      "id": "cls-spritesheet-load",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SpriteSheet.Load",
+      "text": "SpriteSheet.Load(path, cellWidth, cellHeight) loads a project image and sets the cell size in pixels. Each side must fit at least one cell. See LoadImage.",
+      "words": ""
+    },
+    {
+      "id": "cls-spritesheet-new",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SpriteSheet.New",
+      "text": "New SpriteSheet(image, cellWidth, cellHeight) sets the frame size of an existing image with SetFrames. The image remains shared.",
+      "words": ""
+    },
+    {
+      "id": "cls-spritesheet-play",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SpriteSheet.Play",
+      "text": "tiles.Play(actor, name) starts or restarts a clip. The name ignores case. A missing clip or a player on a different image raises rt5.",
+      "words": ""
+    },
+    {
+      "id": "cls-spritesheet-sequence",
+      "chapter": "reference-s",
+      "kind": "cls",
+      "title": "SpriteSheet.Sequence",
+      "text": "tiles.Sequence(name, cells, fps [, looping, pingPong]) stores a copy of an Integer array. The flags default to True and False respectively. Defining the same name replaces it for future playback. See Sprite2D.PlaySequence for cell numbering and errors.",
+      "words": ""
     },
     {
       "id": "cls-stack",
@@ -16518,8 +16742,8 @@
       "chapter": "compile-errors",
       "kind": "wb",
       "title": "WB5006",
-      "text": "The compiler did not finish within its time limit of 5 seconds. The placeholder {limit} is the limit in milliseconds. The compiler reports the time limit as 5000 ms. The compiler stops the check and reports this error in place of the other diagnostics of the program. A program that is normal in siz…",
-      "words": "size finishes well no example shown because takes longer than to compile would be too large for handbook make smaller remove generic instances deep nesting does need again when machine busy with work"
+      "text": "The compiler did not finish within its time limit. The limit is 5 seconds for up to 128 KiB of source text. Each further 64 KiB adds 5 seconds, up to 45 seconds. The placeholder {limit} is the limit in milliseconds. The compiler stops the check and reports this error in place of the other diagnosti…",
+      "words": "diagnostics program a that normal size finishes well no example shown because takes longer than compile would be too large handbook make smaller remove generic instances deep nesting does need again when machine busy with work"
     },
     {
       "id": "wb-5007",

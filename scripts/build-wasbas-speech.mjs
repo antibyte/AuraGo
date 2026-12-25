@@ -25,7 +25,7 @@ const stt = process.argv.includes('--stt');
 if (check && stt) throw new Error('--check and --stt cannot be combined');
 
 const UPSTREAM = 'https://github.com/gradium-ai/xn-ptts';
-const TAG = 'v0.10.0';
+const TAG = 'v0.10.2';
 const TOOLCHAIN = '1.99.1';
 const TARGET = 'wasm32-unknown-unknown';
 const WASM_OPT = path.join(root, 'node_modules', 'binaryen', 'bin', 'wasm-opt');

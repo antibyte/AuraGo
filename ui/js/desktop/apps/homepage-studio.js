@@ -322,11 +322,11 @@
                 readonly,
                 container: $(`hp-sites-list-${windowId}`),
                 isDisposed: () => state.disposed,
+                targetSelect,
                 onSiteSelected: (siteId, detail) => {
+                    if (state.selectedSiteId !== siteId) resetPreview();
                     state.selectedSiteId = siteId || 0;
                     state.selectedSiteName = detail ? (detail.name || detail.project_dir || '') : '';
-                    /* The design belongs to one site: a site without a design must not
-                       inherit the design of the site that was selected before. */
                     if (state.modules.designs) state.modules.designs.setSite(detail);
                     updateSitePill(detail);
                     if (state.modules.history) state.modules.history.setProjectId(state.selectedSiteId);
@@ -364,7 +364,6 @@
             });
         }
 
-        /* Design templates: the catalog ships with AuraGo, the selection binds to one site. */
         state.modules.designs = window.HomepageStudioDesigns ? window.HomepageStudioDesigns.create({ api, esc, t, notify, readonly, container: $(`hp-designs-list-${windowId}`), isDisposed: () => state.disposed, onDesignChange: () => schedulePersist() }) : null;
         if (state.modules.designs) inspectorTabs.push({ key: 'designs', tab: $(`hp-tab-designs-${windowId}`), panel: $(`hp-panel-designs-${windowId}`), load: () => state.modules.designs.load() });
         state.modules.builder = window.HomepageStudioBuilder?.create({ root, windowId, context, state, tr });
@@ -394,14 +393,12 @@
             if (draft.inspectorCollapsed) setCollapsed('inspector', true);
             if (draft.selectedSiteId && state.modules.sites) {
                 state.modules.sites.setSelected(draft.selectedSiteId);
-                state.selectedSiteId = Number(draft.selectedSiteId) || 0;
             }
             if (state.modules.history) state.modules.history.syncFilters(draft.historyQuery, draft.historyFilter);
-            if (state.modules.designs) state.modules.designs.setSelectedId(draft.designId || '');
+            if (!draft.selectedSiteId) state.modules.designs?.setSelectedId(draft.designId || '');
             const restoredTab = inspectorTabs.some(entry => entry.key === draft.inspectorTab) ? draft.inspectorTab : 'sites';
             switchPanel(restoredTab);
         }
-        /* Chat */
         autoResizeTextarea(chatInput);
 
         listen(chatInput, 'input', () => autoResizeTextarea(chatInput));
@@ -432,6 +429,7 @@
         });
 
         listen(targetSelect, 'change', () => {
+            resetPreview();
             state.target = targetSelect.value;
             if (state.modules.annotate) state.modules.annotate.contextChanged();
             schedulePersist();
@@ -482,15 +480,18 @@
             }
         });
 
-        /* The sites list is loaded first so the target resolver can reuse it
-           instead of fetching a second copy. */
+        function resetPreview() {
+            state.targetsLoading = null;
+            state.deploymentTargets = [];
+            state.previewUrl = '';
+            updatePreviewUrl();
+        }
         const sitesReady = state.modules.sites ? state.modules.sites.load() : Promise.resolve();
         Promise.resolve(sitesReady).then(() => {
             if (state.disposed) return;
             state.modules.builder?.refreshSites();
             loadStatus();
         });
-
         function loadHistoryPanel() {
             if (state.disposed) return;
             if (!state.modules.history) return;
@@ -505,7 +506,6 @@
             el.style.height = Math.min(el.scrollHeight, max) + 'px';
             el.style.overflowY = el.scrollHeight > max ? 'auto' : 'hidden';
         }
-        /* Status */
         async function loadStatus() {
             const request = ++state.statusRequest;
             statusDot.className = 'vd-hp-status-dot loading';
@@ -651,6 +651,7 @@
                 }
 
                 if (state.disposed || state.targetsLoading !== loading) return [];
+                state.modules.sites?.syncTargets?.(state.target, nextTargets);
                 state.deploymentTargets = nextTargets;
                 return nextTargets;
             })().catch(() => {
@@ -715,7 +716,6 @@
             if (externalURL) return externalURL;
             return '';
         }
-
         function updatePreviewUrl() {
             const safeURL = safeExternalURL(state.previewUrl);
             const hasUrl = !!safeURL;
@@ -732,7 +732,6 @@
                 hidePreview();
             }
         }
-
         function showPreview(url) {
             const safeURL = safeExternalURL(url);
             if (!safeURL) {

@@ -6,6 +6,7 @@ let _cydCreatorSection = null;
 
 const CYD_CREATOR_DEFAULTS = Object.freeze({
     enabled: false,
+    simulator_disabled: false,
     builder_image: 'ghcr.io/antibyte/aurago-cyd-builder:1',
     build_timeout_seconds: 300,
     cold_build_timeout_seconds: 600,
@@ -68,6 +69,7 @@ function renderCYDCreatorSection(section) {
     } else {
         before = '<div class="cfg-note-banner cfg-note-banner-warning">' + escapeHtml(t('config.cyd_creator.restart_note')) + '</div>';
         groups.push({ title: t('config.cyd_creator.build_title'), fields: [
+            ccCfgToggleRow('config.cyd_creator.simulator_disabled_label', 'config.cyd_creator.simulator_disabled_help', data.simulator_disabled, 'cyd_creator.simulator_disabled'),
             ccCfgText('config.cyd_creator.builder_image_label', 'help.cyd_creator.builder_image', 'cyd_creator.builder_image', data.builder_image, CYD_CREATOR_DEFAULTS.builder_image),
             ccCfgNumber('config.cyd_creator.memory_mb_label', 'config.cyd_creator.memory_mb_help', 'cyd_creator.memory_mb', data.memory_mb, 512, 16384, 256),
             ccCfgNumber('config.cyd_creator.cpu_cores_label', 'config.cyd_creator.cpu_cores_help', 'cyd_creator.cpu_cores', data.cpu_cores, 0.5, 16, 0.5),

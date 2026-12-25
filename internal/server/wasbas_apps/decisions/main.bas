@@ -1,9 +1,10 @@
 ' Decision Lab / WasBas
 Import jobs
 
-' <WasBas-Form e60ea790>
+' <WasBas-Form 4402b648>
 GuiAdd "Form", "Main", "Decision Lab", 0, 0, 544, 334
 GuiSet "Main", "Theme", "iOS"
+GuiSet "Main", "Icon", "sliders"
 GuiAdd "Shape", "Accent", "", 18, 17, 5, 21
 GuiSet "Accent", "Round", "1"
 GuiSet "Accent", "BackColor", "#297be2"
@@ -22,7 +23,9 @@ GuiSet "Weather", "Max", "35"
 GuiSet "Weather", "Step", "1"
 GuiSet "Weather", "Value", "24"
 GuiAdd "CommandButton", "Local", "Local rule", 18, 148, 140, 34
+GuiSet "Local", "Icon", "check"
 GuiAdd "CommandButton", "DecideLive", "Ask Decisions", 170, 148, 173, 34
+GuiSet "DecideLive", "Icon", "send"
 GuiAdd "TextArea", "Result", "", 18, 195, 508, 84
 GuiSet "Result", "ReadOnly", "1"
 GuiAdd "Label", "Status", "", 18, 293, 508, 29

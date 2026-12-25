@@ -176,7 +176,7 @@ func TestDesktopEverydayAppsUseThemeBridge(t *testing.T) {
 		{"css/pixel.css", "background: #0e1117"},
 		{"css/desktop-app-local-wikipedia.css", ".lw-app"},
 		{"css/desktop-app-local-wikipedia.css", "var(--vd-theme-app-bg)"},
-		{"css/desktop-app-local-wikipedia.css", "background: #ffffff"},
+		{"css/desktop-app-local-wikipedia.css", "background: var(--vd-mat-canvas-color, var(--vd-theme-app-bg))"},
 	} {
 		css := readDesktopAssetText(t, tc.file)
 		if !strings.Contains(css, tc.marker) {

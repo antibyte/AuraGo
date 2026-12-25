@@ -1,6 +1,6 @@
-/* Local Wikipedia: theme-native chrome around the original light article.
-   App materials: canvas, toolbar and footer bars, buttons, search field, suggestion popover and result cards paint
-   from the --vd-mat-* tokens (old theme values as fallback); the article iframe stays a white reading surface. */
+/* Local Wikipedia: theme-native chrome and article styling following the active desktop theme.
+   App materials: canvas, toolbar and footer bars, buttons, search field, suggestion popover, result cards and article
+   frame paint from the --vd-mat-* tokens (old theme values as fallback). */
 .lw-app {
     display: flex;
     flex-direction: column;
@@ -366,7 +366,7 @@
 
 /* Mixed with the text color so the error stays readable on light chrome too. */
 .lw-error {
-    color: color-mix(in srgb, var(--vd-coral, #e97c75) 60%, var(--vd-text));
+    color: color-mix(in srgb, var(--vd-coral, #e97c75) 40%, var(--vd-text));
 }
 
 .lw-article {
@@ -374,14 +374,14 @@
     display: flex;
 }
 
-/* The article keeps the original light Wikipedia look in every desktop theme. */
+/* The article surface follows the active desktop theme color scheme. */
 .lw-frame {
     flex: 1;
     width: 100%;
     min-height: 0;
     border: 0;
-    background: #ffffff;
-    color-scheme: light;
+    background: var(--vd-mat-canvas-color, var(--vd-theme-app-bg));
+    color-scheme: inherit;
 }
 
 .lw-frame:focus-visible {

@@ -7,6 +7,7 @@ import { FOREGROUND_SPOTS } from './environments.mjs';
 import { decodePNG, encodePNG, cropPNG, cellBounds, cellContentBounds, cellRect, cellSubjectBounds, thumbnailPNG } from './png.mjs';
 import { NAMES } from './names.mjs';
 import { MODEL_CHARACTERS } from './model-characters.mjs';
+import { addMotionLibrary } from '../motion/library.mjs';
 
 const root=path.resolve(import.meta.dirname,'../../..');
 const FRAME={w:1920,h:1080};
@@ -158,6 +159,7 @@ export function buildRasterOutputs({prototype=false}={}){
         entries.push(e);
         if(e.kind==='sfx')for(const take of e.takes)put(take.file,legacy.files.get(take.file));
     }
+    addMotionLibrary(entries,put,thumb);
     put('glyphs.json',Buffer.from(legacy.files.get('glyphs.json')));
     for(const name of ['lucide.json','LICENSE.txt','NOTICE.txt'])put('icons/'+name,fs.readFileSync(path.join(root,'assets/storymaker/icons',name)));
     const manifest={...legacy.manifest,schema:'storymaker-catalog/2',icons:{file:'icons/lucide.json'},entries,files:[]};

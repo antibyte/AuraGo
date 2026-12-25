@@ -7,237 +7,241 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/go-rod/rod"
 	"github.com/go-rod/rod/lib/launcher"
+	"github.com/go-rod/rod/lib/proto"
 )
 
-func TestSandstormWeatherBrowserSmoke(t *testing.T) {
+// Use the actual Chat DOM, picker and theme loader. Only backend data and submission are
+// fixtures; the pictures, WebGL and requestAnimationFrame are real. Menus, drawers and
+// the speech dialog run through the rail shared with Galaxy and are covered by its smoke test.
+func TestSandstormBrowserSmoke(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
-	source := readDesktopAssetText(t, "js/chat/sandstorm-particles.js")
-	source = strings.Replace(source, "    window.AuraGoSandstorm =", `
-    window.__sand = {
-        resize, weather: updateWeather,
-        forceStorm(time) { nextStormTime=time; stormActive=false; },
-        headings() { return Array.from({length:fCount},(_,i)=>[fx[i],fy[i],fvx[i],fvy[i]]); },
-        flush() { if(gl && fogActive)gl.finish(); },
-        stats() { return { active, fogActive, stormIntensity, windSpeed,
-            flying:fCount, ground:gCount, trails:tCount, clouds:cCount,
-            width:fogCanvas?.width || 0, height:fogCanvas?.height || 0,
-            finite: !fx || Array.from(fx).every(Number.isFinite) && Array.from(fy).every(Number.isFinite),
-            visible: !fy ? 0 : Array.from(fy.slice(0,fCount)).filter(y=>y>0 && y<canvas.clientHeight).length,
-            gpuError:gl ? gl.getError() : 0,
-            flashes:lightningCount, front:frontProgress, dunes:duneLayers.length, gust:gustStrength,
-            weather:document.documentElement.getAttribute('data-sandstorm') || '',
-            scene:!!(sceneCanvas && sceneCanvas.style.display !== 'none') }; },
-        fogPixel() {
-            if(!gl || !fogActive)return [];
-            const pixels=new Uint8Array(4); renderFog(performance.now());
-            gl.readPixels(Math.floor(fogCanvas.width/2),Math.floor(fogCanvas.height/2),1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
-            return Array.from(pixels);
-        }
-    };
-    window.AuraGoSandstorm =`, 1)
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/" {
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			_, _ = w.Write([]byte(`<!doctype html><html data-theme="sandstorm"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="/css/chat.bundle.css"><style>
-body{height:100vh;overflow:hidden;display:flex;flex-direction:column;margin:0}
-.app-header{position:relative;flex:0 0 64px;padding:0 32px}
-#chat-box{flex:1;min-height:0;width:100%;padding:56px max(24px,calc((100vw - 820px)/2));box-sizing:border-box;overflow-y:auto}
-.app-footer{position:relative;flex:0 0 110px;padding:22px max(24px,calc((100vw - 820px)/2))}
-.msg-row{margin-bottom:36px}.bubble{padding:18px 24px;max-width:600px}.msg-row.user{justify-content:flex-end}
-input{width:100%;padding:16px;color:var(--text-primary);background:var(--input-bg);border:1px solid var(--input-border);border-radius:16px}
-</style></head><body><header class="app-header"><strong>AuraGo</strong></header><main id="chat-box">
-<div class="msg-row"><div class="bubble bot">Der Wind zieht über die Dünen. Feiner Staub wirbelt durch die warme Abendluft.</div></div>
-<div class="msg-row user"><div class="bubble user">Wie entwickelt sich der Sandsturm?</div></div>
-<div class="msg-row"><div class="bubble bot">Eine Böe kommt näher. Die Sandkörner tanzen über den Boden, während dünne Staubschleier vorbeiziehen.</div></div>
-</main><footer class="app-footer"><input id="composer" aria-label="Nachricht" placeholder="Nachricht schreiben …"></footer>
-<script>
-window.__errors=[];window.addEventListener('error',e=>__errors.push(e.message));console.error=(...args)=>__errors.push(args.join(' '));
-window.__reduce=false;window.matchMedia=()=>({get matches(){return window.__reduce},addEventListener(){}});
-window.__nativeRAF=window.requestAnimationFrame.bind(window);window.__pending=new Map();let raf=0;window.requestAnimationFrame=fn=>{__pending.set(++raf,fn);return raf};window.cancelAnimationFrame=id=>__pending.delete(id);
-window.__frame=time=>{const jobs=[...__pending.values()];__pending.clear();jobs.forEach(fn=>fn(time))};
-if(location.search.includes('fallback')){const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return type==='webgl'?null:get.call(this,type,...args)}}
-let seed=17;Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
-</script><script src="/sandstorm.js"></script></body></html>`))
-			return
-		}
-		if r.URL.Path == "/sandstorm.js" {
-			w.Header().Set("Content-Type", "application/javascript")
-			_, _ = w.Write([]byte(source))
-			return
-		}
-		if r.URL.Path == "/js/chat/sandstorm-life.js" {
-			// The desert-life companion the engine loads on demand; the ?v= query is irrelevant.
-			life, err := os.ReadFile(filepath.Join("js", "chat", "sandstorm-life.js"))
-			if err != nil {
-				http.Error(w, err.Error(), http.StatusNotFound)
-				return
-			}
-			w.Header().Set("Content-Type", "application/javascript")
-			_, _ = w.Write(life)
-			return
-		}
-		http.FileServer(http.FS(Content)).ServeHTTP(w, r)
-	}))
-	defer server.Close()
 	bin, ok := browserExecutable()
 	if !ok {
 		browserSmokeUnavailable(t, "Chrome or Edge required")
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	extract := func(path, pattern string) string {
+		s := regexp.MustCompile(pattern).FindString(readDesktopAssetText(t, path))
+		if s == "" {
+			t.Fatalf("missing fixture source %s in %s", pattern, path)
+		}
+		return s
+	}
+	controls := extract("js/chat/main/state-dom.js", `(?ms)^function bindHeaderActivation\(.*?^}`) + "\n" +
+		extract("js/chat/main/state-dom.js", `(?ms)^function applyChatIcon\(.*?^}`) + "\n" +
+		extract("js/chat/main/bootstrap.js", `(?ms)^const THEME_ICON_KEYS = \{.*?^};`) + "\n" +
+		extract("js/chat/main/bootstrap.js", `(?ms)^function initChatThemePicker\(.*?^}`)
+	controls += "\nconst _desktopMQ=window.matchMedia('(min-width:768px)'); const composerPanel=document.getElementById('composer-panel'),composerMoreBtn=document.getElementById('composer-more-btn'); function closeMoodFeedbackRow(){} function closeCheatsheetPicker(){}\n" +
+		extract("js/chat/main/i18n-ui-chrome.js", `(?ms)^function isDesktopView\(.*?^}`) + "\n" +
+		extract("js/chat/main/i18n-ui-chrome.js", `(?ms)^function closeComposerPanel\(.*?^}`) + "\n" +
+		extract("js/chat/main/i18n-ui-chrome.js", `(?ms)^function toggleComposerPanel\(.*?^}`) + "\n" +
+		extract("js/chat/main/composer-uploads.js", `(?ms)^if \(composerMoreBtn && composerPanel\) \{.*?^}`) + "\n" +
+		extract("js/chat/main/composer-uploads.js", `(?ms)^if \(composerPanel\) \{.*?^}`)
+	scene := strings.Replace(readDesktopAssetText(t, "js/chat/sandstorm-scene.js"), "    window.AuraGoSandstorm =", `
+    window.__sand = {get runtime(){return runtime}};
+    window.AuraGoSandstorm =`, 1)
+	scene = strings.Replace(scene, "rt.data = data;", "await window.__gate(); alive(); rt.data = data;", 1)
+	scene = strings.ReplaceAll(scene, "requestAnimationFrame(", "window.__sandRequestFrame(")
+	scene = strings.ReplaceAll(scene, "cancelAnimationFrame(", "window.__sandCancelFrame(")
+	html := regexp.MustCompile(`(?s)<script\b[^>]*>.*?</script>`).ReplaceAllString(readDesktopAssetText(t, "index.html"), "")
+	html = regexp.MustCompile(`\{\{[^}]*\}\}`).ReplaceAllString(html, "")
+	fixture := `<script>
+document.documentElement.lang='de';window.BUILD_VERSION='sandstorm-browser-test';window.I18N=Object.assign(` + readDesktopAssetText(t, "lang/common/de.json") + `,` + readDesktopAssetText(t, "lang/chat/de.json") + `);
+window.__errors=[];addEventListener('error',e=>__errors.push(e.message));
+const error=console.error;console.error=(...a)=>{__errors.push(a.join(' '));error(...a)};
+window.__gate=()=>location.search.includes('broken')?Promise.reject(new Error('fixture')):location.search.includes('late')?new Promise(open=>window.__open=open):Promise.resolve();
+window.__sounds=[];window.AuraChatActivity={emit:(type,detail)=>__sounds.push([type,detail?.pan]),snapshot:()=>({busy:false,audio:[]})};
+window.__pending=new Set();const nativeRAF=requestAnimationFrame.bind(window),nativeCancel=cancelAnimationFrame.bind(window);
+window.__sandRequestFrame=fn=>{const id=nativeRAF(t=>{__pending.delete(id);fn(t)});__pending.add(id);return id};
+window.__sandCancelFrame=id=>{__pending.delete(id);nativeCancel(id)};
+if(location.search.includes('old')){const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(kind,...more){return /webgl/.test(kind)?null:get.call(this,kind,...more)}}
+</script>
+<script src="/js/shared/prepaint-theme.js?v=sandstorm-browser-test"></script>
+<script src="/js/shared/shared-core.js"></script><script>window.AuraSSE=(()=>{const map={};return {connect:()=>{},isConnected:()=>true,on:(type,fn)=>(map[type]??=new Set()).add(fn),off:(type,fn)=>map[type]?.delete(fn),send:(type,data)=>[...(map[type]||[])].forEach(fn=>fn(data)),count:()=>Object.values(map).reduce((n,set)=>n+set.size,0)}})();</script><script src="/js/shared/lazy-assets.js"></script>
+<script src="/js/shared/shared-chat.js"></script><script src="/js/chat/ui-icons.js"></script>
+<script src="/js/realtime-speech/provider-common.js"></script><script src="/js/realtime-speech/core.js"></script>
+<script src="/js/realtime-speech/panel.js"></script><script src="/js/realtime-speech/webchat.js"></script>
+<script src="/js/chat/modules/session-drawer.js"></script><script src="/js/chat/modules/integrations-drawer.js"></script>
+<script>` + controls + `
+document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));
+document.querySelectorAll('[data-i18n-aria-label]').forEach(el=>el.setAttribute('aria-label',t(el.dataset.i18nAriaLabel)));
+document.querySelector('.greeting-text').textContent=t('chat.greeting');
+document.getElementById('user-input').placeholder=t('chat.input_placeholder');
+document.getElementById('tokenCounter').textContent='0 Token';
+document.getElementById('moodText').textContent='Fokussiert';
+AuraChatIcons.applyIcon(document.getElementById('moodEmoji'),'target');
+document.getElementById('personality-label').textContent='Thinker';
+document.getElementById('personality-current-icon').src='/img/personas/thinker.png';
+document.getElementById('moodToggle').style.display='flex';
+document.getElementById('debug-pill').classList.add('is-hidden');
+document.getElementById('connectionPill').textContent='Verbunden';
+document.getElementById('logout-btn').classList.remove('is-hidden');
+document.getElementById('logout-btn').textContent=t('chat.logout_label');
+document.getElementById('warnings-badge').classList.remove('is-hidden');
+document.getElementById('warnings-badge').textContent='3';
+document.getElementById('chat-form').addEventListener('submit',e=>{e.preventDefault();window.__submitted=document.getElementById('user-input').value});
+SessionDrawer.init();initTheme();initChatThemePicker();
+</script><script src="/js/chat/robot-mascot.js"></script><script src="/js/chat/theme-effects.js"></script>`
+	html = strings.Replace(html, "</body>", fixture+"</body>", 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		switch r.URL.Path {
+		case "/":
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			_, _ = w.Write([]byte(html))
+		case "/js/chat/sandstorm-scene.js":
+			w.Header().Set("Content-Type", "application/javascript")
+			_, _ = w.Write([]byte(scene))
+		case "/api/realtime-speech/config", "/api/realtime-speech/catalog":
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"enabled":true,"profiles":[{"id":"local","name":"Live fixture","provider":"speech_lab","enabled":true}]}`))
+		case "/api/chat/sessions", "/api/chat/sessions/default", "/api/integrations/webhosts":
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"sessions":[],"webhosts":[],"session":{"id":"default"}}`))
+		default:
+			http.FileServer(http.FS(Content)).ServeHTTP(w, r)
+		}
+	}))
+	defer server.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Minute)
 	defer cancel()
-	launch := launcher.New().Context(ctx).Bin(bin).Headless(true).NoSandbox(true).Set("enable-unsafe-swiftshader")
-	url := launch.MustLaunch()
-	defer func() { launch.Kill(); launch.Cleanup() }()
-	browser := rod.New().Context(ctx).ControlURL(url).MustConnect()
-	defer browser.Close()
-	for _, mode := range []string{"webgl", "fallback"} {
-		t.Run(mode, func(t *testing.T) {
-			page := browser.MustPage("about:blank")
-			defer page.Close()
-			page.MustSetViewport(1280, 800, 1, false)
-			page.MustNavigate(server.URL + "/?" + mode).MustWaitLoad()
-			result := page.MustEval(`() => {
-                const s=__sand, now=performance.now();
-                s.resize(); const initial=s.stats();
-                s.forceStorm(now+2000);
-                const samples=[];let turns=0,counterflow=0,vertical=0,previous=s.headings();
-                for(let i=0;i<360;i++) {
-                    const start=performance.now();__frame(now+i*1000/60);samples.push(performance.now()-start);
-                    const current=s.headings();
-                    if(current.some(p=>p[2]<-0.25) && current.some(p=>p[2]>0.25))counterflow++;
-                    if(current.some(p=>p[3]<-0.5) && current.some(p=>p[3]>0.5))vertical++;
-                    current.forEach((p,j)=>{const old=previous[j];if(old && Math.hypot(p[0]-old[0],p[1]-old[1])<40 && old[2]*p[2]<0)turns++});
-                    previous=current;
-                }
-                const peak=s.stats(), pixel=s.fogPixel();
-                s.weather(1,now+11001);const after=s.stats();
-                window.__sandTestTime=now+11001;
-                samples.sort((a,b)=>a-b);
-                return {initial,peak,after,pixel,turns,counterflow,vertical,pending:__pending.size,errors:__errors,p50:samples[180],p95:samples[342]};
-            }`).Map()
-			t.Logf("%s: %v", mode, result)
-			initial, peak, after := result["initial"].Map(), result["peak"].Map(), result["after"].Map()
-			if result["turns"].Int() < 5 || result["counterflow"].Int() < 120 || result["vertical"].Int() < 180 {
-				t.Error("dust trajectories must turn and circulate in opposing directions, not translate uniformly")
+	l := launcher.New().Context(ctx).Bin(bin).Headless(true).NoSandbox(true)
+	url := l.MustLaunch()
+	defer func() { l.Kill(); l.Cleanup() }()
+	b := rod.New().Context(ctx).ControlURL(url).MustConnect()
+	defer b.Close()
+	p := b.MustPage("about:blank")
+	defer p.Close()
+	reduce := func(value string) {
+		t.Helper()
+		if err := (proto.EmulationSetEmulatedMedia{Features: []*proto.EmulationMediaFeature{{Name: "prefers-reduced-motion", Value: value}}}).Call(p); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check := func(js, message string) {
+		t.Helper()
+		if !p.MustEval(js).Bool() {
+			t.Error(message)
+		}
+	}
+	ready := func() {
+		t.Helper()
+		if err := p.Timeout(90 * time.Second).Wait(rod.Eval(`() => window.__sand?.runtime?.ready && __sand.runtime.canvas.classList.contains('is-ready')`)); err != nil {
+			t.Fatalf("scene not ready: %v; page errors: %s", err, p.MustEval(`() => __errors.join(' | ')`).Str())
+		}
+	}
+	artifact := func(name string) {
+		if dir := os.Getenv("AURAGO_BROWSER_ARTIFACT_DIR"); dir != "" {
+			if err := os.MkdirAll(dir, 0755); err != nil {
+				t.Fatal(err)
 			}
-			if !initial["active"].Bool() || initial["visible"].Int() < initial["flying"].Int()/2 {
-				t.Error("sand should be visible immediately across the scene")
-			}
-			if peak["stormIntensity"].Num() < 0.9 || peak["windSpeed"].Num() <= initial["windSpeed"].Num()*2 || after["stormIntensity"].Num() != 0 {
-				t.Error("gust did not build and release")
-			}
-			if !peak["finite"].Bool() || peak["flying"].Int() > 320 || peak["ground"].Int() > 2500 || result["pending"].Int() != 1 || len(result["errors"].Arr()) > 0 {
-				t.Error("particle, scheduler or browser error contract failed")
-			}
-			if mode == "webgl" && (!peak["fogActive"].Bool() || peak["gpuError"].Int() != 0 || result["pixel"].Arr()[3].Int() == 0) {
-				t.Error("WebGL dust shader did not render")
-			}
-			if mode == "fallback" && peak["fogActive"].Bool() {
-				t.Error("failed WebGL must use 2D fallback")
-			}
-			if peak["dunes"].Int() != 3 || !peak["scene"].Bool() {
-				t.Error("scene layer must carry three cached dune ridges")
-			}
-			if peak["front"].Num() < 0.3 || peak["flashes"].Int() < 1 || peak["weather"].Str() != "storm" {
-				t.Errorf("dust wall, dry lightning or storm state missing at the peak: front=%v flashes=%v weather=%q", peak["front"], peak["flashes"], peak["weather"].Str())
-			}
-			if after["weather"].Str() != "calm" || after["front"].Num() != 0 {
-				t.Errorf("storm release did not return the scene to calm: weather=%q front=%v", after["weather"].Str(), after["front"])
-			}
-			gust := page.MustEval(`() => {
-                const box=document.getElementById('chat-box'), r=box.getBoundingClientRect(), t=window.__sandTestTime;
-                box.dispatchEvent(new PointerEvent('pointermove',{clientX:r.x+200,clientY:r.y+200,bubbles:true}));
-                box.dispatchEvent(new PointerEvent('pointermove',{clientX:r.x+262,clientY:r.y+188,bubbles:true}));
-                __frame(t+100); const rising=__sand.stats().gust;
-                for(let i=1;i<=150;i++)__frame(t+100+i*1000/60);
-                return {rising, settled:__sand.stats().gust, pending:__pending.size};
-            }`).Map()
-			if gust["rising"].Num() <= 0.05 || gust["settled"].Num() >= gust["rising"].Num()*0.2 || gust["pending"].Int() != 1 {
-				t.Errorf("pointer gust did not rise and decay within a single loop: %v", gust)
-			}
-			if !page.MustEval(`() => {
-                const input=document.getElementById('composer'), r=input.getBoundingClientRect();
-                input.focus(); input.value='Sand bleibt bedienbar';
-                return document.activeElement===input && document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===input;
-            }`).Bool() {
-				t.Error("effect layers blocked the composer")
-			}
-			if dir := os.Getenv("AURAGO_BROWSER_ARTIFACT_DIR"); dir != "" {
-				page.MustEval(`async () => {
-                    const t=__sandTestTime, start=performance.now(); __sand.forceStorm(t); __sand.weather(1,t);
-                    for(let i=0;i<60;i++) { await new Promise(__nativeRAF); __frame(t+4000+performance.now()-start); }
-                }`)
-				if err := os.MkdirAll(dir, 0755); err != nil {
-					t.Fatal(err)
-				}
-				if err := os.WriteFile(filepath.Join(dir, "sandstorm-"+mode+".png"), page.MustScreenshot(), 0644); err != nil {
-					t.Fatal(err)
-				}
-				if os.Getenv("AURAGO_SANDSTORM_RECORD") == "1" {
-					frames := filepath.Join(dir, mode)
-					if err := os.MkdirAll(frames, 0755); err != nil {
-						t.Fatal(err)
-					}
-					page.MustEval(`() => {window.__recordTime=__sandTestTime+6000;__sand.forceStorm(__recordTime)}`)
-					for frame := 0; frame < 96; frame++ {
-						page.MustEval(`() => {for(let i=0;i<6;i++)__frame(window.__recordTime+=1000/60)}`)
-						page.MustScreenshot(filepath.Join(frames, fmt.Sprintf("frame-%03d.png", frame)))
-					}
-				}
-			}
-			if os.Getenv("AURAGO_SANDSTORM_BENCHMARK") == "1" {
-				page.MustSetViewport(1920, 1080, 1, false)
-				page.MustEval(`() => __sand.resize()`)
-				metrics := page.MustEval(`async () => {
-                    const samples=[],frames=[],base=__sandTestTime+20000;let first=0,last=0;
-                    __sand.forceStorm(base-3000);
-                    for(let i=0;i<120;i++) {
-                        const stamp=await new Promise(__nativeRAF);if(!first)first=stamp;if(last)frames.push(stamp-last);last=stamp;
-                        const start=performance.now();__frame(base+stamp-first);__sand.flush();samples.push(performance.now()-start);
-                    }
-                    samples.sort((a,b)=>a-b);frames.sort((a,b)=>a-b);
-                    return {fps:119000/(last-first),renderP95:samples[114],frameP95:frames[113],stats:__sand.stats()};
-                }`).Map()
-				t.Logf("1920x1080 native RAF, GPU-synchronized %s: %v", mode, metrics)
-			}
-			page.MustSetViewport(2560, 1440, 2, false)
-			page.MustEval(`() => __sand.resize()`)
-			size := page.MustEval(`() => __sand.stats()`).Map()
-			if mode == "webgl" && (size["width"].Int() > 960 || size["height"].Int() > 540) {
-				t.Error("fog exceeded pixel budget")
-			}
-			page.MustEval(`() => {document.documentElement.dataset.theme='dark';AuraGoSandstorm.sync()}`)
-			if page.MustEval(`() => __sand.stats().active || __pending.size!==0 || document.documentElement.hasAttribute('data-sandstorm') || document.querySelector('.app-header').style.getPropertyValue('--sandstorm-flash') === '1'`).Bool() {
-				t.Error("theme exit did not stop animation or clear the weather state")
-			}
-			page.MustEval(`() => {document.documentElement.dataset.theme='sandstorm';AuraGoSandstorm.sync();AuraGoSandstorm.sync()}`)
-			if !page.MustEval(`() => __sand.stats().active && __pending.size===1 && document.querySelectorAll('#sandstorm-overlay').length===1`).Bool() {
-				t.Error("theme restart duplicated resources")
-			}
-			page.MustEval(`() => {Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));AuraGoSandstorm.sync()}`)
-			if page.MustEval(`() => __sand.stats().active || __pending.size!==0`).Bool() {
-				t.Error("hidden tab did not stop animation")
-			}
-			page.MustEval(`() => {delete document.hidden;document.dispatchEvent(new Event('visibilitychange'))}`)
-			if !page.MustEval(`() => __sand.stats().active && __pending.size===1`).Bool() {
-				t.Error("visible tab did not resume animation")
-			}
-			page.MustEval(`() => {window.__reduce=true;AuraGoSandstorm.sync()}`)
-			if page.MustEval(`() => __sand.stats().active || __pending.size!==0`).Bool() {
-				t.Error("reduced motion did not stop animation")
-			}
-			page.MustSetViewport(390, 844, 1, true)
-			page.MustEval(`() => {window.__reduce=false;AuraGoSandstorm.sync()}`)
-			if page.MustEval(`() => __sand.stats().active`).Bool() {
-				t.Error("narrow-screen gate was lost")
-			}
-		})
+			p.MustScreenshot(filepath.Join(dir, name+".png"))
+		}
+	}
+	p.MustSetViewport(1280, 720, 1, false)
+	reduce("no-preference")
+	p.MustNavigate(server.URL).MustWaitLoad()
+	// The page itself listens to the event stream as well. Only what the theme adds has to go with it.
+	listeners := p.MustEval(`() => AuraSSE.count()`).Int()
+	p.MustElement("#chat-theme-btn").MustClick()
+	p.MustElement(`.chat-theme-option[data-theme="sandstorm"]`).MustClick()
+	ready()
+	check(`() => localStorage.getItem('aurago-theme')==='sandstorm' && document.querySelector('#chat-theme-icon').dataset.chatIcon==='theme-sandstorm' && !!document.querySelector('.sand-nav') && !!document.querySelector('.sand-status')`, "picker, persistence, icon, rail or status plate failed")
+	p.MustReload().MustWaitLoad()
+	ready()
+	check(`() => document.documentElement.dataset.theme==='sandstorm' && __pending.size===1`, "reload failed or duplicated scheduler")
+	// The chat steers the voyage. The steps are advanced by hand, without waiting for real time.
+	check(`() => {__sand.runtime.nextGuest=1e9;const s=AuraGoSandstorm.debug({clock:12,seconds:3});return !s.busy && s.storm<0.1 && s.bolts===0 && s.leaps===0 && !s.night && s.guests.length===0}`, "the desert was not calm at rest")
+	check(`() => {
+        __sounds.length=0;const s=AuraGoSandstorm,names=()=>__sounds.map(x=>x[0]),calm=s.debug().speed;
+        const sent=s.debug({chat:'sent',seconds:0.1});if(!(sent.falcon==='out' && sent.lit===0))return false;
+        const run=s.debug({chat:'start',seconds:9});if(!(run.busy && run.storm>0.5 && run.speed>calm*1.5 && names().includes('scene:flap')))return false;
+        const met=s.debug({tool:'started',seconds:0.2});if(met.leaps<1)return false;
+        const done=s.debug({tool:'succeeded',seconds:4});if(!(done.lit===1 && names().includes('scene:lantern') && names().includes('scene:skip')))return false;
+        const home=s.debug({chat:'received',seconds:0.1});if(!(home.falcon==='home' && home.rays>0.8))return false;
+        const rest=s.debug({chat:'idle',seconds:20});
+        // A storm at work only glows. Bolt and thunder are kept for what went wrong.
+        return !rest.busy && rest.storm<0.1 && !names().includes('scene:thunder');
+    }`, "sent, busy, tools, answer or idle did not reach the scene")
+	check(`() => {
+        __sounds.length=0;const s=AuraGoSandstorm;
+        const bad=s.debug({tool:'failed',seconds:0.05});if(!(bad.bolts===1 && __sounds.some(x=>x[0]==='scene:thunder')))return false;
+        s.debug({seconds:6});const hit=s.debug({chat:'error',seconds:0.05}),after=s.debug({seconds:25});
+        return hit.bolts>=1 && hit.pose==='alarm' && hit.storm>0.6 && after.bolts===0 && after.storm<0.1 && __sounds.every(x=>Math.abs(x[1])<=0.75);
+    }`, "a failure must bring lightning and pass")
+	check(`() => {
+        const s=AuraGoSandstorm,c=document.getElementById('sandstorm-scene'),gl=c.getContext('webgl2'),mean=clock=>{s.debug({clock});const d=new Uint8Array(c.width*c.height*4);gl.readPixels(0,0,c.width,c.height,gl.RGBA,gl.UNSIGNED_BYTE,d);let sum=0;for(let i=0;i<d.length;i+=64)sum+=d[i]+d[i+1]+d[i+2];return sum/(d.length/64)/3};
+        const noon=mean(12.5),night=mean(0);return noon>120 && night<100 && night>20 && s.debug().night && Math.min(...s.debug().lamps)>0.5;
+    }`, "light and lanterns do not follow the hour")
+	check(`() => ['caravan','whale','weed','falcon','ship','star'].every(kind=>AuraGoSandstorm.debug({clock:21,visit:kind,seconds:0.5}).guests.includes(kind))`, "a visitor is missing")
+	artifact("sandstorm-night")
+	p.MustEval(`() => AuraGoSandstorm.debug({clock:18.4,chat:'busy',tool:'started',seconds:2})`)
+	artifact("sandstorm-storm")
+	check(`() => __pending.size===0 && (AuraGoSandstorm.sync(),__pending.size===1)`, "scene did not resume after stepping by hand")
+
+	// The tools menu belongs to the composer at every width, not to the inline desktop toolbar.
+	check(`() => {const more=document.getElementById('composer-more-btn'),panel=document.getElementById('composer-panel');more.click();const open=!panel.classList.contains('is-hidden') && panel.getBoundingClientRect().height>100;more.click();return open && panel.classList.contains('is-hidden')}`, "the tools menu does not open")
+	p.MustElement("#user-input").MustInput("Das Sandschiff bleibt lenkbar")
+	p.MustElement("#send-btn").MustClick()
+	check(`() => __submitted==='Das Sandschiff bleibt lenkbar'`, "composer blocked by graphics")
+	check(`() => getComputedStyle(document.getElementById('sandstorm-scene')).pointerEvents==='none'`, "the scene takes clicks away from the chat")
+
+	for i := 0; i < 2; i++ {
+		check(`() => {const more=AuraSSE.count();setChatTheme('dark');return more>`+strconv.Itoa(listeners)+` && AuraSSE.count()===`+strconv.Itoa(listeners)+` && __sand.runtime===null && __pending.size===0 && !document.querySelector('#sandstorm-scene,.sand-nav,.sand-status')}`, "theme change left canvas, rail, status plate, frames or listeners")
+		p.MustEval(`() => setChatTheme('sandstorm')`)
+		ready()
+		check(`() => __pending.size===1 && document.querySelectorAll('#sandstorm-scene').length===1 && document.querySelectorAll('.sand-nav').length===1`, "theme restart duplicated something")
+	}
+	p.MustEval(`() => {Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));window.__paused=__sand.runtime.now}`)
+	check(`() => __pending.size===0 && __sand.runtime.now===__paused`, "hidden tab did not pause")
+	p.MustEval(`() => {delete document.hidden;document.dispatchEvent(new Event('visibilitychange'))}`)
+	check(`() => __pending.size===1`, "visible tab did not resume")
+	// A lost graphics context shows the still picture until the scene is back.
+	p.MustEval(`() => {window.__lose=__sand.runtime.gl.getExtension('WEBGL_lose_context');__lose.loseContext()}`)
+	p.Timeout(20 * time.Second).MustWait(`() => __sand.runtime?.lost && __pending.size===0 && document.documentElement.style.getPropertyValue('--sand-poster').includes('poster.webp')`)
+	p.MustEval(`() => {__lose.restoreContext()}`)
+	ready()
+	reduce("reduce")
+	p.Timeout(30 * time.Second).MustWait(`() => __sand.runtime?.still && __sand.runtime.ready`)
+	check(`() => {const before=__sounds.length;dispatchEvent(new CustomEvent('aurago:chat-activity',{detail:{type:'received'}}));return __pending.size===0 && AuraGoSandstorm.debug().rays===0 && __sounds.length===before}`, "reduced motion must show one still picture without a running loop")
+	check(`() => __errors.length===0`, "unexpected browser errors: "+p.MustEval(`() => __errors.join(' | ')`).Str())
+
+	// Layout over the still picture.
+	for _, size := range [][2]int{{1920, 1080}, {1180, 800}, {768, 1024}, {390, 844}} {
+		p.MustSetViewport(size[0], size[1], 1, size[0] < 768)
+		p.MustReload().MustWaitLoad()
+		p.Timeout(30 * time.Second).MustWait(`() => window.__sand?.runtime?.ready && !!document.querySelector('.sand-nav')`)
+		p.MustEval(`async () => {await document.fonts.ready; await new Promise(r=>setTimeout(r,300))}`)
+		if small := p.MustEval(`() => {
+            const buttons=[...document.querySelectorAll('.app-header button:not(.chat-theme-option),#chat-form > button,.sand-nav > a,.sand-nav > button')].filter(e=>e.getClientRects().length && getComputedStyle(e).visibility!=='hidden');
+            return buttons.map(e=>[e.id||e.getAttribute('aria-label'),e.getBoundingClientRect()]).filter(([,r])=>r.width<44||r.height<44).map(([n,r])=>n+' '+r.width.toFixed(1)+'x'+r.height.toFixed(1)).concat(document.body.scrollWidth>innerWidth?['page wider than '+innerWidth]:[]).join(', ');
+        }`).Str(); small != "" {
+			t.Errorf("touch targets below 44px or overflow at %v: %s", size, small)
+		}
+		check(`() => {const m=document.getElementById('sandstorm-scene').getBoundingClientRect();return m.left===0 && m.top===0 && m.width>=innerWidth && m.height>=innerHeight}`, fmt.Sprintf("the scene does not fill the page at %v", size))
+		artifact(fmt.Sprintf("sandstorm-greeting-%dx%d", size[0], size[1]))
+	}
+	p.MustSetViewport(1280, 720, 1, false)
+	reduce("no-preference")
+	for _, mode := range []string{"broken", "old", "late"} {
+		p.MustNavigate(server.URL + "/?" + mode)
+		if mode == "late" {
+			p.Timeout(30 * time.Second).MustWait(`() => window.__sand?.runtime && !__sand.runtime.ready && !!window.__open`)
+			p.MustEval(`() => setChatTheme('dark')`)
+			// Let the delayed pictures arrive after the theme has gone.
+			p.MustEval(`() => {__open();return new Promise(resolve=>setTimeout(resolve,800))}`)
+		} else {
+			p.MustWaitLoad()
+			p.Timeout(30 * time.Second).MustWait(`() => window.__sand && !__sand.runtime && !!document.documentElement.style.getPropertyValue('--sand-poster')`)
+			check(`() => getComputedStyle(document.body,'::before').backgroundImage.includes('/img/sandstorm/poster.webp')`, "still picture missing without the scene: "+mode)
+		}
+		check(`() => !document.querySelector('#sandstorm-scene') && __pending.size===0`, "fallback or late load activated a discarded scene: "+mode)
 	}
 }

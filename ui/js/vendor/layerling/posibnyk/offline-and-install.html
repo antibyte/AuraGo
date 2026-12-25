@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Встановлення як програми, робота офлайн і власний сервер - Посібник користувача layerling</title>
+    <meta name="description" content="Як запускати layerling, наче звичайну програму, навіть без мережі, і як розмістити його на власному комп’ютері.">
+    <link rel="canonical" href="https://layerling.com/posibnyk/offline-and-install.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/offline-and-install.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/offline-and-install.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/offline-and-install.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/offline-and-install.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/offline-und-installieren.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/offline-and-install.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/offline-and-install.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/offline-and-install.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/offline-and-install.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/offline-en-installeren.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/offline-and-install.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/offline-and-install.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/offline-and-install.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/offline-and-install.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/offline-and-install.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/offline-in-namestitev.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/offline-and-install.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/offline-and-install.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/offline-and-install.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/offline-and-install.html">
+    <link rel="alternate" hreflang="uk" href="https://layerling.com/posibnyk/offline-and-install.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/offline-and-install.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/offline-and-install.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/offline-and-install.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/offline-and-install.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/offline-and-install.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/offline-and-install.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/offline-and-install.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/offline-and-install.html">
+    <meta property="og:title" content="Встановлення як програми, робота офлайн і власний сервер - Посібник користувача layerling">
+    <meta property="og:description" content="Як запускати layerling, наче звичайну програму, навіть без мережі, і як розмістити його на власному комп’ютері.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}else if(t==="silver"){document.documentElement.dataset.theme="light";document.documentElement.dataset.palette="silver"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+/* Silver is the light theme with the warm beige/sepia turned neutral grey; the orange accent stays. */
+:root[data-theme="light"][data-palette="silver"] {
+  --ground: #f5f5f5; --card: #ffffff; --ink: #242424; --muted: #5a5a5a; --edge: #dcdcdc;
+  --accent-ink: #ffffff; --tint: #ededed; --code: #efefef;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"], :root[data-theme="light"][data-palette="silver"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/posibnyk/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Посібник</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/posibnyk/search-index.json" data-nothing="Нічого не знайдено." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Пошук у посібнику" aria-label="Пошук у посібнику" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Мова">Українська</summary><ul><li><a href="/api/desktop/layerling/ui/guide/offline-and-install.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/offline-and-install.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/offline-and-install.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/offline-and-install.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/offline-und-installieren.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/offline-and-install.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/offline-and-install.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/offline-and-install.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/offline-and-install.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/offline-en-installeren.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/offline-and-install.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/offline-and-install.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/offline-and-install.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/offline-and-install.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/offline-and-install.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/offline-in-namestitev.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/offline-and-install.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/offline-and-install.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/offline-and-install.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/offline-and-install.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/offline-and-install.html" hreflang="uk" lang="uk" aria-current="true">Українська</a></li><li><a href="/api/desktop/layerling/ui/madrich/offline-and-install.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/offline-and-install.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/offline-and-install.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/offline-and-install.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/offline-and-install.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/offline-and-install.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/offline-and-install.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Відкрити редактор</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Редактор уже відкрито в іншій вкладці – просто перейдіть туди.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Розділи"><h2>Розділи</h2><p class="print-link"><a href="/api/desktop/layerling/ui/posibnyk/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Увесь посібник для друку</span></a></p><ol><li><a href="/api/desktop/layerling/ui/posibnyk/getting-started.html">Перші кроки</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/view-and-workplane.html">Вигляд і робоча площина</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/shapes.html">Розміщення й налаштування фігур</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/select-and-arrange.html">Вибір і розташування</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/solids-and-holes.html">Суцільні тіла й отвори</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/edges-and-hollowing.html">Обробка ребер і видовбування тіл</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/sketches.html">Ескізи: від контуру до тіла</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/text.html">Текст і вигнуті написи</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/threads-and-mechanics.html">Різьби, шестерні та інші деталі</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/measuring-and-notes.html">Вимірювання й нотатки</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/printing.html">Підготовка до 3D-друку</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html">Файли, збереження й обмін</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/shortcuts.html">Сполучення клавіш</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/ai-with-mcp.html">Робота з ШІ (MCP)</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/offline-and-install.html" aria-current="page">Встановлення як програми, робота офлайн і власний сервер</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/videos.html">Відео про layerling</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/tablet-and-touch.html">Планшет і сенсорне керування</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/faq.html">Поширені запитання</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/features.html">Усе одним поглядом</a></li></ol></nav>
+      <main>
+<h1>Встановлення як програми, робота офлайн і власний сервер</h1>
+<p class="lead">Як запускати layerling, наче звичайну програму, навіть без мережі, і як розмістити його на власному комп’ютері.</p>
+<div class="toc"><b>На цій сторінці</b><ul><li><a href="#vstanovlennya-yak-programi">Встановлення як програми</a></li><li><a href="#onovlennya">Оновлення</a></li><li><a href="#mova-y-oformlennya">Мова й оформлення</a></li><li><a href="#zapusk-na-vlasnomu-komp-yuteri">Запуск на власному комп’ютері</a></li><li><a href="#layerling-u-shkolakh-i-klasakh">layerling у школах і класах</a></li><li><a href="#dopomoga-y-vidguki">Допомога й відгуки</a></li></ul></div>
+<section class="guide-part"><h2 id="vstanovlennya-yak-programi"><span class="heading-alias" id="installing-as-an-app"></span>Встановлення як програми</h2>
+<p>layerling можна встановити як звичайну програму. Тоді він отримує іконку й власне вікно без адресного рядка. Після першого відвідування він запускається навіть <strong>без інтернету</strong>. Ваші проєкти лишаються на вашому комп’ютері. Встановити його варто: програма запускається швидше, бо її не треба щоразу завантажувати знову, працює без інтернету й не навантажує сервер. Ви нічого не втрачаєте, адже layerling і далі повідомляє про вихід нової версії. Це також захищає ваші проєкти: Safari на Mac, а також на iPhone і iPad очищає збережені дані вебсайту, який не відвідували сім днів, але не дані встановленої програми.</p>
+<p>Першого разу layerling зберігає свою офлайн-копію (близько 100 MB) у фоновому режимі. Щойно вона готова, картка внизу праворуч повідомляє: <strong class="ui">«layerling тепер працює й без інтернету»</strong>. Дочекайтеся її, перш ніж уперше від’єднатися від мережі.</p>
+<p>На початковій сторінці з’являється підказка з кнопкою <strong class="ui">«Установити зараз»</strong>, якщо ваш браузер це вміє. Інакше:</p>
+<ul><li><strong>Chrome і Edge:</strong> натисніть іконку встановлення праворуч в адресному рядку або виберіть «Установити як додаток» у меню браузера.</li><li><strong>Safari на Mac:</strong> меню «Файл», потім «Додати на панель Dock».</li><li><strong>Safari на iPhone і iPad:</strong> іконка «Поширити», потім «На початковий екран».</li><li><strong>Firefox:</strong> у Windows, починаючи з версії 143, натисніть іконку «Додати вкладку на панель завдань» праворуч в адресному рядку; у приватному вікні її немає. Ваші проєкти лишаються як є. В інших системах layerling усе одно запускається офлайн у вкладці.</li></ul>
+<p>Підказку на початковій сторінці можна закрити кнопкою <strong class="ui">«Сховати цю підказку»</strong>. Якщо запустити встановлену програму в Chrome або Edge вдруге, на передній план вийде вже відкрите вікно, а не відкриється ще одне.</p>
+<p>На комп’ютері layerling, установлений у Chrome або Edge, також реєструється як програма для файлів <code>.lyl</code>: подвійне клацання проєкту у файловому менеджері відкриває його в layerling, а <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span> зберігає назад у цей файл. Те саме стосується файлів <code>.stl</code> і <code>.3mf</code>: вони відкриваються як новий проєкт, як і за допомогою кнопки <strong class="ui">«Відкрити проєкт або імпортувати геометрію»</strong> на початковій сторінці. Щоб зробити layerling типовою програмою для них, виберіть його в меню «Відкрити за допомогою» й дозвольте системі завжди ним користуватися. На Android це не працює: браузер там не пропонує прив’язки файлів до встановлених вебпрограм; відкрийте проєкт кнопкою <strong class="ui">«Відкрити проєкт або імпортувати геометрію»</strong> на початковій сторінці.</p>
+</section><section class="guide-part"><h2 id="onovlennya"><span class="heading-alias" id="updates"></span>Оновлення</h2>
+<p>Коли є новіша версія, layerling показує це на початковій сторінці. За посиланням <strong class="ui">«Примітки до випуску й завантаження»</strong> можна прочитати, що змінилося. Номер версії вказано внизу праворуч. Після перезавантаження сторінки ви маєте нову версію.</p>
+<p>На layerling.com та на інших вебсерверах відкрита сторінка помічає оновлення сама. Вона час від часу запитує в сервера його версію, коли ви повертаєтеся до вкладки, і одразу, якщо зник потрібний їй файл програми. Якщо тим часом установлено щось нове, картка внизу праворуч повідомляє про це й перелічує нове. Кнопка <strong class="ui">«Зберегти й перезавантажити»</strong> спершу записує відкритий проєкт у браузер, а потім завантажує сторінку знову; проєкт повертається таким, яким ви його залишили. Кнопка <strong class="ui">«Пізніше»</strong> відкладає картку на 15 хвилин. Перезавантажте сторінку невдовзі: сторінка, що лишається на старій версії, може завантажити частини нової, які до неї не підходять. Та сама картка з’являється, коли це вже сталося: робочі процеси CAD, які завантажуються лише тоді, коли вони вперше потрібні, повідомляють, з якої вони збірки, і якщо це не збірка самої сторінки – після оновлення або через збережену копію старішої версії, – картка просить перезавантажити сторінку, перш ніж вони перестануть розуміти одне одного.</p>
+<p>Коли layerling відкрито в кількох вкладках, вони зважають одна на одну: якщо в іншій вкладці вже працює новіша версія, повідомлення внизу старої вкладки просить її перезавантажити. А якщо той самий проєкт відкрито у двох вкладках, обидві попереджають вас, бо вони зберігають автоматично й перезаписували б зміни одна одної. Якщо відкрити layerling ще в одній вкладці, коли одну вже відкрито, нова вкладка радить продовжити роботу в старій і пропонує закритися. Якщо вам навмисно потрібні дві вкладки, наприклад для двох проєктів поруч, натисніть там <strong class="ui">«Працювати далі тут»</strong>. Цей посібник теж відкривається у власній вкладці: поки поруч відкрито layerling, його кнопка вгорі праворуч має напис «Повернутися до редактора» й закриває посібник, а не відкриває редактор удруге.</p>
+</section><section class="guide-part"><h2 id="mova-y-oformlennya"><span class="heading-alias" id="language-and-appearance"></span>Мова й оформлення</h2>
+<p>Мову вибирають угорі праворуч у списку мов. Колірна схема поруч із ним пропонує теми <strong class="ui">«Системна»</strong> (як в операційній системі), <strong class="ui">«Світла»</strong>, <strong class="ui">«Срібляста»</strong>, <strong class="ui">«Темна»</strong> і <strong class="ui">«Графітова»</strong> – нейтральну темно-сіру.</p>
+<p>Якщо вам потрібні лише кілька мов, пункт <strong class="ui">«Вибрати мови…»</strong> у кінці списку лишає тільки позначені; пункт <strong class="ui">«Показати всі»</strong> повертає їх усі.</p>
+</section><section class="guide-part"><h2 id="zapusk-na-vlasnomu-komp-yuteri"><span class="heading-alias" id="running-it-yourself"></span>Запуск на власному комп’ютері</h2>
+<p>layerling – вільна програма (AGPL-3.0), яку можна запускати на власному комп’ютері або сервері, наприклад у майстерні, гуртку чи школі. Є кілька способів, описаних у <a href="https://github.com/henmedia/layerling/blob/main/README.md#getting-started" rel="noopener">README на GitHub</a>:</p>
+<ul><li><strong>Швидкий старт у Windows:</strong> один рядок у PowerShell установлює все й додає ярлик на робочий стіл. Якщо layerling уже працює, ще одне подвійне клацання не запускає другий сервер, а лише відкриває сторінку.</li><li><strong>Docker:</strong> для пристроїв NAS і домашніх серверів, без потреби встановлювати Node.js. Кожен випуск виходить як готовий образ <code>henmedia/layerling</code> на Docker Hub (також <code>ghcr.io/henmedia/layerling</code>) для amd64 і arm64; <code>docker run -d -p 3000:3000 -v layerling-thumbnails:/app/.codex/project-thumbnails henmedia/layerling:latest</code> запускає його, а на NAS його можна знайти в реєстрі менеджера контейнерів. Том <code>layerling-thumbnails</code> зберігає зображення попереднього перегляду початкової сторінки під час оновлення; без нього вони зникають щоразу, коли контейнер створюється знову, доки ви не відкриєте проєкт.</li><li><strong>Статичний експорт:</strong> результат – звичайні файли, які може віддавати будь-який вебсервер. Їхнє місце – корінь адреси (<code>https://layerling.example.com/</code> або <code>http://192.168.0.5:8080/</code>), а не підпапка, і їх не відкривають просто з диска; кроки описано в README. Якщо поруч із <code>index.html</code> є папка <code>store</code> з правом запису, а на сервері працює PHP, він стає ще й спільним сховищем для проєктів.</li></ul>
+<p>Міст MCP для ШІ-асистентів є лише в сервері розробки або в копії, яку ви розміщуєте самі й у якій його ввімкнено, див. <a href="/api/desktop/layerling/ui/posibnyk/ai-with-mcp.html">Робота з ШІ (MCP)</a>.</p>
+</section><section class="guide-part"><h2 id="layerling-u-shkolakh-i-klasakh"><span class="heading-alias" id="using-layerling-in-schools-and-classes"></span>layerling у школах і класах</h2>
+<p>layerling не потребує ні облікового запису, ні реєстрації, тож клас може починати одразу в браузері або в установленій офлайн-програмі. Вбудованих кодів класу, входу для учнів чи списків пройдених уроків у layerling свідомо немає, але його налаштування й параметри сервера охоплюють типові потреби класу:</p>
+<ul><li><strong>Звичне керування й лаконічна панель інструментів:</strong> <strong class="ui">«Класичне оформлення»</strong> задає білу робочу площину, міліметрову сітку, лінії ребер і світло згори, знайомі з Tinkercad, а <strong class="ui">«Спершу вибрати, потім переміщувати»</strong> запобігає випадковим перетягуванням. Для молодших класів <strong class="ui">«Простий режим»</strong> (посилання, що закінчується на <code>?mode=simple</code>, або <code>LAYERLING_SIMPLE_MODE=always</code> на сервері) скорочує стрічку й бібліотеку фігур до основних інструментів, збільшує кнопки й прибирає зовнішні посилання з початкової сторінки. На власному сервері за допомогою <code>LAYERLING_EDITOR_PROFILE</code> можна налаштувати окремі інструменти стрічки й типові значення для кожного класу.</li><li><strong>Початкові проєкти й завдання до уроку:</strong> файл <code>.lyl</code> містить не лише 3D-тіла та їхню історію, а й <a href="/api/desktop/layerling/ui/posibnyk/measuring-and-notes.html">нотатки</a>, закріплені на робочій площині або на деталях, і <a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html"><strong class="ui">«Вкладення»</strong></a> (робочі аркуші у форматі <code>.md</code>, <code>.txt</code>, зображення або PDF). Роздайте учням частково готовий файл <code>.lyl</code>, щоб вони його відкрили, або покладіть його в спільну папку сервера, де учні вибирають <strong class="ui">«Відкрити копію»</strong>, тож кожен працює у власній копії й не змінює шаблон.</li><li><strong>Центральне сховище в шкільній мережі або на сервері:</strong> на спільних комп’ютерах, де сховище браузера скидається або учні міняються місцями, запускайте layerling із <code>LAYERLING_SHARED_PROJECTS_DIR</code> і <code>LAYERLING_NEW_DESIGNS_ON_SERVER=always</code> (див. <a href="https://github.com/henmedia/layerling/blob/main/docs/docker/README.md" rel="noopener"><code>docs/docker</code></a>), щоб параметр <strong class="ui">«Нові проєкти на сервері»</strong> був постійно ввімкнений і кожен проєкт зберігався як файл <code>.lyl</code> на сервері.</li><li><strong>Окремі папки для учнів і перегляд учителем:</strong> у надійній локальній мережі класу підпапки для кожного класу або учня в спільній папці сервера дають учителю змогу відкрити будь-який проєкт просто з початкової сторінки, коли комусь потрібна допомога. Там, де учні мають входити й бачити лише власні файли, поставте перед layerling зворотний проксі з автентифікацією (HTTP Basic Auth або шкільний SSO, наприклад Authelia, oauth2-proxy чи Cloudflare Access) і задайте <code>LAYERLING_USER_HEADER</code>: кожен учень отримує ізольовану папку <code>.users/&lt;user&gt;/</code>, а вчитель може переглядати й відкривати будь-який файл <code>.users/&lt;user&gt;/*.lyl</code> з каталогу сервера або копіювати туди файли.</li><li><strong>Доступ для вчителя:</strong> задайте в <code>LAYERLING_TEACHERS</code> імена, під якими входять учителі, через кому (наприклад <code>LAYERLING_TEACHERS=teacher@school.org</code>). Тоді їхня вкладка сервера показує папку <strong class="ui">«Учні»</strong> з папками всіх учнів, лише для читання: якщо відкрити проєкт учня, у власній папці вчителя створюється копія, а файл учня лишається як є.</li><li><strong>Готовий інструмент для класу:</strong> <a href="https://github.com/ProggroP/classling" rel="noopener">classling</a> – незалежний проєкт (AGPL-3.0), який не є частиною layerling і який ми не перевіряли. Учителі створюють класи з кодом, учні входять за кодом класу й псевдонімом, без електронної пошти, а вчителі роздають початкові проєкти й бачать роботу кожного. Він працює на звичайному PHP-хостингу перед незміненим експортом layerling і використовує <code>LAYERLING_USER_HEADER</code> та <code>LAYERLING_TEACHERS</code>.</li></ul>
+</section><section class="guide-part"><h2 id="dopomoga-y-vidguki"><span class="heading-alias" id="help-and-feedback"></span>Допомога й відгуки</h2>
+<ul><li>У редакторі група <strong class="ui">«Довідка»</strong> містить <strong class="ui">«Короткий посібник»</strong> з найважливішими діями й огляд <a href="/api/desktop/layerling/ui/posibnyk/shortcuts.html">сполучень клавіш</a>. Кожен розділ короткого посібника має знак питання, який веде до відповідного розділу тут. Угорі короткого посібника кнопка <strong class="ui">«Відкрити повний посібник користувача із зображеннями»</strong> відкриває цей посібник; його знаходить і пошук команд (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span>).</li></ul>
+<figure><img src="/api/desktop/layerling/ui/guide/img/quick-guide.webp" alt="Короткий посібник у редакторі. Угорі перелічено відео інших авторів, а кожен розділ має знак питання." width="1280" height="800" loading="lazy"><figcaption>Короткий посібник у редакторі. Угорі перелічено відео інших авторів, а кожен розділ має знак питання.</figcaption></figure>
+<ul><li>Запитання, побажання та звіти про помилки вітаються на <a href="https://forum.drucktipps3d.de/forum/board/127-layerling/" rel="noopener">форумі</a> і на <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">GitHub</a>.</li><li>Що змінилося в якій версії, описано в примітках до випуску, які ви знайдете внизу початкової сторінки й редактора.</li></ul></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/posibnyk/ai-with-mcp.html"><small>Попередній розділ</small>Робота з ШІ (MCP)</a><a class="next" href="/api/desktop/layerling/ui/posibnyk/videos.html"><small>Наступний розділ</small>Відео про layerling</a></div>
+      </main>
+    </div>
+    <footer class="note">Цей посібник росте разом із програмою. Якщо чогось бракує або щось не так, напишіть нам в <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">обговореннях</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=uk" rel="noopener">Підтримати layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Обговорення</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Більше на GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.214.0</a></div><p class="trademark">Tinkercad є торговельною маркою Autodesk, Inc. layerling – незалежний проєкт, який не пов’язаний з Autodesk, не схвалений і не спонсорований цією компанією.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Повернутися до редактора";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Відкрити редактор";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "", start = 0;
+  for (var i = 0; i < text.length; i++) {
+    if (text.charCodeAt(i) < 128) continue;
+    if (i > start) out += text.slice(start, i).toLowerCase();
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    // So has the Ukrainian "ґ", often typed "г"; the apostrophes of a text and of a phone are the straight one of a keyboard.
+    out += letter === "ł" ? "l" : letter === "ґ" ? "г" : letter === "’" || letter === "‘" || letter === "ʼ" ? "'" : letter;
+    start = i + 1;
+  }
+  return start === 0 ? text.toLowerCase() : (start < text.length ? out + text.slice(start).toLowerCase() : out);
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color", "colour", "gray", "grey", "center", "centre", "centered", "centred", "centering", "centring", "meter", "metre", "neighbor", "neighbour", "license", "licence", "labeled", "labelled", "modeled", "modelled", "modeling", "modelling", "canceled", "cancelled", "beveled", "bevelled", "mold", "mould", "fiber", "fibre", "miter", "mitre"];
+  for (var s = 0; s < spellings.length; s += 2) {
+    if (word.indexOf(spellings[s]) >= 0) forms.push(word.split(spellings[s]).join(spellings[s + 1]));
+    if (word.indexOf(spellings[s + 1]) >= 0) forms.push(word.split(spellings[s + 1]).join(spellings[s]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

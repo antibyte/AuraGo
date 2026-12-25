@@ -1,0 +1,59 @@
+{
+  "pinout": "rpi_dsi_15",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 5,
+        "data": 5,
+        "signal": 3,
+        "power": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Raspberry Pi 4 Model B reduced schematics, J4 DISPLAY, contacts 1–15"
+        },
+        {
+          "number": "2",
+          "name": "DSI1_DN1",
+          "type": "data",
+          "ref": "Raspberry Pi 4 Model B reduced schematics, J4 DISPLAY, contacts 1–15"
+        },
+        {
+          "number": "8",
+          "name": "DSI1_DN0",
+          "type": "data",
+          "ref": "Raspberry Pi 4 Model B reduced schematics, J4 DISPLAY, contacts 1–15"
+        },
+        {
+          "number": "14",
+          "name": "3V3",
+          "type": "power",
+          "ref": "Raspberry Pi 4 Model B reduced schematics, J4 DISPLAY, contacts 1–15"
+        },
+        {
+          "number": "15",
+          "name": "3V3",
+          "type": "power",
+          "ref": "Raspberry Pi 4 Model B reduced schematics, J4 DISPLAY, contacts 1–15"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Display connector",
+          "ref": "Raspberry Pi 4 Model B reduced schematics, J4 DISPLAY, contacts 1–15"
+        },
+        {
+          "param": "interface",
+          "text": "MIPI DSI",
+          "ref": "Raspberry Pi 4 Model B reduced schematics, J4 DISPLAY, contacts 1–15"
+        }
+      ]
+    }
+  ]
+}

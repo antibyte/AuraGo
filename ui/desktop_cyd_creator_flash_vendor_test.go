@@ -32,7 +32,7 @@ func TestCYDCreatorEsptoolVendored(t *testing.T) {
 	if err := json.Unmarshal(data, &manifest); err != nil {
 		t.Fatal(err)
 	}
-	if pkg := manifest.Packages["esptool-js"]; pkg.Version != "0.7.1" || pkg.License != "Apache-2.0" {
+	if pkg := manifest.Packages["esptool-js"]; pkg.Version != "0.8.0" || pkg.License != "Apache-2.0" {
 		t.Fatalf("manifest esptool-js = %+v", pkg)
 	}
 	bundle, err := os.ReadFile(filepath.Join("js", "vendor", "esptool-js", "esptool-js.min.mjs"))
@@ -54,11 +54,11 @@ func TestCYDCreatorEsptoolVendored(t *testing.T) {
 		t.Fatalf("LICENSE.txt: %v", err)
 	}
 	readme, err := os.ReadFile(filepath.Join("js", "vendor", "esptool-js", "README.md"))
-	if err != nil || !strings.Contains(string(readme), "esptool-js) 0.7.1") {
+	if err != nil || !strings.Contains(string(readme), "esptool-js) 0.8.0") {
 		t.Fatalf("README.md: %v %s", err, readme)
 	}
 	inventory, err := os.ReadFile(filepath.Join("..", "licences", "THIRD_PARTY_LIBRARIES.md"))
-	if err != nil || !strings.Contains(string(inventory), "| esptool-js 0.7.1 | `ui/js/vendor/esptool-js/esptool-js.min.mjs`") {
+	if err != nil || !strings.Contains(string(inventory), "| esptool-js 0.8.0 | `ui/js/vendor/esptool-js/esptool-js.min.mjs`") {
 		t.Fatal("THIRD_PARTY_LIBRARIES.md misses the esptool-js row")
 	}
 }

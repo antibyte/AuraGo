@@ -86,12 +86,14 @@ export async function createTerrain({ load, quality = 'high', materials, sea = n
     bufferBytes += piece.position.byteLength * 2 + piece.shade.byteLength + piece.index.byteLength;
   }
 
-  const boulders = createBoulders({ field, meta, maskAt, material: rockMaterial, depthMaterial, quality });
+  const boulders = createBoulders({ field, ground: surfaceAt, meta, maskAt, material: rockMaterial, depthMaterial, quality });
   group.add(boulders.group);
   const far = await createFarIslands({ load, noise });
   group.add(far.group);
 
   function heightAt(x, z) { return field.sample(field.data, x, z); }
+  // The ground as it is drawn: for everything that stands, falls or walks on it.
+  function surfaceAt(x, z) { return field.sample(built.drawn, x, z); }
   function normalAt(x, z, out = new THREE.Vector3()) {
     const e = field.cell;
     return out.set(heightAt(x - e, z) - heightAt(x + e, z), 2 * e, heightAt(x, z - e) - heightAt(x, z + e)).normalize();
@@ -115,7 +117,7 @@ export async function createTerrain({ load, quality = 'high', materials, sea = n
 
   const buildMs = performance.now() - started;
   return {
-    group, meta, heights, materials: sets, noise, seaField: built.sea, masks: { data: maskData, size: maskSize }, heightAt, normalAt, maskAt, setSea,
+    group, meta, heights, materials: sets, noise, seaField: built.sea, masks: { data: maskData, size: maskSize }, drawn: built.drawn, heightAt, surfaceAt, normalAt, maskAt, setSea,
     setPhase() {},   // lights, environment and fog of the scene carry the time of day
     update(elapsed) { time.value = elapsed; },
     stats() {

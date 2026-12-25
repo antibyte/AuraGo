@@ -1,4 +1,6 @@
 {
+  "config.cyd_creator.simulator_disabled_label": "Απενεργοποίηση προσομοιωτή",
+  "config.cyd_creator.simulator_disabled_help": "Σταματά τις προσομοιώσεις και τις αυτόματες δοκιμές εκκίνησης. Η μεταγλώττιση του υλικολογισμικού παραμένει διαθέσιμη.",
   "config.cyd_creator.agent_title": "Πράκτορας",
   "config.cyd_creator.build_timeout_seconds_label": "Χρονικό όριο build (δευτερόλεπτα)",
   "config.cyd_creator.build_title": "Κοντέινερ build",

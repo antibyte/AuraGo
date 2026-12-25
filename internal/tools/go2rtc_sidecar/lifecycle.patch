@@ -16,48 +16,13 @@
  	conn.Mode = mode
  	conn.Protocol = "ws"
  	conn.UserAgent = tr.Request.UserAgent()
---- a/internal/streams/api.go
-+++ b/internal/streams/api.go
-@@ -18,7 +18,13 @@
- 
- 	// without source - return all streams list
- 	if src == "" && r.Method != "POST" {
--		api.ResponseJSON(w, streams)
-+		streamsMu.Lock()
-+		snapshot := make(map[string]*Stream, len(streams))
-+		for name, stream := range streams {
-+			snapshot[name] = stream
-+		}
-+		streamsMu.Unlock()
-+		api.ResponseJSON(w, snapshot)
- 		return
- 	}
- 
-@@ -43,7 +49,7 @@
- 
- 			stream.RemoveConsumer(cons)
- 		} else {
--			api.ResponsePrettyJSON(w, streams[src])
-+			api.ResponsePrettyJSON(w, stream)
- 		}
- 
- 	case "PUT":
-@@ -98,7 +104,7 @@
- 		}
- 
- 	case "DELETE":
--		delete(streams, src)
-+		Delete(src)
- 
- 		if err := app.PatchConfig([]string{"streams", src}, nil); err != nil {
- 			http.Error(w, err.Error(), http.StatusBadRequest)
 --- a/internal/app/app.go
 +++ b/internal/app/app.go
-@@ -66,6 +66,7 @@
+@@ -74,6 +74,7 @@
  
  	Info["version"] = Version
  	Info["revision"] = revision
 +	Info["aurago_webrtc_lifecycle"] = "ws-close-v1"
  
- 	initConfig(config)
- 	initLogger()
+ 	if Output != "" {
+ 		// Disable the default listeners, but keep the source modules available.

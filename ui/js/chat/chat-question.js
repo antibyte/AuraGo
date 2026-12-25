@@ -101,7 +101,7 @@
         cancel.type = 'button';
         cancel.setAttribute('data-question-cancel', '');
         cancel.className = 'question-modal-option';
-        cancel.textContent = tr('common.cancel', 'Cancel');
+        cancel.textContent = tr('common.btn_cancel', 'Cancel');
         panel.append(error, cancel);
         overlay.appendChild(panel);
         document.body.appendChild(overlay);

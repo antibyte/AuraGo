@@ -41,8 +41,8 @@ func gameMakerPhaseScope(t *testing.T, stage string) (*DispatchContext, []string
 
 func TestScopeRefusalsListWhatTheRunMayCall(t *testing.T) {
 	dc, phase := gameMakerPhaseScope(t, "planning")
-	if !slices.Contains(phase, "game_maker_preview") || len(phase) != 4 {
-		t.Fatalf("fixture: planning must offer project, file, asset and preview: %v", phase)
+	if !slices.Contains(phase, "game_maker_preview") || !slices.Contains(phase, "find_assets") || len(phase) != 5 {
+		t.Fatalf("unexpected Studio tool scope: %v", phase)
 	}
 	const generic = "Call one of allowed_tools by its exact name; operations such as build go in the operation argument."
 

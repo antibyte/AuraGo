@@ -4,6 +4,7 @@
 // No three.js here: typed arrays in, typed arrays out.
 import { CITY, toWorld, landHeight } from './sysworld-land.js';
 import { falls, LINES, DEPTH } from './sysworld-waterways.js';
+import { pathDistance } from './sysworld-isles.js';
 
 const LEVEL = Object.freeze({ low: 3.6, medium: 2.3, high: 1.5, ultra: 1.15 });
 // Constants of the plan-to-world map (assets/system-world/island/land.py): the city edge must not move.
@@ -45,11 +46,34 @@ function fallDistance(x, z) {
 }
 
 // The slender sea stacks (x, z, radius; ISLETS in island.py). The forms of a great face would turn them into knobs.
+// The first two carry the ruin now (isles_land.py): they keep the finer rock, but their crown is ground to walk on.
 const STACKS = [[-196, 96, 17], [-216, 118, 10], [-178, 40, 7], [214, -120, 13], [-190, -60, 9], [-176, -44, 5], [-170, 62, 4], [-30, -312, 14]];
-function slender(x, z) {
+const NEEDLES = STACKS.slice(2);
+function slender(x, z, stacks = STACKS) {
   let w = 0;
-  for (const [a, b, r] of STACKS) w = Math.max(w, smooth(r * 2.2 + 9, r * 1.4 + 5, Math.hypot(x - a, z - b)));
+  for (const [a, b, r] of stacks) w = Math.max(w, smooth(r * 2.2 + 9, r * 1.4 + 5, Math.hypot(x - a, z - b)));
   return w;
+}
+
+// The highest drawn surface over every point of the height grid (metres): what stands on the ground has to use this one,
+// because the cliffs are moved away from the height field. Points without a triangle keep the height field.
+export function drawnGround(field, pieces) {
+  const { n, cell, ox, oz, data } = field, out = new Float32Array(n * n).fill(-Infinity);
+  for (const { position: p, index } of pieces) for (let t = 0; t < index.length; t += 3) {
+    const a = index[t] * 3, b = index[t + 1] * 3, c = index[t + 2] * 3;
+    const ax = (p[a] - ox) / cell - .5, az = (p[a + 2] - oz) / cell - .5, bx = (p[b] - ox) / cell - .5, bz = (p[b + 2] - oz) / cell - .5;
+    const cx = (p[c] - ox) / cell - .5, cz = (p[c + 2] - oz) / cell - .5, det = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+    if (Math.abs(det) < 1e-9) continue;
+    const i1 = Math.min(n - 1, Math.floor(Math.max(ax, bx, cx))), j1 = Math.min(n - 1, Math.floor(Math.max(az, bz, cz)));
+    for (let j = Math.max(0, Math.ceil(Math.min(az, bz, cz))); j <= j1; j++) for (let i = Math.max(0, Math.ceil(Math.min(ax, bx, cx))); i <= i1; i++) {
+      const u = ((bz - cz) * (i - cx) + (cx - bx) * (j - cz)) / det, v = ((cz - az) * (i - cx) + (ax - cx) * (j - cz)) / det;
+      if (u < -1e-6 || v < -1e-6 || u + v > 1 + 1e-6) continue;
+      const y = u * p[a + 1] + v * p[b + 1] + (1 - u - v) * p[c + 1];
+      if (y > out[j * n + i]) out[j * n + i] = y;
+    }
+  }
+  for (let k = 0; k < out.length; k++) if (out[k] === -Infinity) out[k] = data[k];
+  return out;
 }
 
 function hash(x, y, z) {
@@ -226,11 +250,16 @@ export function buildCliffs(meta, bin, field, quality = 'high') {
     const gx = (sample(src, x + e, z) - sample(src, x - e, z)) / (2 * e), gz = (sample(src, x, z + e) - sample(src, x, z - e)) / (2 * e);
     return [gx, gz, Math.hypot(gx, gz)];
   };
-  // 0 unknown, 1 flat, 2 steep
+  // 0 unknown, 1 flat, 2 steep, 3 beside a trail, a levelled place or a prop of the small islands
   const steep = i => {
-    if (!state[i]) state[i] = pos[i * 3 + 1] > -6 && slope(soft, pos[i * 3], pos[i * 3 + 2], cell * 2)[2] > .85 ? 2 : 1;
-    return state[i] === 2;
+    if (!state[i]) {
+      const x = pos[i * 3], z = pos[i * 3 + 2];
+      state[i] = pathDistance(x, z) < 3 ? 3 : pos[i * 3 + 1] > -6 && slope(soft, x, z, cell * 2)[2] > .85 ? 2 : 1;
+    }
+    return state[i] > 1;
   };
+  // The baked triangles may miss the height field by half a metre; where things stand, small ones follow it closely.
+  const FINE = .9;
   // Midpoints by edge, in an open-addressed table.
   const BITS = 21, SIZE = 1 << BITS, keyA = new Int32Array(SIZE), keyB = new Int32Array(SIZE), value = new Int32Array(SIZE);
   const mid = (a, b) => {
@@ -242,7 +271,13 @@ export function buildCliffs(meta, bin, field, quality = 'high') {
     }
     const dx = pos[a * 3] - pos[b * 3], dy = pos[a * 3 + 1] - pos[b * 3 + 1], dz = pos[a * 3 + 2] - pos[b * 3 + 2];
     let m = -1;
-    if (dx * dx + dy * dy + dz * dz > limit * limit && (steep(a) || steep(b))) m = addVertex((pos[a * 3] + pos[b * 3]) / 2, (pos[a * 3 + 1] + pos[b * 3 + 1]) / 2, (pos[a * 3 + 2] + pos[b * 3 + 2]) / 2);
+    if (steep(a) | steep(b)) {
+      const fine = state[a] === 3 || state[b] === 3, most = fine ? Math.min(FINE, limit) : limit;
+      if (dx * dx + dy * dy + dz * dz > most * most) {
+        const x = (pos[a * 3] + pos[b * 3]) / 2, z = (pos[a * 3 + 2] + pos[b * 3 + 2]) / 2;
+        m = addVertex(x, fine ? sample(data, x, z) : (pos[a * 3 + 1] + pos[b * 3 + 1]) / 2, z);
+      }
+    }
     keyA[slot] = lo; keyB[slot] = hi; value[slot] = m;
     return m;
   };
@@ -285,7 +320,9 @@ export function buildCliffs(meta, bin, field, quality = 'high') {
     // Under the city the ground stays out of the way of its paving.
     if (d <= 0) { if (under.depth > .05) moved[i * 3 + 1] -= .8; continue; }
     const [gx, gz, g] = slope(soft, x, z, cell * 2.5);
-    const fade = smooth(1.6, 6, d) * (Math.abs(x) < 70 && z < -90 ? .25 + .75 * smooth(3, 11, fallDistance(x, z)) : 1);
+    // No ledge or block where a visitor walks or something stands on an island.
+    const calm = smooth(.6, 4.5, pathDistance(x, z));
+    const fade = calm * smooth(1.6, 6, d) * (Math.abs(x) < 70 && z < -90 ? .25 + .75 * smooth(3, 11, fallDistance(x, z)) : 1);
     // Scree piles up where a face meets gentler ground.
     const hollow = sample(wide, x, z) - y;
     if (hollow > .7 && g < 1.3 && y > -2) {
@@ -294,7 +331,7 @@ export function buildCliffs(meta, bin, field, quality = 'high') {
     }
     const w = smooth(.55, 1.7, g) * fade * smooth(-8, -3, y);
     if (y > 5 && x * x + z * z > 150 * 150) {
-      const slim = slender(x, z), tooth = Math.abs(noise(x / 6.5 + 3, 0, z / 6.5)) + Math.abs(noise(x / 2.7, 7, z / 2.7)) * .4;
+      const slim = slender(x, z, NEEDLES), tooth = Math.abs(noise(x / 6.5 + 3, 0, z / 6.5)) + Math.abs(noise(x / 2.7, 7, z / 2.7)) * .4;
       if (slim > 0) moved[i * 3 + 1] -= slim * smooth(5, 14, y) * Math.min(.45 * y, tooth * 15);
     }
     if (w <= 0) continue;

@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Суцільні тіла й отвори - Посібник користувача layerling</title>
+    <meta name="description" content="Як із простих фігур виходять отвори, пази й заглиблення і як пізніше знову змінити групу.">
+    <link rel="canonical" href="https://layerling.com/posibnyk/solids-and-holes.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/solids-and-holes.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/solids-and-holes.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/solids-and-holes.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/solids-and-holes.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/koerper-und-aussparungen.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/solids-and-holes.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/solids-and-holes.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/solids-and-holes.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/solids-and-holes.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/lichamen-en-gaten.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/solids-and-holes.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/solids-and-holes.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/solids-and-holes.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/solids-and-holes.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/solids-and-holes.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/telesa-in-luknje.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/solids-and-holes.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/solids-and-holes.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/solids-and-holes.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/solids-and-holes.html">
+    <link rel="alternate" hreflang="uk" href="https://layerling.com/posibnyk/solids-and-holes.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/solids-and-holes.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/solids-and-holes.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/solids-and-holes.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/solids-and-holes.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/solids-and-holes.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/solids-and-holes.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/solids-and-holes.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/solids-and-holes.html">
+    <meta property="og:title" content="Суцільні тіла й отвори - Посібник користувача layerling">
+    <meta property="og:description" content="Як із простих фігур виходять отвори, пази й заглиблення і як пізніше знову змінити групу.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}else if(t==="silver"){document.documentElement.dataset.theme="light";document.documentElement.dataset.palette="silver"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+/* Silver is the light theme with the warm beige/sepia turned neutral grey; the orange accent stays. */
+:root[data-theme="light"][data-palette="silver"] {
+  --ground: #f5f5f5; --card: #ffffff; --ink: #242424; --muted: #5a5a5a; --edge: #dcdcdc;
+  --accent-ink: #ffffff; --tint: #ededed; --code: #efefef;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"], :root[data-theme="light"][data-palette="silver"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/posibnyk/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Посібник</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/posibnyk/search-index.json" data-nothing="Нічого не знайдено." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Пошук у посібнику" aria-label="Пошук у посібнику" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Мова">Українська</summary><ul><li><a href="/api/desktop/layerling/ui/guide/solids-and-holes.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/solids-and-holes.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/solids-and-holes.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/solids-and-holes.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/koerper-und-aussparungen.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/solids-and-holes.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/solids-and-holes.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/solids-and-holes.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/solids-and-holes.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/lichamen-en-gaten.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/solids-and-holes.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/solids-and-holes.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/solids-and-holes.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/solids-and-holes.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/solids-and-holes.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/telesa-in-luknje.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/solids-and-holes.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/solids-and-holes.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/solids-and-holes.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/solids-and-holes.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/solids-and-holes.html" hreflang="uk" lang="uk" aria-current="true">Українська</a></li><li><a href="/api/desktop/layerling/ui/madrich/solids-and-holes.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/solids-and-holes.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/solids-and-holes.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/solids-and-holes.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/solids-and-holes.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/solids-and-holes.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/solids-and-holes.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Відкрити редактор</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Редактор уже відкрито в іншій вкладці – просто перейдіть туди.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Розділи"><h2>Розділи</h2><p class="print-link"><a href="/api/desktop/layerling/ui/posibnyk/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Увесь посібник для друку</span></a></p><ol><li><a href="/api/desktop/layerling/ui/posibnyk/getting-started.html">Перші кроки</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/view-and-workplane.html">Вигляд і робоча площина</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/shapes.html">Розміщення й налаштування фігур</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/select-and-arrange.html">Вибір і розташування</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/solids-and-holes.html" aria-current="page">Суцільні тіла й отвори</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/edges-and-hollowing.html">Обробка ребер і видовбування тіл</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/sketches.html">Ескізи: від контуру до тіла</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/text.html">Текст і вигнуті написи</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/threads-and-mechanics.html">Різьби, шестерні та інші деталі</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/measuring-and-notes.html">Вимірювання й нотатки</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/printing.html">Підготовка до 3D-друку</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html">Файли, збереження й обмін</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/shortcuts.html">Сполучення клавіш</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/ai-with-mcp.html">Робота з ШІ (MCP)</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/offline-and-install.html">Встановлення як програми, робота офлайн і власний сервер</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/videos.html">Відео про layerling</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/tablet-and-touch.html">Планшет і сенсорне керування</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/faq.html">Поширені запитання</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/features.html">Усе одним поглядом</a></li></ol></nav>
+      <main>
+<h1>Суцільні тіла й отвори</h1>
+<p class="lead">Як із простих фігур виходять отвори, пази й заглиблення і як пізніше знову змінити групу.</p>
+<div class="toc"><b>На цій сторінці</b><ul><li><a href="#sutsilne-tilo-chi-otvir">Суцільне тіло чи отвір</a></li><li><a href="#grupuvannya">Групування</a></li><li><a href="#zv-yazuvannya">Зв’язування</a></li><li><a href="#peretin">Перетин</a></li><li><a href="#virizannya-odnogo-tila-z-inshogo">Вирізання одного тіла з іншого</a></li><li><a href="#probivannya-konturu-kriz-tilo">Пробивання контуру крізь тіло</a></li><li><a href="#redaguvannya-grupi">Редагування групи</a></li><li><a href="#rozdilennya">Розділення</a></li><li><a href="#vidokremlennya-detaley">Відокремлення деталей</a></li></ul></div>
+<p>Це найважливіша ідея в layerling, і засвоїти її легко: <strong>кожна фігура – або суцільне тіло, або отвір.</strong> Суцільне тіло лишається. Отвір – це інструмент, який забирає матеріал.</p>
+<section class="guide-part"><h2 id="sutsilne-tilo-chi-otvir"><span class="heading-alias" id="solid-or-hole"></span>Суцільне тіло чи отвір</h2>
+<p>Виберіть фігуру й натисніть <strong class="ui">«Суцільне»</strong> або <strong class="ui">«Отвір»</strong> в її параметрах. З клавіатури швидше: <kbd>H</kbd> робить вибране отвором, <kbd>S</kbd> знову робить його суцільним тілом. Обидві команди є також у меню, яке відкривається, якщо клацнути тіло правою кнопкою. Отвір показано прозорим, щоб ви бачили, де він розташований. <kbd>T</kbd> робить тіло прозорим, наприклад щоб зазирнути в корпус; повторне натискання знову робить його непрозорим. Це діє на все вибране: якщо хоч одне тіло вже прозоре, усі стають непрозорими, інакше всі стають прозорими.</p>
+<p>Доки нічого не згруповано, отвір нічого не робить. Він просто лежить і показує, де пізніше щось зникне.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/hole-before.webp" alt="Циліндр є отвором. Він виступає зверху з куба, щоб прорізати його наскрізь." width="1280" height="800" loading="lazy"><figcaption>Циліндр є отвором. Він виступає зверху з куба, щоб прорізати його наскрізь.</figcaption></figure>
+<section class="guide-part"><h3 id="mistse-dlya-gostrikh-kutiv-u-pryamokutnomu-otvori"><span class="heading-alias" id="room-for-sharp-corners-in-a-box-hole"></span>Місце для гострих кутів у прямокутному отворі</h3>
+<p>Принтер не може надрукувати гострий внутрішній кут прямокутного отвору: сопло кругле, тому кожен кут виходить трохи заокругленим, і деталь із гострими кутами, наприклад квадратний кілочок або вставка, не заходить. Зробіть фігуру <strong class="ui">«Паралелепіпед»</strong> отвором і ввімкніть опцію <strong class="ui">«Розвантаження кутів»</strong>: тоді на кожному куті з’являється маленький круглий отвір, який дає місце кутам деталі. Параметр <strong class="ui">«Діаметр кутових отворів»</strong> починається з 0,5 mm, що підходить для сопла 0,4 mm; беріть приблизно розмір сопла плюс 0,1 mm. Діаметр не змінюється, коли ви змінюєте розмір паралелепіпеда, а отвір є точним тілом. Суцільний паралелепіпед зберігає свої гострі кути.</p>
+</section></section><section class="guide-part"><h2 id="grupuvannya"><span class="heading-alias" id="grouping"></span>Групування</h2>
+<p>Виберіть суцільні тіла й отвір (або кілька отворів) і натисніть <strong class="ui">«Згрупувати»</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>G</kbd></span>). Тепер отвори забирають матеріал із суцільних тіл, яких торкаються. Лишається одна-єдина нова фігура.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/hole-after.webp" alt="Результат: куб з отвором." width="1280" height="800" loading="lazy"><figcaption>Результат: куб з отвором.</figcaption></figure>
+<p>Так ви отримуєте:</p>
+<ul><li><strong>Круглі отвори:</strong> циліндр як отвір крізь тіло.</li><li><strong>Пази:</strong> видовжений паралелепіпед як отвір біля краю.</li><li><strong>Заглиблення:</strong> отвір, який не проходить наскрізь.</li><li><strong>Різьбу в деталі:</strong> різьбовий отвір як отвір, див. <a href="/api/desktop/layerling/ui/posibnyk/threads-and-mechanics.html">Різьби, шестерні та інші деталі</a>.</li></ul>
+<p>Якщо в групі кілька суцільних тіл, вони об’єднуються. Два суцільні тіла, що торкаються, стають однією деталлю.</p>
+<p>З великими мешами, наприклад імпортованим STL із сотнями тисяч трикутників, вирізання триває кілька секунд. Тоді layerling працює у фоні й показує «<strong class="ui">«Обчислення… ви можете працювати далі»</strong>»; тим часом ви можете обертати вигляд і користуватися інтерфейсом. Якщо за цей час змінити сцену, результат буде відкинуто, і layerling про це повідомить. Те саме стосується інструмента <strong class="ui">«Розділити»</strong>.</p>
+<p>З групою можна поводитися як із фігурою: переміщувати, повертати, фарбувати, знову групувати. Команда <strong class="ui">«Розгрупувати»</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>) розбирає її, і окремі деталі знову на місці. Якщо всередині групи є групи, команда <strong class="ui">«Розгрупувати всі рівні»</strong> у контекстному меню або в пошуку команд (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span>) розбирає їх усі за один крок; зв’язки й заблоковані групи всередині лишаються цілими.</p>
+<section class="guide-part"><h3 id="zaokruglena-osnova-shcho-lishayetsya-z-figuroyu"><span class="heading-alias" id="a-rounded-foot-that-stays-with-the-shape"></span>Заокруглена основа, що лишається з фігурою</h3>
+<p>Там, де стійка стоїть на пластині, інструмент для ребер може заокруглити ребро між ними, щойно їх згруповано, але це заокруглення належить групі й зникає, коли ви її розгрупуєте. Натомість задайте самій стійці параметр <strong class="ui">«Розширення внизу»</strong>: тоді її основа переходить увігнутою кривою в грань, на якій стоїть, і це лишається зі стійкою, коли ви її групуєте, розгруповуєте, копіюєте або змінюєте її розмір. Параметр <strong class="ui">«Розширення вгорі»</strong> робить те саме вгорі; в отвору, верх якого лежить урівень із гранню, він заокруглює край отвору. Параметр <strong class="ui">«Вид розширення»</strong> перетворює обидва на фаску 45°. Це доступно для паралелепіпеда, циліндра, еліпса, багатокутника, капсули й заокругленого паралелепіпеда з плоским верхом і низом. Розмір фігури лишається розміром її тіла; розширення виступає за нього. Обидва параметри з’являються, щойно ввімкнено опцію <strong class="ui">«Розширення внизу або вгорі»</strong>.</p>
+<p>Заокруглене <strong class="ui">«Розширення вгорі»</strong> на тілі – це поля, що звисають назовні: більша частина їхньої ширини крутіша за 45° і потребує підтримок, про що й повідомляють властивості. У вигляді фаски воно друкується без підтримок. Біля основи заокруглене розширення не створює проблем, воно лежить на пластині.</p>
+</section><section class="guide-part"><h3 id="yak-zrobiti-grupu-otvorom"><span class="heading-alias" id="making-a-group-a-hole"></span>Як зробити групу отвором</h3>
+<p>Ціла група теж може бути суцільним тілом або отвором. Діє просте правило:</p>
+<ul><li>Якщо група складається лише із суцільних тіл (або лише з отворів), ви перемикаєте її цілком, і її деталі перемикаються разом із нею.</li><li>Якщо в ній є і те, й інше, скажімо, куб з отвором, кожна деталь зберігає свій стан. Тоді вся група стає інструментом, але отвір у ній лишається отвором.</li></ul>
+</section><section class="guide-part"><h3 id="zmina-rozmiru-grupi-zberezhennya-otvoriv-i-malikh-detaley"><span class="heading-alias" id="resizing-a-group-keeping-holes-and-small-parts"></span>Зміна розміру групи: збереження отворів і малих деталей</h3>
+<p>Коли групу роблять довшою, ширшою або вищою, її деталі розтягуються разом із нею, ніби намальовані на гумі: круглі отвори в пластині стають овальними й зсуваються всередину. Щоб вони лишилися як є, виберіть <strong class="ui">«Зберігати отвори й малі деталі»</strong> у пункті <strong class="ui">«Під час зміни розміру»</strong> в параметрах групи; <strong class="ui">«Розтягувати все»</strong> – це те, що робить кожна група, доки ви цього не зміните. Відтоді щоразу, коли змінюється розмір групи, – маркерами, полями розмірів або інструментом <strong class="ui">«Масштабувати у відсотках»</strong> – вона будується заново зі своїх деталей за одним правилом, у кожному напрямку окремо:</p>
+<ul><li>Деталь, що простягається майже на всю групу, на дев’ять десятих або більше, росте чи зменшується разом із нею й зберігає відстань до обох боків: це сама пластина, стінка або внутрішня частина коробки, стінки якої лишаються такими ж завтовшки, як були.</li><li>Кожна інша деталь зберігає власний розмір і відстань до ближчого боку. Деталь посередині лишається посередині.</li></ul>
+<p>Тож пластина з отворами на відстані 5 mm від кожного кута й пазом посередині, подовжена на 40 mm, зберігає свої отвори круглими й на відстані 5 mm від кутів, а паз – посередині. За цим немає жодного розв’язувача, і нічого не треба налаштовувати деталь за деталлю: для кожної деталі діє те саме правило, тому ви наперед знаєте, що станеться. Повернута деталь враховується за паралелепіпедом, який вона займає в групі, і лишається повернутою; група всередині групи вважається однією деталлю. Коли така внутрішня група розтягується, бо простягається на всю ширину, те саме правило діє й у ній, тому отвори, згруповані разом, теж лишаються круглими. Поки ви тягнете маркер, група розтягується як ціле; коли ви його відпускаєте, вона будується заново, у тому самому кроці історії. Якщо групу зменшити так, що деталі з її відстанню забракне місця, ця деталь зменшується разом із групою, як і раніше, і про це каже повідомлення. Віддзеркалена, конусна або скручена група, а також група з власними заокругленнями, фасками чи текстурою завжди розтягує все. Якщо вибрати цю опцію для вже розтягнутої групи, її деталі одразу розкладаються заново.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/group-keep-parts.webp" alt="Пластина з отворами на відстані 5 mm від кожного кута й пазом посередині, подовжена на 40 mm з опцією «Зберігати отвори й малі деталі»: отвори досі круглі й на відстані 5 mm від кутів, паз досі посередині." width="1280" height="800" loading="lazy"><figcaption>Пластина з отворами на відстані 5 mm від кожного кута й пазом посередині, подовжена на 40 mm з опцією «Зберігати отвори й малі деталі»: отвори досі круглі й на відстані 5 mm від кутів, паз досі посередині.</figcaption></figure>
+</section></section><section class="guide-part"><h2 id="zv-yazuvannya"><span class="heading-alias" id="bundling"></span>Зв’язування</h2>
+<p>Іноді деталі мають лише триматися разом, не стаючи одним цілим, – скажімо, білий логотип на чорній пластині для багатоколірного друку. Для цього є команда <strong class="ui">«Зв’язати»</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>B</kbd></span>), як у Tinkercad. Зв’язка переміщується, повертається й змінює розмір як фігура, але нічого не об’єднується:</p>
+<ul><li>Кожна деталь зберігає свій колір і лишається суцільним тілом або отвором. У параметрах зв’язки ті самі картки, що й у групи: <strong class="ui">«Суцільне»</strong> і <strong class="ui">«Отвір»</strong> для всієї зв’язки (кольори деталей при цьому зберігаються), <strong class="ui">«Прозоре»</strong> (<kbd>T</kbd>) і <strong class="ui">«Різнобарвне»</strong> (<span dir="ltr"><kbd>Shift</kbd>+<kbd>M</kbd></span>); з вимкненим режимом «Різнобарвне» зв’язка показується й експортується в одному кольорі. Команда <strong class="ui">«Відокремити деталі»</strong> розбирає зв’язку, як і <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>.</li><li>Отвори нічого не вирізають. Коли ви групуєте зв’язку з іншими деталями, її отвори вирізають ці деталі, але й далі не вирізають суцільних тіл самої зв’язки, як у Tinkercad. Тож, наприклад, кілочок разом з отвором для нього можна використовувати знову й знову як зв’язку.</li><li>Під час експорту в STL, 3MF або OBJ кожна деталь є окремим тілом; у 3MF і OBJ – зі своїм кольором.</li></ul>
+<p>Команда <strong class="ui">«Розгрупувати»</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>) знову розбирає зв’язку, <kbd>E</kbd> відкриває її для редагування, як групу. Фаска, заокруглення й видовбування на зв’язці не працюють, бо вона не є одним тілом: для цього згрупуйте її або обробляйте її деталі по одній. Якщо отвір у зв’язці має вирізати й суцільні тіла самої зв’язки, розберіть зв’язку та згрупуйте її деталі (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>G</kbd></span>).</p>
+</section><section class="guide-part"><h2 id="peretin"><span class="heading-alias" id="intersection"></span>Перетин</h2>
+<p>Команда <strong class="ui">«Логічний перетин»</strong> лишає тільки те, що є спільним для двох або більше тіл. Кнопка розташована в групі <strong class="ui">«Поєднання»</strong> стрічки й лишається сірою, доки не вибрано щонайменше дві фігури. Накладіть одну на одну дві фігури, що перекриваються, виберіть обидві й натисніть її. Так циліндр і паралелепіпед перетворюються на деталь з одним круглим і одним прямим боком. Група враховується такою, якою виглядає, разом з отворами. Якщо вибрано ще й отвір, лишається те, що всі суцільні тіла мають спільного з усіма отворами. Якщо спільного у фігур немає нічого, нічого не змінюється, і про це каже повідомлення. Перше натискання показує спільну частину, перш ніж її буде застосовано: вибрані фігури стають прозорими, а те, що в них спільне, намальовано зеленим. Виберіть і перемістіть кожну фігуру окремо, і зелена частина зміниться слідом; повторне натискання <strong class="ui">«Логічний перетин»</strong> застосовує її, <kbd>Esc</kbd> закриває попередній перегляд. Фігури, у яких забагато трикутників для попереднього перегляду, як-от великі імпортовані меші, перетинаються з першого натискання.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/intersect.webp" alt="Перетин паралелепіпеда і сфери: лишається тільки спільне для обох, тут іще показане з двома прозорими оригіналами." width="1280" height="800" loading="lazy"><figcaption>Перетин паралелепіпеда і сфери: лишається тільки спільне для обох, тут іще показане з двома прозорими оригіналами.</figcaption></figure>
+<p>Інструмент <strong class="ui">«Опукла оболонка»</strong> обгортає вибрані фігури одним опуклим тілом, ніби їх запаковано в термоусадкову плівку: це найменше тіло без западин, що вміщує їх усі. Півсфера на циліндрі стає куполом без уступу, чотири циліндри на кутах – паралелепіпедом із заокругленими кутами, дві сфери – капсулою. Отвори з вибраного потім вирізаються з оболонки. Деталі лишаються в ній: команда <strong class="ui">«Редагувати групу»</strong> відкриває оболонку як групу, а якщо перемістити там деталь і закрити її, оболонка будується заново. Оболонка є мешем, тому на круглих фігурах видно пласкі грані, а інструменти для ребер працюють із нею, як із будь-яким мешем. Коли вибрано лише отвори, оболонка сама є отвором: два циліндричні отвори вирізають паз. Оболонка заповнює все порожнисте у своїх деталях: трубу, циліндр, видовбаний інструментом <strong class="ui">«Видовбати»</strong>, деталь, згруповану зі своїми отворами. Увімкніть опцію <strong class="ui">«Зберігати отвори деталей»</strong> у властивостях, щоб вони лишилися відкритими: тоді оболонка заповнює лише простір між деталями, і заглиблення збоку деталі теж зберігається.</p>
+<p>Інструмент <strong class="ui">«Перехідник»</strong> з’єднує два тіла третім: виберіть два тіла з проміжком між ними, і нове тіло пройде від контуру торця одного до контуру торця іншого. Круглий патрубок на квадратний канал, шестерня на вал, причому її зубці продовжуються в перехідник, згин від верху до боку. На відміну від інструмента <strong class="ui">«Опукла оболонка»</strong>, він не обгортає обидва тіла: вони лишаються як є, а перехідник є окремим тілом. Вікно знаходить два торці, звернені один до одного, і показує перехідник, перш ніж ви його створите; для кожного тіла можна вибрати інший бік. Усередині він заповнений, має прохід зі стінкою (<strong class="ui">«Зі стінкою»</strong>) або прохід від отвору одного тіла до отвору іншого (<strong class="ui">«Від отвору до отвору»</strong>). Параметр <strong class="ui">«Плавний перехід (%)»</strong> перетворює прямі стінки на криві, а параметр <strong class="ui">«Захід у тіла»</strong> дає змогу почати перехідник усередині тіл – для заокруглених торців або щоб подальше групування добре їх з’єднало. Як і оболонка, перехідник є мешем, тому на круглих фігурах видно пласкі грані.</p>
+<p>Інструмент <strong class="ui">«Формочка для печива»</strong> у групі <strong class="ui">«Поділ і форма»</strong> створює з вибраного формочку для печива: тонку стінку навколо контуру заввишки 15 mm і плоский обідок завширшки 4 mm і заввишки 2 mm навколо її основи, щоб формочка стояла на обідку, а великому пальцю було на що натискати. Виберіть один імпортований SVG або одне тіло з ескізу, і буде використано його власний контур. Текст, що лежить пласко, дає власні криві своїх літер. Будь-яка інша фігура – побудована, імпортований меш або кілька деталей – дає те, на чому стоїть: контур, яким її перетинає робоча площина, тож спершу поставте її на робочу площину. Деталі, що перекриваються, дають один контур навколо них усіх, ніби їх згруповано; деталі, що стоять окремо, дають кожна свою формочку в одній зв’язці. Контур віддзеркалено зліва направо: формочка друкується стоячи на обідку, а для вирізання її перевертають, тому текст або логотип виходить на тісті правильно. Угорі стінка звужується до різального краю завширшки 0,4 mm. Отвори в контурі, тобто внутрішня частина «е» чи «а», отримують власні стінки, тож їх теж вирізано з печива. У зв’язці це окреме тіло, <strong class="ui">«Внутрішні стінки»</strong>: щоб текст або візерунок лише втискався в тісто, а не вирізався, зробіть їх нижчими у властивостях. Якщо стінка 15 mm, а тісто завтовшки 5 mm, внутрішні стінки 12 mm втискаються на глибину 2 mm. Внутрішні стінки, нижчі за зовнішню, мають плоский верх замість різального краю: вони лише втискають, а гострий край лишив би тонкі кінчики, що відламуються, і канавки, у яких застрягає тісто. Якщо вам потрібен такий край, задайте його у властивостях. Дві перемички біля обідка, з того боку, на який натискає рука, тримають кожну внутрішню стінку на стінці навколо неї; вони розподілені довкола неї, завширшки 4 mm і заввишки 3 mm. Кожна перемичка стоїть на стінках усією своєю шириною, посередині сторони, що йде вздовж контуру, і ніколи не перетинає іншу частину. Частини, що стоять поруч, наприклад літери імені, також з’єднано між собою, спершу найближчі, тож перемички йдуть сіткою через усі, і літера посередині слова теж тримається. Натискання інструмента відкриває невелике вікно: там замість перемичок можна вибрати варіант <strong class="ui">«Пластина»</strong>, який заповнює весь контур із того боку, на який ви натискаєте; він міцніший і краще тримається столу принтера, але більше не дає виштовхнути тісто ззаду. Параметр <strong class="ui">«Заокруглення»</strong> додає невеликі скоси 45° там, де стінки стоять на обідку, перемичках або пластині, щоб тонкі частини, як-от крапка над «і», не відламувалися; у зв’язці це окреме тіло. Там само ви задаєте, наскільки нижчі внутрішні стінки й чи віддзеркалено контур; значення зберігаються для наступної формочки. Їхню висоту змінюйте у властивостях, як і висоту обідка. Формочка замінює вибране зв’язкою тіл з ескізу, команда <strong class="ui">«Редагувати групу»</strong> її відкриває. Стінка, внутрішні стінки й обідок – це режими заповнення ескізу, лінія зовні силуету: змінюйте товщину, висоту або колір кожного з них у властивостях, там само й параметр стінки <strong class="ui">«Різальний край»</strong> (0 – плоский верх). Там, де на тісному згині немає місця для фаски з обох боків, стінку скошено лише зовні, до такого самого краю. Де на контурі взагалі не можна зняти фаску – логотип із гострими вершинами, контур, вирізаний із трикутників тіла, – край побудовано дрібними сходинками по 0,1 mm, які шар друку 0,2 mm не відрізнить від скосу; така стінка є мешем із трикутників, а не точним тілом. Щоб контур лишився таким, як намальовано, віддзеркальте формочку назад інструментом <strong class="ui">«Віддзеркалити»</strong>, напрямок «<strong class="ui">«зліва направо»</strong>». Зображення PNG або JPG теж підходить: під час імпорту його обведено в тіло з ескізу, і формочка йде за ним.</p>
+<p>Інструмент <strong class="ui">«Лофт за ескізами»</strong> з’єднує два тіла з ескізу або імпортовані SVG в одне тіло: контур нижнього внизу, контур верхнього вгорі, з прямими стінками між ними. Так виходить лійка, перехід від квадрата до круга або рама, що звужується догори. Розташуйте обидва тіла одне над одним там, де їм місце, за бажання зсунуті й повернуті, виберіть обидва й натисніть інструмент. Лофт простягається від низу нижнього тіла до верху верхнього.</p>
+<p>Кожне з двох має мати рівно один контур. Якщо в ньому є отвір, скажімо, це кільце, інше потребує стільки ж отворів, і для отворів теж будується лофт: два кільця дають порожнисту стінку. Ескіз, побудований як лінія (лінія зовні, усередині або по центру у властивостях), вважається таким кільцем. Імпортований SVG з’являється заповненим; щоб зробити його кільцем, задайте йому лінію у властивостях. Обидва тіла мають лежати пласко; нахилені інструмент відхиляє.</p>
+<p>Лофт є точним тілом CAD; інструменти для ребер і експорт у STEP приймають його саме так. Обидва ескізи лишаються всередині: команда <strong class="ui">«Редагувати групу»</strong> відкриває їх, як групу, а якщо перемістити чи змінити там один із них або відредагувати його ескіз і закрити групу, лофт будується заново. Команда <strong class="ui">«Розгрупувати»</strong> знову вивільняє обидва ескізи. Для двох прямокутників, кіл або багатокутників серед фігур є також фігура «Лофт», кінці якої ви задаєте числами.</p>
+<p>Коли в групі або в групі всередині неї є круглі отвори (циліндри як отвори), її вікно показує повзунок <strong class="ui">«Діаметр отворів»</strong> для всіх одразу й перемикач <strong class="ui">«По одному»</strong>, який виводить кожен отвір з його власним діаметром. Кожен отвір зберігає свій центр і глибину; групи будуються заново зсередини назовні, так само, як це роблять <strong class="ui">«Редагувати групу»</strong> і <strong class="ui">«Готово»</strong>, за один крок історії. Плат, бирок, QR-кодів і зв’язок це не стосується, і враховуються лише круглі отвори: квадратні чи овальні не змінюються. Повзунок діє, коли ви його відпускаєте або вводите значення, а не на кожному проміжному кроці. Отвори одного розміру, рівномірно розташовані на одному колі, наприклад отвори під болти у фланці, створені інструментом «Масив» по колу, отримують також параметр <strong class="ui">«Коло отворів»</strong>: він зсуває їх до центра кола або від нього, тож коло отримує новий діаметр, а отвори зберігають свій розмір. Отвір посередині, отвори іншого розміру, кути видовженого прямокутника й сітки отворів не враховуються; чотири кути квадрата враховуються. Для дуги потрібно щонайменше чотири отвори.</p>
+</section><section class="guide-part"><h2 id="virizannya-odnogo-tila-z-inshogo"><span class="heading-alias" id="cutting-one-body-out-of-another"></span>Вирізання одного тіла з іншого</h2>
+<p>Коли деталі мають підходити одна до одної, вал до втулки, болт до корпусу, ви створюєте одну деталь і вирізаєте її з іншої. Виберіть обидва тіла й натисніть <strong class="ui">«Вирізати під деталь»</strong> в області <strong class="ui">«Поєднання»</strong> або клацніть правою кнопкою і виберіть команду там. Вікно інструмента називає деталь, що лишається, і тіло, яке отримує порожнину; layerling бере за деталь менше з них, а кнопка <strong class="ui">«Поміняти»</strong> міняє їх місцями. Параметр <strong class="ui">«Зазор»</strong> робить порожнину настільки більшою за деталь з кожного боку: 0 – точно за розміром, 0,2 mm – звичайний зазор для надрукованої посадки. Кнопка <strong class="ui">«Вирізати під деталь»</strong> вирізає копію деталі з іншого тіла, а саму деталь лишає на місці. Результат – група: команда <strong class="ui">«Розгрупувати»</strong> знову розбирає виріз. Де ядро CAD не може збільшити деталь, як-от меш або жолобник із найменшим радіусом, її збільшено як меш: тоді порожнина має заокруглені ребра й складається з трикутників. Це працює для деталей, у яких до 3000 трикутників.</p>
+<p>З опцією <strong class="ui">«Зберегти обидві частини»</strong> деталь слугує лише різальною фігурою: тіло виходить у двох частинах там, де було, – частина з порожниною і частина, що лежала всередині різальної фігури, – а різальна фігура видаляється. Так за один крок можна вийняти секцію з фюзеляжу або кришку з коробки. Різальною фігурою може бути будь-яке суцільне тіло, також група або імпортований меш. Із зазором частина зберігає свій розмір, а порожнина збільшується, тож між ними лишається проміжок.</p>
+</section><section class="guide-part"><h2 id="probivannya-konturu-kriz-tilo"><span class="heading-alias" id="punching-an-outline-through-a-body"></span>Пробивання контуру крізь тіло</h2>
+<p>Щоб вирізати контур одного тіла наскрізь в іншому, виберіть спершу пробійник, а потім тіло, яке треба пробити, і натисніть <strong class="ui">«Пробити»</strong> в області <strong class="ui">«Поєднання»</strong> або клацніть правою кнопкою і виберіть команду там. Торкатися їм не обов’язково: пробійник може стояти будь-де перед тілом, і важить лише його контур, видимий уздовж параметра <strong class="ui">«Напрямок»</strong>, тож чайник над пластиною лишає отвір у формі чайника. layerling починає з осі, уздовж якої пробійник розташований найдалі від тіла; X іде зліва направо, Y – спереду назад, Z – угору. Кнопка <strong class="ui">«Поміняти»</strong> міняє ролі місцями, а параметр <strong class="ui">«Зазор»</strong> робить отвір більшим з кожного боку: 0,2 mm для надрукованої деталі, яка має крізь нього проходити. Кнопка <strong class="ui">«Пробити»</strong> групує отвір із тілом як точне тіло з ескізу в режимі отвору, тож команда <strong class="ui">«Розгрупувати»</strong> знову його виймає; пробійник лишається на місці. Перемістіть або поверніть його та пробийте ще раз, щоб отримати інший отвір.</p>
+</section><section class="guide-part"><h2 id="redaguvannya-grupi"><span class="heading-alias" id="editing-a-group"></span>Редагування групи</h2>
+<p>Якщо отвір вийшов замалим, не треба розбирати групу й будувати заново. Виберіть групу й натисніть <strong class="ui">«Редагувати групу»</strong> в її параметрах, іконку папки в списку об’єктів або клавішу <kbd>E</kbd>. У списку об’єктів можна також розгорнути групу її стрілкою й натиснути одну з її деталей: група відкриється з цією вибраною деталлю. Подвійне клацання групи робить те саме, як у Tinkercad, і на зв’язці також; якщо вам це не потрібно, вимкніть опцію <strong class="ui">«Подвійне клацання відкриває групу або зв’язку»</strong> у налаштуваннях. Деталь починає рухатися лише тоді, коли вказівник протягнуто на кілька пікселів, тому неточне клацання чи подвійне клацання її не зсуває. Тепер деталі лежать окремо, і ви змінюєте їх будь-яким інструментом: збільшуєте отвір, переміщуєте тіло, додаєте отвір.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/open-group.webp" alt="Група під час редагування: на панелі внизу кнопки «Скасувати» й «Готово», а список об’єктів показує деталі." width="1280" height="800" loading="lazy"><figcaption>Група під час редагування: на панелі внизу кнопки «Скасувати» й «Готово», а список об’єктів показує деталі.</figcaption></figure>
+<p>Унизу зображення з’являється панель. Кнопка <strong class="ui">«Готово»</strong> знову збирає групу з її назвою, кольором і станом суцільного тіла чи отвору. Кнопка <strong class="ui">«Скасувати»</strong> повертає її без змін.</p>
+<p>Якщо одна з деталей сама є групою, її можна редагувати так само, і так далі, хоч як глибоко сягає ваш проєкт. Панель показує, де ви є, наприклад «Кронштейн › Стійка під гвинт». Кнопки <strong class="ui">«Готово»</strong> і <strong class="ui">«Скасувати»</strong> завжди завершують найглибшу групу й повертають вас на один рівень назад. Поки ви всередині групи, редагувати можна лише групи серед її деталей; щоб редагувати іншу, спершу завершіть цю.</p>
+<p>На відміну від команди <strong class="ui">«Розгрупувати»</strong>, яка розбирає групу остаточно, редагування зберігає групу: її назва й параметри лишаються, і ви завжди можете повернутися кнопкою <strong class="ui">«Скасувати»</strong>.</p>
+<p>Зауважте: заокруглення й фаски, які ви зробили на <strong>всій</strong> групі, втрачаються, коли вона збирається заново. Панель про це повідомляє.</p>
+</section><section class="guide-part"><h2 id="rozdilennya"><span class="heading-alias" id="splitting"></span>Розділення</h2>
+<p>Інструмент <strong class="ui">«Розділити»</strong> в області <strong class="ui">«Поділ і форма»</strong> розрізає вибране надвоє площиною – скажімо, деталь, завелику для столу принтера, або таку, яку хочеться побачити зсередини. Виберіть одне або кілька суцільних тіл чи отворів і натисніть його. Напівпрозора площина показує, де саме пройде розріз, а біла лінія позначає його на самих тілах, там, де їх перетинає площина; нічого не змінюється, доки ви не застосуєте розріз.</p>
+<ul><li><strong class="ui">«Орієнтація площини»</strong>: <strong>X</strong> робить вертикальний розріз між лівим і правим боком, <strong>Y</strong> – між передом і задом, <strong>Z</strong> – горизонтальний розріз між верхом і низом. Осі названо так само, як на картці «Положення», Z іде вгору. Спершу площина паралельна робочій площині, тож на основній пластині це Z.</li><li><strong class="ui">«Вирівняти за робочою площиною»</strong>: варіант <strong class="ui">«Паралельно»</strong> кладе площину паралельно робочій площині, <strong class="ui">«Упоперек X»</strong> і <strong class="ui">«Упоперек Y»</strong> ставлять її перпендикулярно до неї, упоперек її напрямку X або Y. Де початок координат робочої площини потрапляє у вибране, площина проходить крізь нього, інакше – крізь середину. Цей рядок з’являється лише тоді, коли ви перемістили або повернули робочу площину: на основній пластині він робив би те саме, що й X, Y та Z. Тож ви ставите робочу площину на похилу грань клавішею <kbd>W</kbd> і розрізаєте просто там, не рухаючи повзунків повороту.</li><li><strong class="ui">«Положення площини»</strong>: де проходить площина, задається повзунком або числом. Спершу вона посередині. Можна також перетягнути вістря стрілки на площині; площина рухається вздовж стрілки з кроком 0,1 mm.</li><li><strong class="ui">«Прозоро»</strong>: показує деталі, які розрізають, прозорими, лише у вигляді: проєкт не змінюється. Клавіша <kbd>T</kbd>.</li><li>Клавіші зі стрілками <kbd>←</kbd>, <kbd>→</kbd>, <kbd>↑</kbd>, <kbd>↓</kbd> також рухають площину на той самий крок прив’язки, що й під час зсування тіла (<kbd>Shift</kbd> – грубо, <kbd>Alt</kbd> – точно), як у режимі <strong class="ui">«Розділити надвоє»</strong>, так і в режимі <strong class="ui">«Розтягнути»</strong>.</li><li><strong class="ui">«Вибрати грань»</strong>, кнопка під положенням, кладе площину на грань: натисніть її, а потім клацніть грань. Орієнтація, обидва повороти й положення задаються відповідно. Поки ви вибираєте, синя площина під вказівником показує грань, яку буде взято. Грань невибраного тіла теж підходить, щоб вирівняти за нею розріз, але площина лишається в межах вибраного. <kbd>Esc</kbd> припиняє вибір і лишає площину там, де вона була.</li><li>Після натискання <strong class="ui">«Вибрати грань»</strong> під кнопкою з’являється поле <strong class="ui">«Від грані»</strong> зі значенням 0: воно каже, як далеко площина стоїть від вибраної грані. Введіть -25, і площина стане на 25 mm нижче грані, 10 – на 10 mm вище, тож для розрізу на заданій відстані від грані не треба нічого рахувати. Положення площини над ним зберігає справжню висоту. Поле зникає, щойно площина отримує іншу орієнтацію або поворот.</li><li>Поки ви тягнете стрілку площини, підпис біля вказівника показує, на скільки ви її зсунули відтоді, як узялися за неї, наприклад +12,50 mm; проти напрямку стрілки число має мінус. Так само це працює в режимі <strong class="ui">«Розтягнути»</strong> і зникає, коли ви відпускаєте.</li><li>Два повзунки повороту нижче повертають площину навколо двох інших осей, до 180° в кожен бік, для похилого розрізу. Їх можна поєднувати.</li></ul>
+<p>Кнопка <strong class="ui">«Розділити модель»</strong> або <kbd>Enter</kbd> виконує розріз, <kbd>Esc</kbd> скасовує (під час вибору грані перше натискання <kbd>Esc</kbd> лише припиняє вибір). Кожен об’єкт, який перетинає площина, стає двома замкненими тілами, названими за їхнім боком, наприклад «Паралелепіпед (Z+)» і «Паралелепіпед (Z-)»; об’єкти, яких вона не зачіпає, лишаються як є. Отвір стає двома отворами, а порожнисте тіло зберігає свою порожнину. Обидві половини лишаються там, де були, – для друку покладіть кожну на її поверхню розрізу інструментом <strong class="ui">«Покласти на грань»</strong>.</p>
+<p>Параметр <strong class="ui">«Частини»</strong> розрізає одразу на більше ніж дві частини, до 10: площини стоять рівномірно вздовж напрямку площини через усе вибране, тож 4 на паралелепіпеді заввишки 100 mm, розрізаному горизонтально, дає чотири частини заввишки 25 mm. Однакова довжина означає однакову відстань між площинами, а не однаковий об’єм. Положення тоді не використовується, вибрана грань задає лише напрямок, і показано всі площини. Кожен розріз отримує з’єднувачі, задані нижче, частини названо за тілом і пронумеровано вздовж напрямку площини, від «Паралелепіпед (1/4)» до «Паралелепіпед (4/4)», і одне «Скасувати» повертає все розділення.</p>
+<p><strong class="ui">«За розміром принтера»</strong>, третій режим, розрізає деталь, завелику для вашого принтера, на якомога менше частин, що вміщуються на його пластині, одразу за X, Y і Z. Пластину взято від принтера, вибраного в налаштуваннях проєкту (якщо його немає – від робочої площини, без висоти друку); параметри <strong class="ui">«Ширина пластини»</strong>, <strong class="ui">«Глибина пластини»</strong> і <strong class="ui">«Висота друку (0: немає)»</strong> змінюють її для цього розрізу. Кожна частина зберігає <strong class="ui">«Відступ від краю»</strong> пластини, а шип, гребінь ластівчиного хвоста або бортик, що виступає з частини, враховано в її довжині, тож частина, на якій він стоїть, усе одно вміщується. Панель показує сітку й найбільшу частину ще до розрізання. З’єднувачі не заходять на розрізи, що перетинають їхню поверхню, тому жоден шип не буде розрізано навпіл; ластівчин хвіст і бортик можливі лише тоді, коли деталь розрізають в одному напрямку. Якщо розрізано в одному напрямку, частини пронумеровано, як описано вище; якщо в кількох, їх названо за їхнім місцем, наприклад «Паралелепіпед (X2 Y1)». Після цього кожну частину виміряно ще раз, і рядок стану повідомляє, чи всі вони вміщуються на пластині, або називає ті, що не вміщуються. На прямокутній пластині деталь також перевіряється поверненою на 90°, і береться спосіб, що потребує менше частин; тоді панель радить класти частини на пластину поверненими.</p>
+<p><strong class="ui">«За кольором»</strong>, четвертий режим, розрізає розфарбоване або різнобарвне тіло на одну суцільну частину для кожного кольору, для принтера без пристрою зміни філаменту: надрукуйте кожну частину своїм філаментом і склейте їх. Кольори беруться з інструмента <strong class="ui">«Розфарбування»</strong> на одному тілі або з деталей однієї моделі у власних кольорах, вибраних разом. Група, вирізана в одне тіло, з увімкненим перемикачем «<strong class="ui">«Різнобарвне»</strong>» розрізається так само, і її отвори лишаються в частинах. Панель перелічує знайдені кольори; колір із найбільшою площею – це те, що лишається від тіла, решту з нього вирізано. Кожен колір заходить у тіло на глибину, що відповідає його розміру: напис – на міліметр-два, пляма – на кілька, розфарбована голова – аж до своєї середини. Усередині кожна точка отримує колір найближчої поверхні, тож пляма стає пробкою, що сидить у гнізді решти. Параметр <strong class="ui">«Глибина (0 = автоматично)»</strong> задає, на яку глибину колір може заходити щонайбільше. З увімкненою опцією <strong class="ui">«Потім розрізати частини, завеликі для принтера»</strong> кожна частина, усе ще завелика для пластини, проходить далі через режим <strong class="ui">«За розміром принтера»</strong> з його пластиною, відступом і з’єднувачами; самі кольорові частини з’єднувачів не отримують, вони знаходять своє місце за формою. Фарба, замала або затонка для вирізання, лишається з частиною навколо неї, і рядок стану про це повідомляє. Фарба зі слайсера, яку приносить 3MF, теж враховується: вона з’являється як розфарбування на тілі. Кілька тіл, кожне з яких замкнене саме по собі, наприклад одна коробка, поставлена на іншу, зберігають свої форми: кожне розрізано лише за його власною фарбою, а де два з них перекриваються, перекриття дістається кольору з меншою площею.</p>
+<p>Тіло, розфарбоване лише в режимі <strong class="ui">«Смуга за висотою»</strong>, розрізано рівно вздовж площин його смуг, якщо глибина автоматична: смуга навколо середини коробки виходить прямим кільцем між двома плоскими половинами, а не з пірамідою там, де сходяться шви з її чотирьох боків. Кольорові частини не отримують з’єднувачів; їх отримують лише розрізи опції <strong class="ui">«Потім розрізати частини, завеликі для принтера»</strong>. Якщо кожна частина вміщується на пластині, нічого не розрізається, тож з’єднувачів немає, і рядок стану про це повідомляє.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/split-pieces.webp" alt="Панель розділення з параметром «Частини», що дорівнює 4: три площини розрізають високий паралелепіпед на чотири частини однакової висоти." width="1280" height="800" loading="lazy"><figcaption>Панель розділення з параметром «Частини», що дорівнює 4: три площини розрізають високий паралелепіпед на чотири частини однакової висоти.</figcaption></figure>
+<p><strong class="ui">«З’єднувачі»</strong> знову вирівнюють половини, як це роблять інструменти розрізання в PrusaSlicer, OrcaSlicer і Bambu Studio. З типовим варіантом <strong class="ui">«Немає»</strong> розділення таке, як описано вище. Варіант <strong class="ui">«Шканти»</strong> робить отвір у кожній половині й окремі штифти, що входять в обидві: штифти з’являються третім тілом, яке стоїть поруч із половинами на їхньому рівні, щоб друкувати їх разом, – стоячи, вони виходять круглими в шарах, як і їхні отвори, а саме це вимірює тест посадки. Варіант <strong class="ui">«Шипи»</strong> ставить круглі шипи на половину, назва якої закінчується мінусом, а отвори для них робить у другій половині. З’єднувачі входять перпендикулярно до площини, хоч як її повернуто, кожен зі своїм діаметром і 1,2 mm матеріалу до кожного краю поверхні розрізу, а два з’єднувачі – на вдвічі більшій відстані один від одного. Кожна окрема частина поверхні розрізу отримує власні, рівномірно розподілені на ній: параметр <strong class="ui">«На поверхню розрізу (0 = автоматично)»</strong> каже скільки, а 0 лишає це на розсуд розміру частини, щонайменше два. Частина, замала для з’єднувача, не отримує жодного, і з’єднувач пропущено там, де половина тонша, ніж глибина його отвору, – але решту спершу розподілено по місцях, де місця вистачає в обох половинах, тож два шканти стоять поруч на товстій частині, а не один із них у тонкому місці; панель повідомляє про це ще до розділення, а білі кільця на площині показують, куди вони потраплять. Якщо не вміщується жоден, деталі розділено без них, і рядок стану про це повідомляє.</p>
+<ul><li><strong class="ui">«Діаметр»</strong> – це діаметр штифтів і шипів, спершу 5 mm.</li><li><strong class="ui">«Глибина в кожній половині»</strong> – це те, наскільки глибоко кожен отвір заходить у свою половину. Зі звичайним зазором 0,2 mm шкант удвічі довший за це мінус 0,6 mm, а шип на 0,3 mm коротший за свій отвір (менше, якщо зазор менший, і нічого, якщо 0), тож вони ніколи не впираються в дно отвору, і половини сходяться повністю. Штифти й шипи мають на кінцях невелику фаску, і кожен отвір має її на вході, тож перший шар, що розплився, його не звужує.</li><li><strong class="ui">«Шканти на відламній основі»</strong> – опція для варіанта <strong class="ui">«Шканти»</strong>, яка ставить окремі штифти на одну пластинку, що тримається за стіл, для принтера, у якого стіл рухається й розхитує штифти, доки ті не відірвуться. Кожен штифт спирається на маленький виступ у гнізді пластинки; після друку похитайте кожен туди-сюди, щоб відламати його, як і штифт тесту посадки.</li><li><strong class="ui">«Філамент замість шкантів (1,75 mm)»</strong> – опція для варіанта <strong class="ui">«Шканти»</strong>, яка бере за штифти шматки філаменту 1,75 mm, для пластини, затонкої для друкованого шканта. Отвори розраховано на філамент, і вони потребують мало місця, тож їх отримує вже пластина від 3 mm, а штифти не друкуються. Панель каже, якої довжини нарізати шматки: по одному на кожну пару отворів.</li><li>У попередньому перегляді кожен шкант, шматок філаменту й шип також проходить крізь площину як прозоре тіло, тож ви бачите, куди вони потраплять і як глибоко, навіть на тонкій пластині, на поверхню розрізу якої ви дивитеся з ребра. Якщо параметр <strong class="ui">«На поверхню розрізу (0 = автоматично)»</strong> дорівнює 0, їхня кількість залежить від розміру поверхні розрізу: пересунута на коротший розріз, площина може дати на один менше. Щоб кількість не змінювалася, задайте число самі.</li><li><strong class="ui">«Зазор на бік»</strong> – це проміжок між штифтом або шипом і його отвором. Якщо ви вже виміряли люфт свого принтера тестом посадки (у розділі про друк), він починається з цього значення, інакше з 0,2 mm.</li></ul>
+<p><strong><strong class="ui">«Бортик»</strong></strong> призначено для порожнистих деталей, наприклад довгої труби чи флейти, завеликої для столу принтера. Кільце навколо отвору стоїть на половині, назва якої закінчується мінусом, і входить у заглиблення другої половини: зсуньте половини разом. Його зроблено з внутрішньої частини стінки, тож усередині поверхня лишається гладкою, а зовні зберігає свою форму, круглу чи кутасту. <strong class="ui">«Глибина бортика»</strong> – це глибина заглиблення; кільце на 0,3 mm коротше зі звичайним зазором (менше, якщо зазор менший), а на кінчику має уступ, який спрямовує його всередину. <strong class="ui">«Ширина бортика»</strong> зі значенням 0 робить кільце завтовшки з половину стінки, щонайбільше 3 mm; за бажання введіть власне значення. <strong class="ui">«Зазор на бік»</strong> – це проміжок між кільцем і заглибленням. Кожна порожниста частина поверхні розрізу отримує своє кільце. Суцільна поверхня його не отримує, як і та, де навколо отвору менше ніж приблизно 1,8 mm стінки, і панель повідомляє про це ще до розділення; білі лінії на площині показують, де буде кільце. Де зовнішня стінка за поверхнею розрізу звужується (як у порожнистої сфери чи конуса) або друга половина коротка, бортик автоматично роблять мілкішим, аж до 2 mm, щоб поруч із заглибленням і над ним лишалося досить стінки, і панель повідомляє отриману глибину; якщо не вміщується навіть 2 mm, його пропущено.</p>
+<p><strong class="ui">«Ластівчин хвіст»</strong> тримає половини разом без клею, як розріз ластівчиним хвостом в OrcaSlicer: гребінь, що розширюється від поверхні розрізу, стоїть на половині, назва якої закінчується мінусом, і йде прямо через неї, від краю до краю, а друга половина отримує відповідну канавку, відкриту з обох кінців. Зсуньте половини разом збоку, уздовж гребеня; після цього їх уже не можна роз’єднати впоперек розрізу. Гребені йдуть уздовж довшого боку поверхні розрізу, а де тіло перетинає площину кількома частинами, на всіх вони йдуть в одному напрямку, тож половина насувається одним рухом. Параметр <strong class="ui">«На поверхню розрізу (0 = автоматично)»</strong> – це кількість гребенів поруч на кожній частині; 0 лишає це на розсуд ширини частини: один на кожні шість ширин гребеня, щонайменше один. Біля свого широкого верху гребінь лишає половину власної ширини і ще 1,2 mm матеріалу до краю поверхні розрізу, а два гребені – вдвічі більше між собою. Частина, завузька для гребеня або закоротка вздовж нього, не отримує жодного, і гребінь пропущено там, де друга половина тонша, ніж глибина його канавки. Білі контури на площині показують, куди вони потраплять: заповнена смуга – це основа гребеня, лінія навколо неї – його широкий верх.</p>
+<ul><li><strong class="ui">«Ширина на поверхні розрізу»</strong> – це ширина гребеня там, де він виходить із поверхні розрізу, спершу 6 mm.</li><li><strong class="ui">«Глибина в другу половину»</strong> – це те, наскільки він виступає з поверхні розрізу в другу половину, спершу 4 mm. Канавка трохи глибша, на 0,3 mm зі звичайним зазором, тож половини сходяться повністю.</li><li><strong class="ui">«Кут бічної сторони»</strong> – це те, наскільки кожна бічна сторона відхиляється назовні від перпендикуляра до поверхні розрізу, від 0° до 30°, спершу 15°. Що він більший, то ширший верх гребеня й то міцніше він тримає. За 0° гребінь прямокутний, звичайне з’єднання «гребінь і паз»: половини сходяться прямо впоперек розрізу й також зсуваються вздовж нього, але не замикаються, тож може стати в пригоді клей або шкант.</li><li><strong class="ui">«Кінці з фаскою»</strong> – опція, спершу ввімкнена, яка дає кінцям гребеня і входу в канавку невелику фаску, щоб вони легко знайшли одне одного, коли ви зсуваєте половини. Вимкніть її для з’єднання, що закінчується врівень, як ластівчин хвіст у дереві або вирізаний на фрезерному верстаті з ЧПК чи плазморізом; окремі ребра можна й потім обробити інструментом «Фаска».</li><li><strong class="ui">«Закритий кінець»</strong>, спершу 0, закриває один кінець гребенів: канавки закінчуються на такій відстані від краю поверхні, тож із того боку з’єднання не видно, – для кришки або передньої панелі, край якої має лишатися чистим. Зсувайте половини з відкритого кінця. Параметр <strong class="ui">«Закрито на»</strong> вибирає кінець: плюсовий кінець лежить у бік +X, +Y або +Z уздовж тієї осі, з якою напрямок гребенів збігається найбільше. Попередній перегляд показує коротші гребені.</li><li><strong class="ui">«Автоматичний напрямок»</strong> – опція, спершу ввімкнена, яка веде гребені вгору по вертикальній поверхні розрізу, за потреби зменшені, тож вони друкуються без підтримок (упоперек вертикальної поверхні вони стирчали б убік); на горизонтальній поверхні розрізу вона веде їх уздовж, де вони вміщуються, і впоперек, де ні, як на вузькій поверхні. Якщо її вимкнено, напрямок задає параметр <strong class="ui">«Напрямок»</strong>: 0 веде їх уздовж, 90 – упоперек, а проміжний кут повертає їх на стільки ж.</li><li>На тонкій пластині, від 3 mm, гребені йдуть упоперек поверхні розрізу, з одного боку пластини на інший, у заданому розмірі: тоді половини насуваються одна на одну згори, як частини пазла.</li><li>Якщо параметр <strong class="ui">«На поверхню розрізу (0 = автоматично)»</strong> дорівнює 0, гребінь, заширокий або заглибокий для поверхні розрізу, зменшується, доки не вміститься, до ширини 3 mm і глибини 1,5 mm. Тоді панель повідомляє отриманий розмір.</li><li>У попередньому перегляді кожен гребінь також виступає з площини як прозоре тіло, а стрілки на його кінцях показують, як зсуваються половини.</li><li><strong class="ui">«Зазор на бік»</strong> – це проміжок з кожного боку між гребенем і його канавкою, з вашого тесту посадки, як і для шкантів. Кінці гребеня мають фаску з усіх боків, щоб він легко знайшов канавку, а канавка має фаску на вході. Якщо 0, люфту немає й на кінці гребеня; від 0,2 mm канавка на 0,3 mm глибша, ніж довжина гребеня, тож гребінь ніколи не впирається в її дно.</li><li>Панель запам’ятовує в цьому браузері те, що ви змінюєте в цих параметрах (вид з’єднувача, його розміри, фаски, зазор), і наступного разу починає з них.</li></ul>
+<p>Для друку покладіть половину з канавкою на її поверхню розрізу, а половину з гребенем друкуйте навпаки, поверхнею розрізу догори: тоді бічні сторони гребеня відхиляються назовні не більше ніж на свій кут, і це друкується без підтримок.</p>
+<p>З варіантами <strong class="ui">«Шипи»</strong>, <strong class="ui">«Бортик»</strong> і <strong class="ui">«Ластівчин хвіст»</strong> шипи, бортик або гребінь завжди стоять на половині позаду стрілки площини (мінусова половина), а отвори, заглиблення або канавка заходять у половину, на яку показує стрілка (плюсова половина). Натисніть <strong class="ui">«Поміняти боки»</strong>, щоб розвернути площину на місці: половини поміняються ролями, а розріз не зсунеться. Ластівчин хвіст міняє їх сам для розрізу, де мінусова половина має місце для більшої кількості його канавок, ніж плюсова, як у деталі, товщій з одного боку розрізу, тож кожен розріз зберігає свої гребені.</p>
+<p><strong><strong class="ui">«Зубці»</strong></strong> перетворюють шов розрізу на ряд зубців, що по черзі заходять один між одного вздовж довшого боку кожної частини поверхні розрізу й проходять прямо крізь товщину, тож обидві половини зчіплюються і друкуються лежачи без підтримок. Виберіть <strong class="ui">«Трикутна (пилка)»</strong> для шва як у пилки чи щелепи крокодила або <strong class="ui">«Прямокутна (шипове з’єднання)»</strong> для шипового з’єднання. Параметр <strong class="ui">«Глибина зубців»</strong> задає повну висоту зубців перпендикулярно до площини розділення (по половині з кожного боку, від 1,5 до 20 mm), <strong class="ui">«На поверхню розрізу (0 = автоматично)»</strong> – кількість пар зубців на частину (0 добирає кількість за довжиною шва), <strong class="ui">«Напрямок»</strong> відвертає ряд від довшого боку, а <strong class="ui">«Зазор на бік»</strong> задає проміжок на бік між суміжними бічними сторонами. Біла хвиляста стрічка на площині показує зубці наперед; частини, замалі або затонкі для глибини зубців, розділено рівно, і панель це зазначає. У режимі <strong class="ui">«За розміром принтера»</strong> зубці працюють, коли деталь розрізають в одному напрямку, а їхній виступ враховано в довжині кожної частини. Параметр <strong class="ui">«Прямі кінці (0 = лише біля краю)»</strong> лишає пряму ділянку без зубців на кожному кінці ряду. Де половини занизькі для зубця біля краю круглої деталі, ряд сам закінчується, не доходячи до краю, тож тонкого зубця там не лишається.</p>
+<p><strong class="ui">«Магніти»</strong> – варіант, що робить у кожній половині гніздо під круглий магніт, одне навпроти одного через розріз, кожне з вужчим заглибленням для клею під ним, як це робить інструмент <strong class="ui">«Гніздо під магніт»</strong> (у розділі про вибір і розташування). Половини тримаються разом, але їх можна роз’єднати: фігурка для розфарбовування, коробка, що відкривається. Параметр <strong class="ui">«Розмір магніту»</strong> пропонує поширені магніти від 2 × 1 до 12 × 3 mm, або задайте <strong class="ui">«Діаметр магніту (mm)»</strong> і <strong class="ui">«Висота магніту (mm)»</strong>; <strong class="ui">«Зазор на бік»</strong> – це проміжок навколо магніту. Кожне гніздо потребує у своїй половині стінки поруч і шару матеріалу під ним, інакше це місце пропущено. Перш ніж запресовувати магніти, складіть кожну пару так, щоб вони притягувалися.</p>
+<p><strong class="ui">«Затискні пелюстки»</strong> тримають половини разом без клею. Дві тонкі пелюстки стоять на мінусовій половині й входять у проріз плюсової; заходячи, вони згинаються одна до одної, і горбик на кожній заскакує в ямку в стінці прорізу. Пелюстки лишаються трохи притиснутими до прорізу, тож половини сидять без люфту, а посадка менше залежить від принтера. <strong class="ui">«Довжина пелюсток»</strong> (від 7 до 14 mm), <strong class="ui">«Товщина пелюсток»</strong> (від 0,8 до 1,6 mm) і <strong class="ui">«Утримання»</strong> (від 0,2 до 0,5 mm, наскільки горбик зачіпляється) – це параметри цього з’єднувача; <strong class="ui">«На поверхню розрізу (0 = автоматично)»</strong>, «Розмістити вручну» і <strong class="ui">«Зазор на бік»</strong> працюють, як і в інших. Зазор, менший за 0,1 mm, збільшується до 0,1 mm, інакше пелюстки заклинило б, і панель про це повідомляє. Поверхня розрізу має бути вздовж пелюсток трохи довшою за дві довжини пелюстки, близько 21 mm для пелюсток 8 mm, і найкраще друкується вертикально, без підтримок; панель повідомляє, коли поверхня замала, похила або коли розміри розтягують пелюстки більше, ніж витримує PLA чи більшість філаментів. Ідею взято з відео Slant 3D про з’єднання надрукованих деталей.</p>
+<p><strong><strong class="ui">«Розмістити вручну»</strong></strong>: для шкантів, шипів, магнітів або ластівчиного хвоста можна також самому вибрати, де стоятимуть з’єднувачі, наприклад там, де деталь товстіша. Натисніть <strong class="ui">«Розмістити вручну»</strong>, потім клацніть на площині: маленький помаранчевий хрестик позначає точку, і з’єднувач стане там. Клацніть хрестик ще раз, щоб прибрати його; кнопка <strong class="ui">«Очистити»</strong> прибирає всі. Частина поверхні розрізу, на якій є точка, отримує з’єднувачі лише у своїх точках (гребінь ластівчиного хвоста проходить через точку), частина без точок зберігає автоматичне розміщення. Точка не зсувається: надто близька до краю або до іншої точки не отримує з’єднувача, як і та, де половина затонка, і панель повідомляє, скільки таких. Точки лишаються, коли ви рухаєте площину, і очищаються, коли ви її повертаєте або вибираєте іншу вісь. З параметром <strong class="ui">«Частини»</strong> кожна точка належить найближчій площині.</p>
+<p>Отвори розділяються без з’єднувачів.</p>
+<p>Режим <strong class="ui">«Розтягнути»</strong> угорі панелі, поруч із режимом <strong class="ui">«Розділити надвоє»</strong>, подовжує вибране в місці площини, замість того щоб розрізати його надвоє, – скажімо, корпус, завантажений без файлу CAD, відділення якого має бути довшим. Поставте площину, як для розділення, крізь ту частину, яка може рости, і введіть <strong class="ui">«Довше на (мінус: коротше)»</strong>: частина з того боку, куди показує стрілка, відсувається на цю відстань, а переріз тіла в місці площини, витягнутий на цю довжину, заповнює проміжок. Прямі стінки й дно стають довшими; відділення, заокруглені кути й отвори з обох боків зберігають свій розмір. Від’ємне значення вкорочує: з боку стрілки виймається шматок такої товщини, а решта присувається назад. Поки ви вводите або тягнете довжину, пунктирний контур з боку стрілки показує, де опиниться зсунутий бік, а за мить розтягнута деталь з’являється прозорою поверх теперішньої, тож ви можете перевірити довжину, перш ніж натиснути <strong class="ui">«Розтягнути»</strong>. Кнопка <strong class="ui">«Розтягнути»</strong> застосовує її; кожен об’єкт, який перетинає площина, лишається одним замкненим тілом під своєю назвою, мешем, як і половини після розділення. Де площина проходить крізь похилу або круглу частину, її переріз витягнуто прямо, тож ставте її там, де тіло йде рівно. Кнопка <strong class="ui">«Змінити напрямок»</strong> розвертає стрілку: тоді рухається частина з іншого боку площини, у протилежному напрямку, тож тіло росте, скажімо, ліворуч, а не праворуч.</p>
+<p>Параметр <strong class="ui">«Заповнити»</strong> визначає, чим заповнити довжину. Варіант <strong class="ui">«Перерізом»</strong> – це витягнутий переріз, описаний вище. Варіант <strong class="ui">«Візерунком»</strong> призначено для тіла з візерунком, що повторюється в напрямку росту, наприклад ручки зі стільниками, накатки або ребер: якщо витягнути переріз, комірки перетворилися б на довгі смуги. Поставте площину у візерунок так, щоб за нею був щонайменше один його повтор; layerling знаходить, через яку відстань візерунок повторюється, також коли ряди комірок стоять врозбіг, і вкладає його стільки разів, скільки вміщується в довжину, кожну копію трохи розтягнувши, щоб довжина вийшла точною. Якщо візерунка не знайдено, задайте <strong class="ui">«Інтервал візерунка (0: знайти)»</strong> вручну. Щоб знайти інтервал самостійно, layerling потребує двох повторів за площиною; якщо інтервал задано вручну, досить одного. Варіант <strong class="ui">«Замінити»</strong> натомість прибирає текстуру й зберігає довжину: поставте площину на гладку ділянку тіла, скажімо, на рівне кільце під різьбою, стрілкою до текстури, і задайте в полі <strong class="ui">«Замінити на довжині»</strong> довжину текстурованої ділянки. Цю ділянку замінює витягнутий переріз у місці площини, тож опуклі й заглиблені деталі зникають, а стінка стає такою ж гладкою, як кільце, з тим самим контуром; нічого не рухається. Це працює там, де тіло йде рівно вздовж стрілки; потрібну вам текстуру можна потім накласти знову за допомогою текстур поверхні. Обидва варіанти потребують довжини, більшої за 0.</p>
+<p>Група лишається групою: її деталі, які перетинає площина, стають довшими, деталі за площиною зсуваються разом, а ті, що перед нею, лишаються як є. Її отвори лишаються отворами, деталі, яких площина не зачіпає, зберігають свої параметри, а команда <strong class="ui">«Розгрупувати»</strong> і далі її розбирає. Віддзеркалена, конусна, заокруглена або текстурована група все ж розтягується як одне тіло. Вибраний разом з іншими об’єкт, що лежить цілком за площиною, теж зсувається, тож отвір на кінці корпусу лишається на кінці.</p>
+<p>Половини є звичайними мешами: таких параметрів, як кількість сторін циліндра чи літери тексту, більше немає, тож задайте їх наперед. <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span> повертає оригінал за один крок. Заблоковані й сховані об’єкти розділити не можна.</p>
+<p>Виняток – група: розділена без з’єднувачів, вона стає двома групами. Деталь, яку перетинає площина, розрізано, і вона стає мешем, кожна інша деталь переходить на свій бік як є, а отвір групи, який перетинає площина, потрапляє цілим в обидві половини, тож лишається тим самим круглим отвором. Команда <strong class="ui">«Розгрупувати»</strong> повертає деталі кожної половини. Зі з’єднувачами групу розрізано як одне тіло; так само розрізають оболонку, перетин, лофт і групу, яку віддзеркалено, деформовано або яка має власні заокруглення, фаски, текстуру чи огортання.</p>
+<p>Імпортований меш мусить мати замкнену поверхню, щоб його можна було розділити, згрупувати або вирізати. Якщо в ньому є незамкнені місця, наприклад незакриті очі фігурки чи тріщина у скані, layerling спершу закриває їх плоскою латкою й повідомляє, скільки їх закрито. Він закриває малі отвори й плоскі отвори будь-якого розміру; великий отвір із вигнутим краєм лишається вам, і про це каже повідомлення. Закрийте його в програмі, з якої походить модель, або інструментом для виправлення мешів та імпортуйте її ще раз.</p>
+</section><section class="guide-part"><h2 id="vidokremlennya-detaley"><span class="heading-alias" id="separating-parts"></span>Відокремлення деталей</h2>
+<p>Якщо фігура складається з кількох окремих частин, як-от текст з окремих літер, команда <strong class="ui">«Відокремити деталі»</strong> розбирає її на незалежні фігури. Ця команда є також у меню, що відкривається, якщо клацнути фігуру правою кнопкою. Вона працює й для отвору: отвір із кількох окремих частин, як-от ямки кришки, розпадається на один отвір для кожної частини.</p>
+<aside class="tip"><p><strong>Порада:</strong> Завжди робіть отвори трохи довшими за деталь, крізь яку вони мають проходити. Якщо отвір закінчується точно врівень із гранню, іноді лишається тоненька плівка. Один міліметр запасу дає певність.</p></aside></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/posibnyk/select-and-arrange.html"><small>Попередній розділ</small>Вибір і розташування</a><a class="next" href="/api/desktop/layerling/ui/posibnyk/edges-and-hollowing.html"><small>Наступний розділ</small>Обробка ребер і видовбування тіл</a></div>
+      </main>
+    </div>
+    <footer class="note">Цей посібник росте разом із програмою. Якщо чогось бракує або щось не так, напишіть нам в <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">обговореннях</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=uk" rel="noopener">Підтримати layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Обговорення</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Більше на GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.214.0</a></div><p class="trademark">Tinkercad є торговельною маркою Autodesk, Inc. layerling – незалежний проєкт, який не пов’язаний з Autodesk, не схвалений і не спонсорований цією компанією.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Повернутися до редактора";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Відкрити редактор";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "", start = 0;
+  for (var i = 0; i < text.length; i++) {
+    if (text.charCodeAt(i) < 128) continue;
+    if (i > start) out += text.slice(start, i).toLowerCase();
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    // So has the Ukrainian "ґ", often typed "г"; the apostrophes of a text and of a phone are the straight one of a keyboard.
+    out += letter === "ł" ? "l" : letter === "ґ" ? "г" : letter === "’" || letter === "‘" || letter === "ʼ" ? "'" : letter;
+    start = i + 1;
+  }
+  return start === 0 ? text.toLowerCase() : (start < text.length ? out + text.slice(start).toLowerCase() : out);
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color", "colour", "gray", "grey", "center", "centre", "centered", "centred", "centering", "centring", "meter", "metre", "neighbor", "neighbour", "license", "licence", "labeled", "labelled", "modeled", "modelled", "modeling", "modelling", "canceled", "cancelled", "beveled", "bevelled", "mold", "mould", "fiber", "fibre", "miter", "mitre"];
+  for (var s = 0; s < spellings.length; s += 2) {
+    if (word.indexOf(spellings[s]) >= 0) forms.push(word.split(spellings[s]).join(spellings[s + 1]));
+    if (word.indexOf(spellings[s + 1]) >= 0) forms.push(word.split(spellings[s + 1]).join(spellings[s]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

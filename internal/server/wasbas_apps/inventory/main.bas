@@ -4,9 +4,10 @@ Dim sample(2) As Integer
 Dim live As Boolean
 Dim units As Integer
 
-' <WasBas-Form 2c0cd110>
+' <WasBas-Form 5758af56>
 GuiAdd "Form", "Main", "Smart Inventory", 0, 0, 544, 384
 GuiSet "Main", "Theme", "AuraGoDark"
+GuiSet "Main", "Icon", "table"
 GuiAdd "Shape", "Accent", "", 18, 17, 5, 21
 GuiSet "Accent", "Round", "1"
 GuiSet "Accent", "BackColor", "#c0a3ff"
@@ -22,6 +23,7 @@ GuiSet "Product", "Value", "0"
 GuiAdd "CommandButton", "Minus", "− 1", 202, 81, 73, 34
 GuiAdd "CommandButton", "Plus", "+ 1", 286, 81, 73, 34
 GuiAdd "CommandButton", "Remove", "Remove", 371, 81, 155, 34
+GuiSet "Remove", "Icon", "delete"
 GuiAdd "Label", "CountLabel", "", 18, 128, 508, 32
 GuiSet "CountLabel", "Bold", "1"
 GuiSet "CountLabel", "FontSize", "17"
@@ -29,8 +31,11 @@ GuiAdd "ProgressBar", "StockBar", "", 18, 170, 508, 18
 GuiSet "StockBar", "Max", "100"
 GuiSet "StockBar", "Value", "0"
 GuiAdd "CommandButton", "OpenDb", "Open SQLite", 18, 205, 149, 34
+GuiSet "OpenDb", "Icon", "database"
 GuiAdd "CommandButton", "Search", "Find stock ≥ 3", 179, 205, 151, 34
+GuiSet "Search", "Icon", "search"
 GuiAdd "CommandButton", "Snapshot", "Save items.json", 342, 205, 184, 34
+GuiSet "Snapshot", "Icon", "save"
 GuiAdd "TextArea", "Rows", "", 18, 253, 508, 74
 GuiSet "Rows", "ReadOnly", "1"
 GuiAdd "Label", "Status", "", 18, 343, 508, 29

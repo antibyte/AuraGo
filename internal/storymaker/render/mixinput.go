@@ -68,6 +68,7 @@ type plannedSFX struct {
 	take    storymaker.SFXTake
 	hit     *storymaker.SFXHit
 	startMS int64
+	endMS   int64
 }
 
 // plannedSource is one stored audio file to stage and decode.
@@ -154,7 +155,7 @@ func (run *renderRun) planMixInput(ctx context.Context) (*mixPlan, error) {
 			if !ok || ev.Take < 0 || ev.Take >= len(entry.Takes) {
 				return nil, Fail(CodeRenderFailed, "The compile report names an unknown sound %q.", clip(ev.Ref, 80))
 			}
-			plan.sfx = append(plan.sfx, plannedSFX{take: entry.Takes[ev.Take], hit: entry.Hit, startMS: ev.StartMS})
+			plan.sfx = append(plan.sfx, plannedSFX{take: entry.Takes[ev.Take], hit: entry.Hit, startMS: ev.StartMS, endMS: ev.EndMS})
 			continue
 		}
 		block, ok := blocks[ev.BlockID]
@@ -265,7 +266,13 @@ func (run *renderRun) buildMixInput(ctx context.Context, plan *mixPlan, dir stri
 			over = e.hit.OverDB
 		}
 		start := msToMixFrames(e.startMS)
-		in.SFX = append(in.SFX, MixClip{Key: e.take.File, PCM: samples, Len: int64(len(samples) / 2), Start: start, LevelOffsetDB: over - e.take.L50LUFS})
+		sound := MixClip{Key: e.take.File, PCM: samples, Len: int64(len(samples) / 2), Start: start, LevelOffsetDB: over - e.take.L50LUFS}
+		if e.endMS > e.startMS {
+			sound.Loop = true
+			sound.Len = msToMixFrames(e.endMS) - start
+			sound.Fade = msToMixFrames(60)
+		}
+		in.SFX = append(in.SFX, sound)
 		if e.hit != nil && e.hit.DipDB > 0 {
 			at := start + int64(math.Round(e.take.ImpactMS*MixRate/1000))
 			if at < plan.filmFrames {

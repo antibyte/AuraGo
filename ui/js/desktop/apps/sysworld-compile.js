@@ -100,6 +100,16 @@ export function standIn(material, { batched = false, instanced = false } = {}) {
   return batch;
 }
 
+/**
+ * Disposes materials that have done their work, once the driver has reported on their programs. Chrome keeps asking for
+ * that report on its own; for a program deleted before it arrived every question ends as a WebGL error (INVALID_VALUE).
+ */
+export async function retireMaterials(renderer, materials) {
+  const programs = materials.flatMap(m => [...(renderer.properties.get(m).programs?.values() || [])]);
+  for (let i = 0; i < 500 && programs.some(p => !p.isReady()); i++) await new Promise(resolve => setTimeout(resolve, 20));
+  for (const m of materials) m.dispose();
+}
+
 /** Uploads textures one per task, so no single frame carries them all. */
 export async function uploadTextures(renderer, textures) {
   for (const texture of textures) {

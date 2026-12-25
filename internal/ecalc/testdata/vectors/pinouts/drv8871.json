@@ -1,0 +1,58 @@
+{
+  "pinout": "drv8871",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "ground": 2,
+        "signal": 3,
+        "power": 3
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Texas Instruments DRV8871, Pin Configuration and Functions, DDA package"
+        },
+        {
+          "number": "2",
+          "name": "IN2",
+          "type": "signal",
+          "ref": "Texas Instruments DRV8871, Pin Configuration and Functions, DDA package"
+        },
+        {
+          "number": "4",
+          "name": "ILIM",
+          "type": "signal",
+          "ref": "Texas Instruments DRV8871, Pin Configuration and Functions, DDA package"
+        },
+        {
+          "number": "7",
+          "name": "PGND",
+          "type": "ground",
+          "ref": "Texas Instruments DRV8871, Pin Configuration and Functions, DDA package"
+        },
+        {
+          "number": "8",
+          "name": "OUT2",
+          "type": "power",
+          "ref": "Texas Instruments DRV8871, Pin Configuration and Functions, DDA package"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Motor driver",
+          "ref": "Texas Instruments DRV8871, Pin Configuration and Functions, DDA package"
+        },
+        {
+          "param": "interface",
+          "text": "PWM / GPIO",
+          "ref": "Texas Instruments DRV8871, Pin Configuration and Functions, DDA package"
+        }
+      ]
+    }
+  ]
+}

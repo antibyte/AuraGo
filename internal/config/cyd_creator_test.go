@@ -153,7 +153,7 @@ func TestCYDCreatorTemplateMatchesLoadDefaults(t *testing.T) {
 		got = append(got, k)
 	}
 	sort.Strings(got)
-	if want := "build_timeout_seconds,builder_image,cold_build_timeout_seconds,cpu_cores,enabled,idle_stop_minutes,job_timeout_minutes,keep_builds_per_project,max_repair_attempts,memory_mb,model,ota"; strings.Join(got, ",") != want {
+	if want := "build_timeout_seconds,builder_image,cold_build_timeout_seconds,cpu_cores,enabled,idle_stop_minutes,job_timeout_minutes,keep_builds_per_project,max_repair_attempts,memory_mb,model,ota,simulator_disabled"; strings.Join(got, ",") != want {
 		t.Fatalf("template keys = %s, want %s", strings.Join(got, ","), want)
 	}
 	sqlite := doc["sqlite"]

@@ -38,6 +38,7 @@ type reportAudioEvent struct {
 	Kind    string `json:"kind"`
 	Ref     string `json:"ref"`
 	StartMS int64  `json:"start_ms"`
+	EndMS   int64  `json:"end_ms,omitempty"`
 	SceneID string `json:"scene_id"`
 	BlockID string `json:"block_id,omitempty"`
 	Piece   int    `json:"piece,omitempty"`
@@ -318,7 +319,36 @@ func parseReport(body []byte, want reportExpect) (compileReport, *reportRefusal)
 	if msg := checkSFXEvents(rep.AudioEvents, want.Catalog); msg != "" {
 		return bad("%s", msg)
 	}
+	if msg := checkLoopWindows(rep, want.Catalog); msg != "" {
+		return bad("%s", msg)
+	}
 	return rep, nil
+}
+
+// Only catalog ambience can repeat. Bound it to the validated scene even when two scenes overlap.
+func checkLoopWindows(rep compileReport, cat *storymaker.Catalog) string {
+	windows := make(map[string][2]int64, len(rep.Scenes))
+	ms := func(frame int) int64 { return int64(math.Round(float64(frame) * 1000 / float64(rep.FPS))) }
+	for _, sc := range rep.Scenes {
+		windows[sc.ID] = [2]int64{ms(sc.StartFrame), ms(sc.EndFrame)}
+	}
+	for _, ev := range rep.AudioEvents {
+		if ev.Kind != "sfx" {
+			continue
+		}
+		entry, _ := cat.Lookup(ev.Ref)
+		if !entry.Loop {
+			if ev.EndMS != 0 {
+				return "a one-shot sound cannot have a loop window"
+			}
+			continue
+		}
+		w, ok := windows[ev.SceneID]
+		if !ok || ev.StartMS < w[0] || ev.StartMS >= ev.EndMS || ev.EndMS > w[1] {
+			return "an ambience loop falls outside its scene"
+		}
+	}
+	return ""
 }
 
 // sfxEventBound is the sfx share of MaxEvents: one event per sfx beat, for a pattern

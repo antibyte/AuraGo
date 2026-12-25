@@ -436,6 +436,15 @@ func (s *cydDesignerSmoke) planScenarios() {
 	page.MustEval(`()=>document.querySelector('.cydc-canvas').focus()`)
 	page.Keyboard.MustType(input.Escape)
 	s.wait(`()=>cydFixture.state.selection.length===0 && !!document.querySelector('[data-cc-theme="terminal"]')`)
+	for _, id := range []string{"sea_glass", "aurora"} {
+		page.MustElement(`[data-cc-theme="` + id + `"]`).MustClick()
+		page.Mouse.MustMoveTo(5, 5)
+		s.wait(`()=>{const id='` + id + `',th=cydFixture.inst.caps.themes.find(t=>t.id===id);
+			const probe=document.createElement('i');probe.style.color=th.tokens.bg;document.body.append(probe);
+			const want=getComputedStyle(probe).color;probe.remove();
+			return !cydFixture.state.previewTheme && cydFixture.store.get().theme===id && getComputedStyle(document.querySelector('.cydc-screen')).backgroundColor===want}`)
+		s.shot("designer-" + id)
+	}
 	page.MustElement(`[data-cc-theme="terminal"]`).MustClick()
 	s.wait(`()=>{const th=cydFixture.inst.caps.themes.find(t=>t.id==='terminal');const probe=document.createElement('i');probe.style.color=th.tokens.bg;document.body.append(probe);const want=getComputedStyle(probe).color;probe.remove();return cydFixture.store.get().theme==='terminal' && getComputedStyle(document.querySelector('.cydc-screen')).backgroundColor===want && document.querySelector('[data-cc-widget-id="w_btn"]').textContent.includes('[')}`)
 	page.Mouse.MustMoveTo(5, 5)

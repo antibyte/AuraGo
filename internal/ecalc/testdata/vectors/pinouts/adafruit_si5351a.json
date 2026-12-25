@@ -1,0 +1,59 @@
+{
+  "pinout": "adafruit_si5351a",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 4,
+        "data": 1,
+        "ground": 1,
+        "power": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "CLK0",
+          "type": "signal",
+          "ref": "Adafruit Si5351A, EAGLE board layout and signal assignments"
+        },
+        {
+          "number": "2",
+          "name": "CLK1",
+          "type": "signal",
+          "ref": "Adafruit Si5351A, EAGLE board layout and signal assignments"
+        },
+        {
+          "number": "4",
+          "name": "SCL",
+          "type": "signal",
+          "ref": "Adafruit Si5351A, EAGLE board layout and signal assignments"
+        },
+        {
+          "number": "6",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Adafruit Si5351A, EAGLE board layout and signal assignments"
+        },
+        {
+          "number": "7",
+          "name": "VIN",
+          "type": "power",
+          "ref": "Adafruit Si5351A, EAGLE board layout and signal assignments"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Clock generator",
+          "ref": "Adafruit Si5351A, EAGLE board layout and signal assignments"
+        },
+        {
+          "param": "interface",
+          "text": "I²C",
+          "ref": "Adafruit Si5351A, EAGLE board layout and signal assignments"
+        }
+      ]
+    }
+  ]
+}

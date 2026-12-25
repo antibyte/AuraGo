@@ -1,4 +1,4 @@
-pixi.js 8.23.0
+pixi.js 8.24.0
 
 The MIT License
 
@@ -41,7 +41,7 @@ Standard 'no charge' license: https://gsap.com/standard-license.
 
 ---
 
-three 0.187.0
+three 0.188.0
 
 The MIT License
 

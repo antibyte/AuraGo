@@ -8,7 +8,7 @@ Import C64Media
 Import ImageIO
 Import Panel
 
-' <WasBas-Form 3cf8b8ff>
+' <WasBas-Form db0bf1ea>
 Event wbEvent4_Click()
 Event wbEvent5_Click()
 Event wbEvent8_Click()
@@ -25,6 +25,7 @@ Event wbEvent20_Cancelled()
 Event wbEvent20_Error()
 GuiAdd "Form", "Form1", "Commodore 64", 0, 0, 1070, 584
 GuiSet "Form1", "Theme", "AuraGoDark"
+GuiSet "Form1", "Icon", "desktop"
 GuiAdd "Canvas2D", "Display", "", 16, 16, 768, 480
 GuiAdd "Label", "Heading", "C64   /   MEDIA", 804, 13, 246, 30
 GuiSet "Heading", "Bold", "1"
@@ -32,7 +33,9 @@ GuiSet "Heading", "FontSize", "17"
 GuiAdd "Label", "Formats", "TAP   T64   PRG   P00   D64   D71   D81", 804, 45, 250, 22
 GuiSet "Formats", "FontSize", "11"
 GuiAdd "CommandButton", "Choose", "F7    Open image", 804, 79, 158, 34
+GuiSet "Choose", "Icon", "open"
 GuiAdd "CommandButton", "Eject", "Eject", 970, 79, 82, 34
+GuiSet "Eject", "Icon", "remove"
 GuiAdd "Label", "FileLabel", "No image selected", 804, 124, 248, 26
 GuiSet "FileLabel", "Bold", "1"
 GuiAdd "ListBox", "Programs", "", 804, 154, 248, 212
@@ -40,19 +43,29 @@ GuiSet "Programs", "Items", ""
 GuiSet "Programs", "Value", "0"
 GuiSet "Programs", "ToolTip", "Programs on disk or tape"
 GuiAdd "CommandButton", "LoadOnly", "Load", 804, 378, 108, 34
+GuiSet "LoadOnly", "Icon", "download"
 GuiAdd "CommandButton", "Launch", "Load + Run", 920, 378, 132, 34
+GuiSet "Launch", "Icon", "play"
 GuiAdd "Label", "Note", "Load starts a fresh ROM session", 804, 424, 250, 24
 GuiSet "Note", "FontSize", "12"
 GuiAdd "Label", "KeysHint", "Arrows + Space    /    Esc to exit", 804, 456, 250, 24
 GuiSet "KeysHint", "FontSize", "12"
 GuiAdd "CommandButton", "Demo", "F1   Demo", 16, 509, 121, 34
+GuiSet "Demo", "Icon", "grid"
 GuiAdd "CommandButton", "ResetBtn", "F2   Reset", 145, 509, 121, 34
+GuiSet "ResetBtn", "Icon", "refresh"
 GuiAdd "CommandButton", "HelpBtn", "F3   Help", 274, 509, 121, 34
+GuiSet "HelpBtn", "Icon", "help"
 GuiAdd "CommandButton", "BreakBtn", "F4   Break", 403, 509, 121, 34
+GuiSet "BreakBtn", "Icon", "stop"
 GuiAdd "CommandButton", "TestBtn", "F6   Test", 532, 509, 121, 34
+GuiSet "TestBtn", "Icon", "check"
 GuiAdd "CommandButton", "RomBtn", "F8   ROM", 661, 509, 121, 34
+GuiSet "RomBtn", "Icon", "database"
 GuiAdd "StatusBar", "MachineState", "Commodore 64   /   Ready", 16, 547, 1036, 28
+GuiSet "MachineState", "Icon", "info"
 GuiAdd "CommandButton", "ReturnKey", "Focus keyboard", 804, 509, 248, 34
+GuiSet "ReturnKey", "Icon", "keyboard"
 ' @component {"kind":"FileTransfer","name":"Files1","props":{"Format":"Binary"}}
 Dim wbFiles1Text As String
 GuiAdd "FileTransfer", "Files1", "", 0, 0, 0, 0

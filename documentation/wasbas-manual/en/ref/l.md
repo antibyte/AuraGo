@@ -1834,7 +1834,7 @@ An `Integer` texture handle. Texture handles have their own count, separate from
 #### Remarks
 - It reads the picture files that [[LoadImage]] reads.
 - Row 0 of the picture is the top of the texture. Pixels that are more than half transparent are cut out of the
-  surface.
+  surface; [[EntityAlpha]] gives these cut-outs soft edges.
 - Load a texture once, before the frame loop. [[EntityTexture]] puts it on entities, and [[TextureRepeat]] tiles it.
 - The interpreter and the Node model mode check the path and that the file exists, then return a texture handle. The
   handbook's checker has no asset files, so every load stops with 53 there.

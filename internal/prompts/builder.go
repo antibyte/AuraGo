@@ -753,7 +753,7 @@ func buildSystemPromptInnerContext(ctx context.Context, promptsDir string, flags
 	}
 
 	// 1. Load and parse all prompt modules
-	modules := loadPromptModules(promptsDir, logger)
+	modules := modulesForBuild(ctx, promptsDir, logger)
 	if err := promptContextErr(ctx); err != nil {
 		return "", 0, err
 	}
@@ -2508,17 +2508,24 @@ func CountTokens(text string) int {
 }
 
 func CountTokensContext(ctx context.Context, text string) int {
+	count, _ := CountBaseTokens(ctx, text)
+	return count
+}
+
+// CountBaseTokens returns the shared tokenizer count before model margins.
+// Only counts from the real encoder are safe to reuse across requests.
+func CountBaseTokens(ctx context.Context, text string) (count int, exact bool) {
 	ctx = normalizePromptContext(ctx)
 	if text == "" {
-		return 0
+		return 0, true
 	}
 	if enc := ensureTokenEncoderContext(ctx); enc != nil {
-		return len(enc.Encode(text, nil, nil))
+		return len(enc.Encode(text, nil, nil)), true
 	}
 	tiktokenWarnOnce.Do(func() {
 		slog.Warn("[TokenCount] tiktoken encoder unavailable, using char/4 fallback")
 	})
-	return estimateTokensByChars(text)
+	return estimateTokensByChars(text), false
 }
 
 func estimateTokensByChars(text string) int {
@@ -2668,7 +2675,11 @@ func CountTokensForModel(text string, model string) int {
 }
 
 func CountTokensForModelContext(ctx context.Context, text string, model string) int {
-	base := CountTokensContext(ctx, text)
+	return ModelTokenCount(CountTokensContext(ctx, text), model)
+}
+
+// ModelTokenCount applies the route margin to one complete unscaled count.
+func ModelTokenCount(base int, model string) int {
 	mult := tokenMultiplier(model)
 	if mult == 1.0 {
 		return base

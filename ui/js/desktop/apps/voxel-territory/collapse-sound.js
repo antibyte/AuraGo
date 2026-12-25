@@ -15,12 +15,13 @@ export function structureSound(e, dist, play) {
         if (dist < 38) play('branches', 0.93, 0, rate);
     } else if (dist < (e.whole ? 78 : 42)) {
         if (e.type === 'collapse') {
-            play('fall', e.whole ? 1.46 : 0.78, 0, Math.min(1.3, Math.max(0.82, 1.87 / e.duration)));
+            // Each recording carries its own debris cascade. Keep the final
+            // contact tied to the simulation even for very short drops.
+            play('fall', e.whole ? 1.46 : 0.78, 0, e.whole ? rate * 0.96 : rate * 1.04);
             if (e.panes.length) play('glass', 0.49, 0.06, 0.93);
-            play('rubble', 0.57, e.duration * 0.55, rate);
         } else if (e.type === 'settle') {
-            play('impact', e.whole ? 1.42 : 0.84, 0, e.whole ? 0.94 : 1.13);
-            play('rubble', 0.44, 0.18, rate * 0.9);
+            play('impact', e.whole ? 0.96 : 0.54, 0, rate * (e.whole ? 0.92 : 1.04));
+            play('rubble', 0.27, 0.18, rate * 0.9);
         }
     }
 }

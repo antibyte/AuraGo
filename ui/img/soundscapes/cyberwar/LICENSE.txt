@@ -1,0 +1,12 @@
+AuraGo Cyberwar soundscape pack
+
+All files of this pack have one origin.
+
+ElevenLabs generations. The room hum and the relays (bed-room.ogg, bed-gear.ogg), the scene sounds (uplink, link,
+impact, probe), the sounds from the room (ping, radio, relay), the chat event sounds (enter, sent, received, done,
+error) and the two music pieces (music-*.ogg) were generated with ElevenLabs (sound effects and music models) by the
+account holder under a paid plan, then cut, looped and levelled offline. The working sound (bed-work.ogg) and the
+start sounds (start-*.ogg) were composed offline from single tones and relay strokes of the same generations. The
+usage terms of that plan apply to these files; they contain
+no third-party recordings. manifest.json records the size, SHA-256, length and loudness of every shipped file. The
+masters are not part of the repository.

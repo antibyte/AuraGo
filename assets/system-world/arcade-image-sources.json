@@ -1,0 +1,175 @@
+{
+ "about": "Pictures generated for the games hall of the island. The raw pictures are not kept in the repository; the prompt and the hash of each are. assets/system-world/island/arcade_art.py turns them into the shipped files.",
+ "tool": "OpenAI Codex CLI, built-in image generation, one picture per prompt",
+ "generated": "2026-12-23",
+ "pictures": [
+  {
+   "id": "carpet",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "2917ebeb8b34628ebaa5736ced41aa18d7e6905388db7c1b179bb25336741a66",
+   "prompt": "Picture format: square 1:1. Seamless tileable texture, straight top-down view, even flat light, edges wrap seamlessly in both directions. Subject: short-pile arcade hall carpet, about 2 metres wide, a flowing pattern of waves, small shells, stars and comets in muted plum, deep teal, ink blue and a few warm coral and brass accents, woven wool fibres visible, elegant and not garish. No text.",
+   "used": [
+    "ui/3d/system-world/arcade/carpet.webp"
+   ]
+  },
+  {
+   "id": "corallo-bricks",
+   "size": [
+    1774,
+    887
+   ],
+   "sha256": "52a25c52f95a5f9f19e3f52ae7e9e83a541783f3e3792b6a4399b34c82cb7115",
+   "prompt": "Picture format: wide 2:1 landscape, transparent background. Sprite sheet for an underwater brick-breaker game, polished 2D game art with soft painted shading and glossy highlights. Exactly 18 sprites in a regular 6-column by 3-row grid of equal cells on a genuinely transparent alpha background (real alpha channel, not a painted checkerboard). Every sprite is the same rounded horizontal brick, about 2.2 times wider than tall, seen exactly from the front, same size and position in every cell, filling 90 % of the cell width. Row 1: intact bricks made of polished living coral in six colours: coral pink, orange, golden yellow, turquoise, violet, cream white. Row 2: the same six bricks badly cracked with glowing cracks. Row 3: six special bricks: a grey stone brick with barnacles, a pearl shell brick with a pearl in the middle, a bronze treasure brick with rivets, a glowing electric jellyfish brick, a dark urchin brick with spikes, an ice-blue crystal brick. No text, no grid lines, no labels.",
+   "used": [
+    "ui/3d/system-world/arcade/corallo.webp"
+   ]
+  },
+  {
+   "id": "corallo-marquee",
+   "size": [
+    2172,
+    724
+   ],
+   "sha256": "cb3b139829d70a79de3a3362e0bf51fb50048dbd60b0873524eb0bf908dcf899",
+   "prompt": "Picture format: wide 3:1 landscape. Original artwork for a fictional arcade cabinet, in the airbrushed illustration style of early 1980s arcade machines: bold shapes, rich gradients, crisp ink outlines, glowing rim light, slight print grain. Flat print design seen exactly from the front, filling the whole picture to all four edges, no cabinet, no frame, no mock-up, no people. A backlit marquee sign with the single title CORALLO in huge rounded letters that look like polished coral in pink and orange with cream highlights, exactly these seven letters C O R A L L O, centred, on deep teal water with bubbles, the letter O at the end holds a shining pearl, small fish at both edges. No other text.",
+   "used": [
+    "ui/3d/system-world/arcade/corallo-marquee.webp"
+   ]
+  },
+  {
+   "id": "corallo-parts",
+   "size": [
+    1774,
+    887
+   ],
+   "sha256": "aca77ef0415a28215c9c5cd7b048941a6e5aca9b1cfa762858eb22f6c860714e",
+   "prompt": "Picture format: wide 2:1 landscape, transparent background. Sprite sheet for an underwater brick-breaker game, polished 2D game art with soft painted shading and glossy highlights. Exactly 8 sprites in a regular 4-column by 2-row grid of equal cells on a genuinely transparent alpha background (real alpha channel, not a painted checkerboard). Row 1: a wide flat paddle shaped like a friendly manta ray seen from the front with spread wings, a longer version of the same manta paddle, a shining white pearl ball, a burning golden pearl ball. Row 2: four round power-up bubbles, each with one clear symbol inside: three small pearls, a wide double arrow, a magnet shaped like a horseshoe, a red heart. Centred, within 88 % of each cell. No text, no grid lines, no labels.",
+   "used": [
+    "ui/3d/system-world/arcade/corallo.webp"
+   ]
+  },
+  {
+   "id": "corallo-reef",
+   "size": [
+    1086,
+    1448
+   ],
+   "sha256": "e38108653df1ec1f821b456a2a928c08855cd0346fd9c9835e9097b01ac138c0",
+   "prompt": "Picture format: portrait 3:4. Background picture for an underwater brick-breaker game, polished painted 2D game art, seen exactly from the front: a deep teal underwater cave opening with sun rays falling from above, dim coral pillars left and right, a sunken temple far away in the haze, the middle is calm, dark and low in contrast so that game pieces stand out, sandy ground at the bottom edge. No fish in front, no text.",
+   "used": [
+    "ui/3d/system-world/arcade/corallo-reef.webp"
+   ]
+  },
+  {
+   "id": "corallo-side",
+   "size": [
+    1024,
+    1536
+   ],
+   "sha256": "5e566a2fd462e088ec5b0ef209e1ac872b4ddfbc9cfd0cc5b0eb58e86759f037",
+   "prompt": "Picture format: portrait 2:3. Original artwork for a fictional arcade cabinet, in the airbrushed illustration style of early 1980s arcade machines: bold shapes, rich gradients, crisp ink outlines, glowing rim light, slight print grain. Flat print design seen exactly from the front, filling the whole picture to all four edges, no cabinet, no frame, no mock-up, no people. Subject: an underwater cathedral of glowing coral bricks in coral pink, orange, violet and turquoise; a shining pearl shoots upwards from the lower left and shatters some coral bricks into sparkling pieces; a graceful manta ray glides across the middle; sun rays fall from above into deep teal water. The lower fifth calms down into broad rounded coral-like stripes in teal, pink and cream. No text at all.",
+   "used": [
+    "ui/3d/system-world/arcade/corallo-side.webp"
+   ]
+  },
+  {
+   "id": "galaxa-marquee",
+   "size": [
+    2172,
+    724
+   ],
+   "sha256": "799c4dcbf89499cb1f2785273361800e6ca5b100c0518f5c640d8c5df90eb436",
+   "prompt": "Picture format: wide 3:1 landscape. Original artwork for a fictional arcade cabinet, in the airbrushed illustration style of early 1980s arcade machines: bold shapes, rich gradients, crisp ink outlines, glowing rim light, slight print grain. Flat print design seen exactly from the front, filling the whole picture to all four edges, no cabinet, no frame, no mock-up, no people. A backlit marquee sign with the single title GALAXA in huge chrome-and-cyan letters with a violet glow, exactly these six letters G A L A X A, centred, a tiny starfighter crossing behind the last letter, star field, two alien wings framing the left and right edges. No other text.",
+   "used": [
+    "ui/3d/system-world/arcade/galaxa-marquee.webp"
+   ]
+  },
+  {
+   "id": "galaxa-side",
+   "size": [
+    1024,
+    1536
+   ],
+   "sha256": "8af8ee61e4c5e8d4ae4e62ca56be8f8035f3283421c662ea52535be6c942545c",
+   "prompt": "Picture format: portrait 2:3. Original artwork for a fictional arcade cabinet, in the airbrushed illustration style of early 1980s arcade machines: bold shapes, rich gradients, crisp ink outlines, glowing rim light, slight print grain. Flat print design seen exactly from the front, filling the whole picture to all four edges, no cabinet, no frame, no mock-up, no people. Subject: a sleek white and cyan starfighter climbing steeply towards the upper right, engines blazing, against a swarm of iridescent insect-like alien ships that curls down from the upper left like a wave; deep violet and midnight blue space, a ringed planet at the bottom, magenta and cyan light. The lower fifth calms down into broad diagonal speed stripes in violet, magenta and cyan. No text at all.",
+   "used": [
+    "ui/3d/system-world/arcade/galaxa-side.webp"
+   ]
+  },
+  {
+   "id": "regatta-boat",
+   "size": [
+    1983,
+    793
+   ],
+   "sha256": "805bf26aa5ce959ebd9a5b5496585e212258460045726cc106e49726932f8845",
+   "prompt": "Picture format: wide 5:2 landscape, transparent background. Sprite sheet for a pseudo-3D boat racing game in crisp, richly shaded 16-bit arcade pixel-art style. Exactly 5 frames in one row of 5 equal cells on a genuinely transparent alpha background (real alpha channel, not a painted checkerboard). The same small red and white wooden race boat with a mahogany deck and a driver in a white helmet, seen from directly behind and slightly above, racing away from the viewer. Frame 1: banked hard to the left, frame 2: banked slightly to the left, frame 3: straight, frame 4: banked slightly to the right, frame 5: banked hard to the right. Same size and same scale in every cell, each boat centred on a common baseline, within 84 % of its cell. A small foaming wake directly at the stern. The number 7 on the transom. No other text, no grid lines, no labels.",
+   "used": [
+    "ui/3d/system-world/arcade/regatta.webp"
+   ]
+  },
+  {
+   "id": "regatta-coast",
+   "size": [
+    1774,
+    887
+   ],
+   "sha256": "790def9f4d77e14502f6878cf53d1923040aa2e38d8aa2416d9fa3559f182a20",
+   "prompt": "Picture format: wide 2:1 landscape, transparent background. Sprite sheet for a pseudo-3D boat racing game in crisp, richly shaded 16-bit arcade pixel-art style. Exactly 8 sprites in a regular 4-column by 2-row grid of equal cells on a genuinely transparent alpha background (real alpha channel, not a painted checkerboard). Row 1: a tall leaning palm on a tiny sand islet, a group of three palms on an islet with rocks, a jagged sea rock with gulls, a limestone sea arch. Row 2: a white lighthouse on a rock, a wooden beach bar on stilts with a thatched roof and lanterns, a grandstand pontoon with a cheering crowd and colourful pennants, a wide start arch made of two inflatable red and white pillars with a blank banner. All seen from the water at eye level from the front, foam at the waterline, centred on a common baseline per row, within 88 % of its cell. No text, no grid lines, no labels.",
+   "used": [
+    "ui/3d/system-world/arcade/regatta.webp"
+   ]
+  },
+  {
+   "id": "regatta-marquee",
+   "size": [
+    2172,
+    724
+   ],
+   "sha256": "5770afa0df0708059f66399ae9e6160ffd52c3d8ab208b35fc846f2bb29719cf",
+   "prompt": "Picture format: wide 3:1 landscape. Original artwork for a fictional arcade cabinet, in the airbrushed illustration style of early 1980s arcade machines: bold shapes, rich gradients, crisp ink outlines, glowing rim light, slight print grain. Flat print design seen exactly from the front, filling the whole picture to all four edges, no cabinet, no frame, no mock-up, no people. A backlit marquee sign with the title REGATTA 88 in huge slanted cream letters with a crimson outline and motion streaks, exactly this text, centred, over a striped setting sun and a turquoise wave that rolls from the left edge to the right edge, a small red race boat jumping at the far right. No other text.",
+   "used": [
+    "ui/3d/system-world/arcade/regatta-marquee.webp"
+   ]
+  },
+  {
+   "id": "regatta-panel",
+   "size": [
+    1254,
+    1254
+   ],
+   "sha256": "b8ff6a6a20907b42d5071677676fac140094ed13b1a33d08f835178cce8e2779",
+   "prompt": "Picture format: square 1:1. Original artwork for a fictional arcade cabinet, in the airbrushed illustration style of early 1980s arcade machines: bold shapes, rich gradients, crisp ink outlines, glowing rim light, slight print grain. Flat print design seen exactly from the front, filling the whole picture to all four edges, no cabinet, no frame, no mock-up, no people. Subject: one giant sea wave that fills the lower left half as low flowing stripes in turquoise, cream, coral and crimson and rises steeply to the right, where it towers up to the top edge as a curling breaker. In the upper right third a red and white wooden race boat with a mahogany deck leaps out of the breaker towards the upper right, a fan of white spray behind it; behind it an enormous sinking sun with horizontal stripes, coral and gold sky, tiny black palms on the horizon. No number, no letters, no text at all.",
+   "used": [
+    "ui/3d/system-world/arcade/regatta-panel.webp"
+   ]
+  },
+  {
+   "id": "regatta-rivals",
+   "size": [
+    1774,
+    887
+   ],
+   "sha256": "162b94859d2a43b7747c68c9ca404ece2259bcaef9a3d7b8f66b63c03d038a27",
+   "prompt": "Picture format: wide 2:1 landscape, transparent background. Sprite sheet for a pseudo-3D boat racing game in crisp, richly shaded 16-bit arcade pixel-art style. Exactly 8 sprites in a regular 4-column by 2-row grid of equal cells on a genuinely transparent alpha background (real alpha channel, not a painted checkerboard). Row 1: four rival race boats seen from directly behind and slightly above, racing away from the viewer, each with a small foaming wake: a turquoise one, a yellow one, a black and gold one, a violet one, each with a driver in a helmet. Row 2: a slow white sailing yacht from behind, a small wooden fishing boat with nets from behind, a red channel buoy with a lamp, a yellow race marker buoy with a chequered flag. Everything centred on a common baseline per row, within 84 % of its cell. No text, no grid lines, no labels.",
+   "used": [
+    "ui/3d/system-world/arcade/regatta.webp"
+   ]
+  },
+  {
+   "id": "regatta-sky",
+   "size": [
+    2172,
+    724
+   ],
+   "sha256": "aa727cd9152664c6c6d8488fb26df93b39bd3424536e08b28ce9aa10c3bef252",
+   "prompt": "Picture format: very wide 3:1 landscape. Background panorama for a pseudo-3D boat racing game in crisp, richly shaded 16-bit arcade pixel-art style: a sunset sky over the open sea, seen at the horizon, left and right edges wrap seamlessly. A big sun with horizontal stripes slightly right of the centre, towering pink and gold clouds, violet sky at the top turning to orange at the bottom, a chain of blue island mountains along the bottom edge. The bottom edge of the picture is the horizon line; no water, no boats, no text.",
+   "used": [
+    "ui/3d/system-world/arcade/regatta-sky.webp"
+   ]
+  }
+ ]
+}

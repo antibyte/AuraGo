@@ -20,7 +20,7 @@ func TestGameMakerFreeSchemasAreStableAndStrict(t *testing.T) {
 					t.Fatal("tool catalog depends on a retired phase or framework")
 				}
 				strict := newNativeToolSchemaSnapshot(definitions).StrictSchemas()
-				if len(strict) != 4 {
+				if len(strict) != 5 {
 					t.Fatalf("tools = %d", len(strict))
 				}
 				for _, tool := range strict {
@@ -40,7 +40,7 @@ func TestGameMakerFreeSchemasAreStableAndStrict(t *testing.T) {
 			}
 		}
 	}
-	for _, required := range []string{"game_maker_preview", `"build"`, `"finish"`, `"use_template"`, `"reference"`, `"content"`} {
+	for _, required := range []string{"game_maker_preview", "find_assets", `"build"`, `"finish"`, `"use_template"`, `"reference"`, `"content"`} {
 		if !strings.Contains(reference, required) {
 			t.Fatalf("catalog lacks %s", required)
 		}

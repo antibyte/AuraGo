@@ -20,17 +20,19 @@ func TestGameMakerWorldAssetBrowser(t *testing.T) {
 	if !ok {
 		t.Fatal("Chrome required")
 	}
-	var catalog []map[string]any
-	for _, id := range []string{"aurago-pirates-3d", "aurago-pirates-topdown", "aurago-pirates-side", "aurago-isometric"} {
-		b, err := os.ReadFile("../internal/gamemaker/asset_packs/" + id + "/manifest.json")
-		if err != nil {
-			t.Fatal(err)
+	catalogBytes, err := os.ReadFile("../internal/gamemaker/asset_packs/catalog.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var summaries, catalog []map[string]any
+	if err := json.Unmarshal(catalogBytes, &summaries); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range summaries {
+		switch p["id"] {
+		case "aurago-pirates-3d", "aurago-pirates-topdown", "aurago-pirates-side", "aurago-isometric", "human-characters-animated", "vehicles-planes-top-down":
+			catalog = append(catalog, p)
 		}
-		var p map[string]any
-		if err := json.Unmarshal(b, &p); err != nil {
-			t.Fatal(err)
-		}
-		catalog = append(catalog, map[string]any{"id": id, "kind": p["kind"], "name": p["name"], "description": p["description"], "tags": p["tags"], "manifest_schema": p["schema_version"]})
 	}
 	mux := http.NewServeMux()
 	mux.Handle("/", http.FileServer(http.Dir(".")))
@@ -48,8 +50,20 @@ func TestGameMakerWorldAssetBrowser(t *testing.T) {
 <script>
 window.errors=[];addEventListener('error',e=>errors.push(e.message));addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
 window.liveURLs=new Set();const create=URL.createObjectURL.bind(URL),revoke=URL.revokeObjectURL.bind(URL);URL.createObjectURL=b=>{const url=create(b);liveURLs.add(url);return url};URL.revokeObjectURL=url=>{liveURLs.delete(url);revoke(url)};
-window.liveIntervals=new Set();const interval=window.setInterval.bind(window),clear=window.clearInterval.bind(window);window.setInterval=(...a)=>{const id=interval(...a);liveIntervals.add(id);return id};window.clearInterval=id=>{liveIntervals.delete(id);clear(id)};
-(async()=>{const labels=await(await fetch('/lang/desktop/de.json')).json();window.state={container:document.getElementById('app'),selectedAssetSelections:[],selectedAssetDimensions:{},context:{esc:s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),t:k=>labels[k]||k},api:{assetPacks:o=>fetch('/catalog',o).then(r=>r.json()),modelPack:(id,o)=>fetch('/packs/'+id+'/manifest.json',o).then(r=>r.json()),assetPackFileURL:(id,f)=>'/packs/'+id+'/'+f}};GameMakerStudioAssets.show(state,{showModal(s,html,ready){const layer=document.createElement('div');layer.className='gm-modal-layer';layer.innerHTML=html;s.container.append(layer);ready(layer)},modalError(_,message){errors.push(message)}})})();
+window.livePaints=new Set();const schedule=window.requestAnimationFrame.bind(window),cancel=window.cancelAnimationFrame.bind(window);
+window.requestAnimationFrame=fn=>{const id=schedule(t=>{livePaints.delete(id);fn(t)});livePaints.add(id);return id};
+window.cancelAnimationFrame=id=>{livePaints.delete(id);cancel(id)};
+window.hasInk=canvas=>canvas?.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data.some((n,i)=>i%4===3&&n>0);
+window.pausesAndResumes=async(label,stop,play)=>{
+    const read=()=>document.querySelector(label).textContent;
+    document.querySelector(stop).click();
+    const pose=read();
+    await new Promise(resolve=>setTimeout(resolve,240));
+    if(pose!==read()||livePaints.size!==0)return false;
+    document.querySelector(play).click();
+    return pose===read()&&livePaints.size===1;
+};
+(async()=>{const labels=await(await fetch('/lang/desktop/de.json')).json();window.state={container:document.getElementById('app'),selectedAssetSelections:[],selectedAssetDimensions:{},context:{esc:s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),t:k=>labels[k]||k},api:{assetPacks:o=>fetch('/catalog',o).then(r=>r.json()),assetPack:(id,o)=>fetch('/packs/'+id+'/sheet.json',o).then(r=>r.json()),assetPackImageURL:id=>'/packs/'+id+'/sheet.png',modelPack:(id,o)=>fetch('/packs/'+id+'/manifest.json',o).then(r=>r.json()),assetPackFileURL:(id,f)=>'/packs/'+id+'/'+f}};GameMakerStudioAssets.show(state,{showModal(s,html,ready){const layer=document.createElement('div');layer.className='gm-modal-layer';layer.innerHTML=html;s.container.append(layer);ready(layer)},modalError(_,message){errors.push(message)}})})();
 </script>`)
 	})
 	server := httptest.NewServer(mux)
@@ -67,6 +81,19 @@ window.liveIntervals=new Set();const interval=window.setInterval.bind(window),cl
 			t.Fatal(err)
 		}
 	}
+	page.MustElement(`[data-pack="human-characters-animated"]`).MustClick()
+	page.MustWait(`()=>hasInk(document.querySelector('[data-asset-canvas]'))`)
+	choose(`[data-asset-animation]`, "ranger_walk")
+	page.MustWait(`()=>/ (9|10|11)$/.test(document.querySelector('[data-asset-frame]').textContent)`)
+	if !page.MustEval(`()=>pausesAndResumes('[data-asset-frame]','[data-asset-stop]','[data-asset-play]')`).Bool() {
+		t.Fatal("sheet preview lost its playhead on pause")
+	}
+	choose(`[data-asset-animation]`, "")
+	page.MustWait(`()=>livePaints.size===0 && document.querySelector('[data-asset-frame]').textContent.endsWith(' 6')`)
+	page.MustElement(`[data-pack="vehicles-planes-top-down"]`).MustClick()
+	page.MustWait(`()=>document.querySelector('[data-asset-assembly]')?.value==='tank' && hasInk(document.querySelector('[data-asset-canvas]'))`)
+	page.MustElement(`[data-asset-play]`).MustClick()
+	page.MustWait(`()=>livePaints.size===1`)
 	// Same model ID in two packs must remain two distinct selections.
 	for _, pack := range []string{"aurago-pirates-topdown", "aurago-pirates-side"} {
 		choose(`[data-asset-category]`, pack)
@@ -77,14 +104,17 @@ window.liveIntervals=new Set();const interval=window.setInterval.bind(window),cl
 		t.Fatalf("selection collision: %d", n)
 	}
 	page.MustElement(`[data-entry="people-diver-brass"][data-entry-pack="aurago-pirates-side"]`).MustClick()
-	page.MustWait(`()=>document.querySelector('[data-status]')?.textContent.includes('96')===true`)
+	page.MustWait(`()=>document.querySelector('[data-status]')?.textContent.endsWith(' 1/12') && hasInk(document.querySelector('.gm-asset-stage canvas')) && livePaints.size===0`)
 	page.MustElement(`[data-action]`).MustSelect("swim")
 	page.MustElement(`[data-play]`).MustClick()
-	page.MustWait(`()=>liveIntervals.size===1`)
+	page.MustWait(`()=>/ [4-8]\/12$/.test(document.querySelector('[data-status]').textContent)`)
+	if !page.MustEval(`()=>pausesAndResumes('[data-status]','[data-pause]','[data-play]')`).Bool() {
+		t.Fatal("atlas preview lost its playhead on pause")
+	}
 	choose(`[data-asset-category]`, "aurago-isometric")
 	page.MustElement(`[data-asset-search]`).MustSelectAllText().MustInput("adventurer")
 	page.MustElement(`[data-entry="people-adventurer"]`).MustClick()
-	page.MustWait(`()=>document.querySelector('[data-elevation]')!==null&&liveIntervals.size===0`)
+	page.MustWait(`()=>document.querySelector('[data-elevation]')!==null&&livePaints.size===0`)
 	page.MustElement(`[data-action]`).MustSelect("walk")
 	page.MustElement(`[data-play]`).MustClick()
 	choose(`[data-asset-category]`, "aurago-pirates-3d")
@@ -115,7 +145,7 @@ window.liveIntervals=new Set();const interval=window.setInterval.bind(window),cl
 		}
 	}
 	page.MustEval(`()=>state.assetBrowserCleanup()`)
-	if !page.MustEval(`()=>liveURLs.size===0&&liveIntervals.size===0&&errors.length===0`).Bool() {
-		t.Fatal(page.MustEval(`()=>({urls:liveURLs.size,timers:liveIntervals.size,errors})`).JSON("", " "))
+	if !page.MustEval(`()=>liveURLs.size===0&&livePaints.size===0&&errors.length===0`).Bool() {
+		t.Fatal(page.MustEval(`()=>({urls:liveURLs.size,paints:livePaints.size,errors})`).JSON("", " "))
 	}
 }

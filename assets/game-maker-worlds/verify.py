@@ -17,7 +17,8 @@ def verify():
     REPORT.mkdir(parents=True,exist_ok=True);report={'packs':{},'clipping':[]};grand=0
     for id,cap in PACKSIZES.items():
         root=PACKS/id;m=json.loads((root/'manifest.json').read_text());expected=entries(id=='aurago-isometric')
-        assert {a['id'] for a in m['assets']}=={a['id'] for a in expected};assert m['license']=='MIT' and m['version']=='1.0.0'
+        assert {a['id'] for a in m['assets']}=={a['id'] for a in expected}
+        assert m['license']=='MIT' and m['version']==('1.0.0' if m['kind']=='model3d' else '1.1.0')
         previews=[];animations=0;clipped=[]
         if m['kind']=='model3d':
             for a in m['assets']:
@@ -36,17 +37,25 @@ def verify():
         else:
             pages={p['file']:Image.open(root/p['file']).convert('RGBA') for p in m['atlases']}
             for p in m['atlases']:checked(root,p);assert pages[p['file']].size==(p['width'],p['height']) and max(p['width'],p['height'])<=2048
-            frames={f['id']:f for f in m['frames']};assets={a['id']:a for a in m['assets']}
+            frames={f['id']:f for f in m['frames']}
+            for f in frames.values():
+                image=pages[f['atlas']]
+                x,y,w,h=f['x'],f['y'],f['width'],f['height']
+                assert 0<=x<x+w<=image.width and 0<=y<y+h<=image.height,(id,f)
+                assert image.crop((x,y,x+w,y+h)).getbbox(),('empty',id,f)
             for a in m['assets']:
                 if a.get('preview_file'):checked(root,a['preview_file'])
                 previews.append((a['id'],Image.open(root/a['preview']).convert('RGBA')))
                 assert 0<=a['origin']['x']<=1 and 0<=a['origin']['y']<=1,a['id']
                 dirs={d['id'] for d in a['directions']};required=16 if id.endswith('topdown') and a['id'].startswith('ships-') else 8 if id!='aurago-pirates-side' and a['id'].startswith(('people-','animals-')) else 2 if id.endswith('side') else 1
                 assert len(dirs)>=required,(a['id'],len(dirs))
+                for layer in a.get('layers',[]):
+                    assert set(layer['frames'])==dirs and all(n in frames for n in layer['frames'].values()),(a['id'],layer)
                 own=[c for c in m['animations'] if c['asset_id']==a['id']]
                 assert {c['direction'] for c in own}==dirs
                 for c in own:
                     animations+=1;assert len(c['frames'])>0 and 0<c['frame_rate']<=60
+                    assert len(c['frames'])==1 or len(set(c['frames']))>1,('frozen',id,c['id'])
                     for event in c['events']:assert 0<=event['frame']<len(c['frames'])
                     for number in set(c['frames']):
                         f=frames[number];p=pages[f['atlas']];assert f['x']+f['width']<=p.width and f['y']+f['height']<=p.height
@@ -59,6 +68,7 @@ def verify():
             board.save(REPORT/f'{id}-{start//60}.png')
         total=sum(p.stat().st_size for p in root.rglob('*') if p.is_file());assert total<=cap*1024**2,(id,total,cap);grand+=total
         report['packs'][id]={'entries':len(m['assets']),'animations':animations,'bytes':total,'budget':cap*1024**2};report['clipping'].extend(clipped)
+    assert not report['clipping'],report['clipping'][:10]
     report['pack_bytes']=grand;assert grand<=124*1024**2
     # Count the entire shared helpers touched by this feature, conservatively,
     # including pre-existing sprite functionality rather than only its delta.

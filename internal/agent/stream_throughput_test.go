@@ -99,7 +99,7 @@ func TestMinimalLoopStreamReportsThroughput(t *testing.T) {
 				ctx, cancel = llm.NewThroughputDeadline(context.Background(), llm.ThroughputPolicy{Base: time.Second, ReserveTokens: 4096, MinTokensPerSecond: 5, MaxFactor: 4, MinSample: 200 * time.Millisecond})
 			}
 			defer cancel()
-			response, err := minimalLoopStreamText(ctx, llm.WrapOpenAIClient(openai.NewClientWithConfig(clientCfg)), openai.ChatCompletionRequest{Model: "test", Stream: true})
+			response, err := minimalLoopStreamText(ctx, llm.WrapOpenAIClient(openai.NewClientWithConfig(clientCfg)), openai.ChatCompletionRequest{Model: "test", Stream: true}, 0, nil)
 			if steady && (err != nil || response.Choices[0].Message.Content != "export const game = 1;") {
 				t.Fatalf("steady stream did not finish: %v", err)
 			}

@@ -121,7 +121,7 @@ func handleBeyondOracle(s *Server, w http.ResponseWriter, r *http.Request, op st
 
 func (e *episode) predict(svc *desktop.Service, previous oracle.Village, d *oracle.Day) string {
 	for d.Turn < oracle.Turns {
-		if e.ctx.Err() != nil {
+		if !e.run.WaitReady() || e.ctx.Err() != nil {
 			return beyond.ReasonStopped
 		}
 		a := episodeChoice{Move: "wait", Place: d.Place}

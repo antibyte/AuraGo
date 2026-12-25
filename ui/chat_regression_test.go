@@ -10,6 +10,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -175,6 +176,50 @@ func TestChatFrontend_AudioEventAutoplayFlagKeepsVisiblePlayer(t *testing.T) {
 		if !strings.Contains(stream, marker) {
 			t.Fatalf("chat streaming JS missing audio autoplay marker %q", marker)
 		}
+	}
+}
+
+// The server answers 409 to every ?v= that is not its own build version, and CSS cannot know that version.
+func TestStylesheetsNameExistingFilesWithoutVersion(t *testing.T) {
+	t.Parallel()
+
+	var sheets []string
+	for _, pattern := range []string{"css/*.css", "fonts/*.css"} {
+		found, err := filepath.Glob(pattern)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sheets = append(sheets, found...)
+	}
+	target, checked := regexp.MustCompile(`url\(\s*['"]?(/[^)'"#]+)`), 0
+	for _, sheet := range sheets {
+		data, err := os.ReadFile(sheet)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, match := range target.FindAllStringSubmatch(string(data), -1) {
+			checked++
+			if strings.Contains(match[1], "?") {
+				t.Errorf("%s: %s has a query; the server rejects a fixed version", sheet, match[1])
+			} else if _, err := os.Stat(strings.TrimPrefix(match[1], "/")); err != nil {
+				t.Errorf("%s: %s does not exist", sheet, match[1])
+			}
+		}
+	}
+	if checked < 100 {
+		t.Fatalf("only %d addresses found", checked)
+	}
+}
+
+// The chat scripts look up the picture viewer while they load, so its markup must come first;
+// behind them a click on a chat picture opened nothing.
+func TestChatFrontend_PictureViewerPrecedesTheScripts(t *testing.T) {
+	t.Parallel()
+
+	index := readDesktopAssetText(t, "index.html")
+	viewer, script := strings.Index(index, `<div id="img-lightbox">`), strings.Index(index, `/js/chat/bundles/chat-runtime.bundle.js`)
+	if viewer < 0 || script < 0 || viewer > script {
+		t.Fatalf("picture viewer at %d must precede the chat runtime at %d", viewer, script)
 	}
 }
 
@@ -710,7 +755,6 @@ func TestChatFrontend_PersonaPreviewDescriptionsRemainLocalized(t *testing.T) {
 		`.personality-preview-image-frame`,
 		`.personality-description-card`,
 		`background: var(--persona-description-bg, var(--bg-glass));`,
-		`[data-theme="8bit"] .personality-description-card`,
 		`[data-theme="black-matrix"] .personality-description-card`,
 	} {
 		if !strings.Contains(chatCSS, marker) {
@@ -938,7 +982,7 @@ func TestChatFrontend_ThemedEdgeTabsStayAnchoredOnHover(t *testing.T) {
 	}
 
 	controlsCSS := string(controlsContent)
-	for _, theme := range []string{"dark-sun", "ocean", "sandstorm", "papyrus"} {
+	for _, theme := range []string{"dark-sun", "ocean", "papyrus"} {
 		for _, marker := range []string{
 			`[data-theme="` + theme + `"] .session-edge-tab:hover`,
 			`[data-theme="` + theme + `"] .session-edge-tab:focus-visible`,
@@ -1230,123 +1274,6 @@ func TestChatFrontend_IntegrationsDrawerI18nKeysExist(t *testing.T) {
 	}
 }
 
-func TestChatFrontend_LollipopUsesLocalSchoolbellForChatText(t *testing.T) {
-	t.Parallel()
-
-	fontsContent, err := os.ReadFile(filepath.Join("fonts", "fonts.css"))
-	if err != nil {
-		t.Fatalf("read fonts.css: %v", err)
-	}
-	indexContent, err := os.ReadFile("index.html")
-	if err != nil {
-		t.Fatalf("read index.html: %v", err)
-	}
-
-	fontsCSS := string(fontsContent)
-	for _, marker := range []string{
-		`font-family: 'Schoolbell';`,
-		`url(/fonts/schoolbell-latin-400-normal.woff2) format('woff2')`,
-	} {
-		if !strings.Contains(fontsCSS, marker) {
-			t.Fatalf("fonts.css missing local Schoolbell marker %q", marker)
-		}
-	}
-	for _, marker := range []string{"fonts.googleapis.com", "fonts.gstatic.com"} {
-		if strings.Contains(fontsCSS, marker) {
-			t.Fatalf("fonts.css must keep Schoolbell local, found external font host %q", marker)
-		}
-	}
-
-	lollipopCSS := readChatThemeSectionCSS(t, "chat-lollipop.css")
-	for _, marker := range []string{
-		`--lollipop-font-chat: 'Schoolbell', 'Shadows Into Light Two', 'Geist', system-ui, sans-serif;`,
-		`[data-theme="lollipop"] .bubble {`,
-		`[data-theme="lollipop"] .input-wrap textarea,`,
-		`font-family: var(--lollipop-font-chat);`,
-	} {
-		if !strings.Contains(lollipopCSS, marker) {
-			t.Fatalf("css/chat-themes.css missing Schoolbell chat marker %q", marker)
-		}
-	}
-	if !strings.Contains(string(indexContent), `/fonts/fonts.css?v={{.BuildVersion}}`) {
-		t.Fatal("index.html must bind fonts.css to the resource-set version")
-	}
-
-	info, err := os.Stat(filepath.Join("fonts", "schoolbell-latin-400-normal.woff2"))
-	if err != nil {
-		t.Fatalf("missing local Schoolbell font asset: %v", err)
-	}
-	if info.Size() < 1000 {
-		t.Fatalf("local Schoolbell font asset is unexpectedly small: %d bytes", info.Size())
-	}
-}
-
-func TestChatFrontend_LollipopHeaderFooterAndPetalsStayPolished(t *testing.T) {
-	t.Parallel()
-
-	petalsContent, err := os.ReadFile(filepath.Join("js", "chat", "lollipop-petals.js"))
-	if err != nil {
-		t.Fatalf("read lollipop-petals.js: %v", err)
-	}
-	indexContent, err := os.ReadFile("index.html")
-	if err != nil {
-		t.Fatalf("read index.html: %v", err)
-	}
-
-	lollipopCSS := readChatThemeSectionCSS(t, "chat-lollipop.css")
-	petalsJS := string(petalsContent)
-	indexHTML := string(indexContent)
-
-	for _, forbidden := range []string{
-		"const duration = randomBetween(14, 30);",
-		"animation: lollipopPetalFall var(--petal-duration, 20s) ease-in-out",
-		"transform: translate3d(var(--petal-sway, 28px), 20%, 0)",
-	} {
-		if strings.Contains(lollipopCSS, forbidden) || strings.Contains(petalsJS, forbidden) {
-			t.Fatalf("lollipop theme still contains old fast/static petal marker %q", forbidden)
-		}
-	}
-
-	for _, marker := range []string{
-		`[data-theme="lollipop"] .app-header::before {`,
-		`[data-theme="lollipop"] .app-header .logo {`,
-		`[data-theme="lollipop"] .app-header .header-actions #logout-btn {`,
-		`display: inline-flex !important;`,
-		`justify-content: center;`,
-		`line-height: 1;`,
-		`animation: lollipopPetalFall var(--petal-duration, 34s) linear`,
-		`var(--petal-y-28, 30vh)`,
-		`var(--petal-y-86, 88vh)`,
-		`[data-theme="lollipop"] .app-footer::before {`,
-		`[data-theme="lollipop"] .app-footer > * {`,
-		`0 -18px 36px rgba(151, 81, 124, 0.18)`,
-	} {
-		if !strings.Contains(lollipopCSS, marker) {
-			t.Fatalf("css/chat-themes.css missing polish marker %q", marker)
-		}
-	}
-
-	for _, marker := range []string{
-		"const duration = randomBetween(28, 54);",
-		"const drift = randomBetween(-90, 90);",
-		"const swayAmp = randomBetween(24, 68);",
-		"petal.style.setProperty('--petal-y-10'",
-		"petal.style.setProperty('--petal-y-86'",
-	} {
-		if !strings.Contains(petalsJS, marker) {
-			t.Fatalf("js/chat/lollipop-petals.js missing slower drifting petal marker %q", marker)
-		}
-	}
-
-	if !strings.Contains(indexHTML, `/css/chat.bundle.css?v={{.BuildVersion}}`) {
-		t.Fatal("index.html must load bundled chat CSS with BuildVersion cache busting")
-	}
-	themeEffects := readDesktopAssetText(t, "js/chat/theme-effects.js")
-	if !strings.Contains(themeEffects, `/js/chat/lollipop-petals.js`) {
-		t.Fatal("theme effect loader must lazy-load lollipop petals")
-	}
-}
-
 func TestChatFrontend_8BitThemeRemainsWired(t *testing.T) {
 	t.Parallel()
 
@@ -1436,102 +1363,6 @@ func TestChatFrontend_8BitThemeRemainsWired(t *testing.T) {
 		if info.Size() == 0 {
 			t.Fatalf("8Bit theme asset %s is empty", assetPath)
 		}
-	}
-
-	bitCSSString := readChatThemeSectionCSS(t, "chat-8bit.css")
-	for _, marker := range []string{
-		`/* === chat-8bit.css === */`,
-		`--bg-logo-size: cover;`,
-		`[data-theme="8bit"] #chat-box::after`,
-		`background-size: var(--bg-logo-size);`,
-		`image-rendering: pixelated;`,
-		`[data-theme="8bit"] .app-header #logout-btn`,
-		`align-items: center;`,
-		`min-width: max-content;`,
-		`[data-theme="8bit"] .radial-trigger,`,
-		`[data-theme="8bit"] .radial-item-label`,
-		`font-size: 0.58rem;`,
-		`.chat-theme-dropdown .chat-theme-option[data-theme="8bit"] .chat-theme-option-label`,
-		`font-family: inherit !important;`,
-	} {
-		if !strings.Contains(bitCSSString, marker) {
-			t.Fatalf("css/chat-themes.css missing 8Bit background pixelation marker %q", marker)
-		}
-	}
-	if strings.Contains(bitCSSString, "192px auto") {
-		t.Fatal("css/chat-themes.css still shrinks the 8Bit background image to 192px")
-	}
-	if strings.Contains(bitCSSString, "`n") {
-		t.Fatal("css/chat-themes.css contains a stray PowerShell newline escape")
-	}
-}
-
-func TestChatFrontend_8BitBubbleListsKeepMarkersInsideBubble(t *testing.T) {
-	t.Parallel()
-
-	bitCSS := readChatThemeSectionCSS(t, "chat-8bit.css")
-	for _, marker := range []string{
-		`[data-theme="8bit"] .bubble :where(ul, ol) {`,
-		"box-sizing: border-box;",
-		"max-width: 100%;",
-		"padding-left: 2.85rem;",
-		"overflow-wrap: anywhere;",
-		`[data-theme="8bit"] .bubble li {`,
-		"padding-left: 0.35rem;",
-		"word-break: normal;",
-	} {
-		if !strings.Contains(bitCSS, marker) {
-			t.Fatalf("8Bit bubble list CSS missing inside-bubble marker %q", marker)
-		}
-	}
-}
-
-func TestChatEightBitPixelationRestoresOriginalImages(t *testing.T) {
-	t.Parallel()
-
-	pixelatorContent, err := os.ReadFile(filepath.Join("js", "chat", "8bit-pixelate.js"))
-	if err != nil {
-		t.Fatalf("read 8bit-pixelate.js: %v", err)
-	}
-
-	pixelatorJS := string(pixelatorContent)
-	for _, marker := range []string{
-		"data-aurago8bit-src",
-		"data-aurago8bit-pixelated",
-		"function restoreImage(img)",
-		"window.addEventListener('aurago:themechange', sync)",
-		"restoreAll();",
-		"restoreBackground();",
-		"img.removeAttribute('srcset');",
-		"BG_BLOCK = 4",
-		"BG_ZOOM",
-		"BG_FOCUS_Y",
-		"drawImageCoverZoomed",
-		"pixelateBackground",
-		"restoreBackground",
-		"--bg-logo",
-		"data-aurago8bit-bg",
-		"pixelated-4x4",
-	} {
-		if !strings.Contains(pixelatorJS, marker) {
-			t.Fatalf("8bit-pixelate.js missing image restore marker %q", marker)
-		}
-	}
-
-	themesCSS := string(mustReadUIFile(t, "css/chat-themes.css"))
-	for _, marker := range []string{
-		`[data-theme="8bit"] #chat-box::after`,
-		`image-rendering: pixelated`,
-		`data-aurago8bit-bg="pixelated-4x4"`,
-	} {
-		if !strings.Contains(themesCSS, marker) {
-			t.Fatalf("chat-themes.css missing 8bit background pixelation marker %q", marker)
-		}
-	}
-
-	themeEffects := readDesktopAssetText(t, "js/chat/theme-effects.js")
-	if !strings.Contains(themeEffects, `/js/chat/8bit-pixelate.js`) {
-		t.Fatal("theme effect loader must lazy-load the 8bit pixelator")
 	}
 }
 
@@ -3169,133 +3000,6 @@ func TestGlobalSafeAreaRulesPreserveHeaderFooterSpacing(t *testing.T) {
 	}
 }
 
-func TestCyberwarScrollActivityButtonStaysFixedOutOfFooterFlow(t *testing.T) {
-	t.Parallel()
-
-	cyberwarCSS := readChatThemeSectionCSS(t, "chat-cyberwar.css")
-
-	for _, forbidden := range []string{
-		"[data-theme=\"cyberwar\"] .modal-btn,\n[data-theme=\"cyberwar\"] .scroll-to-bottom-btn {\n    position: relative;",
-		"[data-theme=\"cyberwar\"] .scroll-to-bottom-btn {\n    position: relative;",
-	} {
-		if strings.Contains(cyberwarCSS, forbidden) {
-			t.Fatalf("cyberwar scroll activity button must not enter body/footer flow via relative positioning: %q", forbidden)
-		}
-	}
-
-	for _, marker := range []string{
-		"[data-theme=\"cyberwar\"] .scroll-to-bottom-btn {",
-		"position: fixed !important;",
-		"bottom: calc(6.75rem + env(safe-area-inset-bottom, 0px));",
-		"right: clamp(1rem, 2.4vw, 1.75rem);",
-		"min-width: 52px;",
-		"height: 42px;",
-		"flex: 0 0 auto;",
-		"box-sizing: border-box;",
-	} {
-		if !strings.Contains(cyberwarCSS, marker) {
-			t.Fatalf("cyberwar scroll activity button is missing fixed-size layout marker %q", marker)
-		}
-	}
-}
-
-func TestCyberwarThemeScanlineRadarAndShaderStayBalanced(t *testing.T) {
-	t.Parallel()
-
-	shaderContent, err := os.ReadFile(filepath.Join("js", "chat", "cyberwar-shader.js"))
-	if err != nil {
-		t.Fatalf("read cyberwar-shader.js: %v", err)
-	}
-
-	cyberwarCSS := readChatThemeSectionCSS(t, "chat-cyberwar.css")
-	cyberwarShader := string(shaderContent)
-	cssBlockFor := func(selector string) string {
-		start := strings.Index(cyberwarCSS, selector+" {")
-		if start < 0 {
-			t.Fatalf("cyberwar CSS missing selector %q", selector)
-		}
-		end := strings.Index(cyberwarCSS[start:], "\n}")
-		if end < 0 {
-			t.Fatalf("cyberwar CSS selector %q is missing closing brace", selector)
-		}
-		return cyberwarCSS[start : start+end]
-	}
-
-	for _, forbidden := range []string{
-		"top: 100vh;",
-		"top: -10px;",
-		"opacity: 0.85;",
-		"[data-theme=\"cyberwar\"] #chat-box::after {\n    display: block;",
-		"conic-gradient(from -32deg at 50% 50%",
-		"conic-gradient(from -36deg at 50% 50%",
-		"rgba(13, 242, 114, 0.18) 29deg",
-		"rgba(13, 242, 114, 0.12) 31deg",
-		"cyan * sweep * 0.34",
-		"sweep * 0.06",
-	} {
-		if strings.Contains(cyberwarCSS, forbidden) || strings.Contains(cyberwarShader, forbidden) {
-			t.Fatalf("cyberwar theme still contains dominant or layout-affecting scan marker %q", forbidden)
-		}
-	}
-
-	for _, marker := range []string{
-		"repeating-radial-gradient(circle at 50% 50%",
-		"rgba(13, 242, 114, 0.1) 0 0.35vmin",
-		"animation: cyberwarRadarSweep 16s linear infinite;",
-		"opacity: 0.78;",
-		"will-change: transform;",
-		"transparent 0 5.5rem,",
-		"rgba(13, 242, 114, 0.07) 0 0.38rem",
-		"[data-theme=\"cyberwar\"] #cyberwar-overlay {",
-		"filter: saturate(1.5) brightness(1.22) contrast(1.06) !important;",
-		"url('/img/cyberwar-city.webp')",
-		"background-position: 0 -14px, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, center;",
-		"background-size: 100% 1px, 100% 100%, 100% 100%, 60px 60px, 100% 100%, 100% 100%, 100% 100%, cover;",
-		"background-repeat: no-repeat, no-repeat, no-repeat, repeat, no-repeat, no-repeat, no-repeat, no-repeat;",
-		"animation: cyberwarScanlineScan 10s linear infinite;",
-		"background-position: 0 calc(100dvh + 14px), 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, center;",
-	} {
-		if !strings.Contains(cyberwarCSS, marker) {
-			t.Fatalf("cyberwar CSS missing balanced radar/scanline marker %q", marker)
-		}
-	}
-
-	for _, marker := range []string{
-		"const vec2  CTR = vec2(0.5, 0.5);",
-		"float angleDist(float a, float b)",
-		"float sweepLag(float target, float beam)",
-		"vec2 orbitTarget(float t, float r, float spd, float ph, float wobble)",
-		"float renderTarget(vec2 p, vec2 tgt, float beam, float sc, float glow)",
-		"float afterglow = exp(-lag * 5.5)",
-		"float beamCore    = exp(-140.0 * beamDelta);",
-		"float beam = (beamCore * 1.0 + beamMid * 0.55 + beamOuter * 0.25 + beamBloom * 0.08) * reach;",
-		"float r = length(p);",
-		"float beamAngle = fract(t * 0.07) * TAU - PI;",
-		"float ringBase = smoothstep(0.985, 1.0, abs(sin(r * 38.0)))",
-		"float friendlies =",
-		"hit * 5.0",
-		"chatBox.getBoundingClientRect()",
-		"color += cGreen * beam * 0.5;",
-		"hScan * 0.02",
-		"color += cBright * beamCore * reach * 0.35;",
-		"beam * 0.22",
-		"color += cGreen * ringBase * 0.12;",
-	} {
-		if !strings.Contains(cyberwarShader, marker) {
-			t.Fatalf("cyberwar shader missing balanced radar/scanline marker %q", marker)
-		}
-	}
-
-	chatContentBlock := cssBlockFor(`[data-theme="cyberwar"] #chat-content`)
-	if !strings.Contains(chatContentBlock, "overflow: hidden;") {
-		t.Fatalf("cyberwar chat content must clip flex overflow to avoid phantom bottom scroll: %s", chatContentBlock)
-	}
-	chatBoxAfterBlock := cssBlockFor(`[data-theme="cyberwar"] #chat-box::after`)
-	if !strings.Contains(chatBoxAfterBlock, "display: none;") {
-		t.Fatalf("cyberwar chat box after pseudo-element must stay disabled to avoid phantom scroll: %s", chatBoxAfterBlock)
-	}
-}
-
 func TestSharedSSEAuthFailureRedirectsImmediately(t *testing.T) {
 	t.Parallel()
 
@@ -3682,111 +3386,6 @@ func TestMediaFrontend_PaginationIncludesFirstAndLastControls(t *testing.T) {
 	}
 }
 
-func TestCyberwarLeftHudExistsAndUsesEqualizerBars(t *testing.T) {
-	t.Parallel()
-
-	cyberwarCSS := readChatThemeSectionCSS(t, "chat-cyberwar.css")
-
-	for _, marker := range []string{
-		"#cyberwar-hud-left {",
-		"position: fixed;",
-		"width: 180px;",
-		"border-right:",
-		".hud-eq {",
-		".hud-eq-bar {",
-		"transform-origin: bottom;",
-		".hud-eq-value {",
-		".hud-eq-sub {",
-	} {
-		if !strings.Contains(cyberwarCSS, marker) {
-			t.Fatalf("cyberwar left HUD CSS missing marker %q", marker)
-		}
-	}
-
-	hudJS, err := os.ReadFile(filepath.Join("js", "chat", "cyberwar-hud.js"))
-	if err != nil {
-		t.Fatalf("read cyberwar-hud.js: %v", err)
-	}
-	js := string(hudJS)
-
-	for _, marker := range []string{
-		"buildLeftHUD",
-		"captureLeftRefs",
-		"ensureLeftHUD",
-		"syncLeftPosition",
-		"onSystemMetrics",
-		"fetchSystemInfo",
-		"formatBytes",
-		"formatUptime",
-		"HUD_LEFT_ID = 'cyberwar-hud-left'",
-		"chatBox.appendChild(leftHud)",
-		"window.AuraSSE.on('system_metrics', onSystemMetrics)",
-	} {
-		if !strings.Contains(js, marker) {
-			t.Fatalf("cyberwar-hud.js missing left HUD marker %q", marker)
-		}
-	}
-}
-
-func TestCyberwarLeftHudPaddingAppliedToChatContent(t *testing.T) {
-	t.Parallel()
-
-	cyberwarCSS := readChatThemeSectionCSS(t, "chat-cyberwar.css")
-
-	chatContentBlock := func() string {
-		start := strings.Index(cyberwarCSS, `[data-theme="cyberwar"] #chat-content {`)
-		if start < 0 {
-			t.Fatalf("cyberwar CSS missing #chat-content selector")
-		}
-		end := strings.Index(cyberwarCSS[start:], "\n}")
-		if end < 0 {
-			t.Fatalf("cyberwar #chat-content missing closing brace")
-		}
-		return cyberwarCSS[start : start+end]
-	}()
-
-	if !strings.Contains(chatContentBlock, "padding-left: 196px;") {
-		t.Fatalf("cyberwar #chat-content missing padding-left: 196px; got: %s", chatContentBlock)
-	}
-	if !strings.Contains(chatContentBlock, "padding-right: 196px;") {
-		t.Fatalf("cyberwar #chat-content missing padding-right: 196px; got: %s", chatContentBlock)
-	}
-}
-
-func TestCyberwarLeftHudPositionIsFixed(t *testing.T) {
-	t.Parallel()
-
-	cyberwarCSS := readChatThemeSectionCSS(t, "chat-cyberwar.css")
-
-	leftHudBlock := func() string {
-		start := strings.Index(cyberwarCSS, "#cyberwar-hud-left {")
-		if start < 0 {
-			t.Fatalf("cyberwar CSS missing #cyberwar-hud-left selector")
-		}
-		end := strings.Index(cyberwarCSS[start:], "\n}")
-		if end < 0 {
-			t.Fatalf("cyberwar #cyberwar-hud-left missing closing brace")
-		}
-		return cyberwarCSS[start : start+end]
-	}()
-
-	for _, forbidden := range []string{
-		"position: absolute;",
-		"position: relative;",
-		"position: static;",
-		"top:",
-		"left: 0;",
-	} {
-		if strings.Contains(leftHudBlock, forbidden) {
-			t.Fatalf("cyberwar #cyberwar-hud-left must not set %q statically in CSS; it uses JS syncLeftPosition(): %s", forbidden, leftHudBlock)
-		}
-	}
-
-	if !strings.Contains(leftHudBlock, "position: fixed;") {
-		t.Fatalf("cyberwar #cyberwar-hud-left must use position: fixed; got: %s", leftHudBlock)
-	}
-}
-
 func TestChatSessionSwitchLoadsSessionScopedPlan(t *testing.T) {
 	t.Parallel()
 
@@ -4027,94 +3626,5 @@ func TestChatFrontend_SeaLifeKitMatchesItsManifest(t *testing.T) {
 	}
 	if total > 1536*1024 {
 		t.Fatalf("sea life kit uses %d bytes; budget is 1.5 MiB", total)
-	}
-}
-
-func TestChatFrontend_RetroCRTThemeStaysPolished(t *testing.T) {
-	t.Parallel()
-
-	chatContent, err := os.ReadFile(filepath.Join("css", "chat.css"))
-	if err != nil {
-		t.Fatalf("read css/chat.css: %v", err)
-	}
-	chatCSS := normalizeAssetText(chatContent)
-
-	for _, forbidden := range []string{
-		"[data-theme=\"retro-crt\"] body * {\n            color: inherit !important;",
-		"animation: crt-flicker 0.15s infinite;",
-	} {
-		if strings.Contains(chatCSS, forbidden) {
-			t.Fatalf("css/chat.css still contains destructive retro-crt rule %q", forbidden)
-		}
-	}
-
-	for _, marker := range []string{
-		`--crt-peak:`,
-		`#d8ffcc;`,
-		`--crt-bright:`,
-		`#62ff3b;`,
-		`--crt-medium:`,
-		`#39e614;`,
-		`--crt-dim:`,
-		`#1ca808;`,
-		`--crt-amber-bright:`,
-		`#ffb538;`,
-		`html[data-theme="retro-crt"]::before`,
-		`html[data-theme="retro-crt"]::after`,
-		`[data-theme="retro-crt"] #chat-box::before`,
-		`@keyframes crtBeamSweep`,
-		`@keyframes crtHeaderTraceSweep`,
-		`@keyframes crtMessageScanIn`,
-		`@keyframes crtBubbleRasterSweep`,
-		`@keyframes crtReticlePulse`,
-		`@keyframes crtSendArmedPulse`,
-		`@keyframes crtStatusSweep`,
-		`[data-theme="retro-crt"] .session-edge-tab:hover`,
-		`transform: translateY(-50%) !important;`,
-	} {
-		if !strings.Contains(chatCSS, marker) {
-			t.Fatalf("css/chat.css missing retro-crt polish marker %q", marker)
-		}
-	}
-
-	crtShaderContent, err := os.ReadFile(filepath.Join("js", "crt-shader.js"))
-	if err != nil {
-		t.Fatalf("read js/crt-shader.js: %v", err)
-	}
-	crtShader := normalizeAssetText(crtShaderContent)
-	for _, marker := range []string{
-		`canvas.id = 'crt-overlay'`,
-		`uniform float u_typing;`,
-		`uniform vec2 u_pointer;`,
-		`uniform float u_pointer_energy;`,
-		`degaussWave`,
-		`pointerWake`,
-		`'visibilitychange'`,
-		`'webglcontextlost'`,
-		`window.AuraGoCRT = { start, stop, checkTheme, boostTheme, boostActivity };`,
-	} {
-		if !strings.Contains(crtShader, marker) {
-			t.Fatalf("js/crt-shader.js missing marker %q", marker)
-		}
-	}
-
-	persistenceContent, err := os.ReadFile(filepath.Join("js", "crt-persistence-shader.js"))
-	if err != nil {
-		t.Fatalf("read js/crt-persistence-shader.js: %v", err)
-	}
-	persistenceShader := normalizeAssetText(persistenceContent)
-	for _, marker := range []string{
-		`canvas.id = 'crt-persistence-overlay'`,
-		`uniform float u_typing;`,
-		`uniform float u_warmup;`,
-		`warmupLine`,
-		`typingTrail`,
-		`'visibilitychange'`,
-		`'webglcontextlost'`,
-		`window.AuraGoCRTPersistence = { start, stop, sync, boostTheme, boostActivity };`,
-	} {
-		if !strings.Contains(persistenceShader, marker) {
-			t.Fatalf("js/crt-persistence-shader.js missing marker %q", marker)
-		}
 	}
 }

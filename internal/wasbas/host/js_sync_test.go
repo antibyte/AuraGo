@@ -25,6 +25,7 @@ var (
 // exactly one listed pair.
 var jsImportFiles = []struct{ module, file string }{
 	{"wb_gfx", "gfx2d.js"},
+	{"wb_fx", "effects.js"},
 	{"wb_in", "input.js"},
 	{"wb_snd", "audio.js"},
 	{"wb_synth", "synth.js"},

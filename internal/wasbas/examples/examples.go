@@ -96,7 +96,7 @@ var (
 	problems []string
 )
 
-// List returns all demos sorted by Order, localized ("de" or EN fallback).
+// List returns all demos sorted by Order with an English fallback per field.
 func List(lang string) []Summary {
 	ds := all()
 	out := make([]Summary, 0, len(ds))
@@ -282,14 +282,13 @@ func (d demo) summary(lang string) Summary {
 	return Summary{ID: d.meta.ID, Title: pick(d.meta.Title, lang), Description: pick(d.meta.Description, lang), Tags: append([]string{}, d.meta.Tags...), Order: d.meta.Order}
 }
 
-// pick returns the German text for "de", "de-DE" or "de_AT" when there is
-// one, and the English text otherwise.
+// pick uses the base language of both BCP 47 tags and locale names.
 func pick(texts map[string]string, lang string) string {
-	l := strings.ToLower(lang)
-	if l == "de" || strings.HasPrefix(l, "de-") || strings.HasPrefix(l, "de_") {
-		if s := texts["de"]; s != "" {
-			return s
-		}
+	if i := strings.IndexAny(lang, "-_"); i >= 0 {
+		lang = lang[:i]
+	}
+	if s := texts[strings.ToLower(lang)]; s != "" {
+		return s
 	}
 	return texts["en"]
 }

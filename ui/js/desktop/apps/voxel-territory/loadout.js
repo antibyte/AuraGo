@@ -75,7 +75,7 @@ export function reload(a) {
     if ((a.ammo < primary[a.role].clip && a.reserve > 0 && !second) || (second && a.pistol < 8 && a.spare > 0)) {
         if (a.reload) return;
         a.second = second;
-        a.reload = (second ? 0.96 : a.role === 0 ? 2 : 1.45) * (rank(a.xp[5]) >= 2 ? 0.65 : 1);
+        a.reload = a.reloadTotal = (second ? 0.96 : a.role === 0 ? 2 : 1.45) * (rank(a.xp[5]) >= 2 ? 0.65 : 1);
     }
 }
 export function finishReload(a) {

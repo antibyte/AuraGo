@@ -3,6 +3,10 @@
     const NS=window.SysWorld=window.SysWorld||{};
     NS.createWorldControls=function(inst){
         const root=inst.root,L=key=>inst.L('sysworld.world.'+key),abort=new AbortController();
+        const text=(key,fallback)=>{const value=inst.L(key);return value&&value!==key?value:fallback;};
+        const ISLES=[['light','Lighthouse island'],['palms','Palm island'],['bank','Sandbank'],['ruin','Ruin island']];
+        // Prompts of things that bring no words of their own.
+        const PROMPTS={hangup:'Hang up','sea-terminal':'Read the terminal',cabinet:'Play',booth:'Use the telephone'};
         let disposed=false,replay=null,playing=false,history=[],request=0,world=null,actionPending=null,inside=false,lastInteraction='',lastDiscoveries=-1;
         const timer=setInterval(()=>{if(playing&&inst.visible){range.value=Math.min(0,Number(range.value)+5);void loadReplay();}},2000);
         const el=(tag,cls,text)=>{const n=document.createElement(tag);n.className=cls||'';if(text!=null)n.textContent=text;return n;};
@@ -38,6 +42,11 @@
         for(const[id,key]of NS.districts){const row=el('div','sw-world-destination');const stop=button(inst.L(key),()=>{inst.city?.visit(id);panel.open=false;});stop.dataset.worldStation=id;row.append(stop);if(['agent','memory','missions'].includes(id)){const room=button(L('interior'),()=>{inst.city?.enter(id);panel.open=false;});room.dataset.worldRoom=id;row.append(room);}if(id==='agent'){const deck=button(L('skydeck'),()=>{inst.city?.visit('skydeck');panel.open=false;inst.city?.canvas.focus({preventScroll:true});});deck.dataset.worldSky='';row.append(deck);}destinations.append(row);}
         destinations.append(button(L('interact_drone'),()=>{inst.city?.visit('drone');panel.open=false;}));
         const discoveries=el('p','sw-muted');content.append(discoveries);
+        // With reduced motion there is no ride: the visitor picks where the boat takes them.
+        const isles=el('div','sw-world-section'),isleRow=el('div','sw-world-verbs');isles.hidden=true;
+        isles.append(el('strong','',text('sysworld.hook.choose','Where to by boat?')),isleRow);
+        for(const [id,name] of [...ISLES,['harbour','Back to the quay']])isleRow.append(button(text('sysworld.hook.isle_'+id,name),()=>{panel.open=false;inst.city?.goTo(id);}));
+        content.append(isles);
         const places=el('details','sw-city-life'),placeButtons=el('div','sw-world-destinations');places.append(el('summary','',L('city_life')),placeButtons);content.append(places);
         for(const id of ['repair-bay','parcel-sorter','relay-mast','kinetic-fountain','glass-garden','meeting-charge']){
             const n=button(L('place_'+id),()=>{inst.city?.visit(id);panel.open=false;inst.city?.canvas.focus({preventScroll:true});});n.dataset.worldPlace=id;placeButtons.append(n);
@@ -150,7 +159,7 @@
         function travel(kind){
             if(!inst.city||inst.reducedMotion?.())return;
             let station='agent';
-            try{station=JSON.parse(localStorage.getItem('aurago.desktop.sysworld.discoveries')||'[]')[0]||station;}catch(_){}
+            try{station=JSON.parse(localStorage.getItem('aurago.desktop.sysworld.discoveries')||'[]').find(id=>NS.districts.some(d=>d[0]===id))||station;}catch(_){}
             panel.open=false;inst.setMode('street');journey={kind:kind==='fly'?'drone':'tram',station,until:Date.now()+4000};
             inst.city.visit(kind==='fly'?'drone':station);
         }
@@ -168,13 +177,16 @@
             motion(value,reduced){motion.value=value;inst.hud.reduced?.(reduced);motionStatus.hidden=!reduced;motionStatus.textContent=reduced?L('motion_stopped'):'';},
             society:showSociety,
             terminal(id){openPanel();actions.open=true;inst.select(id,false);},
-            discover(id){openPanel();notice.textContent=inst.L(NS.districts.find(d=>d[0]===id)?.[1]||'sysworld.zone.core')+' — '+L('about_'+id);},
+            chooser(on){if(isles.hidden===!on)return;isles.hidden=!on;if(on){openPanel();isleRow.querySelector('button')?.focus({preventScroll:true});}},
+            // An island is named by its place card; only the city's stations open the panel.
+            discover(id){if(ISLES.some(i=>i[0]===id))return;openPanel();notice.textContent=inst.L(NS.districts.find(d=>d[0]===id)?.[1]||'sysworld.zone.core')+' — '+L('about_'+id);},
             environment(value){if(inside===value)return;inside=value;inst.sound?.setEnvironment(value,weather.value);},
             interaction(near,count){
-                const kind=near?.kind||'';
+                const kind=near?.kind||'',shown=near?kind+' '+(near.id??'')+' '+(near.label||''):'';
                 follow(kind);
-                if(kind!==lastInteraction){lastInteraction=kind;interaction.hidden=!near;interactionLabel.textContent=near?L('interact_'+kind):'';interaction.dataset.kind=kind;}
-                if(count!==lastDiscoveries){lastDiscoveries=count;discoveries.textContent=L('discoveries')+': '+count+' / 7';}
+                if(shown!==lastInteraction){lastInteraction=shown;interaction.hidden=!near;interaction.dataset.kind=kind;
+                    interactionLabel.textContent=!near?'':near.label?text(near.label,near.fallback||near.label):PROMPTS[kind]?text('sysworld.hook.use_'+kind.replace('-','_'),PROMPTS[kind]):L('interact_'+kind);}
+                if(count!==lastDiscoveries){lastDiscoveries=count;discoveries.textContent=L('discoveries')+': '+count+' / '+(NS.districts.length+ISLES.length);}
             },
             update(snapshot){
                 world=snapshot;const previous=target.value;target.replaceChildren();

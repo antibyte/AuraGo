@@ -1,4 +1,4 @@
-Three.js 0.187.0 (MIT), bundled with AuraGo Aura Drift.
+Three.js 0.188.0 and WebGL GTAO from 0.187.0 (MIT), bundled with AuraGo Aura Drift.
 
 The MIT License
 

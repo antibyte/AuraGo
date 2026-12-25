@@ -12,6 +12,7 @@
     }
     const selectionStoreKey = 'aurago.game-maker.asset-selection';
     const selectionProjectLimit = 25;
+    const soundSelectionLimit = 40;
     let selectionLoaded = false;
     const selectionMemory = { projects: {}, order: [] };
 
@@ -72,7 +73,7 @@
                 if (!event || !soundID || seenSounds.has(soundID)) continue;
                 seenSounds.add(soundID);
                 sounds.push({ event, sound: soundID });
-                if (sounds.length >= 32) break;
+                if (sounds.length >= soundSelectionLimit) break;
             }
             const environment = cleanToken(raw.environment);
             const quality = ['auto', 'low', 'medium', 'high'].includes(raw.quality) ? raw.quality : 'auto';
@@ -291,9 +292,9 @@
             ${selectionMarkup(state)}<footer><button type="button" data-clear-selection>${esc(t('game_maker.assets_auto_button'))}</button>
                 <button type="button" data-modal-close>${esc(t('game_maker.close'))}</button></footer></section>`, layer => {
             const abort = new AbortController();
-            let timer = null, detailID = 0, packs = [], modelPacks = [], atlasPacks = [], presentationPacks = [], viewerCleanup = null, formaCleanup = null, catalogComplete = true;
+            let detailID = 0, packs = [], modelPacks = [], atlasPacks = [], presentationPacks = [], viewerCleanup = null, formaCleanup = null, catalogComplete = true;
             const cleanup = () => {
-                abort.abort(); clearInterval(timer);
+                abort.abort();
                 viewerCleanup?.(); viewerCleanup = null;
                 formaCleanup?.();
                 if (state.assetBrowserCleanup === cleanup) state.assetBrowserCleanup = null;
@@ -322,12 +323,24 @@
                     const thumb=`<img src="${esc(state.api.assetPackFileURL(pack.id,asset.preview))}" alt="" loading="lazy" ${pack.schema_version===2?'style="image-rendering:pixelated"':''}>`;
                     return `<article class="gm-asset-card gm-model-card" role="listitem"><button type="button" data-entry="${esc(asset.id)}" data-entry-pack="${esc(pack.id)}">${thumb}<strong>${esc(asset.name)}</strong></button><label><input type="checkbox" data-select-entry="${esc(asset.id)}" data-entry-pack="${esc(pack.id)}" aria-label="${esc(asset.name+': '+t('game_maker.assets_use_next'))}" ${selected?'checked':''}>${esc(t('game_maker.assets_use_next'))}</label></article>`;
                 }).join('');
-                const presentation = presentationPacks.flatMap(pack=>pack.assets.map(asset=>({pack,asset}))).filter(({pack,asset})=>['all',pack.kind].includes(kind.value)&&(!category.value||category.value===pack.id)&&[asset.name,asset.description,...asset.tags].join(' ').toLowerCase().includes(query));
-                cards.innerHTML += presentation.map(({pack,asset})=>`<article class="gm-asset-card" role="listitem"><button type="button" data-presentation="${esc(asset.id)}" data-presentation-pack="${esc(pack.id)}"><span style="font:48px system-ui;color:${pack.kind==='audio'?'#d6a7ff':'#6bddd5'};height:80px;display:grid;place-items:center" aria-hidden="true">${pack.kind==='audio'?'♪':'≋'}</span><strong>${esc(asset.name)}</strong></button><label><input type="checkbox" aria-label="${esc(asset.name + ": " + t('game_maker.assets_use_next'))}" data-select-presentation="${esc(asset.id)}" data-presentation-pack="${esc(pack.id)}" ${(state.selectedPresentation?.effects||[]).includes(asset.id)||state.selectedPresentation?.environment===asset.id||(state.selectedPresentation?.sounds||[]).some(s=>s.sound===asset.id)?'checked':''}>${esc(t('game_maker.assets_use_next'))}</label></article>`).join('');
+                const presentation = presentationPacks.flatMap(pack => pack.assets.map(asset => ({pack,asset}))).filter(({pack,asset}) => {
+                    if (kind.value !== 'all' && kind.value !== pack.kind) return false;
+                    const sound = pack.kind === 'audio';
+                    if (category.value && category.value !== pack.id && !(sound && category.value === 'audio:' + asset.category)) return false;
+                    const group = sound ? t('game_maker.sound_category_' + asset.category) : '';
+                    return [asset.id, asset.name, asset.description, group, ...asset.tags].join(' ').toLowerCase().includes(query);
+                });
+                const selectedFX = state.selectedPresentation;
+                cards.innerHTML += presentation.map(({pack, asset}) => {
+                    // Visual effects and sounds can share an ID (e.g. fire or teleport).
+                    const checked = pack.kind === 'audio'
+                        ? selectedFX?.sounds?.some(binding => binding.sound === asset.id)
+                        : selectedFX?.environment === asset.id || selectedFX?.effects?.includes(asset.id);
+                    return `<article class="gm-asset-card" role="listitem"><button type="button" data-presentation="${esc(asset.id)}" data-presentation-pack="${esc(pack.id)}"><span style="font:48px system-ui;color:${pack.kind==='audio'?'#d6a7ff':'#6bddd5'};height:80px;display:grid;place-items:center" aria-hidden="true">${pack.kind==='audio'?'♪':'≋'}</span><strong>${esc(asset.name)}</strong></button><label><input type="checkbox" aria-label="${esc(asset.name + ": " + t('game_maker.assets_use_next'))}" data-select-presentation="${esc(asset.id)}" data-presentation-pack="${esc(pack.id)}" ${checked ? 'checked' : ''}>${esc(t('game_maker.assets_use_next'))}</label></article>`;
+                }).join('');
                 if (!visible.length && !models.length && !sprites.length && !presentation.length) cards.innerHTML = `<p>${esc(t('game_maker.assets_no_results'))}</p>`;
             }
             async function showPack(id) {
-                clearInterval(timer);
                 viewerCleanup?.(); viewerCleanup = null;
                 const requestID = ++detailID;
                 detail.innerHTML = `<p role="status">${esc(t('game_maker.loading'))}</p>`;
@@ -351,105 +364,81 @@
                     const image = detail.querySelector('.gm-asset-sheet'), spriteSelect = detail.querySelector('[data-asset-sprite]');
                     const animationSelect = detail.querySelector('[data-asset-animation]');
                     const assemblySelect = detail.querySelector('[data-asset-assembly]');
-                    let frameIndex = 0;
-                    function drawAssembly(elapsed = 0) {
-                        const assembly = pack.assemblies?.find(a => a.id === assemblySelect?.value);
-                        if (!assembly || !current() || detailID !== requestID || !image.complete || !image.naturalWidth) return;
+                    const loaded = image.decode();
+                    const clips = new Map(pack.animations.map(a => [a.id, previewClip(a)]));
+                    const description = detail.querySelector('[data-asset-description]');
+                    const frameLabel = detail.querySelector('[data-asset-frame]');
+                    let assembly, clip, sprite;
+                    function draw(position, step) {
+                        if (!current() || detailID !== requestID) return;
                         ctx.clearRect(0, 0, 256, 256);
+                        if (!assembly) {
+                            const index = clip ? clip.frames[position] : sprite.frames[0];
+                            const frame = pack.frames[index];
+                            ctx.drawImage(image, frame.x, frame.y, frame.w, frame.h, 0, 0, 256, 256);
+                            frameLabel.textContent = t('game_maker.assets_frame') + ' ' + index;
+                            return;
+                        }
                         const scale = 256 / Math.max(assembly.width, assembly.height);
                         const left = (256 - assembly.width * scale) / 2, top = (256 - assembly.height * scale) / 2;
                         for (const part of assembly.parts) {
-                            const animation = pack.animations.find(a => a.id === part.animation_id);
+                            const animation = clips.get(part.animation_id);
                             let index = part.frame;
                             if (animation) {
-                                const sequence = animation.frames.slice();
-                                if (animation.yoyo && sequence.length > 2) sequence.push(...sequence.slice(1, -1).reverse());
-                                const step = Math.floor(elapsed * animation.frame_rate / 1000);
-                                index = sequence[animation.repeat === -1 || step < sequence.length * (animation.repeat + 1)
-                                    ? step % sequence.length : sequence.length - 1];
+                                const offset = Math.floor(step * animation.frame_rate / clip.frame_rate);
+                                const length = animation.frames.length;
+                                index = animation.frames[animation.repeat === -1 || offset < length * (animation.repeat + 1)
+                                    ? offset % length : length - 1];
                             }
                             const frame = pack.frames[index];
                             ctx.drawImage(image, frame.x, frame.y, frame.w, frame.h,
                                 left + part.x * scale, top + part.y * scale, frame.w * scale, frame.h * scale);
                         }
-                        detail.querySelector('[data-asset-frame]').textContent = assembly.width + ' × ' + assembly.height;
+                        frameLabel.textContent = assembly.width + ' × ' + assembly.height;
                     }
-                    function draw(index) {
-                        if (assemblySelect?.value) { drawAssembly(); return; }
-                        if (!current() || detailID !== requestID || !image.complete || !image.naturalWidth) return;
-                        const frame = pack.frames[index];
-                        ctx.clearRect(0, 0, 256, 256);
-                        ctx.drawImage(image, frame.x, frame.y, frame.w, frame.h, 0, 0, 256, 256);
-                        detail.querySelector('[data-asset-frame]').textContent = t('game_maker.assets_frame') + ' ' + index;
+                    const player = previewPlayer(ctx.canvas, draw, () => helpers.modalError(layer, t('game_maker.assets_load_failed')));
+                    viewerCleanup = player.dispose;
+                    function select(autoplay) {
+                        assembly = pack.assemblies?.find(a => a.id === assemblySelect?.value);
+                        clip = assembly ? assembly.parts.map(p => clips.get(p.animation_id)).find(Boolean) : clips.get(animationSelect.value);
+                        if (!assembly && clip) spriteSelect.value = clip.asset_id;
+                        sprite = pack.assets.find(a => a.id === spriteSelect.value);
+                        description.textContent = (assembly || sprite).description;
+                        player.select(clip, loaded, autoplay);
                     }
                     function chooseSprite() {
-                        clearInterval(timer);
                         if (assemblySelect) assemblySelect.value = '';
-                        const asset = pack.assets.find(a => a.id === spriteSelect.value);
-                        frameIndex = asset.frames[0];
-                        detail.querySelector('[data-asset-description]').textContent = asset.description;
-                        animationSelect.value = pack.animations.find(a => a.asset_id === asset.id)?.id || '';
-                        draw(frameIndex);
+                        animationSelect.value = pack.animations.find(a => a.asset_id === spriteSelect.value)?.id || '';
+                        select(false);
                     }
-                    function play() {
-                        clearInterval(timer);
-                        if (assemblySelect?.value) {
-                            drawAssembly();
-                            const assembly = pack.assemblies.find(a => a.id === assemblySelect.value);
-                            if (!assembly.parts.some(p => p.animation_id)) return;
-                            const started = performance.now();
-                            timer = setInterval(() => drawAssembly(performance.now() - started), 1000 / 30);
-                            return;
-                        }
-                        const animation = pack.animations.find(a => a.id === animationSelect.value);
-                        if (!animation) { draw(frameIndex); return; }
-                        spriteSelect.value = animation.asset_id;
-                        detail.querySelector('[data-asset-description]').textContent = pack.assets.find(a => a.id === animation.asset_id).description;
-                        const sequence = animation.frames.slice();
-                        if (animation.yoyo && sequence.length > 2) sequence.push(...sequence.slice(1, -1).reverse());
-                        let position = 0, loops = 0;
-                        draw(sequence[0]);
-                        timer = setInterval(() => {
-                            if (!current()) { clearInterval(timer); return; }
-                            if (++position >= sequence.length) {
-                                if (animation.repeat !== -1 && loops >= animation.repeat) { clearInterval(timer); return; }
-                                position = 0; loops++;
-                            }
-                            draw(sequence[position]);
-                        }, 1000 / animation.frame_rate);
-                    }
-                    image.addEventListener('load', () => draw(frameIndex), { once: true });
-                    image.addEventListener('error', () => { if (current() && detailID === requestID) helpers.modalError(layer, t('game_maker.assets_load_failed')); }, { once: true });
                     detail.querySelector('[data-asset-background]').addEventListener('change', event => { detail.querySelector('[data-asset-stage]').className = 'gm-asset-stage is-' + event.target.value; });
                     spriteSelect.addEventListener('change', chooseSprite);
-                    animationSelect.addEventListener('change', () => { if (assemblySelect) assemblySelect.value = ''; play(); });
+                    animationSelect.addEventListener('change', () => {
+                        if (assemblySelect) assemblySelect.value = '';
+                        select(true);
+                    });
                     assemblySelect?.addEventListener('change', () => {
-                        clearInterval(timer);
                         if (!assemblySelect.value) { chooseSprite(); return; }
                         animationSelect.value = '';
-                        detail.querySelector('[data-asset-description]').textContent = pack.assemblies.find(a => a.id === assemblySelect.value).description;
-                        play();
+                        select(true);
                     });
-                    detail.querySelector('[data-asset-play]').addEventListener('click', play);
-                    detail.querySelector('[data-asset-stop]').addEventListener('click', () => clearInterval(timer));
-                    chooseSprite();
+                    detail.querySelector('[data-asset-play]').addEventListener('click', player.play);
+                    detail.querySelector('[data-asset-stop]').addEventListener('click', player.pause);
                     if (assemblySelect) {
                         assemblySelect.value = pack.assemblies[0].id;
-                        animationSelect.value = '';
-                        detail.querySelector('[data-asset-description]').textContent = pack.assemblies[0].description;
-                        drawAssembly();
-                    }
+                        select(false);
+                    } else chooseSprite();
                 } catch (error) { const message = reportedError(state, error); if (message && current() && detailID === requestID) helpers.modalError(layer, message); }
             }
             function showEntry(packID,id) {
                 const pack=[...modelPacks,...atlasPacks].find(p=>p.id===packID), asset=pack?.assets.find(a=>a.id===id);
                 if(!asset)return;
-                ++detailID; clearInterval(timer); viewerCleanup?.();
+                ++detailID; viewerCleanup?.();
                 viewerCleanup = pack.kind==='model3d' ? window.GameMakerStudioModels.mount(state,detail,pack,asset) : mountAtlas(state,detail,pack,asset);
             }
             cards.addEventListener('click', event => {
                 const effect=event.target.closest('[data-presentation]');
-                if(effect){++detailID;clearInterval(timer);viewerCleanup?.();const pack=presentationPacks.find(p=>p.id===effect.dataset.presentationPack);viewerCleanup=mountPresentation(state,detail,pack,pack.assets.find(a=>a.id===effect.dataset.presentation),presentationPacks);return}
+                if(effect){++detailID;viewerCleanup?.();const pack=presentationPacks.find(p=>p.id===effect.dataset.presentationPack);viewerCleanup=mountPresentation(state,detail,pack,pack.assets.find(a=>a.id===effect.dataset.presentation),presentationPacks);return}
                 const entry = event.target.closest('[data-entry]');
                 if (entry) { showEntry(entry.dataset.entryPack,entry.dataset.entry); return; }
                 const button = event.target.closest('[data-pack]'); if (button) showPack(button.dataset.pack);
@@ -459,7 +448,15 @@
                 if(presentationID){
                     const pack=presentationPacks.find(p=>p.id===event.target.dataset.presentationPack),asset=pack?.assets.find(a=>a.id===presentationID);if(!asset)return;
                     const p=state.selectedPresentation||={effects:[],sounds:[],quality:'auto'};
-                    if(pack.kind==='audio') {p.sounds=p.sounds.filter(s=>s.sound!==asset.id);if(event.target.checked)p.sounds.push({event:soundEvent(asset),sound:asset.id})}
+                    if (pack.kind === 'audio') {
+                        if (event.target.checked && p.sounds.length >= soundSelectionLimit) {
+                            event.target.checked = false;
+                            helpers.modalError(layer, t('game_maker.sound_limit'));
+                            return;
+                        }
+                        p.sounds = p.sounds.filter(s => s.sound !== asset.id);
+                        if (event.target.checked) p.sounds.push({event: soundEvent(asset), sound: asset.id});
+                    }
                     else if(asset.category==='environment'){p.environment=event.target.checked?asset.id:''}
                     else {p.effects=p.effects.filter(id=>id!==asset.id);if(event.target.checked)p.effects.push(asset.id)}
                     if(p.effects.length>32){p.effects.pop();helpers.modalError(layer,t('game_maker.effect_limit'))}
@@ -487,6 +484,14 @@
             });
             const formaHost = layer.querySelector('[data-gm-forma-picker]');
             const mainHost = layer.querySelector('.gm-assets-workspace');
+            function filterSoundCategories() {
+                if (!presentationPacks.some(pack => pack.kind === 'audio')) return;
+                for (const option of category.options) {
+                    if (!option.value) continue;
+                    const group = option.value.startsWith('audio:');
+                    option.hidden = kind.value === 'audio' ? !group : group && kind.value !== 'all';
+                }
+            }
             function showAssetKind() {
                 const showForma = kind.value === 'forma' && formaAvailable;
                 if (formaAvailable) {
@@ -496,9 +501,10 @@
                     category.hidden = showForma;
                 }
                 category.value = '';
+                filterSoundCategories();
                 formaCleanup?.();
                 formaCleanup = showForma ? window.GameMakerStudioForma.mount(state, formaHost, () => updateSelection(state)) : null;
-                if (showForma) { ++detailID; clearInterval(timer); viewerCleanup?.(); viewerCleanup = null; }
+                if (showForma) { ++detailID; viewerCleanup?.(); viewerCleanup = null; }
                 else renderCards();
             }
             layer.querySelector('[data-clear-selection]').addEventListener('click', () => {
@@ -545,6 +551,12 @@
                     try {const manifest=await state.api.modelPack(p.id,{signal:abort.signal});if(!current())return;presentationPacks.push(manifest);category.innerHTML+=`<option value="${esc(p.id)}">${esc(t('game_maker.asset_kind_'+p.kind))}</option>`}
                     catch(error){catalogComplete=false;const message=reportedError(state,error);if(message&&current())helpers.modalError(layer,message)}
                 }
+                for (const pack of presentationPacks.filter(p => p.kind === 'audio')) {
+                    for (const group of new Set(pack.assets.map(asset => asset.category))) {
+                        const label = t('game_maker.asset_kind_audio') + ' · ' + t('game_maker.sound_category_' + group);
+                        category.add(new Option(label, 'audio:' + group));
+                    }
+                }
                 for (const pack of modelPacks) {
                     const title=packName(state,pack.id);
                     category.innerHTML += `<option value="${esc(pack.id)}">${esc(title.startsWith('game_maker.')?pack.name:title)}</option>`;
@@ -553,9 +565,10 @@
                     const key='game_maker.model_category_'+({people:'humans',nature:'vegetation',harbor:'architecture',coast:'landscape',equipment:'props'}[cat]||cat),translated=t(key);
                     category.innerHTML+=`<option value="${esc('3d:'+cat)}">${esc(t('game_maker.asset_kind_model3d'))} · ${esc(translated===key?cat:translated)}</option>`;
                 }
+                filterSoundCategories();
                 if (catalogComplete) pruneUnknownSelection(state, packs, modelPacks, atlasPacks, presentationPacks);
                 if (kind.value === 'forma') return;
-                if (state.project?.dimension === '3d' && modelPacks.length) category.value = modelPacks[0].id;
+                if (state.project?.dimension === '3d' && modelPacks.length && ['all', 'model3d'].includes(kind.value)) category.value = modelPacks[0].id;
                 updateSelection(state);
                 renderCards();
                 const first=modelPacks.find(p=>p.id===category.value);
@@ -567,54 +580,191 @@
             loadCatalog();
         });
     }
+    // Wait for the selected images and advance at most one pose per paint.
+    // Long tasks and hidden tabs must never skip over part of a movement.
+    function previewPlayer(canvas, paint, failed) {
+        let generation = 0, pending = 0, ready = false, playing = false, visible = true;
+        let count = 1, interval = 0, limit = 0, step = 0, next = 0;
+
+        function redraw() {
+            if (ready) paint(step % count, step);
+        }
+        function tick(now) {
+            if (now >= next) {
+                if (step + 1 >= limit) {
+                    playing = false;
+                    pending = 0;
+                    return;
+                }
+                step++;
+                redraw();
+                next = Math.max(next + interval, now + interval / 2);
+            }
+            pending = requestAnimationFrame(tick);
+        }
+        function sync() {
+            cancelAnimationFrame(pending);
+            pending = 0;
+            if (ready && visible && !document.hidden && playing && count > 1) {
+                next = performance.now() + interval;
+                pending = requestAnimationFrame(tick);
+            }
+        }
+        async function select(clip, loaded, autoplay = false) {
+            const id = ++generation;
+            ready = false;
+            playing = autoplay;
+            step = 0;
+            count = clip?.frames.length || 1;
+            limit = clip?.repeat === -1 ? Infinity : count * ((clip?.repeat || 0) + 1);
+            interval = 1000 / (clip?.frame_rate || 1);
+            sync();
+            try {
+                await loaded;
+                if (id !== generation) return;
+                ready = true;
+                redraw();
+                sync();
+            } catch (error) {
+                if (id === generation) failed(error);
+            }
+        }
+        const observer = new IntersectionObserver(entries => {
+            visible = entries[0].isIntersecting;
+            sync();
+        });
+        observer.observe(canvas);
+        document.addEventListener('visibilitychange', sync);
+        return {
+            select, redraw,
+            get playing() { return playing; },
+            play() {
+                if (playing) return;
+                if (step + 1 >= limit) { step = 0; redraw(); }
+                playing = true;
+                sync();
+            },
+            pause() { playing = false; sync(); },
+            dispose() {
+                generation++;
+                ready = false;
+                sync();
+                observer.disconnect();
+                document.removeEventListener('visibilitychange', sync);
+            }
+        };
+    }
+
+    function previewClip(clip) {
+        if (!clip?.yoyo || clip.frames.length < 3) return clip;
+        return { ...clip, frames: [...clip.frames, ...clip.frames.slice(1, -1).reverse()] };
+    }
+
     function mountAtlas(state,host,pack,asset) {
         const {esc,t}=state.context,abort=new AbortController();
-        let disposed=false,clock=0,playing=false,visible=true,lastDraw=0,sequence=0;
+        let disposed = false;
         const pages=new Map(),urls=[],clips=pack.animations.filter(a=>a.asset_id===asset.id);
         host.innerHTML=`<h3>${esc(asset.name)}</h3><p>${esc(asset.description)}</p><div class="gm-asset-stage"><canvas width="384" height="384" style="width:100%;max-width:384px;image-rendering:pixelated"></canvas></div><div class="gm-model-controls"><label>${esc(t('game_maker.assets_direction'))}<select data-direction>${asset.directions.map(d=>`<option>${esc(d.id)}</option>`).join('')}</select></label><label>${esc(t('game_maker.assets_animation'))}<select data-action>${[...new Set(clips.map(c=>c.action))].map(a=>`<option>${esc(a)}</option>`).join('')}</select></label><button data-play>${esc(t('game_maker.assets_play'))}</button><button data-pause>${esc(t('game_maker.assets_pause'))}</button>${asset.view==='isometric'?`<label>${esc(t('game_maker.assets_elevation'))}<input data-elevation type="range" min="0" max="3" step="1" value="0"></label>`:''}</div><p data-status role="status"></p>`;
         const canvas=host.querySelector('canvas'),ctx=canvas.getContext('2d'),direction=host.querySelector('[data-direction]'),action=host.querySelector('[data-action]'),status=host.querySelector('[data-status]');
         const controls=host.querySelector('.gm-model-controls');
         for(const layer of asset.layers||[])controls.insertAdjacentHTML('beforeend',`<label><input type="checkbox" data-layer="${esc(layer.id)}" checked>${esc(t('game_maker.asset_layer_'+layer.id))}</label>`);
         controls.insertAdjacentHTML('beforeend',`<label>${esc(t('codeStudio.zoomIn'))}<select data-zoom><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option></select></label>`);
-        const zoom=host.querySelector('[data-zoom]');zoom.onchange=()=>draw();
-        for(const input of host.querySelectorAll('[data-layer]'))input.onchange=()=>draw();
-        function page(name){
-            if(!pages.has(name))pages.set(name,(async()=>{const res=await fetch(state.api.assetPackFileURL(pack.id,name),{signal:abort.signal});if(!res.ok)throw Error(t('game_maker.assets_load_failed'));const blob=await res.blob();if(disposed)return null;const url=URL.createObjectURL(blob);urls.push(url);const image=new Image();image.src=url;await image.decode();return image;})());
+        const zoom = host.querySelector('[data-zoom]');
+        const frames = new Map(pack.frames.map(f => [f.id, f]));
+        const images = new Map();
+        let sequence, layers;
+        function page(name) {
+            if (!pages.has(name)) pages.set(name, (async () => {
+                const res = await fetch(state.api.assetPackFileURL(pack.id, name), {signal: abort.signal});
+                if (!res.ok) throw Error(t('game_maker.assets_load_failed'));
+                const blob = await res.blob();
+                if (disposed) return;
+                const url = URL.createObjectURL(blob);
+                urls.push(url);
+                const image = new Image();
+                image.src = url;
+                await image.decode();
+                if (!disposed) images.set(name, image);
+            })().catch(error => {
+                pages.delete(name);
+                throw error;
+            }));
             return pages.get(name);
         }
-        const clip=()=>clips.find(c=>c.action===action.value&&c.direction===direction.value);
-        async function draw() {
-            if(disposed)return;const request=++lastDraw,c=clip(),frames=c?.frames||asset.frames,index=frames[Math.min(frames.length-1,sequence)],f=pack.frames.find(f=>f.id===index);if(!f)return;
-            try {
-                const visibleLayers=(asset.layers||[]).filter(l=>host.querySelector(`[data-layer="${CSS.escape(l.id)}"]`).checked).map(l=>pack.frames.find(f=>f.id===l.frames[direction.value]));
-                const images=await Promise.all([f,...visibleLayers].map(f=>page(f.atlas)));if(disposed||request!==lastDraw)return;
-                ctx.clearRect(0,0,384,384);ctx.imageSmoothingEnabled=false;
-                ctx.save();const z=Number(zoom.value);ctx.translate(192,240);ctx.scale(z,z);ctx.translate(-192,-240);
-                const elevation=Number(host.querySelector('[data-elevation]')?.value||0);
-                if(asset.view==='isometric') {ctx.strokeStyle='#6b7c90';ctx.lineWidth=1;for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++){const sx=192+(x-y)*64,sy=270+(x+y)*32;ctx.beginPath();ctx.moveTo(sx,sy-32);ctx.lineTo(sx+64,sy);ctx.lineTo(sx,sy+32);ctx.lineTo(sx-64,sy);ctx.closePath();ctx.stroke();}}
-                const scale=asset.view==='isometric'?1:Math.max(1,Math.floor(320/Math.max(f.width,f.height)));
-                const x=asset.view==='isometric'?192-f.width*asset.origin.x*scale:(384-f.width*scale)/2;
-                const y=asset.view==='isometric'?270-f.height*asset.origin.y*scale-elevation*32:(384-f.height*scale)/2;
-                [f,...visibleLayers].forEach((frame,i)=>ctx.drawImage(images[i],frame.x,frame.y,frame.width,frame.height,x,y,frame.width*scale,frame.height*scale));ctx.restore();
-                status.textContent=`${asset.view} · ${f.width} × ${f.height} · ${t('game_maker.assets_frame')} ${sequence+1}/${frames.length}`;
-            }catch(error){const message=reportedError(state,error);if(!disposed&&message)status.textContent=message;}
+        function draw(position) {
+            const f = sequence[position];
+            ctx.clearRect(0, 0, 384, 384);
+            ctx.imageSmoothingEnabled = false;
+            ctx.save();
+            const z = Number(zoom.value);
+            ctx.translate(192, 240);
+            ctx.scale(z, z);
+            ctx.translate(-192, -240);
+            const elevation = Number(host.querySelector('[data-elevation]')?.value || 0);
+            const iso = asset.view === 'isometric';
+            if (iso) {
+                ctx.strokeStyle = '#6b7c90';
+                ctx.lineWidth = 1;
+                for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) {
+                    const sx = 192 + (x - y) * 64, sy = 270 + (x + y) * 32;
+                    ctx.beginPath();
+                    ctx.moveTo(sx, sy - 32);
+                    ctx.lineTo(sx + 64, sy);
+                    ctx.lineTo(sx, sy + 32);
+                    ctx.lineTo(sx - 64, sy);
+                    ctx.closePath();
+                    ctx.stroke();
+                }
+            }
+            const scale = iso ? 1 : Math.max(1, Math.floor(320 / Math.max(f.width, f.height)));
+            const x = Math.round(iso ? 192 - f.width * asset.origin.x : (384 - f.width * scale) / 2);
+            const y = Math.round(iso ? 270 - f.height * asset.origin.y - elevation * 32 : (384 - f.height * scale) / 2);
+            function paint(frame) {
+                ctx.drawImage(images.get(frame.atlas), frame.x, frame.y, frame.width, frame.height,
+                    x, y, frame.width * scale, frame.height * scale);
+            }
+            paint(f);
+            for (const layer of layers) if (layer.input.checked) paint(layer.frame);
+            ctx.restore();
+            status.textContent = `${asset.view} · ${f.width} × ${f.height} · ${t('game_maker.assets_frame')} ${position + 1}/${sequence.length}`;
         }
-        function stop(){clearInterval(clock);clock=0;}
-        function play(){stop();if(!playing||!visible||document.hidden)return;const c=clip();if(!c||c.frames.length<2){draw();return;}clock=setInterval(()=>{sequence++;if(sequence>=c.frames.length){if(c.repeat!==-1){sequence=c.frames.length-1;playing=false;stop();}else sequence=0;}draw();},1000/c.frame_rate);}
-        direction.onchange=action.onchange=()=>{sequence=0;draw();play();};
-        host.querySelector('[data-play]').onclick=()=>{sequence=0;playing=true;draw();play();};
-        host.querySelector('[data-pause]').onclick=()=>{playing=false;stop();};
-        host.querySelector('[data-elevation]')?.addEventListener('input',draw,{signal:abort.signal});
-        document.addEventListener('visibilitychange',play,{signal:abort.signal});
-        const observer=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;play();});observer.observe(canvas);draw();
-        return()=>{disposed=true;abort.abort();stop();observer.disconnect();for(const url of urls)URL.revokeObjectURL(url);pages.clear();};
+        const player = previewPlayer(canvas, draw, error => {
+            const message = reportedError(state, error);
+            if (message) status.textContent = message;
+        });
+        function select() {
+            const clip = previewClip(clips.find(c => c.action === action.value && c.direction === direction.value));
+            sequence = (clip?.frames || [asset.frames[0]]).map(id => frames.get(id));
+            layers = (asset.layers || []).map(layer => ({
+                frame: frames.get(layer.frames[direction.value]),
+                input: host.querySelector(`[data-layer="${CSS.escape(layer.id)}"]`)
+            }));
+            const names = new Set([...sequence, ...layers.map(layer => layer.frame)].map(f => f.atlas));
+            player.select(clip, Promise.all([...names].map(page)), player.playing);
+        }
+        zoom.onchange = player.redraw;
+        for (const input of host.querySelectorAll('[data-layer]')) input.onchange = player.redraw;
+        direction.onchange = action.onchange = select;
+        host.querySelector('[data-play]').onclick = player.play;
+        host.querySelector('[data-pause]').onclick = player.pause;
+        host.querySelector('[data-elevation]')?.addEventListener('input', player.redraw, {signal: abort.signal});
+        select();
+        return () => {
+            disposed = true;
+            abort.abort();
+            player.dispose();
+            for (const url of urls) URL.revokeObjectURL(url);
+            pages.clear();
+            images.clear();
+        };
     }
     function soundEvent(a) {
         if(a.loop)return a.id==='engine'?'engine':'ambient';
         if(a.id.startsWith('step-'))return 'step';
-        if(['pistol','rifle','shotgun','laser'].includes(a.id))return 'shot';
-        if(a.id.startsWith('impact-')||a.id.startsWith('explosion-'))return 'hit';
-        return {jump:'jump',land:'land',reload:'reload','water-splash':'splash','ui-click':'ui',pickup:'pickup',victory:'win',defeat:'lose'}[a.id]||'interact';
+        if(a.id.startsWith('ui-'))return 'ui';
+        if(['pistol','rifle','shotgun','laser','bow-shot','fireball'].includes(a.id))return 'shot';
+        if(a.id.startsWith('impact-')||a.id.startsWith('explosion-')||['arrow-hit','shield-block','glass-break','frost-shatter'].includes(a.id))return 'hit';
+        return {jump:'jump','double-jump':'jump',land:'land',respawn:'respawn',reload:'reload','water-splash':'splash',pickup:'pickup','power-up':'pickup',victory:'win',defeat:'lose'}[a.id]||'interact';
     }
     function mountPresentation(state,host,pack,asset,packs) {
         const {esc,t}=state.context,abort=new AbortController();let disposed=false,fx,engine,renderer,frame=0,last=0,playing=true,visible=true,invalidate=()=>{},observer,visibility,mesh,owned=[],cleanupEngine=()=>{};
@@ -628,9 +778,10 @@
             dimension.closest('label').hidden=true;host.querySelector('[data-fx-quality]').closest('label').hidden=true;stage.style.cssText+=';display:grid;place-items:center';
             const audio=document.createElement('audio');audio.controls=true;audio.preload='none';audio.loop=asset.loop;audio.src=state.api.assetPackFileURL(pack.id,asset.files[0].file);stage.append(audio);
             audio.onerror=()=>{if(!disposed)status.textContent=t('game_maker.assets_load_failed')};
-            const label=document.createElement('label');label.textContent=t('game_maker.sound_event');const select=document.createElement('select');for(const id of ['step','jump','land','shot','reload','hit','pickup','win','lose','splash','interact','engine','ui','ambient'])select.add(new Option(t('game_maker.sound_event_'+id),id));select.value=state.selectedPresentation?.sounds.find(s=>s.sound===asset.id)?.event||soundEvent(asset);label.append(select);host.querySelector('[data-fx-parameters]').append(label);select.onchange=()=>{const binding=state.selectedPresentation?.sounds.find(s=>s.sound===asset.id);if(binding)binding.event=select.value};
+            const label=document.createElement('label');label.textContent=t('game_maker.sound_event');const select=document.createElement('select');for(const id of ['step','jump','land','shot','reload','hit','respawn','pickup','win','lose','splash','interact','engine','ui','ambient'])select.add(new Option(t('game_maker.sound_event_'+id),id));select.value=state.selectedPresentation?.sounds.find(s=>s.sound===asset.id)?.event||soundEvent(asset);label.append(select);host.querySelector('[data-fx-parameters]').append(label);select.onchange=()=>{const binding=state.selectedPresentation?.sounds.find(s=>s.sound===asset.id);if(binding)binding.event=select.value};
             host.querySelector('[data-fx-play]').onclick=()=>audio.play().catch(e=>{const message=reportedError(state,e);if(message)status.textContent=message});host.querySelector('[data-fx-pause]').onclick=()=>audio.pause();
-            status.textContent=`WAV · 48 kHz · PCM 16 · ${asset.duration.toFixed(1)} s · ${asset.provenance?.license||'MIT'}`;
+            const duration=asset.duration<1 ? Math.round(asset.duration*1000)+' ms' : asset.duration.toFixed(1)+' s';
+            status.textContent=`WAV · 48 kHz · PCM 16 · ${duration} · ${asset.provenance?.license||'MIT'}`;
             document.addEventListener('visibilitychange',()=>{if(document.hidden)audio.pause()},{signal:abort.signal});visibility=new IntersectionObserver(entries=>{if(!entries[0].isIntersecting)audio.pause()});visibility.observe(stage);
             return()=>{disposed=true;abort.abort();visibility.disconnect();audio.pause();audio.removeAttribute('src');audio.load()};
         }

@@ -407,7 +407,7 @@ FX.adopt(null, null);
 
 // No mask: None is pressed, there are no fields, and Edit mask in the preview is disabled.
 html = render('c', 20);
-assert(html.includes('<button type="button" data-mask-set="none" aria-pressed="true">[mask_none]</button>'));
+assert(html.includes('<button type="button" data-mask-set="none" aria-pressed="true" aria-label="[mask_none]" title="[mask_none]">'));
 assert(!html.includes('data-mask-field') && !html.includes('data-mask-invert'));
 assert(/<button[^>]*data-action="mask-mode"[^>]*disabled/.test(html), 'no mask: no mask mode');
 // A mask shows its values at the playhead (mask.x is keyed 0.1 at 0 and 0.3 at 40, so 0.2 at frame 20), with keyframe
@@ -418,7 +418,7 @@ for (const [field, value] of [['x', 20], ['y', 20], ['w', 50], ['h', 40], ['rota
   assert(new RegExp('<input type="number" data-mask-field="' + field + '"[^>]*value="' + value + '">').test(html), field + ' shows ' + value + ': ' + html.match(new RegExp('<input type="number" data-mask-field="' + field + '"[^>]*>')));
 }
 assert(html.includes('data-kf-path="mask.x"') && html.includes('data-kf-path="mask.feather"'), 'mask values carry keyframe tools');
-assert(html.includes('data-mask-invert aria-pressed="false"'));
+assert(html.includes('role="switch" data-mask-invert aria-checked="false"'));
 assert(/<button type="button" class="vs-chip-button vs-mask-mode" data-action="mask-mode" aria-pressed="false" title="\[maskMode\]">/.test(html), 'mask mode is available inside the clip');
 assert(render('t', 20, {maskMode: true}).includes('data-action="mask-mode" aria-pressed="true"'));
 // Outside the clip (t ends at frame 60) the animated mask.x freezes at its last key, and static values stay editable.
@@ -486,7 +486,7 @@ s.frame = 50;
 field('y', '40');
 assert.deepEqual(c().keyframes['mask.y'].map(item => [item.f, item.v]), [[120, 0.25], [150, 0.4]], 'an animated mask value keys the playhead');
 assert.equal(steps(), 9);
-click('data-mask-invert', {}, {'aria-pressed': 'false'});
+click('data-mask-invert', {}, {'aria-checked': 'false'});
 assert.equal(c().mask.invert, true); assert.equal(steps(), 10);
 click('data-mask-set', {maskSet: 'none'}, {'aria-pressed': 'false'});
 assert.equal('mask' in c(), false, 'None removes the mask');
@@ -512,7 +512,7 @@ assert.equal(steps(), 14, 'a locked track changes nothing'); assert.equal('blend
 // Every desktop locale carries the compositing inspector strings (Task 14), and the sentences are translated.
 // videoStudio.attrBasePicture got its 2d text in Task 13 (TestVideoStudioCompositingEdits pins it).
 func TestVideoStudioCompositingInspectorLocales(t *testing.T) {
-	keys := []string{"mask", "mask_none", "mask_rect", "mask_ellipse", "maskFieldsHint", "maskMode", "maskModeOutside", "blendUnavailable", "blendTransitionHint", "keyPresetGreen", "keyPresetBlue"}
+	keys := []string{"mask", "mask_none", "mask_rect", "mask_ellipse", "maskMode", "maskModeOutside", "blendUnavailable", "blendTransitionHint", "keyPresetGreen", "keyPresetBlue"}
 	english := readDesktopLocale(t, "en")
 	for _, lang := range videoStudioLocales {
 		values := readDesktopLocale(t, lang)
@@ -524,7 +524,7 @@ func TestVideoStudioCompositingInspectorLocales(t *testing.T) {
 		if lang == "en" {
 			continue
 		}
-		for _, key := range []string{"maskFieldsHint", "maskModeOutside", "blendUnavailable", "blendTransitionHint"} {
+		for _, key := range []string{"maskModeOutside", "blendUnavailable", "blendTransitionHint"} {
 			if values["videoStudio."+key] == english["videoStudio."+key] {
 				t.Errorf("%s copies the English videoStudio.%s", lang, key)
 			}

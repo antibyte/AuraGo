@@ -1,0 +1,1 @@
+{"viewbox":[0,0,120,120],"image":{"file":"textures/props/rocket.png","rect":[0,0,480,480]},"motion":[{"rect":[480,0,480,480],"seconds":1.1,"x":60,"y":78,"sy":0.18,"sx":-0.12},{"rect":[960,0,480,480]},{"rect":[0,480,480,480],"seconds":2.2,"x":60,"y":30,"grow":0.06,"dim":0.32}]}

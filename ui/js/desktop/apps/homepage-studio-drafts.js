@@ -6,7 +6,7 @@
     // Every editor instance writes its own record, key "site/page#owner". Owners of open windows are never offered
     // to another window and never pruned. Records of the first version have the bare key "site/page".
     const live = new Set();
-    const ownerOf = key => { const i = String(key).indexOf('#'); return i < 0 ? '' : String(key).slice(i + 1); };
+    const ownerOf = key => { const i = String(key).indexOf('#'); return i < 0 ? '' : String(key).slice(i + 1).split(':')[0]; };
     const baseOf = key => { const i = String(key).indexOf('#'); return i < 0 ? String(key) : String(key).slice(0, i); };
     function token() {
         try { return crypto.randomUUID(); } catch (_) { return Math.random().toString(36).slice(2) + Date.now().toString(36); }
@@ -14,7 +14,8 @@
 
     function create(ed) {
         const B = ed.B, st = ed.state, ctl = new AbortController();
-        const owner = token(), ownKey = base => base + '#' + owner;
+        const owner = token(), ownKey = base => base + '#' + owner + ':' + slot;
+        let slot = token();
         let timer = 0, pending = '', opening = null, held = null, lastPrune = 0;
         live.add(owner);
 
@@ -78,16 +79,19 @@
 
         // ---- which page is open --------------------------------------------------------------------
         const keyOf = (siteId, page) => siteId + '/' + page;
-        // The site is the one in the toolbar; a brand-new website is site 0.
+        // The toolbar may already show the next site during a switch.
         function current() {
-            try {
-                const raw = ed.q('[data-sites]').value, site = Number(raw), page = String(ed.revision()).split('/')[0];
-                return raw !== '' && Number.isInteger(site) && page ? keyOf(site, page) : '';
-            } catch (_) { return ''; }
+            const { siteId, page } = ed.documentInfo();
+            return keyOf(siteId, page);
+        }
+        function begin() {
+            flush();
+            dismiss();
+            slot = token();
         }
 
         // ---- writing -------------------------------------------------------------------------------
-        function flush() {
+        function flush(source) {
             clearTimeout(timer);
             timer = 0;
             const base = pending;
@@ -95,8 +99,13 @@
             if (!base || base !== current() || !st.page || !st.page.blocks.length) return;
             // A page that does not serialize never replaces the last good record.
             try { B.serialize(st.page); } catch (_) { return; }
-            const record = { page: st.page, version: FORMAT, time: Date.now() };
-            use('readwrite', store => { store.put(record, ownKey(base)); }).then(() => {
+            const key = ownKey(base);
+            const record = { page: B.clone(st.page), version: FORMAT, baseVersion: ed.documentInfo().version, time: Date.now() };
+            use('readwrite', store => {
+                // Adopt only after the editor accepted the offer. A failed write rolls back both operations.
+                store.put(record, key);
+                if (source?.key && source.key !== key) removeIfUnchanged(store, source);
+            }).then(() => {
                 if (Date.now() - lastPrune > PRUNE_EVERY) { lastPrune = Date.now(); open().then(db => db && prune(db)); }
             });
         }
@@ -107,52 +116,64 @@
             clearTimeout(timer);
             timer = setTimeout(flush, DELAY);
         }
-        // Removes this window's record and the record it is offering; records of other windows stay.
+        function removeIfUnchanged(store, row) {
+            const request = store.get(row.key);
+            request.onsuccess = () => {
+                if (request.result?.time === row.time) store.delete(row.key);
+            };
+        }
+        // A save only clears the document that was actually saved.
         function clear(siteId, page) {
-            const base = keyOf(siteId, page), keys = [ownKey(base)];
+            const base = keyOf(siteId, page), key = ownKey(base);
             if (pending === base) { pending = ''; clearTimeout(timer); timer = 0; }
-            if (held && baseOf(held.key) === base) { keys.push(held.key); dismiss(); }
-            return use('readwrite', store => { keys.forEach(k => store.delete(k)); });
+            dismiss();
+            return use('readwrite', store => { store.delete(key); });
         }
 
         // ---- reading -------------------------------------------------------------------------------
         // Stored data is untrusted: only a page that survives the strict serialize/parse round trip is accepted.
-        // Returns { page } for a usable draft, { same: true } when it equals the loaded page, otherwise null.
-        function usable(record, loaded) {
+        function usable(record) {
             try {
                 if (!record || typeof record !== 'object' || record.version !== FORMAT || !Number.isFinite(record.time)) return null;
                 const age = Date.now() - record.time;
                 if (age > MAX_AGE || age < -DAY) return null;
-                const page = B.parse(B.serialize(record.page));
-                return B.equal(page, loaded) ? { same: true } : { page };
+                return B.parse(B.serialize(record.page));
             } catch (_) { return null; }
         }
-        // Resolves to the draft the user chose to restore, otherwise to null. Records that cannot be read stay until they expire.
-        async function offer(siteId, page, loaded) {
-            const base = keyOf(siteId, page), stamp = ed.revision();
+        async function records(matches) {
             const rows = await use('readonly', (store, set) => {
                 const found = [], request = store.openCursor();
                 request.onsuccess = () => {
                     const cursor = request.result;
                     if (!cursor) { set(found); return; }
-                    if (baseOf(cursor.key) === base && !live.has(ownerOf(cursor.key))) found.push({ key: cursor.key, value: cursor.value });
+                    const other = ownerOf(cursor.key);
+                    if ((other === owner || !live.has(other)) && matches(baseOf(cursor.key))) {
+                        const page = usable(cursor.value);
+                        if (page) found.push({ key: cursor.key, page, time: cursor.value.time, baseVersion: cursor.value.baseVersion });
+                    }
                     cursor.continue();
                 };
             });
-            if (!rows) return null;
-            const time = r => r.value && Number.isFinite(r.value.time) ? r.value.time : 0;
-            const same = [];
-            let pick = null;
-            for (const row of rows.sort((a, b) => time(b) - time(a))) {
-                const result = usable(row.value, loaded);
-                if (result && result.same) same.push(row.key);
-                else if (result && !pick) pick = { key: row.key, draft: result.page, time: time(row) };
+            return (rows || []).sort((a, b) => b.time - a.time);
+        }
+        async function list(siteId, pages) {
+            const prefix = siteId + '/', result = new Map();
+            const rows = await records(base => base.startsWith(prefix) && !pages.includes(base.slice(prefix.length)));
+            for (const row of rows) {
+                const name = baseOf(row.key).slice(prefix.length);
+                if (B.filename.test(name) && !result.has(name)) result.set(name, row);
             }
-            if (same.length) await use('readwrite', store => { same.forEach(k => store.delete(k)); });
-            if (!pick || ctl.signal.aborted || stamp !== ed.revision()) return null;
+            return result;
+        }
+        async function offer(siteId, page, loaded, version) {
+            const base = keyOf(siteId, page), stamp = ed.revision();
+            const rows = await records(key => key === base);
+            const pick = rows.find(row => !B.equal(row.page, loaded));
+            if (!pick || ctl.signal.aborted || stamp !== ed.revision() || ed.lock) return null;
             dismiss();
             return new Promise(resolve => {
-                held = { key: pick.key, base, draft: pick.draft, resolve, vars: { time: when(pick.time) } };
+                const copy = !!siteId && (!pick.baseVersion || pick.baseVersion !== version);
+                held = { ...pick, stamp, copy, resolve, vars: { time: when(pick.time) } };
                 show();
             });
         }
@@ -173,29 +194,26 @@
             try {
                 const bar = ed.q('.hpb-message');
                 if (!bar.hidden && !bar.classList.contains('is-error') && bar.querySelector('[data-draft]')) return;
-                ed.message('draftFound', false, held.vars);
+                const offer = held;
+                ed.message(offer.copy ? 'draftConflict' : 'draftFound', false, offer.vars);
                 bar.dataset.sticky = '1';
-                bar.append(' ', ...[['restoreDraft', true], ['discardDraft', false]].map(([text, restore]) => {
+                bar.append(' ', ...[[offer.copy ? 'restoreCopy' : 'restoreDraft', true], ['discardDraft', false]].map(([text, restore]) => {
                     const button = document.createElement('button');
                     button.type = 'button';
                     button.dataset.draft = restore ? 'restore' : 'discard';
                     button.textContent = ed.label(text);
-                    button.addEventListener('click', () => decide(restore));
+                    button.addEventListener('click', () => decide(offer, restore));
                     return button;
                 }));
             } catch (_) { /* the shell is gone */ }
         }
-        // Restore moves the record into this window's own slot; discard deletes only the offered record.
-        function decide(restore) {
-            const current = held;
-            if (!current) return;
+        function decide(offer, restore) {
+            if (held !== offer || ed.busy) return;
+            if (ctl.signal.aborted || ed.lock || offer.stamp !== ed.revision()) { dismiss(); return; }
             held = null;
             ed.message('');
-            use('readwrite', store => {
-                if (restore) store.put({ page: current.draft, version: FORMAT, time: Date.now() }, ownKey(current.base));
-                if (!restore || current.key !== ownKey(current.base)) store.delete(current.key);
-            });
-            current.resolve(restore ? current.draft : null);
+            if (!restore) use('readwrite', store => removeIfUnchanged(store, offer));
+            offer.resolve(restore ? offer : null);
         }
         // Another page or the end of the session: the offer ends, the stored draft stays.
         function dismiss() {
@@ -218,7 +236,7 @@
             opening?.then(db => db && db.close());
         }
         ed.signal?.addEventListener('abort', dispose, { once: true });
-        return { schedule, clear, offer, holding, show, dismiss, dispose };
+        return { begin, flush, list, schedule, clear, offer, holding, show, dismiss, dispose };
     }
     window.HomepageStudioDrafts = { create };
 })();

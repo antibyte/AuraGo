@@ -92,6 +92,7 @@ func collect() []*Builtin {
 	all = append(all, mediaBuiltins()...)
 	all = append(all, aiBuiltins()...)
 	all = append(all, ttsBuiltins()...)
+	all = append(all, animationBuiltins()...)
 	all = append(all, qbBuiltins()...)
 	attachQBLists(all)
 	return all

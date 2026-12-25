@@ -381,12 +381,12 @@ function sourceBetween(source, start, end, label) {
 // still invalidate the acknowledgement.
 {
     const source = await readFile(new URL('../ui/js/desktop/apps/video-studio.js', import.meta.url), 'utf8');
-    const stageSource = await readFile(new URL('../ui/js/desktop/apps/video-studio-stage.js', import.meta.url), 'utf8');
+    const fieldsSource = await readFile(new URL('../ui/js/desktop/apps/video-studio-fields.js', import.meta.url), 'utf8');
     const gestureTracker = sourceBetween(source,
         '    function trackTimelineDragging(s) {',
         '    function appRender(host, id, ctx) {',
         'Video Studio timeline gesture tracking');
-    const liveValues = sourceBetween(stageSource,
+    const liveValues = sourceBetween(fieldsSource,
         '    function liveValues(s, found, values, holder) {',
         '    function liveField(s, input) {',
         'Video Studio live transform values');

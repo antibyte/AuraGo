@@ -5219,9 +5219,9 @@ count. No example is shown, because the example would need 201 files.</p>
 <p class="wbm-template">Compilation took longer than <var>limit</var> ms</p>
 </div>
 <h4 id="wb-5006--cause">Cause</h4>
-<p>The compiler did not finish within its time limit of 5 seconds. The placeholder <code>{limit}</code> is the limit in milliseconds.
-The compiler reports the time limit as 5000 ms. The compiler stops the check and reports this error in place of the
-other diagnostics of the program.</p>
+<p>The compiler did not finish within its time limit. The limit is 5 seconds for up to 128 KiB of source text. Each further
+64 KiB adds 5 seconds, up to 45 seconds. The placeholder <code>{limit}</code> is the limit in milliseconds. The compiler stops the
+check and reports this error in place of the other diagnostics of the program.</p>
 <p>A program that is normal in size finishes well within the limit. No example is shown, because a program that takes
 longer than 5 seconds to compile would be too large for the handbook.</p>
 <h4 id="wb-5006--fix">Fix</h4>

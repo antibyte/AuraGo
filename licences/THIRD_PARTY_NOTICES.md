@@ -23,24 +23,27 @@ OpenSCAD examples (CC0 1.0).
 
 ## Forma
 
-The embedded Forma v0.4.6 WASM by wrong-nebula and contributors is distributed
-under GPL-3.0-or-later. AuraGo wraps the unmodified npm module in gzip. Its full
+The embedded Sculta v0.5.1 WASM for Forma Studio by wrong-nebula and contributors is distributed
+under GPL-3.0-or-later. AuraGo wraps the unmodified npm module in XZ. Its full
 corresponding source includes the Rust crates, `Cargo.lock` and npm release
-workflow at commit `48d3a9879a6b3662c47b7647edee0e91d1ef3d6c`.
-[Source archive](https://codeload.github.com/wrong-nebula/forma/tar.gz/48d3a9879a6b3662c47b7647edee0e91d1ef3d6c),
+workflow at commit `6b63c235f32a2a57ebeb0b914f04cd6b4e669208`.
+[Source archive](https://codeload.github.com/wrong-nebula/sculta/tar.gz/6b63c235f32a2a57ebeb0b914f04cd6b4e669208),
 [GPL version 3](texts/GPL-3.0-only.txt).
 
 The release source archive has SHA-256
-`fd2a1eb108574847ceb6750c5a4cb27ddb4d51c97364b5f70bf861db019862b5`.
+`30f40bfffdcf1eff36208df63949e39ad0e0e50f94cc200db71ff23af47e32be`.
 To build the WASM from source, install Rust with the `wasm32-unknown-unknown`
 target and run `npm run build:wasm` from the pinned checkout. The upstream
 release workflow installs Binaryen to run `wasm-opt -Oz` on the build.
-[Release workflow](https://github.com/wrong-nebula/forma/blob/48d3a9879a6b3662c47b7647edee0e91d1ef3d6c/.github/workflows/npm-publish.yml).
+[Release workflow](https://github.com/wrong-nebula/sculta/blob/6b63c235f32a2a57ebeb0b914f04cd6b4e669208/.github/workflows/npm-publish.yml).
 
-For the exact shipped bytes, run `uv run --no-project --with zopfli==0.4.3 python scripts/build-forma.py --npm-archive`
+For the exact shipped bytes, run `python scripts/build-forma.py --npm-archive`
 with the downloaded npm archive. The helper verifies the archive and the
 uncompressed WASM SHA-256 before replacing the compressed embed.
-[Pinned npm archive](https://registry.npmjs.org/forma-3d/-/forma-3d-0.4.6.tgz).
+[Pinned npm archive](https://registry.npmjs.org/sculta-3d/-/sculta-3d-0.5.1.tgz).
+Archive SHA-256 `07fe23af72bcc8f5af3820520cb3b142917b3b7a678d0deaf8663b57b9b193f1`.
+The optimized release module is 2,990,378 bytes with SHA-256
+`1392ba0f5ca80f8e6409fd5624d656767a8a93ff405be5dfcacc371529299416`.
 
 `github.com/tetratelabs/wazero` v1.12.0 runs the guest under Apache-2.0.
 Copyright 2020–2023 wazero authors.
@@ -50,9 +53,9 @@ Copyright 2020–2023 wazero authors.
 
 Modern Web Guidance by GoogleChrome and contributors is licensed under
 Apache-2.0. Source: https://github.com/GoogleChrome/modern-web-guidance-src.
-AuraGo bundles all 209 guides from the generated distribution
+AuraGo bundles all 217 guides from the generated distribution
 https://github.com/GoogleChrome/modern-web-guidance at revision
-`4dd968349e54ca45a05dd5c818fb035c9054b022` (v1.0.0), unchanged.
+`f86bda736bdb4cf7391e097b74adb0c2c8b700d0` (v1.0.5), unchanged.
 AuraGo modifies the skill entrypoint for native offline file reading and adds
 an index and provenance note; no upstream CLI or npm package is executed.
 The original license ships inside the skill ZIP as `references/LICENSE.txt`;
@@ -96,7 +99,7 @@ documented in OpenRB-338 `assets/README.md`. The panel images are not displayed.
 
 ## WasBas GGUF inference
 
-WasBas ships [wllama 4.1.0](https://www.npmjs.com/package/@wllama/wllama/v/4.1.0) with the llama.cpp WebAssembly engine and @noble/hashes 1.8.0 under MIT. Their copyright and license texts ship in `ui/js/vendor/wasbas/LICENSES.txt` and in GGUF players. The worker bootstrap supports local files and releases its object URL.
+WasBas ships [wllama 4.1.0](https://www.npmjs.com/package/@wllama/wllama/v/4.1.0) with the llama.cpp WebAssembly engine and @noble/hashes 2.5.1 under MIT. Their copyright and license texts ship in `ui/js/vendor/wasbas/LICENSES.txt` and in GGUF players. The worker bootstrap supports local files and releases its object URL.
 
 [LiquidAI LFM3 1.7B Q4_K_M](https://huggingface.co/LiquidAI/LFM3-1.7B-GGUF) is an optional player download subject to LiquidAI's LFM 1.0 terms. No model weights are distributed with AuraGo.
 
@@ -104,13 +107,13 @@ WasBas ships [wllama 4.1.0](https://www.npmjs.com/package/@wllama/wllama/v/4.1.0
 
 `ui/js/vendor/wasbas/wasbas-speech.wasm` and `wasbas-speech-relaxed.wasm` are AuraGo's crate `tools/wasbas-speech`,
 derived from the ptts-wasm binding of [gradium-ai/xn-ptts](https://github.com/gradium-ai/xn-ptts) and licensed MIT OR
-Apache-2.0. They are compiled with Gradium's `ptts` 0.10.0 (tag v0.10.0, commit
-`c654722920dc1e1d5f54e5a68baca2ac063c8de3`, MIT OR Apache-2.0) and its Rust dependencies, under MIT, Apache-2.0,
+Apache-2.0. They are compiled with Gradium's `ptts` 0.10.2 (tag v0.10.2, commit
+`17250de1522f56e047f6ea9517011ab74c2481f8`, MIT OR Apache-2.0) and its Rust dependencies, under MIT, Apache-2.0,
 BSD-2-Clause, BSD-3-Clause, ISC, Zlib and Unicode-3.0. `scripts/build-wasbas-speech.mjs` writes every crate's licence
 text, the Phonon model credit and the CC BY-NC 4.0 and Apache-2.0 texts into
 `ui/js/vendor/wasbas/wasbas-speech-LICENSES.txt`. The modules contain no model weights. The Phonon weights stay CC
 BY-NC 4.0, noncommercial only (see [Gradium Phonon speech resources](#gradium-phonon-speech-resources)). Binaryen
-132.0.0 (Apache-2.0) runs `wasm-opt` at build time and is not distributed.
+134.0.0 (Apache-2.0) runs `wasm-opt` at build time and is not distributed.
 
 ## WasBas native exports
 
@@ -433,7 +436,7 @@ Debian sources. The GPL-2.0 text is [GPL-2.0-only](texts/GPL-2.0-only.txt).
 
 ## Storymaker renderer
 
-Storymaker locally bundles PixiJS 8.23.0 (MIT, Copyright PixiJS contributors)
+Storymaker locally bundles PixiJS 8.24.0 (MIT, Copyright PixiJS contributors)
 and GSAP 3.15.1 (Copyright 2008–2026 GreenSock, all rights reserved).
 The upstream notices accompany `ui/js/vendor/storymaker/runtime.js` in
 `ui/js/vendor/storymaker/LICENSES.txt`; the pinned versions and bundle hash are
@@ -601,7 +604,7 @@ AuraGo links the listed Go modules or retrieves the listed optional model/runtim
 | emiago/sipgo v1.4.3 | SIP transport and message processing | BSD 2-Clause License |
 | hajimehoshi/go-mp3 v0.3.4 | Pure-Go MP3 decoding for telephone TTS audio | Apache License 2.0 |
 | klauspost/compress v1.20.1 (`zstd`) | Zstandard decompression of Local Wikipedia ZIM clusters | BSD 3-Clause License (`zstd/internal/xxhash`: MIT License) |
-| ulikunitz/xz v0.5.17 | XZ (LZMA2) decompression of older Local Wikipedia ZIM clusters | BSD 3-Clause License |
+| ulikunitz/xz v0.5.18 | XZ (LZMA2) decompression of the Sculta WASM for Forma Studio and older Local Wikipedia ZIM clusters | BSD 3-Clause License |
 | blevesearch/snowballstem v0.9.0 | Snowball word stemming that matches the Xapian full-text index inside Local Wikipedia ZIM files | BSD 3-Clause License |
 
 The upstream projects and their complete license texts remain authoritative:

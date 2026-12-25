@@ -5,7 +5,7 @@
       "id": "ide-1",
       "chapter": "ide",
       "source": "en/02-ide.md",
-      "line": 216,
+      "line": 229,
       "title": "Example 2.1",
       "files": [
         {
@@ -27,7 +27,7 @@
       "id": "ide-2",
       "chapter": "ide",
       "source": "en/02-ide.md",
-      "line": 557,
+      "line": 588,
       "title": "Example 2.2",
       "files": [
         {
@@ -49,7 +49,7 @@
       "id": "ide-3",
       "chapter": "ide",
       "source": "en/02-ide.md",
-      "line": 576,
+      "line": 607,
       "title": "Example 2.3",
       "files": [
         {
@@ -71,7 +71,7 @@
       "id": "ide-4",
       "chapter": "ide",
       "source": "en/02-ide.md",
-      "line": 715,
+      "line": 746,
       "title": "A text without its closing quotation mark",
       "files": [
         {
@@ -10262,7 +10262,29 @@
       "id": "images-5",
       "chapter": "images",
       "source": "en/26-images.md",
-      "line": 155,
+      "line": 162,
+      "title": "Example 26.5",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim tiles As New SpriteSheet(CreateImage(32, 16), 8, 8)\nDim poses = {4, 5, 6, 5}\ntiles.Sequence(\"walk\", poses, 4)\ntiles.Define(\"jump\", 3, 0, 8, False)\nDim actor As Sprite2D = tiles.CreateSprite(40, 50)\nDim partner As Sprite2D = tiles.CreateSprite(80, 50)\ntiles.Play(actor, \"walk\")\ntiles.Play(partner, \"jump\")\nactor.Update(0.75)\npartner.Update(0.75)\nPrint \"walk=\" & actor.Frame & \" jump=\" & partner.Frame\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "walk=5 jump=0\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "images-6",
+      "chapter": "images",
+      "source": "en/26-images.md",
+      "line": 197,
       "title": "A sprite sharing one sheet across three poses",
       "files": [
         {
@@ -10281,11 +10303,11 @@
       "image": "img/ex-ff907f0ee97caab3.png"
     },
     {
-      "id": "images-6",
+      "id": "images-7",
       "chapter": "images",
       "source": "en/26-images.md",
-      "line": 198,
-      "title": "Example 26.6",
+      "line": 240,
+      "title": "Example 26.7",
       "files": [
         {
           "name": "main.bas",
@@ -10303,11 +10325,11 @@
       "image": ""
     },
     {
-      "id": "images-7",
+      "id": "images-8",
       "chapter": "images",
       "source": "en/26-images.md",
-      "line": 227,
-      "title": "Example 26.7",
+      "line": 269,
+      "title": "Example 26.8",
       "files": [
         {
           "name": "main.bas",
@@ -10325,10 +10347,10 @@
       "image": ""
     },
     {
-      "id": "images-8",
+      "id": "images-9",
       "chapter": "images",
       "source": "en/26-images.md",
-      "line": 260,
+      "line": 302,
       "title": "Creating and freeing images in turn",
       "files": [
         {
@@ -10347,10 +10369,10 @@
       "image": ""
     },
     {
-      "id": "images-9",
+      "id": "images-10",
       "chapter": "images",
       "source": "en/26-images.md",
-      "line": 283,
+      "line": 325,
       "title": "A path outside the assets folder",
       "files": [
         {
@@ -10369,10 +10391,10 @@
       "image": ""
     },
     {
-      "id": "images-10",
+      "id": "images-11",
       "chapter": "images",
       "source": "en/26-images.md",
-      "line": 295,
+      "line": 337,
       "title": "A picture that is not in the project",
       "files": [
         {
@@ -10391,10 +10413,10 @@
       "image": ""
     },
     {
-      "id": "images-11",
+      "id": "images-12",
       "chapter": "images",
       "source": "en/26-images.md",
-      "line": 308,
+      "line": 350,
       "title": "A freed image",
       "files": [
         {
@@ -10413,10 +10435,10 @@
       "image": ""
     },
     {
-      "id": "images-12",
+      "id": "images-13",
       "chapter": "images",
       "source": "en/26-images.md",
-      "line": 322,
+      "line": 364,
       "title": "One image too many",
       "files": [
         {
@@ -10435,10 +10457,10 @@
       "image": ""
     },
     {
-      "id": "images-13",
+      "id": "images-14",
       "chapter": "images",
       "source": "en/26-images.md",
-      "line": 359,
+      "line": 401,
       "title": "Solution 1: a checkerboard, four times",
       "files": [
         {
@@ -10457,10 +10479,10 @@
       "image": "img/ex-5c747c6f3e018d21.png"
     },
     {
-      "id": "images-14",
+      "id": "images-15",
       "chapter": "images",
       "source": "en/26-images.md",
-      "line": 386,
+      "line": 428,
       "title": "Solution 2: the ball at eight angles",
       "files": [
         {
@@ -10479,10 +10501,10 @@
       "image": "img/ex-6440dbcd9615fe09.png"
     },
     {
-      "id": "images-15",
+      "id": "images-16",
       "chapter": "images",
       "source": "en/26-images.md",
-      "line": 409,
+      "line": 451,
       "title": "Solution 3: transparent pixels",
       "files": [
         {
@@ -10501,10 +10523,10 @@
       "image": ""
     },
     {
-      "id": "images-16",
+      "id": "images-17",
       "chapter": "images",
       "source": "en/26-images.md",
-      "line": 435,
+      "line": 477,
       "title": "Solution 4: frames of a small image",
       "files": [
         {
@@ -10523,10 +10545,10 @@
       "image": ""
     },
     {
-      "id": "images-17",
+      "id": "images-18",
       "chapter": "images",
       "source": "en/26-images.md",
-      "line": 452,
+      "line": 494,
       "title": "Solution 5: frame 2, scaled",
       "files": [
         {
@@ -10746,7 +10768,29 @@
       "id": "particles-1",
       "chapter": "particles",
       "source": "en/54-particles.md",
-      "line": 28,
+      "line": 18,
+      "title": "A fire with floating sparks",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Screen 320, 180\nFor frame As Integer = 0 To 119\n    Cls &H080C19\n    Effect2D \"fire\", 160, 98, 68\n    Effect2D \"sparkles\", 160, 69, 54\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "particles-2",
+      "chapter": "particles",
+      "source": "en/54-particles.md",
+      "line": 45,
       "title": "A burst that lives a quarter of a second",
       "files": [
         {
@@ -10765,10 +10809,10 @@
       "image": ""
     },
     {
-      "id": "particles-2",
+      "id": "particles-3",
       "chapter": "particles",
       "source": "en/54-particles.md",
-      "line": 52,
+      "line": 69,
       "title": "A burst larger than the emitter",
       "files": [
         {
@@ -10787,10 +10831,10 @@
       "image": ""
     },
     {
-      "id": "particles-3",
+      "id": "particles-4",
       "chapter": "particles",
       "source": "en/54-particles.md",
-      "line": 64,
+      "line": 81,
       "title": "A steady stream",
       "files": [
         {
@@ -10809,10 +10853,10 @@
       "image": ""
     },
     {
-      "id": "particles-4",
+      "id": "particles-5",
       "chapter": "particles",
       "source": "en/54-particles.md",
-      "line": 98,
+      "line": 115,
       "title": "A fountain of sparks",
       "files": [
         {
@@ -10831,10 +10875,10 @@
       "image": "img/ex-9a06324fa5570cab.png"
     },
     {
-      "id": "particles-5",
+      "id": "particles-6",
       "chapter": "particles",
       "source": "en/54-particles.md",
-      "line": 158,
+      "line": 175,
       "title": "A gas flame, set up by hand",
       "files": [
         {
@@ -10853,10 +10897,10 @@
       "image": "img/ex-f9261762623dc350.png"
     },
     {
-      "id": "particles-6",
+      "id": "particles-7",
       "chapter": "particles",
       "source": "en/54-particles.md",
-      "line": 206,
+      "line": 223,
       "title": "A campfire from three presets",
       "files": [
         {
@@ -10875,10 +10919,10 @@
       "image": "img/ex-66f0b4a99525fe86.png"
     },
     {
-      "id": "particles-7",
+      "id": "particles-8",
       "chapter": "particles",
       "source": "en/54-particles.md",
-      "line": 236,
+      "line": 253,
       "title": "A trail behind a ship, with the camera",
       "files": [
         {
@@ -10897,10 +10941,10 @@
       "image": "img/ex-00e4b10eadc18fc3.png"
     },
     {
-      "id": "particles-8",
+      "id": "particles-9",
       "chapter": "particles",
       "source": "en/54-particles.md",
-      "line": 279,
+      "line": 296,
       "title": "Glitter from a four-frame sheet",
       "files": [
         {
@@ -10919,10 +10963,10 @@
       "image": "img/ex-696b56a52a21c6ca.png"
     },
     {
-      "id": "particles-9",
+      "id": "particles-10",
       "chapter": "particles",
       "source": "en/54-particles.md",
-      "line": 337,
+      "line": 354,
       "title": "Fireflies around a moving light",
       "files": [
         {
@@ -10941,10 +10985,10 @@
       "image": "img/ex-05c4f2cf1a7765b4.png"
     },
     {
-      "id": "particles-10",
+      "id": "particles-11",
       "chapter": "particles",
       "source": "en/54-particles.md",
-      "line": 382,
+      "line": 399,
       "title": "One ground, two modes",
       "files": [
         {
@@ -10963,10 +11007,10 @@
       "image": ""
     },
     {
-      "id": "particles-11",
+      "id": "particles-12",
       "chapter": "particles",
       "source": "en/54-particles.md",
-      "line": 407,
+      "line": 424,
       "title": "Sparks that bounce off a floor and a wall",
       "files": [
         {
@@ -10985,10 +11029,10 @@
       "image": "img/ex-cc9277ed588ca972.png"
     },
     {
-      "id": "particles-12",
+      "id": "particles-13",
       "chapter": "particles",
       "source": "en/54-particles.md",
-      "line": 444,
+      "line": 461,
       "title": "Sparks that crackle when they die",
       "files": [
         {
@@ -11007,10 +11051,10 @@
       "image": ""
     },
     {
-      "id": "particles-13",
+      "id": "particles-14",
       "chapter": "particles",
       "source": "en/54-particles.md",
-      "line": 470,
+      "line": 487,
       "title": "Fireworks from two emitters",
       "files": [
         {
@@ -11029,10 +11073,10 @@
       "image": "img/ex-5fa13c50841e08c9.png"
     },
     {
-      "id": "particles-14",
+      "id": "particles-15",
       "chapter": "particles",
       "source": "en/54-particles.md",
-      "line": 495,
+      "line": 512,
       "title": "Rain that splashes on the street",
       "files": [
         {
@@ -11051,10 +11095,10 @@
       "image": "img/ex-a62591de3f3e175d.png"
     },
     {
-      "id": "particles-15",
+      "id": "particles-16",
       "chapter": "particles",
       "source": "en/54-particles.md",
-      "line": 533,
+      "line": 550,
       "title": "The line of the error",
       "files": [
         {
@@ -11073,10 +11117,10 @@
       "image": ""
     },
     {
-      "id": "particles-16",
+      "id": "particles-17",
       "chapter": "particles",
       "source": "en/54-particles.md",
-      "line": 549,
+      "line": 566,
       "title": "The limit of 100,000 particles",
       "files": [
         {
@@ -11095,11 +11139,11 @@
       "image": ""
     },
     {
-      "id": "particles-17",
+      "id": "particles-18",
       "chapter": "particles",
       "source": "en/54-particles.md",
-      "line": 612,
-      "title": "Example 54.17",
+      "line": 629,
+      "title": "Example 54.18",
       "files": [
         {
           "name": "main.bas",
@@ -11117,10 +11161,10 @@
       "image": ""
     },
     {
-      "id": "particles-18",
+      "id": "particles-19",
       "chapter": "particles",
       "source": "en/54-particles.md",
-      "line": 666,
+      "line": 683,
       "title": "A freed emitter",
       "files": [
         {
@@ -11139,10 +11183,10 @@
       "image": ""
     },
     {
-      "id": "particles-19",
+      "id": "particles-20",
       "chapter": "particles",
       "source": "en/54-particles.md",
-      "line": 679,
+      "line": 696,
       "title": "An unknown shape",
       "files": [
         {
@@ -11161,10 +11205,10 @@
       "image": ""
     },
     {
-      "id": "particles-20",
+      "id": "particles-21",
       "chapter": "particles",
       "source": "en/54-particles.md",
-      "line": 719,
+      "line": 736,
       "title": "Solution 1: a fountain that sprays to the right",
       "files": [
         {
@@ -11183,10 +11227,10 @@
       "image": "img/ex-d0233f391ec0ff87.png"
     },
     {
-      "id": "particles-21",
+      "id": "particles-22",
       "chapter": "particles",
       "source": "en/54-particles.md",
-      "line": 740,
+      "line": 757,
       "title": "Solution 2: counting a burst",
       "files": [
         {
@@ -11205,10 +11249,10 @@
       "image": ""
     },
     {
-      "id": "particles-22",
+      "id": "particles-23",
       "chapter": "particles",
       "source": "en/54-particles.md",
-      "line": 763,
+      "line": 780,
       "title": "Solution 3: counting hits",
       "files": [
         {
@@ -18097,7 +18141,29 @@
       "id": "3d-look-6",
       "chapter": "3d-look",
       "source": "en/42-3d-look.md",
-      "line": 210,
+      "line": 192,
+      "title": "Two instances of one character",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim diver As Integer = LoadMesh(\"assets/diver.glb\")\nDim other As Integer = CopyEntity(diver)\nPositionEntity other, 2, 0, 0\nPlayAnimation diver, \"swim\"\nPlayAnimation other, \"hit\", 1, False\nDim cam As Integer = CreateCamera()\nPositionEntity cam, 1, 1, 5\nDo\n    RenderWorld cam\n    Flip\nLoop Until KeyHit(KEY_ESCAPE)\n"
+        }
+      ],
+      "mode": "no-run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "3d-look-7",
+      "chapter": "3d-look",
+      "source": "en/42-3d-look.md",
+      "line": 236,
       "title": "A sun and its light",
       "files": [
         {
@@ -18116,10 +18182,10 @@
       "image": ""
     },
     {
-      "id": "3d-look-7",
+      "id": "3d-look-8",
       "chapter": "3d-look",
       "source": "en/42-3d-look.md",
-      "line": 246,
+      "line": 272,
       "title": "A post that casts a shadow",
       "files": [
         {
@@ -18138,10 +18204,10 @@
       "image": ""
     },
     {
-      "id": "3d-look-8",
+      "id": "3d-look-9",
       "chapter": "3d-look",
       "source": "en/42-3d-look.md",
-      "line": 286,
+      "line": 312,
       "title": "A glowing orb under the sun",
       "files": [
         {
@@ -18160,10 +18226,10 @@
       "image": ""
     },
     {
-      "id": "3d-look-9",
+      "id": "3d-look-10",
       "chapter": "3d-look",
       "source": "en/42-3d-look.md",
-      "line": 324,
+      "line": 350,
       "title": "A fountain of sparks",
       "files": [
         {
@@ -18182,10 +18248,10 @@
       "image": ""
     },
     {
-      "id": "3d-look-10",
+      "id": "3d-look-11",
       "chapter": "3d-look",
       "source": "en/42-3d-look.md",
-      "line": 342,
+      "line": 368,
       "title": "A ring of stars",
       "files": [
         {
@@ -18204,10 +18270,10 @@
       "image": ""
     },
     {
-      "id": "3d-look-11",
+      "id": "3d-look-12",
       "chapter": "3d-look",
       "source": "en/42-3d-look.md",
-      "line": 361,
+      "line": 387,
       "title": "An unsupported model format",
       "files": [
         {
@@ -18226,10 +18292,10 @@
       "image": ""
     },
     {
-      "id": "3d-look-12",
+      "id": "3d-look-13",
       "chapter": "3d-look",
       "source": "en/42-3d-look.md",
-      "line": 372,
+      "line": 398,
       "title": "A model that is not in the project",
       "files": [
         {
@@ -18248,10 +18314,10 @@
       "image": ""
     },
     {
-      "id": "3d-look-13",
+      "id": "3d-look-14",
       "chapter": "3d-look",
       "source": "en/42-3d-look.md",
-      "line": 383,
+      "line": 409,
       "title": "A number for a Boolean argument",
       "files": [
         {
@@ -18270,10 +18336,10 @@
       "image": ""
     },
     {
-      "id": "3d-look-14",
+      "id": "3d-look-15",
       "chapter": "3d-look",
       "source": "en/42-3d-look.md",
-      "line": 392,
+      "line": 418,
       "title": "Shadows from an ambient light",
       "files": [
         {
@@ -18292,10 +18358,10 @@
       "image": ""
     },
     {
-      "id": "3d-look-15",
+      "id": "3d-look-16",
       "chapter": "3d-look",
       "source": "en/42-3d-look.md",
-      "line": 402,
+      "line": 428,
       "title": "A texture slot that does not exist",
       "files": [
         {
@@ -18314,10 +18380,10 @@
       "image": ""
     },
     {
-      "id": "3d-look-16",
+      "id": "3d-look-17",
       "chapter": "3d-look",
       "source": "en/42-3d-look.md",
-      "line": 437,
+      "line": 463,
       "title": "Solution 1: three roughness values",
       "files": [
         {
@@ -18336,10 +18402,10 @@
       "image": ""
     },
     {
-      "id": "3d-look-17",
+      "id": "3d-look-18",
       "chapter": "3d-look",
       "source": "en/42-3d-look.md",
-      "line": 459,
+      "line": 485,
       "title": "Solution 2: a night scene",
       "files": [
         {
@@ -18358,10 +18424,10 @@
       "image": ""
     },
     {
-      "id": "3d-look-18",
+      "id": "3d-look-19",
       "chapter": "3d-look",
       "source": "en/42-3d-look.md",
-      "line": 475,
+      "line": 501,
       "title": "Solution 3: far before near",
       "files": [
         {
@@ -19373,8 +19439,52 @@
       "id": "reference-a-22",
       "chapter": "reference-a",
       "source": "en/ref/a.md",
-      "line": 719,
+      "line": 713,
       "title": "Example A.22",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print \"name=[\" & AnimationName(CreateCube(), 0) & \"]\"\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "name=[]\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-a-23",
+      "chapter": "reference-a",
+      "source": "en/ref/a.md",
+      "line": 740,
+      "title": "Example A.23",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print AnimationPlaying(CreatePivot())\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "False\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-a-24",
+      "chapter": "reference-a",
+      "source": "en/ref/a.md",
+      "line": 773,
+      "title": "Example A.24",
       "files": [
         {
           "name": "main.bas",
@@ -19392,11 +19502,11 @@
       "image": ""
     },
     {
-      "id": "reference-a-23",
+      "id": "reference-a-25",
       "chapter": "reference-a",
       "source": "en/ref/a.md",
-      "line": 740,
-      "title": "Example A.23",
+      "line": 794,
+      "title": "Example A.25",
       "files": [
         {
           "name": "main.bas",
@@ -19414,11 +19524,11 @@
       "image": ""
     },
     {
-      "id": "reference-a-24",
+      "id": "reference-a-26",
       "chapter": "reference-a",
       "source": "en/ref/a.md",
-      "line": 782,
-      "title": "Example A.24",
+      "line": 836,
+      "title": "Example A.26",
       "files": [
         {
           "name": "main.bas",
@@ -19436,11 +19546,11 @@
       "image": ""
     },
     {
-      "id": "reference-a-25",
+      "id": "reference-a-27",
       "chapter": "reference-a",
       "source": "en/ref/a.md",
-      "line": 823,
-      "title": "Example A.25",
+      "line": 877,
+      "title": "Example A.27",
       "files": [
         {
           "name": "main.bas",
@@ -19458,11 +19568,11 @@
       "image": ""
     },
     {
-      "id": "reference-a-26",
+      "id": "reference-a-28",
       "chapter": "reference-a",
       "source": "en/ref/a.md",
-      "line": 836,
-      "title": "Example A.26",
+      "line": 890,
+      "title": "Example A.28",
       "files": [
         {
           "name": "main.bas",
@@ -19480,11 +19590,11 @@
       "image": ""
     },
     {
-      "id": "reference-a-27",
+      "id": "reference-a-29",
       "chapter": "reference-a",
       "source": "en/ref/a.md",
-      "line": 872,
-      "title": "Example A.27",
+      "line": 926,
+      "title": "Example A.29",
       "files": [
         {
           "name": "main.bas",
@@ -22101,7 +22211,7 @@
       "id": "reference-d-1",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 43,
+      "line": 44,
       "title": "Example D.1",
       "files": [
         {
@@ -22123,7 +22233,7 @@
       "id": "reference-d-2",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 64,
+      "line": 65,
       "title": "Example D.2",
       "files": [
         {
@@ -22145,7 +22255,7 @@
       "id": "reference-d-3",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 96,
+      "line": 97,
       "title": "Example D.3",
       "files": [
         {
@@ -22167,7 +22277,7 @@
       "id": "reference-d-4",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 118,
+      "line": 119,
       "title": "Example D.4",
       "files": [
         {
@@ -22189,7 +22299,7 @@
       "id": "reference-d-5",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 140,
+      "line": 141,
       "title": "Example D.5",
       "files": [
         {
@@ -22211,7 +22321,7 @@
       "id": "reference-d-6",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 162,
+      "line": 163,
       "title": "Example D.6",
       "files": [
         {
@@ -22233,7 +22343,7 @@
       "id": "reference-d-7",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 182,
+      "line": 183,
       "title": "Example D.7",
       "files": [
         {
@@ -22255,7 +22365,7 @@
       "id": "reference-d-8",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 204,
+      "line": 205,
       "title": "Example D.8",
       "files": [
         {
@@ -22277,7 +22387,7 @@
       "id": "reference-d-9",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 226,
+      "line": 227,
       "title": "Example D.9",
       "files": [
         {
@@ -22299,7 +22409,7 @@
       "id": "reference-d-10",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 249,
+      "line": 250,
       "title": "Example D.10",
       "files": [
         {
@@ -22321,7 +22431,7 @@
       "id": "reference-d-11",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 269,
+      "line": 270,
       "title": "Example D.11",
       "files": [
         {
@@ -22343,7 +22453,7 @@
       "id": "reference-d-12",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 304,
+      "line": 305,
       "title": "Example D.12",
       "files": [
         {
@@ -22365,7 +22475,7 @@
       "id": "reference-d-13",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 347,
+      "line": 348,
       "title": "Example D.13",
       "files": [
         {
@@ -22387,7 +22497,7 @@
       "id": "reference-d-14",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 392,
+      "line": 393,
       "title": "Example D.14",
       "files": [
         {
@@ -22409,7 +22519,7 @@
       "id": "reference-d-15",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 427,
+      "line": 428,
       "title": "Example D.15",
       "files": [
         {
@@ -22431,7 +22541,7 @@
       "id": "reference-d-16",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 467,
+      "line": 468,
       "title": "Example D.16",
       "files": [
         {
@@ -22453,7 +22563,7 @@
       "id": "reference-d-17",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 475,
+      "line": 476,
       "title": "A ball moving at 120 pixels a second",
       "files": [
         {
@@ -22475,7 +22585,7 @@
       "id": "reference-d-18",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 527,
+      "line": 528,
       "title": "Example D.18",
       "files": [
         {
@@ -22497,7 +22607,7 @@
       "id": "reference-d-19",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 582,
+      "line": 583,
       "title": "Example D.19",
       "files": [
         {
@@ -22519,7 +22629,7 @@
       "id": "reference-d-20",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 601,
+      "line": 602,
       "title": "Example D.20",
       "files": [
         {
@@ -22541,7 +22651,7 @@
       "id": "reference-d-21",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 618,
+      "line": 619,
       "title": "Example D.21",
       "files": [
         {
@@ -22563,7 +22673,7 @@
       "id": "reference-d-22",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 661,
+      "line": 662,
       "title": "Example D.22",
       "files": [
         {
@@ -22585,7 +22695,7 @@
       "id": "reference-d-23",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 679,
+      "line": 680,
       "title": "Example D.23",
       "files": [
         {
@@ -22607,7 +22717,7 @@
       "id": "reference-d-24",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 741,
+      "line": 742,
       "title": "Example D.24",
       "files": [
         {
@@ -22629,7 +22739,7 @@
       "id": "reference-d-25",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 784,
+      "line": 785,
       "title": "Example D.25",
       "files": [
         {
@@ -22651,7 +22761,7 @@
       "id": "reference-d-26",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 818,
+      "line": 819,
       "title": "Example D.26",
       "files": [
         {
@@ -22673,7 +22783,7 @@
       "id": "reference-d-27",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 873,
+      "line": 874,
       "title": "A house drawn with DRAW",
       "files": [
         {
@@ -22695,7 +22805,7 @@
       "id": "reference-d-28",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 912,
+      "line": 913,
       "title": "DrawImage draws a whole image",
       "files": [
         {
@@ -22717,7 +22827,7 @@
       "id": "reference-d-29",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 933,
+      "line": 934,
       "title": "Example D.29",
       "files": [
         {
@@ -22739,7 +22849,7 @@
       "id": "reference-d-30",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 942,
+      "line": 943,
       "title": "DrawImage with a size",
       "files": [
         {
@@ -22761,7 +22871,7 @@
       "id": "reference-d-31",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 981,
+      "line": 982,
       "title": "Smoke behind a house, sparks in front",
       "files": [
         {
@@ -22783,7 +22893,7 @@
       "id": "reference-d-32",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 1032,
+      "line": 1033,
       "title": "DrawSprite turns and scales a tile",
       "files": [
         {
@@ -22805,7 +22915,7 @@
       "id": "reference-d-33",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 1054,
+      "line": 1055,
       "title": "Example D.33",
       "files": [
         {
@@ -22827,7 +22937,7 @@
       "id": "reference-d-34",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 1086,
+      "line": 1087,
       "title": "Mapping a checkerboard to a sail",
       "files": [
         {
@@ -22849,7 +22959,7 @@
       "id": "reference-d-35",
       "chapter": "reference-d",
       "source": "en/ref/d.md",
-      "line": 1124,
+      "line": 1125,
       "title": "Text in two sizes",
       "files": [
         {
@@ -22871,7 +22981,73 @@
       "id": "reference-e-1",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 36,
+      "line": 44,
+      "title": "A single explosion",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Screen 640, 360\nFor frame As Integer = 0 To 89\n    Cls &H080C19\n    Effect2D \"explosion\", 320, 180, 110, frame / 60.0, &HFF702B, 1.5\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-2",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 72,
+      "title": "A floating light above a magic seal",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Screen 640, 360\nDim cam As Integer = CreateCamera(42)\nPositionEntity cam, 2, 1.6, 3.4\nLookAt cam, 0, 0.3, 0\nFor frame As Integer = 0 To 119\n    Effect3D \"spellcast\", 0, 0, 0, 1.2, frame / 60.0\n    RenderWorld cam\n    Flip\nNext\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": null,
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-3",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 143,
+      "title": "Example E.3",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Print EffectName2D(3)\nPrint EffectName3D(27)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "lightning\nforcefield\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-e-4",
+      "chapter": "reference-e",
+      "source": "en/ref/e.md",
+      "line": 176,
       "title": "Filled and outlined ellipses",
       "files": [
         {
@@ -22890,11 +23066,11 @@
       "image": "img/ex-ace320ebb9f20c92.png"
     },
     {
-      "id": "reference-e-2",
+      "id": "reference-e-5",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 76,
-      "title": "Example E.2",
+      "line": 216,
+      "title": "Example E.5",
       "files": [
         {
           "name": "main.bas",
@@ -22912,11 +23088,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-3",
+      "id": "reference-e-6",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 131,
-      "title": "Example E.3",
+      "line": 271,
+      "title": "Example E.6",
       "files": [
         {
           "name": "main.bas",
@@ -22934,11 +23110,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-4",
+      "id": "reference-e-7",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 187,
-      "title": "Example E.4",
+      "line": 327,
+      "title": "Example E.7",
       "files": [
         {
           "name": "main.bas",
@@ -22956,11 +23132,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-5",
+      "id": "reference-e-8",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 224,
-      "title": "Example E.5",
+      "line": 364,
+      "title": "Example E.8",
       "files": [
         {
           "name": "main.bas",
@@ -22978,11 +23154,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-6",
+      "id": "reference-e-9",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 236,
-      "title": "Example E.6",
+      "line": 376,
+      "title": "Example E.9",
       "files": [
         {
           "name": "main.bas",
@@ -23000,11 +23176,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-7",
+      "id": "reference-e-10",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 274,
-      "title": "Example E.7",
+      "line": 414,
+      "title": "Example E.10",
       "files": [
         {
           "name": "main.bas",
@@ -23022,11 +23198,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-8",
+      "id": "reference-e-11",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 290,
-      "title": "Example E.8",
+      "line": 430,
+      "title": "Example E.11",
       "files": [
         {
           "name": "main.bas",
@@ -23044,11 +23220,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-9",
+      "id": "reference-e-12",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 322,
-      "title": "Example E.9",
+      "line": 462,
+      "title": "Example E.12",
       "files": [
         {
           "name": "main.bas",
@@ -23066,11 +23242,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-10",
+      "id": "reference-e-13",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 362,
-      "title": "Example E.10",
+      "line": 502,
+      "title": "Example E.13",
       "files": [
         {
           "name": "main.bas",
@@ -23088,11 +23264,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-11",
+      "id": "reference-e-14",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 373,
-      "title": "Example E.11",
+      "line": 513,
+      "title": "Example E.14",
       "files": [
         {
           "name": "main.bas",
@@ -23110,11 +23286,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-12",
+      "id": "reference-e-15",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 405,
-      "title": "Example E.12",
+      "line": 545,
+      "title": "Example E.15",
       "files": [
         {
           "name": "main.bas",
@@ -23132,11 +23308,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-13",
+      "id": "reference-e-16",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 417,
-      "title": "Example E.13",
+      "line": 557,
+      "title": "Example E.16",
       "files": [
         {
           "name": "main.bas",
@@ -23154,11 +23330,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-14",
+      "id": "reference-e-17",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 455,
-      "title": "Example E.14",
+      "line": 595,
+      "title": "Example E.17",
       "files": [
         {
           "name": "main.bas",
@@ -23176,11 +23352,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-15",
+      "id": "reference-e-18",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 515,
-      "title": "Example E.15",
+      "line": 655,
+      "title": "Example E.18",
       "files": [
         {
           "name": "main.bas",
@@ -23198,11 +23374,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-16",
+      "id": "reference-e-19",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 549,
-      "title": "Example E.16",
+      "line": 689,
+      "title": "Example E.19",
       "files": [
         {
           "name": "main.bas",
@@ -23220,11 +23396,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-17",
+      "id": "reference-e-20",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 574,
-      "title": "Example E.17",
+      "line": 714,
+      "title": "Example E.20",
       "files": [
         {
           "name": "main.bas",
@@ -23242,11 +23418,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-18",
+      "id": "reference-e-21",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 630,
-      "title": "Example E.18",
+      "line": 770,
+      "title": "Example E.21",
       "files": [
         {
           "name": "main.bas",
@@ -23264,11 +23440,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-19",
+      "id": "reference-e-22",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 700,
-      "title": "Example E.19",
+      "line": 840,
+      "title": "Example E.22",
       "files": [
         {
           "name": "main.bas",
@@ -23286,11 +23462,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-20",
+      "id": "reference-e-23",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 743,
-      "title": "Example E.20",
+      "line": 883,
+      "title": "Example E.23",
       "files": [
         {
           "name": "main.bas",
@@ -23308,11 +23484,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-21",
+      "id": "reference-e-24",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 939,
-      "title": "Example E.21",
+      "line": 1079,
+      "title": "Example E.24",
       "files": [
         {
           "name": "main.bas",
@@ -23330,11 +23506,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-22",
+      "id": "reference-e-25",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 969,
-      "title": "Example E.22",
+      "line": 1109,
+      "title": "Example E.25",
       "files": [
         {
           "name": "main.bas",
@@ -23352,11 +23528,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-23",
+      "id": "reference-e-26",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 1054,
-      "title": "Example E.23",
+      "line": 1194,
+      "title": "Example E.26",
       "files": [
         {
           "name": "main.bas",
@@ -23374,11 +23550,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-24",
+      "id": "reference-e-27",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 1129,
-      "title": "Example E.24",
+      "line": 1269,
+      "title": "Example E.27",
       "files": [
         {
           "name": "main.bas",
@@ -23396,11 +23572,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-25",
+      "id": "reference-e-28",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 1214,
-      "title": "Example E.25",
+      "line": 1354,
+      "title": "Example E.28",
       "files": [
         {
           "name": "main.bas",
@@ -23418,11 +23594,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-26",
+      "id": "reference-e-29",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 1243,
-      "title": "Example E.26",
+      "line": 1385,
+      "title": "Example E.29",
       "files": [
         {
           "name": "main.bas",
@@ -23440,11 +23616,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-27",
+      "id": "reference-e-30",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 1255,
-      "title": "Example E.27",
+      "line": 1397,
+      "title": "Example E.30",
       "files": [
         {
           "name": "main.bas",
@@ -23462,11 +23638,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-28",
+      "id": "reference-e-31",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 1287,
-      "title": "Example E.28",
+      "line": 1429,
+      "title": "Example E.31",
       "files": [
         {
           "name": "main.bas",
@@ -23484,11 +23660,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-29",
+      "id": "reference-e-32",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 1325,
-      "title": "Example E.29",
+      "line": 1467,
+      "title": "Example E.32",
       "files": [
         {
           "name": "main.bas",
@@ -23506,11 +23682,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-30",
+      "id": "reference-e-33",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 1336,
-      "title": "Example E.30",
+      "line": 1478,
+      "title": "Example E.33",
       "files": [
         {
           "name": "main.bas",
@@ -23528,11 +23704,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-31",
+      "id": "reference-e-34",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 1370,
-      "title": "Example E.31",
+      "line": 1512,
+      "title": "Example E.34",
       "files": [
         {
           "name": "main.bas",
@@ -23550,11 +23726,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-32",
+      "id": "reference-e-35",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 1381,
-      "title": "Example E.32",
+      "line": 1523,
+      "title": "Example E.35",
       "files": [
         {
           "name": "main.bas",
@@ -23572,11 +23748,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-33",
+      "id": "reference-e-36",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 1409,
-      "title": "Example E.33",
+      "line": 1551,
+      "title": "Example E.36",
       "files": [
         {
           "name": "main.bas",
@@ -23594,11 +23770,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-34",
+      "id": "reference-e-37",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 1419,
-      "title": "Example E.34",
+      "line": 1561,
+      "title": "Example E.37",
       "files": [
         {
           "name": "main.bas",
@@ -23616,11 +23792,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-35",
+      "id": "reference-e-38",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 1453,
-      "title": "Example E.35",
+      "line": 1595,
+      "title": "Example E.38",
       "files": [
         {
           "name": "main.bas",
@@ -23638,11 +23814,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-36",
+      "id": "reference-e-39",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 1469,
-      "title": "Example E.36",
+      "line": 1611,
+      "title": "Example E.39",
       "files": [
         {
           "name": "main.bas",
@@ -23660,11 +23836,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-37",
+      "id": "reference-e-40",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 1502,
-      "title": "Example E.37",
+      "line": 1644,
+      "title": "Example E.40",
       "files": [
         {
           "name": "main.bas",
@@ -23682,11 +23858,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-38",
+      "id": "reference-e-41",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 1513,
-      "title": "Example E.38",
+      "line": 1655,
+      "title": "Example E.41",
       "files": [
         {
           "name": "main.bas",
@@ -23704,11 +23880,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-39",
+      "id": "reference-e-42",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 1543,
-      "title": "Example E.39",
+      "line": 1685,
+      "title": "Example E.42",
       "files": [
         {
           "name": "main.bas",
@@ -23726,11 +23902,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-40",
+      "id": "reference-e-43",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 1580,
-      "title": "Example E.40",
+      "line": 1722,
+      "title": "Example E.43",
       "files": [
         {
           "name": "main.bas",
@@ -23748,11 +23924,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-41",
+      "id": "reference-e-44",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 1614,
-      "title": "Example E.41",
+      "line": 1756,
+      "title": "Example E.44",
       "files": [
         {
           "name": "main.bas",
@@ -23770,11 +23946,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-42",
+      "id": "reference-e-45",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 1649,
-      "title": "Example E.42",
+      "line": 1791,
+      "title": "Example E.45",
       "files": [
         {
           "name": "main.bas",
@@ -23792,11 +23968,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-43",
+      "id": "reference-e-46",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 1692,
-      "title": "Example E.43",
+      "line": 1834,
+      "title": "Example E.46",
       "files": [
         {
           "name": "main.bas",
@@ -23814,11 +23990,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-44",
+      "id": "reference-e-47",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 1709,
-      "title": "Example E.44",
+      "line": 1851,
+      "title": "Example E.47",
       "files": [
         {
           "name": "main.bas",
@@ -23836,11 +24012,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-45",
+      "id": "reference-e-48",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 1736,
-      "title": "Example E.45",
+      "line": 1878,
+      "title": "Example E.48",
       "files": [
         {
           "name": "main.bas",
@@ -23858,11 +24034,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-46",
+      "id": "reference-e-49",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 1770,
-      "title": "Example E.46",
+      "line": 1912,
+      "title": "Example E.49",
       "files": [
         {
           "name": "main.bas",
@@ -23880,11 +24056,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-47",
+      "id": "reference-e-50",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 1783,
-      "title": "Example E.47",
+      "line": 1925,
+      "title": "Example E.50",
       "files": [
         {
           "name": "main.bas",
@@ -23902,11 +24078,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-48",
+      "id": "reference-e-51",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 1810,
-      "title": "Example E.48",
+      "line": 1952,
+      "title": "Example E.51",
       "files": [
         {
           "name": "main.bas",
@@ -23924,11 +24100,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-49",
+      "id": "reference-e-52",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 1842,
-      "title": "Example E.49",
+      "line": 1984,
+      "title": "Example E.52",
       "files": [
         {
           "name": "main.bas",
@@ -23946,11 +24122,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-50",
+      "id": "reference-e-53",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 1872,
-      "title": "Example E.50",
+      "line": 2014,
+      "title": "Example E.53",
       "files": [
         {
           "name": "main.bas",
@@ -23968,11 +24144,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-51",
+      "id": "reference-e-54",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 1917,
-      "title": "Example E.51",
+      "line": 2059,
+      "title": "Example E.54",
       "files": [
         {
           "name": "main.bas",
@@ -23990,11 +24166,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-52",
+      "id": "reference-e-55",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 1962,
-      "title": "Example E.52",
+      "line": 2104,
+      "title": "Example E.55",
       "files": [
         {
           "name": "main.bas",
@@ -24012,11 +24188,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-53",
+      "id": "reference-e-56",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 2003,
-      "title": "Example E.53",
+      "line": 2145,
+      "title": "Example E.56",
       "files": [
         {
           "name": "main.bas",
@@ -24034,11 +24210,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-54",
+      "id": "reference-e-57",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 2045,
-      "title": "Example E.54",
+      "line": 2187,
+      "title": "Example E.57",
       "files": [
         {
           "name": "main.bas",
@@ -24056,11 +24232,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-55",
+      "id": "reference-e-58",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 2087,
-      "title": "Example E.55",
+      "line": 2229,
+      "title": "Example E.58",
       "files": [
         {
           "name": "main.bas",
@@ -24078,11 +24254,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-56",
+      "id": "reference-e-59",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 2131,
-      "title": "Example E.56",
+      "line": 2273,
+      "title": "Example E.59",
       "files": [
         {
           "name": "main.bas",
@@ -24100,11 +24276,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-57",
+      "id": "reference-e-60",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 2142,
-      "title": "Example E.57",
+      "line": 2284,
+      "title": "Example E.60",
       "files": [
         {
           "name": "main.bas",
@@ -24122,11 +24298,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-58",
+      "id": "reference-e-61",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 2191,
-      "title": "Example E.58",
+      "line": 2333,
+      "title": "Example E.61",
       "files": [
         {
           "name": "main.bas",
@@ -24144,11 +24320,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-59",
+      "id": "reference-e-62",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 2239,
-      "title": "Example E.59",
+      "line": 2381,
+      "title": "Example E.62",
       "files": [
         {
           "name": "main.bas",
@@ -24166,11 +24342,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-60",
+      "id": "reference-e-63",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 2267,
-      "title": "Example E.60",
+      "line": 2409,
+      "title": "Example E.63",
       "files": [
         {
           "name": "main.bas",
@@ -24188,11 +24364,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-61",
+      "id": "reference-e-64",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 2319,
-      "title": "Example E.61",
+      "line": 2461,
+      "title": "Example E.64",
       "files": [
         {
           "name": "main.bas",
@@ -24210,11 +24386,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-62",
+      "id": "reference-e-65",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 2363,
-      "title": "Example E.62",
+      "line": 2505,
+      "title": "Example E.65",
       "files": [
         {
           "name": "main.bas",
@@ -24232,11 +24408,11 @@
       "image": ""
     },
     {
-      "id": "reference-e-63",
+      "id": "reference-e-66",
       "chapter": "reference-e",
       "source": "en/ref/e.md",
-      "line": 2408,
-      "title": "Example E.63",
+      "line": 2550,
+      "title": "Example E.66",
       "files": [
         {
           "name": "main.bas",
@@ -25115,7 +25291,7 @@
       "id": "reference-g-8",
       "chapter": "reference-g",
       "source": "en/ref/g.md",
-      "line": 290,
+      "line": 301,
       "title": "Example G.8",
       "files": [
         {
@@ -28503,7 +28679,7 @@
       "id": "reference-m-17",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 916,
+      "line": 921,
       "title": "Example M.17",
       "files": [
         {
@@ -28525,7 +28701,7 @@
       "id": "reference-m-18",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 946,
+      "line": 960,
       "title": "Example M.18",
       "files": [
         {
@@ -28547,7 +28723,7 @@
       "id": "reference-m-19",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 973,
+      "line": 987,
       "title": "Example M.19",
       "files": [
         {
@@ -28569,7 +28745,7 @@
       "id": "reference-m-20",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1008,
+      "line": 1022,
       "title": "Example M.20",
       "files": [
         {
@@ -28591,7 +28767,7 @@
       "id": "reference-m-21",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1043,
+      "line": 1057,
       "title": "Example M.21",
       "files": [
         {
@@ -28613,7 +28789,7 @@
       "id": "reference-m-22",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1052,
+      "line": 1066,
       "title": "Example M.22",
       "files": [
         {
@@ -28635,7 +28811,7 @@
       "id": "reference-m-23",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1081,
+      "line": 1095,
       "title": "Example M.23",
       "files": [
         {
@@ -28657,7 +28833,7 @@
       "id": "reference-m-24",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1120,
+      "line": 1134,
       "title": "Example M.24",
       "files": [
         {
@@ -28679,7 +28855,7 @@
       "id": "reference-m-25",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1131,
+      "line": 1145,
       "title": "Example M.25",
       "files": [
         {
@@ -28701,7 +28877,7 @@
       "id": "reference-m-26",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1157,
+      "line": 1171,
       "title": "Example M.26",
       "files": [
         {
@@ -28723,7 +28899,7 @@
       "id": "reference-m-27",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1190,
+      "line": 1204,
       "title": "Example M.27",
       "files": [
         {
@@ -28745,7 +28921,7 @@
       "id": "reference-m-28",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1223,
+      "line": 1237,
       "title": "Example M.28",
       "files": [
         {
@@ -28767,7 +28943,7 @@
       "id": "reference-m-29",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1266,
+      "line": 1280,
       "title": "Example M.29",
       "files": [
         {
@@ -28789,7 +28965,7 @@
       "id": "reference-m-30",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1279,
+      "line": 1293,
       "title": "Example M.30",
       "files": [
         {
@@ -28811,7 +28987,7 @@
       "id": "reference-m-31",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1286,
+      "line": 1300,
       "title": "Example M.31",
       "files": [
         {
@@ -28833,7 +29009,7 @@
       "id": "reference-m-32",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1324,
+      "line": 1338,
       "title": "Example M.32",
       "files": [
         {
@@ -28855,7 +29031,7 @@
       "id": "reference-m-33",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1356,
+      "line": 1370,
       "title": "Example M.33",
       "files": [
         {
@@ -28877,7 +29053,7 @@
       "id": "reference-m-34",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1393,
+      "line": 1407,
       "title": "Example M.34",
       "files": [
         {
@@ -28899,7 +29075,7 @@
       "id": "reference-m-35",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1438,
+      "line": 1452,
       "title": "Example M.35",
       "files": [
         {
@@ -28921,7 +29097,7 @@
       "id": "reference-m-36",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1452,
+      "line": 1466,
       "title": "Example M.36",
       "files": [
         {
@@ -28943,7 +29119,7 @@
       "id": "reference-m-37",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1481,
+      "line": 1495,
       "title": "Example M.37",
       "files": [
         {
@@ -28965,7 +29141,7 @@
       "id": "reference-m-38",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1510,
+      "line": 1524,
       "title": "Example M.38",
       "files": [
         {
@@ -28987,7 +29163,7 @@
       "id": "reference-m-39",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1542,
+      "line": 1556,
       "title": "Example M.39",
       "files": [
         {
@@ -29009,7 +29185,7 @@
       "id": "reference-m-40",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1582,
+      "line": 1596,
       "title": "Example M.40",
       "files": [
         {
@@ -29031,7 +29207,7 @@
       "id": "reference-m-41",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1615,
+      "line": 1629,
       "title": "Example M.41",
       "files": [
         {
@@ -29053,7 +29229,7 @@
       "id": "reference-m-42",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1648,
+      "line": 1662,
       "title": "Example M.42",
       "files": [
         {
@@ -29075,7 +29251,7 @@
       "id": "reference-m-43",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1683,
+      "line": 1697,
       "title": "Example M.43",
       "files": [
         {
@@ -29097,7 +29273,7 @@
       "id": "reference-m-44",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1717,
+      "line": 1731,
       "title": "Example M.44",
       "files": [
         {
@@ -29119,7 +29295,7 @@
       "id": "reference-m-45",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1754,
+      "line": 1768,
       "title": "Example M.45",
       "files": [
         {
@@ -29141,7 +29317,7 @@
       "id": "reference-m-46",
       "chapter": "reference-m",
       "source": "en/ref/m.md",
-      "line": 1806,
+      "line": 1820,
       "title": "Example M.46",
       "files": [
         {
@@ -30681,8 +30857,30 @@
       "id": "reference-p-36",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 1589,
+      "line": 1586,
       "title": "Example P.36",
+      "files": [
+        {
+          "name": "main.bas",
+          "text": "Dim prop As Integer = CreateCube()\nPlayAnimation prop, \"idle\"\nPrint AnimationPlaying(prop)\n"
+        }
+      ],
+      "mode": "run",
+      "stdin": "",
+      "keys": "",
+      "hold": [],
+      "frames": 0,
+      "output": "False\n",
+      "error": "",
+      "runtimeError": 0,
+      "image": ""
+    },
+    {
+      "id": "reference-p-37",
+      "chapter": "reference-p",
+      "source": "en/ref/p.md",
+      "line": 1623,
+      "title": "Example P.37",
       "files": [
         {
           "name": "main.bas",
@@ -30700,11 +30898,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-37",
+      "id": "reference-p-38",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 1620,
-      "title": "Example P.37",
+      "line": 1654,
+      "title": "Example P.38",
       "files": [
         {
           "name": "main.bas",
@@ -30722,11 +30920,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-38",
+      "id": "reference-p-39",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 1658,
-      "title": "Example P.38",
+      "line": 1692,
+      "title": "Example P.39",
       "files": [
         {
           "name": "main.bas",
@@ -30744,11 +30942,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-39",
+      "id": "reference-p-40",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 1670,
-      "title": "Example P.39",
+      "line": 1704,
+      "title": "Example P.40",
       "files": [
         {
           "name": "main.bas",
@@ -30766,10 +30964,10 @@
       "image": ""
     },
     {
-      "id": "reference-p-40",
+      "id": "reference-p-41",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 1705,
+      "line": 1739,
       "title": "A triangle outline",
       "files": [
         {
@@ -30788,11 +30986,11 @@
       "image": "img/ex-13b17477485eec32.png"
     },
     {
-      "id": "reference-p-41",
+      "id": "reference-p-42",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 1743,
-      "title": "Example P.41",
+      "line": 1777,
+      "title": "Example P.42",
       "files": [
         {
           "name": "main.bas",
@@ -30810,11 +31008,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-42",
+      "id": "reference-p-43",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 1788,
-      "title": "Example P.42",
+      "line": 1822,
+      "title": "Example P.43",
       "files": [
         {
           "name": "main.bas",
@@ -30832,11 +31030,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-43",
+      "id": "reference-p-44",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 1812,
-      "title": "Example P.43",
+      "line": 1846,
+      "title": "Example P.44",
       "files": [
         {
           "name": "main.bas",
@@ -30854,10 +31052,10 @@
       "image": ""
     },
     {
-      "id": "reference-p-44",
+      "id": "reference-p-45",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 1866,
+      "line": 1900,
       "title": "A colour square drawn pixel by pixel",
       "files": [
         {
@@ -30876,11 +31074,11 @@
       "image": "img/ex-9ef121a19029688c.png"
     },
     {
-      "id": "reference-p-45",
+      "id": "reference-p-46",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 1943,
-      "title": "Example P.45",
+      "line": 1977,
+      "title": "Example P.46",
       "files": [
         {
           "name": "main.bas",
@@ -30898,11 +31096,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-46",
+      "id": "reference-p-47",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 1958,
-      "title": "Example P.46",
+      "line": 1992,
+      "title": "Example P.47",
       "files": [
         {
           "name": "main.bas",
@@ -30920,11 +31118,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-47",
+      "id": "reference-p-48",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 1980,
-      "title": "Example P.47",
+      "line": 2014,
+      "title": "Example P.48",
       "files": [
         {
           "name": "main.bas",
@@ -30942,11 +31140,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-48",
+      "id": "reference-p-49",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 1993,
-      "title": "Example P.48",
+      "line": 2027,
+      "title": "Example P.49",
       "files": [
         {
           "name": "main.bas",
@@ -30964,11 +31162,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-49",
+      "id": "reference-p-50",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 2004,
-      "title": "Example P.49",
+      "line": 2038,
+      "title": "Example P.50",
       "files": [
         {
           "name": "main.bas",
@@ -30986,11 +31184,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-50",
+      "id": "reference-p-51",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 2013,
-      "title": "Example P.50",
+      "line": 2047,
+      "title": "Example P.51",
       "files": [
         {
           "name": "main.bas",
@@ -31008,11 +31206,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-51",
+      "id": "reference-p-52",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 2057,
-      "title": "Example P.51",
+      "line": 2091,
+      "title": "Example P.52",
       "files": [
         {
           "name": "main.bas",
@@ -31030,11 +31228,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-52",
+      "id": "reference-p-53",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 2074,
-      "title": "Example P.52",
+      "line": 2108,
+      "title": "Example P.53",
       "files": [
         {
           "name": "main.bas",
@@ -31052,11 +31250,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-53",
+      "id": "reference-p-54",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 2099,
-      "title": "Example P.53",
+      "line": 2133,
+      "title": "Example P.54",
       "files": [
         {
           "name": "main.bas",
@@ -31074,11 +31272,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-54",
+      "id": "reference-p-55",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 2149,
-      "title": "Example P.54",
+      "line": 2183,
+      "title": "Example P.55",
       "files": [
         {
           "name": "main.bas",
@@ -31096,11 +31294,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-55",
+      "id": "reference-p-56",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 2175,
-      "title": "Example P.55",
+      "line": 2209,
+      "title": "Example P.56",
       "files": [
         {
           "name": "main.bas",
@@ -31118,11 +31316,11 @@
       "image": ""
     },
     {
-      "id": "reference-p-56",
+      "id": "reference-p-57",
       "chapter": "reference-p",
       "source": "en/ref/p.md",
-      "line": 2213,
-      "title": "Example P.56",
+      "line": 2247,
+      "title": "Example P.57",
       "files": [
         {
           "name": "main.bas",
@@ -31583,7 +31781,7 @@
       "id": "reference-r-11",
       "chapter": "reference-r",
       "source": "en/ref/r.md",
-      "line": 361,
+      "line": 362,
       "title": "Example R.11",
       "files": [
         {
@@ -31605,7 +31803,7 @@
       "id": "reference-r-12",
       "chapter": "reference-r",
       "source": "en/ref/r.md",
-      "line": 408,
+      "line": 409,
       "title": "Example R.12",
       "files": [
         {
@@ -31627,7 +31825,7 @@
       "id": "reference-r-13",
       "chapter": "reference-r",
       "source": "en/ref/r.md",
-      "line": 426,
+      "line": 427,
       "title": "Example R.13",
       "files": [
         {
@@ -31649,7 +31847,7 @@
       "id": "reference-r-14",
       "chapter": "reference-r",
       "source": "en/ref/r.md",
-      "line": 465,
+      "line": 466,
       "title": "Example R.14",
       "files": [
         {
@@ -31671,7 +31869,7 @@
       "id": "reference-r-15",
       "chapter": "reference-r",
       "source": "en/ref/r.md",
-      "line": 478,
+      "line": 479,
       "title": "Example R.15",
       "files": [
         {
@@ -31693,7 +31891,7 @@
       "id": "reference-r-16",
       "chapter": "reference-r",
       "source": "en/ref/r.md",
-      "line": 510,
+      "line": 511,
       "title": "Example R.16",
       "files": [
         {
@@ -31715,7 +31913,7 @@
       "id": "reference-r-17",
       "chapter": "reference-r",
       "source": "en/ref/r.md",
-      "line": 548,
+      "line": 549,
       "title": "Example R.17",
       "files": [
         {
@@ -31737,7 +31935,7 @@
       "id": "reference-r-18",
       "chapter": "reference-r",
       "source": "en/ref/r.md",
-      "line": 558,
+      "line": 559,
       "title": "Example R.18",
       "files": [
         {
@@ -31759,7 +31957,7 @@
       "id": "reference-r-19",
       "chapter": "reference-r",
       "source": "en/ref/r.md",
-      "line": 591,
+      "line": 592,
       "title": "Example R.19",
       "files": [
         {
@@ -31781,7 +31979,7 @@
       "id": "reference-r-20",
       "chapter": "reference-r",
       "source": "en/ref/r.md",
-      "line": 638,
+      "line": 639,
       "title": "Example R.20",
       "files": [
         {
@@ -31803,7 +32001,7 @@
       "id": "reference-r-21",
       "chapter": "reference-r",
       "source": "en/ref/r.md",
-      "line": 671,
+      "line": 672,
       "title": "Example R.21",
       "files": [
         {
@@ -31825,7 +32023,7 @@
       "id": "reference-r-22",
       "chapter": "reference-r",
       "source": "en/ref/r.md",
-      "line": 707,
+      "line": 708,
       "title": "Example R.22",
       "files": [
         {
@@ -31847,7 +32045,7 @@
       "id": "reference-r-23",
       "chapter": "reference-r",
       "source": "en/ref/r.md",
-      "line": 743,
+      "line": 744,
       "title": "Example R.23",
       "files": [
         {
@@ -31869,7 +32067,7 @@
       "id": "reference-r-24",
       "chapter": "reference-r",
       "source": "en/ref/r.md",
-      "line": 774,
+      "line": 775,
       "title": "Example R.24",
       "files": [
         {
@@ -31891,7 +32089,7 @@
       "id": "reference-r-25",
       "chapter": "reference-r",
       "source": "en/ref/r.md",
-      "line": 813,
+      "line": 814,
       "title": "Example R.25",
       "files": [
         {
@@ -31913,7 +32111,7 @@
       "id": "reference-r-26",
       "chapter": "reference-r",
       "source": "en/ref/r.md",
-      "line": 851,
+      "line": 852,
       "title": "Example R.26",
       "files": [
         {
@@ -34025,7 +34223,7 @@
       "id": "reference-s-96",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3028,
+      "line": 3049,
       "title": "Example S.96",
       "files": [
         {
@@ -34047,7 +34245,7 @@
       "id": "reference-s-97",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3038,
+      "line": 3059,
       "title": "Example S.97",
       "files": [
         {
@@ -34069,7 +34267,7 @@
       "id": "reference-s-98",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3072,
+      "line": 3136,
       "title": "Example S.98",
       "files": [
         {
@@ -34091,7 +34289,7 @@
       "id": "reference-s-99",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3114,
+      "line": 3178,
       "title": "Example S.99",
       "files": [
         {
@@ -34113,7 +34311,7 @@
       "id": "reference-s-100",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3147,
+      "line": 3211,
       "title": "Example S.100",
       "files": [
         {
@@ -34135,7 +34333,7 @@
       "id": "reference-s-101",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3181,
+      "line": 3245,
       "title": "Example S.101",
       "files": [
         {
@@ -34157,7 +34355,7 @@
       "id": "reference-s-102",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3215,
+      "line": 3279,
       "title": "Example S.102",
       "files": [
         {
@@ -34179,7 +34377,7 @@
       "id": "reference-s-103",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3252,
+      "line": 3316,
       "title": "Example S.103",
       "files": [
         {
@@ -34201,7 +34399,7 @@
       "id": "reference-s-104",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3264,
+      "line": 3328,
       "title": "Example S.104",
       "files": [
         {
@@ -34223,7 +34421,7 @@
       "id": "reference-s-105",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3298,
+      "line": 3362,
       "title": "Example S.105",
       "files": [
         {
@@ -34245,7 +34443,7 @@
       "id": "reference-s-106",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3337,
+      "line": 3401,
       "title": "Example S.106",
       "files": [
         {
@@ -34267,7 +34465,7 @@
       "id": "reference-s-107",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3371,
+      "line": 3435,
       "title": "Example S.107",
       "files": [
         {
@@ -34289,7 +34487,7 @@
       "id": "reference-s-108",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3407,
+      "line": 3471,
       "title": "Example S.108",
       "files": [
         {
@@ -34311,7 +34509,7 @@
       "id": "reference-s-109",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3449,
+      "line": 3513,
       "title": "Example S.109",
       "files": [
         {
@@ -34333,7 +34531,7 @@
       "id": "reference-s-110",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3482,
+      "line": 3546,
       "title": "Example S.110",
       "files": [
         {
@@ -34355,7 +34553,7 @@
       "id": "reference-s-111",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3524,
+      "line": 3588,
       "title": "Example S.111",
       "files": [
         {
@@ -34377,7 +34575,7 @@
       "id": "reference-s-112",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3577,
+      "line": 3641,
       "title": "Example S.112",
       "files": [
         {
@@ -34399,7 +34597,7 @@
       "id": "reference-s-113",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3620,
+      "line": 3684,
       "title": "Example S.113",
       "files": [
         {
@@ -34421,7 +34619,7 @@
       "id": "reference-s-114",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3653,
+      "line": 3717,
       "title": "Example S.114",
       "files": [
         {
@@ -34443,7 +34641,7 @@
       "id": "reference-s-115",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3685,
+      "line": 3749,
       "title": "Example S.115",
       "files": [
         {
@@ -34465,7 +34663,7 @@
       "id": "reference-s-116",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3696,
+      "line": 3760,
       "title": "Example S.116",
       "files": [
         {
@@ -34487,7 +34685,7 @@
       "id": "reference-s-117",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3727,
+      "line": 3791,
       "title": "Example S.117",
       "files": [
         {
@@ -34509,7 +34707,7 @@
       "id": "reference-s-118",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3760,
+      "line": 3824,
       "title": "Example S.118",
       "files": [
         {
@@ -34531,7 +34729,7 @@
       "id": "reference-s-119",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3775,
+      "line": 3839,
       "title": "Example S.119",
       "files": [
         {
@@ -34553,7 +34751,7 @@
       "id": "reference-s-120",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3821,
+      "line": 3885,
       "title": "Example S.120",
       "files": [
         {
@@ -34575,7 +34773,7 @@
       "id": "reference-s-121",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3870,
+      "line": 3934,
       "title": "Example S.121",
       "files": [
         {
@@ -34597,7 +34795,7 @@
       "id": "reference-s-122",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3911,
+      "line": 3975,
       "title": "Example S.122",
       "files": [
         {
@@ -34619,7 +34817,7 @@
       "id": "reference-s-123",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3926,
+      "line": 3990,
       "title": "Example S.123",
       "files": [
         {
@@ -34641,7 +34839,7 @@
       "id": "reference-s-124",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3958,
+      "line": 4022,
       "title": "Example S.124",
       "files": [
         {
@@ -34663,7 +34861,7 @@
       "id": "reference-s-125",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 3990,
+      "line": 4054,
       "title": "Example S.125",
       "files": [
         {
@@ -34685,7 +34883,7 @@
       "id": "reference-s-126",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 4021,
+      "line": 4085,
       "title": "Example S.126",
       "files": [
         {
@@ -34707,7 +34905,7 @@
       "id": "reference-s-127",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 4054,
+      "line": 4118,
       "title": "Example S.127",
       "files": [
         {
@@ -34729,7 +34927,7 @@
       "id": "reference-s-128",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 4083,
+      "line": 4147,
       "title": "Example S.128",
       "files": [
         {
@@ -34751,7 +34949,7 @@
       "id": "reference-s-129",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 4111,
+      "line": 4175,
       "title": "Example S.129",
       "files": [
         {
@@ -34773,7 +34971,7 @@
       "id": "reference-s-130",
       "chapter": "reference-s",
       "source": "en/ref/s.md",
-      "line": 4134,
+      "line": 4198,
       "title": "Example S.130",
       "files": [
         {

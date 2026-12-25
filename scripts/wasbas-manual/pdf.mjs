@@ -7,8 +7,10 @@
 //      the index;
 //   4. apply the plan in the page (pageApply) and print again.
 // It stops when a print confirms the plan it was made with (at most three prints) and fails otherwise. The final
-// PDF is checked: outline present, 1-2000 pages, every font embedded, metadata title = toc.json title. Page
+// PDF is packed losslessly and checked: outline present, 1-2000 pages, every font embedded, metadata title = toc.json title. Page
 // numbers are the viewer's page numbers from the cover on (H-8).
+import {isDeepStrictEqual} from 'node:util';
+import {PDFDocument, ParseSpeeds} from 'pdf-lib';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import {launchChrome} from './chrome.mjs';
 import {formatLocators, pageShifter, planPages, zipOutline} from './pages.mjs';
@@ -43,7 +45,8 @@ async function destPage(doc, dest) {
 //   - numPages;
 //   - the outline flattened in document order ({title, page});
 //   - the page of every named destination among anchors;
-//   - every link annotation to a named destination ({page, anchor}).
+//   - every link annotation to a named destination ({page, anchor});
+//   - all named destinations and tagging flags for comparison after compression.
 async function measure(bytes, anchors) {
   const doc = await openPdf(bytes);
   try {
@@ -70,7 +73,7 @@ async function measure(bytes, anchors) {
       }
       page.cleanup();
     }
-    return {numPages: doc.numPages, outline, dests, links};
+    return {numPages: doc.numPages, outline, dests, links, named, markInfo: await doc.getMarkInfo()};
   } finally {
     await doc.loadingTask.destroy();
   }
@@ -186,6 +189,24 @@ function baseFontNames(bytes) {
   return [...names].sort();
 }
 
+// Chrome leaves hundreds of thousands of accessibility and navigation objects in
+// plain text. Pack them into compressed PDF object streams without re-encoding
+// page content, fonts or images. Keep the original if packing would not help.
+export async function compressPdf(bytes) {
+  const doc = await PDFDocument.load(bytes, {
+    updateMetadata: false,
+    throwOnInvalidObject: true,
+    parseSpeed: ParseSpeeds.Fastest,
+  });
+  const packed = await doc.save({
+    useObjectStreams: true,
+    addDefaultPage: false,
+    updateFieldAppearances: false,
+    objectsPerTick: Infinity,
+  });
+  return packed.length < bytes.length ? Buffer.from(packed) : bytes;
+}
+
 // renderPdf(ctx) writes ctx.outputs 'wasbas-handbook.pdf' and returns {pages, bytes}.
 export async function renderPdf(ctx) {
   const book = buildPrintHtml(ctx);
@@ -218,11 +239,16 @@ export async function renderPdf(ctx) {
     if (book.indexAnchors.length > 0 && final.measured.links.length === 0) {
       ctx.log('pdf: the PDF has no links to named destinations; the index lists the entry pages only');
     }
-    const checked = await verify(final.bytes, book.title);
+    const bytes = await compressPdf(final.bytes);
+    ctx.log('pdf: lossless compression: ' + final.bytes.length + ' -> ' + bytes.length + ' bytes');
+    if (bytes !== final.bytes && !isDeepStrictEqual(await measure(bytes, book.indexAnchors), final.measured)) {
+      throw new Error('pdf: compression changed the page count, outline, destinations, links or tagging flags');
+    }
+    const checked = await verify(bytes, book.title);
     ctx.log('pdf: ' + checked.fonts + ' fonts embedded (' + checked.type3 + ' as Type 3): ' + (baseFontNames(final.bytes).join(', ') || 'no BaseFont names'));
     if (page.errors.length) throw new Error('pdf: the print page threw: ' + page.errors[0]);
-    ctx.outputs.set('wasbas-handbook.pdf', final.bytes);
-    return {pages: final.measured.numPages, bytes: final.bytes.length};
+    ctx.outputs.set('wasbas-handbook.pdf', bytes);
+    return {pages: final.measured.numPages, bytes: bytes.length};
   } finally {
     if (browser) await browser.close();
     await server.close();

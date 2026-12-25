@@ -45,12 +45,12 @@ func presentationStudioRoute(w http.ResponseWriter, r *http.Request) bool {
 	return false
 }
 
-func checkPresentationStudio(t *testing.T, browser *rod.Browser, url, report string) {
+func checkPresentationStudio(t *testing.T, browser *rod.Browser, url, report string, effects, sounds int) {
 	page := browser.MustPage(url + "/studio").Timeout(5 * time.Minute)
 	defer page.Close()
 	page.MustSetViewport(1366, 768, 1, false)
 	page.MustWaitLoad()
-	page.MustWait(`()=>document.querySelectorAll('[data-presentation]').length===92`)
+	page.MustWait(`n=>document.querySelectorAll('[data-presentation]').length===n`, effects+sounds)
 	page.MustElement(`[data-asset-kind]`).MustSelect("Effects")
 	page.MustElement(`[data-presentation="forest-rain"]`).MustClick()
 	page.MustWait(`()=>document.querySelector('[data-fx-stage] canvas')&&document.querySelector('[data-fx-status]').textContent!=='Loading…'`)
@@ -87,12 +87,38 @@ func checkPresentationStudio(t *testing.T, browser *rod.Browser, url, report str
 			page.MustElement(`[data-fx-play]`).MustClick()
 		}
 	}
+	page.MustElement(`[data-select-presentation="teleport"]`).MustClick()
 	page.MustElement(`[data-asset-kind]`).MustSelect("Sounds")
+	page.MustWait(`n=>document.querySelectorAll('[data-presentation]').length===n`, sounds)
+	if page.MustElement(`[data-select-presentation="teleport"]`).MustProperty("checked").Bool() {
+		t.Fatal("effect selection also marked the identically named sound")
+	}
+	page.MustElement(`[data-select-presentation="respawn"]`).MustClick()
+	page.MustElement(`[data-presentation="respawn"]`).MustClick()
+	if !page.MustEval(`()=>window.state.selectedPresentation.sounds.some(s=>s.sound==='respawn'&&s.event==='respawn')&&document.querySelector('[data-fx-parameters] select').value==='respawn'`).Bool() {
+		t.Fatal("respawn sound should default to the respawn event")
+	}
+	page.MustElement(`[data-asset-category]`).MustSelect("Sounds · Interface")
+	if !page.MustEval(`()=>{const rows=[...document.querySelectorAll('[data-presentation]')];return rows.length===21&&rows.every(row=>row.dataset.presentation.startsWith('ui-'))}`).Bool() {
+		t.Fatal("interface category did not isolate all 21 UI sounds")
+	}
+	page.MustElement(`[data-asset-search]`).MustInput("ui-confirm")
+	page.MustWait(`()=>document.querySelectorAll('[data-presentation]').length===1`)
+	page.MustElement(`[data-select-presentation="ui-confirm"]`).MustClick()
+	page.MustElement(`[data-presentation="ui-confirm"]`).MustClick()
+	page.MustElement(`[data-fx-play]`).MustClick()
+	page.MustWait(`()=>document.querySelector('audio').readyState>=2`)
+	if !page.MustEval(`()=>window.state.selectedPresentation.sounds.some(s=>s.sound==='ui-confirm'&&s.event==='ui')&&document.querySelector('[data-fx-status]').textContent.includes(' ms')`).Bool() {
+		t.Fatal("UI sound binding or duration missing")
+	}
+	page.MustEval(`()=>{const search=document.querySelector('[data-asset-search]');search.value='';search.dispatchEvent(new Event('input'))}`)
+	page.MustElement(`[data-asset-category]`).MustSelect("All categories")
+	page.MustElement(`[data-select-presentation="bow-shot"]`).MustClick()
 	page.MustElement(`[data-select-presentation="rifle"]`).MustClick()
 	page.MustElement(`[data-presentation="rifle"]`).MustClick()
 	page.MustElement(`[data-fx-play]`).MustClick()
 	page.MustWait(`()=>document.querySelector('audio').readyState>=2`)
-	if !page.MustEval(`()=>window.state.selectedPresentation.environment==='forest-rain'&&window.state.selectedPresentation.sounds.some(s=>s.sound==='rifle'&&s.event==='shot')`).Bool() {
+	if !page.MustEval(`()=>window.state.selectedPresentation.environment==='forest-rain'&&['rifle','bow-shot'].every(id=>window.state.selectedPresentation.sounds.some(s=>s.sound===id&&s.event==='shot'))`).Bool() {
 		t.Fatal("studio selection lost")
 	}
 	page.MustEval(`()=>{window.previousAudio=document.querySelector('audio')}`)
@@ -104,6 +130,19 @@ func checkPresentationStudio(t *testing.T, browser *rod.Browser, url, report str
 	page.MustScreenshot(filepath.Join(report, "studio-touch.png"))
 	if !page.MustEval(`()=>document.documentElement.scrollWidth<=innerWidth`).Bool() {
 		t.Fatal("studio horizontal overflow")
+	}
+	if !page.MustEval(`() => {
+		const ids = [...document.querySelectorAll('[data-select-presentation]:not(:checked)')].map(e=>e.dataset.selectPresentation);
+		const pick = id => document.querySelector('[data-select-presentation="'+id+'"]').click();
+		for (const id of ids.slice(0,40-window.state.selectedPresentation.sounds.length)) pick(id);
+		const snapshot = GameMakerStudioAssets.selectionSnapshot(window.state);
+		if (snapshot.presentation.sounds.length !== 40) return false;
+		pick('ui-drop');
+		return window.state.selectedPresentation.sounds.length === 40 &&
+		    !document.querySelector('[data-select-presentation="ui-drop"]').checked &&
+		    window.errors.pop() === 'Select up to 40 sounds.';
+	}`).Bool() {
+		t.Fatal("sound selection exceeded its limit or lost stored bindings")
 	}
 	page.MustEval(`()=>window.state.assetBrowserCleanup()`)
 	if e := page.MustEval(`()=>JSON.stringify(window.errors)`).String(); e != "[]" {

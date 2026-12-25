@@ -681,7 +681,7 @@
 
         const BUILDERS = {
             text: textField, number: numberField, switch: switchField, choice: choiceField, 'select-index': choiceField,
-            segment: segmentField, items: itemsField, table: editors.table, series: seriesField, color: editors.color,
+            segment: segmentField, items: itemsField, table: editors.table, series: seriesField, color: editors.color, icon: editors.icon,
             date: pickerField, time: pickerField, file: fileField, target: targetField
         };
 

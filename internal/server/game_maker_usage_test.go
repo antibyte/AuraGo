@@ -100,7 +100,7 @@ func TestGameMakerPromptProfiles(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if len(profile.Tools()) != 4 || profile.Revision() != reference.Revision() || profile.SystemPrompt() != reference.SystemPrompt() || !reflect.DeepEqual(profile.Tools(), reference.Tools()) {
+			if len(profile.Tools()) != 5 || profile.Revision() != reference.Revision() || profile.SystemPrompt() != reference.SystemPrompt() || !reflect.DeepEqual(profile.Tools(), reference.Tools()) {
 				t.Fatal("catalog or prompt changes with legacy phase/framework")
 			}
 			if !strings.Contains(profile.SystemPrompt(), "finish") {

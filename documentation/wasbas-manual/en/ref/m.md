@@ -883,6 +883,11 @@ the corners run counter-clockwise.
 #### See also
 [[AddTriangle]] · [[Mesh.Vertex]]
 
+### Mesh.ClipName {#cls-mesh-clipname}
+
+`mesh.ClipName(index)` returns the name at the zero-based clip index, or an empty string.
+See [[AnimationName]].
+
 ### Mesh.Copy {#cls-mesh-copy}
 
 ```syntax
@@ -921,6 +926,15 @@ cube.Play(-2)
 
 #### See also
 [[Animate]] · [[AnimationCount]] · [[Mesh.Load]]
+
+### Mesh.Playing {#cls-mesh-playing}
+
+`mesh.Playing` is True while this instance's clip advances. See [[AnimationPlaying]].
+
+### Mesh.PlayNamed {#cls-mesh-playnamed}
+
+`mesh.PlayNamed(name [, speed, looping])` starts a clip by name. For example,
+`mesh.PlayNamed("hit", 1, False)` plays once. See [[PlayAnimation]].
 
 ## MicLevel {#ref-miclevel}
 

@@ -1,0 +1,730 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Поширені запитання - Посібник користувача layerling</title>
+    <meta name="description" content="Короткі відповіді на найчастіші запитання про збереження, великі моделі, заокруглення, ШІ та друк, кожна з посиланням на повне пояснення.">
+    <link rel="canonical" href="https://layerling.com/posibnyk/faq.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/faq.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/faq.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/faq.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/faq.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/haeufige-fragen.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/faq.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/faq.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/faq.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/faq.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/veelgestelde-vragen.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/faq.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/faq.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/faq.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/faq.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/faq.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/pogosta-vprasanja.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/faq.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/faq.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/faq.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/faq.html">
+    <link rel="alternate" hreflang="uk" href="https://layerling.com/posibnyk/faq.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/faq.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/faq.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/faq.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/faq.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/faq.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/faq.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/faq.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/faq.html">
+    <meta property="og:title" content="Поширені запитання - Посібник користувача layerling">
+    <meta property="og:description" content="Короткі відповіді на найчастіші запитання про збереження, великі моделі, заокруглення, ШІ та друк, кожна з посиланням на повне пояснення.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}else if(t==="silver"){document.documentElement.dataset.theme="light";document.documentElement.dataset.palette="silver"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+/* Silver is the light theme with the warm beige/sepia turned neutral grey; the orange accent stays. */
+:root[data-theme="light"][data-palette="silver"] {
+  --ground: #f5f5f5; --card: #ffffff; --ink: #242424; --muted: #5a5a5a; --edge: #dcdcdc;
+  --accent-ink: #ffffff; --tint: #ededed; --code: #efefef;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"], :root[data-theme="light"][data-palette="silver"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/posibnyk/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Посібник</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/posibnyk/search-index.json" data-nothing="Нічого не знайдено." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Пошук у посібнику" aria-label="Пошук у посібнику" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Мова">Українська</summary><ul><li><a href="/api/desktop/layerling/ui/guide/faq.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/faq.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/faq.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/faq.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/haeufige-fragen.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/faq.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/faq.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/faq.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/faq.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/veelgestelde-vragen.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/faq.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/faq.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/faq.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/faq.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/faq.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/pogosta-vprasanja.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/faq.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/faq.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/faq.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/faq.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/faq.html" hreflang="uk" lang="uk" aria-current="true">Українська</a></li><li><a href="/api/desktop/layerling/ui/madrich/faq.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/faq.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/faq.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/faq.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/faq.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/faq.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/faq.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Відкрити редактор</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Редактор уже відкрито в іншій вкладці – просто перейдіть туди.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Розділи"><h2>Розділи</h2><p class="print-link"><a href="/api/desktop/layerling/ui/posibnyk/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Увесь посібник для друку</span></a></p><ol><li><a href="/api/desktop/layerling/ui/posibnyk/getting-started.html">Перші кроки</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/view-and-workplane.html">Вигляд і робоча площина</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/shapes.html">Розміщення й налаштування фігур</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/select-and-arrange.html">Вибір і розташування</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/solids-and-holes.html">Суцільні тіла й отвори</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/edges-and-hollowing.html">Обробка ребер і видовбування тіл</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/sketches.html">Ескізи: від контуру до тіла</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/text.html">Текст і вигнуті написи</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/threads-and-mechanics.html">Різьби, шестерні та інші деталі</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/measuring-and-notes.html">Вимірювання й нотатки</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/printing.html">Підготовка до 3D-друку</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html">Файли, збереження й обмін</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/shortcuts.html">Сполучення клавіш</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/ai-with-mcp.html">Робота з ШІ (MCP)</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/offline-and-install.html">Встановлення як програми, робота офлайн і власний сервер</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/videos.html">Відео про layerling</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/tablet-and-touch.html">Планшет і сенсорне керування</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/faq.html" aria-current="page">Поширені запитання</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/features.html">Усе одним поглядом</a></li></ol></nav>
+      <main>
+<h1>Поширені запитання</h1>
+<p class="lead">Короткі відповіді на найчастіші запитання про збереження, великі моделі, заокруглення, ШІ та друк, кожна з посиланням на повне пояснення.</p>
+<div class="toc toc-deep"><b>На цій сторінці</b><ul><li><a href="#zberezhennya-ta-rezervni-kopiyi">Збереження та резервні копії</a><ul><li><a href="#de-zberigayutsya-moyi-proyekti-i-chi-ye-khmara">Де зберігаються мої проєкти і чи є хмара?</a></li><li><a href="#moyi-proyekti-znikli-shcho-stalosya">Мої проєкти зникли. Що сталося?</a></li><li><a href="#yak-stvoriti-rezervnu-kopiyu-vsogo-zokrema-y-avtomatichno-v-papku">Як створити резервну копію всього, зокрема й автоматично в папку?</a></li><li><a href="#yak-zberegti-rezervnu-kopiyu-v-papku-na-iphone-abo-ipad">Як зберегти резервну копію в папку на iPhone або iPad?</a></li><li><a href="#na-ipad-u-layerling-brakuye-fayliv-iz-dropbox-shcho-robiti">На iPad у layerling бракує файлів із Dropbox. Що робити?</a></li><li><a href="#yaki-zip-fayli-rezervnikh-kopiy-treba-zberigati">Які ZIP-файли резервних копій треба зберігати?</a></li><li><a href="#yak-perenesti-proyekt-na-inshiy-komp-yuter-abo-v-inshiy-brauzer">Як перенести проєкт на інший комп’ютер або в інший браузер?</a></li><li><a href="#shcho-stanetsya-yakshcho-ochistiti-dani-brauzera">Що станеться, якщо очистити дані браузера?</a></li><li><a href="#moyi-nalashtuvannya-ne-zberigayutsya-dlya-novikh-proyektiv-shcho-robiti">Мої налаштування не зберігаються для нових проєктів. Що робити?</a></li><li><a href="#yak-vikoristati-detali-v-inshikh-proyektakh">Як використати деталі в інших проєктах?</a></li><li><a href="#yak-povernutisya-do-poperednogo-stanu">Як повернутися до попереднього стану?</a></li><li><a href="#chi-mozhna-zapisuvati-stl-i-3mf-pryamo-v-papku-mogo-proyektu-i-yak-povernuti-zvichayne-zavantazhennya">Чи можна записувати STL і 3MF прямо в папку мого проєкту? І як повернути звичайне завантаження?</a></li><li><a href="#vikno-zberezhennya-zakrilosya-a-faylu-nemaye-chomu">Вікно збереження закрилося, а файлу немає. Чому?</a></li></ul></li><li><a href="#ustanovlennya-y-onovlennya">Установлення й оновлення</a><ul><li><a href="#chi-ye-zastosunok-dlya-zavantazhennya">Чи є застосунок для завантаження?</a></li><li><a href="#chi-pratsyuye-layerling-bez-internetu">Чи працює layerling без інтернету?</a></li><li><a href="#yak-otrimati-onovlennya">Як отримати оновлення?</a></li><li><a href="#yaki-brauzeri-y-plansheti-pidkhodyat">Які браузери й планшети підходять?</a></li><li><a href="#chomu-moya-panel-viglyadu-skladayetsya-z-dvokh-stovptsiv">Чому моя панель вигляду складається з двох стовпців?</a></li><li><a href="#moyu-3d-mishu-ne-rozpiznano-abo-vona-obertaye-ne-v-toy-bik-shcho-robiti">Мою 3D-мишу не розпізнано або вона обертає не в той бік. Що робити?</a></li><li><a href="#klatsannya-zverkhu-na-kubi-viglyadu-rozvertaye-ves-proyekt-chomu">Клацання «ЗВЕРХУ» на кубі вигляду розвертає весь проєкт. Чому?</a></li><li><a href="#klatsannya-boku-kuba-viglyadu-fiksuye-viglyad-yak-obertati-yogo-vilno">Клацання боку куба вигляду фіксує вигляд. Як обертати його вільно?</a></li><li><a href="#chomu-dvi-grani-v-odniy-ploshchini-merekhtyat-abo-yak-pobachiti-shcho-dvi-grani-lezhat-v-odniy-ploshchini">Чому дві грані в одній площині мерехтять або як побачити, що дві грані лежать в одній площині?</a></li><li><a href="#rozmiri-abo-markeri-zakrivayut-moyu-malenku-detal-yak-yikh-skhovati">Розміри або маркери закривають мою маленьку деталь. Як їх сховати?</a></li><li><a href="#chi-mozhna-perenesti-paneli-instrumentiv-abo-menyu-na-drugiy-monitor">Чи можна перенести панелі інструментів або меню на другий монітор?</a></li></ul></li><li><a href="#shi">ШІ</a><ul><li><a href="#yak-nayprostishe-nalashtuvati-shi">Як найпростіше налаштувати ШІ?</a></li><li><a href="#chomu-shi-ne-mozhe-pid-yednatisya-do-layerling-com">Чому ШІ не може під’єднатися до layerling.com?</a></li><li><a href="#chi-ye-vstanovleniy-zastosunok-lokalnoyu-kopiyeyu">Чи є встановлений застосунок локальною копією?</a></li><li><a href="#yakiy-shi-pidkhodit-i-skilki-tse-koshtuye">Який ШІ підходить і скільки це коштує?</a></li><li><a href="#gemini-cli-bilshe-ne-pratsyuye-shcho-teper">Gemini CLI більше не працює – що тепер?</a></li><li><a href="#yak-onovlyuyetsya-moya-vlasna-kopiya">Як оновлюється моя власна копія?</a></li><li><a href="#yaki-dani-potraplyayut-do-postachalnika-shi">Які дані потрапляють до постачальника ШІ?</a></li></ul></li><li><a href="#pam-yat-shvidkist-ta-istoriya">Пам’ять, швидкість та історія</a><ul><li><a href="#chomu-layerling-spovilnyuyetsya-z-moyim-stl">Чому layerling сповільнюється з моїм STL?</a></li><li><a href="#chomu-v-moyiy-istoriyi-brakuye-krokiv">Чому в моїй історії бракує кроків?</a></li><li><a href="#shcho-robiti-koli-skhovishche-brauzera-zapovnene">Що робити, коли сховище браузера заповнене?</a></li><li><a href="#proyekt-ne-zberezheno-khocha-skhovishche-mayzhe-porozhnye-shcho-teper">Проєкт не збережено, хоча сховище майже порожнє. Що тепер?</a></li><li><a href="#naskilki-velikim-mozhe-buti-proyekt">Наскільки великим може бути проєкт?</a></li><li><a href="#miy-proyekt-zavelikiy-shchob-yogo-zberegti-shcho-teper">Мій проєкт завеликий, щоб його зберегти. Що тепер?</a></li><li><a href="#brauzeru-zabraklo-pam-yati-shcho-dopomozhe">Браузеру забракло пам’яті. Що допоможе?</a></li><li><a href="#proyekt-vidkrivayetsya-duzhe-povilno-abo-zovsim-ne-vidkrivayetsya-shcho-robiti">Проєкт відкривається дуже повільно або зовсім не відкривається. Що робити?</a></li><li><a href="#layerling-prigalmovuye-yaki-nalashtuvannya-dopomozhut">layerling пригальмовує. Які налаштування допоможуть?</a></li><li><a href="#redaktor-zavmer-abo-dovgo-obchislyuye-chekati-chi-perezavantazhuvati">Редактор завмер або довго обчислює. Чекати чи перезавантажувати?</a></li><li><a href="#layerling-povidomlyaye-shcho-ne-vdalosya-zavantazhiti-yogo-chastinu-shcho-teper">layerling повідомляє, що не вдалося завантажити його частину. Що тепер?</a></li><li><a href="#3d-viglyad-lishayetsya-porozhnim-abo-povidomlennya-kazhe-shcho-yogo-ne-vdalosya-zapustiti-shcho-teper">3D-вигляд лишається порожнім або повідомлення каже, що його не вдалося запустити. Що тепер?</a></li></ul></li><li><a href="#importovani-modeli">Імпортовані моделі</a><ul><li><a href="#sprostiti-mesh-chi-zrobiti-tochnim-shcho-vibrati">«Спростити меш» чи «Зробити точним»: що вибрати?</a></li><li><a href="#chomu-ne-vdayetsya-virizannya-abo-chomu-miy-mesh-nezamkneniy">Чому не вдається вирізання або чому мій меш «незамкнений»?</a></li><li><a href="#yak-pravilno-importuvati-svg">Як правильно імпортувати SVG?</a></li><li><a href="#yak-otrimati-kontur-abo-siluet-svg-u-kilkokh-kolorakh">Як отримати контур або силует SVG у кількох кольорах?</a></li><li><a href="#yak-zrobiti-porozhnistu-importovanu-model-sutsilnoyu">Як зробити порожнисту імпортовану модель суцільною?</a></li></ul></li><li><a href="#zaokruglennya-y-faski">Заокруглення й фаски</a><ul><li><a href="#yak-zaokrugliti-kuti-korobki-abo-plastini">Як заокруглити кути коробки або пластини?</a></li><li><a href="#chomu-ne-vdayetsya-zastosuvati-zaokruglennya">Чому не вдається застосувати заокруглення?</a></li><li><a href="#chomu-pislya-zmini-eskizu-znikli-moyi-zaokruglennya">Чому після зміни ескізу зникли мої заокруглення?</a></li><li><a href="#chomu-ya-ne-mozhu-vibrati-deyaki-rebra-importovanoyi-modeli">Чому я не можу вибрати деякі ребра імпортованої моделі?</a></li><li><a href="#yak-znyati-fasku-abo-zaokrugliti-otvori-na-tili-z-teksturoyu-poverkhni-chi-shchilnim-meshem">Як зняти фаску або заокруглити отвори на тілі з текстурою поверхні чи щільним мешем?</a></li></ul></li><li><a href="#grupi-otvori-y-rozmiri">Групи, отвори й розміри</a><ul><li><a href="#chomu-otvori-stayut-ovalnimi-koli-ya-roztyaguyu-grupu">Чому отвори стають овальними, коли я розтягую групу?</a></li><li><a href="#chomu-miy-tsilindr-lishayetsya-kruglim-koli-ya-tyagnu-za-odin-bik">Чому мій циліндр лишається круглим, коли я тягну за один бік?</a></li><li><a href="#chomu-ne-vdayetsya-zgrupuvati-abo-chomu-v-rezultati-ye-progalini">Чому не вдається згрупувати або чому в результаті є прогалини?</a></li><li><a href="#chomu-pid-chas-grupuvannya-znikla-detal">Чому під час групування зникла деталь?</a></li><li><a href="#chomu-ya-ne-mozhu-rozgrupuvati-grupu">Чому я не можу розгрупувати групу?</a></li><li><a href="#yak-zminiti-odnu-detal-useredini-grupi">Як змінити одну деталь усередині групи?</a></li><li><a href="#chi-mozhna-zv-yazati-kopiyi-tak-shchob-zmina-odniyeyi-zminyuvala-vsi">Чи можна зв’язати копії так, щоб зміна однієї змінювала всі?</a></li><li><a href="#chomu-zona-zberezhennya-formi-ne-diye-koli-ya-zminyuyu-rozmir-detali-markerami">Чому зона збереження форми не діє, коли я змінюю розмір деталі маркерами?</a></li><li><a href="#yak-povernuti-odnu-detal-iz-poperednogo-stanu">Як повернути одну деталь із попереднього стану?</a></li><li><a href="#yak-zrobiti-otvir-poseredini-trikutnika">Як зробити отвір посередині трикутника?</a></li><li><a href="#chomu-liniyi-mogo-eskizu-tonki-y-shtrikhovi-i-chomu-z-nikh-ne-vikhodit-tilo">Чому лінії мого ескізу тонкі й штрихові і чому з них не виходить тіло?</a></li><li><a href="#yakoyi-visoti-tilo-z-eskizu-i-yak-yiyi-zminiti">Якої висоти тіло з ескізу і як її змінити?</a></li><li><a href="#yak-zrobiti-kray-navkolo-imeni-yak-zmishchennya-v-lightburn">Як зробити край навколо імені, як зміщення в LightBurn?</a></li><li><a href="#yak-zrobiti-odnakovi-promizhki-mizh-detalyami">Як зробити однакові проміжки між деталями?</a></li><li><a href="#yak-zrobiti-dno-porozhnistogo-tila-tovshchim-za-stinki">Як зробити дно порожнистого тіла товщим за стінки?</a></li><li><a href="#chomu-kopiyi-v-krugovomu-masivi-tak-daleko-odna-vid-odnoyi">Чому копії в круговому масиві так далеко одна від одної?</a></li><li><a href="#yak-vibrati-yaka-polovina-pislya-rozdilennya-otrimaye-shipi">Як вибрати, яка половина після розділення отримає шипи?</a></li><li><a href="#yak-zrobiti-liyku-abo-porozhnistiy-konus">Як зробити лійку або порожнистий конус?</a></li><li><a href="#yak-zminiti-tekst-yakiy-uzhe-ogornuto-navkolo-tsilindra">Як змінити текст, який уже огорнуто навколо циліндра?</a></li><li><a href="#ya-ne-mozhu-znayti-detal-de-vona">Я не можу знайти деталь. Де вона?</a></li><li><a href="#yak-vvesti-odinitsyu-abo-vidsotok-u-pole-rozmiru">Як ввести одиницю або відсоток у поле розміру?</a></li><li><a href="#yak-utopiti-tekst-uriven-v-inshu-detal">Як утопити текст урівень в іншу деталь?</a></li></ul></li><li><a href="#druk-ta-eksport">Друк та експорт</a><ul><li><a href="#stl-3mf-obj-chi-step-shcho-vibrati">STL, 3MF, OBJ чи STEP: що вибрати?</a></li><li><a href="#chomu-miy-stl-udesyatero-zavelikiy-abo-zamaliy">Чому мій STL удесятеро завеликий або замалий?</a></li><li><a href="#miy-3mf-vidkrivayetsya-v-slayseri-na-odniy-plastini-yak-otrimati-okremu-plastinu-dlya-kozhnoyi-detali">Мій 3MF відкривається в слайсері на одній пластині. Як отримати окрему пластину для кожної деталі?</a></li><li><a href="#yak-peredati-moyi-kolori-v-slayser">Як передати мої кольори в слайсер?</a></li><li><a href="#moyi-detali-ne-vkhodyat-odna-v-odnu-yakiy-zazor-yim-potriben">Мої деталі не входять одна в одну. Який зазор їм потрібен?</a></li><li><a href="#chi-mozhna-pereviriti-rukhomi-detali-do-druku">Чи можна перевірити рухомі деталі до друку?</a></li><li><a href="#chomu-layerling-kazhe-shcho-detal-ne-vmishchuyetsya-v-printer">Чому layerling каже, що деталь не вміщується в принтер?</a></li><li><a href="#chomu-otvori-zboku-nadrukovanoyi-detali-provisayut-ugori">Чому отвори збоку надрукованої деталі провисають угорі?</a></li></ul></li><li><a href="#pro-layerling">Про layerling</a><ul><li><a href="#yak-stvoryuyetsya-layerling-i-skilki-tse-koshtuye">Як створюється layerling і скільки це коштує?</a></li><li><a href="#chi-bezkoshtovniy-layerling-i-chi-mozhna-prodavati-te-shcho-ya-v-nomu-stvoryu">Чи безкоштовний layerling і чи можна продавати те, що я в ньому створю?</a></li><li><a href="#chi-mozhna-pratsyuvati-z-layerling-u-shkilnomu-klasi">Чи можна працювати з layerling у шкільному класі?</a></li><li><a href="#yak-povidomiti-pro-pomilku-abo-pro-shchos-poprositi">Як повідомити про помилку або про щось попросити?</a></li><li><a href="#de-mozhna-zavantazhiti-logotip-layerling">Де можна завантажити логотип layerling?</a></li></ul></li></ul></div>
+<p>Кожна відповідь коротка й закінчується посиланням на те місце цього посібника, де все пояснено повністю. Поле пошуку вгорі знаходить запитання за будь-яким словом у ньому.</p>
+<section class="guide-part"><h2 id="zberezhennya-ta-rezervni-kopiyi"><span class="heading-alias" id="saving-and-backups"></span>Збереження та резервні копії</h2>
+<section class="guide-part"><h3 id="de-zberigayutsya-moyi-proyekti-i-chi-ye-khmara"><span class="heading-alias" id="where-are-my-designs-stored-and-is-there-a-cloud"></span>Де зберігаються мої проєкти і чи є хмара?</h3>
+<p>У браузері на вашому власному комп’ютері. Немає ні облікового запису, ні хмари, і нічого нікуди не вивантажується; кожна зміна зберігається сама. Хто запускає layerling на власному сервері, може тримати проєкти й там, у спільній папці.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html#where-your-designs-live">Де містяться ваші проєкти</a></p>
+</section><section class="guide-part"><h3 id="moyi-proyekti-znikli-shcho-stalosya"><span class="heading-alias" id="my-designs-are-gone-what-happened"></span>Мої проєкти зникли. Що сталося?</h3>
+<p>Проєкти живуть в одному браузері на одному комп’ютері. Вони зникають, якщо дані браузера для цієї сторінки очищено, і їх не видно в іншому браузері чи на іншому комп’ютері. Chrome робить це щоразу, коли закриваються всі його вікна, зокрема й установлений застосунок, якщо в ньому задано видаляти дані сайтів після закриття; вимкніть це за адресою <code>chrome://settings/content/siteData</code>. Тема й інші налаштування тоді теж повертаються до типових. Safari на Mac, iPhone та iPad видаляє дані сторінки після семи днів без відвідування, якщо layerling не встановлено як застосунок. Якщо у вас є резервна копія, кнопка <strong class="ui">«Відновити резервну копію»</strong> на початковій сторінці поверне проєкти разом із папками й зображеннями. Якщо картка проєкту ще є, а його вміст зник, layerling не відкриває його порожнім, тож поверх нього нічого не зберігається; поверніть його за допомогою <strong class="ui">«Відновити резервну копію»</strong> або <strong class="ui">«Попередні версії»</strong>. Якщо проєкти втратили вміст, <strong class="ui">«Створити копію всіх»</strong> називає їх перед копіюванням, а папка для резервних копій лишається як є, тож старіша копія, у якій вони ще є, не перезаписується.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html#your-designs-your-backup">Ваші проєкти, ваша резервна копія</a></p>
+</section><section class="guide-part"><h3 id="yak-stvoriti-rezervnu-kopiyu-vsogo-zokrema-y-avtomatichno-v-papku"><span class="heading-alias" id="how-do-i-back-up-everything-also-by-itself-into-a-folder"></span>Як створити резервну копію всього, зокрема й автоматично в папку?</h3>
+<p>Кнопка <strong class="ui">«Створити копію всіх»</strong> на початковій сторінці пакує всі проєкти в один ZIP-файл. Крім того, layerling сам зберігає попередні версії кожного проєкту, а в Chrome та Edge може записувати кожну з них у вибрану вами папку як файл .lyl. Версії, що зберігаються в браузері, зникають разом із даними браузера, тому вони не замінюють ні ZIP, ні папки.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html#earlier-versions">Попередні версії</a></p>
+</section><section class="guide-part"><h3 id="yak-zberegti-rezervnu-kopiyu-v-papku-na-iphone-abo-ipad"><span class="heading-alias" id="how-do-i-back-up-into-a-folder-on-an-iphone-or-ipad"></span>Як зберегти резервну копію в папку на iPhone або iPad?</h3>
+<p>На iPhone або iPad кнопка <strong class="ui">«Створити копію всіх»</strong> передає ZIP-файл у меню «Поширити». Виберіть там «Зберегти у Файли» і папку, наприклад на iPad або в iCloud Drive. Якщо пакування триває довше, меню відкриє дотик до кнопки <strong class="ui">«Зберегти резервну копію»</strong> у повідомленні, бо Safari вимагає для цього нового дотику. Якщо закрити меню, не зберігши, повідомлення запропонує <strong class="ui">«Натомість завантажити»</strong>. Під час завантаження Safari запитує, чи хочете ви завантажити … «на layerling.com»; ідеться про завантаження з layerling.com.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html#backing-up-and-passing-on">Резервне копіювання й передавання</a></p>
+</section><section class="guide-part"><h3 id="na-ipad-u-layerling-brakuye-fayliv-iz-dropbox-shcho-robiti"><span class="heading-alias" id="files-from-dropbox-are-missing-in-layerling-on-an-ipad-what-now"></span>На iPad у layerling бракує файлів із Dropbox. Що робити?</h3>
+<p>layerling бачить лише те, що показує програма «Файли», бо вікно файлів на iPad належить системі. Якщо там бракує папок або файлів, хоча програма Dropbox їх показує, відкрийте на iPad Dropbox, перейдіть до Account → Settings → Files і виберіть «Convert all to classic integration». Потім відкрийте «Файли» й перегляньте Dropbox ще раз.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html#backing-up-and-passing-on">Резервне копіювання й передавання</a></p>
+</section><section class="guide-part"><h3 id="yaki-zip-fayli-rezervnikh-kopiy-treba-zberigati"><span class="heading-alias" id="which-backup-zips-do-i-need-to-keep"></span>Які ZIP-файли резервних копій треба зберігати?</h3>
+<p>Кожен ZIP, створений кнопкою <strong class="ui">«Створити копію всіх»</strong>, містить усі проєкти цього браузера на ту мить, з їхніми папками та вашими власними фігурами, тож сам лише найновіший повертає все. Старіші ZIP-файли потрібні тільки для проєкту, який ви відтоді видалили, або для давнішого стану проєкту. Кількох останніх і по одному на місяць цілком досить.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html#backing-up-and-passing-on">Резервне копіювання й передавання</a></p>
+</section><section class="guide-part"><h3 id="yak-perenesti-proyekt-na-inshiy-komp-yuter-abo-v-inshiy-brauzer"><span class="heading-alias" id="how-do-i-take-a-design-to-another-computer-or-browser"></span>Як перенести проєкт на інший комп’ютер або в інший браузер?</h3>
+<p>Збережіть його як файл .lyl з вікна експорту й відкрийте цей файл на іншому комп’ютері з початкової сторінки. Для всіх проєктів одразу скористайтеся кнопкою <strong class="ui">«Створити копію всіх»</strong> тут і <strong class="ui">«Відновити резервну копію»</strong> там; проєкти, які вже є, не додаються вдруге. Якщо в резервній копії є новіша версія наявного проєкту, вас запитають: <strong class="ui">«Замінити»</strong> чи <strong class="ui">«Зберегти обидва»</strong>. Так два комп’ютери йдуть у ногу: <strong class="ui">«Створити копію всіх»</strong> на одному, <strong class="ui">«Відновити резервну копію»</strong> на другому.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html#backing-up-and-passing-on">Резервне копіювання й передавання</a></p>
+</section><section class="guide-part"><h3 id="shcho-stanetsya-yakshcho-ochistiti-dani-brauzera"><span class="heading-alias" id="what-happens-when-i-clear-the-browser-s-data"></span>Що станеться, якщо очистити дані браузера?</h3>
+<p>Проєкти, збережені в цьому браузері, буде видалено, як і попередні версії, що їх там тримав layerling. ZIP, створений кнопкою <strong class="ui">«Створити копію всіх»</strong>, ваші файли .lyl і папка для резервних копій на диску лишаться недоторканими. Спершу створіть резервну копію, потім очищайте.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html#your-designs-your-backup">Ваші проєкти, ваша резервна копія</a></p>
+</section><section class="guide-part"><h3 id="moyi-nalashtuvannya-ne-zberigayutsya-dlya-novikh-proyektiv-shcho-robiti"><span class="heading-alias" id="my-settings-do-not-stick-for-new-designs-what-do-i-do"></span>Мої налаштування не зберігаються для нових проєктів. Що робити?</h3>
+<p>Зміни у вікні налаштувань стосуються відкритого проєкту. Щоб із них починався кожен новий проєкт і кожен файл STL або 3MF, який ви відкриваєте, натисніть <strong class="ui">«Зберегти як типові для нових проєктів»</strong> унизу вікна налаштувань; після цього на кнопці буде <strong class="ui">«Типові значення збережено»</strong>. Кнопка <strong class="ui">«Зберегти як типові»</strong> у властивостях фігури зберігає лише розмір, параметри й колір фігур цього виду. Файл .lyl приносить власні налаштування; кнопка <strong class="ui">«Використати мої типові значення»</strong> дає такому проєкту ваші. На layerling.com типові налаштування зберігаються у сховищі браузера, тому очищення даних браузера, зокрема й під час закриття, їх видаляє.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/view-and-workplane.html#the-settings-window">Вікно налаштувань</a></p>
+</section><section class="guide-part"><h3 id="yak-vikoristati-detali-v-inshikh-proyektakh"><span class="heading-alias" id="how-do-i-reuse-parts-in-other-designs"></span>Як використати деталі в інших проєктах?</h3>
+<p>Деталь, яку ви хочете вставляти в багато проєктів, зберігайте в розділі <strong class="ui">«Власні фігури»</strong>: виберіть її, відкрийте бібліотеку фігур і натисніть <strong class="ui">«Зберегти вибране»</strong>. У будь-якому проєкті вона вставляється одним клацанням або перетягуванням. Якщо ж вибрані деталі мають стати окремим проєктом, щоб почати з них щось нове, скористайтеся командою <strong class="ui">«Новий проєкт із вибраного»</strong>; проєкт, у якому ви працюєте, лишиться як є.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/shapes.html#custom-shapes">Власні фігури</a>, <a href="/api/desktop/layerling/ui/posibnyk/shapes.html#new-design-from-selection">Новий проєкт із вибраного</a></p>
+</section><section class="guide-part"><h3 id="yak-povernutisya-do-poperednogo-stanu"><span class="heading-alias" id="how-do-i-get-back-to-an-earlier-state"></span>Як повернутися до попереднього стану?</h3>
+<p>Скасування повертає назад крок за кроком. Перегляд історії показує кожен крок за допомогою повзунка, не змінюючи проєкту, і може створити з будь-якого кроку новий проєкт. Якщо потрібен стан із сьогоднішнього ранку чи минулого тижня, список попередніх версій відкриває стару версію як новий проєкт, а поточний лишає як є.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/select-and-arrange.html#looking-back-the-history-view">Погляд назад: перегляд історії</a> та <a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html#earlier-versions">Попередні версії</a></p>
+</section><section class="guide-part"><h3 id="chi-mozhna-zapisuvati-stl-i-3mf-pryamo-v-papku-mogo-proyektu-i-yak-povernuti-zvichayne-zavantazhennya"><span class="heading-alias" id="can-stl-and-3mf-go-straight-into-my-project-folder-and-how-do-i-get-a-download-again"></span>Чи можна записувати STL і 3MF прямо в папку мого проєкту? І як повернути звичайне завантаження?</h3>
+<p>У Chrome та Edge під час першого експорту проєкту з’являється запит, куди зберегти, а наступні експорти записують у той самий файл без запиту. Firefox і Safari завжди завантажують файл. Якщо ви щоразу хочете завантаження, увімкніть у налаштуваннях <strong class="ui">«Зберігати STL і 3MF як завантаження»</strong>.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html#exporting">Експорт</a></p>
+</section><section class="guide-part"><h3 id="vikno-zberezhennya-zakrilosya-a-faylu-nemaye-chomu"><span class="heading-alias" id="the-save-dialog-closed-and-there-is-no-file-why"></span>Вікно збереження закрилося, а файлу немає. Чому?</h3>
+<p>Браузер повідомляє про вікно, яким не зміг скористатися, так само, як про скасоване вами, а файл, заблокований антивірусом, теж не вдається записати. Тоді повідомлення вгорі пропонує <strong class="ui">«Натомість завантажити»</strong>, і файл потрапляє до ваших завантажень. Щоб назавжди обійтися без цього вікна, увімкніть у налаштуваннях <strong class="ui">«Зберігати проєкти як завантаження»</strong> і <strong class="ui">«Зберігати STL і 3MF як завантаження»</strong>.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html#backing-up-and-passing-on">Резервне копіювання й передавання</a></p>
+</section></section><section class="guide-part"><h2 id="ustanovlennya-y-onovlennya"><span class="heading-alias" id="installing-and-updates"></span>Установлення й оновлення</h2>
+<section class="guide-part"><h3 id="chi-ye-zastosunok-dlya-zavantazhennya"><span class="heading-alias" id="is-there-an-app-to-download"></span>Чи є застосунок для завантаження?</h3>
+<p>layerling установлюється з браузера: тоді він має власний значок і власне вікно та запускається без мережі. Інсталятора для завантаження немає і не буде ні для Windows, macOS, iOS, iPadOS, Linux, ні для будь-якої іншої системи: версія для браузера вже працює майже на кожній платформі, версію для кожної системи довелося б збирати заново з кожним оновленням, а це коштує грошей, до того ж застосунки для пристроїв Apple можна збирати лише на техніці Apple. Такі версії не дали б жодної переваги ні у швидкодії, ні в безпеці, ні в чомусь іншому; радше навпаки: вони принесли б зайвий баласт, бо кожна мусила б мати власний вебсервер. Оригінал є лише на layerling.com. <strong>Не завантажуйте й не запускайте «інсталятор layerling» для будь-якої системи з жодного іншого сайту:</strong> він не походить від layerling і може містити шкідливе програмне забезпечення. Щоб не ризикувати, завжди беріть layerling лише з layerling.com. Для запуску власної копії є швидкий старт для Windows і образ Docker.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/offline-and-install.html#installing-as-an-app">Встановлення як програми</a> та <a href="/api/desktop/layerling/ui/posibnyk/offline-and-install.html#running-it-yourself">Запуск на власному комп’ютері</a></p>
+</section><section class="guide-part"><h3 id="chi-pratsyuye-layerling-bez-internetu"><span class="heading-alias" id="does-layerling-work-without-internet"></span>Чи працює layerling без інтернету?</h3>
+<p>Так, після першого відвідування він запускається без мережі, найкраще – установлений як застосунок; щойно офлайн-копію збережено у фоні, на вашому комп’ютері є і ядро CAD. Лише японські та китайські набори символів і зображення посібника завантажуються за потреби.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/offline-and-install.html#installing-as-an-app">Встановлення як програми</a></p>
+</section><section class="guide-part"><h3 id="yak-otrimati-onovlennya"><span class="heading-alias" id="how-do-i-get-an-update"></span>Як отримати оновлення?</h3>
+<p>Воно приходить саме. Відкрита сторінка помічає нову версію й показує картку з новинками; кнопка <strong class="ui">«Зберегти й перезавантажити»</strong> спершу зберігає відкритий проєкт, а потім завантажує нову версію. Початкова сторінка теж показує, що є новіша версія.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/offline-and-install.html#updates">Оновлення</a></p>
+</section><section class="guide-part"><h3 id="yaki-brauzeri-y-plansheti-pidkhodyat"><span class="heading-alias" id="which-browsers-and-tablets-work"></span>Які браузери й планшети підходять?</h3>
+<p>Chrome, Edge, Firefox і Safari на комп’ютері, планшеті або телефоні; для 3D-вигляду потрібен WebGL. Дещо вміють лише Chrome та Edge: записувати у ваші власні файли й папки, вести папку для резервних копій і відкривати файли .lyl подвійним клацанням. На планшеті палець робить те, що й ліва кнопка миші. Brave теж може записувати у ваші файли й у папку для резервних копій, якщо відкрити <code>brave://flags</code>, задати для <strong>File System Access API</strong> значення Enabled і перезапустити Brave; спочатку там це вимкнено.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/tablet-and-touch.html#fingers-and-a-stylus">Пальці й стилус</a></p>
+</section><section class="guide-part"><h3 id="chomu-moya-panel-viglyadu-skladayetsya-z-dvokh-stovptsiv"><span class="heading-alias" id="why-is-my-view-bar-in-two-columns"></span>Чому моя панель вигляду складається з двох стовпців?</h3>
+<p>Тому що 3D-вигляду бракує висоти для одного стовпця; у двох стовпцях жодна кнопка не ховається за нижнім краєм. Більшим елементам керування (<strong class="ui">«Розмір елементів керування»</strong>) потрібно більше висоти: для одного стовпця вікно браузера має бути заввишки близько 1030 px із середніми елементами й близько 1430 px із великими. Якщо ввімкнено <strong class="ui">«Інструменти вимірювання на власній панелі»</strong>, панель коротша на три кнопки й лишається в одному стовпці від близько 920 px із середніми елементами та від близько 1270 px із великими.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/view-and-workplane.html#the-view-bar">Панель вигляду</a></p>
+</section><section class="guide-part"><h3 id="moyu-3d-mishu-ne-rozpiznano-abo-vona-obertaye-ne-v-toy-bik-shcho-robiti"><span class="heading-alias" id="my-3d-mouse-is-not-picked-up-or-turns-the-wrong-way-what-can-i-do"></span>Мою 3D-мишу не розпізнано або вона обертає не в той бік. Що робити?</h3>
+<p>У Chrome або Edge відкрийте налаштування, у розділі <strong class="ui">«Керування»</strong> натисніть <strong class="ui">«Підключити 3D-мишу»</strong> і виберіть пристрій; це потрібно лише один раз. Деякі 3D-миші браузер розпізнає і як ігровий контролер: таку мишу layerling підхоплює, щойно ви поворухнете її голівку, без цього натискання. Напрямок, який здається вам протилежним, позначте прапорцем під кнопкою; для обох способів підключення позначені напрямки зберігаються окремо. Додаткові кнопки миші не використовуються. У Firefox і Safari або з драйвером 3Dconnexion 3DxWare поставте натомість прапорець <strong class="ui">«Через 3DxWare»</strong>: тоді 3DxWare рухає вигляд у будь-якому браузері, а кнопки миші можуть запускати команди layerling, які задаються у власних налаштуваннях 3DxWare.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/view-and-workplane.html#moving-around">Рух сценою</a></p>
+</section><section class="guide-part"><h3 id="klatsannya-zverkhu-na-kubi-viglyadu-rozvertaye-ves-proyekt-chomu"><span class="heading-alias" id="clicking-top-on-the-view-cube-spins-my-whole-design-why"></span>Клацання «ЗВЕРХУ» на кубі вигляду розвертає весь проєкт. Чому?</h3>
+<p>«ЗВЕРХУ» завжди повертає вигляд так, щоб перед пластини був унизу. Якщо ви дивилися ззаду або збоку, проєкт для цього розвертається. Щоб зберегти поточний поворот вигляду, відкрийте налаштування й у розділі <strong class="ui">«Оформлення»</strong> увімкніть <strong class="ui">««Зверху» і «Знизу» зберігають поворот вигляду»</strong>: тоді «ЗВЕРХУ» і «ЗНИЗУ» та клавіші <kbd>5</kbd> і <kbd>6</kbd> дивляться прямо вниз або вгору й зберігають поворот, округлений до найближчої чверті оберту.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/view-and-workplane.html#appearance-the-view">Оформлення: вигляд</a></p>
+</section><section class="guide-part"><h3 id="klatsannya-boku-kuba-viglyadu-fiksuye-viglyad-yak-obertati-yogo-vilno"><span class="heading-alias" id="clicking-a-side-of-the-view-cube-locks-the-view-how-do-i-turn-it-freely"></span>Клацання боку куба вигляду фіксує вигляд. Як обертати його вільно?</h3>
+<p>Якщо ввімкнено <strong class="ui">«Сторони куба вигляду фіксують вигляд»</strong> (спочатку вимкнено), клацання боку куба вигляду або натискання клавіш від <kbd>1</kbd> до <kbd>6</kbd> утримує вигляд рівно з цього боку, доки ви не звільните його клавішею <kbd>Esc</kbd>, замком на кубі або тим самим боком ще раз. Щоб натомість одразу вільно обертати вигляд, відкрийте налаштування й у розділі <strong class="ui">«Оформлення»</strong> вимкніть <strong class="ui">«Сторони куба вигляду фіксують вигляд»</strong>. Це діє для всіх проєктів у цьому браузері.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/view-and-workplane.html#appearance-the-view">Оформлення: вигляд</a></p>
+</section><section class="guide-part"><h3 id="chomu-dvi-grani-v-odniy-ploshchini-merekhtyat-abo-yak-pobachiti-shcho-dvi-grani-lezhat-v-odniy-ploshchini"><span class="heading-alias" id="why-do-two-flush-faces-flicker-or-how-do-i-see-that-two-faces-are-flush"></span>Чому дві грані в одній площині мерехтять або як побачити, що дві грані лежать в одній площині?</h3>
+<p>Відкрийте налаштування й знайдіть у розділі <strong class="ui">«Оформлення»</strong> параметр <strong class="ui">«Грані в одній площині»</strong>. Спочатку там задано <strong class="ui">«Штрихування»</strong>: грані в одній площині не мерехтять, а плоскі грані вибраних тіл, що перекриваються з гранями всіх інших видимих тіл, позначаються спокійною діагональною штрихуванням (дуже щільні меші понад 20 000 трикутників пропускаються). Виберіть <strong class="ui">«Спокійно»</strong>, якщо волієте спокійний вигляд без позначок, або <strong class="ui">«Мерехтіння»</strong>, щоб повернути класичне мерехтіння (воно залежить від відеокарти й браузера).</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/view-and-workplane.html#appearance-axis-arrows-and-edge-lines">Оформлення: стрілки осей і лінії ребер</a></p>
+</section><section class="guide-part"><h3 id="rozmiri-abo-markeri-zakrivayut-moyu-malenku-detal-yak-yikh-skhovati"><span class="heading-alias" id="measurements-or-handles-cover-my-small-part-how-do-i-hide-them"></span>Розміри або маркери закривають мою маленьку деталь. Як їх сховати?</h3>
+<p><kbd>Q</kbd> ховає розміри, а <span dir="ltr"><kbd>Shift</kbd>+<kbd>Q</kbd></span> – маркери навколо вибраного; та сама клавіша повертає їх. Клавіші зі стрілками й перетягування тим часом працюють, а якщо утримувати <kbd>V</kbd>, на мить видно все. Щоб прибрати більше, наприклад сітку або напрямні лінії, скористайтеся повзунком <strong class="ui">«Рівень деталізації»</strong> на панелі вигляду.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/view-and-workplane.html#detail-level">Рівень деталізації</a></p>
+</section><section class="guide-part"><h3 id="chi-mozhna-perenesti-paneli-instrumentiv-abo-menyu-na-drugiy-monitor"><span class="heading-alias" id="can-i-move-tool-panels-or-menus-onto-a-second-monitor"></span>Чи можна перенести панелі інструментів або меню на другий монітор?</h3>
+<p>Ні. layerling працює в браузері, а не як звичайна програма для комп’ютера, а браузери не дають перетягувати панелі за межі свого вікна на інший екран і обмежують спливні та окремі вікна, бо цими механізмами часто зловживають, – і кожен браузер поводиться з ними по-своєму. Крім того, з інтерактивними меню в окремих вікнах браузера не працювало б перетягування фігур на робочу площину, сполучення клавіш втрачали б фокус клавіатури й з’являлися б помилки, властиві окремим браузерам. Для двох моніторів скористайтеся кнопкою <strong class="ui">«Відкрити другий вигляд»</strong> на панелі вигляду, щоб відкрити другий 3D-вигляд проєкту у власному вікні; у головному вікні панелі інструментів можна вільно пересувати або згортати, щоб звільнити місце для робочої площини.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/view-and-workplane.html#a-second-view-in-its-own-window">Другий вигляд в окремому вікні</a></p>
+</section></section><section class="guide-part"><h2 id="shi"><span class="heading-alias" id="ai"></span>ШІ</h2>
+<section class="guide-part"><h3 id="yak-nayprostishe-nalashtuvati-shi"><span class="heading-alias" id="what-is-the-easiest-way-to-set-up-an-ai"></span>Як найпростіше налаштувати ШІ?</h3>
+<p>Дайте ШІ, який може працювати на вашому комп’ютері, адресу <code>https://github.com/henmedia/layerling</code> і попросіть його налаштувати для вас layerling із сервером MCP. Для цього потрібна програма на кшталт вкладки Code у застосунку Claude, Claude Code, Codex, Antigravity або Grok Build. Для Windows і Mac посібник описує ці кроки ще й по одному.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/ai-with-mcp.html#step-by-step-for-beginners">Крок за кроком для початківців</a></p>
+</section><section class="guide-part"><h3 id="chomu-shi-ne-mozhe-pid-yednatisya-do-layerling-com"><span class="heading-alias" id="why-can-the-ai-not-reach-layerling-com"></span>Чому ШІ не може під’єднатися до layerling.com?</h3>
+<p>Міст між ШІ та редактором існує лише в копії layerling, що працює на вашому власному комп’ютері. На layerling.com його завжди вимкнено, а чат у браузері нічого не може встановити. Тож ШІ потрібні запущений локально layerling і програма, що розуміє MCP.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/ai-with-mcp.html#setting-up">Налаштування</a></p>
+</section><section class="guide-part"><h3 id="chi-ye-vstanovleniy-zastosunok-lokalnoyu-kopiyeyu"><span class="heading-alias" id="is-the-installed-app-a-local-copy"></span>Чи є встановлений застосунок локальною копією?</h3>
+<p>Ні, якщо ви встановили його з layerling.com: це той самий layerling.com у власному вікні, хоча він і запускається без інтернету. У локальній копії на вашому комп’ютері працює невеликий сервер, через який ШІ спілкується з редактором за допомогою MCP; у вебзастосунку такого сервера немає. Після швидкого старту ваша власна копія працює за адресою <code>http://127.0.0.1:3000/</code>.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/ai-with-mcp.html#setting-up">Налаштування</a></p>
+</section><section class="guide-part"><h3 id="yakiy-shi-pidkhodit-i-skilki-tse-koshtuye"><span class="heading-alias" id="which-ai-works-and-what-does-it-cost"></span>Який ШІ підходить і скільки це коштує?</h3>
+<p>Будь-яка програма, що розуміє MCP; посібник описує Claude, Codex, Antigravity і Grok Build. Чат на сайті або в застосунку на телефоні не може дістатися до layerling, бо нічого не може запустити на вашому комп’ютері. Сам layerling нічого не коштує. Скільки коштує ШІ, вирішує його постачальник: наприклад, вкладка Code у застосунку Claude входить до платних планів Claude.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/ai-with-mcp.html#setting-up">Налаштування</a></p>
+</section><section class="guide-part"><h3 id="gemini-cli-bilshe-ne-pratsyuye-shcho-teper"><span class="heading-alias" id="gemini-cli-no-longer-works-what-now"></span>Gemini CLI більше не працює – що тепер?</h3>
+<p>Із червня 2026 року Google більше не дозволяє користуватися Gemini CLI з особистими обліковими записами. Візьміть натомість Google Antigravity, застосунок або його інструмент командного рядка <code>agy</code>: він сам знаходить навичку layerling у папці проєкту, а сервер MCP записується до його глобальної конфігурації.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/ai-with-mcp.html#antigravity">Antigravity</a></p>
+</section><section class="guide-part"><h3 id="yak-onovlyuyetsya-moya-vlasna-kopiya"><span class="heading-alias" id="how-does-my-own-copy-get-updates"></span>Як оновлюється моя власна копія?</h3>
+<p>Якщо запускати її ярликом «Start layerling», вона під час кожного запуску отримує найновішу версію разом із сервером MCP. Якщо її запущено інакше, наприклад ШІ запустив її командою <code>npm run dev</code>, вона лишається як є: надалі запускайте її ярликом або попросіть ШІ оновити layerling (<code>git pull</code> і <code>npm install</code>) і запустити знову. Після цього перезапустіть програму ШІ, щоб вона побачила нові інструменти. Поки layerling ще працює, ярлик лише відкриває його знову: спершу закрийте вікно «layerling server». Вікно, яке відкриває ярлик, каже, чи відбулося оновлення або чому його пропущено, наприклад через те, що файли в папці змінено. Щоб лишити версію як є і пропускати оновлення, створіть у папці layerling порожній файл із назвою no-update.txt; видаліть його, щоб знову отримувати оновлення. ZIP із приміток до випуску вам не потрібен.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/ai-with-mcp.html#setting-up">Налаштування</a></p>
+</section><section class="guide-part"><h3 id="yaki-dani-potraplyayut-do-postachalnika-shi"><span class="heading-alias" id="which-data-goes-to-the-ai-s-provider"></span>Які дані потрапляють до постачальника ШІ?</h3>
+<p>Те, що читає ШІ: об’єкти відкритого проєкту та знімки вигляду, які він робить. Вони потрапляють до постачальника вашої програми ШІ, як і все інше, що ви там пишете. Сам міст працює на вашому комп’ютері, і без ШІ з нього нічого не виходить.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/ai-with-mcp.html#what-the-ai-can-do">Що може ШІ</a></p>
+</section></section><section class="guide-part"><h2 id="pam-yat-shvidkist-ta-istoriya"><span class="heading-alias" id="memory-speed-and-history"></span>Пам’ять, швидкість та історія</h2>
+<section class="guide-part"><h3 id="chomu-layerling-spovilnyuyetsya-z-moyim-stl"><span class="heading-alias" id="why-does-layerling-get-slow-with-my-stl"></span>Чому layerling сповільнюється з моїм STL?</h3>
+<p>STL – це меш із трикутників, і дуже великий сповільнює редактор, займає багато пам’яті й сповільнює збереження. layerling повідомляє про це після імпорту, якщо в одному меші 400 000 трикутників або більше чи мільйон в усьому проєкті. Спершу спростіть меш, імпортуйте лише потрібні деталі або побудуйте деталь із власних фігур layerling.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html#large-meshes">Великі меші</a></p>
+</section><section class="guide-part"><h3 id="chomu-v-moyiy-istoriyi-brakuye-krokiv"><span class="heading-alias" id="why-are-steps-missing-from-my-history"></span>Чому в моїй історії бракує кроків?</h3>
+<p>Її скорочують дві речі. Параметр <strong class="ui">«Збережена історія»</strong> зберігає 100 кроків на проєкт, якщо ви його не зміните, а старіші відкидаються. А коли проєкт завеликий, щоб зберегти його з усією історією, layerling зберігає його з половиною кроків, потім із половиною від неї, і повідомляє вам про це. Сам проєкт завжди зберігається повністю.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/view-and-workplane.html#saved-history">Збережена історія</a></p>
+</section><section class="guide-part"><h3 id="shcho-robiti-koli-skhovishche-brauzera-zapovnene"><span class="heading-alias" id="what-do-i-do-when-the-browser-s-storage-is-full"></span>Що робити, коли сховище браузера заповнене?</h3>
+<p>Не закривайте й не перезавантажуйте вкладку: ваші найновіші зміни є лише там. Спершу збережіть копію через експорт у форматі .lyl. У червоному повідомленні в редакторі для цього є кнопка <strong class="ui">«Зберегти копію на цей комп’ютер»</strong>: вона завантажує проєкт таким, яким він є зараз, без історії, тож працює навіть тоді, коли сховище заповнене. Потім звільніть місце: видаліть кроки в перегляді історії, приберіть непотрібні проєкти або створіть їхню резервну копію й видаліть їх.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html#your-designs-your-backup">Ваші проєкти, ваша резервна копія</a></p>
+</section><section class="guide-part"><h3 id="proyekt-ne-zberezheno-khocha-skhovishche-mayzhe-porozhnye-shcho-teper"><span class="heading-alias" id="the-design-is-not-saved-although-the-storage-is-nearly-empty-what-now"></span>Проєкт не збережено, хоча сховище майже порожнє. Що тепер?</h3>
+<p>Тоді сховище браузера для layerling.com, імовірно, пошкоджене: воно відмовляється записувати, хоча місце є, і не допомагає ні видалення проєктів, ні оновлення. Спершу збережіть свої проєкти: цей – через експорт у форматі .lyl, решту – кнопкою <strong class="ui">«Створити копію всіх»</strong> на початковій сторінці. Потім видаліть у налаштуваннях браузера дані сайту layerling.com (у Chrome – за адресою <code>chrome://settings/content/all</code>; це стосується й установленого застосунку), знову відкрийте layerling і поверніть усе кнопкою <strong class="ui">«Відновити резервну копію»</strong>. Якщо повідомлення з’явиться знову, перевірте, скільки вільного місця лишилося на диску. Червоне повідомлення можна згорнути до вузької смужки стрілкою вгорі праворуч і пересунути за рядок заголовка.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html#your-designs-your-backup">Ваші проєкти, ваша резервна копія</a></p>
+</section><section class="guide-part"><h3 id="naskilki-velikim-mozhe-buti-proyekt"><span class="heading-alias" id="how-large-can-a-design-be"></span>Наскільки великим може бути проєкт?</h3>
+<p>Єдиного числа немає; це залежить від того, де зберігається проєкт. У браузері межу визначає браузер, а не layerling: Chrome та Edge дозволяють сайту зайняти до 60 % диска, зазвичай це багато гігабайтів на всі ваші проєкти разом. Один проєкт, як файл .lyl або збережений одним цілим, може мати до 512 MB у стисненому вигляді й 1 GB у розпакованому, а один імпортований меш – приблизно до 3,3 мільйона трикутників. Зі сховищем на вашому власному сервері – 512 MB на проєкт. Проєкт робить великим здебільшого його історія, бо кожен крок зберігає свої меші. Невелика смужка внизу посередині вікна показує, наскільки ваш проєкт далекий від межі: вона заповнюється від зеленого через жовтий і помаранчевий до червоного, якщо навести на неї вказівник, видно розмір історії й наскільки заповнене сховище браузера, а натискання відкриває кроки історії з їхніми розмірами.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html#backing-up-and-passing-on">Резервне копіювання й передавання</a></p>
+</section><section class="guide-part"><h3 id="miy-proyekt-zavelikiy-shchob-yogo-zberegti-shcho-teper"><span class="heading-alias" id="my-design-is-too-large-to-save-what-now"></span>Мій проєкт завеликий, щоб його зберегти. Що тепер?</h3>
+<p>Його історія та меші разом займають забагато місця. Межа – 64 MB для даних проєкту у вигляді звичайного тексту, ще до стиснення; це не розмір файлу на диску, який може мати до 512 MB у стисненому вигляді. Текст треба одним цілим прочитати у вкладку браузера й перетворити на об’єкти, а це займає в пам’яті в кілька разів більше за його розмір, і вкладка отримує лише кілька GB, хоч би скільки оперативної пам’яті мав комп’ютер. Перш ніж про це повідомити, layerling уже спробував зберегти з меншою кількістю кроків історії. Видаліть історію в перегляді історії, спростіть найважчі імпортовані меші або збережіть .lyl лише з поточним станом. У червоному повідомленні про це в редакторі є кнопка <strong class="ui">«Видалити історію»</strong>, тож відкривати перегляд історії не потрібно. Якщо повідомлення каже, що один об’єкт завеликий, то окремий меш або імпортований файл більший, ніж може вмістити файл проєкту: тоді справа не в історії й допоможе лише спрощення цього меша або вилучення об’єкта.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html#backing-up-and-passing-on">Резервне копіювання й передавання</a> та <a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html#simplifying-an-imported-mesh">Спрощення імпортованого меша</a></p>
+</section><section class="guide-part"><h3 id="brauzeru-zabraklo-pam-yati-shcho-dopomozhe"><span class="heading-alias" id="the-browser-has-run-out-of-memory-what-helps"></span>Браузеру забракло пам’яті. Що допоможе?</h3>
+<p>Таке буває з мешами з мільйонів трикутників, коли один крок потребує більше пам’яті, ніж отримує вкладка браузера. Зменште кількість трикутників імпортованих мешів інструментом <strong class="ui">«Спростити меш»</strong>, закрийте інші вкладки й спробуйте ще раз. Якщо це стається під час збереження, допоможе й коротша історія. Для цього червоне повідомлення в редакторі пропонує кнопку <strong class="ui">«Видалити історію»</strong>.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html#large-meshes">Великі меші</a></p>
+</section><section class="guide-part"><h3 id="proyekt-vidkrivayetsya-duzhe-povilno-abo-zovsim-ne-vidkrivayetsya-shcho-robiti"><span class="heading-alias" id="a-design-opens-very-slowly-or-not-at-all-what-can-i-do"></span>Проєкт відкривається дуже повільно або зовсім не відкривається. Що робити?</h3>
+<p>Здебільшого надто розрослася його історія кроків для скасування. Команда <strong class="ui">«Відкрити без історії»</strong> у меню проєкту на початковій сторінці читає лише поточний стан; вона назавжди видаляє попередні кроки, тож спершу створіть резервну копію проєкту, якщо хочете їх зберегти. Попередня версія з резервних копій відкривається як новий проєкт.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html#backing-up-and-passing-on">Резервне копіювання й передавання</a></p>
+</section><section class="guide-part"><h3 id="layerling-prigalmovuye-yaki-nalashtuvannya-dopomozhut"><span class="heading-alias" id="layerling-stutters-which-settings-help"></span>layerling пригальмовує. Які налаштування допоможуть?</h3>
+<p><strong class="ui">«Швидкий режим»</strong> у налаштуваннях вимикає тіні, лінії ребер на всіх тілах та інерцію камери й малює вигляд лише з роздільною здатністю екрана. Перевірте, чи браузер використовує відеокарту: на сторінці <code>chrome://gpu</code> або <code>edge://gpu</code> біля WebGL має бути «Hardware accelerated». Інша поширена причина – великі імпортовані меші.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/view-and-workplane.html#when-layerling-feels-slow">Коли layerling працює повільно</a></p>
+</section><section class="guide-part"><h3 id="redaktor-zavmer-abo-dovgo-obchislyuye-chekati-chi-perezavantazhuvati"><span class="heading-alias" id="the-editor-stands-still-or-computes-for-a-long-time-wait-or-reload"></span>Редактор завмер або довго обчислює. Чекати чи перезавантажувати?</h3>
+<p>Спершу зачекайте. Вирізання, групи й обробка ребер обчислюються у фоні, і поки це триває, видно напис <strong class="ui">«Обчислення… ви можете працювати далі»</strong>; довгі завдання, як-от видовбування, зупиняються самі з повідомленням і нічого не змінюють. Якщо довелося перезапустити ядро CAD, про це каже повідомлення, і перезавантажувати не потрібно. Перезавантаження безпечне, бо кожна зміна зберігається сама, за одним винятком: поки видно червоне повідомлення <strong class="ui">«Цей проєкт не збережено»</strong>, спершу експортуйте .lyl.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/view-and-workplane.html#when-layerling-feels-slow">Коли layerling працює повільно</a></p>
+</section><section class="guide-part"><h3 id="layerling-povidomlyaye-shcho-ne-vdalosya-zavantazhiti-yogo-chastinu-shcho-teper"><span class="heading-alias" id="layerling-says-a-part-of-it-could-not-be-loaded-what-now"></span>layerling повідомляє, що не вдалося завантажити його частину. Що тепер?</h3>
+<p>Файл програми не надійшов, або його копія на вашому комп'ютері пошкоджена. Ваших збережених проєктів це не стосується. Маючи з'єднання з інтернетом, поверніться на початкову сторінку й відкрийте проєкт ще раз: пошкоджений файл layerling сам наново завантажить із сервера. Якщо повідомлення лишається, повністю закрийте layerling і запустіть його знову за кілька хвилин. Не очищуйте через це дані браузера: разом із ними видаляться й ваші проєкти.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/offline-and-install.html#updates">Оновлення</a></p>
+</section><section class="guide-part"><h3 id="3d-viglyad-lishayetsya-porozhnim-abo-povidomlennya-kazhe-shcho-yogo-ne-vdalosya-zapustiti-shcho-teper"><span class="heading-alias" id="the-3d-view-stays-empty-or-a-message-says-it-could-not-start-what-now"></span>3D-вигляд лишається порожнім або повідомлення каже, що його не вдалося запустити. Що тепер?</h3>
+<p>Браузер не зміг запустити WebGL, який малює 3D-вигляд. Причина в браузері або драйвері відеокарти, а не у вашому проєкті, і ваші збережені проєкти не видалено. Закрийте інші вкладки з 3D-вмістом і перезапустіть браузер, увімкніть апаратне прискорення, дозвольте WebGL, якщо його блокує налаштування приватності чи розширення, та оновіть браузер і драйвер відеокарти. Швидка перевірка – інший браузер.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/view-and-workplane.html#when-layerling-feels-slow">Коли layerling працює повільно</a></p>
+</section></section><section class="guide-part"><h2 id="importovani-modeli"><span class="heading-alias" id="imported-models"></span>Імпортовані моделі</h2>
+<section class="guide-part"><h3 id="sprostiti-mesh-chi-zrobiti-tochnim-shcho-vibrati"><span class="heading-alias" id="simplify-mesh-or-make-exact-which-one"></span>«Спростити меш» чи «Зробити точним»: що вибрати?</h3>
+<p><strong class="ui">«Спростити меш»</strong> лишає частину трикутників, тож важка модель стає легшою; вона лишається мешем. <strong class="ui">«Зробити точним»</strong> відбудовує модель, що складається з площин, циліндрів, конусів і сфер, як справжнє тіло CAD, тож заокруглення й фаски йдуть чистими ребрами, а експорт у STEP містить справжні грані. Інструмент приймає до 400 000 трикутників; фігурка або скан лишаються мешем. Для великої технічної деталі: спершу спростіть її з увімкненим параметром <strong class="ui">«Зберігати ребра й отвори»</strong>, а тоді зробіть точною.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html#simplifying-an-imported-mesh">Спрощення імпортованого меша</a> та <a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html#making-an-imported-mesh-exact">Як зробити імпортований меш точним</a></p>
+</section><section class="guide-part"><h3 id="chomu-ne-vdayetsya-virizannya-abo-chomu-miy-mesh-nezamkneniy"><span class="heading-alias" id="why-does-a-cut-fail-or-why-is-my-mesh-not-watertight"></span>Чому не вдається вирізання або чому мій меш «незамкнений»?</h3>
+<p>Вирізати в тілі можна лише тоді, коли його поверхня замкнена. Якщо імпортований меш має прогалини, layerling називає деталь і кількість відкритих ребер та пропускає її. Малі дірки він закриває сам; більші треба виправити в програмі, з якої походить модель, або в інструменті для виправлення мешів. Перевірка друку показує, яке тіло незамкнене.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/printing.html#checking-the-print">Перевірка друку</a></p>
+</section><section class="guide-part"><h3 id="yak-pravilno-importuvati-svg"><span class="heading-alias" id="how-do-i-import-an-svg-the-right-way"></span>Як правильно імпортувати SVG?</h3>
+<p>SVG імпортується як тіло з ескізу заввишки 4 mm, і його точки можна змінювати в режимі ескізу. Перед імпортом введіть у вікні імпорту ширину в міліметрах; без числа SVG зберігає власний розмір. Контур, що перетинає сам себе, додається з порожниною там, де він накладається на себе, як середина п’ятикутної зірки, намальованої однією лінією; фігуру, з якої не вдається побудувати суцільне тіло, буде пропущено, а повідомлення показує, скільки таких фігур. Тоді об’єднайте частини й замкніть контури в програмі для малювання та імпортуйте знову. Якщо контури не складаються в точне тіло, SVG імпортується як меш, і редактор про це повідомляє: у меша немає параметрів заповнення й немає команди <strong class="ui">«Створити шари»</strong>. Текст спершу перетворіть на контури в програмі для малювання: літери, що лишилися текстом, не читаються.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html#importing">Імпорт</a></p>
+</section><section class="guide-part"><h3 id="yak-otrimati-kontur-abo-siluet-svg-u-kilkokh-kolorakh"><span class="heading-alias" id="how-do-i-get-the-outline-or-silhouette-of-an-svg-in-several-colours"></span>Як отримати контур або силует SVG у кількох кольорах?</h3>
+<p>SVG у кількох кольорах імпортується як окреме тіло для кожного кольору, тому задати заповнення для всіх одразу не можна. Виберіть усі його частини й натисніть <strong class="ui">«Ескіз із контуру»</strong> на панелі вигляду: їхній спільний контур, видимий зверху, стане одним новим ескізом, а кнопка <strong class="ui">«Завершити ескіз»</strong> зробить із нього тіло. У його властивостях параметр <strong class="ui">«Силует (без отворів)»</strong> прибирає отвори, а <strong class="ui">«Заповнення»</strong> <strong class="ui">«Штрих зовні»</strong> перетворює його на зовнішню лінію. Кольорові частини лишаються як є.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/sketches.html#fill-and-silhouette">Заповнення й силует</a></p>
+</section><section class="guide-part"><h3 id="yak-zrobiti-porozhnistu-importovanu-model-sutsilnoyu"><span class="heading-alias" id="how-do-i-make-a-hollow-imported-model-solid"></span>Як зробити порожнисту імпортовану модель суцільною?</h3>
+<p>Модель, експортована зі стінкою й порожниною всередині, складається з двох поверхонь: зовнішньої та внутрішньої. Вони належать одна одній, тож <strong class="ui">«Відокремити деталі»</strong> їх не роз’єднує. Поставте всередину моделі просту фігуру, наприклад паралелепіпед або сферу, так, щоб вона закрила всю порожнину й не виступала зі стінки, виберіть обидві й натисніть <strong class="ui">«Згрупувати»</strong>: модель стане суцільною.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/solids-and-holes.html#grouping">Групування</a></p>
+</section></section><section class="guide-part"><h2 id="zaokruglennya-y-faski"><span class="heading-alias" id="fillets-and-chamfers"></span>Заокруглення й фаски</h2>
+<section class="guide-part"><h3 id="yak-zaokrugliti-kuti-korobki-abo-plastini"><span class="heading-alias" id="how-do-i-round-the-corners-of-a-box-or-plate"></span>Як заокруглити кути коробки або пластини?</h3>
+<p>Для нової деталі візьміть у розділі <strong class="ui">«Основні фігури»</strong> фігуру <strong class="ui">«Заокруглений паралелепіпед»</strong> замість фігури <strong class="ui">«Паралелепіпед»</strong>. Параметр <strong class="ui">«Заокруглення кутів»</strong> у її властивостях або точка на моделі задає радіус чотирьох вертикальних кутів, і вони лишаються круглими, коли ви змінюєте розмір. <strong class="ui">«Заокруглення верху/низу»</strong> заокруглює також верхні й нижні ребра; для плоскої пластини лишіть 0. Якщо тіло вже існує, виберіть його, натисніть <strong class="ui">«Заокруглення»</strong>, потім <strong class="ui">«Вертикальні ребра»</strong>, задайте розмір і натисніть <strong class="ui">«Застосувати»</strong>.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/edges-and-hollowing.html#chamfering-and-filleting-edges">Фаски й заокруглення ребер</a></p>
+</section><section class="guide-part"><h3 id="chomu-ne-vdayetsya-zastosuvati-zaokruglennya"><span class="heading-alias" id="why-can-a-fillet-not-be-applied"></span>Чому не вдається застосувати заокруглення?</h3>
+<p>Здебільшого воно завелике для цього місця: зайшло б на сусідні грані, або ребро вигинається крутіше за радіус. Часто досить зменшити на один-два міліметри, а за гострих кутів заокругленню потрібно більше місця, ніж здається з його радіуса. Якщо ребра не вдається заокруглити разом, беріть менше за один раз; ребро, що заважає, показано червоним. Кнопка <strong class="ui">«Знайти найбільший можливий розмір»</strong> підбере розмір за вас.</p>
+<p>Для зовнішніх ребер є ще й обхідний шлях: побудуйте просту фігуру з таким самим контуром і розміром, наприклад паралелепіпед або капсулу, зніміть на ній фаску або заокругліть її, покладіть точно поверх своєї деталі, виберіть обидві й натисніть <strong class="ui">«Логічний перетин»</strong>. Лишиться тільки спільне для обох, тож ваша деталь отримає такі самі ребра. Так можна лише зняти матеріал.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/edges-and-hollowing.html#chamfering-and-filleting-edges">Фаски й заокруглення ребер</a></p>
+</section><section class="guide-part"><h3 id="chomu-pislya-zmini-eskizu-znikli-moyi-zaokruglennya"><span class="heading-alias" id="why-are-my-fillets-gone-after-i-changed-the-sketch"></span>Чому після зміни ескізу зникли мої заокруглення?</h3>
+<p>Якщо змінити ескіз командою <strong class="ui">«Редагувати ескіз»</strong>, тіло будується заново й має нові ребра. layerling знову кладе заокруглення й фаски на ті ребра, що лежать там, де були старі, якщо в тіла стільки ж ребер, як раніше. Якщо кутів стало більше або менше, їх буде пропущено, і повідомлення скаже, скільки. Скасування повертає все назад.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/sketches.html#making-a-body-from-it">Як зробити з цього тіло</a></p>
+</section><section class="guide-part"><h3 id="chomu-ya-ne-mozhu-vibrati-deyaki-rebra-importovanoyi-modeli"><span class="heading-alias" id="why-can-i-not-pick-some-edges-of-an-imported-model"></span>Чому я не можу вибрати деякі ребра імпортованої моделі?</h3>
+<p>STL, OBJ і 3MF містять лише трикутники, а інструменти для ребер працюють із мешами до 4 000 трикутників. <strong class="ui">«Зробити точним»</strong> перетворює технічну деталь на справжнє тіло CAD, у якому отвір має один круглий край, і заокруглення може йти вздовж нього. Файл STEP одразу містить точну геометрію.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html#making-an-imported-mesh-exact">Як зробити імпортований меш точним</a></p>
+</section><section class="guide-part"><h3 id="yak-znyati-fasku-abo-zaokrugliti-otvori-na-tili-z-teksturoyu-poverkhni-chi-shchilnim-meshem"><span class="heading-alias" id="how-do-i-chamfer-or-round-openings-on-a-body-with-a-surface-texture-or-a-dense-mesh"></span>Як зняти фаску або заокруглити отвори на тілі з текстурою поверхні чи щільним мешем?</h3>
+<p><strong class="ui">«Текстура поверхні»</strong> перетворює фігуру на щільний меш, що перевищує межу в 4 000 трикутників для інструментів <strong class="ui">«Фаска»</strong> і <strong class="ui">«Заокруглення»</strong>, а зменшення до 4 000 трикутників інструментом <strong class="ui">«Спростити меш»</strong> зіпсувало б тонкі канавки чи візерунки. Натомість накладайте текстуру останньою: розгрупуйте, натисніть <strong class="ui">«Зняти текстуру»</strong> (<span dir="ltr"><kbd>Alt</kbd>+<kbd>X</kbd></span>), щоб повернути просту точну фігуру, згрупуйте її з отворами, застосуйте <strong class="ui">«Фаска»</strong> або <strong class="ui">«Заокруглення»</strong> до країв і наприкінці знову ввімкніть <strong class="ui">«Текстура поверхні»</strong> (лишіть <strong class="ui">«Внутрішні стінки»</strong> вимкненим або скористайтеся кнопкою <strong class="ui">«Вибрати грані»</strong>, щоб візерунок отримали тільки зовнішні стінки). На імпортованому меші STL поставте фігуру <strong class="ui">«Циліндр»</strong> як отвір урівень із краєм наявного отвору, задайте її висоту рівною розміру фаски, увімкніть <strong class="ui">«Зберігати пропорції»</strong> у розділі <strong class="ui">«Конусність»</strong>, зробіть значення <strong class="ui">«Ширина вгорі»</strong> більшим за <strong class="ui">«Ширина внизу»</strong> на подвійний розмір фаски й згрупуйте, щоб вирізати скіс 45° прямо в меші.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/shapes.html#a-surface-texture">Текстура поверхні</a> та <a href="/api/desktop/layerling/ui/posibnyk/edges-and-hollowing.html#chamfering-and-filleting-edges">Фаски й заокруглення ребер</a></p>
+</section></section><section class="guide-part"><h2 id="grupi-otvori-y-rozmiri"><span class="heading-alias" id="groups-holes-and-sizes"></span>Групи, отвори й розміри</h2>
+<section class="guide-part"><h3 id="chomu-otvori-stayut-ovalnimi-koli-ya-roztyaguyu-grupu"><span class="heading-alias" id="why-do-holes-become-oval-when-i-stretch-a-group"></span>Чому отвори стають овальними, коли я розтягую групу?</h3>
+<p>Група, розмір якої змінюють, розтягує все, що в ній є, наче намальоване на гумі. Виберіть <strong class="ui">«Зберігати отвори й малі деталі»</strong> у полі <strong class="ui">«Під час зміни розміру»</strong> серед параметрів групи: деталі, що проходять через усю групу, розтягуються, а отвори й малі деталі зберігають свій розмір і відстань до ближчого боку.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/solids-and-holes.html#resizing-a-group-keeping-holes-and-small-parts">Зміна розміру групи: збереження отворів і малих деталей</a></p>
+</section><section class="guide-part"><h3 id="chomu-miy-tsilindr-lishayetsya-kruglim-koli-ya-tyagnu-za-odin-bik"><span class="heading-alias" id="why-does-my-cylinder-stay-round-when-i-pull-one-side"></span>Чому мій циліндр лишається круглим, коли я тягну за один бік?</h3>
+<p>Циліндр має один діаметр, тому кожен маркер змінює обидва боки разом, незалежно від того, чи ввімкнено <strong class="ui">«Зберігати пропорції»</strong>. Щоб отримати овал, виберіть циліндр і натисніть <strong class="ui">«Перетворити на еліпс»</strong> у його властивостях: він стане фігурою <strong class="ui">«Еліпс»</strong>, тим самим тілом, довжину й ширину якого можна задавати окремо. Циліндр із фаскою, заокругленням або стінкою, огорнутий, розрізаний чи згрупований або вже перетворений на меш так змінити не можна; для цього одразу беріть фігуру <strong class="ui">«Еліпс»</strong>.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/shapes.html#the-shape-s-settings">Параметри фігури</a></p>
+</section><section class="guide-part"><h3 id="chomu-ne-vdayetsya-zgrupuvati-abo-chomu-v-rezultati-ye-progalini"><span class="heading-alias" id="why-does-grouping-fail-or-why-does-the-result-have-gaps"></span>Чому не вдається згрупувати або чому в результаті є прогалини?</h3>
+<p>Або якась деталь незамкнена, і повідомлення її називає, або дві деталі майже сходяться, але насправді не торкаються. Розгрупуйте, точно вирівняйте деталі або трохи змініть розмір чи положення й згрупуйте знову. Дуже щільні меші, що перевищують межу для вирізання в імпортованих мешах, не об’єднуються взагалі.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/solids-and-holes.html#grouping">Групування</a></p>
+</section><section class="guide-part"><h3 id="chomu-pid-chas-grupuvannya-znikla-detal"><span class="heading-alias" id="why-did-a-part-disappear-when-i-grouped-it"></span>Чому під час групування зникла деталь?</h3>
+<p>У групі отвори вирізають кожне суцільне тіло, якого торкаються. Деталь, що має бути всередині отвору, скажімо втулка в отворі, теж буде вирізана, якщо згрупувати все за один крок. Знову розберіть групу за допомогою <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>, спершу згрупуйте тіло з його отворами, потім виберіть цю групу разом із деталлю та згрупуйте ще раз. Тоді отвори першої групи вирізають лише те, що в ній.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/solids-and-holes.html#grouping">Групування</a></p>
+</section><section class="guide-part"><h3 id="chomu-ya-ne-mozhu-rozgrupuvati-grupu"><span class="heading-alias" id="why-can-i-not-ungroup-a-group"></span>Чому я не можу розгрупувати групу?</h3>
+<p>Групу або зв’язку заблоковано, чи заблоковано її фігуру (замок або щит угорі її параметрів світиться, а біля маркерів є замок). Розблокуйте її за допомогою <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>L</kbd></span> (або <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></span> для блокування фігури) чи натисніть замок або щит у її параметрах або в списку об’єктів; після цього <strong class="ui">«Розгрупувати»</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd></span>) і <strong class="ui">«Відокремити деталі»</strong> знову працюватимуть.</p>
+<p>Якщо розділення, масштабування або редагування групи відхилено з повідомленням, що називає деталь усередині, фігуру цієї деталі заблоковано (її щит видно, якщо розгорнути групу в списку об’єктів). Виберіть групу й натисніть <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></span> або її щит, щоб одразу розблокувати групу й усі деталі в ній із заблокованою фігурою.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/solids-and-holes.html#grouping">Групування</a></p>
+</section><section class="guide-part"><h3 id="yak-zminiti-odnu-detal-useredini-grupi"><span class="heading-alias" id="how-do-i-change-one-part-inside-a-group"></span>Як змінити одну деталь усередині групи?</h3>
+<p>Виберіть групу й натисніть <kbd>E</kbd> або двічі клацніть її. Деталі тоді лежать окремо, і їх можна змінювати; після завершення група будується знову. Заокруглення й фаски, зроблені на всій групі, під час перебудови втрачаються.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/solids-and-holes.html#editing-a-group">Редагування групи</a></p>
+</section><section class="guide-part"><h3 id="chi-mozhna-zv-yazati-kopiyi-tak-shchob-zmina-odniyeyi-zminyuvala-vsi"><span class="heading-alias" id="can-i-link-copies-so-that-changing-one-changes-them-all"></span>Чи можна зв’язати копії так, щоб зміна однієї змінювала всі?</h3>
+<p>Ні, і це зроблено навмисно. layerling працює як Tinkercad: що бачите, те й маєте, і зміна однієї деталі ніколи потай не змінює іншої. layerling не є параметричним CAD і не прагне ним стати. Зв’язки між деталями викликали б запитання майже в кожному інструменті (отвори в групах, віддзеркалення, заокруглення лише однієї копії, експорт), ускладнили б роботу з layerling, особливо для початківців, і потребували б дуже багато праці, щоб їх створити й підтримувати. Щоб змінити багато копій одразу, виберіть їх усі: розмір, введений у їхніх параметрах, отримає кожна з них, і кожна лишиться на своєму місці.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/select-and-arrange.html#changing-several-parts-at-once">Зміна кількох деталей одразу</a></p>
+</section><section class="guide-part"><h3 id="chomu-zona-zberezhennya-formi-ne-diye-koli-ya-zminyuyu-rozmir-detali-markerami"><span class="heading-alias" id="why-does-a-keep-shape-zone-not-work-when-i-resize-a-part-with-its-handles"></span>Чому зона збереження форми не діє, коли я змінюю розмір деталі маркерами?</h3>
+<p>Зона збереження форми діє лише з командами, які масштабують або деформують деталь навколо неї: <strong class="ui">«Масштабувати у відсотках»</strong> (клацніть деталь правою кнопкою), розтягування та <strong class="ui">«Застосувати навколо зон збереження форми»</strong> для конусності, скручування або нахилу. Якщо ви тягнете за маркер або вводите розмір, layerling, як завжди, масштабує всю деталь, і зона не має впливу. Перевірте також, чи зона перекривається з деталлю і чи поставлено прапорець <strong class="ui">«Зона збереження форми»</strong> у властивостях зони.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/select-and-arrange.html#scaling-by-percent">Масштабування у відсотках</a></p>
+</section><section class="guide-part"><h3 id="yak-povernuti-odnu-detal-iz-poperednogo-stanu"><span class="heading-alias" id="how-do-i-get-one-part-back-from-an-earlier-state"></span>Як повернути одну деталь із попереднього стану?</h3>
+<p>Відкрийте перегляд історії, пересуньте повзунок до стану, у якому деталь ще була, клацніть деталь і виберіть <strong class="ui">«Повернути в проєкт»</strong>. У поточному проєкті з’явиться копія, така сама й на тому самому місці, з часом у назві.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/select-and-arrange.html#looking-back-the-history-view">Погляд назад: перегляд історії</a></p>
+</section><section class="guide-part"><h3 id="yak-zrobiti-otvir-poseredini-trikutnika"><span class="heading-alias" id="how-do-i-put-a-hole-in-the-middle-of-a-triangle"></span>Як зробити отвір посередині трикутника?</h3>
+<p>Інструмент <strong class="ui">«Вирівняти»</strong> уже центрує тристоронню фігуру <strong class="ui">«Багатокутник»</strong> за її природним геометричним центром – точкою, рівновіддаленою від усіх трьох кутів, де й має бути вал або гвинт. Відцентруйте отвір інструментом <strong class="ui">«Вирівняти»</strong> зліва направо й спереду назад, і він стане точно посередині без додаткового зсуву. Усі три сторони фігури <strong class="ui">«Багатокутник»</strong> рівні, коли <strong class="ui">«Довжина»</strong> дорівнює <strong class="ui">«Ширина»</strong>, помноженій на 0,866: для ширини 30 mm це довжина 25,98 mm.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/shapes.html#adding-a-shape">Розміщення й налаштування фігур</a></p>
+</section><section class="guide-part"><h3 id="chomu-liniyi-mogo-eskizu-tonki-y-shtrikhovi-i-chomu-z-nikh-ne-vikhodit-tilo"><span class="heading-alias" id="why-are-my-sketch-lines-thin-and-dashed-and-why-does-no-body-come-out-of-them"></span>Чому лінії мого ескізу тонкі й штрихові і чому з них не виходить тіло?</h3>
+<p>У групі <strong class="ui">«Малювання»</strong> увімкнено <strong class="ui">«Допоміжна лінія»</strong>: тоді нові лінії є допоміжними, їх намальовано тонким штрихом, і вони ніколи не входять до тіла. Вимкніть це кнопкою або клавішею <kbd>6</kbd> (поки не малюється жодна лінія). Уже намальована лінія стане звичайною, якщо клацнути її й вибрати <strong class="ui">«Зробити лінією»</strong>; якщо ліній кілька, спершу обведіть їх рамкою за допомогою <strong class="ui">«Вибрати»</strong>. Потім замкніть контур і натисніть <strong class="ui">«Завершити ескіз»</strong>.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/sketches.html#construction-lines">Допоміжні лінії</a></p>
+</section><section class="guide-part"><h3 id="yakoyi-visoti-tilo-z-eskizu-i-yak-yiyi-zminiti"><span class="heading-alias" id="how-tall-is-a-body-from-a-sketch-and-how-do-i-change-that"></span>Якої висоти тіло з ескізу і як її змінити?</h3>
+<p>Окремого кроку, щоб витягнути контур угору, немає. <strong class="ui">«Видавити ескіз»</strong> лише визначає, на що перетвориться контур, а <strong class="ui">«Завершити ескіз»</strong> будує тіло заввишки 10 mm. Виберіть його й змініть параметр <strong class="ui">«Висота»</strong> у його властивостях, як у будь-якої іншої фігури.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/sketches.html#making-a-body-from-it">Як зробити з цього тіло</a></p>
+</section><section class="guide-part"><h3 id="yak-zrobiti-kray-navkolo-imeni-yak-zmishchennya-v-lightburn"><span class="heading-alias" id="how-do-i-get-a-border-round-a-name-like-an-offset-in-lightburn"></span>Як зробити край навколо імені, як зміщення в LightBurn?</h3>
+<p>Виберіть текст і натисніть <strong class="ui">«Створити шари»</strong> угорі його параметрів: літери лишаються зверху, а під ними лежать ширші шари у власних кольорах. Задайте, наскільки кожен шар виходить за літери, приберіть зайві шари кнопкою <strong>–</strong>, поставте прапорець <strong class="ui">«Без отворів»</strong>, щоб підкладка була без отворів, і за потреби додайте <strong class="ui">«Отвір для кільця»</strong>. Для інших тіл інструмент <strong class="ui">«Зміщення»</strong> із прапорцем <strong class="ui">«Лише боки: плоскі верх і низ лишаються на своїй висоті»</strong> збільшує лише контур і зберігає висоту.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/text.html#layers-and-name-tags">Шари й іменні бирки</a></p>
+</section><section class="guide-part"><h3 id="yak-zrobiti-odnakovi-promizhki-mizh-detalyami"><span class="heading-alias" id="how-do-i-get-the-same-space-between-my-parts"></span>Як зробити однакові проміжки між деталями?</h3>
+<p>Виберіть три деталі або більше, натисніть <kbd>L</kbd> (<strong class="ui">«Вирівняти»</strong>) і клацніть ширшу точку з рискою з кожного боку, поруч із середньою точкою лінії. Тоді проміжок між сусідніми краями скрізь однаковий, навіть якщо деталі різного розміру; перша й остання лишаються на місці. Якщо вибрано й плоский паралелепіпед, на якому вони стоять, і в цьому напрямку він довший за них усіх, то й відступ до його країв буде таким самим. Щоб повторити одну деталь із введеним інтервалом, скористайтеся інструментом <strong class="ui">«Масив»</strong>.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/select-and-arrange.html#equal-gaps">Однакові проміжки</a></p>
+</section><section class="guide-part"><h3 id="yak-zrobiti-dno-porozhnistogo-tila-tovshchim-za-stinki"><span class="heading-alias" id="how-do-i-make-the-floor-of-a-hollowed-body-thicker-than-its-walls"></span>Як зробити дно порожнистого тіла товщим за стінки?</h3>
+<p>У вікні <strong class="ui">«Видовбати»</strong> увімкніть <strong class="ui">«Власна товщина дна»</strong> і задайте <strong class="ui">«Товщина дна»</strong>, наприклад 4 mm зі стінками 2 mm. Якщо тіло вже видовбане, виберіть його й відкрийте інструмент <strong class="ui">«Грань»</strong> у групі <strong class="ui">«Дзеркало й масив»</strong>, клацніть дно зсередини, виберіть <strong class="ui">«Назовні: додати матеріал»</strong>, лишіть <strong class="ui">«Відступ від краю грані»</strong> рівним 0 і задайте в полі <strong class="ui">«Глибина»</strong> додаткову товщину, наприклад 2 mm для дна 4 mm зі стінками 2 mm. Потім натисніть <strong class="ui">«Створити»</strong>. Зовнішній розмір лишиться таким самим.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/select-and-arrange.html#pushing-a-face-out-or-in">Витягнути або втиснути грань</a></p>
+</section><section class="guide-part"><h3 id="chomu-kopiyi-v-krugovomu-masivi-tak-daleko-odna-vid-odnoyi"><span class="heading-alias" id="why-are-the-copies-of-a-circle-pattern-so-far-apart"></span>Чому копії в круговому масиві так далеко одна від одної?</h3>
+<p>Круговий масив розставляє копії навколо центра, а відстань від деталі до цього центра є радіусом. Якщо не задано точку обертання, центром є середина пластини. Тому деталь, що стоїть далеко від середини, дає широке коло. Для тісного кільця задайте в масиві <strong class="ui">«Центр X»</strong> і <strong class="ui">«Центр Y»</strong> за точкою поруч із деталлю, віддаленою від неї на бажаний радіус кільця, або перед відкриттям масиву клацніть грань біля цієї точки інструментом <strong class="ui">«Задати точку обертання»</strong>.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/select-and-arrange.html#patterns-row-and-circle">Масив: ряд і коло</a></p>
+</section><section class="guide-part"><h3 id="yak-vibrati-yaka-polovina-pislya-rozdilennya-otrimaye-shipi"><span class="heading-alias" id="how-do-i-choose-which-half-of-a-split-gets-the-pegs"></span>Як вибрати, яка половина після розділення отримає шипи?</h3>
+<p>З варіантами <strong class="ui">«Шипи»</strong>, <strong class="ui">«Бортик»</strong> і <strong class="ui">«Ластівчин хвіст»</strong> шипи, бортик або гребінь завжди стоять на половині позаду стрілки площини розділення (половина «мінус»), а отвори, заглиблення або канавка потрапляють у половину, на яку показує стрілка (половина «плюс»). Натисніть <strong class="ui">«Поміняти боки»</strong> у вікні <strong class="ui">«Розділити»</strong>, щоб повернути площину на 180° на місці, – половини поміняються ролями, а розріз не зсунеться. Ластівчин хвіст міняє їх сам, якщо в половині «мінус» є місце для більшої кількості його канавок, ніж у половині «плюс», як у деталі, товщій з одного боку розрізу, тож кожен розріз зберігає свої гребені.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/solids-and-holes.html#splitting">Розділення</a></p>
+</section><section class="guide-part"><h3 id="yak-zrobiti-liyku-abo-porozhnistiy-konus"><span class="heading-alias" id="how-do-i-make-a-funnel-or-a-hollow-cone"></span>Як зробити лійку або порожнистий конус?</h3>
+<p>Візьміть у бібліотеці фігур <strong class="ui">«Лофт»</strong> (у розділі <strong class="ui">«Посудини, труби й переходи»</strong>). Задайте для обох контурів <strong class="ui">«Коло / еліпс»</strong>, дайте низу й верху власні ширину та довжину (ваші два діаметри), задайте висоту й параметр <strong class="ui">«Товщина стінки (0 = суцільне)»</strong>, скажімо 3 mm: тіло стане трубою, відкритою з обох кінців. <strong class="ui">«Товщина стінки вгорі»</strong> дає верху власну стінку, зсув і нахил верху відхиляють його вбік, як у носика для наливання, а <strong class="ui">«Сегментів на коло»</strong> визначає, наскільки він круглий.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/threads-and-mechanics.html#loft">Лофт</a></p>
+</section><section class="guide-part"><h3 id="yak-zminiti-tekst-yakiy-uzhe-ogornuto-navkolo-tsilindra"><span class="heading-alias" id="how-do-i-change-a-text-after-i-wrapped-it-around-a-cylinder"></span>Як змінити текст, який уже огорнуто навколо циліндра?</h3>
+<p>Огортання перетворює текст на меш, тому параметрів тексту в нього вже немає і редагувати його не можна. Скасуйте огортання кнопкою <strong class="ui">«Скасувати»</strong> (<span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Z</kbd></span>), змініть плоский текст і огорніть його знову з тим самим діаметром; перегляд історії дає змогу зазирнути ще далі. Щоб убезпечитися, перед огортанням дублюйте плоский текст і сховайте копію: тоді до неї завжди можна повернутися.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/shapes.html#wrapping-around-a-cylinder">Огортання навколо циліндра</a></p>
+</section><section class="guide-part"><h3 id="ya-ne-mozhu-znayti-detal-de-vona"><span class="heading-alias" id="i-cannot-find-a-part-any-more-where-is-it"></span>Я не можу знайти деталь. Де вона?</h3>
+<p>Імовірно, вона лежить далеко від пластини. Відкрийте список об’єктів (<strong class="ui">«Показати список об’єктів»</strong> або <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></span>), натисніть деталь і клавішу <kbd>F</kbd>: вигляд перейде до неї, хоч би як далеко вона була. Щоб повернути її на пластину, введіть 0 для <strong class="ui">«X»</strong> і <strong class="ui">«Y»</strong> у розділі <strong class="ui">«Положення»</strong> її параметрів. Якщо око біля її назви перекреслене, деталь просто сховано; натискання на око знову її покаже.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/select-and-arrange.html#the-object-list">Список об’єктів</a></p>
+</section><section class="guide-part"><h3 id="yak-vvesti-odinitsyu-abo-vidsotok-u-pole-rozmiru"><span class="heading-alias" id="how-do-i-type-a-unit-or-a-percentage-in-a-size-field"></span>Як ввести одиницю або відсоток у поле розміру?</h3>
+<p>Будь-яке поле довжини приймає одиницю після числа (<code>mm</code>, <code>cm</code>, <code>m</code>, <code>in</code> або <code>&quot;</code>, <code>ft</code> або <code>'</code>, <code>stud</code>) і перераховує її в одиницю поля – зокрема дюймові дроби (<code>1 5/8 in</code>), кілька одиниць (<code>1 ft 2 in</code>) і суми (<code>1 in + 3 mm</code>). У ширині, довжині, висоті й діаметрі відсоток застосовується до поточного значення: <code>50%</code> зменшує його вдвічі, <code>110%</code> додає десяту частину, <code>(40+10)%</code> теж працює. Сума зі знаком відсотка на кшталт <code>10+10%</code> не читається, бо могла б означати 10,1 або 11, – введіть натомість <code>110%</code> або <code>10*1.1</code>.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/shapes.html#the-shape-s-settings">Фігури</a></p>
+</section><section class="guide-part"><h3 id="yak-utopiti-tekst-uriven-v-inshu-detal"><span class="heading-alias" id="how-do-i-sink-a-text-flush-into-another-part"></span>Як утопити текст урівень в іншу деталь?</h3>
+<p>Розмістіть текст так, щоб він заходив у деталь на потрібну глибину, а його верх був урівень із поверхнею. Виберіть текст і деталь, натисніть <strong class="ui">«Вирізати під деталь»</strong>, лишіть <strong class="ui">«Зазор»</strong> рівним 0 і натисніть <strong class="ui">«Вирізати під деталь»</strong>: у деталі з’явиться заглиблення у формі літер, а текст лишиться в ньому врівень як окреме тіло, якому можна дати інший колір або надрукувати його іншим філаментом. Так само можна зробити з логотипом чи будь-яким іншим суцільним тілом.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/solids-and-holes.html#cutting-one-body-out-of-another">Вирізання одного тіла з іншого</a></p>
+</section></section><section class="guide-part"><h2 id="druk-ta-eksport"><span class="heading-alias" id="printing-and-export"></span>Друк та експорт</h2>
+<section class="guide-part"><h3 id="stl-3mf-obj-chi-step-shcho-vibrati"><span class="heading-alias" id="stl-3mf-obj-or-step-which-one"></span>STL, 3MF, OBJ чи STEP: що вибрати?</h3>
+<p>Для принтера – 3MF або STL. 3MF зберігає кожне тіло як деталь із назвою й кольором; STL – це один меш одного кольору. OBJ теж передає кольори. STEP призначений для інших програм CAD: він містить точну геометрію із заокругленнями й фасками.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html#exporting">Експорт</a></p>
+</section><section class="guide-part"><h3 id="chomu-miy-stl-udesyatero-zavelikiy-abo-zamaliy"><span class="heading-alias" id="why-is-my-stl-ten-times-too-big-or-too-small"></span>Чому мій STL удесятеро завеликий або замалий?</h3>
+<p>Файл STL не містить одиниці, лише самі числа. layerling записує їх у міліметрах. Програма, що читає їх як сантиметри, показує модель удесятеро більшою. Виберіть там під час імпорту міліметри або експортуйте 3MF, який вказує свою одиницю. Якщо й 3MF завеликий, перевірте одиницю в layerling: якщо в розділі <strong class="ui">«Налаштування робочої області»</strong> задано <strong class="ui">«1:10 (сантиметри)»</strong>, 10 означає 100 mm. Програма, що читає числа як дюйми, показує модель у 25,4 раза більшою: деталь заввишки 3,5 дюйма (88,9 mm) матиме близько 90 дюймів. Виберіть і там міліметри.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html#exporting">Експорт</a></p>
+</section><section class="guide-part"><h3 id="miy-3mf-vidkrivayetsya-v-slayseri-na-odniy-plastini-yak-otrimati-okremu-plastinu-dlya-kozhnoyi-detali"><span class="heading-alias" id="my-3mf-opens-on-one-plate-in-the-slicer-how-do-i-get-one-plate-for-each-piece"></span>Мій 3MF відкривається в слайсері на одній пластині. Як отримати окрему пластину для кожної деталі?</h3>
+<p>3MF від layerling не містить власних пластин: Bambu Studio та OrcaSlicer читають пластини з 3MF лише разом із налаштуваннями його проєкту, а ті замінили б ваші власні профілі принтера, філаменту й друку, тому експорт їх не записує. Після відкриття файлу натисніть у слайсері <strong>Arrange</strong> (A): деталі, що займають більшу частину стола, ляжуть по одній на пластину. Або виберіть під час експорту <strong class="ui">«Окремий файл для кожної пластини (ZIP)»</strong> у полі <strong class="ui">«Пластини»</strong>: ви отримаєте ZIP з окремим 3MF для кожної пластини.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html#exporting">Експорт</a></p>
+</section><section class="guide-part"><h3 id="yak-peredati-moyi-kolori-v-slayser"><span class="heading-alias" id="how-do-my-colours-get-into-the-slicer"></span>Як передати мої кольори в слайсер?</h3>
+<p>Експортуйте 3MF. Кожне тіло зберігає свій колір, а тіло, розфарбоване кількома кольорами, несе фарбу на своїх гранях. Bambu Studio та OrcaSlicer під час відкриття запитують, як кольори відповідають вашим філаментам. Кожне тіло отримує філамент свого кольору, який можна змінити в слайсері; у тіла кількох кольорів ще й грані розфарбовано їхніми філаментами, тож ці кольори переймають і OrcaSlicer, і слайсери на його основі. Вікно експорту перелічує кольори в розділі <strong class="ui">«Кольори й філаменти»</strong>, пронумеровані в тому порядку, у якому слайсер робить із них філаменти 1, 2, 3 …: якщо кольори під час друку переплуталися, перевірте, який філамент отримав кожен номер. Два майже однакові на вигляд кольори однаково стають двома філаментами; кнопка <strong class="ui">«Зробити одним»</strong> робить із них один. Будь-які два інші можна об’єднати в рядку <strong class="ui">«Два кольори як один:»</strong> виберіть колір, який зникає, і той, на який він перетвориться. Це прибирає й колір, який ви майже всюди зафарбували, але останні цятки якого досі утворювали окремий філамент. Імпортуєте 3MF у вже відкритий проєкт Bambu Studio? Тоді Bambu Studio зберігає філаменти проєкту й розфарбовує грані за номерами з файлу: рожевий, що у файлі є філаментом 2, отримає філамент 2 проєкту. Тому у вікні експорту виберіть для кожного кольору номер філаменту, на якому він стоїть у вашому принтері. Проєкт зберігає ці номери; номер, якого не взяв жоден колір, стає у файлі невикористаним філаментом, а кнопка <strong class="ui">«Пронумерувати по порядку»</strong> повертає кольорам їхній порядок.</p>
+<p>Якщо ваш слайсер, наприклад Creality Print, не переймає кольори окремих тіл, виберіть усі деталі, натисніть <strong class="ui">«Згрупувати»</strong>, увімкніть <strong class="ui">«Різнобарвне»</strong> (<span dir="ltr"><kbd>Shift</kbd>+<kbd>M</kbd></span>) і експортуйте 3MF ще раз. Пласкі кольорові шари, що лежать один на одному, натомість лишайте окремими тілами або зв’язкою: у групі фарба в слайсері може проступити в нижні шари.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/shapes.html#painting-in-several-colours">Розфарбування кількома кольорами</a></p>
+</section><section class="guide-part"><h3 id="moyi-detali-ne-vkhodyat-odna-v-odnu-yakiy-zazor-yim-potriben"><span class="heading-alias" id="my-parts-do-not-fit-into-each-other-how-much-clearance-do-they-need"></span>Мої деталі не входять одна в одну. Який зазор їм потрібен?</h3>
+<p>Зазвичай від 0,2 до 0,4 mm, залежно від принтера. Його вимірює тест посадки: надрукуйте маленьку пластинку із сімома отворами, знайдіть найтугіший отвір, у якому штифт ще обертається, і введіть це значення як люфт принтера. Тоді нові кришки, ластівчині хвости й різьби починаються з нього.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/printing.html#your-printer-s-play-the-fit-test">Люфт вашого принтера: тест посадки</a></p>
+</section><section class="guide-part"><h3 id="chi-mozhna-pereviriti-rukhomi-detali-do-druku"><span class="heading-alias" id="can-i-check-moving-parts-before-i-print-them"></span>Чи можна перевірити рухомі деталі до друку?</h3>
+<p>layerling не моделює рух, шарніри чи потоки, але деталі можна перевіряти положення за положенням. <strong class="ui">«Перевірити зазори»</strong> показує для кожної пари, чи деталі перетинаються, торкаються одна одної або стоять надто тісно. Для деталі, що обертається, поставте точку обертання на вісь за допомогою <strong class="ui">«Задати точку обертання»</strong>, введіть кут у розділі <strong class="ui">«Поворот»</strong> і перевірте ще раз. Так ви знайдете зіткнення лише в тих положеннях, які спробуєте.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/measuring-and-notes.html#perevirka-zazoriv">Перевірка зазорів</a>, <a href="/api/desktop/layerling/ui/posibnyk/select-and-arrange.html#povorot-i-tochka-obertannya">Поворот і точка обертання</a></p>
+</section><section class="guide-part"><h3 id="chomu-layerling-kazhe-shcho-detal-ne-vmishchuyetsya-v-printer"><span class="heading-alias" id="why-does-layerling-say-a-part-does-not-fit-the-printer"></span>Чому layerling каже, що деталь не вміщується в принтер?</h3>
+<p>Деталь виступає за край пластини або вища, ніж може надрукувати вибраний принтер. Це лише підказка, її можна закрити. Виберіть свій принтер у налаштуваннях або розріжте завелику деталь інструментом <strong class="ui">«Розділити»</strong>.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/printing.html#when-something-does-not-fit">Коли щось не вміщується</a></p>
+</section><section class="guide-part"><h3 id="chomu-otvori-zboku-nadrukovanoyi-detali-provisayut-ugori"><span class="heading-alias" id="why-do-holes-in-the-side-of-a-print-sag-at-the-top"></span>Чому отвори збоку надрукованої деталі провисають угорі?</h3>
+<p>Над верхом горизонтального отвору принтер мусить прокласти міст, і філамент там провисає. Отвір із гострим верхом цього уникає, бо кожен шар спирається на нижній. Для одного отвору додайте фігуру <strong class="ui">«Краплеподібний отвір»</strong>, зробіть її отвором і згрупуйте з деталлю. Якщо отворів багато, відкрийте <strong class="ui">«Візерунок отворів»</strong> і виберіть у полі <strong class="ui">«Форма отворів»</strong> варіант <strong class="ui">«Крапля»</strong>.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/threads-and-mechanics.html#teardrop-hole">Краплеподібний отвір</a></p>
+</section></section><section class="guide-part"><h2 id="pro-layerling"><span class="heading-alias" id="about-layerling"></span>Про layerling</h2>
+<section class="guide-part"><h3 id="yak-stvoryuyetsya-layerling-i-skilki-tse-koshtuye"><span class="heading-alias" id="how-is-layerling-built-and-what-does-it-cost"></span>Як створюється layerling і скільки це коштує?</h3>
+<p>layerling розробляється повний робочий день, щодня, разом з агентами ШІ. Один агент робить зміну, інші незалежно її переглядають, намагаються знайти помилки й тестують, а тоді вона повертається до першого на виправлення. Так вона ходить туди й назад багато разів, і кожен раз триває довго, бо кожен крок ретельно перевіряється, перш ніж щось вийде у світ. Модулі, які додали до layerling інші, проходять точно такі самі перевірки, як і звіти та pull request від користувачів: над усім цим працює ШІ.</p>
+<p>layerling безкоштовний, не потребує облікового запису й лишиться безкоштовним. Але його створення небезкоштовне: агенти ШІ, що стоять за ним, щомісяця коштують чималих грошей, а layerling – це робота на повний день, яка має ще й годувати. <a href="https://layerling.com/support.html?lang=uk" rel="noopener">Невелика пожертва</a> допомагає оплатити все це: роботу ШІ, сервер і час розробника.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/offline-and-install.html#running-it-yourself">Запуск на власному комп’ютері</a></p>
+</section><section class="guide-part"><h3 id="chi-bezkoshtovniy-layerling-i-chi-mozhna-prodavati-te-shcho-ya-v-nomu-stvoryu"><span class="heading-alias" id="is-layerling-free-and-may-i-sell-what-i-design-with-it"></span>Чи безкоштовний layerling і чи можна продавати те, що я в ньому створю?</h3>
+<p>layerling – вільне програмне забезпечення за ліцензією AGPL-3.0, без облікового запису. Ліцензія стосується програми: хто змінює layerling і пропонує його іншим через мережу, мусить надати й вихідний код. Для моделей, які ви створюєте, вона не ставить жодних умов. Шрифти й моделі, які ви імпортуєте, зберігають власні ліцензії.</p>
+<p>Якщо хочете підтримати проєкт, <a href="https://layerling.com/support.html?lang=uk" rel="noopener">невелика пожертва</a> допоможе з витратами на сервер і розробку. Вона добровільна, і від неї в layerling нічого не залежить.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/offline-and-install.html#running-it-yourself">Запуск на власному комп’ютері</a></p>
+</section><section class="guide-part"><h3 id="chi-mozhna-pratsyuvati-z-layerling-u-shkilnomu-klasi"><span class="heading-alias" id="can-i-use-layerling-with-a-school-class"></span>Чи можна працювати з layerling у шкільному класі?</h3>
+<p>Так. На layerling.com або в застосунку, встановленому для роботи офлайн, клас починає без облікових записів і входу; <strong class="ui">«Простий режим»</strong> (<code>?mode=simple</code>) скорочує панель інструментів для молодших учнів, <strong class="ui">«Класичне оформлення»</strong> відтворює сітку й освітлення Tinkercad, а початкові файли <code>.lyl</code> можуть містити покрокові <a href="/api/desktop/layerling/ui/posibnyk/measuring-and-notes.html#notes">нотатки</a> і <a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html#attachments"><strong class="ui">«Вкладення»</strong></a>. Якщо ви запускаєте layerling самостійно в шкільній мережі або на хмарному сервері, <code>LAYERLING_SHARED_PROJECTS_DIR</code> разом із <code>LAYERLING_NEW_DESIGNS_ON_SERVER=always</code> тримає всі проєкти на сервері, учні можуть відкривати шаблони командою <strong class="ui">«Відкрити копію»</strong>, а <code>LAYERLING_USER_HEADER</code> за Basic Auth або шкільним SSO ізолює кожного учня в <code>.users/&lt;user&gt;/</code> на сервері. З <code>LAYERLING_TEACHERS</code> названі там учителі також бачать папку <strong class="ui">«Учні»</strong> і відкривають проєкт кожного учня як копію, не змінюючи файлу учня.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/offline-and-install.html#using-layerling-in-schools-and-classes">layerling у школах і класах</a></p>
+</section><section class="guide-part"><h3 id="yak-povidomiti-pro-pomilku-abo-pro-shchos-poprositi"><span class="heading-alias" id="how-do-i-report-a-bug-or-ask-for-something"></span>Як повідомити про помилку або про щось попросити?</h3>
+<p><strong class="ui">«Звіт про помилку»</strong> у нижньому рядку зберігає ZIP із проєктом і коротким текстом про версію та браузер; нічого особистого в ньому немає. Додайте його до допису на форумі або в обговореннях на GitHub. Запитанням і побажанням раді в обох місцях.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html#reporting-a-bug">Як повідомити про помилку</a> та <a href="/api/desktop/layerling/ui/posibnyk/offline-and-install.html#help-and-feedback">Допомога й відгуки</a></p>
+</section><section class="guide-part"><h3 id="de-mozhna-zavantazhiti-logotip-layerling"><span class="heading-alias" id="where-can-i-download-the-layerling-logo"></span>Де можна завантажити логотип layerling?</h3>
+<p>Знак, напис для світлого й темного тла та значок застосунку доступні як SVG, прозорий PNG і один ZIP-архів на <a href="/api/desktop/layerling/ui/logos.html?lang=en">сторінці логотипів</a>. Ви можете вільно використовувати їх у відео, уроках, статтях або дописах на форумах, що стосуються layerling.</p>
+<p>Докладніше: <a href="/api/desktop/layerling/ui/posibnyk/offline-and-install.html#help-and-feedback">Допомога й відгуки</a></p></section></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/posibnyk/tablet-and-touch.html"><small>Попередній розділ</small>Планшет і сенсорне керування</a><a class="next" href="/api/desktop/layerling/ui/posibnyk/features.html"><small>Наступний розділ</small>Усе одним поглядом</a></div>
+      </main>
+    </div>
+    <footer class="note">Цей посібник росте разом із програмою. Якщо чогось бракує або щось не так, напишіть нам в <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">обговореннях</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=uk" rel="noopener">Підтримати layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Обговорення</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Більше на GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.214.0</a></div><p class="trademark">Tinkercad є торговельною маркою Autodesk, Inc. layerling – незалежний проєкт, який не пов’язаний з Autodesk, не схвалений і не спонсорований цією компанією.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Повернутися до редактора";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Відкрити редактор";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "", start = 0;
+  for (var i = 0; i < text.length; i++) {
+    if (text.charCodeAt(i) < 128) continue;
+    if (i > start) out += text.slice(start, i).toLowerCase();
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    // So has the Ukrainian "ґ", often typed "г"; the apostrophes of a text and of a phone are the straight one of a keyboard.
+    out += letter === "ł" ? "l" : letter === "ґ" ? "г" : letter === "’" || letter === "‘" || letter === "ʼ" ? "'" : letter;
+    start = i + 1;
+  }
+  return start === 0 ? text.toLowerCase() : (start < text.length ? out + text.slice(start).toLowerCase() : out);
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color", "colour", "gray", "grey", "center", "centre", "centered", "centred", "centering", "centring", "meter", "metre", "neighbor", "neighbour", "license", "licence", "labeled", "labelled", "modeled", "modelled", "modeling", "modelling", "canceled", "cancelled", "beveled", "bevelled", "mold", "mould", "fiber", "fibre", "miter", "mitre"];
+  for (var s = 0; s < spellings.length; s += 2) {
+    if (word.indexOf(spellings[s]) >= 0) forms.push(word.split(spellings[s]).join(spellings[s + 1]));
+    if (word.indexOf(spellings[s + 1]) >= 0) forms.push(word.split(spellings[s + 1]).join(spellings[s]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

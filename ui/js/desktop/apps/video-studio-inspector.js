@@ -1,6 +1,13 @@
 (function () {
     'use strict';
 
+    // The inspector's markup. One row grid for every value: label, control, value, keyframe mark.
+    // - render writes a head (name, enable switch, menu), the tabs of the clip's kind and one section per topic. All sections
+    //   of a clip are in the DOM; the open tab (data-itab on the panel) decides which ones show.
+    // - Values are the numbers at the playhead (v.keyframes). A number field shows its unit in a .vs-shown twin on top of it,
+    //   because an input cannot; a .vs-mate slider beside a number field edits the same value.
+    // - What only the app knows (selection, sound partner, media facts) comes in v.effects.panel
+    //   (video-studio-inspector-effects.js). Everything here also runs in Node without a DOM.
     const MARGIN = 0.04;
     const BOX = ['x', 'y', 'width', 'height'];
     const FONTS = ['Arial', 'Georgia', 'Trebuchet MS', 'Impact', 'Verdana', 'Courier New'];
@@ -66,9 +73,47 @@
         return overlay >= 0 ? overlay : 0;
     }
 
+    /* ---- building blocks */
+    const num = (v, value, digits) => (Number(value) || 0).toLocaleString((v && v.locale) || 'en', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    const panelOf = v => (v.effects && v.effects.panel) || {};
+    const named = (v, key, fallback, name) => v.tr(key, fallback).split('{{name}}').join(name);
+    const keysText = (v, combo) => (panelOf(v).keys ? panelOf(v).keys(combo) : '');
+    // A section with its fold, like P.rows.section. note stays beside the title; summary only shows while the section is
+    // folded. Both are inside the button, so the whole head folds.
+    function section(v, spec, body) {
+        const id = v.esc(spec.id), folds = v.folds, open = !folds ? true : spec.id in folds ? !!folds[spec.id] : !spec.closed;
+        const reset = v.esc(named(v, 'sectionReset', 'Reset {{name}}', spec.title));
+        const note = (spec.note ? `<small>${spec.note}</small>` : '') + (spec.summary ? `<small class="is-fold">${v.esc(spec.summary)}</small>` : '');
+        const undo = panelOf(v).resets && panelOf(v).resets.has(spec.id) ? `<button type="button" class="vs-icon-button vs-section-reset" data-reset="${id}" aria-label="${reset}" title="${reset}">${v.icon('reset', 16)}</button>` : '';
+        return `<section class="vs-insp-section${spec.cls ? ' ' + spec.cls : ''}" data-sec="${id}"${spec.itab ? ` data-itab="${v.esc(spec.itab)}"` : ''}${spec.attrs ? ' ' + spec.attrs : ''}><h3><button type="button" class="vs-section-toggle" data-fold="${id}" aria-expanded="${open}">${v.icon('chevronRight', 16)}<span>${v.esc(spec.title)}</span>${note}</button>${undo}</h3><div class="vs-section-body"${open ? '' : ' hidden'}>${body}</div></section>`;
+    }
     function slider(v, field, label, min, max, step, value, output, extra) {
         return `<label class="vs-slider"><span>${v.esc(label)}</span><input type="range" data-field="${field}" min="${min}" max="${max}" step="${step}" value="${value}"${extra || ''}><output>${v.esc(output)}</output></label>`;
     }
+    // [number, unit] as a number field shows it (digits -1: one decimal where the value has one); an empty field shows its
+    // placeholder.
+    function shownText(raw, digits, unit, locale, empty) {
+        return raw === '' || raw == null ? [empty || '', ''] : [digits < 0 ? (Number(raw) || 0).toLocaleString(locale || 'en', { maximumFractionDigits: 1 }) : num({ locale }, raw, digits), unit];
+    }
+    // A number field with its unit. o: {attr, label, name, min, max, step, value, def, lock, path, digits, unit, mate, empty, title, cls}.
+    // The control's own attribute comes first and the value last.
+    function field(v, o) {
+        const [text, unit] = shownText(o.value, o.digits, o.unit, v.locale, o.empty), own = o.name && o.name !== o.label ? ` aria-label="${v.esc(o.name)}"` : '';
+        const input = `<input type="number" ${o.attr} min="${o.min}" max="${o.max}" step="${o.step}"${o.def == null ? '' : ` data-default="${o.def}"`}${own}${o.empty ? ` placeholder="${v.esc(o.empty)}"` : ''}${o.title ? ` title="${v.esc(o.title)}"` : ''} value="${o.value}"${o.lock || ''}>`;
+        const shown = `<span class="vs-shown" aria-hidden="true" data-digits="${o.digits}" data-unit="${v.esc(o.unit)}">${v.esc(text)}${unit ? `<small>${v.esc(unit)}</small>` : ''}</span>`;
+        return `<div class="vs-kf-field${o.mate ? ' has-mate' : ''}${o.cls ? ' ' + o.cls : ''}"><label class="vs-field"${o.title ? ` title="${v.esc(o.title)}"` : ''}><span>${v.esc(o.label)}</span>${input}${shown}</label>${o.mate || ''}${o.path ? keyframeTools(v, o.path, o.name || o.label) : ''}</div>`;
+    }
+    // The slider beside a number field. It has no value of its own and is not reached by Tab: the field is the value.
+    function mate(id, min, max, step, value, def, lock) {
+        return `<input type="range" class="vs-mate" data-mate="${id}" min="${min}" max="${max}" step="${step}" value="${clamp(Number(value) || 0, min, max)}" data-default="${def}"${id === 'mask.w' || id === 'mask.h' ? ' data-fill="amount"' : ''} tabindex="-1" aria-hidden="true"${lock ? ' disabled' : ''}>`;
+    }
+    const iconButton = (v, icon, label, attrs) => `<button type="button" class="vs-button is-dense is-square" ${attrs} aria-label="${v.esc(label)}" title="${v.esc(label)}">${v.icon(icon, 18)}</button>`;
+    // One line of an action list. off: false, or the reason why it is not possible.
+    function action(v, attrs, icon, label, keys, off) {
+        return `<button type="button" ${attrs}${off ? ` disabled title="${v.esc(off)}"` : ''}>${v.icon(icon, 18)}<span>${v.esc(label)}</span>${keys ? `<small>${v.esc(keys)}</small>` : ''}</button>`;
+    }
+    const facts = (v, rows) => `<dl class="vs-facts">${rows.map(([label, value]) => `<div><dt>${v.esc(label)}</dt><dd title="${v.esc(value)}">${v.esc(value)}</dd></div>`).join('')}</dl>`;
+    const hint = (v, icon, text, attrs) => `<p class="vs-hint${icon ? ' has-icon' : ''}"${attrs || ''}>${icon ? v.icon(icon, 16) : ''}<span>${v.esc(text)}</span></p>`;
     // The control state of one path, or of several paths joined by spaces (a colour wheel's x and y):
     // - animated when any of them is;
     // - on a key when every animated one is;
@@ -80,12 +125,16 @@
         const animated = list.filter(c => c.animated), pick = (values, fn) => { const known = values.filter(value => value != null); return known.length ? fn(...known) : null; };
         return { animated: animated.length > 0, onKey: animated.length > 0 && animated.every(c => c.onKey), prev: pick(animated.map(c => c.prev), Math.max), next: pick(animated.map(c => c.next), Math.min), value: null };
     }
+    // A value of an effect the clip does not have yet ("effects.+color.exposure"): nothing is animated, and the first
+    // keyframe adds the effect.
+    const GHOST = Object.freeze({ animated: false, onKey: false, prev: null, next: null, value: null });
+    function controlOf(kf, path) { return controlFor(kf, path) || (String(path).startsWith('effects.+') ? GHOST : null); }
     // Stopwatch, diamond and previous/next keyframe buttons of one keyframable value (spec §8.2); path may list several
     // paths joined by spaces (a colour wheel's x and y; controlFor). v.keyframes is
     // P.keyframeView(s) (video-studio-keyframes.js), which also keeps these buttons in sync while the playhead moves; they
-    // are disabled while the playhead is outside the clip. Without v.keyframes nothing is drawn.
+    // are disabled while the playhead is outside the clip; a lock leaves the jumps on. Without v.keyframes nothing is drawn.
     function keyframeTools(v, path, name) {
-        const kf = v.keyframes, c = kf && controlFor(kf, path);
+        const kf = v.keyframes, c = kf && controlOf(kf, path);
         if (!c) return '';
         const text = (key, fallback) => v.esc(v.tr(key, fallback).split('{{name}}').join(name));
         const off = kf.locked || !kf.inside;
@@ -93,170 +142,151 @@
         const stopwatch = c.animated ? text('keyframeStopwatchOff', 'Stop animating {{name}} (keeps the value at the playhead)') : text('keyframeStopwatch', 'Animate {{name}}');
         const key = c.onKey ? text('keyframeRemove', 'Remove the keyframe of {{name}} at the playhead') : text('keyframeAdd', 'Add a keyframe for {{name}} at the playhead');
         const outside = kf.inside ? '' : ` title="${v.esc(v.tr('keyframeOutside', 'Move the playhead into the clip to set keyframes.'))}"`;
-        return `<span class="vs-kf-tools" role="group" aria-label="${v.esc(name)}"${outside}>${button('stopwatch', ' vs-kf-stopwatch', 'stopwatch', stopwatch, ` aria-pressed="${c.animated}"`, off)}${button('key', '', c.onKey ? 'diamondFilled' : 'diamond', key, ` aria-pressed="${c.onKey}" data-kf-on="${c.onKey}"`, off)}${button('prev', '', 'chevronLeft', text('keyframePrev', 'Previous keyframe of {{name}}'), '', off || c.prev == null)}${button('next', '', 'chevronRight', text('keyframeNext', 'Next keyframe of {{name}}'), '', off || c.next == null)}</span>`;
+        return `<span class="vs-kf-tools" role="group" aria-label="${v.esc(name)}"${outside}>${button('stopwatch', ' vs-kf-stopwatch', 'stopwatch', stopwatch, ` aria-pressed="${c.animated}"`, off)}${button('key', '', c.onKey ? 'diamondFilled' : 'diamond', key, ` aria-pressed="${c.onKey}" data-kf-on="${c.onKey}"`, off)}${button('prev', '', 'chevronLeft', text('keyframePrev', 'Previous keyframe of {{name}}'), '', !kf.inside || c.prev == null)}${button('next', '', 'chevronRight', text('keyframeNext', 'Next keyframe of {{name}}'), '', !kf.inside || c.next == null)}</span>`;
     }
 
-    // Crop in the preview (2c): toggles the stage's crop overlay (P.setCropMode). It needs the playhead in the clip.
+    /* ---- the values of a clip at the playhead */
+    // at: the clip's state with keyframes evaluated (without v.keyframes the clip's own fields). An animated value cannot
+    // change while the playhead is outside the clip: no keyframe can be set there.
+    function stateOf(v, clip) {
+        const kf = v.keyframes, at = kf ? kf.state : clip;
+        const value = (path, fallback) => { const number = Number(at[path]); return at[path] == null || !Number.isFinite(number) ? fallback : number; };
+        const frozen = paths => !!kf && !kf.inside && paths.some(path => kf.controls[path] && kf.controls[path].animated);
+        const lock = paths => (frozen(paths) ? ` disabled title="${v.esc(v.tr('keyframeOutside', 'Move the playhead into the clip to set keyframes.'))}"` : '');
+        return { at, value, frozen, lock };
+    }
+    const percent = value => round6((Number(value) || 0) * 100);
+    // The pad point the box stands on, or ''. The middle wins when several fit (a full frame).
+    const ANCHORS = ['tl', 'tc', 'tr', 'ml', 'mc', 'mr', 'bl', 'bc', 'br'];
+    function anchorOf(box) {
+        const near = anchor => { const place = presetBox(anchor, box); return Math.abs(place.x - box.x) < 0.006 && Math.abs(place.y - box.y) < 0.006; };
+        return near('mc') ? 'mc' : ANCHORS.find(near) || '';
+    }
+
+    /* ---- Picture */
+    // The default place is the full frame on a video track and the middle on the others, where a size has no default.
+    function positionSection(v, clip, track) {
+        const { at, value, frozen, lock } = stateOf(v, clip), isText = !!clip.text, boxLock = lock(BOX), film = track.kind === 'video';
+        const label = name => v.tr(name === 'x' || name === 'y' ? 'box_' + name : name, name.toUpperCase());
+        const box = { x: value('x', 0), y: value('y', 0), width: value('width', 1), height: value('height', 1) }, near = anchorOf(box), middle = presetBox('mc', box);
+        const size = Math.round(box.width * 100), rotation = Math.round(value('rotation', 0)), opacity = Math.round(value('opacity', 1) * 100);
+        const pad = ANCHORS.map(anchor => { const name = v.esc(v.tr('pos_' + anchor, anchor)); return `<button type="button" data-position="${anchor}" aria-pressed="${near === anchor}" title="${name}" aria-label="${name}"${frozen(BOX) ? ' disabled' : ''}><i></i></button>`; }).join('');
+        const axes = BOX.map(name => { const wide = name === 'width' || name === 'height'; return field(v, { attr: `data-field="${name}"`, label: label(name), min: wide ? 1 : 0, max: 100, step: 0.5, def: film || wide ? null : percent(middle[name]), cls: film || !wide ? '' : 'is-free', value: percent(box[name]), lock: lock([name]), path: name, digits: wide ? -1 : 1, unit: ' %' }); }).join('');
+        const line = (path, name, html) => `<div class="vs-kf-line">${html}${keyframeTools(v, path, name)}</div>`;
+        const sizeName = v.tr('size', 'Size'), rotationName = v.tr('rotation', 'Rotation'), opacityName = v.tr('opacity', 'Opacity'), fill = v.tr('fillFrame', 'Full frame');
+        const rows = (isText ? '' : line(BOX.join(' '), sizeName, slider(v, 'size', sizeName, 5, 100, 1, size, size + ' %', boxLock + ' data-default="100"')))
+            + line('rotation', rotationName, slider(v, 'rotation', rotationName, -180, 180, 1, rotation, rotation + '°', lock(['rotation']) + ' data-default="0"'))
+            + line('opacity', opacityName, slider(v, 'opacity', opacityName, 0, 100, 1, opacity, opacity + ' %', lock(['opacity']) + ' data-default="100"'));
+        const fit = isText ? '' : `<div class="vs-choices"><div class="vs-segmented" role="group" aria-label="${v.esc(v.tr('fit', 'Fit'))}"><button type="button" data-fit="contain" aria-pressed="${clip.fit !== 'cover'}">${v.esc(v.tr('contain', 'Contain'))}</button><button type="button" data-fit="cover" aria-pressed="${clip.fit === 'cover'}">${v.esc(v.tr('cover', 'Cover'))}</button></div><button type="button" class="vs-button is-dense is-square" data-action="fill-frame" aria-label="${v.esc(fill)}"${boxLock || ` title="${v.esc(fill)}"`}>${v.icon('fill', 18)}</button></div>`;
+        const summary = [isText ? '' : size + ' %', rotation ? rotation + '°' : '', opacity === 100 ? '' : opacityName + ' ' + opacity + ' %'].filter(Boolean).join(', ');
+        return section(v, { id: 'position', itab: 'picture', title: v.tr('sectionPosition', 'Position and size'), summary }, `<div class="vs-pad-row"><div class="vs-position-grid" role="group" aria-label="${v.esc(v.tr('position', 'Position'))}">${pad}</div><div class="vs-pad-values">${axes}</div></div>${rows}${fit}`);
+    }
+    // Crop in the picture (2c): toggles the stage's crop overlay (P.setCropMode). It needs the playhead in the clip.
     function cropModeButton(v) {
-        const kf = v.keyframes, outside = !!kf && !kf.inside;
-        const name = v.tr('cropMode', 'Crop in the preview');
-        const title = outside ? v.tr('cropModeOutside', 'Move the playhead into the selected clip to crop in the preview.') : name;
-        return `<button type="button" class="vs-chip-button vs-crop-mode" data-action="crop-mode" aria-pressed="${!!v.cropMode}" title="${v.esc(title)}"${outside ? ' disabled' : ''}>${v.icon('crop', 14)}${v.esc(name)}</button>`;
+        const outside = !!v.keyframes && !v.keyframes.inside;
+        const title = outside ? v.tr('cropModeOutside', 'Move the playhead into the selected clip to crop it in the picture.') : v.tr('cropMode', 'Crop in the picture');
+        return `<button type="button" class="vs-chip-button vs-crop-mode" data-action="crop-mode" aria-pressed="${!!v.cropMode}" title="${v.esc(title)}"${outside ? ' disabled' : ''}>${v.icon('crop', 18)}<span>${v.esc(v.tr('cropInPicture', 'Crop in the picture'))}</span></button>`;
+    }
+    // Crop and flip (spec §5.3, §8.1): percent of the source picture. The edits run in video-studio-inspector-effects.js.
+    const CROP = [['l', 'side_l', 'Left'], ['t', 'side_t', 'Top'], ['r', 'side_r', 'Right'], ['b', 'side_b', 'Bottom']];
+    function cropSection(v, clip) {
+        const { at, lock } = stateOf(v, clip), crop = (at && at.crop) || clip.crop || {};
+        const rows = CROP.map(([side, key, english]) => {
+            const value = percent(crop[side]), off = lock(['crop.' + side]);
+            return field(v, { attr: `data-crop="${side}"`, label: v.tr(key, english), name: v.tr('crop_' + side, side), min: 0, max: 95, step: 0.1, value, lock: off, path: 'crop.' + side, digits: -1, unit: ' %', mate: mate('crop.' + side, 0, 95, 1, value, 0, off) });
+        }).join('');
+        const flip = (axis, icon) => iconButton(v, icon, v.tr('flip_' + axis, axis), `data-flip="${axis}" aria-pressed="${!!clip['flip_' + axis]}"`);
+        const most = Math.round(Math.max(...CROP.map(([side]) => percent(crop[side]))));
+        const summary = [most ? most + ' %' : '', clip.flip_h ? v.tr('flip_h', 'Flip horizontally') : '', clip.flip_v ? v.tr('flip_v', 'Flip vertically') : ''].filter(Boolean).join(', ');
+        return section(v, { id: 'crop', itab: 'picture', title: v.tr('crop', 'Crop'), summary }, `${rows}<div class="vs-choices">${cropModeButton(v)}${flip('h', 'flipH')}${flip('v', 'flipV')}</div>`);
     }
 
-    // Crop and flip (spec §5.3, §8.1). The crop fields are in percent of the source picture, with keyframe tools. They show
-    // the values at the playhead (v.keyframes.state) and freeze like the box while the playhead is outside and a side is
-    // animated. The two flip toggles follow. The edits run in video-studio-inspector-effects.js; the crop-mode button
-    // (cropModeButton) sits next to Full frame.
-    const CROP = [['l', 'crop_l'], ['t', 'crop_t'], ['r', 'crop_r'], ['b', 'crop_b']];
-    function cropMarkup(v, clip, at, lock) {
-        const crop = (at && at.crop) || clip.crop || {};
-        const fields = CROP.map(([side, key]) => { const name = v.tr(key, side); return `<div class="vs-kf-field"><label class="vs-field"><span>${v.esc(name)}</span><input type="number" data-crop="${side}" min="0" max="95" step="0.1" value="${round6((Number(crop[side]) || 0) * 100)}"${lock(['crop.' + side])}></label>${keyframeTools(v, 'crop.' + side, name)}</div>`; }).join('');
-        const flip = (axis, key, iconName) => `<button type="button" class="vs-chip-button vs-fx-flip" data-flip="${axis}" aria-pressed="${!!clip['flip_' + axis]}">${v.icon(iconName, 14)}<span>${v.esc(v.tr(key, key))}</span></button>`;
-        return `<div class="vs-fx-picture" role="group" aria-label="${v.esc(v.tr('crop', 'Crop'))}"><div class="vs-fx-subhead">${v.icon('crop', 14)}<span>${v.esc(v.tr('crop', 'Crop'))}</span></div><div class="vs-field-grid vs-fx-crop">${fields}</div><div class="vs-fx-flips" role="group" aria-label="${v.esc(v.tr('flip', 'Flip'))}">${flip('h', 'flip_h', 'flipH')}${flip('v', 'flip_v', 'flipV')}</div></div>`;
-    }
-
-    // Blend mode and mask (2d; spec §5.3, §8.1; plan index §4.22). Titles and stickers take both. The edits run in
-    // video-studio-inspector-effects.js.
-    // - The blend list follows the registry (VideoStudioEffects.blendModes). A mode the server's FFmpeg cannot export is
-    //   disabled with a title, except the clip's own mode, which stays selectable so it still shows.
-    // - blendJoins: during a transition between clips of different modes, the overlap composites Normal, and a hint says
-    //   so.
-    // - The mask block offers None, Rectangle or Ellipse. With a mask it also shows the six values with keyframe tools,
-    //   Invert, and Edit mask in the preview (P.setMaskMode, video-studio-mask.js), which needs the playhead inside the
-    //   clip. MASK_FIELDS: [path suffix, label key, field min, field max, factor from the stored value to the field].
+    // Blend mode and mask (2d; spec §5.3, §8.1; plan index §4.22). Titles and stickers take both.
+    // - A mode the server's FFmpeg cannot export is disabled with a title, except the clip's own mode, which still shows.
+    // - blendJoins: during a transition between clips of different modes, the overlap composites Normal; a hint says so.
+    // - Edit mask in the picture (P.setMaskMode, video-studio-mask.js) needs the playhead inside the clip.
+    // - MASK_FIELDS: [path suffix, label key, field min, field max, factor from the stored value to the field].
     const MASK_FIELDS = Object.freeze([['x', 'mask_x', -100, 100, 100], ['y', 'mask_y', -100, 100, 100], ['w', 'mask_w', 1, 200, 100], ['h', 'mask_h', 1, 200, 100], ['rotation', 'mask_rotation', -360, 360, 1], ['feather', 'mask_feather', 0, 50, 100]]);
-    const MASK_SHAPES = [['none', 'mask_none', 'None'], ['rect', 'mask_rect', 'Rectangle'], ['ellipse', 'mask_ellipse', 'Ellipse']];
+    const MASK_ROWS = { x: ['box_x', 'X', ' %'], y: ['box_y', 'Y', ' %'], w: ['width', 'Width', ' %'], h: ['height', 'Height', ' %'], rotation: ['rotation', 'Rotation', '°'], feather: ['mask_feather', 'Feather', ' %'] };
+    const MASK_SHAPES = [['none', 'mask_none', 'None', 'maskNone'], ['rect', 'mask_rect', 'Rectangle', 'maskRect'], ['ellipse', 'mask_ellipse', 'Ellipse', 'maskEllipse']];
     const blendOf = clip => (clip && clip.blend) || 'normal';
     function blendJoins(track, clip) {
         const ordered = ((track && track.clips) || []).slice().sort((a, b) => a.start - b.start), index = ordered.findIndex(item => item.id === clip.id);
         const joined = (out, into) => !!out && !!into && !!out.transition && !!out.transition.type && out.transition.type !== 'none' && blendOf(out) !== blendOf(into);
         return index >= 0 && (joined(ordered[index], ordered[index + 1]) || joined(ordered[index - 1], ordered[index]));
     }
-    function blendMarkup(v, clip, track) {
-        const current = blendOf(clip), unavailable = v.tr('blendUnavailable', "This server's FFmpeg cannot export this blend mode.");
-        const options = Effects().blendModes().map(mode => `<option value="${v.esc(mode.id)}"${mode.id === current ? ' selected' : ''}${!mode.available && mode.id !== current ? ' disabled' : ''}${mode.available ? '' : ` title="${v.esc(unavailable)}"`}>${v.esc(v.tr(mode.label_key, mode.id))}</option>`).join('');
-        const hint = blendJoins(track, clip) ? `<p class="vs-hint vs-blend-hint" data-blend-hint>${v.icon('info', 14)}<span>${v.esc(v.tr('blendTransitionHint', 'During a transition between clips with different blend modes, the overlap uses Normal.'))}</span></p>` : '';
-        return `<div class="vs-fx-picture vs-blend"><label class="vs-blend-field"><span class="vs-fx-subhead">${v.icon('blend', 14)}<span>${v.esc(v.tr('blend', 'Blend mode'))}</span></span><select data-blend>${options}</select></label>${hint}</div>`;
-    }
     function maskModeButton(v, clip) {
-        const kf = v.keyframes, outside = !!kf && !kf.inside, name = v.tr('maskMode', 'Edit mask in the preview');
-        const title = outside && clip.mask ? v.tr('maskModeOutside', 'Move the playhead into the selected clip to edit its mask in the preview.') : name;
-        return `<button type="button" class="vs-chip-button vs-mask-mode" data-action="mask-mode" aria-pressed="${!!v.maskMode && !!clip.mask}" title="${v.esc(title)}"${!clip.mask || outside ? ' disabled' : ''}>${v.icon('mask', 14)}<span>${v.esc(name)}</span></button>`;
+        const kf = v.keyframes, outside = !!kf && !kf.inside, name = v.tr('maskMode', 'Edit mask in the picture');
+        const title = outside && clip.mask ? v.tr('maskModeOutside', 'Move the playhead into the selected clip to edit its mask in the picture.') : name;
+        return `<button type="button" class="vs-chip-button vs-mask-mode" data-action="mask-mode" aria-pressed="${!!v.maskMode && !!clip.mask}" title="${v.esc(title)}"${!clip.mask || outside ? ' disabled' : ''}>${v.icon('mask', 18)}<span>${v.esc(v.tr('maskInPicture', 'Edit in the picture'))}</span></button>`;
     }
-    function maskMarkup(v, clip, at, lock) {
-        const stored = clip.mask || null, mask = stored ? (at && at.mask) || stored : null, shape = stored ? stored.shape : 'none';
-        const shapes = MASK_SHAPES.map(([id, key, fallback]) => `<button type="button" data-mask-set="${id}" aria-pressed="${shape === id}">${v.esc(v.tr(key, fallback))}</button>`).join('');
-        const fields = mask ? MASK_FIELDS.map(([field, key, min, max, factor]) => { const name = v.tr(key, field), path = 'mask.' + field; return `<div class="vs-kf-field"><label class="vs-field"><span>${v.esc(name)}</span><input type="number" data-mask-field="${field}" min="${min}" max="${max}" step="0.1" value="${round6((Number(mask[field]) || 0) * factor)}"${lock([path])}></label>${keyframeTools(v, path, name)}</div>`; }).join('') : '';
-        const values = fields ? `<div class="vs-field-grid vs-mask-fields">${fields}</div><p class="vs-hint">${v.esc(v.tr('maskFieldsHint', 'Position and size in percent of the clip box, rotation in degrees, feather in percent of the box height.'))}</p>` : '';
-        const invert = stored ? `<button type="button" class="vs-chip-button vs-fx-flip" data-mask-invert aria-pressed="${!!stored.invert}">${v.esc(v.tr('mask_invert', 'Invert mask'))}</button>` : '';
-        return `<div class="vs-fx-picture vs-mask" role="group" aria-label="${v.esc(v.tr('mask', 'Mask'))}"><div class="vs-fx-subhead">${v.icon('mask', 14)}<span>${v.esc(v.tr('mask', 'Mask'))}</span></div><div class="vs-segmented vs-mask-set" role="group" aria-label="${v.esc(v.tr('mask_shape', 'Mask shape'))}">${shapes}</div>${values}<div class="vs-mask-actions">${invert}${maskModeButton(v, clip)}</div></div>`;
-    }
-
-    // Marker colour dots use the timeline palette only; anything else is not drawn.
-    function palette(color) { return !!color && window.VideoStudioTimeline.LABEL_COLORS.includes(color); }
-    // The project view's marker list: jump to a marker, edit it, and the in and out points. Set in / Set out put a point at
-    // the playhead for a mouse user (the transport hides its In and Out buttons in a narrow window); the app's data-action
-    // handler runs them and a read-only editor disables them with the rest of the inspector.
-    function markersSection(v) {
-        const markers = v.markers || [], io = v.inOut || {}, at = frame => (frame == null ? '–' : formatTime(frame, v.project));
-        const rows = markers.map(marker => {
-            const name = marker.name || v.tr('marker', 'Marker'), dot = palette(marker.color) ? ` style="--vs-marker-color:var(--vs-label-${marker.color})"` : '';
-            const edit = v.tr('markerEdit', 'Edit marker…');
-            return `<li><button type="button" class="vs-chip-button" data-marker-jump="${v.esc(marker.id)}"><span class="vs-marker-dot"${dot}></span><span>${v.esc(formatTime(marker.frame, v.project))}</span><span>${v.esc(name)}</span></button><button type="button" class="vs-icon-button" data-marker-edit="${v.esc(marker.id)}" title="${v.esc(edit)}" aria-label="${v.esc(edit)}">${v.icon('edit', 14)}</button></li>`;
-        }).join('');
-        const range = io.in == null && io.out == null
-            ? `<p class="vs-hint">${v.esc(v.tr('noInOut', 'No in or out point set.'))}</p>`
-            : `<p class="vs-hint">${v.esc(v.tr('markIn', 'In'))} ${v.esc(at(io.in))} · ${v.esc(v.tr('markOut', 'Out'))} ${v.esc(at(io.out))} <button type="button" class="vs-link-button" data-action="clear-inout">${v.esc(v.tr('clearInOut', 'Clear in and out'))}</button></p>`;
-        const setIn = v.tr('setIn', 'Set in'), setOut = v.tr('setOut', 'Set out');
-        const setPoints = `<div class="vs-inout-actions"><button type="button" class="vs-chip-button" data-action="mark-in" title="${v.esc(setIn)} (I)"><span>${v.esc(setIn)}</span></button><button type="button" class="vs-chip-button" data-action="mark-out" title="${v.esc(setOut)} (O)"><span>${v.esc(setOut)}</span></button></div>`;
-        return `<section class="vs-insp-section"><h3>${v.icon('flag', 14)}${v.esc(v.tr('markersList', 'Markers'))}</h3>${range}${setPoints}${rows ? `<ul class="vs-marker-list">${rows}</ul>` : `<p class="vs-hint">${v.esc(v.tr('noMarkers', 'No markers yet. Press M at the playhead to add one.'))}</p>`}</section>`;
+    function blendSection(v, clip, track) {
+        const { at, lock } = stateOf(v, clip), current = blendOf(clip), unavailable = v.tr('blendUnavailable', "This server's FFmpeg cannot export this blend mode."), modes = Effects().blendModes();
+        const options = modes.map(mode => `<option value="${v.esc(mode.id)}"${mode.id === current ? ' selected' : ''}${!mode.available && mode.id !== current ? ' disabled' : ''}${mode.available ? '' : ` title="${v.esc(unavailable)}"`}>${v.esc(v.tr(mode.label_key, mode.id))}</option>`).join('');
+        const joins = blendJoins(track, clip) ? hint(v, 'info', v.tr('blendTransitionHint', 'During a transition between clips with different blend modes, the overlap uses Normal.'), ' data-blend-hint') : '';
+        const stored = clip.mask || null, mask = stored ? (at && at.mask) || stored : null, shape = stored ? stored.shape : 'none', maskName = v.tr('mask', 'Mask'), base = name => { const spec = Effects().base && Effects().base('mask.' + name); return spec && spec.default != null ? spec.default : 0; };
+        const shapes = MASK_SHAPES.map(([id, key, fallback, icon]) => { const name = v.esc(v.tr(key, fallback)); return `<button type="button" data-mask-set="${id}" aria-pressed="${shape === id}" aria-label="${name}" title="${name}">${v.icon(icon, 16)}</button>`; }).join('');
+        const rows = mask ? MASK_FIELDS.map(([name, key, min, max, factor]) => {
+            const [short, english, unit] = MASK_ROWS[name], value = round6((Number(mask[name]) || 0) * factor), off = lock(['mask.' + name]), def = round6(base(name) * factor);
+            return field(v, { attr: `data-mask-field="${name}"`, label: v.tr(short, english), name: v.tr(key, name), min, max, step: 0.1, def, value, lock: off, path: 'mask.' + name, digits: -1, unit, mate: mate('mask.' + name, min, max, name === 'feather' ? 0.5 : 1, value, def, off) });
+        }).join('') : '';
+        const invertName = v.esc(v.tr('mask_invert', 'Invert mask'));
+        const invert = stored ? `<div class="vs-switch-row"><span>${invertName}</span><button type="button" class="vs-switch" role="switch" data-mask-invert aria-checked="${!!stored.invert}" aria-label="${invertName}"></button></div>` : '';
+        const mode = modes.find(item => item.id === current), shapeRow = MASK_SHAPES.find(item => item[0] === shape);
+        const summary = [current === 'normal' || !mode ? '' : v.tr(mode.label_key, mode.id), stored && shapeRow ? maskName + ' ' + v.tr(shapeRow[1], shapeRow[2]) : ''].filter(Boolean).join(', ');
+        return section(v, { id: 'blend', itab: 'picture', title: v.tr('sectionBlend', 'Blend and mask'), summary, cls: 'vs-blend' }, `<label class="vs-blend-field"><span>${v.esc(v.tr('blend', 'Blend mode'))}</span><select data-blend>${options}</select></label>${joins}<div class="vs-mask" role="group" aria-label="${v.esc(maskName)}"><div class="vs-wide-row"><span>${v.esc(maskName)}</span><div class="vs-segmented vs-icon-segmented vs-mask-set" role="group" aria-label="${v.esc(v.tr('mask_shape', 'Mask shape'))}">${shapes}</div></div>${rows}${invert}<div class="vs-choices"${stored ? '' : ' hidden'}>${maskModeButton(v, clip)}</div></div>`);
     }
 
-    function emptyMarkup(v) {
-        const p = v.project || {}, summary = v.summary || {};
-        const ratio = aspectLabel(Number(p.width) || 0, Number(p.height) || 0);
-        const tips = [['tipImport', 'Import videos, music or pictures in the library on the left.'], ['tipPlace', 'Drag media onto the timeline or use + to place it at the playhead.'], ['tipSelect', 'Select a clip to adjust timing, picture, sound and transitions here.'], ['tipExport', 'Export creates an MP4 you can download.']];
-        return `<div class="vs-insp-empty"><section class="vs-insp-section"><h3>${v.icon('project', 14)}${v.esc(v.tr('projectDetails', 'Project'))}</h3><dl class="vs-facts"><div><dt>${v.esc(v.tr('format', 'Format'))}</dt><dd>${v.esc(ratio)} · ${Number(p.width || 0)}×${Number(p.height || 0)} · ${v.esc(Time().rateLabel(p, v.locale))}</dd></div><div><dt>${v.esc(v.tr('length', 'Length'))}</dt><dd>${v.esc(formatTime(summary.durationFrames || 0, v.project))}</dd></div><div><dt>${v.esc(v.tr('clips', 'Clips'))}</dt><dd>${Number(summary.clipCount || 0)}</dd></div></dl></section>${markersSection(v)}<section class="vs-insp-section vs-insp-tips"><h3>${v.icon('info', 14)}${v.esc(v.tr('howItWorks', 'How it works'))}</h3><ol>${tips.map(([key, fallback]) => `<li>${v.esc(v.tr(key, fallback))}</li>`).join('')}</ol><p class="vs-hint">${v.esc(v.tr('selectClipHint', 'Nothing selected. Click a clip on the timeline to edit it.'))}</p></section></div>`;
-    }
-
-    function timeSection(v, clip, asset) {
-        const offset = asset.kind === 'image' || !!clip.text ? '' : `<label class="vs-field vs-field-wide"><span>${v.esc(v.tr('sourceStart', 'Starts in source at'))}</span><input type="text" inputmode="decimal" spellcheck="false" data-field="offset" value="${v.esc(formatTime(clip.offset || 0, v.project))}"></label>`;
-        return `<section class="vs-insp-section"><h3>${v.icon('clock', 14)}${v.esc(v.tr('timing', 'Timing'))}</h3><div class="vs-field-row"><label class="vs-field"><span>${v.esc(v.tr('start', 'Start'))}</span><input type="text" inputmode="decimal" spellcheck="false" data-field="start" value="${v.esc(formatTime(clip.start, v.project))}"></label><label class="vs-field"><span>${v.esc(v.tr('duration', 'Duration'))}</span><input type="text" inputmode="decimal" spellcheck="false" data-field="duration" value="${v.esc(formatTime(clip.duration, v.project))}"></label></div>${offset}<p class="vs-hint">${v.esc(v.tr('timeHint', 'Enter seconds (4,5) or minutes:seconds (1:04.5).'))}</p></section>`;
-    }
-
-    function pictureSection(v, clip) {
-        const anchors = ['tl', 'tc', 'tr', 'ml', 'mc', 'mr', 'bl', 'bc', 'br'];
-        const isText = !!clip.text;
-        // Values at the playhead: v.keyframes (P.keyframeView) carries the clip's state with keyframes evaluated; without it
-        // the clip's own fields show.
-        const kf = v.keyframes, at = kf ? kf.state : clip;
-        const num = (path, fallback) => { const value = Number(at[path]); return at[path] == null || !Number.isFinite(value) ? fallback : value; };
-        // An animated value cannot change while the playhead is outside the clip: no keyframe can be set there.
-        const frozen = paths => !!kf && !kf.inside && paths.some(path => kf.controls[path] && kf.controls[path].animated);
-        const lock = paths => (frozen(paths) ? ` disabled title="${v.esc(v.tr('keyframeOutside', 'Move the playhead into the clip to set keyframes.'))}"` : '');
-        const label = field => v.tr(field === 'x' || field === 'y' ? 'box_' + field : field, field.toUpperCase());
-        const size = Math.round(num('width', 1) * 100), rotation = Math.round(num('rotation', 0)), opacity = Math.round(num('opacity', 1) * 100);
-        const fine = BOX.map(field => `<div class="vs-kf-field"><label class="vs-field"><span>${v.esc(label(field))}</span><input type="number" data-field="${field}" min="${field === 'width' || field === 'height' ? 1 : 0}" max="100" step="0.5" value="${round6(num(field, field === 'width' || field === 'height' ? 1 : 0) * 100)}"${lock([field])}></label>${keyframeTools(v, field, label(field))}</div>`).join('');
-        const boxLock = lock(BOX);
-        return `<section class="vs-insp-section"><h3>${v.icon('image', 14)}${v.esc(v.tr('picture', 'Picture'))}</h3><div class="vs-position"><div class="vs-position-grid" role="group" aria-label="${v.esc(v.tr('position', 'Position'))}">${anchors.map(anchor => `<button type="button" data-position="${anchor}" title="${v.esc(v.tr('pos_' + anchor, anchor))}" aria-label="${v.esc(v.tr('pos_' + anchor, anchor))}"${frozen(BOX) ? ' disabled' : ''}><i></i></button>`).join('')}</div>${isText ? '' : `<button type="button" class="vs-chip-button" data-action="fill-frame"${boxLock}>${v.icon('fullscreen', 14)}${v.esc(v.tr('fillFrame', 'Full frame'))}</button>${cropModeButton(v)}`}</div>${isText ? '' : slider(v, 'size', v.tr('size', 'Size'), 5, 100, 1, size, size + ' %', boxLock + ' data-default="100"')}<div class="vs-kf-line">${slider(v, 'rotation', v.tr('rotation', 'Rotation'), -180, 180, 1, rotation, rotation + '°', lock(['rotation']) + ' data-default="0"')}${keyframeTools(v, 'rotation', v.tr('rotation', 'Rotation'))}</div><div class="vs-kf-line">${slider(v, 'opacity', v.tr('opacity', 'Opacity'), 0, 100, 1, opacity, opacity + ' %', lock(['opacity']) + ' data-default="100"')}${keyframeTools(v, 'opacity', v.tr('opacity', 'Opacity'))}</div>${isText ? '' : `<div class="vs-segmented" role="group" aria-label="${v.esc(v.tr('fit', 'Fit'))}"><button type="button" data-fit="contain" aria-pressed="${clip.fit !== 'cover'}">${v.esc(v.tr('contain', 'Fit inside'))}</button><button type="button" data-fit="cover" aria-pressed="${clip.fit === 'cover'}">${v.esc(v.tr('cover', 'Fill'))}</button></div>`}${isText ? '' : cropMarkup(v, clip, at, lock)}${blendMarkup(v, clip, v.selected.track)}${maskMarkup(v, clip, at, lock)}<div class="vs-fine"><button type="button" class="vs-link-button vs-fine-toggle" data-action="toggle-fine" aria-expanded="${!!v.fineOpen}">${v.icon('chevronDown', 14)}<span>${v.esc(v.tr('fineTune', 'Fine tune (percent of the frame)'))}</span></button><div class="vs-field-grid" ${v.fineOpen ? '' : 'hidden'}>${fine}</div></div></section>`;
-    }
-
+    /* ---- Motion */
     // In and out animations (2e; spec §5.6, §8.1; plan index §4.24) for every visual clip, titles and stickers included.
-    // ANIM_SIDES rows are [side, clip field, label key, fallback]. Each side has:
+    // ANIM_SIDES rows are [side, clip field, label key, fallback, short label key, fallback]. Each side has:
     //   - a preset list: None plus the registry presets (VideoStudioEffects.animPresets). A preset the server's FFmpeg
     //     cannot export is disabled with a title, except the clip's own, which stays selectable so it still shows.
-    //   - a length slider in timeline frames over VideoStudioAnim.frameRange (0.2 to 3 s), with its output in seconds.
-    //     It is disabled while the side has no animation.
+    //   - a length slider in timeline frames over VideoStudioAnim.frameRange (0.2 to 3 s), shown while the side has one.
     //   - [data-anim-clamped]: while the stored length is longer than half the clip, the render plays it over half the
     //     clip (VideoStudioAnim.spans), and this hint says so (animClampText; U+00A0 keeps the number with its unit).
-    // The edits run in video-studio-inspector-effects.js (P.animChange, P.liveAnimDuration). animationRows returns ''
-    // without VideoStudioAnim. The app loads it before the inspector (§5); the guard keeps Node checks working that
-    // load the inspector alone.
-    const ANIM_SIDES = Object.freeze([['in', 'anim_in', 'animIn', 'In animation'], ['out', 'anim_out', 'animOut', 'Out animation']]);
+    // The edits run in video-studio-inspector-effects.js (P.animChange, P.liveAnimDuration).
+    const ANIM_SIDES = Object.freeze([['in', 'anim_in', 'animIn', 'In animation', 'animStart', 'At the start'], ['out', 'anim_out', 'animOut', 'Out animation', 'animEnd', 'At the end']]);
     function animClampText(v, clip, side) {
         const anim = clip && clip['anim_' + side], played = anim ? window.VideoStudioAnim.spans(clip)[side] : 0;
         if (!anim || !(Number(anim.duration) > played)) return '';
         return v.tr('animClamped', 'This clip is short: the animation plays over {{seconds}}\xa0s, half the clip.').split('{{seconds}}').join(formatSeconds(played, v.locale, v.project));
     }
-    function animationRows(v, clip) {
+    function animSection(v, clip) {
         const A = window.VideoStudioAnim;
         if (!A) return '';
-        const range = A.frameRange(v.project), unavailable = v.tr('animUnavailable', "This server's FFmpeg cannot export this animation."), lengthName = v.tr('animLength', 'Length');
-        return `<div class="vs-anim">${ANIM_SIDES.map(([side, key, labelKey, fallback]) => {
+        const range = A.frameRange(v.project), unavailable = v.tr('animUnavailable', "This server's FFmpeg cannot export this animation."), lengthName = v.tr('animLength', 'Length'), names = [];
+        const sides = ANIM_SIDES.map(([side, key, labelKey, fallback, shortKey, shortText]) => {
             const anim = clip[key] || null, current = anim ? anim.preset : 'none', name = v.tr(labelKey, fallback), clamped = animClampText(v, clip, side);
-            const option = (id, label, available) => `<option value="${v.esc(id)}"${id === current ? ' selected' : ''}${!available && id !== current ? ' disabled' : ''}${available ? '' : ` title="${v.esc(unavailable)}"`}>${v.esc(label)}</option>`;
+            const option = (id, label, available) => { if (anim && id === current) names.push(label); return `<option value="${v.esc(id)}"${id === current ? ' selected' : ''}${!available && id !== current ? ' disabled' : ''}${available ? '' : ` title="${v.esc(unavailable)}"`}>${v.esc(label)}</option>`; };
             const options = option('none', v.tr('none', 'None'), true) + Effects().animPresets().map(preset => option(preset.id, v.tr(preset.label_key, preset.id), preset.available)).join('');
             const frames = anim ? clamp(Math.round(Number(anim.duration)) || range.default, range.min, range.max) : range.default;
-            return `<div class="vs-anim-side" data-anim-side="${side}"><label class="vs-field vs-anim-preset"><span class="vs-fx-subhead">${v.esc(name)}</span><select data-anim-preset="${side}">${options}</select></label><label class="vs-slider vs-anim-length"><span>${v.esc(lengthName)}</span><input type="range" data-anim-duration="${side}" min="${range.min}" max="${range.max}" step="1" value="${frames}" aria-label="${v.esc(name + ': ' + lengthName)}"${anim ? '' : ' disabled'}><output>${v.esc(formatSeconds(frames, v.locale, v.project))} s</output></label><p class="vs-hint vs-anim-clamped" data-anim-clamped="${side}"${clamped ? '' : ' hidden'}>${v.icon('info', 14)}<span>${v.esc(clamped)}</span></p></div>`;
-        }).join('')}</div>`;
+            return `<div class="vs-anim-side${anim ? '' : ' is-off'}" data-anim-side="${side}"><label class="vs-field vs-anim-preset"><span class="vs-fx-subhead">${v.esc(v.tr(shortKey, shortText))}</span><select data-anim-preset="${side}" aria-label="${v.esc(name)}">${options}</select></label><label class="vs-slider vs-anim-length"><span>${v.esc(lengthName)}</span><input type="range" data-anim-duration="${side}" min="${range.min}" max="${range.max}" step="1" value="${frames}" aria-label="${v.esc(name + ': ' + lengthName)}"${anim ? '' : ' disabled'}><output>${v.esc(formatSeconds(frames, v.locale, v.project))} s</output></label><p class="vs-hint has-icon vs-anim-clamped" data-anim-clamped="${side}"${clamped ? '' : ' hidden'}>${v.icon('info', 16)}<span>${v.esc(clamped)}</span></p></div>`;
+        }).join('');
+        return section(v, { id: 'anim', itab: 'motion', title: v.tr('animation', 'Animation'), summary: names.join(', '), cls: 'vs-anim-section' }, `<div class="vs-anim">${sides}</div>`);
     }
 
-    // Animation section presets (spec §8.1): [preset id, label key, glyph path on a 30×18 box, fast at the top].
-    const RAMP_PRESET_BUTTONS = [['none', 'ramp_none', 'M2 9h26'], ['ramp_up', 'ramp_up', 'M2 15C12 15 18 3 28 3'], ['ramp_down', 'ramp_down', 'M2 3C12 3 18 15 28 15'], ['slow_middle', 'ramp_slow_middle', 'M2 4C8 4 9 14 13 14h4c4 0 5-10 11-10'], ['custom', 'ramp_custom', 'M2 12l8-6 8 7 10-8']];
+    // Speed ramp presets (spec §8.1): [preset id, label key, glyph path on a 36×24 box, fast at the top].
+    const RAMP_PRESET_BUTTONS = [['none', 'ramp_none', 'M4 12h28'], ['ramp_up', 'ramp_up', 'M4 19c12 0 16-3 28-14'], ['ramp_down', 'ramp_down', 'M4 5c12 11 16 14 28 14'], ['slow_middle', 'ramp_slow_middle', 'M4 5c8 0 6 14 14 14s6-14 14-14'], ['custom', 'ramp_custom', 'M4 17l8-9 8 6 12-9']];
+    // Which preset a ramp still is: the points a preset would give at this length. A changed ramp is a custom one.
+    function rampName(clip) {
+        if (!Effects().hasRamp(clip)) return 'none';
+        const K = window.VideoStudioKeyframeEdit, ramp = clip.ramp || [];
+        const same = (list, speed) => list && list.length === ramp.length && list.every((point, i) => Math.abs(point.f - ramp[i].f) <= 1 && Math.abs(point.speed - ramp[i].speed) < 0.01 * speed && point.e === ramp[i].e);
+        const low = Math.min(...ramp.map(point => point.speed)), high = Math.max(...ramp.map(point => point.speed));
+        const hit = K && K.rampPreset ? [['ramp_up', low], ['ramp_down', low], ['slow_middle', high]].find(([name, speed]) => same(K.rampPreset(name, clip.duration, speed), speed)) : null;
+        return hit ? hit[0] : 'custom';
+    }
     // Linked sound of a ramped video-track clip is muted in preview and export (index §4.18); detached sound is not.
-    function rampNotice(v) {
-        return `<p class="vs-hint vs-ramp-notice" data-ramp-notice>${v.icon('speakerOff', 14)}<span>${v.esc(v.tr('rampMuted', 'The clip\'s sound is muted while it has a speed ramp. Use Detach audio to hear it at normal speed.'))}</span></p>`;
+    function rampNotice(v) { return hint(v, 'speakerOff', v.tr('rampMuted', 'The clip\'s sound is muted while it has a speed ramp. Use Detach audio to hear it at normal speed.'), ' data-ramp-notice'); }
+    // Keep duration keeps the clip length; Edit in the timeline opens the speed lane.
+    function rampSection(v, clip, muted) {
+        const current = rampName(clip), title = v.tr('speedRamp', 'Speed ramp');
+        const presets = RAMP_PRESET_BUTTONS.map(([id, key, glyph]) => { const name = v.esc(v.tr(key, id)); return `<button type="button" data-ramp-preset="${id}" aria-pressed="${id === current}" aria-label="${name}" title="${name}"><svg class="vs-ramp-glyph" viewBox="0 0 36 24" aria-hidden="true" focusable="false"><path d="${glyph}"/></svg></button>`; }).join('');
+        const name = RAMP_PRESET_BUTTONS.find(item => item[0] === current);
+        return section(v, { id: 'ramp', itab: 'motion', title, summary: current === 'none' ? '' : v.tr(name[1], current), cls: 'vs-ramp-section' }, `<div class="vs-ramp-presets" role="group" aria-label="${v.esc(title)}">${presets}</div>${keepSwitch(v, 'data-ramp-keep', v.view && v.view.keepRamp)}<div class="vs-choices"${current === 'none' ? ' hidden' : ''}><button type="button" class="vs-chip-button" data-action="ramp-edit" ${current === 'none' ? 'disabled' : ''}>${v.icon('ramp', 18)}<span>${v.esc(v.tr('rampEdit', 'Edit in the timeline'))}</span></button></div>${muted ? rampNotice(v) : ''}`);
     }
-    // Animation (spec §8.1; index §4.18, §4.24): the in and out animations of every visual clip (2e, animationRows),
-    // then the speed ramp presets for clips on video tracks with a video asset. Keep duration keeps the clip length, and
-    // Edit in the timeline opens the speed lane. Audio clips have no Animation section.
-    function animationSection(v, clip, asset, track, muted) {
-        const rows = track.kind === 'audio' ? '' : animationRows(v, clip), rampable = track.kind === 'video' && asset.kind === 'video' && !clip.text;
-        if (track.kind === 'audio' || (!rows && !rampable)) return '';
-        const head = `<h3>${v.icon('sparkle', 14)}${v.esc(v.tr('animation', 'Animation'))}</h3>${rows}`;
-        if (!rampable) return `<section class="vs-insp-section vs-anim-section">${head}</section>`;
-        const ramped = Effects().hasRamp(clip);
-        const presets = RAMP_PRESET_BUTTONS.map(([id, key, glyph]) => { const name = v.tr(key, id); return `<button type="button" data-ramp-preset="${id}" title="${v.esc(name)}"><svg class="vs-ramp-glyph" viewBox="0 0 30 18" aria-hidden="true" focusable="false"><path d="${glyph}"/></svg><span>${v.esc(name)}</span></button>`; }).join('');
-        return `<section class="vs-insp-section vs-anim-section vs-ramp-section">${head}<div class="vs-fx-subhead vs-ramp-head">${v.icon('ramp', 14)}<span>${v.esc(v.tr('speedRamp', 'Speed ramp'))}</span></div><div class="vs-ramp-presets" role="group" aria-label="${v.esc(v.tr('speedRamp', 'Speed ramp'))}">${presets}</div><div class="vs-field-row vs-ramp-actions"><label class="vs-check"><input type="checkbox" data-ramp-keep><span>${v.esc(v.tr('keepDuration', 'Keep duration'))}</span></label><button type="button" class="vs-chip-button" data-action="ramp-edit" ${ramped ? '' : 'disabled'}>${v.icon('ramp', 14)}<span>${v.esc(v.tr('rampEdit', 'Edit in the timeline'))}</span></button></div>${muted ? rampNotice(v) : ''}</section>`;
-    }
-
-    function soundSection(v, clip, muted) {
-        const volume = Math.round(Number(clip.volume == null ? 1 : clip.volume) * 100);
-        const rate = Time().rate(v.project), step = Math.max(1, Math.round(rate / 10));
-        const maxFade = Math.max(0, Math.min(clip.duration, Math.round(rate * 5)));
-        return `<section class="vs-insp-section"><h3>${v.icon('speaker', 14)}${v.esc(v.tr('sound', 'Sound'))}</h3>${slider(v, 'volume', v.tr('volume', 'Volume'), 0, 200, 1, volume, volume + ' %', ' data-default="100"')}${slider(v, 'fade_in', v.tr('fadeInSound', 'Fade in'), 0, maxFade, step, Math.min(maxFade, clip.fade_in || 0), formatSeconds(clip.fade_in || 0, v.locale, v.project) + ' s', ' data-default="0"')}${slider(v, 'fade_out', v.tr('fadeOutSound', 'Fade out'), 0, maxFade, step, Math.min(maxFade, clip.fade_out || 0), formatSeconds(clip.fade_out || 0, v.locale, v.project) + ' s', ' data-default="0"')}${muted ? rampNotice(v) : ''}</section>`;
-    }
+    const keepSwitch = (v, attr, on) => `<label class="vs-check"><input type="checkbox" ${attr}${on ? ' checked' : ''}><span>${v.esc(v.tr('keepDuration', 'Keep duration'))}</span></label>`;
 
     // Transition length (index §4.9): the slider's step, its largest value for the pair, and the length a new transition
     // gets (half a second within that largest value; an existing transition keeps its own). The effects library uses
@@ -282,13 +312,14 @@
         const title = spec.available ? '' : ` title="${v.esc(v.tr('transitionUnavailable', "Not available: this server's FFmpeg lacks this transition"))}"`;
         return `<button type="button" data-transition="${v.esc(spec.id)}" aria-pressed="${current === spec.id}"${title}${off}>${transitionIcon(spec.id)}<span>${v.esc(v.tr(spec.label_key, spec.id))}</span></button>`;
     }
+    // [summary button, open panel or '']
     function transitionPicker(v, current, disabled) {
         const spec = current === 'none' ? NO_TRANSITION : Effects().transition(current) || { id: current, label_key: current };
         const name = v.tr('transitionPicker', 'Choose a transition'), label = v.tr(spec.label_key, spec.id), open = !!v.transitionPickerOpen && !disabled;
-        const summary = `<button type="button" class="vs-tx-summary" data-action="transition-picker" aria-expanded="${open}" aria-label="${v.esc(name)}: ${v.esc(label)}" title="${v.esc(name)}"${disabled ? ' disabled' : ''}>${transitionIcon(spec.id)}<span>${v.esc(label)}</span>${v.icon('chevronDown', 14)}</button>`;
-        if (!open) return summary;
+        const summary = `<button type="button" class="vs-tx-summary" data-action="transition-picker" aria-expanded="${open}" aria-label="${v.esc(name)}: ${v.esc(label)}" title="${v.esc(name)}"${disabled ? ' disabled' : ''}>${transitionIcon(spec.id)}<span>${v.esc(label)}</span>${v.icon('chevronDown', 16)}</button>`;
+        if (!open) return [summary, ''];
         const groups = Effects().transitionGroups().map(group => { const heading = v.tr(group.label_key, group.category); return `<div class="vs-tx-group" role="group" aria-label="${v.esc(heading)}"><h4>${v.esc(heading)}</h4><div class="vs-tx-list">${group.items.map(item => transitionChoice(v, item, current)).join('')}</div></div>`; }).join('');
-        return `${summary}<div class="vs-tx-picker" data-tx-picker><div class="vs-tx-list">${transitionChoice(v, NO_TRANSITION, current)}</div>${groups}</div>`;
+        return [summary, `<div class="vs-tx-picker" data-tx-picker><div class="vs-tx-list">${transitionChoice(v, NO_TRANSITION, current)}</div>${groups}</div>`];
     }
 
     // Arrow keys in the open transition picker (spec §8.6; plan index §4.26.9), DOM-free:
@@ -327,67 +358,375 @@
         return null;
     }
 
+    // Without a following clip only the hint shows; without a transition the length waits hidden.
     function transitionSection(v, clip, info) {
-        const current = clip.transition && clip.transition.type || 'none';
-        const next = info && info.next, length = transitionLength(v.project, clip, next);
-        return `<section class="vs-insp-section vs-tx-section"><h3>${v.icon('transition', 14)}${v.esc(v.tr('transitionNext', 'Transition to next clip'))}</h3><div class="vs-tx" role="group" aria-label="${v.esc(v.tr('transition', 'Transition'))}">${transitionPicker(v, current, !next)}</div><label class="vs-slider"><span>${v.esc(v.tr('transitionLength', 'Length'))}</span><input type="range" data-transition-duration min="${length.step}" max="${length.max}" step="1" value="${Math.min(length.value, length.max)}" ${next && current !== 'none' ? '' : 'disabled'}><output>${v.esc(formatSeconds(length.value, v.locale, v.project))} s</output></label>${next ? '' : `<p class="vs-hint">${v.esc(v.tr('transitionNeedsNextHint', 'Place another clip right after this one on the same track to add a transition.'))}</p>`}</section>`;
+        const current = clip.transition && clip.transition.type || 'none', next = info && info.next, length = transitionLength(v.project, clip, next), used = !!next && current !== 'none';
+        const [summary, picker] = transitionPicker(v, current, !next), spec = used && Effects().transition(current);
+        return section(v, { id: 'transition', itab: 'motion', title: v.tr('transitionNext', 'Transition to next clip'), summary: spec ? v.tr(spec.label_key, current) : '', cls: 'vs-tx-section' }, `<div class="vs-tx" role="group" aria-label="${v.esc(v.tr('transition', 'Transition'))}"${next ? '' : ' hidden'}><div class="vs-tx-card"><canvas data-tx-face="${v.esc(current)}" width="176" height="100" aria-hidden="true"></canvas>${summary}</div>${picker}</div><label class="vs-slider"${used ? '' : ' hidden'}><span>${v.esc(v.tr('transitionLength', 'Length'))}</span><input type="range" data-transition-duration min="${length.step}" max="${length.max}" step="1" value="${Math.min(length.value, length.max)}" ${used ? '' : 'disabled'}><output>${v.esc(formatSeconds(length.value, v.locale, v.project))} s</output></label>${next ? '' : hint(v, '', v.tr('transitionNeedsNextHint', 'Place another clip right after this one on the same track to add a transition.'))}`);
     }
 
+    /* ---- Sound */
+    // owner: the clip that plays the sound. For a film with detached, linked sound it is the clip on the audio track
+    // (panel.sound); its rows carry data-clip, and video-studio-inspector-effects.js edits that clip.
+    function soundSection(v, clip, asset, track, muted) {
+        const partner = panelOf(v).sound || null, own = track.kind === 'audio' || asset.kind === 'video' && !!asset.has_audio && track.kind !== 'overlay' && !clip.audio_detached, title = v.tr('volume', 'Volume');
+        if (!own && !partner) {
+            const detached = asset.kind === 'video' && asset.has_audio && clip.audio_detached;
+            const text = detached ? v.tr('soundDetached', 'The sound of this clip is detached and no longer linked.') : asset.kind === 'video' && asset.has_audio ? v.tr('soundOverlay', 'On an overlay track a clip plays without its sound.') : v.tr('soundNone', 'This clip has no sound. Put music or speech on an audio track.');
+            return section(v, { id: 'sound', itab: 'sound', title }, `${hint(v, '', text)}${detached && v.caps && v.caps.reattachable ? `<div class="vs-choices"><button type="button" class="vs-chip-button" data-action="clip-reattach">${v.icon('speaker', 18)}<span>${v.esc(v.tr('reattachAudio', 'Reattach audio'))}</span></button></div>` : ''}`);
+        }
+        const owner = partner ? partner.clip : clip, extra = partner ? ` data-clip="${v.esc(owner.id)}"${partner.locked ? ' disabled' : ''}` : '';
+        const volume = Math.round(Number(owner.volume == null ? 1 : owner.volume) * 100), rate = Time().rate(v.project), step = Math.max(1, Math.round(rate / 10));
+        const maxFade = Math.max(0, Math.min(owner.duration, Math.round(rate * 5))), fade = (name, label) => slider(v, name, label, 0, maxFade, step, Math.min(maxFade, owner[name] || 0), formatSeconds(owner[name] || 0, v.locale, v.project) + ' s', ' data-default="0"' + extra);
+        const where = partner ? hint(v, partner.locked ? 'lock' : '', named(v, 'soundLinked', 'The sound is linked on “{{name}}”.', partner.trackName)) : '';
+        return section(v, { id: 'sound', itab: 'sound', title, summary: volume + ' %' }, `<div class="vs-minimap" data-minimap="${v.esc(owner.id)}" aria-hidden="true"><canvas></canvas><i></i></div>${slider(v, 'volume', v.tr('volume', 'Volume'), 0, 200, 1, volume, volume + ' %', ' data-default="100"' + extra)}${fade('fade_in', v.tr('fadeInSound', 'Fade in'))}${fade('fade_out', v.tr('fadeOutSound', 'Fade out'))}${where}${muted ? rampNotice(v) : ''}`);
+    }
+
+    /* ---- Clip */
+    function timingSection(v, clip, asset) {
+        const time = (name, label) => `<label class="vs-field" title="${v.esc(v.tr('timeHint', 'Enter seconds (4,5) or minutes:seconds (1:04.5).'))}"><span>${v.esc(label)}</span><input type="text" inputmode="decimal" spellcheck="false" data-field="${name}" value="${v.esc(formatTime(clip[name] || 0, v.project))}"></label>`;
+        const offset = asset.kind === 'image' || !!clip.text ? '' : time('offset', v.tr('sourceOffset', 'Source offset'));
+        return section(v, { id: 'timing', itab: 'clip', title: v.tr('sectionTime', 'Time'), summary: formatTime(clip.duration, v.project) }, time('start', v.tr('start', 'Start')) + time('duration', v.tr('duration', 'Duration')) + offset);
+    }
+    // The speed slider runs over powers of two: 1× is a third of the way, twice as fast is always the same distance.
+    const SPEED_MATE = [-2, 4, 0.01];
+    // While a ramp drives the clip, the field is empty with the placeholder "Ramp"; a typed number replaces the ramp through
+    // setSpeed (one undo step). mixed: several clips with different speeds.
+    function speedRow(v, attr, speed, empty) {
+        return field(v, { attr, label: v.tr('speedShort', 'Speed'), name: v.tr('speed', 'Speed'), min: 0.25, max: 16, step: 0.05, def: 1, value: empty ? '' : speed, empty, digits: 2, unit: '×', title: v.tr('speedHint', 'Playback speed from 0.25 to 16×. The clip changes length unless Keep duration is on.'), mate: mate('speed', SPEED_MATE[0], SPEED_MATE[1], SPEED_MATE[2], round6(Math.log2(empty ? 1 : speed)), 0) });
+    }
+    function speedSection(v, clip) {
+        const speed = Number(clip.speed) > 0 ? Number(clip.speed) : 1, ramped = Effects().hasRamp(clip);
+        const silent = speed > 4 ? hint(v, 'speakerOff', v.tr('speedSilent', 'Audio is silent above 4× in preview and export.')) : '';
+        return section(v, { id: 'speed', itab: 'clip', title: v.tr('speed', 'Speed'), summary: ramped ? v.tr('speedRampActive', 'Ramp') : num(v, speed, 2) + '×' }, `${speedRow(v, 'data-field="speed"', speed, ramped ? v.tr('speedRampActive', 'Ramp') : '')}${keepSwitch(v, 'data-speed-keep', v.view && v.view.keepSpeed)}${silent}`);
+    }
+    // current: the shared label of the selection, or null when the clips differ.
+    function labelSection(v, current) {
+        const colors = (window.VideoStudioParts && window.VideoStudioParts.LABEL_COLORS) || [], title = v.tr('label', 'Label'), nameOf = color => (color ? v.tr('color_' + color, color) : v.tr('labelNone', 'No label'));
+        const swatch = color => { const name = v.esc(nameOf(color)); return `<button type="button" class="vs-swatch" data-action="clip-label" data-value="${v.esc(color)}"${color ? ` style="--vs-swatch:var(--vs-label-${v.esc(color)})"` : ''} aria-pressed="${current === color}" title="${name}" aria-label="${name}"></button>`; };
+        return section(v, { id: 'label', itab: 'clip', title, summary: current ? nameOf(current) : '' }, `<div class="vs-swatches" role="group" aria-label="${v.esc(title)}">${[''].concat(colors).map(swatch).join('')}</div>`);
+    }
+    // The clip's commands. A button is disabled with its reason when the editor would refuse it (P.clipCapabilities).
+    function actionsSection(v, clip, asset, track) {
+        const caps = v.caps || {}, film = asset.kind === 'video' && !clip.text, never = v.tr('commandNotForClip', 'Not possible for this clip'), outside = v.tr('freezeOutside', 'Move the playhead inside the clip first.'), rows = [];
+        if (film) rows.push(action(v, 'data-action="clip-reverse"', 'reverse', v.tr('reversePlay', 'Play backwards'), '', caps.reversible ? '' : never),
+            action(v, 'data-action="clip-freeze"', 'freeze', v.tr('freezeFrame', 'Freeze frame'), '', caps.freezable ? '' : track.kind === 'video' ? outside : never),
+            action(v, 'data-action="clip-export-frame"', 'frameOut', v.tr('exportFrame', 'Export frame as PNG'), '', caps.exportable ? '' : outside));
+        if (film && track.kind === 'video' && asset.has_audio) rows.push(clip.audio_detached
+            ? action(v, 'data-action="clip-reattach"', 'speaker', v.tr('reattachAudio', 'Reattach audio'), '', caps.reattachable ? '' : never)
+            : action(v, 'data-action="clip-detach"', 'detach', v.tr('detachAudio', 'Detach audio'), '', caps.detachable ? '' : never));
+        // One clip alone has nothing to be linked with.
+        if (!v.caps || caps.linkable || caps.linked || v.effects && !v.effects.panel) rows.push(action(v, `data-action="clip-link" aria-pressed="${!!caps.linked}"`, caps.linked ? 'unlink' : 'link', caps.linked ? v.tr('unlink', 'Unlink') : v.tr('link', 'Link'), keysText(v, 'Ctrl L'), caps.linkable ? '' : v.tr('linkNeedsMore', 'Select two or more clips first.')));
+        rows.push(action(v, `data-action="clip-disable" aria-pressed="${!!clip.disabled}"`, 'power', clip.disabled ? v.tr('enable', 'Enable') : v.tr('disable', 'Disable'), keysText(v, 'Shift E')));
+        return section(v, { id: 'actions', itab: 'clip', title: v.tr('sectionActions', 'Actions') }, `<div class="vs-actions-list">${rows.join('')}</div>`);
+    }
+    function mediumSection(v) {
+        const rows = panelOf(v).medium;
+        return rows && rows.length ? section(v, { id: 'medium', itab: 'clip', title: v.tr('inspectorMedia', 'Media'), summary: rows[0][1], closed: true }, facts(v, rows)) : '';
+    }
+
+    /* ---- Text */
     function textSection(v, clip) {
-        const style = clip.text_style || {};
-        const font = style.font_family || 'Arial';
-        const opacity = style.background_opacity == null ? 0 : Number(style.background_opacity);
-        const outlineW = clamp(Math.round(Number(style.outline_width || 0)), 0, 32);
-        return `<section class="vs-insp-section vs-text-group"><h3>${v.icon('text', 14)}${v.esc(v.tr('text', 'Text'))}</h3><label class="vs-field vs-field-wide"><span>${v.esc(v.tr('titleText', 'Text'))}</span><textarea data-text-field="text" rows="3">${v.esc(clip.text)}</textarea></label><div class="vs-field-row"><label class="vs-field"><span>${v.esc(v.tr('font', 'Font'))}</span><select data-text-style="font_family">${FONTS.map(name => `<option ${name === font ? 'selected' : ''}>${v.esc(name)}</option>`).join('')}</select></label><label class="vs-field vs-field-narrow"><span>${v.esc(v.tr('fontSize', 'Size'))}</span><input type="number" min="18" max="220" data-text-style="font_size" value="${Number(style.font_size || 72)}"></label></div><div class="vs-field-row vs-text-tools"><label class="vs-color"><span>${v.esc(v.tr('color', 'Color'))}</span><input type="color" data-text-style="color" value="${v.esc(style.color || '#ffffff')}"></label><div class="vs-segmented vs-icon-segmented" role="group" aria-label="${v.esc(v.tr('alignment', 'Alignment'))}">${[['left', 'alignLeft'], ['center', 'alignCenter'], ['right', 'alignRight']].map(([value, icon]) => `<button type="button" data-text-align="${value}" aria-pressed="${(style.alignment || 'center') === value}" title="${v.esc(v.tr(icon, value))}" aria-label="${v.esc(v.tr(icon, value))}">${v.icon(icon, 15)}</button>`).join('')}</div><div class="vs-segmented vs-icon-segmented" role="group"><button type="button" data-text-toggle="bold" aria-pressed="${!!style.bold}" title="${v.esc(v.tr('bold', 'Bold'))}" aria-label="${v.esc(v.tr('bold', 'Bold'))}"><b>B</b></button><button type="button" data-text-toggle="italic" aria-pressed="${!!style.italic}" title="${v.esc(v.tr('italic', 'Italic'))}" aria-label="${v.esc(v.tr('italic', 'Italic'))}"><i>I</i></button></div></div><div class="vs-field-row vs-bg-row"><label class="vs-color"><span>${v.esc(v.tr('background', 'Background'))}</span><input type="color" data-text-style="background_color" value="${v.esc(style.background_color || '#101319')}"></label><label class="vs-slider vs-slider-compact"><span>${v.esc(v.tr('backgroundOpacity', 'Background opacity'))}</span><input type="range" min="0" max="1" step="0.05" data-text-style="background_opacity" data-default="0" value="${opacity}"><output>${Math.round(opacity * 100)} %</output></label></div><div class="vs-field-row vs-bg-row"><label class="vs-color"><span>${v.esc(v.tr('textOutline', 'Outline'))}</span><input type="color" data-text-style="outline_color" value="${v.esc(style.outline_color || '#000000')}"></label><label class="vs-slider vs-slider-compact"><span>${v.esc(v.tr('textOutlineWidth', 'Outline width'))}</span><input type="range" min="0" max="32" step="1" data-text-style="outline_width" data-default="0" value="${outlineW}"><output>${outlineW} px</output></label></div><div class="vs-text-status" data-text-status><span>${v.esc(v.textPending ? v.tr('textUpdating', 'Updating the title…') : v.tr('textAuto', 'Changes are applied automatically.'))}</span><button type="button" data-action="apply-text" class="vs-link-button">${v.esc(v.tr('applyTextNow', 'Apply now'))}</button></div></section>`;
+        const style = clip.text_style || {}, font = style.font_family || 'Arial', size = clamp(Math.round(Number(style.font_size || 72)), 18, 220);
+        const align = [['left', 'alignLeft'], ['center', 'alignCenter'], ['right', 'alignRight']].map(([value, icon]) => { const name = v.esc(v.tr(icon, value)); return `<button type="button" data-text-align="${value}" aria-pressed="${(style.alignment || 'center') === value}" title="${name}" aria-label="${name}">${v.icon(icon, 16)}</button>`; }).join('');
+        const toggle = name => iconButton(v, name, v.tr(name, name), `data-text-toggle="${name}" aria-pressed="${!!style[name]}"`);
+        return section(v, { id: 'text', itab: 'text', title: v.tr('textTab', 'Text'), summary: String(clip.text).split(/\r?\n/)[0], cls: 'vs-text-group' }, `<div class="vs-text-box"><textarea data-text-field="text" rows="3" aria-label="${v.esc(v.tr('titleText', 'Text'))}">${v.esc(clip.text)}</textarea></div><label class="vs-field"><span>${v.esc(v.tr('font', 'Font'))}</span><select data-text-style="font_family">${FONTS.map(name => `<option ${name === font ? 'selected' : ''}>${v.esc(name)}</option>`).join('')}</select></label><label class="vs-slider"><span>${v.esc(v.tr('size', 'Size'))}</span><input type="range" min="18" max="220" step="1" data-text-style="font_size" data-default="72" aria-label="${v.esc(v.tr('fontSize', 'Font size'))}" value="${size}"><output>${size} px</output></label><label class="vs-color"><span>${v.esc(v.tr('color', 'Color'))}</span><input type="color" data-text-style="color" value="${v.esc(style.color || '#ffffff')}"></label><div class="vs-choices"><div class="vs-segmented vs-icon-segmented" role="group" aria-label="${v.esc(v.tr('alignment', 'Alignment'))}">${align}</div>${toggle('bold')}${toggle('italic')}</div>`);
+    }
+    function textbackSection(v, clip) {
+        const style = clip.text_style || {}, opacity = style.background_opacity == null ? 0 : Number(style.background_opacity), width = clamp(Math.round(Number(style.outline_width || 0)), 0, 32);
+        const summary = [opacity ? Math.round(opacity * 100) + ' %' : '', width ? width + ' px' : ''].filter(Boolean).join(', ');
+        return section(v, { id: 'textback', itab: 'text', title: v.tr('sectionBackdrop', 'Background and outline'), summary }, `<label class="vs-color"><span>${v.esc(v.tr('background', 'Background'))}</span><input type="color" data-text-style="background_color" value="${v.esc(style.background_color || '#101319')}"></label><label class="vs-slider"><span>${v.esc(v.tr('opacity', 'Opacity'))}</span><input type="range" min="0" max="1" step="0.05" data-text-style="background_opacity" data-default="0" aria-label="${v.esc(v.tr('backgroundOpacity', 'Background opacity'))}" value="${opacity}"><output>${Math.round(opacity * 100)} %</output></label><label class="vs-color"><span>${v.esc(v.tr('textOutline', 'Outline'))}</span><input type="color" data-text-style="outline_color" value="${v.esc(style.outline_color || '#000000')}"></label><label class="vs-slider"><span>${v.esc(v.tr('textOutlineWidth', 'Outline width'))}</span><input type="range" min="0" max="32" step="1" data-text-style="outline_width" data-default="0" value="${width}"><output>${width} px</output></label><div class="vs-text-status" data-text-status><span>${v.esc(v.textPending ? v.tr('textUpdating', 'Updating the title…') : v.tr('textAuto', 'Changes are applied automatically.'))}</span><button type="button" data-action="apply-text" class="vs-chip-button">${v.esc(v.tr('applyTextNow', 'Apply now'))}</button></div>`);
     }
 
-    // Clip settings (spec 4.1, 4.3, 4.4): speed, colour labels, enable state, link and detached audio, and the derived
-    // media actions. A button is disabled when the editor would refuse it (P.clipCapabilities). Stills have no speed.
-    function clipSection(v, clip, asset, track) {
-        const caps = v.caps || {}, speed = Number(clip.speed) > 0 ? Number(clip.speed) : 1;
-        const colors = (window.VideoStudioParts && window.VideoStudioParts.LABEL_COLORS) || [];
-        const swatch = color => {
-            const name = color ? v.tr('color_' + color, color) : v.tr('labelNone', 'No label');
-            return `<button type="button" class="vs-swatch" data-action="clip-label" data-value="${v.esc(color)}"${color ? ` style="--vs-swatch:var(--vs-label-${v.esc(color)})"` : ''} aria-pressed="${(clip.label || '') === color}" title="${v.esc(name)}" aria-label="${v.esc(name)}"></button>`;
-        };
-        // One clip is shown at a time; the clip id keeps the hint id unique even with two editor windows.
-        const hintId = 'vs-speed-hint-' + v.esc(clip.id);
-        const keep = `<label class="vs-check"><input type="checkbox" data-speed-keep><span>${v.esc(v.tr('keepDuration', 'Keep duration'))}</span></label>`;
-        const silent = speed > 4 ? `<p class="vs-hint">${v.esc(v.tr('speedSilent', 'Audio is silent above 4× in preview and export.'))}</p>` : '';
-        const timed = asset.kind === 'video' || asset.kind === 'audio';
-        // While a ramp drives the clip, the field is empty with the placeholder "Ramp"; a typed number replaces the ramp
-        // through setSpeed (one undo step).
-        const ramped = Effects().hasRamp(clip);
-        const speedRow = timed ? `<div class="vs-field-row"><label class="vs-field"><span>${v.esc(v.tr('speed', 'Speed'))}</span><input type="number" min="0.25" max="16" step="0.05" data-field="speed" value="${ramped ? '' : speed}"${ramped ? ` placeholder="${v.esc(v.tr('speedRampActive', 'Ramp'))}"` : ''} aria-describedby="${hintId}"></label>${keep}</div><p class="vs-hint" id="${hintId}">${v.esc(v.tr('speedHint', 'Playback speed from 0.25 to 16×. The clip changes length unless Keep duration is on.'))}</p>${silent}` : '';
-        const derived = asset.kind === 'video' ? `<div class="vs-clip-actions"><button type="button" data-action="clip-reverse" ${caps.reversible ? '' : 'disabled'}>${v.icon('reverse', 14)}<span>${v.esc(v.tr('reverse', 'Reverse'))}</span></button><button type="button" data-action="clip-freeze" ${caps.freezable ? '' : 'disabled'}>${v.icon('freeze', 14)}<span>${v.esc(v.tr('freezeFrame', 'Freeze frame'))}</span></button><button type="button" data-action="clip-export-frame" ${caps.exportable ? '' : 'disabled'}>${v.icon('download', 14)}<span>${v.esc(v.tr('exportFrame', 'Export frame as PNG'))}</span></button></div>` : '';
-        const audio = track.kind === 'video' && asset.kind === 'video' && asset.has_audio ? `<button type="button" data-action="clip-detach" ${caps.detachable ? '' : 'disabled'}>${v.icon('speaker', 14)}<span>${v.esc(v.tr('detachAudio', 'Detach audio'))}</span></button><button type="button" data-action="clip-reattach" ${caps.reattachable ? '' : 'disabled'}>${v.icon('speaker', 14)}<span>${v.esc(v.tr('reattachAudio', 'Reattach audio'))}</span></button>` : '';
-        return `<section class="vs-insp-section vs-clip-section"><h3>${v.icon('sliders', 14)}${v.esc(v.tr('clipSection', 'Clip'))}</h3>${speedRow}<div class="vs-swatches" role="group" aria-label="${v.esc(v.tr('label', 'Label'))}">${[''].concat(colors).map(swatch).join('')}</div><div class="vs-clip-actions"><button type="button" data-action="clip-link" aria-pressed="${!!caps.linked}" ${caps.linkable ? '' : 'disabled'}>${v.icon(caps.linked ? 'unlink' : 'link', 14)}<span>${v.esc(caps.linked ? v.tr('unlink', 'Unlink') : v.tr('link', 'Link'))}</span></button>${audio}<button type="button" data-action="clip-disable" aria-pressed="${!!clip.disabled}">${v.icon(clip.disabled ? 'eye' : 'eyeOff', 14)}<span>${v.esc(clip.disabled ? v.tr('enable', 'Enable') : v.tr('disable', 'Disable'))}</span></button></div>${derived}</section>`;
+    /* ---- several clips, a media item, nothing */
+    // Mixed values say so; the first change gives every clip the same one (panel.multi, video-studio-inspector-effects.js).
+    function manyBody(v, m) {
+        const mixed = v.tr('mixedValue', 'Mixed'), name = v.tr('opacity', 'Opacity');
+        const opacity = m.opacity ? `<label class="vs-slider${m.opacity.mixed ? ' is-mixed' : ''}"><span>${v.esc(name)}</span><input type="range" data-multi="opacity" data-fill="amount" min="0" max="100" step="1" data-default="100" value="${m.opacity.value}"${m.opacity.off ? ' disabled' : ''}><output>${v.esc(m.opacity.mixed ? mixed : m.opacity.value + ' %')}</output></label>` : '';
+        const speed = m.speed ? speedRow(v, 'data-multi="speed"', m.speed.value, m.speed.ramped ? v.tr('speedRampActive', 'Ramp') : m.speed.mixed ? mixed : '').replace('vs-kf-field', m.speed.mixed ? 'vs-kf-field is-mixed' : 'vs-kf-field') + keepSwitch(v, 'data-speed-keep', v.view && v.view.keepSpeed) : '';
+        const never = v.tr('commandNotForClip', 'Not possible for this clip'), rows = [
+            action(v, 'data-action="clip-duplicate"', 'duplicate', v.tr('duplicate', 'Duplicate'), keysText(v, 'Ctrl D')),
+            action(v, 'data-action="clip-link"', m.linked ? 'unlink' : 'link', m.linked ? v.tr('unlink', 'Unlink') : v.tr('link', 'Link'), keysText(v, 'Ctrl L'), !v.caps || v.caps.linkable ? '' : never),
+            action(v, `data-action="clip-disable" aria-pressed="${m.disabled}"`, 'power', m.disabled ? v.tr('enable', 'Enable') : v.tr('disable', 'Disable'), keysText(v, 'Shift E')),
+            action(v, 'data-action="clip-delete"', 'trash', v.tr('delete', 'Delete'), keysText(v, 'Del'))
+        ];
+        return hint(v, '', v.tr('multiHint', 'These values apply to all selected clips.'), ' data-multi-hint') + (opacity || speed ? section(v, { id: 'multi', title: v.tr('sectionShared', 'Shared') }, opacity + speed) : '')
+            + labelSection(v, m.label) + section(v, { id: 'actions', title: v.tr('sectionActions', 'Actions') }, `<div class="vs-actions-list">${rows.join('')}</div>`);
+    }
+    function assetBody(v, info) {
+        const id = panelOf(v).assetId || '', can = info.kind !== 'lut' && info.kind !== 'pending', later = v.tr('mediaPreparing', 'This media is still being prepared. Try again in a moment.'), rows = [];
+        if (info.kind !== 'lut') rows.push(action(v, 'data-insp-do="source"', 'media', v.tr('openInSource', 'Open in source monitor'), '', can ? '' : later), action(v, `data-place-asset="${v.esc(id)}"`, 'plus', v.tr('addToTimeline', 'Add to timeline'), '', can ? '' : later));
+        rows.push(action(v, 'data-insp-do="rename"', 'edit', v.tr('assetRename', 'Rename media')), action(v, 'data-insp-do="move"', 'folder', v.tr('moveToFolder', 'Move to folder…')), action(v, 'data-insp-do="remove"', 'trash', v.tr('removeMedia', 'Remove media…')));
+        return section(v, { id: 'asset', title: v.tr('inspectorMedia', 'Media') }, facts(v, [[v.tr('moveFolderLabel', 'Folder'), info.folderPath || v.tr('mediaFolderRoot', 'Media')]].concat(info.rows.slice(0, -1).map((row, i) => (i === 3 && /^\d/.test(row[1]) ? [row[0], row[1] + ' fps'] : row)), [[v.tr('colUsage', 'Used'), /^\d+$/.test(info.rows[6][1]) ? info.rows[6][1] + '×' : info.rows[6][1]]]))) + section(v, { id: 'asset-actions', title: v.tr('sectionActions', 'Actions') }, `<div class="vs-actions-list">${rows.join('')}</div>`);
+    }
+    // Marker colours use the timeline palette only; anything else is not drawn.
+    function palette(color) { return !!color && window.VideoStudioTimeline.LABEL_COLORS.includes(color); }
+    // In and out points and markers. Set in / Set out put a point at the playhead for a mouse user (the transport hides its
+    // own buttons in a narrow window).
+    function rangeSection(v) {
+        const io = v.inOut || {}, at = frame => (frame == null ? '–' : formatTime(frame, v.project)), used = io.in != null || io.out != null, total = (v.summary || {}).durationFrames || 0;
+        const setIn = v.tr('setIn', 'Set in'), setOut = v.tr('setOut', 'Set out'), length = Math.max(0, (io.out == null ? total : io.out) - (io.in || 0));
+        const rows = used ? facts(v, [[v.tr('markIn', 'In'), at(io.in)], [v.tr('markOut', 'Out'), at(io.out)], [v.tr('length', 'Length'), formatSeconds(length, v.locale, v.project) + ' s']]) : hint(v, '', v.tr('noInOut', 'No in or out point set.'));
+        const clear = used ? `<div class="vs-choices"><button type="button" class="vs-chip-button" data-action="clear-inout"><span>${v.esc(v.tr('clearInOut', 'Clear in and out'))}</span></button></div>` : '';
+        return section(v, { id: 'inout', title: v.tr('sectionInOut', 'In and out point'), summary: used ? at(io.in) + ' – ' + at(io.out) : '' }, `${rows}<div class="vs-choices"><button type="button" class="vs-chip-button" data-action="mark-in" title="${v.esc(setIn)} (I)">${v.icon('markIn', 18)}<span>${v.esc(v.tr('setInShort', 'Set in'))}</span></button><button type="button" class="vs-chip-button" data-action="mark-out" title="${v.esc(setOut)} (O)">${v.icon('markOut', 18)}<span>${v.esc(v.tr('setOutShort', 'Set out'))}</span></button></div>${clear}`);
+    }
+    function markersSection(v) {
+        const markers = v.markers || [], edit = v.esc(v.tr('markerEdit', 'Edit marker…'));
+        const rows = markers.map(marker => {
+            const name = marker.name || v.tr('marker', 'Marker'), dot = palette(marker.color) ? ` style="--vs-marker-color:var(--vs-label-${marker.color})"` : '';
+            return `<li><button type="button" data-marker-jump="${v.esc(marker.id)}" title="${v.esc(name)}"><i class="vs-marker-tag"${dot}></i><span>${v.esc(name)}</span><small>${v.esc(formatTime(marker.frame, v.project))}</small></button><button type="button" class="vs-icon-button" data-marker-edit="${v.esc(marker.id)}" title="${edit}" aria-label="${edit}">${v.icon('edit', 16)}</button></li>`;
+        }).join('');
+        return section(v, { id: 'markers', title: v.tr('markersList', 'Markers'), note: String(markers.length) }, rows ? `<ul class="vs-actions-list vs-marker-list">${rows}</ul>` : hint(v, '', v.tr('noMarkers', 'No markers yet. Press M at the playhead to add one.')));
+    }
+    function emptyBody(v) {
+        const p = v.project || {}, summary = v.summary || {}, ratio = aspectLabel(Number(p.width) || 0, Number(p.height) || 0), count = panelOf(v).count;
+        const tips = [['tipImport', 'Import videos, music or pictures in the library on the left.'], ['tipPlace', 'Drag media onto the timeline or use + to place it at the playhead.'], ['tipSelect', 'Select a clip to adjust timing, picture, sound and transitions here.'], ['tipExport', 'Export creates an MP4 you can download.']];
+        const clips = count ? v.tr('clipsByKind', '{{picture}} picture, {{sound}} sound').split('{{picture}}').join(String(count.picture)).split('{{sound}}').join(String(count.sound)) : String(Number(summary.clipCount || 0));
+        return section(v, { id: 'project', title: v.tr('projectDetails', 'Project') }, facts(v, [[v.tr('format', 'Format'), `${ratio}, ${Number(p.width || 0)}×${Number(p.height || 0)}`], [v.tr('frameRate', 'Frame rate'), Time().rateLabel(p, v.locale)], [v.tr('length', 'Length'), formatTime(summary.durationFrames || 0, v.project)], [v.tr('clips', 'Clips'), clips]]))
+            + rangeSection(v) + markersSection(v) + section(v, { id: 'tips', title: v.tr('howItWorks', 'How it works'), closed: !!summary.clipCount, cls: 'vs-insp-tips' }, `<ol>${tips.map(([key, fallback]) => `<li>${v.esc(v.tr(key, fallback))}</li>`).join('')}</ol>${hint(v, '', v.tr('selectClipHint', 'Nothing selected. Click a clip on the timeline to edit it.'))}`);
     }
 
-    // Metadata of the selected library item (rows are prepared by the app part; this module only lays them out).
-    function assetMarkup(v) {
-        const info = v.libraryAsset;
-        const thumb = info.thumb ? ` style="background-image:url('${v.esc(info.thumb)}')"` : '';
-        const rows = info.rows.map(([label, value]) => `<div><dt>${v.esc(label)}</dt><dd title="${v.esc(value)}">${v.esc(value)}</dd></div>`).join('');
-        const folder = info.folderPath || v.tr('rootFolder', 'Media (top level)');
-        return `<div class="vs-insp-head"><span class="vs-insp-thumb vs-kind-${v.esc(info.kind)}"${thumb}>${info.thumb ? '' : v.icon(info.icon, 18)}</span><div class="vs-insp-title"><strong title="${v.esc(info.name)}">${v.esc(info.name)}</strong><span class="vs-insp-meta"><small title="${v.esc(folder)}">${v.icon('folder', 12)}${v.esc(folder)}</small></span></div></div><section class="vs-insp-section"><h3>${v.icon('info', 14)}${v.esc(v.tr('inspectorMedia', 'Media'))}</h3><dl class="vs-facts">${rows}</dl></section><p class="vs-hint">${v.esc(v.tr('libraryInspectorHint', 'Double-click to open it in the source monitor, or drag it onto the timeline.'))}</p>`;
+    /* ---- the panel */
+    const TABS = Object.freeze({
+        video: ['picture', 'colour', 'motion', 'sound', 'clip'], image: ['picture', 'colour', 'motion', 'clip'],
+        title: ['text', 'picture', 'motion', 'clip'], audio: ['sound', 'clip']
+    });
+    const TAB_NAMES = { picture: ['picture', 'Picture'], colour: ['color', 'Color'], motion: ['tabMotion', 'Motion'], sound: ['sound', 'Sound'], clip: ['clipSection', 'Clip'], text: ['textTab', 'Text'] };
+    const kindOf = (clip, asset, track) => (clip.text ? 'title' : track.kind === 'audio' || asset && asset.kind === 'audio' ? 'audio' : asset && asset.kind === 'image' ? 'image' : 'video');
+    function tabOf(kind, itab) { const tabs = TABS[kind] || TABS.video, open = itab && itab[kind]; return tabs.includes(open) ? open : tabs[0]; }
+    const tabName = (v, tab) => v.tr(TAB_NAMES[tab][0], TAB_NAMES[tab][1]);
+    // The size button shows both icons; CSS picks one by aria-pressed, because the panel's size is not part of a render.
+    function panelButtons(v) {
+        const size = v.esc(v.tr('cmdInspectorSize', 'Change the inspector height')), close = v.esc(v.tr('inspectorClose', 'Close the inspector'));
+        return `<button type="button" class="vs-icon-button vs-insp-size" data-action="inspector-size" aria-pressed="${!!(v.view && v.view.inspHalf)}" title="${size}" aria-label="${size}">${v.icon('panelHalf', 18)}${v.icon('panelFull', 18)}</button><button type="button" class="vs-icon-button vs-inspector-close" data-action="close-inspector" title="${close}" aria-label="${close}">${v.icon('close', 20)}</button>`;
+    }
+    function headMarkup(v, o) {
+        const thumb = o.thumb ? ` style="background-image:url('${v.esc(o.thumb)}')"` : '';
+        const face = o.kind === 'title' ? '<b aria-hidden="true">T</b>' : o.kind === 'audio' ? `<canvas data-insp-wave="${v.esc(o.wave || '')}" aria-hidden="true"></canvas>` : o.thumb ? '' : v.icon(o.icon, 18);
+        return `<span class="vs-insp-thumb vs-kind-${v.esc(o.kind === 'title' ? 'text' : o.kind)}"${thumb}>${face}</span><div class="vs-insp-title"><strong title="${v.esc(o.tip || o.title)}">${v.esc(o.title)}</strong><span>${v.esc(o.sub)}</span></div><div class="vs-insp-actions">${o.actions || ''}${panelButtons(v)}</div>`;
+    }
+    // What the panel shows: {head, tabs, body, key, tab}. key names the scroll position.
+    function pageOf(v) {
+        const panel = panelOf(v);
+        if (!v.selected) {
+            const info = v.libraryAsset, name = (v.project || {}).name || v.tr('untitled', 'Untitled project');
+            if (info) return { key: 'asset', tab: '', tabs: '', body: assetBody(v, info), head: headMarkup(v, { kind: info.kind === 'audio' ? 'audio' : info.kind, wave: 'asset', icon: info.icon, thumb: info.kind === 'audio' ? '' : info.thumb, title: info.name, sub: [info.rows[0][1], info.rows[1][1]].filter(text => text && text !== '—').join(', ') }) };
+            return { key: 'none', tab: '', tabs: '', body: emptyBody(v), head: headMarkup(v, { kind: 'project', icon: 'project', thumb: panel.projectThumb, title: name, sub: v.tr('noClipSelected', 'No clip selected') }) };
+        }
+        const { clip, track } = v.selected, asset = v.asset || {}, kind = kindOf(clip, asset, track);
+        const lock = track.locked ? `<p class="vs-insp-locked">${v.icon('lock', 16)}<span>${v.esc(v.tr('trackLocked', 'This track is locked. Unlock it in the timeline to edit.'))}</span></p>` : '';
+        if (panel.multi) {
+            const m = panel.multi, title = v.tr(m.count === 1 ? 'multiCount_one' : 'multiCount', '{{count}} clips selected').split('{{count}}').join(String(m.count));
+            const names = { video: ['assetVideo', 'Video'], image: ['assetImage', 'Image'], title: ['text', 'Title'], audio: ['sound', 'Sound'] };
+            const sub = m.kinds.map(([id, count]) => `${count}\u2009×\u2009${v.tr(names[id][0], names[id][1])}`).join(', ') + ', ' + formatSeconds(m.span, v.locale, v.project) + ' s';
+            return { key: 'multi', tab: '', tabs: '', body: manyBody(v, m), head: headMarkup(v, { kind: v.thumb ? 'video' : 'layers', icon: 'layers', thumb: v.thumb, title, sub }) };
+        }
+        const title = clip.text ? clip.text.split(/\r?\n/)[0] : v.assetName || asset.name || v.tr('missingMedia', 'Missing media'), tab = tabOf(kind, v.itab), visual = track.kind !== 'audio', film = kind === 'video' && asset.kind === 'video';
+        const muted = Effects().hasRamp(clip) && track.kind === 'video' && film && !!asset.has_audio && !clip.audio_detached, FX = window.VideoStudioInspectorEffects;
+        const on = v.esc(v.tr('clipOn', 'Clip on')), menu = v.esc(v.tr('clipMenu', 'Clip actions'));
+        const sub = v.tr('clipSpan', '{{duration}} s from {{time}}').split('{{duration}}').join(formatSeconds(clip.duration, v.locale, v.project)).split('{{time}}').join(formatTime(clip.start, v.project));
+        const actions = `<button type="button" class="vs-switch" role="switch" data-action="clip-disable" aria-checked="${!clip.disabled}" aria-label="${on}" title="${v.esc(clip.disabled ? v.tr('enable', 'Enable') : v.tr('disable', 'Disable'))}" data-keys="Shift E"></button><button type="button" class="vs-icon-button" data-action="clip-menu" aria-haspopup="menu" aria-label="${menu}" title="${menu}">${v.icon('more', 18)}</button>`;
+        const tabs = TABS[kind].map(id => `<button type="button" role="tab" data-itab-button="${id}" aria-selected="${id === tab}" tabindex="${id === tab ? 0 : -1}">${v.esc(tabName(v, id))}</button>`).join('');
+        const body = [
+            lock, clip.text ? textSection(v, clip) + textbackSection(v, clip) : '', timingSection(v, clip, asset), !clip.text && asset.kind !== 'image' ? speedSection(v, clip) : '', labelSection(v, clip.label || ''), actionsSection(v, clip, asset, track),
+            visual ? positionSection(v, clip, track) : '', visual && !clip.text ? cropSection(v, clip) : '', visual ? blendSection(v, clip, track) : '',
+            visual && FX ? FX.section(v, clip, track) + (kind === 'title' ? '' : FX.colourSections(v, clip)) : '',
+            visual ? animSection(v, clip) : '', visual && film && track.kind === 'video' ? rampSection(v, clip, muted) : '', visual ? transitionSection(v, clip, v.transitionInfo) : '',
+            kind === 'video' || kind === 'audio' ? soundSection(v, clip, asset, track, muted) : '', mediumSection(v)
+        ].join('');
+        return { key: kind + ':' + tab, kind, tab, tabs, body, head: headMarkup(v, { kind, wave: clip.id, icon: kind === 'image' ? 'image' : 'video', thumb: kind === 'title' || kind === 'audio' ? '' : v.thumb, title, tip: title + ' · ' + track.name, sub, actions }) };
     }
 
-    function render(host, v) {
+    // The control with the focus, by its data attributes and the effect it belongs to; the value of a slider is its output.
+    const VOLATILE = /^data-(default|scale|fill|tip|keys|kf-on|kf-mark|wheel-[xy])$/;
+    function focusOf(host) {
+        const el = document.activeElement;
+        if (!el || el === host || !host.contains(el)) return null;
+        const output = el.tagName === 'OUTPUT', control = output ? el.parentElement.querySelector('input') : el;
+        const attrs = node => Array.from(node.attributes).filter(attr => attr.name.startsWith('data-') && !VOLATILE.test(attr.name)).map(attr => `[${attr.name}="${CSS.escape(attr.value)}"]`).join('');
+        const entry = control && control.closest('[data-fx-entry]'), own = control ? attrs(control) : '';
+        return own ? { selector: (entry && entry !== control ? `[data-fx-entry="${CSS.escape(entry.dataset.fxEntry)}"] ` : '') + control.tagName.toLowerCase() + own, output } : null;
+    }
+    function focusAgain(host, memo) {
+        if (!memo) return;
+        const control = Array.from(host.querySelectorAll(memo.selector)).find(el => (memo.output ? el.parentElement : el).getClientRects().length), el = control && memo.output ? control.parentElement.querySelector('output') : control;
+        if (!el || el.disabled) return;
+        if (memo.output) el.tabIndex = 0;
+        el.focus({ preventScroll: true });
+    }
+    // Writes markup only when it changed, or when edits have moved the controls away from it (el._vsTouched).
+    function put(el, html) {
+        if (el._vsHtml === html && !el._vsTouched) return false;
+        el._vsHtml = html; el._vsTouched = false;
+        el.innerHTML = html;
+        return true;
+    }
+    // Shows a tab without a render: the sections follow data-itab on the panel, each tab keeps its scroll position.
+    function showTab(host, tabs, kind, tab, label) {
+        const root = host.closest('[data-inspector-root]'), tops = host._vsTops || (host._vsTops = {});
+        if (host._vsKey) tops[host._vsKey] = host.scrollTop;
+        if (root) root.dataset.itab = tab;
+        host._vsKey = kind + ':' + tab;
+        if (label) host.setAttribute('aria-label', label);
+        tabs.querySelectorAll('[data-itab-button]').forEach(button => { const on = button.dataset.itabButton === tab; button.setAttribute('aria-selected', String(on)); button.tabIndex = on ? 0 : -1; });
+        delete tabs._vsHtml;
+        host.scrollTop = tops[host._vsKey] || 0;
+    }
+    // parts: {head, tabs}, the fixed places above the scrolling body. Without them (Node checks) the head comes first in
+    // host and no tabs are written.
+    function render(host, v, parts) {
         if (!host) return;
-        if (!v.selected) { host.innerHTML = v.libraryAsset ? assetMarkup(v) : emptyMarkup(v); return; }
-        const { clip, track } = v.selected;
-        const asset = v.asset || {};
-        const kind = clip.text ? 'text' : asset.kind || track.kind;
-        const icon = kind === 'text' ? 'text' : kind === 'audio' ? 'audio' : kind === 'image' ? 'image' : 'video';
-        const title = clip.text ? clip.text.split(/\r?\n/)[0] : v.assetName || asset.name || v.tr('missingMedia', 'Missing media');
-        const audioCapable = track.kind === 'audio' || asset.kind === 'video' && asset.has_audio && track.kind !== 'overlay';
-        const visual = track.kind !== 'audio';
-        const rampMuted = Effects().hasRamp(clip) && track.kind === 'video' && asset.kind === 'video' && !!asset.has_audio && !clip.audio_detached;
-        const thumb = v.thumb ? ` style="background-image:url('${v.esc(v.thumb)}')"` : '';
-        const lock = track.locked ? `<p class="vs-insp-locked">${v.icon('lock', 14)}${v.esc(v.tr('trackLocked', 'This track is locked. Unlock it in the timeline to edit.'))}</p>` : '';
-        host.innerHTML = `<div class="vs-insp-head"><span class="vs-insp-thumb vs-kind-${v.esc(kind)}"${thumb}>${thumb ? '' : v.icon(icon, 18)}</span><div class="vs-insp-title"><strong title="${v.esc(title)} · ${v.esc(track.name)}">${v.esc(title)}</strong><span class="vs-insp-meta"><small title="${v.esc(track.name)}">${v.esc(formatTime(clip.start, v.project))} – ${v.esc(formatTime(clip.start + clip.duration, v.project))}</small><span class="vs-insp-actions"><button type="button" class="vs-icon-button" data-action="clip-split" title="${v.esc(v.tr('splitHintShort', 'Split at the playhead (S)'))}" aria-label="${v.esc(v.tr('split', 'Split'))}">${v.icon('scissors', 16)}</button><button type="button" class="vs-icon-button" data-action="clip-duplicate" title="${v.esc(v.tr('duplicate', 'Duplicate'))}" aria-label="${v.esc(v.tr('duplicate', 'Duplicate'))}">${v.icon('copy', 16)}</button><button type="button" class="vs-icon-button vs-danger" data-action="clip-delete" title="${v.esc(v.tr('deleteHint', 'Delete (Del)'))}" aria-label="${v.esc(v.tr('delete', 'Delete'))}">${v.icon('trash', 16)}</button></span></span></div></div>${lock}${clip.text ? textSection(v, clip) : ''}${timeSection(v, clip, asset)}${clip.text ? '' : clipSection(v, clip, asset, track)}${visual ? pictureSection(v, clip) : ''}${visual && window.VideoStudioInspectorEffects ? window.VideoStudioInspectorEffects.section(v, clip, track) : ''}${animationSection(v, clip, asset, track, rampMuted)}${audioCapable ? soundSection(v, clip, rampMuted) : ''}${visual ? transitionSection(v, clip, v.transitionInfo) : ''}`;
+        const page = pageOf(v);
+        if (!parts || !parts.head || !parts.tabs) { host.innerHTML = `<div class="vs-insp-head">${page.head}</div>${page.body}`; return; }
+        const root = host.closest('[data-inspector-root]'), tops = host._vsTops || (host._vsTops = {}), top = host.scrollTop, same = host._vsKey === page.key, headFocus = focusOf(parts.head), tabFocus = focusOf(parts.tabs);
+        if (put(parts.head, page.head)) focusAgain(parts.head, headFocus);
+        if (put(parts.tabs, page.tabs)) focusAgain(parts.tabs, tabFocus);
+        parts.tabs.hidden = !page.tabs;
+        if (page.tab) { root.dataset.itab = page.tab; host.setAttribute('role', 'tabpanel'); host.setAttribute('aria-label', tabName(v, page.tab)); }
+        else { delete root.dataset.itab; host.removeAttribute('role'); host.removeAttribute('aria-label'); }
+        const memo = focusOf(host);
+        if (host._vsKey && !same) tops[host._vsKey] = top;
+        host._vsKey = page.key;
+        if (put(host, page.body)) { host.scrollTop = same ? top : tops[page.key] || 0; focusAgain(host, memo); }
+        else if (!same) host.scrollTop = tops[page.key] || 0;
+        if (panelOf(v).paint) panelOf(v).paint(host, parts.head);
     }
 
-    window.VideoStudioInspector = { render, formatTime, parseTime, formatSeconds, presetBox, scaleBox, clampBox, findOverlaySlot, displayTracks, insertIndexFor, FONTS, keyframeTools, controlFor, MASK_FIELDS, blendJoins, animClampText, transitionLength, pickerMove };
+    /* ---- small pictures: the waves and the transition card */
+    // A canvas at the size it has on the page; null while it is hidden.
+    function surface(canvas) {
+        const rect = canvas.getBoundingClientRect(), ratio = window.devicePixelRatio || 1;
+        if (!rect.width) return null;
+        const w = canvas.clientWidth, h = canvas.clientHeight;
+        if (canvas.width !== Math.round(w * ratio) || canvas.height !== Math.round(h * ratio)) { canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio); }
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        return { ctx, w, h };
+    }
+    // data: {peaks, perSecond}; from and seconds: the part of the source. Without shape the wave stands around the middle.
+    // shape {volume, fadeIn, fadeOut} (fades as shares of the clip) draws it as the timeline does: from the bottom, with the
+    // levels of the clip, and a line for its volume that stands at 75 % of the height for 100 %.
+    function drawWave(canvas, data, from, seconds, shape) {
+        const face = surface(canvas);
+        if (!face) return;
+        const { ctx, w, h } = face, style = getComputedStyle(canvas), room = shape ? h - 5 : h / 2 - 3, body = [], tip = [];
+        const gain = share => shape.volume * Math.min(1, shape.fadeIn ? share / shape.fadeIn : 1) * Math.min(1, shape.fadeOut ? (1 - share) / shape.fadeOut : 1);
+        for (let x = 0; x < w; x++) {
+            const a = Math.floor((from + x / w * seconds) * data.perSecond), b = Math.max(a + 1, Math.ceil((from + (x + 1) / w * seconds) * data.perSecond));
+            let peak = 0, sum = 0, n = 0;
+            for (let i = Math.max(0, a); i < Math.min(b, data.peaks.length); i++) { const value = data.peaks[i]; if (value > peak) peak = value; sum += value; n++; }
+            const level = shape ? gain(x / w) : 1;
+            tip.push(Math.min(1, peak * level) * room); body.push(Math.min(1, (n ? sum / n : 0) * level) * room * 0.72);
+        }
+        const draw = (list, color) => { ctx.fillStyle = color; list.forEach((size, x) => (shape ? ctx.fillRect(x, h - Math.max(1, size), 1, h) : ctx.fillRect(x, h / 2 - Math.max(0.5, size), 1, Math.max(1, size * 2)))); };
+        draw(tip, style.getPropertyValue('--vs-wave-peak').trim() || style.color);
+        draw(body, style.getPropertyValue('--vs-wave').trim() || style.color);
+        if (!shape) return;
+        const level = clamp(shape.volume, 0, 2), y = Math.round(4 + (h - 4) * (1 - (level <= 1 ? level * 0.75 : 0.75 + (level - 1) * 0.25)) - 0.5) + 0.5, a = shape.fadeIn * w, b = w - shape.fadeOut * w;
+        ctx.fillStyle = 'rgba(0, 0, 0, .3)';
+        [[0, a], [w, b]].forEach(([edge, x]) => { if (edge === x) return; ctx.beginPath(); ctx.moveTo(edge, y); ctx.lineTo(x, y); ctx.lineTo(edge, h); ctx.fill(); });
+        ctx.strokeStyle = style.color; ctx.lineWidth = 1; ctx.beginPath();
+        ctx.moveTo(0, a ? h : y); ctx.lineTo(a, y); ctx.lineTo(b, y); ctx.lineTo(w, b < w ? h : y); ctx.stroke();
+    }
+    // One moment of a transition between two pictures, drawn small. from and into: draw(ctx) over the whole card.
+    function drawTransition(canvas, type, share, from, into) {
+        const face = surface(canvas);
+        if (!face) return;
+        const { ctx, w, h } = face, p = clamp(share, 0, 1), r = Math.hypot(w, h) / 2;
+        const alpha = (a, fn) => { ctx.save(); ctx.globalAlpha = a; fn(ctx); ctx.restore(); };
+        const flat = (color, a) => alpha(a, () => { ctx.fillStyle = color; ctx.fillRect(0, 0, w, h); });
+        const place = (x, y, sx, sy, fn) => { ctx.save(); ctx.translate(x, y); ctx.scale(sx, sy); fn(ctx); ctx.restore(); };
+        const clip = (path, fn) => { ctx.save(); ctx.beginPath(); path(); ctx.clip(); fn(ctx); ctx.restore(); };
+        const box = (x, y, bw, bh, fn) => clip(() => ctx.rect(x, y, bw, bh), fn);
+        const over = color => { (p < 0.5 ? from : into)(ctx); flat(color, p < 0.5 ? p * 2 : 2 - p * 2); };
+        // A soft edge that runs from (x0, y0) to (x1, y1).
+        const soft = (x0, y0, x1, y1, d) => {
+            from(ctx);
+            const layer = document.createElement('canvas'), g = layer.getContext('2d');
+            layer.width = Math.ceil(w); layer.height = Math.ceil(h);
+            into(g);
+            const edge = g.createLinearGradient(x0, y0, x1, y1), at = p * (1 + 2 * d) - d;
+            edge.addColorStop(clamp(at - d, 0, 1), '#000'); edge.addColorStop(clamp(at + d, 0, 1), 'rgba(0,0,0,0)');
+            g.globalCompositeOperation = 'destination-in'; g.fillStyle = edge; g.fillRect(0, 0, layer.width, layer.height);
+            ctx.drawImage(layer, 0, 0, w, h);
+        };
+        const circle = (radius, below, above) => { below(ctx); clip(() => ctx.arc(w / 2, h / 2, Math.max(0.01, radius), 0, 7), above); };
+        const draw = {
+            none: () => { box(0, 0, w / 2, h, from); box(w / 2, 0, w / 2, h, into); },
+            dissolve: () => { from(ctx); alpha(p, into); }, black: () => over('#000'), fadewhite: () => over('#fff'),
+            fadegrays: () => { ctx.filter = 'grayscale(1)'; from(ctx); alpha(p, into); ctx.filter = 'none'; },
+            pixelize: () => {
+                const small = document.createElement('canvas'), g = small.getContext('2d');
+                small.width = 16; small.height = 9;
+                g.scale(16 / w, 9 / h); from(g); g.globalAlpha = p; into(g);
+                ctx.imageSmoothingEnabled = false; ctx.drawImage(small, 0, 0, w, h); ctx.imageSmoothingEnabled = true;
+            },
+            wipeleft: () => { from(ctx); box(0, 0, w * p, h, into); }, wiperight: () => { from(ctx); box(w * (1 - p), 0, w * p, h, into); },
+            wipeup: () => { from(ctx); box(0, h * (1 - p), w, h * p, into); }, wipedown: () => { from(ctx); box(0, 0, w, h * p, into); },
+            smoothleft: () => soft(w, 0, 0, 0, 0.2), smoothright: () => soft(0, 0, w, 0, 0.2), diagtl: () => soft(w, h, 0, 0, 0.08), diagbr: () => soft(0, 0, w, h, 0.08),
+            radial: () => { from(ctx); clip(() => { ctx.moveTo(w / 2, h / 2); ctx.arc(w / 2, h / 2, w, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2); ctx.closePath(); }, into); },
+            slideleft: () => { place(-w * p, 0, 1, 1, from); place(w * (1 - p), 0, 1, 1, into); }, slideright: () => { place(w * p, 0, 1, 1, from); place(-w * (1 - p), 0, 1, 1, into); },
+            slideup: () => { place(0, -h * p, 1, 1, from); place(0, h * (1 - p), 1, 1, into); }, slidedown: () => { place(0, h * p, 1, 1, from); place(0, -h * (1 - p), 1, 1, into); },
+            squeezeh: () => { into(ctx); place(0, h * p / 2, 1, Math.max(0.001, 1 - p), from); },
+            zoomin: () => { const z = 1 + p * 1.6; place(w / 2 * (1 - z), h / 2 * (1 - z), z, z, from); alpha(clamp(p * 2 - 0.7, 0, 1), into); },
+            circleopen: () => circle(r * p, from, into), circleclose: () => circle(r * (1 - p), into, from),
+            circlecrop: () => circle(r * 0.62, () => flat('#000', 1), from), rectcrop: () => { flat('#000', 1); box(w * 0.2, h * 0.2, w * 0.6, h * 0.6, from); }
+        };
+        (draw[type] || draw.dissolve)();
+    }
+
+    const assetOf = (s, clip) => (s.project.assets || []).find(item => item.id === clip.asset_id) || {};
+    const images = new Map();
+    // A picture for a canvas: ready at once, or null until it has loaded and draws again.
+    function imageOf(url, again) {
+        if (!url) return null;
+        let image = images.get(url);
+        if (!image) { image = new Image(); images.set(url, image); if (images.size > 60) images.delete(images.keys().next().value); image.src = url; }
+        if (!image.complete) image.addEventListener('load', again, { once: true });
+        return image.complete && image.naturalWidth ? image : null;
+    }
+    // The clip's picture nearest to a timeline frame.
+    function thumbAt(s, clip, frame) {
+        const asset = assetOf(s, clip), seconds = Time().framesToSeconds(Math.max(0, Effects().sourceAt(clip, frame)), s.project);
+        const list = asset.kind === 'video' && s.media.thumbs(asset) || [];
+        const best = list.reduce((near, item) => (item.url && (!near || Math.abs(item.time - seconds) < Math.abs(near.time - seconds)) ? item : near), null);
+        return best ? best.url : asset.kind ? s.media.poster(asset) : '';
+    }
+    function wave(s, canvas, clip, asset, shaped) {
+        const data = s.media.peaks(asset), total = Time().framesToSeconds(asset.duration_frames || 0, s.project);
+        if (!data || !data.peaks) return false;
+        const seconds = frames => Time().framesToSeconds(frames, s.project), share = frames => Math.min(1, (frames || 0) / Math.max(1, clip.duration));
+        drawWave(canvas, data, clip ? seconds(clip.offset || 0) : 0, clip ? seconds(Effects().sourceExtent(clip) + 1) : total, shaped ? { volume: Number(clip.volume == null ? 1 : clip.volume), fadeIn: share(clip.fade_in), fadeOut: share(clip.fade_out) } : null);
+        return true;
+    }
+    function playhead(s, host) {
+        const box = host.querySelector('[data-minimap]'), found = box && s.project && window.VideoStudioTimeline.clipFor(s.project, box.dataset.minimap), at = found ? (s.frame - found.clip.start) / Math.max(1, found.clip.duration) : -1;
+        if (box) { box.style.setProperty('--head', (at * 100).toFixed(2) + '%'); box.classList.toggle('has-head', at >= 0 && at <= 1); }
+    }
+    // The thumb and the wave of the head, the wave of the Sound tab, the transition card. True while a wave is not ready.
+    function paintPictures(s, host, head, again) {
+        const found = s.selectedClipId ? window.VideoStudioTimeline.clipFor(s.project, s.selectedClipId) : null, clip = found && found.clip;
+        let wait = false;
+        const face = head && head.querySelector('.vs-insp-thumb'), small = head && head.querySelector('[data-insp-wave]'), box = host.querySelector('[data-minimap]');
+        if (face && clip && !clip.text && face.matches('.vs-kind-video,.vs-kind-image')) { const url = thumbAt(s, clip, Math.max(clip.start, Math.min(clip.start + clip.duration - 1, s.frame))); if (url && !face.style.backgroundImage.includes(url)) face.style.backgroundImage = `url("${url}")`; }
+        if (small) { const asset = clip ? assetOf(s, clip) : s.project.assets.find(item => item.id === s.selectedAssetId); if (asset) wait = !wave(s, small, clip, asset, false); }
+        if (box && box.getClientRects().length) { const owner = window.VideoStudioTimeline.clipFor(s.project, box.dataset.minimap); if (owner) wait = !wave(s, box.querySelector('canvas'), owner.clip, assetOf(s, owner.clip), true) || wait; }
+        const card = host.querySelector('[data-tx-face]');
+        if (card && clip && card.getClientRects().length) {
+            const next = found.track.clips.filter(item => item.start > clip.start).sort((a, b) => a.start - b.start)[0];
+            const side = (item, frame) => ctx => {
+                const image = item && !item.text ? imageOf(thumbAt(s, item, frame), again) : null, w = card.clientWidth, h = card.clientHeight;
+                ctx.fillStyle = getComputedStyle(card).getPropertyValue(item && item.text ? '--vs-clip-text-body' : '--vs-dark').trim() || '#111'; ctx.fillRect(0, 0, w, h);
+                if (image) { const scale = Math.max(w / image.naturalWidth, h / image.naturalHeight); ctx.drawImage(image, (w - image.naturalWidth * scale) / 2, (h - image.naturalHeight * scale) / 2, image.naturalWidth * scale, image.naturalHeight * scale); }
+            };
+            if (next) drawTransition(card, card.dataset.txFace, 0.5, side(clip, clip.start + clip.duration - 1), side(next, next.start));
+        }
+        return wait;
+    }
+
+    window.VideoStudioInspector = {
+        render, formatTime, parseTime, formatSeconds, presetBox, scaleBox, clampBox, findOverlaySlot, displayTracks, insertIndexFor, FONTS, keyframeTools, controlFor, controlOf, MASK_FIELDS, blendJoins, animClampText, transitionLength, pickerMove,
+        section, hint, shownText, anchorOf, rampName, kindOf, tabOf, TABS, tabName, showTab, focusOf, focusAgain, drawWave, drawTransition, playhead, paintPictures
+    };
 })();

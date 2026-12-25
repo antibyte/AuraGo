@@ -2930,7 +2930,7 @@ An `Integer` texture handle. Texture handles have their own count, separate from
   texture instead.
 - Row 0 of the image is the top of the texture.
 - Pixels that are more than half transparent are cut out of the surface, and the other pixels are shown fully.
-  [[EntityAlpha]] makes a whole entity see-through.
+  [[EntityAlpha]] makes a whole entity see-through and gives the cut-outs soft edges.
 - [[EntityTexture]] puts the texture on an entity, and [[TextureRepeat]] tiles it.
 
 #### Example

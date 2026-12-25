@@ -1,4 +1,6 @@
 {
+  "config.cyd_creator.simulator_disabled_label": "Inaktivera simulatorn",
+  "config.cyd_creator.simulator_disabled_help": "Stoppar simuleringar och automatiska starttester. Du kan fortfarande bygga fast programvara.",
   "config.cyd_creator.agent_title": "Agent",
   "config.cyd_creator.build_timeout_seconds_label": "Tidsgräns för build (sekunder)",
   "config.cyd_creator.build_title": "Byggcontainer",

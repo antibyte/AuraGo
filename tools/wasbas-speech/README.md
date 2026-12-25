@@ -1,6 +1,6 @@
 # wasbas-speech
 
-The WasBas speech engine: Phonon text to speech (gradium-ai/xn-ptts, tag v0.10.0, crate `ptts`) as a WebAssembly
+The WasBas speech engine: Phonon text to speech (gradium-ai/xn-ptts, tag v0.10.2, crate `ptts`) as a WebAssembly
 module with a raw C ABI. It runs in a browser worker of the WasBas runner (`ui/js/wasbas/runtime/tts-worker.js`) and
 under wazero (`internal/wasbas/speech`). Design: section 4.2 of
 `docs/superpowers/specs/2026-12-20-wasbas-speech-design.md`.

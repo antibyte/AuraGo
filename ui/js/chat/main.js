@@ -251,7 +251,8 @@ userInput.addEventListener('keydown', (e) => {
 });
 
 function updateChatInputPlaceholder() {
-    if (!userInput) return;
+    // A theme with the rail chrome brings its own hint (rail-interface.js).
+    if (!userInput || userInput.dataset.themePlaceholder) return;
     const isMobile = window.matchMedia && window.matchMedia('(max-width: 639px)').matches;
     userInput.placeholder = isMobile ? t('chat.input_placeholder_mobile') : t('chat.input_placeholder');
 }
@@ -368,9 +369,10 @@ function chatSetHidden(el, hidden) {
 }
 
 /* ── Desktop detection for inline footer buttons ── */
+/* The themes with the shared rail chrome keep the tools in a popover (rail-interface.js). */
 const _desktopMQ = window.matchMedia('(min-width: 768px)');
 function isDesktopView() {
-    return _desktopMQ.matches && document.documentElement.dataset.theme !== 'galaxy';
+    return _desktopMQ.matches && !['galaxy', 'lollipop', 'cyberwar', 'retro-crt', '8bit', 'sandstorm'].includes(document.documentElement.dataset.theme);
 }
 
 function closeComposerPanel() {
@@ -1341,7 +1343,7 @@ const lightboxImg = document.getElementById('img-lightbox-img');
 const lightboxClose = document.getElementById('img-lightbox-close');
 
 chatContent.addEventListener('click', (e) => {
-    if (e.target.tagName === 'IMG' && e.target.closest('.bubble')) {
+    if (e.target.tagName === 'IMG' && e.target.closest('.bubble') && !e.target.closest('a, button, .chat-ui-icon')) {
         if (lightboxImg) lightboxImg.src = e.target.src;
         if (lightbox) lightbox.classList.add('open');
     }

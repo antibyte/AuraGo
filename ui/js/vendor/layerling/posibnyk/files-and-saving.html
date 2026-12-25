@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Файли, збереження й обмін - Посібник користувача layerling</title>
+    <meta name="description" content="Де містяться ваші проєкти, як створювати їхні резервні копії, які формати layerling імпортує й експортує і що можливо на спільному сервері.">
+    <link rel="canonical" href="https://layerling.com/posibnyk/files-and-saving.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/files-and-saving.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/files-and-saving.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/files-and-saving.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/files-and-saving.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/dateien-und-speichern.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/files-and-saving.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/files-and-saving.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/files-and-saving.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/files-and-saving.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/bestanden-en-opslaan.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/files-and-saving.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/files-and-saving.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/files-and-saving.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/files-and-saving.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/files-and-saving.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/datoteke-in-shranjevanje.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/files-and-saving.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/files-and-saving.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/files-and-saving.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/files-and-saving.html">
+    <link rel="alternate" hreflang="uk" href="https://layerling.com/posibnyk/files-and-saving.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/files-and-saving.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/files-and-saving.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/files-and-saving.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/files-and-saving.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/files-and-saving.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/files-and-saving.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/files-and-saving.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/files-and-saving.html">
+    <meta property="og:title" content="Файли, збереження й обмін - Посібник користувача layerling">
+    <meta property="og:description" content="Де містяться ваші проєкти, як створювати їхні резервні копії, які формати layerling імпортує й експортує і що можливо на спільному сервері.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}else if(t==="silver"){document.documentElement.dataset.theme="light";document.documentElement.dataset.palette="silver"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+/* Silver is the light theme with the warm beige/sepia turned neutral grey; the orange accent stays. */
+:root[data-theme="light"][data-palette="silver"] {
+  --ground: #f5f5f5; --card: #ffffff; --ink: #242424; --muted: #5a5a5a; --edge: #dcdcdc;
+  --accent-ink: #ffffff; --tint: #ededed; --code: #efefef;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"], :root[data-theme="light"][data-palette="silver"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/posibnyk/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Посібник</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/posibnyk/search-index.json" data-nothing="Нічого не знайдено." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Пошук у посібнику" aria-label="Пошук у посібнику" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Мова">Українська</summary><ul><li><a href="/api/desktop/layerling/ui/guide/files-and-saving.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/files-and-saving.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/files-and-saving.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/files-and-saving.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/dateien-und-speichern.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/files-and-saving.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/files-and-saving.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/files-and-saving.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/files-and-saving.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/bestanden-en-opslaan.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/files-and-saving.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/files-and-saving.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/files-and-saving.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/files-and-saving.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/files-and-saving.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/datoteke-in-shranjevanje.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/files-and-saving.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/files-and-saving.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/files-and-saving.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/files-and-saving.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html" hreflang="uk" lang="uk" aria-current="true">Українська</a></li><li><a href="/api/desktop/layerling/ui/madrich/files-and-saving.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/files-and-saving.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/files-and-saving.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/files-and-saving.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/files-and-saving.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/files-and-saving.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/files-and-saving.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Відкрити редактор</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Редактор уже відкрито в іншій вкладці – просто перейдіть туди.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Розділи"><h2>Розділи</h2><p class="print-link"><a href="/api/desktop/layerling/ui/posibnyk/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Увесь посібник для друку</span></a></p><ol><li><a href="/api/desktop/layerling/ui/posibnyk/getting-started.html">Перші кроки</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/view-and-workplane.html">Вигляд і робоча площина</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/shapes.html">Розміщення й налаштування фігур</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/select-and-arrange.html">Вибір і розташування</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/solids-and-holes.html">Суцільні тіла й отвори</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/edges-and-hollowing.html">Обробка ребер і видовбування тіл</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/sketches.html">Ескізи: від контуру до тіла</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/text.html">Текст і вигнуті написи</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/threads-and-mechanics.html">Різьби, шестерні та інші деталі</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/measuring-and-notes.html">Вимірювання й нотатки</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/printing.html">Підготовка до 3D-друку</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html" aria-current="page">Файли, збереження й обмін</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/shortcuts.html">Сполучення клавіш</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/ai-with-mcp.html">Робота з ШІ (MCP)</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/offline-and-install.html">Встановлення як програми, робота офлайн і власний сервер</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/videos.html">Відео про layerling</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/tablet-and-touch.html">Планшет і сенсорне керування</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/faq.html">Поширені запитання</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/features.html">Усе одним поглядом</a></li></ol></nav>
+      <main>
+<h1>Файли, збереження й обмін</h1>
+<p class="lead">Де містяться ваші проєкти, як створювати їхні резервні копії, які формати layerling імпортує й експортує і що можливо на спільному сервері.</p>
+<div class="toc"><b>На цій сторінці</b><ul><li><a href="#de-mistyatsya-vashi-proyekti">Де містяться ваші проєкти</a></li><li><a href="#vashi-proyekti-vasha-rezervna-kopiya">Ваші проєкти, ваша резервна копія</a></li><li><a href="#poperedni-versiyi">Попередні версії</a></li><li><a href="#papki-dlya-vashikh-proyektiv">Папки для ваших проєктів</a></li><li><a href="#rezervne-kopiyuvannya-y-peredavannya">Резервне копіювання й передавання</a></li><li><a href="#vkladennya">Вкладення</a></li><li><a href="#eksport">Експорт</a></li><li><a href="#import">Імпорт</a></li><li><a href="#veliki-meshi">Великі меші</a></li><li><a href="#sproshchennya-importovanogo-mesha">Спрощення імпортованого меша</a></li><li><a href="#yak-zrobiti-importovaniy-mesh-tochnim">Як зробити імпортований меш точним</a></li><li><a href="#yak-povidomiti-pro-pomilku">Як повідомити про помилку</a></li><li><a href="#spilni-proyekti-na-serveri">Спільні проєкти на сервері</a></li></ul></div>
+<section class="guide-part"><h2 id="de-mistyatsya-vashi-proyekti"><span class="heading-alias" id="where-your-designs-live"></span>Де містяться ваші проєкти</h2>
+<p>layerling зберігає все в браузері на вашому комп’ютері. Облікового запису немає, і нічого не вивантажується на сервер. (Якщо ви самі розміщуєте копію програми, проєкти можуть натомість міститися в спільній папці на сервері; див. підрозділ про спільну папку нижче.) Кожна зміна зберігається сама. Зображення попереднього перегляду на початковій сторінці показує вигляд, який був перед вами, коли ви востаннє повернулися кнопкою <strong class="ui">«Початкова сторінка»</strong>. Якщо ви відкриєте layerling у тому самому браузері через кілька днів, усе буде на місці.</p>
+<p>Якщо ви повертаєтеся на початкову сторінку з порожнього проєкту, layerling запитує, чи зберегти його. <strong class="ui">«Зберегти»</strong> або <kbd>Enter</kbd> зберігає його, <strong class="ui">«Видалити»</strong> видаляє, тож порожні проєкти не накопичуються. Якщо проєкт міститься в спільній папці на сервері, <strong class="ui">«Видалити»</strong> видаляє файл із сервера – для всіх, хто ним користується.</p>
+<p>У цього є зворотний бік: хто очищує сховище браузера або переходить на інший комп’ютер, втрачає проєкти. <strong>Тому зберігайте резервну копію важливої роботи у файл.</strong></p>
+</section><section class="guide-part"><h2 id="vashi-proyekti-vasha-rezervna-kopiya"><span class="heading-alias" id="your-designs-your-backup"></span>Ваші проєкти, ваша резервна копія</h2>
+<p>Ваші проєкти містяться в цьому браузері на вашому комп’ютері. Як і з будь-якими даними, у безпеці лише те, що існує вдруге в іншому місці: несправний диск, новий комп’ютер, очищені дані браузера або помилка в програмі – і без резервної копії робота зникла. Подбати про цю копію маєте ви; жодна програма не зробить цього за вас. layerling полегшує справу: <strong class="ui">«Створити копію всіх»</strong> на початковій сторінці одним натисканням складає всі проєкти в один файл (див. нижче). Після кожної тривалішої роботи зберігайте цей файл на USB-накопичувачі, у хмарній папці або на NAS.</p>
+<p>layerling нагадує вам. Рядок над проєктами цього браузера стає тим помітнішим, що більше часу минуло від останнього натискання <strong class="ui">«Створити копію всіх»</strong>: з кнопкою <strong class="ui">«Створити копію зараз»</strong>, щойно копія старша за кількість днів, задану в пункті <strong class="ui">«Нагадувати про резервну копію»</strong> (спочатку 7), і проєкти відтоді змінилися, а червоним – коли проєктів більше трьох і немає жодної резервної копії або її не було 30 днів. Редактор нагадує раз на день у рядку стану, з тією самою кнопкою. З папкою для резервних копій (Chrome та Edge, див. нижче) layerling сам створює копії всіх проєктів, і рядок лишається спокійним; щоб це була справжня резервна копія, розмістіть папку на іншому диску або в хмарній папці. Без папки описані нижче автоматичні копії тут не враховуються: вони містяться на тому самому комп’ютері.</p>
+</section><section class="guide-part"><h2 id="poperedni-versiyi"><span class="heading-alias" id="earlier-versions"></span>Попередні версії</h2>
+<p>layerling також сам зберігає такі резервні копії, і вимкнути їх не можна:</p>
+<ul><li><strong>Перед перезаписом файлу.</strong> Коли <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span> або <strong class="ui">«Зберегти проєкт layerling»</strong> записує в уже наявний файл <code>.lyl</code> (Chrome та Edge, див. нижче), спершу зберігається файл у попередньому стані. Файл, який не змінився від останньої копії, двічі не зберігається; попередня версія кожного файлу лишається, і наступне збереження її замінює.</li><li><strong>Автоматична копія під час роботи.</strong> Поки ви працюєте над проєктом, раз на кілька хвилин (спочатку 10) зберігається його копія, але лише якщо щось змінилося. Кожен проєкт має тільки одну таку копію: кожна нова замінює попередню.</li><li><strong>Усі проєкти разом.</strong> Якщо є папка для резервних копій (нижче), раз на годину всі проєкти потрапляють туди одним файлом ZIP, коли хоча б один із них змінився від минулого разу. Лишаються три останні файли ZIP. <strong class="ui">«Відновити резервну копію»</strong> повертає проєкти з них. Поки на картках якихось проєктів показано фігури, але цей браузер уже не має їхнього вмісту, ZIP у папку не записується, тож старіші файли, у яких ці проєкти, можливо, ще є, лишаються; початкова сторінка повідомляє про це раз за відвідування.</li></ul>
+<p>Вікно <strong class="ui">«Попередні версії»</strong> показує їхній список: у редакторі – з вікна експорту в пункті <strong>LYL</strong> і з пошуку команд, на початковій сторінці – поруч із кнопкою <strong class="ui">«Відновити резервну копію»</strong> для всіх проєктів, а в меню проєкту – для нього одного. Для кожної копії видно зображення, час, вид, назву й розмір. Кнопка <strong class="ui">«Відкрити»</strong> відкриває версію як новий проєкт: відкритий у вас проєкт лишається, як є, а новий не прив’язаний до початкового файлу, тож його збереження ніколи не перезаписує той файл. Кнопка завантаження зберігає версію як файл <code>.lyl</code>, кошик видаляє її.</p>
+<p>У налаштуваннях (шестерня в рядку заголовка) сторінка <strong class="ui">«Резервні копії»</strong> задає, як часто створюється автоматична копія (кожні 2, 5, 10, 15 або 30 хвилин; спочатку 10), а без папки для резервних копій – і коли починаються нагадування. Ці налаштування належать цьому браузеру, а не проєкту. Усі копії разом займають щонайбільше 500 MB; понад це першими видаляються найстаріші стани.</p>
+<p><strong>Папка для резервних копій (Chrome та Edge).</strong> Початкова сторінка просить вас вибрати папку на комп’ютері, а змінити її можна в пункті <strong class="ui">«Папка для резервних копій на цьому комп’ютері»</strong>. Найкраще підходить папка на іншому диску або синхронізована з хмарою: папка на тому самому диску зникне разом із ним, тож вона захищає лише від помилки, а не від несправного диска. Кожна копія потрапляє тоді й туди як файл <code>.lyl</code> з назвою проєкту й часом, наприклад <code>Bracket 2026-11-11 20-31-05.lyl</code>, автоматична копія – з <code> auto</code> перед розширенням. Старі видаляються там так само, як у браузері; решта вмісту папки лишається недоторканою. Після перезавантаження сторінки браузер під час першого збереження ще раз просить дозволу; стан, збережений до того, лишається в браузері, а повідомлення пропонує кнопку <strong class="ui">«Дозволити папку»</strong>. Якщо на запит не відповісти протягом 20 секунд, проєкт зберігається без копії, і повідомлення про це каже. ZIP усіх проєктів має назву на зразок <code>layerling backup 2026-11-11 20-31-05.zip</code>. Копія, зроблена вручну кнопкою <strong class="ui">«Створити копію всіх»</strong>, має таку саму назву, з <code> manual</code> перед розширенням, і ніколи не видаляється. Час у назві — це початок копіювання; дата самого файлу — його кінець, за великої кількості проєктів на кілька хвилин пізніше. Та сама кнопка <strong class="ui">«Дозволити папку»</strong> з’являється на початковій сторінці, коли дозвіл утратив чинність, щоб щогодинне копіювання всіх проєктів могло тривати. <strong class="ui">«Відновити резервну копію»</strong> відкриває своє вікно вибору файлу в цій папці, тож копії в ній одразу перед вами; без папки, а також у Firefox і Safari вікно відкривається, як раніше. Поки папка приймає копії, початкова сторінка показує лише зелений щит поруч із налаштуваннями (<strong class="ui">«Резервне копіювання активне»</strong>); натискання на нього показує час останньої копії. Коли копіювання потребує уваги, щит стає червоним (<strong class="ui">«Проблема з копіюванням»</strong>), і над проєктами з’являється попередження, також тоді, коли протягом дня нічого не вдалося записати в папку, хоча проєкти змінювалися.</p>
+<p>Копії в браузері зникають, коли очищують дані браузера. Тому вони не замінюють <strong class="ui">«Створити копію всіх»</strong>.</p>
+</section><section class="guide-part"><h2 id="papki-dlya-vashikh-proyektiv"><span class="heading-alias" id="folders-for-your-designs"></span>Папки для ваших проєктів</h2>
+<p>Коли проєктів десятки, одного списку замало. На початковій сторінці кнопка <strong class="ui">«Нова папка»</strong> створює папку для проєктів цього браузера; натискання папки відкриває її. Папки можуть містити інші папки.</p>
+<ul><li><strong>У папку:</strong> перетягніть проєкт на папку або виберіть у меню проєкту <strong class="ui">«Перемістити до …»</strong>, де перелічено всі папки. <strong class="ui">«Нова папка»</strong> унизу цього вікна створює папку й одразу кладе проєкт у неї. Новий проєкт, а також файл, який ви відкриваєте або імпортуєте, поки папка відкрита, потрапляє в цю папку.</li><li><strong>Кілька одразу:</strong> натисніть <strong class="ui">«Вибрати»</strong>, позначте проєкти й виберіть <strong class="ui">«Перемістити до …»</strong> на панелі над списком; відкриється те саме вікно й перемістить їх усі в одну папку.</li><li><strong>Назад:</strong> перша плитка в папці, <code>..</code>, і рядок під вкладками ведуть назад; на них теж можна перетягнути проєкт. Папка, перетягнута на іншу папку, переходить усередину неї. На вкладці «Сервер» теж можна перетягнути папку на іншу папку, на <code>..</code> або на рядок під вкладками чи вибрати <strong class="ui">«Перемістити до …»</strong> у її меню.</li><li><strong>Перейменування й видалення</strong> – у меню папки. Видалення папки не видаляє жодного проєкту: те, що в ній було, переходить на рівень вище.</li><li><strong>Зображення для папки:</strong> почніть її назву з емодзі, наприклад <code>💡 Ideas</code>. Тоді папка показує великий емодзі замість піктограми папки, а решту – як назву. Оскільки емодзі є частиною назви, він переходить усюди разом із папкою; щоб змінити або прибрати його, перейменуйте папку. Це працює і для папок на сервері.</li><li><strong>Пошук</strong> переглядає всі папки, назви й описи: слова на зразок <code>coaster, drinks</code> в описі працюють як теги, тож запит «coaster» знаходить проєкт. Знайдений проєкт показує свою папку, і натискання на неї відкриває цю папку. Кнопка X наприкінці поля пошуку або <kbd>Esc</kbd> у полі знову його очищує.</li><li><strong><strong class="ui">«Сортувати проєкти»</strong></strong> поруч із пошуком задає порядок карток: <strong class="ui">«Нещодавні»</strong> – спочатку проєкти, якими ви користувалися останніми, тож відкриття проєкту пересуває його вгору; <strong class="ui">«Створено»</strong> – у порядку створення, найновіші спочатку, хоч би як часто ви їх відкривали; <strong class="ui">«Назва»</strong> – за абеткою. Браузер запам’ятовує вибір. Проєкти на сервері не мають дати створення, тому там <strong class="ui">«Створено»</strong> орієнтується на їхню останню зміну.</li><li><strong><strong class="ui">«Улюблене»</strong>:</strong> виберіть <strong class="ui">«Додати до улюбленого»</strong> у меню проєкту (⋮), щоб проєкти, над якими ви працюєте, стояли над папками на верхньому рівні початкової сторінки, не покидаючи своїх папок. Улюблене зберігається окремо для кожного браузера, а не на сервері.</li></ul>
+<p><strong class="ui">«Створити копію всіх»</strong> зберігає папки: у файлі резервної копії проєкти лежать у своїх папках, і відновлення повертає їх туди. Папки цього браузера відокремлені від папок на сервері. Зображення карток теж потрапляють у файл, тож вони з’являються знову, щойно ви відновите копію.</p>
+</section><section class="guide-part"><h2 id="rezervne-kopiyuvannya-y-peredavannya"><span class="heading-alias" id="backing-up-and-passing-on"></span>Резервне копіювання й передавання</h2>
+<p>Картка показує до двох рядків довгої назви; наведіть на картку вказівник, щоб прочитати назву повністю.</p>
+<p>На початковій сторінці кожен проєкт має меню з командами для перейменування, дублювання й видалення. У рядку поруч із вкладками на кожній вкладці ті самі кнопки. Щоб видалити кілька проєктів одразу, натисніть <strong class="ui">«Вибрати»</strong>: натискання картки вибирає її (позначка показує, що вибрано), <strong class="ui">«Вибрати всі»</strong> вибирає всі проєкти в списку, а <strong class="ui">«Видалити»</strong> запитує один раз про всі. <strong class="ui">«Готово»</strong> або <kbd>Esc</kbd> завершує вибір. Кнопкою <strong class="ui">«Створити копію всіх»</strong> ви пакуєте всі проєкти відкритої вкладки в один файл ZIP. Кнопка <strong class="ui">«Відновити резервну копію»</strong> поруч (вона є і на новому комп’ютері без проєктів) повертає їх, також в іншому браузері або на іншому комп’ютері; <strong class="ui">«Відкрити проєкт або імпортувати геометрію»</strong> приймає той самий файл. Якщо відновлення перервалося, наприклад браузер закрив сторінку, усі проєкти, до яких дійшла черга, лишаються; повторне відновлення тієї самої копії пропускає їх і додає решту. <strong class="ui">«Власні фігури»</strong> переходять у тому самому файлі, у папці <code>Custom shapes</code>, див. <a href="/api/desktop/layerling/ui/posibnyk/shapes.html">Розміщення й налаштування фігур</a>. Якщо відновлювати копію в браузер, де деякі з цих проєктів уже є, вони не додаються вдруге; повідомлення каже, скільки їх уже було. Проєкт, який не вдається прочитати, пропускається, і повідомлення називає його. Якщо сторінка перезавантажується посеред копіювання, зазвичай тому, що дуже великий проєкт зайняв усю пам’ять, яку дозволяє браузер, початкова сторінка потім каже, на якому проєкті копіювання зупинилося: збережіть його окремо як файл (див. нижче) або спростіть його найбільші меші, а потім створіть копію ще раз. Над проєктами цього браузера короткий рядок повідомляє про їхній стан: помаранчевим – поки їх немає в жодній резервній копії або коли після останнього натискання <strong class="ui">«Створити копію всіх»</strong> якісь було додано чи змінено (рядок каже, коли це було й скільки їх), і сірим – коли всі вони в копії. Враховується лише копія всіх проєктів, а не копія папки чи вибраних проєктів. Якщо проєкт тут уже є, а в резервній копії є його новіша версія, наприкінці вікно запитує один раз про всі такі проєкти: <strong class="ui">«Замінити»</strong> ставить версію з копії на ту саму картку, а попередню зберігає у вікні <strong class="ui">«Попередні версії»</strong> як автоматичну копію проєкту, яку замінить наступна; <strong class="ui">«Зберегти обидва»</strong> додає версію з резервної копії поруч як копію; <strong class="ui">«Лишити як є»</strong> нічого не змінює. Чи відрізняються дві версії, визначається за їхнім вмістом, тілами й нотатками, а не за часом. Проєкт, який відрізняється й був змінений тут пізніше за версію з копії, ніколи не замінюється; повідомлення каже, скільки таких лишилося. Про проєкти на сервері запиту немає. Якщо на картках проєктів показано фігури, але цей браузер уже не має їхнього вмісту, вікно <strong class="ui">«Проєкти без вмісту»</strong> спершу називає їх: у резервній копії вони були б порожніми, тож не зберігайте її поверх старішої, у якій вони, можливо, ще є. Проєкт, порожній у резервній копії, повертається без зображення, і повідомлення називає його. Резервна копія всіх проєктів містить також налаштування цього браузера: ваші типові налаштування для нових проєктів, тему, стрічку, власні клавіші й принтери. Під час відновлення прапорець запитує, чи перейняти і їх; його встановлено, якщо цей браузер ще не має власних типових налаштувань.</p>
+<p><strong class="ui">«Назва й опис»</strong> у тому самому меню (його відкриває також клацання картки правою кнопкою) відкриває вікно одразу з назвою та описом; у редакторі те саме вікно відкриває кнопка поруч із назвою проєкту. Опис уміщує кілька рядків про проєкт: розмір, матеріал, яка це версія, чи його вже надруковано. Картка з описом має маленьку позначку перед датою, а текст з’являється, коли навести на картку вказівник, без відкриття проєкту. На планшеті його читають у тому самому меню. Опис переходить у файл <code>.lyl</code> проєкту, у резервні копії, на сервер і в копію. Він показується у віконці поруч із карткою, відформатований: Markdown на зразок <code>**bold**</code>, списки, посилання й заголовки працюють, а кожен уведений рядок лишається рядком. Наведіть мишу на віконце, щоб прокрутити довгий текст або відкрити посилання. Проєкти на сервері теж його мають: там він записується у файл на сервері. Проєкт, збережений там версією 1.187.0, показує свій текст на картці після наступного збереження.</p>
+<p><strong class="ui">«Список проєктів»</strong> на початковій сторінці поруч із <strong class="ui">«Створити копію всіх»</strong> зберігає список проєктів цього браузера як файл CSV для Excel чи іншої програми електронних таблиць: назва, папка, коли кожен проєкт створено й востаннє змінено, кількість фігур і пластин друку, назви пластин та опис. Те, чого layerling не знає, наприклад матеріал або час друку, ви додаєте в таблиці.</p>
+<p>Лише деякі проєкти: після <strong class="ui">«Вибрати»</strong> кнопка <strong class="ui">«Створити копію»</strong> пакує тільки вибрані проєкти, у їхніх папках, в один файл ZIP, а <strong class="ui">«Створити копію»</strong> у меню папки пакує цю папку з усіма проєктами й папками в ній. Обидва варіанти не беруть із собою власних фігур, і обидва повертає <strong class="ui">«Відновити резервну копію»</strong>, як і повну копію. Це стосується проєктів цього браузера.</p>
+<p>Куди потрапляє резервна копія: у Chrome та Edge вікно збереження запитує папку й назву та запам’ятовує папку для наступної копії. Тож ваші копії йдуть одразу у вашу власну папку, наприклад на хмарному диску. Те саме стосується команди <strong class="ui">«Створити копію власних фігур»</strong>. Інші браузери кладуть файл у свою папку завантажень; яка це папка, задається в налаштуваннях браузера. Якщо вікно не повертає файлу, повідомлення пропонує <strong class="ui">«Натомість завантажити»</strong>: тоді копія потрапляє в папку завантажень як звичайне завантаження. На iPhone або iPad натомість відкривається меню поширення, і «Зберегти у Файли» кладе копію у вибрану вами папку.</p>
+<p>Щоб спробувати щось, не зачіпаючи проєкту, виберіть <strong class="ui">«Відкрити копію»</strong> у його меню на початковій сторінці. layerling створює копію, як це робить <strong class="ui">«Дублювати»</strong>, і одразу її відкриває; оригінал лишається, як був, хоч би що ви робили в копії. На сервері копія лежить там само, поруч з оригіналом.</p>
+<p>Якщо проєкт відкривається дуже повільно або взагалі не відкривається, зазвичай тому, що його історія дій дуже розрослася, виберіть <strong class="ui">«Відкрити без історії»</strong> у його меню на початковій сторінці. Тоді layerling зчитує лише поточний стан, остаточно видаляє всі попередні кроки й відкриває проєкт; спершу він запитує, бо скасувати це неможливо. Щоб зберегти кроки, спершу створіть резервну копію проєкту командою <strong class="ui">«Створити копію»</strong>.</p>
+<p>Резервну копію окремого проєкту ви створюєте в редакторі: натисніть <strong class="ui">«Експорт»</strong>, виберіть формат <strong>LYL</strong> і натисніть <strong class="ui">«Зберегти проєкт layerling»</strong>. Файл LYL – це власний формат проєктів layerling, і він містить усе: фігури, групи, ескізи, дані CAD, імпортовані вихідні файли та історію, тобто кроки для скасування. У пункті <strong class="ui">«Збережена історія дій»</strong> ви вибираєте, скільки останніх кроків потрапить у файл; початкове значення відповідає тому, що в налаштуваннях (шестерня в рядку заголовка) задано в розділі <strong class="ui">«Історія»</strong>. Перша позиція, <strong class="ui">«Немає»</strong>, зберігає проєкт лише в поточному стані – так можна поділитися файлом без його кроків. Експорт – це копія з назвою, яку ви даєте в полі <strong class="ui">«Назва файлу»</strong>; проєкт у вашому браузері зберігає свою історію. Старі файли <code>.skf</code> із попередніх версій і далі можна відкривати; потім вони зберігаються як <code>.lyl</code>. Якщо з усіма цими кроками проєкт завеликий для файлу, у нього потрапляють лише найновіші кроки, які вміщуються, як і у власній копії браузера та в резервних копіях, а повідомлення каже, скільки їх; сам проєкт завжди зберігається повністю.</p>
+<p>Параметр <strong class="ui">«Що потрапляє у файл»</strong> визначає, чи файл бере весь проєкт (як раніше), чи лише вибрані об’єкти, <strong class="ui">«Лише вибране»</strong>. Це окремий новий проєкт: без інших об’єктів, історії дій, нотаток і вкладених файлів та із зображенням тільки цих об’єктів. Він ще не має власного номера проєкту, тож його відкриття ніколи не займає місця цього проєкту. Цей проєкт лишається прив’язаним до свого файлу: новий файл не запам’ятовується як його файл, перейменування не пропонується, і <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span> і далі зберігає весь проєкт туди, куди й раніше. Якщо нічого не вибрано, доступний лише весь проєкт. Це зручно для деталі, яку ви тримаєте в бібліотеці й додаєте в інші проєкти командою <strong class="ui">«Вставити в цей проєкт»</strong>.</p>
+<p><strong>Збереження у власну папку (Chrome та Edge).</strong> Там кнопка відкриває системне вікно збереження, тож папку й назву ви вибираєте самі, а наявний файл можна замінити. Після цього <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span> знову зберігає проєкт у той самий файл, без вікна. Проєкт, відкритий із файлу <code>.lyl</code> кнопкою <strong class="ui">«Відкрити проєкт або імпортувати геометрію»</strong> або <strong class="ui">«Відкрити проєкт layerling»</strong> у вікні імпорту, теж зберігається назад у цей файл. Браузер може один раз попросити дозволу змінити файл. Після перезавантаження сторінки проєкт забуває свій файл, і наступне <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span> запитує його знову; вікно починається в папці, якою ви користувалися останньою. Firefox і Safari не дозволяють сторінці отак записувати у файли. Там файл, як і раніше, завантажується в папку завантажень, і <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span> завантажує його знову; у Firefox можна ввімкнути запит папки щоразу в меню «Налаштування», «Загальні», «Завантаження». Якщо ви дасте файлу там іншу назву, проєкт зберігає власну, бо версія чи дата в назві файлу часто саме так і задумана; повідомлення після збереження пропонує тоді <strong class="ui">«Назвати так і проєкт»</strong>.</p>
+<p><strong>Коли файл змінено деінде (Chrome та Edge).</strong> Над файлом проєкту в папці, синхронізованій із хмарою, можна працювати й на другому комп’ютері. Якщо файл змінився відтоді, як ви його тут відкрили або зберегли, <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span> не перезаписує його: повідомлення каже про це й лишається, доки ви не відповісте. <strong class="ui">«Усе одно перезаписати»</strong> усе-таки перезаписує файл, а його попередній стан лишається у вікні <strong class="ui">«Попередні версії»</strong>, як під час кожного збереження. Щоб зберегти обидві версії, збережіть під іншою назвою кнопкою <strong class="ui">«Зберегти проєкт layerling»</strong> у вікні експорту. Після перезавантаження сторінки проєкт уже не знає свого файлу, тож тоді нічого не порівнюється.</p>
+<p><strong>Коли вікно збереження нічого не зберігає.</strong> Якщо вікно закривається без файлу, повідомлення вгорі каже про це й пропонує <strong class="ui">«Натомість завантажити»</strong>: тоді проєкт потрапляє в папку завантажень, як у Firefox. Браузер однаково повідомляє про вікно, закрите кнопкою «Скасувати», і про вікно, яким він не зміг скористатися, тож на комп’ютері, де вікно збереження не працює для жодної папки, це спосіб зберігати й далі. Та сама кнопка з’являється, коли файл вибрано, але записати його не вдалося, наприклад тому, що його блокує антивірус; файл, що лишився порожнім, прибирається.</p>
+<p>Експорт STL, вікно якого не повертає файлу, отримує те саме повідомлення й ту саму кнопку. Щоб узагалі обходитися без вікна збереження, увімкніть <strong class="ui">«Зберігати проєкти як завантаження»</strong> у налаштуваннях, у розділі <strong class="ui">«Збереження й експорт»</strong>: тоді <strong class="ui">«Зберегти проєкт layerling»</strong> і <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>S</kbd></span> завжди зберігають проєкт як завантаження, а <strong class="ui">«Зберігати STL і 3MF як завантаження»</strong> робить те саме для STL і 3MF.</p>
+</section><section class="guide-part"><h2 id="vkladennya"><span class="heading-alias" id="attachments"></span>Вкладення</h2>
+<p>Інструкція, список деталей, записи, фотографія або технічний паспорт можуть лишатися з проєктом як файли. <strong class="ui">«Вкладення»</strong> у групі <strong class="ui">«Файл»</strong> на стрічці, скріпка, відкриває список; маленька крапка на скріпці показує, що проєкт має вкладення.</p>
+<ul><li><strong><strong class="ui">«Додати вкладення»</strong>:</strong> Виберіть один або кілька файлів: <code>.md</code> (Markdown) або <code>.txt</code> як звичайний текст (UTF-8), зображення <code>.png</code>, <code>.jpg</code>, <code>.jpeg</code> або <code>.webp</code> чи документи <code>.pdf</code>. Файл перевіряється за вмістом, тож файл, який не відповідає своїй назві, відхиляється, а інші типи, зокрема <code>.svg</code>, вкладати не можна. Текстовий файл може мати щонайбільше 2 MB, зображення – 16 MB, а PDF – 32 MB; проєкт уміщує до 32 файлів і 64 MB разом.</li><li><strong>Список:</strong> Стрілка завантажує файл таким, яким його було додано. Кошик прибирає його; спершу рядок перепитує, а прибраний файл не можна повернути командою «Скасувати», бо вкладення не входять до історії дій.</li><li><strong>Читання файлу:</strong> Око в рядку файлу <code>.md</code> або <code>.txt</code> відкриває його у вікні для читання, без завантаження. Markdown показується відформатованим, із заголовками, списками, прапорцями, таблицями й кодом; текстовий файл показується точно так, як написаний. Працюють лише посилання на вебсторінки й адреси електронної пошти, вони відкриваються в новій вкладці. Зображення, згадані у файлі, не завантажуються: на їхньому місці стоїть опис. Escape, хрестик або клацання поруч із вікном закриває його. Читання працює і в режимі перегляду історії.</li><li><strong>Перегляд зображення:</strong> Око в рядку зображення відкриває його в тому самому вікні, а велике зменшує, щоб воно вмістилося. PDF не має ока: завантажте його й відкрийте в програмі, якою ви читаєте файли PDF.</li><li><strong>Назва, яка вже є:</strong> layerling запитує, що робити. <strong class="ui">«Замінити»</strong> кладе новий вміст у файл із цією назвою, який зберігає своє місце в списку. <strong class="ui">«Перейменувати»</strong> додає новий файл під іншою назвою й пропонує першу вільну, наприклад <code>notes 2.md</code>. Хрестик не додає новий файл. Великі й малі літери не розрізняються, а повторне додавання того самого файлу нічого не змінює.</li></ul>
+<p>Вкладення зберігаються з проєктом, як і все інше: у браузері, у файлі LYL, у резервній копії та в проєкті на сервері, куди вони потрапляють, щойно їх додано або прибрано. Вони не переходять із командою <strong class="ui">«Вставити в цей проєкт»</strong> або з власною фігурою, а звіт про помилку їх не містить. Проєкт із вкладеннями зберігається як новіший різновид файлу LYL: старіша версія layerling повідомляє, що не може його відкрити, замість того щоб утратити файли. Проєкт без вкладень зберігається точно так, як раніше.</p>
+</section><section class="guide-part"><h2 id="eksport"><span class="heading-alias" id="exporting"></span>Експорт</h2>
+<p>Натисніть <strong class="ui">«Експорт»</strong> або <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>E</kbd></span>.</p>
+<p>Якщо вікно щось закриває, перетягніть його за заголовок в інше місце; вікна «Імпорт» і «Вкладення» переміщуються так само. Подвійне клацання на заголовку повертає вікно на місце.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/export-panel.webp" alt="Вікно експорту з форматами STL, 3MF, OBJ, STEP, SVG, DXF, PNG, LYL і 2D." width="1280" height="800" loading="lazy"><figcaption>Вікно експорту з форматами STL, 3MF, OBJ, STEP, SVG, DXF, PNG, LYL і 2D.</figcaption></figure>
+<p>Угорі стоїть назва файлу, під нею ви вибираєте формат. Пропонується назва проєкту; якщо експортується одне тіло з кількох і воно має власну назву, пропонується назва цього тіла. Якщо щось вибрано, експортується лише вибране, інакше – увесь проєкт. Якщо вибране не охоплює всіх видимих деталей, примітка у вікні прямо про це каже, а <strong class="ui">«Вибрати все»</strong> одним натисканням вибирає все видиме. Щойно файл записано, вікно закривається само; якщо експорт не вдався, воно лишається відкритим із повідомленням.</p>
+<div class="table-scroll"><table><thead><tr><th>Формат</th><th>Для чого</th><th>Що варто знати</th></tr></thead><tbody><tr><td><strong>STL</strong></td><td>слайсер і 3D-друк</td><td>Меш із трикутників. Найпростіший і найпоширеніший формат. STL не має деталей: тіла, що перекриваються, об’єднуються в один меш. Щоб зберегти їх окремими деталями, експортуйте 3MF. У Chrome та Edge перший експорт STL запитує, куди зберегти, а наступні експорти STL цього проєкту записують у той самий файл, доки ви не введете іншу назву в полі назви файлу або не натиснете <strong class="ui">«Зберегти як…»</strong>.</td></tr><tr><td><strong>3MF</strong></td><td>слайсер із кольорами</td><td>Кожне тіло лишається окремою деталлю з назвою й кольором. Тіла, що перекриваються, об’єднуються, лише якщо мають однаковий колір; де фігура міститься всередині іншої, іншого кольору, скажімо логотип у пластині, там створена першою звільняє місце для пізнішої. Підходить для PrusaSlicer, Bambu Studio, OrcaSlicer і Cura. Bambu Studio й OrcaSlicer під час відкриття запитують, як призначити кольори вашим філаментам, і повідомляють, що файл «not from Bambu», – це повідомлення безпечне. Кожне тіло отримує філамент свого кольору, і його можна змінити в слайсері, як для будь-якого об’єкта; OrcaSlicer і слайсери на його основі теж беруть його звідти. Проте вони не зчитують колір окремих граней, тому в тіла з кількома кольорами, різнобарвної групи або розфарбованого в layerling тіла грані ще й зафарбовано філаментами їхніх кольорів, як це зробило б розфарбування в слайсері: тоді OrcaSlicer і PrusaSlicer 2.9 друкують кожен колір своїм філаментом, PrusaSlicer – до 15 кольорів, а Bambu Studio 2.9 бере філаменти з розфарбування, не запитуючи. Одноколірне тіло не зафарбовується, тож усередині надрукованої деталі колір змінюється точно там, де одне тіло стикається з іншим. У пункті <strong class="ui">«Кольори й філаменти»</strong> вікно експорту перелічує кольори в тому порядку, у якому слайсер нумерує свої філаменти, і вказує на два майже однакові кольори: <strong class="ui">«Зробити одним»</strong> дає обом той колір, який використовується більше.</td></tr><tr><td><strong>OBJ</strong></td><td>моделювання й обмін</td><td>Широко підтримуваний формат меша. Кольори зберігаються як кольори вершин у тому самому файлі, без додаткового <code>.mtl</code>. Bambu Studio й OrcaSlicer зчитують їх і запитують, як і для 3MF, як призначити їх вашим філаментам; інші програми бачать лише форму. Як і в 3MF, тіла, що перекриваються, об’єднуються, лише якщо мають однаковий колір. Для розфарбованих тіл використовуйте 3MF: OBJ зберігає кольори лише в точках, тому слайсери змішують їх уздовж меж.</td></tr><tr><td><strong>STEP</strong></td><td>повноцінна програма CAD</td><td>Зберігає паралелепіпеди, циліндри, сфери й конуси як точну геометрію, а також фігури, утворені з контуру (зірка, серце, еліпс, труба, півсфера, напівкруглий дах, заокруглений паралелепіпед, ластівчин хвіст, отвори тощо), гнуту трубу, клин, піраміду, параболоїд, вигнутий конус, голову, яйце, трапецоедр, просту круглу вазу, різьби, пружини й шестерні (конічна шестерня з кутом нахилу зубців лишається мешем), а ще заокруглення та фаски. Рамка для картини, Patties, гачок SKÅDIS, Nordic Box, Nordic Cup, Nordic Snap Peg, Slot Back і його кілочок, деталі модельних будинків, дах будинку, решітчаста платформа, вхідні сходи, драбина з огорожею, засувка й підвіс «замкова щілина» – теж точні тіла; візерунчасті краї рамок, інше приладдя SKÅDIS і дуже великі візерунки лишаються мешем. Перший експорт STEP за сеанс один раз завантажує ядро CAD (близько 22 MB).</td></tr><tr><td><strong>SVG</strong></td><td>лазерний різак і плотер</td><td>Чистий вигляд зверху в міліметрах, разом з отворами й вигнутими контурами. У пункті <strong class="ui">«Вигляд»</strong> варіант <strong class="ui">«Контур основи на робочій площині»</strong> записує лише контури там, де об’єкти стоять на робочій площині. <strong class="ui">«Видимі ребра зверху»</strong> записує ребра, видимі зверху, як лінії, кожне тіло у своєму кольорі; див. нижче.</td></tr><tr><td><strong>DXF</strong></td><td>майстерня лазерного різання</td><td>Той самий вигляд зверху (<strong class="ui">«Силует зверху»</strong> або <strong class="ui">«Контур основи на робочій площині»</strong>) як один контур із ліній, справжніх дуг і кіл – без поліліній, сплайнів чи кривих із коротких прямих відрізків – на шарі 0 білим, DXF 2000 у міліметрах, не віддзеркалений. Тіла, що стикаються, стають одним контуром, тож жодна лінія не вирізається двічі. Майстерні просять по одній деталі на файл: вибирайте деталь перед експортом. На лазерному різаку це ще не перевірено: будемо раді відгукам.</td></tr><tr><td><strong>PNG</strong></td><td>дописи на форумах, сайти для 3D-друку, запитання</td><td>Зображення поточного вигляду з подвійною роздільною здатністю, без маркерів, рамок вибору й розмірів. <strong class="ui">«Показувати пластину друку»</strong> і <strong class="ui">«Прозоре тло»</strong> вибираються у вікні. Спершу обертайте й масштабуйте, доки зображення не буде таким, як треба; що вибрано, тут не має значення.</td></tr><tr><td><strong>LYL</strong></td><td>сам layerling</td><td>Проєкт для редагування з усім, що до нього належить.</td></tr><tr><td><strong>2D</strong></td><td>майстерня, токарний і фрезерний верстати, документація</td><td>Креслення в масштабі 1:1 як PDF або SVG: вигляди спереду, зверху та справа на аркуші ISO. Див. нижче.</td></tr></tbody></table></div>
+<p><strong>Перемички для частин, які б випали (DXF та SVG).</strong> Коли пластину з текстом вирізає лазер або плотер, середина літер на зразок o, a та b випадає. Позначте <strong class="ui">«Перемички для частин, які б випали»</strong> у вікні експорту DXF або SVG з виглядом зверху, і маленькі перемички триматимуть такі частини за матеріал навколо, як на трафареті: <strong class="ui">«Ширина перемички»</strong> (від 0,5 до 3 mm) і <strong class="ui">«Перемичок на частину»</strong> (від 1 до 4) задаються поруч. Перемичка ніколи не торкається іншого контуру чи іншої перемички й ніколи не лишає проміжку, завузького для різання; частини, які трималися б лише одна за одну, теж з’єднуються з пластиною. Якщо якась частина не отримує перемички з вибраною шириною, повідомлення після експорту каже, скільки таких. Без позначки нічого не змінюється.</p>
+<p><strong>STL у власну папку (Chrome та Edge).</strong> Там перший експорт STL проєкту відкриває системне вікно збереження, тож папку й назву ви вибираєте самі й можете замінити наявний файл. Після цього кожен експорт STL цього проєкту записує в той самий файл без вікна; вікно експорту показує, у який саме, а <strong>Зберегти як…</strong> поруч із кнопкою експорту вибирає інший. Вікно запам’ятовує власну папку, окремо від папки для проєктів, тож файли для слайсера можуть лежати біля слайсера. Після перезавантаження сторінки проєкт забуває свій файл STL, і наступний експорт запитує знову. Firefox і Safari завантажують файл, як раніше. Якщо вам краще отримувати кожен STL як звичайне завантаження, щоб браузер нумерував уже використану назву (<code>name (1).stl</code>, <code>name (2).stl</code>), як у Tinkercad, увімкніть <strong class="ui">«Зберігати STL і 3MF як завантаження»</strong> у налаштуваннях, у розділі <strong class="ui">«Збереження й експорт»</strong>.</p>
+<p><strong>3MF</strong> працює так само: його перший експорт запитує, куди зберегти, наступні експорти 3MF проєкту записують у цей файл, а <strong class="ui">«Зберігати STL і 3MF як завантаження»</strong> перетворює на завантаження і його. STL і 3MF мають кожен свій файл, але спільну пам’ять папки.</p>
+<p>3MF містить також маленьке квадратне зображення проєкту для попереднього перегляду, створене з фігур, які потрапляють у цей файл (якщо файл окремий для кожної пластини, – з цієї пластини). Якщо зображення не вдається створити, файл виходить без нього.</p>
+<p><strong><strong class="ui">«Лишати тіла, що перекриваються, як є»</strong> (STL, 3MF, OBJ):</strong> Тіла, що лежать одне в одному, не об’єднуються й не вирізаються одне під одне: кожне потрапляє у файл цілим. Для файлу, з яким ви працюватимете далі в іншій програмі. Для друку лишайте вимкненим: слайсери повідомляють про помилки в таких тілах або друкують перекриття двічі.</p>
+<p>Отвір, який ви не згрупували, під час експорту віднімається від кожного тіла, якого він сягає, так, як це показує вигляд. Тож не потрібно групувати перед кожним експортом. Якщо щось вибрано, враховуються всі отвори, що сягають вибраних тіл, вибрано їх чи ні. Сам отвір експортувати не можна; layerling на це вказує.</p>
+<p>STEP містить точні тіла CAD; лише текст із заокругленими ребрами літер або фасками на них записується з невеликими плоскими гранями. Так само записується й імпортований меш, круглі частини якого не вдається зробити точними, наприклад опуклі літери з STL. Імпортований меш для файлу робиться точним, як це робить <strong class="ui">«Зробити точним»</strong> (див. «Як зробити імпортований меш точним» нижче), через що експорт може тривати до хвилини; меш переважно вільної форми, наприклад фігурка, пропускається, як і все інше, що не можна записати точно. Повідомлення після експорту називає ці тіла й пояснює причину. Для принтера використовуйте STL або 3MF, які містять усе. Група потрапляє у файл як одне тіло там, де її деталі стикаються, так, як ви її бачите; якщо ввімкнено <strong class="ui">«Різнобарвне»</strong>, кожна деталь лишається окремим тілом у своєму кольорі. Якщо його ввімкнуло лише розфарбовування деталі, деталі одного кольору, що стикаються, лишаються одним тілом.</p>
+<section class="guide-part"><h3 id="svg-dlya-lazera-abo-plotera"><span class="heading-alias" id="svg-for-a-laser-or-plotter"></span>SVG для лазера або плотера</h3>
+<p>Якщо в пункті <strong class="ui">«Вигляд»</strong> вибрано <strong class="ui">«Видимі ребра зверху»</strong>, SVG показує проєкт таким, яким ви бачите його зверху, як вигляд зверху на кресленні: кожне видиме ребро – це лінія, а ребра, закриті іншими деталями, пропущено. Кожна лінія має колір свого тіла, тож програма для лазера чи плотера, яка сортує за кольором, кладе кожен колір на окремий шар. Чи шар вирізати, надрізати, чи гравіювати, ви вибираєте там.</p>
+<p>Кожна ділянка, яку показує колір, має замкнений контур, а де стикаються два тіла, лінію отримують обидва. Ділянки заливаються за правилом парності (even-odd), тож коли ви заливаєте колір для гравіювання, його отвори й місця інших тіл лишаються вільними. Деталь, що проходить крізь іншу, отримує лінію там, де вона виходить. SVG має масштаб 1:1 у міліметрах, перед проєкту – унизу сторінки, на тому самому місці, що й силует. Проєкт, у якому для цього вигляду забагато ребер, наприклад пластина із сотнями отворів, отримує натомість залитий силует, і повідомлення після експорту про це каже.</p>
+<p>У пункті <strong class="ui">«Вигляд»</strong> є також чотири зображення проєкту таким, яким ви його бачите саме зараз, – для ілюстрації, інструкції або перового плотера: <strong class="ui">«Поточний вигляд: видимі ребра»</strong> малює видимі ребра, <strong class="ui">«Поточний вигляд: із прихованими ребрами»</strong> додає ті, що позаду, тонкими штриховими лініями, а <strong class="ui">«Поточний вигляд: контур»</strong> – лише контур. <strong class="ui">«Поточний вигляд: меш із трикутників»</strong> малює тонкими лініями кожне видиме ребро трикутників, тобто меш, з якого друкуються тіла; на круглих деталях ліній стає багато. Перед експортом поверніть вигляд так, як вам потрібно. Зображення дивиться прямо з цього напрямку, без перспективи, тож лишається в масштабі 1:1 у міліметрах, а паралельні ребра лишаються паралельними. Кожна лінія має колір свого тіла; поверхні не затінюються. Проєкт із надто великою кількістю ребер відхиляється з повідомленням; тоді виберіть менше об’єктів.</p>
+</section><section class="guide-part"><h3 id="kreslennya-dlya-maysterni"><span class="heading-alias" id="a-drawing-for-the-workshop"></span>Креслення для майстерні</h3>
+<p>Виберіть формат <strong>2D</strong> (якщо навести на нього вказівник, видно «Креслення»), а під назвою файлу – PDF або SVG. Якщо щось вибрано, креслиться лише вибране, інакше – увесь видимий проєкт; незгруповані отвори й далі вирізають деталі, яких сягають.</p>
+<p>layerling креслить вигляди спереду, зверху та справа за методом першого кута (вигляд справа – ліворуч від вигляду спереду, вигляд зверху – під ним) на найменшому аркуші ISO, на якому вони вміщуються, від A4 до A0, або на більшому, якщо деталь цього потребує. Масштаб завжди 1:1. Кожен вигляд має загальну ширину й висоту, а невидимі ребра штрихові. Круглі отвори, паралельні напрямку вигляду, отримують центровий хрест і позначення (F1, T1, R1), а таблиця перелічує їхній діаметр і положення, виміряне від нижнього лівого кута вигляду. Основний напис у нижньому правому куті містить назву, масштаб, одиниці, дату й номер аркуша. Слова на аркуші відповідають мові інтерфейсу.</p>
+<p>PDF креслиться на папері, який ви вибираєте в полі <strong class="ui">«Папір»</strong>: A4, A3, US Letter або US Tabloid; більше креслення ділиться на кілька його сторінок, так само в масштабі 1:1, і лише вигляд, що не вміщується на жодній сторінці, зберігає один більший аркуш. SVG завжди лишається одним аркушем. Надруковане на папері креслення – це швидка перевірка розміру перед 3D-друком, див. <a href="/api/desktop/layerling/ui/posibnyk/printing.html">Підготовка до 3D-друку</a>.</p>
+<p>Під PDF або SVG можна заповнити поля <strong class="ui">«Номер креслення»</strong>, <strong class="ui">«Ревізія»</strong> і <strong class="ui">«Виконавець»</strong>; вони потрапляють в основний напис, а порожнє поле показує риску. Номер і ревізія лишаються з проєктом, також у його файлі <code>.lyl</code>, а ваше ім’я зберігається в цьому браузері для кожного проєкту. Дата – це завжди день експорту.</p>
+<p><strong class="ui">«Додати розміри…»</strong> відкриває вікно для власних розмірів, по одному вигляду за раз. Клацніть два кути чи центри отворів або одне пряме ребро, потім клацніть, де має йти розмірна лінія: збоку від точок вона вимірює вгору-вниз, над ними або під ними – упоперек, а між ними – прямо від однієї до іншої; <strong class="ui">«Напрямок»</strong> фіксує напрямок. Клацання на краї отвору дає його діаметр. Розміри лишаються з проєктом, також у його файлі <code>.lyl</code>, і з’являються в PDF та SVG. Якщо ви зміните деталь так, що кути розміру зникнуть, його не буде на кресленні, а вікно позначить його.</p>
+<p>Друкуйте у 100 % або з параметром «фактичний розмір», інакше довжини не збігатимуться. Чого креслення не робить: різьби, глибини, допуски й отвори під кутом не мають розмірів, а самі розміри беруться з моделі як меша, тож вони номінальні. Дуже детальна деталь (понад 400 000 трикутників) або більше ніж 200 отворів відхиляються з повідомленням; тоді виберіть менше об’єктів.</p>
+<p>Проєкція ґрунтується на роботі над кресленнями Cadverix-3D від WC3D.</p>
+</section><section class="guide-part"><h3 id="skilki-filamentu-potribno"><span class="heading-alias" id="how-much-filament-does-it-take"></span>Скільки філаменту потрібно?</h3>
+<p>Для STL, 3MF, OBJ і STEP поле <strong class="ui">«Матеріал»</strong> показує об’єм, вагу й довжину філаменту 1,75 mm для того, що експортується. Воно рахує так само, як файл: лише видимі тіла, отвори віднято, перекриття – тільки раз. Праворуч ви вибираєте філамент – PLA, PETG, ABS, ASA, TPU або PA (нейлон), – і вага відповідає його густині. Об’єм – це власний об’єм тіла. Вага й філамент – приблизна оцінка для друку з периметрами й заповненням: <strong class="ui">«Заповнення»</strong> (спочатку 15 %) і <strong class="ui">«Периметри»</strong> (2) ви задаєте під заголовком, а поле каже, що воно врахувало і скільки важила б та сама деталь суцільною. Справжнє число визначають налаштування вашого слайсера, тож сприймайте його як орієнтир: воно придатне, щоб порівняти проєкти й зрозуміти, чи вистачить котушки. При заповненні 100 % поле рахує деталь як суцільну, тобто верхню межу. Поле обчислює свої числа, коли ви натискаєте <strong class="ui">«Обчислити»</strong>, тож вікно експорту відкривається одразу навіть для дуже детальної моделі.</p>
+</section><section class="guide-part"><h3 id="nadsilannya-u-slayser"><span class="heading-alias" id="sending-to-a-slicer"></span>Надсилання у слайсер</h3>
+<p>layerling може працювати всередині слайсера, у вкладці, яку додає плагін слайсера. Коли плагін відрекомендувався редактору, вікно експорту показує поруч із завантаженням другу кнопку з назвою слайсера, наприклад <strong>Надіслати в «OrcaSlicer»</strong>. Вона з’являється для форматів, які приймає слайсер, зазвичай STL і 3MF. Натискання передає плагіну файл, який записало б вікно експорту (та сама назва, формат і вибране), а плагін кладе його у слайсер: без папки завантажень між ними. Ніщо не залишає редактора, доки ви не натиснете кнопку, а у звичайній вкладці браузера цієї кнопки немає.</p>
+<p>Які слайсери вміють це сьогодні: <strong>OrcaSlicer</strong> від версії 2.5, плагіни якого можуть показувати вебсторінку у власній вкладці. <strong>Bambu Studio</strong> не має плагінів такого виду, а плагіни <strong>PrusaSlicer</strong> (у попередніх версіях 3.0) лише запитують параметри в діалоговому вікні й не можуть показати сторінку; для цих двох експортуйте STL або 3MF і відкривайте його у слайсері, як раніше. Плагін для OrcaSlicer – <a href="https://github.com/joaobordignon/orca-layerling" rel="noopener">orca-layerling</a> від joaobordignon, окремий проєкт: він не є частиною layerling, ми самі його не перевіряли, а його перша версія працює лише в Linux. Для авторів плагінів невеликий формат повідомлень описано в <a href="https://github.com/henmedia/layerling/blob/main/docs/EMBEDDING.md" rel="noopener">EMBEDDING.md</a>.</p>
+</section></section><section class="guide-part"><h2 id="import"><span class="heading-alias" id="importing"></span>Імпорт</h2>
+<p>Кнопкою <strong class="ui">«Імпорт»</strong> або клавішами <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>I</kbd></span> ви додаєте до проєкту сторонні файли.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/import-panel.webp" alt="Вікно імпорту: відкрити або вставити проєкти й перетягнути геометрію." width="1280" height="800" loading="lazy"><figcaption>Вікно імпорту: відкрити або вставити проєкти й перетягнути геометрію.</figcaption></figure>
+<ul><li><strong><strong class="ui">«Відкрити проєкт layerling»</strong>:</strong> Проєкт layerling (<code>.lyl</code> або старіший <code>.skf</code>) відкривається як новий проєкт.</li><li><strong><strong class="ui">«Вставити в цей проєкт»</strong>:</strong> Тіла проєкту layerling додаються до відкритого. Це зручно для основних фігур, які потрібні вам знову й знову: створіть їх раз, збережіть і додавайте щоразу. Перетягніть один або кілька файлів <code>.lyl</code> у зону для файлів нижче, і їх буде вставлено так само. Разом переходять <a href="/api/desktop/layerling/ui/posibnyk/measuring-and-notes.html">нотатки</a> проєкту, закриті й пронумеровані далі після тих, що вже є в проєкті, а також його опорні точки.</li><li><strong><strong class="ui">«Вставити із сервера»</strong>:</strong> Те саме для проєкту, що зберігається на сервері (показується, коли є сховище на сервері). Виберіть папку й натисніть проєкт; його тіла додаються до відкритого.</li><li><strong>DXF:</strong> DXF, яким майстерня лазерного різання або постачальник надсилає контур деталі, додається як деталі для роботи: кожен замкнений контур – тіло заввишки 4 mm, а кожен отвір у ньому – окремий отвір поруч (круглий – циліндр), тож отвір можна переміщувати й змінювати в 3D-редакторі, як будь-який інший; щоб перемістити деталь, виберіть їх усі. У міліметрах (файл у дюймах перераховується, файл без одиниці читається як міліметри), дуги й кола лишаються справжніми дугами й колами. Зчитуються лінії, дуги, кола, еліпси, полілінії, сплайни й блоки; текст, розміри та штрихування пропускаються, як і контури, що не замикаються, – повідомлення каже, скільки їх. Товщину задайте у властивостях.</li><li><strong>Додавання геометрії:</strong> Перетягніть файли STL, OBJ, 3MF, STEP, SVG, DXF, PNG або JPG у вікно або натисніть, щоб вибрати файл. Їх можна також перетягнути просто на 3D-вигляд, без вікна; перетягнуті туди проєкти <code>.lyl</code> додаються до відкритого. Імпортовані меші можна повертати, переміщувати, вирізати отворами й добудовувати. Файл STEP із кількома суцільними тілами, складання з іншої програми CAD, додається як окремі тіла з назвами, які дає їм файл, на своєму місці відносно інших і в кольорі, який дає файл; кілька тіл в одному записі файлу, скажімо гвинти деталі, стають окремими деталями. Файл із понад 400 тілами, наприклад друкована плата з компонентами, додається так, що тіла одного кольору в межах деталі об’єднано в одне, тож він зберігає свої кольори; тіла, яким файл не дає кольору, тоді сірі. Його складання стають зв’язками зі своїми назвами, складання всередині складання – зв’язкою всередині зв’язки; тож ціле складання можна сховати або перемістити одразу, а подвійне клацання відкриває його для роботи з окремою деталлю. SVG додається як тіло з ескізу, також SVG із програми обведення на зразок picsvg.com або «Trace Bitmap» в Inkscape: його контури стають лініями й кривими ескізу, заввишки 4 mm, і зверху читаються так, як на малюнку. У властивостях ви задаєте <strong class="ui">«Заповнення»</strong> – площу або штрих зовні, усередині чи по центру, – а <strong class="ui">«Силует (без отворів)»</strong> прибирає отвори, див. <a href="/api/desktop/layerling/ui/posibnyk/sketches.html">Ескізи: від контуру до тіла</a>, «Заповнення й силует». Самі точки ви змінюєте в режимі ескізу. Якщо він має з’явитися у власному розмірі, спершу введіть ширину у вікні імпорту в полі <strong>SVG і зображення: ширина в mm</strong>, як у Tinkercad: малюнок масштабується до неї, а разом із ним висота й глибина, і після цього одного імпорту поле знову порожнє; якщо лишити його порожнім, SVG додається у власному розмірі, а зображення – завширшки 50 mm. SVG із понад 10 000 ліній і кривих або такий, з контурів якого не вдається побудувати точне тіло, додається як незмінний меш, і повідомлення про це каже. Зображення PNG або JPG обводиться контуром і додається так само, як тіло з ескізу завширшки 50 mm, розмір якого потім можна змінити: це та частина зображення, яка не є тлом, а тлом вважається те, що займає більшу частину краю зображення. SVG, у якому немає нічого, крім одного зображення, обводиться так само. Контур, який перетинає сам себе, додається з порожниною там, де він накладається на себе. Фігура, з якої не можна побудувати суцільне тіло, пропускається, і після імпорту layerling каже, скільки таких було. Тоді допомагає об’єднати в програмі для малювання частини, що перекриваються, замкнути контури й зберегти файл ще раз. Малюнки, створені на одній сторінці, наприклад шари одного документа, експортовані як окремі файли, знову збігаються, якщо перед імпортом увімкнути <strong class="ui">«SVG: зберігати місце на сторінці креслення»</strong> у вікні імпорту: тоді кожен зберігає своє місце на сторінці, а інакше кожен центрується окремо. SVG, намальований кількома кольорами, теж додається як окреме тіло для кожного кольору, кожне у своєму кольорі й на своєму місці; якщо кольорів понад 12, як в обведеного зображення, він лишається одним тілом. Кольоровий OBJ або 3MF додається як окреме тіло для кожного кольору, кожне на своєму місці. Тіло в OBJ або 3MF, замкнене лише разом з усіма своїми кольорами, наприклад розфарбоване в layerling, лишається одним тілом і має ці кольори як розфарбування. В OBJ кольори містяться або в самому файлі, як в OBJ із layerling, або в <code>.mtl</code> поруч. Виберіть і його або імпортуйте весь ZIP у тому вигляді, у якому Tinkercad видає свій OBJ. 3MF містить кольори сам, а в проєкті з Bambu Studio, OrcaSlicer або PrusaSlicer кожна деталь отримує колір свого філаменту. 3MF із кількома об’єктами, наприклад проєкт з одним об’єктом на пластину, додається як окреме тіло для кожного об’єкта; модифікатори, від’ємні об’єми й блокувальники підтримок зі слайсера пропускаються. Грані, розфарбовані у слайсері, додаються розфарбованими: об’єкт лишається одним тілом і має таке розфарбування, ніби його зроблено в layerling. Проєкт, який змінює філамент на заданих висотах, тож кольори лежать шарами один над одним, під час імпорту запитує, чи розрізати його там на окреме тіло для кожного кольору; без цього він додається одним кольором. Деталі однієї моделі, експортовані як окремі файли, наприклад тулуб, руки й ноги мініатюри, знову сходяться, якщо ввімкнути <strong class="ui">«STL, OBJ, 3MF: зберігати положення з файлу»</strong> у вікні імпорту: тоді кожен STL, OBJ або 3MF стоїть там, де його розміщує файл, початок координат файлу – посередині пластини, а висота над пластиною така, як у файлі, тож деталь, яку файл розміщує нижче за початок координат, стоїть під пластиною. Така деталь отримує також точку обертання в початку координат файлу, тож повертається навколо неї, а за допомогою <strong class="ui">«Точка обертання»</strong> на картці <strong class="ui">«Положення»</strong> ви вводите, де має стояти цей початок. Інакше кожен файл додається окремо біля середини пластини. <strong class="ui">«Колір імпортованих тіл»</strong> у вікні імпорту задає колір тіл, яким їхній файл кольору не дає; браузер запам’ятовує його.</li></ul>
+<p>Лишіть поле порожнім, і малюнок, який указує розмір сторінки в міліметрах, сантиметрах, дюймах або пунктах (<code>width=&quot;14.9906mm&quot;</code>, як це роблять експорти з CorelDRAW, Illustrator та Inkscape), додасться точно в цьому розмірі; малюнок без такого розміру читається так, що одна одиниця дорівнює одному міліметру.</p>
+<p>Під цим полем є два прапорці: з <strong class="ui">«Число – це висота»</strong> число – це висота малюнка на його сторінці, а не ширина, а <strong class="ui">«Зберігати для наступних імпортів»</strong> лишає число в полі, тож кожен наступний малюнок додається в тому самому розмірі, також коли ви наступного разу відкриєте layerling. PNG або JPG із роздільною здатністю сканування (сканер записує, скажімо, 300 dpi) за порожнього поля додається такої ширини, яку має на папері; зображення без неї або зі звичайним для екрана значенням, як-от 72, 96 чи 144 dpi, додається завширшки 50 mm, як раніше.</p>
+<ul><li><strong>З Tinkercad:</strong> Експорт STL або OBJ із Tinkercad додається як геометрія, як будь-який інший меш, а OBJ зберігає кольори. Справжні фігури переносить безкоштовний інструмент від спільноти: <a href="https://taylormadearmy.github.io/tinkercad-layerling-importer/" rel="noopener">Export to layerling</a> від taylormadearmy, закладка, яка перетворює проєкт Tinkercad у вашому браузері на файл <code>.lyl</code>, а його ви відкриваєте тут командою <strong class="ui">«Відкрити проєкт layerling»</strong>. Посилання можна відкрити й просто з вікна імпорту через <strong class="ui">«З Tinkercad»</strong>. Інструмент не є частиною layerling, ми його не перевіряли й не несемо за нього відповідальності; його автор перевірив його у Windows із Chrome.</li></ul>
+<p>Проєкт, збережений <strong>новішою версією layerling</strong>, може містити те, чого ваша версія ще не знає, наприклад нову фігуру, новий параметр або власні шрифти. Якщо layerling через це не може його відкрити, повідомлення називає обидві версії. Якщо він відкривається, вікно попереджає вас і лишається, доки ви його не закриєте: новіших речей може бракувати або вони можуть мати інший вигляд, а щойно ви збережете проєкт старішою версією, їх можна втратити назавжди, також у початковому файлі, якщо зберегти поверх нього. В обох випадках допомагає перезавантаження сторінки: layerling.com завжди надає найновішу версію. Установлений застосунок отримує її під час наступного запуску; на власному сервері оновлення встановлюєте ви.</p>
+<p>Зображення-шаблони додаються в режимі ескізу, див. <a href="/api/desktop/layerling/ui/posibnyk/sketches.html">Ескізи: від контуру до тіла</a>.</p>
+</section><section class="guide-part"><h2 id="veliki-meshi"><span class="heading-alias" id="large-meshes"></span>Великі меші</h2>
+<p>layerling створено насамперед для побудови точних тіл CAD: циліндр зберігається як коло й висота, заокруглення – як одна вигнута грань. Імпортований меш – це наближення з трикутників; що він дрібніший, то їх більше, і кожен із них тримається в пам’яті, малюється й зберігається. Менші деталі у вигляді мешів – не проблема. Дуже великі меші, як-от скани, скульптури чи моделі з Blender із сотнями тисяч або мільйонами трикутників, сповільнюють редактор, займають багато пам’яті й уповільнюють збереження, а вирізання може взагалі не спрацювати. Після імпорту, який додає такі меші, layerling один раз про це каже. Спершу спростіть такий меш (див. нижче), імпортуйте лише потрібні деталі або будуйте прості деталі з власних фігур layerling. У повідомленні є кнопка <strong class="ui">«Спростити зараз»</strong>: вона відкриває <strong class="ui">«Спростити меш»</strong> для найважчого меша.</p>
+</section><section class="guide-part"><h2 id="sproshchennya-importovanogo-mesha"><span class="heading-alias" id="simplifying-an-imported-mesh"></span>Спрощення імпортованого меша</h2>
+<p>Відсканований або виліплений меш часто має набагато більше трикутників, ніж потребує його форма, і кожен із них доводиться тягнути за собою, поки ви переміщуєте, вирізаєте й зберігаєте. <strong class="ui">«Спростити меш»</strong> у групі <strong class="ui">«Поверхня»</strong> (або в контекстному меню тіла) показує меш таким, як він є, поруч із тим, що лишила б від нього вибрана частка трикутників; обидва вигляди обертаються й масштабуються разом тими самими кнопками миші, що й робоча площина. Задайте, скільки зберегти, у відсотках або кількістю трикутників, і <strong class="ui">«Спростити»</strong> візьме легший меш. Результат – звичайний меш: для результату вирізання або об’єднання ви відмовляєтеся від <strong class="ui">«Редагувати групу»</strong> і його початкових деталей. Якщо ввімкнено <strong class="ui">«Зберігати ребра й отвори»</strong>, як це є спочатку, гострі ребра й краї отворів лишаються точно там, де вони є, а плоскі грані все одно втрачають більшість трикутників; якщо вимкнено, спрощення може їх заокруглити, щоб досягти меншої кількості. Якщо спрощення зупиняється вище за потрібне вам число, вікно каже про це й пояснює причину: з увімкненим <strong class="ui">«Зберігати ребра й отвори»</strong> тіло з плоских граней і гострих ребер, як-от паралелепіпеди й клини, часто не може втратити більше.</p>
+<p>Вирізання, об’єднання й перетин імпортованого меша обчислюються у вашому браузері, тому налаштування робочої області обмежують, скільки трикутників може мати такий меш (<strong class="ui">«Вирізати імпортовані меші до»</strong>). Меш понад обмеження не обробляється, а повідомлення називає кількість його трикутників; спершу спростіть меш або підвищте обмеження, якщо ваш комп’ютер це витримає.</p>
+</section><section class="guide-part"><h2 id="yak-zrobiti-importovaniy-mesh-tochnim"><span class="heading-alias" id="making-an-imported-mesh-exact"></span>Як зробити імпортований меш точним</h2>
+<p>Файл STL, OBJ або 3MF містить лише трикутники, навіть якщо деталь накреслено в CAD із плоскими гранями й круглими отворами. <strong class="ui">«Зробити точним»</strong> у групі <strong class="ui">«Поверхня»</strong> (або в контекстному меню тіла) шукає в цих трикутниках площини, циліндри, конуси, сфери й тори, з яких їх було утворено, і відбудовує з них тіло як точне тіло CAD: отвір стає одним справжнім циліндром із круглим краєм замість сотні вузьких смужок. Після цього <strong class="ui">«Заокруглення»</strong> і <strong class="ui">«Фаска»</strong> ідуть уздовж одного чистого ребра, <strong class="ui">«Видалити грань»</strong> прибирає ціле заокруглення або стінку отвору, а експорт STEP містить справжні грані. Рядок стану каже, що знайдено, наприклад «площин: 9, циліндрів: 4».</p>
+<p>Те, що не відповідає жодній із цих поверхонь, лишається малими плоскими гранями, а повідомлення каже, яку частку поверхні це становить. Тіло переважно вільної форми, наприклад фігурка або виліплена форма, лишається мешем, так само як меш із проміжками чи стінками, що перетинаються, який не може замкнутися в суцільне тіло. Приймається до 400 000 трикутників, і великий меш може потребувати кількох хвилин. Більший меш стає меншим за це за допомогою <strong class="ui">«Спростити меш»</strong> з увімкненим <strong class="ui">«Зберігати ребра й отвори»</strong>; інакше беріть меш таким, яким він прийшов, – так результат найчистіший. Один крок «Скасувати» повертає меш.</p>
+<p>Після імпорту одного меша, що має від 10 000 трикутників і до розміру великого меша, layerling кілька секунд переглядає його у фоновому режимі. Якщо він складається з простих граней, як-от площин і циліндрів, повідомлення з кнопкою пропонує <strong class="ui">«Зробити точним»</strong>: така деталь як точне тіло часто потребує набагато менше трикутників. За такої пропозиції меш лишається, якщо точне тіло не було б легшим, і повідомлення про це каже; фігурка або скан пропозиції не отримує.</p>
+<p>Для малого меша з круглими гранями, до 4000 трикутників, інструменти для ребер роблять це самі: заокруглення ребра такого STL спершу відбудовує його так само.</p>
+</section><section class="guide-part"><h2 id="yak-povidomiti-pro-pomilku"><span class="heading-alias" id="reporting-a-bug"></span>Як повідомити про помилку</h2>
+<p>Якщо layerling робить щось несподіване, збережіть <strong class="ui">«Звіт про помилку»</strong>: посилання розташоване внизу, у нижньому рядку, поруч із форумом. Це файл ZIP, бо GitHub і багато форумів не приймають сам .lyl: усередині ваш проєкт як .lyl і короткий текстовий файл із версією, браузером, розміром екрана, останніми повідомленнями та помилками, якщо вони були. Початкова сторінка відкриває цей ZIP, як резервну копію, або ви розпаковуєте його й відкриваєте .lyl. Нічого особистого в ньому немає. Додайте файл до свого допису на форумі або на GitHub, щоб проблему можна було простежити саме на вашому проєкті.</p>
+<p>Якщо layerling зупиняється через помилку, замість порожньої сторінки показується вікно з повідомленням про помилку. З нього можна зберегти останній збережений у браузері стан проєкту як файл .lyl, повернутися до огляду або почати новий проєкт. Повідомлення про помилку з вікна й збережений файл допоможуть, коли ви про неї повідомлятимете.</p>
+</section><section class="guide-part"><h2 id="spilni-proyekti-na-serveri"><span class="heading-alias" id="shared-designs-on-a-server"></span>Спільні проєкти на сервері</h2>
+<p>Коли layerling працює на вашому власному комп’ютері або вебсервері, він може надавати спільну папку, у якій усі користувачі зберігають проєкти. Тоді початкова сторінка містить проєкти на двох вкладках: <strong class="ui">«Сервер»</strong> для спільної папки й одна для цього браузера, кожна з кількістю проєктів у ній; вкладка, де проєктів більше, стоїть першою й відкрита. Там ви створюєте папки, переміщуєте проєкти перетягуванням і шукаєте в усій папці. Проєкт, що міститься там, сам зберігається назад туди. Проєкт із цього браузера потрапляє на сервер, якщо перетягнути його картку на вкладку <strong class="ui">«Сервер»</strong> або вибрати <strong class="ui">«Перенести на сервер»</strong> у меню картки. Папка цього браузера потрапляє на сервер так само, з усім її вмістом, а проєкти, перенесені на сервер, зберігають там свої папки, також із <strong class="ui">«Перенести всі на сервер»</strong>. Зворотний шлях – <strong class="ui">«Перенести в цей браузер»</strong> у меню проєкту на сервері або перетягування його картки на вкладку цього браузера: тоді проєкт міститься лише в цьому браузері й залишає папку сервера, також для інших. Поки відкрито вкладку <strong class="ui">«Сервер»</strong>, <strong class="ui">«Створити новий 3D-проєкт»</strong> і <strong class="ui">«Відновити резервну копію»</strong> кладуть проєкт у відкриту папку сервера, а <strong class="ui">«Створити копію всіх»</strong> пакує всі проєкти сервера, у їхніх папках, і його власні фігури в один файл ZIP. Початкова сторінка показує проєкт за назвою його файлу, тож перейменування проєкту, на картці чи вгорі редактора, перейменовує і файл на сервері. Видалення проєкту або папки прибирає їх остаточно, разом із робочою копією в цьому браузері. Власні фігури, збережені на сервері, лежать у його папці <code>Custom shapes</code>, див. <a href="/api/desktop/layerling/ui/posibnyk/shapes.html">Розміщення й налаштування фігур</a>.</p>
+<p>Дві речі це прискорюють: <strong class="ui">«Перенести всі на сервер»</strong> на початковій сторінці переносить усі проєкти цього браузера на сервер за один раз, а з позначкою <strong class="ui">«Нові проєкти на сервері»</strong> кожен новий проєкт починається в папці сервера, тож зберігається там від першої зміни. З цією позначкою там починається і все інше, що створює проєкт: відкриття або імпорт файлу, <strong class="ui">«Відновити резервну копію»</strong> (з папками копії), дублювання й узяття стану з історії – щоразу у відкритій у вас папці сервера; <strong class="ui">«Нова папка»</strong> на початковій сторінці створює тоді папку на сервері. Проєкт, створений у перші миті, чекає, доки сервер відповість. Якщо нові проєкти мають завжди починатися на сервері, а цей браузер не містить жодного власного, початкова сторінка показує лише проєкти сервера. Позначка зберігається в цьому браузері. Проєкт, який не можна перенести, – скажімо, його назва на сервері вже зайнята, – лишається в браузері, і повідомлення каже, скільки таких.</p>
+<p>Інші формати експорту (STL, 3MF, OBJ, STEP, SVG, DXF, PNG і креслення) можна зберігати в ту саму папку: у вікні експорту <strong class="ui">«Зберегти на сервер»</strong> записує файл поруч із вашим проєктом, а для проєкту, якого немає на сервері, – у папку, відкриту у вас на початковій сторінці. Програма, яка має доступ до тієї самої папки, наприклад слайсер у Docker, може відкрити його звідти. У списку проєктів файл не з’являється. Якщо файл із такою назвою там уже є, повідомлення каже про це, а повторне натискання кнопки замінює його.</p>
+<p>Це не одночасне редагування: хто відкриває файл, працює над власною копією. Якщо тим часом файл змінив хтось інший, layerling відмовляється його перезаписувати. Тоді відкрийте проєкт ще раз з початкової сторінки: файли, нотатки й вимірювання з обох боків об’єднуються. Якщо з обох боків змінено й тіла, відкриється версія з сервера, а ваша залишиться окремим проєктом у цьому браузері; повідомлення назве його ім’я.</p>
+<p>На layerling.com цю функцію не ввімкнено. Як налаштувати її на власному сервері, описано в <a href="https://github.com/henmedia/layerling/blob/main/README.md" rel="noopener">README на GitHub</a>.</p></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/posibnyk/printing.html"><small>Попередній розділ</small>Підготовка до 3D-друку</a><a class="next" href="/api/desktop/layerling/ui/posibnyk/shortcuts.html"><small>Наступний розділ</small>Сполучення клавіш</a></div>
+      </main>
+    </div>
+    <footer class="note">Цей посібник росте разом із програмою. Якщо чогось бракує або щось не так, напишіть нам в <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">обговореннях</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=uk" rel="noopener">Підтримати layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Обговорення</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Більше на GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.214.0</a></div><p class="trademark">Tinkercad є торговельною маркою Autodesk, Inc. layerling – незалежний проєкт, який не пов’язаний з Autodesk, не схвалений і не спонсорований цією компанією.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Повернутися до редактора";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Відкрити редактор";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "", start = 0;
+  for (var i = 0; i < text.length; i++) {
+    if (text.charCodeAt(i) < 128) continue;
+    if (i > start) out += text.slice(start, i).toLowerCase();
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    // So has the Ukrainian "ґ", often typed "г"; the apostrophes of a text and of a phone are the straight one of a keyboard.
+    out += letter === "ł" ? "l" : letter === "ґ" ? "г" : letter === "’" || letter === "‘" || letter === "ʼ" ? "'" : letter;
+    start = i + 1;
+  }
+  return start === 0 ? text.toLowerCase() : (start < text.length ? out + text.slice(start).toLowerCase() : out);
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color", "colour", "gray", "grey", "center", "centre", "centered", "centred", "centering", "centring", "meter", "metre", "neighbor", "neighbour", "license", "licence", "labeled", "labelled", "modeled", "modelled", "modeling", "modelling", "canceled", "cancelled", "beveled", "bevelled", "mold", "mould", "fiber", "fibre", "miter", "mitre"];
+  for (var s = 0; s < spellings.length; s += 2) {
+    if (word.indexOf(spellings[s]) >= 0) forms.push(word.split(spellings[s]).join(spellings[s + 1]));
+    if (word.indexOf(spellings[s + 1]) >= 0) forms.push(word.split(spellings[s + 1]).join(spellings[s]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

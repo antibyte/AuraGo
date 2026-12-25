@@ -152,4 +152,10 @@ export const CLEAR_MAIN = /* glsl */`
     metalnessFactor = 0.0;
     float dirt = textureLod(swNoise, vSwUv * 0.31, 0.0).g;
     totalEmissiveRadiance = vec3(0.012, 0.022, 0.024) * (0.5 + dirt) * (1.0 - swSky.y * 0.8) + vec3(0.10, 0.17, 0.19) * rim * rim * (1.0 - swSky.y * 0.85);
+    #ifdef SW_FLASK
+      // thick old bottle glass: sea green, deepest where the eye looks along the wall
+      float wall = 1.0 - facing;
+      diffuseColor.a = clamp(0.26 + 0.66 * wall * wall, 0.0, 1.0);
+      totalEmissiveRadiance = mix(vec3(0.045, 0.125, 0.082), vec3(0.012, 0.060, 0.036), wall) * (0.8 + 0.4 * dirt) * (1.0 - swSky.y * 0.88);
+    #endif
   }`;

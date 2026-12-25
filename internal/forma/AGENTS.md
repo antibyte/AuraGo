@@ -7,7 +7,7 @@ successful models for later use.
 
 ## Ownership
 
-This package owns the pinned Forma WASM, confined wazero execution, validated
+This package owns the pinned Sculta WASM for Forma Studio, confined wazero execution, validated
 geometry and artifacts, and SQLite revision storage. The server owns feature
 grants, scope identity, HTTP/job lifetime and artifact delivery. Game Maker and
 Storymaker own their project copies. See [Third-party notices](../../licences/THIRD_PARTY_NOTICES.md#forma)
@@ -69,8 +69,8 @@ engine deadline.
 ## Work Guidance
 
 Use `scripts/build-forma.py` to import the checksum-pinned npm artifact. Preserve
-the upstream source/release pin and licences. Normal Go builds use the embedded
-gzip and require no npm, Rust or external engine.
+the upstream source/release pin and licences. Keep the Forma Studio API, .forma source files and existing revisions compatible when updating the Sculta-Pipe engine. Normal Go builds use the embedded
+XZ module and require no npm, Rust or external engine.
 
 ## Verification
 
