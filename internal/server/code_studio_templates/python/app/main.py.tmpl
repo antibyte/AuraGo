@@ -3,7 +3,7 @@
 import argparse
 import csv
 import sys
-from collections import Counter
+from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
@@ -54,7 +54,7 @@ def format_report(expenses: list[Expense]) -> str:
     """Lists the categories with their totals, the largest first."""
     if not expenses:
         return "No expenses."
-    totals = Counter()
+    totals = defaultdict(Decimal)
     for expense in expenses:
         totals[expense.category] += expense.amount
 
@@ -64,7 +64,7 @@ def format_report(expenses: list[Expense]) -> str:
     days = [expense.day for expense in expenses]
 
     lines = [f"Expenses from {min(days)} to {max(days)}", ""]
-    for category, amount in totals.most_common():
+    for category, amount in sorted(totals.items(), key=lambda entry: entry[1], reverse=True):
         bar = "█" * round(BAR_WIDTH * amount / largest)
         lines.append(f"{category:<{width}} {amount:>10,.2f}  {bar}".rstrip())
     lines += ["", f"{'Total':<{width}} {total:>10,.2f}"]
