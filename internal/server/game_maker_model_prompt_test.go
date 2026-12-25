@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"html"
 	"io"
 	"log/slog"
 	"math"
@@ -39,6 +40,36 @@ func TestGameMakerToolCallLimit(t *testing.T) {
 	}
 }
 
+func TestGameMakerRunUsesToolCallLimit(t *testing.T) {
+	// With the global limit of one, the build would leave no room to finish.
+	var calls atomic.Int32
+	job := runGameMakerModelFixture(t, 1, func(w http.ResponseWriter, r *http.Request) {
+		var req openai.ChatCompletionRequest
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			t.Error(err)
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		if req.ToolChoice == "none" || !slices.ContainsFunc(req.Tools, func(t openai.Tool) bool { return t.Function.Name == "game_maker_project" }) {
+			t.Error("project tools unavailable before finish")
+		}
+		op := "finish"
+		if calls.Add(1) == 1 {
+			if !slices.ContainsFunc(req.Messages, func(m openai.ChatCompletionMessage) bool {
+				return m.Role == openai.ChatMessageRoleUser && strings.Contains(html.UnescapeString(m.Content), `"tool_calls":40`)
+			}) {
+				t.Error("job context did not advertise 40 tool calls")
+			}
+			op = "build"
+		}
+		w.Header().Set("Content-Type", "text/event-stream")
+		writeToolCall(w, op, "game_maker_project", map[string]string{"operation": op})
+	})
+	if job.Status != "ready" || job.ResultRevision != 1 || calls.Load() != 2 {
+		t.Fatalf("after %d requests: status=%s revision=%d error=%s", calls.Load(), job.Status, job.ResultRevision, job.Error)
+	}
+}
+
 // Curated SKILL.md files are not injected into Studio runs, so the prompt must
 // not claim supplied skills; it still rules out activation and discovery calls.
 func TestGameMakerPromptDoesNotClaimUnsuppliedSkills(t *testing.T) {
@@ -61,7 +92,7 @@ func TestGameMakerPromptDoesNotClaimUnsuppliedSkills(t *testing.T) {
 func TestGameMakerReadReachesModelReadable(t *testing.T) {
 	var calls atomic.Int32
 	var toolMessage atomic.Value
-	runGameMakerModelFixture(t, func(w http.ResponseWriter, r *http.Request) {
+	runGameMakerModelFixture(t, 0, func(w http.ResponseWriter, r *http.Request) {
 		var body openai.ChatCompletionRequest
 		_ = json.NewDecoder(r.Body).Decode(&body)
 		w.Header().Set("Content-Type", "text/event-stream")
@@ -95,7 +126,7 @@ func TestGameMakerReadReachesModelReadable(t *testing.T) {
 func TestGameMakerFindAssetsReachesCodingAgent(t *testing.T) {
 	var coding, finder atomic.Int32
 	var result atomic.Value
-	runGameMakerModelFixture(t, func(w http.ResponseWriter, r *http.Request) {
+	runGameMakerModelFixture(t, 0, func(w http.ResponseWriter, r *http.Request) {
 		var req openai.ChatCompletionRequest
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			t.Error(err)
@@ -160,8 +191,8 @@ func TestGameMakerFindAssetsReachesCodingAgent(t *testing.T) {
 	}
 }
 
-// Run the real Studio job through a local test provider and discard its draft.
-func runGameMakerModelFixture(t *testing.T, completion http.HandlerFunc) {
+// Run a Studio job through a local test provider in a temporary workspace.
+func runGameMakerModelFixture(t *testing.T, systemLimit int, completion http.HandlerFunc) gamemaker.Job {
 	t.Helper()
 	// Provider metadata probes must not consume a scripted conversation turn.
 	mux := http.NewServeMux()
@@ -191,6 +222,7 @@ func runGameMakerModelFixture(t *testing.T, completion http.HandlerFunc) {
 	cfg.LLM.UseNativeFunctions = true
 	cfg.Agent.ContextWindow = 65536
 	cfg.CircuitBreaker.LLMTimeoutSeconds = 10
+	cfg.CircuitBreaker.MaxToolCalls = systemLimit
 	cfg.GameMaker.Enabled = true
 	cfg.Directories.ToolsDir, cfg.Directories.WorkspaceDir = filepath.Join(root, "tools"), root
 	clientConfig := openai.DefaultConfig("local-test")
@@ -207,8 +239,7 @@ func runGameMakerModelFixture(t *testing.T, completion http.HandlerFunc) {
 		if err := service.UseTemplate(ctx, run.Job.ID, "minimal"); err != nil {
 			return err
 		}
-		_ = runner.RunGameMakerJob(ctx, run)
-		return errors.New("model fixture complete")
+		return runner.RunGameMakerJob(ctx, run)
 	}))
 	project, err := service.CreateProject(context.Background(), gamemaker.CreateProjectRequest{Name: "Readable read", Description: "Reach the flag", Dimension: "2d"})
 	if err != nil {
@@ -219,8 +250,8 @@ func runGameMakerModelFixture(t *testing.T, completion http.HandlerFunc) {
 		t.Fatal(err)
 	}
 	for deadline := time.Now().Add(45 * time.Second); ; {
-		if done, err := service.GetJob(context.Background(), job.ID); err == nil && done.Status == "failed" {
-			break
+		if done, err := service.GetJob(context.Background(), job.ID); err == nil && (done.Status == "ready" || done.Status == "failed") {
+			return done
 		}
 		if time.Now().After(deadline) {
 			t.Fatal("model fixture did not terminate")

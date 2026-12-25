@@ -838,6 +838,10 @@ Server-owned HTTP and cross-component integration contracts.
 - One continuous tool-enabled run retains provider selection, continuation, stop
   and usage accounting. No model floor, mandatory design, source-only generation,
   separate repair budget or gameplay/visual publication phase.
+- Set the run's tool limit with `gameMakerToolCallLimit` (at least 40 calls,
+  otherwise 125% of `circuit_breaker.max_tool_calls`, rounded up). Use that
+  same limit in the job context, logs and evaluation reports. Verify
+  `TestGameMakerRunUsesToolCallLimit` and `TestGameMakerToolCallLimit`.
 - Map exhausted `agent.ErrStreamIdleTimeout` retries to `stream_idle_timeout`.
   Keep the job deadline (`timeout`) and cancellation separate. Verify
   `TestGameMakerLoopErrorCodes`.

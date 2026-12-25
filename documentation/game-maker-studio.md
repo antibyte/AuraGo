@@ -16,7 +16,10 @@ Games/<slug>. File, asset, project-size and total job budgets still apply: 25 pr
 (`max_projects`), 250 files per project (`max_files_per_project`), 2 MiB per file
 (`max_file_size_kb`), 32 MiB per asset (`max_asset_size_mb`), 100 MiB per project
 (`max_project_size_mb`) and a 30-minute job timeout (`job_timeout_seconds`).
-Provider context/output limits and the configured global tool/cost budgets apply.
+Each Studio run allows 125% of `circuit_breaker.max_tool_calls`, rounded up
+with a minimum of 40 tool calls. The template value of 20 gives Studio 40 calls.
+The result card counts model requests. One request can produce several tool
+calls. Provider context and output limits and the global cost budget still apply.
 Old planning-temperature, small-model and repair-budget fields are compatibility
 data; new jobs do not use them to select a workflow.
 

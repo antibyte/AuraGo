@@ -336,7 +336,7 @@ func (r *gameMakerAgentRunner) RunGameMakerJob(ctx context.Context, run gamemake
 	runCfg.RequireCompleteStream = true
 	runCfg.RetryStreamIdle = true
 	runCfg.StreamThroughput = &gameMakerStreamThroughput
-	runCfg.ToolCallLimit = cfg.CircuitBreaker.MaxToolCalls
+	runCfg.ToolCallLimit = gameMakerToolCallLimit(cfg.CircuitBreaker.MaxToolCalls)
 	runCfg.AllowedAgentSkills = gamemaker.CuratedSkillNames()
 	runCfg.SuppressTurnSideEffects = true
 	runCfg.RunComplete = func() bool { return r.service.JobFinished(run.Job.ID) }
