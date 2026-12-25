@@ -329,7 +329,7 @@ func TestCodeStudioRemoteLaunchScriptOnTerminal(t *testing.T) {
 			parsed, _ := parseCodeStudioProcessTag(tag)
 			// exec: dash loses a signal that arrives while it forks.
 			argv := []string{"/bin/sh", "-c", `printf '<%s>' "$KEY"; read -r line; printf '[%s]' "$line"; exec sleep 300`}
-			args := append(append([]string{}, shell[1:]...), "-c", codeStudioRemoteLaunchScript, "aurago-run", tag, "env", parsed.Nonce, "/")
+			args := append(append([]string{}, shell[1:]...), "-c", codeStudioRemoteLaunchScript, "aurago-run", tag, "ws-1", "env", parsed.Nonce, "/")
 			ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
 			defer cancel()
 			cmd := exec.CommandContext(ctx, shell[0], append(args, argv...)...)

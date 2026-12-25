@@ -54,6 +54,7 @@ var (
 	errCodeStudioAppsDisabled    = codeStudioProjectError(http.StatusConflict, "apps_disabled", "Own apps are switched off in the settings of the desktop.")
 	errCodeStudioAppExists       = codeStudioProjectError(http.StatusConflict, "app_exists", "The desktop already has an app or a folder with this name. Choose another one.")
 	errCodeStudioAppPermissions  = codeStudioProjectError(http.StatusConflict, "app_permissions_new", "The app asks for new permissions. Check them before you publish it.")
+	errCodeStudioAppManifest     = codeStudioProjectError(http.StatusConflict, "app_manifest_changed", "manifest.json has changed since you have seen it. Look at it again.")
 	errCodeStudioAppFolder       = codeStudioProjectError(http.StatusBadRequest, "invalid_path", "The folder of a desktop app is Apps/<id> in the workspace.")
 )
 
@@ -168,7 +169,7 @@ func (h codeStudioHandlers) createDesktopApp(r *http.Request, name, _ string, te
 	}
 	agreed, err := codeStudioTemplatePermissions(files)
 	if err == nil {
-		_, err = h.publishDesktopApp(r.Context(), svc, hub, name, agreed)
+		_, err = h.publishDesktopApp(r.Context(), svc, hub, name, desktop.AppConsent{Permissions: agreed})
 	}
 	if err != nil {
 		// The folder is moments old and all of it comes from this call.
@@ -203,13 +204,14 @@ type codeStudioAppPublication struct {
 	Status              string   `json:"status"`
 	AppID               string   `json:"app_id"`
 	Name                string   `json:"name"`
+	Revision            string   `json:"revision"` // of the manifest, for the POST
 	Permissions         []string `json:"permissions"`
 	PreviousPermissions []string `json:"previous_permissions"`
 	NewPermissions      []string `json:"new_permissions"`
 }
 
 func newCodeStudioAppPublication(review desktop.AppProjectReview) codeStudioAppPublication {
-	publication := codeStudioAppPublication{Status: "ok", AppID: review.Manifest.ID, Name: review.Manifest.Name,
+	publication := codeStudioAppPublication{Status: "ok", AppID: review.Manifest.ID, Name: review.Manifest.Name, Revision: review.Revision(),
 		Permissions: append([]string{}, review.Manifest.Permissions...), NewPermissions: review.NewPermissions()}
 	if review.Published {
 		publication.PreviousPermissions = append([]string{}, review.PublishedPermissions...)
@@ -220,11 +222,13 @@ func newCodeStudioAppPublication(review desktop.AppProjectReview) codeStudioAppP
 // handlePublishProject is /api/code-studio/projects/publish. POST signs the files of a
 // desktop app as they are now, so that the desktop opens them, and needs the same rights as
 // the installation of an app. GET with ?dir= says beforehand which permissions the app asks
-// for. New ones are published only if the request names them.
+// for. New ones are published only if the request names them, and with a revision only the
+// manifest that GET has shown.
 func (h codeStudioHandlers) handlePublishProject(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		Dir         string   `json:"dir"`
 		Permissions []string `json:"permissions"` // the user has agreed to these
+		Revision    string   `json:"revision"`    // of the manifest the user has seen
 	}
 	review := r.Method == http.MethodGet
 	if review {
@@ -252,7 +256,7 @@ func (h codeStudioHandlers) handlePublishProject(w http.ResponseWriter, r *http.
 			err = codeStudioAppError(err)
 		}
 	} else {
-		app, err = h.publishDesktopApp(r.Context(), svc, hub, id, body.Permissions)
+		app, err = h.publishDesktopApp(r.Context(), svc, hub, id, desktop.AppConsent{Permissions: body.Permissions, Revision: body.Revision})
 	}
 	if err != nil {
 		h.writeProjectError(w, r, err)
@@ -262,7 +266,7 @@ func (h codeStudioHandlers) handlePublishProject(w http.ResponseWriter, r *http.
 	writeJSON(w, newCodeStudioAppPublication(app))
 }
 
-func (h codeStudioHandlers) publishDesktopApp(ctx context.Context, svc *desktop.Service, hub *desktop.Hub, id string, agreed []string) (desktop.AppProjectReview, error) {
+func (h codeStudioHandlers) publishDesktopApp(ctx context.Context, svc *desktop.Service, hub *desktop.Hub, id string, agreed desktop.AppConsent) (desktop.AppProjectReview, error) {
 	app, err := svc.PublishAppProject(ctx, id, agreed, desktop.SourceUser)
 	if err != nil {
 		return app, codeStudioAppError(err)
@@ -280,6 +284,8 @@ func codeStudioAppError(err error) error {
 		return errCodeStudioAppExists
 	case errors.Is(err, desktop.ErrAppPermissions):
 		return errCodeStudioAppPermissions
+	case errors.Is(err, desktop.ErrAppManifest):
+		return errCodeStudioAppManifest
 	case errors.As(err, &project):
 		return codeStudioAppInvalid(project)
 	}

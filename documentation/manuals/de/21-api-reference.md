@@ -4018,8 +4018,8 @@ SSH-Arbeitsbereich braucht ein API-Token Desktop:admin. Jede abgelehnte Anfrage 
 | `GET` | `/api/code-studio/runs/{id}/stream?from=` | Desktop:write | WebSocket: Ausgabe ab einem Byte, Eingabe, Größe, Ende |
 | `POST` | `/api/code-studio/ports/{port}/open` | Desktop:write | Gibt eine abgeschottete Adresse für den Port eines Programms im Arbeitsbereich aus |
 | `POST` | `/api/code-studio/projects` | Desktop:write | Legt ein Projekt aus einer Vorlage an (`{"template", "name", "dir", "git_init"}`) |
-| `GET` | `/api/code-studio/projects/publish?dir=` | Desktop:read | Nennt die Rechte, die eine Desktop-App vor dem Veröffentlichen verlangt |
-| `POST` | `/api/code-studio/projects/publish` | Desktop:admin | Veröffentlicht ein Projekt als Desktop-App (`{"dir", "permissions"}`) |
+| `GET` | `/api/code-studio/projects/publish?dir=` | Desktop:read | Nennt die Rechte, die eine Desktop-App vor dem Veröffentlichen verlangt, und `revision`, den Stand von `manifest.json` |
+| `POST` | `/api/code-studio/projects/publish` | Desktop:admin | Veröffentlicht ein Projekt als Desktop-App (`{"dir", "permissions", "revision"}`); mit einer anderen `revision` antwortet AuraGo `app_manifest_changed` |
 | `POST` | `/api/code-studio/clone` | Desktop:write | Klont ein Repository; die Antwort ist ein Lauf (`{"url", "dir", "branch"}`) |
 | `GET` | `/api/code-studio/history?path=` | Desktop:read | Listet die aufgehobenen Fassungen einer Datei |
 | `GET` | `/api/code-studio/history/{id}` | Desktop:read | Zeigt eine Fassung |

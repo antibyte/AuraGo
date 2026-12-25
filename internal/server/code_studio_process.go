@@ -19,6 +19,10 @@ import (
 // Children inherit it, so ending and port detection find the whole group.
 const codeStudioSessionEnv = "AURAGO_STUDIO_SESSION"
 
+// codeStudioWorkspaceEnv names the workspace that started a program on an SSH host, where
+// two workspaces can share one account.
+const codeStudioWorkspaceEnv = "AURAGO_STUDIO_WORKSPACE"
+
 type codeStudioProcessKind string
 
 const (

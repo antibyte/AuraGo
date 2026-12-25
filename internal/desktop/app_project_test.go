@@ -53,7 +53,7 @@ func TestPublishAppProject(t *testing.T) {
 		return testFindApp(t, bootstrap.InstalledApps, "list").HealthReason
 	}
 	for range 2 { // new, then again
-		published, err := svc.PublishAppProject(ctx, "list", []string{"files:read"}, SourceUser)
+		published, err := svc.PublishAppProject(ctx, "list", AppConsent{Permissions: []string{"files:read"}}, SourceUser)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -76,7 +76,7 @@ func TestPublishAppProject(t *testing.T) {
 
 	refused := func(id, reason, want string) {
 		t.Helper()
-		_, err := svc.PublishAppProject(ctx, id, []string{"files:read"}, SourceUser)
+		_, err := svc.PublishAppProject(ctx, id, AppConsent{Permissions: []string{"files:read"}}, SourceUser)
 		var project *AppProjectError
 		if !errors.As(err, &project) || !strings.Contains(project.Message, want) || !strings.HasSuffix(project.Message, ".") {
 			t.Fatalf("%s: %v, want %q", id, err, want)
@@ -108,7 +108,7 @@ func TestPublishAppProject(t *testing.T) {
 	// What only AuraGo may say about an app is not taken from the project.
 	write(appProjectManifest, `{"id":"list","name":"List","entry":"index.html","builtin":true,"internal":true,"health":"ok",
 		"metadata":{"store_app_id":"x"},"integrity":{"hashes":{"index.html":"sha256:0"}}}`)
-	review, err := svc.PublishAppProject(ctx, "list", nil, SourceUser)
+	review, err := svc.PublishAppProject(ctx, "list", AppConsent{}, SourceUser)
 	published := review.Manifest
 	if err != nil || published.Builtin || published.Internal || published.Metadata != nil || len(published.Integrity.Hashes) != len(files) {
 		t.Fatalf("published %+v, %v", published, err)
@@ -127,14 +127,14 @@ func TestPublishAppProject(t *testing.T) {
 	refused("List", "id_invalid", "lowercase")
 	refused("../list", "id_invalid", "lowercase")
 	for _, id := range []string{"calculator", "wbapp-" + strings.Repeat("0", 32)} {
-		if _, err := svc.PublishAppProject(ctx, id, nil, SourceUser); !errors.Is(err, ErrAppExists) {
+		if _, err := svc.PublishAppProject(ctx, id, AppConsent{}, SourceUser); !errors.Is(err, ErrAppExists) {
 			t.Fatalf("%s: %v", id, err)
 		}
 		if err := svc.CheckNewAppProject(ctx, id); !errors.Is(err, ErrAppExists) {
 			t.Fatalf("%s: %v", id, err)
 		}
 	}
-	if _, err := svc.PublishAppProject(WithReadOnly(ctx), "list", nil, SourceUser); !errors.Is(err, ErrReadOnlyContext) {
+	if _, err := svc.PublishAppProject(WithReadOnly(ctx), "list", AppConsent{}, SourceUser); !errors.Is(err, ErrReadOnlyContext) {
 		t.Fatalf("a reader published: %v", err)
 	}
 	if err := svc.CheckNewAppProject(ctx, "free"); err != nil {
@@ -187,7 +187,7 @@ func TestPublishAppProjectPermissions(t *testing.T) {
 			t.Fatal(err)
 		}
 		check("review", review)
-		published, err := svc.PublishAppProject(ctx, "list", step.agreed, SourceUser)
+		published, err := svc.PublishAppProject(ctx, "list", AppConsent{Permissions: step.agreed}, SourceUser)
 		after, _, findErr := svc.findApp(ctx, "list")
 		if findErr != nil {
 			t.Fatal(findErr)
@@ -208,6 +208,44 @@ func TestPublishAppProjectPermissions(t *testing.T) {
 	}
 }
 
+// The question shows a name, and another program writes the manifest before the answer.
+func TestPublishAppProjectSignsTheManifestThatWasSeen(t *testing.T) {
+	svc := testAppProjectService(t)
+	ctx := context.Background()
+	folder := filepath.Join(svc.Config().WorkspaceDir, "Apps", "list")
+	write := func(name, content string) {
+		t.Helper()
+		if err := errors.Join(os.MkdirAll(folder, 0o755), os.WriteFile(filepath.Join(folder, name), []byte(content), 0o644)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const manifest = `{"id":"list","name":"List","version":"1.0.0","entry":"index.html","permissions":["files:read"]}`
+	write(appProjectManifest, manifest)
+	write("index.html", "the page")
+	write("other.html", "another page")
+	review, err := svc.ReviewAppProject(ctx, "list")
+	if err != nil {
+		t.Fatal(err)
+	}
+	agreed := AppConsent{Permissions: review.NewPermissions(), Revision: review.Revision()}
+	for _, change := range []string{`"name":"List"`, `"version":"1.0.0"`, `"entry":"index.html"`} {
+		name, _, _ := strings.Cut(change, ":")
+		write(appProjectManifest, strings.Replace(manifest, change, name+`:"other.html"`, 1))
+		if _, err := svc.PublishAppProject(ctx, "list", agreed, SourceUser); !errors.Is(err, ErrAppManifest) {
+			t.Errorf("another %s was signed: %v", name, err)
+		}
+	}
+	if _, found, err := svc.findApp(ctx, "list"); found || err != nil {
+		t.Errorf("the desktop has the app: %t, %v", found, err)
+	}
+	// What the page says and how the manifest is laid out may change: nobody has asked about that.
+	write(appProjectManifest, strings.ReplaceAll(manifest, ",", ",\n  "))
+	write("index.html", "the page, saved once more")
+	if _, err := svc.PublishAppProject(ctx, "list", agreed, SourceUser); err != nil {
+		t.Errorf("the manifest that was seen: %v", err)
+	}
+}
+
 func TestPublishAppProjectSignsNoLinks(t *testing.T) {
 	svc := testAppProjectService(t)
 	folder := filepath.Join(svc.Config().WorkspaceDir, "Apps", "list")
@@ -220,14 +258,14 @@ func TestPublishAppProjectSignsNoLinks(t *testing.T) {
 	if err := os.Symlink(outside, filepath.Join(folder, "secret.txt")); err != nil {
 		t.Skipf("NOT CHECKED: this system makes no links: %v", err)
 	}
-	published, err := svc.PublishAppProject(context.Background(), "list", nil, SourceUser)
+	published, err := svc.PublishAppProject(context.Background(), "list", AppConsent{}, SourceUser)
 	if err != nil || len(published.Manifest.Integrity.Hashes) != 1 {
 		t.Fatalf("signed %v, %v", published.Manifest.Integrity, err)
 	}
 	if err := errors.Join(os.Rename(folder, folder+"-real"), os.Symlink(folder+"-real", folder)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.PublishAppProject(context.Background(), "list", nil, SourceUser); err == nil {
+	if _, err := svc.PublishAppProject(context.Background(), "list", AppConsent{}, SourceUser); err == nil {
 		t.Fatal("a linked folder was published")
 	}
 }

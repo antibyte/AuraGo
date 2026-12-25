@@ -124,7 +124,7 @@ func TestCodeStudioPortsOfAContainer(t *testing.T) {
 	if !slices.Equal(got, want) {
 		t.Errorf("ports:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
-	if argv := docker.commands[0]; argv[len(argv)-2] != codeStudioPortsAll {
+	if argv := docker.commands[0]; argv[len(argv)-3] != codeStudioPortsAll {
 		t.Errorf("argv = %q", argv)
 	}
 }
@@ -147,6 +147,8 @@ func TestCodeStudioPortsOfAnSSHHost(t *testing.T) {
 			portsTestRow("127.0.0.1", 9100, 1000, 16),
 			portsTestRow("127.0.0.1", 3000, 0, 17), // a database on 127.0.0.1 ...
 			portsTestRow("::", 3000, 1000, 18),     // ... and the workspace on the same port, IPv6 only
+			portsTestRow("127.0.0.1", 4000, 1000, 19),
+			portsTestRow("127.0.0.1", 4001, 1000, 20),
 			"p 10 - - - postgres", "f 10 10",
 			"p 11 - - in postgres", "f 11 11", // its data folder is in the workspace
 			"p 12 "+run.String()+" - - redis-server", "f 12 12", // started by the user from the studio
@@ -154,6 +156,8 @@ func TestCodeStudioPortsOfAnSSHHost(t *testing.T) {
 			"p 14 "+run.String()+" - - python3", "f 14 14",
 			"p 15 - - in mysqld", "f 15 15",
 			"p 18 - - in node", "f 18 18",
+			"p 19 ~"+run.String()+" - - node", "f 19 19", // of another workspace with the same account
+			"p 20 ~"+run.String()+" - in node", "f 20 20", // the same, in a folder of this one
 		), 0
 	}
 	ports, err := b.ListenPorts(t.Context())
@@ -163,11 +167,14 @@ func TestCodeStudioPortsOfAnSSHHost(t *testing.T) {
 	var got []string
 	for _, p := range ports {
 		got = append(got, fmt.Sprintf("%d %v", p.Port, p.Hosts))
+		if (p.RunID == run.Nonce) != (p.Port == 6379 || p.Port == 8000) {
+			t.Errorf("port %d has the run %q", p.Port, p.RunID)
+		}
 	}
-	if want := []string{"3000 [::1]", "5173 [127.0.0.1]", "6379 [127.0.0.1]", "8000 [127.0.0.1]"}; !slices.Equal(got, want) {
+	if want := []string{"3000 [::1]", "4001 [127.0.0.1]", "5173 [127.0.0.1]", "6379 [127.0.0.1]", "8000 [127.0.0.1]"}; !slices.Equal(got, want) {
 		t.Errorf("offered ports = %q, want %q", got, want)
 	}
-	if last := f.lastExec(); !strings.Contains(last, codeStudioPortsOwn) || !strings.Contains(last, "/srv/app") {
+	if last := f.lastExec(); !strings.Contains(last, codeStudioPortsOwn) || !strings.Contains(last, "/srv/app") || !strings.Contains(last, b.rec.ID) || b.rec.ID == "" {
 		t.Errorf("command = %s", last)
 	}
 	if strings.Contains(codeStudioPortsScript, `\\`) {

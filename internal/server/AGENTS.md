@@ -968,8 +968,9 @@ Server-owned HTTP and cross-component integration contracts.
   one turn and never reach the history. They are checked before anything runs, and each
   goes through `desktopExternalData`. No chat context carries a secret to a model:
   `current_content`, `selected_text` and every attachment are dropped when they show
-  credentials, and the model is told that they were withheld. A new field with user
-  content needs the same. Verify `TestDesktopChatAttachments*` and
+  credentials, and the model is told that they were withheld. Of `output` and `problem`
+  only the values are covered (`codeStudioCoverCredentials`), because the reason of a
+  failure stands beside them. A new field with user content needs one of both. Verify `TestDesktopChatAttachments*` and
   `TestDesktopChatWithholdsSecrets*`.
 - `codeStudioShowsCredentials(path, excerpt)` (`code_studio_credentials.go`) is the one
   question for whatever the page sends or Git compares: chat context, AI routes and
@@ -1161,7 +1162,9 @@ Server-owned HTTP and cross-component integration contracts.
   workspace; a database server is never offered for its folder alone. Language
   servers, tunnels and debug adapters stay internal: the script knows Delve and
   debugpy by their command line, and of a debugged program every loopback port from
-  32768 up counts as the inspector of Node. A port has `run_id`, `debug_session` or
+  32768 up counts as the inspector of Node. Two workspaces can share one account of a
+  host: a program carries its workspace in `AURAGO_STUDIO_WORKSPACE`, and the program of
+  another one counts only when its folder is inside, and then without `run_id`. A port has `run_id`, `debug_session` or
   neither. `debug_session` is the ID of the session that started the program, for
   its own login only (`codeStudioDAPSessions.byTag`): whoever knows it can take the
   place of the session after its end. `DialPort`
@@ -1281,10 +1284,13 @@ Server-owned HTTP and cross-component integration contracts.
   workspace and then published. `POST projects/publish` signs the page again
   after a change. Both need the scope `admin` like every installation of an app,
   because they sign what is in the folder. `GET projects/publish?dir=` answers with
-  the permissions in the manifest, those of the published version and the new ones.
-  New ones need the consent of the user: `POST` refuses them with
-  `app_permissions_new` unless its `permissions` name them. Verify
-  `TestCodeStudioProjectPublish*`.
+  the permissions in the manifest, those of the published version, the new ones and
+  `revision`, which stands for the manifest as it was read. New permissions need the
+  consent of the user: `POST` refuses them with `app_permissions_new` unless its
+  `permissions` name them. With `revision` it refuses any other manifest with
+  `app_manifest_changed`, so nobody signs a name or a start page that was swapped
+  behind the question. The files of the page are signed as they are at that moment.
+  Verify `TestCodeStudioProjectPublish*`.
   Its page loads `style.css` and the scripts by relative names. The sandboxed frame
   has no session: the ticket in its address opens what was published and nothing else
   (`desktop_app_ticket.go`). Verify `TestDesktopAppPassesItsTests` and

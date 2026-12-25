@@ -26,23 +26,30 @@ func TestCodeStudioProjectPublishPermissions(t *testing.T) {
 		p.h.handlePublishProject(rec, httptest.NewRequest(http.MethodGet, "/api/code-studio/projects/publish?dir="+url.QueryEscape(dir), nil))
 		return rec.Code, strings.TrimSpace(rec.Body.String())
 	}
+	seen := "" // the revision that goes along with the request
 	publish := func(status int, permissions ...string) string {
 		t.Helper()
-		answer := p.post(t, p.h.handlePublishProject, map[string]any{"dir": "/workspace/Apps/list", "permissions": permissions}, status)
+		answer := p.post(t, p.h.handlePublishProject, map[string]any{"dir": "/workspace/Apps/list", "permissions": permissions, "revision": seen}, status)
 		text, err := json.Marshal(answer)
 		if err != nil {
 			t.Fatal(err)
 		}
 		return string(text)
 	}
+	revision := "" // of the last good answer
 	want := func(got, permissions, previous, added string) {
 		t.Helper()
-		var parsed any
+		var parsed map[string]any
 		text := fmt.Sprintf(`{"status":"ok","app_id":"list","name":"My list","permissions":%s,"previous_permissions":%s,"new_permissions":%s}`, permissions, previous, added)
 		if err := json.Unmarshal([]byte(got), &parsed); err != nil {
 			t.Fatalf("%s: %v", got, err)
 		}
+		if revision, _ = parsed["revision"].(string); len(revision) != 64 {
+			t.Fatalf("the answer names no revision: %s", got)
+		}
+		delete(parsed, "revision")
 		sorted, _ := json.Marshal(parsed)
+		parsed = nil
 		if err := json.Unmarshal([]byte(text), &parsed); err != nil {
 			t.Fatal(err)
 		}
@@ -78,6 +85,20 @@ func TestCodeStudioProjectPublishPermissions(t *testing.T) {
 	want(publish(http.StatusOK, "files:write", "notifications"), `["files:read","files:write","notifications"]`, `["files:read"]`, `["files:write","notifications"]`)
 	app(``)
 	want(publish(http.StatusOK), `[]`, `["files:read","files:write","notifications"]`, `[]`)
+
+	// Another name under the same rights is not what the user has looked at.
+	review(`[]`, `[]`, `[]`)
+	seen = revision
+	p.write(t, "Apps/list/manifest.json", `{"id":"list","name":"Your bank","entry":"index.html","permissions":[]}`)
+	if answer := publish(http.StatusConflict); !strings.Contains(answer, `"app_manifest_changed"`) {
+		t.Fatalf("a manifest that nobody saw: %s", answer)
+	}
+	app(`"notifications"`)
+	if answer := publish(http.StatusConflict); !strings.Contains(answer, `"app_permissions_new"`) {
+		t.Fatalf("new rights are told first: %s", answer)
+	}
+	app(``)
+	want(publish(http.StatusOK), `[]`, `[]`, `[]`)
 
 	for dir, code := range map[string]string{"": "invalid_path", "projects/list": "invalid_path", "Apps/nothing": "app_invalid", "Apps/calculator": "app_exists"} {
 		if status, answer := ask(dir); status < 400 || !strings.Contains(answer, `"`+code+`"`) {
@@ -132,7 +153,7 @@ func TestCodeStudioTemplatePermissions(t *testing.T) {
 	p := newProjectTest(t, false)
 	p.write(t, "Apps/list/index.html", "<p>page</p>")
 	p.write(t, "Apps/list/manifest.json", `{"id":"list","name":"List","entry":"index.html","permissions":["files:read","notifications"]}`)
-	_, err = p.h.publishDesktopApp(t.Context(), p.DesktopService, desktop.NewHub(1), "list", agreed)
+	_, err = p.h.publishDesktopApp(t.Context(), p.DesktopService, desktop.NewHub(1), "list", desktop.AppConsent{Permissions: agreed})
 	if coded, ok := err.(*codeStudioRemoteError); !ok || coded.Code != "app_permissions_new" {
 		t.Fatalf("published a changed manifest: %v", err)
 	}

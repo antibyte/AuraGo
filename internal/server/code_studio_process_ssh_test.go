@@ -34,10 +34,10 @@ func newSSHProcessTest(t *testing.T, status string) (*codeStudioSSHFixture, *cod
 	b, _ := newCodeStudioTestSSHBackend(t, f, "/srv/app")
 	f.launch = func(cmd, modes string, ch ssh.Channel) {
 		_, args, _ := strings.Cut(cmd, "'aurago-run' ")
-		fields := strings.Split(args, "' '") // tag, env or -, nonce, folder, argv...
+		fields := strings.Split(args, "' '") // tag, workspace, env or -, nonce, folder, argv...
 		tag := strings.Trim(fields[0], "'")
-		p := &sshTestProgram{Channel: ch, cmd: cmd, modes: modes, nonce: fields[2]}
-		if fields[1] == "env" {
+		p := &sshTestProgram{Channel: ch, cmd: cmd, modes: modes, nonce: fields[3]}
+		if fields[2] == "env" {
 			// One reader for the whole life would take the input of the program.
 			var line strings.Builder
 			for one := make([]byte, 1); ; {

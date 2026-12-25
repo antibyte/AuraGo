@@ -75,7 +75,10 @@ func TestCodeStudioPortsScript(t *testing.T) {
 	}
 	run := portsTestTag(t, codeStudioProcessRun)
 	const secret = "s3cr3t-value"
-	tagged, taggedPID := portsTestListener(t, "127.0.0.1", "/", codeStudioSessionEnv+"="+run.String(), "ZZZ_SECRET="+secret, "AURAGO_STUDIO_SESSION_KEY="+secret)
+	const workspace = "ws-0123"
+	other, _ := portsTestListener(t, "127.0.0.1", "/", codeStudioSessionEnv+"="+run.String(), codeStudioWorkspaceEnv+"="+workspace+"4")
+	nobody, _ := portsTestListener(t, "127.0.0.1", "/", codeStudioSessionEnv+"="+run.String())
+	tagged, taggedPID := portsTestListener(t, "127.0.0.1", "/", codeStudioSessionEnv+"="+run.String(), codeStudioWorkspaceEnv+"="+workspace, "ZZZ_SECRET="+secret, "AURAGO_STUDIO_SESSION_KEY="+secret)
 	below, belowPID := portsTestListener(t, "0.0.0.0", inside, "SECRET="+secret)
 	at, _ := portsTestListener(t, "127.0.0.1", root, "SECRET="+secret)
 	beside, besidePID := portsTestListener(t, "127.0.0.1", root+"-other", "SECRET="+secret)
@@ -90,7 +93,7 @@ func TestCodeStudioPortsScript(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			detect := func(mode, root string) (string, []codeStudioListener, int) {
 				t.Helper()
-				argv := append(append([]string{}, shell[1:]...), codeStudioPortsCommand(mode, root)[1:]...)
+				argv := append(append([]string{}, shell[1:]...), codeStudioPortsCommand(mode, root, workspace)[1:]...)
 				output, err := exec.Command(shell[0], argv...).Output()
 				if err != nil {
 					t.Fatal(err)
@@ -120,6 +123,9 @@ func TestCodeStudioPortsScript(t *testing.T) {
 			if p := find(ports, tagged); p == nil || p.RunID != run.Nonce || p.PID != taggedPID || !strings.HasPrefix(p.Process, "python3") || p.Internal {
 				t.Errorf("the tagged listener = %+v, want pid %d", p, taggedPID)
 			}
+			if find(ports, other) != nil || find(ports, nobody) != nil {
+				t.Error("a program that another workspace has started is offered")
+			}
 			if p := find(ports, below); p == nil || p.PID != belowPID || p.RunID != "" || !slices.Equal(p.Addresses, []string{"0.0.0.0"}) || !slices.Equal(p.Hosts, []string{"127.0.0.1"}) {
 				t.Errorf("the listener in the workspace = %+v, want pid %d", p, belowPID)
 			}
@@ -146,6 +152,9 @@ func TestCodeStudioPortsScript(t *testing.T) {
 			all := codeStudioPortsOf(listeners, func(codeStudioListener) bool { return true })
 			if p := find(all, beside); p == nil || p.PID != besidePID {
 				t.Errorf("mode all: %+v, want pid %d", p, besidePID)
+			}
+			if p := find(all, nobody); p == nil || p.RunID != run.Nonce {
+				t.Errorf("mode all: a run is %+v", p)
 			}
 		})
 	}
@@ -187,7 +196,7 @@ sys.stdin.read()`
 	}
 	for name, shell := range scriptTestShells(t) {
 		t.Run(name, func(t *testing.T) {
-			argv := append(append([]string{}, shell[1:]...), codeStudioPortsCommand(codeStudioPortsOwn, folder)[1:]...)
+			argv := append(append([]string{}, shell[1:]...), codeStudioPortsCommand(codeStudioPortsOwn, folder, "")[1:]...)
 			output, err := exec.Command(shell[0], argv...).Output()
 			if err != nil {
 				t.Fatal(err)

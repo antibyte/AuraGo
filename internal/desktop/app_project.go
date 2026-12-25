@@ -2,6 +2,8 @@ package desktop
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -42,6 +44,17 @@ var ErrAppExists = errors.New("the desktop already has an app or a folder with t
 
 // ErrAppPermissions refuses an app that asks for more than its user has agreed to.
 var ErrAppPermissions = errors.New("the app asks for permissions that nobody has agreed to")
+
+// ErrAppManifest refuses an app whose manifest is not the one that its user has seen.
+var ErrAppManifest = errors.New("the manifest of the app has changed since the user has seen it")
+
+// AppConsent is what a user has agreed to: the permissions, and with a Revision only the
+// manifest that a review with this one has shown. The files of the page are signed as they
+// are when the app is published.
+type AppConsent struct {
+	Permissions []string
+	Revision    string
+}
 
 // errAppRegistered means that the desktop got another version of an app while its project was read.
 var errAppRegistered = errors.New("the app was changed at the same time")
@@ -119,6 +132,18 @@ type AppProjectReview struct {
 	PublishedPermissions []string
 }
 
+// Revision changes with everything that the manifest says. "" would fit no consent.
+func (r AppProjectReview) Revision() string { return appManifestRevision(r.Manifest) }
+
+func appManifestRevision(manifest AppManifest) string {
+	data, err := json.Marshal(manifest)
+	if err != nil {
+		return ""
+	}
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:])
+}
+
 // NewPermissions are those that the published version does not have.
 func (r AppProjectReview) NewPermissions() []string {
 	added := []string{}
@@ -167,7 +192,7 @@ func (s *Service) publishedApp(ctx context.Context, id string) (AppManifest, boo
 // desktop or updates it. Only call it when the user asks for it: the signature stands for
 // the consent to run this code. Programs can change the manifest at any time, so new
 // permissions have to be among those that the user has agreed to.
-func (s *Service) PublishAppProject(ctx context.Context, id string, agreed []string, source string) (AppProjectReview, error) {
+func (s *Service) PublishAppProject(ctx context.Context, id string, agreed AppConsent, source string) (AppProjectReview, error) {
 	if err := s.ensureReady(ctx); err != nil {
 		return AppProjectReview{}, err
 	}
@@ -210,7 +235,7 @@ type appProject struct {
 // readAppProject reads all that is signed later through one handle of the folder, so that
 // nothing outside can take its place. The caller must not hold desktopMutationMu: programs in
 // the workspace decide what there is to read.
-func (s *Service) readAppProject(ctx context.Context, id string, agreed []string) (appProject, error) {
+func (s *Service) readAppProject(ctx context.Context, id string, agreed AppConsent) (appProject, error) {
 	published, found, err := s.publishedApp(ctx, id) // before anything of the project
 	if err != nil {
 		return appProject{}, err
@@ -225,9 +250,12 @@ func (s *Service) readAppProject(ctx context.Context, id string, agreed []string
 		return appProject{}, err
 	}
 	for _, permission := range newAppProjectReview(project.manifest, published, found).NewPermissions() {
-		if !slices.Contains(agreed, permission) {
+		if !slices.Contains(agreed.Permissions, permission) {
 			return appProject{}, ErrAppPermissions
 		}
+	}
+	if agreed.Revision != "" && agreed.Revision != appManifestRevision(project.manifest) {
+		return appProject{}, ErrAppManifest
 	}
 	limits := appProjectMax
 	if configured := int64(s.Config().MaxFileSizeMB) << 20; configured > 0 {

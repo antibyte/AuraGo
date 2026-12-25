@@ -19,12 +19,12 @@ import (
 // child that keeps the output open would hide that the program has ended.
 
 // codeStudioRemoteLaunchScript prepares the environment of codeStudioLaunchScript: $1 is
-// the tag, $2 says whether variables follow on stdin, up to a line with the tag. They do
-// not travel in the command line, which other users of the host can read. A terminal is
-// opened raw for them and gets its normal modes back here.
+// the tag, $2 the ID of the workspace. $3 says whether variables follow on stdin, up to a
+// line with the tag. They do not travel in the command line, which other users of the host
+// can read. A terminal is opened raw for them and gets its normal modes back here.
 const codeStudioRemoteLaunchScript = codeStudioRemoteLSPPath + `
-export GOTOOLCHAIN=local TERM=xterm-256color ` + codeStudioSessionEnv + `="$1"
-if [ "$2" = env ]; then
+export GOTOOLCHAIN=local TERM=xterm-256color ` + codeStudioSessionEnv + `="$1" ` + codeStudioWorkspaceEnv + `="$2"
+if [ "$3" = env ]; then
   _ag_v= _ag_l=
   while [ "$_ag_l" != "$1" ]; do
     _ag_v="$_ag_v$_ag_l
@@ -35,7 +35,7 @@ if [ "$2" = env ]; then
   unset _ag_v _ag_l
   [ -t 0 ] && stty echo icanon isig icrnl ixon iexten 2>/dev/null
 fi
-shift 2
+shift 3
 ` + codeStudioLaunchScript
 
 var _ codeStudioProcessBackend = (*codeStudioSSHBackend)(nil)
@@ -59,7 +59,7 @@ func (b *codeStudioSSHBackend) StartManaged(ctx context.Context, spec codeStudio
 		if err != nil {
 			return err
 		}
-		process, err = startCodeStudioSSHProcess(ctx, c, release, folder, tag, spec)
+		process, err = startCodeStudioSSHProcess(ctx, c, release, b.rec.ID, folder, tag, spec)
 		opened = !codeStudioSSHRetrySessionOpen(err)
 		return err
 	})
@@ -134,7 +134,7 @@ type codeStudioSSHChannel struct {
 
 // startCodeStudioSSHProcess opens the channel and waits until the program runs. It owns
 // release from here on.
-func startCodeStudioSSHProcess(ctx context.Context, c *codeStudioSSHConn, release func(), folder string, tag codeStudioProcessTag, spec codeStudioProcessSpec) (*codeStudioSSHManaged, error) {
+func startCodeStudioSSHProcess(ctx context.Context, c *codeStudioSSHConn, release func(), workspace, folder string, tag codeStudioProcessTag, spec codeStudioProcessSpec) (*codeStudioSSHManaged, error) {
 	manage := func(channel codeStudioSSHChannel, release func()) *codeStudioSSHManaged {
 		p := &codeStudioSSHManaged{channel: channel, conn: c, tty: spec.TTY, release: release, ended: make(chan struct{}), gone: make(chan struct{})}
 		go p.watch(channel.requests)
@@ -149,7 +149,7 @@ func startCodeStudioSSHProcess(ctx context.Context, c *codeStudioSSHConn, releas
 		return nil, codeStudioSSHSessionOpenError{err}
 	}
 	p := manage(channel, release)
-	if err := p.launch(ctx, folder, tag, spec); err != nil {
+	if err := p.launch(ctx, workspace, folder, tag, spec); err != nil {
 		_ = p.Close()
 		if errors.Is(err, errCodeStudioSSHSilent) { // the program may run all the same
 			err = &codeStudioRemoteError{Status: http.StatusGatewayTimeout, Code: codeStudioCodeConnectionLost, Message: err.Error(), Err: err}
@@ -159,7 +159,7 @@ func startCodeStudioSSHProcess(ctx context.Context, c *codeStudioSSHConn, releas
 	return p, nil
 }
 
-func (p *codeStudioSSHManaged) launch(ctx context.Context, folder string, tag codeStudioProcessTag, spec codeStudioProcessSpec) error {
+func (p *codeStudioSSHManaged) launch(ctx context.Context, workspace, folder string, tag codeStudioProcessTag, spec codeStudioProcessSpec) error {
 	if spec.TTY {
 		if err := p.request(ctx, "pty-req", codeStudioSSHPtyRequest(spec), "The SSH server does not allow a terminal."); err != nil {
 			return err
@@ -170,7 +170,7 @@ func (p *codeStudioSSHManaged) launch(ctx context.Context, folder string, tag co
 	if len(spec.Env) > 0 {
 		source = "env"
 	}
-	argv := append([]string{"sh", "-c", codeStudioRemoteLaunchScript, "aurago-run", tag.String(), source, tag.Nonce, folder}, spec.Argv...)
+	argv := append([]string{"sh", "-c", codeStudioRemoteLaunchScript, "aurago-run", tag.String(), workspace, source, tag.Nonce, folder}, spec.Argv...)
 	// exec: the login shell, whose command line this is, does not stay behind.
 	command := ssh.Marshal(struct{ Command string }{"exec " + codeStudioShellJoin(argv)})
 	if err := p.request(ctx, "exec", command, "The SSH server does not allow programs to be started."); err != nil {

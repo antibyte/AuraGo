@@ -35,7 +35,8 @@ type desktopChatAttachment struct {
 	Label string `json:"label,omitempty"`
 	Text  string `json:"text,omitempty"`
 
-	withheld bool // the text was taken out by withoutSecrets
+	// By withoutSecrets: the text was taken out, or values in it have been covered.
+	withheld, covered bool
 }
 
 // checkDesktopChat refuses a turn before anything of it runs and brings its attachments
@@ -88,6 +89,10 @@ func (chat desktopChatContext) withoutSecrets() desktopChatContext {
 		a := &chat.Attachments[i]
 		if codeStudioShowsCredentials(a.Path, a.Text) || a.Kind == "diff" && desktopDiffShowsSecrets(a.Path, a.Text) {
 			a.Text, a.withheld = "", true
+		}
+		// What a program prints is no place to edit, so nobody has to put these back.
+		if a.Kind == "output" || a.Kind == "problem" {
+			a.Text, a.covered = codeStudioCoverCredentials(a.Text)
 		}
 		if codeStudioShowsCredentials("", a.Label) {
 			a.Label, a.withheld = "", true
@@ -145,6 +150,9 @@ func desktopAttachmentsPrompt(attachments []desktopChatAttachment) string {
 		fmt.Fprintf(&b, "\nAttachment %d:\n%s", i+1, desktopExternalData("desktop_attachment", data.String(), 0))
 		if a.withheld {
 			b.WriteString("\nThe content of this attachment was withheld because it can hold secrets.")
+		}
+		if a.covered {
+			b.WriteString("\n" + codeStudioCovered + " stands for a value in this attachment that can be a credential.")
 		}
 	}
 	return b.String()

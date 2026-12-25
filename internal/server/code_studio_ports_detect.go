@@ -32,7 +32,8 @@ const (
 //	p <pid> <studio tag or -> <lsp, dbg or -> <in or -> <name>
 //	f <pid> <inode>
 //
-// $1 is the mode, $2 the folder of the workspace. Only the tag is read from the
+// $1 is the mode, $2 the folder of the workspace, $3 its ID. A "~" in front of the tag means
+// that no program of this workspace has it. Only the tag and that ID are read from the
 // environment of a process and only whether its folder is inside the workspace is
 // printed, because both can hold secrets. "dbg" is the debugger itself, which its command line
 // tells from the program with the same tag. "ls -n" asks no user database. A process whose
@@ -42,7 +43,7 @@ const codeStudioPortsScript = `exec 2>/dev/null
 LC_ALL=C
 export LC_ALL
 [ -r /proc/net/tcp ] || { echo '[aurago-ports unsupported]'; exit 0; }
-mode=$1 me=$(id -u) root=
+mode=$1 home=$3 me=$(id -u) root=
 [ "$mode" = own ] && root=$(cd "$2" && pwd -P)
 [ "$root" = / ] && root=
 rows=$(grep -h ':0000 0A ' /proc/net/tcp /proc/net/tcp6)
@@ -59,10 +60,11 @@ for row in $rows; do
 done
 unset IFS
 about() {
-  tag=- role=- inside=- name=
-  for v in $(tr '\000' '\n' <"/proc/$1/environ" | grep -e '^AURAGO_STUDIO_SESSION=' -e '^AURAGO_LSP_SESSION=' | cut -c 1-91); do
+  tag=- role=- inside=- from= name=
+  for v in $(tr '\000' '\n' <"/proc/$1/environ" | grep -e '^AURAGO_STUDIO_SESSION=' -e '^AURAGO_STUDIO_WORKSPACE=' -e '^AURAGO_LSP_SESSION=' | cut -c 1-91); do
     case $v in
       AURAGO_STUDIO_SESSION=?*) tag=${v#*=} ;;
+      AURAGO_STUDIO_WORKSPACE=*) from=${v#*=} ;;
       AURAGO_LSP_SESSION=*) role=lsp ;;
     esac
   done
@@ -71,6 +73,7 @@ about() {
       *'dlv dap --listen='* | *'/debugpy/adapter '*) role=dbg ;;
     esac ;;
   esac
+  [ "$mode" = all ] || [ "$tag" = - ] || [ "$from" = "$home" ] || tag="~$tag"
   if [ -n "$root" ]; then
     case $(cd "/proc/$1/cwd" && pwd -P)/ in "$root"/*) inside=in ;; esac
   fi
@@ -98,8 +101,8 @@ if [ -n "$wanted" ]; then
 fi
 echo '[aurago-ports end]'`
 
-func codeStudioPortsCommand(mode, root string) []string {
-	return []string{"/bin/sh", "-c", codeStudioPortsScript, "aurago-ports", mode, root}
+func codeStudioPortsCommand(mode, root, workspace string) []string {
+	return []string{"/bin/sh", "-c", codeStudioPortsScript, "aurago-ports", mode, root, workspace}
 }
 
 // codeStudioListener is one listening socket with the process that is offered for it.
@@ -114,6 +117,7 @@ type codeStudioListener struct {
 type codeStudioPortOwner struct {
 	pid      int
 	tag      string // raw
+	foreign  bool   // the tag is one of another workspace, or nobody knows of which
 	lsp      bool
 	debugger bool // Delve or the adapter of debugpy, not what they debug
 	inside   bool // its folder is in the workspace
@@ -124,7 +128,7 @@ var errCodeStudioPortsUnsupported = &codeStudioRemoteError{Status: http.StatusCo
 	Message: "Ports can only be found on Linux hosts."}
 
 func (b *codeStudioLocalBackend) ListenPorts(ctx context.Context) ([]codeStudioPort, error) {
-	result, err := b.h.docker.Exec(ctx, b.containerID, codeStudioPortsCommand(codeStudioPortsAll, codeStudioWorkspaceRoot), codeStudioPortsTimeout)
+	result, err := b.h.docker.Exec(ctx, b.containerID, codeStudioPortsCommand(codeStudioPortsAll, codeStudioWorkspaceRoot, codeStudioLocalWorkspaceID), codeStudioPortsTimeout)
 	if err != nil {
 		return nil, fmt.Errorf("list the ports of the workspace: %w", err)
 	}
@@ -139,7 +143,7 @@ func (b *codeStudioSSHBackend) ListenPorts(ctx context.Context) ([]codeStudioPor
 	ctx, cancel := context.WithTimeout(ctx, codeStudioPortsTimeout)
 	defer cancel()
 	output := newCodeStudioCappedBuffer(codeStudioPortsOutput)
-	if _, err := b.run(ctx, "exec "+codeStudioShellJoin(codeStudioPortsCommand(codeStudioPortsOwn, b.root)), nil, output, io.Discard, nil); err != nil {
+	if _, err := b.run(ctx, "exec "+codeStudioShellJoin(codeStudioPortsCommand(codeStudioPortsOwn, b.root, b.rec.ID)), nil, output, io.Discard, nil); err != nil {
 		return nil, fmt.Errorf("list the ports of the workspace: %w", err)
 	}
 	listeners, uid, err := parseCodeStudioListeners(output.String())
@@ -173,7 +177,8 @@ func parseCodeStudioListeners(output string) (listeners []codeStudioListener, ui
 			fields := strings.SplitN(rest, " ", 5)
 			if len(fields) == 5 {
 				pid, _ := strconv.Atoi(fields[0])
-				owners[fields[0]] = &codeStudioPortOwner{pid: pid, tag: strings.TrimPrefix(fields[1], "-"),
+				tag, foreign := strings.CutPrefix(fields[1], "~")
+				owners[fields[0]] = &codeStudioPortOwner{pid: pid, tag: strings.TrimPrefix(tag, "-"), foreign: foreign,
 					lsp: fields[2] == "lsp", debugger: fields[2] == "dbg", inside: fields[3] == "in", name: codeStudioProcessName(fields[4])}
 			}
 		case "f":
@@ -249,9 +254,10 @@ func compareCodeStudioPortOwners(a, b *codeStudioPortOwner) int {
 	return cmp.Or(cmp.Compare(rank(a), rank(b)), cmp.Compare(a.pid, b.pid))
 }
 
-// runID is the run of this server process that started o. Runs of an earlier one are gone.
+// runID is the run of this workspace and this server process that started o. Runs of an
+// earlier process are gone.
 func (o *codeStudioPortOwner) runID() string {
-	if tag, ok := parseCodeStudioProcessTag(o.tag); ok && tag.Kind == codeStudioProcessRun && tag.ThisBoot() {
+	if tag, ok := parseCodeStudioProcessTag(o.tag); ok && !o.foreign && tag.Kind == codeStudioProcessRun && tag.ThisBoot() {
 		return tag.Nonce
 	}
 	return ""
@@ -262,13 +268,13 @@ func (o *codeStudioPortOwner) runID() string {
 var codeStudioDatabaseNames = []string{"postgres", "postmaster", "mysqld", "mariadbd", "mongod", "mongos", "redis-server",
 	"valkey-server", "memcached", "influxd", "clickhouse-serv", "clickhouse", "cockroach", "etcd", "beam.smp", "slapd", "qdrant"}
 
-// belongsToWorkspace is the rule for SSH hosts: the studio started the process, or it
-// runs in a folder of the workspace.
+// belongsToWorkspace is the rule for SSH hosts: the workspace started the process, or it
+// runs in a folder of the workspace. Language servers are never offered, whoever has them.
 func (o *codeStudioPortOwner) belongsToWorkspace() bool {
 	if o == nil {
 		return false
 	}
-	if _, ok := parseCodeStudioProcessTag(o.tag); ok || o.lsp {
+	if _, ok := parseCodeStudioProcessTag(o.tag); ok && !o.foreign || o.lsp {
 		return true
 	}
 	return o.inside && !slices.Contains(codeStudioDatabaseNames, o.name)

@@ -90,6 +90,22 @@ func codeStudioCredentialSpans(text string) []codeStudioCredentialSpan {
 	return apart
 }
 
+const codeStudioCovered = "[hidden]"
+
+// codeStudioCoverCredentials is for text that no model has to give back.
+func codeStudioCoverCredentials(text string) (string, bool) {
+	var out strings.Builder
+	done, covered := 0, false
+	for _, span := range codeStudioCredentialSpans(text) {
+		if text[span.from:span.to] == codeStudioCovered {
+			continue
+		}
+		out.WriteString(text[done:span.from] + codeStudioCovered)
+		done, covered = span.to, true
+	}
+	return out.String() + text[done:], covered
+}
+
 func (m *codeStudioAIMask) name(value string) string {
 	n := slices.Index(m.values, value) + 1
 	if n == 0 {

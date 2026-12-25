@@ -4034,8 +4034,8 @@ Desktop:admin for an SSH workspace. Every refused request returns `{"error", "co
 | `GET` | `/api/code-studio/runs/{id}/stream?from=` | Desktop:write | WebSocket: output from a byte on, input, size, end |
 | `POST` | `/api/code-studio/ports/{port}/open` | Desktop:write | Issues an isolated address for the port of a program of the workspace |
 | `POST` | `/api/code-studio/projects` | Desktop:write | Creates a project from a template (`{"template", "name", "dir", "git_init"}`) |
-| `GET` | `/api/code-studio/projects/publish?dir=` | Desktop:read | Names the permissions that a desktop app asks for before it is published |
-| `POST` | `/api/code-studio/projects/publish` | Desktop:admin | Publishes a project as a desktop app (`{"dir", "permissions"}`) |
+| `GET` | `/api/code-studio/projects/publish?dir=` | Desktop:read | Names the permissions that a desktop app asks for before it is published, and `revision`, the state of `manifest.json` |
+| `POST` | `/api/code-studio/projects/publish` | Desktop:admin | Publishes a project as a desktop app (`{"dir", "permissions", "revision"}`); with another `revision` AuraGo answers `app_manifest_changed` |
 | `POST` | `/api/code-studio/clone` | Desktop:write | Clones a repository; the answer is a run (`{"url", "dir", "branch"}`) |
 | `GET` | `/api/code-studio/history?path=` | Desktop:read | Lists the kept versions of a file |
 | `GET` | `/api/code-studio/history/{id}` | Desktop:read | Shows a version |

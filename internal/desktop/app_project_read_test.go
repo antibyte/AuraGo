@@ -70,7 +70,7 @@ func TestAppProjectManifestSize(t *testing.T) {
 		if _, err := svc.ReviewAppProject(ctx, "list"); err == nil {
 			t.Error("a huge manifest was accepted")
 		}
-		if _, err := svc.PublishAppProject(ctx, "list", nil, SourceUser); err == nil {
+		if _, err := svc.PublishAppProject(ctx, "list", AppConsent{}, SourceUser); err == nil {
 			t.Error("a huge manifest was published")
 		}
 	})
@@ -117,7 +117,7 @@ func TestPublishAppProjectReadsWithoutTheLock(t *testing.T) {
 		t.Helper()
 		done := make(chan error, 1)
 		go func() {
-			_, err := svc.PublishAppProject(context.Background(), "list", nil, SourceUser)
+			_, err := svc.PublishAppProject(context.Background(), "list", AppConsent{}, SourceUser)
 			done <- err
 		}()
 		select {
@@ -148,7 +148,7 @@ func TestPublishAppProjectKeepsNewerVersion(t *testing.T) {
 	}
 	read := func() appProject {
 		t.Helper()
-		project, err := svc.readAppProject(ctx, "list", []string{"files:read"})
+		project, err := svc.readAppProject(ctx, "list", AppConsent{Permissions: []string{"files:read"}})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -169,7 +169,7 @@ func TestPublishAppProjectKeepsNewerVersion(t *testing.T) {
 
 	old := read()
 	writeAppFiles(t, folder, map[string]string{appProjectManifest: `{"id":"list","name":"List","entry":"index.html","permissions":["files:read"]}`})
-	if _, err := svc.PublishAppProject(ctx, "list", []string{"files:read"}, SourceUser); err != nil {
+	if _, err := svc.PublishAppProject(ctx, "list", AppConsent{Permissions: []string{"files:read"}}, SourceUser); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := svc.registerAppProject(ctx, old, SourceUser); !errors.Is(err, errAppRegistered) {
@@ -199,7 +199,7 @@ func TestAppProjectStaysInItsFolder(t *testing.T) {
 		t.Skipf("NOT CHECKED: this system makes no links: %v", err)
 	}
 	ctx := context.Background()
-	want, err := svc.readAppProject(ctx, "list", nil)
+	want, err := svc.readAppProject(ctx, "list", AppConsent{})
 	if err != nil || len(want.hashes) != 2 {
 		t.Fatalf("signs %v, %v", want.hashes, err)
 	}
@@ -247,7 +247,7 @@ func TestAppProjectStaysInItsFolder(t *testing.T) {
 func TestIntegrityOfHugeFiles(t *testing.T) {
 	svc, folder := testAppProject(t, map[string]string{"app.js": "script"})
 	ctx := context.Background()
-	if _, err := svc.PublishAppProject(ctx, "list", nil, SourceUser); err != nil {
+	if _, err := svc.PublishAppProject(ctx, "list", AppConsent{}, SourceUser); err != nil {
 		t.Fatal(err)
 	}
 	verify := func(file, want string) {
@@ -278,7 +278,7 @@ func TestSignedBigFile(t *testing.T) {
 	folder := filepath.Join(svc.Config().WorkspaceDir, "Apps", "films")
 	film := strings.Repeat("film", integrityReadAtOnce/4+1)
 	writeAppFiles(t, folder, map[string]string{"index.html": "page", "film.bin": film, appProjectManifest: `{"id":"films","name":"Films","entry":"index.html"}`})
-	if _, err := svc.PublishAppProject(ctx, "films", nil, SourceUser); err != nil {
+	if _, err := svc.PublishAppProject(ctx, "films", AppConsent{}, SourceUser); err != nil {
 		t.Fatal(err)
 	}
 	read := func() ([]byte, string) {

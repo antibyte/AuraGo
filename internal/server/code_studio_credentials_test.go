@@ -58,3 +58,25 @@ func TestCodeStudioComposerLoginReachesNoModel(t *testing.T) {
 		})
 	}
 }
+
+// What a program has printed goes to the model without the values that a name gives away. The
+// rest stays: the reason of the failure stands there.
+func TestDesktopChatCoversPrintedCredentials(t *testing.T) {
+	const printed = "cannot connect\nDB_PASSWORD=sunflower-field\nclient_secret: 'violet-7-meadow'\n[hidden]\n"
+	chat := desktopChatContext{Attachments: []desktopChatAttachment{{Kind: "output", Text: printed}, {Kind: "problem", Text: printed}, {Kind: "range", Path: "/workspace/a.sh", Text: printed}}}
+	sent := chat.withoutSecrets().Attachments
+	for i, a := range sent[:2] {
+		if a.Text != "cannot connect\nDB_PASSWORD=[hidden]\nclient_secret: '[hidden]'\n[hidden]\n" || !a.covered || a.withheld {
+			t.Errorf("attachment %d: %+v", i, a)
+		}
+	}
+	if sent[2].Text != printed || chat.Attachments[0].Text != printed {
+		t.Error("the lines of a file, which the agent is to change, or the message itself were changed")
+	}
+	if prompt := desktopAttachmentsPrompt(sent[:1]); strings.Contains(prompt, "sunflower") || !strings.Contains(prompt, "[hidden] stands for a value") {
+		t.Errorf("prompt = %s", prompt)
+	}
+	if text, covered := codeStudioCoverCredentials("exit status 1"); covered || text != "exit status 1" {
+		t.Errorf("%q, %t", text, covered)
+	}
+}

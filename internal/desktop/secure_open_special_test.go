@@ -100,7 +100,7 @@ func TestPipesInTheWorkspaceBlockNothing(t *testing.T) {
 		}
 	}
 	publish := func() error {
-		_, err := svc.PublishAppProject(ctx, "list", nil, SourceUser)
+		_, err := svc.PublishAppProject(ctx, "list", AppConsent{}, SourceUser)
 		return err
 	}
 	changesWork := func(after string) {
