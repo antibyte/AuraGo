@@ -35,6 +35,7 @@ type auraLabConversation struct {
 	workspace, id, title string
 	at                   time.Time
 	messages             []map[string]any
+	running              *bool // whether a turn runs in it; nil: this server does not say it
 }
 
 type auraLabRefusal struct {
@@ -187,6 +188,9 @@ func (lab *codeStudioAuraLab) conversation(method, workspace, id string, answer 
 			continue
 		}
 		head := map[string]any{"id": one.id, "title": one.title, "created_at": one.at, "last_active_at": one.at, "message_count": len(one.messages)}
+		if one.running != nil {
+			head["running"] = *one.running
+		}
 		if one.id != id {
 			list = append(list, head)
 			continue
@@ -251,10 +255,11 @@ func (lab *codeStudioAuraLab) stream(w http.ResponseWriter, r *http.Request) {
 	}
 	for _, one := range lab.checkpoints {
 		if one["id"] == turn.Context["checkpoint_id"] {
-			one["conversation_id"], one["label"] = turn.Context["conversation_id"], strings.Join(strings.Fields(turn.Message), " ")
+			one["conversation_id"], one["label"] = turn.Context["conversation_id"], auraLabLabel(turn.Message)
 		}
 	}
 	lab.turns = append(lab.turns, turn)
+	turn.begin()
 	lab.auraMu.Unlock()
 
 	w.Header().Set("Content-Type", "text/event-stream")
@@ -268,7 +273,8 @@ func (lab *codeStudioAuraLab) stream(w http.ResponseWriter, r *http.Request) {
 			return
 		case event := <-turn.events:
 			if event == "cut" {
-				panic(http.ErrAbortHandler) // The connection breaks in the middle.
+				turn.keep("\u23f9 Stopped.") // The server ends the turn when nobody listens any more.
+				panic(http.ErrAbortHandler)  // The connection breaks in the middle.
 			}
 			_, _ = fmt.Fprint(w, event)
 			flusher.Flush()
@@ -306,22 +312,41 @@ func (turn *auraLabTurn) ask(id, question string) {
 		"options": []any{map[string]string{"value": "yes", "label": "Ja"}, map[string]string{"value": "no", "label": "Nein"}}}})
 }
 
+// auraLabLabel is the name the server gives to a state of the files: checkpointLabel in internal/server.
+func auraLabLabel(message string) string {
+	words := []rune(strings.Join(strings.Fields(message), " "))
+	if len(words) > 160 {
+		return string(words[:160]) + "…"
+	}
+	return string(words)
+}
+
+// begin stores the question. The server does so before Aura thinks, so a turn that runs is a question without an answer.
+func (turn *auraLabTurn) begin() {
+	turn.store("user", turn.Message)
+}
+
+// store is called with the lock.
+func (turn *auraLabTurn) store(role, content string) {
+	lab := turn.lab
+	id, _ := turn.Context["conversation_id"].(string)
+	index := slices.IndexFunc(lab.conversations, func(one *auraLabConversation) bool { return one.id == id && one.workspace == turn.workspace })
+	if index < 0 {
+		lab.conversations = append(lab.conversations, &auraLabConversation{workspace: turn.workspace, id: id, title: turn.Message})
+		index = len(lab.conversations) - 1
+	}
+	one := lab.conversations[index]
+	one.at = time.Now().UTC()
+	one.messages = append(one.messages, map[string]any{"role": role, "content": content, "timestamp": one.at})
+}
+
 // keep stores what was said, and closes the state of the files.
 func (turn *auraLabTurn) keep(answer string) {
 	turn.once.Do(func() {
 		lab := turn.lab
 		lab.auraMu.Lock()
 		defer lab.auraMu.Unlock()
-		id, _ := turn.Context["conversation_id"].(string)
-		index := slices.IndexFunc(lab.conversations, func(one *auraLabConversation) bool { return one.id == id && one.workspace == turn.workspace })
-		if index < 0 {
-			lab.conversations = append(lab.conversations, &auraLabConversation{workspace: turn.workspace, id: id, title: turn.Message})
-			index = len(lab.conversations) - 1
-		}
-		now := time.Now().UTC()
-		one := lab.conversations[index]
-		one.at = now
-		one.messages = append(one.messages, map[string]any{"role": "user", "content": turn.Message, "timestamp": now}, map[string]any{"role": "assistant", "content": answer, "timestamp": now})
+		turn.store("assistant", answer)
 		for _, checkpoint := range lab.checkpoints {
 			if checkpoint["id"] == turn.Context["checkpoint_id"] {
 				checkpoint["state"] = "sealed"

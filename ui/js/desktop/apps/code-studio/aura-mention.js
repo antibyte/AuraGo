@@ -119,8 +119,8 @@
                 label.dataset.drawn = drawn;
                 label.replaceChildren(...auraMarked(row.name, query));
             }
-            setText(option.lastElementChild, row.detail);
-            setAttribute(option, 'title', codeStudioDesktopPath(row.path));
+            setSignText(option.lastElementChild, row.detail);
+            setAttribute(option, 'title', signText(codeStudioDesktopPath(row.path)));
             setAttribute(option, 'aria-selected', String(row.key === mentions.active));
             option.classList.toggle('is-active', row.key === mentions.active);
         });
@@ -135,10 +135,10 @@
         const parts = [];
         let at = 0;
         PALETTE_MODEL.marks(name, query).forEach(([from, to]) => {
-            parts.push(name.slice(at, from), Object.assign(document.createElement('b'), { textContent: name.slice(from, to) }));
+            parts.push(...signNodes(name.slice(at, from)), Object.assign(document.createElement('b'), { textContent: signText(name.slice(from, to)) }));
             at = to;
         });
-        return [...parts, name.slice(at)];
+        return [...parts, ...signNodes(name.slice(at))];
     }
 
     function moveAuraMention(key) {

@@ -110,3 +110,10 @@ test('who shows the files is told which ones are gone now', () => {
     assert.deepEqual(gone, ['/workspace/new.js', '/workspace/b.js']);
     assert.deepEqual(MODEL.touchedBy(all, ['/workspace/old.js']), { paths: ['/workspace/old.js'], gone: [] });
 });
+
+test('a file says its folder when its name could be another one', () => {
+    const all = ['src/index.js', 'test/Index.js', '.github/workflows/ci.yml', 'ci.yml', 'a/b.js', '.env', '.git/hooks/pre-commit'];
+    assert.deepEqual(all.map(path => MODEL.folderFor(path, all)), ['src', 'test', '.github/workflows', '', '', '', '.git/hooks']);
+    assert.equal(MODEL.folderFor('a/.cache/x.js'), 'a/.cache');
+    assert.equal(MODEL.folderFor('a/x.js'), '');
+});

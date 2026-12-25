@@ -65,6 +65,15 @@ test('a patch goes along without the files that hold credentials', () => {
     assert.equal(M.cleanDiff(renamed, hides).text, '');
     assert.equal(M.cleanDiff(part('old.pem', '-x').replace('+++ b/old.pem', '+++ /dev/null'), hides).text, '');
     assert.deepEqual(json(M.cleanDiff('', hides)), { text: '', left: [] });
+    assert.deepEqual(json(M.cleanDiff('diff --git "a/x b" "b/config/.env"\t\r\n', hides).left), ['config/.env']);
+});
+
+test('a patch with a line of a million signs is read as quickly as another', () => {
+    const start = performance.now();
+    for (const name of ['\t'.repeat(1e6) + 'x', 'a '.repeat(5e5), '\t'.repeat(1e6)]) M.cleanDiff(`diff --git a/x b/x\n+++ ${name}\n@@ -1 +1 @@\n+${name}\n`, () => false);
+    M.fitCode('a', ('a' + ' '.repeat(1000)).repeat(1000), true);
+    M.fitCode('a', '\n'.repeat(1e6) + 'x', true);
+    assert.ok(performance.now() - start < 2000);
 });
 
 test('problems read as a compiler prints them', () => {

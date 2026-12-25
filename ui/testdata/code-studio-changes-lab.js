@@ -26,7 +26,7 @@
         rows: () => (kc.card() ? [...kc.card().querySelectorAll('.cs-changes-file')].filter(shown) : []),
         row: name => kc.rows().find(row => row.dataset.key.endsWith('/' + name)),
         // Name, state, numbers and reason of a file, as they can be read.
-        told: name => { const row = kc.row(name); return row && [row.dataset.state, row.querySelector('.cs-changes-state').textContent, row.querySelector('.cs-git-numbers').textContent, row.querySelector('small').hidden ? '' : row.querySelector('small').textContent].join('|'); },
+        told: name => { const row = kc.row(name); return row && [row.dataset.state, row.querySelector('.cs-changes-state').textContent, row.querySelector('.cs-git-numbers').textContent, row.querySelector('.cs-changes-trouble').hidden ? '' : row.querySelector('.cs-changes-trouble').textContent].join('|'); },
         notes: () => [...kc.card().querySelectorAll('.cs-changes-notes p')].filter(shown).map(note => note.firstElementChild.textContent).join(' | '),
         question: () => { const dialog = ks.dialog(); return dialog ? dialog.innerText : ''; },
         // The texts of a comparison: what was before, what is now.

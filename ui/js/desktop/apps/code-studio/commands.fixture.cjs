@@ -8,7 +8,7 @@ const read = name => fs.readFileSync(path.join(__dirname, name), 'utf8');
 
 // needs: the models it finds in window when it loads, in the order of the bundle.
 function pureModel(name, ...needs) {
-    const context = vm.createContext({ window: {} });
+    const context = vm.createContext({ window: {}, URL });
     needs.forEach(other => vm.runInContext(read(other), context));
     context.module = { exports: {} };
     vm.runInContext(read(name), context);

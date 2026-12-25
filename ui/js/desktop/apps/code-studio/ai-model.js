@@ -69,9 +69,9 @@
         ai_nothing_to_do: '', ai_nothing_staged: 'stage-all', ai_no_base: 'choose-base', ai_no_branch: 'new-branch', invalid_attachment: '',
         // Conversations and turns
         invalid_conversation: 'resend', invalid_mode: 'resend', conversation_not_found: '', conversation_running: '', conversations_unavailable: 'again',
-        conversations_failed: 'again', deletion_incomplete: 'again', turn_failed: 'resend', turn_timeout: 'resend', turn_cut: 'resend',
+        conversations_failed: 'again', deletion_incomplete: 'again', turn_failed: 'resend', turn_timeout: 'resend', turn_cut: 'resend', restore_running: 'resend',
         // Checkpoints
-        checkpoint_unavailable: 'send-anyway', checkpoint_failed: 'again', checkpoint_not_found: '', checkpoint_used: 'resend', checkpoint_running: '',
+        checkpoint_unavailable: 'send-anyway', checkpoint_failed: 'again', checkpoint_not_found: '', checkpoint_used: 'resend', checkpoint_running: '', agent_working: '',
         checkpoint_stale: '', checkpoint_file_not_found: 'open-file', checkpoint_file_sensitive: 'open-file', checkpoint_file_binary: 'open-file',
         checkpoint_file_too_large: 'open-file', checkpoint_content_missing: 'open-file', checkpoint_content_lost: 'open-file',
         // Single files that could not be reset

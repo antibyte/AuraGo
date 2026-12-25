@@ -28,8 +28,11 @@ Each head comment names what the part offers to others. Models have no DOM and a
 - "Try again" is a new reset, never the old answer: what was written between the two attempts is asked for.
 - The server goes on when the connection to the window breaks, and it stops at the first file it cannot reach. The card therefore looks
   again and shows what the disk has. Every code for a file is a sentence in its row (`changedFileReason`).
-- Nothing is reset while a task runs in this workspace. The answer belongs to the workspace in which the reset began.
-- Verify `TestCodeStudioChangeCardBrowser`, `TestCodeStudioReset{,KeepsOwnWork,Answers}Browser` and `checkpoint-model.test.cjs`. The
+- Nothing is reset while a turn runs in this workspace, whoever started it, and none starts meanwhile. The button waits with the reason
+  beside it and comes back by itself; `agent_working` and `checkpoint_running` of the server say the same when the page did not know.
+  The answer belongs to the workspace in which the reset began.
+- A row names the folder when the name alone is not enough: hidden folders, and names that occur twice. So do the questions.
+- Verify `TestCodeStudioChangeCard{,Folders}Browser`, `TestCodeStudioReset{,KeepsOwnWork,Answers,ApartFromAura}Browser` and `checkpoint-model.test.cjs`. The
   backend of these tests repeats the rules of `internal/server/code_studio_checkpoint_*.go` in `ui/code_studio_changes_lab_test.go`.
 
 ### In the editor
