@@ -4001,6 +4001,11 @@ sanitisierten Workspace `/workspace`.
 | Methode | Pfad | Schutz | Zweck |
 |---------|------|--------|-------|
 | `GET` | `/api/code-studio/lsp?lang=` | Desktop:write | WebSocket-Brücke zu einem Sprachserver (`go`, `typescript`, `python`, `cpp`) |
+| `GET` | `/api/code-studio/dap?adapter=&session=` | Desktop:write | WebSocket-Brücke zu einem Debugger (`go`, `python`, `node`) |
+| `GET` | `/api/code-studio/debug/source?session=&path=` | Desktop:write | Eine Datei außerhalb des Workspace, in der das debuggte Programm angehalten hat |
+| `GET` | `/api/code-studio/ports` | Desktop:read | Ports, auf denen Programme des Workspace lauschen |
+| `GET` | `/api/code-studio/tools` | Desktop:read | Werkzeuge des Workspace, `?refresh=1` sieht neu nach |
+| `GET` | `/api/code-studio/drafts/key` | Desktop:write | Schlüssel für die Entwürfe, die der Browser aufhebt |
 | `GET` | `/api/code-studio/git/status` | Desktop:read | Git-Status des Workspace |
 | `GET` | `/api/code-studio/git/diff` | Desktop:read | Git-Diff |
 | `POST` | `/api/code-studio/git/programs` | Desktop:write | Erlaubt die Programme aus den Einstellungen eines Repositorys oder lehnt sie ab (`{"programs_id", "allow"}`) |
@@ -4057,6 +4062,38 @@ enthält. Mit `"as_is": true` nimmst Du die Dateien, wie sie sind.
 
 **Flache Klone.** Braucht eine Operation Commits, die nicht heruntergeladen wurden, ist die
 Antwort `409 git_history_incomplete`. `POST git/fetch` mit `"unshallow": true` holt sie.
+
+**Debugger auf einem SSH-Host.** Der Container hat die Debugger für Go, Python und Node. Auf
+einem SSH-Host nimmt Code Studio, was Du installiert hast, und danach, was es in
+`~/.local/share/aurago` findet (`bin/dlv`, `debugpy` und `js-debug`). Von sich aus installiert es
+nichts. Für einen SSH-Workspace enthält `tools` das Feld `debuggers`: den Ordner (`folder`) und
+für `dlv`, `debugpy` und `js_debug` jeweils die `version` und einen Befehl (`command`), den Du im
+Terminal des Hosts startest. Die Befehle laden dieselben Versionen, die der Container hat. Bei
+debugpy und js-debug vergleichen sie den Download mit einer festen Prüfsumme (`sha256`). Delve
+veröffentlicht keine Prüfsumme für einen Download: Go baut es aus dem Quelltext und prüft diesen
+gegen seine öffentliche Prüfsummen-Datenbank.
+
+Was in diesem Ordner liegt, läuft mit Deinen Rechten. Deshalb startet Code Studio es nicht, wenn
+der Ordner, etwas darin oder ein Ordner darüber bis zu Deinem Home-Ordner ein Link ist, jemand
+anderem gehört oder von anderen beschrieben werden kann. `refused` nennt dann den Grund
+(`reason`: `link`, `owner`, `writable` oder `unchecked`), den Pfad (`path`) und bei `writable` einen
+Befehl (`command`), der es behebt. Zugriffslisten, wie macOS sie hat, werden nicht angesehen. Auf
+einem Host mit mehreren Benutzern kann dort jeder den Port erreichen, den Node für seinen Debugger
+öffnet; ihn schützt nur eine geheime Adresse.
+
+**Quelltext von Bibliotheken.** `debug/source` liefert `path`, `content` und `truncated` (immer
+`false`) zu einer Datei außerhalb des Workspace. Der Debugger muss sie in dieser Sitzung genannt
+haben, zum Beispiel weil das Programm dort angehalten hat: Ein Pfad, den nur die Seite geschickt
+hat, zählt nicht, und auch keiner unter einem Ordner aus den Starteinstellungen, etwa aus
+`substitutePath` oder `pathMappings`. Die Sitzung muss offen sein und zu Deiner Anmeldung und
+diesem Workspace gehören. Dateien, die Zugangsdaten enthalten können, werden nie gezeigt, auch
+nicht über einen Link. Dateien über 2 MiB sind `413 file_too_large`, andere Ablehnungen beginnen
+mit `debug_source_`.
+
+**Ports eines debuggten Programms.** Ein Port in `ports` hat `run_id`, wenn ein Lauf ihn geöffnet
+hat, und `debug_session`, wenn es ein Programm war, das Du gerade debuggst. Der Port des Debuggers
+selbst steht nicht in der Liste. Ebenso fehlt ein Port ab 32768, den ein debuggtes Programm auf
+`127.0.0.1` öffnet, weil ihn nichts von dem des Debuggers unterscheidet.
 
 ### OpenSCAD API
 

@@ -1115,6 +1115,16 @@ Server-owned HTTP and cross-component integration contracts.
   must neither write to the home folder nor download something. `GET tools?refresh=1`
   checks again, at most every five seconds. Verify `TestCodeStudioTool*`, on Linux
   too, and after a change of the image `TestCodeStudioToolsRealImage`.
+- On an SSH host the debug adapters may lie in `$HOME/.local/share/aurago/{bin/dlv,debugpy,js-debug}`.
+  `codeStudioDebugAdapterPaths` is the only place that knows it, for `GET tools` and for
+  the start scripts, and looks there after everything the user already has. Nothing in there
+  starts if it, or a folder above it up to the home folder, is a link, belongs to somebody
+  else or is writable for others: `refused` says why, a debugger answers
+  `debugger_folder_unsafe`. AuraGo installs nothing on a host. `codeStudioDebugInstalls` has
+  the commands that the page shows and the user starts, with the versions and checksums of
+  `Dockerfile.code-studio`; change both together. Verify `TestCodeStudioDebugInstalls*`,
+  `TestParseCodeStudioDebugFolder` and, on Linux, `TestCodeStudioDebugAdapters*` and
+  `TestCodeStudioDebugInstallCommands`.
 - A GET of Code Studio never creates, replaces or prepares the container of the local
   workspace, and it loads no image: `codeStudioMayCreate` decides by the method, and a
   socket counts only behind `permitSocket`. What is missing is answered with 409
@@ -1140,11 +1150,16 @@ Server-owned HTTP and cross-component integration contracts.
   nor keeps it from its idle stop. An SSH workspace offers only sockets of the
   login user whose process the studio started or whose folder is inside the
   workspace; a database server is never offered for its folder alone. Language
-  servers, tunnels and debug adapters stay internal. `DialPort`
+  servers, tunnels and debug adapters stay internal: the script knows Delve and
+  debugpy by their command line, and of a debugged program every loopback port from
+  32768 up counts as the inspector of Node. A port has `run_id`, `debug_session` or
+  neither. `debug_session` is the ID of the session that started the program, for
+  its own login only (`codeStudioDAPSessions.byTag`): whoever knows it can take the
+  place of the session after its end. `DialPort`
   (`code_studio_tunnel.{go,py}`) reaches loopback addresses only, `DialSocket` a
   Unix socket: a helper in the container, forwarding on SSH. An SSH host can forbid
-  either one. Verify `TestCodeStudioPortsOf*` and, on Linux,
-  `TestCodeStudioPortsScript` and `TestCodeStudioTunnelScript*`.
+  either one. Verify `TestCodeStudioPortsOf*`, `TestCodeStudioPortsNameTheirDebugSession`
+  and, on Linux, `TestCodeStudioPortsScript*` and `TestCodeStudioTunnelScript*`.
 - `POST ports/{port}/open` answers `url`, `mode`, `expires_at`, `limits` and
   `single_use`. The page is workspace code and never shares an origin with
   AuraGo: `gateway` is a host below `server.preview_domain` (kind `studio` in
@@ -1218,6 +1233,23 @@ Server-owned HTTP and cross-component integration contracts.
   `AURAGO_JS_DEBUG`, and after a change of the image or an adapter
   `TestCodeStudioDAPRealImage` (`AURAGO_STUDIO_IMAGE`), which also tries the ports of
   a session as another user.
+- `GET debug/source` shows a file outside of the workspace in which the debugged program
+  has stopped. The path must come from the adapter (`codeStudioDAPSources`), never from the
+  page, which shows what projects and models have written: the answer to `setBreakpoints`
+  counts only for a file the adapter had named before, the event `breakpoint` never, and
+  everything below a path in the settings of a launch or in an unknown request is left out,
+  because `substitutePath`, `pathMappings` and their like let an adapter name it. A new
+  message that carries a source belongs in `learnSources`, a new request that reads no path
+  in `codeStudioDAPPlainRequests`. `code_studio_debug_source.sh` opens the file first and
+  then asks where it is, so what is checked (`secret`, `HoldsCredentials`) is what is shown.
+  Rights are those of `GET dap`, asked again before the answer. A program that the user
+  debugs can read all this anyway; the rules are for a page that somebody else leads. Verify
+  `TestCodeStudioDAPSources*`, `TestCodeStudioDebugSource*` (Linux) and
+  `TestCodeStudioDebugSourceRealImage`.
+- `GET drafts/key` (`code_studio_drafts.go`) gives a page the key for the drafts that it keeps
+  in the browser. It is derived from the master key (`security.Vault.DeriveKey`) for this one
+  purpose and the same for every login; without a Vault there is none, and the page must then
+  store nothing. Never reuse its label. Verify `TestCodeStudioDraftsKey`.
 - The front end is tested with recorded conversations of the real adapters in
   `ui/testdata/code-studio-debug`. Never edit one by hand: `TestCodeStudioDAPRecord`
   makes them, also after a change of the image or an adapter. Its `README.md` has the
