@@ -30,7 +30,7 @@
     function aiRefusal(kind, body) {
         if (!canWrite()) return aiError('desktop_readonly', 403);
         const texts = kind === 'complete' ? [String(body.prefix || '') + (body.suffix || '')]
-            : kind === 'edit' ? [String(body.before || '') + (body.selection || '') + (body.after || ''), body.selection, body.instruction] : [];
+            : kind === 'edit' ? [String(body.before || '') + (body.selection || '') + (body.after || ''), body.selection, body.instruction, (body.diagnostics || []).map(({ message }) => message).join('\n')] : [];
         return ['', ...texts].some(text => holdsCredentials(body.path, text)) ? aiError('ai_secret_file', 422) : null;
     }
 
@@ -59,6 +59,7 @@
             const answer = await requestsOf(target)(() => api(`/api/code-studio/ai/${kind}${place ? '?repo=' + encodeURIComponent(place) : ''}`, {
                 method: 'POST', body: JSON.stringify(sent), signal: control.signal
             }));
+            if (!AI_MODEL.isAnswer(kind, answer)) throw aiError('answer_unreadable', 502);
             noteAITrouble(target, null);
             return answer;
         } catch (err) {
@@ -145,6 +146,7 @@
             'reconnect': workspaceIsRemote() ? [tr('codeStudio.workspaceReconnect', 'Reconnect'), 'refresh', () => workspaceReconnect()]
                 : [tr('codeStudio.tryAgain', 'Try again'), 'refresh', runOf(ways.again)],
             'stage-all': [tr('codeStudio.aiStageAll', 'Stage everything'), 'plus'],
+            'show-changes': [tr('codeStudio.aiShowChanges', 'Show the changes'), 'git'],
             'choose-base': [tr('codeStudio.aiChooseBase', 'Choose a branch'), 'git'],
             'new-branch': [tr('codeStudio.gitCreateBranchShort', 'Create branch'), 'branch-new', () => runCommand('git-new-branch')],
             'open-file': [tr('codeStudio.gitOpenFile', 'Open file'), 'file']

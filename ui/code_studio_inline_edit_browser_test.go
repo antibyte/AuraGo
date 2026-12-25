@@ -225,11 +225,16 @@ func TestCodeStudioInlineEditAnswersBrowser(t *testing.T) {
 		await csWait(()=>phase()==='result');
 		await csFrame();await new Promise(done=>setTimeout(done,60));
 		const scroller=main().view.scrollDOM;
-		return same('nothing runs',[csHit,scroller.querySelectorAll('img,script,a,svg[onload],iframe').length],[0,0])||same('as text',green()[0],'// '+nasty)||same('note',shown('.cs-inline-text'),nasty+turned)
+		return same('nothing runs',[csHit,scroller.querySelectorAll('img,script,a,svg[onload],iframe').length],[0,0])||same('as text',green()[0],'// '+nasty)||same('note',shown('.cs-inline-text'),'1 invisible character in the new lines, marked with '+String.fromCharCode(0x2022)+'\n'+nasty+String.fromCharCode(0x2022))
 			||same('the hidden sign is seen',green()[1],'// '+String.fromCharCode(0x2022)+'abc');
 	`)
-	check("what is taken is what was sent, not what was drawn", `
+	check("what is taken is what was sent, not what was drawn, and nobody takes the hidden sign unasked", `
 		button('Take over').click();
+		await csFrame();
+		const asks=same('it is still a question',[text()===START,!!button('Take over without them'),document.activeElement===button('Take over without them'),!!button('Another try')],[true,true,true,false]);
+		await new Promise(done=>setTimeout(done,450));
+		if(asks)return asks;
+		button('Take over with 1 invisible character').click();
 		await csFrame();
 		const ok=text().includes('// '+String.fromCharCode(0x202e)+'abc')&&text().includes('onerror="csHit++"');
 		command('undo');

@@ -51,7 +51,13 @@
         }
         noteServerTime(response.headers.get('Date'));
         if (response.status === 204) return {};
-        return response.json();
+        try {
+            return await response.json();
+        } catch (err) {
+            if (!(err instanceof SyntaxError)) throw err;
+            // Cut off, or the page of a proxy. What the parser says about it is of no use to anybody.
+            throw Object.assign(new Error('The answer is no JSON'), { status: response.status, code: 'answer_unreadable' });
+        }
     }
 
     // `state` names the window only until the first await. A request without it could only guess, and with two windows the

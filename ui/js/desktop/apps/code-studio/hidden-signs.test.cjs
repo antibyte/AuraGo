@@ -2,7 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { pureModel } = require('./commands.fixture.cjs');
 
-const { mark, parts, has, without } = pureModel('hidden-signs.js');
+const { mark, parts, has, without, pattern } = pureModel('hidden-signs.js');
+const marks = text => Array.from(text.matchAll(new RegExp(pattern.source, 'gu')), found => found[0]).join('');
 const own = value => JSON.parse(JSON.stringify(value));
 const SIGNS = { mark: text => own(mark(text)), parts: text => own(parts(text)), has, without };
 const sign = (...codes) => String.fromCodePoint(...codes);
@@ -19,6 +20,7 @@ test('every sign that nobody sees is one', () => {
         const marked = SIGNS.mark(text);
         assert.equal(marked.text.length, text.length, name);
         assert.deepEqual(marked.hidden, [[1, text.length - 1]], name);
+        assert.equal(marks(text), sign(code), name + ' in an editor');
     }
 });
 
@@ -27,6 +29,7 @@ test('ordinary texts have none', () => {
     for (const text of ['', 'if (a) {\n\treturn "ä€";\r\n}\r', 'x' + sign(0xa0) + 'y', sign(0x5d0, 0x5d1), ...emoji]) {
         assert.equal(SIGNS.has(text), false, JSON.stringify(text));
         assert.equal(SIGNS.without(text), text);
+        assert.equal(marks(text), '', 'in an editor');
     }
     assert.deepEqual(SIGNS.mark(undefined), { text: '', hidden: [] });
     assert.deepEqual(SIGNS.parts(null), []);
@@ -35,6 +38,7 @@ test('ordinary texts have none', () => {
 test('a chain of them behind an emoji is not part of it', () => {
     const chain = sign(0x2764, 0xfe0f, 0xfe0f, 0xfe0f);
     assert.equal(SIGNS.without(chain), sign(0x2764, 0xfe0f));
+    assert.equal(marks(chain), sign(0xfe0f, 0xfe0f));
     assert.equal(SIGNS.has(sign(0x1f600, 0x200d) + 'x'), true);
 });
 

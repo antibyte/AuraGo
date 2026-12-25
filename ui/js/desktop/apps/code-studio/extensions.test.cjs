@@ -61,6 +61,7 @@ function studio(extra = '') {
         const showOperationError = err => log.shown.push([state && state.windowId, err.message]);
         const shortcutText = keys => keys.replaceAll('+', ' ');
         const canWrite = () => !!state && !state.readOnly;
+        const closeDockOverlays = () => { log.covered = (log.covered || 0) + 1; };
         const activateTab = index => { state.activeTabIndex = index; log.activated.push(index); };
         ${extra}
         ${core.slice(start, end)}

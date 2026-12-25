@@ -165,8 +165,8 @@
         top.hidden = !job && !trouble;
         if (job) drawAIWait(top, job);
         else if (trouble) {
-            drawAITrouble(top, trouble, 'review', {
-                'again': reviewAgain,
+            drawAITrouble(top, trouble, 'review-' + asked.scope, {
+                'again': reviewAgain, 'show-changes': () => showChangesFor(asked.repository, asked.scope === 'staged' ? 'staged' : 'changes'),
                 'choose-base': button => chooseGitBase(button, asked.repository, asked.base, base => startReview('branch', { repository: asked.repository, base }))
             }, () => {
                 auraReview().trouble = null;

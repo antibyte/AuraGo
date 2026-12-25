@@ -154,7 +154,7 @@ func TestCodeStudioPreviewDevicesBrowser(t *testing.T) {
 		if(view.querySelector('[data-hp-frame]')!==frame||loads)problems.push('the page was loaded again '+loads+' times');
 		return problems.join('; ');
 	}`)
-	check("messages that repeat are one line, and Aura gets them as a draft", `async()=>{
+	check("messages that repeat are one line, and Aura gets them as data beside a draft", `async()=>{
 		const view=csView('preview');
 		await csWait(()=>view.querySelector('[data-hp-console-count]').textContent==='3',5000);
 		view.querySelector('[data-hp-action="console"]').click();await csSurface.frame();
@@ -162,8 +162,8 @@ func TestCodeStudioPreviewDevicesBrowser(t *testing.T) {
 		if(entries.length!==1||!entries[0].textContent.includes('boom'))return entries.length+' lines';
 		view.querySelector('[data-hp-action="ask"]').click();
 		await csWait(()=>csShown(csView('aura')),3000);
-		const box=csView('aura').querySelector('[name="message"]');
-		return box.value.includes('boom')&&!csState().aura.running?'':'draft '+box.value;
+		const box=csView('aura').querySelector('[name="message"]'), {attachments,running}=csState().aura;
+		return box.value.includes('`+"`index.html`"+`')&&!box.value.includes('boom')&&attachments.some(({kind,text})=>kind==='output'&&text.includes('boom'))&&!running?'':'draft '+box.value+' '+JSON.stringify(attachments);
 	}`)
 	check("a file that is missing names its path and lets the reader choose another", `async()=>{
 		CodeStudioApp.command('openPreview',['/workspace/gibtsnicht.html']);

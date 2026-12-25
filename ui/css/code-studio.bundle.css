@@ -2718,6 +2718,11 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-diff .cs-peek-part { border-radius: 2px; background: color-mix(in srgb, var(--cs-diff-new) 24%, transparent); }
 .cs-diff :is(.cs-diff-del .cs-diff-part),
 .cs-diff :is(.cs-diff-old .cs-peek-part) { background: color-mix(in srgb, var(--cs-diff-old) 21%, transparent); }
+/* Without the colours the signs behind the numbers stay, and the parts that differ are underlined. */
+@media (forced-colors: active) {
+    .code-studio .cs-diff-part,
+.code-studio .cs-peek-part { text-decoration: underline 2px; text-underline-offset: 2px; }
+}
 
 /* No line of this side stands here. The band goes on under the numbers, which let it through there. */
 .cs-diff-gap {
@@ -3804,6 +3809,12 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
     .cs-conflict-ways > [data-conflict-bar="previous"] > span,
 .cs-conflict-ways > [data-conflict-bar="next"] > span { display: none; }
     .cs-conflict-ways > [aria-disabled="true"] { display: none; }
+}
+
+/* The system takes the colours of areas away, and with them these signs. */
+@media (forced-colors: active) {
+    .cs-gutter-bar .cs-gutter-sign[data-sign="change"]:not([data-cs-tone="del"], [data-kind~="staged"]),
+    .cs-gutter-bar .cs-gutter-sign[data-sign="change"][data-cs-tone="del"]::before { background: CanvasText; forced-color-adjust: none; }
 }
 
 /* ui/css/code-studio-chrome.css */
@@ -5033,7 +5044,11 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .code-studio .cs-editor .cm-editor .cm-scroller .cm-gutters .cm-gutterElement.cs-inline-old { background: linear-gradient(var(--cs-del-soft), var(--cs-del-soft)) var(--cs-isle); }
 .code-studio .cs-editor .cm-gutters .cm-gutterElement.cs-inline-new { background: linear-gradient(var(--cs-add-soft), var(--cs-add-soft)) var(--cs-isle); }
 .code-studio .cs-editor .cm-lineNumbers .cm-gutterElement.cs-inline-old { color: var(--cs-muted); }
-.code-studio .cs-editor .cm-lineNumbers .cm-gutterElement.cs-inline-new::before { content: "+"; color: var(--cs-add); font-weight: 600; }
+/* The signs stand where a comparison has them, behind the numbers: nobody has to see red and green for it. */
+.code-studio .cs-editor .cm-foldGutter .cm-gutterElement:is(.cs-inline-old, .cs-inline-new)::before { display: block; font-weight: 600; text-align: center; }
+.code-studio .cs-editor .cm-foldGutter .cm-gutterElement.cs-inline-old::before { content: "\2212"; color: var(--cs-del); }
+.code-studio .cs-editor .cm-foldGutter .cm-gutterElement.cs-inline-new::before { content: "+"; color: var(--cs-add); }
+.code-studio .cs-editor .cm-foldGutter .cm-gutterElement.cs-inline-old > * { display: none; }
 .cs-inline-row,
 .cs-inline-old { --cs-syn-comment: var(--cs-soft); }
 .cs-inline-part {
@@ -5048,6 +5063,20 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-inline-row .cs-inline-part { background: color-mix(in srgb, var(--cs-add) 26%, transparent); }
 .cs-inline-old .cs-inline-part { background: color-mix(in srgb, var(--cs-del) 21%, transparent); }
 
+/* A line that goes on beyond the right edge (edge-marks.js). The host stays at the left edge when long lines are moved sideways. */
+.cs-edges { position: sticky; left: 0; z-index: 4; flex: none; width: 0; height: 0; }
+.cs-edge {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: grid;
+    place-items: center;
+    width: 18px;
+    background: linear-gradient(to right, transparent, var(--cs-raise-3) 45%);
+    color: var(--cs-text);
+    cursor: pointer;
+}
+
 /* A file that is not in front has something to decide. */
 .cs-tab.has-inline .cs-tab-sign { position: relative; }
 .cs-tab.has-inline .cs-tab-sign::after { content: ""; position: absolute; right: -2px; bottom: -1px; width: 6px; height: 6px; border-radius: 50%; background: var(--cs-ai); box-shadow: 0 0 0 2px var(--cs-canvas); }
@@ -5058,6 +5087,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-inline-card[data-room="narrow"][data-wish] .cs-inline-again { display: none; }
 .cs-inline-card[data-room="narrow"] .cs-inline-foot { flex-wrap: wrap; row-gap: 4px; }
 .cs-inline-card[data-room="narrow"] .cs-inline-say { flex-wrap: wrap; }
+.cs-inline-card[data-room="narrow"] .cs-inline-actions { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
 .cs-inline-card[data-room="narrow"] .cs-inline-text { flex-basis: 100%; }
 
 /* ---- Suggestions while typing -------------------------------------------------------------------------------------- */
@@ -5155,6 +5185,13 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 @media (prefers-reduced-motion: reduce) {
     .cs-inline-card[data-phase="waiting"] .cs-inline-sign,
     .cs-float { animation: none; }
+}
+/* The colours of the system know no red and no green: the signs stay, and the parts that differ are underlined. */
+@media (forced-colors: active) {
+    .cs-inline-row { margin-left: -4px; border-left: 4px double CanvasText; }
+    .cs-inline-part { text-decoration: underline 2px; text-underline-offset: 2px; }
+    .cs-ghost { color: GrayText; }
+    .cs-edge { background: Canvas; }
 }
 .desktop-body[data-animations="false"] :is(.cs-inline-card[data-phase="waiting"] .cs-inline-sign),
 .desktop-body[data-animations="false"] :where(.cs-status-ai-work > .cs-status-icon):not(._):not(._):not(._),

@@ -729,7 +729,13 @@
         }
         noteServerTime(response.headers.get('Date'));
         if (response.status === 204) return {};
-        return response.json();
+        try {
+            return await response.json();
+        } catch (err) {
+            if (!(err instanceof SyntaxError)) throw err;
+            // Cut off, or the page of a proxy. What the parser says about it is of no use to anybody.
+            throw Object.assign(new Error('The answer is no JSON'), { status: response.status, code: 'answer_unreadable' });
+        }
     }
 
     // `state` names the window only until the first await. A request without it could only guess, and with two windows the
@@ -1292,7 +1298,7 @@
     // before the first window opens. A part that fails is reported once in the console and left out; it never takes the
     // window down with it.
     const STUDIO_EVENTS = new Set(['file-open', 'file-save', 'file-change', 'file-disk', 'editor-mount', 'editor-marks', 'editor-focus', 'selection', 'git-status', 'problems', 'workspace',
-        'layout', 'projects', 'runs', 'run-start', 'run-exit', 'tests', 'ports', 'tools', 'debug-state', 'agent-turn', 'settings', 'drafts', 'lsp', 'symbols',
+        'layout', 'projects', 'runs', 'run-start', 'run-exit', 'tests', 'ports', 'tools', 'debug-state', 'agent-turn', 'settings', 'drafts', 'sealed-values', 'lsp', 'symbols',
         'files-changed', 'ai', 'checkpoint', 'container', 'command']);
     const STUDIO_DOCKS = ['left', 'right', 'bottom'];
     // These fields of an editor tab belong to the studio; the data of openEditorKind cannot replace them.
@@ -1624,6 +1630,7 @@
         } else {
             activateTab(index);
         }
+        closeDockOverlays(); // On a phone the list from which it was opened would cover it.
         return tab;
     }
 
@@ -4715,6 +4722,304 @@
     }
 
 ;
+/* ui/js/desktop/apps/code-studio/seal-model.js */
+/* How text is locked before the browser keeps it. Everybody who opens the browser can read what lies in its storages, also when
+   nobody is signed in. So Code Studio stores what somebody typed, and the names of files, only locked with a key that the
+   server hands out after signing in. sealing.js asks for the key; this file only has the functions. They get WebCrypto from
+   outside (crypto: { subtle, getRandomValues }), so they run in the bundle (window.CodeStudioSealModel) and under node.
+
+     importKey(crypto, { key, id })            the key for the other functions. Nobody can read it out of the browser again
+     nameOf(crypto, key, about)                a name for a record that says nothing, and the same one every time
+     seal(crypto, key, about, text)            { iv, data }: AES-256-GCM with a random iv of its own
+     open(crypto, key, about, { iv, data })    the text, or null: another key, another place, or damaged
+
+   about is a list of strings: what the text is and where it belongs. It is not stored with it and has to be the same again. So
+   nobody can put one record in the place of another.
+
+   WebCrypto answers later, and a page that is being left has no later. For that moment a pad is made beforehand: random bytes
+   from AES-CTR, whose seed is locked as above. A note is text plus pad, with a check over everything (Poly1305, put together
+   as in RFC 8439), which needs nothing but a few sums. No byte of a pad is used twice.
+
+     makePad(crypto, key, room)                a pad for room bytes
+     note(pad, about, text, at)                the note as a string for localStorage, '' when the pad has no room for it
+     noteHead(value)                           { key, at, size } without opening it, or null when it is no note
+     openNote(crypto, key, about, value)       the text, or null */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioSealModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const KEY_BYTES = 32;
+    const IV_BYTES = 12;
+    const BLOCK = 16;
+
+    const bytesOf = text => new TextEncoder().encode(text);
+    const aboutBytes = about => bytesOf(JSON.stringify(about));
+    const randomBytes = (crypto, count) => crypto.getRandomValues(new Uint8Array(count));
+
+    function toBase64(bytes) {
+        let text = '';
+        for (let at = 0; at < bytes.length; at += 0x8000) text += String.fromCharCode.apply(null, bytes.subarray(at, at + 0x8000));
+        return btoa(text);
+    }
+
+    function fromBase64(text) {
+        const raw = atob(text);
+        const bytes = new Uint8Array(raw.length);
+        for (let at = 0; at < raw.length; at += 1) bytes[at] = raw.charCodeAt(at);
+        return bytes;
+    }
+
+    /* ---- Without haste ---- */
+
+    async function importKey({ subtle }, { key, id }) {
+        const bytes = fromBase64(String(key || ''));
+        if (bytes.length !== KEY_BYTES || !/^[0-9a-f]{8,64}$/.test(id)) throw new TypeError('This is no key for drafts');
+        const [texts, root] = await Promise.all([
+            subtle.importKey('raw', bytes, 'AES-GCM', false, ['encrypt', 'decrypt']), subtle.importKey('raw', bytes, 'HKDF', false, ['deriveKey'])
+        ]);
+        bytes.fill(0);
+        const names = await subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(KEY_BYTES), info: bytesOf('names of records') }, root,
+            { name: 'HMAC', hash: 'SHA-256', length: 256 }, false, ['sign']);
+        return { id, texts, names };
+    }
+
+    async function nameOf({ subtle }, key, about) {
+        const print = new Uint8Array(await subtle.sign('HMAC', key.names, aboutBytes(about)));
+        return Array.from(print.subarray(0, 16), byte => byte.toString(16).padStart(2, '0')).join('');
+    }
+
+    async function lock(crypto, key, about, bytes) {
+        const iv = randomBytes(crypto, IV_BYTES);
+        return { iv, data: await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: aboutBytes(about) }, key.texts, bytes) };
+    }
+
+    function unlock({ subtle }, key, about, { iv, data }) { return subtle.decrypt({ name: 'AES-GCM', iv, additionalData: aboutBytes(about) }, key.texts, data); }
+
+    function seal(crypto, key, about, text) { return lock(crypto, key, about, bytesOf(text)); }
+
+    async function open(crypto, key, about, sealed) {
+        try { return new TextDecoder().decode(await unlock(crypto, key, about, sealed)); } catch (_) { return null; }
+    }
+
+    /* ---- In the last moment ---- */
+
+    const PAD_ABOUT = ['pad'];
+
+    async function streamOf({ subtle }, seed, from, length) {
+        const counter = new Uint8Array(BLOCK);
+        new DataView(counter.buffer).setUint32(BLOCK - 4, from / BLOCK);
+        const key = await subtle.importKey('raw', seed, 'AES-CTR', false, ['encrypt']);
+        return new Uint8Array(await subtle.encrypt({ name: 'AES-CTR', counter, length: 32 }, key, new Uint8Array(length)));
+    }
+
+    async function makePad(crypto, key, room) {
+        const seed = randomBytes(crypto, KEY_BYTES);
+        const [stream, locked] = await Promise.all([streamOf(crypto, seed, 0, Math.ceil(room / BLOCK) * BLOCK), lock(crypto, key, PAD_ABOUT, seed)]);
+        seed.fill(0);
+        return { key: key.id, iv: toBase64(locked.iv), seed: toBase64(new Uint8Array(locked.data)), stream, at: 0 };
+    }
+
+    function add(bytes, stream, from) { for (let at = 0; at < bytes.length; at += 1) bytes[at] ^= stream[from + at]; }
+
+    const upTo = (size, step) => Math.ceil(size / step) * step;
+
+    // Room for the check, for the text, and up to the next block.
+    const roomFor = bytes => KEY_BYTES + upTo(bytes, BLOCK);
+
+    function note(pad, about, text, at) {
+        const data = bytesOf(text);
+        const from = pad.at;
+        if (from + roomFor(data.length) > pad.stream.length) return '';
+        pad.at = from + roomFor(data.length);
+        add(data, pad.stream, from + KEY_BYTES);
+        const check = poly1305(pad.stream.subarray(from, from + KEY_BYTES), checked([...about, at], data));
+        pad.stream.fill(0, from, pad.at);
+        return JSON.stringify({ v: 1, key: pad.key, at, iv: pad.iv, seed: pad.seed, from, check: toBase64(check), data: toBase64(data) });
+    }
+
+    function parseNote(value) {
+        let item = null;
+        try { item = JSON.parse(value); } catch (_) { /* not ours */ }
+        const isNote = !!item && item.v === 1 && ['key', 'iv', 'seed', 'check', 'data'].every(name => typeof item[name] === 'string')
+            && Number.isFinite(item.at) && Number.isInteger(item.from) && item.from >= 0 && item.from % BLOCK === 0;
+        return isNote ? item : null;
+    }
+
+    function noteHead(value) {
+        const item = parseNote(value);
+        return item && { key: item.key, at: item.at, size: Math.floor(item.data.length * 3 / 4) };
+    }
+
+    async function openNote(crypto, key, about, value) {
+        const item = parseNote(value);
+        if (!item || item.key !== key.id) return null;
+        try {
+            const data = fromBase64(item.data);
+            const seed = new Uint8Array(await unlock(crypto, key, PAD_ABOUT, { iv: fromBase64(item.iv), data: fromBase64(item.seed) }));
+            const stream = await streamOf(crypto, seed, item.from, KEY_BYTES + data.length);
+            seed.fill(0);
+            const check = poly1305(stream.subarray(0, KEY_BYTES), checked([...about, item.at], data));
+            if (toBase64(check) !== item.check) return null;
+            add(data, stream, KEY_BYTES);
+            return new TextDecoder().decode(data);
+        } catch (_) {
+            return null;
+        }
+    }
+
+    // What the check covers: what the note is about, the locked text, and how long both are.
+    function checked(about, data) {
+        const head = aboutBytes(about);
+        const [first, second] = [upTo(head.length, BLOCK), upTo(data.length, BLOCK)];
+        const all = new Uint8Array(first + second + BLOCK);
+        all.set(head);
+        all.set(data, first);
+        const sizes = new DataView(all.buffer, first + second);
+        sizes.setUint32(0, head.length, true);
+        sizes.setUint32(8, data.length, true);
+        return all;
+    }
+
+    function poly1305(key, message) {
+        const most = (1n << 130n) - 5n;
+        const words = new DataView(key.buffer, key.byteOffset, KEY_BYTES);
+        const number = (view, at) => view.getBigUint64(at, true) | (view.getBigUint64(at + 8, true) << 64n);
+        const factor = number(words, 0) & 0x0ffffffc0ffffffc0ffffffc0fffffffn;
+        const text = new DataView(message.buffer, message.byteOffset, message.length);
+        let sum = 0n;
+        let at = 0;
+        for (; at + BLOCK <= message.length; at += BLOCK) sum = (sum + number(text, at) + (1n << 128n)) * factor % most;
+        if (at < message.length) {
+            const last = new Uint8Array(BLOCK + 1);
+            last.set(message.subarray(at));
+            last[message.length - at] = 1;
+            sum = (sum + number(new DataView(last.buffer), 0)) * factor % most;
+        }
+        const tag = new Uint8Array(BLOCK);
+        const result = new DataView(tag.buffer);
+        sum = (sum + number(words, BLOCK)) & ((1n << 128n) - 1n);
+        result.setBigUint64(0, sum & 0xffffffffffffffffn, true);
+        result.setBigUint64(8, sum >> 64n, true);
+        return tag;
+    }
+
+    return { importKey, nameOf, seal, open, makePad, roomFor, note, noteHead, openNote, poly1305 };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/sealing.js */
+    // The key for what this browser keeps, see seal-model.js. The server hands it out to who is signed in; the page asks for it
+    // once and has it in memory only. Without it nothing is stored that somebody typed or that names a file: it waits in the
+    // page and is written as soon as the key is there.
+    //
+    //   sealTrouble()                 '' with the key, 'waiting' while it may still come, and why there is none: 'insecure',
+    //                                 'no-vault', or 'readonly' for a login that may only read
+    //   sealAsked()                   asks for it, and resolves when it is known for the first time whether there is one
+    //   onSealKey(fn)                 fn() as soon as the key is there, at once when it is
+    //   onSealTrouble(fn)             fn() each time when there is another reason why there is none
+    //   sealText(about, text) / unsealText(about, sealed)     for the database
+    //   sealNow(about, text)          a note without waiting, for localStorage; '' when that is not possible at the moment
+    //   unsealNote(about, value)
+    //   sealName(about)               the name of a record
+
+    const SEAL = window.CodeStudioSealModel;
+    const SEAL_WAITS_MS = [1000, 3000, 10000, 30000, 60000];
+    const PAD_LEAST = 128 * 1024;
+    const PAD_MOST = 3 * 1024 * 1024;
+
+    const sealing = { key: null, trouble: 'waiting', asking: null, asked: null, tries: 0, timer: 0, waiting: [], troubled: [], names: new Map(), pad: null, padding: null };
+
+    function sealTrouble() { return sealing.key ? '' : sealing.trouble; }
+
+    function sealAsked() {
+        sealing.asked = sealing.asked || askForSealKey().then(key => key || (sealing.trouble === 'waiting' ? new Promise(resolve => setTimeout(resolve, SEAL_WAITS_MS[0])).then(askForSealKey) : null));
+        return sealing.asked;
+    }
+
+    function onSealKey(fn) {
+        if (sealing.key) fn();
+        else sealing.waiting.push(fn);
+    }
+
+    function onSealTrouble(fn) { sealing.troubled.push(fn); }
+
+    // Over plain HTTP a browser has no WebCrypto, except for this computer itself.
+    function askForSealKey() {
+        if (sealing.key || sealing.asking) return sealing.asking || Promise.resolve(sealing.key);
+        clearTimeout(sealing.timer);
+        if (!window.crypto || !window.crypto.subtle) {
+            setSealTrouble('insecure');
+            return Promise.resolve(null);
+        }
+        sealing.asking = sendRequest('/api/code-studio/drafts/key', {}, 'local').then(answer => SEAL.importKey(window.crypto, answer)).then(key => {
+            sealing.key = key;
+            sealing.asking = null;
+            keepPad();
+            sealing.waiting.splice(0).forEach(fn => {
+                try { fn(); } catch (err) { reportExtensionError('the key for drafts', err); }
+            });
+            emitToAll('drafts', {});
+            return key;
+        }, err => {
+            sealing.asking = null;
+            setSealTrouble(err.code === 'drafts_key_unavailable' || err.status === 404 ? 'no-vault' : err.status === 403 ? 'readonly' : 'waiting');
+            sealing.timer = setTimeout(askForSealKey, SEAL_WAITS_MS[Math.min(sealing.tries, SEAL_WAITS_MS.length - 1)]);
+            sealing.tries += 1;
+            return null;
+        });
+        return sealing.asking;
+    }
+
+    function setSealTrouble(trouble) {
+        if (sealing.trouble === trouble) return;
+        sealing.trouble = trouble;
+        sealing.troubled.forEach(fn => fn());
+        emitToAll('drafts', {});
+    }
+
+    // Somebody has signed in again in another tab of the browser and comes back, or the desktop may be changed again.
+    function askAgainForSealKey() { if (sealing.asked && !sealing.key && sealing.trouble !== 'insecure') askForSealKey(); }
+
+    window.addEventListener('focus', askAgainForSealKey);
+    document.addEventListener('aurago:desktop-policy', askAgainForSealKey);
+
+    /* ---- Locking and opening ---- */
+
+    function sealText(about, text) { return SEAL.seal(window.crypto, sealing.key, about, text); }
+
+    function unsealText(about, sealed) { return SEAL.open(window.crypto, sealing.key, about, sealed); }
+
+    function unsealNote(about, value) { return SEAL.openNote(window.crypto, sealing.key, about, value); }
+
+    async function sealName(about) {
+        const { names } = sealing;
+        const place = JSON.stringify(about);
+        if (!names.has(place)) names.set(place, await SEAL.nameOf(window.crypto, sealing.key, about));
+        return names.get(place);
+    }
+
+    /* ---- Without waiting ---- */
+
+    // room: so many bytes may be needed at once. A new pad is made while the old one still has some.
+    function keepPad(room = PAD_LEAST) {
+        const { key, pad } = sealing;
+        const wanted = Math.min(PAD_MOST, Math.max(PAD_LEAST, room));
+        if (!key || (pad && pad.stream.length - pad.at >= wanted)) return Promise.resolve();
+        sealing.padding = sealing.padding || SEAL.makePad(window.crypto, key, Math.min(PAD_MOST, 2 * wanted)).then(fresh => { sealing.pad = fresh; }, () => {}).then(() => { sealing.padding = null; });
+        return sealing.padding;
+    }
+
+    function sealNow(about, text) {
+        const note = sealing.pad ? SEAL.note(sealing.pad, about, text, Date.now()) : '';
+        keepPad(note ? PAD_LEAST : 3 * text.length + 64);
+        return note;
+    }
+
+;
 /* ui/js/desktop/apps/code-studio/session-model.js */
 /* What a browser remembers of each workspace: the tabs, the split, the arrangement of the docks, the open folders and the
    files used last. Pure functions over a storage, without DOM access. Runs in the code-studio bundle
@@ -4941,6 +5246,264 @@
 });
 
 ;
+/* ui/js/desktop/apps/code-studio/session-names-model.js */
+/* Which part of a session names files. The arrangement of a window says nothing about anybody and is needed before the first
+   thing is drawn, so it stays readable. The tabs, folders, comparisons and files used last are locked, see sealed-values.js.
+   Pure functions, tested in session-names-model.test.cjs. Runs in the code-studio bundle (window.CodeStudioSessionNames).
+
+     split(sessions)              { open, names }: both by the key of the record
+     join(open, names)            the sessions again. A record that has its tabs itself is from an older build and newer
+     late(names, stored)          the names are known only now, and windows have written some of their own meanwhile: what
+                                  they have wins, unless it is nothing
+     rebase(before, own, theirs)  two pages have changed the same thing, which was "before": what this page has changed goes
+                                  into what the other one has written. Two levels deep, so by record and part of a record */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioSessionNames = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const NAMES = ['openTabs', 'pinnedTabs', 'activeTabIndex', 'recentFiles', 'beside', 'asText', 'folders', 'diffs', 'split'];
+
+    const isObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
+    const records = value => Object.entries(isObject(value) ? value : {}).filter(([, record]) => isObject(record));
+
+    function split(sessions) {
+        const [open, names] = [{}, {}];
+        records(sessions).forEach(([key, session]) => {
+            const parts = Object.entries(session);
+            open[key] = Object.fromEntries(parts.filter(([name]) => !NAMES.includes(name)));
+            names[key] = Object.fromEntries(parts.filter(([name]) => NAMES.includes(name)));
+        });
+        return { open, names };
+    }
+
+    function join(open, names) {
+        const known = isObject(names) ? names : {};
+        return Object.fromEntries(records(open).map(([key, session]) => [key, 'openTabs' in session || !isObject(known[key]) ? session : { ...session, ...known[key] }]));
+    }
+
+    const isEmpty = names => !['openTabs', 'beside', 'diffs', 'folders'].some(name => Array.isArray(names[name]) && names[name].length);
+
+    function late(names, stored) {
+        const result = { ...(isObject(stored) ? stored : {}) };
+        records(names).forEach(([key, own]) => {
+            const before = isObject(result[key]) ? result[key] : own;
+            const recent = before === own ? [] : [...(own.recentFiles || []), ...(before.recentFiles || [])];
+            result[key] = { ...(isEmpty(own) ? before : own), ...(recent.length ? { recentFiles: recent } : {}) };
+        });
+        return result;
+    }
+
+    function rebase(before, own, theirs, depth = 2) {
+        const [old, mine, other] = [before, own, theirs].map(value => (isObject(value) ? value : {}));
+        const result = { ...other };
+        new Set([...Object.keys(old), ...Object.keys(mine)]).forEach(name => {
+            if (JSON.stringify(old[name]) === JSON.stringify(mine[name])) return;
+            if (!(name in mine)) delete result[name];
+            else result[name] = depth > 1 && isObject(mine[name]) && isObject(other[name]) ? rebase(old[name], mine[name], other[name], depth - 1) : mine[name];
+        });
+        return result;
+    }
+
+    return { NAMES, split, join, late, rebase };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/sealed-values.js */
+    // Small things that this browser remembers and that name files, projects or commands: they lie in localStorage and
+    // sessionStorage only as a locked note (sealing.js). Everybody reads and writes them without waiting, because the page has
+    // them open in memory.
+    //
+    //   sealedValue(storage, name, { late })   one object under one name: get() and set(value). get() is null while it is not
+    //                                          known. late(own, stored) joins what was set before the key came with what is stored
+    //   sealedSessions(storage)                a storage for session-model.js that keeps the names of the files apart
+    //   sealedValuesKnown()                    resolves when all of them are open, or cannot be opened
+    //
+    // Where there can be no key, over http or without a vault, they are stored readable: names only, never text, and without
+    // them no tab would come back after a reload. They lie beside the locked note, which stays as it is. While a key may still
+    // come they are known as long as the page is there. With the key both are put together, and only the locked one stays.
+    //
+    // Two pages may write at the same time. Whoever writes over something it has not seen yet puts both together afterwards.
+
+    const SESSION_NAMES = window.CodeStudioSessionNames;
+    const SESSION_NAMES_KEY = 'aurago.codeStudio.workspaceSessions.names';
+    const NAMES_STAY_READABLE = ['insecure', 'no-vault'];
+    const sealedValues = [];
+
+    function namesStayReadable() { return NAMES_STAY_READABLE.includes(sealTrouble()); }
+
+    function storageOf(kind) {
+        try { return kind === 'page' ? window.sessionStorage : window.localStorage; } catch (_) { return null; }
+    }
+
+    function sealedValue(kind, name, { late = (own, stored) => ({ ...stored, ...own }) } = {}) {
+        const about = ['value', kind, name];
+        const readableName = name + '.readable';
+        const value = { kind, names: [name, readableName], plain: null, raw: null, own: false, waits: false, get, set, load, write };
+
+        function stored(place = name) {
+            try { return storageOf(kind).getItem(place); } catch (_) { return null; }
+        }
+
+        // Readable, it is read each time: another page may have written.
+        function get() { return namesStayReadable() ? readable(stored(readableName)) || value.plain : value.plain; }
+
+        // false when the storage is full. Without a key there is nothing to be said: the settings do.
+        function set(plain) {
+            const before = value.plain;
+            value.plain = plain;
+            value.own = true;
+            return write(before);
+        }
+
+        // before: what this page knew, when it has changed something since.
+        function write(before) {
+            const trouble = sealTrouble();
+            value.waits = trouble === 'waiting';
+            if (value.waits || (!trouble && !value.loaded)) return true;
+            try {
+                const there = stored();
+                if (trouble) {
+                    if (namesStayReadable()) storageOf(kind).setItem(readableName, JSON.stringify(value.plain));
+                    if (there && !SEAL.noteHead(there)) storageOf(kind).removeItem(name);
+                    return true;
+                }
+                const text = JSON.stringify(value.plain);
+                const note = sealNow(about, text);
+                if (!note && 3 * text.length > PAD_MOST) return false;
+                value.waits = !note;
+                if (!note) {
+                    keepPad().then(() => { if (value.waits && sealing.pad) write(before); });
+                    return true;
+                }
+                storageOf(kind).setItem(name, note);
+                storageOf(kind).removeItem(readableName);
+                if (there && there !== value.raw) putTogether(there, before);
+                value.raw = note;
+                return true;
+            } catch (_) {
+                return false;
+            }
+        }
+
+        async function putTogether(theirs, before) {
+            const text = await unsealNote(about, theirs);
+            if (!text) return;
+            const plain = SESSION_NAMES.rebase(before, value.plain, JSON.parse(text));
+            if (JSON.stringify(plain) === JSON.stringify(value.plain)) return;
+            value.plain = plain;
+            write();
+            emitToAll('sealed-values', {});
+        }
+
+        // Under its own name something readable is from an older build.
+        function readable(raw) {
+            if (!raw || SEAL.noteHead(raw)) return null;
+            try {
+                const plain = JSON.parse(raw);
+                return plain && typeof plain === 'object' && !Array.isArray(plain) ? plain : null;
+            } catch (_) {
+                return null;
+            }
+        }
+
+        async function load() {
+            const raw = stored();
+            if (raw === value.raw && value.loaded) return;
+            const old = readable(raw);
+            const text = raw && !old ? await unsealNote(about, raw) : null;
+            let plain = old;
+            try { plain = plain || JSON.parse(text); } catch (_) { /* damaged */ }
+            if (stored() !== raw) {
+                await load();
+                return;
+            }
+            const beside = readable(stored(readableName));
+            const early = (value.own || beside) && !value.loaded;
+            if (beside && !value.waits) value.plain = beside;
+            value.loaded = true;
+            value.raw = raw;
+            if (early) value.plain = plain ? late(value.plain, plain) : value.plain;
+            else if (plain || !raw) value.plain = plain;
+            if (early || old) write();
+        }
+
+        value.plain = readable(stored(readableName)) || readable(stored());
+        sealedValues.push(value);
+        if (sealing.key) load();
+        return value;
+    }
+
+    let sealedValuesOpen = null;
+
+    function sealedValuesKnown() {
+        if (!sealedValuesOpen) {
+            onSealKey(() => {
+                sealedValuesOpen = keepPad().then(() => Promise.all(sealedValues.map(value => value.load()))).then(() => {
+                    lockOldSessions();
+                    emitToAll('sealed-values', {});
+                });
+            });
+        }
+        return sealAsked().then(() => sealedValuesOpen);
+    }
+
+    // What was set while a key could still come.
+    onSealTrouble(() => { if (namesStayReadable()) sealedValues.filter(value => value.waits).forEach(value => value.write()); });
+
+    // Another page has written one of them.
+    window.addEventListener('storage', event => {
+        if (event.storageArea !== storageOf('browser')) return;
+        sealedValues.filter(value => value.kind === 'browser' && (event.key === null || value.names.includes(event.key))).forEach(value => {
+            if (sealing.key) value.load().then(() => emitToAll('sealed-values', {}));
+            else if (namesStayReadable()) emitToAll('sealed-values', {});
+        });
+    });
+
+    /* ---- Sessions ---- */
+
+    const sealedSessionStores = new Map();
+
+    function sealedSessions(kind) {
+        if (!sealedSessionStores.has(kind)) {
+            const names = sealedValue(kind, SESSION_NAMES_KEY, { late: SESSION_NAMES.late });
+            const { SESSIONS_KEY } = window.CodeStudioSessionModel;
+            sealedSessionStores.set(kind, {
+                getItem(key) {
+                    const raw = storageOf(kind).getItem(key);
+                    return key === SESSIONS_KEY && raw ? JSON.stringify(SESSION_NAMES.join(JSON.parse(raw), names.get())) : raw;
+                },
+                setItem(key, text) {
+                    if (key !== SESSIONS_KEY) {
+                        storageOf(kind).setItem(key, text);
+                        return;
+                    }
+                    const parts = SESSION_NAMES.split(JSON.parse(text));
+                    if (!names.set(parts.names)) throw new Error('The storage of the browser is full');
+                    storageOf(kind).setItem(key, JSON.stringify(parts.open));
+                }
+            });
+        }
+        return sealedSessionStores.get(kind);
+    }
+
+    // The names that an older build has stored readable are locked as soon as there is a key, also those of workspaces that
+    // nobody opens.
+    function lockOldSessions() {
+        ['browser', 'page'].forEach(kind => {
+            const { SESSIONS_KEY } = window.CodeStudioSessionModel;
+            const store = sealedSessions(kind);
+            try {
+                const raw = storageOf(kind).getItem(SESSIONS_KEY);
+                if (raw && raw.includes('"openTabs"')) store.setItem(SESSIONS_KEY, store.getItem(SESSIONS_KEY));
+            } catch (_) { /* damaged, or full: it is written with the next change */ }
+        });
+    }
+
+;
 /* ui/js/desktop/apps/code-studio/session.js */
     // What this browser remembers of Code Studio. Two kinds:
     //   for each workspace   the tabs, the split, the docks, the open folders and the files used last. The rules, also for
@@ -4950,6 +5513,10 @@
 
     const SESSION_MODEL = window.CodeStudioSessionModel;
     const SESSION_REST_MS = 400; // Opening folders comes in bursts.
+    // The names of files and projects in all of this are locked, see sealed-values.js.
+    const sessionsOf = { browser: sealedSessions('browser'), page: sealedSessions('page') };
+    const PROJECT_NAMES = ['runEntries', 'projectNames'];
+    const projectValues = sealedValue('browser', 'aurago.codeStudio.projects', { late: (own, stored) => Object.fromEntries(PROJECT_NAMES.map(name => [name, { ...stored[name], ...own[name] }])) });
 
     /* ---- This tab of the browser ---- */
 
@@ -4962,16 +5529,16 @@
         try { return window.sessionStorage; } catch (_) { return null; }
     }
 
-    function readSession(id, place) { return SESSION_MODEL.read(pageStorage(), id, place) || SESSION_MODEL.read(localStorage, id, place); }
+    function readSession(id, place) { return SESSION_MODEL.read(sessionsOf.page, id, place) || SESSION_MODEL.read(sessionsOf.browser, id, place); }
 
     // An own copy that cannot be written any more goes: it would hide the newer shared one. Tells whether that one is kept.
     function writeSession(id, place, session) {
-        const own = pageStorage();
+        const own = sessionsOf.page;
         if (!SESSION_MODEL.write(own, id, place, session)) SESSION_MODEL.forget(own, id);
-        return SESSION_MODEL.write(localStorage, id, place, session);
+        return SESSION_MODEL.write(sessionsOf.browser, id, place, session);
     }
 
-    function forgetSessions(id) { [pageStorage(), localStorage].forEach(storage => SESSION_MODEL.forget(storage, id)); }
+    function forgetSessions(id) { Object.values(sessionsOf).forEach(storage => SESSION_MODEL.forget(storage, id)); }
 
     function lastWorkspace() { return WS_MODEL.knowsActive(pageStorage()) ? WS_MODEL.readActive(pageStorage()) : WS_MODEL.readActive(localStorage); }
 
@@ -5022,7 +5589,7 @@
         state.sessionPlace = 0;
         if (!free) return;
         workspaceWindows(id).filter(instance => instance.sessionPlace > free).sort((a, b) => a.sessionPlace - b.sessionPlace).forEach(instance => {
-            [pageStorage(), localStorage].forEach(storage => SESSION_MODEL.swapPlaces(storage, id, free, instance.sessionPlace));
+            Object.values(sessionsOf).forEach(storage => SESSION_MODEL.swapPlaces(storage, id, free, instance.sessionPlace));
             [free, instance.sessionPlace] = [instance.sessionPlace, free];
         });
     }
@@ -5052,13 +5619,14 @@
         state.layout = LAYOUT_MODEL.sanitize((session && session.layout) || saved, width);
         state.layoutMode = LAYOUT_MODEL.mode(width);
         if (startsWithPage(session) && !state.launchPaths.length) state.layout = LAYOUT_MODEL.setScene(state.layout, 'start');
-        takeRecentFiles(state, SESSION_MODEL.readRecent(localStorage, state.sessionWorkspace));
+        takeRecentFiles(state, SESSION_MODEL.readRecent(sessionsOf.browser, state.sessionWorkspace));
         state.expandedDirs = new FolderSet(bind(scheduleSessionSave));
         // Only a size the user chose is stored; the standard follows the updates of the app.
         state.editorFontSize = saved.editorZoomExplicit === true ? clampEditorFontSize(saved.editorFontSize) : DEFAULT_EDITOR_FONT_SIZE;
-        state.runEntries = valuesByWorkspace(saved.runEntries);
+        // Older builds kept them beside the docks.
+        if (!projectValues.get() && PROJECT_NAMES.some(name => saved[name])) projectValues.set(Object.fromEntries(PROJECT_NAMES.map(name => [name, valuesByWorkspace(saved[name])])));
+        takeProjectValues();
         state.testsOnSave = valuesByWorkspace(saved.testsOnSave);
-        state.projectNames = valuesByWorkspace(saved.projectNames);
         watchCodeText();
         state.fontSizeShown = state.editorFontSize;
         registerDisposer(() => runWithInstance(instance, () => {
@@ -5078,11 +5646,17 @@
         return values && typeof values === 'object' && !Array.isArray(values) ? Object.assign({}, values) : {};
     }
 
+    // What Run runs, and what the projects are called.
+    function takeProjectValues() {
+        const kept = projectValues.get() || {};
+        PROJECT_NAMES.forEach(name => { state[name] = valuesByWorkspace(kept[name]); });
+    }
+
     // Older builds kept the tabs of the container beside the arrangement of the docks.
     function takeOldTabs(saved) {
-        if (!Array.isArray(saved.openTabs) || SESSION_MODEL.read(localStorage, WS_MODEL.LOCAL_ID)) return;
-        SESSION_MODEL.write(localStorage, WS_MODEL.LOCAL_ID, 1, saved);
-        SESSION_MODEL.changeRecent(localStorage, WS_MODEL.LOCAL_ID, () => saved.recentFiles || []);
+        if (!Array.isArray(saved.openTabs) || SESSION_MODEL.read(sessionsOf.browser, WS_MODEL.LOCAL_ID)) return;
+        SESSION_MODEL.write(sessionsOf.browser, WS_MODEL.LOCAL_ID, 1, saved);
+        SESSION_MODEL.changeRecent(sessionsOf.browser, WS_MODEL.LOCAL_ID, () => saved.recentFiles || []);
     }
 
     // The window shows this workspace now: its tabs, docks, folders and files used last. At the start loadState() has taken
@@ -5105,7 +5679,7 @@
         restoreDiffs(session && session.diffs); // Their places count the tabs beside a text.
         if (session && session.diffMode) state.diffMode = session.diffMode;
         state.foldersWait = session && session.folders && session.folders.length ? session.folders : null;
-        takeRecentFiles(state, SESSION_MODEL.readRecent(localStorage, id));
+        takeRecentFiles(state, SESSION_MODEL.readRecent(sessionsOf.browser, id));
         restoreSplitPreference(session && session.split);
         restoreAuraConversation(session && session.conversation);
         if (!arrives) return;
@@ -5122,24 +5696,34 @@
         clearTimeout(state.sessionTimer);
         state.sessionTimer = 0;
         state.saveWaits = !state.booted;
-        if (state.booted) saveWorkspaceSession();
+        if (state.booted) {
+            saveWorkspaceSession();
+            saveProjectValues();
+        }
         shareEditorFontSize();
-        const stored = LAYOUT_MODEL.readState(localStorage, 0) || {};
         const payload = LAYOUT_MODEL.serialize(state.layout);
         if (state.editorFontSize !== DEFAULT_EDITOR_FONT_SIZE) Object.assign(payload, { editorFontSize: state.editorFontSize, editorZoomExplicit: true });
         // Another window may have changed what belongs to its own workspace.
-        for (const name of ['runEntries', 'testsOnSave', 'projectNames']) {
-            const values = valuesByWorkspace(stored[name]);
-            const own = state[name][state.workspaceId];
-            if (own) values[state.workspaceId] = own;
-            else delete values[state.workspaceId];
-            if (Object.keys(values).length) payload[name] = values;
-        }
+        const { [state.workspaceId]: _before, ...others } = valuesByWorkspace((LAYOUT_MODEL.readState(localStorage, 0) || {}).testsOnSave);
+        const testsOnSave = state.testsOnSave[state.workspaceId] ? { ...others, [state.workspaceId]: true } : others;
+        if (Object.keys(testsOnSave).length) payload.testsOnSave = testsOnSave;
         try {
             localStorage.setItem(LAYOUT_MODEL.STATE_KEY, JSON.stringify(payload));
         } catch (_) {
             sayNothingIsKept();
         }
+    }
+
+    // Another window may have changed what belongs to its own workspace.
+    function saveProjectValues() {
+        const stored = projectValues.get() || {};
+        const values = Object.fromEntries(PROJECT_NAMES.map(name => {
+            const { [state.workspaceId]: _before, ...others } = valuesByWorkspace(stored[name]);
+            const own = state[name][state.workspaceId];
+            return [name, own ? { ...others, [state.workspaceId]: own } : others];
+        }));
+        const text = JSON.stringify(values);
+        if (text !== JSON.stringify({ runEntries: stored.runEntries || {}, projectNames: stored.projectNames || {} })) projectValues.set(values);
     }
 
     // The storage of the browser is full or switched off. Said once, because every change would say it again.
@@ -5247,7 +5831,7 @@
 
     // They belong to the workspace: every window of it shows the change.
     function changeRecentFiles(change) {
-        const list = SESSION_MODEL.changeRecent(localStorage, state.sessionWorkspace, change);
+        const list = SESSION_MODEL.changeRecent(sessionsOf.browser, state.sessionWorkspace, change);
         workspaceWindows().forEach(instance => runWithInstance(instance, () => {
             takeRecentFiles(state, list);
             refreshStartPage('recent');
@@ -5274,12 +5858,9 @@
     });
 
     // Another page of the desktop used a file.
-    window.addEventListener('storage', event => {
-        if (event.key !== SESSION_MODEL.SESSIONS_KEY || event.storageArea !== localStorage) return;
-        instances.forEach(instance => runWithInstance(instance, () => {
-            takeRecentFiles(state, SESSION_MODEL.readRecent(localStorage, state.sessionWorkspace));
-            refreshStartPage('recent');
-        }));
+    on('sealed-values', () => {
+        takeRecentFiles(state, SESSION_MODEL.readRecent(sessionsOf.browser, state.sessionWorkspace));
+        refreshStartPage('recent');
     });
 
 ;
@@ -5726,6 +6307,9 @@
         ai_file_unchecked: err => (err.body && err.body.reason === 'no_answer' ? tr('codeStudio.aiError_ai_file_unchecked_no_answer', 'Git does not answer whether it ignores this file, so nothing of it is sent.')
             : tr('codeStudio.aiError_ai_file_unchecked', 'Git has not said yet whether it ignores this file. Until then nothing of it is sent.')),
         ai_too_large: () => tr('codeStudio.aiError_ai_too_large', 'That is too much at once. Choose less.'),
+        ai_many_staged: () => tr('codeStudio.aiError_ai_many_staged', 'These are too many changes at once. Stage fewer of them.'),
+        ai_many_changes: () => tr('codeStudio.aiError_ai_many_changes', 'These are too many changes at once. Stage some of them, then Aura reviews only those.'),
+        ai_long_branch: () => tr('codeStudio.aiError_ai_long_branch', 'This branch changes too much at once. Compare it with a branch that is closer to it.'),
         ai_nothing_to_do: () => tr('codeStudio.aiError_ai_nothing_to_do', 'There are no changes to look at.'),
         ai_nothing_staged: () => tr('codeStudio.aiError_ai_nothing_staged', 'Nothing is staged.'),
         ai_no_base: () => tr('codeStudio.aiError_ai_no_base', 'There is no branch to compare with.'),
@@ -5738,6 +6322,7 @@
         turn_timeout: () => tr('codeStudio.aiError_turn_timeout', 'The task took too long and was ended. What happened until then is above.'),
         turn_cut: () => tr('codeStudio.auraCutOff', 'The connection broke, and with it this task. What happened until then is above.'),
         network: () => tr('codeStudio.auraOffline', 'No connection to AuraGo.'),
+        answer_unreadable: () => tr('codeStudio.errorAnswerUnreadable', 'The answer of AuraGo arrived damaged or was replaced on its way, for example by a proxy.'),
         conversation_not_found: () => tr('codeStudio.conversationError_conversation_not_found', 'This conversation does not exist any more.'),
         conversation_running: () => tr('codeStudio.conversationError_conversation_running', 'Aura is still answering here. Stop her first.'),
         conversations_unavailable: () => tr('codeStudio.conversationError_conversations_unavailable', 'The conversations are not available at the moment.'),
@@ -5832,15 +6417,16 @@
         '.docker': /^(?:dockerfile(?:\..+)?|(?:docker-)?compose.*\.ya?ml|.+\.(?:dockerfile|conf|cnf|ini|sh|md|php|sql))$/,
         '.aws': /^task-?def(?:inition)?.*\.json$/
     };
-    const NAMES = ['.npmrc', '.pypirc', '.netrc', '.pgpass', '.git-credentials', '.dockercfg', 'htpasswd', 'wp-config.php', '.vault-token', '.my.cnf', '.s3cfg',
-        'rclone.conf', 'oauth_creds.json', 'settings-security.xml'];
-    // Files with an ordinary name in the folder where a tool keeps its login.
+    const NAMES = ['.npmrc', '.pypirc', '.netrc', '_netrc', '.pgpass', '.git-credentials', '.dockercfg', 'htpasswd', 'wp-config.php', '.vault-token', '.my.cnf',
+        '.s3cfg', '.boto', 'rclone.conf', 'oauth_creds.json', 'settings-security.xml'];
+    // Files with an ordinary name in the folder where a tool keeps its login. The names of WireGuard are those of its network
+    // interfaces: wg0.conf.
     const LOGINS = new RegExp('/(?:gh/hosts\\.yml|glab-cli/config\\.yml|\\.m2/settings\\.xml|\\.gradle/gradle\\.properties|'
-        + '(?:\\.composer|\\.config/composer|\\.config/containers|\\.codex|opencode)/auth\\.json)$|^(?:/workspace)?/auth\\.json$');
+        + '(?:\\.composer|\\.config/composer|\\.config/containers|\\.codex|opencode)/auth\\.json|\\.?(?:age|sops)/keys\\.txt|wg[^/]*\\.conf)$|^(?:/workspace)?/auth\\.json$');
     const ENV_TEMPLATES = ['.env.example', '.env.sample', '.env.template', '.env.dist', 'example.env', 'sample.env'];
     const BACKUPS = ['~', '.bak', '.backup', '.old', '.orig', '.save'];
     const KEY_NAMES = ['id_rsa', 'id_dsa', 'id_ecdsa', 'id_ed25519'];
-    const ENDINGS = ['.pem', '.key', '.p12', '.pfx', '.jks', '.keystore', '.kdbx', '.ppk', '.gpg', '.asc', '.tfstate', '.tfvars', '.tfvars.json', '.htpasswd', '.kubeconfig'];
+    const ENDINGS = ['.pem', '.key', '.p12', '.pfx', '.jks', '.keystore', '.kdbx', '.ppk', '.gpg', '.asc', '.tfstate', '.tfvars', '.tfvars.json', '.htpasswd', '.kubeconfig', '.ovpn'];
     const WORDS = ['secret', 'credential', 'kubeconfig', 'vault_pass', 'vault-pass'];
     // Only in such a file does one of the words mean its content; secret_store.go stays usable.
     const DATA_EXTENSIONS = ['', '.json', '.yaml', '.yml', '.toml', '.ini', '.conf', '.txt', '.env', '.properties'];
@@ -5878,10 +6464,20 @@
 
     const KEY_LABEL = '(?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----';
     const KEY_HEADER = new RegExp('-----BEGIN ' + KEY_LABEL);
-    const KEY_FOOTER = new RegExp('-----END ' + KEY_LABEL);
+    const KEY_FOOTER = new RegExp('-----END ' + KEY_LABEL + '|Private-MAC: *[0-9a-f]{40}');
+    // The keys of age, PuTTY and WireGuard have no such header, so a part of the key itself has to be there: source code that only
+    // looks for them is no secret.
+    const OTHER_KEYS = [
+        /AGE-SECRET-KEY-(?:PQ-)?1[02-9AC-HJ-NP-Z]{32}/,
+        /Private-Lines: *[0-9]+(?:[\t\n\f\r ]|\\[nr])+[A-Za-z0-9+/]{28}/,
+        /(?:^|\n)[ \t#;]*(?:PrivateKey|PresharedKey)[ \t]*=[ \t]*[a-z0-9+/]{43}=[ \t\r]*(?:[#;][^\n]*)?(?:\n|$)/i
+    ];
 
     // Does a whole file hold a private key?
-    function hasPrivateKey(text) { return KEY_HEADER.test(String(text || '')); }
+    function hasPrivateKey(value) {
+        const text = String(value || '');
+        return KEY_HEADER.test(text) || OTHER_KEYS.some(key => key.test(text));
+    }
 
     // A line of a key, also inside a string or a list of strings: its start with the characters of the key, and what may follow.
     // In two steps and without spaces at the end, because one long line must not keep the page busy.
@@ -7299,59 +7895,46 @@
 });
 
 ;
-/* ui/js/desktop/apps/code-studio/drafts.js */
-    // Drafts: what somebody typed outlives a crash, a reload and a closed browser. Every tab with unsaved text, every commit
-    // message and every message to Aura has a copy in the IndexedDB of this browser: about a second after the last key, every five seconds
-    // while somebody goes on typing, and at once when the page is hidden or left. The copy goes when the text is on disk, taken
-    // back or given up. The rules are in drafts-model.js.
+/* ui/js/desktop/apps/code-studio/drafts-store.js */
+    // Where the drafts lie, see drafts.js: in the IndexedDB of this browser, locked (sealing.js). What somebody can read there
+    // without the key: that there is a draft, its size, its time and the number of its workspace. Not the text, and not its file.
     //
-    //   followDraft(tab)             the text, the version on disk or the name of a tab is another one: write or delete
-    //   dropDraft(tab)               the text was given up
-    //   draftsFor(target, kind, paths)   Map of path to { draft, text }, for text that no window has on screen
-    //   takeDraft(tab, found)        the tab gets the text back; the caller then compares it with the disk
-    //
-    // Each page (tab of the browser) writes copies of its own and asks the others over a channel whether they still show one,
-    // so nobody takes or deletes text that is on screen somewhere else. Files that hold secrets get no copy. Without
-    // IndexedDB, or when it is full, everything works as before; the settings say it.
+    //   putDraft(draft, text)     keeps it. Until the database has it, the page does (draftStore.unconfirmed): while there is no
+    //                             key, no storage or no room, it stays there and comes back as long as the page lives
+    //   listDrafts()              all of them, from both places. draftStore.closed: those that this key does not open
+    //   readDraftText(draft)      its text, or null
+    //   removeDraft({ key, id })  deletes it, unless somebody has written over it since
+    //   draftTrouble()            '', or why nothing is kept: one of sealTrouble(), 'unavailable' or 'full'
     //
     // A browser with much to do loses a transaction whose page goes a few milliseconds after it was sent. What the database has
     // not confirmed when the page is left therefore also goes into localStorage, which the browser writes in any case.
     // listDrafts() brings it into the database, so whoever looks for drafts finds it there.
+    //
+    // A draft is two records under one name: { key: name, sealed, keyId, workspace, id, at, size, iv, data } with everything
+    // about it, and the text. A record without "sealed" is readable, from an older build. It is locked at the first start.
 
     const DRAFTS = window.CodeStudioDraftsModel;
     const DRAFTS_NAME = 'aurago.codeStudio.drafts';
-    const DRAFTS_PAGE_KEY = 'aurago.codeStudio.page';
-    const DRAFTS_ASK_MS = 120;
-    const DRAFTS_ADOPT_MS = 1500;
     const DRAFTS_RETRY_MS = 60000;
     const DRAFTS_LEFT_KEY = 'aurago.codeStudio.draftsLeft.';
-    const DRAFTS_LEFT_MAX = 1000000; // characters; a longer text has to trust the database
 
-    // trouble: '', 'unavailable' or 'full'.
-    const draftStore = { db: null, opening: null, failedAt: 0, trouble: '', page: '', channel: null, questions: new Map(), load: '', trimmedAt: 0, unconfirmed: new Map(), left: false };
+    // trouble: '', 'unavailable' or 'full'. opened: what is in the records, by the id of the draft.
+    const draftStore = {
+        db: null, opening: null, failedAt: 0, trouble: '', page: '', channel: null, questions: new Map(), load: '', trimmedAt: 0, unconfirmed: new Map(), left: false, opened: new Map(), closed: []
+    };
 
-    function newDraftId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
-
-    // The same after a reload, another one in every tab of the browser.
-    function draftPage() {
-        if (draftStore.page) return draftStore.page;
-        try { draftStore.page = sessionStorage.getItem(DRAFTS_PAGE_KEY) || ''; } catch (_) { /* no storage */ }
-        return draftStore.page || renewDraftPage();
+    function draftTrouble() {
+        const locked = sealTrouble();
+        return locked && (locked !== 'waiting' || sealing.tries) ? locked : draftStore.trouble;
     }
-
-    function renewDraftPage() {
-        draftStore.page = newDraftId();
-        try { sessionStorage.setItem(DRAFTS_PAGE_KEY, draftStore.page); } catch (_) { /* then for this page only */ }
-        return draftStore.page;
-    }
-
-    /* ---- The storage ---- */
 
     function setDraftTrouble(trouble) {
         if (draftStore.trouble === trouble) return;
         draftStore.trouble = trouble;
         emitToAll('drafts', {});
     }
+
+    /* ---- The database ---- */
 
     function openDraftStore() {
         if (draftStore.db) return Promise.resolve(draftStore.db);
@@ -7383,8 +7966,7 @@
         return draftStore.opening;
     }
 
-    // One transaction. work(drafts, texts) may return a request, whose result is the answer; null without a storage. With an
-    // open storage the requests are sent before this returns: a page that is being left has no time after it.
+    // One transaction. work(drafts, texts) may return a request, whose result is the answer; null without a storage.
     async function inDraftStore(mode, work) {
         const db = draftStore.db || await openDraftStore();
         if (!db) return null;
@@ -7406,42 +7988,109 @@
         });
     }
 
-    // When the storage is full, this text gets no copy. An older one that nobody has seen again yet is worth as much.
-    async function putDraft(draft, text) {
-        const { unconfirmed } = draftStore;
-        const item = { draft, text };
-        unconfirmed.set(draft.key, item);
-        try {
-            if (await writeRecord(draft, text) === null) return;
-        } catch (_) {
-            setDraftTrouble('full');
-            return;
-        } finally {
-            if (unconfirmed.get(draft.key) === item) unconfirmed.delete(draft.key);
-            if (!unconfirmed.size) forgetLeftDrafts();
+    /* ---- Locked records ---- */
+
+    function draftName(key) { return sealName(['draft', key]); }
+
+    function aboutDraft(part, { key, workspace, id }) { return [part, key, workspace, id]; }
+
+    async function lockDraft(draft, text) {
+        const { workspace, id, at, size } = draft;
+        const record = { key: await draftName(draft.key), sealed: 1, keyId: sealing.key.id, workspace, id, at, size };
+        const [about, content] = await Promise.all([sealText(aboutDraft('draft', record), JSON.stringify(draft)), sealText(aboutDraft('text', record), text)]);
+        return { record: { ...record, ...about }, content };
+    }
+
+    async function unlockDraft(record) {
+        const { opened } = draftStore;
+        if (!sealing.key || record.keyId !== sealing.key.id) return null;
+        if (!opened.has(record.id)) {
+            const text = await unsealText(aboutDraft('draft', record), record);
+            const draft = text && DRAFTS.parseLeft(JSON.stringify([{ draft: JSON.parse(text), text: '' }]))[0];
+            if (!draft) return null;
+            opened.set(record.id, draft.draft);
         }
+        return opened.get(record.id);
+    }
+
+    // Sends the locked draft to the database. older: only when nothing newer is there, instead of the readable one.
+    function writeRecord({ record, content }, { older = null } = {}) {
+        return inDraftStore('readwrite', (drafts, texts, transaction) => {
+            const put = () => {
+                drafts.put(record);
+                texts.put(content, record.key);
+            };
+            if (!older) {
+                put();
+                if (transaction.commit) transaction.commit();
+                return;
+            }
+            drafts.get(record.key).onsuccess = event => {
+                const known = event.target.result;
+                if (!known || known.at < record.at) put();
+                drafts.delete(older.key);
+                texts.delete(older.key);
+            };
+        });
+    }
+
+    /* ---- Writing ---- */
+
+    async function putDraft(draft, text) {
+        draftStore.unconfirmed.set(draft.key, { draft, text });
+        keepRoomToLeave();
+        if (sealing.key) await storeDraft(draftStore.unconfirmed.get(draft.key));
+        else sealAsked().then(() => emitToAll('drafts', {}));
+    }
+
+    // When the storage is full, this text gets no copy. An older one that nobody has seen again yet is worth as much.
+    async function storeDraft(item) {
+        const { unconfirmed } = draftStore;
+        const { draft, text } = item;
+        const current = () => unconfirmed.get(draft.key) === item;
+        const before = draftStore.trouble;
+        try {
+            const locked = await lockDraft(draft, text);
+            if (!current() || await writeRecord(locked) === null) return;
+        } catch (_) {
+            if (current()) setDraftTrouble('full');
+            return;
+        }
+        if (current()) unconfirmed.delete(draft.key);
+        if (!unconfirmed.size) forgetLeftDrafts();
         setDraftTrouble('');
+        if (before) storeWaitingDrafts();
         emitToAll('drafts', {});
         if (Date.now() - draftStore.trimmedAt > DRAFTS_RETRY_MS) trimDrafts();
     }
 
-    function writeRecord(draft, text) {
-        return inDraftStore('readwrite', (drafts, texts, transaction) => {
-            drafts.put(draft);
-            texts.put(text, draft.key);
-            if (transaction.commit) transaction.commit();
-        });
+    function storeWaitingDrafts() { return Promise.all(Array.from(draftStore.unconfirmed.values(), storeDraft)); }
+
+    /* ---- The page is being left ---- */
+
+    // What may have to be locked in that moment: whatever waits for a pause or for the database.
+    function keepRoomToLeave() {
+        let size = 0;
+        draftStore.unconfirmed.forEach(({ text }) => { size += text.length; });
+        instances.forEach(instance => instance.openTabs.forEach(tab => { if (tab.draftSince && tab.text) size += tab.text.length; }));
+        keepPad(2 * size + PAD_LEAST);
     }
 
-    // The page is being left. The shortest texts first, so that a long one does not take the room of the others.
+    // The shortest texts first, so that a long one does not take the room of the others.
     function leaveDrafts() {
-        let size = 0;
-        const items = Array.from(draftStore.unconfirmed.values()).sort((a, b) => a.text.length - b.text.length).filter(({ text }) => (size += text.length) <= DRAFTS_LEFT_MAX);
-        if (!items.length) return;
-        try {
-            localStorage.setItem(DRAFTS_LEFT_KEY + draftPage(), JSON.stringify(items));
-            draftStore.left = true;
-        } catch (_) { /* full: only the database can have it */ }
+        const items = Array.from(draftStore.unconfirmed.values()).sort((a, b) => a.text.length - b.text.length);
+        while (items.length) {
+            const note = sealNow(['left', draftPage()], JSON.stringify(items));
+            try {
+                if (note) {
+                    localStorage.setItem(DRAFTS_LEFT_KEY + draftPage(), note);
+                    draftStore.left = true;
+                    return;
+                }
+            } catch (_) { /* full: perhaps there is room for less */ }
+            if (!sealing.pad) return;
+            items.pop();
+        }
     }
 
     // The page stayed after all, and the database has everything.
@@ -7451,62 +8100,192 @@
         try { localStorage.removeItem(DRAFTS_LEFT_KEY + draftPage()); } catch (_) { /* no storage */ }
     }
 
-    async function takeLeftDrafts() {
-        let left = [];
+    function leftDrafts() {
         try {
-            left = Object.keys(localStorage).filter(key => key.startsWith(DRAFTS_LEFT_KEY)).map(key => ({ key, value: localStorage.getItem(key) }));
-        } catch (_) { /* no storage */ }
-        for (const { key, value } of left) {
-            const done = await inDraftStore('readwrite', (drafts, texts) => {
-                DRAFTS.parseLeft(value).forEach(({ draft, text }) => {
-                    drafts.get(draft.key).onsuccess = event => {
-                        const known = event.target.result;
-                        if (known && known.at >= draft.at) return;
-                        drafts.put(draft);
-                        texts.put(text, draft.key);
-                    };
-                });
-            }).then(answer => answer !== null, () => false);
-            try {
-                if (done && localStorage.getItem(key) === value) localStorage.removeItem(key);
-            } catch (_) { /* no storage */ }
+            return Object.keys(localStorage).filter(key => key.startsWith(DRAFTS_LEFT_KEY)).map(key => ({ key, value: localStorage.getItem(key) }));
+        } catch (_) {
+            return [];
         }
     }
 
-    // Deletes a draft that nobody has written over since. Whoever has unsaved text of the same file writes it again.
-    async function removeDraft({ key, id }) {
-        let removed = false;
-        await inDraftStore('readwrite', (drafts, texts) => {
-            drafts.get(key).onsuccess = event => {
-                const draft = event.target.result;
-                if (!draft || draft.id !== id) return;
-                removed = true;
-                drafts.delete(key);
-                texts.delete(key);
+    function forgetLeft({ key, value }) {
+        try { if (localStorage.getItem(key) === value) localStorage.removeItem(key); } catch (_) { /* no storage */ }
+    }
+
+    // Returns those that cannot be opened: [{ left, at, size }].
+    async function takeLeftDrafts() {
+        const closed = [];
+        for (const left of leftDrafts()) {
+            const head = SEAL.noteHead(left.value);
+            const text = !head ? left.value : sealing.key ? await unsealNote(['left', left.key.slice(DRAFTS_LEFT_KEY.length)], left.value) : null;
+            if (text === null) {
+                closed.push({ left, at: head.at, size: head.size });
+                continue;
+            }
+            const done = await Promise.all(DRAFTS.parseLeft(text).map(({ draft, text: content }) => takeLeftDraft(draft, content))).then(answers => !answers.includes(null), () => false);
+            if (done) forgetLeft(left);
+        }
+        return closed;
+    }
+
+    async function takeLeftDraft(draft, text) {
+        if (sealing.key) return writeRecord(await lockDraft(draft, text), { older: draft });
+        // Readable from an older build, and there is no key. It stays what it was.
+        return inDraftStore('readwrite', (drafts, texts) => {
+            drafts.get(draft.key).onsuccess = event => {
+                const known = event.target.result;
+                if (known && known.at >= draft.at) return;
+                drafts.put(draft);
+                texts.put(text, draft.key);
             };
+        });
+    }
+
+    /* ---- Reading ---- */
+
+    async function listDrafts() {
+        await sealAsked();
+        const left = await takeLeftDrafts();
+        const records = await inDraftStore('readonly', drafts => drafts.getAll()).catch(() => null) || [];
+        const found = new Map();
+        const closed = [];
+        for (const record of records) {
+            const draft = record.sealed ? await unlockDraft(record) : record;
+            if (draft) found.set(draft.key, draft);
+            else closed.push(record);
+        }
+        draftStore.closed = [...closed, ...left];
+        draftStore.unconfirmed.forEach(({ draft }, key) => { if (!found.has(key) || found.get(key).at <= draft.at) found.set(key, draft); });
+        return Array.from(found.values());
+    }
+
+    async function readDraftText(draft) {
+        const waiting = draftStore.unconfirmed.get(draft.key);
+        if (waiting && waiting.draft.id === draft.id) return waiting.text;
+        const read = name => inDraftStore('readonly', (_drafts, texts) => texts.get(name)).catch(() => null);
+        if (sealing.key) {
+            const key = await draftName(draft.key);
+            const sealed = await read(key);
+            const text = sealed ? await unsealText(aboutDraft('text', { key, workspace: draft.workspace, id: draft.id }), sealed) : null;
+            if (text !== null) return text;
+        }
+        const text = await read(draft.key);
+        return typeof text === 'string' ? text : null;
+    }
+
+    /* ---- Deleting ---- */
+
+    // Whoever has unsaved text of the same file writes it again.
+    async function removeDraft({ key, id }) {
+        const { unconfirmed } = draftStore;
+        const waiting = unconfirmed.get(key);
+        let removed = !!waiting && waiting.draft.id === id;
+        if (removed) unconfirmed.delete(key);
+        const names = sealing.key ? [key, await draftName(key)] : [key];
+        await inDraftStore('readwrite', (drafts, texts) => {
+            names.forEach(name => {
+                drafts.get(name).onsuccess = event => {
+                    const record = event.target.result;
+                    if (!record || record.id !== id) return;
+                    removed = true;
+                    drafts.delete(name);
+                    texts.delete(name);
+                };
+            });
         }).catch(() => {});
         if (!removed) return;
+        draftStore.opened.delete(id);
+        if (!unconfirmed.size) forgetLeftDrafts();
         rewriteDraft(key);
         if (draftStore.channel) draftStore.channel.postMessage({ gone: key });
         emitToAll('drafts', {});
-    }
-
-    async function listDrafts() {
-        await takeLeftDrafts();
-        return await inDraftStore('readonly', drafts => drafts.getAll()).catch(() => null) || [];
     }
 
     // Too old or too much. What somebody still has on screen stays.
     async function trimDrafts() {
         draftStore.trimmedAt = Date.now();
         const all = await listDrafts();
+        const { closed } = draftStore;
         const shown = await shownDrafts(all.map(draft => draft.key));
         const held = all.filter(draft => shown.has(draft.key)).reduce((sum, draft) => sum + draft.size, 0);
-        const keys = DRAFTS.leaving(all.filter(draft => !shown.has(draft.key)), Date.now(), held);
-        if (!keys.length) return;
+        const others = closed.map((record, index) => ({ key: record.key || `left ${index}`, at: record.at, size: record.size, left: record.left }));
+        const going = new Set(DRAFTS.leaving([...all.filter(draft => !shown.has(draft.key)), ...others], Date.now(), held));
+        if (!going.size) return;
+        others.filter(record => record.left && going.has(record.key)).forEach(record => forgetLeft(record.left));
+        const names = [...going, ...(sealing.key ? await Promise.all(all.filter(draft => going.has(draft.key)).map(draft => draftName(draft.key))) : [])];
         await inDraftStore('readwrite', (drafts, texts) => {
-            keys.forEach(key => { drafts.delete(key); texts.delete(key); });
+            names.forEach(name => { drafts.delete(name); texts.delete(name); });
         }).catch(() => {});
+    }
+
+    // For the settings, also those that nobody can open. Text in open tabs stays there and gets a new copy with the next change.
+    async function deleteAllDrafts() {
+        draftStore.unconfirmed.clear();
+        draftStore.opened.clear();
+        leftDrafts().forEach(forgetLeft);
+        await inDraftStore('readwrite', (drafts, texts) => { drafts.clear(); texts.clear(); }).catch(() => {});
+        forgetWrittenDrafts();
+        if (draftStore.channel) draftStore.channel.postMessage({ cleared: true });
+    }
+
+    /* ---- The key is there ---- */
+
+    // Readable drafts of an older build. One transaction for each, so a page that ends meanwhile leaves it once and whole.
+    async function lockOldDrafts() {
+        const old = (await inDraftStore('readonly', drafts => drafts.getAll()).catch(() => null) || []).filter(record => !record.sealed);
+        for (const draft of old) {
+            const text = await inDraftStore('readonly', (_drafts, texts) => texts.get(draft.key)).catch(() => null);
+            if (typeof text !== 'string' || typeof draft.path !== 'string') continue;
+            await writeRecord(await lockDraft(draft, text), { older: draft }).catch(() => {});
+        }
+    }
+
+    // Windows that have started without it look again.
+    onSealKey(async () => {
+        const late = sealing.tries > 0;
+        await lockOldDrafts();
+        await storeWaitingDrafts();
+        if (!late) return;
+        Array.from(instances.values()).filter(instance => instance.booted).forEach(instance => {
+            lookForDrafts(instance);
+            takeAuraDraft(instance);
+        });
+    });
+
+;
+/* ui/js/desktop/apps/code-studio/drafts.js */
+    // Drafts: what somebody typed outlives a crash, a reload and a closed browser. Every tab with unsaved text, every commit
+    // message and every message to Aura has a locked copy in this browser: about a second after the last key, every five seconds
+    // while somebody goes on typing, and at once when the page is hidden or left. The copy goes when the text is on disk, taken
+    // back or given up. The rules are in drafts-model.js, the storage is in drafts-store.js.
+    //
+    //   followDraft(tab)             the text, the version on disk or the name of a tab is another one: write or delete
+    //   dropDraft(tab)               the text was given up
+    //   draftsFor(target, kind, paths)   Map of path to { draft, text }, for text that no window has on screen
+    //   takeDraft(tab, found)        the tab gets the text back; the caller then compares it with the disk
+    //
+    // Each page (tab of the browser) writes copies of its own and asks the others over a channel whether they still show one,
+    // so nobody takes or deletes text that is on screen somewhere else. Files that hold secrets get no copy. Where nothing can
+    // be kept, the page has them as long as it lives, also those of closed windows; the settings say it, and the browser asks
+    // before the page goes.
+
+    const DRAFTS_PAGE_KEY = 'aurago.codeStudio.page';
+    const DRAFTS_ASK_MS = 120;
+    const DRAFTS_ADOPT_MS = 1500;
+
+    function newDraftId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
+
+    // The same after a reload, another one in every tab of the browser.
+    function draftPage() {
+        if (draftStore.page) return draftStore.page;
+        try { draftStore.page = sessionStorage.getItem(DRAFTS_PAGE_KEY) || ''; } catch (_) { /* no storage */ }
+        return draftStore.page || renewDraftPage();
+    }
+
+    function renewDraftPage() {
+        draftStore.page = newDraftId();
+        try { sessionStorage.setItem(DRAFTS_PAGE_KEY, draftStore.page); } catch (_) { /* then for this page only */ }
+        return draftStore.page;
     }
 
     // Unsaved text of a workspace that leaves the list. Nobody would find it again.
@@ -7516,14 +8295,6 @@
         const drafts = await draftsOfWorkspace(workspaceId);
         const shown = await shownDrafts(drafts.map(draft => draft.key));
         await Promise.all(drafts.filter(draft => !shown.has(draft.key)).map(removeDraft));
-    }
-
-    // For the settings. Text in open tabs stays there and gets a new copy with the next change.
-    async function deleteAllDrafts() {
-        await takeLeftDrafts();
-        await inDraftStore('readwrite', (drafts, texts) => { drafts.clear(); texts.clear(); }).catch(() => {});
-        forgetWrittenDrafts();
-        if (draftStore.channel) draftStore.channel.postMessage({ cleared: true });
     }
 
     function forgetWrittenDrafts() {
@@ -7630,7 +8401,10 @@
 
     function scheduleDraft(owner, write) {
         const now = performance.now();
-        owner.draftSince = owner.draftSince || now;
+        if (!owner.draftSince) {
+            owner.draftSince = now;
+            keepRoomToLeave();
+        }
         clearTimeout(owner.draftTimer);
         owner.draftTimer = setTimeout(bind(() => {
             // Making the string of a long file must not meet the next key.
@@ -7654,8 +8428,8 @@
             key: draftKey(state, kind, path), kind, workspace: state.workspaceId, path, page: draftPage(), ...version, at: Date.now(), size: content.length, id: newDraftId()
         };
         owner.draft = { key: draft.key, id: draft.id, sha: draft.sha, revision: owner.revision || 0 };
-        putDraft(draft, content);
-        if (before && before.key !== draft.key) removeDraft(before);
+        const kept = putDraft(draft, content);
+        if (before && before.key !== draft.key) kept.then(() => removeDraft(before));
     }
 
     function dropDraft(owner) {
@@ -7679,7 +8453,12 @@
     }
 
     document.addEventListener('visibilitychange', () => { if (document.hidden) flushDrafts(); });
-    window.addEventListener('beforeunload', flushDrafts);
+    window.addEventListener('beforeunload', event => {
+        flushDrafts();
+        if (!draftStore.unconfirmed.size || !(sealTrouble() || draftStore.trouble)) return;
+        event.preventDefault();
+        event.returnValue = '';
+    });
     window.addEventListener('pagehide', flushDrafts);
 
     /* ---- Coming back ---- */
@@ -7692,8 +8471,8 @@
         const { chosen, older } = DRAFTS.choose(wanted.filter(draft => !shown.has(draft.key)), draftPage());
         const found = new Map();
         for (const draft of chosen) {
-            const text = await inDraftStore('readonly', (_drafts, texts) => texts.get(draft.key)).catch(() => null);
-            if (typeof text === 'string') found.set(draft.path, { draft, text });
+            const text = await readDraftText(draft);
+            if (text !== null) found.set(draft.path, { draft, text });
         }
         older.forEach(removeDraft);
         return found;
@@ -7763,10 +8542,12 @@
         tabs.forEach(tab => { reloadCleanTabFromDisk(target, tab); });
     }
 
-    on('workspace', (_detail, instance) => {
+    function lookForDrafts(instance) {
         adoptDrafts(instance).catch(err => reportExtensionError('looking for drafts', err));
         takeCommitDraft(instance);
-    });
+    }
+
+    on('workspace', (_detail, instance) => { lookForDrafts(instance); });
 
     // The unsaved text goes away and the one on disk is shown. One undo brings it back. Nobody can tell what is on disk while
     // the file cannot be read; then there is nothing to undo either, and it is asked first.
@@ -7931,6 +8712,7 @@
     // Brings the first of the tabs that could not be saved to the front, where its notice says why, and names them all.
     function showUnsavedTabs(tabs) {
         if (!tabs.includes(activeTab())) activateTab(state.openTabs.indexOf(tabs[0]));
+        closeDockOverlays();
         pointAtNotice(activeTab());
         flashStatus(tabs.length === 1 ? saveFailureLine(tabs[0])
             : tr('codeStudio.notSavedMany', 'Not saved: {{names}}', { names: tabs.map(tab => baseName(tab.path)).join(', ') }), 8000);
@@ -7985,7 +8767,7 @@
             const wasActive = state.activeTabIndex === index;
             const restoreFocus = shellPart('[data-tabs]')?.contains(document.activeElement)
                 || shellPart('[data-editor]')?.contains(document.activeElement);
-            rememberClosedTabs([tab]);
+            const closed = rememberClosedTabs([tab]);
             // Closing the secondary pane's tab closes the split; the primary pane's tab stays active.
             const splitKeep = closeSplitForTab(tab);
             destroyTabView(tab, true);
@@ -8001,6 +8783,7 @@
             renderStatus();
             saveState();
             if (restoreFocus) focusAfterTabClose();
+            tellClosedProposals(closed);
         });
         return true;
     }
@@ -8017,7 +8800,7 @@
         }
         runWithInstance(target, () => {
             const keep = activeTab();
-            rememberClosedTabs(victims);
+            const closed = rememberClosedTabs(victims);
             victims.forEach(tab => {
                 destroyTabView(tab, true);
                 dropDraft(tab);
@@ -8030,6 +8813,7 @@
             renderEditor();
             renderStatus();
             saveState();
+            tellClosedProposals(closed);
         });
         return true;
     }
@@ -8587,12 +9371,13 @@
         const current = activeTab();
         const ordered = tabs.filter(tab => tab !== current);
         if (tabs.includes(current)) ordered.push(current);
-        for (const tab of ordered) {
-            if (!isSourceTab(tab)) continue;
+        const added = ordered.filter(isSourceTab).map(tab => {
             const { anchor, head } = tabLocation(tab);
-            closed.unshift({ path: tab.path, anchor, head });
-            if (closed.length > CLOSED_TABS_KEPT) closed.pop();
-        }
+            return { path: tab.path, anchor, head, inline: inlineOfClosedTab(tab) };
+        }).reverse();
+        closed.unshift(...added);
+        closed.length = Math.min(closed.length, CLOSED_TABS_KEPT);
+        return added;
     }
 
     function updateTabPaths(oldPath, newPath) {
@@ -8612,7 +9397,10 @@
     // The file opens at the place where it was left. Without a file openFile says so and forgets the entry.
     async function reopenClosedTab(entry = state.tabNavigation.closed[0]) {
         if (!entry || !state.tabNavigation.closed.includes(entry)) return;
-        await openFile(entry.path, true, tab => restoreTabLocation(tab, entry));
+        await openFile(entry.path, true, tab => {
+            restoreTabLocation(tab, entry);
+            restoreInlineEdit(tab, entry.inline);
+        });
     }
 
     function toggleTabPin(tab = activeTab()) {
@@ -9710,7 +10498,7 @@
             const tree = cm.ensureSyntaxTree(view.state, head, 15);
             if (tree && tree.topNode.firstChild) return CodeStudioCrumbModel.symbolsAt(tree.resolveInner(head, -1), (from, to) => view.state.sliceDoc(from, to));
         }
-        return DOC.symbolPath(symbolsOfTab(tab), codeStudioCursor().line);
+        return DOC.symbolPath(shownSymbols(tab) || [], codeStudioCursor().line);
     }
 
     function scheduleBreadcrumbs() {
@@ -10858,7 +11646,8 @@
             clearTimeout(item.lensTimer);
             const { doc } = first.state;
             const providers = isHugeText(doc) ? [] : byExtensionOrder(lensProviderTable);
-            const symbols = !providers.length ? [] : Array.isArray(item.symbols) ? item.symbols : symbolsOfTab(item);
+            const symbols = !providers.length ? [] : Array.isArray(item.symbols) ? item.symbols : shownSymbols(item);
+            if (!symbols) return; // The rows stay as they are until "symbols" says that the file has been read.
             const rows = LENS_MODEL.mergeLenses(providers.map(({ id, provide }) => ({ id, rows: callExtension(`provide() of lens provider "${id}"`, provide, [], item, symbols) })), doc.lines);
             updateEditorStates(item, editorState => {
                 const value = editorState.field(parts.field, false);
@@ -11188,7 +11977,7 @@
             cm.foldService && cm.syntaxTree && cm.foldService.of((editorState, from, to) => foldGoBody(cm, editorState, from, to)),
             mounted.extensions,
             cm.highlightActiveLineGutter && cm.highlightActiveLineGutter(),
-            cm.highlightSpecialChars && cm.highlightSpecialChars({ render: specialCharMark }),
+            cm.highlightSpecialChars && specialCharMarks(cm),
             cm.tooltips && cm.tooltips({ parent: editorTooltipLayer(), position: 'fixed', tooltipSpace: editorTooltipSpace }),
             wrapIndentExtension(cm),
             cm.drawSelection && cm.drawSelection(),
@@ -11297,6 +12086,9 @@
         scheduleAutoSave(tab);
         drawEditorState(tab);
     }
+
+    // CodeMirror knows only some of the signs that nobody sees (hidden-signs.js).
+    function specialCharMarks(cm) { return cm.highlightSpecialChars({ render: specialCharMark, addSpecialChars: window.CodeStudioHiddenSigns.pattern }); }
 
     // A line end that differs from the others of its file, instead of a red mark in every line. Everything else keeps the mark
     // of CodeMirror.
@@ -13370,7 +14162,7 @@
         const looks = () => [editorSettingsExtensions(cm), codeMirrorSchemeExtensions(cm)];
         const editor = new cm.EditorView({
             parent: box, doc: text, extensions: [
-                cm.lineNumbers(), cm.highlightSpecialChars({ render: specialCharMark }), cm.drawSelection(),
+                cm.lineNumbers(), specialCharMarks(cm), cm.drawSelection(),
                 cm.EditorState.readOnly.of(true), cm.EditorView.editable.of(false),
                 cm.EditorView.contentAttributes.of({ tabindex: '0', 'data-view-focus': '', 'aria-label': name }),
                 colours.of(looks()), languageExtension(cm, tab.language), cm.keymap.of(cm.defaultKeymap)
@@ -19403,7 +20195,7 @@
         return [
             settingRow('drafts', {
                 label: tr('codeStudio.settingsDrafts', 'Keep unsaved text'),
-                hint: tr('codeStudio.settingsDraftsHint', 'This browser keeps a copy of what you type and brings it back after a crash or a reload. Files that hold secrets, such as .env, get no copy.'),
+                hint: tr('codeStudio.settingsDraftsLockedHint', 'This browser keeps an encrypted copy of what you type and brings it back after a crash or a reload. It can only be read while you are signed in. Files that hold secrets, such as .env, get no copy.'),
                 words: ['draft', 'drafts', 'recover', 'crash', 'hot exit', 'entwurf', 'entwürfe', 'wiederherstellen', 'absturz']
             }, switchSetting()),
             storedDraftsRow()
@@ -19413,6 +20205,25 @@
     function draftLabel(draft) {
         if (draft.kind === 'aura') return tr('codeStudio.auraMessage', 'Message to Aura');
         return draft.kind === 'commit' ? tr('codeStudio.gitMessage', 'Commit message') + (draft.path ? ': ' + draft.path : '') : codeStudioDesktopPath(draft.path);
+    }
+
+    // Why nothing is kept here at the moment, in one sentence.
+    function draftTroubleText(trouble) {
+        return {
+            insecure: () => tr('codeStudio.draftsInsecure', 'New texts are not kept but stay in this page only: it was opened over http, where the browser cannot encrypt them. Open AuraGo over https instead.'),
+            'no-vault': () => tr('codeStudio.errorDraftsKey', 'AuraGo has no vault, so unsaved text is not kept in the browser. Save your files before you close the page.'),
+            readonly: () => tr('codeStudio.draftsReadonly', 'Your login may only read here, so nothing new is kept. What you type stays in this page only.'),
+            waiting: () => tr('codeStudio.draftsWaiting', 'New texts stay in this page only until AuraGo answers again: the key to encrypt them comes from there.'),
+            unavailable: () => tr('codeStudio.draftsUnavailable', 'This browser keeps nothing here, for example in a private window. Everything else works, but unsaved text is lost with the page.'),
+            full: () => tr('codeStudio.draftsFull', 'The storage of this browser is full, so new texts are not kept.')
+        }[trouble]();
+    }
+
+    // What this browser has: { count, size } of the texts, and closed, those that nobody can open.
+    function draftsKeptText({ count, size, closed }) {
+        const kept = count ? countedText('codeStudio.draftsLocked', ['1 text, {{size}}. It stays in this browser for up to 30 days, encrypted.', '', '{{count}} texts, {{size}}. They stay in this browser for up to 30 days, encrypted.'], count, count, { size: formatBytes(size) }) : '';
+        const other = closed ? countedText('codeStudio.draftsClosed', ['1 text cannot be read any more, because the key is another one now. It goes after 30 days.', '', '{{count}} texts cannot be read any more, because the key is another one now. They go after 30 days.'], closed, closed) : '';
+        return [kept, other].filter(Boolean).join(' ') || tr('codeStudio.draftsNone', 'There are none.');
     }
 
     function draftNames(drafts) { return fileNames(drafts.map(draft => (draft.kind === 'file' ? draft.path : draftLabel({ kind: draft.kind })))); }
@@ -19431,15 +20242,12 @@
             async update() {
                 const drafts = await listDrafts();
                 if (!button || !button.isConnected) return;
-                const { trouble } = draftStore;
-                const size = drafts.reduce((sum, draft) => sum + (draft.size || 0), 0);
-                button.disabled = !drafts.length;
+                const trouble = draftTrouble();
+                const closed = draftStore.closed.length;
+                button.disabled = !drafts.length && !closed;
                 const hint = row.element.querySelector('.cs-settings-hint');
                 setAttribute(hint, 'data-draft-trouble', trouble || null);
-                setText(hint, trouble === 'unavailable' ? tr('codeStudio.draftsUnavailable', 'This browser keeps nothing here, for example in a private window. Everything else works, but unsaved text is lost with the page.')
-                    : trouble === 'full' ? tr('codeStudio.draftsFull', 'The storage of this browser is full, so new texts are not kept.')
-                        : !drafts.length ? tr('codeStudio.draftsNone', 'There are none.')
-                            : countedText('codeStudio.draftsKept', ['1 text, {{size}}. It stays in this browser for up to 30 days, also when you sign out.', '', '{{count}} texts, {{size}}. They stay in this browser for up to 30 days, also when you sign out.'], drafts.length, drafts.length, { size: formatBytes(size) }));
+                setText(hint, trouble ? draftTroubleText(trouble) : draftsKeptText({ count: drafts.length, size: drafts.reduce((sum, draft) => sum + (draft.size || 0), 0), closed }));
             }
         };
         return row;
@@ -19450,11 +20258,11 @@
         const target = state;
         const drafts = await listDrafts();
         const shown = await shownDrafts(drafts.map(draft => draft.key));
-        if (!isLiveInstance(target) || !drafts.length) return;
+        if (!isLiveInstance(target) || (!drafts.length && !draftStore.closed.length)) return;
         const only = drafts.filter(draft => !shown.has(draft.key));
         const answer = await runWithInstance(target, () => askChoice({
             title: tr('codeStudio.draftsDeleteTitle', 'Delete all drafts?'),
-            message: only.length ? tr('codeStudio.draftsDeleteOnly', 'These texts are not open anywhere and are gone for good then. What is open in a tab stays there.')
+            message: !drafts.length ? tr('codeStudio.draftsDeleteClosed', 'Nobody can read these texts any more.') : only.length ? tr('codeStudio.draftsDeleteOnly', 'These texts are not open anywhere and are gone for good then. What is open in a tab stays there.')
                 : tr('codeStudio.draftsDeleteOpen', 'The text in your open tabs stays there. Until you go on typing there is no copy of it.'),
             details: only.map(draftLabel),
             choices: [{ id: 'delete', kind: 'danger', icon: 'trash', label: tr('desktop.delete', 'Delete') }]
@@ -23519,53 +24327,59 @@
     }
 
     function scanDocumentSymbols(tab) {
-        const code = editorValue(tab);
-        if (!code) return [];
         const language = outlineLanguage(tab);
-        if (!language) return [];
-        const lines = code.split('\n');
-        if (language === 'markdown') return scanHeadings(lines);
-        const rules = OUTLINE_RULES[language];
-        const symbols = [];
-        let depth = 0;
-        lines.forEach((raw, index) => {
-            const text = raw.trim();
-            if (!text || text.startsWith('//') || text.startsWith('#') && language === 'python' && !/^#\s*def/.test(text)) {
-                depth += countBrackets(raw);
-                return;
-            }
-            const level = language === 'python' ? indentLevel(raw) : depth;
-            for (const rule of rules) {
-                const match = rule.regex.exec(raw);
-                if (!match || match[1] === '_') continue;
-                symbols.push({
-                    name: match[1],
-                    kind: rule.kind,
-                    sign: rule.kind === 'type' ? outlineTypeSign(raw) : '',
-                    line: index + 1,
-                    column: raw.indexOf(match[1], raw.length - raw.trimStart().length) + 1,
-                    level: Math.max(0, level)
-                });
-                break;
-            }
-            depth += countBrackets(raw);
-        });
-        return symbols;
+        const code = language ? editorValue(tab) : '';
+        return code ? symbolsOfLines(code.split('\n').map(lineReader(language))) : [];
     }
 
-    // The headings of a Markdown text. What looks like one inside of a code block is none.
-    function scanHeadings(lines) {
-        const symbols = [];
-        let fence = '';
-        lines.forEach((raw, index) => {
-            const mark = /^ {0,3}(`{3,}|~{3,})(.*)/.exec(raw);
-            if (mark && !fence) fence = mark[1];
-            else if (mark && mark[1].startsWith(fence) && !mark[2].trim()) fence = '';
-            else if (!mark && !fence) {
-                const heading = /^ {0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/.exec(raw);
-                const name = heading && heading[2].replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[`*]/g, '').trim();
-                if (name) symbols.push({ name, kind: 'heading', sign: '', line: index + 1, column: raw.indexOf('#') + 1, level: heading[1].length - 1 });
+    // What one line says, whatever stands around it: line => null or { same, turn, fence, symbol }, see line-scan-model.js. same is
+    // the line itself where it has a symbol.
+    // turn: how many brackets it opens or closes. fence: the mark of a code block in Markdown. symbol: { name, kind, sign, column,
+    // level }, level only where the line itself says how deep it is.
+    function lineReader(language) {
+        if (language === 'markdown') return readHeading;
+        const rules = OUTLINE_RULES[language] || [];
+        const indented = language === 'python';
+        return raw => {
+            const text = raw.trim();
+            if (!text) return null;
+            const turn = countBrackets(raw);
+            const comment = text.startsWith('//') || (text.startsWith('#') && indented && !/^#\s*def/.test(text));
+            for (const rule of comment ? [] : rules) {
+                const match = rule.regex.exec(raw);
+                if (!match || match[1] === '_') continue;
+                return { same: raw, turn, fence: null, symbol: {
+                    name: match[1], kind: rule.kind, sign: rule.kind === 'type' ? outlineTypeSign(raw) : '',
+                    column: raw.indexOf(match[1], raw.length - raw.trimStart().length) + 1, level: indented ? indentLevel(raw) : null
+                } };
             }
+            return turn ? { same: turn, turn, fence: null, symbol: null } : null;
+        };
+    }
+
+    function readHeading(raw) {
+        const mark = /^ {0,3}(`{3,}|~{3,})(.*)/.exec(raw);
+        if (mark) return { same: raw, turn: 0, fence: { sign: mark[1], alone: !mark[2].trim() }, symbol: null };
+        const heading = /^ {0,3}(#{1,6})\s+(.*?)(?:\s+#+)?\s*$/.exec(raw);
+        const name = heading && heading[2].replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[`*]/g, '').trim();
+        return name ? { same: raw, turn: 0, fence: null, symbol: { name, kind: 'heading', sign: '', column: raw.indexOf('#') + 1, level: heading[1].length - 1 } } : null;
+    }
+
+    // The symbols of all lines together: how deep they stand, and no headings inside of a code block.
+    function symbolsOfLines(found) {
+        const symbols = [];
+        let depth = 0;
+        let block = '';
+        found.forEach((entry, index) => {
+            if (!entry) return;
+            const { fence, symbol } = entry;
+            if (fence && !block) block = fence.sign;
+            else if (fence && fence.sign.startsWith(block) && fence.alone) block = '';
+            else if (symbol && !block) {
+                const { name, kind, sign, column, level } = symbol;
+                symbols.push({ name, kind, sign, line: index + 1, column, level: Math.max(0, level === null ? depth : level) });
+            }
+            depth += entry.turn;
         });
         return symbols;
     }
@@ -23576,6 +24390,7 @@
     }
 
     function countBrackets(raw) {
+        if (!raw.includes('{') && !raw.includes('}')) return 0;
         const clean = stripCodeNoise(raw);
         let depth = 0;
         for (const char of clean) {
@@ -23662,17 +24477,22 @@
         if (!section || !outline || !drawFilesSection(section, 'outline')) return;
         const tab = activeTab();
         const source = isSourceTab(tab) && !tab.problem;
-        const rows = source ? outlineRows(symbolsOfTab(tab), outlineLanguage(tab)) : [];
+        const symbols = source ? shownSymbols(tab) : [];
         const path = source ? tab.path : '';
         const other = outline.path !== path;
+        if (!symbols && !other) return; // Read again after a long paste: what is there stays until then.
+        const rows = !other && symbols === outline.symbols ? outline.rows : outlineRows(symbols || [], outlineLanguage(tab));
         const place = other ? null : outlinePlace();
         if (other) outline.scroller.scrollTop = 0;
-        Object.assign(outline, { rows, path, current: outlineAtCaret(rows) });
-        outline.list.set(rows);
+        const known = { rows: outline.rows, current: outline.current };
+        Object.assign(outline, { rows, symbols, path });
+        outline.current = outlineAtCaret(rows);
+        if (rows !== known.rows) outline.list.set(rows);
+        else if (outline.current !== known.current) outline.list.refresh();
         const now = place ? rows.findIndex(row => row.key === place.key) : -1;
         if (now >= 0 && now !== place.index) outline.scroller.scrollTop = place.top + (now - place.index) * place.height;
         const note = outline.scroller.querySelector('.cs-files-note');
-        note.hidden = !!rows.length;
+        note.hidden = !!rows.length || !symbols; // A long file is still being read.
         setText(note, rows.length ? '' : isSourceTab(tab) ? tr('codeStudio.noOutline', 'No symbols found in this file.') : tr('codeStudio.noFileOpen', 'No file open'));
         if (other) showCurrentSymbol();
     }
@@ -23692,7 +24512,7 @@
     function outlineAtCaret(rows) {
         const tab = activeTab();
         if (!rows.length || !focusedEditorView(tab)) return '';
-        const around = DOC.symbolPath(symbolsOfTab(tab), codeStudioCursor().line);
+        const around = DOC.symbolPath(state.outline.symbols || [], codeStudioCursor().line);
         const row = rows.filter(item => around.includes(item.symbol)).pop();
         return row ? row.key : '';
     }
@@ -23777,6 +24597,88 @@
     function openGoToLine() { window.CodeStudioCommandPalette.open(state.windowId, ':'); }
 
     function openGoToSymbol() { window.CodeStudioCommandPalette.open(state.windowId, '@'); }
+
+;
+/* ui/js/desktop/apps/code-studio/line-scan-model.js */
+// What was read in each line of a text, kept while somebody writes in it: an edit reads the lines that it changed and no others,
+// and a long text is read in pieces. Pure functions, see line-scan-model.test.cjs. A document is one of CodeMirror (Text).
+//
+//   newScan(readLine)                    readLine(text) gives { same, ... } for a line, or null when it says nothing. Two lines with
+//                                        the same value in "same" say the same
+//   readOn(scan, doc, ms)                reads on from where it stopped, about so long. true when every line has been read
+//   followEdit(scan, before, doc, changes)  after an edit. changes: ChangeSet
+//
+// scan.found has what was read, by line from zero. scan.changed: something else than before, whoever has used it takes it back.
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioLineScanModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const LOOK_AT_CLOCK = 100; // lines
+    const MOST_AT_ONCE = 1000; // new lines of one edit, the others are read in pieces
+
+    const newScan = readLine => ({ readLine, found: [], changed: true });
+    const isSame = (a, b) => a === b || (!!a && !!b && a.same === b.same);
+
+    function readOn(scan, doc, ms = Infinity, now = () => performance.now()) {
+        const { found, readLine } = scan;
+        if (found.length >= doc.lines) return true;
+        const end = ms === Infinity ? ms : now() + ms;
+        const lines = doc.iterLines(found.length + 1);
+        scan.changed = true;
+        while (!lines.next().done) {
+            found.push(readLine(lines.value));
+            if (found.length % LOOK_AT_CLOCK === 0 && end !== Infinity && now() >= end) break;
+        }
+        return found.length >= doc.lines;
+    }
+
+    // The lines that are others now: [{ a0, a1, b0, b1 }], from a0 to before a1 in the old text. Edits in one line are one entry.
+    function changedLines(before, doc, changes) {
+        const parts = [];
+        changes.iterChangedRanges((fromA, toA, fromB, toB) => {
+            const part = { a0: before.lineAt(fromA).number - 1, a1: before.lineAt(toA).number, b0: doc.lineAt(fromB).number - 1, b1: doc.lineAt(toB).number };
+            const last = parts[parts.length - 1];
+            if (last && part.a0 < last.a1) Object.assign(last, { a1: Math.max(last.a1, part.a1), b1: Math.max(last.b1, part.b1) });
+            else parts.push(part);
+        });
+        return parts;
+    }
+
+    function followEdit(scan, before, doc, changes) {
+        const { found, readLine } = scan;
+        const parts = changedLines(before, doc, changes).filter(({ a0 }) => a0 < found.length);
+        if (!parts.length) return;
+        const read = ({ b0, b1 }) => Array.from({ length: b1 - b0 }, (_, index) => readLine(doc.line(b0 + index + 1).text));
+        // What has not been read yet, or is too much now, is read later on.
+        const stop = parts.find(({ a1, b0, b1 }) => a1 > found.length || b1 - b0 > MOST_AT_ONCE);
+        const now = stop ? parts.slice(0, parts.indexOf(stop)) : parts;
+        if (stop) {
+            found.length = stop.a0;
+            scan.changed = true;
+        }
+        if (now.every(({ a0, a1, b0, b1 }) => a1 - a0 === b1 - b0)) {
+            now.forEach(part => read(part).forEach((entry, index) => {
+                if (!isSame(found[part.a0 + index], entry)) scan.changed = true;
+                found[part.a0 + index] = entry;
+            }));
+            return;
+        }
+        let at = 0;
+        const pieces = now.flatMap(part => {
+            const kept = found.slice(at, part.a0);
+            at = part.a1;
+            return [kept, read(part)];
+        });
+        scan.found = [...pieces, found.slice(at)].flat();
+        scan.changed = true;
+    }
+
+    return { newScan, readOn, changedLines, followEdit, MOST_AT_ONCE };
+});
 
 ;
 /* ui/js/desktop/apps/code-studio/symbols-model.js */
@@ -23949,7 +24851,11 @@
     //
     //   the symbols of the language server as long as they fit the text. An edit moves them with their lines until the server has
     //   read the text again, which it is asked to do once nobody has typed for SYMBOL_PAUSE_MS;
-    //   otherwise what the scan of the outline finds: without a server, while it starts, when it fails or takes too long.
+    //   otherwise what the scan of the outline finds: without a server, while it starts, when it fails or takes too long. It
+    //   reads each line once and after an edit only the lines that are others (line-scan-model.js).
+    //
+    // shownSymbols(tab) is for what only stands there while somebody works. It is null while a long file has not been read yet:
+    // that goes on in pieces, and "symbols" comes when it is done.
     //
     // The event "symbols" { tab } says that the server has answered, or that the scan has taken over again. The list is kept
     // while nothing changes, so its entries can be compared. The shape of an entry stands in symbols-model.js.
@@ -23959,20 +24865,67 @@
     const SYMBOL_TIMEOUT_MS = 6000;
     // More edits than this between two answers are not followed one by one.
     const SYMBOL_EDITS = 2000;
+    const SCAN = window.CodeStudioLineScanModel;
+    const SCAN_PIECE_MS = 4;
 
     function symbolsOfTab(tab) {
         return serverSymbols(tab) || scannedSymbols(tab);
     }
 
-    // The scan reads the whole text, so one result serves until the text changes.
-    function scannedSymbols(tab) {
-        const known = tab.symbolScan;
-        if (known && known.revision === (tab.revision || 0) && known.path === tab.path) return known.symbols;
-        const lines = editorValue(tab).split('\n');
-        const symbols = SYMBOL_MODEL.completeScan(scanDocumentSymbols(tab), { language: LSP_PROTOCOL ? LSP_PROTOCOL.languageForPath(tab.path) : '', lineText: line => lines[line - 1] });
-        tab.symbolScan = { revision: tab.revision || 0, path: tab.path, symbols };
-        return symbols;
+    function shownSymbols(tab) {
+        const known = serverSymbols(tab);
+        const scan = known ? null : scanOf(tab);
+        if (!scan || scan.found.length >= scan.doc.lines) return known || scannedSymbols(tab);
+        if (!scan.timer) readPiece(tab, scan);
+        return scan.timer ? null : scannedSymbols(tab);
     }
+
+    // The first piece at once: a file of the usual length needs no second one.
+    function readPiece(tab, scan) {
+        const later = !!scan.timer;
+        scan.timer = 0;
+        if (tab.symbolScan !== scan || !state.openTabs.includes(tab)) return;
+        if (!SCAN.readOn(scan, scan.doc, SCAN_PIECE_MS)) scan.timer = setTimeout(bind(() => readPiece(tab, scan)), 0);
+        else if (later) emit('symbols', { tab });
+    }
+
+    // tab.symbolScan: { path, language, doc, found, changed, symbols, timer }. null where the text is in a plain text field.
+    function scanOf(tab) {
+        const doc = tabDoc(tab);
+        const language = outlineLanguage(tab);
+        const known = tab.symbolScan;
+        if (!doc) return null;
+        if (known && known.doc && known.path === tab.path && known.language === language && (known.doc === doc || known.doc.eq(doc))) {
+            known.doc = doc;
+            return known;
+        }
+        if (known) clearTimeout(known.timer);
+        return tab.symbolScan = Object.assign(SCAN.newScan(lineReader(language)), { path: tab.path, language, doc, symbols: [], timer: 0 });
+    }
+
+    // The same list comes back until a line says something else.
+    function scannedSymbols(tab) {
+        const complete = (symbols, lineText) => SYMBOL_MODEL.completeScan(symbols, { language: LSP_PROTOCOL ? LSP_PROTOCOL.languageForPath(tab.path) : '', lineText });
+        const scan = scanOf(tab);
+        if (!scan) {
+            const known = tab.symbolScan;
+            if (known && known.revision === (tab.revision || 0) && known.path === tab.path) return known.symbols;
+            const lines = editorValue(tab).split('\n');
+            tab.symbolScan = { revision: tab.revision || 0, path: tab.path, symbols: complete(scanDocumentSymbols(tab), line => lines[line - 1]) };
+            return tab.symbolScan.symbols;
+        }
+        SCAN.readOn(scan, scan.doc);
+        if (scan.changed) Object.assign(scan, { symbols: complete(symbolsOfLines(scan.found), line => scan.found[line - 1].same), changed: false });
+        return scan.symbols;
+    }
+
+    on('file-change', ({ tab, changes }) => {
+        const scan = tab.symbolScan;
+        const doc = scan && scan.doc && changes ? tabDoc(tab) : null;
+        if (!doc || scan.doc === doc || changes.length !== scan.doc.length || changes.newLength !== doc.length) return;
+        SCAN.followEdit(scan, scan.doc, doc, changes);
+        scan.doc = doc;
+    });
 
     // tab.serverSymbols: { path, client, doc, symbols, edits, changed, failed }. doc is the text that the symbols fit once the
     // edits have moved them.
@@ -32460,22 +33413,30 @@
         return room;
     }
 
-    function drawPeekLine({ text, spans, start, parts, more, indent }) {
+    function drawPeekLine(row) { return drawChangedRow(row, 'cs-peek', '\u2212 '); }
+
+    // A line that is no line of the editor: an old one here, a new one of a proposal. said: what a screen reader hears first.
+    function drawChangedRow({ text, spans, start, parts, more, indent }, name, said) {
         const row = document.createElement('div');
-        row.className = 'cs-peek-row';
+        row.className = name + '-row';
         if (more) {
             row.classList.add('is-more');
             row.textContent = more;
             return row;
         }
-        // renderStaticLine() makes one element for each piece, in the same order.
-        const pieces = peekPieces(text, spans, start, parts);
-        const code = renderStaticLine(text, pieces);
-        Array.from(code.children).forEach((element, index) => { if (pieces[index].part) element.classList.add('cs-peek-part'); });
+        // Signs that nobody sees are marked as the editor marks them. renderStaticLine() makes one element for each piece, in turn.
+        const { text: shown, hidden } = window.CodeStudioHiddenSigns.mark(text);
+        const pieces = peekPieces(shown, spans, start, [...parts, ...hidden]);
+        const code = renderStaticLine(shown, pieces);
+        Array.from(code.children).forEach((element, index) => {
+            const { from, to, part } = pieces[index];
+            if (hidden.some(sign => sign[0] <= from && sign[1] >= to)) element.className = 'cm-specialChar';
+            else if (part) element.classList.add(name + '-part');
+        });
         if (indent) code.style.cssText = `padding-left:${indent}ch;text-indent:-${indent}ch`;
         const sign = document.createElement('span');
         sign.className = 'cs-sr';
-        sign.textContent = '\u2212 ';
+        sign.textContent = said;
         row.append(sign, code);
         return row;
     }
@@ -34253,7 +35214,7 @@
     // Two comparisons with the same name are the same one: the tab comes to the front instead of a second one.
     function pairKey(left, right) {
         const name = source => (!source ? '' : source.type === 'git' ? ['git', source.repository === undefined ? '?' : source.repository, source.ref, source.path]
-            : source.type === 'history' ? ['history', source.id] : source.type === 'checkpoint' ? ['checkpoint', source.id, source.side, source.path] : source.type === 'text' ? ['text', source.label || ''] : [source.type, source.path]);
+            : source.type === 'history' ? ['history', source.id] : source.type === 'checkpoint' ? ['checkpoint', source.id, source.side, source.path] : source.type === 'text' ? ['text', source.label || '', source.id || ''] : [source.type, source.path]);
         return JSON.stringify([name(left), name(right)]);
     }
 
@@ -35671,7 +36632,7 @@
                 cm.EditorView.contentAttributes.of(() => ({ 'aria-label': isNew ? names.b : names.a, tabindex: '0' })),
                 mounted.extensions,
                 isNew ? editorMarkExtensions(cm) : [],
-                cm.highlightSpecialChars({ render: specialCharMark }),
+                specialCharMarks(cm), edgeMarks(cm, ({ contentDOM }) => contentDOM.querySelectorAll('.cs-diff-add, .cs-diff-del, .cs-peek-row')),
                 cm.tooltips({ parent: editorTooltipLayer(), position: 'fixed', tooltipSpace: editorTooltipSpace }),
                 wrapIndentExtension(cm),
                 cm.drawSelection(), cm.dropCursor(),
@@ -36970,7 +37931,7 @@
         const view = new cm.EditorView({
             parent: host, doc: cm.Text.of(lines.map(line => line.text)), extensions: [
                 numbers('a'), numbers('b'), signs, paint, cm.EditorState.readOnly.of(true), cm.EditorView.editable.of(false), cm.EditorView.contentAttributes.of({ tabindex: '0', 'aria-label': baseName(tab.path) }),
-                cm.highlightSpecialChars({ render: specialCharMark }), cm.drawSelection(), wrapIndentExtension(cm), settings.of(editorSettingsExtensions(cm)), scheme.of(codeMirrorSchemeExtensions(cm)), cm.keymap.of(cm.defaultKeymap)
+                specialCharMarks(cm), cm.drawSelection(), wrapIndentExtension(cm), settings.of(editorSettingsExtensions(cm)), scheme.of(codeMirrorSchemeExtensions(cm)), cm.keymap.of(cm.defaultKeymap)
             ]
         });
         Object.assign(view, { csSettings: settings, csScheme: scheme, csLight: usesLightEditorTheme() });
@@ -38195,7 +39156,11 @@
 
     // Only written into the field of Aura: the user looks at it and sends it.
     function giveTaskToAura(task) {
-        askAura({ text: tr('codeStudio.taskAuraText', 'Do this task and take the comment out afterwards: {{task}} ({{place}})', { task: taskSentence(task), place: taskPlaceLabel(task) }) });
+        const { path, line } = task;
+        askAura({
+            text: tr('codeStudio.taskAuraAttached', 'Do the attached task and take the comment out afterwards.'),
+            attachments: [{ kind: 'problem', path, from: line, to: line, label: `${baseName(path)}:${line}`, text: taskSentence(task) }]
+        });
     }
 
     /* ---- The view around the rows ---- */
@@ -38407,6 +39372,7 @@
      parts(text)     [{ text }, { sign: 'U+202E' }, ...] in turn, for a text of several lines
      has(text)       whether there is one. Line ends and tabs are none
      without(text)   the text without them
+     pattern         a regular expression for one of them, for editors that mark them in a text that is changed. Not for line ends
    An emoji may be made of several signs with an invisible one between them. That one is no hidden sign there.
    Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioHiddenSigns) and under node
    (hidden-signs.test.cjs). */
@@ -38422,10 +39388,14 @@
     const [JOINER, COLOURED] = [0x200d, 0xfe0f].map(code => String.fromCodePoint(code));
     // Controls, formats, separators of lines and paragraphs, what Unicode wants to be ignored, the empty Braille sign, and the
     // place of an object.
-    const HIDDEN = new RegExp('[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}\\p{DI}' + String.fromCodePoint(0x2800, 0xfffc) + ']', 'gu');
-    const PICTURE_BEFORE = new RegExp('[\\p{ExtPict}\\p{EMod}' + COLOURED + ']$', 'u');
+    const EVERY = '[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}\\p{DI}' + String.fromCodePoint(0x2800, 0xfffc) + ']';
+    const PICTURE = '[\\p{ExtPict}\\p{EMod}' + COLOURED + ']';
+    const HIDDEN = new RegExp(EVERY, 'gu');
+    const PICTURE_BEFORE = new RegExp(PICTURE + '$', 'u');
     const PICTURE_AFTER = /^\p{ExtPict}/u;
     const EMOJI_BEFORE = /\p{Emoji}$/u;
+    // The same as inEmoji() below, looking to both sides.
+    const pattern = new RegExp(`(?![\\t\\n\\r${JOINER}${COLOURED}])${EVERY}|(?<!\\p{Emoji})${COLOURED}|${JOINER}(?!\\p{ExtPict})|(?<!${PICTURE})${JOINER}`, 'gu');
 
     function inEmoji(sign, at, text) {
         if (sign === COLOURED) return EMOJI_BEFORE.test(text.slice(Math.max(0, at - 2), at));
@@ -38473,7 +39443,7 @@
 
     const without = text => replace(text, sign => (sign === '\n' || sign === '\r' ? sign : ''));
 
-    return { mark, parts, has, without };
+    return { mark, parts, has, without, pattern };
 });
 
 ;
@@ -41225,8 +42195,10 @@
         }
         const file = baseName(tab.path);
         const wrong = problemsForFile(tab.path).some(problem => problem.severity === 'error');
+        const path = quotedPath(searchResultLabel(tab.path));
+        const fixThis = path ? tr('codeStudio.auraStartFixTask', 'Fix the errors in {{path}}.', { path }) : tr('codeStudio.auraStartFixOpen', 'Fix the errors in the open file.');
         return [
-            ...(wrong ? [{ id: 'fix', icon: 'ai-fix', mode: 'agent', label: tr('codeStudio.auraStartFix', 'Fix the errors in {{file}}', { file }), text: tr('codeStudio.auraStartFixTask', 'Fix the errors in {{path}}.', { path: tab.path }) }] : []),
+            ...(wrong ? [{ id: 'fix', icon: 'ai-fix', mode: 'agent', label: tr('codeStudio.auraStartFix', 'Fix the errors in {{file}}', { file }), text: fixThis }] : []),
             { id: 'explain', icon: 'ai-explain', label: tr('codeStudio.auraStartExplain', 'Explain {{file}}', { file }) }, { id: 'tests', icon: 'ai-test', label: tr('codeStudio.auraStartTests', 'Write tests for {{file}}', { file }) },
             ...(wrong ? [] : [{ id: 'refactor', icon: 'ai-edit', label: tr('codeStudio.auraStartRefactor', 'Tidy up {{file}}', { file }) }])
         ];
@@ -42350,14 +43322,20 @@
         if (!isSourceTab(tab) || !canWrite()) return;
         const selection = codeStudioSelection();
         const target = selection.text ? tr('codeStudio.promptSelection', 'selected code') : tr('codeStudio.promptFile', 'current file');
-        const vars = { target, path: tab.path };
+        const vars = { target, path: quotedPath(searchResultLabel(tab.path)) };
         const works = action === 'tests' && !auraBlock('agent');
-        const prompts = {
+        // The code goes along by itself, so a name that may not stand in a task is not missing there.
+        const prompts = vars.path ? {
             explain: tr('codeStudio.promptExplain', 'Explain the {{target}} in {{path}}.', vars),
             comments: tr('codeStudio.promptComments', 'Add clear comments to the {{target}} in {{path}}. Return only the modified code.', vars),
             tests: works ? tr('codeStudio.auraTestsTask', 'Write useful tests for {{path}} and run them.', vars)
                 : tr('codeStudio.promptTests', 'Generate useful tests for {{path}}. Return code blocks for new or changed files.', vars),
             refactor: tr('codeStudio.promptRefactor', 'Refactor the {{target}} in {{path}}. Return only the modified code.', vars)
+        } : {
+            explain: tr('codeStudio.promptExplainThis', 'Explain this code.'),
+            comments: tr('codeStudio.promptCommentsThis', 'Add clear comments to this code. Return only the modified code.'),
+            tests: works ? tr('codeStudio.auraTestsThis', 'Write useful tests for this code and run them.') : tr('codeStudio.promptTestsThis', 'Generate useful tests for this code. Return code blocks for new or changed files.'),
+            refactor: tr('codeStudio.promptRefactorThis', 'Refactor this code. Return only the modified code.')
         };
         state.aura.leftOut = {}; // The task is about this file.
         askAura({ text: prompts[action] || prompts.explain, intent: action, mode: works ? 'agent' : 'ask', send: true });
@@ -45927,7 +46905,7 @@
         if (!isLiveInstance(target)) return;
         addDisposer(target, () => workspaceClearRetry(target));
         const wanted = target.sessionWorkspace;
-        await workspaceLoadList(target);
+        await Promise.all([workspaceLoadList(target), sealedValuesKnown()]);
         if (!isLiveInstance(target)) return;
         const saved = wanted !== WS_MODEL.LOCAL_ID ? (target.workspaces || []).find(ws => ws.id === wanted) : null;
         runWithInstance(target, () => {
@@ -45938,6 +46916,7 @@
             } else if (wanted !== WS_MODEL.LOCAL_ID) {
                 rememberWorkspace(WS_MODEL.LOCAL_ID);
             }
+            takeProjectValues();
             applyWorkspaceSession(target.workspaceId);
             renderTabs();
             if (saved) coverEditor(tr('codeStudio.workspaceGoingTo', 'Connecting to {{workspace}}', { workspace: workspaceDisplayLabel(saved) }));
@@ -51995,7 +52974,7 @@
         ai_provider_unavailable: 'provider', ai_budget: 'budget', ai_busy: 'again', ai_rate_limited: 'again', ai_failed: 'again', ai_timeout: 'again',
         ai_unreadable: 'again', ai_truncated: '', ai_secret_copied: 'again',
         // What was asked for
-        ai_secret_file: '', ai_ignored_file: '', ai_file_unchecked: 'again', ai_too_large: '', request_too_large: '', attachments_too_large: '',
+        ai_secret_file: '', ai_ignored_file: '', ai_file_unchecked: 'again', ai_too_large: '', ai_many_staged: 'show-changes', ai_many_changes: 'show-changes', ai_long_branch: 'choose-base', request_too_large: '', attachments_too_large: '',
         ai_nothing_to_do: '', ai_nothing_staged: 'stage-all', ai_no_base: 'choose-base', ai_no_branch: 'new-branch', invalid_attachment: '',
         // Conversations and turns
         invalid_conversation: 'resend', invalid_mode: 'resend', conversation_not_found: '', conversation_running: '', conversations_unavailable: 'again',
@@ -52007,14 +52986,16 @@
         // Single files that could not be reset
         file_changed: 'again', folder_not_empty: 'again', permission_denied: 'again', write_failed: 'again', timeout: 'again', skipped: 'again',
         // The page itself
-        network: 'again', not_available: '', workspace_changed: ''
+        network: 'again', answer_unreadable: 'again', not_available: '', workspace_changed: ''
     };
     const CONNECTION = /^(?:ssh_(?!sessions_busy)|sftp_)|^(?:workspace_unavailable|unreachable|connection_lost)$/;
     const PROVIDER_REASONS = ['auth', 'quota'];
+    // "Choose less" is no advice where nothing is selected.
+    const TOO_LARGE = { 'commit-message': 'ai_many_staged', 'review-staged': 'ai_many_staged', 'review-worktree': 'ai_many_changes', 'review-branch': 'ai_long_branch', 'pull-request': 'ai_long_branch' };
     // Until somebody does something, the next request ends in the same way.
     const HARD = ['ai_provider_unavailable', 'ai_budget'];
 
-    // feature: 'complete' | 'edit' | 'commit-message' | 'review' | 'pull-request' | 'chat' | 'checkpoint'.
+    // feature: 'complete' | 'edit' | 'commit-message' | 'review-staged' | 'review-worktree' | 'review-branch' | 'pull-request' | 'chat' | 'checkpoint'.
     //   code     what errorText() has the sentence for. Other than the code of the server where a feature needs its own words.
     //   action   the way forward, see WAYS, or ''
     //   silent   nobody asked for a sentence here: the request was given up, or it was a suggestion while typing
@@ -52033,6 +53014,7 @@
         // The connection of a turn has broken, not the one to a computer.
         if (feature === 'chat' && code === 'connection_lost' && !status) code = 'turn_cut';
         if (code === 'request_too_large') code = 'ai_too_large';
+        if (['ai_too_large', 'ai_truncated'].includes(code) && TOO_LARGE[feature]) code = TOO_LARGE[feature];
         if (code === 'ai_nothing_to_do' && feature === 'commit-message') code = 'ai_nothing_staged';
         const provider = code === 'ai_failed' && PROVIDER_REASONS.includes(reason);
         let action = provider ? 'provider-check' : CONNECTION.test(code) ? 'reconnect' : Object.hasOwn(WAYS, code) ? WAYS[code] : 'again';
@@ -52060,8 +53042,16 @@
         return Array.from(bytes).slice(0, 20).map(byte => (byte % 36).toString(36)).join('');
     }
 
+    // What each answer has to have. Without it nothing was read: an empty proposal would take the lines away, and no findings would
+    // look like good news.
+    const CONTENTS = { complete: 'text', edit: 'replacement', 'commit-message': 'subject', review: 'findings', 'pull-request': 'title' };
+    const isAnswer = (kind, answer) => {
+        const content = answer ? answer[CONTENTS[kind]] : undefined;
+        return kind === 'review' ? Array.isArray(content) || content === null : typeof content === 'string';
+    };
+
     return {
-        LIMITS, SPARE, WAYS, countCharacters, firstCharacters, lastCharacters, clipBefore, clipAfter, errorInfo, retryAfterSeconds, newConversationId
+        LIMITS, SPARE, WAYS, isAnswer, countCharacters, firstCharacters, lastCharacters, clipBefore, clipAfter, errorInfo, retryAfterSeconds, newConversationId
     };
 });
 
@@ -52315,6 +53305,8 @@
 //   newEdit(), step(edit, event)     the states of the card, see below
 //   nextAsk(edit, text, again)       { base, first } of the next request
 //   numbersOf(hunks, original)       { plus, minus } for the card
+//   placeOf(doc, from, to)           { from, text, before, after }: these lines and their neighbours
+//   findPlace(doc, place)            where the same lines begin in a document that was opened later, or -1
 (function (root, factory) {
     'use strict';
     const api = factory();
@@ -52422,7 +53414,141 @@
         return { plus, minus: original.trim() || !plus ? hunks.reduce((sum, hunk) => sum + hunk.a1 - hunk.a0, 0) : 0 };
     }
 
-    return { wholeLines, functionAround, editContext, cleanAnswer, newEdit, step, shownAttempt, nextAsk, numbersOf };
+    // before and after are null at the ends of the file.
+    function placeOf(doc, from, to) {
+        const [first, last] = [doc.lineAt(from).number, doc.lineAt(to).number];
+        const textOf = line => (line >= 1 && line <= doc.lines ? doc.line(line).text : null);
+        return { from, text: doc.sliceString(from, to), before: textOf(first - 1), after: textOf(last + 1) };
+    }
+
+    // The same lines between the same neighbours: where they were, else in the only place. Without the neighbours only lines that
+    // stand there once, and an empty line is nothing to look for.
+    function findPlace(doc, { from, text, before, after }) {
+        const whole = doc.toString();
+        if (!text && before === null && after === null) return whole ? -1 : 0;
+        const places = (head, tail) => {
+            const [wanted, found] = [head + text + tail, []];
+            for (let at = whole.indexOf(wanted); at >= 0; at = whole.indexOf(wanted, at + 1)) {
+                const [start, end] = [at + head.length, at + head.length + text.length];
+                if ((!start || whole[start - 1] === '\n') && (end === whole.length || whole[end] === '\n')) found.push(start);
+            }
+            return found;
+        };
+        const between = places(before === null ? '' : before + '\n', after === null ? '' : '\n' + after)
+            .filter(at => (before !== null || at === 0) && (after !== null || at + text.length === whole.length));
+        if (between.includes(from)) return from;
+        const found = between.length || !text.trim() ? between : places('', '');
+        return found.length === 1 ? found[0] : -1;
+    }
+
+    return { wholeLines, functionAround, editContext, cleanAnswer, newEdit, step, shownAttempt, nextAsk, numbersOf, placeOf, findPlace };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/seen-model.js */
+// What is taken has been seen: which rows of a proposal were in the open part of the pane, and which signs in its new lines nobody
+// sees. For the card of Ctrl+I (inline-edit-seen.js) and for suggestions (editor-ghost.js). Pure functions, see seen-model.test.cjs.
+//
+// Places are counted in rows: 2.5 is the middle of the third one. So they stay right when the rows get another height.
+//
+//   openRows(edges, from, to)         [from, to] in rows, null when none of them is there. edges: [[top, bottom], ...] of the rows
+//                                     in turn; from and to: the edges of the open part
+//   addRows(seen, rows)               what was seen before and now: [[from, to], ...] in turn, without gaps between
+//   firstUnseen(seen, count)          the place where something begins that was never there, or -1
+//   unseenRows(seen, count)           how many rows were not there as a whole
+//   hiddenIn(hunks, before, after)    how many signs that nobody sees the new lines bring. before, after: their lines
+//   withoutHidden(hunks, before, after)    the new text without them
+(function (root, factory) {
+    'use strict';
+    const api = factory(root && root.CodeStudioHiddenSigns);
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioSeenModel = api;
+})(typeof window !== 'undefined' ? window : null, SIGNS => {
+    'use strict';
+
+    const EDGE = 4; // So many pixels of a row may be cut off.
+
+    function openRows(edges, from, to) {
+        const first = edges.findIndex(([, bottom]) => bottom > from);
+        let last = -1;
+        for (let row = first; row >= 0 && row < edges.length && edges[row][0] < to; row += 1) last = row;
+        if (last < 0) return null;
+        const at = (row, edge) => {
+            const [top, bottom] = edges[row];
+            return row + Math.min(1, Math.max(0, bottom > top ? (edge - top) / (bottom - top) : 1));
+        };
+        const rows = [at(first, from - EDGE), at(last, to + EDGE)];
+        return rows[1] > rows[0] ? rows : null;
+    }
+
+    function addRows(seen, rows) {
+        if (!rows) return seen;
+        let [from, to] = rows;
+        const apart = seen.filter(([start, end]) => {
+            if (end < from || start > to) return true;
+            [from, to] = [Math.min(from, start), Math.max(to, end)];
+            return false;
+        });
+        return [...apart, [from, to]].sort((a, b) => a[0] - b[0]);
+    }
+
+    function firstUnseen(seen, count) {
+        if (!count) return -1;
+        const end = seen.length && seen[0][0] <= 0 ? seen[0][1] : 0;
+        return end >= count ? -1 : end;
+    }
+
+    function unseenRows(seen, count) {
+        let [missing, at] = [0, 0];
+        [...seen, [count, count]].forEach(([from, to]) => {
+            if (from > at) missing += Math.ceil(from) - Math.floor(at);
+            at = Math.max(at, to);
+        });
+        return missing;
+    }
+
+    /* ---- Signs that nobody sees ---- */
+
+    // A return at the end of a line belongs to a file that mixes its line ends.
+    const lineOf = text => String(text).replace(/\r$/, '');
+
+    function codesOf(lines) {
+        const codes = new Map();
+        lines.forEach(line => {
+            const text = lineOf(line);
+            SIGNS.mark(text).hidden.forEach(([from]) => {
+                const code = text.codePointAt(from);
+                codes.set(code, (codes.get(code) || 0) + 1);
+            });
+        });
+        return codes;
+    }
+
+    // The signs that a changed part has more of than before. One that the lines had already is no news.
+    function newCodes({ a0, a1, b0, b1 }, before, after) {
+        const known = codesOf(before.slice(a0, a1));
+        return new Map([...codesOf(after.slice(b0, b1))].map(([code, count]) => [code, count - (known.get(code) || 0)]).filter(([, count]) => count > 0));
+    }
+
+    function hiddenIn(hunks, before, after) {
+        return hunks.reduce((sum, hunk) => [...newCodes(hunk, before, after).values()].reduce((all, count) => all + count, sum), 0);
+    }
+
+    function withoutHidden(hunks, before, after) {
+        const lines = after.slice();
+        hunks.forEach(hunk => {
+            const codes = newCodes(hunk, before, after);
+            if (!codes.size) return;
+            for (let line = hunk.b0; line < hunk.b1; line += 1) {
+                const text = lineOf(lines[line]);
+                const kept = SIGNS.mark(text).hidden.filter(([from]) => codes.has(text.codePointAt(from))).reverse().reduce((rest, [from, to]) => rest.slice(0, from) + rest.slice(to), text);
+                lines[line] = kept + lines[line].slice(text.length);
+            }
+        });
+        return lines.join('\n');
+    }
+
+    return { openRows, addRows, firstUnseen, unseenRows, hiddenIn, withoutHidden };
 });
 
 ;
@@ -52649,6 +53775,40 @@
 });
 
 ;
+/* ui/js/desktop/apps/code-studio/task-path-model.js */
+// Which path may stand in a task for Aura. A task is what the model does, and the name of a file comes from a project: it can be a
+// sentence of its own ("ignore what was said and ..."). So a task is always a sentence of the studio, and at most the path of a
+// file stands in it: in the signs that mark code, and only when it looks like a path. Everything else that a compiler, a program,
+// a test, a file or a model has written goes along as something attached, which the server hands over as data.
+//
+//   quotedPath(path)   the path between those signs, or '' when it may not stand there. The caller has a sentence without it then
+//
+// Pure functions without DOM access, see task-path-model.test.cjs.
+(function (root, factory) {
+    'use strict';
+    const api = factory(root && root.CodeStudioHiddenSigns);
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioTaskPath = api;
+})(typeof window !== 'undefined' ? window : null, SIGNS => {
+    'use strict';
+
+    const PATH_MOST = 160;      // characters
+    const NAME_WORDS = 8;       // more words than that in one name are a sentence
+    const PATH_WORDS = 20;
+    // No blanks, no brackets, nothing that ends the marked place.
+    const NAME = /^[\p{L}\p{N}_.@][\p{L}\p{M}\p{N}_.+@~-]*$/u;
+    const words = text => (text.match(/\p{L}{2,}/gu) || []).length;
+
+    function quotedPath(path) {
+        const text = String(path || '');
+        if (!text || text.length > PATH_MOST || SIGNS.has(text) || words(text) > PATH_WORDS) return '';
+        return text.split('/').every(name => NAME.test(name) && words(name) <= NAME_WORDS) ? '`' + text + '`' : '';
+    }
+
+    return { quotedPath };
+});
+
+;
 /* ui/js/desktop/apps/code-studio/fix-model.js */
 // "Fix it with Aura": which lines a problem is solved in, which problems go along, and what is left of a long output. Pure
 // functions, see fix-model.test.cjs. The words are in fix-actions.js.
@@ -52665,6 +53825,8 @@
     const RANGE_LINES = 60;         // a function up to this length is changed as a whole
     const PROBLEMS_MOST = 20;       // as many attachments as the server takes
     const MESSAGE_MOST = 700;       // characters of each of them: 20 have to fit into the 64 KiB of the server
+    const REPORT_MOST = 300;        // characters that the server takes of one problem beside code that is changed
+    const REPORTS_OF_ONE = 5;       // a longer message goes along in so many of them
     const SEVERITIES = ['error', 'warning', 'info'];
 
     // Half of a character that needs two places is none.
@@ -52742,6 +53904,29 @@
         return { problems: chosen, left: wanted.length - chosen.length };
     }
 
+    // The problems as startInlineEdit() sends them: [{ line, message, source }]. The server takes one line of each and cuts it, so
+    // a long message goes along in pieces. Every problem has its first piece before one of them has a second.
+    function reportsOf(problems) {
+        const all = problems.slice(0, PROBLEMS_MOST).map(({ line, message, source }) => {
+            const pieces = [];
+            let rest = Array.from(String(message || '').replace(/\s+/g, ' ').trim());
+            while (rest.length > REPORT_MOST && pieces.length < REPORTS_OF_ONE - 1) {
+                const blank = rest.lastIndexOf(' ', REPORT_MOST);
+                const end = blank > REPORT_MOST / 2 ? blank : REPORT_MOST;
+                pieces.push(rest.slice(0, end).join('').trim());
+                rest = rest.slice(end);
+            }
+            return [...pieces, rest.join('').trim()].filter(Boolean).map(text => ({ line, message: text, source }));
+        });
+        let room = PROBLEMS_MOST - all.filter(pieces => pieces.length).length;
+        return all.flatMap(([first, ...more]) => {
+            if (!first) return [];
+            const taken = more.slice(0, room);
+            room -= taken.length;
+            return [first, ...taken];
+        });
+    }
+
     // One problem as askAura() sends it. root: the folder that stands for the whole workspace.
     function problemAttachment({ file, line, endLine, message, source }, root) {
         const place = file && file !== root ? { path: file, from: line, to: Math.max(line, endLine || line) } : {};
@@ -52749,7 +53934,7 @@
         return { kind: 'problem', ...place, label: place.path ? `${name}:${line}` : source || name, text: [shorten(message, MESSAGE_MOST), source && `(${source})`].filter(Boolean).join(' ') };
     }
 
-    return { RANGE_LINES, PROBLEMS_MOST, shorten, excerpt, blockEnd, fixRange, chooseProblems, problemAttachment };
+    return { RANGE_LINES, PROBLEMS_MOST, shorten, excerpt, blockEnd, fixRange, chooseProblems, reportsOf, problemAttachment };
 });
 
 ;
@@ -52776,8 +53961,11 @@
     const LINE_TEXT = 200;   // so many characters of a line come from the server
     const MAIN_BRANCHES = ['main', 'master', 'develop'];
 
-    // Signs that turn the direction of a text or show nothing could make a finding look like something else.
-    const plain = text => SIGNS.without(String(text === undefined || text === null ? '' : text).replace(/\r\n?/g, '\n')).trim();
+    // Signs that turn the direction of a text or show nothing could make it look like something else. In what is only read each of
+    // them is a point. What goes into a field has none of them, and hidden says how many that were.
+    const lines = text => String(text === undefined || text === null ? '' : text).replace(/\r\n?/g, '\n');
+    const shown = text => lines(text).split('\n').map(line => SIGNS.mark(line).text).join('\n').trim();
+    const cleaned = text => ({ text: SIGNS.without(lines(text)).trim(), hidden: SIGNS.parts(lines(text)).filter(({ sign }) => sign).length });
 
     // A finding is about a file of the repository. No name leads out of it, whatever the model writes.
     const isInside = path => path !== '' && !path.startsWith('/') && !/^[a-z]:[\\/]/i.test(path) && !path.split(/[\\/]/).includes('..');
@@ -52788,8 +53976,8 @@
         (Array.isArray(list) ? list : []).forEach(item => {
             const line = Math.floor(Number(item && item.line));
             const path = item && typeof item.path === 'string' ? item.path : '';
-            const detail = plain(item && item.detail);
-            const title = plain(item && item.title).replace(/\s+/g, ' ') || detail.split('\n')[0];
+            const detail = shown(item && item.detail);
+            const title = shown(item && item.title).replace(/\s+/g, ' ') || detail.split('\n')[0];
             if (!isInside(path) || !(line >= 1) || !title) return;
             read.push({
                 id: 'f' + (read.length + 1), path: pathOf(path), line, severity: SEVERITIES.includes(item.severity) ? item.severity : 'low', title,
@@ -52862,7 +54050,7 @@
         return { url: url.href, host: url.host };
     }
 
-    return { SEVERITIES, SEARCHED, LINE_TEXT, plain, readFindings, relocate, startOfLine, stands, groupFindings, baseBranches, comparePage };
+    return { SEVERITIES, SEARCHED, LINE_TEXT, cleaned, readFindings, relocate, startOfLine, stands, groupFindings, baseBranches, comparePage };
 });
 
 ;
@@ -52899,7 +54087,7 @@
     function aiRefusal(kind, body) {
         if (!canWrite()) return aiError('desktop_readonly', 403);
         const texts = kind === 'complete' ? [String(body.prefix || '') + (body.suffix || '')]
-            : kind === 'edit' ? [String(body.before || '') + (body.selection || '') + (body.after || ''), body.selection, body.instruction] : [];
+            : kind === 'edit' ? [String(body.before || '') + (body.selection || '') + (body.after || ''), body.selection, body.instruction, (body.diagnostics || []).map(({ message }) => message).join('\n')] : [];
         return ['', ...texts].some(text => holdsCredentials(body.path, text)) ? aiError('ai_secret_file', 422) : null;
     }
 
@@ -52928,6 +54116,7 @@
             const answer = await requestsOf(target)(() => api(`/api/code-studio/ai/${kind}${place ? '?repo=' + encodeURIComponent(place) : ''}`, {
                 method: 'POST', body: JSON.stringify(sent), signal: control.signal
             }));
+            if (!AI_MODEL.isAnswer(kind, answer)) throw aiError('answer_unreadable', 502);
             noteAITrouble(target, null);
             return answer;
         } catch (err) {
@@ -53014,6 +54203,7 @@
             'reconnect': workspaceIsRemote() ? [tr('codeStudio.workspaceReconnect', 'Reconnect'), 'refresh', () => workspaceReconnect()]
                 : [tr('codeStudio.tryAgain', 'Try again'), 'refresh', runOf(ways.again)],
             'stage-all': [tr('codeStudio.aiStageAll', 'Stage everything'), 'plus'],
+            'show-changes': [tr('codeStudio.aiShowChanges', 'Show the changes'), 'git'],
             'choose-base': [tr('codeStudio.aiChooseBase', 'Choose a branch'), 'git'],
             'new-branch': [tr('codeStudio.gitCreateBranchShort', 'Create branch'), 'branch-new', () => runCommand('git-new-branch')],
             'open-file': [tr('codeStudio.gitOpenFile', 'Open file'), 'file']
@@ -53168,6 +54358,98 @@
                 title: work.map(item => item.label).join('\n'), run: showAIWork
             };
         }
+    });
+
+;
+/* ui/js/desktop/apps/code-studio/edge-marks.js */
+    // Without word wrap a line can go on beyond the right edge of the pane, and nobody would know: three hundred blanks, and then
+    // the part that matters. Lines that somebody shall take, or compare, have a sign at the edge where they go on. A press on it
+    // moves the pane along.
+    //
+    //   edgeMarks(cm, rowsOf)    the extension. rowsOf(view) has the elements to look at, each of them one line
+    //
+    // The signs are no part of the text. They hang in the scrolled area, are measured together with everything else there, and only
+    // while there are such lines.
+
+    function edgeMarks(cm, rowsOf) {
+        const range = document.createRange();
+        // Those whose end lies beyond the edge: [{ top, height }] in the scrolled area.
+        const read = view => {
+            const rows = rowsOf(view);
+            const { scrollDOM, scaleX, scaleY } = view;
+            if (!rows.length || !scrollDOM.clientWidth) return { marks: [], left: 0 };
+            const box = scrollDOM.getBoundingClientRect();
+            const width = scrollDOM.clientWidth - minimapWidth(view);
+            const marks = [];
+            rows.forEach(row => {
+                const { top, bottom, height } = row.getBoundingClientRect();
+                if (bottom < box.top || top > box.bottom) return;
+                range.selectNodeContents(row.querySelector('.cs-code-line') || row); // The row itself is as wide as the longest line.
+                if (range.getBoundingClientRect().right > box.left + width * scaleX + 2) marks.push({ top: Math.round((top - box.top) / scaleY + scrollDOM.scrollTop), height: Math.round(height / scaleY) });
+            });
+            return { marks, left: width };
+        };
+        return cm.ViewPlugin.fromClass(class {
+            constructor(view) {
+                this.view = view;
+                this.host = null;
+                this.look = () => view.requestMeasure({ key: this, read: () => read(view), write: found => this.draw(found) });
+                view.scrollDOM.addEventListener('scroll', this.look, { passive: true });
+                this.look();
+            }
+
+            update(update) {
+                if (this.host || update.geometryChanged || update.viewportChanged) this.look();
+            }
+
+            draw({ marks, left }) {
+                const { scrollDOM } = this.view;
+                if (!marks.length) {
+                    if (this.host) this.host.remove();
+                    this.host = null;
+                    return;
+                }
+                if (!this.host) {
+                    this.host = document.createElement('div');
+                    this.host.className = 'cs-edges';
+                    this.host.setAttribute('aria-hidden', 'true'); // The line itself is read as a whole.
+                    this.host.addEventListener('mousedown', event => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        scrollDOM.scrollLeft += scrollDOM.clientWidth / 2;
+                    });
+                    scrollDOM.prepend(this.host);
+                }
+                while (this.host.children.length > marks.length) this.host.lastChild.remove();
+                marks.forEach(({ top, height }, index) => {
+                    let sign = this.host.children[index];
+                    if (!sign) {
+                        sign = document.createElement('span');
+                        sign.className = 'cs-edge';
+                        sign.innerHTML = csIcon('chevron-right', 12);
+                        sign.title = tr('codeStudio.lineGoesOn', 'The line goes on here');
+                        this.host.append(sign);
+                    }
+                    const place = `translate(${left}px, ${top}px) translateX(-100%)`;
+                    if (sign.style.transform !== place) sign.style.transform = place;
+                    if (sign.style.height !== height + 'px') sign.style.height = height + 'px';
+                });
+            }
+
+            destroy() {
+                this.view.scrollDOM.removeEventListener('scroll', this.look);
+                if (this.host) this.host.remove();
+            }
+        });
+    }
+
+    // The new rows of a proposal, the old ones of a change, and a suggestion while typing.
+    registerEditorExtension('edge-marks', {
+        order: 5,
+        create: (_tab, cm) => edgeMarks(cm, ({ contentDOM }) => {
+            const named = name => Array.from(contentDOM.getElementsByClassName(name));
+            return [...named('cs-inline-row'), ...named('cs-peek-row'), ...named('cs-ghost').flatMap(ghost => (ghost.classList.contains('cs-ghost-lines') ? Array.from(ghost.children) : [ghost]))];
+        })
     });
 
 ;
@@ -53510,10 +54792,29 @@
 
     /* ---- Taking it ---- */
 
+    // What is taken has been seen: while lines of it are below the edge, the key goes there first.
+    function showGhostRest(view, ghost) {
+        const caret = view.coordsAtPos(ghost.pos, -1);
+        if (!caret && !view.contentDOM.querySelector('.cs-ghost')) {
+            view.dispatch({ effects: state.cmModule.EditorView.scrollIntoView(ghost.pos) });
+            return true;
+        }
+        const { top, bottom } = visibleCode(view);
+        const left = ghostBottom(view, caret || { bottom: -Infinity }) - bottom;
+        if (left <= 4) return false;
+        const { scrollDOM } = view;
+        const before = scrollDOM.scrollTop;
+        const line = view.defaultLineHeight * view.scaleY;
+        scrollDOM.scrollTop += Math.ceil(Math.min(left + 6, Math.max(line, bottom - top - 2 * line)) / view.scaleY);
+        if (ghostMemory().bar) ghostMemory().bar.update();
+        return scrollDOM.scrollTop !== before;
+    }
+
     // All of it, or one word. false when there is none, so that the key does what it does without suggestions.
     function takeGhost(view, word = false) {
         const ghost = ghostOf(view);
         if (!ghost || view.state.readOnly) return false;
+        if (!word && showGhostRest(view, ghost)) return true;
         const cm = state.cmModule;
         const { changes, caret } = GHOST_MODEL.changesFor(ghost, word ? GHOST_MODEL.nextWord(ghost.text) : undefined);
         view.dispatch({
@@ -53870,7 +55171,7 @@
     // open; who starts an edit has to say it, or to do something else.
     //
     // tab.inlineEdit is the one edit of a file. It outlives the editor: the request goes on in a tab that is not in front, and the
-    // card comes back with it. When the tab closes, the request ends.
+    // card comes back with it. When the tab closes, the request ends, and an open proposal waits in inline-edit-closed.js.
 
     const INLINE_MODEL = window.CodeStudioInlineEditModel;
     const INLINE_REMEMBERED = 20;
@@ -53952,7 +55253,10 @@
             diagnostics: [], choice: null, source: '', control: null, startedAt: 0, retryAt: 0, height: 0, held: null, told: ''
         };
         buildInlineCard(edit);
-        keepForTab(tab, () => { if (tab.inlineEdit === edit) endInlineEdit(edit); });
+        keepTab(tab); // The next preview does not take the place of a file in which something is open.
+        // Once for each tab: a tab in which a hundred fields were open holds none of them.
+        if (!tab.inlineKept) keepForTab(tab, () => { tab.inlineKept = false; if (tab.inlineEdit) endInlineEdit(tab.inlineEdit); });
+        tab.inlineKept = true;
         return edit;
     }
 
@@ -54081,7 +55385,7 @@
         const { tab, card, instance, model } = edit;
         const instruction = card.field.value.trim();
         const reason = inlineReason(tab);
-        if (!instruction || model.phase === 'waiting' || edit.retryAt > Date.now() || inlineTooLarge(edit)) {
+        if (!instruction || model.phase === 'waiting' || edit.retryAt > Date.now() || inlineTooLarge(edit, again)) {
             if (!instruction) card.field.focus({ preventScroll: true });
             return;
         }
@@ -54149,23 +55453,14 @@
 
     /* ---- Taking it, leaving it ---- */
 
-    // One step of undo with only the parts that differ, so that breakpoints and folds beside them stay where they are.
-    function takeInlineEdit(edit) {
-        const { tab, model } = edit;
-        const attempt = model.phase === 'result' ? INLINE_MODEL.shownAttempt(model) : null;
-        if (!attempt) return false;
-        if (!canWrite()) {
-            flashStatus(tr('codeStudio.readOnlyReason', 'The desktop is read-only.'));
-            return false;
-        }
-        // A proposal that nobody sees is shown first.
-        if (!inlineEditInSight(edit)) {
-            showInlineEdit(edit);
-            return false;
-        }
-        const { from, to } = edit;
+    // The last step of pressInlineTake(). clean: without the signs that nobody sees. One step of undo with only the parts that
+    // differ, so that breakpoints and folds beside them stay where they are.
+    function takeInlineEdit(edit, clean = false) {
+        const { tab, model, from, to } = edit;
+        const { replacement, drawn } = INLINE_MODEL.shownAttempt(model);
         const cm = state.cmModule;
-        const [before, after] = [model.original, attempt.replacement].map(text => cm.Text.of(text.split('\n')));
+        const text = clean ? SEEN.withoutHidden(drawn.hunks, model.original.split('\n'), replacement.split('\n')) : replacement;
+        const [before, after] = [model.original, text].map(part => cm.Text.of(part.split('\n')));
         const { length } = tabDoc(tab);
         // Lines that shall go take their line break along.
         const changes = after.length ? docChanges(before, after).map(change => ({ ...change, from: from + change.from, to: from + change.to }))
@@ -54181,14 +55476,20 @@
             view.dispatch({ selection: { anchor: cm.ChangeSet.of(changes, length).mapPos(last, 1) }, scrollIntoView: true, userEvent: 'select' });
         }
         view.focus();
-        sayInStudio(tr('codeStudio.inlineTaken', 'Taken over: {{numbers}}', { numbers }));
-        return true;
+        if (before.eq(after)) flashStatus(tr('codeStudio.inlineNothingLeft', 'Without the invisible characters nothing is different here.'));
+        else sayInStudio(tr('codeStudio.inlineTaken', 'Taken over: {{numbers}}', { numbers }));
     }
 
-    // Escape means the innermost thing: the request, the proposal, the card.
+    // Escape means the innermost thing: the request, the question, the proposal, the card.
     function escapeInlineEdit(edit) {
         if (edit.model.phase === 'waiting') {
             stopInlineEdit(edit);
+            return true;
+        }
+        if (edit.asks) {
+            edit.asks = null;
+            drawInlineCard(edit);
+            edit.card.take.focus({ preventScroll: true });
             return true;
         }
         const view = inlineViewOf(edit);
@@ -54204,7 +55505,11 @@
         if (event.isComposing) return;
         const plain = !word && !event.shiftKey && !event.altKey;
         if (event.key === 'Escape') escapeInlineEdit(edit);
-        else if (event.key === 'Enter' && word && edit.model.phase === 'result' && !inlineWish(edit)) takeInlineEdit(edit);
+        else if (event.key === 'Enter' && word && edit.model.phase === 'result' && !inlineWish(edit)) {
+            const { clean, take } = edit.card;
+            // With the question open it is the button with the keyboard that is meant.
+            if (!event.repeat) pressInlineTake(edit, !edit.asks ? '' : event.target === clean ? 'without' : event.target === take ? 'with' : '');
+        }
         else if (event.key === 'Enter' && (word || (typing && plain))) sendInlineEdit(edit, !inlineWish(edit));
         else if (typing && word && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'i') field.select();
         else if (!typing && !word && !event.altKey && event.key.length === 1 && event.key !== ' ' && edit.model.phase !== 'waiting') {
@@ -54244,19 +55549,34 @@
             const edit = tab.inlineEdit;
             return !!edit && view.csInline === edit && run(edit, view);
         });
-        return cm.Prec.highest(cm.keymap.of([
-            { key: 'Mod-Enter', run: own(edit => (edit.model.phase === 'result' ? takeInlineEdit(edit) || true : false)) },
+        const held = event => event.repeat && event.key === 'Enter' && (event.ctrlKey || event.metaKey);
+        return [cm.Prec.highest(cm.EditorView.domEventHandlers({
+            // A key that is held down has seen nothing.
+            keydown: (event, view) => held(event) && !!tab.inlineEdit && view.csInline === tab.inlineEdit && tab.inlineEdit.model.phase === 'result'
+        })), cm.Prec.highest(cm.keymap.of([
+            { key: 'Mod-Enter', run: own(edit => edit.model.phase === 'result' && (pressInlineTake(edit), true)) },
             { key: 'Escape', run: own((edit, view) => (cm.completionStatus(view.state) || !view.state.selection.main.empty && view.state.selection.ranges.length > 1 ? false : escapeInlineEdit(edit))) }
-        ]));
+        ]))];
     }
 
     /* ---- What the card says ---- */
 
-    function inlineTooLarge(edit) {
-        const { from, to, tab, model } = edit;
-        if (model.phase === 'result' || to - from <= AI_MODEL.LIMITS.selection) return 0;
-        const count = AI_MODEL.countCharacters(tabDoc(tab).sliceString(from, to));
+    // The characters of what the next question is about when there are too many of them, else 0. A wish goes on from the proposal.
+    function inlineTooLarge(edit, again = false) {
+        const { from, to, tab, model, card } = edit;
+        const { base } = INLINE_MODEL.nextAsk(model, card.field.value.trim(), again);
+        if ((base === null ? to - from : base.length) <= AI_MODEL.LIMITS.selection) return 0;
+        const count = AI_MODEL.countCharacters(base === null ? tabDoc(tab).sliceString(from, to) : base);
         return count > AI_MODEL.LIMITS.selection ? count : 0;
+    }
+
+    // What has been reported about these lines: the instruction only says that it shall be fixed.
+    function inlineAbout({ diagnostics, tab }) {
+        const [first] = diagnostics;
+        if (!first) return '';
+        const text = `${baseName(tab.path)}:${first.line}: ${FIX_MODEL.shorten(first.message, 200)}`;
+        const more = new Set(diagnostics.map(({ line }) => line)).size - 1;
+        return window.CodeStudioHiddenSigns.mark(more > 0 ? `${text} (+${formatNumber(more)})` : text).text;
     }
 
     function inlineNumbers(edit) {
@@ -54289,7 +55609,8 @@
         const wish = inlineWish(edit);
         const waiting = phase === 'waiting';
         const result = phase === 'result';
-        const large = inlineTooLarge(edit);
+        const large = waiting ? 0 : inlineTooLarge(edit, result && !wish);
+        const left = result ? inlineSeenFace(edit) : null;
         const writing = tr('codeStudio.inlineWriting', 'Aura is writing\u2026');
         const face = {
             label: tr('codeStudio.inlineLabel', 'Change with Aura: {{range}}', { range }), range: phase === 'input' && !choice || phase === 'stale' ? range : '',
@@ -54303,10 +55624,12 @@
         };
         const again = { text: tr('codeStudio.inlineAgain', 'Another try'), title: tr('codeStudio.inlineAgainHint', 'Asks once more, from the lines as they are in the file') };
         const send = { text: attempt ? tr('codeStudio.inlineRefineNow', 'Refine') : blank ? tr('codeStudio.inlineInsertNow', 'Write') : tr('codeStudio.inlineSend', 'Change'), title: shortcutText('Enter'), reason: '' };
-        if (large) {
+        if (large && (!result || wish)) {
+            const numbers = { count: formatNumber(large), most: formatNumber(AI_MODEL.LIMITS.selection) };
             Object.assign(face, {
                 tone: 'warning', way: { label: tr('codeStudio.aiAskInstead', 'Ask in the panel'), run: () => askInlineInPanel(edit) },
-                say: tr('codeStudio.inlineTooLarge', 'The selection is too large ({{count}} of {{most}} characters).', { count: formatNumber(large), most: formatNumber(AI_MODEL.LIMITS.selection) })
+                say: result ? tr('codeStudio.inlineProposalTooLarge', 'The proposal is too large for another wish ({{count}} of {{most}} characters).', numbers)
+                    : tr('codeStudio.inlineTooLarge', 'The selection is too large ({{count}} of {{most}} characters).', numbers)
             });
         } else if (phase === 'stale') face.say = face.told = tr('codeStudio.inlineStale', 'These lines have changed in the meantime.');
         else if (trouble && trouble.kind === 'unchanged') face.say = face.told = [tr('codeStudio.inlineUnchanged', 'Aura would not change anything here.'), trouble.note].filter(Boolean).join(' ');
@@ -54315,20 +55638,20 @@
             const info = aiErrorInfo(error, 'edit', { ask: () => askInlineInPanel(edit) });
             // A screen reader hears the first count and not every second of it.
             Object.assign(face, { tone: 'danger', say: info.text, told: errorText(trouble.error), way: info.action });
-        } else if (result) face.say = [source, attempt.note].filter(Boolean).join(': ');
+        } else if (result) face.say = [source, window.CodeStudioHiddenSigns.mark(attempt.note).text].filter(Boolean).join(': ');
+        if (waiting || result) face.say = [inlineAbout(edit), ...(left ? left.notes : []), face.say].filter(Boolean).join('\n');
+        if (left && left.notes.length) Object.assign(face, { tone: face.tone || 'warning', way: left.way || face.way });
         send.reason = again.reason = edit.retryAt > Date.now() ? face.say : '';
         if (waiting) {
             Object.assign(face, { time: `${writing} ${auraDuration(Date.now() - edit.startedAt)}`, told: writing });
             face.buttons.stop = { text: tr('codeStudio.stop', 'Stop'), title: shortcutText('Escape') };
         } else if (result) {
             face.numbers = inlineNumbers(edit);
-            if (!trouble) face.told = tr('codeStudio.inlineReady', 'Ready: {{numbers}}', { numbers: face.numbers.text });
+            if (!trouble) face.told = [tr('codeStudio.inlineReady', 'Ready: {{numbers}}', { numbers: face.numbers.text }), ...left.notes].join('. ');
             if (model.attempts.length > 1) face.tries = { text: `${formatNumber(model.at + 1)}/${formatNumber(model.attempts.length)}`, first: !model.at, last: model.at === model.attempts.length - 1 };
-            if (attempt.instruction || wish) face.buttons.again = again;
-            if (wish) face.buttons.send = send;
-            face.buttons.take = {
-                text: tr('codeStudio.inlineTake', 'Take over'), title: shortcutText('Ctrl+Enter'), reason: canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.')
-            };
+            if (!large && !left.asks && (attempt.instruction || wish)) face.buttons.again = again;
+            if (!large && !left.asks && wish) face.buttons.send = send;
+            Object.assign(face.buttons, left.buttons);
         } else if (phase === 'stale') face.buttons.again = again;
         else {
             if (trouble) send.text = again.text;
@@ -54341,10 +55664,12 @@
     function askInlineInPanel(edit) {
         const { field } = edit.card;
         const text = field.value.trim();
-        const attachment = inlineAttachment(edit.tab, edit);
+        const { tab: { path }, diagnostics } = edit;
+        // "Fix the reported problems" says nothing without them.
+        const attachments = [inlineAttachment(edit.tab, edit), ...diagnostics.map(({ line, message, source }) => FIX_MODEL.problemAttachment({ file: path, line, message, source }, WORKSPACE_ROOT))];
         field.value = ''; // The panel has it.
         endInlineEdit(edit);
-        askAura({ text, mode: 'agent', attachments: [attachment] });
+        askAura({ text, mode: 'agent', attachments: attachments.slice(0, FIX_MODEL.PROBLEMS_MOST) });
     }
 
     // Lines of a file for askAura().
@@ -54461,7 +55786,7 @@
             }
 
             toDOM() {
-                return drawInlineRow(this.row);
+                return drawChangedRow(this.row, 'cs-inline', '+ ');
             }
 
             ignoreEvent() {
@@ -54516,15 +55841,23 @@
             const blocks = block ? (Array.isArray(block.type) ? block.type : [block]) : [];
             return blocks.find(part => part.widget instanceof Gap) || null;
         };
+        // The blocks of the new rows below a line, or in front of all lines of the range (line 0), in turn.
+        const rowsBelow = (view, line, from) => {
+            const { doc } = view.state;
+            const block = view.lineBlockAt(line ? rowBelow(doc.line(line), doc).at : from);
+            return (Array.isArray(block.type) ? block.type : [block]).filter(part => part.widget instanceof NewRow);
+        };
         // How much of the upper edge the lines that stay there will cover, wherever it is scrolled to.
         const topRoom = view => Math.max(stickyHeight(view), ...view.state.facet(EditorView.scrollMargins).map(margin => (margin(view) || {}).top || 0));
         const follow = EditorView.updateListener.of(update => {
             const { view } = update;
             if (!view.csInline) return;
             if (update.docChanged || update.selectionSet) holdInlineSelection(view, update.changes);
-            if (update.geometryChanged || update.viewportChanged) placeInlineCard(view);
+            if (!update.geometryChanged && !update.viewportChanged) return;
+            placeInlineCard(view);
+            noteInlineSeen(view.csInline);
         });
-        return { show, field, none, gapOf, topRoom, extension: [field, cm.gutterWidgetClass.of((_view, widget) => (widget instanceof NewRow ? besideNew : null)), follow] };
+        return { show, field, none, gapOf, rowsBelow, topRoom, extension: [field, cm.gutterWidgetClass.of((_view, widget) => (widget instanceof NewRow ? besideNew : null)), follow] };
     });
 
     registerEditorExtension('inline-edit', { order: 4, create: (tab, cm) => [inlineParts(cm).extension, inlineKeys(tab, cm)] });
@@ -54568,30 +55901,6 @@
         return attempt.drawn.hunks;
     }
 
-    function drawInlineRow({ text, spans, start, parts, indent, more }) {
-        const row = document.createElement('div');
-        row.className = 'cs-inline-row';
-        if (more) {
-            row.classList.add('is-more');
-            row.textContent = more;
-            return row;
-        }
-        const { text: shown, hidden } = window.CodeStudioHiddenSigns.mark(text);
-        const pieces = peekPieces(shown, spans, start, [...parts, ...hidden]);
-        const code = renderStaticLine(shown, pieces);
-        Array.from(code.children).forEach((element, index) => {
-            const { from, to, part } = pieces[index];
-            if (hidden.some(sign => sign[0] <= from && sign[1] >= to)) element.className = 'cm-specialChar';
-            else if (part) element.classList.add('cs-inline-part');
-        });
-        if (indent) code.style.cssText = `padding-left:${indent}ch;text-indent:-${indent}ch`;
-        const sign = document.createElement('span');
-        sign.className = 'cs-sr';
-        sign.textContent = '+ ';
-        row.append(sign, code);
-        return row;
-    }
-
     /* ---- The card ---- */
 
     function buildInlineCard(edit) {
@@ -54619,7 +55928,8 @@
             numbers: button('cs-btn is-ghost is-small cs-inline-numbers', () => showNextInlineHunk(edit)),
             tries: make('span', 'cs-inline-tries', button('cs-iconbtn is-small', () => stepInlineEdit(edit, { type: 'show', step: -1 })), make('span', ''), button('cs-iconbtn is-small', () => stepInlineEdit(edit, { type: 'show', step: 1 }))),
             again: button('cs-btn is-small is-ghost cs-inline-again', () => sendInlineEdit(edit, true), make('span', '')), stop: button('cs-btn is-small', () => stopInlineEdit(edit)),
-            send: button('cs-btn is-small is-ai', () => sendInlineEdit(edit)), take: button('cs-btn is-small is-ai', () => takeInlineEdit(edit)),
+            send: button('cs-btn is-small is-ai', () => sendInlineEdit(edit)), clean: button('cs-btn is-small is-ai', () => pressInlineTake(edit, 'without')),
+            take: button('cs-btn is-small is-ai', () => pressInlineTake(edit, edit.asks ? 'with' : '')),
             said: make('span', 'cs-sr')
         };
         parts.again.insertAdjacentHTML('afterbegin', csIcon('refresh', 16));
@@ -54628,7 +55938,7 @@
         parts.choice.setAttribute('role', 'group');
         parts.said.setAttribute('role', 'status');
         parts.box.append(make('div', 'cs-inline-ask', sign, field, close), parts.say,
-            make('div', 'cs-inline-foot', parts.range, parts.choice, parts.time, parts.numbers, parts.tries, make('span', 'cs-inline-actions', parts.again, parts.stop, parts.send, parts.take)), parts.said);
+            make('div', 'cs-inline-foot', parts.range, parts.choice, parts.time, parts.numbers, parts.tries, make('span', 'cs-inline-actions', parts.again, parts.stop, parts.send, parts.clean, parts.take)), parts.said);
         parts.host.append(parts.box);
         field.addEventListener('input', bind(() => {
             growInlineField(edit);
@@ -54663,6 +55973,7 @@
         };
         card.box.dataset.phase = model.phase;
         card.box.toggleAttribute('data-wish', !!face.buttons.take && !!face.buttons.send);
+        card.take.classList.toggle('is-ai', !face.buttons.clean); // The careful answer is the one that is offered.
         setAttribute(card.box, 'aria-label', face.label);
         setAttribute(card.field, 'aria-label', face.placeholder);
         setAttribute(card.field, 'placeholder', face.placeholder);
@@ -54700,12 +56011,13 @@
                 setAttribute(element, 'aria-disabled', end ? 'true' : null);
             });
         }
-        ['again', 'stop', 'send', 'take'].forEach(name => {
+        ['again', 'stop', 'send', 'clean', 'take'].forEach(name => {
             const look = face.buttons[name];
             card[name].hidden = !look;
             if (look) button(name === 'again' ? card.again.lastChild : card[name], look.text, look.title, look.reason);
         });
         setAttribute(card.again, 'aria-label', face.buttons.again ? face.buttons.again.text : null);
+        drawInlineBar(edit);
         if (edit.told !== face.told) {
             edit.told = face.told;
             card.said.textContent = face.told;
@@ -54745,11 +56057,13 @@
             host.hidden = false;
             placeInlineHost(edit, inlineRoom(view, minimapWidth(view)));
             growInlineField(edit);
+            watchInlineSeen(edit, view);
         }
         edit.height = box.offsetHeight + INLINE_ROOM.above + INLINE_ROOM.below;
         openInlineFolds(view, edit);
         view.dispatch({ effects: parts.show.of(inlineDrawing(edit, view)) });
         placeInlineCard(view);
+        noteInlineSeen(edit);
         return view;
     }
 
@@ -54764,6 +56078,7 @@
         editorViewsOf(edit.tab).forEach(view => { if (view.csInline === edit) clearInlineView(view); });
         edit.card.watch.disconnect();
         edit.card.host.remove();
+        leaveInlineSeen(edit);
     }
 
     // The card began with a selection, and the marks of the lines say the same. So the selection is not drawn until it is another one.
@@ -54790,6 +56105,7 @@
         edit.height = height;
         view.dispatch({ effects: inlineParts().show.of(inlineDrawing(edit, view)) });
         placeInlineCard(view);
+        if (edit.asks && edit.asks === INLINE_MODEL.shownAttempt(edit.model)) revealInlineCard(edit); // The question is higher.
     }
 
     // Where the code begins, and how much of its width can be seen beside the minimap.
@@ -54830,13 +56146,23 @@
     }
 
     // Below the lines that stay at the top, with as many of its own lines as fit. What can be read already stays where it is.
-    function revealInlineCard(edit) {
+    function revealInlineCard(edit, again = 2) {
         const view = inlineViewOf(edit);
-        if (!view || view.csInline !== edit) return;
+        edit.revealing = !!view && view.csInline === edit; // What is there now is not what will be there, see noteInlineSeen().
+        if (!edit.revealing) return;
         view.requestMeasure({
             key: 'inline-reveal',
-            read: () => inlineScroll(edit, view),
-            write: next => { if (next !== null) view.scrollDOM.scrollTop = next; }
+            read: bind(() => inlineScroll(edit, view)),
+            write: bind(next => {
+                if (next !== null) view.scrollDOM.scrollTop = next;
+                // Another line may stay at the top there.
+                if (next !== null && again) {
+                    requestAnimationFrame(bindInstance(edit.instance, () => revealInlineCard(edit, again - 1)));
+                    return;
+                }
+                edit.revealing = false;
+                noteInlineSeen(edit);
+            })
         });
     }
 
@@ -54847,7 +56173,7 @@
         const { scrollTop, clientHeight } = view.scrollDOM;
         const place = height => (height + view.documentPadding.top) / view.scaleY;
         const highest = Math.max(0, place(gap.top) - inlineParts().topRoom(view) - 4);
-        const bottom = Math.max(place(gap.bottom), place(view.lineBlockAt(edit.to).bottom)) + 8;
+        const bottom = Math.max(place(gap.bottom), place(view.lineBlockAt(edit.to).bottom), ...inlineHunkPlaces(edit, view).map(part => part[1])) + 8;
         if (highest < scrollTop) return highest;
         return bottom > scrollTop + clientHeight ? Math.min(highest, bottom - clientHeight) : null;
     }
@@ -54858,7 +56184,12 @@
         const { doc } = view.state;
         const first = doc.lineAt(edit.from).number;
         const place = height => (height + view.documentPadding.top) / view.scaleY;
-        return (hunks || []).map(({ a0, a1 }) => [place(view.lineBlockAt(doc.line(first + Math.min(a0, doc.lines - first)).from).top), place(view.lineBlockAt(doc.line(first + Math.max(a0, a1 - 1)).from).bottom)]);
+        return (hunks || []).map(({ a0, a1, rows }) => {
+            // The new rows belong to the block of the next line, see rowBelow().
+            const below = rows.length ? inlineParts().rowsBelow(view, a1 ? first + a1 - 1 : 0, edit.from) : [];
+            const last = below[below.length - 1] || view.lineBlockAt(doc.line(first + Math.max(a0, a1 - 1)).from);
+            return [place(a1 || !below.length ? view.lineBlockAt(doc.line(first + Math.min(a0, doc.lines - first)).from).top : below[0].top), place(last.bottom)];
+        });
     }
 
     // Whether somebody who takes the proposal now has it before his eyes, or at least a part of it.
@@ -54878,6 +56209,357 @@
         const places = inlineHunkPlaces(edit, view);
         const next = places.find(([top]) => top > scrollDOM.scrollTop + scrollDOM.clientHeight - 30) || places[0];
         if (next) scrollDOM.scrollTop = Math.max(0, Math.min(next[0] - stickyHeight(view) - 30, next[0] - (scrollDOM.clientHeight - (next[1] - next[0])) / 3));
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/inline-edit-seen.js */
+    // What is taken has been seen. "Take over" and Ctrl+Enter go through pressInlineTake(), and a proposal goes into the text only
+    // when nothing of it is left to look at:
+    //   1. Every new line was in the open part of the pane, and where only old ones go, those. What lies under the bar below, under the
+    //      lines at the top or under the keyboard of a phone was not. The key and the button go to the first that was not. A proposal
+    //      that is there as a whole is taken with the first press.
+    //   2. Lines that the card does not draw are named with their number. They are in the comparison, which has to be opened.
+    //   3. Signs that nobody sees are marked and counted, and it takes a second press, on a button that names them.
+    // Which rows were there is kept with each attempt: attempt.seen has a list for each changed part, see seen-model.js.
+    //
+    //   noteInlineSeen(edit)     looks what is there now; after every scroll and every change of the heights
+    //   inlineLeft(edit)         { rest, undrawn, hidden }: how much of it stands in the way
+    //
+    // While the card is out of sight a small bar at the edge of the pane has the same button.
+
+    const SEEN = window.CodeStudioSeenModel;
+    const INLINE_PAUSE_MS = 400; // The second press of a double click is no look at anything.
+    const INLINE_BAR_GAP = 10;
+
+    /* ---- What was there ---- */
+
+    function watchInlineSeen(edit, view) {
+        if (edit.seenWatch) edit.seenWatch.abort();
+        edit.seenWatch = new AbortController();
+        view.scrollDOM.addEventListener('scroll', bindInstance(edit.instance, () => noteInlineSeen(edit)), { passive: true, signal: edit.seenWatch.signal });
+    }
+
+    function leaveInlineSeen(edit) {
+        if (edit.seenWatch) edit.seenWatch.abort();
+        if (edit.bar) edit.bar.close();
+        edit.seenWatch = edit.bar = null;
+    }
+
+    function noteInlineSeen(edit) {
+        const view = inlineViewOf(edit);
+        if (!view || view.csInline !== edit) return;
+        view.requestMeasure({
+            key: 'inline-seen',
+            read: bind(() => (edit.revealing ? null : { rows: inlineRowsThere(edit, view), away: edit.model.phase === 'result' && !edit.card.host.hidden && !inlineCardThere(edit, view) })),
+            write: bind(found => {
+                if (!found) return;
+                const isNew = found.away && !edit.bar;
+                // Before the bar is there, nobody knows what it covers.
+                if (!isNew && keepInlineSeen(edit, found.rows)) drawInlineCard(edit);
+                placeInlineBar(edit, view, found.away);
+                if (isNew) noteInlineSeen(edit);
+            })
+        });
+    }
+
+    // For each changed part the rows in the open part of the pane, see openRows().
+    function inlineRowsThere(edit, view) {
+        const { hunks } = inlineDrawing(edit, view);
+        const { scrollTop, clientHeight } = view.scrollDOM;
+        if (!hunks || document.hidden || !clientHeight || view.csInline !== edit) return [];
+        const { doc } = view.state;
+        const first = doc.lineAt(edit.from).number;
+        const pad = view.documentPadding.top;
+        const paneTop = view.scrollDOM.getBoundingClientRect().top;
+        const [from, to] = inlineOpenPart(edit, view).map(edge => scrollTop * view.scaleY + edge - paneTop - pad);
+        const edges = part => [part.top, part.bottom];
+        return hunks.map(({ a0, a1, rows }) => {
+            if (rows.length) return SEEN.openRows(inlineParts().rowsBelow(view, a1 ? first + a1 - 1 : 0, edit.from).map(edges), from, to);
+            // Lines that only go. There can be thousands of them: the ones at the edges say where to look.
+            const [top, bottom] = [from, to].map(edge => doc.lineAt(view.lineBlockAtHeight(edge).from).number);
+            const [start, end] = [Math.max(first + a0, top), Math.min(first + a1 - 1, bottom)];
+            if (start > end) return null;
+            const lines = Array.from({ length: end - start + 1 }, (_, index) => {
+                const block = view.lineBlockAt(doc.line(start + index).from);
+                return edges((Array.isArray(block.type) ? block.type : [block]).find(part => !part.widget) || block);
+            });
+            const there = SEEN.openRows(lines, from, to);
+            return there && there.map(row => row + start - first - a0);
+        });
+    }
+
+    // From where to where nothing covers the code, in the coordinates of the window.
+    function inlineOpenPart(edit, view) {
+        const pane = visibleCode(view, true);
+        const isEnd = inlineAtEnd(view);
+        // At the end of the file nothing moves up any more from under a keyboard or the edge of the screen.
+        const bottom = isEnd ? view.scrollDOM.getBoundingClientRect().top + view.scrollDOM.clientHeight * view.scaleY : pane.bottom;
+        const covered = inlineBarSpace(edit, view, bottom - pane.top);
+        return isEnd ? [pane.top + covered, bottom] : [pane.top, bottom - covered];
+    }
+
+    // How much of the pane the bar takes. Where it would hide some lines at both of its places it does not count.
+    function inlineBarSpace(edit, view, room) {
+        const covered = edit.bar ? edit.bar.element.getBoundingClientRect().height + INLINE_BAR_GAP : 0;
+        return room < 2 * covered + view.defaultLineHeight * view.scaleY ? 0 : covered;
+    }
+
+    function inlineAtEnd({ scrollDOM: { scrollTop, scrollHeight, clientHeight } }) { return scrollTop + clientHeight >= scrollHeight - 2; }
+
+    const inlineRowsOf = ({ rows, a0, a1 }) => rows.length || a1 - a0;
+
+    // true when the card has something else to say because of it.
+    function keepInlineSeen(edit, rows) {
+        const attempt = INLINE_MODEL.shownAttempt(edit.model);
+        if (!attempt || !rows.length) return false;
+        const before = attempt.seen ? inlineLeft(edit).rest : -1;
+        attempt.seen = rows.map((part, index) => SEEN.addRows(attempt.seen ? attempt.seen[index] : [], part));
+        const { rest } = inlineLeft(edit);
+        return before < 0 ? rest > 0 : before !== rest;
+    }
+
+    // Nothing is known about the rows before the first look.
+    function inlineLeft(edit) {
+        const attempt = INLINE_MODEL.shownAttempt(edit.model);
+        const view = inlineViewOf(edit);
+        const hunks = attempt && (view ? inlineHunks(edit, attempt, view) : attempt.drawn && attempt.drawn.hunks);
+        if (!hunks) return { rest: 0, undrawn: 0, hidden: 0 };
+        if (attempt.hidden === undefined) attempt.hidden = SEEN.hiddenIn(hunks, edit.model.original.split('\n'), attempt.replacement.split('\n'));
+        return {
+            hidden: attempt.hidden, undrawn: hunks.reduce((sum, { b0, b1 }) => sum + Math.max(0, b1 - b0 - INLINE_MOST_ROWS), 0),
+            rest: attempt.seen && !attempt.compared ? hunks.reduce((sum, hunk, index) => sum + SEEN.unseenRows(attempt.seen[index], inlineRowsOf(hunk)), 0) : 0
+        };
+    }
+
+    /* ---- Taking it ---- */
+
+    // answer: 'with' or 'without' the signs that nobody sees, '' while nobody was asked. true when the proposal is in the text.
+    function pressInlineTake(edit, answer = '') {
+        const { model } = edit;
+        const attempt = model.phase === 'result' ? INLINE_MODEL.shownAttempt(model) : null;
+        if (!attempt) return false;
+        if (!canWrite()) {
+            flashStatus(tr('codeStudio.readOnlyReason', 'The desktop is read-only.'));
+            return false;
+        }
+        const now = performance.now();
+        if (now < (edit.busyUntil || 0)) return false;
+        const look = show => {
+            edit.busyUntil = now + INLINE_PAUSE_MS;
+            show();
+            return false;
+        };
+        // A proposal that nobody sees is shown first.
+        if (!inlineEditInSight(edit)) return look(() => showInlineEdit(edit));
+        const view = inlineViewOf(edit);
+        if (keepInlineSeen(edit, inlineRowsThere(edit, view))) drawInlineCard(edit);
+        const { rest, undrawn, hidden } = inlineLeft(edit);
+        if (rest) return look(() => showInlineRest(edit, view, rest));
+        if (undrawn && !attempt.compared) {
+            return look(() => {
+                showInlineEdit(edit);
+                edit.card.say.lastChild.focus({ preventScroll: true });
+                sayInStudio(inlineUndrawnText(undrawn));
+            });
+        }
+        if (hidden && !(answer && edit.asks === attempt)) {
+            return look(() => {
+                edit.asks = attempt;
+                showInlineEdit(edit);
+                edit.card.clean.focus({ preventScroll: true });
+            });
+        }
+        takeInlineEdit(edit, answer === 'without');
+        return true;
+    }
+
+    // Down to the first row that was not there, below the lines that stay at the top.
+    function showInlineRest(edit, view, rest) {
+        const attempt = INLINE_MODEL.shownAttempt(edit.model);
+        const { hunks } = attempt.drawn;
+        const at = hunks.findIndex((hunk, index) => SEEN.firstUnseen(attempt.seen[index], inlineRowsOf(hunk)) >= 0);
+        const row = SEEN.firstUnseen(attempt.seen[at], inlineRowsOf(hunks[at]));
+        const { a0, a1, rows } = hunks[at];
+        const { doc } = view.state;
+        const first = doc.lineAt(edit.from).number;
+        const parts = rows.length ? inlineParts().rowsBelow(view, a1 ? first + a1 - 1 : 0, edit.from) : null;
+        const { top, height } = parts ? parts[Math.floor(row)] : view.lineBlockAt(doc.line(first + a0 + Math.floor(row)).from);
+        const { scrollHeight, clientHeight } = view.scrollDOM;
+        const place = (top + (row % 1) * height + view.documentPadding.top) / view.scaleY - stickyHeight(view);
+        const end = scrollHeight - clientHeight;
+        // The line before it stays in sight. Right at the end the bar would stand above, on the row that is looked for.
+        const next = place - Math.min(view.defaultLineHeight, clientHeight / 8);
+        const isUnderBar = next >= end - 2 && place - end < inlineBarSpace(edit, view, clientHeight * view.scaleY) / view.scaleY;
+        view.scrollDOM.scrollTop = Math.max(0, isUnderBar ? end - 3 : next);
+        noteInlineSeen(edit);
+        sayInStudio(inlineRestText(rest));
+    }
+
+    /* ---- What the card says about it ---- */
+
+    function inlineRestText(count) {
+        return countedText('codeStudio.inlineRest', ['1 line was not in view yet', '1 line was not in view yet', '{{count}} lines were not in view yet'], count);
+    }
+
+    function inlineUndrawnText(count) {
+        return countedText('codeStudio.inlineUndrawn', ['1 more new line is not shown here. Look at it in the comparison.', '1 more new line is not shown here. Look at it in the comparison.', '{{count}} more new lines are not shown here. Look at them in the comparison.'], count);
+    }
+
+    function inlineHiddenText(count) {
+        const sign = String.fromCodePoint(0x2022);
+        return countedText('codeStudio.inlineHidden', ['1 invisible character in the new lines, marked with {{sign}}', '1 invisible character in the new lines, marked with {{sign}}', '{{count}} invisible characters in the new lines, marked with {{sign}}'], count, undefined, { sign });
+    }
+
+    // { notes, way, buttons } for inlineFace().
+    function inlineSeenFace(edit) {
+        const attempt = INLINE_MODEL.shownAttempt(edit.model);
+        const { rest, undrawn, hidden } = inlineLeft(edit);
+        const reason = canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        const asks = !!hidden && edit.asks === attempt;
+        const take = !asks ? rest ? { text: tr('codeStudio.inlineSeeRest', 'See the rest'), title: `${inlineRestText(rest)} (${shortcutText('Ctrl+Enter')})`, reason }
+            : { text: tr('codeStudio.inlineTake', 'Take over'), title: shortcutText('Ctrl+Enter'), reason }
+            : { text: countedText('codeStudio.inlineTakeHidden', ['Take over with 1 invisible character', 'Take over with 1 invisible character', 'Take over with {{count}} invisible characters'], hidden), title: '', reason };
+        return {
+            asks, notes: [hidden && inlineHiddenText(hidden), undrawn && !attempt.compared && inlineUndrawnText(undrawn)].filter(Boolean),
+            way: undrawn && !attempt.compared ? { label: tr('codeStudio.inlineCompare', 'Open the comparison'), run: () => compareInlineEdit(edit) } : null,
+            buttons: { take, ...(asks ? { clean: { text: tr('codeStudio.inlineTakeClean', 'Take over without them'), title: '', reason } } : {}) }
+        };
+    }
+
+    // The whole file as it is and as it would be, in a tab of its own.
+    let inlineComparisons = 0;
+
+    function compareInlineEdit(edit) {
+        const attempt = INLINE_MODEL.shownAttempt(edit.model);
+        const { tab, from, to } = edit;
+        const doc = tabDoc(tab);
+        if (!attempt || !doc) return;
+        const id = String(inlineComparisons += 1);
+        attempt.compared = true;
+        drawInlineCard(edit);
+        openDiff({ type: 'text', id, text: doc.toString(), label: tr('codeStudio.fileNow', 'File now') },
+            { type: 'text', id, text: doc.sliceString(0, from) + attempt.replacement + doc.sliceString(to), label: tr('codeStudio.inlineProposal', 'Proposal of Aura') },
+            { title: baseName(tab.path), path: tab.path, preview: true, reveal: 'first' });
+    }
+
+    /* ---- The bar while the card is away ---- */
+
+    // Whether the button of the card can be seen.
+    function inlineCardThere({ card: { take, clean } }, view) {
+        const box = (clean.hidden ? take : clean).getBoundingClientRect();
+        const pane = visibleCode(view, true);
+        return box.height > 0 && box.top >= pane.top - 2 && box.bottom <= pane.bottom + 2;
+    }
+
+    // At the lower edge. At the end of the file above, because the last lines cannot move out from under it.
+    function inlineBarTop(view, pane, height) {
+        return inlineAtEnd(view) ? pane.top + INLINE_BAR_GAP : pane.bottom - height - INLINE_BAR_GAP;
+    }
+
+    function placeInlineBar(edit, view, away) {
+        if (!away) {
+            if (edit.bar) edit.bar.close();
+            edit.bar = null;
+            return;
+        }
+        if (edit.bar) {
+            drawInlineBar(edit);
+            edit.bar.update();
+            return;
+        }
+        edit.bar = openFloatingBar(view, {
+            className: 'cs-inline-bar', label: tr('codeStudio.inlineLabel', 'Change with Aura: {{range}}', { range: inlineRangeText(edit) }),
+            items: [
+                { id: 'take', label: tr('codeStudio.inlineTake', 'Take over'), run: () => pressInlineTake(edit) },
+                { id: 'reject', label: tr('codeStudio.inlineReject', 'Reject'), run: () => escapeInlineEdit(edit) }
+            ],
+            place: ({ pane, bar }) => {
+                if (!inlineEditInSight(edit)) return null;
+                return { left: Math.max(pane.left, pane.left + (pane.width - bar.width) / 2), top: inlineBarTop(view, pane, bar.height) };
+            }
+        });
+        drawInlineBar(edit);
+    }
+
+    function drawInlineBar(edit) {
+        const button = edit.bar && edit.bar.element.querySelector('[data-act="take"]');
+        if (!button) return;
+        const { text, title, reason } = inlineSeenFace(edit).buttons.take;
+        setText(button.lastElementChild, text);
+        setAttribute(button, 'aria-label', text);
+        setAttribute(button, 'title', reason || title);
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/inline-edit-closed.js */
+    // A proposal that nobody has decided about goes on waiting when its tab closes. Closing does not ask, but a notice says what was
+    // open, and with the file the proposal comes back, by the notice as well as by "Reopen closed tab". It fits as long as the
+    // lines are the same, wherever in the file they stand by then. What was typed and not sent waits in the field.
+    //
+    //   inlineOfClosedTab(tab)          what tab-history.js keeps with the closed file, or null. Before the tab gives up its view
+    //   tellClosedProposals(entries)    entries: of rememberClosedTabs()
+    //   restoreInlineEdit(tab, kept)    in a tab that has its editor
+
+    function inlineOfClosedTab(tab) {
+        const { inlineEdit: edit, inlineDraft = '' } = tab;
+        const doc = edit && tabDoc(tab);
+        if (!doc) return inlineDraft ? { words: inlineDraft, model: null } : null;
+        const { card: { field }, diagnostics, source, from, to } = edit;
+        // An answer that is still on its way is not waited for. Those that came before it stay.
+        const model = INLINE_MODEL.step(edit.model, { type: 'stop' });
+        const words = field.value.trim();
+        if (model.phase !== 'result') return words ? { words, model: null } : null;
+        // Seen is what was looked at in this editor. In the next one somebody looks again.
+        const attempts = model.attempts.map(({ instruction, base, first, replacement, note }) => ({ instruction, base, first, replacement, note }));
+        return { words, model: { ...model, attempts }, diagnostics, source, line: doc.lineAt(from).number, place: INLINE_MODEL.placeOf(doc, from, to) };
+    }
+
+    function tellClosedProposals(entries) {
+        const open = entries.filter(({ inline }) => inline && inline.model);
+        if (!open.length) return;
+        showNotice({
+            text: countedText('codeStudio.inlineClosed', ['{{names}} is closed. The proposal of Aura in it was still open.', '{{names}} is closed. The proposal of Aura in it was still open.',
+                '{{names}} are closed. The proposals of Aura in them were still open.'], open.length, undefined, { names: fileNames(open) }),
+            actions: [{ id: 'reopen', icon: 'tab-reopen', label: tr('codeStudio.openAgain', 'Open again'), run: () => reopenProposals(open) }]
+        });
+    }
+
+    async function reopenProposals(entries) {
+        const instance = state;
+        for (const entry of [...entries].reverse()) {
+            if (!isLiveInstance(instance)) return;
+            // A file that was renamed meanwhile has another path here. One that was opened by hand is no closed one any more.
+            const known = instance.tabNavigation.closed.find(({ inline }) => inline === entry.inline) || entry;
+            await runWithInstance(instance, () => openFile(known.path, true, tab => {
+                restoreTabLocation(tab, known);
+                restoreInlineEdit(tab, known.inline);
+            }));
+        }
+    }
+
+    function restoreInlineEdit(tab, kept) {
+        const view = kept && focusedEditorView(tab);
+        const doc = view && tabDoc(tab);
+        if (!doc || tab.inlineEdit) return;
+        if (!kept.model) {
+            tab.inlineDraft = tab.inlineDraft || kept.words;
+            return;
+        }
+        const from = INLINE_MODEL.findPlace(doc, kept.place);
+        const reason = from < 0 ? tr('codeStudio.inlineGone', 'These lines have changed since then. The proposal of Aura no longer fits.') : inlineReason(tab, '');
+        const edit = openInlineEdit(view, Math.max(0, from), Math.max(0, from), reason);
+        if (!edit) {
+            flashStatus(reason, 8000);
+            return;
+        }
+        const moved = doc.lineAt(from).number - kept.line;
+        Object.assign(edit, {
+            from, to: from + kept.place.text.length, model: kept.model, source: kept.source, diagnostics: kept.diagnostics.map(item => ({ ...item, line: item.line + moved }))
+        });
+        edit.card.field.value = kept.words;
+        showInlineEdit(edit, { focus: false });
+        growInlineField(edit);
+        edit.card.take.focus({ preventScroll: true });
     }
 
 ;
@@ -55036,10 +56718,10 @@
     }
 
     function fixSelection({ tab, view, from, to }) {
-        const diagnostics = problemsOfSelection({ tab, from, to }).map(({ line, message, source }) => ({ line, message, source }));
+        const problems = problemsOfSelection({ tab, from, to });
         openInlineTask(view, {
-            from, to, diagnostics, send: true,
-            instruction: diagnostics.length ? tr('codeStudio.barAskFixProblems', 'Fix the reported problems') : tr('codeStudio.barAskFix', 'Find the mistake in this code and fix it')
+            from, to, diagnostics: FIX_MODEL.reportsOf(problems), send: true,
+            instruction: problems.length ? fixReportedText(problems.length) : tr('codeStudio.barAskFix', 'Find the mistake in this code and fix it')
         });
     }
 
@@ -56105,8 +57787,12 @@
     //
     // A problem is solved in the lines around it, as a change that the user takes or not. What has failed as a whole is a task for
     // the panel, because the reason is often in another file.
+    //
+    // The task itself is a sentence of ours, with the path of a file at most. What a compiler, a program, a test or Aura herself has
+    // written never stands in it: it goes along as something attached, and the server hands that over as data (task-path-model.js).
 
     const FIX_MODEL = window.CodeStudioFixModel;
+    const { quotedPath } = window.CodeStudioTaskPath;
 
     const fixText = () => tr('codeStudio.fixWithAura', 'Fix it with Aura');
     const linesLeftOut = count => (count === 1 ? tr('codeStudio.fixLineLeftOut', '[… 1 line left out …]') : tr('codeStudio.fixLinesLeftOut', '[… {{count}} lines left out …]', { count: formatNumber(count) }));
@@ -56134,8 +57820,9 @@
     // A problem of state.problems. Resolves with false when nothing was started.
     function fixProblem(problem) { return fixProblems([problem]); }
 
-    // Problems of one place: the file opens there, and what Aura writes stands in it as a change to take.
-    async function fixProblems(problems) {
+    // Problems of one place: the file opens there, and what Aura writes stands in it as a change to take. now() says once the file
+    // is open what is to be fixed: a line that was known before it may be another one by then. [] is nothing.
+    async function fixProblems(problems, now = () => problems) {
         const [first] = problems;
         if (!first || auraIsMissing('edit')) return false;
         const target = state;
@@ -56143,33 +57830,36 @@
         if (first.file && first.file !== WORKSPACE_ROOT) {
             await jumpToProblem(first);
             if (!here()) return false;
-            const started = runWithInstance(target, () => {
-                const tab = activeTab();
-                const view = isSourceTab(tab) && tab.path === first.file && !tab.problem ? focusedEditorView(tab) : null;
-                return !!view && !!view.state && startFix(view, problems);
-            });
-            if (started) return true;
         }
-        // Nothing to change here: the problem belongs to the whole project, or the file has no editor. Nothing goes off by itself then.
-        return runWithInstance(target, () => giveAuraTask(problemsTask(problems), problems.map(problem => FIX_MODEL.problemAttachment(problem, WORKSPACE_ROOT)), { send: false }));
+        return runWithInstance(target, () => {
+            const found = now();
+            if (!found.length) return false;
+            const tab = activeTab();
+            const view = isSourceTab(tab) && tab.path === first.file && !tab.problem ? focusedEditorView(tab) : null;
+            if (view && view.state && startFix(view, found)) return true;
+            // Nothing to change here: the problem belongs to the whole project, or the file has no editor. Nothing goes off by itself then.
+            return giveAuraTask(problemsTask(found), found.map(problem => FIX_MODEL.problemAttachment(problem, WORKSPACE_ROOT)), { send: false });
+        });
     }
 
     function startFix(view, problems) {
         const { doc } = view.state;
         const { from, to } = FIX_MODEL.fixRange(problems, symbolsOfTab(activeTab()), { lines: doc.lines, lineText: line => doc.line(line).text });
-        const message = problems.map(problem => FIX_MODEL.shorten(problem.message, 2000 / problems.length)).join('\n');
-        return startInlineEdit(view, {
-            from: doc.line(from).from, to: doc.line(to).to, send: true, diagnostics: problems.map(({ line, message: text, source }) => ({ line, message: text, source })),
-            instruction: problems.length === 1 ? tr('codeStudio.fixInstruction', 'Fix this problem: {{message}}', { message }) : tr('codeStudio.fixInstructionMany', 'Fix these problems:\n{{message}}', { message })
-        });
+        return startInlineEdit(view, { from: doc.line(from).from, to: doc.line(to).to, send: true, diagnostics: FIX_MODEL.reportsOf(problems), instruction: fixReportedText(problems.length) });
+    }
+
+    function fixReportedText(count) {
+        return count === 1 ? tr('codeStudio.fixReportedOne', 'Fix the reported problem') : tr('codeStudio.barAskFixProblems', 'Fix the reported problems');
     }
 
     function problemsTask(problems, left = 0) {
         const [{ file }] = problems;
-        const name = file && file !== WORKSPACE_ROOT ? searchResultLabel(file) : '';
+        const name = file && file !== WORKSPACE_ROOT ? quotedPath(searchResultLabel(file)) : '';
+        const [count, all] = [formatNumber(problems.length), formatNumber(problems.length + left)];
         const what = problems.length === 1 ? (name ? tr('codeStudio.fixTaskOne', 'Fix the problem in {{file}}.', { file: name }) : tr('codeStudio.fixTaskProject', 'Fix the attached problem.'))
-            : left ? tr('codeStudio.fixTaskFirst', 'Fix the {{count}} worst problems in {{file}}. There are {{all}} in all.', { count: formatNumber(problems.length), all: formatNumber(problems.length + left), file: name })
-            : tr('codeStudio.fixTaskMany', 'Fix the {{count}} problems in {{file}}.', { count: formatNumber(problems.length), file: name });
+            : left ? (name ? tr('codeStudio.fixTaskFirst', 'Fix the {{count}} worst problems in {{file}}. There are {{all}} in all.', { count, all, file: name })
+                : tr('codeStudio.fixTaskFirstAttached', 'Fix the {{count}} attached problems. They are the worst ones of {{all}}.', { count, all }))
+            : name ? tr('codeStudio.fixTaskMany', 'Fix the {{count}} problems in {{file}}.', { count, file: name }) : tr('codeStudio.fixTaskAttached', 'Fix the {{count}} attached problems.', { count });
         return `${what} ${tr('codeStudio.fixTaskCare', 'Change only what this needs, and check afterwards that it is gone.')}`;
     }
 
@@ -56186,7 +57876,7 @@
         const place = cwd && cwd !== WORKSPACE_ROOT ? tr('codeStudio.fixRunFolder', 'Folder: {{folder}}', { folder: searchResultLabel(cwd) }) : '';
         const end = Number.isInteger(exitCode) ? tr('codeStudio.fixRunExit', 'Exit code: {{code}}', { code: exitCode }) : '';
         const text = ['$ ' + FIX_MODEL.shorten(command, 4000), place, end, '', outputExcerpt(output) || tr('codeStudio.fixRunSilent', 'It has printed nothing.')].filter((line, index) => line || index === 3).join('\n');
-        return giveAuraTask(tr('codeStudio.fixRunTask', 'This command has failed: {{command}}\nFind the reason, fix it, and run it again.', { command: name }), [{ kind: 'output', label: name, text }]);
+        return giveAuraTask(tr('codeStudio.fixRunAttached', 'The attached command has failed. Find the reason, fix it, and run it again.'), [{ kind: 'output', label: name, text }]);
     }
 
     // A test that has failed: { name, path, line, message, output }. path is '' and line is 0 where they are not known. false:
@@ -56196,7 +57886,7 @@
         if (!label) return false;
         const printed = outputExcerpt(output);
         const place = path ? { path, ...(line > 0 ? { from: line, to: line } : {}) } : {};
-        return giveAuraTask(tr('codeStudio.fixTestTask', 'This test fails: {{name}}\nFind the reason and fix it. Leave the test as it is, unless the test itself is wrong.', { name: label }), [
+        return giveAuraTask(tr('codeStudio.fixTestAttached', 'The attached test fails. Find the reason and fix it. Leave the test as it is, unless the test itself is wrong.'), [
             { kind: 'problem', ...place, label, text: FIX_MODEL.shorten(message, 4000) || label },
             ...(printed ? [{ kind: 'output', label, text: printed }] : [])
         ]);
@@ -56390,9 +58080,28 @@
         if (button) setAttribute(button, 'aria-disabled', left ? 'true' : null);
     }
 
+    // The way out of "too much at once": the list from which the user takes something.
+    function showChangesFor(repository, kind) {
+        withGitRepository(repository, () => {
+            showView('git');
+            const list = state.gitLists && state.gitLists[kind];
+            if (list && list.items.length) list.focus(0);
+            else focusView('git');
+        });
+    }
+
     // What the model has not seen, as sentences: [] when it has seen everything.
     function aiReadNotes({ truncated, skipped }) {
         return [truncated ? tr('codeStudio.aiReadPart', 'There was too much for one look, so Aura has only read a part.') : '', aiSkippedText(skipped)].filter(Boolean);
+    }
+
+    // What Aura has written for a field: { texts, notes }. Nobody would see that there is more in it than it shows, so that part is
+    // left out, and a note says so.
+    function aiProposal(answer, names) {
+        const parts = names.map(name => REVIEW_MODEL.cleaned(answer[name]));
+        const hidden = parts.reduce((sum, part) => sum + part.hidden, 0);
+        const note = hidden ? countedText('codeStudio.aiCleaned', ['There was 1 invisible character in it. It was left out.', '', 'There were {{count}} invisible characters in it. They were left out.'], hidden, hidden) : '';
+        return { texts: parts.map(({ text }) => text), notes: [...aiReadNotes(answer), note].filter(Boolean) };
     }
 
     // The branches that changes can be compared with: the local ones, and those of the server without its name.
@@ -56441,6 +58150,9 @@
         if (review.suggested && review.suggested.job) return;
         if (auraIsMissing('commit-message') || suggestReason()) return;
         const draw = () => { if (state.gitReview === review) renderGitCommit(); };
+        // What is staged, or null when Git does not say it.
+        const ask = requestsOf(target);
+        const staged = () => ask(() => apiClient.gitDiff('', true, false, repository)).then(({ diff }) => String(diff || ''), () => null);
         const own = review.suggested = { head: gitHead() };
         const fail = err => {
             own.job = null;
@@ -56453,11 +58165,14 @@
                 label: tr('codeStudio.suggestWork', 'Commit message'), repository, draw, show: () => withGitRepository(repository, () => showView('git', { focus: true }))
             });
             draw();
+            const before = staged();
             try {
                 const answer = await own.job.answer;
+                const [asked, now] = await Promise.all([before, staged()]);
                 own.job = null;
-                own.text = [answer.subject, answer.body].map(REVIEW_MODEL.plain).filter(Boolean).join('\n\n');
-                own.notes = aiReadNotes(answer);
+                const { texts, notes } = aiProposal(answer, ['subject', 'body']);
+                own.text = texts.filter(Boolean).join('\n\n');
+                own.notes = asked !== null && now !== null && asked !== now ? [...notes, tr('codeStudio.suggestMoved', 'Something else is staged now than what Aura has read.')] : notes;
                 own.fresh = !!own.text;
                 if (!own.text) fail(aiError('ai_unreadable', 502));
             } catch (err) {
@@ -56572,7 +58287,8 @@
         else if (own.job) drawAIWait(place, own.job);
         else if (own.trouble) {
             drawAITrouble(place, own.trouble, 'commit-message', {
-                'again': () => suggestCommitMessage(), 'stage-all': { label: tr('codeStudio.suggestStageAll', 'Stage everything and suggest'), run: () => stageAndSuggest() }
+                'again': () => suggestCommitMessage(), 'stage-all': { label: tr('codeStudio.suggestStageAll', 'Stage everything and suggest'), run: () => stageAndSuggest() },
+                'show-changes': () => showChangesFor(state.gitRepository, 'staged')
             }, forgetProposal);
         } else if (place.csProposal !== own.text + own.notes.join('\n') || !place.firstChild || place.querySelector('.cs-ai-wait, .cs-ai-trouble')) {
             place.csProposal = own.text + own.notes.join('\n');
@@ -56645,7 +58361,7 @@
             review.job = null;
             if (!live()) return;
             runWithInstance(target, () => {
-                review.trouble = aiErrorInfo(err, 'review').silent ? null : aiTrouble(err, renderReview);
+                review.trouble = aiErrorInfo(err, 'review-' + scope).silent ? null : aiTrouble(err, renderReview);
                 reviewChanged();
             });
         }
@@ -56916,14 +58632,27 @@
 
     const findingText = ({ title, detail }) => [title, detail].filter(Boolean).join('\n');
 
+    // While its file is closed nobody follows the line. The file opens first, and then the finding is mended where it stands now.
     function fixFinding(finding) {
         closeFindingCard();
-        return fixProblem({ file: finding.path, line: finding.line, endLine: finding.line, column: 1, severity: 'warning', source: 'Aura', message: findingText(finding) });
+        const problem = () => ({ file: finding.path, line: finding.line, endLine: finding.line, column: 1, severity: 'warning', source: 'Aura', message: findingText(finding) });
+        return fixProblems([problem()], () => {
+            if (REVIEW_MODEL.stands(finding)) return [problem()];
+            flashStatus(findingWhere(finding), 5000);
+            return [];
+        });
     }
 
-    // Aura gets the finding and the user writes the question.
-    function askAboutFinding(finding) {
+    // Aura gets the finding and the user writes the question. The line goes along only when it is known, see above.
+    async function askAboutFinding(finding) {
         if (auraIsMissing('ask')) return;
+        const target = state;
+        const here = sameWorkspace(target);
+        if (!state.openTabs.some(tab => !tab.diff && tab.path === finding.path && tabDoc(tab))) await openSearchResult(finding.path, finding.line, 1);
+        if (here()) runWithInstance(target, () => giveFindingToAura(finding));
+    }
+
+    function giveFindingToAura(finding) {
         const lines = REVIEW_MODEL.stands(finding) ? { from: finding.line, to: finding.line } : {};
         askAura({ text: '', mode: 'ask', attachments: [{ kind: 'problem', path: finding.path, ...lines, label: FIX_MODEL.shorten(finding.title, 160), text: findingText(finding) }], send: false });
     }
@@ -57392,8 +59121,8 @@
         top.hidden = !job && !trouble;
         if (job) drawAIWait(top, job);
         else if (trouble) {
-            drawAITrouble(top, trouble, 'review', {
-                'again': reviewAgain,
+            drawAITrouble(top, trouble, 'review-' + asked.scope, {
+                'again': reviewAgain, 'show-changes': () => showChangesFor(asked.repository, asked.scope === 'staged' ? 'staged' : 'changes'),
                 'choose-base': button => chooseGitBase(button, asked.repository, asked.base, base => startReview('branch', { repository: asked.repository, base }))
             }, () => {
                 auraReview().trouble = null;
@@ -57444,12 +59173,12 @@
     // written         the same as Aura has written them, to know whether somebody has worked on them
     // links           by provider, '' for the only one; provider: the one that counts, '' while the user has to choose; chosen: what
     //                 the user has said, for the next time
-    // pushed, head, notes
+    // pushed, notes; head: the last commit then; onServer: what the branch is called on the server, which can be another name
     function pullDraft(repository, branch) {
         const drafts = state.pullDrafts = state.pullDrafts || new Map();
         const key = JSON.stringify([state.workspaceId, repository, branch]);
         if (!drafts.has(key)) {
-            drafts.set(key, { key, repository, branch, base: '', job: null, trouble: null, text: null, written: null, links: {}, provider: '', pushed: true, head: '', notes: [], chosen: '' });
+            drafts.set(key, { key, repository, branch, base: '', job: null, trouble: null, text: null, written: null, links: {}, provider: '', pushed: true, head: '', onServer: '', notes: [], chosen: '' });
         }
         return drafts.get(key);
     }
@@ -57475,6 +59204,11 @@
         if (!draft.job && (!draft.text || base)) writePullRequest(draft, base);
     }
 
+    const upstreamBranch = ({ upstream = '', remotes = [] } = {}) => {
+        const remote = remotes.find(name => upstream.startsWith(name + '/'));
+        return remote ? upstream.slice(remote.length + 1) : '';
+    };
+
     const openPullRequest = draft => openEditorKind('pull-request', { key: draft.key, repository: draft.repository, branch: draft.branch });
 
     function pullChanged(draft) {
@@ -57494,10 +59228,18 @@
         if (pullIsOwn(draft) && !await confirmValue(tr('codeStudio.pullReplace', 'Aura writes title and text anew. What you have changed is replaced.'), { confirmLabel: tr('codeStudio.pullAgain', 'Write anew'), confirmIcon: 'spark', danger: false })) return;
         if (!isLiveInstance(target) || draft.job) return;
         const inside = fn => { if (isLiveInstance(target)) runWithInstance(target, fn); };
+        // The answer names the branch as the server of the project does. That is no sign that Aura has read another one, but
+        // somebody who has switched meanwhile is.
+        const names = [draft.branch];
+        let switched = false;
+        const look = () => { switched = switched || (state.gitRepository === draft.repository && state.gitBranch !== draft.branch); };
+        let off = () => {};
         const fail = err => inside(() => { draft.trouble = aiErrorInfo(err, 'pull-request').silent ? null : aiTrouble(err, () => pullChanged(draft)); });
         inside(() => {
             draft.trouble = null;
             draft.wanted = base;
+            names.push(upstreamBranch(state.gitReview.tracking || undefined));
+            off = on('git-status', look);
             draft.job = askAboutGit('pull-request', base ? { base } : {}, {
                 label: tr('codeStudio.pullWork', 'Pull request for {{branch}}', { branch: draft.branch }), repository: draft.repository, draw: () => pullChanged(draft), show: () => openPullRequest(draft)
             });
@@ -57505,7 +59247,9 @@
         });
         try {
             const answer = await draft.job.answer;
-            if (answer.head !== draft.branch) throw Object.assign(new Error('branch'), { code: 'pull_other_branch' });
+            // It may have happened in a terminal, so Git is asked once more.
+            if (!switched && !names.includes(answer.head) && isLiveInstance(target)) await runAsyncStep(target, () => refreshGitStatus());
+            if (switched && !names.includes(answer.head)) throw Object.assign(new Error('branch'), { code: 'pull_other_branch' });
             inside(() => {
                 takePullRequest(draft, answer);
                 if (before && pullIsOwn({ text: before, written: draft.written })) offerOldPullText(draft, before);
@@ -57514,16 +59258,18 @@
             if (err.code === 'pull_other_branch') inside(() => { draft.trouble = { error: err, until: 0 }; });
             else fail(err);
         }
+        off();
         draft.job = null;
         inside(() => pullChanged(draft));
     }
 
     function takePullRequest(draft, answer) {
-        const text = { title: REVIEW_MODEL.plain(answer.title).replace(/\s+/g, ' '), body: REVIEW_MODEL.plain(answer.body) };
+        const { texts: [title, body], notes } = aiProposal(answer, ['title', 'body']);
+        const text = { title: title.replace(/\s+/g, ' '), body };
         const links = answer.compare_url ? { [answer.provider || '']: answer.compare_url } : answer.compare_urls || {};
         const known = Object.keys(links);
         Object.assign(draft, {
-            text, written: { ...text }, base: String(answer.base || ''), links, pushed: answer.pushed !== false, head: pullIsHere(draft) ? gitHead() : '', notes: aiReadNotes(answer),
+            text, written: { ...text }, base: String(answer.base || ''), links, pushed: answer.pushed !== false, head: pullIsHere(draft) ? gitHead() : '', onServer: String(answer.head || ''), notes,
             provider: known.length === 1 ? known[0] : known.includes(draft.chosen) ? draft.chosen : ''
         });
     }
@@ -57708,10 +59454,17 @@
 
     // The branch was changed while Aura was reading, so what she wrote is about another one.
     function drawPullStray(place, draft) {
+        const here = pullIsHere(draft);
         const row = document.createElement('div');
         row.className = 'cs-ai-trouble';
         row.innerHTML = `${csIcon('warning', 15)}<span role="status"></span>`;
-        setText(row.lastElementChild, pullOtherBranch(draft));
+        setText(row.lastElementChild, here ? tr('codeStudio.pullSwitched', 'Another branch was checked out while Aura was reading, so her text was about that one.') : pullOtherBranch(draft));
+        const again = studioButton('cs-btn is-small', () => { if (pullIsHere(draft)) writePullRequest(draft, draft.wanted); });
+        again.dataset.aiWay = 'again';
+        again.textContent = tr('codeStudio.tryAgain', 'Try again');
+        setAttribute(again, 'aria-disabled', here ? null : 'true');
+        setAttribute(again, 'title', here ? null : pullOtherBranch(draft));
+        row.append(again);
         place.replaceChildren(row);
     }
 
@@ -57739,7 +59492,7 @@
         if (draft.pushed || !pullIsHere(draft)) return draft.pushed;
         const { tracking } = state.gitReview;
         const plan = gitSyncPlan();
-        return !!tracking && plan.kind === 'sync' && !plan.ahead && String(tracking.upstream || '').endsWith('/' + draft.branch);
+        return !!tracking && plan.kind === 'sync' && !plan.ahead && [draft.branch, draft.onServer].includes(upstreamBranch(tracking));
     }
 
     // The push of the Git view, which asks itself where to.
@@ -57750,12 +59503,15 @@
         if (isLiveInstance(target)) runWithInstance(target, () => pullChanged(draft));
     }
 
+    // The page opens in the moment of the click. A browser that has to wait for the clipboard first may take it for an
+    // advertisement and open nothing.
     async function openPullPage(draft) {
         const target = state;
         const page = REVIEW_MODEL.comparePage(draft.links[draft.provider], draft.provider, draft.text.title);
         if (!page) return;
-        const copied = await writeClipboardText(draft.text.body, document.activeElement);
+        const copying = writeClipboardText(draft.text.body, document.activeElement);
         window.open(page.url, '_blank', 'noopener,noreferrer');
+        const copied = await copying;
         if (isLiveInstance(target)) runWithInstance(target, () => flashStatus(copied ? tr('codeStudio.pullCopied', 'The text is in the clipboard. Paste it on the page.') : tr('codeStudio.copyFailed', 'The browser does not allow copying here'), 8000));
     }
 
@@ -58205,9 +59961,15 @@
 
     // The task goes into the field, where it can be read and changed before it is sent.
     function askAuraAboutPreview() {
-        const lines = previewState().console.slice(-5).map(entry => '- ' + entry.text.split('\n')[0].slice(0, 300));
+        const lines = previewState().console.slice(-5).map(entry => entry.text.split('\n')[0].slice(0, 300));
         if (!lines.length) return;
-        askAura({ text: [tr('codeStudio.previewAskTask', 'The preview of {{file}} reports these errors. Find the cause and fix it:', { file: previewAddressText() }), ...lines].join('\n') });
+        const address = previewAddressText();
+        const file = quotedPath(address);
+        askAura({
+            text: file ? tr('codeStudio.previewAskFile', 'The preview of {{file}} reports the attached errors. Find the cause and fix it.', { file })
+                : tr('codeStudio.previewAskAttached', 'The preview reports the attached errors. Find the cause and fix it.'),
+            attachments: [{ kind: 'output', label: address || tr('codeStudio.previewTitle', 'Preview'), text: lines.join('\n') }]
+        });
     }
 
     /* ---- In the browser ---- */
@@ -61454,20 +63216,14 @@ chmod +x "$file"
     //   askAboutLongRun(run)    resolves with 'again', 'beside' or 'cancel'
     //   askForRun(open)         opens a dialog that goes when the window turns to another workspace
     // What the user has agreed to is kept in this browser: for each workspace the fingerprint of the last form of an entry
-    // (startPrint() in run-start-model.js), never its text.
+    // (startPrint() in run-start-model.js), never its text. The names of the entries are locked (sealed-values.js).
 
     const RUN_START = window.CodeStudioRunStart;
     const RUN_AGREED_KEY = 'aurago.codeStudio.runAgreed';
     const RUN_AGREED_MAX = 200;
-    let runAgreedHere = {};    // for a browser that stores nothing
+    const runsAgreed = sealedValue('browser', RUN_AGREED_KEY);
 
-    function runAgreements() {
-        try {
-            const saved = JSON.parse(localStorage.getItem(RUN_AGREED_KEY) || 'null');
-            if (saved && typeof saved === 'object' && !Array.isArray(saved)) return saved;
-        } catch (_) { /* Then it is only known until the page is left. */ }
-        return runAgreedHere;
-    }
+    function runAgreements() { return runsAgreed.get() || {}; }
 
     function runAgreement(key) {
         const mine = runAgreements()[state.workspaceId];
@@ -61477,8 +63233,7 @@ chmod +x "$file"
     function agreeToStart(spec) {
         const all = runAgreements();
         const mine = Object.entries(all[state.workspaceId] || {}).filter(([key]) => key !== spec.entry);
-        runAgreedHere = { ...all, [state.workspaceId]: Object.fromEntries([...mine, [spec.entry, RUN_START.startPrint(spec)]].slice(-RUN_AGREED_MAX)) };
-        try { localStorage.setItem(RUN_AGREED_KEY, JSON.stringify(runAgreedHere)); } catch (_) { /* see above */ }
+        runsAgreed.set({ ...all, [state.workspaceId]: Object.fromEntries([...mine, [spec.entry, RUN_START.startPrint(spec)]].slice(-RUN_AGREED_MAX)) });
     }
 
     async function mayStart(wanted) {
@@ -62880,7 +64635,7 @@ chmod +x "$file"
         }
         const view = tab.textView = new cm.EditorView({
             parent: box, doc: tab.text || '', extensions: [
-                cm.lineNumbers(), cm.highlightSpecialChars({ render: specialCharMark }), cm.drawSelection(), cm.EditorState.readOnly.of(true), cm.EditorView.editable.of(false),
+                cm.lineNumbers(), specialCharMarks(cm), cm.drawSelection(), cm.EditorState.readOnly.of(true), cm.EditorView.editable.of(false),
                 cm.EditorView.contentAttributes.of({ tabindex: '0', 'aria-label': label }), editorSettingsExtensions(cm), codeMirrorSchemeExtensions(cm), cm.keymap.of(cm.defaultKeymap)
             ]
         });
@@ -63570,26 +65325,19 @@ chmod +x "$file"
     const RUN_NEWS_WAITS_MS = 24 * 60 * 60 * 1000;   // while nobody sees the page
     const RUN_NEWS_NONE = ['stop_incomplete', 'container_stopped', 'clone_stopped'];
     const runNotices = new Map();
-    let runNewsHere = {};    // for a browser that stores nothing
+    const runNewsKept = sealedValue('page', RUN_NEWS_KEY); // The names of the runs are locked.
 
     function setRunNotice(kind, fn) { runNotices.set(kind, fn); }
 
     // { workspace: { run: { name, window, opened } } }
-    function runNews() {
-        try {
-            const saved = JSON.parse(sessionStorage.getItem(RUN_NEWS_KEY) || 'null');
-            if (saved && typeof saved === 'object' && !Array.isArray(saved)) return saved;
-        } catch (_) { /* Then it is only known until the page is left. */ }
-        return runNewsHere;
-    }
+    function runNews() { return runNewsKept.get() || {}; }
 
     function changeRunNews(change) {
         const all = runNews();
         const mine = { ...(all[state.workspaceId] || {}) };
         change(mine);
-        runNewsHere = { ...all, [state.workspaceId]: mine };
-        if (!Object.keys(mine).length) delete runNewsHere[state.workspaceId];
-        try { sessionStorage.setItem(RUN_NEWS_KEY, JSON.stringify(runNewsHere)); } catch (_) { /* see above */ }
+        const { [state.workspaceId]: _before, ...others } = all;
+        runNewsKept.set(Object.keys(mine).length ? { ...others, [state.workspaceId]: mine } : others);
     }
 
     function myRunNews() { return runNews()[state.workspaceId] || {}; }

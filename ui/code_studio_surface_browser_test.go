@@ -292,11 +292,11 @@ func TestCodeStudioSurfaceKeepsTheSessionWhileOpeningBrowser(t *testing.T) {
 		csRoot().querySelector('.cs-tab[data-tab="1"]').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:400,clientY:120}));
 		await csWait(()=>csEntry(i18n.t('codeStudio.pinTab')),5000);csEntry(i18n.t('codeStudio.pinTab')).click();
 		await csWait(()=>csState().openTabs.some(tab=>tab.pinned),5000);
-		window.csSession=()=>{
-			const session=JSON.parse(localStorage.getItem('aurago.codeStudio.workspaceSessions.v1')||'{}').local||{};
+		window.csSession=async()=>{
+			const session=(await csKept.sessions()).local||{};
 			return JSON.stringify([session.openTabs,session.activeTabIndex,session.pinnedTabs]);
 		};
-		window.csBefore=csSession();
+		window.csBefore=await csSession();
 		return csBefore.split('README.md').length===3&&csBefore.includes('styles.css')?'':'not stored: '+csBefore;
 	}`)
 	check("move the docks at every step of the start", `async()=>{
@@ -314,13 +314,13 @@ func TestCodeStudioSurfaceKeepsTheSessionWhileOpeningBrowser(t *testing.T) {
 				await csSurface.frame();
 				if(!waiting.length)continue;
 				CodeStudioApp.command('toggleDock',['bottom'],id);steps++;
-				if(csSession()!==csBefore)problems.push('step '+steps+' stored '+csSession());
+				if(await csSession()!==csBefore)problems.push('step '+steps+' stored '+await csSession());
 				waiting.splice(0).forEach(resolve=>resolve());
 			}
 			hold=false;waiting.splice(0).forEach(resolve=>resolve());await done;
 			if(steps<4)problems.push('only '+steps+' steps were seen: '+seen.join(' '));
 			await csSurface.frame();
-			if(csSession()!==csBefore)problems.push('after the start: '+csSession()+' instead of '+csBefore);
+			if(await csSession()!==csBefore)problems.push('after the start: '+await csSession()+' instead of '+csBefore);
 			const tabs=csState().openTabs.map(tab=>tab.path+(tab.pinned?' pinned':''));
 			if(tabs.length!==3||!tabs.some(tab=>tab.endsWith('README.md pinned')))problems.push('restored '+tabs.join(', '));
 			if((csSurface.stored().layouts.code.bottom.open===false)!==(csRoot().dataset.bottom==='closed'))problems.push('the last change of the dock is not stored');

@@ -1,6 +1,9 @@
 package ui
 
 import (
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -46,6 +49,32 @@ type codeStudioFixtureBackend struct {
 
 	runs     *csRunsFixture // has a mu of its own, which is locked after this one
 	projects *csProjects    // guarded by the mu of the runs
+
+	// draftsKey is what a test makes of the key for drafts: '' for the usual one, another word for another key, "none" for a
+	// server without a vault, "readonly" for a desktop where nobody may write, "out" for somebody who is signed out. Guarded by
+	// mu.
+	draftsKey string
+}
+
+// codeStudioDraftsKey is the answer of the server for the key that locks what the browser keeps.
+func codeStudioDraftsKey(which string) (int, map[string]string) {
+	switch which {
+	case "none":
+		return http.StatusServiceUnavailable, map[string]string{"error": "no vault", "code": "drafts_key_unavailable"}
+	case "readonly":
+		return http.StatusForbidden, map[string]string{"error": "read-only", "code": "desktop_readonly"}
+	case "out":
+		return http.StatusUnauthorized, map[string]string{"error": "unauthorized"}
+	}
+	key := sha256.Sum256([]byte("drafts " + which))
+	id := sha256.Sum256(key[:])
+	return http.StatusOK, map[string]string{"key": base64.StdEncoding.EncodeToString(key[:]), "id": hex.EncodeToString(id[:8])}
+}
+
+func (b *codeStudioFixtureBackend) setDraftsKey(which string) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.draftsKey = which
 }
 
 // The first line of the script in project-index-model.js that lists the files.
@@ -110,6 +139,15 @@ func (b *codeStudioFixtureBackend) register(mux *http.ServeMux) {
 	}
 	mux.HandleFunc("/api/i18n", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]interface{}{"data": map[string]string{}})
+	})
+	mux.HandleFunc("/api/code-studio/drafts/key", func(w http.ResponseWriter, r *http.Request) {
+		b.mu.Lock()
+		status, body := codeStudioDraftsKey(b.draftsKey)
+		b.mu.Unlock()
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(status)
+		_ = json.NewEncoder(w).Encode(body)
 	})
 	mux.HandleFunc("/api/code-studio/status", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]interface{}{"status": "ok", "code_studio": map[string]interface{}{"enabled": true, "running": true}})
@@ -348,6 +386,14 @@ window.csRunScreen=target=>{const s=(target||csState()).runScreens?.find(x=>x.id
 window.csView=id=>csRoot().querySelector('.cs-view[data-view="'+id+'"]');
 window.csShown=element=>!!element&&element.checkVisibility({visibilityProperty:true});
 window.csTab=id=>csRoot().querySelector('[data-dock-tab="'+id+'"]');
+// What lies locked in this browser, opened with the key of the server and not with what the page remembers.
+window.csKept={
+ storage:kind=>kind==='page'?sessionStorage:localStorage,
+ fetch:window.fetch.bind(window),
+ key:async()=>CodeStudioSealModel.importKey(crypto,await (await csKept.fetch('/api/code-studio/drafts/key')).json()),
+ async value(kind,name){const raw=csKept.storage(kind).getItem(name),text=raw&&await CodeStudioSealModel.openNote(crypto,await csKept.key(),['value',kind,name],raw);return text?JSON.parse(text):null;},
+ async sessions(kind='browser'){return CodeStudioSessionNames.join(JSON.parse(csKept.storage(kind).getItem('aurago.codeStudio.workspaceSessions.v1')||'{}'),await csKept.value(kind,'aurago.codeStudio.workspaceSessions.names'));}
+};
 // An entry of the open menu by its label.
 window.csEntry=label=>[...document.querySelectorAll('.cs-menu-item')].find(el=>el.querySelector('.cs-menu-label').textContent===label);
 `

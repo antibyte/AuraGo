@@ -4,6 +4,7 @@
      parts(text)     [{ text }, { sign: 'U+202E' }, ...] in turn, for a text of several lines
      has(text)       whether there is one. Line ends and tabs are none
      without(text)   the text without them
+     pattern         a regular expression for one of them, for editors that mark them in a text that is changed. Not for line ends
    An emoji may be made of several signs with an invisible one between them. That one is no hidden sign there.
    Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioHiddenSigns) and under node
    (hidden-signs.test.cjs). */
@@ -19,10 +20,14 @@
     const [JOINER, COLOURED] = [0x200d, 0xfe0f].map(code => String.fromCodePoint(code));
     // Controls, formats, separators of lines and paragraphs, what Unicode wants to be ignored, the empty Braille sign, and the
     // place of an object.
-    const HIDDEN = new RegExp('[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}\\p{DI}' + String.fromCodePoint(0x2800, 0xfffc) + ']', 'gu');
-    const PICTURE_BEFORE = new RegExp('[\\p{ExtPict}\\p{EMod}' + COLOURED + ']$', 'u');
+    const EVERY = '[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}\\p{DI}' + String.fromCodePoint(0x2800, 0xfffc) + ']';
+    const PICTURE = '[\\p{ExtPict}\\p{EMod}' + COLOURED + ']';
+    const HIDDEN = new RegExp(EVERY, 'gu');
+    const PICTURE_BEFORE = new RegExp(PICTURE + '$', 'u');
     const PICTURE_AFTER = /^\p{ExtPict}/u;
     const EMOJI_BEFORE = /\p{Emoji}$/u;
+    // The same as inEmoji() below, looking to both sides.
+    const pattern = new RegExp(`(?![\\t\\n\\r${JOINER}${COLOURED}])${EVERY}|(?<!\\p{Emoji})${COLOURED}|${JOINER}(?!\\p{ExtPict})|(?<!${PICTURE})${JOINER}`, 'gu');
 
     function inEmoji(sign, at, text) {
         if (sign === COLOURED) return EMOJI_BEFORE.test(text.slice(Math.max(0, at - 2), at));
@@ -70,5 +75,5 @@
 
     const without = text => replace(text, sign => (sign === '\n' || sign === '\r' ? sign : ''));
 
-    return { mark, parts, has, without };
+    return { mark, parts, has, without, pattern };
 });

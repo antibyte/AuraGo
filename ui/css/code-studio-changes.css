@@ -262,3 +262,9 @@
     .cs-conflict-ways > :is([data-conflict-bar="previous"], [data-conflict-bar="next"]) > span { display: none; }
     .cs-conflict-ways > [aria-disabled="true"] { display: none; }
 }
+
+/* The system takes the colours of areas away, and with them these signs. */
+@media (forced-colors: active) {
+    .cs-gutter-bar .cs-gutter-sign[data-sign="change"]:not([data-cs-tone="del"], [data-kind~="staged"]),
+    .cs-gutter-bar .cs-gutter-sign[data-sign="change"][data-cs-tone="del"]::before { background: CanvasText; forced-color-adjust: none; }
+}

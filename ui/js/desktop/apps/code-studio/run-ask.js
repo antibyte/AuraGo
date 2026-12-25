@@ -6,20 +6,14 @@
     //   askAboutLongRun(run)    resolves with 'again', 'beside' or 'cancel'
     //   askForRun(open)         opens a dialog that goes when the window turns to another workspace
     // What the user has agreed to is kept in this browser: for each workspace the fingerprint of the last form of an entry
-    // (startPrint() in run-start-model.js), never its text.
+    // (startPrint() in run-start-model.js), never its text. The names of the entries are locked (sealed-values.js).
 
     const RUN_START = window.CodeStudioRunStart;
     const RUN_AGREED_KEY = 'aurago.codeStudio.runAgreed';
     const RUN_AGREED_MAX = 200;
-    let runAgreedHere = {};    // for a browser that stores nothing
+    const runsAgreed = sealedValue('browser', RUN_AGREED_KEY);
 
-    function runAgreements() {
-        try {
-            const saved = JSON.parse(localStorage.getItem(RUN_AGREED_KEY) || 'null');
-            if (saved && typeof saved === 'object' && !Array.isArray(saved)) return saved;
-        } catch (_) { /* Then it is only known until the page is left. */ }
-        return runAgreedHere;
-    }
+    function runAgreements() { return runsAgreed.get() || {}; }
 
     function runAgreement(key) {
         const mine = runAgreements()[state.workspaceId];
@@ -29,8 +23,7 @@
     function agreeToStart(spec) {
         const all = runAgreements();
         const mine = Object.entries(all[state.workspaceId] || {}).filter(([key]) => key !== spec.entry);
-        runAgreedHere = { ...all, [state.workspaceId]: Object.fromEntries([...mine, [spec.entry, RUN_START.startPrint(spec)]].slice(-RUN_AGREED_MAX)) };
-        try { localStorage.setItem(RUN_AGREED_KEY, JSON.stringify(runAgreedHere)); } catch (_) { /* see above */ }
+        runsAgreed.set({ ...all, [state.workspaceId]: Object.fromEntries([...mine, [spec.entry, RUN_START.startPrint(spec)]].slice(-RUN_AGREED_MAX)) });
     }
 
     async function mayStart(wanted) {

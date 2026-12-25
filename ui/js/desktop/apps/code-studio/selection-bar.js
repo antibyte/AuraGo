@@ -73,10 +73,10 @@
     }
 
     function fixSelection({ tab, view, from, to }) {
-        const diagnostics = problemsOfSelection({ tab, from, to }).map(({ line, message, source }) => ({ line, message, source }));
+        const problems = problemsOfSelection({ tab, from, to });
         openInlineTask(view, {
-            from, to, diagnostics, send: true,
-            instruction: diagnostics.length ? tr('codeStudio.barAskFixProblems', 'Fix the reported problems') : tr('codeStudio.barAskFix', 'Find the mistake in this code and fix it')
+            from, to, diagnostics: FIX_MODEL.reportsOf(problems), send: true,
+            instruction: problems.length ? fixReportedText(problems.length) : tr('codeStudio.barAskFix', 'Find the mistake in this code and fix it')
         });
     }
 

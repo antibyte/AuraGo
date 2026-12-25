@@ -336,10 +336,29 @@
 
     /* ---- Taking it ---- */
 
+    // What is taken has been seen: while lines of it are below the edge, the key goes there first.
+    function showGhostRest(view, ghost) {
+        const caret = view.coordsAtPos(ghost.pos, -1);
+        if (!caret && !view.contentDOM.querySelector('.cs-ghost')) {
+            view.dispatch({ effects: state.cmModule.EditorView.scrollIntoView(ghost.pos) });
+            return true;
+        }
+        const { top, bottom } = visibleCode(view);
+        const left = ghostBottom(view, caret || { bottom: -Infinity }) - bottom;
+        if (left <= 4) return false;
+        const { scrollDOM } = view;
+        const before = scrollDOM.scrollTop;
+        const line = view.defaultLineHeight * view.scaleY;
+        scrollDOM.scrollTop += Math.ceil(Math.min(left + 6, Math.max(line, bottom - top - 2 * line)) / view.scaleY);
+        if (ghostMemory().bar) ghostMemory().bar.update();
+        return scrollDOM.scrollTop !== before;
+    }
+
     // All of it, or one word. false when there is none, so that the key does what it does without suggestions.
     function takeGhost(view, word = false) {
         const ghost = ghostOf(view);
         if (!ghost || view.state.readOnly) return false;
+        if (!word && showGhostRest(view, ghost)) return true;
         const cm = state.cmModule;
         const { changes, caret } = GHOST_MODEL.changesFor(ghost, word ? GHOST_MODEL.nextWord(ghost.text) : undefined);
         view.dispatch({

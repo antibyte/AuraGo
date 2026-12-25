@@ -70,7 +70,7 @@ test('credentials never leave the page', async () => {
 });
 
 test('a request names its provider and its repository', async () => {
-    const s = studio(() => ({}), { settings: { aiEditModel: 'fast', aiSuggestModel: null } });
+    const s = studio(() => ({ findings: [], text: '' }), { settings: { aiEditModel: 'fast', aiSuggestModel: null } });
     await s.aiRequest('review', { scope: 'staged' });
     await s.aiRequest('review', { scope: 'staged' }, { repo: '' });
     await s.aiRequest('complete', { path: '/workspace/a.go', prefix: 'x', suffix: '' });
@@ -78,6 +78,7 @@ test('a request names its provider and its repository', async () => {
         ['/api/code-studio/ai/review?repo=tools', 'fast'], ['/api/code-studio/ai/review', 'fast'], ['/api/code-studio/ai/complete', undefined]
     ]);
     await assert.rejects(studio(never, { readOnly: true }).aiRequest('review', {}), { code: 'desktop_readonly' });
+    await assert.rejects(studio(() => ({ status: 'ok' })).aiRequest('edit', { path: '/workspace/a.go' }), { code: 'answer_unreadable' }, 'nothing would look like "take the lines away"');
 });
 
 test('a request ends with its caller, with its window and after its time', async () => {
@@ -101,7 +102,7 @@ test('what will fail again is remembered until an answer comes', async () => {
     const s = studio(() => {
         const failure = answers.shift();
         if (failure) throw Object.assign(new Error(failure.code), { status: 502, ...failure });
-        return {};
+        return { findings: [] };
     });
     await assert.rejects(s.aiRequest('review', {}));
     assert.equal(s.instance.aiTrouble.code, 'ai_failed');

@@ -65,7 +65,7 @@
         ai_provider_unavailable: 'provider', ai_budget: 'budget', ai_busy: 'again', ai_rate_limited: 'again', ai_failed: 'again', ai_timeout: 'again',
         ai_unreadable: 'again', ai_truncated: '', ai_secret_copied: 'again',
         // What was asked for
-        ai_secret_file: '', ai_ignored_file: '', ai_file_unchecked: 'again', ai_too_large: '', request_too_large: '', attachments_too_large: '',
+        ai_secret_file: '', ai_ignored_file: '', ai_file_unchecked: 'again', ai_too_large: '', ai_many_staged: 'show-changes', ai_many_changes: 'show-changes', ai_long_branch: 'choose-base', request_too_large: '', attachments_too_large: '',
         ai_nothing_to_do: '', ai_nothing_staged: 'stage-all', ai_no_base: 'choose-base', ai_no_branch: 'new-branch', invalid_attachment: '',
         // Conversations and turns
         invalid_conversation: 'resend', invalid_mode: 'resend', conversation_not_found: '', conversation_running: '', conversations_unavailable: 'again',
@@ -77,14 +77,16 @@
         // Single files that could not be reset
         file_changed: 'again', folder_not_empty: 'again', permission_denied: 'again', write_failed: 'again', timeout: 'again', skipped: 'again',
         // The page itself
-        network: 'again', not_available: '', workspace_changed: ''
+        network: 'again', answer_unreadable: 'again', not_available: '', workspace_changed: ''
     };
     const CONNECTION = /^(?:ssh_(?!sessions_busy)|sftp_)|^(?:workspace_unavailable|unreachable|connection_lost)$/;
     const PROVIDER_REASONS = ['auth', 'quota'];
+    // "Choose less" is no advice where nothing is selected.
+    const TOO_LARGE = { 'commit-message': 'ai_many_staged', 'review-staged': 'ai_many_staged', 'review-worktree': 'ai_many_changes', 'review-branch': 'ai_long_branch', 'pull-request': 'ai_long_branch' };
     // Until somebody does something, the next request ends in the same way.
     const HARD = ['ai_provider_unavailable', 'ai_budget'];
 
-    // feature: 'complete' | 'edit' | 'commit-message' | 'review' | 'pull-request' | 'chat' | 'checkpoint'.
+    // feature: 'complete' | 'edit' | 'commit-message' | 'review-staged' | 'review-worktree' | 'review-branch' | 'pull-request' | 'chat' | 'checkpoint'.
     //   code     what errorText() has the sentence for. Other than the code of the server where a feature needs its own words.
     //   action   the way forward, see WAYS, or ''
     //   silent   nobody asked for a sentence here: the request was given up, or it was a suggestion while typing
@@ -103,6 +105,7 @@
         // The connection of a turn has broken, not the one to a computer.
         if (feature === 'chat' && code === 'connection_lost' && !status) code = 'turn_cut';
         if (code === 'request_too_large') code = 'ai_too_large';
+        if (['ai_too_large', 'ai_truncated'].includes(code) && TOO_LARGE[feature]) code = TOO_LARGE[feature];
         if (code === 'ai_nothing_to_do' && feature === 'commit-message') code = 'ai_nothing_staged';
         const provider = code === 'ai_failed' && PROVIDER_REASONS.includes(reason);
         let action = provider ? 'provider-check' : CONNECTION.test(code) ? 'reconnect' : Object.hasOwn(WAYS, code) ? WAYS[code] : 'again';
@@ -130,7 +133,15 @@
         return Array.from(bytes).slice(0, 20).map(byte => (byte % 36).toString(36)).join('');
     }
 
+    // What each answer has to have. Without it nothing was read: an empty proposal would take the lines away, and no findings would
+    // look like good news.
+    const CONTENTS = { complete: 'text', edit: 'replacement', 'commit-message': 'subject', review: 'findings', 'pull-request': 'title' };
+    const isAnswer = (kind, answer) => {
+        const content = answer ? answer[CONTENTS[kind]] : undefined;
+        return kind === 'review' ? Array.isArray(content) || content === null : typeof content === 'string';
+    };
+
     return {
-        LIMITS, SPARE, WAYS, countCharacters, firstCharacters, lastCharacters, clipBefore, clipAfter, errorInfo, retryAfterSeconds, newConversationId
+        LIMITS, SPARE, WAYS, isAnswer, countCharacters, firstCharacters, lastCharacters, clipBefore, clipAfter, errorInfo, retryAfterSeconds, newConversationId
     };
 });

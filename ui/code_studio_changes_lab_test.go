@@ -43,6 +43,7 @@ type codeStudioLabRow struct {
 
 type codeStudioLabGit struct {
 	branch, head, upstream string
+	patch                  string // of what is staged
 	remotes                []string
 	staged, changed        []string          // paths
 	old                    map[string]string // the text of a file in the last commit, where it is another one
@@ -100,7 +101,7 @@ func (lab *codeStudioChangesLab) handles() {
 }
 
 // The parts of the studio live in one closure. The tests get a few of them, by one line in front of what the studio exports.
-const codeStudioChangesSeam = `window.csInside={mountChangeCard,fixRun,fixTest,fixProblem,setProblems,openGitDiff,stageGitPaths,withGitRepository,runCommand,emit,startInlineEdit,within:(fn,index=0)=>runWithInstance([...instances.values()][index],fn),
+const codeStudioChangesSeam = `window.csInside={mountChangeCard,fixRun,fixTest,fixFile,fixProblem,fixProblems,previewState,askAuraAboutPreview,giveTaskToAura,runCodeAction,auraStarters,endInlineEdit,setProblems,openGitDiff,stageGitPaths,withGitRepository,runCommand,emit,startInlineEdit,within:(fn,index=0)=>runWithInstance([...instances.values()][index],fn),
 	inlineEdit(fn){startInlineEdit=fn;}};
 `
 
@@ -423,6 +424,10 @@ func (lab *codeStudioChangesLab) gitAnswer(r *http.Request, workspace, route str
 			if index := slices.Index(*from, path); index >= 0 {
 				*from, *to = slices.Delete(*from, index, index+1), append(*to, path)
 			}
+		}
+	case "diff":
+		if r.URL.Query().Get("staged") == "true" {
+			ok["diff"] = git.patch
 		}
 	case "sync":
 		git.upstream = "origin/" + git.branch

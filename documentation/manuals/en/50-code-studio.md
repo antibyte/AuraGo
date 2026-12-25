@@ -190,14 +190,18 @@ lets you compare both versions, load the one from disk or overwrite it. A window
 
 ### Unsaved Text
 
-When the browser crashes or you load the page again, your text is back: about a second after you type, the browser keeps a copy, also of the
+When the browser crashes or you load the page again, your text is back: about a second after you type, the browser keeps an encrypted copy, also of the
 message for a commit. The text comes back as unsaved, and a message offers **Discard**. When the file has changed in the meantime, Code Studio
 asks you as it always does.
 
 - The copies are only in this browser. They go as soon as you save or discard, at the latest after 30 days. Together they take 50 MB at most;
   above that the oldest go first.
-- They stay when you sign out. On a computer that is not yours, delete them first: **Settings → Files → Delete all drafts**. You also switch them
-  off there.
+- They can only be read while you are signed in: AuraGo hands out the key after you sign in, and the browser does not store it. The names of your open
+  files are encrypted, too. The copies stay when you sign out and are back after you sign in again. Under **Settings → Files** you delete all of
+  them or switch them off.
+- Without encryption the browser keeps nothing. That is so when you open AuraGo in your network with `http://` instead of `https://`, when AuraGo has no
+  vault, and while the Virtual Desktop is read-only. Your text and your open tabs then stay only until you leave the page. The settings name the
+  reason, and the browser asks before you leave.
 - Files with secrets, for example `.env` or private keys, get **no** copy. Save them before you leave the page.
 - In a private window the browser keeps nothing. The settings say so.
 
@@ -412,7 +416,8 @@ Alt still work there. On a Mac, use the Command key where Ctrl stands here.
   or a pull request the changes in question go along, without such files. A shell command that Aura runs can still print them. What she must never see does not
   belong in the workspace.
 - **Credentials** for SSH are in the vault of AuraGo, not in the browser.
-- **Unsaved text** is in your browser as a copy (see [Unsaved Text](#unsaved-text)). Whoever uses your browser can read it.
+- **Unsaved text** is in your browser as an encrypted copy (see [Unsaved Text](#unsaved-text)). Whoever uses your browser can read it only while you are
+  still signed in.
 - **Read-only:** In a read-only Virtual Desktop you can read and search. Saving, the terminal, running, Aura and everything that changes Git are locked.
 
 ## When Something Goes Wrong

@@ -25,6 +25,8 @@ function openPage(shared, own = storage()) {
         let state = null;
         const on = (name, handler) => { listeners.push(handler); };
         const SESSION_MODEL = window.CodeStudioSessionModel, WS_MODEL = window.CodeStudioWorkspaceModel;
+        // Not locked here: sealed-values.js has the same functions, see session-names-model.test.cjs.
+        const sessionsOf = { browser: localStorage, page: window.sessionStorage };
         ${section}
         return { readSession, writeSession, lastWorkspace, rememberWorkspace, rememberWindows, start: paths => { state = { launchPaths: paths || [] }; return workspaceToStartWith(); } };
     })()`, { window, localStorage: shared, instances, listeners: [], setTimeout, console });

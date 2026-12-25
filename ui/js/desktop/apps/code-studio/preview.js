@@ -277,9 +277,15 @@
 
     // The task goes into the field, where it can be read and changed before it is sent.
     function askAuraAboutPreview() {
-        const lines = previewState().console.slice(-5).map(entry => '- ' + entry.text.split('\n')[0].slice(0, 300));
+        const lines = previewState().console.slice(-5).map(entry => entry.text.split('\n')[0].slice(0, 300));
         if (!lines.length) return;
-        askAura({ text: [tr('codeStudio.previewAskTask', 'The preview of {{file}} reports these errors. Find the cause and fix it:', { file: previewAddressText() }), ...lines].join('\n') });
+        const address = previewAddressText();
+        const file = quotedPath(address);
+        askAura({
+            text: file ? tr('codeStudio.previewAskFile', 'The preview of {{file}} reports the attached errors. Find the cause and fix it.', { file })
+                : tr('codeStudio.previewAskAttached', 'The preview reports the attached errors. Find the cause and fix it.'),
+            attachments: [{ kind: 'output', label: address || tr('codeStudio.previewTitle', 'Preview'), text: lines.join('\n') }]
+        });
     }
 
     /* ---- In the browser ---- */
