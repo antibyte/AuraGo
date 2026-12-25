@@ -1,39 +1,44 @@
 /* What is known about the tests of a workspace: found in the source, waiting, running, passed, failed, skipped, no result.
      createTestModel() ->
-       owners(list)            who has tests: [{ key, dir, whole, caseOf(tests, event), ... }], one for each project and tool.
-                               whole: the tool names no single tests. Who is no longer in the list goes with its tests
+       owners(list)            who has tests: [{ key, dir, whole, caseOf(tests, event), unitOf({ file, place }), ... }], one for each
+                               project and tool. whole: the tool names no single tests. unitOf: what is compiled or loaded in
+                               one piece. Who is no longer in the list goes with its tests
        discover(key, tests, files)   the tests of its source, as test-scan.js gives them; files: only these were read again
        begin(key, scope, { isQuiet })   a run was asked for. Gives the run, which the caller keeps for the calls below. scope:
                                null for all, { files } or { tests }. What it covers waits now; isQuiet: the run is an old one
                                that is only read again, and nothing waits. Set run.order to the time of the start and
-                               run.context to the one of testCommand() when they are known. With run.isSoft its notices do not
-                               count: while somebody types, a file that does not compile is nothing special
+                               run.context to the one of testCommand() when they are known. With run.isSoft a file that does not
+                               compile counts for nothing: that is nothing special while somebody types
        apply(run, event)       an event of test-events.js. true when the views have to be drawn again
-       finish(run, { isComplete, hasPassed })   what did not get to its end has no result. hasPassed: for a tool with whole
+       finish(run, { isComplete, exitCode })   what did not get to its end has no result. A tool that ended with a failure is
+                               never green: when no test in the list tells why, or fewer than the tool has counted, a notice
+                               says so. exitCode null: nobody knows how it ended
        cancel(run)             it was never started: everything is as before
        rows({ filter, failed, isOpen(node), always })   the tree as a list of { key, kind, depth, node, open, notice }
        counts(key) stateOf(node) failed(key) notices(key) tally(run) node(key) test(key, id) known(key, files) outputOf(node)
    A node is { key, kind: 'project' | 'file' | 'group' | 'test', name, parent, children, owner, test, file, line, result, sums }.
-     result  { state, ms, cached, reason, failure, run }, the last one, also while the test waits again
+     result  { state, ms, cached, reason, failure, run, count, bad }, the last one, also while the test waits again. When it
+             ran several times in one run: count times, bad of them failed, and then it has failed, with the first failure
      sums    how many tests in it are passed, failed, skipped, running, waiting, none and unknown; bad: how many had failed
              when they ran last; errors: what went wrong outside of the tests
+   What went wrong outside of the tests is kept by test-notices.js.
    A test that has others in it is not counted itself, unless it failed by itself: the tests in it are. A run changes only the
    tests it covers or reports, and green is only what has said so. A result never makes way for the one of an older run. */
 (function (root, factory) {
     'use strict';
-    const api = factory(root && root.CodeStudioTestEvents);
+    const api = factory(root && root.CodeStudioTestEvents, root && root.CodeStudioTestNotices);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioTestModel = api;
-})(typeof window !== 'undefined' ? window : null, EVENTS => {
+})(typeof window !== 'undefined' ? window : null, (EVENTS, NOTICES) => {
     'use strict';
 
     const { testId, workspaceFile } = EVENTS;
+    const { TROUBLE, isSoft } = NOTICES;
     const STATES = ['passed', 'failed', 'skipped', 'running', 'waiting', 'none', 'unknown'];
-    const TROUBLE = ['build_failed', 'collection_error', 'run_error', 'tool_missing'];
+    const OUTCOMES = ['skipped', 'passed', 'failed'];
     const OUTPUT_HEAD = 16 * 1024;
     const OUTPUT_TAIL = 48 * 1024;
     const OUTPUT_ALL = 12 * 1024 * 1024;   // of all tests of a run together
-    const MAX_NOTICES = 200;
 
     const noSums = () => ({ passed: 0, failed: 0, skipped: 0, running: 0, waiting: 0, none: 0, unknown: 0, bad: 0, errors: 0 });
     const isBefore = (one, other) => one !== other && one.order < other.order;
@@ -78,7 +83,7 @@
             if (kind === 'group') {
                 next.errors = result && result.state === 'failed' ? 1 : 0;
             } else if (kind === 'project') {
-                next.errors = node.notices.filter(notice => TROUBLE.includes(notice.code) && !notice.run.isSoft).length + (result && result.state === 'failed' ? 1 : 0);
+                next.errors = node.notices.filter(notice => TROUBLE.includes(notice.code) && !isSoft(notice)).length + (result && result.state === 'failed' ? 1 : 0);
             } else if (kind === 'test' && !node.children.length) {
                 next.state = leafState(node);
                 next.bad = result && result.state === 'failed' ? 1 : 0;
@@ -162,6 +167,8 @@
             node.isSorted = true;
             return node.children;
         }
+
+        const notices = NOTICES.createTestNotices({ each, settle, pathOf: (...one) => pathOf(...one) });
 
         /* ---- Who has tests ---- */
 
@@ -284,7 +291,7 @@
 
         function begin(key, scope = null, { isQuiet = false, order = Infinity } = {}) {
             const root = roots.get(key);
-            const run = { key, scope, isQuiet, order, context: null, notices: [], isOver: false, isComplete: false, isIncomplete: false, kept: 0, before: null };
+            const run = { key, scope, isQuiet, order, context: null, notices: [], isOver: false, isComplete: false, isIncomplete: false, hasGone: false, failures: 0, counted: 0, kept: 0, before: null };
             if (!root) return run;
             covered(root, scope).forEach(node => {
                 if (node.asked && isBefore(run, node.asked) || node.live && isBefore(run, node.live.run) || node.result && isBefore(run, node.result.run)) return;
@@ -294,8 +301,8 @@
             });
             if (root.run && isBefore(run, root.run)) return run;
             run.before = { run: root.run, notices: root.notices };
-            // What went wrong around the tests was said about the run before.
-            Object.assign(root, { run, notices: [], live: { state: 'running', run } });
+            notices.begin(root, run);
+            Object.assign(root, { run, live: { state: 'running', run } });
             settle(root);
             return run;
         }
@@ -316,19 +323,6 @@
             }
             Object.assign(root, run.before, { live: null });
             settle(root);
-        }
-
-        function addNotice(root, run, event) {
-            if (event.code === 'incomplete') run.isIncomplete = true;
-            const isKnown = run.notices.some(one => one.code === event.code && one.text === event.text && one.file === event.file && one.line === event.line);
-            if (isKnown || run.notices.length >= MAX_NOTICES) return false;
-            const { code, text, file, line, tool = '' } = event;
-            run.notices.push({ code, text, file, line, tool, run, path: pathOf(root, run, file), key: `${root.key}\nnotice:${run.notices.length}` });
-            if (root.run === run) {
-                root.notices = run.notices;
-                settle(root);
-            }
-            return true;
         }
 
         const pathOf = (root, run, file) => workspaceFile(file, run.context || { dir: root.owner.dir });
@@ -352,11 +346,18 @@
         function apply(run, event) {
             const root = roots.get(run.key);
             if (!root) return false;
+            if (event.type === 'sum') {
+                run.counted += event.failed;
+                return false;
+            }
             // A tool that names no tests ends with a code of its own when one of them fails. That is its result.
-            if (event.type === 'notice') return !(root.owner.whole && event.code === 'run_error') && addNotice(root, run, event);
+            if (event.type === 'notice') return !(root.owner.whole && event.code === 'run_error') && notices.add(root, run, event);
             const node = event.type === 'output' ? nodeOf(root, event.id) : nodeOfEvent(root, event);
             if (!node) return false;
-            if (node.result && isBefore(run, node.result.run) || node.live && isBefore(run, node.live.run)) return false;
+            if (node.result && isBefore(run, node.result.run) || node.live && isBefore(run, node.live.run)) {
+                run.hasGone = true;
+                return false;
+            }
             if (node.outputRun !== run) Object.assign(node, { output: null, outputRun: run });
             if (event.type === 'output') {
                 keepOutput(node, run, event.text);
@@ -370,12 +371,25 @@
             if (event.type === 'start') {
                 node.live = { state: 'running', run };
             } else {
-                const { state, ms, cached, reason = '', failure } = event;
-                node.result = { state, ms, cached, reason, failure: failure && placed(root, run, failure), run, hasBegun: true };
+                const old = node.result && node.result.run === run ? node.result : null;
+                node.result = joined(event.again ? old && old.before : old, event, event.failure && placed(root, run, event.failure), run);
+                run.failures += node.result.bad - (old ? old.bad : 0);
                 node.live = null;
             }
             settle(node);
             return !run.isQuiet || event.type === 'end';
+        }
+
+        // One more end of a test in the same run. The failure stays the answer, whoever comes after it.
+        function joined(before, { state, ms, cached, reason = '' }, failure, run) {
+            const now = { state, ms, cached, reason, failure, run, hasBegun: true, count: 1, bad: state === 'failed' ? 1 : 0, before: null };
+            if (!before) return now;
+            const isWorse = OUTCOMES.indexOf(state) > OUTCOMES.indexOf(before.state) || state === 'failed' && !before.failure;
+            const times = [before.ms, ms].filter(Number.isFinite);
+            return {
+                ...(isWorse ? now : before), cached, ms: times.length ? times.reduce((sum, one) => sum + one) : null,
+                count: before.count + 1, bad: before.bad + now.bad, before: { ...before, before: null }
+            };
         }
 
         function placed(root, run, failure) {
@@ -383,9 +397,12 @@
             return { ...failure, path: pathOf(root, run, failure.file), ...(also ? { also } : {}) };
         }
 
-        function finish(run, { isComplete = false, hasPassed = false } = {}) {
+        function finish(run, { isComplete = false, exitCode = null } = {}) {
             const root = roots.get(run.key);
-            Object.assign(run, { isOver: true, isComplete: isComplete && !run.isIncomplete, before: null });
+            if (root) notices.doubt(root, run, exitCode);
+            Object.assign(run, { isOver: true, isComplete: isComplete && !run.isIncomplete, exitCode });
+            if (root) notices.finish(root, run);
+            run.before = null;
             if (!root) return;
             const gone = new Set();
             each(root, node => {
@@ -400,14 +417,14 @@
                     node.live = null;
                     // A case that a whole run does not name any more is no longer in the table.
                     if (run.isComplete && !hasBegun && !node.isFound) gone.add(node);
-                    else node.result = { state: 'none', ms: null, cached: false, reason: '', failure: null, run, hasBegun };
+                    else node.result = { state: 'none', ms: null, cached: false, reason: '', failure: null, run, hasBegun, count: 0, bad: 0, before: null };
                 }
                 settle(node);
             });
             const hasOthers = node => node.children.some(child => !gone.has(child) || hasOthers(child));
             gone.forEach(node => { if (nodes.get(node.key) === node && !hasOthers(node)) removeNode(node); });
             if (root.live && root.live.run === run) root.live = null;
-            if (root.owner.whole && !(root.result && isBefore(run, root.result.run))) root.result = { state: !run.isComplete ? 'none' : hasPassed ? 'passed' : 'failed', run };
+            if (root.owner.whole && !(root.result && isBefore(run, root.result.run))) root.result = { state: !run.isComplete ? 'none' : exitCode === 0 ? 'passed' : 'failed', run };
             settle(root);
         }
 
@@ -523,5 +540,5 @@
         };
     }
 
-    return { createTestModel, TROUBLE };
+    return { createTestModel };
 });

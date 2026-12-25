@@ -99,7 +99,7 @@
         const isOld = !!tab && results.some(result => !isTextOfRun(result.run, tab)) && !['running', 'waiting'].includes(stands);
         const why = testsReason();
         const failed = nodes.map(node => node && node.result && node.result.failure).find(Boolean);
-        const said = stands === 'unknown' ? '' : [testStateText(stands), nodes.length === 1 ? testTimeText(results[0]) : ''].filter(Boolean).join(', ');
+        const said = stands === 'unknown' ? '' : [testStateText(stands), ...(nodes.length === 1 ? [testRunsText(results[0]), testTimeText(results[0])] : [])].filter(Boolean).join(', ');
         const title = [
             why || (tests.length === 1 && !tests[0].group ? tr('codeStudio.testLensRun', 'Run this test') : tr('codeStudio.testLensRunAll', 'Run these tests')),
             said, isOld ? testOldText() : '', failed && stands === 'failed' ? testFailureLine(failed, 200) : ''

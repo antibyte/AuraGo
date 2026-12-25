@@ -1,8 +1,5 @@
     // The view "tests" in the left dock: what can be started, how it stands, and the tests by project and file. The rows are
-    // drawn by tests-rows.js. For the rest of the window:
-    //   testSummary()    { passed, failed, skipped, running, total, at } of the last results of the workspace, or null
-    //   testStartRow()   the row "All tests" of the start page, as drawStartList() takes it, or null without tests
-    //   testStatus()     what the status bar says, or null while there is nothing to say
+    // drawn by tests-rows.js, the sentences about all of them come from tests-status.js.
     // The flask in the rail is always there. A sign that comes and goes with the project would move the others under the pointer,
     // and an empty view can say how tests are found.
 
@@ -51,118 +48,6 @@
                 for (let at = node.parent; at; at = at.parent) if (!choice.byHand.has(at.key)) choice.open.set(at.key, true);
             });
         });
-    }
-
-    /* ---- What there is to say ---- */
-
-    function testSummary() {
-        const { model } = testBook();
-        const { passed, failed, skipped, running, waiting, errors, total } = model.counts();
-        if (!total && !errors) return null;
-        const ends = lastTestRecords().map(record => Date.parse((testRunOf(record) || {}).ended_at || '')).filter(Number.isFinite);
-        return { passed, failed, skipped, running: running + waiting, total, at: ends.length ? Math.max(...ends) : 0 };
-    }
-
-    // How it stands where no tool names single tests: a state, else ''.
-    function wholeTestState() {
-        const { model, owners } = testBook();
-        if (!owners.length || !owners.every(owner => owner.whole) || model.counts().total) return '';
-        const states = model.roots().map(model.stateOf);
-        return ['running', 'waiting', 'failed', 'none', 'unknown'].find(name => states.includes(name)) || 'passed';
-    }
-
-    // The numbers of what runs now, of all tools together.
-    function runningTally() {
-        const { model, runs, wish } = testBook();
-        const records = new Set([...runs.values()].filter(record => !record.isOver && !record.isQuiet));
-        if (wish) wish.records.forEach(record => records.add(record));
-        const all = { done: 0, total: 0, passed: 0, failed: 0, skipped: 0, none: 0 };
-        records.forEach(record => Object.entries(model.tally(record)).forEach(([name, count]) => { all[name] += count; }));
-        return all;
-    }
-
-    function testStatus() {
-        const book = testBook();
-        const counts = book.model.counts();
-        const show = () => showTestResult('', { focus: true });
-        const number = countedText('codeStudio.testsCount', ['1 test', '{{count}} tests', '{{count}} tests'], counts.total);
-        if (testsAreRunning()) {
-            const { done, total, failed } = runningTally();
-            const text = total ? tr('codeStudio.testsProgress', 'Tests running: {{done}} of {{count}}', { done: formatNumber(done), count: formatNumber(total) }) : tr('codeStudio.testsRunning', 'Tests running');
-            return { busy: true, text, short: total ? `${formatNumber(done)}/${formatNumber(total)}` : '', tone: failed ? 'danger' : '', title: tr('codeStudio.testsResults', 'Test results'), run: show };
-        }
-        const whole = wholeTestState();
-        if (whole === 'passed') return { icon: 'check', tone: 'success', text: tr('codeStudio.testsPassedPlain', 'Tests passed'), short: '', title: '', run: show };
-        if (whole === 'failed' && !lastTestRecords().some(record => testTroubles(record).length)) return { icon: 'error', tone: 'danger', text: tr('codeStudio.testsFailedPlain', 'Tests failed'), short: '', title: '', run: show };
-        const bad = counts.failed + counts.errors;
-        const isIncomplete = lastTestRecords().some(record => record.isOver && !record.isComplete);
-        if (!counts.total && !bad && !isIncomplete) return null;
-        const title = testCountParts(counts).map(({ text }) => text).join(' · ');
-        if (counts.failed) {
-            const text = tr('codeStudio.testsFailedOf', '{{failed}} of {{count}} failed', { failed: formatNumber(counts.failed), count: formatNumber(counts.total - counts.unknown) });
-            return { icon: 'error', tone: 'danger', text, short: formatNumber(counts.failed), title, run: show };
-        }
-        if (bad) return { icon: 'error', tone: 'danger', text: tr('codeStudio.testsBroken', 'Tests did not run'), short: '', title, run: show };
-        const passed = () => tr('codeStudio.testsPassedOf', '{{passed}} of {{count}} passed', { passed: formatNumber(counts.passed), count: formatNumber(counts.total) });
-        if (isIncomplete || counts.none) return { icon: 'warning', tone: 'warning', text: isIncomplete || !counts.passed ? tr('codeStudio.testsIncompleteShort', 'Tests incomplete') : passed(), short: '', title, run: show };
-        if (!counts.passed) return { icon: 'test', tone: '', text: number, short: formatNumber(counts.total), title, run: () => showView('tests', { focus: true }) };
-        if (counts.unknown) return { icon: 'test', tone: '', text: passed(), short: formatNumber(counts.passed), title, run: show };
-        return { icon: 'check', tone: 'success', text: number, short: formatNumber(counts.total), title, run: show };
-    }
-
-    function testStartRow() {
-        const book = testBook();
-        if (!book.owners.length) return null;
-        const summary = testSummary();
-        const counts = book.model.counts();
-        const ago = summary && summary.at ? shortTimeAgo(summary.at) : '';
-        const status = testStatus();
-        const result = counts.failed ? countedText('codeStudio.testsFailedCount', ['1 failed', '{{count}} failed', '{{count}} failed'], counts.failed)
-            : status && status.tone && status.tone !== 'success' ? status.text
-                : counts.passed ? countedText('codeStudio.testsGreen', ['1 green', '{{count}} green', '{{count}} green'], counts.passed) : '';
-        const number = countedText('codeStudio.testsCount', ['1 test', '{{count}} tests', '{{count}} tests'], counts.total);
-        const whole = wholeTestState();
-        const said = ['passed', 'failed', 'none'].includes(whole) ? testStateText(whole) : result;
-        return {
-            key: 'tests', icon: 'test', tone: counts.failed || counts.errors || whole === 'failed' ? 'danger' : null, name: tr('codeStudio.testsAllName', 'All tests'),
-            detail: testsAreRunning() ? tr('codeStudio.testsRunning', 'Tests running') : said ? [said, ago].filter(Boolean).join(', ') : counts.total ? number : '',
-            title: commandTitle('tests-all'), reason: testCommandReason('tests-all') || (workspaceIsLost() ? startOfflineText() : ''), run: () => runTests({ all: true })
-        };
-    }
-
-    // [{ text, tone }] of the line below the buttons. The time only when the last run was one of everything.
-    function testSumParts() {
-        const { model } = testBook();
-        if (testsAreRunning()) {
-            const { done, total, failed } = runningTally();
-            return [
-                { text: total ? tr('codeStudio.testsDone', '{{done}} of {{count}}', { done: formatNumber(done), count: formatNumber(total) }) : tr('codeStudio.testsStarting', 'Starting…') },
-                ...testCountParts({ failed })
-            ];
-        }
-        const whole = wholeTestState();
-        const parts = whole ? [{ text: testStateText(whole), tone: TEST_SIGNS[whole][1] }] : testCountParts(model.counts());
-        const records = lastTestRecords();
-        const took = records.length && records.every(record => !record.scope && record.isComplete && testRunOf(record)) ? records.reduce((sum, record) => sum + (RUNS.lasted(testRunOf(record), runsNow()) || 0), 0) : 0;
-        return took ? [...parts, { text: runText(RUNS.duration(took)) }] : parts;
-    }
-
-    // What the user has to know about the list, the most important first.
-    function testHints() {
-        const { model, owners, isCut, error, isKnown, reading, replays } = testBook();
-        const several = owners.length > 1;
-        const lines = lastTestRecords().filter(record => !record.isSoft).flatMap(record => {
-            const note = testRunNote(record);
-            const owner = owners.find(one => one.key === record.key);
-            return note ? [{ ...note, text: several && owner ? `${testOwnerLabel(owner)}: ${note.text}` : note.text }] : [];
-        });
-        lastTestRecords().filter(record => record.isOver && model.notices(record.key).some(notice => notice.run === record && notice.code === 'no_tests')).forEach(() => {
-            lines.push({ text: tr('codeStudio.testsNoneRan', 'The tool found no tests to run.'), tone: 'warning' });
-        });
-        if (error && isKnown) lines.push({ text: tr('codeStudio.tasksOld', 'Not up to date: {{reason}}', { reason: errorText(error) }), tone: 'danger' });
-        if (isCut) lines.push({ text: tr('codeStudio.testsCut', 'There were too many places to read all of them. Some tests can be missing.'), tone: 'muted' });
-        if (reading || replays.length) lines.push({ text: tr('codeStudio.testsReplaying', 'The last results are being read…'), tone: 'muted' });
-        return lines;
     }
 
     /* ---- The view ---- */
@@ -337,7 +222,7 @@
         fold.style.visibility = open === null ? 'hidden' : '';
         row.title = '';    // It is written when the pointer comes.
         if (kind === 'notice') {
-            drawTestSign(sign, notice.run.isSoft ? 'soft' : 'failed');
+            drawTestSign(sign, TEST_NOTICES.isSoft(notice) ? 'soft' : 'failed');
             drawTaskPieces(name, [['#text', testNoticeText(notice)]]);
             setText(detail, testNoticePlace(notice));
             setText(end, '');
@@ -370,7 +255,7 @@
         if (!item || event.target.closest('button')) return;
         const { node, notice } = item;
         if (notice) {
-            setAttribute(row, 'title', [testNoticePlace(notice), notice.text].filter(Boolean).join('\n').slice(0, 2000));
+            setAttribute(row, 'title', [testNoticePlace(notice), notice.text || testDoubtText(notice)].filter(Boolean).join('\n').slice(0, 2000));
             return;
         }
         const { result } = node;
@@ -379,7 +264,7 @@
         const isLeaf = node.kind === 'test' && !node.children.length;
         const lines = [
             node.kind === 'file' ? testNodeFile(node).slice(WORKSPACE_ROOT.length + 1) : testNodeWay(node),
-            isLeaf ? [testStateText(testBook().model.stateOf(node)), time || (result && ['passed', 'failed'].includes(result.state) ? tr('codeStudio.testNoTime', 'Time unknown') : '')].filter(Boolean).join(', ') : testCountParts(node.sums).map(({ text }) => text).join(' · '),
+            isLeaf ? [testStateText(testBook().model.stateOf(node)), testRunsText(result), time || (result && ['passed', 'failed'].includes(result.state) ? tr('codeStudio.testNoTime', 'Time unknown') : '')].filter(Boolean).join(', ') : testCountParts(node.sums).map(({ text }) => text).join(' · '),
             result && result.reason, failure && failure.message
         ];
         setAttribute(row, 'title', lines.filter(Boolean).join('\n').slice(0, 2000));
@@ -575,7 +460,6 @@
             icon: 'test', words: ['test explorer', 'unit tests', 'testliste', 'tests anzeigen'], checked: () => viewIsVisible('tests'), run: () => toggleView('tests')
         }]
     ]);
-    registerStatusItem({ id: 'tests', side: 'left', order: 35, render: () => testStatus() });
     on('tests', () => {
         renderTests();
         renderStatus();

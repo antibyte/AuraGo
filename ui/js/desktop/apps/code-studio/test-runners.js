@@ -21,6 +21,7 @@
          'package'  the whole Go package, 'all' everything
      testContextOf(run, project) -> the context of a run that was found again, null when it is none of these
      testEntryKey(entry) -> what the entries of all runs of a runner have in common
+     testUnit(id, file, place) -> what the runner loads or compiles as one piece: the package of Go, else the file. '' for all of it
    Every name and path in a command goes through shellQuote of run-model.js. Pure functions without DOM access. */
 (function (root, factory) {
     'use strict';
@@ -453,6 +454,11 @@
         };
     }
 
+    function testUnit(id, file, place) {
+        if (id === 'go') return typeof place === 'string' ? place : (file || '').split('/').slice(0, -1).join('/');
+        return id === 'rust' ? '' : file || place || '';
+    }
+
     function testContextOf(run, project) {
         const [, id, asked, runs, key] = /^test:(\w+):(\w+):(\d+):(\w+)$/.exec((run && run.entry) || '') || [];
         return id && RUNNERS[id] && ASKED.includes(asked) ? contextOf(id, project || {}, key, Number(runs), asked) : null;
@@ -463,5 +469,5 @@
         return found ? 'test:' + found[1] : '';
     }
 
-    return { testRunnersOf, testProjects, testCommand, testContextOf, testEntryKey };
+    return { testRunnersOf, testProjects, testCommand, testContextOf, testEntryKey, testUnit };
 });

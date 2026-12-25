@@ -24,14 +24,14 @@
     }
 
     // What went wrong in this run outside of the tests.
-    function testTroubles(record) { return testBook().model.notices(record.key).filter(notice => notice.run === record && TEST_MODEL.TROUBLE.includes(notice.code)); }
+    function testTroubles(record) { return testBook().model.notices(record.key).filter(notice => notice.run === record && TEST_NOTICES.TROUBLE.includes(notice.code)); }
 
     function testResultItems() {
         const { model } = testBook();
         const { result } = testChoice();
         const items = shownTestRecords().flatMap(record => [
             { key: testRunKey(record), kind: 'run', record },
-            ...model.notices(record.key).filter(notice => TEST_MODEL.TROUBLE.includes(notice.code)).map(notice => ({ key: notice.key, kind: 'notice', notice, record: notice.run })),
+            ...model.notices(record.key).filter(notice => TEST_NOTICES.TROUBLE.includes(notice.code)).map(notice => ({ key: notice.key, kind: 'notice', notice, record: notice.run })),
             ...model.failed(record.key).map(node => ({ key: node.key, kind: 'test', node }))
         ]);
         // A test that was chosen stays, also when it has not failed.
@@ -44,7 +44,7 @@
         const { turn } = testBook();
         if (choice.turn !== turn) Object.assign(choice, { turn, result: choice.keeps || '', page: choice.keeps ? 'page' : 'list', keeps: '' });
         const running = items.find(item => item.kind === 'run' && !item.record.isOver && !item.record.isQuiet && !item.record.isSave);
-        return items.find(item => item.key === choice.result) || running || items.find(item => item.kind !== 'run' && !(item.record && item.record.isSoft)) || items[0] || null;
+        return items.find(item => item.key === choice.result) || running || items.find(item => item.kind !== 'run' && !(item.notice && TEST_NOTICES.isSoft(item.notice))) || items[0] || null;
     }
 
     registerView({
@@ -142,7 +142,7 @@
         if (root && root.owner.whole) return root.result && root.result.run === record ? root.result.state : 'none';
         const { failed, passed, none } = model.tally(record);
         const hasTrouble = testTroubles(record).length > 0;
-        if (hasTrouble && record.isSoft && !failed) return 'soft';
+        if (hasTrouble && !failed && testTroubles(record).every(TEST_NOTICES.isSoft)) return 'soft';
         return failed || hasTrouble ? 'failed' : !record.isComplete || none ? 'none' : passed ? 'passed' : 'skipped';
     }
 
@@ -162,14 +162,17 @@
             setText(detail, '');
             setText(end, Number.isFinite(took) ? runText(RUNS.duration(took)) : '');
         } else if (kind === 'notice') {
-            drawTestSign(sign, record && record.isSoft ? 'soft' : 'failed');
+            drawTestSign(sign, TEST_NOTICES.isSoft(notice) ? 'soft' : 'failed');
             setText(name, testNoticeText(notice));
             setText(detail, testNoticePlace(notice));
             setText(end, '');
         } else {
             drawTestSign(sign, model.stateOf(node));
             setText(name, testNodeName(node));
-            setText(detail, node.parent && node.parent.kind !== 'project' ? node.parent.kind === 'file' ? baseName(node.parent.name) : testNodeName(node.parent) : '');
+            // Two tests of this name can stand in two files. Then the file of the failure is the one to look at.
+            const { failure, count } = node.result || {};
+            if (count > 1 && failure && failure.path) setText(detail, baseName(failure.path));
+            else setText(detail, node.parent && node.parent.kind !== 'project' ? node.parent.kind === 'file' ? baseName(node.parent.name) : testNodeName(node.parent) : '');
             setText(end, testTimeText(node.result));
         }
         setAttribute(row, 'title', kind === 'test' ? testNodeWay(node) : kind === 'notice' ? [testNoticePlace(notice), notice.text].filter(Boolean).join('\n').slice(0, 2000) : record.name);
@@ -187,12 +190,25 @@
 
     /* ---- What went wrong outside of the tests ---- */
 
-    function testNoticeTitle({ code, tool }) {
+    function testNoticeTitle({ code, tool, text }) {
         switch (code) {
+            case 'output_missing': return tr('codeStudio.testOutputMissing', 'Failed, and a part of the output is missing');
+            case 'sum_differs': return tr('codeStudio.testSumDiffers', 'Failures are missing from the list');
             case 'build_failed': return tr('codeStudio.testBuildFailed', 'The tests could not be compiled');
             case 'collection_error': return tr('codeStudio.testFileFailed', 'The file could not be loaded');
             case 'tool_missing': return tool ? tr('codeStudio.testToolMissing', '{{tool}} is not there', { tool: Object.hasOwn(TOOLS_MODEL.TOOLS, tool) ? TOOLS_MODEL.TOOLS[tool] : RUNS.cleanLabel(tool, 40) }) : tr('codeStudio.testNoTool', 'The tool for the tests is not there');
-            default: return tr('codeStudio.testRunError', 'An error outside of the tests');
+            default: return text ? tr('codeStudio.testRunError', 'An error outside of the tests') : tr('codeStudio.testRunRed', 'The run failed, but no test did');
+        }
+    }
+
+    // What does not fit between the end of the tool and the list, '' when the tool has told itself what is wrong.
+    function testDoubtText({ code, text, more, run }) {
+        const said = tr('codeStudio.testEndedWith', 'The tool ended with code {{code}}.', { code: run.exitCode });
+        switch (code) {
+            case 'output_missing': return [said, tr('codeStudio.testOutputMissingText', 'What failed is in the part of the output that is no longer there. Run the tests again to see it.')].join(' ');
+            case 'sum_differs': return tr('codeStudio.testSumDiffersText', 'The tool counts {{counted}} failures, the list shows {{listed}}. The output says more.', { counted: formatNumber(more.counted), listed: formatNumber(more.listed) });
+            case 'run_error': return text ? '' : [said, tr('codeStudio.testRunRedText', 'No test in the list has failed. The output says more.')].join(' ');
+            default: return '';
         }
     }
 

@@ -125,7 +125,7 @@ func (d codeStudioDockTest) testsAgain() {
 		dispatchEvent(new Event('resize'));
 		await csWait(()=>csState()?.booted&&lab.book().isKnown&&lab.book().owners.length&&!lab.book().loading,20000);
 		if(!csInner('viewIsVisible')('tests'))lab.command('tests-show');
-		await lab.wait('the view',()=>lab.rows().length);
+		await lab.wait('the view',()=>lab.rows().length&&!lab.book().drawing);
 		return {ok:true};
 	}`)
 }
@@ -344,8 +344,8 @@ func TestCodeStudioTestRunEndsBrowser(t *testing.T) {
 	d.testsAgain()
 	d.step("of which the beginning is gone, and nobody calls that green", `async()=>{
 		await lab.wait('the results',()=>lab.counts().none>30&&lab.stands('TestPrints')==='passed'&&!lab.book().reading);
-		await lab.wait('the word below',()=>lab.status().includes(lab.word('codeStudio.testsIncompleteShort','Tests incomplete')));
-		return {ok:lab.flat(lab.get('.cs-tests-hints')).includes(lab.word('codeStudio.testsGap','The beginning of the output is missing.')),c:lab.counts(),hints:lab.flat(lab.get('.cs-tests-hints'))};
+		await lab.wait('the word below',()=>lab.status().includes(lab.word('codeStudio.testsRestNotRead','output is missing')));
+		return {ok:lab.counts().errors===1&&lab.flat(lab.get('.cs-tests-hints')).includes(lab.word('codeStudio.testsPartMissing','A part of the output is missing.')),c:lab.counts(),hints:lab.flat(lab.get('.cs-tests-hints'))};
 	}`)
 
 	d.runs.program("go test -json ./...", csPrints("sh: 1: go: not found\r\n", 1, 10*time.Millisecond, 127))

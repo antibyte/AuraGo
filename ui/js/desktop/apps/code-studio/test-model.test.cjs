@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { M, T, plain, readSample, readRun, SOURCES, index } = require('./test-samples.fixture.cjs');
+const { M, N, R, T, plain, readSample, readRun, SOURCES, index } = require('./test-samples.fixture.cjs');
 
 const { createTestModel } = M;
 // The model has its own Array and Object here.
@@ -277,12 +277,134 @@ test('two tests of the same name', () => {
     same(tests.map(one => stateOf(model, one)), ['passed', 'failed']);
 });
 
-test('the second end counts', () => {
+test('a test that ran several times has failed when one of its runs has', () => {
+    const result = (model, name) => { const { state, count, bad, failure: why } = model.test(KEY, JSON.stringify(['shop', name])).result; return [state, count, bad, why && why.message]; };
+    const twin = modelOf([], { dir: '' });
+    const run = runAll(twin, readSample('go-twin').events, null, { exitCode: 1 });
+    same(['TestPrice', 'TestSometimes', 'TestParts'].map(name => result(twin, name)), [['failed', 2, 1, 'got 2, want 3'], ['passed', 1, 0, null], ['failed', 2, 1, null]]);
+    same([twin.tally(run).failed, twin.counts().errors, twin.stateOf(twin.root(KEY)), run.failures], [2, 0, 'failed', 3]);
+    countAgain(twin);
+    const count = modelOf([], { dir: '' });
+    runAll(count, readSample('go-count').events, null, { exitCode: 1 });
+    same(result(count, 'TestSometimes'), ['failed', 3, 1, 'got 2, want 1']);
+    // Two crates begin with src/lib.rs.
+    const crates = modelOf([], { dir: '' });
+    const members = runAll(crates, readSample('rust-members').events, null, { exitCode: 101 });
+    const { state, count: times, bad, failure: { line } } = crates.test(KEY, JSON.stringify(['src/lib.rs', 'tests', 'adds'])).result;
+    same([state, times, bad, line, members.counted, members.failures, crates.counts().errors], ['failed', 2, 1, 5, 1, 1, 0]);
+});
+
+test('of several runs the first failure stays, and their times add up', () => {
+    const [one] = source('one');
+    const end = (state, message, more) => event('end', one, { state, failure: message === undefined ? null : failure({ message }), ...more });
+    const read = (...events) => { const model = modelOf([one]); runAll(model, events); const { result } = model.test(KEY, one.id); return [result.state, result.count, result.bad, result.ms, result.failure && result.failure.message]; };
+    same(read(end('passed'), end('failed', 'a'), end('failed', 'b'), end('passed')), ['failed', 4, 2, 4, 'a']);
+    same(read(end('failed'), end('failed', 'b')), ['failed', 2, 2, 2, 'b'], 'the one with a reason says more');
+    same(read(end('skipped'), end('passed'), end('skipped', undefined, { ms: null })), ['passed', 3, 0, 2, null]);
+    same(read(end('passed'), end('failed', ''), end('failed', 'why', { again: true })), ['failed', 2, 1, 2, 'why'], 'the same end once more, with its reason');
+    same(read(end('failed', 'a'), end('passed', undefined, { again: true })), ['passed', 1, 0, 1, null], 'the parser knows better');
+});
+
+test('a tool that ended with a failure is not green, whatever the list says', () => {
+    const [one, two] = source('one', 'two');
+    const passes = [event('end', one), event('end', two)];
+    const said = (events, end) => {
+        const model = modelOf([one, two]);
+        const run = model.begin(KEY);
+        run.order = 1;
+        if (end.hasGap) run.hasGap = true;
+        events.forEach(item => model.apply(run, item));
+        model.finish(run, { isComplete: true, ...end });
+        countAgain(model);
+        return [model.stateOf(model.root(KEY)), model.notices(KEY).filter(({ code }) => N.TROUBLE.includes(code)).map(({ code, more }) => (more ? [code, more.counted, more.listed] : [code]))];
+    };
+    same(said(passes, { exitCode: 0 }), ['passed', []]);
+    same(said(passes, { exitCode: 1 }), ['failed', [['run_error']]]);
+    same(said([...passes, { type: 'notice', code: 'incomplete' }], { exitCode: 1 }), ['failed', [['run_error']]]);
+    same(said([...passes, { type: 'notice', code: 'incomplete' }], { exitCode: 1, hasGap: true }), ['failed', [['output_missing']]], 'why it failed can be in what is missing');
+    same(said([...passes, { type: 'notice', code: 'run_error', text: 'why' }], { exitCode: 1 }), ['failed', [['run_error']]], 'said once');
+    same(said(passes, { exitCode: null }), ['passed', []]);
+    same(said(passes, { exitCode: 143, isComplete: false }), ['passed', []], 'somebody has stopped it');
+    const failing = [event('end', one, { state: 'failed', failure: failure() }), event('end', two)];
+    same(said(failing, { exitCode: 0 }), ['failed', []], 'the other way round');
+    same(said([...failing, { type: 'sum', failed: 1 }], { exitCode: 1 }), ['failed', []]);
+    same(said([...failing, { type: 'sum', failed: 1 }, { type: 'sum', failed: 2 }], { exitCode: 1 }), ['failed', [['sum_differs', 3, 1]]]);
+    same(said([...passes, { type: 'sum', failed: 1 }], { exitCode: 0 }), ['failed', [['sum_differs', 1, 0]]]);
+});
+
+test('every recording: a run that failed is red, and its own numbers fit', () => {
+    for (const [sample, { exit_code: exitCode }] of Object.entries(index)) {
+        const model = modelOf([], { dir: '' });
+        const run = model.begin(KEY);
+        run.order = 1;
+        readSample(sample).events.forEach(one => model.apply(run, one));
+        model.finish(run, { isComplete: true, exitCode });
+        assert.equal(model.stateOf(model.root(KEY)) === 'failed', exitCode > 0, `${sample}: ${model.stateOf(model.root(KEY))}, exit ${exitCode}`);
+        assert.ok(!model.notices(KEY).some(({ code }) => code === 'sum_differs'), sample);
+        if (sample.startsWith('rust-') && run.failures) assert.equal(run.counted, run.failures, sample);
+    }
+});
+
+test('what does not compile stays until somebody has looked at it again', () => {
+    const go = name => found(name, { place: name[0], file: `${name[0]}/x_test.go`, line: 1, id: JSON.stringify([name[0], name]) });
+    const [a, b, c] = ['a1', 'b1', 'c1'].map(go);
+    const unitOf = ({ file, place }) => R.testUnit('go', file, place);
+    const broken = (dir, more = {}) => ({ type: 'notice', code: 'build_failed', text: 'no', file: `${dir}/x_test.go`, line: 3, ...more });
+    const model = modelOf([a, b, c], { unitOf });
+    let order = 0;
+    const run = (scope, events, more) => runAll(model, events, scope, { order: order += 1, exitCode: 0, ...more });
+    const left = () => plain(model.notices(KEY).map(({ code, file }) => `${code} ${file}`));
+    run(null, [event('end', a), broken('b'), broken('c')], { exitCode: 1 });
+    same(left(), ['build_failed b/x_test.go', 'build_failed c/x_test.go']);
+    const [first] = model.notices(KEY);
+    run({ tests: [a] }, [event('end', a)]);
+    same([left().length, model.stateOf(model.root(KEY)), model.counts().errors], [2, 'failed', 2], 'another package passes');
+    run({ tests: [b] }, [broken('b')], { exitCode: 1 });
+    same([left(), model.notices(KEY).find(({ file }) => file[0] === 'b').key], [['build_failed b/x_test.go', 'build_failed c/x_test.go'], first.key], 'the same message is the same row');
+    run({ tests: [b] }, [event('end', b)]);
+    same(left(), ['build_failed c/x_test.go']);
+    // It was stopped before it came to anything.
+    const stopped = model.begin(KEY);
+    stopped.order = order += 1;
+    same(left(), [], 'while it runs nobody knows');
+    model.finish(stopped, { isComplete: false });
+    same(left(), ['build_failed c/x_test.go']);
+    model.cancel(model.begin(KEY));
+    same(left(), ['build_failed c/x_test.go'], 'it never started');
+    // While somebody types a file that does not compile is nothing new, but this one was known.
+    const save = files => { const one = model.begin(KEY, { files }); Object.assign(one, { order: order += 1, isSoft: true }); return one; };
+    const soft = save(['b/x_test.go', 'c/x_test.go']);
+    [broken('b'), broken('c')].forEach(one => model.apply(soft, one));
+    model.finish(soft, { isComplete: true, exitCode: 1 });
+    same([model.notices(KEY).map(one => [one.file, N.isSoft(one)]), model.counts().errors], [[['b/x_test.go', true], ['c/x_test.go', false]], 1]);
+    run(null, [event('end', a), event('end', b), event('end', c)]);
+    same([left(), model.stateOf(model.root(KEY))], [[], 'passed']);
+    // A tool that is missing has looked at nothing. Once another run has begun, it is there.
+    run(null, [broken('c')], { exitCode: 1 });
+    run({ tests: [c] }, [{ type: 'notice', code: 'tool_missing', text: '', file: '', line: 0 }], { exitCode: 127 });
+    same(left(), ['tool_missing ', 'build_failed c/x_test.go']);
+    run({ tests: [a] }, [event('end', a)]);
+    same(left(), ['build_failed c/x_test.go']);
+    // A failure without a place goes with a run that has looked at everything the other one had.
+    run({ tests: [c] }, [event('end', c)], { exitCode: 1 });
+    same(left(), ['run_error ']);
+    run({ tests: [a] }, [event('end', a)]);
+    same(left(), ['run_error ']);
+    run({ tests: [a, c] }, [event('end', a), event('end', c)]);
+    same(left(), []);
+    // It speaks of the results of a run. They are gone when everything is asked for again, whatever comes of it.
+    run(null, [event('end', a)], { exitCode: 1 });
+    same(left(), ['run_error ']);
+    run(null, [{ type: 'notice', code: 'tool_missing', text: '', file: '', line: 0 }], { exitCode: 127 });
+    same(left(), ['tool_missing ']);
+});
+
+test('the end that says more counts', () => {
     const [one] = source('one');
     const model = modelOf([one]);
-    runAll(model, [event('end', one, { state: 'failed', failure: failure({ message: '' }) }), event('end', one, { state: 'failed', failure: failure({ message: 'why' }) })]);
+    runAll(model, [event('end', one, { state: 'failed', failure: failure({ message: '' }) }), event('end', one, { state: 'failed', again: true, failure: failure({ message: 'why' }) })]);
     same([model.counts().failed, model.test(KEY, one.id).result.failure.message], [1, 'why']);
-    runAll(model, [event('end', one, { state: 'failed', failure: failure() }), event('end', one, { cached: true })], null, { order: 2 });
+    runAll(model, [event('end', one, { state: 'failed', failure: failure() }), event('end', one, { cached: true, again: true })], null, { order: 2 });
     same([model.counts().passed, model.counts().failed, model.failed().length], [1, 0, 0]);
 });
 
@@ -316,7 +438,7 @@ test('several projects, and a tool that names no tests', () => {
     const run = model.begin('|script');
     assert.equal(model.stateOf(model.root('|script')), 'running');
     model.apply(run, { type: 'notice', code: 'run_error', text: '' });
-    model.finish(run, { isComplete: true, hasPassed: false });
+    model.finish(run, { isComplete: true, exitCode: 1 });
     same([model.stateOf(model.root('|script')), model.counts().errors, model.counts().failed], ['failed', 1, 0], 'its code is its result and no trouble besides');
     same(model.rows({ failed: true }).map(row => row.key), ['|script']);
     model.owners([whole]);

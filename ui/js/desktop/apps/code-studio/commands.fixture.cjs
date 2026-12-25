@@ -45,6 +45,8 @@ function loadCommands(language, env) {
         pinTabLabel: () => texts['codeStudio.pinTab'] || 'Pin tab',
         closeAllLabel: () => texts['codeStudio.closeAll'] || 'Close all',
         runEntryLabel: () => 'orbit',
+        runEntryTitle: () => String(texts['codeStudio.runNamed'] || 'Run: {{name}}').replace('{{name}}', 'orbit'),
+        restartLabel: () => String(texts['codeStudio.runRestart'] || 'Restart'),
         selectedRunEntry: () => null,
         stopLabel: () => 'Stop',
         notAvailable: () => 'not yet',

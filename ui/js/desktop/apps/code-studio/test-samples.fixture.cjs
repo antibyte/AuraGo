@@ -6,11 +6,11 @@ const vm = require('node:vm');
 const SAMPLES = path.join(__dirname, '../../../../testdata/code-studio-tests');
 // In the order of the bundle, because each one finds the ones before it in window.
 const FILES = ['run-codes.js', 'run-model.js', 'project-model.js', 'test-events.js', 'test-parse-go.js', 'test-parse-jest.js', 'test-parse-rust.js',
-    'test-helpers-python.js', 'test-helpers.js', 'test-script.js', 'test-runners.js', 'test-scan.js', 'test-model.js'];
+    'test-helpers-python.js', 'test-helpers.js', 'test-script.js', 'test-runners.js', 'test-scan.js', 'test-notices.js', 'test-model.js'];
 
 const context = vm.createContext({ window: {} });
 FILES.forEach(name => vm.runInContext(fs.readFileSync(path.join(__dirname, name), 'utf8'), context));
-const { CodeStudioProjects: P, CodeStudioTestEvents: E, CodeStudioTestHelpers: H, CodeStudioTestModel: M, CodeStudioTestRunners: R, CodeStudioTestScan: T } = context.window;
+const { CodeStudioProjects: P, CodeStudioTestEvents: E, CodeStudioTestHelpers: H, CodeStudioTestModel: M, CodeStudioTestNotices: N, CodeStudioTestRunners: R, CodeStudioTestScan: T } = context.window;
 
 const plain = value => JSON.parse(JSON.stringify(value));
 const index = JSON.parse(fs.readFileSync(path.join(SAMPLES, 'index.json'), 'utf8'));
@@ -52,4 +52,4 @@ function named(read, name) {
     return found[0];
 }
 
-module.exports = { P, E, H, M, R, T, plain, index, SOURCES, textOf, piecesOf, readRun, readSample, count, named };
+module.exports = { P, E, H, M, N, R, T, plain, index, SOURCES, textOf, piecesOf, readRun, readSample, count, named };

@@ -10,7 +10,8 @@
        { type: 'end', id, name, path, file, line, state: 'passed' | 'failed' | 'skipped', ms, cached, reason, failure }
        { type: 'output', id, text }
        { type: 'notice', code: 'build_failed' | 'collection_error' | 'run_error' | 'tool_missing' | 'no_tests' | 'incomplete',
-         text, file, line, tool }
+         text, file, line, tool, place }
+       { type: 'sum', failed }   so many failures the tool counts itself. Each command of a run can say it, and all of them count
      failure: { message, file, line, expected, actual, labels, from: 'runner' | 'text', stack, also }; file is as the tool names
      it, and workspaceFile(file, context) finds it. ms is null when the tool does not say. A test that has begun and has no end
      when the run is over has no result, whatever the exit code is.
@@ -19,8 +20,9 @@
        n       2, 3 ... for another test of the same name in the same place
        groups  how many names at the beginning of path are groups; the others are tests around this one. Missing: all
        group   true: a group that failed by itself, for example in a hook. It is no test
-     and testId(place, path, name, n) is its id, the same in every run and in test-scan.js. The second end of a test replaces
-     the first one. failure is null when only a test below this one failed. labels are ids for words: 'expected' and 'actual',
+     and testId(place, path, name, n) is its id, the same in every run and in test-scan.js. A test that ends twice has run
+     twice, and test-model.js keeps the failure: go test -count=3 does so, and the tests of package a and a_test share their
+     names. A parser that only knows more about the same end, or knows better, says so with again: true. failure is null when only a test below this one failed. labels are ids for words: 'expected' and 'actual',
      or 'left' and 'right', where actual is the left one. also: [{ message, file, line }], what else failed in this test.
      nameParts(template) -> the parts of the name of a table test, "adds %i to $name", between which its values stand; one part
      when it has none. fitsParts(parts, name) says whether a name can be made from them
@@ -125,7 +127,8 @@
         const { type, name, path, n } = found;
         const file = textOf(found.file);
         const line = numberOf(found.line);
-        if (type === 'notice') return NOTICES.includes(found.code) ? { type, code: found.code, text: textOf(found.text), file, line, ...(found.tool ? { tool: textOf(found.tool) } : {}) } : null;
+        if (type === 'notice') return NOTICES.includes(found.code) ? { type, code: found.code, text: textOf(found.text), file, line, ...(typeof found.place === 'string' ? { place: found.place } : {}), ...(found.tool ? { tool: textOf(found.tool) } : {}) } : null;
+        if (type === 'sum') return { type, failed: numberOf(found.failed) };
         if (typeof name !== 'string' || !Array.isArray(path) || !path.every(one => typeof one === 'string')) return null;
         const place = typeof found.place === 'string' ? found.place : file;
         const id = testId(place, path, name, n);
@@ -138,7 +141,7 @@
         if (found.group) test.group = true;
         return {
             ...test, state: found.state, ms: Number.isFinite(found.ms) ? found.ms : null, cached: !!found.cached,
-            ...(found.reason ? { reason: textOf(found.reason) } : {}), failure: found.state === 'failed' ? failureOf(found.failure) : null
+            ...(found.again ? { again: true } : {}), ...(found.reason ? { reason: textOf(found.reason) } : {}), failure: found.state === 'failed' ? failureOf(found.failure) : null
         };
     }
 
@@ -260,6 +263,7 @@
                 }
                 if (data.type === 'finish') {
                     finished += 1;
+                    if (data.failed) tell({ type: 'sum', failed: data.failed });
                     return true;
                 }
                 if (data.code === 'tool_missing') finished += 1;
