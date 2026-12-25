@@ -50,12 +50,12 @@ func TestDesktopCodeStudioSaveOwnership(t *testing.T) {
             const running=app.command('runCurrentFile',[],id);await csWait(()=>releases.length===1);
             tab.view.dispatch({changes:{from:0,insert:'// later\n'}});
             releases.shift()();await running;
-            return execs===0 && tab.modified;`},
+            return runs===0 && tab.modified;`},
 		{"closed document cannot complete a run", `
             const running=app.command('runCurrentFile',[],id);await csWait(()=>releases.length===1);
             await app.command('closeTab',[0,true],id);
             releases.shift()();await running;
-            return execs===0 && target.openTabs.length===0;`},
+            return runs===0 && target.openTabs.length===0;`},
 		{"rename waits for pending saves", `
             const saving=app.saveCurrentFile(id);await csWait(()=>releases.length===1);
             csKey(csRoot().querySelector('[data-file-path="/workspace/main.go"]'),{key:'F2'});
@@ -80,10 +80,10 @@ func TestDesktopCodeStudioSaveOwnership(t *testing.T) {
                 const app=CodeStudioApp,target=csState(),id=target.windowId;
                 await app.openFile('/workspace/main.go',true,id);
                 const tab=target.openTabs[0];tab.view.dispatch({changes:{from:0,insert:'// snapshot\n'}});
-                const originalFetch=window.fetch,releases=[];let execs=0,mutations=0;
+                const originalFetch=window.fetch,releases=[];let runs=0,mutations=0;
                 window.fetch=async(url,opts)=>{
                     if(String(url)==='/api/code-studio/file'&&opts?.method==='PUT')await new Promise(r=>releases.push(r));
-                    if(String(url)==='/api/code-studio/exec'&&!opts.body.includes('` + codeStudioIndexMarker + `'))execs++;
+                    if(String(url)==='/api/code-studio/runs'&&opts?.method==='POST')runs++;
                     if(opts?.method==='PATCH'||opts?.method==='DELETE')mutations++;
                     return originalFetch(url,opts);
                 };
@@ -103,13 +103,13 @@ func TestDesktopCodeStudioFailedSaveStopsRun(t *testing.T) {
         const app=CodeStudioApp,id=csState().windowId;
         await app.openFile('/workspace/main.go',true,id);
         const tab=csState().openTabs[0];tab.view.dispatch({changes:{from:0,insert:'// unsaved\n'}});
-        const originalFetch=window.fetch;let execs=0;
+        const originalFetch=window.fetch;let runs=0;
         window.fetch=async(url,opts)=>{
             if(String(url)==='/api/code-studio/file'&&opts?.method==='PUT')return new Response(JSON.stringify({error:'disk full'}),{status:500});
-            if(String(url)==='/api/code-studio/exec'&&!opts.body.includes('` + codeStudioIndexMarker + `'))execs++;
+            if(String(url)==='/api/code-studio/runs'&&opts?.method==='POST')runs++;
             return originalFetch(url,opts);
         };
-        try {await app.command('runCurrentFile',[],id);return execs===0 && tab.modified;}
+        try {await app.command('runCurrentFile',[],id);return runs===0 && tab.modified;}
         finally {window.fetch=originalFetch;}
     }`).Bool() {
 		t.Fatal("Run executed after a failed save")
@@ -120,7 +120,7 @@ func TestDesktopCodeStudioAsyncWindows(t *testing.T) {
 	page, _ := newCodeStudioBrowser(t)
 	if !page.MustEval(`async()=>{
         // Reading the project asks for the same folder.
-        await csWait(()=>csState()?.terminalSessions.length&&csState().project);
+        await csWait(()=>csState()?.terminalSessions.length&&csInner('projectsAreRead')());
         const app=CodeStudioApp,first=csState(),originalFetch=window.fetch;
         let releaseList,releaseStatus,listWaiting=false,statusWaiting=false,second;
         window.fetch=async(url,opts)=>{
@@ -151,7 +151,7 @@ func TestDesktopCodeStudioIgnoresStaleRequests(t *testing.T) {
 	page, _ := newCodeStudioBrowser(t)
 	if !page.MustEval(`async()=>{
         // Reading the project asks for the same folder.
-        await csWait(()=>csState()?.terminalSessions.length&&csState().project);
+        await csWait(()=>csState()?.terminalSessions.length&&csInner('projectsAreRead')());
         const app=CodeStudioApp,target=csState(),id=target.windowId,originalFetch=window.fetch;
         let release;
         window.fetch=async(url,opts)=>{
@@ -352,14 +352,14 @@ func TestDesktopCodeStudioTerminalRouting(t *testing.T) {
                 await csWait(()=>target.terminalSessions[1]?.ws?.readyState===1);
                 const origin=target.terminalSessions[1],first=target.terminalSessions[0];
                 const aliases=target.terminal===origin.term&&target.ws===origin.ws&&target.fitAddon===origin.fitAddon;
-                // The dock is narrower than the command, so a wrapped line belongs to the one before it.
-                const text=term=>Array.from({length:term.buffer.active.length},(_,i)=>term.buffer.active.getLine(i)).reduce((out,line)=>out+(line.isWrapped?'':'\n')+line.translateToString(),'');
-                const marker="node '/workspace/src/app.js'";
+                const text=term=>Array.from({length:term.buffer.active.length},(_,i)=>term.buffer.active.getLine(i).translateToString()).join('');
+                const marker='hello from code studio';
                 await app.command('runCurrentFile',[],id);
+                await csWait(()=>csRunScreen()?.text.includes(marker));
+                const alone=![first,origin].some(session=>text(session.term).includes(marker))&&target.terminal===origin.term;
                 csRoot().querySelector(closeOrigin?'[data-terminal-tab="1"] [data-terminal-close]':'[data-terminal-tab="0"]').click();
                 await new Promise(r=>requestAnimationFrame(r));
-                if(!closeOrigin)await csWait(()=>text(origin.term).includes(marker));
-                return aliases && !text(first.term).includes(marker) && target.terminal===first.term && fixtureErrors.length===0;
+                return aliases && alone && target.terminal===first.term && target.runScreens.length===1 && fixtureErrors.length===0;
             }`, closeOrigin).Bool() {
 				t.Fatal("Run output or terminal aliases followed the wrong session")
 			}

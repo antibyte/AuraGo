@@ -1,0 +1,7 @@
+/* Running programs: what the group in the deck shows while one runs. Its frame belongs to code-studio-deck.css, the rows and
+   the place of the screens to code-studio-panel.css. */
+.cs-run-dot { width: 7px; height: 7px; margin: 0 3.5px; border-radius: 50%; background: var(--cs-success); }
+.cs-run-badge > .cs-loader { width: 12px; height: 12px; margin: 0 1px; }
+.cs-run > .cs-run-stop > svg:last-child { color: var(--cs-text); }
+.cs-run > .cs-run-stop:disabled > svg { color: var(--cs-faint); }
+.cs-run > .cs-run-stop[hidden] { display: none; }

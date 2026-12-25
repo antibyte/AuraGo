@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"os/exec"
 	"strings"
 	"testing"
 )
@@ -25,7 +24,6 @@ func TestCodeStudioUsesPerWindowStateAndClosesTerminal(t *testing.T) {
 		"const target = state;",
 		"if (!isLiveInstance(target)) return;",
 		"if (!isLiveInstance(instance)) return undefined;",
-		"renderStatus(tr('codeStudio.running'",
 		"function destroyTabView",
 		"destroyTabView(openTab)",
 		"function registerDisposer",
@@ -55,95 +53,26 @@ func TestCodeStudioUsesPerWindowStateAndClosesTerminal(t *testing.T) {
 	}
 }
 
-func TestDesktopCodeStudioRunUsesTerminalSession(t *testing.T) {
+// A run belongs to the server, so that it outlives the window. What a file is started with: run-entries.test.cjs.
+func TestDesktopCodeStudioRunsBelongToTheServer(t *testing.T) {
 	t.Parallel()
 
-	core := readDesktopAssetText(t, "js/desktop/apps/code-studio/core.js")
-	runner := readDesktopAssetText(t, "js/desktop/apps/code-studio/run-file.js")
-	terminal := readDesktopAssetText(t, "js/desktop/apps/code-studio/terminal.js")
 	bundle := readDesktopAssetText(t, "js/desktop/apps/code-studio.js")
-	for _, want := range []string{
-		"writeTerminalBytes(command + '\\n', terminal)",
-		"tr('codeStudio.noRunner'",
-		"state.runSession = terminal",
-		"gcc -std=c17 -Wall -Wextra -x c",
-		`rustc ' + quoted + ' -o "$cs_run_dir/program"`,
-		"mktemp -d /tmp/cs-run.XXXXXX",
-		"return null;",
-	} {
-		if !strings.Contains(runner, want) {
-			t.Fatalf("Code Studio run path missing %q", want)
+	for _, gone := range []string{"runInTerminal", "writeTerminalBytes(command + "} {
+		if strings.Contains(bundle, gone) {
+			t.Errorf("Code Studio still starts programs by typing into a shell: %q", gone)
 		}
 	}
-	for _, forbidden := range []string{
-		"return 'cat '",
-		"if (lang === 'javascript')",
-		"-o /tmp/cs-run",
-	} {
-		if strings.Contains(runner, forbidden) {
-			t.Fatalf("Code Studio run path still contains %q", forbidden)
-		}
+	control := readDesktopAssetText(t, "js/desktop/apps/code-studio/run-control.js")
+	if strings.Contains(control, "/exec") || !strings.Contains(control, "startRun({") {
+		t.Error("the run button does not start a run of the server")
 	}
-	node, err := exec.LookPath("node")
-	if err != nil {
-		t.Fatal("Node.js is required to verify runner selection")
-	}
-	languageStart, languageEnd := strings.Index(core, "function languageForPath("), strings.Index(core, "function languageExtension(")
-	runnerStart := strings.Index(runner, "function runCommandFor(")
-	if languageStart < 0 || languageEnd < languageStart || runnerStart < 0 {
-		t.Fatal("runner functions missing")
-	}
-	script := core[languageStart:languageEnd] + runner[runnerStart:] + `
-const assert = require('node:assert/strict');
-for (const extension of ['js','mjs','cjs','JS']) assert.equal(runCommandFor('sample.'+extension), "node 'sample."+extension+"'");
-for (const extension of ['ts','tsx','jsx']) assert.equal(runCommandFor('sample.'+extension), "tsx 'sample."+extension+"'");
-assert.equal(runCommandFor('sample.py'), "python3 'sample.py'");
-assert.equal(runCommandFor('sample.go'), "go run 'sample.go'");
-assert.equal(runCommandFor('sample.h'), null);
-assert.equal(runCommandFor('sample.txt'), null);
-assert.match(runCommandFor('sample.c'), /gcc -std=c17/);
-assert.match(runCommandFor('sample.rs'), /rustc 'sample.rs'/);
-assert.equal(runCommandFor("a'b.cjs"), "node 'a'\"'\"'b.cjs'");
-`
-	cmd := exec.Command(node, "-")
-	cmd.Stdin = strings.NewReader(script)
-	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("runner selection: %v\n%s", err, out)
-	}
-	start := strings.Index(runner, "async function runCurrentFile()")
-	end := strings.Index(runner, "// A WasBas project is the workspace root")
-	if start < 0 || end < start {
-		t.Fatal("runCurrentFile body missing")
-	}
-	if strings.Contains(runner[start:end], "/api/code-studio/exec") {
-		t.Fatal("runCurrentFile must write the terminal session instead of posting /api/code-studio/exec")
-	}
-	for _, want := range []string{
-		"function writeTerminalBytes(",
-		"function stopTerminalRun()",
-		"{ id: 'stop', icon: 'stop'",
-		"run: stopTerminalRun }",
-		"new Uint8Array([0x03])",
-	} {
+	// Ctrl+C is still what ends a program that somebody has typed into a shell.
+	terminal := readDesktopAssetText(t, "js/desktop/apps/code-studio/terminal.js")
+	for _, want := range []string{"function writeTerminalBytes(", "function stopTerminalRun()", "new Uint8Array([0x03])"} {
 		if !strings.Contains(terminal, want) {
-			t.Fatalf("Code Studio terminal run control missing %q", want)
+			t.Errorf("Code Studio terminal misses %q", want)
 		}
-	}
-	for _, want := range []string{
-		"writeTerminalBytes(command + '\\n', terminal)",
-		"function writeTerminalBytes(",
-		"new Uint8Array([0x03])",
-		"run: () => stopTerminalRun() }",
-		`rustc ' + quoted + ' -o "$cs_run_dir/program"`,
-	} {
-		if !strings.Contains(bundle, want) {
-			t.Fatalf("Code Studio bundle missing run marker %q", want)
-		}
-	}
-	bundleStart := strings.Index(bundle, "async function runCurrentFile()")
-	bundleEnd := strings.Index(bundle, "// A WasBas project is the workspace root")
-	if bundleStart < 0 || bundleEnd < bundleStart || strings.Contains(bundle[bundleStart:bundleEnd], "/api/code-studio/exec") {
-		t.Fatal("Code Studio bundle run still posts /api/code-studio/exec")
 	}
 }
 

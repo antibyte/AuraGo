@@ -434,12 +434,9 @@
             showDesktopNotification({ title: 'RTL-SDR', message: t('rtlSdr.recording_soon'), appId: 'rtl-sdr' });
             return;
         }
-        if (event.type === 'flows_changed') {
-            document.dispatchEvent(new CustomEvent('aurago:flows-changed', { detail: event.payload || {} }));
-            return;
-        }
-        if (event.type === 'bluetooth_changed') {
-            document.dispatchEvent(new CustomEvent('aurago:bluetooth-change', { detail: event.payload || {} }));
+        const forwarded = { flows_changed: 'aurago:flows-changed', bluetooth_changed: 'aurago:bluetooth-change', code_studio_run: 'aurago:code-studio-run' }[event.type];
+        if (forwarded) {
+            document.dispatchEvent(new CustomEvent(forwarded, { detail: event.payload || {} }));
             return;
         }
         if (event.type === 'bluetooth_interaction') {

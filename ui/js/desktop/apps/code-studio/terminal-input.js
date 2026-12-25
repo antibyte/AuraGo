@@ -129,7 +129,7 @@
             { label: tr('codeStudio.selectAll', 'Select All'), run: () => term.selectAll() },
             ...terminalFixItems(session, term.getSelection()),
             { type: 'separator' },
-            ...terminalCommandMenu(['terminal-find', 'terminal-clear', '-', 'terminal-split', 'terminal-close'])
+            ...terminalCommandMenu(session.run ? ['terminal-find'] : ['terminal-find', 'terminal-clear', '-', 'terminal-split', 'terminal-close'])
         ];
         return link ? [{ label: link.url ? tr('codeStudio.openLink', 'Open the address') : tr('codeStudio.openPlace', 'Open the place'), icon: link.url ? 'external' : 'file', hint: link.text, run: event => link.open(event) }, { type: 'separator' }, ...items] : items;
     }
