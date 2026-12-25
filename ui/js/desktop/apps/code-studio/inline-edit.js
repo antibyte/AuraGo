@@ -460,12 +460,16 @@
     }
 
     function askInlineInPanel(edit) {
-        const { tab, from, to, card } = edit;
-        const doc = tabDoc(tab);
-        const text = card.field.value.trim();
-        const attachment = { kind: 'range', path: tab.path, from: doc.lineAt(from).number, to: doc.lineAt(to).number, label: `${baseName(tab.path)}, ${inlineRangeText(edit)}`, text: doc.sliceString(from, to) };
+        const text = edit.card.field.value.trim();
+        const attachment = inlineAttachment(edit.tab, edit);
         endInlineEdit(edit);
         askAura({ text, mode: 'agent', attachments: [attachment] });
+    }
+
+    // Lines of a file for askAura().
+    function inlineAttachment(tab, { from, to }) {
+        const doc = tabDoc(tab);
+        return { kind: 'range', path: tab.path, from: doc.lineAt(from).number, to: doc.lineAt(to).number, label: `${baseName(tab.path)}, ${inlineRangeText({ tab, from, to })}`, text: doc.sliceString(from, to) };
     }
 
     // A tab whose card cannot be seen says that something waits there. '' without.

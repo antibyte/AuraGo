@@ -206,11 +206,23 @@
 .desktop-body .cs-float-btn[aria-disabled="true"] { color: var(--cs-muted); cursor: default; }
 .cs-float-btn > svg { flex: none; color: var(--cs-soft); }
 .cs-float-btn:hover > svg { color: inherit; }
+.cs-float-btn[data-cs-tone="warning"] > svg { color: var(--cs-warning); }
+/* A large shadow would lie on the selected line below it. */
+.cs-selection-bar { box-shadow: 0 2px 7px -3px rgb(0 0 0 / 0.45); }
+/* In a narrow pane the signs are enough for a mouse: the names come up below it. */
+@media (pointer: fine) {
+    .desktop-body .cs-selection-bar[data-small] > .cs-float-btn { padding: 0 7px; }
+    .cs-selection-bar[data-small] > .cs-float-btn > span { display: none; }
+}
 
 @media (pointer: coarse) {
     .desktop-body .cs-float-btn { height: 44px; padding: 0 14px; }
     .cs-kbd.cs-ghost-key,
     .cs-ghost-keys { display: none; }
+    /* Nothing comes up below a finger, so the names stay. What does not fit is reached with a swipe. */
+    .cs-selection-bar { box-shadow: var(--cs-shadow); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+    .desktop-body .cs-selection-bar > .cs-float-btn { padding: 0 11px; }
+    .cs-selection-bar > .cs-float-btn > svg { display: none; }
     .cs-ghost-bar > [data-act="take"] { color: var(--cs-ai); font-weight: 600; }
     .cs-ghost-bar > [data-act="reject"] { width: 44px; padding: 0; justify-content: center; }
     .cs-ghost-bar > [data-act="reject"] > span { display: none; }
