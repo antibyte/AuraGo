@@ -291,6 +291,13 @@ func (h codeStudioHandlers) handleHistoryRestore(w http.ResponseWriter, r *http.
 
 // writeCodeStudioCoded answers with fields that codeStudioRemoteError does not have.
 func writeCodeStudioCoded(w http.ResponseWriter, status int, payload map[string]any) {
+	if status >= http.StatusBadRequest {
+		code, _ := payload["code"].(string)
+		if why := codeStudioCause(w, &codeStudioRemoteError{Code: code}); why.Code != code {
+			writeCodeStudioRemoteError(w, why)
+			return
+		}
+	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	_ = json.NewEncoder(w).Encode(payload)

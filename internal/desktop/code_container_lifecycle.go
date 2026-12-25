@@ -60,7 +60,7 @@ func (s *CodeContainerService) markRunning(id string) {
 
 // HoldTerminal prevents idle shutdown until the returned idempotent release.
 func (s *CodeContainerService) HoldTerminal(ctx context.Context, id string) (func(), error) {
-	unlock, err := s.lifecycle.read(ctx, s.patience)
+	unlock, err := s.read(ctx, s.patience)
 	if err != nil {
 		return nil, err
 	}
@@ -83,7 +83,8 @@ func (s *CodeContainerService) HoldTerminal(ctx context.Context, id string) (fun
 	}, nil
 }
 
-// generation == 0 is an explicit stop. Idle callbacks must still own the timer.
+// generation == 0 is an explicit stop. Idle callbacks must still own the timer. After an
+// error nobody knows whether the container runs, so Docker has to say it.
 func (s *CodeContainerService) stopContainerLocked(ctx context.Context, generation uint64) error {
 	s.mu.Lock()
 	if generation != 0 && (generation != s.timerGeneration || s.activeSessions > 0) {
@@ -95,13 +96,20 @@ func (s *CodeContainerService) stopContainerLocked(ctx context.Context, generati
 		s.stopTimer.Stop()
 		s.stopTimer = nil
 	}
-	id, running := s.containerID, s.state == StateRunning
+	id, state := s.containerID, s.state
 	s.mu.Unlock()
-	if !running {
+	if state == StateStopped {
 		return nil
 	}
 	if id == "" {
-		id = codeContainerName
+		found, container, err := s.findContainerLocked(ctx)
+		if err != nil {
+			return err
+		}
+		if id = found; !container.State.Running {
+			s.setState(StateStopped)
+			return nil
+		}
 	}
 	if err := s.docker.ContainerAction(ctx, id, "stop"); err != nil {
 		return fmt.Errorf("stop code studio container: %w", err)

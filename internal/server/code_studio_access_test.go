@@ -236,7 +236,7 @@ func accessTestGoroutines() int {
 	stacks := make([]byte, 4<<20)
 	count := 0
 	for _, stack := range strings.Split(string(stacks[:runtime.Stack(stacks, true)]), "\n\n") {
-		if strings.Contains(stack, "server.(*codeStudioSocket") || strings.Contains(stack, "server.(*codeStudioAccess)") {
+		if strings.Contains(stack, "server.(*codeStudioSocket") || strings.Contains(stack, "server.holdCodeStudioWork") {
 			count++
 		}
 	}

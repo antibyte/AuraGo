@@ -3776,10 +3776,25 @@ exist. Filenames retain whitespace, newlines and colons.
 
 `files/list` streams the names of all files below a folder as one JSON object per
 line. The last line has `status` and `complete`; without it the list broke off.
-`file/copy` copies a file or a folder (`{"path", "new_path", "replace"}`).
 `download` of a folder returns a ZIP archive; `git=1` includes `.git`. Lists and
 downloads end within a second when the login or the token ends, and the ZIP of a
 folder after 12 hours at the latest. An archive that was cut off cannot be opened.
+
+`file/copy` copies a file or a folder (`{"path", "new_path", "replace"}`). The copy appears
+under its name only when it is complete. If something is missing, there is no copy and the
+answer is an error such as `permission_denied`, `disk_full` or `copy_failed`; `missing` then has
+the number and the paths (`{"count", "paths"}`). `changed` names files that changed during the
+copy, `skipped` names pipes, sockets and devices. Until the end the copy is in a hidden folder
+`.aurago-copy-…` that Git does not show. `left` names this folder when AuraGo could not remove
+it; AuraGo does that with the next use of the workspace.
+
+AuraGo ends a running request as soon as a setting no longer allows it. The answer then has the
+reason: 403 with `desktop_disabled`, `desktop_readonly`, `code_studio_disabled`,
+`docker_disabled` or `docker_readonly`. After a logout or with a revoked token it is 401
+`unauthorized`. 503 `interrupted` means that the request can simply be repeated. With
+`may_have_changed` in the answer, files or the Git repository can have changed already; load
+them again. A checkout, taking over a pull, merge, rebase, cherry-pick and revert, a new project
+and the undo of changes of the agent come to their end after a logout, too.
 
 The status object's additive `active_terminal_sessions` field counts connected
 terminal sessions. They suspend automatic idle shutdown; closing the last session

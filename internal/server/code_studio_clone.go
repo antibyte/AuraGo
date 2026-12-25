@@ -280,7 +280,7 @@ func codeStudioCloneFailure(exit int, output []byte) (code, text string) {
 	clean := codeStudioTerminalCodes.ReplaceAllString(string(output), "")
 	for line := range strings.FieldsFuncSeq(strings.ToLower(clean), func(r rune) bool { return r == '\n' || r == '\r' }) {
 		if !strings.HasPrefix(line, "remote:") { // the server writes what it likes there
-			said.WriteString(line + "\n")
+			said.WriteString(codeStudioWithoutNames(line) + "\n")
 		}
 	}
 	for _, cause := range codeStudioCloneCauses {

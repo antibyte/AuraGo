@@ -3764,11 +3764,28 @@ Code-Studio-Pfade werden im Container-Workspace sanitisiert und unter `/workspac
 
 `files/list` liefert die Namen aller Dateien unter einem Ordner, ein JSON-Objekt pro
 Zeile. Die letzte Zeile enthält `status` und `complete`; fehlt sie, ist die Liste
-abgebrochen. `file/copy` kopiert eine Datei oder einen Ordner (`{"path", "new_path",
-"replace"}`). `download` liefert einen Ordner als ZIP-Archiv; `git=1` nimmt `.git` mit.
+abgebrochen. `download` liefert einen Ordner als ZIP-Archiv; `git=1` nimmt `.git` mit.
 Listen und Downloads enden innerhalb einer Sekunde, wenn die Anmeldung oder das Token
 endet, das ZIP eines Ordners spätestens nach 12 Stunden. Ein abgebrochenes Archiv lässt
 sich nicht öffnen.
+
+`file/copy` kopiert eine Datei oder einen Ordner (`{"path", "new_path", "replace"}`). Die
+Kopie erscheint erst unter ihrem Namen, wenn sie vollständig ist. Fehlt etwas, gibt es keine
+Kopie, und die Antwort ist ein Fehler, zum Beispiel `permission_denied`, `disk_full` oder
+`copy_failed`; `missing` nennt dann Anzahl und Pfade (`{"count", "paths"}`). `changed` nennt
+Dateien, die sich während der Kopie geändert haben, `skipped` Pipes, Sockets und Geräte. Bis
+zum Ende liegt die Kopie in einem versteckten Ordner `.aurago-copy-…`, den Git nicht anzeigt.
+`left` nennt ihn, wenn AuraGo ihn nicht entfernen konnte; das holt AuraGo bei der nächsten
+Benutzung des Arbeitsbereichs nach.
+
+AuraGo beendet eine laufende Anfrage, sobald eine Einstellung sie nicht mehr erlaubt. Die
+Antwort nennt dann den Grund: 403 mit `desktop_disabled`, `desktop_readonly`,
+`code_studio_disabled`, `docker_disabled` oder `docker_readonly`. Nach einer Abmeldung oder mit
+einem widerrufenen Token ist es 401 `unauthorized`. 503 `interrupted` heißt, dass Du die Anfrage
+einfach wiederholen kannst. Steht `may_have_changed` in der Antwort, können sich Dateien oder das
+Git-Repository schon geändert haben; lade sie neu. Ein Checkout, das Übernehmen eines Pulls,
+Merge, Rebase, Cherry-Pick und Revert, ein neues Projekt und das Zurücknehmen von Änderungen des
+Agenten laufen auch nach einer Abmeldung zu Ende.
 
 ### Desktop-Dateien API
 

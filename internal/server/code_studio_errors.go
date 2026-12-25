@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"regexp"
 	"strings"
 )
 
@@ -101,7 +102,7 @@ func codeStudioAnswerTo(err error) *codeStudioRemoteError {
 	}
 	switch {
 	case errors.As(err, &occupied):
-		return answer(http.StatusConflict, "file_exists", occupied.Error())
+		return answer(http.StatusConflict, "file_exists", occupied.Error()).with("type", occupied.Type)
 	case errors.Is(err, errCodeStudioExists):
 		return answer(http.StatusConflict, "file_exists", "A file with this name already exists.")
 	case errors.Is(err, errCodeStudioSpecialFile):
@@ -120,7 +121,7 @@ func codeStudioAnswerTo(err error) *codeStudioRemoteError {
 	} else if !errors.As(err, &codeStudioProbeRejection{}) {
 		return answer(http.StatusBadGateway, "workspace_unavailable", "The workspace did not answer.")
 	}
-	text := strings.ToLower(err.Error())
+	text := codeStudioWithoutNames(strings.ToLower(err.Error()))
 	for _, complaint := range codeStudioComplaints {
 		for _, words := range complaint.words {
 			if strings.Contains(text, words) {
@@ -131,12 +132,33 @@ func codeStudioAnswerTo(err error) *codeStudioRemoteError {
 	return answer(status, "workspace_failed", "The workspace could not do this.")
 }
 
+// All from the first quote of a line to the last one. The one in "couldn't" is none.
+var (
+	codeStudioDoubleQuoted = regexp.MustCompile(`(^|\PL)".*"(\PL|$)`)
+	codeStudioSingleQuoted = regexp.MustCompile(`(^|\PL)'.*'(\PL|$)`)
+)
+
+// codeStudioWithoutNames leaves the names out of a complaint, because a file can be called
+// "no space left". They stand in quotes or, with the whole path, at the beginning of a line.
+func codeStudioWithoutNames(text string) string {
+	var words strings.Builder
+	for line := range strings.Lines(text) {
+		line = codeStudioDoubleQuoted.ReplaceAllString(line, `${1}""${2}`)
+		line = codeStudioSingleQuoted.ReplaceAllString(line, "${1}''${2}")
+		if strings.HasPrefix(line, "/") {
+			line = line[strings.LastIndex(line, ": ")+1:]
+		}
+		words.WriteString(line)
+	}
+	return words.String()
+}
+
 // codeStudioSearchError is the answer to a grep that failed. It names the pattern of the
-// user, if it is to blame.
+// user, if it is to blame. BusyBox calls it a bad regex.
 func codeStudioSearchError(output string) error {
 	text := strings.ToLower(output)
-	for _, words := range []string{"unmatched", "unbalanced", "invalid", "trailing backslash"} {
-		if strings.HasPrefix(text, "grep: ") && strings.Contains(text, words) {
+	for _, words := range []string{"unmatched", "unbalanced", "invalid", "trailing backslash", "bad regex"} {
+		if strings.HasPrefix(text, "grep: "+words) {
 			return errCodeStudioSearchPattern
 		}
 	}

@@ -58,7 +58,8 @@ func codeStudioEnterError(code int) error {
 type codeStudioStreamBackend interface {
 	codeStudioBackend
 	// Stream runs a program in the root of the workspace. It has ended when Stream returns,
-	// also when ctx or an error of Stdout has ended it.
+	// also when ctx or an error of Stdout has ended it. If that is not certain, the error is
+	// a codeStudioStrayError.
 	Stream(ctx context.Context, program codeStudioStream) (code int, err error)
 }
 
@@ -68,6 +69,14 @@ type codeStudioStream struct {
 	// Long is for what can take minutes. An SSH connection has separate places for that, and
 	// a Git command or a save does not have to wait for it.
 	Long bool
+	Tag  codeStudioProcessTag // for an owner who has to find the program again
+}
+
+func (p codeStudioStream) tag() (codeStudioProcessTag, error) {
+	if p.Tag.Nonce != "" {
+		return p.Tag, nil
+	}
+	return newCodeStudioProcessTag(codeStudioProcessDAP) // hidden in the list of ports
 }
 
 var (
@@ -92,20 +101,24 @@ func (b *codeStudioLocalBackend) Stream(ctx context.Context, program codeStudioS
 		return -1, err
 	}
 	defer release()
-	tag, err := newCodeStudioProcessTag(codeStudioProcessDAP) // hidden in the list of ports
+	tag, err := program.tag()
 	if err != nil {
 		return -1, err
 	}
 	process, err := b.StartManaged(ctx, codeStudioProcessSpec{Argv: program.Argv, Tag: tag.String()})
+	if codeStudioMayRun(err) {
+		endCodeStudioStream(b, tag)
+		return -1, codeStudioStrayError{err}
+	}
 	if err != nil {
 		return -1, err
 	}
 	defer process.Close()
 	_ = process.CloseWrite()
-	ended := make(chan struct{})
+	ended, gone := make(chan struct{}), false
 	stop := context.AfterFunc(ctx, func() {
 		defer close(ended)
-		endCodeStudioStream(b, tag)
+		gone = endCodeStudioStream(b, tag)
 		_ = process.Close() // so that a read that still waits returns
 	})
 	complaints := make(chan struct{})
@@ -127,17 +140,25 @@ func (b *codeStudioLocalBackend) Stream(ctx context.Context, program codeStudioS
 		}
 	}
 	if stop() {
-		endCodeStudioStream(b, tag)
+		gone = endCodeStudioStream(b, tag)
 		_ = process.Close()
 	} else {
 		<-ended
 	}
 	<-complaints
-	return -1, errors.Join(ctx.Err(), failed)
+	return -1, codeStudioStreamFailure(gone, ctx.Err(), failed)
+}
+
+func codeStudioStreamFailure(gone bool, causes ...error) error {
+	err := errors.Join(causes...)
+	if !gone {
+		return codeStudioStrayError{err}
+	}
+	return err
 }
 
 func (b *codeStudioSSHBackend) Stream(ctx context.Context, program codeStudioStream) (int, error) {
-	tag, err := newCodeStudioProcessTag(codeStudioProcessDAP)
+	tag, err := program.tag()
 	if err != nil {
 		return -1, err
 	}
@@ -146,15 +167,16 @@ func (b *codeStudioSSHBackend) Stream(ctx context.Context, program codeStudioStr
 	// The library goes on without its reader, and the program would wait forever.
 	stdout, stderr := &codeStudioStreamWriter{to: program.Stdout, failed: cancel}, &codeStudioStreamWriter{to: program.Stderr, failed: func() {}}
 	line := "export " + codeStudioSessionEnv + "=" + tag.String() + "; cd " + shellQuote(b.root) + " && exec " + codeStudioShellJoin(program.Argv)
-	code := -1
-	if program.Long {
-		err = b.pool.withConn(ctx, b.rec.DeviceID, codeStudioSSHRetrySessionOpen, func(c *codeStudioSSHConn) (err error) {
+	code, connected := -1, false
+	err = b.pool.withConn(ctx, b.rec.DeviceID, codeStudioSSHRetrySessionOpen, func(c *codeStudioSSHConn) (err error) {
+		connected = true
+		if program.Long {
 			code, err = c.runLong(ctx, codeStudioSSHCommandLine(line), stdout, stderr)
-			return err
-		})
-	} else {
-		code, err = b.run(ctx, line, nil, stdout, stderr, nil)
-	}
+		} else {
+			code, err = c.run(ctx, codeStudioSSHCommandLine(line), nil, stdout, stderr, nil)
+		}
+		return err
+	})
 	refused := stdout.close()
 	_ = stderr.close()
 	switch {
@@ -162,12 +184,12 @@ func (b *codeStudioSSHBackend) Stream(ctx context.Context, program codeStudioStr
 		return code, nil
 	case refused == nil && err == nil:
 		err = errCodeStudioConnectionLost
-	case errors.As(err, new(*codeStudioRemoteError)):
-		return -1, err // it has not begun
+	case refused == nil && (!connected || !codeStudioMayRun(err)):
+		return -1, err
 	}
 	// An older SSH server does not pass the signal on that ends a session.
-	endCodeStudioStream(b, tag)
-	return -1, errors.Join(refused, err)
+	gone := endCodeStudioStream(b, tag)
+	return -1, codeStudioStreamFailure(gone && !errors.As(err, new(codeStudioStrayError)), refused, err)
 }
 
 // codeStudioStreamWriter reports the first error at once. The end of a session does not wait
@@ -202,9 +224,11 @@ func (w *codeStudioStreamWriter) close() error {
 	return err
 }
 
-// endCodeStudioStream ends what is left of a program whose request is over.
-func endCodeStudioStream(b codeStudioProcessBackend, tag codeStudioProcessTag) {
+// endCodeStudioStream ends what is left of a program whose request is over, and reports
+// whether nothing is left.
+func endCodeStudioStream(b codeStudioProcessBackend, tag codeStudioProcessTag) bool {
 	ctx, cancel := context.WithTimeout(context.Background(), codeStudioEndGroupTimeout+5*time.Second)
 	defer cancel()
-	_, _ = b.EndManaged(ctx, tag.String())
+	left, err := b.EndManaged(ctx, tag.String())
+	return err == nil && left.Count == 0
 }

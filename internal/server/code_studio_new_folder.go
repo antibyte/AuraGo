@@ -107,7 +107,7 @@ func execCodeStudioNewFolder(ctx context.Context, b codeStudioBackend, timeout t
 
 func codeStudioNewFolderOutput(ctx context.Context, b codeStudioBackend, timeout time.Duration, stdin []byte, action, target, mark string, args ...string) (string, error) {
 	argv := append([]string{"sh", "-c", codeStudioNewFolderScript, "aurago-new-folder", action, b.Info().Root, target, mark}, args...)
-	result, err := b.Exec(ctx, argv, "", stdin, timeout)
+	result, err := execCodeStudioOwned(ctx, b, argv, "", stdin, timeout)
 	if err != nil {
 		return "", err
 	}

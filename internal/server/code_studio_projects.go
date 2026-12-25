@@ -69,7 +69,13 @@ func (h codeStudioHandlers) handleProjects(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	// A closed page must not leave the creation in the middle.
-	r = r.WithContext(context.WithoutCancel(r.Context()))
+	ctx, done, err := h.toTheEnd(r)
+	if err != nil {
+		h.writeProjectError(w, r, err)
+		return
+	}
+	defer done()
+	r = r.WithContext(ctx)
 	template, files, err := templates.Create(body.Template, body.Name)
 	switch {
 	case errors.Is(err, templates.ErrUnknown):

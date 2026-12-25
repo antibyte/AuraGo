@@ -113,6 +113,9 @@ func (b *codeStudioLocalBackend) dialTunnel(ctx context.Context, port int, socke
 	argv := append([]string{"python3", "-I", "-S", "-c", codeStudioTunnelScript, cmp.Or(socket, strconv.Itoa(port))}, hosts...)
 	process, err := b.StartManaged(ctx, codeStudioProcessSpec{Argv: argv, Tag: tag.String()})
 	if err != nil {
+		if codeStudioMayRun(err) {
+			go endCodeStudioStream(b, tag)
+		}
 		var refused *codeStudioRemoteError
 		if errors.As(err, &refused) && refused.Code == codeStudioCodeCommandNotFound {
 			return nil, codeStudioTunnelUnavailable("Ports need python3 in the image of the workspace.", err)

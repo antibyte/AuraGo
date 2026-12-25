@@ -107,9 +107,9 @@ func (h codeStudioHandlers) runGitOperation(w http.ResponseWriter, r *http.Reque
 		h.writeGitError(w, r, err)
 		return
 	}
-	ctx, done, err := h.server.beginDesktopOperation(withCodeStudioWork(context.WithoutCancel(r.Context())), desktopWrite)
+	ctx, done, err := h.toTheEnd(r)
 	if err != nil {
-		writeCodeStudioOpError(w, h.server.codeStudioAccessOf(r, o.b.Info().ID).interruption())
+		writeCodeStudioOpError(w, err)
 		return
 	}
 	defer done()

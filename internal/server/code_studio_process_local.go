@@ -129,6 +129,9 @@ func (b *codeStudioLocalBackend) StartProcess(ctx context.Context, argv []string
 	}
 	process, err := b.StartManaged(ctx, codeStudioProcessSpec{Argv: argv, Cwd: vcwd, Tag: tag.String()})
 	if err != nil {
+		if codeStudioMayRun(err) {
+			go endCodeStudioStream(b, tag)
+		}
 		return nil, err
 	}
 	return &codeStudioLocalProcess{codeStudioManaged: process, end: func() error {

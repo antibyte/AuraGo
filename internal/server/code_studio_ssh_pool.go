@@ -498,6 +498,7 @@ func (h *codeStudioHandlers) codeStudioBackendByID(ctx context.Context, id strin
 	if err := h.server.codeStudioOn(); err != nil { // the container checks it itself
 		return nil, err
 	}
+	codeStudioRequestOf(ctx).reach(true)
 	store, err := h.workspaceStore(ctx)
 	if err != nil {
 		return nil, codeStudioUnavailableError{err}

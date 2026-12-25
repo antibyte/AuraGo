@@ -26,11 +26,11 @@ import (
 )
 
 func registerCodeStudioWorkspaceRoutes(mux *http.ServeMux, h codeStudioHandlers) {
-	mux.HandleFunc("/api/code-studio/workspaces", h.handleWorkspaces)
-	mux.HandleFunc("/api/code-studio/workspaces/", h.handleWorkspaceItem)
-	mux.HandleFunc("/api/code-studio/remote/devices", h.handleRemoteDevices)
-	mux.HandleFunc("/api/code-studio/remote/browse", h.handleRemoteBrowse)
-	mux.HandleFunc("/api/code-studio/remote/trust", h.handleRemoteTrust)
+	mux.HandleFunc("/api/code-studio/workspaces", codeStudioRoute(h.handleWorkspaces))
+	mux.HandleFunc("/api/code-studio/workspaces/", codeStudioRoute(h.handleWorkspaceItem))
+	mux.HandleFunc("/api/code-studio/remote/devices", codeStudioRoute(h.handleRemoteDevices))
+	mux.HandleFunc("/api/code-studio/remote/browse", codeStudioRoute(h.handleRemoteBrowse))
+	mux.HandleFunc("/api/code-studio/remote/trust", codeStudioRoute(h.handleRemoteTrust))
 }
 
 func (h codeStudioHandlers) auditCodeStudioRemote(r *http.Request, action, deviceID string, details map[string]interface{}) {
@@ -243,6 +243,7 @@ func (h codeStudioHandlers) deleteWorkspace(w http.ResponseWriter, r *http.Reque
 	if n, err := store.CountDevice(r.Context(), rec.DeviceID); err == nil && n == 0 {
 		h.remoteState().pool.release(rec.DeviceID)
 	}
+	h.server.codeStudioCopies.forgetWorkspace(r.Context(), store, id)
 	h.purgeCodeStudioHistory(r.Context(), id)
 	writeJSON(w, map[string]interface{}{"status": "ok", "id": id})
 }

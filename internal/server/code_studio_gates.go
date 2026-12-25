@@ -20,7 +20,11 @@ func (h codeStudioHandlers) permit(w http.ResponseWriter, r *http.Request, metho
 	if !requireDesktopOperation(h.server, w, r, scope, op) || !requireCodeStudioMethod(w, r, method) {
 		return false
 	}
-	return op == desktopStop || h.requireCodeStudioOn(w)
+	if op != desktopStop && !h.requireCodeStudioOn(w) {
+		return false
+	}
+	h.server.admitCodeStudioRequest(r, op)
+	return true
 }
 
 func (h codeStudioHandlers) requireCodeStudioOn(w http.ResponseWriter) bool {

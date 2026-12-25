@@ -382,7 +382,7 @@ func TestCodeStudioDesktopAppProject(t *testing.T) {
 	before = p.tree(t)
 	p.mu.Lock()
 	p.after = func(argv []string) {
-		if len(argv) > 6 && argv[4] == "create" {
+		if slices.Contains(argv, "create") {
 			p.write(t, "Apps/second/manifest.json", "{")
 		}
 	}

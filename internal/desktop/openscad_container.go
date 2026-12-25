@@ -72,6 +72,7 @@ type OpenSCADContainerService struct {
 	cfg           Config
 	logger        *slog.Logger
 	docker        CodeContainerDocker
+	ends          *ContainerEnds // what earlier services have let go of
 	mu            sync.RWMutex
 	renderMu      sync.Mutex
 	state         ContainerState
@@ -147,6 +148,7 @@ func NewOpenSCADContainerService(cfg Config, logger *slog.Logger) *OpenSCADConta
 		cfg:           cfg,
 		logger:        logger,
 		docker:        missingCodeContainerDocker{},
+		ends:          new(ContainerEnds),
 		state:         StateStopped,
 		autoStopAfter: defaultOpenSCADAutoStop,
 	}
@@ -173,6 +175,9 @@ func (s *OpenSCADContainerService) EnsureStarted(ctx context.Context) error {
 func (s *OpenSCADContainerService) ensureStarted(ctx context.Context, keepRunning bool) error {
 	if !s.cfg.OpenSCAD.Enabled {
 		return fmt.Errorf("openscad is disabled")
+	}
+	if err := s.ends.wait(ctx, s.place()); err != nil {
+		return fmt.Errorf("wait for the earlier openscad container: %w", err)
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -480,7 +485,31 @@ func (s *OpenSCADContainerService) Stop(ctx context.Context) error {
 	return nil
 }
 
+func (s *OpenSCADContainerService) State() ContainerState {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.state
+}
+
+func (s *OpenSCADContainerService) place() string {
+	return containerPlace(s.cfg.DockerHost, openSCADContainerName)
+}
+
+// letGo stops the container in the background, see ContainerEnds.
+func (s *OpenSCADContainerService) letGo() {
+	s.ends.begin(s.place(), func() {
+		ctx, cancel := context.WithTimeout(context.Background(), codeContainerStopTime)
+		defer cancel()
+		if err := s.Stop(ctx); err != nil && s.State() != StateStopped {
+			s.logger.Warn("openscad could not end its container", "error", err)
+		}
+	})
+}
+
 func (s *OpenSCADContainerService) Remove(ctx context.Context, deleteData bool) error {
+	if err := s.ends.wait(ctx, s.place()); err != nil {
+		return fmt.Errorf("wait for the earlier openscad container: %w", err)
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.stopTimer != nil {

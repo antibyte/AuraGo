@@ -116,7 +116,7 @@ func (h codeStudioHandlers) handleFileList(w http.ResponseWriter, r *http.Reques
 			writeCodeStudioOpError(w, err)
 			return
 		}
-		failure := codeStudioAnswerTo(err)
+		failure := codeStudioCause(w, codeStudioAnswerTo(err))
 		logCodeStudioError(failure)
 		last.Complete, last.Reason, last.Error, last.Code = false, codeStudioListFailed, failure.Message, failure.Code
 	}

@@ -164,7 +164,8 @@ func (s *Server) beginDesktopOperation(parent context.Context, op desktopOperati
 			return publishDesktopResult(grantContext, commit)
 		})
 	}
-	r.runs[id] = cancel
+	request := codeStudioRequestOf(parent)
+	r.runs[id] = func() { request.end(); cancel() }
 	r.mu.Unlock()
 	context.AfterFunc(ctx, func() { r.mu.Lock(); delete(r.runs, id); r.mu.Unlock() })
 	return ctx, cancel, nil

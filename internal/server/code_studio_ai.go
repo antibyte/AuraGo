@@ -100,6 +100,7 @@ func (h codeStudioHandlers) serveAI(w http.ResponseWriter, r *http.Request, task
 	if !h.permit(w, r, http.MethodPost, desktopScopeWrite, op) {
 		return
 	}
+	codeStudioRequestOf(r.Context()).changesNothing()
 	w.Header().Set("Cache-Control", "no-store")
 	answer, err := h.runAI(w, r, task, body, work)
 	switch {

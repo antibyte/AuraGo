@@ -317,7 +317,7 @@ func codeStudioUndoCode(err error) string {
 		return "skipped"
 	case errors.Is(err, context.DeadlineExceeded):
 		return "timeout"
-	case errors.Is(err, fs.ErrPermission), strings.Contains(err.Error(), "permission denied"):
+	case errors.Is(err, fs.ErrPermission), strings.Contains(codeStudioWithoutNames(err.Error()), "permission denied"):
 		return "permission_denied"
 	}
 	return "write_failed"

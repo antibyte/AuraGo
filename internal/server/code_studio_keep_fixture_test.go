@@ -68,6 +68,15 @@ type codeStudioKeepBench struct {
 	used func() int
 }
 
+// route adds a handler in the way of registerCodeStudioRoutes.
+func (b *codeStudioKeepBench) route(path string, handler http.HandlerFunc) {
+	if path == "files/list" || path == "download" {
+		b.mux.HandleFunc("/api/code-studio/"+path, codeStudioLongReading(handler))
+		return
+	}
+	b.mux.HandleFunc("/api/code-studio/"+path, codeStudioRoute(handler))
+}
+
 func newCodeStudioKeepBench(t *testing.T, overSSH bool) *codeStudioKeepBench {
 	t.Helper()
 	if runtime.GOOS == "windows" {
@@ -130,7 +139,7 @@ func newCodeStudioKeepBench(t *testing.T, overSSH bool) *codeStudioKeepBench {
 	for path, handler := range map[string]http.HandlerFunc{"file": b.handlers.handleFile, "files": b.handlers.handleFiles, "files/list": b.handlers.handleFileList,
 		"file/copy": b.handlers.handleFileCopy, "download": b.handlers.handleDownload, "git/discard": b.handlers.handleGitDiscard, "git/resolve": b.handlers.handleGitResolve,
 		"history": b.handlers.handleHistory, "history/{id}": b.handlers.handleHistoryVersion, "history/restore": b.handlers.handleHistoryRestore} {
-		b.mux.HandleFunc("/api/code-studio/"+path, handler)
+		b.route(path, handler)
 	}
 	return b
 }

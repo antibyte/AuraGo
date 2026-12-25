@@ -21,6 +21,14 @@ type codeStudioLocalBackend struct {
 var _ codeStudioBackend = (*codeStudioLocalBackend)(nil)
 
 func (h *codeStudioHandlers) backendFor(r *http.Request) (codeStudioBackend, error) {
+	b, err := h.resolveBackend(r)
+	if err == nil {
+		h.clearCodeStudioCopies(r.Context(), b)
+	}
+	return b, err
+}
+
+func (h *codeStudioHandlers) resolveBackend(r *http.Request) (codeStudioBackend, error) {
 	id, err := codeStudioWorkspaceID(r)
 	if err != nil {
 		return nil, err
@@ -35,6 +43,7 @@ func (h *codeStudioHandlers) backendFor(r *http.Request) (codeStudioBackend, err
 }
 
 func (h *codeStudioHandlers) localBackend(ctx context.Context, get func(*desktop.CodeContainerService, context.Context) (string, error)) (codeStudioBackend, error) {
+	codeStudioRequestOf(ctx).reach(false)
 	container, containerID, err := h.codeContainer(ctx, get)
 	if err != nil {
 		coded := codeStudioContainerError(err)

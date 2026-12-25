@@ -204,7 +204,9 @@ func TestCodeStudioLongReadingEndsInAWrite(t *testing.T) {
 			t.Fatal(err)
 		}
 		l := newLongReadingTest(t, b)
-		l.configure(func(cfg *config.Config) { cfg.VirtualDesktop.ReadOnly, cfg.Docker.ReadOnly = true, b.one != codeStudioLocalWorkspaceID })
+		l.configure(func(cfg *config.Config) {
+			cfg.VirtualDesktop.ReadOnly, cfg.Docker.ReadOnly = true, b.one != codeStudioLocalWorkspaceID
+		})
 		reader, meta, err := l.TokenManager.Create("reader", []string{desktopScopeRead}, nil)
 		if err != nil {
 			t.Fatal(err)

@@ -136,9 +136,9 @@ func (h codeStudioHandlers) handleGitSync(w http.ResponseWriter, r *http.Request
 
 // finishGitPull takes over the commit that a pull has fetched. The request may end from here on.
 func (h codeStudioHandlers) finishGitPull(w http.ResponseWriter, r *http.Request, b codeStudioBackend, req codeStudioGitSyncRequest, commit string) {
-	ctx, done, err := h.server.beginDesktopOperation(withCodeStudioWork(context.WithoutCancel(r.Context())), desktopWrite)
+	ctx, done, err := h.toTheEnd(r)
 	if err != nil {
-		writeCodeStudioOpError(w, h.server.codeStudioAccessOf(r, b.Info().ID).interruption())
+		writeCodeStudioOpError(w, err)
 		return
 	}
 	defer done()
