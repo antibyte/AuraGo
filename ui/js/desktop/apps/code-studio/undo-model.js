@@ -50,14 +50,27 @@
     // "kept" and "not_kept" of an answer in a form that is always complete. Several answers count as one.
     function readKept(...answers) {
         const kept = [];
-        const lost = { count: 0, paths: [] };
+        const lost = { count: 0, paths: [], reasons: {} };
         answers.forEach(answer => {
             if (!answer) return;
             (Array.isArray(answer.kept) ? answer.kept : []).forEach(item => { if (item && item.id && item.path) kept.push({ path: item.path, id: item.id, sha: item.sha || '' }); });
             lost.count += Number(answer.not_kept && answer.not_kept.count) || 0;
             lost.paths.push(...(answer.not_kept && Array.isArray(answer.not_kept.paths) ? answer.not_kept.paths : []));
+            Object.assign(lost.reasons, answer.not_kept && answer.not_kept.reasons);
         });
         return { kept, lost };
+    }
+
+    // Why something is not in the local history, as the server names it. First what the user can change, then what is worth
+    // knowing about a file, and last what everybody expects.
+    const REASONS = ['full', 'off', 'unavailable', 'unreadable', 'limit', 'secret', 'large', 'repository', 'special', 'link', 'binary'];
+
+    // The reason that is worth a sentence: { reason, path, all }. path is a file it is true for, all says that it is the only
+    // one there is. reason is '' when the server gave none that is known.
+    function mainReason({ paths, reasons, count }) {
+        const known = paths.filter(path => REASONS.includes(reasons[path]));
+        const reason = REASONS.find(name => known.some(path => reasons[path] === name)) || '';
+        return { reason, path: known.find(path => reasons[path] === reason) || paths[0] || '', all: !!reason && known.length === count && known.every(path => reasons[path] === reason) };
     }
 
     // Brings the files back, a few at a time. restore(item) writes one and throws the error of the server.
@@ -85,5 +98,5 @@
         return result;
     }
 
-    return { MAX_FILES, isSecretPath, canComeBack, outlook, readKept, bringBack };
+    return { MAX_FILES, isSecretPath, canComeBack, outlook, readKept, REASONS, mainReason, bringBack };
 });
