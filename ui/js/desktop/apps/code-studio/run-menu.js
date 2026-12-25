@@ -193,6 +193,7 @@
             setAttribute(button, 'aria-label', action.label);
             setAttribute(button, 'aria-disabled', action.disabled ? 'true' : null);
         });
+        setAttribute(row, 'data-buttons', (item.side || []).length || null);
         return undefined;
     }
 

@@ -47,8 +47,8 @@
 .cs-run-port { flex: none; color: var(--cs-success); font: 500 11.5px/1.5 var(--cs-mono-font); }
 /* The buttons of a row come while it is in use, and its command then ends before them. Without one the commands stand in one column. */
 .cs-run-side { position: absolute; top: 1px; right: 1px; bottom: 1px; display: flex; align-items: center; gap: 1px; padding: 0 4px; border-radius: var(--cs-radius-small); }
-.cs-run-row:is(:hover, :focus-within):has(> .cs-run-side:not(:empty)) > .cs-run-pick { padding-right: 34px; }
-.cs-run-row:is(:hover, :focus-within):has(> .cs-run-side > :nth-child(2)) > .cs-run-pick { padding-right: 60px; }
+.cs-run-row[data-buttons]:is(:hover, :focus-within) > .cs-run-pick { padding-right: 34px; }
+.cs-run-row:not([data-buttons="1"])[data-buttons]:is(:hover, :focus-within) > .cs-run-pick { padding-right: 60px; }
 .cs-run-row:not(:hover, :focus-within) > .cs-run-side { opacity: 0; pointer-events: none; }
 .cs-run-side:has(> [data-key="stop"]) { position: static; padding-left: 0; }
 .cs-run-row:has(> .cs-run-side > [data-key="stop"]) > .cs-run-pick.cs-run-pick { padding-right: 10px; }

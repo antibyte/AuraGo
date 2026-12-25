@@ -303,8 +303,9 @@ func TestCodeStudioMissingCommandBrowser(t *testing.T) {
 	}`)
 	d.started("anyway", "go run .", "make seed", "npm run dev")
 	d.step("the same entry does not ask again", `async()=>{
+		const first=csRunScreen().screen.run.id; // it leaves the list as soon as the next one is there
 		await kit.start('npm run dev');
-		await lab.wait('a second run',()=>csInner('studioRuns')().filter(run=>run.command==='npm run dev').length===2||kit.bar());
+		await lab.wait('a second run',()=>csInner('studioRuns')().some(run=>run.command==='npm run dev'&&run.id!==first)||kit.bar());
 		return {ok:!kit.bar(),bar:kit.flat(kit.bar())};
 	}`)
 	d.started("remembered", "go run .", "make seed", "npm run dev", "npm run dev")
