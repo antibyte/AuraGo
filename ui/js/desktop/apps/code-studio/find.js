@@ -14,7 +14,7 @@
         const tab = activeTab();
         if (tab && tab.diff) return diffFindTarget(tab.diff);
         const part = isSourceTab(tab) && tabView(tab) && viewPageOf(tab); // The first part of a file that is too long.
-        const view = part ? part.editor || null : isSourceTab(tab) ? focusedEditorView(tab) : null;
+        const view = part ? part.editor || null : isSourceTab(tab) ? focusedEditorView(tab) : tab && tab.textView || null; // the output of a run
         if (!view) return null;
         if (view.state && state.cmModule) {
             return {

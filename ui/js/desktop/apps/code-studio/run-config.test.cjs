@@ -41,6 +41,12 @@ test('a broken file says where, and is never written', () => {
     const { entries, problems, config } = plain(C.parseRunConfig(broken));
     assert.deepEqual([entries, problems, config], [[], [{ kind: 'syntax', line: 5 }], null]);
     assert.equal(C.parseRunConfig('{\n"entries": [\n').problems[0].line, 2);
+    const line = text => C.parseRunConfig(text).problems[0].line;
+    assert.deepEqual([
+        line('{\n"entries": [\n{ "command": "x" },\n]\n}'), line('{\n// ours\n"entries": [] }'), line('{ "entries": [\n\n oops ] }'), line('{"entries":[]}\n}'), line('{\n"a": "never closed\n}'), line("{\n'entries': [] }"),
+        line('{ "entries": [] }\n\nx'), line('\n\n{')
+    ], [4, 2, 3, 2, 2, 2, 3, 3], 'also for what the browser does not say');
+    assert.equal(line('['.repeat(200000)), 0, 'nobody writes that');
     for (const text of ['[]', '5', 'null', '{"entries":{}}']) assert.equal(C.parseRunConfig(text).config, null, text);
     const newer = plain(C.parseRunConfig('{"version":2,"entries":[{"id":"a","command":"x"}]}'));
     assert.deepEqual([newer.entries.length, newer.problems, newer.config], [1, [{ kind: 'version' }], null], 'usable, but nobody here knows how to write it');

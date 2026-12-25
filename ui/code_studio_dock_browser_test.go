@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"net/http"
 	"strings"
 	"testing"
 
@@ -83,6 +84,7 @@ const codeStudioDockLab = `()=>{
 type codeStudioDockTest struct {
 	page *rod.Page
 	runs *csRunsFixture
+	dirs func(paths ...string) // folders the workspace has as well
 	step func(name, js string)
 	key  func(keys ...input.Key)
 }
@@ -90,7 +92,12 @@ type codeStudioDockTest struct {
 // newCodeStudioDock opens the studio with the shell above.
 func newCodeStudioDock(t *testing.T) codeStudioDockTest {
 	t.Helper()
-	page, backend := newCodeStudioBrowser(t)
+	return newCodeStudioDockOver(t, func(next http.Handler) http.Handler { return next })
+}
+
+func newCodeStudioDockOver(t *testing.T, over func(http.Handler) http.Handler) codeStudioDockTest {
+	t.Helper()
+	page, backend := newCodeStudioBrowserOver(t, over)
 	backend.mu.Lock()
 	backend.files["/workspace/src/util/long.py"] = strings.Repeat("print('line')\n", 60)
 	backend.mu.Unlock()
@@ -121,7 +128,14 @@ func newCodeStudioDock(t *testing.T) codeStudioDockTest {
 		await csWait(()=>csState()?.booted&&csState().terminalSessions[0]?.ready,20000);
 		return {ok:dockShells.length===1};
 	}`)
-	return codeStudioDockTest{page: page, runs: backend.runs, step: step, key: key}
+	dirs := func(paths ...string) {
+		backend.mu.Lock()
+		defer backend.mu.Unlock()
+		for _, path := range paths {
+			backend.dirs[path] = true
+		}
+	}
+	return codeStudioDockTest{page: page, runs: backend.runs, dirs: dirs, step: step, key: key}
 }
 
 func (d codeStudioDockTest) pointAt(text string) {
