@@ -14,6 +14,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"golang.org/x/sync/semaphore"
 )
 
 const (
@@ -42,9 +44,14 @@ type CodeContainerService struct {
 	logger          *slog.Logger
 	docker          CodeContainerDocker
 	mu              sync.RWMutex
-	lifecycle       codeContainerLock
+	lifecycle       *semaphore.Weighted // see enter
+	ends            *ContainerEnds      // what earlier services have let go of
+	inCharge        context.Context     // ends when this service lets go of its container
+	leave           context.CancelFunc
+	fresh           string        // the container that the holder of the lifecycle has just created, see letGo
 	creating        chan struct{} // held by who may create the container, taken before lifecycle
 	patience        time.Duration // of a request that waits for either of them
+	asked           atomic.Bool   // somebody has asked for the container through this service
 	watched         atomic.Int32  // Update and Start under way, which tell their phases themselves
 	readOnly        atomic.Bool   // of the desktop, changes while the service lives
 	prepared        bool          // prepareWorkspaceLocked has run since the container started
@@ -160,23 +167,21 @@ func NewCodeContainerService(cfg Config, logger *slog.Logger) *CodeContainerServ
 		cfg:           cfg,
 		logger:        logger,
 		docker:        missingCodeContainerDocker{},
-		lifecycle:     newCodeContainerLock(),
+		lifecycle:     semaphore.NewWeighted(codeContainerReaders),
+		ends:          new(ContainerEnds),
 		creating:      make(chan struct{}, 1),
 		patience:      codeContainerPatience,
 		state:         StateStopped,
 		autoStopAfter: defaultCodeContainerStopAfter,
 	}
+	s.inCharge, s.leave = context.WithCancel(context.Background())
 	s.readOnly.Store(cfg.ReadOnly)
 	return s
 }
 
-// SetDockerClient installs the concrete Docker backend used by lazy startup.
+// SetDockerClient installs the concrete Docker backend used by lazy startup. Call it before
+// the service is used.
 func (s *CodeContainerService) SetDockerClient(docker CodeContainerDocker) {
-	unlock, err := s.lifecycle.change(context.Background(), 0)
-	if err != nil {
-		return
-	}
-	defer unlock()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.containerID = ""
@@ -193,7 +198,7 @@ func (s *CodeContainerService) EnsureStarted(ctx context.Context) error {
 }
 
 // createCodeStudioContainerLocked also returns the ID of a container that did not start.
-func (s *CodeContainerService) createCodeStudioContainerLocked(ctx context.Context, image string) (string, error) {
+func (s *CodeContainerService) createCodeStudioContainerLocked(ctx context.Context, cfg CodeStudioConfig, image string) (string, error) {
 	folder := s.cfg.WorkspaceDir
 	if strings.TrimSpace(folder) == "" {
 		return "", fmt.Errorf("desktop workspace directory is required")
@@ -201,20 +206,24 @@ func (s *CodeContainerService) createCodeStudioContainerLocked(ctx context.Conte
 	if err := os.MkdirAll(folder, 0o700); err != nil {
 		return "", fmt.Errorf("create code studio workspace: %w", err)
 	}
+	env := s.newContainerEnv(ctx, image)
+	if s.HasLetGo() {
+		return "", errCodeContainerLetGo
+	}
 	createdID, err := s.docker.CreateContainer(ctx, CodeDockerCreateRequest{
 		Name:        codeContainerName,
 		Image:       image,
-		Env:         s.newContainerEnv(ctx, image),
+		Env:         env,
 		Ports:       map[string]string{},
 		Volumes:     []string{folder + ":" + codeWorkspaceInContainer},
 		Cmd:         []string{"sleep", "infinity"},
 		Restart:     "no",
-		NetworkMode: codeStudioContainerNetworkMode(s.cfg.CodeStudio.AllowNetwork),
+		NetworkMode: codeStudioContainerNetworkMode(cfg.AllowNetwork),
 		User:        "developer",
 		SecurityOpt: []string{"no-new-privileges:true"},
 		CapDrop:     []string{"ALL"},
 		CapAdd:      []string{"CHOWN", "FOWNER"},
-		Resources:   codeStudioResourcesPtr(s.cfg.CodeStudio),
+		Resources:   codeStudioResourcesPtr(cfg),
 	})
 	if err != nil {
 		return "", fmt.Errorf("create code studio container: %w", err)
@@ -222,11 +231,12 @@ func (s *CodeContainerService) createCodeStudioContainerLocked(ctx context.Conte
 	if createdID == "" {
 		createdID = codeContainerName
 	}
+	s.fresh = createdID
 	return createdID, s.startAndWaitLocked(ctx, createdID)
 }
 
-func (s *CodeContainerService) defaultContainerRuntimeMissingLocked(ctx context.Context, containerID string) (bool, error) {
-	if !strings.EqualFold(codeStudioImage(s.cfg.CodeStudio), defaultCodeContainerImage) {
+func (s *CodeContainerService) defaultContainerRuntimeMissingLocked(ctx context.Context, cfg CodeStudioConfig, containerID string) (bool, error) {
+	if !strings.EqualFold(codeStudioImage(cfg), defaultCodeContainerImage) {
 		return false, nil
 	}
 	return s.containerRuntimeMissingLocked(ctx, containerID)
@@ -389,7 +399,7 @@ func defaultCodeStudioWorkspaceFiles() map[string]string {
 }
 
 func (s *CodeContainerService) Stop(ctx context.Context) error {
-	unlock, err := s.lifecycle.change(ctx, 0)
+	unlock, err := s.change(ctx, 0)
 	if err != nil {
 		return err
 	}
@@ -410,7 +420,7 @@ func (s *CodeContainerService) State() ContainerState {
 }
 
 func (s *CodeContainerService) ContainerID(ctx context.Context) (string, error) {
-	unlock, err := s.lifecycle.read(ctx, s.patience)
+	unlock, err := s.read(ctx, s.patience)
 	if err != nil {
 		return "", err
 	}
@@ -432,15 +442,17 @@ func (s *CodeContainerService) ContainerID(ctx context.Context) (string, error) 
 }
 
 // Status returns cached service state plus best-effort Docker state. It waits a while for a
-// start in progress, but not for Update and Start, whose progress it accompanies.
+// start in progress, but not for Update and Start, whose progress it accompanies, and not
+// for a container that ends because the settings have changed.
 func (s *CodeContainerService) Status(ctx context.Context) CodeContainerStatus {
-	unlock, free := s.lifecycle.tryRead()
-	if !free && s.watched.Load() == 0 {
+	unlock, free := s.tryRead()
+	if !free && s.watched.Load() == 0 && !s.isEnding() {
 		var err error
-		unlock, err = s.lifecycle.read(ctx, s.patience)
+		unlock, err = s.read(ctx, s.patience)
 		free = err == nil
 	}
-	status := s.knownStatus()
+	settings := s.settings()
+	status := s.knownStatus(settings)
 	if !free {
 		status.ContainerID, status.Running, status.State = "", false, StateStarting.String()
 		status.StartNeeded = CodeContainerBusy
@@ -476,27 +488,27 @@ func (s *CodeContainerService) Status(ctx context.Context) CodeContainerStatus {
 		}
 		status.Network = codeStudioReportedNetwork(inspect.NetworkMode)
 		status.ContainerImageID = inspect.ImageID
-		status.StartNeeded = s.startNeeded(status.ContainerID, inspect)
+		status.StartNeeded = s.startNeeded(settings, status.ContainerID, inspect)
 	}
 	return status
 }
 
-func (s *CodeContainerService) knownStatus() CodeContainerStatus {
+func (s *CodeContainerService) knownStatus(cfg CodeStudioConfig) CodeContainerStatus {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	return CodeContainerStatus{
-		Enabled:                s.cfg.CodeStudio.Enabled,
+		Enabled:                cfg.Enabled,
 		ContainerID:            s.containerID,
 		State:                  s.state.String(),
 		Running:                s.state == StateRunning,
-		Image:                  codeStudioImage(s.cfg.CodeStudio),
+		Image:                  codeStudioImage(cfg),
 		WorkspaceHostPath:      s.cfg.WorkspaceDir,
 		WorkspaceContainerPath: codeWorkspaceInContainer,
-		AutoStopMinutes:        s.cfg.CodeStudio.AutoStopMinutes,
+		AutoStopMinutes:        cfg.AutoStopMinutes,
 		LastActivity:           s.lastActivity,
 		ActiveTerminalSessions: s.activeSessions,
-		Resources:              codeStudioResources(s.cfg.CodeStudio),
-		Network:                codeStudioStatusNetwork(s.cfg.CodeStudio.AllowNetwork),
+		Resources:              codeStudioResources(cfg),
+		Network:                codeStudioStatusNetwork(cfg.AllowNetwork),
 		ReadOnly:               s.readOnly.Load(),
 	}
 }
@@ -604,12 +616,12 @@ func (s *CodeContainerService) resetAutoStopTimerLocked() {
 		return
 	}
 	s.stopTimer = time.AfterFunc(timeout, func() {
-		unlock, err := s.lifecycle.change(context.Background(), 0)
+		unlock, err := s.change(context.Background(), 0)
 		if err != nil {
-			return
+			return // the settings have changed, and letGo ends the container
 		}
 		defer unlock()
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), codeContainerStopTime)
 		defer cancel()
 		if err := s.stopContainerLocked(ctx, generation); err != nil {
 			s.logger.Warn("code studio auto-stop failed", "error", err)

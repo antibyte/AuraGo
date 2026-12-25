@@ -47,20 +47,33 @@ func withoutPhases(string) {}
 // starts the container that is there and changes nothing else. If that is not enough, the
 // error is a CodeContainerNotReadyError.
 func (s *CodeContainerService) OpenContainer(ctx context.Context) (string, error) {
-	return s.acquireContainer(ctx, codeContainerOpen, s.patience, withoutPhases)
+	return s.containerForRequest(ctx, codeContainerOpen)
 }
 
 // EnsureContainer also creates the container when there is none, and prepares the workspace
 // for writing. The ID is the one verified by this acquisition; callers must not rediscover a
 // possibly different container before executing their operation.
 func (s *CodeContainerService) EnsureContainer(ctx context.Context) (string, error) {
-	return s.acquireContainer(ctx, codeContainerCreate, s.patience, withoutPhases)
+	return s.containerForRequest(ctx, codeContainerCreate)
+}
+
+// containerForRequest says busy when the settings change meanwhile: the next request gets
+// the container of the next service.
+func (s *CodeContainerService) containerForRequest(ctx context.Context, grant codeContainerGrant) (string, error) {
+	work, done := s.whileInCharge(ctx)
+	defer done()
+	id, err := s.acquireContainer(work, grant, s.patience, withoutPhases)
+	if s.HasLetGo() {
+		return "", codeContainerWaited(ctx)
+	}
+	return id, err
 }
 
 // Start is EnsureContainer for a job that somebody watches: phase hears about each step, and
 // Status does not wait for it. With replace, which is the word of the user, a container that
-// does not fit the settings is replaced; one that fits stays. The error is a
-// CodeContainerNotReadyError or a CodeContainerUpdateError.
+// does not fit the settings is replaced; one that fits stays. Settings that do not allow the
+// container any more cancel it at every point; others are for the next container. The error
+// is a CodeContainerNotReadyError or a CodeContainerUpdateError.
 func (s *CodeContainerService) Start(ctx context.Context, replace bool, phase func(string)) (string, error) {
 	grant := codeContainerCreate
 	if replace {
@@ -68,7 +81,12 @@ func (s *CodeContainerService) Start(ctx context.Context, replace bool, phase fu
 	}
 	s.watched.Add(1)
 	defer s.watched.Add(-1)
+	ctx, done := s.whileInCharge(ctx)
+	defer done()
 	_, err := s.acquireContainer(ctx, grant, 0, phase)
+	if s.HasLetGo() {
+		return codeUpdateLetGo("start_canceled", err)
+	}
 	if err == nil {
 		return CodeWorkspaceStarted, nil
 	}
@@ -86,13 +104,11 @@ func (s *CodeContainerService) Start(ctx context.Context, replace bool, phase fu
 }
 
 func (s *CodeContainerService) acquireContainer(ctx context.Context, grant codeContainerGrant, patience time.Duration, phase func(string)) (string, error) {
-	s.mu.RLock()
-	enabled := s.cfg.CodeStudio.Enabled
-	s.mu.RUnlock()
-	if !enabled {
+	cfg := s.settings()
+	if !cfg.Enabled {
 		return "", fmt.Errorf("code studio is disabled")
 	}
-	unlock, err := s.lifecycle.read(ctx, patience)
+	unlock, err := s.read(ctx, patience)
 	if err != nil {
 		return "", err
 	}
@@ -115,7 +131,7 @@ func (s *CodeContainerService) acquireContainer(ctx context.Context, grant codeC
 		}
 	}
 	for loaded := ""; ; {
-		id, image, err := s.openContainer(ctx, grant, patience, loaded, phase)
+		id, image, err := s.openContainer(ctx, cfg, grant, patience, loaded, phase)
 		if image == "" {
 			return id, err
 		}
@@ -142,8 +158,8 @@ func (s *CodeContainerService) loadImage(ctx context.Context, image string) erro
 
 // openContainer returns the ID of the running container, or the name of the image that it
 // needs on the host to go on. loaded is the one that the caller has loaded.
-func (s *CodeContainerService) openContainer(ctx context.Context, grant codeContainerGrant, patience time.Duration, loaded string, phase func(string)) (id, image string, err error) {
-	unlock, err := s.lifecycle.change(ctx, patience)
+func (s *CodeContainerService) openContainer(ctx context.Context, cfg CodeStudioConfig, grant codeContainerGrant, patience time.Duration, loaded string, phase func(string)) (id, image string, err error) {
+	unlock, err := s.change(ctx, patience)
 	if err != nil {
 		return "", "", err
 	}
@@ -154,7 +170,7 @@ func (s *CodeContainerService) openContainer(ctx context.Context, grant codeCont
 	}
 	if id == "" {
 		s.setState(StateStarting)
-		id, image, err = s.startContainerLocked(ctx, grant, loaded, phase)
+		id, image, err = s.startContainerLocked(ctx, cfg, grant, loaded, phase)
 		var notReady *CodeContainerNotReadyError
 		switch {
 		case id != "" && err == nil:
@@ -174,12 +190,12 @@ func (s *CodeContainerService) openContainer(ctx context.Context, grant codeCont
 }
 
 // startContainerLocked does what grant allows; its results are those of openContainer.
-func (s *CodeContainerService) startContainerLocked(ctx context.Context, grant codeContainerGrant, loaded string, phase func(string)) (id, image string, err error) {
+func (s *CodeContainerService) startContainerLocked(ctx context.Context, cfg CodeStudioConfig, grant codeContainerGrant, loaded string, phase func(string)) (id, image string, err error) {
 	id, found, err := s.findContainerLocked(ctx)
 	if err != nil {
 		return "", "", &CodeContainerUpdateError{Code: "container_inspect_failed", Left: CodeWorkspaceUnchanged, Err: err}
 	}
-	switch need := s.startNeeded(id, found); {
+	switch need := s.startNeeded(cfg, id, found); {
 	case need == "":
 		return id, "", nil
 	case need == CodeContainerStopped:
@@ -189,9 +205,9 @@ func (s *CodeContainerService) startContainerLocked(ctx context.Context, grant c
 		}
 		return id, "", nil
 	case need == CodeContainerMissing && grant >= codeContainerCreate:
-		return s.createFirstContainerLocked(ctx, loaded, phase)
+		return s.createFirstContainerLocked(ctx, cfg, loaded, phase)
 	case need != CodeContainerMissing && grant == codeContainerReplace:
-		return s.replaceContainerLocked(ctx, loaded, phase)
+		return s.replaceContainerLocked(ctx, cfg, loaded, phase)
 	default:
 		return "", "", &CodeContainerNotReadyError{Reason: need}
 	}
@@ -199,13 +215,13 @@ func (s *CodeContainerService) startContainerLocked(ctx context.Context, grant c
 
 // startNeeded returns what has to happen before this container can be used, or "". Without
 // an ID there is none. The programs in it do not count: it is used as it is.
-func (s *CodeContainerService) startNeeded(id string, container CodeDockerInspect) string {
+func (s *CodeContainerService) startNeeded(cfg CodeStudioConfig, id string, container CodeDockerInspect) string {
 	switch {
 	case id == "":
 		return CodeContainerMissing
 	case !codeStudioWorkspaceMounted(container.Mounts, s.cfg.WorkspaceDir):
 		return CodeContainerFolder
-	case !codeStudioNetworkMatches(container.NetworkMode, s.cfg.CodeStudio.AllowNetwork):
+	case !codeStudioNetworkMatches(container.NetworkMode, cfg.AllowNetwork):
 		return CodeContainerNetwork
 	case !container.State.Running:
 		return CodeContainerStopped
@@ -226,20 +242,20 @@ func codeStudioWorkspaceMounted(mounts []CodeDockerMount, folder string) bool {
 }
 
 // createFirstContainerLocked creates the container when there is none.
-func (s *CodeContainerService) createFirstContainerLocked(ctx context.Context, loaded string, phase func(string)) (id, image string, err error) {
+func (s *CodeContainerService) createFirstContainerLocked(ctx context.Context, cfg CodeStudioConfig, loaded string, phase func(string)) (id, image string, err error) {
 	if loaded == "" {
-		return "", codeStudioImage(s.cfg.CodeStudio), nil
+		return "", codeStudioImage(cfg), nil
 	}
 	phase(CodeUpdateStarting)
 	failed := func(err error) (string, string, error) {
 		return "", "", &CodeContainerUpdateError{Code: "container_start_failed", Left: CodeWorkspaceStopped, Err: err}
 	}
-	id, err = s.createCodeStudioContainerLocked(ctx, loaded)
+	id, err = s.createCodeStudioContainerLocked(ctx, cfg, loaded)
 	if err != nil {
 		return failed(err)
 	}
 	// Without a registry an old copy of the default image can be all there is.
-	missing, err := s.defaultContainerRuntimeMissingLocked(ctx, id)
+	missing, err := s.defaultContainerRuntimeMissingLocked(ctx, cfg, id)
 	switch {
 	case err != nil:
 		return failed(err)
@@ -251,12 +267,13 @@ func (s *CodeContainerService) createFirstContainerLocked(ctx context.Context, l
 	if err := s.docker.ContainerAction(ctx, id, "remove"); err != nil {
 		return failed(fmt.Errorf("remove code studio container with missing runtime tools: %w", err))
 	}
+	s.fresh = ""
 	return "", runtimeFallbackCodeContainerImage, nil
 }
 
 // replaceContainerLocked makes the container again as the settings want it. It keeps its
 // image, because other settings are no reason to get other programs.
-func (s *CodeContainerService) replaceContainerLocked(ctx context.Context, loaded string, phase func(string)) (id, image string, err error) {
+func (s *CodeContainerService) replaceContainerLocked(ctx context.Context, cfg CodeStudioConfig, loaded string, phase func(string)) (id, image string, err error) {
 	unchanged := func(code string, err error) (string, string, error) {
 		return "", "", &CodeContainerUpdateError{Code: code, Left: CodeWorkspaceUnchanged, Err: err}
 	}
@@ -274,27 +291,29 @@ func (s *CodeContainerService) replaceContainerLocked(ctx context.Context, loade
 	image = old.ImageID
 	if _, found, err := docker.LocalImage(ctx, image); err != nil || !found { // somebody has deleted it
 		if image = loaded; image == "" {
-			return "", codeStudioImage(s.cfg.CodeStudio), nil
+			return "", codeStudioImage(cfg), nil
 		}
 	}
 	if err := ctx.Err(); err != nil {
 		return "", "", err
 	}
 
-	// From here on it finishes: half of this would leave the user without a container.
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), codeUpdateLimit)
-	defer cancel()
+	ctx, done := s.toTheEnd(ctx)
+	defer done()
 	if _, err := s.endContainerLocked(ctx, docker, old, phase); err != nil {
 		return "", "", err
 	}
 	phase(CodeUpdateStarting)
-	if id, err = s.createCodeStudioContainerLocked(ctx, image); err != nil {
+	if id, err = s.createCodeStudioContainerLocked(ctx, cfg, image); err != nil {
 		return "", "", &CodeContainerUpdateError{Code: "container_start_failed", Left: CodeWorkspaceStopped, Err: err}
 	}
 	return id, "", nil
 }
 
 func (s *CodeContainerService) startAndWaitLocked(ctx context.Context, id string) error {
+	if s.HasLetGo() {
+		return errCodeContainerLetGo
+	}
 	if err := s.docker.ContainerAction(ctx, id, "start"); err != nil {
 		return fmt.Errorf("start code studio container: %w", err)
 	}

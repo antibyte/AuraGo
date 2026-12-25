@@ -73,12 +73,33 @@ func codeUpdateNotBegun(ctx context.Context, code string, err error) (string, er
 
 // Update loads the image and replaces the container if it has another one. phase hears
 // about each step. ctx can break it off until the first program is ended; after that the
-// update finishes or goes back. The error is a CodeContainerUpdateError.
+// update finishes or goes back. Settings that do not allow the container any more cancel it
+// at every point; others are for the next container. The error is a CodeContainerUpdateError.
 func (s *CodeContainerService) Update(ctx context.Context, phase func(string)) (string, error) {
+	if s.HasLetGo() {
+		return codeUpdateLetGo("update_canceled", nil)
+	}
+	s.asked.Store(true)
+	ctx, done := s.whileInCharge(ctx)
+	defer done()
+	left, err := s.update(ctx, s.settings(), phase)
+	if s.HasLetGo() {
+		return codeUpdateLetGo("update_canceled", err)
+	}
+	return left, err
+}
+
+// codeUpdateLetGo is the result of a job whose container the settings have forbidden
+// meanwhile. Whatever ran stops, and what the job was about to bring does not come.
+func codeUpdateLetGo(code string, err error) (string, error) {
+	return codeUpdateFailed(code, CodeWorkspaceStopped, errors.Join(errCodeContainerLetGo, err))
+}
+
+func (s *CodeContainerService) update(ctx context.Context, cfg CodeStudioConfig, phase func(string)) (string, error) {
 	s.mu.RLock()
 	docker, ok := s.docker.(CodeContainerUpdater)
-	name := codeStudioImage(s.cfg.CodeStudio)
 	s.mu.RUnlock()
+	name := codeStudioImage(cfg)
 	if !ok {
 		return codeUpdateFailed("image_pull_failed", CodeWorkspaceUnchanged, errors.New("the Docker backend cannot load images"))
 	}
@@ -98,7 +119,7 @@ func (s *CodeContainerService) Update(ctx context.Context, phase func(string)) (
 
 	s.watched.Add(1) // before the lock, so that nobody who asks for the status waits for it
 	defer s.watched.Add(-1)
-	unlock, err := s.lifecycle.change(ctx, 0)
+	unlock, err := s.change(ctx, 0)
 	if err != nil {
 		return codeUpdateNotBegun(ctx, "container_stop_failed", err)
 	}
@@ -116,29 +137,29 @@ func (s *CodeContainerService) Update(ctx context.Context, phase func(string)) (
 		}
 		return CodeWorkspaceCurrent, nil
 	}
-	return s.renewContainerLocked(ctx, docker, name, old, phase)
+	return s.renewContainerLocked(ctx, docker, cfg, name, old, phase)
 }
 
 // renewContainerLocked replaces old, or starts the first container when old is empty.
-func (s *CodeContainerService) renewContainerLocked(ctx context.Context, docker CodeContainerUpdater, image string, old CodeDockerInspect, phase func(string)) (string, error) {
+func (s *CodeContainerService) renewContainerLocked(ctx context.Context, docker CodeContainerUpdater, cfg CodeStudioConfig, image string, old CodeDockerInspect, phase func(string)) (string, error) {
 	if old.ID == "" {
 		phase(CodeUpdateStarting)
-		id, err := s.createCheckedContainerLocked(ctx, image)
+		id, err := s.createCheckedContainerLocked(ctx, cfg, image)
 		if err != nil {
 			return codeUpdateFailed("container_start_failed", CodeWorkspaceStopped, err)
 		}
 		s.markRunning(id)
 		return CodeWorkspaceRenewed, nil
 	}
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), codeUpdateLimit)
-	defer cancel()
+	ctx, done := s.toTheEnd(ctx)
+	defer done()
 	if left, err := s.endContainerLocked(ctx, docker, old, phase); err != nil {
 		return left, err
 	}
 	phase(CodeUpdateStarting)
-	id, err := s.createCheckedContainerLocked(ctx, image)
+	id, err := s.createCheckedContainerLocked(ctx, cfg, image)
 	if err != nil {
-		return codeUpdateFailed("container_start_failed", s.restoreContainerLocked(ctx, docker, id, old.ImageID), err)
+		return codeUpdateFailed("container_start_failed", s.restoreContainerLocked(ctx, cfg, old.ImageID), err)
 	}
 	s.markRunning(id)
 	return CodeWorkspaceRenewed, nil
@@ -214,12 +235,12 @@ func (s *CodeContainerService) waitForSessionsLocked() {
 
 // createCheckedContainerLocked starts a new container and looks whether it can be used. It
 // adds no examples to the workspace. With an error it returns the ID of what it created.
-func (s *CodeContainerService) createCheckedContainerLocked(ctx context.Context, image string) (string, error) {
-	id, err := s.createCodeStudioContainerLocked(ctx, image)
+func (s *CodeContainerService) createCheckedContainerLocked(ctx context.Context, cfg CodeStudioConfig, image string) (string, error) {
+	id, err := s.createCodeStudioContainerLocked(ctx, cfg, image)
 	if err != nil {
 		return id, err
 	}
-	missing, err := s.defaultContainerRuntimeMissingLocked(ctx, id)
+	missing, err := s.defaultContainerRuntimeMissingLocked(ctx, cfg, id)
 	if err == nil && missing {
 		err = errors.New("the image lacks programs that code studio needs")
 	}
@@ -231,17 +252,11 @@ func (s *CodeContainerService) createCheckedContainerLocked(ctx context.Context,
 
 // restoreContainerLocked replaces the container that did not start with one of the old
 // image, which is still on the host. It returns what is there afterwards.
-func (s *CodeContainerService) restoreContainerLocked(ctx context.Context, docker CodeContainerUpdater, failedID, oldImageID string) string {
-	var err error
-	if failedID != "" {
-		stopErr := s.docker.ContainerAction(ctx, failedID, "stop")
-		if err = docker.RemoveContainer(ctx, failedID); err != nil {
-			err = errors.Join(stopErr, err)
-		}
-	}
+func (s *CodeContainerService) restoreContainerLocked(ctx context.Context, cfg CodeStudioConfig, oldImageID string) string {
+	err := s.discardFreshLocked(ctx)
 	if err == nil {
 		var id string
-		if id, err = s.createCheckedContainerLocked(ctx, oldImageID); err == nil {
+		if id, err = s.createCheckedContainerLocked(ctx, cfg, oldImageID); err == nil {
 			s.markRunning(id)
 			return CodeWorkspaceRestored
 		}
