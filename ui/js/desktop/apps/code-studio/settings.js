@@ -46,7 +46,8 @@
             lineHeight: EDITOR_LINE_HEIGHTS.includes(Number(value.lineHeight)) ? Number(value.lineHeight) : 1.55,
             ...normalizeEditorFeatures(value),
             ...normalizeViewerSettings(value),
-            ...normalizeAppearanceSettings(value)
+            ...normalizeAppearanceSettings(value),
+            ...normalizeAISettings(value)
         };
     }
 

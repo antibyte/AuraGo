@@ -108,11 +108,13 @@
             diagnosticsRequest: null,
             outputLines: [],
 
-            // Aura
-            agentMessages: [],
-            agentBusy: false,
-            agentAbortController: null,
-            pendingSuggestion: null,
+            // Aura and the AI in the editor, see aura-session.js, ai-api.js and ai-activity.js.
+            aura: newAura(),
+            auraPanel: null,
+            aiRequests: new Set(),
+            aiTrouble: null,
+            aiWork: [],
+            aiWorkList: null,
 
             // Git. gitRepository is the path of the project below the workspace root; '' is the root itself.
             gitRepository: '',
@@ -299,7 +301,6 @@
         latestWindowId = windowId;
         runWithInstance(instance, () => {
             watchStudioPolicy();
-            watchAgentFileChanges();
             loadState();
             container.innerHTML = shellMarkup();
             watchStudioTheme();
@@ -352,7 +353,7 @@
         const instance = instances.get(windowId);
         if (!instance) return;
         instance.sessionActionOff?.();
-        if (instance.agentAbortController) instance.agentAbortController.abort();
+        stopAllAIWork(instance);
         if (instance.knowledgeClose) instance.knowledgeClose();
         disposeViews(instance);
         closeTerminalSessionSockets(instance);
@@ -671,7 +672,7 @@
 /* ui/js/desktop/apps/code-studio/api.js */
     // Requests of Code Studio. api() names the workspace of the window in each request that belongs to one; gitApi() also
     // names the repository inside the workspace when it is not the workspace root itself.
-    // An error carries status, code and body of the answer.
+    // An error carries status, code and body of the answer, and with retryAfter the seconds that the server asks to wait.
 
     async function api(path, options) {
         // Scoped requests name their workspace. The id is read when the request starts, so a request on its
@@ -708,6 +709,7 @@
             try { body = text ? JSON.parse(text) : null; } catch (_) { body = null; }
             const error = new Error((body && (body.error || body.message)) || text || response.statusText);
             error.status = response.status;
+            error.retryAfter = window.CodeStudioAIModel.retryAfterSeconds(response.headers.get('Retry-After')); // in seconds, 0 when nobody said
             if (body && typeof body === 'object') {
                 error.body = body;
                 error.code = body.code || '';
@@ -820,10 +822,6 @@
         deleteHistory: path => api('/api/code-studio/history' + (path ? '?path=' + encodeURIComponent(path) : ''), { method: 'DELETE' }), // without a path: of all files
         historyEnabled: async path => (await api('/api/code-studio/history?path=' + encodeURIComponent(path))).enabled !== false,
         restoreVersion: item => api('/api/code-studio/history/restore', { method: 'POST', body: JSON.stringify({ id: item.id, expected_sha: item.sha }) }),
-        agentChat: (message, context) => api('/api/desktop/chat', {
-            method: 'POST',
-            body: JSON.stringify({ message, context })
-        }),
         gitRepositories: () => api('/api/code-studio/git/repositories'),
         gitStatus: repository => gitApi('/api/code-studio/git/status', null, undefined, repository),
         // Without a file: the patch of all files.
@@ -1259,7 +1257,8 @@
     // before the first window opens. A part that fails is reported once in the console and left out; it never takes the
     // window down with it.
     const STUDIO_EVENTS = new Set(['file-open', 'file-save', 'file-change', 'file-disk', 'editor-mount', 'editor-marks', 'editor-focus', 'selection', 'git-status', 'problems', 'workspace',
-        'layout', 'run-start', 'run-exit', 'tests', 'ports', 'debug-state', 'agent-turn', 'settings', 'drafts', 'lsp', 'symbols']);
+        'layout', 'run-start', 'run-exit', 'tests', 'ports', 'debug-state', 'agent-turn', 'settings', 'drafts', 'lsp', 'symbols',
+        'files-changed', 'ai', 'checkpoint']);
     const STUDIO_DOCKS = ['left', 'right', 'bottom'];
     // These fields of an editor tab belong to the studio; the data of openEditorKind cannot replace them.
     const EDITOR_KIND_FIELDS = new Set(['kind', 'key', 'view', 'views', 'secondaryView', 'kindHandle', 'modified']);
@@ -5670,8 +5669,67 @@
         git_not_installed: () => tr('codeStudio.errorGitMissing', 'Git is not installed in this workspace.'),
         git_not_repository: () => tr('codeStudio.gitNone', 'This folder has no repository yet'),
         git_repository_exists: () => tr('codeStudio.errorGitExists', 'This folder already is a repository.'),
-        git_workspace_subfolder: () => tr('codeStudio.errorGitSubfolder', 'The repository begins above this folder. Open the folder of the repository.')
+        git_workspace_subfolder: () => tr('codeStudio.errorGitSubfolder', 'The repository begins above this folder. Open the folder of the repository.'),
+        // The AI routes and the chat. ai_nothing_staged, turn_cut and network are names of the page, see errorInfo() in ai-model.js.
+        ai_provider_unavailable: () => tr('codeStudio.auraNoModel', 'AuraGo has no language model yet. Add one to the providers in its settings.'),
+        ai_budget: () => tr('codeStudio.auraBudget', 'The budget for language models is used up.'),
+        ai_busy: () => tr('codeStudio.aiError_ai_busy', 'Aura has her hands full at the moment.'),
+        ai_rate_limited: err => (err.retryAfter > 0 ? tr('codeStudio.aiError_ai_rate_limited', 'Too many requests. It goes on in {{count}} s.', { count: err.retryAfter }) : tr('codeStudio.errorTooMany', 'Too much at once. Try again in a moment.')),
+        ai_failed: err => aiFailedText(err.body && err.body.reason),
+        ai_timeout: () => tr('codeStudio.aiError_ai_timeout', 'The language model took too long.'),
+        ai_unreadable: () => tr('codeStudio.aiError_ai_unreadable', 'The answer could not be used.'),
+        ai_truncated: () => tr('codeStudio.aiError_ai_truncated', 'The answer was too long and was cut off. Choose less.'),
+        ai_secret_file: () => tr('codeStudio.aiError_ai_secret_file', 'This looks like login data, so Aura does not get it.'),
+        ai_secret_copied: () => tr('codeStudio.aiError_ai_secret_copied', 'The answer would have written login data to another place, so it was not taken over.'),
+        ai_ignored_file: () => tr('codeStudio.aiError_ai_ignored_file', 'Git ignores this file, so there are no suggestions here.'),
+        ai_file_unchecked: err => (err.body && err.body.reason === 'no_answer' ? tr('codeStudio.aiError_ai_file_unchecked_no_answer', 'Git does not answer whether it ignores this file, so nothing of it is sent.')
+            : tr('codeStudio.aiError_ai_file_unchecked', 'Git has not said yet whether it ignores this file. Until then nothing of it is sent.')),
+        ai_too_large: () => tr('codeStudio.aiError_ai_too_large', 'That is too much at once. Choose less.'),
+        ai_nothing_to_do: () => tr('codeStudio.aiError_ai_nothing_to_do', 'There are no changes to look at.'),
+        ai_nothing_staged: () => tr('codeStudio.aiError_ai_nothing_staged', 'Nothing is staged.'),
+        ai_no_base: () => tr('codeStudio.aiError_ai_no_base', 'There is no branch to compare with.'),
+        ai_no_branch: () => tr('codeStudio.aiError_ai_no_branch', 'You are on no branch of your own.'),
+        invalid_attachment: () => tr('codeStudio.aiError_invalid_attachment', 'Something of this cannot be sent along. Take it out and try again.'),
+        attachments_too_large: () => tr('codeStudio.aiError_attachments_too_large', 'That is too much to send along. Take something out.'),
+        invalid_mode: () => tr('codeStudio.aiError_resend', 'The task did not fit any more. Send it again.'),
+        invalid_conversation: () => tr('codeStudio.aiError_resend', 'The task did not fit any more. Send it again.'),
+        turn_failed: () => tr('codeStudio.aiError_turn_failed', 'The task broke off. What happened until then is above.'),
+        turn_timeout: () => tr('codeStudio.aiError_turn_timeout', 'The task took too long and was ended. What happened until then is above.'),
+        turn_cut: () => tr('codeStudio.auraCutOff', 'The connection broke, and with it this task. What happened until then is above.'),
+        network: () => tr('codeStudio.auraOffline', 'No connection to AuraGo.'),
+        conversation_not_found: () => tr('codeStudio.conversationError_conversation_not_found', 'This conversation does not exist any more.'),
+        conversation_running: () => tr('codeStudio.conversationError_conversation_running', 'Aura is still answering here. Stop her first.'),
+        conversations_unavailable: () => tr('codeStudio.conversationError_conversations_unavailable', 'The conversations are not available at the moment.'),
+        conversations_failed: () => tr('codeStudio.conversationError_conversations_failed', 'The conversations could not be read.'),
+        deletion_incomplete: () => tr('codeStudio.conversationError_deletion_incomplete', 'The conversation is gone from the list. AuraGo removes the rest of it shortly.'),
+        // The state before a task, and the files that are reset to it
+        checkpoint_unavailable: () => tr('codeStudio.checkpointError_checkpoint_unavailable', 'The state before the task could not be kept.'),
+        checkpoint_failed: () => tr('codeStudio.checkpointError_checkpoint_failed', 'AuraGo could not read or write the kept states. Its log names the reason.'),
+        checkpoint_not_found: () => tr('codeStudio.checkpointError_checkpoint_not_found', 'This state has expired.'),
+        checkpoint_used: () => tr('codeStudio.aiError_resend', 'The task did not fit any more. Send it again.'),
+        checkpoint_running: () => tr('codeStudio.checkpointError_checkpoint_running', 'Aura is still working on this.'),
+        checkpoint_stale: () => tr('codeStudio.checkpointError_checkpoint_stale', 'Files were changed since then, so nothing was reset.'),
+        checkpoint_file_not_found: () => tr('codeStudio.checkpointError_checkpoint_file_not_found', 'This file does not belong to the task.'),
+        checkpoint_file_sensitive: () => tr('codeStudio.checkpointError_checkpoint_file_sensitive', 'The file can hold login data, so its content is not shown.'),
+        checkpoint_file_binary: () => tr('codeStudio.checkpointError_checkpoint_file_binary', 'This is not a text file, so there is nothing to compare.'),
+        checkpoint_file_too_large: () => tr('codeStudio.checkpointError_checkpoint_file_too_large', 'The file is too large to compare.'),
+        checkpoint_content_missing: () => tr('codeStudio.checkpointError_checkpoint_content_missing', 'The old content of this file was never kept.'),
+        checkpoint_content_lost: () => tr('codeStudio.checkpointError_checkpoint_content_lost', 'The old content of this file is no longer there.'),
+        write_failed: () => tr('codeStudio.checkpointError_write_failed', 'The file could not be written.'),
+        timeout: () => tr('codeStudio.errorTooSlow', 'It took too long. Try again.'),
+        skipped: () => tr('codeStudio.checkpointError_skipped', 'It was left alone, because another file could not be reset.')
     };
+
+    // What the provider of the language model has said.
+    function aiFailedText(reason) {
+        switch (reason) {
+            case 'auth': return tr('codeStudio.aiError_ai_failed_auth', 'The provider does not accept the key.');
+            case 'quota': return tr('codeStudio.aiError_ai_failed_quota', 'The credit at the provider is used up.');
+            case 'rate_limit': return tr('codeStudio.aiError_ai_failed_rate_limit', 'The provider slows down at the moment. Try again in a moment.');
+            case 'refused': return tr('codeStudio.aiError_ai_failed_refused', 'The provider has refused this request.');
+            default: return tr('codeStudio.aiError_ai_failed', 'The language model did not answer.');
+        }
+    }
 
     // After an await no window is at hand (state), and with two windows a guess could name the wrong computer.
     function silentWorkspaceText() {
@@ -5698,7 +5756,7 @@
         const kind = DOC.saveErrorKind(err);
         const status = Number(err && err.status) || 0;
         const sentence = text => (/[\p{L}\p{N})]$/u.test(text) ? text + '.' : text);
-        if (Object.hasOwn(ERROR_TEXTS, code)) return sentence(ERROR_TEXTS[code]());
+        if (Object.hasOwn(ERROR_TEXTS, code)) return sentence(ERROR_TEXTS[code](err));
         // On an SSH computer that replaces in two steps, the second one failed. The reason is the new name of the old file.
         if (code === 'replace_incomplete') return tr('codeStudio.errorReplaceHalf', 'The file could not be replaced. The old one is still there, its name is {{name}} now.', { name: err.body && err.body.reason || '?' });
         if (kind === 'denied') return tr('codeStudio.fileDenied', 'There is no permission for this.');
@@ -5710,43 +5768,149 @@
     }
 
 ;
-/* ui/js/desktop/apps/code-studio/undo-model.js */
-/* What can come back after a file was discarded, resolved or deleted. The server puts the old contents into the local history
-   and answers with "kept" and "not_kept"; this part knows beforehand what the server will refuse, so that a question can say
-   it, and brings kept files back afterwards. No DOM access and no texts. Runs in the code-studio bundle
-   (window.CodeStudioUndoModel) and under node (undo-model.test.cjs).
-
-   The rules repeat internal/codehistory/sensitive.go and the limits of internal/server/code_studio_keep.go. They only serve the
-   question; what really happened is what the server answers. */
+/* ui/js/desktop/apps/code-studio/sensitive-model.js */
+/* Which files and texts are likely to hold credentials. The local history does not keep them, and they do not go to a language
+   model. The same rules as internal/codehistory/sensitive.go and key_excerpt.go: the server decides, the page uses them to say
+   beforehand what the server will refuse, and to send nothing that it would have to throw away. The test takes its cases from
+   the test of the Go package. No DOM access. Runs in the code-studio bundle (window.CodeStudioSensitiveModel) and under node
+   (sensitive-model.test.cjs). */
 (function (root, factory) {
     'use strict';
     const api = factory();
     if (typeof module === 'object' && module && module.exports) module.exports = api;
-    if (root) root.CodeStudioUndoModel = api;
+    if (root) root.CodeStudioSensitiveModel = api;
 })(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    // Nothing below these folders is an ordinary file, except what a project itself keeps in two of them.
+    const FOLDERS = ['.ssh', '.aws', '.gnupg', '.kube', '.docker', '.git'];
+    const PROJECT_FILES = {
+        '.docker': /^(?:dockerfile(?:\..+)?|(?:docker-)?compose.*\.ya?ml|.+\.(?:dockerfile|conf|cnf|ini|sh|md|php|sql))$/,
+        '.aws': /^task-?def(?:inition)?.*\.json$/
+    };
+    const NAMES = ['.npmrc', '.pypirc', '.netrc', '.pgpass', '.git-credentials', '.dockercfg', 'htpasswd', 'wp-config.php', '.vault-token', '.my.cnf', '.s3cfg',
+        'rclone.conf', 'oauth_creds.json', 'settings-security.xml'];
+    // Files with an ordinary name in the folder where a tool keeps its login.
+    const LOGINS = new RegExp('/(?:gh/hosts\\.yml|glab-cli/config\\.yml|\\.m2/settings\\.xml|\\.gradle/gradle\\.properties|'
+        + '(?:\\.composer|\\.config/composer|\\.config/containers|\\.codex|opencode)/auth\\.json)$|^(?:/workspace)?/auth\\.json$');
+    const ENV_TEMPLATES = ['.env.example', '.env.sample', '.env.template', '.env.dist', 'example.env', 'sample.env'];
+    const BACKUPS = ['~', '.bak', '.backup', '.old', '.orig', '.save'];
+    const KEY_NAMES = ['id_rsa', 'id_dsa', 'id_ecdsa', 'id_ed25519'];
+    const ENDINGS = ['.pem', '.key', '.p12', '.pfx', '.jks', '.keystore', '.kdbx', '.ppk', '.gpg', '.asc', '.tfstate', '.tfvars', '.tfvars.json', '.htpasswd', '.kubeconfig'];
+    const WORDS = ['secret', 'credential', 'kubeconfig', 'vault_pass', 'vault-pass'];
+    // Only in such a file does one of the words mean its content; secret_store.go stays usable.
+    const DATA_EXTENSIONS = ['', '.json', '.yaml', '.yml', '.toml', '.ini', '.conf', '.txt', '.env', '.properties'];
+
+    const without = (text, ending) => (text.endsWith(ending) ? text.slice(0, -ending.length) : text);
+
+    function cleanPath(path) {
+        const parts = [];
+        String(path || '').toLowerCase().replaceAll('\\', '/').split('/').forEach(part => {
+            if (part === '..') parts.pop();
+            else if (part && part !== '.') parts.push(part);
+        });
+        return '/' + parts.join('/');
+    }
+
+    // Is the file likely to hold credentials? Case does not matter, and a listed folder itself counts, too.
+    function isSensitivePath(path) {
+        let clean = cleanPath(path);
+        const parts = clean.split('/');
+        let name = parts[parts.length - 1] || '/';
+        if (parts.some(part => FOLDERS.includes(part) && !(PROJECT_FILES[part] && PROJECT_FILES[part].test(name)))) return true;
+        // What editors and people append to a name does not change the content.
+        BACKUPS.forEach(ending => {
+            clean = without(clean, ending);
+            name = without(name, ending);
+        });
+        if (NAMES.includes(name) || LOGINS.test(clean)) return true;
+        if (name.startsWith('.env') || name.endsWith('.env')) return !ENV_TEMPLATES.includes(name);
+        if (KEY_NAMES.some(start => name.startsWith(start)) || ENDINGS.some(ending => name.endsWith(ending))) return true;
+        // ".credentials" is a hidden file without an extension.
+        const visible = name.replace(/^\.+/, '');
+        const extension = visible.includes('.') ? visible.slice(visible.lastIndexOf('.')) : '';
+        return DATA_EXTENSIONS.includes(extension) && WORDS.some(word => name.includes(word));
+    }
+
+    const KEY_LABEL = '(?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----';
+    const KEY_HEADER = new RegExp('-----BEGIN ' + KEY_LABEL);
+    const KEY_FOOTER = new RegExp('-----END ' + KEY_LABEL);
+
+    // Does a whole file hold a private key?
+    function hasPrivateKey(text) { return KEY_HEADER.test(String(text || '')); }
+
+    // A line of a key, also inside a string or a list of strings: its start with the characters of the key, and what may follow.
+    // In two steps and without spaces at the end, because one long line must not keep the page busy.
+    const KEY_LINE = /^[\t\n\f\r ]*["'`]?(=?[A-Za-z0-9+/]+={0,2})/;
+    const KEY_LINE_END = /^["'`]?[\t\n\f\r ]*[+.,;)\\]*$/;
+    // What is left of such a string between two lines of the key, and the end of a BEGIN line whose start is missing.
+    const KEY_LINE_REST = /^[\t\n\f\r "'`+.,;()\\]*$/;
+    const CUT_KEY_HEADER = /^[A-Z0-9 ]*-{5}["'`]?$/;
+    const KEY_LINE_LENGTHS = [64, 70, 76]; // PEM and PGP, OpenSSH, MIME
+
+    function withoutEnd(text, characters) {
+        let end = text.length;
+        while (end > 0 && characters.includes(text[end - 1])) end -= 1;
+        return text.slice(0, end);
+    }
+
+    function keyCharacters(line) {
+        const match = KEY_LINE.exec(line);
+        return match && KEY_LINE_END.test(withoutEnd(line.slice(match[0].length), '\t\n\f\r ')) ? match[1] : '';
+    }
+
+    // The same for an excerpt, which can hold only the end of a key or a part from its middle. Then nothing but the form of
+    // its lines says what they are. They could as well come from a certificate; for an excerpt that goes away, that counts.
+    function showsPrivateKey(excerpt) {
+        const text = String(excerpt || '');
+        if (hasPrivateKey(text) || KEY_FOOTER.test(text)) return true;
+        const lines = text.replace(/\\r\\n|\\n|\r\n/g, '\n').replace(/^\n+/, '').split('\n');
+        while (lines.length > 1 && !lines[lines.length - 1]) lines.pop();
+        const lengths = new Map();
+        let upper = false, lower = false;
+        for (const line of lines) {
+            const characters = keyCharacters(line);
+            if (characters) {
+                lengths.set(characters.length, (lengths.get(characters.length) || 0) + 1);
+                // Hashes have 64 characters, too, but only the digits of hexadecimal numbers.
+                upper = upper || /[G-Z]/.test(characters);
+                lower = lower || /[g-z]/.test(characters);
+            } else if (!KEY_LINE_REST.test(line) && !(!lengths.size && CUT_KEY_HEADER.test(line.trim()))) {
+                // Something else follows. In a key that is only its END line, which was found above unless it is cut itself.
+                if (!/^[ \t"'`]*-----E/.test(line) || withoutEnd(line, ' \t"\'`,;').endsWith('-----')) return false;
+            }
+        }
+        return upper && lower && KEY_LINE_LENGTHS.some(length => lengths.get(length) > 1);
+    }
+
+    return { isSensitivePath, hasPrivateKey, showsPrivateKey };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/undo-model.js */
+/* What can come back after a file was discarded, resolved or deleted. The server puts the old contents into the local history
+   and answers with "kept" and "not_kept"; this part knows beforehand what the server will refuse, so that a question can say
+   it, and brings kept files back afterwards. No DOM access and no texts. Runs in the code-studio bundle
+   (window.CodeStudioUndoModel) and under node (undo-model.test.cjs), behind sensitive-model.js.
+
+   The limits repeat internal/server/code_studio_keep.go. They only serve the question; what really happened is what the server
+   answers. */
+(function (root, factory) {
+    'use strict';
+    const api = factory(root.CodeStudioSensitiveModel);
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    root.CodeStudioUndoModel = api;
+})(window, SENSITIVE => {
     'use strict';
 
     const MAX_FILES = 200;
     const MAX_FILE_BYTES = 1024 * 1024;
     const PARALLEL = 4;
-    const SECRET_FOLDERS = ['.ssh', '.aws', '.gnupg', '.kube', '.docker', '.git'];
-    const SECRET_NAMES = ['.npmrc', '.pypirc', '.netrc', '.pgpass', '.git-credentials', '.dockercfg'];
-    const ENV_TEMPLATES = ['.env.example', '.env.sample', '.env.template'];
-    const SECRET_NAME = /^id_(rsa|dsa|ecdsa|ed25519)|\.(pem|key|p12|pfx|jks|keystore|kdbx|ppk|gpg|asc|tfstate|tfstate\.backup)$/;
-    const SECRET_DATA = /^\.?[^.]*(secret|credential)[^.]*$|(secret|credential).*\.(json|ya?ml|toml|ini|conf|txt|env|properties)$/;
     const BINARY = /\.(png|jpe?g|gif|webp|avif|ico|bmp|tiff?|psd|pdf|zip|gz|tgz|bz2|xz|zst|7z|rar|tar|jar|war|whl|exe|dll|so|dylib|a|o|obj|class|pyc|wasm|bin|dat|db|sqlite3?|woff2?|ttf|otf|eot|mp[34]|m4[av]|ogg|opus|wav|flac|aac|mov|avi|mkv|webm|glb|blend|docx?|xlsx?|pptx?|odt|ods|odp)$/;
-
-    function isSecretPath(path) {
-        const parts = String(path || '').toLowerCase().split('/').filter(Boolean);
-        const name = parts[parts.length - 1] || '';
-        if (parts.some(part => SECRET_FOLDERS.includes(part)) || SECRET_NAMES.includes(name)) return true;
-        if (name.startsWith('.env') || name.endsWith('.env')) return !ENV_TEMPLATES.includes(name);
-        return SECRET_NAME.test(name) || SECRET_DATA.test(name);
-    }
 
     // Will the history take this file? item: { path, size?, binary? }.
     function canComeBack(item) {
-        return !item.binary && !(item.size > MAX_FILE_BYTES) && !BINARY.test(String(item.path || '').toLowerCase()) && !isSecretPath(item.path);
+        return !item.binary && !(item.size > MAX_FILE_BYTES) && !BINARY.test(String(item.path || '').toLowerCase()) && !SENSITIVE.isSensitivePath(item.path);
     }
 
     // What a question has to say. items: { path, size?, binary?, folder? }.
@@ -5811,7 +5975,7 @@
         return result;
     }
 
-    return { MAX_FILES, isSecretPath, canComeBack, outlook, readKept, REASONS, mainReason, bringBack };
+    return { MAX_FILES, canComeBack, outlook, readKept, REASONS, mainReason, bringBack };
 });
 
 ;
@@ -6031,7 +6195,7 @@
         runWithInstance(target, () => {
             if (paths.length && here()) {
                 lspNotifyFilesChanged(paths.map(path => ({ path, type: 1 })));
-                filesWereReplaced(entry.workspaceId, paths); // Unsaved text of a deleted file has its file again.
+                lookAgainEverywhere(entry.workspaceId, paths); // Unsaved text of a deleted file has its file again.
                 codeTaskFilesChanged(entry.workspaceId, paths);
                 if (entry.restored) entry.restored(paths);
                 refreshGitWorkspaceView();
@@ -6421,9 +6585,22 @@
         if (tab.modified && tab.sha === undefined) return; // Nothing tells whether the file on disk is another one.
         const path = tab.path;
         const request = tab.diskRequest = Symbol();
-        const read = await readTabFile(target, path);
+        const read = await readForAllWindows(target, path);
         if (!read || !isLiveInstance(target) || !target.openTabs.includes(tab) || tab.path !== path || tab.diskRequest !== request || tab.pathMutation || tab.pendingSave) return;
         runWithInstance(target, () => takeDiskState(tab, read));
+    }
+
+    // Windows that ask for the same file at the same moment get one answer. Whoever asks later may mean a later version.
+    const readsOfThisMoment = new Map();
+
+    async function readForAllWindows(target, path) {
+        const key = target.workspaceId + '\n' + path;
+        if (!readsOfThisMoment.has(key)) {
+            readsOfThisMoment.set(key, readTabFile(target, path));
+            queueMicrotask(() => readsOfThisMoment.delete(key));
+        }
+        // Without an answer the window that has asked was closed.
+        return await readsOfThisMoment.get(key) || (isLiveInstance(target) ? readTabFile(target, path) : null);
     }
 
     function takeDiskState(tab, read) {
@@ -6532,9 +6709,15 @@
         const target = state;
         if (!isLiveInstance(target) || !target.booted || document.hidden || target.workspaceSwitching) return;
         const now = Date.now();
-        const tabs = target.openTabs.filter(tab => isSourceTab(tab) && (tabIsShown(tab) || tabIsCompared(tab)) && tab.stamp && !tab.pendingSave && !tab.pathMutation && !(now - tab.checkedAt < DISK_CHECK_GAP_MS));
+        await checkListedTabs(target, target.openTabs.filter(tab => isSourceTab(tab) && tabIsSeen(tab) && !(now - tab.checkedAt < DISK_CHECK_GAP_MS)));
+    }
+
+    function tabIsSeen(tab) { return tabIsShown(tab) || tabIsCompared(tab); }
+
+    async function checkListedTabs(target, wanted) {
+        const tabs = wanted.filter(tab => tab.stamp && !tab.pendingSave && !tab.pathMutation);
         const folders = new Set(tabs.map(tab => parentPath(tab.path)));
-        tabs.forEach(tab => { tab.checkedAt = now; });
+        tabs.forEach(tab => { tab.checkedAt = Date.now(); });
         for (const folder of folders) {
             let entries;
             try {
@@ -6554,15 +6737,30 @@
 
     on('editor-focus', () => { checkShownTabs(); });
 
-    // Something else than a tab has written the file. Every window with the workspace shows it, or asks where text is unsaved.
-    function lookAgainEverywhere(workspaceId, path, except = null) {
-        windowsOnWorkspace(workspaceId).filter(instance => instance !== except).forEach(instance => {
-            instance.openTabs.filter(tab => isSourceTab(tab) && tab.path === path).forEach(tab => { reloadCleanTabFromDisk(instance, tab); });
-        });
+    // Something else than a tab has written files. The tabs of the window show it, or ask where text is unsaved. paths: files, or
+    // folders with everything in them. Without paths it may be any file: what is on screen is read, the others only when the
+    // listing has another version of them.
+    function lookAgain(paths) {
+        const target = state;
+        const tabs = target.openTabs.filter(isSourceTab);
+        const read = tab => { reloadCleanTabFromDisk(target, tab); };
+        if (paths) {
+            tabs.filter(tab => paths.some(path => tab.path === path || TREE_MODEL.isInside(tab.path, path))).forEach(read);
+            return;
+        }
+        tabs.filter(tabIsSeen).forEach(read);
+        checkListedTabs(target, tabs.filter(tab => !tabIsSeen(tab)));
     }
 
+    // In every window with the workspace.
+    function lookAgainEverywhere(workspaceId, paths, except = null) {
+        windowsOnWorkspace(workspaceId).filter(instance => instance !== except).forEach(instance => runWithInstance(instance, () => lookAgain(paths)));
+    }
+
+    on('files-changed', ({ paths }) => lookAgain(paths));
+
     // The other windows show the file that was just saved here.
-    on('file-save', ({ path }, instance) => lookAgainEverywhere(instance.workspaceId, path, instance));
+    on('file-save', ({ path }, instance) => lookAgainEverywhere(instance.workspaceId, [path], instance));
 
     on('workspace', (_detail, instance) => {
         if (instance.fileGuards) return;
@@ -7370,7 +7568,7 @@
     function draftsWanted() { return editorSettings().drafts; }
 
     function mayHaveDraft(tab) {
-        return isSourceTab(tab) && !tab.problem && !window.CodeStudioUndoModel.isSecretPath(tab.path);
+        return isSourceTab(tab) && !tab.problem && !window.CodeStudioSensitiveModel.isSensitivePath(tab.path);
     }
 
     // Called with every key, so it only sets a timer.
@@ -9900,6 +10098,7 @@
     //   MARKS.marksAt(marks, line)                    those that cover a line
     //   on('editor-marks', ({ tab, source, marks, lost }) => ...)     an edit has moved, changed or deleted some of them
     //   on('editor-mount', ({ tab }) => setEditorMarks(tab, ...))     a tab that never had an editor cannot keep marks
+    //   setEditorMarks(tab, 'review', [{ line, toLine, tone: 'ai', id }])           the findings of a review, only these are teal
     //
     // A mark is { line, toLine, tone, ... }, from one, toLine included and the same as line when it is missing. More fields are
     // welcome and stay. edited: true appears when the text of its lines is not the one it was set for. Undo brings back the
@@ -13346,6 +13545,9 @@
             if (page && !page.textTab()) page.changed(true);
         });
     });
+    on('files-changed', ({ paths }, instance) => {
+        instance.openTabs.filter(tab => isBesideTab(tab) && tab.viewPage && !tab.viewPage.textTab() && (!paths || paths.includes(tab.path))).forEach(tab => tab.viewPage.changed(true));
+    });
     on('settings', (_detail, instance) => {
         instance.openTabs.forEach(tab => {
             const page = tab.viewPage;
@@ -15757,7 +15959,7 @@
     // everything else that has a tone.
     const PLACES = { change: 'edge', search: 'row', 'search-current': 'row', conflict: 'row' };
     // Later ones cover earlier ones.
-    const TONES = ['find', 'add', 'mod', 'del', 'accent', 'success', 'info', 'warning', 'danger', 'current'];
+    const TONES = ['find', 'add', 'mod', 'del', 'accent', 'ai', 'success', 'info', 'warning', 'danger', 'current'];
     const PLACE_ORDER = ['row', 'edge', 'side'];
     const layersOf = new WeakMap();
 
@@ -15848,7 +16050,7 @@
     const SCROLL_MARK_HEIGHT = 3;
     // The colour of a tone, for the parts that draw on a canvas.
     const MARK_COLORS = {
-        find: '--cs-warning', current: '--cs-text', add: '--cs-add', mod: '--cs-mod', del: '--cs-del', accent: '--cs-accent',
+        find: '--cs-warning', current: '--cs-text', add: '--cs-add', mod: '--cs-mod', del: '--cs-del', accent: '--cs-accent', ai: '--cs-ai',
         success: '--cs-success', info: '--cs-info', warning: '--cs-warning', danger: '--cs-danger'
     };
     const PROBLEM_TONES = { error: 'danger', warning: 'warning', info: 'info' };
@@ -18998,7 +19200,8 @@
             lineHeight: EDITOR_LINE_HEIGHTS.includes(Number(value.lineHeight)) ? Number(value.lineHeight) : 1.55,
             ...normalizeEditorFeatures(value),
             ...normalizeViewerSettings(value),
-            ...normalizeAppearanceSettings(value)
+            ...normalizeAppearanceSettings(value),
+            ...normalizeAISettings(value)
         };
     }
 
@@ -19434,22 +19637,62 @@
 
 ;
 /* ui/js/desktop/apps/code-studio/settings-ai.js */
-    // What the settings say about Aura: the language model she works with, and what she gets to see. The models come from the
-    // providers of AuraGo; their keys are kept there and are neither shown nor asked for here.
-    // The model is the one of the chat of the desktop ("agent.provider" of the desktop settings), because Aura is the same
-    // assistant everywhere.
+    // What the settings say about the AI: the language models, what Aura does by herself, and what she gets to see. The models
+    // come from the providers of AuraGo; their keys are kept there and are neither shown nor asked for here.
+    // Aura has the model of the chat of the desktop ("agent.provider" of the desktop settings), because she is the same
+    // assistant everywhere. The models for suggestions and for the editor are settings of this browser; empty means the same.
 
     const AURA_PROVIDER_SETTING = 'agent.provider';
     const AURA_PROVIDER_PAGE = '/config#providers';
+    const AI_SAVE_CHOICES = ['ask', 'always', 'never'];
 
-    // Why Aura cannot be asked now, or ''. An older server does not tell about its model; then only the desktop counts.
-    function auraOutage() {
-        if (!canWrite()) return tr('codeStudio.auraReadOnly', 'The desktop is read-only. Aura is off here.');
+    // aiSuggestModel and aiEditModel hold the id of a provider or null.
+    function normalizeAISettings(value) {
+        const provider = id => (typeof id === 'string' && id ? id : null);
+        return {
+            aiSuggestions: value.aiSuggestions === true,
+            aiSuggestModel: provider(value.aiSuggestModel),
+            aiEditModel: provider(value.aiEditModel),
+            aiSelectionBar: value.aiSelectionBar !== false,
+            aiSaveBeforeTurn: AI_SAVE_CHOICES.includes(value.aiSaveBeforeTurn) ? value.aiSaveBeforeTurn : 'ask'
+        };
+    }
+
+    // Why it cannot work now: { text, action } or null, action as in ai-model.js. feature: 'agent' for a task, 'ask' for a
+    // question, or a route of ai-api.js; only a task needs the right to use the desktop. An older server does not tell about
+    // its model; then only the desktop counts.
+    function auraOutageOf(feature) {
+        if (!canWrite()) return { text: tr('codeStudio.auraReadOnly', 'The desktop is read-only. Aura is off here.'), action: 'desktop-settings' };
         const ai = state.containerInfo && state.containerInfo.ai;
-        if (!ai) return '';
-        if (ai.agent_enabled === false) return tr('codeStudio.auraOff', 'The assistant of the desktop is switched off in the settings of AuraGo.');
-        if (ai.budget_blocked === true) return tr('codeStudio.auraBudget', 'The budget for language models is used up.');
-        return ai.available === false ? tr('codeStudio.auraNoModel', 'AuraGo has no language model yet. Add one to the providers in its settings.') : '';
+        if (!ai) return null;
+        if (feature === 'agent' && ai.agent_enabled === false) return { text: tr('codeStudio.auraOff', 'The assistant of the desktop is switched off in the settings of AuraGo.'), action: 'desktop-settings' };
+        if (ai.budget_blocked === true) return { text: tr('codeStudio.auraBudget', 'The budget for language models is used up.'), action: 'budget' };
+        return ai.available === false ? { text: tr('codeStudio.auraNoModel', 'AuraGo has no language model yet. Add one to the providers in its settings.'), action: 'provider' } : null;
+    }
+
+    function auraOutage() { return (auraOutageOf('agent') || { text: '' }).text; }
+
+    /* ---- The providers ---- */
+
+    // What this window knows of them, from last time until it is read again. value is the provider of Aura.
+    function auraProviders() {
+        return state.auraModel || (state.auraModel = { providers: null, value: '', trouble: '', saving: false });
+    }
+
+    async function loadAuraProviders() {
+        const target = state;
+        const model = auraProviders();
+        try {
+            const [list, desktop] = await Promise.all([api('/api/desktop/integrations/providers'), api('/api/desktop/settings')]);
+            const all = Array.isArray(list) ? list : (list && list.providers) || [];
+            model.providers = all.filter(provider => provider && provider.id && (!provider.usage || provider.usage === 'general'));
+            model.value = String(desktop.settings && desktop.settings[AURA_PROVIDER_SETTING] || '');
+            model.trouble = '';
+        } catch (err) {
+            model.trouble = err.status === 401 || err.status === 403 ? tr('codeStudio.settingsAuraForbidden', 'Only an administrator can change this')
+                : tr('codeStudio.settingsAuraFailed', 'The list could not be loaded');
+        }
+        if (isLiveInstance(target)) runWithInstance(target, () => emit('ai', { kind: 'providers' }));
     }
 
     function auraProviderText(provider) {
@@ -19457,73 +19700,104 @@
         return provider.model && provider.model !== name ? `${name} (${provider.model})` : name;
     }
 
-    function auraSettingRows() {
-        const label = tr('codeStudio.settingsAuraModel', 'Language model of Aura');
-        const model = state.auraModel || (state.auraModel = { providers: null, value: '', trouble: '', saving: false }); // Known from last time until it is read again.
-        const standard = tr('codeStudio.settingsAuraStandard', 'Same as the main chat');
-        let select;
-        const row = {
-            id: 'auraModel', label, shared: true, words: ['LLM', 'AI', 'KI', 'provider', 'model'],
-            hint: tr('codeStudio.settingsAuraModelHint', 'It applies to the assistant on the whole desktop. The list comes from the providers of AuraGo.'),
+    // One field for a provider. value() is the id that is chosen, standard what the empty choice is called, outage() why it
+    // cannot be changed, busy() whether a change is on its way.
+    function providerSelect({ id, label, standard, value, change, outage = () => '', busy = () => false }) {
+        let select, hadFocus = false;
+        return {
+            id, label, isStandard: () => !value() || select.disabled, standardText: () => standard, reset: () => change(''),
             control() {
                 select = document.createElement('select');
                 select.className = 'cs-field';
-                select.dataset.setting = 'auraModel';
+                select.dataset.setting = id;
                 setAttribute(select, 'aria-label', label);
-                select.addEventListener('change', bind(() => save(select.value)));
-                read();
+                select.addEventListener('change', bind(() => change(select.value)));
                 return select;
             },
             update() {
-                const { providers, value, trouble, saving } = model;
+                const { providers, trouble } = auraProviders();
+                const chosen = value();
                 const list = [{ id: '', text: providers ? standard : trouble || tr('codeStudio.loading', 'Loading\u2026') }, ...(providers || []).map(provider => ({ id: provider.id, text: auraProviderText(provider) }))];
-                // A provider that was deleted is still what the desktop has stored.
-                if (providers && value && !list.some(option => option.id === value)) list.push({ id: value, text: tr('codeStudio.settingsAuraGone', '{{name}} (no longer there)', { name: value }) });
+                // A provider that was deleted is still what is stored.
+                if (providers && chosen && !list.some(option => option.id === chosen)) list.push({ id: chosen, text: tr('codeStudio.settingsAuraGone', '{{name}} (no longer there)', { name: chosen }) });
                 const drawn = JSON.stringify(list);
                 if (select.dataset.drawn !== drawn) {
                     select.dataset.drawn = drawn;
                     select.replaceChildren(...list.map(option => new Option(option.text, option.id)));
                 }
-                select.value = value;
-                const reason = trouble || (canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.'));
-                select.disabled = !providers || saving || !!reason;
+                select.value = providers ? chosen : '';
+                const reason = trouble || outage();
+                // A field that cannot be used loses the keyboard. After saving it gets it back.
+                if (busy() && document.activeElement === select) hadFocus = true;
+                select.disabled = !providers || !!reason || busy();
+                if (hadFocus && !select.disabled) {
+                    hadFocus = false;
+                    if (document.activeElement === document.body) select.focus({ preventScroll: true });
+                }
                 setAttribute(select, 'title', reason || null);
-            },
-            isStandard: () => !model.providers || !model.value || select.disabled, standardText: () => standard, reset: () => save('')
+            }
         };
+    }
+
+    async function saveAuraProvider(id) {
         const target = state;
+        const model = auraProviders();
+        const before = model.value;
         const draw = () => { if (isLiveInstance(target)) runWithInstance(target, refreshSettingsPage); };
-
-        async function read() {
-            try {
-                const [list, desktop] = await Promise.all([api('/api/desktop/integrations/providers'), api('/api/desktop/settings')]);
-                const all = Array.isArray(list) ? list : (list && list.providers) || [];
-                model.providers = all.filter(provider => provider && provider.id && (!provider.usage || provider.usage === 'general'));
-                model.value = String(desktop.settings && desktop.settings[AURA_PROVIDER_SETTING] || '');
-                model.trouble = '';
-            } catch (err) {
-                model.trouble = err.status === 401 || err.status === 403 ? tr('codeStudio.settingsAuraForbidden', 'Only an administrator can change this')
-                    : tr('codeStudio.settingsAuraFailed', 'The list could not be loaded');
-            }
-            draw();
+        model.value = id;
+        model.saving = true;
+        draw();
+        try {
+            await api('/api/desktop/settings', { method: 'PUT', body: JSON.stringify({ settings: { [AURA_PROVIDER_SETTING]: id } }) });
+        } catch (err) {
+            model.value = before;
+            if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
         }
+        model.saving = false;
+        draw();
+    }
 
-        async function save(id) {
-            const before = model.value;
-            model.value = id;
-            model.saving = true;
-            draw();
-            try {
-                await api('/api/desktop/settings', { method: 'PUT', body: JSON.stringify({ settings: { [AURA_PROVIDER_SETTING]: id } }) });
-            } catch (err) {
-                model.value = before;
-                if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
-            }
-            model.saving = false;
-            draw();
-            if (select.isConnected && document.activeElement === document.body) select.focus({ preventScroll: true });
-        }
-        return [row];
+    on('ai', ({ kind }) => { if (kind === 'providers') refreshSettingsPage(); });
+
+    /* ---- The rows ---- */
+
+    function aiSettingRows() {
+        const localModel = key => ({ value: () => editorSettings()[key] || '', change: id => updateEditorSettings({ [key]: id || null }) });
+        const likeAura = tr('codeStudio.settingsLikeAura', 'Same as Aura');
+        const aura = providerSelect({
+            id: 'auraModel', label: tr('codeStudio.settingsAuraModel', 'Language model of Aura'), standard: tr('codeStudio.settingsAuraStandard', 'Same as the main chat'),
+            value: () => auraProviders().value, change: saveAuraProvider,
+            outage: () => (canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.')), busy: () => auraProviders().saving
+        });
+        loadAuraProviders();
+        return [
+            Object.assign(aura, {
+                shared: true, words: ['LLM', 'AI', 'KI', 'provider', 'model'],
+                hint: tr('codeStudio.settingsAuraModelHint', 'It applies to the assistant on the whole desktop. The list comes from the providers of AuraGo.')
+            }),
+            settingRow('aiSaveBeforeTurn', {
+                label: tr('codeStudio.settingsAISave', 'Save before Aura starts'), words: ['save', 'unsaved', 'agent', 'speichern', 'ungespeichert'],
+                hint: tr('codeStudio.settingsAISaveHint', 'She works with the files on disk and does not see what you have not saved yet.')
+            }, choiceSetting([
+                { value: 'ask', label: tr('codeStudio.settingsAISaveAsk', 'Ask') }, { value: 'always', label: tr('codeStudio.settingsAISaveAlways', 'Always') },
+                { value: 'never', label: tr('codeStudio.settingsAISaveNever', 'Never') }])),
+            Object.assign(providerSelect({ id: 'aiEditModel', label: tr('codeStudio.settingsAIEditModel', 'Language model in the editor'), standard: likeAura, ...localModel('aiEditModel') }), {
+                words: ['LLM', 'AI', 'KI', 'provider', 'model', 'inline edit', 'commit message', 'review', 'bearbeiten'],
+                hint: tr('codeStudio.settingsAIEditModelHint', 'For changes to the selected code, commit messages, reviews and pull requests.')
+            }),
+            settingRow('aiSelectionBar', {
+                label: tr('codeStudio.settingsAIBar', 'Bar at the selection'), words: ['selection', 'toolbar', 'explain', 'fix', 'auswahl', 'leiste', 'erklären', 'beheben'],
+                hint: tr('codeStudio.settingsAIBarHint', 'Edit, explain, fix, test and document, right beside the code you have selected.')
+            }, switchSetting()),
+            settingRow('aiSuggestions', {
+                label: tr('codeStudio.settingsAISuggest', 'Suggestions while you type'), words: ['ghost text', 'autocomplete', 'completion', 'copilot', 'vorschläge', 'vervollständigung'],
+                hint: tr('codeStudio.settingsAISuggestHint', 'With every pause the code around the cursor goes to the language model. That costs tokens.')
+            }, switchSetting()),
+            Object.assign(providerSelect({ id: 'aiSuggestModel', label: tr('codeStudio.settingsAISuggestModel', 'Language model for suggestions'), standard: likeAura, ...localModel('aiSuggestModel') }), {
+                words: ['LLM', 'AI', 'KI', 'provider', 'model', 'ghost text', 'autocomplete', 'vorschläge'],
+                hint: tr('codeStudio.settingsAISuggestModelHint', 'A small, fast one fits best. One that thinks before each answer is too slow here.')
+            })
+        ];
     }
 
     // The honest part: what keeps a file away from Aura, and what does not.
@@ -19691,7 +19965,7 @@
                     }, switchSetting())
                 ]
             },
-            { id: 'ai', icon: 'spark', title: tr('codeStudio.settingsAI', 'AI'), words: ['AI', 'KI', 'Aura', 'agent'], rows: auraSettingRows(), extra: auraSettingsText },
+            { id: 'ai', icon: 'spark', title: tr('codeStudio.settingsAI', 'AI'), words: ['AI', 'KI', 'Aura', 'agent'], rows: aiSettingRows(), extra: auraSettingsText },
             { id: 'keyboard', icon: 'keyboard', title: tr('codeStudio.settingsKeyboard', 'Keyboard'), rows: [], extra: keyboardSettings }
         ];
     }
@@ -20636,8 +20910,10 @@
         });
     }
 
-    function timelineRows(saves, commits, versions, now) {
+    // others: rows that other parts know, ready with their key, kind, time and text.
+    function timelineRows(saves, commits, versions, now, others = []) {
         const rows = [
+            ...others,
             ...(versions ? versionRows(versions, saves, now) : saves.map(save => ({ key: `${save.kind}/${save.time}`, kind: save.kind, time: save.time, text: save.text, count: save.count || 1 }))),
             ...commits.map((commit, index) => ({ key: 'commit/' + commit.hash, kind: 'commit', time: Date.parse(commit.date) || 0, text: commit.subject || '', commit, before: commits[index + 1] || null }))
         ];
@@ -20835,33 +21111,10 @@
         else renderTree();
     });
 
-    // What writes into the workspace from elsewhere, such as Aura in the chat of the desktop, says so with the path.
-    on('workspace', (_detail, instance) => {
-        const sse = window.AuraSSE;
-        if (instance.treeWatched || !sse || typeof sse.on !== 'function') return;
-        instance.treeWatched = true;
-        const changed = new Set();
-        const look = bindInstance(instance, () => {
-            const folders = Array.from(changed);
-            changed.clear();
-            reloadTreeFolders(folders, [instance]);
-        });
-        let timer = 0;
-        const onEvent = bindInstance(instance, raw => {
-            const event = raw && raw.type === 'virtual_desktop_event' && raw.payload ? raw.payload : raw;
-            const payload = event && event.type === 'code_studio_file_changed' && event.payload;
-            if (!payload || String(payload.workspace_id || '') !== agentWorkspaceId() || typeof payload.path !== 'string' || !payload.path) return;
-            const path = normalizeCodeStudioPath(payload.path);
-            noteAuraChange(path);
-            changed.add(parentPath(path));
-            clearTimeout(timer);
-            timer = setTimeout(look, 250);
-        });
-        sse.on('virtual_desktop_event', onEvent);
-        addDisposer(instance, () => {
-            clearTimeout(timer);
-            if (typeof sse.off === 'function') sse.off('virtual_desktop_event', onEvent);
-        });
+    // A folder that is still there is read itself, too: something was unpacked into it.
+    on('files-changed', ({ paths, gone }, instance) => {
+        if (paths) reloadTreeFolders([...paths.map(parentPath), ...paths.filter(path => !gone.includes(path) && state.treeCache[path])], [instance]);
+        else refreshFiles(state.currentPath);
     });
 
     /* ---- Unfolding ---- */
@@ -22535,15 +22788,6 @@
         });
     }
 
-    /* ---- What was replaced ---- */
-
-    // Another text lies at these paths. Tabs that show them read them again; unsaved text stays and the tab says what happened.
-    function filesWereReplaced(workspaceId, paths) {
-        windowsOnWorkspace(workspaceId).forEach(instance => {
-            instance.openTabs.filter(tab => isSourceTab(tab) && paths.includes(tab.path)).forEach(tab => { reloadCleanTabFromDisk(instance, tab); });
-        });
-    }
-
 ;
 /* ui/js/desktop/apps/code-studio/file-moves.js */
     // Moving files and folders into another folder. Names that are taken there are in file-arrivals.js, the rules in
@@ -22588,7 +22832,7 @@
                         if (kept.length) move.replaced = kept[0].id;
                         lost.push({ not_kept });
                         done.push(move);
-                        if (replaces) filesWereReplaced(workspaceId, [path]);
+                        if (replaces) lookAgainEverywhere(workspaceId, [path]);
                     }
                 }
             },
@@ -22642,7 +22886,7 @@
                 } });
                 if (item.replaced) {
                     await ask(() => apiClient.restoreVersion({ id: item.replaced, sha: '' }));
-                    filesWereReplaced(workspaceId, [item.to]);
+                    lookAgainEverywhere(workspaceId, [item.to]);
                 }
             } catch (error) {
                 if (error.code === 'workspace_changed') {
@@ -22870,7 +23114,7 @@
         const text = count === 1 ? tr('codeStudio.uploadedOne', 'Uploaded: {{name}}', { name: baseName(done[0]) }) : tr('codeStudio.uploadedMany', 'Uploaded: {{count}} files', { count: formatNumber(count) });
         const restored = paths => {
             reloadTreeFolders(Array.from(new Set(paths.map(parentPath))));
-            filesWereReplaced(workspaceId, paths);
+            lookAgainEverywhere(workspaceId, paths);
         };
         if (target.workspaceId !== workspaceId) {
             if (count) keepUndo(workspaceId, { answers, restored, text: count === total ? text : tr('codeStudio.uploadStopped', 'Uploading stopped after {{done}} of {{count}} because the workspace was changed.', { done: formatNumber(count), count: formatNumber(total) }) });
@@ -22882,7 +23126,7 @@
             lspNotifyFilesChanged(done.map(path => ({ path, type: 1 })));
             codeTaskFilesChanged(workspaceId, done);
             if (directory !== state.currentPath) state.expandedDirs.add(directory);
-            filesWereReplaced(workspaceId, done);
+            lookAgainEverywhere(workspaceId, done);
             const here = sameWorkspace(target);
             await reloadTreeFolders(Array.from(new Set([directory, ...done.map(parentPath)])));
             if (!here()) return;
@@ -23799,6 +24043,8 @@
         renderTimeline();
     }
 
+    on('files-changed', ({ paths = [''] }) => paths.forEach(versionsChanged));
+
     /* ---- Comparing ---- */
 
     function versionTime(version) { return gitAbsoluteDate(version.created_at); }
@@ -23912,7 +24158,7 @@
             const show = filesAreBack(path);
             if (old && before !== done.sha) offerUndo({ text, answers: [{ kept: [{ path, id: old.id, sha: done.sha }] }], restored: show });
             else showNotice({ text, tone: 'success' });
-            lookAgainEverywhere(target.workspaceId, path);
+            lookAgainEverywhere(target.workspaceId, [path]);
             show([path]);
             lspNotifyFilesChanged([{ path, type: before ? 2 : 1 }]);
             scheduleGitRefresh();
@@ -24198,6 +24444,7 @@
             menu: (event, item) => {
                 if (item.commit) openMenu(event, gitTimelineItems(item.commit, fileTimeline().git.path));
                 else if (item.version) openMenu(event, versionMenuItems(timelinePath(), item));
+                else if (item.menu) openMenu(event, item.menu());
             },
             key: (event, item) => event.key === ' ' && (openTimelineRow(item), true),
             leave: direction => leaveFilesSection(section, direction),
@@ -24235,7 +24482,7 @@
         setText(row.querySelector('.cs-row-label'), text);
         setText(row.querySelector('.cs-row-end'), gitRelativeDate(date, { numeric: 'auto', style: 'short' }));
         setAttribute(row, 'title', [text, commit && commit.author, version && formatBytes(version.size), gitAbsoluteDate(date), now && tr('codeStudio.historyIsNow', 'The file is this version.')].filter(Boolean).join('\n'));
-        row.classList.toggle('is-still', !commit && !version);
+        row.classList.toggle('is-still', !commit && !version && !item.open);
         row.classList.toggle('is-now', !!now);
         setAttribute(row, 'aria-current', now ? 'true' : null);
         row.lastElementChild.hidden = !version || !!now || !canWrite();
@@ -24245,6 +24492,7 @@
     function openTimelineRow(item) {
         const path = timelinePath();
         if (item.version) openTimelineVersion(path, item);
+        if (item.open) item.open();
         if (!item.commit) return;
         const { commit, before } = item;
         const repository = gitRepositoryFor(path);
@@ -24272,7 +24520,7 @@
         timeline.path = path;
         const kept = !!versions.list && versions.enabled && !versions.skipped;
         const tab = textTabOf(path);
-        const rows = TIMELINE_MODEL.timelineRows(saves.get(path) || [], key ? git.commits : [], kept || (versions.list && versions.list.length) ? versions.list : null, tab && tab.sha);
+        const rows = TIMELINE_MODEL.timelineRows(saves.get(path) || [], key ? git.commits : [], kept || (versions.list && versions.list.length) ? versions.list : null, tab && tab.sha, checkpointRows(path));
         timeline.list.set(rows);
         const waiting = versions.loading && !versions.list || (key && git.loading);
         const failed = [versions.error && tr('codeStudio.timelineVersionsFailed', 'The saved versions could not be read. {{error}}', { error: versions.error }),
@@ -24286,6 +24534,89 @@
         button.hidden = !failed && versions.enabled;
         setText(button, failed ? tr('codeStudio.previewRetry', 'Try again') : tr('desktop.app_settings', 'Settings'));
     }
+
+;
+/* ui/js/desktop/apps/code-studio/file-watch.js */
+    // Files on disk are newer than what the page knows: Aura, another app of the desktop or a command has written them. The way
+    // in is only here, and what follows is one event that goes to every window on the workspace:
+    //
+    //   on('files-changed', ({ paths, gone }) => …)   paths: files, or folders with everything in them. Without paths it is not
+    //                                                 known which: there may be many. gone: those of them that were deleted
+    //   filesChangedOnDisk(paths, { gone, workspaceId })
+    //                                                 for whoever has let the server write files. Without paths: many of them
+    //
+    // Whoever shows files or knows something about them listens, once. Nobody else listens to the server for it.
+
+    const DISK_NEWS_MS = 150;     // what is written in one go is one event
+    const diskNews = new Map();   // workspace -> { paths: Map(path -> gone), many }
+    let diskNewsReaders = 0;
+
+    function filesChangedOnDisk(paths = null, { gone = [], workspaceId = state.workspaceId } = {}) {
+        const change = paths ? { paths: Array.from(new Set([...paths, ...gone].map(normalizeCodeStudioPath))).filter(path => path !== WORKSPACE_ROOT), gone: gone.map(normalizeCodeStudioPath) } : { gone: [] };
+        if (paths && !change.paths.length) return;
+        windowsOnWorkspace(workspaceId).forEach(instance => runWithInstance(instance, () => emit('files-changed', change)));
+    }
+
+    // changes: [[path, gone]] in the order in which it happened, null for many files.
+    function collectDiskNews(workspaceId, changes) {
+        if (changes && !changes.length) return;
+        if (!diskNews.has(workspaceId)) {
+            diskNews.set(workspaceId, { paths: new Map(), many: false });
+            setTimeout(() => {
+                const { paths, many } = diskNews.get(workspaceId);
+                diskNews.delete(workspaceId);
+                filesChangedOnDisk(many ? null : Array.from(paths.keys()), { gone: many ? [] : Array.from(paths.keys()).filter(path => paths.get(path)), workspaceId });
+            }, DISK_NEWS_MS);
+        }
+        const news = diskNews.get(workspaceId);
+        if (changes) changes.forEach(([path, gone]) => news.paths.set(path, gone));
+        else news.many = true;
+    }
+
+    // What the desktop says when files were written there, by its apps or by the tools of Aura. Its folder is the local workspace.
+    // Most events are about something else, such as a new widget, and name no file.
+    function desktopFileChanges({ operation = '', path, output_path, old_path, new_path, from, dest_path, moves }) {
+        if (operation === 'undo_agent_turn' || operation.endsWith('_uncertain')) return null;
+        const list = Array.isArray(moves) ? moves : [];
+        const deleted = operation.startsWith('delete');
+        const names = [
+            ...[old_path, from, ...list.map(move => move.from)].map(name => [name, true]),
+            ...[path, output_path, new_path, dest_path, ...list.map(move => move.path)].map(name => [name, deleted])
+        ];
+        return names.filter(([name]) => typeof name === 'string' && name.trim())
+            .map(([name, gone]) => [normalizeCodeStudioPath(WORKSPACE_ROOT + '/' + name), gone]).filter(([name]) => name !== WORKSPACE_ROOT);
+    }
+
+    // code_studio_file_changed { workspace_id, path } comes from Aura's tool for a workspace. After a command it has no path.
+    function hearDiskNews(raw) {
+        const event = raw && raw.type === 'virtual_desktop_event' && raw.payload ? raw.payload : raw;
+        const payload = event && event.payload;
+        if (!payload) return;
+        if (event.type === 'desktop_changed') collectDiskNews(WS_MODEL.LOCAL_ID, desktopFileChanges(payload));
+        if (event.type !== 'code_studio_file_changed' || !payload.workspace_id) return;
+        const path = payload.path ? normalizeCodeStudioPath(payload.path) : '';
+        if (path) windowsOnWorkspace(payload.workspace_id).forEach(instance => runWithInstance(instance, () => noteAuraChange(path)));
+        collectDiskNews(payload.workspace_id, path ? [[path, false]] : null);
+    }
+
+    // The desktop does not say who has written a file. What comes with Aura's own answer is hers.
+    function noteAuraFiles(event) {
+        if (!event || event.type !== 'desktop_changed' || !event.payload || state.workspaceId !== WS_MODEL.LOCAL_ID) return;
+        (desktopFileChanges(event.payload) || []).forEach(([path, gone]) => { if (!gone) noteAuraChange(path); });
+    }
+
+    // One reader for the page, as long as there is a window.
+    on('workspace', (_detail, instance) => {
+        const sse = window.AuraSSE;
+        if (instance.readsDiskNews || !sse) return;
+        instance.readsDiskNews = true;
+        diskNewsReaders += 1;
+        if (diskNewsReaders === 1) sse.on('virtual_desktop_event', hearDiskNews);
+        addDisposer(instance, () => {
+            diskNewsReaders -= 1;
+            if (!diskNewsReaders) sse.off('virtual_desktop_event', hearDiskNews);
+        });
+    });
 
 ;
 /* ui/js/desktop/apps/code-studio/search-model.js */
@@ -24810,11 +25141,14 @@
     }
 
     // Saving makes the list old. It is brought up to date once the files rest.
-    on('file-save', () => {
+    function refreshSearchSoon() {
         const target = state;
         clearTimeout(target.searchRefresh);
         if (state.searchPerformed && viewIsVisible('search')) target.searchRefresh = setTimeout(bindInstance(target, () => { if (!state.projectReplaceBusy) rerunProjectSearch(); }), 800);
-    });
+    }
+
+    on('file-save', refreshSearchSoon);
+    on('files-changed', refreshSearchSoon);
 
 ;
 /* ui/js/desktop/apps/code-studio/search-results.js */
@@ -26496,6 +26830,8 @@
         }), 200);
     }
 
+    on('files-changed', scheduleGitRefresh);
+
     // owner: the review whose own change is running. Everybody else waits until it is done, which refreshes anyway.
     async function refreshGitStatus(owner) {
         const target = state;
@@ -26829,6 +27165,7 @@
                     <div data-git-repository-place></div>
                     <div class="cs-git-notes" data-git-notes></div>
                     ${gitCommitMarkup()}
+                    <div data-git-pull-request hidden></div>
                     ${gitFilterMarkup()}
                 </div>
                 <div class="cs-git-lists cs-scroll" data-git-lists></div>
@@ -26891,7 +27228,7 @@
             ...gitMenu(['git-fetch', 'git-pull', 'git-push']), ...gitRemoteItems(), { type: 'separator' },
             ...gitMenu(['git-switch-branch', 'git-new-branch', 'git-tags', 'git-remotes']), { type: 'separator' },
             ...gitMenu(['git-stage-all', 'git-unstage-all', 'git-stash', 'git-stash-named']), { type: 'separator' },
-            ...gitMenu(['git-amend', 'git-undo-commit']), { type: 'separator' },
+            ...gitMenu(['git-amend', 'git-undo-commit']), ...gitReviewItems(), { type: 'separator' },
             ...gitMenu(['git-history', 'git-filter', 'git-refresh'])
         ];
     }
@@ -26911,6 +27248,7 @@
             renderGitRepositoryPicker(host.querySelector('[data-git-repository-place]'));
             renderGitNotes();
             renderGitCommit();
+            drawPullRequestSection(host.querySelector('[data-git-pull-request]'));
             renderGitLists();
         }
         updateGitControls();
@@ -27204,7 +27542,9 @@
                 <div class="cs-git-commit-row">
                     <button type="button" class="cs-btn is-primary" data-git-commit data-git-write="next"><span></span></button>
                     <button type="button" class="cs-btn" data-git-commit-more data-git-write title="${esc(more)}" aria-label="${esc(more)}" aria-haspopup="menu">${csIcon('chevron-down', 12)}</button>
+                    <span data-git-propose hidden></span>
                 </div>
+                <div data-git-proposal hidden></div>
             </div>`;
     }
 
@@ -27334,6 +27674,7 @@
         const form = area.querySelector('[data-git-identity]');
         form.hidden = !state.gitIdentityPrompt;
         area.querySelector('.cs-git-commit-row').hidden = !form.hidden; // the form has the button that commits
+        drawCommitProposal(area.querySelector('[data-git-propose]'), area.querySelector('[data-git-proposal]'));
         if (!form.hidden && !form.contains(document.activeElement)) {
             form.elements.name.value = state.gitIdentityName || '';
             form.elements.email.value = state.gitIdentityEmail || '';
@@ -33592,7 +33933,7 @@
     const MOST_LINES = 20000;  // changed lines, more is only shown as the text of Git
     const MOST_LENGTH = 2 * 1024 * 1024;
     const isHash = value => typeof value === 'string' && /^[0-9a-f]{7,64}$/.test(value);
-    const SOURCE_TYPES = ['git', 'file', 'disk', 'history'];
+    const SOURCE_TYPES = ['git', 'file', 'disk', 'history', 'checkpoint'];
 
     /* ---- Changes ---- */
 
@@ -33838,17 +34179,19 @@
     // Two comparisons with the same name are the same one: the tab comes to the front instead of a second one.
     function pairKey(left, right) {
         const name = source => (!source ? '' : source.type === 'git' ? ['git', source.repository === undefined ? '?' : source.repository, source.ref, source.path]
-            : source.type === 'history' ? ['history', source.id] : source.type === 'text' ? ['text', source.label || ''] : [source.type, source.path]);
+            : source.type === 'history' ? ['history', source.id] : source.type === 'checkpoint' ? ['checkpoint', source.id, source.side, source.path] : source.type === 'text' ? ['text', source.label || ''] : [source.type, source.path]);
         return JSON.stringify([name(left), name(right)]);
     }
 
     /* ---- Why there is nothing to compare ---- */
 
-    // A side is what the source has answered: { text, missing, binary, truncated, submodule, mode, commit }. equal: no line
-    // differs; blank: only because white space does not count. Returns { why, side }, null when the lines can be shown.
+    // A side is what the source has answered: { text, missing, binary, truncated, submodule, mode, commit }, and reason when it
+    // says itself, in a sentence, why its text is not shown. equal: no line differs; blank: only because white space does not
+    // count. Returns { why, side }, null when the lines can be shown.
     function emptyReason(left, right, { equal, blank } = {}) {
         const sides = [['left', left], ['right', right]];
         const find = name => sides.find(([, side]) => side[name]);
+        if (find('reason')) return { why: 'reason', side: find('reason')[0] };
         if (find('gone')) return { why: 'no-version', side: find('gone')[0] }; // Not kept any more, which says nothing about the file.
         if (left.missing && right.missing && !find('submodule')) return { why: 'gone' };
         if (find('submodule')) return { why: 'submodule', side: find('submodule')[0] };
@@ -33885,6 +34228,7 @@
         if (raw.type === 'history') return text('id') ? { type: 'history', id: text('id'), ...named(['path', 'name']) } : null;
         if (!text('path')) return null;
         if (raw.type === 'file' || raw.type === 'disk') return { type: raw.type, path: text('path') };
+        if (raw.type === 'checkpoint') return text('id') && ['before', 'after'].includes(raw.side) ? { type: 'checkpoint', id: text('id'), side: raw.side, ...named(['path', 'name']) } : null;
         if (!/^(HEAD|:[0-3]|[0-9a-f]{7,64}\^?)$/.test(text('ref'))) return null;
         const flags = ['renamed', 'first'].filter(name => raw[name] === true).map(name => [name, true]);
         return {
@@ -35242,6 +35586,7 @@
                 cm.EditorState.phrases.of(editorPhrases()),
                 cm.EditorView.contentAttributes.of(() => ({ 'aria-label': isNew ? names.b : names.a, tabindex: '0' })),
                 mounted.extensions,
+                isNew ? editorMarkExtensions(cm) : [],
                 cm.highlightSpecialChars({ render: specialCharMark }),
                 cm.tooltips({ parent: editorTooltipLayer(), position: 'fixed', tooltipSpace: editorTooltipSpace }),
                 wrapIndentExtension(cm),
@@ -35850,6 +36195,7 @@
                 ${inGit ? `<button type="button" class="cs-btn is-small is-ghost cs-diff-pair" data-diff-do="pair" aria-haspopup="menu" title="${esc(tr('codeStudio.gitDiffWhich', 'Which changes'))}"><span>${esc(diffPairName(kind))}</span>${csIcon('chevron-down', 12)}</button>` : ''}
                 ${tab.commitHash ? `<button type="button" class="cs-btn is-small is-ghost cs-git-details-hash" data-diff-do="commit" title="${esc(tr('codeStudio.gitShowDetails', 'Show details'))}">${csIcon('commit', 13)}${esc(tab.commitHash.slice(0, 7))}</button>` : ''}
                 ${version ? `<button type="button" class="cs-btn is-small is-ghost cs-diff-restore" data-diff-do="restore" aria-label="${esc(tr('codeStudio.historyRestore', 'Restore this version'))}">${csIcon('file-restore', 13)}<span>${esc(tr('codeStudio.historyRestore', 'Restore this version'))}</span></button>` : ''}
+                <span class="cs-diff-ai" data-diff-ai hidden></span>
                 <span class="cs-diff-space"></span>
                 <span class="cs-diff-nav">${button('previous', 'change-previous', commandTitle('previous-change'))}<span class="cs-diff-place" dir="ltr"></span>${button('next', 'change-next', commandTitle('next-change'))}</span>
                 <span class="cs-seg cs-diff-modes" role="group" aria-label="${esc(tr('codeStudio.diffMode', 'How to show the changes'))}">${mode('unified', tr('codeStudio.diffUnified', 'Unified'))}${mode('split', tr('codeStudio.diffSplit', 'Side by side'))}</span>
@@ -35912,6 +36258,7 @@
                     setAttribute(label, 'title', texts[side]);
                 });
             }
+            drawDiffReview(part('[data-diff-ai]'), diff);
             refreshDiffActs(diff);
             drawPlace();
         }
@@ -35952,6 +36299,7 @@
         const item = id => (commandAvailable(id) || diffCommandReason(id) ? { label: commandLabel(id), icon: commandTable.get(id).icon, shortcut: shortcutText(commandTable.get(id).shortcut || ''), disabled: !commandAvailable(id), reason: diffCommandReason(id), run: () => runCommand(id) } : null);
         const file = diffFileActions(diff);
         const versions = comparedVersionItems(tab, restoreReason(diff));
+        const review = diffReviewItems(diff);
         const mode = (id, label) => ({ type: 'radio', label, checked: diff.unified === (id === 'unified'), disabled: narrow || single, reason: single ? tr('codeStudio.diffOneText', 'There is only one version') : tr('codeStudio.diffNoRoom', 'There is too little room for two columns'), run: () => setDiffMode(id) });
         return [
             ...(listed ? [item('next-changed-file'), item('previous-changed-file'), { type: 'separator' }] : []),
@@ -35959,6 +36307,8 @@
             file.length > 0 && { type: 'separator' },
             ...versions,
             versions.length > 0 && { type: 'separator' },
+            ...review,
+            review.length > 0 && { type: 'separator' },
             surface && mode('unified', tr('codeStudio.diffUnified', 'Unified')), surface && mode('split', tr('codeStudio.diffSplit', 'Side by side')),
             surface && { type: 'separator' },
             ...diffParentMenu(tab), tab.parents && tab.parents.length > 1 && { type: 'separator' },
@@ -36005,6 +36355,7 @@
         // Git turns the line ends of the disk into its own for many files: that is no change.
         if (why === 'ends' && (kind === 'unstaged' || kind === 'head') && !gitListHas(tab, 'changes') && !gitListHas(tab, 'staged')) why = 'same';
         switch (why) {
+            case 'reason': return tell('info', tr('codeStudio.diffNotShown', 'There is no comparison of this file'), (left.reason ? left : right).reason, open, goOn, close);
             case 'no-version': return tell('history', tr('codeStudio.diffVersionGone', 'This version is no longer in the local history'), tr('codeStudio.diffVersionGoneHint', 'The history of the file was deleted, or the version had become too old.'), open, close);
             case 'gone': return tell('file', tr('codeStudio.diffGone', 'Neither version has this file'), tr('codeStudio.diffGoneHint', 'It was renamed, deleted or committed in the meantime.'), goOn, close);
             case 'submodule': return tell('git', tr('codeStudio.diffSubmodule', 'A submodule'), tr('codeStudio.diffSubmoduleHint', 'Another repository lies in this folder. Git only keeps which of its commits belongs here: {{from}} → {{to}}', {
@@ -36543,7 +36894,8 @@
     //
     //   openEditorKind('diff', { key, title, path, left, right, reveal })        opened by the functions in diff-open.js
     //     left, right   sources: { type: 'git', ref, path, repository } | { type: 'file' | 'disk', path } | { type: 'history', id }
-    //                   | { type: 'text', text, label }. A file on the right is the file itself and can be edited (diff-live.js).
+    //                   | { type: 'checkpoint', id, path, side: 'before' | 'after' } | { type: 'text', text, label }
+    //                   A file on the right is the file itself and can be edited (diff-live.js).
     //     reveal        { line, side: 'a' | 'b' } | 'first' | 'last': where it opens, once
     //
     //     fromLastTime  it comes from the memory of the window: without its version the tab goes away again
@@ -36753,6 +37105,7 @@
             });
             Object.assign(diff.surface, { leftMissing: left.missing, rightMissing: right.missing });
             diff.surface.allowEdits(diff.writable);
+            showReviewInDiff(diff);
             showNotes();
             if (activeTab() === tab) syncFindWidget();
             reveal(tab.reveal, kept && kept.keep);
@@ -37385,6 +37738,7 @@
     /* ---- What makes it old ---- */
 
     on('file-save', ({ path }) => codeTaskFilesChanged(state.workspaceId, [path]));
+    on('files-changed', ({ paths }) => (paths ? codeTaskFilesChanged(state.workspaceId, paths) : codeTasksAreOld(state.workspaceId)));
     on('agent-turn', event => { if (event && event.phase === 'end') codeTasksAreOld(state.workspaceId); });
     on('workspace', () => {
         const entry = codeTasks();
@@ -37752,8 +38106,7 @@
 
     // Only written into the field of Aura: the user looks at it and sends it.
     function giveTaskToAura(task) {
-        showView('aura');
-        addAuraTask(tr('codeStudio.taskAuraText', 'Do this task and take the comment out afterwards: {{task}} ({{place}})', { task: taskSentence(task), place: taskPlaceLabel(task) }));
+        askAura({ text: tr('codeStudio.taskAuraText', 'Do this task and take the comment out afterwards: {{task}} ({{place}})', { task: taskSentence(task), place: taskPlaceLabel(task) }) });
     }
 
     /* ---- The view around the rows ---- */
@@ -37956,6 +38309,21 @@
             }
         };
     }
+
+;
+/* ui/js/desktop/apps/code-studio/aura-context-model.js */
+// What goes along with a message to Aura: the chips, their limits and the search behind "@". Pure functions, see
+// aura-context-model.test.cjs.
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioAuraContextModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    return {};
+});
 
 ;
 /* ui/js/desktop/apps/code-studio/aura-model.js */
@@ -38810,69 +39178,69 @@
         setAttribute(status, 'role', 'status');
         frame.append(log, jump);
         host.append(frame, status);
-        Object.assign(state.aura, { log, list, jump, status, follow: true, top: 0, drawTimer: 0 });
-        watchAuraScroll(state.aura);
+        Object.assign(state.auraPanel, { log, list, jump, status, follow: true, top: 0, drawTimer: 0 });
+        watchAuraScroll(state.auraPanel);
     }
 
-    function watchAuraScroll(aura) {
-        const { log, list, jump } = aura;
+    function watchAuraScroll(panel) {
+        const { log, list, jump } = panel;
         const atEnd = () => log.scrollHeight - log.clientHeight - log.scrollTop <= AURA_FOLLOW_RANGE;
-        const showJump = () => { jump.hidden = aura.follow || atEnd(); };
+        const showJump = () => { jump.hidden = panel.follow || atEnd(); };
         log.addEventListener('scroll', () => {
             if (!log.clientHeight) return; // hidden: the browser reports 0
-            if (atEnd()) aura.follow = true;
-            else if (log.scrollTop < aura.top - 1) aura.follow = false; // only a reader scrolls up
-            aura.top = log.scrollTop;
+            if (atEnd()) panel.follow = true;
+            else if (log.scrollTop < panel.top - 1) panel.follow = false; // only a reader scrolls up
+            panel.top = log.scrollTop;
             showJump();
         }, { passive: true });
         // The answer grows, the field below gets a second line, the dock gets wider: the end stays the end.
         const observer = new ResizeObserver(() => {
             if (!log.clientHeight) return;
-            if (aura.follow) log.scrollTop = log.scrollHeight;
-            else if (Math.abs(log.scrollTop - aura.top) > 1 && aura.top <= log.scrollHeight - log.clientHeight) log.scrollTop = aura.top;
-            aura.top = log.scrollTop;
+            if (panel.follow) log.scrollTop = log.scrollHeight;
+            else if (Math.abs(log.scrollTop - panel.top) > 1 && panel.top <= log.scrollHeight - log.clientHeight) log.scrollTop = panel.top;
+            panel.top = log.scrollTop;
             showJump();
         });
         observer.observe(log);
         observer.observe(list);
         registerDisposer(() => {
             observer.disconnect();
-            clearTimeout(aura.drawTimer);
+            clearTimeout(panel.drawTimer);
         });
     }
 
     function followAura() {
-        const { log, jump } = state.aura;
-        state.aura.follow = true;
+        if (!state.auraPanel) return;
+        const { log, jump } = state.auraPanel;
+        state.auraPanel.follow = true;
         log.scrollTop = log.scrollHeight;
         jump.hidden = true;
     }
 
     function sayAura(text) {
-        if (state.aura) state.aura.status.textContent = text;
+        if (state.auraPanel) state.auraPanel.status.textContent = text;
     }
 
     /* ---- Drawing ---- */
 
     // During a stream events come faster than anybody reads.
     function scheduleAuraDraw() {
-        const aura = state.aura;
-        if (!aura || aura.drawTimer) return;
-        aura.drawTimer = setTimeout(bind(() => {
-            aura.drawTimer = 0;
+        const panel = state.auraPanel;
+        if (!panel || panel.drawTimer) return;
+        panel.drawTimer = setTimeout(bind(() => {
+            panel.drawTimer = 0;
             renderAuraLog();
         }), AURA_DRAW_MS);
     }
 
     function renderAuraLog() {
-        const aura = state.aura;
-        if (!aura) return;
-        const messages = state.agentMessages;
-        const items = messages.map(message => ({ key: 'm' + message.id, message }));
-        if (!messages.length) items.push({ key: 'welcome' });
-        const activity = messages.length && state.agentBusy ? AURA_MODEL.turnActivity(messages.at(-1).turn) : '';
+        if (!state.auraPanel) return;
+        const { turns, running } = state.aura;
+        const items = turns.flatMap(turn => [{ key: 'q' + turn.id, turn, asked: true }, { key: 'a' + turn.id, turn }]);
+        if (!turns.length) items.push({ key: 'welcome' });
+        const activity = turns.length && running ? AURA_MODEL.turnActivity(turns.at(-1)) : '';
         if (activity) items.push({ key: 'activity', activity });
-        syncChildren(aura.list, items, createAuraItem, updateAuraItem);
+        syncChildren(state.auraPanel.list, items, createAuraItem, updateAuraItem);
     }
 
     function createAuraItem(item) {
@@ -38883,10 +39251,10 @@
             element.innerHTML = '<span class="cs-loader" aria-hidden="true"></span><span data-activity-text></span><span class="cs-aura-time"></span>';
             return element;
         }
-        element.className = 'cs-agent-message ' + (item.message.role === 'user' ? 'user' : 'agent');
-        if (item.message.role === 'user') {
+        element.className = 'cs-agent-message ' + (item.asked ? 'user' : 'agent');
+        if (item.asked) {
             element.tabIndex = -1;
-            element.textContent = item.message.text;
+            element.textContent = item.turn.user.text;
         }
         return element;
     }
@@ -38895,11 +39263,11 @@
         if (item.key === 'activity') {
             setText(element.querySelector('[data-activity-text]'), item.activity === 'preparing'
                 ? tr('codeStudio.auraPreparing', 'Preparing the next step') : tr('codeStudio.auraThinking', 'Thinking'));
-            const seconds = Math.floor((Date.now() - state.aura.started) / 1000);
+            const seconds = Math.floor((Date.now() - state.aura.running.startedAt) / 1000);
             setText(element.querySelector('.cs-aura-time'), seconds >= 10 ? auraDuration(seconds * 1000) : '');
             return;
         }
-        if (item.message && item.message.role !== 'user') updateAuraTurn(element, item.message);
+        if (item.turn && !item.asked) updateAuraTurn(element, item.turn);
     }
 
     function auraDuration(ms) {
@@ -38908,23 +39276,22 @@
             : tr('codeStudio.auraMinutes', '{{minutes}} min {{seconds}} s', { minutes: Math.floor(seconds / 60), seconds: seconds % 60 });
     }
 
-    function updateAuraTurn(element, message) {
-        const { turn } = message;
-        const last = state.agentMessages.at(-1) === message;
+    function updateAuraTurn(element, turn) {
+        const last = state.aura.turns.at(-1) === turn;
         const items = turn.parts.map(part => ({ key: 'p' + part.id, part })).filter(({ part }) => part.kind !== 'text' || AURA_MODEL.visibleText(part.text));
-        const suggestion = state.pendingSuggestion;
-        if (suggestion && suggestion.messageId === message.id && suggestion.canReplace) items.push({ key: 'suggestion', suggestion });
+        const { suggestion } = state.aura;
+        if (suggestion && suggestion.turnId === turn.id && suggestion.canReplace) items.push({ key: 'suggestion', suggestion });
         if (turn.status === 'stopped' || turn.status === 'failed') items.push({ key: 'end' });
-        else if (turn.status === 'done' && last && message.text) items.push({ key: 'foot' });
-        syncChildren(element, items, item => createAuraPart(item, message), (part, item) => updateAuraPart(part, item, turn));
+        else if (turn.status === 'done' && last && AURA_MODEL.turnText(turn)) items.push({ key: 'foot' });
+        syncChildren(element, items, item => createAuraPart(item, turn), (part, item) => updateAuraPart(part, item, turn));
     }
 
-    function createAuraPart(item, message) {
+    function createAuraPart(item, turn) {
         if (item.key === 'suggestion') return createAuraSuggestion();
         const element = document.createElement(item.part && item.part.kind === 'steps' ? 'ul' : 'div');
         if (item.key === 'end') {
             element.className = 'cs-aura-end';
-            const again = studioButton('cs-btn is-small', () => sendAgentMessage(message.request.message, message.request.intent));
+            const again = studioButton('cs-btn is-small', () => askAura({ ...turn.request, send: true }));
             again.textContent = tr('codeStudio.auraAgain', 'Send again');
             again.dataset.agentAgain = '';
             const icon = document.createElement('span');
@@ -38935,7 +39302,7 @@
         }
         if (item.key === 'foot') {
             element.className = 'cs-aura-foot';
-            const copy = studioButton('cs-iconbtn is-small', () => copyTextToClipboard(message.text));
+            const copy = studioButton('cs-iconbtn is-small', () => copyTextToClipboard(AURA_MODEL.turnText(turn)));
             setIcon(copy, 'copy', 14);
             setAttribute(copy, 'title', tr('codeStudio.auraCopyAnswer', 'Copy the answer'));
             setAttribute(copy, 'aria-label', tr('codeStudio.auraCopyAnswer', 'Copy the answer'));
@@ -38969,7 +39336,7 @@
         setText(element.querySelector('p'), failure.text);
         const again = element.querySelector('[data-agent-again]');
         again.hidden = !failure.retry;
-        again.disabled = state.agentBusy || !canWrite();
+        again.disabled = !!state.aura.running || !canWrite();
     }
 
     /* ---- Steps ---- */
@@ -39029,7 +39396,7 @@
     }
 
     function focusAuraLog() {
-        state.aura.log.focus({ preventScroll: true });
+        state.auraPanel.log.focus({ preventScroll: true });
     }
 
 ;
@@ -39043,29 +39410,49 @@
     }
 
     function auraFileLeftOut(tab) {
-        return !!tab && state.agentLeftOut === tab.path;
+        return !!tab && state.aura.leftOut === tab.path;
     }
 
-    function codeStudioAgentContext() {
+    // mode and attachments: of the request, see askAura().
+    function codeStudioAgentContext({ mode = '', attachments = [] } = {}) {
         const open = activeTab();
         const tab = auraFileLeftOut(open) ? null : open;
         const cursor = tab ? codeStudioCursor() : { line: 0, column: 0 };
         const selection = tab ? codeStudioSelection() : { text: '' };
         const content = tab ? editorValue(tab) : '';
+        // Both are left out together: one of them alone can show too little of a key.
+        const hidden = !!tab && [content, selection.text].some(text => holdsCredentials(tab.path, text));
         return {
             source: 'code-studio',
             workspace_id: agentWorkspaceId(),
             current_file: tab && !isVirtualTab(tab) ? tab.path : '',
             current_language: tab ? tab.language : '',
-            current_content: selection.text ? '' : content,
+            current_content: selection.text || hidden ? '' : content,
             cursor_line: cursor.line,
             cursor_column: cursor.column,
-            selected_text: selection.text,
-            open_files: state.openTabs.filter(item => !isVirtualTab(item) && !auraFileLeftOut(item)).map(item => item.path)
+            selected_text: hidden ? '' : selection.text,
+            open_files: state.openTabs.filter(item => !isVirtualTab(item) && !auraFileLeftOut(item)).map(item => item.path),
+            ...(mode === 'ask' && { mode }),
+            ...(attachments.length && { attachments: attachments.map(withoutCredentials) })
         };
     }
 
+    // Aura gets to know that there is such a file, and nothing of what is in it.
+    function withoutCredentials(item) {
+        return holdsCredentials(item.path, item.text) ? { ...item, text: undefined } : item;
+    }
+
     function auraContextItems() {
+        return [...auraFileItems(), ...state.aura.attachments.map((item, index) => ({
+            key: 'attachment' + index, badge: item.path && item.kind === 'file' ? item.path : '', text: item.label || baseName(item.path || '') || item.kind,
+            title: tr('codeStudio.auraTakeOut', 'Goes along. Press to take it out.'), run() {
+                state.aura.attachments.splice(state.aura.attachments.indexOf(item), 1);
+                renderAgentContext();
+            }
+        }))];
+    }
+
+    function auraFileItems() {
         const tab = activeTab();
         if (!isSourceTab(tab)) return [];
         const out = auraFileLeftOut(tab);
@@ -39095,7 +39482,7 @@
 
     function toggleAuraFile() {
         const tab = activeTab();
-        state.agentLeftOut = auraFileLeftOut(tab) ? '' : tab.path;
+        state.aura.leftOut = auraFileLeftOut(tab) ? '' : tab.path;
         renderAgentContext();
     }
 
@@ -39103,15 +39490,15 @@
     function takeAuraProblems(problems) {
         const lines = problems.slice(0, 10).map(problem => tr('codeStudio.auraProblemLine', 'Line {{line}}: {{message}}', { line: problem.line, message: problem.message }));
         const task = tr('codeStudio.auraFixTask', 'Fix this in {{file}}:', { file: baseName(problems[0].file) }) + '\n' + lines.join('\n');
-        addAuraTask(task);
+        askAura({ text: task });
     }
 
     function renderAgentContext() {
-        const aura = state && state.aura;
-        if (!aura) return;
+        const panel = state && state.auraPanel;
+        if (!panel) return;
         const items = auraContextItems();
-        aura.chips.hidden = !items.length;
-        syncChildren(aura.chips, items, item => {
+        panel.chips.hidden = !items.length;
+        syncChildren(panel.chips, items, item => {
             const chip = item.run ? studioButton('cs-chip', () => chip.auraRun()) : Object.assign(document.createElement('span'), { className: 'cs-chip' });
             chip.dataset.chip = item.key;
             chip.innerHTML = '<span class="cs-chip-badge"></span><span class="cs-row-label"></span>';
@@ -39128,7 +39515,7 @@
             setAttribute(chip, 'data-cs-tone', item.tone || null);
             if (item.pressed !== undefined) setAttribute(chip, 'aria-pressed', String(item.pressed));
         });
-        aura.list.querySelectorAll('[data-code-insert]').forEach(button => { if (!button.closest('.is-growing')) updateAuraInsert(button); });
+        panel.list.querySelectorAll('[data-code-insert]').forEach(button => { if (!button.closest('.is-growing')) updateAuraInsert(button); });
         updateQuickActions();
     }
 
@@ -39183,15 +39570,15 @@
         tools.append(send, stop);
         form.append(chips, box, note, tools);
         host.append(form);
-        Object.assign(state.aura, { form, chips, box, note, tasks, send, stop, grow: growingField(box, AURA_FIELD_HEIGHT) });
-        wireAuraComposer(state.aura);
-        setAuraDraft(state.agentDraft || takeStoredDraft());
+        Object.assign(state.auraPanel, { form, chips, box, note, tasks, send, stop, grow: growingField(box, AURA_FIELD_HEIGHT) });
+        wireAuraComposer(state.auraPanel);
+        setAuraDraft(state.aura.draft || takeStoredDraft());
     }
 
     function wireAuraComposer({ form, box }) {
         box.addEventListener('input', bind(() => {
-            state.agentDraft = box.value;
-            state.aura.grow();
+            state.aura.draft = box.value;
+            state.auraPanel.grow();
             updateAuraComposer();
         }));
         box.addEventListener('keydown', bind(event => {
@@ -39200,22 +39587,16 @@
                 event.preventDefault();
                 form.requestSubmit();
             } else if (event.key === 'ArrowUp' && !box.value) {
-                const last = state.agentMessages.filter(message => message.role === 'user').at(-1);
+                const last = state.aura.turns.at(-1);
                 if (!last) return;
                 event.preventDefault();
-                setAuraDraft(last.text);
+                setAuraDraft(last.user.text);
             }
         }));
         form.addEventListener('submit', bind(event => {
             event.preventDefault();
-            const message = box.value.trim();
-            if (!message || !canWrite()) return;
-            if (state.agentBusy) {
-                flashStatus(tr('codeStudio.auraStillBusy', 'Aura is still working. Your text stays here.'));
-                return;
-            }
-            setAuraDraft('');
-            sendAgentMessage(message);
+            state.aura.draft = box.value; // Dictation and extensions of the browser may write without an event.
+            sendAuraDraft();
         }));
         // A page that reloads and a window that closes leave the unsent text for the next window of the same workspace.
         const keep = bind(storeAuraDraft);
@@ -39227,23 +39608,26 @@
     }
 
     function setAuraDraft(text) {
-        state.agentDraft = text;
-        state.aura.box.value = text;
-        state.aura.grow();
+        state.aura.draft = text;
+        if (!state.auraPanel) return; // The panel takes it when it is built.
+        state.auraPanel.box.value = text;
+        state.auraPanel.grow();
         updateAuraComposer();
     }
 
     // A task from another part of the studio goes below what is already in the field, where it can be read before it is sent.
     function addAuraTask(task) {
-        const { box } = state.aura;
-        setAuraDraft((box.value.trim() ? box.value.trimEnd() + '\n\n' : '') + task);
+        const { draft } = state.aura;
+        if (task) setAuraDraft((draft.trim() ? draft.trimEnd() + '\n\n' : '') + task);
+        if (!state.auraPanel) return;
+        const { box } = state.auraPanel;
         box.focus({ preventScroll: true });
         box.setSelectionRange(box.value.length, box.value.length);
         box.scrollTop = box.scrollHeight;
     }
 
     function storeAuraDraft() {
-        const text = state && state.agentDraft;
+        const text = state && state.aura.draft;
         if (!text || !text.trim()) return;
         try { sessionStorage.setItem(AURA_DRAFT_KEY, JSON.stringify({ workspace: agentWorkspaceId(), text: text.slice(0, AURA_DRAFT_LIMIT) })); } catch (_) { /* storage is full or off */ }
     }
@@ -39258,23 +39642,24 @@
     }
 
     function updateAuraComposer() {
-        const { box, note, send, stop, tasks } = state.aura;
+        const { box, note, send, stop, tasks } = state.auraPanel;
+        const busy = !!state.aura.running;
         const reason = canWrite() ? '' : tr('codeStudio.auraReadOnly', 'The desktop is read-only. Aura is off here.');
         const label = tr('desktop.send', 'Send');
         const focused = document.activeElement === stop;
-        send.hidden = state.agentBusy;
-        stop.hidden = !state.agentBusy;
+        send.hidden = busy;
+        stop.hidden = !busy;
         if (focused && stop.hidden) box.focus();
         send.disabled = !!reason || !box.value.trim();
         setAttribute(send, 'title', reason ? `${label}\n${reason}` : label);
         setAttribute(send, 'aria-label', label);
         note.hidden = !reason;
         setText(note, reason);
-        tasks.disabled = state.agentBusy;
+        tasks.disabled = busy;
     }
 
     function focusAgentInput() {
-        if (state.aura) state.aura.box.focus({ preventScroll: true });
+        if (state.auraPanel) state.auraPanel.box.focus({ preventScroll: true });
     }
 
     /* ---- The ready-made tasks ---- */
@@ -39288,7 +39673,7 @@
 
     AURA_TASKS.forEach(id => registerCommand({
         id, category: 'aura', writes: true, label: () => auraTaskLabel(id), icon: { explain: 'ai-explain', tests: 'ai-test', comments: 'ai-document', refactor: 'ai-edit' }[id],
-        when: () => !state.agentBusy && isSourceTab(activeTab()), run: () => runCodeAction(id)
+        when: () => !state.aura.running && isSourceTab(activeTab()), run: () => runCodeAction(id)
     }));
 
     // An empty conversation offers the tasks with their names.
@@ -39308,11 +39693,11 @@
     }
 
     function updateQuickActions() {
-        const aura = state && state.aura;
-        if (!aura) return;
-        aura.list.querySelectorAll('[data-code-action]').forEach(button => {
+        const panel = state && state.auraPanel;
+        if (!panel) return;
+        panel.list.querySelectorAll('[data-code-action]').forEach(button => {
             const reason = unavailableReason(button.dataset.codeAction);
-            button.disabled = !!reason || state.agentBusy;
+            button.disabled = !!reason || !!state.aura.running;
             setAttribute(button, 'title', reason || null);
         });
         updateAuraComposer();
@@ -39323,10 +39708,10 @@
     // Aura: taking over the code of an answer. Only Refactor and Comments answer with a replacement for the text they were given,
     // and only as long as that text was not changed since. Every other code is copied or inserted by hand.
 
-    function auraSuggestion(message, answer, source) {
-        const blocks = AURA_MODEL.codeBlocks(answer);
+    function auraSuggestion(turn, source) {
+        const blocks = AURA_MODEL.codeBlocks(AURA_MODEL.turnText(turn));
         if (!blocks.length || !blocks[0]) return null;
-        return { ...source, messageId: message.id, text: blocks[0], canReplace: ['refactor', 'comments'].includes(source.intent) && blocks.length === 1 };
+        return { ...source, turnId: turn.id, text: blocks[0], canReplace: ['refactor', 'comments'].includes(source.intent) && blocks.length === 1 };
     }
 
     function suggestionCanApply(suggestion) {
@@ -39348,7 +39733,7 @@
         apply.dataset.agentApply = '';
         apply.textContent = tr('codeStudio.auraApply', 'Take over');
         const discard = studioButton('cs-btn is-ghost', () => {
-            state.pendingSuggestion = null;
+            state.aura.suggestion = null;
             renderAuraLog();
             focusAgentInput();
         });
@@ -39369,12 +39754,13 @@
     }
 
     function updateSuggestionStatus() {
-        const card = state.pendingSuggestion && state.aura && state.aura.list.querySelector('.cs-agent-suggestion');
-        if (card) updateAuraSuggestion(card, state.pendingSuggestion);
+        const { suggestion } = state.aura;
+        const card = suggestion && state.auraPanel && state.auraPanel.list.querySelector('.cs-agent-suggestion');
+        if (card) updateAuraSuggestion(card, suggestion);
     }
 
     function applyAgentSuggestion() {
-        const suggestion = state.pendingSuggestion;
+        const { suggestion } = state.aura;
         if (!suggestion || suggestion.applied) return;
         if (!suggestionCanApply(suggestion)) {
             updateSuggestionStatus();
@@ -39391,24 +39777,85 @@
     }
 
 ;
-/* ui/js/desktop/apps/code-studio/aura-session.js */
-    // Aura: the conversation of a window. Sending, stopping and starting over, the ready-made tasks, and following the files
-    // that Aura writes. state.agentMessages holds { id, role: 'user', text } and { id, role: 'agent', turn, request, text }.
+/* ui/js/desktop/apps/code-studio/aura-mention.js */
+    // "@" in the field of Aura: files, symbols, problems and changes that go along.
 
-    let auraMessageIds = 0;
+;
+/* ui/js/desktop/apps/code-studio/aura-conversations.js */
+    // The conversations with Aura in this workspace: the list, a new one, opening and deleting.
+
+;
+/* ui/js/desktop/apps/code-studio/aura-session.js */
+    // Aura: the conversation of a window. Sending, stopping and starting over, and the ready-made tasks.
+    //
+    //   askAura({ text, mode, attachments, send, intent })   the one way to her from everywhere, see below
+    //   stopAura(), clearAgentChat()
+
+    // state.aura, what is said and what runs. The elements of the panel are in state.auraPanel.
+    //   conversationId  '' is the chat that Code Studio shares with the desktop
+    //   mode            'agent' may change files, 'ask' only reads
+    //   turns           of AURA_MODEL.newTurn(), with id, user: { text, chips } and request, what askAura() got
+    //   running         null | { turn, controller, checkpointId, startedAt, stopping }
+    //   draft, attachments   what waits in the field; list: the other conversations
+    //   suggestion, leftOut  see aura-suggestion.js and aura-context.js
+    function newAura() {
+        return { conversationId: '', mode: 'agent', turns: [], running: null, draft: '', attachments: [], list: [], suggestion: null, leftOut: '' };
+    }
+
+    let auraTurnIds = 0;
 
     function clearAgentChat() {
-        state.agentMessages = [];
-        state.pendingSuggestion = null;
+        state.aura.turns = [];
+        state.aura.suggestion = null;
         renderAuraLog();
         updateQuickActions();
         refreshHeads();
         focusAgentInput();
     }
 
-    async function sendAgentMessage(message, intent) {
+    // Opens the panel. Without send the text goes below what is already in the field, to be read before it is sent; with send
+    // it goes off at once and leaves the field alone. While Aura works, it waits in the field.
+    //   mode          'ask' | 'agent' | '' for the one of the panel
+    //   attachments   [{ kind: 'file' | 'range' | 'symbol' | 'problem' | 'diff' | 'output', path, from, to, label, text }]
+    //   intent        'refactor' or 'comments' when the answer is a replacement for the selection
+    // Resolves as soon as it is decided: 'sent', 'draft', or 'refused' when Aura is off; then the reason stands in the status bar.
+    async function askAura({ text = '', mode = '', attachments = [], send = false, intent = '' } = {}) {
+        if (!canWrite()) {
+            flashStatus(auraOutage());
+            return 'refused';
+        }
+        showView('aura');
+        const { aura } = state;
+        if (send && !aura.running) {
+            startAuraTurn({ text, mode: mode || aura.mode, attachments, intent });
+            return 'sent';
+        }
+        if (mode) aura.mode = mode;
+        aura.attachments.push(...attachments);
+        addAuraTask(text);
+        renderAgentContext();
+        if (send) flashStatus(tr('codeStudio.auraStillBusy', 'Aura is still working. Your text stays here.'));
+        return 'draft';
+    }
+
+    // What is in the field. It stays there while Aura works.
+    function sendAuraDraft() {
+        const { aura } = state;
+        const text = aura.draft.trim();
+        if (!text || !canWrite()) return;
+        if (aura.running) {
+            flashStatus(tr('codeStudio.auraStillBusy', 'Aura is still working. Your text stays here.'));
+            return;
+        }
+        const attachments = aura.attachments.splice(0);
+        setAuraDraft('');
+        askAura({ text, attachments, send: true });
+    }
+
+    async function startAuraTurn(request) {
         const target = state;
-        if (!isLiveInstance(target) || state.agentBusy || !canWrite()) return;
+        const { aura } = target;
+        const { text, intent } = request;
         const tab = activeTab();
         const selection = codeStudioSelection();
         const source = {
@@ -39418,42 +39865,43 @@
             to: selection.text ? selection.to : editorValue(tab).length
         };
         const controller = new AbortController();
-        const reply = { id: ++auraMessageIds, role: 'agent', turn: AURA_MODEL.newTurn(), request: { message, intent }, get text() { return AURA_MODEL.turnText(this.turn); } };
-        const context = codeStudioAgentContext();
-        if (!showView('aura') || !state.aura) return;
-        state.agentMessages.push({ id: ++auraMessageIds, role: 'user', text: message }, reply);
-        state.agentBusy = true;
-        state.agentAbortController = controller;
-        state.pendingSuggestion = null;
-        state.aura.started = Date.now();
+        const turn = Object.assign(AURA_MODEL.newTurn(), { id: ++auraTurnIds, user: { text, chips: [] }, request });
+        const context = codeStudioAgentContext(request);
+        const running = aura.running = { turn, controller, checkpointId: '', startedAt: Date.now(), stopping: false };
+        aura.turns.push(turn);
+        aura.suggestion = null;
+        const work = beginAIWork({
+            kind: 'turn', label: TIMELINE_MODEL.shortTask(text), stop: ({ closing } = {}) => (closing ? controller.abort() : stopAura()), show: () => showView('aura', { focus: true })
+        });
         renderAuraLog();
         updateQuickActions();
         followAura();
         refreshHeads();
         sayAura(tr('codeStudio.auraWorking', 'Aura is working'));
-        emit('agent-turn', { phase: 'start', message, intent: intent || '' });
-        const current = () => isLiveInstance(target) && target.agentAbortController === controller && !controller.signal.aborted;
+        emit('agent-turn', { phase: 'start', message: text, intent });
+        const current = () => isLiveInstance(target) && aura.running === running && !controller.signal.aborted;
         const clock = setInterval(() => { if (current()) runWithInstance(target, scheduleAuraDraw); }, 1000);
         const end = {};
         try {
             const { complete } = await runAuraTurn({
-                message, context, signal: controller.signal,
-                onEvent: event => { if (current()) runWithInstance(target, () => receiveAuraEvent(reply.turn, event)); }
+                message: text, context, signal: controller.signal,
+                onEvent: event => { if (current()) runWithInstance(target, () => receiveAuraEvent(turn, event)); }
             });
             end.complete = complete;
         } catch (err) {
             end.error = { code: err.code || (err.status ? '' : 'network'), status: err.status || 0, text: err.status ? runWithInstance(target, () => errorText(err)) : '' };
         } finally {
             clearInterval(clock);
+            work.done();
         }
-        if (current()) runWithInstance(target, () => finishAuraTurn(reply, end, source));
+        if (current()) runWithInstance(target, () => finishAuraTurn(end, source));
     }
 
     function receiveAuraEvent(turn, event) {
-        if ((event.event || event.type) === 'action_approval') {
-            if (window.AuraActionPolicy) window.AuraActionPolicy.show(event);
-            return;
-        }
+        const kind = event.event || event.type;
+        if (kind === 'action_approval' && window.AuraActionPolicy) window.AuraActionPolicy.show(event);
+        if (kind === 'virtual_desktop_event') noteAuraFiles(event.payload);
+        if (kind === 'code_studio_checkpoint') noteCheckpoint(event.payload);
         AURA_MODEL.reduceTurn(turn, event);
         const part = turn.parts.at(-1);
         if (part && part.kind === 'question' && !part.told) {
@@ -39463,25 +39911,36 @@
         scheduleAuraDraw();
     }
 
-    function finishAuraTurn(reply, end, source) {
-        AURA_MODEL.endTurn(reply.turn, end);
-        if (!reply.turn.parts.length && reply.turn.status === 'done') reply.turn.parts.push({ id: 0, kind: 'text', text: tr('desktop.done', 'Done'), closed: true });
-        state.agentBusy = false;
-        state.agentAbortController = null;
-        if (reply.turn.status === 'done') state.pendingSuggestion = auraSuggestion(reply, reply.text, source);
+    // The last event of a turn that began with a checkpoint: what can be taken back, as in the list of GET /checkpoints.
+    function noteCheckpoint(checkpoint) {
+        if (!checkpoint) return;
+        state.aura.running.checkpointId = checkpoint.id;
+        windowsOnWorkspace(state.workspaceId).forEach(instance => runWithInstance(instance, () => emit('checkpoint', checkpoint)));
+    }
+
+    // The end of the running turn. source: where its answer may be taken over, see aura-suggestion.js.
+    function finishAuraTurn(end, source) {
+        const { aura } = state;
+        const { turn } = aura.running;
+        AURA_MODEL.endTurn(turn, end);
+        if (!turn.parts.length && turn.status === 'done') turn.parts.push({ id: 0, kind: 'text', text: tr('desktop.done', 'Done'), closed: true });
+        aura.running = null;
+        if (turn.status === 'done') aura.suggestion = auraSuggestion(turn, source);
+        // Not every tool of Aura says what it has written, least of all a command.
+        if (turn.parts.some(part => part.kind === 'steps')) collectDiskNews(state.workspaceId, null);
         renderAuraLog();
         updateQuickActions();
         refreshHeads();
-        sayAura(reply.turn.status === 'done' ? tr('codeStudio.auraAnswerThere', 'The answer is there') : reply.turn.status === 'stopped' ? tr('codeStudio.auraStopped', 'Stopped') : auraFailure(reply.turn.error).text);
-        emit('agent-turn', { phase: 'end', message: reply.request.message, intent: reply.request.intent || '', reply: reply.text });
+        sayAura(turn.status === 'done' ? tr('codeStudio.auraAnswerThere', 'The answer is there') : turn.status === 'stopped' ? tr('codeStudio.auraStopped', 'Stopped') : auraFailure(turn.error).text);
+        emit('agent-turn', { phase: 'end', message: turn.user.text, intent: turn.request.intent, reply: AURA_MODEL.turnText(turn) });
     }
 
     // Ending the request ends the task on the server. What Aura wrote and did until then stays.
     function stopAura() {
-        const controller = state.agentAbortController;
-        if (!controller) return;
-        controller.abort();
-        finishAuraTurn(state.agentMessages.at(-1), { stopped: true }, {});
+        const { running } = state.aura;
+        if (!running) return;
+        running.controller.abort();
+        finishAuraTurn({ stopped: true }, {});
     }
 
     function toggleAgentPanel() {
@@ -39500,31 +39959,8 @@
             tests: tr('codeStudio.promptTests', 'Generate useful tests for {{path}}. Return code blocks for new or changed files.', vars),
             refactor: tr('codeStudio.promptRefactor', 'Refactor the {{target}} in {{path}}. Return only the modified code.', vars)
         };
-        state.agentLeftOut = ''; // the task is about this file
-        sendAgentMessage(prompts[action] || prompts.explain, action);
-    }
-
-    // code_studio_file_changed {workspace_id, path} follows code_studio_workspace writes (path '' after run_command).
-    // Clean tabs of that workspace re-read the file (dirty tabs keep the user's text), the ready language servers
-    // hear about it. The tree looks after itself when it is told the path, see tree-folders.js.
-    function watchAgentFileChanges() {
-        const instance = state;
-        const sse = window.AuraSSE;
-        if (!sse || typeof sse.on !== 'function') return;
-        const onEvent = bindInstance(instance, rawEvent => {
-            const event = rawEvent && rawEvent.type === 'virtual_desktop_event' && rawEvent.payload ? rawEvent.payload : rawEvent;
-            if (!event || event.type !== 'code_studio_file_changed') return;
-            const payload = event.payload || {};
-            if (String(payload.workspace_id || '') !== agentWorkspaceId()) return;
-            const changed = typeof payload.path === 'string' && payload.path ? normalizeCodeStudioPath(payload.path) : '';
-            const tabs = state.openTabs.filter(tab => !isVirtualTab(tab) && (!changed || tab.path === changed));
-            tabs.forEach(tab => { reloadCleanTabFromDisk(instance, tab); });
-            lspNotifyFilesChanged(changed ? [{ path: changed, type: 2 }] : tabs.map(tab => ({ path: tab.path, type: 2 })));
-            if (changed) codeTaskFilesChanged(state.workspaceId, [changed]);
-            if (!changed) refreshFiles(state.currentPath);
-        });
-        sse.on('virtual_desktop_event', onEvent);
-        registerDisposer(() => { if (typeof sse.off === 'function') sse.off('virtual_desktop_event', onEvent); });
+        state.aura.leftOut = ''; // the task is about this file
+        askAura({ text: prompts[action] || prompts.explain, intent: action, send: true });
     }
 
     // The menu on the text of the editor.
@@ -39540,17 +39976,19 @@
             items.push(...lspContextItems(event));
             items.push({ separator: true }, ...gitLineMenuItems());
         }
-        AURA_TASKS.forEach(id => items.push({ id, label: auraTaskLabel(id), icon: commandTable.get(id).icon, disabled: !commandAvailable(id), action: bind(() => runCodeAction(id)) }));
-        if (codeStudioSelection().text) {
+        const own = selectionMenuItems();
+        if (own.length) items.push(...own);
+        else AURA_TASKS.forEach(id => items.push({ id, label: auraTaskLabel(id), icon: commandTable.get(id).icon, disabled: !commandAvailable(id), action: bind(() => runCodeAction(id)) }));
+        if (!own.length && codeStudioSelection().text) {
             items.push({ separator: true });
-            items.push({ id: 'ask-agent', label: tr('codeStudio.askAura', 'Ask Aura'), icon: 'ask', action: bind(() => showView('aura', { focus: true })) });
+            items.push({ id: 'ask-agent', label: tr('codeStudio.askAura', 'Ask Aura'), icon: 'ask', action: bind(() => askAura()) });
         }
         showStudioContextMenu(event, items);
     }
 
 ;
 /* ui/js/desktop/apps/code-studio/aura-view.js */
-    // Aura: the view of the right dock. state.aura holds its elements from the first showing on.
+    // Aura: the view of the right dock. state.auraPanel holds its elements from the first showing on, state.aura what is said.
 
     registerView({
         id: 'aura', dock: 'right', order: 10, icon: 'spark', tabIcon: true, shortcut: 'Ctrl+Shift+A',
@@ -39558,7 +39996,7 @@
         mount(host) {
             host.classList.add('cs-agent');
             host.dataset.agentPanel = '';
-            state.aura = { started: Date.now() };
+            state.auraPanel = {};
             createAuraLog(host);
             createAuraComposer(host);
             renderAuraLog();
@@ -39570,7 +40008,7 @@
                 },
                 focus: focusAgentInput,
                 actions: () => [{
-                    id: 'new-chat', icon: 'plus', title: tr('codeStudio.agentNewChat', 'New chat'), disabled: state.agentBusy || !state.agentMessages.length, run: clearAgentChat
+                    id: 'new-chat', icon: 'plus', title: tr('codeStudio.agentNewChat', 'New chat'), disabled: !!state.aura.running || !state.aura.turns.length, run: clearAgentChat
                 }]
             };
         }
@@ -41134,6 +41572,7 @@
             { label: tr('desktop.copy', 'Copy'), icon: 'copy', shortcut: shortcutText('Ctrl+C'), disabled: !term.hasSelection(), run: () => copyTerminalSelection(session) },
             { label: tr('codeStudio.paste', 'Paste'), icon: 'paste', shortcut: shortcutText('Ctrl+V'), disabled: !open, run: () => pasteFromClipboard(session) },
             { label: tr('codeStudio.selectAll', 'Select All'), run: () => term.selectAll() },
+            ...terminalFixItems(session, term.getSelection()),
             { type: 'separator' },
             ...terminalCommandMenu(['terminal-find', 'terminal-clear', '-', 'terminal-split', 'terminal-close'])
         ];
@@ -41606,6 +42045,7 @@
                     else list.focus({ preventScroll: true });
                 },
                 actions: () => [
+                    ...outputFixActions(),
                     { id: 'copy', icon: 'copy', title: tr('codeStudio.copyAll', 'Copy everything'), disabled: !state.outputLines.length, run: () => copyTextToClipboard(state.outputLines.map(entry => entry.text).join('\n')) },
                     { id: 'clear', icon: 'trash', title: tr('codeStudio.clearPanel', 'Clear'), disabled: !state.outputLines.length, run: clearOutput }
                 ]
@@ -42133,7 +42573,8 @@
                 to,
                 severity: problem.severity === 'warning' ? 'warning' : (problem.severity === 'info' ? 'info' : 'error'),
                 message: problem.message,
-                source: problem.source || undefined
+                source: problem.source || undefined,
+                actions: hintFixActions(problem)
             };
         }).filter(diagnostic => diagnostic.to > diagnostic.from);
         try {
@@ -42266,7 +42707,7 @@
             const title = tr('codeStudio.problemFix', 'Quick fix');
             const fix = studioButton('cs-iconbtn is-small', event => {
                 const { key } = event.currentTarget.closest('[data-row]').dataset;
-                fixProblem(state.problemsList.items.find(entry => entry.key === key));
+                quickFixProblem(state.problemsList.items.find(entry => entry.key === key));
             });
             fix.innerHTML = csIcon('quick-fix', 14);
             fix.dataset.problemFix = '';
@@ -42299,6 +42740,7 @@
         setText(row.querySelector('.cs-problem-source'), problem.source);
         setText(row.querySelector('.cs-problem-place'), place);
         setAttribute(row, 'title', [problem.message, [item.name && `${item.name}:${place}`, problem.source].filter(Boolean).join('  ')].filter(Boolean).join('\n'));
+        drawProblemFix(row.querySelector('.cs-problem-actions'), problem);
         const fix = row.querySelector('[data-problem-fix]');
         if (!fix) return;
         const reason = canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
@@ -42321,7 +42763,7 @@
             return true;
         }
         if ((event.ctrlKey || event.metaKey) && event.key === '.' && item.problem && LSP_ACT_SOURCES.has(item.problem.source)) {
-            fixProblem(item);
+            quickFixProblem(item);
             return true;
         }
         if (event.ctrlKey || event.metaKey) return false;
@@ -42362,15 +42804,16 @@
             { label: tr('codeStudio.openPlace', 'Open the place'), icon: 'file', disabled: !item.name, run: () => jumpToProblem(problem) },
             {
                 label: tr('codeStudio.problemFix', 'Quick fix'), icon: 'quick-fix', shortcut: shortcutText('Ctrl+.'), disabled: !fixable || !canWrite(),
-                reason: !canWrite() ? tr('codeStudio.readOnlyReason', 'The desktop is read-only.') : fixable ? '' : tr('codeStudio.problemFixNone', 'Only for problems of a language server'), run: () => fixProblem(item)
+                reason: !canWrite() ? tr('codeStudio.readOnlyReason', 'The desktop is read-only.') : fixable ? '' : tr('codeStudio.problemFixNone', 'Only for problems of a language server'), run: () => quickFixProblem(item)
             },
+            ...problemFixItems(problem),
             { type: 'separator' },
             { label: tr('codeStudio.copyMessage', 'Copy message'), icon: 'copy', shortcut: shortcutText('Ctrl+C'), run: () => copyTextToClipboard(problemText(item)) }
         ];
     }
 
     // The corrections of a language server open where the problem is.
-    async function fixProblem(item) {
+    async function quickFixProblem(item) {
         const instance = state;
         if (!item || !item.problem || !canWrite()) return;
         await jumpToProblem(item.problem);
@@ -46127,6 +46570,12 @@
             .map(match => ({ path: match[2], type: types[match[1]] }));
     }
 
+    on('files-changed', ({ paths, gone }, instance) => {
+        const { files, names } = projectIndex(instance);
+        const typeOf = path => (gone.includes(path) ? 3 : files && !names.has(codeStudioDesktopPath(path)) ? 1 : 2);
+        lspNotifyFilesChanged(paths ? paths.map(path => ({ path, type: typeOf(path) })) : instance.openTabs.filter(isSourceTab).map(tab => ({ path: tab.path, type: 2 })));
+    });
+
     function lspNotifyFilesChanged(changes) {
         const instance = state;
         if (!instance || !instance.lsp || !LSP_PROTOCOL) return;
@@ -47690,9 +48139,17 @@
             return;
         }
         const client = await lspActClient(target, ctx.language);
-        if (!client || !view.dom.isConnected) return;
+        if (!view.dom.isConnected) return;
         const doc = view.state.doc;
         const line = doc.lineAt(Math.min(Math.max(0, pos), doc.length));
+        // Without an answer of the server there may still be a way on. It stands alone in the menu then.
+        const offerAura = () => {
+            if (isLiveInstance(target) && view.dom.isConnected && lineFixItems(view, line.number).length) lspActShowFixMenu(target, view, line.from, [], line.number);
+        };
+        if (!client) {
+            runWithInstance(target, offerAura);
+            return;
+        }
         const selection = view.state.selection.main;
         const from = wholeLine ? line.from : selection.from;
         const to = wholeLine ? line.to : selection.to;
@@ -47708,19 +48165,19 @@
                 context: { diagnostics, triggerKind: 1 }
             });
         } catch (err) {
-            if (isLiveInstance(target)) runWithInstance(target, () => lspActReportError(err));
+            if (isLiveInstance(target)) runWithInstance(target, () => { lspActReportError(err); offerAura(); });
             return;
         }
         if (!isLiveInstance(target)) return;
         lspActClearStatus(target);
         const actions = lspActNormalizeActions(result);
         if (!actions.length) {
-            runWithInstance(target, () => flashStatus(tr('codeStudio.lspQuickFixNone', 'No quick fixes available here.')));
+            runWithInstance(target, () => { flashStatus(tr('codeStudio.lspQuickFixNone', 'No quick fixes available here.')); offerAura(); });
             return;
         }
         if (!view.dom.isConnected) return;
         const run = Object.assign({}, ctx, { client, view, docsBefore });
-        runWithInstance(target, () => lspActShowFixMenu(target, view, wholeLine ? line.from : selection.head, actions, action => {
+        runWithInstance(target, () => lspActShowFixMenu(target, view, wholeLine ? line.from : selection.head, actions, line.number, action => {
             let pending;
             try {
                 pending = runWithInstance(target, () => lspActRunCodeAction(target, run, action));
@@ -47733,8 +48190,8 @@
         }));
     }
 
-    // The quick-fix menu at the cursor.
-    function lspActShowFixMenu(target, view, pos, actions, onPick) {
+    // The quick-fix menu at the cursor. What Aura offers for the line stands at its end.
+    function lspActShowFixMenu(target, view, pos, actions, line, onPick) {
         const shown = actions.slice(0, LSP_ACT_MAX_MENU);
         const isFix = action => !action.kind || /^quickfix/.test(action.kind);
         const entry = action => ({ label: action.title, icon: isFix(action) ? 'quick-fix' : 'edit', disabled: !!action.disabled, reason: action.disabled || '', run: () => onPick(action) });
@@ -47742,6 +48199,8 @@
         const others = shown.filter(action => !isFix(action));
         const items = [...fixes.map(entry), ...(fixes.length && others.length ? [{ type: 'separator' }] : []), ...others.map(entry)];
         if (actions.length > LSP_ACT_MAX_MENU) items.push({ type: 'separator' }, { label: lspActMoreText(actions.length - LSP_ACT_MAX_MENU), disabled: true });
+        const own = lineFixItems(view, line);
+        if (own.length) items.push(...(items.length ? [{ type: 'separator' }] : []), ...own);
         openMenu(lspActAnchor(view, pos), items, { className: 'cs-lsp-fix-menu', label: tr('codeStudio.lspQuickFix', 'Quick Fix…'), gap: 2, enter: true, returnFocus: view.contentDOM });
     }
 
@@ -48989,6 +49448,707 @@
     ]);
 
 ;
+/* ui/js/desktop/apps/code-studio/ai-model.js */
+/* What every AI feature of Code Studio needs before and after a request: the limits of the server, texts cut as the server cuts
+   them, and what a refusal means for the window. The sentences are in error-text.js, the buttons in ai-api.js. No DOM access.
+   Runs in the code-studio bundle (window.CodeStudioAIModel) and under node (ai-model.test.cjs). */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioAIModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    // Characters are code points, as in internal/server/code_studio_ai.go. The server cuts what surrounds the cursor itself, and
+    // only then does it know that the file goes on there. So around the cursor SPARE characters more than it uses are sent.
+    const LIMITS = {
+        prefix: 6000, suffix: 2000, related: 3, excerpt: 1500,
+        selection: 40000, around: 8000, instruction: 4000, problems: 20,
+        attachments: 20, attachmentBytes: 64 * 1024
+    };
+    const SPARE = 500;
+
+    const isPair = (text, at) => /^[\ud800-\udbff][\udc00-\udfff]/.test(text.slice(at, at + 2));
+
+    function countCharacters(text) {
+        const value = String(text || '');
+        return value.length - (value.match(/[\ud800-\udbff][\udc00-\udfff]/g) || []).length;
+    }
+
+    function firstCharacters(text, count) {
+        const value = String(text || '');
+        let end = 0;
+        for (let left = count; left > 0 && end < value.length; left -= 1) end += isPair(value, end) ? 2 : 1;
+        return value.slice(0, end);
+    }
+
+    function lastCharacters(text, count) {
+        const value = String(text || '');
+        let start = value.length;
+        for (let left = count; left > 0 && start > 0; left -= 1) start -= start > 1 && isPair(value, start - 2) ? 2 : 1;
+        return value.slice(start);
+    }
+
+    // The end of a text with at most max characters, in whole lines when there is a line break in it.
+    function clipBefore(text, max) {
+        const value = String(text || '');
+        const cut = lastCharacters(value, max);
+        return cut.length === value.length ? value : cut.slice(cut.indexOf('\n') + 1);
+    }
+
+    // The start of a text, in the same way.
+    function clipAfter(text, max) {
+        const value = String(text || '');
+        const cut = firstCharacters(value, max);
+        return cut.length === value.length ? value : cut.slice(0, cut.lastIndexOf('\n') + 1) || cut;
+    }
+
+    /* ---- What a refusal means ---- */
+
+    // The way forward for each code; '' when no button helps. The ids are those of aiAction() in ai-api.js. A code that is not
+    // here can be tried again.
+    const WAYS = {
+        // Who may do what
+        unauthorized: 'sign-in', access_revoked: 'sign-in',
+        desktop_readonly: 'desktop-settings', desktop_disabled: 'desktop-settings', code_studio_disabled: 'desktop-settings', desktop_scope_required: '',
+        // The model and what it costs
+        ai_provider_unavailable: 'provider', ai_budget: 'budget', ai_busy: 'again', ai_rate_limited: 'again', ai_failed: 'again', ai_timeout: 'again',
+        ai_unreadable: 'again', ai_truncated: '', ai_secret_copied: 'again',
+        // What was asked for
+        ai_secret_file: '', ai_ignored_file: '', ai_file_unchecked: 'again', ai_too_large: '', request_too_large: '', attachments_too_large: '',
+        ai_nothing_to_do: '', ai_nothing_staged: 'stage-all', ai_no_base: 'choose-base', ai_no_branch: 'new-branch', invalid_attachment: '',
+        // Conversations and turns
+        invalid_conversation: 'resend', invalid_mode: 'resend', conversation_not_found: '', conversation_running: '', conversations_unavailable: 'again',
+        conversations_failed: 'again', deletion_incomplete: 'again', turn_failed: 'resend', turn_timeout: 'resend', turn_cut: 'resend',
+        // Checkpoints
+        checkpoint_unavailable: 'send-anyway', checkpoint_failed: 'again', checkpoint_not_found: '', checkpoint_used: 'resend', checkpoint_running: '',
+        checkpoint_stale: '', checkpoint_file_not_found: 'open-file', checkpoint_file_sensitive: 'open-file', checkpoint_file_binary: 'open-file',
+        checkpoint_file_too_large: 'open-file', checkpoint_content_missing: 'open-file', checkpoint_content_lost: 'open-file',
+        // Single files that could not be reset
+        file_changed: 'again', folder_not_empty: 'again', permission_denied: 'again', write_failed: 'again', timeout: 'again', skipped: 'again',
+        // The page itself
+        network: 'again', not_available: '', workspace_changed: ''
+    };
+    const CONNECTION = /^(?:ssh_(?!sessions_busy)|sftp_)|^(?:workspace_unavailable|unreachable|connection_lost)$/;
+    const PROVIDER_REASONS = ['auth', 'quota'];
+    // Until somebody does something, the next request ends in the same way.
+    const HARD = ['ai_provider_unavailable', 'ai_budget'];
+
+    // feature: 'complete' | 'edit' | 'commit-message' | 'review' | 'pull-request' | 'chat' | 'checkpoint'.
+    //   code     what errorText() has the sentence for. Other than the code of the server where a feature needs its own words.
+    //   action   the way forward, see WAYS, or ''
+    //   silent   nobody asked for a sentence here: the request was given up, or it was a suggestion while typing
+    //   hard     the next request would fail as well
+    //   retryAt  the time in ms from which on it makes sense again, or 0
+    function errorInfo(error, feature = '', now = Date.now()) {
+        const err = error || {};
+        const status = Number(err.status) || 0;
+        const reason = String(err.body && err.body.reason || err.reason || '');
+        let code = String(err.code && typeof err.code === 'string' ? err.code : '');
+        const ended = err.name === 'AbortError' || code === 'workspace_changed';
+        if (!code && status === 401) code = 'unauthorized';
+        else if (!code && status === 403) code = 'desktop_readonly';
+        else if (!code && status === 413) code = 'ai_too_large';
+        else if (!code && !status && err.name === 'TypeError') code = 'network';
+        // The connection of a turn has broken, not the one to a computer.
+        if (feature === 'chat' && code === 'connection_lost' && !status) code = 'turn_cut';
+        if (code === 'request_too_large') code = 'ai_too_large';
+        if (code === 'ai_nothing_to_do' && feature === 'commit-message') code = 'ai_nothing_staged';
+        const provider = code === 'ai_failed' && PROVIDER_REASONS.includes(reason);
+        let action = provider ? 'provider-check' : CONNECTION.test(code) ? 'reconnect' : Object.hasOwn(WAYS, code) ? WAYS[code] : 'again';
+        if (code === 'ai_too_large' && feature === 'edit') action = 'ask';
+        // Before a turn: without a kept state it can still be sent, and a state that is gone is replaced by a new one.
+        if (code === 'checkpoint_failed' && feature === 'chat') action = 'send-anyway';
+        if (code === 'checkpoint_not_found' && feature === 'chat') action = 'resend';
+        return {
+            code, action,
+            silent: feature === 'complete' || ended || (code === 'ai_file_unchecked' && reason === 'waiting') || (code === 'invalid_conversation' && status === 409),
+            hard: provider || HARD.includes(code),
+            retryAt: Number(err.retryAfter) > 0 ? now + err.retryAfter * 1000 : 0
+        };
+    }
+
+    // The value of a Retry-After header in seconds: a number or a date. 0 when it says nothing.
+    function retryAfterSeconds(header, now = Date.now()) {
+        const value = String(header || '').trim();
+        const seconds = /^\d+$/.test(value) ? Number(value) : Math.ceil((Date.parse(value) - now) / 1000);
+        return Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
+    }
+
+    // The server takes 8 to 32 characters. bytes: at least 20 random ones.
+    function newConversationId(bytes) {
+        return Array.from(bytes).slice(0, 20).map(byte => (byte % 36).toString(36)).join('');
+    }
+
+    return {
+        LIMITS, SPARE, WAYS, countCharacters, firstCharacters, lastCharacters, clipBefore, clipAfter, errorInfo, retryAfterSeconds, newConversationId
+    };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/ghost-model.js */
+// Suggestions while typing: what is asked, what is remembered and when it stays quiet. Pure functions, see ghost-model.test.cjs.
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioGhostModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    return {};
+});
+
+;
+/* ui/js/desktop/apps/code-studio/inline-edit-model.js */
+// Ctrl+I: what goes along with an instruction, and what the answer changes. Pure functions, see inline-edit-model.test.cjs.
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioInlineEditModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    return {};
+});
+
+;
+/* ui/js/desktop/apps/code-studio/selection-bar-model.js */
+// The bar at a selection: when it shows and where. Pure functions, see selection-bar-model.test.cjs.
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioSelectionBarModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    return {};
+});
+
+;
+/* ui/js/desktop/apps/code-studio/checkpoint-model.js */
+// What Aura has changed in a turn, and what can be taken back. Pure functions, see checkpoint-model.test.cjs.
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioCheckpointModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    return {};
+});
+
+;
+/* ui/js/desktop/apps/code-studio/fix-model.js */
+// "Fix it with Aura": what is said about a problem, a failed run or a failed test. Pure functions, see fix-model.test.cjs.
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioFixModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    return {};
+});
+
+;
+/* ui/js/desktop/apps/code-studio/review-model.js */
+// The findings of a review: at which lines they stand after an edit, and how they are listed. Pure functions, see
+// review-model.test.cjs.
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioReviewModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    return {};
+});
+
+;
+/* ui/js/desktop/apps/code-studio/ai-api.js */
+    // The way to the AI routes, and what the window knows about them.
+    //
+    //   aiRequest(kind, body, { signal, repo })   the answer of a route, see AI_ROUTES. Nothing is sent, and the promise is
+    //                                             rejected with the code of the server, when the desktop is read-only or the
+    //                                             text holds credentials. An abort rejects with an AbortError.
+    //   aiState(feature)                          { available, reason, action, provider, model, trouble }: can it work now?
+    //   aiErrorInfo(error, feature, ways)         { code, text, action, silent, hard, retryAt }: what to say, what to offer
+    //   aiSkippedText(skipped)                    one line about files that did not go along, or ''
+    //   beginAIWork({ kind, label, stop, show, quiet })   { done() }: it stands in the status bar and can be stopped there
+    //
+    // The event "ai" ({ kind: 'work' | 'state' | 'providers' }) says that one of them has another answer now.
+
+    const AI_MODEL = window.CodeStudioAIModel;
+    const SENSITIVE_MODEL = window.CodeStudioSensitiveModel;
+    // The routes, and whether they work in a repository.
+    const AI_ROUTES = {
+        'complete': { model: 'aiSuggestModel' }, 'edit': { model: 'aiEditModel' },
+        'commit-message': { model: 'aiEditModel', git: true }, 'review': { model: 'aiEditModel', git: true }, 'pull-request': { model: 'aiEditModel', git: true }
+    };
+    const AI_DEADLINE_MS = 290000; // The server gives up before that.
+
+    /* ---- Requests ---- */
+
+    function aiError(code, status) { return Object.assign(new Error(code), { code, status, body: { code } }); }
+
+    // Text of this file that no model may see.
+    function holdsCredentials(path, text) { return SENSITIVE_MODEL.isSensitivePath(path) || SENSITIVE_MODEL.showsPrivateKey(text); }
+
+    // The server refuses the same. Here it costs nothing, and the text never leaves the computer.
+    function aiRefusal(kind, body) {
+        if (!canWrite()) return aiError('desktop_readonly', 403);
+        const texts = kind === 'complete' ? [String(body.prefix || '') + (body.suffix || '')]
+            : kind === 'edit' ? [String(body.before || '') + (body.selection || '') + (body.after || ''), body.selection, body.instruction] : [];
+        return ['', ...texts].some(text => holdsCredentials(body.path, text)) ? aiError('ai_secret_file', 422) : null;
+    }
+
+    async function aiRequest(kind, body, { signal, repo } = {}) {
+        const target = state;
+        const route = AI_ROUTES[kind];
+        if (!route) throw new TypeError(`there is no AI route "${kind}"`);
+        const refusal = aiRefusal(kind, body);
+        if (refusal) throw refusal;
+        const provider = editorSettings()[route.model];
+        const sent = { ...body, ...(provider && { provider_id: provider }) };
+        if (body.related) sent.related = body.related.filter(({ path, text }) => !holdsCredentials(path, text));
+        const place = route.git ? repo === undefined ? target.gitRepository : repo : '';
+
+        const control = new AbortController();
+        const stop = () => control.abort();
+        let late = false;
+        const timer = setTimeout(() => {
+            late = true;
+            stop();
+        }, AI_DEADLINE_MS);
+        if (signal && signal.aborted) stop();
+        else if (signal) signal.addEventListener('abort', stop, { once: true });
+        target.aiRequests.add(stop);
+        try {
+            const answer = await requestsOf(target)(() => api(`/api/code-studio/ai/${kind}${place ? '?repo=' + encodeURIComponent(place) : ''}`, {
+                method: 'POST', body: JSON.stringify(sent), signal: control.signal
+            }));
+            noteAITrouble(target, null);
+            return answer;
+        } catch (err) {
+            const error = late ? aiError('ai_timeout', 504) : err;
+            noteAITrouble(target, error);
+            throw error;
+        } finally {
+            clearTimeout(timer);
+            if (signal) signal.removeEventListener('abort', stop);
+            target.aiRequests.delete(stop);
+        }
+    }
+
+    // Everything belongs to the window and to its workspace: when one of them goes, nothing keeps running and costs money.
+    function stopAIRequests(instance) {
+        Array.from(instance.aiRequests).forEach(stop => stop());
+    }
+
+    on('workspace', (_detail, instance) => {
+        stopAIRequests(instance);
+        instance.aiTrouble = null;
+    });
+
+    /* ---- Can it work? ---- */
+
+    // What made the last request fail and would make the next one fail as well: no provider, no budget, a key that is not
+    // accepted. An answer takes it away again, and so does clearAITrouble() behind a button "Try again".
+    function noteAITrouble(instance, error) {
+        if (!isLiveInstance(instance)) return;
+        const trouble = error && AI_MODEL.errorInfo(error).hard ? error : null;
+        if (error && !trouble) return;
+        if (instance.aiTrouble === trouble) return;
+        instance.aiTrouble = trouble;
+        runWithInstance(instance, () => emit('ai', { kind: 'state' }));
+        // Whether there is a model and a budget is in the status of the server, which the start page and the settings show.
+        if (trouble) refreshAIState(instance);
+    }
+
+    function clearAITrouble() {
+        state.aiTrouble = null;
+        emit('ai', { kind: 'state' });
+        refreshAIState(state);
+    }
+
+    function refreshAIState(instance) {
+        readContainerStatus().then(() => {
+            if (isLiveInstance(instance)) runWithInstance(instance, () => emit('ai', { kind: 'state' }));
+        }, () => {});
+    }
+
+    // feature: 'agent', 'ask', or one of AI_ROUTES. The assistant of the desktop can be switched off without them.
+    //   reason    why it cannot work, or ''; action the way out of it, or null
+    //   provider, model   of the next request. The name is complete once loadAuraProviders() has read the list.
+    //   trouble   what the last request failed with, as aiErrorInfo() tells it, or null. It may be over by now.
+    function aiState(feature = 'edit') {
+        const outage = auraOutageOf(feature);
+        const ai = state.containerInfo && state.containerInfo.ai || {};
+        const chosen = AI_ROUTES[feature] ? editorSettings()[AI_ROUTES[feature].model] : null;
+        const known = chosen && (auraProviders().providers || []).find(provider => provider.id === chosen);
+        return {
+            available: !outage, reason: outage ? outage.text : '', action: outage ? aiAction(outage.action) : null,
+            provider: chosen || ai.provider || '', model: chosen ? (known ? known.model || auraProviderText(known) : chosen) : (AI_ROUTES[feature] ? ai.model : ai.agent_model || ai.model) || '',
+            trouble: state.aiTrouble ? aiErrorInfo(state.aiTrouble, '', { again: clearAITrouble }) : null
+        };
+    }
+
+    /* ---- What went wrong ---- */
+
+    const openConfigPage = section => window.open('/config#' + section, '_blank', 'noopener');
+
+    // The button for one of the ways in ai-model.js, or null when nobody here can go it. ways: { [id]: run | { label, run } }.
+    function aiAction(id, ways = {}) {
+        const runOf = way => (way && way.run) || way;
+        const known = {
+            'again': [tr('codeStudio.tryAgain', 'Try again'), 'refresh'],
+            'resend': [tr('codeStudio.auraAgain', 'Send again'), 'send', runOf(ways.again)],
+            'send-anyway': [tr('codeStudio.aiSendAnyway', 'Send anyway'), 'send'],
+            'ask': [tr('codeStudio.aiAskInstead', 'Ask in the panel'), 'ask'],
+            'sign-in': [tr('codeStudio.signIn', 'Sign in'), 'user', () => openSignInPage()],
+            'provider': [tr('codeStudio.aiSetUpProvider', 'Set up a provider'), 'external', () => openConfigPage('providers')],
+            'provider-check': [tr('codeStudio.aiCheckProvider', 'Check the provider'), 'external', () => openConfigPage('providers')],
+            'budget': [tr('codeStudio.aiSeeBudget', 'See the budget'), 'external', () => openConfigPage('budget')],
+            'desktop-settings': [tr('codeStudio.aiDesktopSettings', 'Open the settings'), 'external', () => openConfigPage('virtual_desktop')],
+            'reconnect': workspaceIsRemote() ? [tr('codeStudio.workspaceReconnect', 'Reconnect'), 'refresh', () => workspaceReconnect()]
+                : [tr('codeStudio.tryAgain', 'Try again'), 'refresh', runOf(ways.again)],
+            'stage-all': [tr('codeStudio.aiStageAll', 'Stage everything'), 'plus'],
+            'choose-base': [tr('codeStudio.aiChooseBase', 'Choose a branch'), 'git'],
+            'new-branch': [tr('codeStudio.gitCreateBranchShort', 'Create branch'), 'branch-new', () => runCommand('git-new-branch')],
+            'open-file': [tr('codeStudio.gitOpenFile', 'Open file'), 'file']
+        }[id];
+        if (!known) return null;
+        const [label, icon, standard] = known;
+        const run = runOf(ways[id]) || standard;
+        return run ? { id, icon, label: ways[id] && ways[id].label || label, run } : null;
+    }
+
+    // text is a sentence, action fits into the actions of showNotice(). ways: what the caller can do, most of all
+    // { again: () => ... }; without it there is no button for that.
+    function aiErrorInfo(error, feature = '', ways = {}) {
+        const info = AI_MODEL.errorInfo(error, feature);
+        const { name, message, status, body, retryAfter } = error || {};
+        return { ...info, text: errorText({ name, message, status, body, retryAfter, code: info.code }), action: aiAction(info.action, ways) };
+    }
+
+    const AI_SKIP_NAMES = 3;
+
+    // skipped: [{ path, reason, partial }] of an answer.
+    function aiSkippedText(skipped) {
+        const list = Array.isArray(skipped) ? skipped.filter(item => item && item.path) : [];
+        if (!list.length) return '';
+        const reason = item => ({
+            secret: tr('codeStudio.aiSkipSecret', 'login data'), ignored: tr('codeStudio.aiSkipIgnored', 'ignored by Git'), unchecked: tr('codeStudio.aiSkipUnchecked', 'not checked by Git yet'),
+            generated: tr('codeStudio.aiSkipGenerated', 'generated'), binary: tr('codeStudio.aiSkipBinary', 'not text'), conflict: tr('codeStudio.aiSkipConflict', 'in conflict'),
+            too_large: item.partial ? tr('codeStudio.aiSkipPartly', 'only the beginning') : tr('codeStudio.aiSkipLarge', 'too large')
+        }[item.reason]);
+        const names = list.slice(0, AI_SKIP_NAMES).map(item => (reason(item) ? `${baseName(item.path)} (${reason(item)})` : baseName(item.path)));
+        const files = names.join(', ');
+        return list.length > AI_SKIP_NAMES ? tr('codeStudio.aiSkippedMore', 'Not sent along: {{files}} and {{count}} more', { files, count: list.length - AI_SKIP_NAMES })
+            : tr('codeStudio.aiSkipped', 'Not sent along: {{files}}', { files });
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/ai-activity.js */
+    // What Aura does at the moment, in the status bar: the spark with "Aura is working", and behind it every piece of work with
+    // its time and a button that stops it. Whatever asks a language model stands here from its start to its end, see
+    // beginAIWork(). When the window closes, all of it is stopped.
+
+    let aiWorkIds = 0;
+
+    // kind   'turn' for a task of the panel, else the route
+    // label  what it is, in a few words: the name of the file, the first words of the task
+    // stop   ends the request. The piece of work leaves the list with done(), so that the end is the real one. When the window
+    //        closes it is called with { closing: true }: then the request has to end at once
+    // show   goes to the place where it can be watched
+    // quiet  it stands in the list, but the status bar does not light up for it. For suggestions, which come and go while typing.
+    function beginAIWork({ kind, label, stop, show = null, quiet = false }) {
+        const instance = state;
+        const work = {
+            key: 'work' + ++aiWorkIds, kind, label, quiet, startedAt: Date.now(), stopping: false,
+            stop: bindInstance(instance, stop), show: show && bindInstance(instance, show)
+        };
+        instance.aiWork.push(work);
+        aiWorkChanged(instance);
+        return {
+            done() {
+                const at = instance.aiWork.indexOf(work);
+                if (at < 0) return;
+                instance.aiWork.splice(at, 1);
+                aiWorkChanged(instance);
+            }
+        };
+    }
+
+    function stopAIWork(work) {
+        if (work.stopping) return;
+        work.stopping = true;
+        work.stop();
+        drawAIWork();
+    }
+
+    // For the window that closes. A piece of work that fails to stop does not keep the others alive.
+    function stopAllAIWork(instance) {
+        instance.aiWork.splice(0).forEach(work => {
+            try { work.stop({ closing: true }); } catch (err) { console.error('Code Studio: stopping AI work failed', err); }
+        });
+        stopAIRequests(instance);
+    }
+
+    function aiWorkChanged(instance) {
+        if (!isLiveInstance(instance)) return;
+        runWithInstance(instance, () => {
+            drawAIWork();
+            renderStatus();
+            emit('ai', { kind: 'work' });
+        });
+    }
+
+    /* ---- The list ---- */
+
+    function showAIWork(anchor) {
+        const instance = state;
+        const list = document.createElement('ul');
+        list.className = 'cs-ai-work';
+        fillAIWork(list);
+        const clock = setInterval(bindInstance(instance, drawAIWork), 1000);
+        const handle = openPopover(anchor, list, {
+            placement: 'top-end', label: tr('codeStudio.auraWorking', 'Aura is working'), className: 'cs-ai-work-popover',
+            onClose() {
+                clearInterval(clock);
+                instance.aiWorkList = null;
+                renderStatus();
+                if (document.activeElement === document.body) focusEditor(); // the item had the keyboard and is gone
+            }
+        });
+        if (handle) instance.aiWorkList = { handle, list };
+        else clearInterval(clock);
+    }
+
+    function drawAIWork() {
+        const { aiWorkList } = state;
+        if (!aiWorkList) return;
+        if (state.aiWork.length) fillAIWork(aiWorkList.list);
+        else aiWorkList.handle.close();
+    }
+
+    function fillAIWork(list) {
+        syncChildren(list, state.aiWork, work => {
+            const row = document.createElement('li');
+            const label = work.show ? studioButton('cs-row cs-ai-work-label', () => {
+                state.aiWorkList.handle.close();
+                work.show();
+            }) : Object.assign(document.createElement('span'), { className: 'cs-ai-work-label' });
+            label.textContent = work.label;
+            label.title = work.label;
+            const time = Object.assign(document.createElement('span'), { className: 'cs-aura-time' });
+            const stop = studioButton('cs-btn is-small', () => stopAIWork(work));
+            row.append(label, time, stop);
+            return row;
+        }, (row, work) => {
+            const [, time, stop] = row.children;
+            const text = work.stopping ? tr('codeStudio.aiStopping', 'Stopping\u2026') : tr('codeStudio.stop', 'Stop');
+            setText(time, auraDuration(Date.now() - work.startedAt));
+            setText(stop, text);
+            setAttribute(stop, 'aria-label', `${text}: ${work.label}`);
+            setAttribute(stop, 'aria-disabled', work.stopping ? 'true' : null);
+        });
+    }
+
+    registerStatusItem({
+        id: 'ai-work', side: 'right', order: 60,
+        render() {
+            const work = state.aiWork.filter(item => !item.quiet);
+            // It stays while its list is open, and quiet work is listed there, too.
+            if (!work.length && !(state.aiWorkList && state.aiWork.length)) return null;
+            const text = tr('codeStudio.auraWorking', 'Aura is working');
+            return {
+                icon: 'spark', tone: 'ai', text: work.length > 1 ? `${text} (${formatNumber(work.length)})` : text, short: '', menu: 'dialog', className: 'cs-status-ai-work',
+                title: work.map(item => item.label).join('\n'), run: showAIWork
+            };
+        }
+    });
+
+;
+/* ui/js/desktop/apps/code-studio/editor-ghost.js */
+    // The suggestion in grey behind the cursor: when it is asked for, how it is drawn, and the keys that take it.
+
+;
+/* ui/js/desktop/apps/code-studio/ghost-status.js */
+    // The state of the suggestions in the status bar, and why there are none at the moment.
+
+;
+/* ui/js/desktop/apps/code-studio/inline-edit.js */
+    // Ctrl+I: an instruction for the selected lines, and the answer as a change that is taken or not.
+
+    // request: { from, to, instruction, diagnostics, send }. Asks for an instruction for the text from `from` to `to` and changes
+    // it. With send the given instruction goes off at once. diagnostics: [{ line, message, source }] that the answer has to
+    // solve. false: not possible here, nothing was opened.
+    function startInlineEdit(_view, _request) {
+        return false;
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/inline-edit-card.js */
+    // The card of Ctrl+I below the lines it is about.
+
+    // change: { from, to, replacement, note, source }. The same card without a question to a model: shows replacement in place of
+    // the text from `from` to `to`, to be taken or not. note: a sentence of the one who made it, source: who that is. false: not
+    // possible here, nothing was opened.
+    function showInlineDiff(_view, _change) {
+        return false;
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/floating-bar.js */
+    // A bar that floats at a place in the text and keeps out of the way of the cursor.
+
+;
+/* ui/js/desktop/apps/code-studio/selection-bar.js */
+    // The bar at a selection: change, explain, repair, test and document it.
+
+    // The same entries for the menu on the text of the editor, see showCodeActionMenu(): { id, label, icon, shortcut, disabled,
+    // action }. While there are none, the menu has the ready-made tasks of the panel.
+    function selectionMenuItems() {
+        return [];
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/checkpoint-actions.js */
+    // The state of the files before a turn of Aura: keeping it, going back to it, forgetting it.
+
+    // Keeps how the files are now, before Aura begins: resolves with { id }. label: the first words of the task. Rejects when it fails;
+    // the task has not begun then, and the user decides whether it goes on without a way back.
+    function createCheckpoint(_label) {
+        return Promise.reject(aiError('checkpoint_unavailable', 503));
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/checkpoint-source.js */
+    // A file as it was before or after a turn of Aura, for the comparison and for the timeline.
+
+    // { type: 'checkpoint', id, path, side: 'before' | 'after', name } for openDiff(). The answer is that of every source, and
+    // reason, a sentence, when the text cannot be shown.
+    registerDocSource('checkpoint', async () => { throw aiError('checkpoint_unavailable', 503); });
+
+    // Rows of the timeline for the turns that have changed the file: [{ key, kind: 'aura', time, text, open(), menu() }], time in
+    // milliseconds, menu() returns menu items. renderTimeline() asks each time it draws, so this answers at once with what is
+    // known and calls renderTimeline() when there is more.
+    function checkpointRows(_path) {
+        return [];
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/change-card.js */
+    // The card at the end of a turn: the files that Aura has changed, to look at, to keep and to take back.
+
+    // turn: { checkpointId }. Builds the card in the element. Returns { update(), dispose() }, or null when there is nothing to
+    // show.
+    function mountChangeCard(_host, _turn) {
+        return null;
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/fix-actions.js */
+    // "Fix it with Aura" at a problem, at a failed run and at a failed test. The places that offer it ask the functions in the
+    // second part, each time they draw or open. What returns nothing is not shown there.
+
+    // A problem of state.problems. false: nothing was started.
+    function fixProblem(_problem) {
+        return false;
+    }
+
+    // A command that has failed: { command, cwd, exitCode, output }, output with its last lines. false: nothing was started.
+    function fixRun(_run) {
+        return false;
+    }
+
+    // A test that has failed: { name, path, line, message, output }. path is '' and line is 0 where they are not known. false:
+    // nothing was started.
+    function fixTest(_test) {
+        return false;
+    }
+
+    /* ---- Where it is offered ---- */
+
+    // The buttons at the end of a row of the problems. Called for every row that is drawn, also again for the same one.
+    function drawProblemFix(_cell, _problem) {}
+
+    // Entries for the menu of such a row: [{ label, icon, disabled, reason, run }].
+    function problemFixItems(_problem) {
+        return [];
+    }
+
+    // The last entries of Ctrl+. at a line, also where the language server has nothing to offer.
+    function lineFixItems(_view, _line) {
+        return [];
+    }
+
+    // What the hint at an underlined place offers: the actions of a CodeMirror diagnostic, [{ name, apply(view, from, to) }].
+    function hintFixActions(_problem) {
+        return [];
+    }
+
+    // Buttons in the head of the output: [{ id, icon, title, disabled, run }].
+    function outputFixActions() {
+        return [];
+    }
+
+    // Entries for the menu on the text of a terminal. selected is '' without a selection.
+    function terminalFixItems(_session, _selected) {
+        return [];
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/git-ai.js */
+    // Aura and Git: a message for the commit, and a look at the changes before it.
+
+    // Below the button that commits: button gets what asks for a message, proposal what came when the field has a text already.
+    // Called each time renderGitCommit() draws. Both are hidden until they get something.
+    function drawCommitProposal(_button, _proposal) {}
+
+    // Entries for the menu in the head of the Git view: [{ label, icon, disabled, reason, run }].
+    function gitReviewItems() {
+        return [];
+    }
+
+    // In the head of a comparison (diff-head.js), at every drawing. place is hidden until it gets something. diff.tab.repository
+    // names the repository and diff.kind the two versions, see pairKind() in diff-model.js.
+    function drawDiffReview(_place, _diff) {}
+
+    // The same for the menu of a comparison: [{ label, icon, disabled, reason, run }].
+    function diffReviewItems(_diff) {
+        return [];
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/review-marks.js */
+    // The findings of a review at their lines: setEditorMarks(tab, 'review', [{ line, toLine, tone: 'ai', id }]).
+
+    // A comparison has got its editors (diff-editor.js). The one with the new text is diff.surface.editors.b, also in one column:
+    // it keeps marks like the editor of a file, setEditorMarks(diff.surface.editors.b, 'review', marks). Its signs come from
+    // lineCell() in diff-gutter.js.
+    function showReviewInDiff(_diff) {}
+
+;
+/* ui/js/desktop/apps/code-studio/review-view.js */
+    // The findings of a review as a view of the bottom dock.
+
+;
+/* ui/js/desktop/apps/code-studio/pull-request.js */
+    // A pull request from the branch: its title and text, and the way to the page that opens it.
+
+    // The section of the Git view below the message. Called each time the view draws; the place is hidden until it gets something.
+    function drawPullRequestSection(_place) {}
+
+;
 /* ui/js/desktop/apps/code-studio/preview-model.js */
 /* Code Studio HTML preview helpers: previewable files, workspace-relative addresses, preview URLs, device sizes,
    reasons of a failed load and the message shape of the sandboxed preview. Pure functions without DOM access.
@@ -49433,8 +50593,7 @@
     function askAuraAboutPreview() {
         const lines = previewState().console.slice(-5).map(entry => '- ' + entry.text.split('\n')[0].slice(0, 300));
         if (!lines.length) return;
-        showView('aura');
-        addAuraTask([tr('codeStudio.previewAskTask', 'The preview of {{file}} reports these errors. Find the cause and fix it:', { file: previewAddressText() }), ...lines].join('\n'));
+        askAura({ text: [tr('codeStudio.previewAskTask', 'The preview of {{file}} reports these errors. Find the cause and fix it:', { file: previewAddressText() }), ...lines].join('\n') });
     }
 
     /* ---- In the browser ---- */
@@ -50188,7 +51347,9 @@
     }
 
     on('workspace', () => scheduleProjectRead());
-    on('file-save', ({ path }) => { if (PROJECT_FILES.includes(codeStudioDesktopPath(path)) || /\/main\.(go|rs)$/.test(path)) scheduleProjectRead(); });
+    const decidesAboutProject = path => PROJECT_FILES.includes(codeStudioDesktopPath(path)) || /\/main\.(go|rs)$/.test(path);
+    on('file-save', ({ path }) => { if (decidesAboutProject(path)) scheduleProjectRead(); });
+    on('files-changed', ({ paths }) => { if (!paths || paths.some(decidesAboutProject)) scheduleProjectRead(); });
 
     /* ---- What Run runs ---- */
 
@@ -50536,12 +51697,7 @@
         }
         box.value = '';
         drawStartField();
-        if (state.agentBusy) {
-            draftForAura(message);
-            flashStatus(tr('codeStudio.auraStillBusy', 'Aura is still working. Your text stays here.'));
-            return;
-        }
-        sendAgentMessage(message);
+        askAura({ text: message, send: true });
         focusAgentInput();
     }
 
@@ -50799,7 +51955,7 @@
     // Status bar. Each piece is an item of the registry: registerStatusItem({ id, side, order, render }). render() answers
     // null when there is nothing to say, else { text, icon, tone, title, run } and, when needed, short: what stands there on a
     // phone, busy: true for a spinner, dot: 'ready' | 'busy' | 'error' for a coloured dot instead of the icon, menu: true when
-    // run opens one, className, and dataset for hooks.
+    // run opens one ('dialog' for a popover), className, and dataset for hooks.
 
     // What nobody takes back goes by itself.
     const STATUS_NOTE_MS = 12000;
@@ -50863,7 +52019,7 @@
         setAttribute(element, 'data-status-item', item.id);
         setAttribute(element, 'data-cs-tone', item.tone || null);
         setAttribute(element, 'title', item.title || null);
-        setAttribute(element, 'aria-haspopup', item.menu ? 'menu' : null);
+        setAttribute(element, 'aria-haspopup', item.menu === true ? 'menu' : item.menu || null);
         setAttribute(element, 'aria-label', item.run ? [item.text, item.title].filter(Boolean).join(', ') : null);
         Object.entries(item.dataset || {}).forEach(([name, value]) => { if (element.dataset[name] !== String(value)) element.dataset[name] = value; });
         icon.classList.toggle('cs-loader', !!item.busy);
@@ -51559,7 +52715,7 @@
     function commandCategory(category) {
         const names = {
             file: tr('desktop.menu_file', 'File'), tabs: tr('codeStudio.categoryTabs', 'Tabs'), edit: tr('desktop.menu_edit', 'Edit'), view: tr('desktop.menu_view', 'View'),
-            go: tr('codeStudio.menuGo', 'Go to'), run: tr('desktop.menu_run', 'Run'), git: 'Git', aura: tr('codeStudio.auraView', 'Aura')
+            go: tr('codeStudio.menuGo', 'Go to'), run: tr('desktop.menu_run', 'Run'), git: 'Git', aura: tr('codeStudio.auraView', 'Aura'), ai: tr('codeStudio.categoryAI', 'AI in the editor')
         };
         return names[category] || '';
     }
@@ -51590,7 +52746,7 @@
             '-', 'save', 'save-all', '?reload-from-disk', '?overwrite-on-disk', '?send-email', '-',
             [() => tr('codeStudio.settingsHistory', 'Local history'), ['timeline', '?history-restore', '-', 'history-delete', 'history-delete-all']], '-', '?keep-tab', '?pin-tab', '?move-tab-left', '?move-tab-right', 'close-tab', 'close-others', 'close-saved', 'close-all', 'reopen-tab', '-', 'open-settings', 'color-theme', 'shortcuts']],
         ['edit', () => tr('desktop.menu_edit', 'Edit'), ['undo', 'redo', '?undo-removal', '-', 'find', '?find-next', '?find-previous', '?find-select-all', 'replace', '-', 'search', 'search-replace', '-', 'toggle-comment', 'format-document', '-', 'expand-selection', 'shrink-selection', 'select-next-occurrence', '-',
-            'move-line-up', 'move-line-down', 'copy-line-up', 'copy-line-down', 'delete-line', '-', 'fold', 'unfold', '-', 'lsp-rename', 'lsp-quick-fix', 'insert-snippet', '?change-color']],
+            'move-line-up', 'move-line-down', 'copy-line-up', 'copy-line-down', 'delete-line', '-', 'fold', 'unfold', '-', 'lsp-rename', 'lsp-quick-fix', '?ai-edit', 'insert-snippet', '?change-color']],
         ['view', () => tr('desktop.menu_view', 'View'), ['command-palette', 'home', '-', 'layout-code', '?layout-debug', 'layout-review', '-', 'sidebar', 'bottom-dock', 'right-dock', '-', 'outline', 'git-panel', 'tasks-panel',
             'agent-panel', 'html-preview', '?preview-browser-tab', '?view-source', '?view-picture', '?view-bytes', '-', 'panel-terminal', 'panel-problems', 'panel-output', '-', 'split-right', 'split-down', 'toggle-split', 'zen', '-',
             [() => tr('codeStudio.menuInEditor', 'In the editor'), ['toggle-minimap', 'toggle-sticky-scroll', 'toggle-indent-guides', 'toggle-bracket-colors', 'toggle-color-swatches', '-', 'change-marks', 'blame-line', '?git-toggle-blame', '-',
@@ -52742,6 +53898,11 @@ END
         if (!entry.names.has(codeStudioDesktopPath(path))) entry.changed = true;
         entry.symbols.clear();
     });
+    on('files-changed', () => {
+        const entry = projectIndex();
+        entry.changed = true;
+        entry.symbols.clear();
+    });
 
     /* ---- Symbols of the project ---- */
 
@@ -53010,16 +54171,6 @@ END
 
     /* ---- Aura and the way on when nothing fits ---- */
 
-    // A task that waits in the field of Aura, below what is already typed there.
-    function draftForAura(text) {
-        showView('aura', { focus: true });
-        const box = viewHost('aura') && viewHost('aura').querySelector('textarea');
-        if (!box) return;
-        box.value = (box.value.trim() ? box.value.trimEnd() + '\n\n' : '') + text;
-        box.dispatchEvent(new Event('input', { bubbles: true }));
-        box.focus();
-    }
-
     // A sentence is asked as it stands, a name is explained. While Aura works, the question waits in her field.
     function auraGroup({ mode, text }) {
         const question = mode === 'commands' || PALETTE_MODEL.isQuestion(text);
@@ -53028,7 +54179,7 @@ END
             id: 'aura', label: tr('codeStudio.auraView', 'Aura'), tail: true, rows: [{
                 key: 'aura', ai: true, sign: csIcon('spark', 16), shortcut: 'Shift+Enter', off: canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.'),
                 label: question ? tr('codeStudio.auraAsk', 'Ask Aura: "{{text}}"', { text }) : tr('codeStudio.auraExplain', 'Have "{{name}}" explained in this project', { name: text }),
-                run: () => (state.agentBusy ? draftForAura(message) : sendAgentMessage(message, 'question'))
+                run: () => askAura({ text: message, send: true })
             }]
         };
     }
@@ -53736,7 +54887,7 @@ END
     // [{ title, rows: [{ label, keys, words }] }]. A category that a package brings along gets a section of its own.
     function shortcutSections() {
         const extras = shortcutExtras();
-        const sections = new Map(['file', 'tabs', 'edit', 'view', 'go', 'run', 'git', 'aura'].map(category => [category, []]));
+        const sections = new Map(['file', 'tabs', 'edit', 'view', 'go', 'run', 'git', 'aura', 'ai'].map(category => [category, []]));
         commandTable.forEach(command => {
             const keys = [command.shortcut, ...(command.moreShortcuts || [])].filter(Boolean);
             if (!keys.length) return;

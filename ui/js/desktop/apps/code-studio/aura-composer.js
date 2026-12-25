@@ -45,15 +45,15 @@
         tools.append(send, stop);
         form.append(chips, box, note, tools);
         host.append(form);
-        Object.assign(state.aura, { form, chips, box, note, tasks, send, stop, grow: growingField(box, AURA_FIELD_HEIGHT) });
-        wireAuraComposer(state.aura);
-        setAuraDraft(state.agentDraft || takeStoredDraft());
+        Object.assign(state.auraPanel, { form, chips, box, note, tasks, send, stop, grow: growingField(box, AURA_FIELD_HEIGHT) });
+        wireAuraComposer(state.auraPanel);
+        setAuraDraft(state.aura.draft || takeStoredDraft());
     }
 
     function wireAuraComposer({ form, box }) {
         box.addEventListener('input', bind(() => {
-            state.agentDraft = box.value;
-            state.aura.grow();
+            state.aura.draft = box.value;
+            state.auraPanel.grow();
             updateAuraComposer();
         }));
         box.addEventListener('keydown', bind(event => {
@@ -62,22 +62,16 @@
                 event.preventDefault();
                 form.requestSubmit();
             } else if (event.key === 'ArrowUp' && !box.value) {
-                const last = state.agentMessages.filter(message => message.role === 'user').at(-1);
+                const last = state.aura.turns.at(-1);
                 if (!last) return;
                 event.preventDefault();
-                setAuraDraft(last.text);
+                setAuraDraft(last.user.text);
             }
         }));
         form.addEventListener('submit', bind(event => {
             event.preventDefault();
-            const message = box.value.trim();
-            if (!message || !canWrite()) return;
-            if (state.agentBusy) {
-                flashStatus(tr('codeStudio.auraStillBusy', 'Aura is still working. Your text stays here.'));
-                return;
-            }
-            setAuraDraft('');
-            sendAgentMessage(message);
+            state.aura.draft = box.value; // Dictation and extensions of the browser may write without an event.
+            sendAuraDraft();
         }));
         // A page that reloads and a window that closes leave the unsent text for the next window of the same workspace.
         const keep = bind(storeAuraDraft);
@@ -89,23 +83,26 @@
     }
 
     function setAuraDraft(text) {
-        state.agentDraft = text;
-        state.aura.box.value = text;
-        state.aura.grow();
+        state.aura.draft = text;
+        if (!state.auraPanel) return; // The panel takes it when it is built.
+        state.auraPanel.box.value = text;
+        state.auraPanel.grow();
         updateAuraComposer();
     }
 
     // A task from another part of the studio goes below what is already in the field, where it can be read before it is sent.
     function addAuraTask(task) {
-        const { box } = state.aura;
-        setAuraDraft((box.value.trim() ? box.value.trimEnd() + '\n\n' : '') + task);
+        const { draft } = state.aura;
+        if (task) setAuraDraft((draft.trim() ? draft.trimEnd() + '\n\n' : '') + task);
+        if (!state.auraPanel) return;
+        const { box } = state.auraPanel;
         box.focus({ preventScroll: true });
         box.setSelectionRange(box.value.length, box.value.length);
         box.scrollTop = box.scrollHeight;
     }
 
     function storeAuraDraft() {
-        const text = state && state.agentDraft;
+        const text = state && state.aura.draft;
         if (!text || !text.trim()) return;
         try { sessionStorage.setItem(AURA_DRAFT_KEY, JSON.stringify({ workspace: agentWorkspaceId(), text: text.slice(0, AURA_DRAFT_LIMIT) })); } catch (_) { /* storage is full or off */ }
     }
@@ -120,23 +117,24 @@
     }
 
     function updateAuraComposer() {
-        const { box, note, send, stop, tasks } = state.aura;
+        const { box, note, send, stop, tasks } = state.auraPanel;
+        const busy = !!state.aura.running;
         const reason = canWrite() ? '' : tr('codeStudio.auraReadOnly', 'The desktop is read-only. Aura is off here.');
         const label = tr('desktop.send', 'Send');
         const focused = document.activeElement === stop;
-        send.hidden = state.agentBusy;
-        stop.hidden = !state.agentBusy;
+        send.hidden = busy;
+        stop.hidden = !busy;
         if (focused && stop.hidden) box.focus();
         send.disabled = !!reason || !box.value.trim();
         setAttribute(send, 'title', reason ? `${label}\n${reason}` : label);
         setAttribute(send, 'aria-label', label);
         note.hidden = !reason;
         setText(note, reason);
-        tasks.disabled = state.agentBusy;
+        tasks.disabled = busy;
     }
 
     function focusAgentInput() {
-        if (state.aura) state.aura.box.focus({ preventScroll: true });
+        if (state.auraPanel) state.auraPanel.box.focus({ preventScroll: true });
     }
 
     /* ---- The ready-made tasks ---- */
@@ -150,7 +148,7 @@
 
     AURA_TASKS.forEach(id => registerCommand({
         id, category: 'aura', writes: true, label: () => auraTaskLabel(id), icon: { explain: 'ai-explain', tests: 'ai-test', comments: 'ai-document', refactor: 'ai-edit' }[id],
-        when: () => !state.agentBusy && isSourceTab(activeTab()), run: () => runCodeAction(id)
+        when: () => !state.aura.running && isSourceTab(activeTab()), run: () => runCodeAction(id)
     }));
 
     // An empty conversation offers the tasks with their names.
@@ -170,11 +168,11 @@
     }
 
     function updateQuickActions() {
-        const aura = state && state.aura;
-        if (!aura) return;
-        aura.list.querySelectorAll('[data-code-action]').forEach(button => {
+        const panel = state && state.auraPanel;
+        if (!panel) return;
+        panel.list.querySelectorAll('[data-code-action]').forEach(button => {
             const reason = unavailableReason(button.dataset.codeAction);
-            button.disabled = !!reason || state.agentBusy;
+            button.disabled = !!reason || !!state.aura.running;
             setAttribute(button, 'title', reason || null);
         });
         updateAuraComposer();

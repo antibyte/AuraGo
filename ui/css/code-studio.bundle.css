@@ -558,8 +558,7 @@ select.cs-field,
     color: var(--cs-text);
 }
 
-.cs-card-head,
-.cs-card-head { min-height: 35px; font-weight: 500; }
+.cs-card-head { display: flex; align-items: center; gap: 8px; min-height: 35px; padding: 0 10px; font-weight: 500; }
 
 /* Segmented choice */
 .cs-seg {
@@ -4717,6 +4716,48 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 @media (prefers-reduced-motion: reduce) {
     .cs-aura-activity { animation: none; }
 }
+
+/* ui/css/code-studio-ai.css */
+/* The AI in the editor: what Aura does at the moment, suggestions while typing, the card of Ctrl+I and the bar at a selection. */
+
+/* ---- Aura is working ------------------------------------------------------------------------------------------------ */
+
+.cs-status-ai-work > .cs-status-icon { color: var(--cs-ai); animation: cs-ai-breathe 2.4s ease-in-out infinite; }
+@keyframes cs-ai-breathe { 50% { opacity: 0.4; } }
+
+.cs-ai-work-popover { width: min(380px, calc(100vw - 16px)); }
+.cs-ai-work { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin: 0; padding: 5px; list-style: none; }
+.cs-ai-work > li { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 32px; }
+.cs-ai-work-label {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    height: auto;
+    padding: 5px 8px;
+    overflow: hidden;
+    border: 1px solid transparent;
+    border-radius: min(6px, var(--cs-corner));
+    color: var(--cs-text);
+    line-height: 1.4;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (pointer: coarse) {
+    .cs-ai-work > li { min-height: 44px; }
+    .cs-ai-work > li > .cs-btn { height: 38px; padding: 0 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cs-status-ai-work > .cs-status-icon { animation: none; }
+}
+
+/* ui/css/code-studio-review.css */
+/* What Aura has changed and what she has found: the card at the end of a turn, "Fix it with Aura", the review and the pull request. */
+
+/* The places in the Git view that git-ai.js and pull-request.js fill. */
+[data-git-proposal] { margin-top: 8px; color: var(--cs-soft); }
 
 /* ui/css/code-studio-palette.css */
 /* Code Studio: command search and the overview of the shortcuts. Both lie on document.body; the tokens are there too. */

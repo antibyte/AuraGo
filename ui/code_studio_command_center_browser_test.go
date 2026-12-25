@@ -165,11 +165,11 @@ func TestCodeStudioCommandSearchBrowser(t *testing.T) {
 	check("a sentence goes to Aura", `async()=>{
 		cp.type('wie wird der Store sortiert?');
 		if(!document.querySelector('.cs-cp-item.selected.is-ai'))return 'Aura is not chosen';
-		csKey(cp.input(),{key:'Enter'});await csWait(()=>csState().agentMessages.length>0,5000);
-		return csState().agentMessages[0].text==='wie wird der Store sortiert?'?'':csState().agentMessages[0].text;
+		csKey(cp.input(),{key:'Enter'});await csWait(()=>csState().aura.turns.length>0,5000);
+		return csState().aura.turns[0].user.text==='wie wird der Store sortiert?'?'':csState().aura.turns[0].user.text;
 	}`)
 	check("on a read-only desktop it says why", `async()=>{
-		await csWait(()=>!csState().agentBusy,8000);
+		await csWait(()=>!csState().aura.running,8000);
 		const policy=readonly=>document.dispatchEvent(new CustomEvent('aurago:desktop-policy',{detail:{readonly}}));
 		CodeStudioApp.command('command-palette');cp.type('>wie geht das?');
 		policy(true);

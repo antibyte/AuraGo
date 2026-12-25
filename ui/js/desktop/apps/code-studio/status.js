@@ -1,7 +1,7 @@
     // Status bar. Each piece is an item of the registry: registerStatusItem({ id, side, order, render }). render() answers
     // null when there is nothing to say, else { text, icon, tone, title, run } and, when needed, short: what stands there on a
     // phone, busy: true for a spinner, dot: 'ready' | 'busy' | 'error' for a coloured dot instead of the icon, menu: true when
-    // run opens one, className, and dataset for hooks.
+    // run opens one ('dialog' for a popover), className, and dataset for hooks.
 
     // What nobody takes back goes by itself.
     const STATUS_NOTE_MS = 12000;
@@ -65,7 +65,7 @@
         setAttribute(element, 'data-status-item', item.id);
         setAttribute(element, 'data-cs-tone', item.tone || null);
         setAttribute(element, 'title', item.title || null);
-        setAttribute(element, 'aria-haspopup', item.menu ? 'menu' : null);
+        setAttribute(element, 'aria-haspopup', item.menu === true ? 'menu' : item.menu || null);
         setAttribute(element, 'aria-label', item.run ? [item.text, item.title].filter(Boolean).join(', ') : null);
         Object.entries(item.dataset || {}).forEach(([name, value]) => { if (element.dataset[name] !== String(value)) element.dataset[name] = value; });
         icon.classList.toggle('cs-loader', !!item.busy);

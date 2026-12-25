@@ -69,10 +69,11 @@ function studio(server, { windows = [windowOf('a')], answers = [] } = {}) {
     const window = {};
     vm.runInNewContext(read('workspace-model.js'), { window });
     vm.runInNewContext(read('container-start-model.js'), { window });
+    vm.runInNewContext(read('ai-model.js'), { window });
     const sent = [];
     const asked = [];
     const source = read('api.js');
-    const api = source.slice(source.indexOf('    async function api('), source.indexOf('    // Every Git request goes through here.'));
+    const api = source.slice(source.indexOf('    const api = '), source.indexOf('    // Every Git request goes through here.'));
     const context = {
         window, console, document: { hidden: false }, FormData, DOMException, Map, Set, Promise, Date,
         setTimeout: (fn, ms) => { const timer = setTimeout(fn, ms > 10000 ? ms : 0); timer.unref?.(); return timer; }, clearTimeout,
@@ -81,8 +82,8 @@ function studio(server, { windows = [windowOf('a')], answers = [] } = {}) {
             const workspace = options.headers && options.headers[window.CodeStudioWorkspaceModel.HEADER] || 'local';
             const request = { path, method: options.method || 'GET', body: options.body ? JSON.parse(options.body) : null, workspace };
             sent.push(request);
-            const { status = 200, body = {} } = await server(request) || {};
-            return { ok: status < 400, status, statusText: '', text: async () => JSON.stringify(body), json: async () => body };
+            const { status = 200, body = {}, headers = {} } = await server(request) || {};
+            return { ok: status < 400, status, statusText: '', headers: new Headers(headers), text: async () => JSON.stringify(body), json: async () => body };
         }
     };
     return vm.runInNewContext(`(() => {
@@ -133,6 +134,13 @@ function missingContainer({ loads = 2, end = { state: 'done', message_code: 'wor
     };
     return Object.assign(server, { box });
 }
+
+test('a refusal says after how many seconds another request makes sense', async () => {
+    const a = windowOf('a');
+    const refused = headers => studio(() => ({ status: 429, body: { code: 'ai_rate_limited' }, headers }), { windows: [a] }).api(a, '/api/code-studio/ai/edit', { method: 'POST', body: '{}' }).catch(err => err);
+    assert.equal((await refused({ 'Retry-After': '20' })).retryAfter, 20);
+    assert.equal((await refused({})).retryAfter, 0);
+});
 
 test('ten requests at once start the container once, and each of them is sent again', async () => {
     const [a, b] = [windowOf('a'), windowOf('b')];

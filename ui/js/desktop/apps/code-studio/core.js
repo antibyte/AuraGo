@@ -103,11 +103,13 @@
             diagnosticsRequest: null,
             outputLines: [],
 
-            // Aura
-            agentMessages: [],
-            agentBusy: false,
-            agentAbortController: null,
-            pendingSuggestion: null,
+            // Aura and the AI in the editor, see aura-session.js, ai-api.js and ai-activity.js.
+            aura: newAura(),
+            auraPanel: null,
+            aiRequests: new Set(),
+            aiTrouble: null,
+            aiWork: [],
+            aiWorkList: null,
 
             // Git. gitRepository is the path of the project below the workspace root; '' is the root itself.
             gitRepository: '',
@@ -294,7 +296,6 @@
         latestWindowId = windowId;
         runWithInstance(instance, () => {
             watchStudioPolicy();
-            watchAgentFileChanges();
             loadState();
             container.innerHTML = shellMarkup();
             watchStudioTheme();
@@ -347,7 +348,7 @@
         const instance = instances.get(windowId);
         if (!instance) return;
         instance.sessionActionOff?.();
-        if (instance.agentAbortController) instance.agentAbortController.abort();
+        stopAllAIWork(instance);
         if (instance.knowledgeClose) instance.knowledgeClose();
         disposeViews(instance);
         closeTerminalSessionSockets(instance);

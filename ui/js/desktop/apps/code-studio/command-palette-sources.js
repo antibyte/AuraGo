@@ -184,16 +184,6 @@
 
     /* ---- Aura and the way on when nothing fits ---- */
 
-    // A task that waits in the field of Aura, below what is already typed there.
-    function draftForAura(text) {
-        showView('aura', { focus: true });
-        const box = viewHost('aura') && viewHost('aura').querySelector('textarea');
-        if (!box) return;
-        box.value = (box.value.trim() ? box.value.trimEnd() + '\n\n' : '') + text;
-        box.dispatchEvent(new Event('input', { bubbles: true }));
-        box.focus();
-    }
-
     // A sentence is asked as it stands, a name is explained. While Aura works, the question waits in her field.
     function auraGroup({ mode, text }) {
         const question = mode === 'commands' || PALETTE_MODEL.isQuestion(text);
@@ -202,7 +192,7 @@
             id: 'aura', label: tr('codeStudio.auraView', 'Aura'), tail: true, rows: [{
                 key: 'aura', ai: true, sign: csIcon('spark', 16), shortcut: 'Shift+Enter', off: canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.'),
                 label: question ? tr('codeStudio.auraAsk', 'Ask Aura: "{{text}}"', { text }) : tr('codeStudio.auraExplain', 'Have "{{name}}" explained in this project', { name: text }),
-                run: () => (state.agentBusy ? draftForAura(message) : sendAgentMessage(message, 'question'))
+                run: () => askAura({ text: message, send: true })
             }]
         };
     }

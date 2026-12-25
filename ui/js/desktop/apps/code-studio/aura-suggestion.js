@@ -1,10 +1,10 @@
     // Aura: taking over the code of an answer. Only Refactor and Comments answer with a replacement for the text they were given,
     // and only as long as that text was not changed since. Every other code is copied or inserted by hand.
 
-    function auraSuggestion(message, answer, source) {
-        const blocks = AURA_MODEL.codeBlocks(answer);
+    function auraSuggestion(turn, source) {
+        const blocks = AURA_MODEL.codeBlocks(AURA_MODEL.turnText(turn));
         if (!blocks.length || !blocks[0]) return null;
-        return { ...source, messageId: message.id, text: blocks[0], canReplace: ['refactor', 'comments'].includes(source.intent) && blocks.length === 1 };
+        return { ...source, turnId: turn.id, text: blocks[0], canReplace: ['refactor', 'comments'].includes(source.intent) && blocks.length === 1 };
     }
 
     function suggestionCanApply(suggestion) {
@@ -26,7 +26,7 @@
         apply.dataset.agentApply = '';
         apply.textContent = tr('codeStudio.auraApply', 'Take over');
         const discard = studioButton('cs-btn is-ghost', () => {
-            state.pendingSuggestion = null;
+            state.aura.suggestion = null;
             renderAuraLog();
             focusAgentInput();
         });
@@ -47,12 +47,13 @@
     }
 
     function updateSuggestionStatus() {
-        const card = state.pendingSuggestion && state.aura && state.aura.list.querySelector('.cs-agent-suggestion');
-        if (card) updateAuraSuggestion(card, state.pendingSuggestion);
+        const { suggestion } = state.aura;
+        const card = suggestion && state.auraPanel && state.auraPanel.list.querySelector('.cs-agent-suggestion');
+        if (card) updateAuraSuggestion(card, suggestion);
     }
 
     function applyAgentSuggestion() {
-        const suggestion = state.pendingSuggestion;
+        const { suggestion } = state.aura;
         if (!suggestion || suggestion.applied) return;
         if (!suggestionCanApply(suggestion)) {
             updateSuggestionStatus();

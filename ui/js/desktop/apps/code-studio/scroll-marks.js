@@ -7,7 +7,7 @@
     const SCROLL_MARK_HEIGHT = 3;
     // The colour of a tone, for the parts that draw on a canvas.
     const MARK_COLORS = {
-        find: '--cs-warning', current: '--cs-text', add: '--cs-add', mod: '--cs-mod', del: '--cs-del', accent: '--cs-accent',
+        find: '--cs-warning', current: '--cs-text', add: '--cs-add', mod: '--cs-mod', del: '--cs-del', accent: '--cs-accent', ai: '--cs-ai',
         success: '--cs-success', info: '--cs-info', warning: '--cs-warning', danger: '--cs-danger'
     };
     const PROBLEM_TONES = { error: 'danger', warning: 'warning', info: 'info' };

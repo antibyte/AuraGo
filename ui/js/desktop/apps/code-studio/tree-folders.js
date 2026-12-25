@@ -163,33 +163,10 @@
         else renderTree();
     });
 
-    // What writes into the workspace from elsewhere, such as Aura in the chat of the desktop, says so with the path.
-    on('workspace', (_detail, instance) => {
-        const sse = window.AuraSSE;
-        if (instance.treeWatched || !sse || typeof sse.on !== 'function') return;
-        instance.treeWatched = true;
-        const changed = new Set();
-        const look = bindInstance(instance, () => {
-            const folders = Array.from(changed);
-            changed.clear();
-            reloadTreeFolders(folders, [instance]);
-        });
-        let timer = 0;
-        const onEvent = bindInstance(instance, raw => {
-            const event = raw && raw.type === 'virtual_desktop_event' && raw.payload ? raw.payload : raw;
-            const payload = event && event.type === 'code_studio_file_changed' && event.payload;
-            if (!payload || String(payload.workspace_id || '') !== agentWorkspaceId() || typeof payload.path !== 'string' || !payload.path) return;
-            const path = normalizeCodeStudioPath(payload.path);
-            noteAuraChange(path);
-            changed.add(parentPath(path));
-            clearTimeout(timer);
-            timer = setTimeout(look, 250);
-        });
-        sse.on('virtual_desktop_event', onEvent);
-        addDisposer(instance, () => {
-            clearTimeout(timer);
-            if (typeof sse.off === 'function') sse.off('virtual_desktop_event', onEvent);
-        });
+    // A folder that is still there is read itself, too: something was unpacked into it.
+    on('files-changed', ({ paths, gone }, instance) => {
+        if (paths) reloadTreeFolders([...paths.map(parentPath), ...paths.filter(path => !gone.includes(path) && state.treeCache[path])], [instance]);
+        else refreshFiles(state.currentPath);
     });
 
     /* ---- Unfolding ---- */

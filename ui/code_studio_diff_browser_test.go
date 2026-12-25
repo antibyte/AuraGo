@@ -179,7 +179,7 @@ func TestCodeStudioDiffActionsBrowser(t *testing.T) {
 	check("a deleted file is red in its text and at the scroll bar", `
 		repo.set('gone.txt',{head:'one\ntwo\n',index:'one\ntwo\n'});
 		await repo.refresh();
-		all('[data-git-file="gone.txt"]')[0].click();
+		(await csWait(()=>el('[data-git-file="gone.txt"]'))).click();
 		await csWait(()=>current().path==='/workspace/gone.txt'&&diff()?.surface);
 		const drawn=[...el('.cs-diff-overview').querySelectorAll('i')].map(mark=>[mark.dataset.csTone,mark.style.clipPath.includes('v')]);
 		const seen=same('numbers',numbers(),'−2')||same('marks',drawn,[['del',true],['add',false]]);
