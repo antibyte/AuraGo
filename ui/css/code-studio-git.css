@@ -2,11 +2,10 @@
 
 .cs-git { container: git-panel / inline-size; display: flex; flex-direction: column; }
 .cs-git [hidden] { display: none; }
-.cs-git-main { display: flex; flex: 1; flex-direction: column; min-height: 0; }
-.cs-git-top { display: flex; flex: 0 1 auto; flex-direction: column; min-height: 0; }
-.cs-git-top > * { flex: none; }
-/* In a low window the messages scroll, so that the commit and the start of the list stay in sight. */
-.cs-git-top > .cs-git-notes { flex: 0 1 auto; min-height: 0; overflow: auto; }
+/* A message has the height it needs, whatever the window has left: the field and the lists move down then, and the view scrolls. */
+.cs-git-main { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: auto; }
+.cs-git-top { flex: none; }
+.cs-git-main.has-notes > .cs-git-lists { min-height: min(55%, 160px); }
 .cs-git-page { display: grid; flex: 1; align-content: start; min-height: 0; padding-top: 16px; overflow: auto; }
 .cs-git-page:empty { display: none; }
 .cs-git-page.is-card { padding-top: 0; }
@@ -71,9 +70,12 @@
 .cs-git-note-place > svg { flex: none; }
 .cs-git-note[data-git-programs] :is(.cs-git-note-detail, .cs-git-note-actions) { margin-left: 0; }
 .cs-git-programs + .cs-git-note-detail { margin-top: 7px; }
-/* The answers stay in sight when the card is longer than its place. */
-.cs-git-notes > [data-git-programs] { overflow: clip; }
-.cs-git-notes > [data-git-programs] > .cs-git-note-actions { position: sticky; bottom: 0; margin: 9px -10px -8px; padding: 9px 10px; border-top: 1px solid var(--cs-line); border-radius: 0 0 var(--cs-radius-card) var(--cs-radius-card); background: inherit; }
+/* The answers stay in sight when the card is longer than the view. */
+.cs-git-note[data-git-programs] { overflow: clip; }
+.cs-git-note[data-git-programs] > .cs-git-note-actions { position: sticky; bottom: 0; margin: 9px -10px -8px; padding: 9px 10px; border-top: 1px solid var(--cs-line); border-radius: 0 0 var(--cs-radius-card) var(--cs-radius-card); background: inherit; }
+.cs-modal.cs-ask.cs-git-programs-dialog { display: block; width: min(560px, calc(100cqw - 32px)); padding: 0; overflow: auto; }
+.cs-git-programs-dialog > .cs-git-note { margin: 0; padding: 12px 14px; background: inherit; }
+.cs-git-programs-dialog > .cs-git-note > .cs-git-note-actions { margin: 10px -14px -12px; padding: 10px 14px; border-radius: 0; }
 .cs-git-note-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 1px 22px; }
 .cs-git-note-actions > .cs-btn:not(.is-primary) { background: var(--cs-raise-3); }
 .cs-git-note-actions > .cs-btn { height: auto; min-height: 28px; max-width: 100%; padding-block: 3px; line-height: 1.3; text-align: left; white-space: normal; }

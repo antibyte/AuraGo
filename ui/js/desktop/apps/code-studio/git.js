@@ -49,7 +49,7 @@
         host.dataset.gitPanel = '';
         host.innerHTML = `<div class="cs-git-progress" aria-hidden="true" data-git-bar hidden></div><span class="cs-sr" role="status" data-git-progress></span>
             <div data-git-repository-place></div>
-            <div class="cs-git-main" data-git-main hidden>
+            <div class="cs-git-main cs-scroll" data-git-main hidden>
                 <div class="cs-git-top">
                     <div class="cs-git-notes" data-git-notes></div>
                     ${gitCommitMarkup()}
@@ -59,6 +59,7 @@
             </div>
             <div class="cs-git-page" data-git-page></div>`;
         wireGitCommit(host);
+        watchGitPrograms(host);
         wireGitFilter(host);
         buildGitLists(host.querySelector('[data-git-lists]'));
         buildPullRequestSection(host.querySelector('[data-git-lists]'));
@@ -144,6 +145,7 @@
             renderGitLists();
         }
         updateGitControls();
+        noteGitPrograms();
         if (lost) focusGitView();
     }
 
@@ -165,7 +167,7 @@
                 actions: [terminal, { ...retry, primary: true }]
             };
         }
-        if (review.shut === 'programs') return { ...gitProgramsNote(true), card: true };
+        if (review.shut === 'programs') return gitProgramsNote(true);
         if (review.shut) {
             // Cloning is only offered where it can be done.
             const clone = review.shut === 'bare' && commandAvailable('project-clone') && { id: 'clone', icon: 'clone', label: commandLabel('project-clone'), primary: true, write: true, run: () => runCommand('project-clone') };
@@ -240,7 +242,9 @@
             card.setAttribute('role', note.tone === 'danger' ? 'alert' : 'status');
             return card;
         }, (card, { note }) => drawGitPart(card, note));
+        place.closest('[data-git-main]').classList.toggle('has-notes', notes.length > 0);
         updateGitControls();
+        noteGitPrograms();
         if (focused && !place.contains(document.activeElement)) focusGitView();
     }
 

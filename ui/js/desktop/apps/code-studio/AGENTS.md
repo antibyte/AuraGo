@@ -84,7 +84,8 @@ shared parts, then each feature with its model before its consumers, and `app.js
   the list of each workspace, shared by view and start page; the view with its chips, filter and commands.
 - `git.js` - Source control view: frame, notes and locks; its head comment names the duty of every `git-*.js` part.
   `git-repository.js` owns the state, the repositories and the one way to change something (`gitMutation`), `git-model.js` the
-  rules without DOM. `git-note-files.js` writes the messages that name files, `git-programs.js` asks about programs of a repository.
+  rules without DOM. `git-note-files.js` writes the messages that name files, `git-programs.js` asks about programs of a repository,
+  `git-programs-seen.js` knows what of them was in view.
 - `git-operation-model.js`, `git-operation-start.js`, `git-operations.js` - Merge, rebase, cherry-pick and revert: rules without
   DOM; the question before and the sentence after; going on, leaving a commit out, giving up.
 - `change-model.js`, `git-base.js`, `change-gutter.js`, `change-peek.js`, `change-stage.js` - What differs from the last commit:
@@ -535,7 +536,10 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   `TestCodeStudioGitOperationsBrowser` and `TestCodeStudioGitRefusalsBrowser`.
 - Programs from the settings of a repository run for looking only after the user has seen the commands and allowed exactly these
   (`programs_id`). A card in the Git view asks, a line stays after the answer. Its texts promise nothing about the content of a script,
-  and say that staging, switching and committing start them anyway. What is not shown in full can only be refused. `kind: 'path'` is a
+  and say that staging, switching and committing start them anyway. What is not shown in full can only be refused. The button allows
+  only after every row was in the open part of the view (`git-programs-seen.js`, counted by `seen-model.js`); until then it reads "See
+  all of it" and scrolls on, and a press within 400 ms or a held Enter takes nothing. The keyboard never starts on it. A message in the
+  Git view is never cut: `.cs-git-main` scrolls, and below 170 px the card opens as a dialog. `kind: 'path'` is a
   file with more settings and not a command; the permission holds for it whatever it will say.
 - `review.shut` says that Git shows nothing of a repository: `programs` (`programs_blocked`, the card is then the whole view), `bare` or
   `elsewhere` (`git_files_elsewhere`). `state.gitIsRepo` is null then and nothing is listed, because an empty list would read as "no

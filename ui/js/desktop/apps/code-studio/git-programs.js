@@ -10,7 +10,8 @@
     // for the file, whatever will be in it.
     //
     // state.gitReview.programs = { list: [{ name, kind, command, cut }], count, id, answer: 'ask' | 'allowed' | 'refused' | '',
-    //   changed: they are others than those that were on screen, open: the user wants to see the card }
+    //   changed: they are others than those that were on screen, open: the user wants to see the card }, and what
+    //   git-programs-seen.js needs to know what was in view
 
     registerStudioCommands('git', [
         ['git-programs', () => tr('codeStudio.gitProgramsCommand', 'Git: Programs of this repository'), {
@@ -25,7 +26,9 @@
         const list = Array.isArray(result.programs) ? result.programs : [];
         const count = Math.max(Number(result.programs_count) || 0, list.length);
         const id = String(result.programs_id || '');
-        review.programs = { ...before, list, count, id, answer: count ? result.programs_state || 'ask' : '', open: before.open && before.id === id };
+        const same = before.id === id;
+        if (!same && before.close) before.close();
+        review.programs = { ...before, list, count, id, answer: count ? result.programs_state || 'ask' : '', open: before.open && same, seen: same ? before.seen : [] };
         if (!count || review.programs.answer !== 'ask') review.programs.changed = false;
     }
 
@@ -33,9 +36,13 @@
         state.gitReview.programs.open = true;
         showView('git', { focus: true });
         renderGitPanel();
-        const part = selector => viewHost('git').querySelector(selector);
-        const first = part('[data-git-do="programs-no"]') || part('[data-git-do="programs-yes"]') || part('[data-git-programs] [data-git-note-close]');
+        if (state.gitReview.programs.low) {
+            openGitProgramsDialog();
+            return;
+        }
+        const first = firstOfGitPrograms(viewHost('git'));
         if (first) first.focus();
+        else focusGitView();
     }
 
     // Back to the line, and with the focus on it if that was in the card.
@@ -65,15 +72,22 @@
 
     // The card, or the line that leads to it. whole: the card in any case.
     function gitProgramsNote(whole) {
-        const { programs, shut } = state.gitReview;
+        const { programs } = state.gitReview;
         if (!programs.count) return null;
-        const { answer, open, list, count } = programs;
+        const { answer, open, low } = programs;
         const may = canWrite();
         const asks = answer === 'ask' && may;
-        if (!asks && !open && !whole) {
+        if (!asks && !(open && !low) && !whole) {
             const short = { allowed: tr('codeStudio.gitProgramsLineAllowed', 'Programs allowed'), refused: tr('codeStudio.gitProgramsLineRefused', 'Programs refused') }[answer];
             return { id: 'programs-line', icon: 'trust', quiet: true, text: short || tr('codeStudio.gitProgramsLine', 'Programs'), title: gitProgramsState(answer), actions: [{ id: 'programs', label: may ? tr('codeStudio.gitProgramsChange', 'Change') : tr('codeStudio.show', 'Show'), run: showGitPrograms }] };
         }
+        return low ? gitProgramsLowNote(whole) : { ...gitProgramsCard(), closes: !asks && !whole, card: !!whole };
+    }
+
+    function gitProgramsCard() {
+        const { programs, shut } = state.gitReview;
+        const { answer, list, count } = programs;
+        const may = canWrite();
         const allowed = answer === 'allowed';
         const hidden = allowed ? '' : gitProgramsHiddenReason(programs);
         const files = list.some(isGitSettingsFile);
@@ -95,13 +109,15 @@
                 allowed ? '' : !may ? readOnly : alone ? until : `${until} ${always}`,
                 may && !hidden && !alone && gitProgramsScope()
             ].filter(Boolean),
-            closes: !asks && !whole, close: closeGitPrograms,
+            close: closeGitPrograms,
             actions: !may ? [] : [
-                !allowed && !hidden && { id: 'programs-yes', icon: 'check', label: alone ? tr('codeStudio.gitProgramsFilesAllow', 'Allow these settings') : tr('codeStudio.gitProgramsAllow', 'Allow these programs'), write: 'old', run: () => answerGitPrograms(true) },
-                answer !== 'refused' && { id: 'programs-no', label: alone ? tr('codeStudio.gitProgramsFilesRefuse', 'Do not allow') : tr('codeStudio.gitProgramsRefuse', 'Do not run them'), write: 'old', run: () => answerGitPrograms(false) }
+                !allowed && !hidden && { id: 'programs-yes', icon: 'check', label: gitProgramsAllowText(), write: 'old', run: pressGitPrograms },
+                answer !== 'refused' && { id: 'programs-no', label: alone ? tr('codeStudio.gitProgramsFilesRefuse', 'Do not allow') : tr('codeStudio.gitProgramsRefuse', 'Do not run them'), write: 'old', run: refuseGitPrograms }
             ].filter(Boolean)
         };
     }
+
+    const gitProgramsAllowText = () => (gitProgramsAreFiles() ? tr('codeStudio.gitProgramsFilesAllow', 'Allow these settings') : tr('codeStudio.gitProgramsAllow', 'Allow these programs'));
 
     // The answer is for the commands and not for what is in a file that they start.
     const gitProgramsScope = () => tr('codeStudio.gitProgramsScope', 'Your permission is for these commands, not for what is in the scripts that they start.');
@@ -120,6 +136,12 @@
         });
         if (count > list.length) rows.push(`<li><small>${esc(countedText('codeStudio.gitProgramsMore', ['and 1 more', '', 'and {{count}} more'], count - list.length))}</small></li>`);
         return `<ul class="cs-git-programs" aria-label="${esc(tr('codeStudio.gitProgramsList', 'Programs of this repository'))}">${rows.join('')}</ul>`;
+    }
+
+    function refuseGitPrograms() {
+        const { close } = state.gitReview.programs;
+        if (close) close();
+        return answerGitPrograms(false);
     }
 
     // The answer is for exactly the commands that were on screen; with any other ones the server refuses it.
