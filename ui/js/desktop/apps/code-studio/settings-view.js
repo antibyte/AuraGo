@@ -128,7 +128,7 @@
                         { value: 'details', label: tr('codeStudio.settingsGitDetails', 'Details') }, { value: 'tab', label: tr('codeStudio.settingsGitTab', 'Tab') }]))
                 ]
             },
-            { id: 'ai', icon: 'spark', title: tr('codeStudio.settingsAI', 'AI'), words: ['AI', 'KI', 'Aura', 'agent'], rows: auraSettingRows(), extra: auraSettingsText },
+            { id: 'ai', icon: 'spark', title: tr('codeStudio.settingsAI', 'AI'), words: ['AI', 'KI', 'Aura', 'agent'], rows: aiSettingRows(), extra: auraSettingsText },
             { id: 'keyboard', icon: 'keyboard', title: tr('codeStudio.settingsKeyboard', 'Keyboard'), rows: [], extra: keyboardSettings }
         ];
     }

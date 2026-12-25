@@ -1,19 +1,59 @@
-    // What the settings say about Aura: the language model she works with, and what she gets to see. The models come from the
-    // providers of AuraGo; their keys are kept there and are neither shown nor asked for here.
-    // The model is the one of the chat of the desktop ("agent.provider" of the desktop settings), because Aura is the same
-    // assistant everywhere.
+    // What the settings say about the AI: the language models, what Aura does by herself, and what she gets to see. The models
+    // come from the providers of AuraGo; their keys are kept there and are neither shown nor asked for here.
+    // Aura has the model of the chat of the desktop ("agent.provider" of the desktop settings), because she is the same
+    // assistant everywhere. The models for suggestions and for the editor are settings of this browser; empty means the same.
 
     const AURA_PROVIDER_SETTING = 'agent.provider';
     const AURA_PROVIDER_PAGE = '/config#providers';
+    const AI_SAVE_CHOICES = ['ask', 'always', 'never'];
 
-    // Why Aura cannot be asked now, or ''. An older server does not tell about its model; then only the desktop counts.
-    function auraOutage() {
-        if (!canWrite()) return tr('codeStudio.auraReadOnly', 'The desktop is read-only. Aura is off here.');
+    // aiSuggestModel and aiEditModel hold the id of a provider or null.
+    function normalizeAISettings(value) {
+        const provider = id => (typeof id === 'string' && id ? id : null);
+        return {
+            aiSuggestions: value.aiSuggestions === true,
+            aiSuggestModel: provider(value.aiSuggestModel),
+            aiEditModel: provider(value.aiEditModel),
+            aiSelectionBar: value.aiSelectionBar !== false,
+            aiSaveBeforeTurn: AI_SAVE_CHOICES.includes(value.aiSaveBeforeTurn) ? value.aiSaveBeforeTurn : 'ask'
+        };
+    }
+
+    // Why it cannot work now: { text, action } or null, action as in ai-model.js. feature: 'agent' for a task, 'ask' for a
+    // question, or a route of ai-api.js; only a task needs the right to use the desktop. An older server does not tell about
+    // its model; then only the desktop counts.
+    function auraOutageOf(feature) {
+        if (!canWrite()) return { text: tr('codeStudio.auraReadOnly', 'The desktop is read-only. Aura is off here.'), action: 'desktop-settings' };
         const ai = state.containerInfo && state.containerInfo.ai;
-        if (!ai) return '';
-        if (ai.agent_enabled === false) return tr('codeStudio.auraOff', 'The assistant of the desktop is switched off in the settings of AuraGo.');
-        if (ai.budget_blocked === true) return tr('codeStudio.auraBudget', 'The budget for language models is used up.');
-        return ai.available === false ? tr('codeStudio.auraNoModel', 'AuraGo has no language model yet. Add one to the providers in its settings.') : '';
+        if (!ai) return null;
+        if (feature === 'agent' && ai.agent_enabled === false) return { text: tr('codeStudio.auraOff', 'The assistant of the desktop is switched off in the settings of AuraGo.'), action: 'desktop-settings' };
+        if (ai.budget_blocked === true) return { text: tr('codeStudio.auraBudget', 'The budget for language models is used up.'), action: 'budget' };
+        return ai.available === false ? { text: tr('codeStudio.auraNoModel', 'AuraGo has no language model yet. Add one to the providers in its settings.'), action: 'provider' } : null;
+    }
+
+    function auraOutage() { return (auraOutageOf('agent') || { text: '' }).text; }
+
+    /* ---- The providers ---- */
+
+    // What this window knows of them, from last time until it is read again. value is the provider of Aura.
+    function auraProviders() {
+        return state.auraModel || (state.auraModel = { providers: null, value: '', trouble: '', saving: false });
+    }
+
+    async function loadAuraProviders() {
+        const target = state;
+        const model = auraProviders();
+        try {
+            const [list, desktop] = await Promise.all([api('/api/desktop/integrations/providers'), api('/api/desktop/settings')]);
+            const all = Array.isArray(list) ? list : (list && list.providers) || [];
+            model.providers = all.filter(provider => provider && provider.id && (!provider.usage || provider.usage === 'general'));
+            model.value = String(desktop.settings && desktop.settings[AURA_PROVIDER_SETTING] || '');
+            model.trouble = '';
+        } catch (err) {
+            model.trouble = err.status === 401 || err.status === 403 ? tr('codeStudio.settingsAuraForbidden', 'Only an administrator can change this')
+                : tr('codeStudio.settingsAuraFailed', 'The list could not be loaded');
+        }
+        if (isLiveInstance(target)) runWithInstance(target, () => emit('ai', { kind: 'providers' }));
     }
 
     function auraProviderText(provider) {
@@ -21,73 +61,104 @@
         return provider.model && provider.model !== name ? `${name} (${provider.model})` : name;
     }
 
-    function auraSettingRows() {
-        const label = tr('codeStudio.settingsAuraModel', 'Language model of Aura');
-        const model = state.auraModel || (state.auraModel = { providers: null, value: '', trouble: '', saving: false }); // Known from last time until it is read again.
-        const standard = tr('codeStudio.settingsAuraStandard', 'Same as the main chat');
-        let select;
-        const row = {
-            id: 'auraModel', label, shared: true, words: ['LLM', 'AI', 'KI', 'provider', 'model'],
-            hint: tr('codeStudio.settingsAuraModelHint', 'It applies to the assistant on the whole desktop. The list comes from the providers of AuraGo.'),
+    // One field for a provider. value() is the id that is chosen, standard what the empty choice is called, outage() why it
+    // cannot be changed, busy() whether a change is on its way.
+    function providerSelect({ id, label, standard, value, change, outage = () => '', busy = () => false }) {
+        let select, hadFocus = false;
+        return {
+            id, label, isStandard: () => !value() || select.disabled, standardText: () => standard, reset: () => change(''),
             control() {
                 select = document.createElement('select');
                 select.className = 'cs-field';
-                select.dataset.setting = 'auraModel';
+                select.dataset.setting = id;
                 setAttribute(select, 'aria-label', label);
-                select.addEventListener('change', bind(() => save(select.value)));
-                read();
+                select.addEventListener('change', bind(() => change(select.value)));
                 return select;
             },
             update() {
-                const { providers, value, trouble, saving } = model;
+                const { providers, trouble } = auraProviders();
+                const chosen = value();
                 const list = [{ id: '', text: providers ? standard : trouble || tr('codeStudio.loading', 'Loading\u2026') }, ...(providers || []).map(provider => ({ id: provider.id, text: auraProviderText(provider) }))];
-                // A provider that was deleted is still what the desktop has stored.
-                if (providers && value && !list.some(option => option.id === value)) list.push({ id: value, text: tr('codeStudio.settingsAuraGone', '{{name}} (no longer there)', { name: value }) });
+                // A provider that was deleted is still what is stored.
+                if (providers && chosen && !list.some(option => option.id === chosen)) list.push({ id: chosen, text: tr('codeStudio.settingsAuraGone', '{{name}} (no longer there)', { name: chosen }) });
                 const drawn = JSON.stringify(list);
                 if (select.dataset.drawn !== drawn) {
                     select.dataset.drawn = drawn;
                     select.replaceChildren(...list.map(option => new Option(option.text, option.id)));
                 }
-                select.value = value;
-                const reason = trouble || (canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.'));
-                select.disabled = !providers || saving || !!reason;
+                select.value = providers ? chosen : '';
+                const reason = trouble || outage();
+                // A field that cannot be used loses the keyboard. After saving it gets it back.
+                if (busy() && document.activeElement === select) hadFocus = true;
+                select.disabled = !providers || !!reason || busy();
+                if (hadFocus && !select.disabled) {
+                    hadFocus = false;
+                    if (document.activeElement === document.body) select.focus({ preventScroll: true });
+                }
                 setAttribute(select, 'title', reason || null);
-            },
-            isStandard: () => !model.providers || !model.value || select.disabled, standardText: () => standard, reset: () => save('')
+            }
         };
+    }
+
+    async function saveAuraProvider(id) {
         const target = state;
+        const model = auraProviders();
+        const before = model.value;
         const draw = () => { if (isLiveInstance(target)) runWithInstance(target, refreshSettingsPage); };
-
-        async function read() {
-            try {
-                const [list, desktop] = await Promise.all([api('/api/desktop/integrations/providers'), api('/api/desktop/settings')]);
-                const all = Array.isArray(list) ? list : (list && list.providers) || [];
-                model.providers = all.filter(provider => provider && provider.id && (!provider.usage || provider.usage === 'general'));
-                model.value = String(desktop.settings && desktop.settings[AURA_PROVIDER_SETTING] || '');
-                model.trouble = '';
-            } catch (err) {
-                model.trouble = err.status === 401 || err.status === 403 ? tr('codeStudio.settingsAuraForbidden', 'Only an administrator can change this')
-                    : tr('codeStudio.settingsAuraFailed', 'The list could not be loaded');
-            }
-            draw();
+        model.value = id;
+        model.saving = true;
+        draw();
+        try {
+            await api('/api/desktop/settings', { method: 'PUT', body: JSON.stringify({ settings: { [AURA_PROVIDER_SETTING]: id } }) });
+        } catch (err) {
+            model.value = before;
+            if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
         }
+        model.saving = false;
+        draw();
+    }
 
-        async function save(id) {
-            const before = model.value;
-            model.value = id;
-            model.saving = true;
-            draw();
-            try {
-                await api('/api/desktop/settings', { method: 'PUT', body: JSON.stringify({ settings: { [AURA_PROVIDER_SETTING]: id } }) });
-            } catch (err) {
-                model.value = before;
-                if (isLiveInstance(target)) runWithInstance(target, () => showOperationError(err));
-            }
-            model.saving = false;
-            draw();
-            if (select.isConnected && document.activeElement === document.body) select.focus({ preventScroll: true });
-        }
-        return [row];
+    on('ai', ({ kind }) => { if (kind === 'providers') refreshSettingsPage(); });
+
+    /* ---- The rows ---- */
+
+    function aiSettingRows() {
+        const localModel = key => ({ value: () => editorSettings()[key] || '', change: id => updateEditorSettings({ [key]: id || null }) });
+        const likeAura = tr('codeStudio.settingsLikeAura', 'Same as Aura');
+        const aura = providerSelect({
+            id: 'auraModel', label: tr('codeStudio.settingsAuraModel', 'Language model of Aura'), standard: tr('codeStudio.settingsAuraStandard', 'Same as the main chat'),
+            value: () => auraProviders().value, change: saveAuraProvider,
+            outage: () => (canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.')), busy: () => auraProviders().saving
+        });
+        loadAuraProviders();
+        return [
+            Object.assign(aura, {
+                shared: true, words: ['LLM', 'AI', 'KI', 'provider', 'model'],
+                hint: tr('codeStudio.settingsAuraModelHint', 'It applies to the assistant on the whole desktop. The list comes from the providers of AuraGo.')
+            }),
+            settingRow('aiSaveBeforeTurn', {
+                label: tr('codeStudio.settingsAISave', 'Save before Aura starts'), words: ['save', 'unsaved', 'agent', 'speichern', 'ungespeichert'],
+                hint: tr('codeStudio.settingsAISaveHint', 'She works with the files on disk and does not see what you have not saved yet.')
+            }, choiceSetting([
+                { value: 'ask', label: tr('codeStudio.settingsAISaveAsk', 'Ask') }, { value: 'always', label: tr('codeStudio.settingsAISaveAlways', 'Always') },
+                { value: 'never', label: tr('codeStudio.settingsAISaveNever', 'Never') }])),
+            Object.assign(providerSelect({ id: 'aiEditModel', label: tr('codeStudio.settingsAIEditModel', 'Language model in the editor'), standard: likeAura, ...localModel('aiEditModel') }), {
+                words: ['LLM', 'AI', 'KI', 'provider', 'model', 'inline edit', 'commit message', 'review', 'bearbeiten'],
+                hint: tr('codeStudio.settingsAIEditModelHint', 'For changes to the selected code, commit messages, reviews and pull requests.')
+            }),
+            settingRow('aiSelectionBar', {
+                label: tr('codeStudio.settingsAIBar', 'Bar at the selection'), words: ['selection', 'toolbar', 'explain', 'fix', 'auswahl', 'leiste', 'erklären', 'beheben'],
+                hint: tr('codeStudio.settingsAIBarHint', 'Edit, explain, fix, test and document, right beside the code you have selected.')
+            }, switchSetting()),
+            settingRow('aiSuggestions', {
+                label: tr('codeStudio.settingsAISuggest', 'Suggestions while you type'), words: ['ghost text', 'autocomplete', 'completion', 'copilot', 'vorschläge', 'vervollständigung'],
+                hint: tr('codeStudio.settingsAISuggestHint', 'With every pause the code around the cursor goes to the language model. That costs tokens.')
+            }, switchSetting()),
+            Object.assign(providerSelect({ id: 'aiSuggestModel', label: tr('codeStudio.settingsAISuggestModel', 'Language model for suggestions'), standard: likeAura, ...localModel('aiSuggestModel') }), {
+                words: ['LLM', 'AI', 'KI', 'provider', 'model', 'ghost text', 'autocomplete', 'vorschläge'],
+                hint: tr('codeStudio.settingsAISuggestModelHint', 'A small, fast one fits best. One that thinks before each answer is too slow here.')
+            })
+        ];
     }
 
     // The honest part: what keeps a file away from Aura, and what does not.
