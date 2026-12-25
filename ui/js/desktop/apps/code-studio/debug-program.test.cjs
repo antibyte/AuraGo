@@ -1,0 +1,311 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { createShell } = require('./debug-shell.fixture.cjs');
+const { createReplay } = require('./dap-replay.fixture.cjs');
+
+const plain = value => JSON.parse(JSON.stringify(value));
+const FILE = '/workspace/api/internal/mission/mission.go';
+
+// A window that debugs a recorded program with its own breakpoints.
+async function play(recording, { program = 0, disorder, ...more } = {}) {
+    let shell = null;
+    const replay = createReplay({ recording, program, disorder, later: (ms, fn) => shell.later(ms, fn) });
+    const { lines, adapter, cwd } = replay.programs[program];
+    const page = lines.filter(line => line.from === 'page' && line.message.type === 'request').map(line => line.message);
+    const first = page.slice(0, page.findIndex(message => message.command === 'configurationDone'));
+    const files = first.filter(message => message.command === 'setBreakpoints').map(({ arguments: asked }) => ({ path: asked.source.path, breakpoints: asked.breakpoints.map(point => ({ id: `line ${point.line}`, ...point })) }));
+    const functions = first.filter(message => message.command === 'setFunctionBreakpoints').flatMap(message => message.arguments.breakpoints.map(point => ({ id: point.name, ...point })));
+    shell = createShell({ replay, points: { files, functions, exceptions: null }, ...more });
+    const window = shell.window();
+    const started = window.startDebugProgram({ adapter, cwd, launch: page.find(message => message.command === 'launch').arguments, label: 'Orbit' });
+    return { shell, replay, window, program: started, questions: page.filter(message => ['scopes', 'variables', 'evaluate'].includes(message.command)) };
+}
+
+test('a recorded program from its start to its end', async () => {
+    const { shell, replay, window, program } = await play('go-tests', { program: 1 });
+    const output = [];
+    program.onOutput(item => output.push(item));
+    assert.equal(program.state, 'connecting');
+    await shell.run(500);
+    assert.deepEqual([program.state, program.stopped.reason, program.stops], ['paused', 'breakpoint', 1]);
+    assert.ok(program.stopped.frame.path.startsWith('/workspace/'));
+    assert.match(program.stopped.hits[0], /^line \d+$/);
+    const scopes = await Promise.race([program.scopes(), shell.run(100)]);
+    assert.ok(scopes.ok && scopes.value[0].name === 'Locals');
+    program.resume();
+    await shell.run(500);
+    assert.deepEqual([program.state, program.exitCode, program.end.kind], ['ended', 0, 'exit']);
+    assert.ok(output.length > 0);
+    assert.deepEqual(replay.misfits, []);
+    assert.deepEqual([shell.timers.size, shell.errors], [0, []]);
+    assert.equal(window.events.filter(change => change === 'end').length, 1);
+});
+
+test('every question is answered, whatever becomes of the program', async () => {
+    const { shell, program } = await play('go-steps', { disorder: { drop: ['scopes', 'variables'] } });
+    await shell.run(500);
+    const { frame } = program.focus;
+    const answers = [program.scopes(frame), program.scopes(frame), program.variables({ ref: 5, at: frame.at }), program.exception(1)];
+    program.step('over');
+    const all = await Promise.race([Promise.all(answers), shell.run(50).then(() => 'open')]);
+    assert.deepEqual(plain(all.map(answer => answer.why)), Array(4).fill('old'));
+    await shell.run(200);
+    const silent = program.scopes();
+    await shell.run(10000);
+    assert.equal((await silent).why, 'silent');
+    const late = program.scopes();
+    program.stop();
+    await shell.run(1000);
+    assert.equal((await late).ok, false);
+    assert.deepEqual(plain(await program.scopes(frame)), { ok: false, why: 'over', text: '', code: '' });
+    assert.equal(shell.timers.size, 0);
+});
+
+test('nothing happens when nothing is debugged', async () => {
+    const shell = createShell();
+    const window = shell.window();
+    assert.deepEqual([window.debugPrograms().length, window.debugProgram()], [0, null]);
+    window.changeDebugStore(store => { store.muted = true; });
+    await shell.run(60000);
+    assert.deepEqual([shell.timers.size, shell.sockets.length, shell.requests.length], [0, 0, 0]);
+});
+
+test('the address of a session, and of one of its processes', async () => {
+    const { shell } = await play('node-jest');
+    await shell.run(300);
+    const [root, child] = shell.sockets.map(socket => new URL(socket.url));
+    assert.equal(root.origin + root.pathname, 'wss://home:8443/api/code-studio/dap');
+    assert.match(root.searchParams.get('session'), /^[0-9a-f]{32}$/);
+    assert.equal(root.searchParams.get('parent'), null);
+    assert.equal(child.searchParams.get('parent'), root.searchParams.get('session'));
+    assert.match(child.searchParams.get('session'), /^[0-9a-f]{32}$/);
+    assert.notEqual(child.searchParams.get('session'), root.searchParams.get('session'));
+    const elsewhere = createShell();
+    elsewhere.window('one', 'ws-1').startDebugProgram({ adapter: 'go', cwd: '/workspace/a b', launch: {} });
+    const { searchParams } = new URL(elsewhere.sockets[0].url);
+    assert.deepEqual([searchParams.get('cwd'), searchParams.get('ws')], ['/workspace/a b', 'ws-1']);
+});
+
+/* ---- When it does not connect ---- */
+
+const refused = (status, code) => async () => { throw Object.assign(new Error('no'), { status, code }); };
+
+test('a connection that does not open: the server says why', async () => {
+    const reasons = [[401, '', 'unauthorized'], [403, 'desktop_readonly', 'desktop_readonly'], [403, '', 'access_ended'], [400, 'invalid_request', 'socket_blocked'], [502, '', 'offline'],
+        [0, '', 'offline'], [502, 'ssh_unreachable', 'ssh_unreachable']];
+    for (const [status, code, expected] of reasons) {
+        const shell = createShell({ answers: refused(status, code) });
+        const program = shell.window().startDebugProgram({ adapter: 'go', cwd: '/workspace/a', launch: {} });
+        shell.sockets[0].closes(1006);
+        await shell.run(10);
+        assert.deepEqual([program.state, program.end.code], ['failed', expected]);
+        assert.deepEqual(shell.requests, [shell.sockets[0].url.replace('wss://home:8443', '').replace('&ws=local', '')]);
+        assert.equal(shell.sockets.length, 1);
+    }
+});
+
+test('no socket without a container, and none on a read-only desktop', async () => {
+    const away = createShell({ refuse: Object.assign(new Error('away'), { code: 'container_not_running' }) });
+    const window = away.window();
+    const program = window.startDebugProgram({ adapter: 'go', cwd: '/workspace/a', launch: {} });
+    assert.equal(program.state, 'connecting');
+    assert.deepEqual(plain(await program.scopes()), { ok: false, why: 'old', text: '', code: '' });
+    await away.run();
+    assert.deepEqual([program.state, program.end.code, window.debugEndText(program.end), away.requests.length], ['failed', 'container_not_running', 'errorText container_not_running', 0]);
+    const locked = createShell();
+    locked.readOnly = true;
+    const other = locked.window().startDebugProgram({ adapter: 'go', cwd: '/workspace/a', launch: {} });
+    await locked.run();
+    assert.deepEqual([other.end.code, locked.sockets.length], ['desktop_readonly', 0]);
+});
+
+test('a lost connection starts nothing again', async () => {
+    const { shell, program, window } = await play('go-steps');
+    await shell.run(500);
+    shell.sockets[0].closes(1006);
+    await shell.run(120000);
+    assert.deepEqual([program.state, program.end.code, shell.sockets.length, shell.timers.size], ['lost', 'offline', 1, 0]);
+    assert.match(window.debugEndText(program.end), /^The connection to AuraGo was lost/);
+});
+
+/* ---- Starting again ---- */
+
+test('a restart waits for the old socket and for the page', async () => {
+    let answer = null;
+    const shell = createShell();
+    const window = shell.window();
+    const program = window.startDebugProgram({ adapter: 'go', cwd: '/workspace/a', launch: { program: 'old' }, label: 'Server', respawn: ({ id }) => { assert.equal(id, program.id); return new Promise(resolve => { answer = resolve; }); } });
+    shell.sockets[0].opens();
+    program.restart();
+    await shell.run();
+    // The page has asked the socket to close. The server still has the session.
+    assert.deepEqual([shell.sockets.length, shell.sockets[0].readyState, answer], [1, 2, null]);
+    await shell.run(5);
+    assert.deepEqual([program.state, shell.sockets.length, typeof answer], ['preparing', 1, 'function']);
+    answer({ launch: { program: 'new' }, label: 'Server 2' });
+    await shell.run();
+    assert.deepEqual([program.state, program.label, shell.sockets.length, window.debugPrograms().length], ['connecting', 'Server 2', 2, 1]);
+    assert.equal(new URL(shell.sockets[1].url).searchParams.get('session'), program.id);
+});
+
+test('without a launch the page is asked first; when it says no, nothing has run', async () => {
+    const start = async respawn => {
+        const shell = createShell();
+        const program = shell.window().startDebugProgram({ adapter: 'go', cwd: '/workspace/a', respawn });
+        await shell.run();
+        return [program.state, program.end && program.end.kind, shell.sockets.length, shell.shown];
+    };
+    assert.deepEqual(await start(() => null), ['ended', 'stopped', 0, []]);
+    assert.deepEqual(await start(async () => { throw new Error('not saved'); }), ['ended', 'stopped', 0, ['not saved']]);
+    assert.deepEqual(await start(() => ({ launch: { program: 'a' } })), ['connecting', null, 1, []]);
+});
+
+/* ---- Windows, workspaces, several programs ---- */
+
+test('a window that closes takes its programs along', async () => {
+    const { shell, window, program } = await play('go-steps');
+    await shell.run(500);
+    const open = program.scopes();
+    window.close();
+    assert.equal((await open).ok, false);
+    await shell.run(10);
+    assert.deepEqual([shell.sockets[0].readyState, shell.timers.size], [3, 0]);
+    assert.deepEqual(plain(await program.scopes({ id: 1 })), { ok: false, why: 'closed', text: '', code: '' });
+    assert.deepEqual(plain(JSON.parse(shell.session.getItem('aurago.codeStudio.debug.open.v1'))), {});
+});
+
+test('another workspace ends them too, the same one again does not', async () => {
+    const { shell, window } = await play('go-steps');
+    await shell.run(500);
+    window.switchTo('local');
+    assert.equal(window.debugPrograms().length, 1);
+    window.switchTo('ws-1');
+    await shell.run(10);
+    assert.deepEqual([window.debugPrograms().length, shell.sockets[0].readyState], [0, 3]);
+});
+
+test('the windows know nothing of each other', () => {
+    const shell = createShell();
+    const one = shell.window('one'), two = shell.window('two');
+    one.startDebugProgram({ adapter: 'go', cwd: '/workspace/a', launch: {} });
+    assert.deepEqual([one.debugPrograms().length, two.debugPrograms().length], [1, 0]);
+    assert.ok(!two.events.includes('state'));
+});
+
+test('two programs: the one that stops comes to the front, unless there is something to look at', async () => {
+    const shell = createShell();
+    const window = shell.window();
+    const start = label => window.startDebugProgram({ adapter: 'python', cwd: '/workspace/a', launch: {}, label });
+    const [one, two] = [start('one'), start('two')];
+    shell.sockets.forEach(socket => {
+        socket.opens();
+        socket.says({ seq: 1, type: 'response', request_seq: 1, command: 'initialize', success: true, body: {} });
+        socket.says({ seq: 2, type: 'event', event: 'initialized' });
+    });
+    const stops = socket => socket.says({ seq: 9, type: 'event', event: 'stopped', body: { reason: 'breakpoint', threadId: 1 } });
+    assert.equal(window.debugProgram(), two);
+    stops(shell.sockets[0]);
+    assert.equal(window.debugProgram(), one);
+    stops(shell.sockets[1]);
+    assert.equal(window.debugProgram(), one);
+    assert.ok(window.chooseDebugProgram(two.id) && window.debugProgram() === two && !window.chooseDebugProgram('nobody'));
+    // One that has ended makes room for the next one.
+    shell.sockets[0].closes(1000);
+    start('three');
+    assert.deepEqual(plain(window.debugPrograms().map(program => program.label)), ['two', 'three']);
+});
+
+test('a listener that does the next thing at once gets it in order', async () => {
+    const { shell, window, program } = await play('go-tests', { program: 1 });
+    const seen = [];
+    window.on(({ change }) => {
+        seen.push(change);
+        if (change === 'focus' && program.focus.frame) program.resume();
+    });
+    await shell.run(2000);
+    assert.equal(program.state, 'ended');
+    assert.ok(seen.indexOf('stop') < seen.indexOf('focus') && seen.indexOf('focus') < seen.indexOf('resume'), seen.join(' '));
+    assert.equal(shell.sockets[0].sent.filter(message => message.command === 'continue').length, 1);
+});
+
+test('breakpoints that change are sent once, 50 ms later', async () => {
+    const shell = createShell();
+    const window = shell.window();
+    window.startDebugProgram({ adapter: 'go', cwd: '/workspace/a', launch: {} });
+    const [socket] = shell.sockets;
+    socket.opens();
+    socket.says({ seq: 1, type: 'response', request_seq: 1, command: 'initialize', success: true, body: {} });
+    socket.says({ seq: 2, type: 'event', event: 'initialized' });
+    const told = () => socket.sent.filter(message => message.command === 'setBreakpoints').map(message => plain(message.arguments.breakpoints));
+    [3, 4, 5].forEach(line => {
+        shell.points = { files: [{ path: FILE, breakpoints: [{ id: 'a', line }] }], functions: [], exceptions: null };
+        window.changeDebugStore(store => { store.files = { [FILE]: [{ id: 'a', line }] }; });
+    });
+    await shell.run(49);
+    assert.deepEqual(told(), []);
+    await shell.run(1);
+    assert.deepEqual(told(), [[{ line: 5 }]]);
+});
+
+test('hundreds of events of one kind come as one change', async () => {
+    const { shell, window, program } = await play('node-jest');
+    await shell.run(2000);
+    const threads = window.events.filter(change => change === 'threads').length;
+    assert.ok(threads >= 1 && threads < 12, `${threads}`);
+    program.stop();
+    await shell.run(500);
+    assert.equal(window.events.at(-1), 'end');
+});
+
+test('after a reload the page still knows what it was debugging', async () => {
+    const { shell, window, program } = await play('go-steps');
+    assert.deepEqual(plain(window.debugStore().open), { label: 'Orbit' });
+    await shell.run(500);
+    program.stop();
+    await shell.run(500);
+    assert.equal(window.debugStore().open, null);
+});
+
+/* ---- Text that is no file of the workspace ---- */
+
+test('a library comes from the server, a compiled text from the adapter', async () => {
+    const shell = createShell({ answers: async address => { if (address.includes('secret')) throw Object.assign(new Error('no'), { status: 403, code: 'debug_source_secret' }); return { content: 'package fmt', truncated: false }; } });
+    const window = shell.window();
+    const program = window.startDebugProgram({ adapter: 'node', cwd: '/workspace/a', launch: {} });
+    const session = program.id;
+    const library = await program.source({ source: { path: '/usr/lib/go/print.go' }, session: 'child' });
+    assert.deepEqual(plain(library), { ok: true, value: { content: 'package fmt', path: '/usr/lib/go/print.go' } });
+    assert.equal(shell.requests[0], `/api/code-studio/debug/source?session=${session}&path=%2Fusr%2Flib%2Fgo%2Fprint.go`);
+    assert.deepEqual(plain(await program.source({ source: { path: '/home/secret' }, session })), { ok: false, why: 'refused', text: 'errorText debug_source_secret', code: 'debug_source_secret' });
+    const [socket] = shell.sockets;
+    socket.opens();
+    socket.says({ seq: 1, type: 'response', request_seq: 1, command: 'initialize', success: true, body: {} });
+    socket.says({ seq: 2, type: 'event', event: 'initialized' });
+    const compiled = program.source({ source: { path: '/workspace/web/typed.ts', sourceReference: 7 }, session });
+    const { seq, arguments: asked } = socket.sent.at(-1);
+    assert.deepEqual(asked, { source: { path: '/workspace/web/typed.ts', sourceReference: 7 }, sourceReference: 7 });
+    socket.says({ seq: 3, type: 'response', request_seq: seq, command: 'source', success: true, body: { content: 'var a' } });
+    assert.equal((await compiled).value.content, 'var a');
+    assert.equal(shell.requests.length, 2);
+});
+
+test('lists are cut in the page when the debugger cannot do it', async () => {
+    const asks = adapter => {
+        const shell = createShell();
+        const program = shell.window().startDebugProgram({ adapter, cwd: '/workspace/a', launch: {} });
+        const [socket] = shell.sockets;
+        socket.opens();
+        socket.says({ seq: 1, type: 'response', request_seq: 1, command: 'initialize', success: true, body: {} });
+        socket.says({ seq: 2, type: 'event', event: 'initialized' });
+        socket.says({ seq: 3, type: 'event', event: 'stopped', body: { reason: 'breakpoint', threadId: 1 } });
+        const { seq } = socket.sent.at(-1);
+        socket.says({ seq: 4, type: 'response', request_seq: seq, command: 'stackTrace', success: true, body: { stackFrames: [{ id: 1, name: 'f', line: 1, source: { path: '/workspace/a/x' } }] } });
+        const answer = program.variables({ ref: 9, at: { ...program.focus.frame.at, level: 'values', mark: 1 } }, { filter: 'indexed', start: 2, count: 2 });
+        return { socket, answer };
+    };
+    assert.deepEqual(asks('go').socket.sent.at(-1).arguments, { variablesReference: 9, filter: 'indexed', start: 2, count: 2 });
+    const { socket, answer } = asks('python');
+    assert.deepEqual(socket.sent.at(-1).arguments, { variablesReference: 9 });
+    socket.says({ seq: 5, type: 'response', request_seq: socket.sent.at(-1).seq, command: 'variables', success: true, body: { variables: ['a', 'b', 'c', 'd', 'e'].map(name => ({ name, value: '' })) } });
+    assert.deepEqual(plain((await answer).value.map(({ name }) => name)), ['c', 'd']);
+});
