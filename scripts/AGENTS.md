@@ -219,6 +219,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   class actions, formats, casualty clocks, free flight, spectator switching, bot
   interpolation, equipment decisions, heat, material loss, team visibility,
   steady arrivals, bot ladder exits, moving cover and smoke lifetime and rendering.
+  Presentation checks use the assembled town batches to verify roof support and
+  release, wall pins and grounded scenery outside the damage grid on every map.
   Check free flight against rendered Frostpass peaks, both bores, cliff sliding,
   excavated slopes and streets. Buildings remain traversable by the camera.
   Teamplay checks include pacing, expiring team warnings and a four-bot

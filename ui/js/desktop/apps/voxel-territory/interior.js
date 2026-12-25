@@ -177,3 +177,85 @@ export function household(room, world, facing, solid, base) {
         for (let j = 0; j < 5; j++) B(0.045, 0.848, 0.128 - j * 0.037, 0.275, 0.005, j ? 0.009 : 0.024, walnut);
     }
 }
+
+// Shallow fittings stay on solid plaster. Local widths are scaled to the
+// actual pier. Each assembly releases together when its wall pin is cut.
+function routeBoard(B) {
+    B(0, 1.794, 0.045, 1.3, 0.986, 0.09, walnut);
+    B(0, 1.795, 0.095, 1.206, 0.882, 0.027, 0x3e5449);
+    B(-0.141, 1.815, 0.117, 0.802, 0.677, 0.022, 0xd7c59b);
+    // Stagger the blue river and the red route across the folded sheet.
+    for (let i = 0; i < 7; i++) {
+        B(-0.263 + Math.floor(i / 2) * 0.066, 1.534 + 0.094 * i, 0.133, 0.078, 0.112, 0.014, 0x689194);
+        B(-0.462 + 0.105 * i, 1.708 + [0, 0, 1, 2, 2, 1, 1][i] * 0.073,
+            0.147, 0.069, 0.045, 0.019, 0x9e3a23);
+    }
+    for (const k of [-1, 1]) {
+        B(-0.142 + k * 0.349, 2.094, 0.142, 0.04, 0.043, 0.04, brass);
+        B(0.421, 1.813 + k * 0.159, 0.126, 0.237, 0.255, 0.034, ivory);
+        for (let i = 0; i < 3; i++)
+            B(0.421, 1.859 + k * 0.159 - i * 0.044, 0.147, 0.162 - i * 0.019, 0.014, 0.012, ink);
+    }
+    B(0, 1.321, 0.094, 1.315, 0.063, 0.187, oak);
+    B(0.262, 1.369, 0.134, 0.118, 0.03, 0.031, ivory);
+}
+
+function kitchenRack(B, seed) {
+    B(0, 1.979, 0.105, 1.282, 0.073, 0.224, oak);
+    B(0, 1.883, 0.042, 1.232, 0.176, 0.086, walnut);
+    for (const k of [-1, 1]) B(k * 0.523, 1.859, 0.105, 0.061, 0.169, 0.157, walnut);
+    for (let j = -2; j <= 2; j++) {
+        const h = 0.146 + ((seed + j + 3) % 3) * 0.039;
+        B(j * 0.218, 2.015 + h / 2, 0.109, 0.158, h, 0.151, glass[(j + seed + 2) % 4]);
+        B(j * 0.218, 2.033 + h, 0.109, 0.167, 0.042, 0.16, brass);
+        B(j * 0.218, 2.099, 0.189, 0.106, 0.061, 0.012, ivory);
+    }
+    for (const k of [-1, 0, 1]) {
+        const x = k * 0.356, y = k === 0 ? 1.395 : 1.504;
+        const tint = k === 0 ? ink : 0xb36537;
+        B(x, 1.894, 0.112, 0.052, 0.054, 0.112, brass);
+        B(x, (y + 1.9) / 2, 0.114, 0.053, 1.9 - y, 0.046, ink);
+        B(x, y, 0.112, 0.291, 0.183, 0.113, tint);
+        B(x, y, 0.112, 0.193, 0.286, 0.118, tint);
+        B(x, y, 0.176, 0.179, 0.171, 0.019, tint, 1.3);
+    }
+}
+
+function toolBoard(B) {
+    B(0, 1.703, 0.043, 1.295, 0.898, 0.093, 0x59604d);
+    for (const k of [-1, 1]) B(0, 1.703 + k * 0.439, 0.097, 1.318, 0.065, 0.101, walnut);
+    for (let i = 0; i < 4; i++) {
+        const x = -0.472 + i * 0.149;
+        B(x, 1.723, 0.123, 0.048, 0.509 - i * 0.061, 0.072, 0xaca89a);
+        for (const k of [-1, 1]) B(x + k * 0.046, 1.985 - i * 0.031, 0.124, 0.041, 0.106, 0.058, 0xaca89a);
+    }
+    B(0.195, 1.72, 0.126, 0.074, 0.661, 0.074, oak);
+    B(0.175, 1.942, 0.132, 0.294, 0.116, 0.108, ink);
+    B(0.477, 1.668, 0.143, 0.158, 0.477, 0.068, 0xb1b5b3);
+    B(0.477, 1.955, 0.146, 0.187, 0.166, 0.091, 0x95402e);
+    for (let i = 0; i < 6; i++) B(0.391, 1.486 + 0.068 * i, 0.145, 0.046, 0.034, 0.057, 0xd1c8b7);
+}
+
+export function wallDetails(room, world, facing, solid) {
+    const { block, floor, seed, pieces, y } = room;
+    const [x, z, w, d] = world.site.blocks[block];
+    let axis = 0, u = 0, width;
+    if (floor) {
+        // The middle pier opposite the painting has no ladder or window.
+        if (floor === 2) return;
+        width = Math.min(1.34, w * 0.12 - 0.16);
+    } else {
+        if (world.homes.includes(block)) return;
+        axis = 1 - pieces[0].axis;
+        const span = (axis ? d : w) / 2;
+        const aim = (seed % 2 ? -1 : 1) * Math.min(span - 1.08, 2.46);
+        [u, width] = wallMount(world, block, axis, -1, aim, 1.34);
+    }
+    if (width < 0.84) return;
+    const off = (axis ? w : d) / 2 - 0.216;
+    const pos = { axis, face: -1, x: x + (axis ? off : u), z: z + (axis ? u : off) };
+    const draw = world.index === 4 && !floor ? toolBoard : [routeBoard, kitchenRack, toolBoard][seed % 3];
+    const emit = facing(pos, y, solid, draw === kitchenRack ? 1.883 : 1.786);
+    const scale = width / 1.34;
+    draw((dx, dy, dz, a, b, c, tint, shade) => emit(dx * scale, dy, dz, a * scale, b, c, tint, shade), seed);
+}

@@ -44,6 +44,8 @@ import { cathedralView } from '../ui/js/desktop/apps/voxel-territory/cathedral-v
 import { newspaperSheets } from '../ui/js/desktop/apps/voxel-territory/inscriptions.js';
 import { chipAt, throughWindow } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
 import { civilian } from '../ui/js/desktop/apps/voxel-territory/civilian.js';
+import { outskirts } from '../ui/js/desktop/apps/voxel-territory/outskirts.js';
+import { looseTrim } from '../ui/js/desktop/apps/voxel-territory/trim-support.js';
 import { furnishings } from '../ui/js/desktop/apps/voxel-territory/furnishings.js';
 import { muzzleEffects } from '../ui/js/desktop/apps/voxel-territory/muzzle.js';
 import { handTools } from '../ui/js/desktop/apps/voxel-territory/equipment.js';
@@ -570,6 +572,8 @@ function facades() {
             return box;
         });
         let detail = 0;
+        const boxes = [];
+        world.carving = { register(mesh, batch) { boxes.push(...batch); } };
         town(world, scene, material, material, {
             matter(x, y, z, width, height, depth, colour) {
                 if (!masonryColours.has(colour)) return;
@@ -579,6 +583,8 @@ function facades() {
                 assert.ok(!panes.some(b => overlaps(box, b)), site.name + ' masonry inside glass at ' + [x, y, z]);
             },
         });
+        delete world.carving;
+        districtDetails(world, boxes);
         assert.ok(detail > 100 && panes.length, site.name);
         scene.traverse(m => {
             m.geometry?.dispose();
@@ -3411,6 +3417,34 @@ function cathedralVisit() {
     assert.equal(ray(x), 2);
     assert.ok(ray(x + 0.8) < 1);
     for (let index = 1; index < sites.length; index++) assert.equal(createMatch({ index }).world.cathedral, null);
+}
+
+function districtDetails(world, boxes) {
+    const { site, index } = world, group = { changed: new Map() };
+    // Test the actual assembled roof, including all twelve courses on pitched roofs.
+    for (const [i, block] of site.blocks.entries()) {
+        const height = block[4];
+        if (world.homes.includes(i) || i === site.cathedral || damagedFront(world, i, windowRows(height))) continue;
+        const frame = world.frames[i];
+        const roof = boxes.filter(b => b.frame === frame && b[4] > height).map(box => ({ box, group }));
+        assert.ok(roof.length);
+        assert.equal(looseTrim(frame, roof).size, 0, site.name + ' unsupported roof detail on block ' + i);
+        assert.equal(looseTrim({ parts: [] }, roof).size, roof.length, 'roof trim supported itself after collapse');
+    }
+    const pins = new Set(boxes.map(b => b.mount).filter(Boolean));
+    assert.ok(pins.size > world.rooms.length, site.name + ' missing wall fittings');
+    for (const [x, y, z] of pins) {
+        assert.ok(world.walls.some(a => a.x0 <= x && x <= a.x1 && a.z0 <= z && z <= a.z1 &&
+            a.y <= y && y <= a.y + a.h), site.name + ' unsupported wall fitting at ' + [x, y, z]);
+    }
+    const skyline = [];
+    outskirts((x, y, z, w, h, d, colour) => {
+        assert.ok([x, y, z, w, h, d, colour].every(Number.isFinite) && Math.min(w, h, d) > 0);
+        assert.ok(Math.abs(z) - d / 2 > 39, 'backdrop in the destructible street grid');
+        skyline.push({ group, box: [x - w / 2, y - h / 2, z - d / 2, x + w / 2, y + h / 2, z + d / 2] });
+    }, index, site);
+    assert.ok(skyline.length > 0 && skyline.length < 250, site.name + ' skyline budget');
+    assert.equal(looseTrim({ parts: [] }, skyline).size, 0, site.name + ' disconnected skyline');
 }
 
 function furnishedRooms() {

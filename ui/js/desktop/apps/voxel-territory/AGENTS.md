@@ -185,7 +185,9 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   means the core is intact. An empty list releases every remaining slat.
   `inscriptions.js` places posters, newspapers, paintings and enamel signs. `paintings.js` generates the six landscape studies.
   `rooms.js` places furniture, solid volumes and wall art. Use the actual window
-  bays for wall fittings. `interior.js` adds household details. `civilian.js`
+  bays for wall fittings. `interior.js` fits kitchen racks, tools and route
+  boards on free returns or upper centre piers. Keep each fitting on a
+  single masonry pin, away from window openings and landings. `civilian.js`
   places two static civilian casualties per site in the room batches, outside
   the roster and aid logic. `yard.js` owns the two sheds and two privies per
   map. Keep `yard-view.js` aligned with their destructible board assemblies,
@@ -442,7 +444,13 @@ levels and audiovisual material. Keep authored detail visible at first-person di
   outdoor airstrike bounce across both renderers, suppress it in reduced
   motion and reset the pool on replay, expiry or return to the menu.
   `district.js` and `landmarks.js` supply original procedural street furniture,
-  trade signs, distant ridges and site models. `ruins.js` owns facade damage,
+  trade signs, distant ridges and site models. `rooftops.js` seats equipment
+  on intact roofs in the building's cuttable batch. Only chimney fittings
+  belong on playable roofs. Keep the rooftop crossing and ladder exit clear.
+  `outskirts.js` extends the scenery beyond the playable perimeter in the
+  same spatial batches. Keep these distant silhouettes outside the damage
+  grid and independent of the map and match random streams.
+  `ruins.js` owns facade damage,
   exposed roof framing and breach edges. `fires.js` draws window and debris fires,
   smoke, sparks and nearby firelight.
   `fall.js` samples the hit time and last movement from the match snapshot for
