@@ -6,6 +6,7 @@
 
     const DEBUG_EXCEPTION_MS = 250;     // without an answer the card says what the stop itself has said
     const DEBUG_EXCEPTION_TRACE = 4000;
+    const DEBUG_EXCEPTION_SETTLES = 800;
 
     /* ---- Its words ---- */
 
@@ -18,8 +19,8 @@
         if (both) [, kind, words] = both;
         const quoted = /^"((?:[^"\\]|\\.)*)"$/.exec(words.trim());
         if (quoted) words = quoted[1].replace(/\\(["\\])/g, '$1');
-        const cover = value => debugMark(DEBUG_VALUES.coverText(String(value)));
-        return { type: cover(kind.split('\n')[0]).slice(0, 120), message: cover(words.trim()).slice(0, 2000), unhandled: /unhandled/i.test(mode), trace: DEBUG_VALUES.coverText(trace).slice(0, DEBUG_EXCEPTION_TRACE) };
+        const cover = value => DEBUG_VALUES.coverText(String(value));
+        return { type: debugMark(cover(kind.split('\n')[0])).slice(0, 120), message: cover(words.trim()).slice(0, 2000), unhandled: /unhandled/i.test(mode), trace: DEBUG_VALUES.coverText(trace).slice(0, DEBUG_EXCEPTION_TRACE) };
     }
 
     // The last function of the runtime of Go says nothing: it is the one that ends the program.
@@ -51,7 +52,7 @@
             const isNew = !own.element;
             fillDebugException(own);
             showDebugException(own);
-            if (isNew) sayInStudio(`${own.words.type}. ${own.words.message}`);
+            if (isNew) sayInStudio(`${own.words.type}. ${signText(own.words.message)}`);
         };
         own.timer = setTimeout(bind(() => show(null)), DEBUG_EXCEPTION_MS);
         if (program.can.exceptionInfo) program.exception(frame.thread, frame.session).then(bind(answer => show(answer.ok ? answer.value : null)));
@@ -90,7 +91,7 @@
         const [head, text, place, actions] = element.children;
         setText(head.children[1], words.type);
         setText(head.children[2], program.adapter === 'go' ? tr('codeStudio.debugCrashesHere', 'The program crashes here') : words.unhandled ? tr('codeStudio.debugUnhandled', 'Nothing catches it') : '');
-        setText(text, words.message);
+        setSignText(text, words.message); // It can have lines.
         text.hidden = !words.message;
         const raised = debugRaisedIn(own);
         setText(place, raised);
@@ -127,7 +128,7 @@
     // The same way as for an error of the language server: the change stands in the text, to take or to leave.
     function fixDebugException({ frame, words, tab }) {
         const { line } = tab ? debugFrameLine(tab, frame) : frame;
-        return fixProblem({ file: frame.path, line: line || frame.line, column: Math.max(1, frame.column), severity: 'error', message: [words.type, words.message].filter(Boolean).join(': '), source: tr('codeStudio.debugBar', 'Debugger') });
+        return fixProblem({ file: frame.path, line: line || frame.line, column: Math.max(1, frame.column), severity: 'error', message: [words.type, signText(words.message)].filter(Boolean).join(': '), source: tr('codeStudio.debugBar', 'Debugger') });
     }
 
     const debugExceptionParts = onceForEditor(cm => {
@@ -203,8 +204,18 @@
         else add();
     }
 
-    // The line and its card are read together, so both have to be on the page.
+    // The line and its card are read together, so both have to be on the page. On a phone the bar takes its row away a moment later.
     function showWholeException(own, line) {
+        const { view } = own;
+        moveToException(own, line);
+        const sizes = new ResizeObserver(() => {
+            if (own.view === view && Math.abs(view.scrollDOM.scrollTop - own.scrolled) < 2) moveToException(own, line);
+        });
+        [own.room, view.scrollDOM].forEach(element => sizes.observe(element));
+        setTimeout(() => sizes.disconnect(), DEBUG_EXCEPTION_SETTLES);
+    }
+
+    function moveToException(own, line) {
         const { view } = own;
         view.requestMeasure({
             key: 'debug-exception',
@@ -219,6 +230,7 @@
                 const { top, bottom, now, room, pad } = place;
                 const next = Math.min(Math.max(now, bottom + pad + 12 - room), top + pad - 8 - stickyHeight(view));
                 if (next !== now) view.scrollDOM.scrollTop = next;
+                own.scrolled = view.scrollDOM.scrollTop;
             }
         });
     }
