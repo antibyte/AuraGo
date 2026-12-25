@@ -1070,8 +1070,11 @@
     const EFFECTS = {
         'retro-crt': {
             scripts: [
-                '/js/crt-persistence-shader.js',
-                '/js/crt-shader.js'
+                '/js/chat/rail-interface.js',
+                '/js/chat/crt-interface.js',
+                '/js/chat/crt-panel.js',
+                '/js/chat/crt-tube.js',
+                '/js/chat/crt-scene.js'
             ]
         },
         '8bit': {
@@ -5057,7 +5060,8 @@ userInput.addEventListener('keydown', (e) => {
 });
 
 function updateChatInputPlaceholder() {
-    if (!userInput) return;
+    // A theme with the rail chrome brings its own hint (rail-interface.js).
+    if (!userInput || userInput.dataset.themePlaceholder) return;
     const isMobile = window.matchMedia && window.matchMedia('(max-width: 639px)').matches;
     userInput.placeholder = isMobile ? t('chat.input_placeholder_mobile') : t('chat.input_placeholder');
 }
@@ -5174,10 +5178,10 @@ function chatSetHidden(el, hidden) {
 }
 
 /* ── Desktop detection for inline footer buttons ── */
-/* Galaxy and Lollipop keep the tools in a popover (rail-interface.js). */
+/* The themes with the shared rail chrome keep the tools in a popover (rail-interface.js). */
 const _desktopMQ = window.matchMedia('(min-width: 768px)');
 function isDesktopView() {
-    return _desktopMQ.matches && !['galaxy', 'lollipop', 'cyberwar'].includes(document.documentElement.dataset.theme);
+    return _desktopMQ.matches && !['galaxy', 'lollipop', 'cyberwar', 'retro-crt'].includes(document.documentElement.dataset.theme);
 }
 
 function closeComposerPanel() {
@@ -6792,13 +6796,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         threedee: '/img/soundscapes/threedee/manifest.json',
         galaxy: '/img/soundscapes/galaxy/manifest.json',
         lollipop: '/img/soundscapes/lollipop/manifest.json',
-        cyberwar: '/img/soundscapes/cyberwar/manifest.json'
+        cyberwar: '/img/soundscapes/cyberwar/manifest.json',
+        'retro-crt': '/img/soundscapes/retro-crt/manifest.json'
     };
     const STORAGE_KEY = 'aurago-soundscape';
     const DEFAULTS = { on: false, master: 0.6, atmosphere: 1, music: 0.7, effects: 0.8 };
     const SLIDERS = ['master', 'atmosphere', 'music', 'effects'];
     const SOUNDS = ['whale', 'dolphin', 'bubbles', 'school', 'swim', 'duel', 'probe', 'flare', 'wave', 'star', 'hull', 'signal',
-        'whistle', 'train', 'arrive', 'sprinkles', 'plop', 'giggle', 'boing', 'yawn', 'uplink', 'link', 'impact', 'scan', 'radar', 'radio', 'relay'];
+        'whistle', 'train', 'arrive', 'sprinkles', 'plop', 'giggle', 'boing', 'yawn', 'uplink', 'link', 'impact', 'scan', 'radar', 'radio', 'relay',
+        'beam', 'model', 'sparks', 'static', 'degauss', 'saucer', 'disk', 'knob', 'tube', 'modem'];
 
     const byId = id => document.getElementById(id);
     const root = byId('chat-soundscape');

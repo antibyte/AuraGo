@@ -9,13 +9,15 @@
         threedee: '/img/soundscapes/threedee/manifest.json',
         galaxy: '/img/soundscapes/galaxy/manifest.json',
         lollipop: '/img/soundscapes/lollipop/manifest.json',
-        cyberwar: '/img/soundscapes/cyberwar/manifest.json'
+        cyberwar: '/img/soundscapes/cyberwar/manifest.json',
+        'retro-crt': '/img/soundscapes/retro-crt/manifest.json'
     };
     const STORAGE_KEY = 'aurago-soundscape';
     const DEFAULTS = { on: false, master: 0.6, atmosphere: 1, music: 0.7, effects: 0.8 };
     const SLIDERS = ['master', 'atmosphere', 'music', 'effects'];
     const SOUNDS = ['whale', 'dolphin', 'bubbles', 'school', 'swim', 'duel', 'probe', 'flare', 'wave', 'star', 'hull', 'signal',
-        'whistle', 'train', 'arrive', 'sprinkles', 'plop', 'giggle', 'boing', 'yawn', 'uplink', 'link', 'impact', 'scan', 'radar', 'radio', 'relay'];
+        'whistle', 'train', 'arrive', 'sprinkles', 'plop', 'giggle', 'boing', 'yawn', 'uplink', 'link', 'impact', 'scan', 'radar', 'radio', 'relay',
+        'beam', 'model', 'sparks', 'static', 'degauss', 'saucer', 'disk', 'knob', 'tube', 'modem'];
 
     const byId = id => document.getElementById(id);
     const root = byId('chat-soundscape');

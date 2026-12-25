@@ -363,8 +363,10 @@ func TestChatInitialLoadDefersThemeEffectsAndThreeJS(t *testing.T) {
 		`src="/js/chat/threedee-shader.js`,
 		`src="/js/chat/threedee-fold.js`,
 		`src="/js/chat/black-matrix-shader.js`,
-		`src="/js/crt-persistence-shader.js`,
-		`src="/js/crt-shader.js`,
+		`src="/js/chat/crt-interface.js`,
+		`src="/js/chat/crt-panel.js`,
+		`src="/js/chat/crt-tube.js`,
+		`src="/js/chat/crt-scene.js`,
 		`src="/js/chat/8bit-pixelate.js`,
 	} {
 		if strings.Contains(html, forbidden) {
@@ -458,7 +460,10 @@ func TestChatThemeEffectsRegistryLoadsHeavyAssets(t *testing.T) {
 		"'sandstorm'",
 		"/js/chat/sandstorm-particles.js",
 		"'retro-crt'",
-		"/js/crt-shader.js",
+		"/js/chat/crt-interface.js",
+		"/js/chat/crt-panel.js",
+		"/js/chat/crt-tube.js",
+		"/js/chat/crt-scene.js",
 		"'8bit'",
 		"/js/chat/8bit-pixelate.js",
 	} {

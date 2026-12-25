@@ -119,7 +119,7 @@ function _updateHljsTheme(theme) {
 var THEME_COLORS = {
     'dark': '#111827',
     'light': '#d8e4df',
-    'retro-crt': '#0b0f1a',
+    'retro-crt': '#211e1c',
     'cyberwar': '#051517',
     'lollipop': '#fff8fd',
     'dark-sun': '#140b09',

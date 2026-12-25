@@ -210,7 +210,7 @@ func opticsZIndexes(report string, contentKey string) (content int, canvas int) 
 }
 
 // TestChatLatticeOpticsKeepsTheLowerHalfCalm measures the real WebGL output of
-// the shared lattice backdrop used by the 8bit and retro-crt chat themes. A
+// the shared lattice backdrop used by the 8bit chat theme. A
 // receding grid must stay above the horizon; when the shader divides by a
 // clamped near-zero depth in the sky half, fract() turns into per-pixel noise
 // that changes on every frame. Neighbouring frames therefore differ strongly

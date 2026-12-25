@@ -251,7 +251,8 @@ userInput.addEventListener('keydown', (e) => {
 });
 
 function updateChatInputPlaceholder() {
-    if (!userInput) return;
+    // A theme with the rail chrome brings its own hint (rail-interface.js).
+    if (!userInput || userInput.dataset.themePlaceholder) return;
     const isMobile = window.matchMedia && window.matchMedia('(max-width: 639px)').matches;
     userInput.placeholder = isMobile ? t('chat.input_placeholder_mobile') : t('chat.input_placeholder');
 }
@@ -368,10 +369,10 @@ function chatSetHidden(el, hidden) {
 }
 
 /* ── Desktop detection for inline footer buttons ── */
-/* Galaxy and Lollipop keep the tools in a popover (rail-interface.js). */
+/* The themes with the shared rail chrome keep the tools in a popover (rail-interface.js). */
 const _desktopMQ = window.matchMedia('(min-width: 768px)');
 function isDesktopView() {
-    return _desktopMQ.matches && !['galaxy', 'lollipop', 'cyberwar'].includes(document.documentElement.dataset.theme);
+    return _desktopMQ.matches && !['galaxy', 'lollipop', 'cyberwar', 'retro-crt'].includes(document.documentElement.dataset.theme);
 }
 
 function closeComposerPanel() {

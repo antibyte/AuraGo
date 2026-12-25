@@ -85,8 +85,8 @@ func TestChatThemeOpticsCoversEveryChatTheme(t *testing.T) {
 
 	themeIDs := chatThemeIDsFromDefinitions(t)
 	for _, theme := range themeIDs {
-		// The Standard theme deliberately stays plain, and ThreeDee, Galaxy, Lollipop and Cyberwar fill the page with their own scene.
-		if theme == "dark" || theme == "threedee" || theme == "galaxy" || theme == "lollipop" || theme == "cyberwar" {
+		// The Standard theme deliberately stays plain, and ThreeDee, Galaxy, Lollipop, Cyberwar and Retro CRT fill the page with their own scene.
+		if theme == "dark" || theme == "threedee" || theme == "galaxy" || theme == "lollipop" || theme == "cyberwar" || theme == "retro-crt" {
 			continue
 		}
 		if !strings.Contains(recipes, "'"+theme+"': {") {
@@ -374,8 +374,8 @@ func TestThemeOpticsFilesAreShipped(t *testing.T) {
 	}
 }
 
-// TestThemeOpticsLatticeGuardsTheHorizon pins the shared backdrop of the 8bit
-// and retro-crt themes. The lattice grid lives above the horizon; dividing by
+// TestThemeOpticsLatticeGuardsTheHorizon pins the lattice backdrop of the 8bit
+// theme. The lattice grid lives above the horizon; dividing by
 // a clamped near-zero depth in the sky half fed fract() with ~10^5 coordinates
 // and made the whole lower half flicker on every frame.
 func TestThemeOpticsLatticeGuardsTheHorizon(t *testing.T) {
@@ -413,10 +413,10 @@ func TestThemeOpticsLatticeGuardsTheHorizon(t *testing.T) {
 		}
 	}
 
-	// Both retro chat themes share this optics, so the fix has to be in the
-	// engine rather than in either theme's stylesheet.
+	// The optics is shared engine code, so the fix has to be in the
+	// engine rather than in a theme stylesheet.
 	recipes := readEmbeddedText(t, "js/chat/theme-optics-recipes.js")
-	for _, theme := range []string{"'8bit': {", "'retro-crt': {"} {
+	for _, theme := range []string{"'8bit': {"} {
 		idx := strings.Index(recipes, theme)
 		if idx < 0 {
 			t.Errorf("chat optics recipes missing %s", theme)

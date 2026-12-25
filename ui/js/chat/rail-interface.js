@@ -236,6 +236,7 @@
             label(byId('moodToggle'), 'mood');
             originalPlaceholder = byId('user-input').placeholder;
             byId('user-input').placeholder = translate(text('placeholder'));
+            byId('user-input').dataset.themePlaceholder = 'true';
             // The shared composer owns toggling, outside click, Escape and focus.
             if (!byId('composer-more-btn').classList.contains('is-open')) panel.classList.add('is-hidden');
             greeting();
@@ -310,6 +311,7 @@
             window.ChatRobotMascot?.setPlacement?.(null);
             byId('chat-content')?.classList.remove(`${p}-welcome-only`);
             byId('user-input').placeholder = originalPlaceholder;
+            delete byId('user-input').dataset.themePlaceholder;
         }
         document.addEventListener('visibilitychange', clock);
         instances.push({theme, mount, unmount});

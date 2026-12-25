@@ -151,7 +151,7 @@
         // Only the grid side may be divided by its depth: clamping the sky
         // side to a tiny epsilon used to feed fract() with ~10^5 coordinates,
         // which painted the whole lower half with per-pixel noise that changed
-        // on every frame (8bit and retro-crt both flickered).
+        // on every frame (the 8bit backdrop flickered).
         lattice: `
             vec2 p = uv * vec2(u_res.x / u_res.y, 1.0);
             p.x += (u_pointer.x - 0.5) * 0.06;

@@ -1334,7 +1334,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
   bounded backoff. Bone, empty and mesh names are a contract with the rig code. Keep reduced-motion and theme-exit
   disposal intact.
 - Shared chat theme optics (`js/shared/theme-optics-core.js`) paint one WebGL
-  backdrop per recipe; `8bit` and `retro-crt` both use the `lattice` grid.
+  backdrop per recipe; `8bit` uses the `lattice` grid.
   `gl_FragCoord` is bottom-up, so the grid belongs above `horizon = 0.52` and
   the sky wash below it. Never divide by a clamped near-zero depth in the sky
   half: `fract()` of ~10^5 coordinates painted the whole lower half with
@@ -1366,6 +1366,28 @@ New app-scoped prefixes must contain no `ad` substring; verify
   show only real values from `system_metrics` and `agent_action`; a missing value is a dash, never an invented number.
   The threat level rises with failed tool calls and a lost connection and falls by itself. Its own texts are
   `chat.cyberwar_*`. It has no theme-optics recipe. Keep styles scoped to `[data-theme="cyberwar"]`.
+- Retro CRT is one device of 1983 that fills the window: a curved picture tube in its housing, keys on the left, control
+  panel on the right. `js/chat/crt-tube.js` draws housing, glass and the picture on it in raw WebGL2 on one canvas (beam
+  lines, afterglow store, bloom, final pass); `crt-scene.js` owns start and stop, geometry, chat reactions, sound events and
+  the quality levels. Both load after the interface scripts from `theme-effects.js`, so run `npm run build:ui` after
+  changes there. Control parts: `img/crt/`, built by `../assets/chat-crt/`.
+- The style sheet is the only source of the geometry: `--crt-left`, `--crt-right`, `--crt-top`, `--crt-bottom`, `--crt-lip`
+  and `--crt-radius` are plain px values, changed only by media queries. The scene reads them and draws the device around
+  them; never repeat the numbers in a script.
+- The text on the glass is ordinary HTML in front of the canvas and is never bent or blurred. `body::after` lays fine scan
+  lines over it (none at picture level 0). The picture gives way behind the chat column.
+- `data-crt-phosphor` (`green`, `amber`, `white`) and `data-crt-effect` (`0` to `2`) on `<html>` hold the two knobs, stored as
+  `aurago.crt.phosphor` and `aurago.crt.effect`; `prepaint-theme.js` sets them before the first paint. Every colour of the
+  chrome comes from a variable that follows the phosphor. `crt-panel.js` reports through `aurago:crt-picture`,
+  `aurago:crt-degauss` and `aurago:crt-drive` (`state`: `in`, `ok`, `failed`, `out`).
+- The chat steers the scene through `aurago:chat-activity`: `sent` runs a band of light into the distance, `busy` speeds up
+  the flight, `received` brings a wave back, `error` tears the picture. `agent_action` builds a wire model for each tool that
+  bursts into sparks at the end or falls apart on a failure. It emits `scene:power`, `scene:pulse`, `scene:object`, `scene:spark`,
+  `scene:glitch`, `scene:degauss`, `scene:saucer`, `scene:disk` and `scene:knob` with `pan`.
+- The control panel (`crt-panel.js`) shows only real values from `system_metrics` and `agent_action`; a missing value is a dash,
+  never an invented number. Reduced motion draws one still picture with the same code; without WebGL2 the page shows
+  `img/crt/poster-<phosphor>.webp`, which is fetched only then. Capture new ones through `AuraGoCrt.debug()` after visible
+  changes. Texts are `chat.crt_*`. It has no theme-optics recipe. Keep styles scoped to `[data-theme="retro-crt"]`.
 - Dark Sun is an eclipse scene. `body` paints the violet-black sky, star specks
   and the horizon glow; `body::before` carries the static eclipse and lava
   horizon SVG (the no-JS, reduced-motion and narrow-screen baseline) and fades
@@ -1453,8 +1475,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
   rail. Static contract: `TestChatFrontend_GalaxyFrameStaysSymmetric`.
   Keep its styles scoped to `[data-theme="galaxy"]` in `css/chat-themes.css`.
   The logic lives in `js/chat/rail-interface.js` (`AuraGoRailInterface`), a factory
-  shared with Lollipop and Cyberwar; `galaxy-interface.js`, `lollipop-interface.js` and
-  `cyberwar-interface.js` only configure it and load after it. It builds class names from the theme prefix, shares the
+  shared with Lollipop, Cyberwar and Retro CRT; `galaxy-interface.js`, `lollipop-interface.js`,
+  `cyberwar-interface.js` and `crt-interface.js` only configure it and load after it. It builds class names from the theme prefix, shares the
   `chat.galaxy_*` generic labels and lazily relocates the real composer/drawer controls;
   comment anchors restore the exact original order on theme exit. Do not clone
   actionable controls or change other themes' inline desktop toolbar behavior.
@@ -1689,6 +1711,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run LollipopBrowserSmoke`.
 - Cyberwar picker, map rendering, chat reactions, time-zone framing, instruments, layout, disposal and
   failure modes: `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run CyberwarBrowserSmoke`.
+- Retro CRT picker, tube rendering, chat reactions, knobs, drive, layout, disposal and failure modes:
+  `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run RetroCRTBrowserSmoke`.
 - Dashboard knowledge-graph visual (3D constellation, 2D fallback, view switch,
   reduced motion, theme change):
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run TestDashboardKnowledgeGraphVisualBrowserSmoke`.

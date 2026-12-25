@@ -6,8 +6,11 @@
     const EFFECTS = {
         'retro-crt': {
             scripts: [
-                '/js/crt-persistence-shader.js',
-                '/js/crt-shader.js'
+                '/js/chat/rail-interface.js',
+                '/js/chat/crt-interface.js',
+                '/js/chat/crt-panel.js',
+                '/js/chat/crt-tube.js',
+                '/js/chat/crt-scene.js'
             ]
         },
         '8bit': {

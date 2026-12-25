@@ -12,8 +12,8 @@
  *      black-matrix, ...) gets optics that COMPLEMENT that scene instead of
  *      repeating it: ocean shows marine snow, not a second set of caustics.
  *
- *      ThreeDee, Galaxy, Lollipop and Cyberwar get none: their scenes and still pictures fill the
- *      page, and a second WebGL context would only delay the start of the first.
+ *      ThreeDee, Galaxy, Lollipop, Cyberwar and Retro CRT get none: their scenes and still pictures
+ *      fill the page, and a second WebGL context would only delay the start of the first.
  *
  *   2. The Standard theme ("dark") gets no backdrop at all. Its stylesheet
  *      states the contract outright — "no noise, orbs, tint or logo" — and the
@@ -34,13 +34,6 @@
             intensity: 0.26,
             speed: 0.4,
             blend: 'multiply'
-        },
-        'retro-crt': {
-            optics: 'lattice',
-            palette: { primary: '#0d1a0b', secondary: '#39ff5a', accent: '#9dffbe' },
-            intensity: 0.5,
-            speed: 0.75,
-            blend: 'screen'
         },
         '8bit': {
             optics: 'lattice',

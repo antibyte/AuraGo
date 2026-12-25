@@ -119,7 +119,7 @@ Diese Einträge binden enger als MIT.
 | Eclipse Paho MQTT | EPL-2.0 OR BSD-3-Clause | MQTT-Client. Die GPL-3.0-Binärdateien nutzen die EDL-1.0 (BSD-3-Clause). Text: `texts/EDL-1.0.txt`, Alternative `texts/EPL-2.0.txt`. |
 | elkjs | EPL-2.0 | Transitiv über Mermaid im Browser-Bundle. |
 | espeak-ng | GPL-3.0 | Wird für sanoTTS getrennt installiert, nicht im Wheel. |
-| Px437 IBM VGA | CC BY-SA 4.0 | Terminal-Schrift, unverändert. Text: `texts/CC-BY-SA-4.0.txt`. |
+| Px437 IBM VGA | CC BY-SA 4.0 | Schrift im Terminal und im Retro-CRT-Chat-Theme, unverändert. Text: `texts/CC-BY-SA-4.0.txt`. |
 | C64 Pro Mono | Style-Lizenz, kein Open Source | Nur in Software, die Endnutzer kostenlos bekommen. Datei nicht umbenennen, nicht ändern, nicht als eigenen Download anbieten. Text: `texts/C64-Pro-Mono.txt`. |
 | CanvasUI | MIT plus Commons Clause | Darf in einer Anwendung stecken. Der Verkauf der Komponenten allein, im Bundle oder als Port ist ausgeschlossen. Text: `texts/CanvasUI-Commons-Clause.txt`. |
 | n8n | Sustainable Use License | Eigene interne oder private Nutzung. Weitergabe nur kostenlos und nicht kommerziell. Enterprise-Dateien (`.ee.`) sind ausgenommen. Text: `texts/n8n-Sustainable-Use.md`. |
@@ -169,7 +169,7 @@ AuraGo-eigene Oberflächen ohne Fremdcode stehen hier nicht.
 | Synth Studio RB-338 | OpenRB-338 (Rust→WebAssembly: orb-engine, rbs, rbm), `Standard.rbm` (ReBirth-2.01-Samples, Propellerhead) | GPL-3.0-only; Samples: Propellerhead-Material, auf Nutzerentscheid mitgeliefert; Quellen, Lizenztext und Hashes unter `ui/js/vendor/rb338/` |
 | RuView | ruview, Copyright 2024 rUv | MIT |
 | Login und City-Rain | CanvasUI | MIT plus Commons Clause |
-| Galaxy- und Cyberwar-Bedienelemente | Lucide | ISC |
+| Galaxy-, Cyberwar- und Retro-CRT-Bedienelemente | Lucide | ISC |
 | Cyberwar-Weltkarte | Natural Earth 1:110m Land, IANA-Zeitzonendatenbank (`zone.tab`) | Gemeinfrei (Public Domain) · `ui/img/cyberwar/CREDITS.md` |
 | Desktop-Themes | Papirus, WhiteSur | GPL-3.0 |
 | OpenSCAD | openscad, gepinnter Digest | GPL-2.0 plus CGAL-Linking-Ausnahme |
