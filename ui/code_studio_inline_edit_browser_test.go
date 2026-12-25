@@ -136,7 +136,7 @@ func TestCodeStudioInlineEditStatesBrowser(t *testing.T) {
 		const moved=same('moved',[phase(),red().length,box().getAttribute('aria-label')],['result',1,'Change with Aura: Lines 6 to 8']);
 		view.dispatch({changes:{from:view.state.doc.line(7).to,insert:' // mine'},userEvent:'input.type'});
 		await csFrame();
-		const stale=same('stale',[phase(),shown('.cs-inline-text'),field().value,green().length,!!button('Another try'),!!button('Take over')],['stale','You have changed these lines.','Say it in Bavarian',0,true,false]);
+		const stale=same('stale',[phase(),shown('.cs-inline-text'),field().value,green().length,!!button('Another try'),!!button('Take over')],['stale','These lines have changed in the meantime.','Say it in Bavarian',0,true,false]);
 		command('undo');
 		await csFrame();
 		return moved||stale||same('back',[phase(),green().length],['result',1])||same('text',text(),'// top\n'+START);

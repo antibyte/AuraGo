@@ -35,6 +35,8 @@ func newCodeStudioBar(t *testing.T) (page *rod.Page, check func(name, js string)
 		const real=window.fetch.bind(window);
 		window.csTurns=[];
 		window.fetch=(resource,options={})=>{
+			// How the files are is kept before Aura may write.
+			if(String(resource).startsWith('/api/code-studio/checkpoints'))return Promise.resolve(Response.json({id:'cp1',state:'sealed',files:[]}));
 			if(String(resource)!=='/api/desktop/chat/stream')return real(resource,options);
 			csTurns.push(JSON.parse(options.body));
 			return Promise.resolve(new Response('data: {"event":"final_response","detail":"Done."}\n\ndata: [DONE]\n\n',{status:200,headers:{'Content-Type':'text/event-stream'}}));
@@ -147,8 +149,12 @@ func TestCodeStudioSelectionBarBrowser(t *testing.T) {
 		mark(5,7);
 		await csWait(bar,1500);
 		press('Test');
+		// She works with the files on disk, so the panel asks about the text that is not saved.
+		const send=await csWait(()=>[...document.querySelectorAll('.cs-aura-gate button')].find(button=>button.textContent.trim()==='Save and send'));
+		if(csTurns.length!==1)return 'it went off before';
+		send.click();
 		await csWait(()=>csTurns.length===2);
-		return same('question',[csTurns[1].context.mode,csTurns[1].message.includes('Write tests for this code and run them')],[undefined,true])||same('errors',fixtureErrors,[]);
+		return same('question',[csTurns[1].context.mode,csTurns[1].context.checkpoint_id,csTurns[1].message.includes('Write tests for this code and run them')],['agent','cp1',true])||same('errors',fixtureErrors,[]);
 	`)
 }
 

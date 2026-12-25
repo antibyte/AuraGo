@@ -450,7 +450,7 @@
                 tone: 'warning', way: { label: tr('codeStudio.aiAskInstead', 'Ask in the panel'), run: () => askInlineInPanel(edit) },
                 say: tr('codeStudio.inlineTooLarge', 'The selection is too large ({{count}} of {{most}} characters).', { count: formatNumber(large), most: formatNumber(AI_MODEL.LIMITS.selection) })
             });
-        } else if (phase === 'stale') face.say = face.told = tr('codeStudio.inlineStale', 'You have changed these lines.');
+        } else if (phase === 'stale') face.say = face.told = tr('codeStudio.inlineStale', 'These lines have changed in the meantime.');
         else if (trouble && trouble.kind === 'unchanged') face.say = face.told = [tr('codeStudio.inlineUnchanged', 'Aura would not change anything here.'), trouble.note].filter(Boolean).join(' ');
         else if (trouble) {
             const error = edit.retryAt ? Object.assign(Object.create(trouble.error), { retryAfter: Math.max(0, Math.ceil((edit.retryAt - Date.now()) / 1000)) }) : trouble.error;
