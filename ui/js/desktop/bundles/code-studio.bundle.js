@@ -1286,6 +1286,28 @@
         'tests-on-save': ['watch tests', 'continuous testing', 'auto test', 'tests beim speichern', 'automatisch testen'],
         'tests-show': ['test explorer', 'show tests', 'testing', 'tests anzeigen', 'testübersicht'],
         'tests-results': ['test output', 'failed tests', 'testergebnisse', 'fehlgeschlagene tests'],
+        'debug-start': ['debug', 'debugger', 'start debugging', 'debuggen', 'fehler suchen', 'mit debugger starten'],
+        'debug-pick': ['debug configuration', 'choose debugger target', 'was debuggen', 'debug-ziel wählen'],
+        'debug-current': ['debug file', 'debug this file', 'datei debuggen', 'diese datei debuggen'],
+        'debug-test': ['debug test', 'test debuggen', 'diesen test debuggen'],
+        'debug-last': ['debug last', 'debug again', 'noch einmal debuggen', 'zuletzt debuggt'],
+        'debug-continue': ['continue', 'resume', 'pause', 'break', 'weiter', 'fortsetzen', 'anhalten'],
+        'debug-over': ['step over', 'next line', 'überspringen', 'nächste zeile', 'prozedurschritt'],
+        'debug-into': ['step into', 'step in', 'hineinspringen', 'einzelschritt'],
+        'debug-out': ['step out', 'finish function', 'herausspringen', 'funktion verlassen'],
+        'debug-stop': ['stop debugger', 'end debugging', 'debuggen beenden', 'debugger beenden'],
+        'debug-cursor': ['run to cursor', 'run to line', 'bis hierher laufen', 'bis zur schreibmarke'],
+        'debug-watch-add': ['watch', 'watch expression', 'überwachen', 'ausdruck überwachen'],
+        'debug-explain': ['explain stop', 'why does it stop', 'halt erklären', 'warum hält es an'],
+        'debug-libraries': ['just my code', 'step into libraries', 'bibliotheken debuggen', 'fremder code'],
+        'breakpoint-toggle': ['breakpoint', 'toggle breakpoint', 'haltepunkt', 'haltepunkt setzen', 'haltepunkt entfernen'],
+        'breakpoint-edit': ['conditional breakpoint', 'logpoint', 'hit count', 'bedingter haltepunkt', 'logpunkt', 'haltepunkt mit bedingung'],
+        'debug-exceptions': ['exceptions', 'break on error', 'uncaught', 'ausnahmen', 'bei fehlern anhalten'],
+        'debug-mute': ['mute breakpoints', 'disable breakpoints', 'haltepunkte ausschalten', 'alle haltepunkte aus'],
+        'debug-clear': ['delete breakpoints', 'remove all breakpoints', 'haltepunkte löschen', 'alle haltepunkte entfernen'],
+        'debug-show': ['debugger', 'variables', 'call stack', 'variablen', 'aufrufliste', 'debug-ansicht'],
+        'debug-console-show': ['debug console', 'debug output', 'repl', 'debug-konsole', 'debug-ausgabe'],
+        'debug-values': ['inline values', 'values in code', 'werte im code', 'variablen im code'],
         'port-open': ['open port', 'forward port', 'localhost', 'port öffnen', 'port weiterleiten', 'server im browser'],
         'ports-show': ['ports', 'forwarded ports', 'localhost', 'server', 'ports anzeigen', 'weitergeleitete ports'],
         'app-publish': ['publish app', 'deploy', 'desktop app', 'app veröffentlichen', 'bereitstellen'],
@@ -1397,6 +1419,7 @@
 
     // { id, label: () => text, category, shortcut, icon, when: () => bool, writes, run(...args) }
     // writes: true for a command that changes something or runs code: a read-only desktop locks it and says why.
+    // takesKey, and everything else about keys, menus and words: see commands.js.
     function registerCommand(command) {
         const entry = Object.assign({ category: '', shortcut: '', icon: '' }, command);
         return registerExtensionPoint(commandTable, 'command', entry.id, entry, ['label', 'run']);
@@ -1445,6 +1468,26 @@
                 return failed(err);
             }
         });
+    }
+
+    /* ---- What ends when a window closes, turns to another workspace, or its page is reloaded ---- */
+
+    // guard({ closing, next, reload }) -> [item]: what would end now. One of the three is set; next is the workspace that comes.
+    // For a reload only its number counts, because the browser asks with its own words.
+    //   item   { key, value, title, message, details, prose, confirm, icon, cancel, line, solves }
+    //     key, value   it is asked about once: again only when there is another value under the same key
+    //     title …      the question while nothing else ends: details, prose and the label of Cancel as for askChoice()
+    //     line         one sentence that names it, for a question about several things
+    //     many         (count) => the title for several with the same message, such as the programs of the terminal
+    //     solves       true: when it has ended by itself while somebody read the question, "Cancel" stands in the way of nothing
+    const closeGuardTable = new Map();
+
+    function registerCloseGuard(id, guard) {
+        return registerExtensionPoint(closeGuardTable, 'close guard', id, { guard }, ['guard']);
+    }
+
+    function whatEnds(instance, way) {
+        return runWithInstance(instance, () => Array.from(closeGuardTable).flatMap(([id, { guard }]) => callExtension(`close guard "${id}"`, guard, [], way)));
     }
 
     /* ---- Mounted parts: a view of a dock or an editor kind in its host ---- */
@@ -5463,7 +5506,7 @@
                 if (!note && 3 * text.length > PAD_MOST) return false;
                 value.waits = !note;
                 if (!note) {
-                    keepPad().then(() => { if (value.waits && sealing.pad) write(before); });
+                    keepPad(3 * text.length + 64).then(() => { if (value.waits && sealing.pad) write(before); });
                     return true;
                 }
                 storageOf(kind).setItem(name, note);
@@ -6152,18 +6195,21 @@
     //   title     one line that asks
     //   message   what happens otherwise, one or two sentences
     //   details   names the question is about: a list of texts, long ones scroll. prose: they are sentences and wrap
+    //   also      { text, details }   a second list with a line above it, for something that is not saved or lost but happens too
     //   choices   [{ id, label, kind: 'primary' | 'danger' | '', icon, disabled, reason }], the main answer first
     //   focus     id of the choice with the first focus, or 'cancel'. Default: the first one that is no danger and not disabled,
     //             else Cancel.
     // Cancel is always there, with cancelLabel in other words. The answer is the id, or 'cancel' for Cancel, Escape, a click
     // beside the box and a window that closes meanwhile. In every dialog Cancel is the first button and the main answer the last.
     function askChoice(question) {
-        const { title = '', message = '', details = [], choices = [], focus = '', prose = false, cancelLabel = tr('desktop.cancel', 'Cancel') } = question || {};
+        const { title = '', message = '', details = [], also = null, choices = [], focus = '', prose = false, cancelLabel = tr('desktop.cancel', 'Cancel') } = question || {};
+        const list = (texts, wraps) => `<ul class="cs-ask-list${wraps ? ' is-prose' : ''}"${texts.length > 7 ? ' tabindex="0"' : ''}>${texts.map(askLineHTML).join('')}</ul>`;
         return openStudioDialog({
             role: 'alertdialog', className: 'cs-ask', cancelValue: 'cancel',
             markup: `<h2 class="cs-ask-title" data-dialog-title>${esc(title)}</h2>
                 ${message ? `<p data-dialog-text>${esc(message)}</p>` : ''}
-                ${details.length ? `<ul class="cs-ask-list${prose ? ' is-prose' : ''}"${details.length > 7 ? ' tabindex="0"' : ''}>${details.map(askLineHTML).join('')}</ul>` : ''}
+                ${details.length ? list(details, prose) : ''}
+                ${also ? `<p>${esc(also.text)}</p>${list(also.details, true)}` : ''}
                 <div class="cs-modal-actions"><button type="button" class="cs-btn" data-choice="cancel" data-cancel>${esc(cancelLabel)}</button>${choices.slice().reverse().map(choice => {
                     const { icon = '' } = choice;
                     const tone = { primary: ' is-primary', danger: ' is-danger' }[choice.kind] || '';
@@ -6185,7 +6231,7 @@
         return `<li title="${esc([mark, text].filter(Boolean).join(' '))}">${mark ? `<code>${esc(mark)}</code> ` : ''}${esc(text)}</li>`;
     }
 
-    // What should happen with the unsaved text of these tabs? options: title, message (both have a text of their own).
+    // What should happen with the unsaved text of these tabs? options: title, message (both have a text of their own), also.
     function askUnsaved(tabs, options) {
         const settings = options || {};
         const one = tabs.length === 1 ? baseName(tabs[0].path) : '';
@@ -6194,7 +6240,7 @@
             title: settings.title || (one ? tr('codeStudio.unsavedOneTitle', 'Save {{name}}?', { name: one }) : tr('codeStudio.unsavedManyTitle', 'Save {{count}} files?', { count: tabs.length })),
             message: settings.message || (writable ? tr('codeStudio.unsavedText', 'Without saving, your changes are lost.')
                 : tr('codeStudio.unsavedReadOnly', 'The desktop is read-only, so saving is not possible now. Your changes are lost when you discard them.')),
-            details: one ? [] : tabs.map(tab => codeStudioDesktopPath(tab.path)),
+            details: one ? [] : tabs.map(tab => codeStudioDesktopPath(tab.path)), also: settings.also,
             choices: [
                 { id: 'save', kind: 'primary', label: one ? tr('codeStudio.save', 'Save') : tr('codeStudio.saveAll', 'Save All'), disabled: !writable, reason: tr('codeStudio.readOnlyReason', 'The desktop is read-only.') },
                 { id: 'discard', kind: 'danger', label: tr('codeStudio.discard', 'Discard') }
@@ -6316,6 +6362,13 @@
         file_system_readonly: () => tr('codeStudio.errorReadonlyDisk', 'This disk can only be read.'),
         folder_not_empty: () => tr('codeStudio.errorFolderNotEmpty', 'The folder is not empty.'),
         search_pattern_invalid: () => tr('codeStudio.searchPatternInvalid', 'This expression is not valid'),
+        // The debugger, for a file outside of the workspace
+        debug_session_unknown: () => tr('codeStudio.errorDebugSessionUnknown', 'This program is no longer being debugged.'),
+        debug_source_in_workspace: () => tr('codeStudio.errorDebugSourceHere', 'This file belongs to the workspace. Open it in the file tree.'),
+        debug_source_unknown: () => tr('codeStudio.errorDebugSourceUnknown', 'The program has not been in this file during this debug session, so it is not shown.'),
+        debug_source_secret: () => tr('codeStudio.errorDebugSourceSecret', 'This file can contain credentials, so it is not shown.'),
+        debug_source_binary: () => tr('codeStudio.errorDebugSourceBinary', 'This file is not text.'),
+        debug_source_changed: () => tr('codeStudio.errorDebugSourceChanged', 'The file changed while it was being read. Open it again.'),
         // The local history
         history_not_found: () => tr('codeStudio.errorHistoryGone', 'This version is no longer in the local history.'),
         history_content_lost: () => tr('codeStudio.errorHistoryGone', 'This version is no longer in the local history.'),
@@ -7544,9 +7597,9 @@
         if (instance.fileGuards) return;
         instance.fileGuards = true;
         const look = bindInstance(instance, () => { checkShownTabs(); });
-        // The browser asks before it leaves the page with text that is saved nowhere.
+        // The browser asks before it leaves the page with text that is saved nowhere, or with something that ends with the page.
         const leave = event => {
-            if (!instance.openTabs.some(tab => tab.modified)) return;
+            if (!instance.openTabs.some(tab => tab.modified) && !whatEnds(instance, { reload: true }).length) return;
             event.preventDefault();
             event.returnValue = '';
         };
@@ -8756,11 +8809,14 @@
     // only when it is on disk, or when the user has seen this very text named in a question and has given it up. Whoever waits
     // for anything after the question, a save, a connection, another question, asks again afterwards for what is there then.
     //
-    //   await textMayGo(target, () => tabs, { question, given, all, failed })
+    // What runs and ends with the window or its workspace, Aura's task or a debugged program, is asked about in the same question.
+    //
+    //   await textMayGo(target, () => tabs, { question, given, all, failed, way })
     //       True when the text of the tabs may go at this moment; what follows without another await is safe. The tabs are
     //       named again after every wait. question(dirty) returns the texts for askUnsaved(). given remembers what was given up:
-    //       hand in the same Map to ask only about newer text. all: the whole window goes, so older questions end. failed() is
-    //       called when the user wanted to save and it did not work.
+    //       hand in the same Map to ask only about what is newer. all: the whole window goes, so older questions end. failed() is
+    //       called when the user wanted to save and it did not work. way: { closing } or { next } for registerCloseGuard(), when
+    //       more than text ends.
 
     const CLOSE_WAIT_NOTE_MS = 300;
 
@@ -8768,7 +8824,7 @@
         return isSourceTab(tab) && !!tab.modified && !(given && given.has(tab) && DOC.sameText(given.get(tab), tab.text));
     }
 
-    async function textMayGo(target, which, { question = () => ({}), given = new Map(), all = false, failed = () => {} } = {}) {
+    async function textMayGo(target, which, { question = () => ({}), given = new Map(), all = false, failed = () => {}, way = null } = {}) {
         const here = sameWorkspace(target);
         if (all) target.leaving = {};
         const { leaving } = target;
@@ -8777,7 +8833,8 @@
         while (!stays()) {
             if (!await savesHaveEnded(target, which) || stays()) return false;
             const dirty = which().filter(tab => textWouldBeLost(tab, given));
-            if (!dirty.length) return true;
+            const ending = way ? whatEnds(target, way).filter(item => given.get(item.key) !== item.value) : [];
+            if (!dirty.length && !ending.length) return true;
             const revisions = dirty.map(tab => tab.revision);
             // With auto save on, the text would have been written a moment later anyway.
             const ready = editorSettings().autoSave !== 'afterDelay' || !canWrite(target) ? [] : dirty.filter(tab => !tab.conflict && !tab.saveError && !(tried.has(tab) && tried.get(tab) === tab.revision));
@@ -8787,8 +8844,15 @@
                 continue;
             }
             const texts = dirty.map(tab => tab.text);
-            const choice = await runWithInstance(target, () => askUnsaved(dirty, question(dirty)));
-            if (choice === 'cancel' || stays()) return false;
+            if (all) runWithInstance(target, bringWindowToFront);
+            const choice = await runWithInstance(target, () => (dirty.length ? askUnsaved(dirty, { ...question(dirty), also: alsoEnds(ending) }) : askAboutEnds(ending, way)));
+            if (stays()) return false;
+            if (choice === 'cancel') {
+                if (ending.length === 1 && ending[0].solves && !dirty.length && !whatEnds(target, way).some(item => item.key === ending[0].key)) continue;
+                return false;
+            }
+            ending.forEach(item => given.set(item.key, item.value));
+            if (choice === 'end') continue;
             if (choice === 'discard') {
                 dirty.forEach((tab, index) => given.set(tab, texts[index]));
                 continue;
@@ -8806,6 +8870,28 @@
             }
         }
         return false;
+    }
+
+    function alsoEnds(ending) {
+        return ending.length ? { text: tr('codeStudio.endsAsWell', 'This ends with it:'), details: ending.map(item => item.line) } : null;
+    }
+
+    // Nothing is lost that could be saved. One thing has a question of its own, several are a list.
+    function askAboutEnds(ending, { closing }) {
+        const [first] = ending;
+        const alike = ending.length > 1 && !!first.many && ending.every(item => item.message === first.message);
+        const end = ending.length === 1 || alike ? { ...first, label: first.confirm, title: alike ? first.many(ending.length) : first.title, details: ending.flatMap(item => item.details || []) } : {
+            title: tr('codeStudio.endSeveralTitle', 'End what is still running?'), details: ending.map(item => item.line), prose: true,
+            message: closing ? tr('codeStudio.endSeveralClose', 'If you close the window now, this ends:') : tr('codeStudio.endSeveralTurn', 'If the window turns to another workspace now, this ends:'),
+            label: closing ? tr('codeStudio.auraCloseAnyway', 'End and close') : tr('codeStudio.terminalEnd', 'End and open')
+        };
+        const { title, message, details, prose, icon, label, cancel: cancelLabel } = end;
+        return askChoice({ title, message, details, prose, focus: 'cancel', cancelLabel, choices: [{ id: 'end', kind: 'danger', icon, label }] });
+    }
+
+    // The window may be closed from the taskbar while it is behind others or minimised.
+    function bringWindowToFront() {
+        if (!windowIsActive() && typeof state.context.focusWindow === 'function') state.context.focusWindow(state.windowId);
     }
 
     // Saves and renames that are under way end first: only then is it known what the disk has. Somebody who waits longer than
@@ -8861,15 +8947,10 @@
     async function confirmWindowClose(instance) {
         if (!isLiveInstance(instance)) return true;
         cancelQuestions(instance); // This one takes the place of any other.
-        if (!await auraMayGo(instance, { closing: true })) return false;
         const given = new Map();
         const ok = await textMayGo(instance, () => instance.openTabs, {
-            given, all: true,
-            question: () => {
-                // The window may be closed from the taskbar while it is behind others or minimised.
-                if (!windowIsActive() && typeof state.context.focusWindow === 'function') state.context.focusWindow(state.windowId);
-                return { message: canWrite() ? tr('codeStudio.unsavedWindowText', 'Code Studio is about to close. Without saving, your changes are lost.') : '' };
-            }
+            given, all: true, way: { closing: true },
+            question: () => ({ message: canWrite() ? tr('codeStudio.unsavedWindowText', 'Code Studio is about to close. Without saving, your changes are lost.') : '' })
         });
         if (ok) instance.givenUp = given;
         return ok;
@@ -20174,6 +20255,7 @@
             // Code intelligence through the language servers; on unless switched off.
             codeIntelligence: value.codeIntelligence !== false,
             ...normalizeLanguageHints(value),
+            debugValues: value.debugValues !== false,
             // Git in the editor: the bar beside changed lines, and who wrote the line of the caret.
             changeMarks: value.changeMarks !== false,
             blameLine: value.blameLine !== false,
@@ -20935,6 +21017,7 @@
                     settingRow('codeIntelligence', { label: tr('codeStudio.settingsCodeIntelligence', 'Code intelligence (LSP)'), hint: tr('codeStudio.settingsCodeIntelligenceHint', 'Errors while you type, suggestions, going to the definition and renaming, from the language servers.') }, switchSetting()),
                     ...editorFeatureRows(),
                     ...languageHintRows(),
+                    ...debugValueRows(),
                     settingRow('changeMarks', {
                         label: tr('codeStudio.settingsChangeMarks', 'Marks for changed lines'), hint: tr('codeStudio.settingsChangeMarksHint', 'A bar beside the line numbers shows what differs from the last commit. A click opens the old lines.'),
                         words: ['git', 'diff', 'gutter', 'changes', 'änderungen', 'randmarken']
@@ -46097,19 +46180,19 @@
         return auraMode() === 'agent' ? tr('codeStudio.auraResendTask', 'Send again as a task') : tr('codeStudio.auraResendQuestion', 'Send again as a question');
     }
 
-    // Aura works in this window: ask before it goes. True when it may.
-    async function auraMayGo(target, { closing = false } = {}) {
-        const { running } = target.aura;
-        if (!running) return true;
-        if (closing && !windowIsActive(target) && typeof target.context.focusWindow === 'function') target.context.focusWindow(target.windowId); // The question stands in it.
-        const answer = await runWithInstance(target, () => askChoice({
-            title: tr('codeStudio.auraEndTitle', 'Aura is still working'), details: [signText(running.turn.user.text.slice(0, 300))], prose: true, cancelLabel: tr('codeStudio.auraLetWork', 'Let her finish'), focus: 'cancel',
+    // Aura works in this window: her task ends with it. A reload has always ended it without a question; its answer is kept.
+    registerCloseGuard('aura', ({ closing, reload }) => {
+        const { running } = state.aura;
+        if (!running || reload) return [];
+        const task = signText(running.turn.user.text.slice(0, 300));
+        return [{
+            key: running, value: true, solves: true, title: tr('codeStudio.auraEndTitle', 'Aura is still working'), details: [task], prose: true, icon: 'stop',
             message: closing ? tr('codeStudio.auraCloseText', 'If you close the window now, her task ends. What she has changed until then stays.')
                 : tr('codeStudio.auraTurnText', 'If the window turns to another workspace now, her task ends. What she has changed until then stays.'),
-            choices: [{ id: 'go', kind: 'danger', icon: 'stop', label: closing ? tr('codeStudio.auraCloseAnyway', 'End and close') : tr('codeStudio.auraTurnAnyway', 'End and go on') }]
-        }));
-        return isLiveInstance(target) && (answer === 'go' || target.aura.running !== running);
-    }
+            confirm: closing ? tr('codeStudio.auraCloseAnyway', 'End and close') : tr('codeStudio.auraTurnAnyway', 'End and go on'), cancel: tr('codeStudio.auraLetWork', 'Let her finish'),
+            line: tr('codeStudio.endsAura', 'Aura’s task: {{task}}', { task })
+        }];
+    });
 
     // The window turns to another workspace. What is in the field waits there in its copy.
     function leaveAura() {
@@ -48086,22 +48169,16 @@
         return sessions.find(session => session.status !== 'closed' && !terminalIsBusy(session) && !terminalHasText(session)) || sessions.find(session => session.status === 'closed') || null;
     }
 
-    // The window is about to leave its workspace and with it the shells. True when nothing runs in them or the user agrees.
-    // given: Map of what the user has given up already; only what has started since is asked about.
-    async function terminalSettle(target, next, given = new Map()) {
-        const busy = target.terminalSessions.filter(session => terminalIsBusy(session) && given.get(session) !== session.activity.command);
-        if (!busy.length) return true;
-        const running = busy.map(session => session.activity.command);
-        const answer = await runWithInstance(target, () => askChoice({
-            title: busy.length === 1 ? tr('codeStudio.terminalEndOne', 'End the running program?') : tr('codeStudio.terminalEndMany', 'End {{count}} running programs?', { count: formatNumber(busy.length) }),
+    // The window is about to leave its workspace and with it the shells.
+    registerCloseGuard('terminal', ({ next }) => (next ? state.terminalSessions.filter(terminalIsBusy).map(session => {
+        const program = [terminalName(session), session.activity.command].filter(Boolean).join(': ');
+        return {
+            key: session, value: session.activity.command, title: tr('codeStudio.terminalEndOne', 'End the running program?'), details: [program],
+            many: count => tr('codeStudio.terminalEndMany', 'End {{count}} running programs?', { count: formatNumber(count) }),
             message: tr('codeStudio.terminalEndText', '{{workspace}} is opened next. What runs in the terminal of this workspace ends with it.', { workspace: workspaceDisplayLabel(next) }),
-            details: busy.map(session => [terminalName(session), session.activity.command].filter(Boolean).join(': ')),
-            choices: [{ id: 'end', kind: 'danger', label: tr('codeStudio.terminalEnd', 'End and open') }]
-        }));
-        if (answer !== 'end' || !isLiveInstance(target)) return false;
-        busy.forEach((session, index) => given.set(session, running[index]));
-        return true;
-    }
+            confirm: tr('codeStudio.terminalEnd', 'End and open'), line: tr('codeStudio.endsTerminal', 'In the terminal: {{program}}', { program })
+        };
+    }) : []));
 
 ;
 /* ui/js/desktop/apps/code-studio/problems-model.js */
@@ -49704,6 +49781,7 @@
         }
         if (!isLiveInstance(target)) return;
         forgetSessions(id);
+        forgetDebugStore(id);
         deleteDraftsOfWorkspace(id);
         target.workspaces = (target.workspaces || []).filter(item => item.id !== id);
         runWithInstance(target, workspaceRenderChrome);
@@ -49882,7 +49960,10 @@
         const id = instance.workspaceId;
         instance.workspaces = (instance.workspaces || []).filter(ws => ws.id !== id);
         switchWorkspace(WS_MODEL.LOCAL_ID).then(ok => {
-            if (ok) forgetSessions(id);
+            if (ok) {
+                forgetSessions(id);
+                forgetDebugStore(id);
+            }
             if (!isLiveInstance(instance)) return;
             runWithInstance(instance, () => showWorkspaceTrouble('workspace_not_found', ok ? tr('codeStudio.workspaceMissingHint', 'Code Studio shows the container instead.') : ''));
         }).finally(() => { instance.workspaceForgetting = false; });
@@ -49894,15 +49975,11 @@
     // Called again after the connection, it only asks about what has come since; given knows what was given up already.
     async function workspaceSettle(target, next, given) {
         const workspace = runWithInstance(target, () => workspaceDisplayLabel(next));
-        do {
-            if (!await textMayGo(target, () => target.openTabs, {
-                given,
-                question: () => (canWrite() ? { message: tr('codeStudio.workspaceUnsaved', '{{workspace}} is opened next. Without saving, your changes are lost.', { workspace }) } : {}),
-                failed: () => showNotice({ tone: 'warning', text: tr('codeStudio.workspaceStays', '{{workspace}} was not opened', { workspace }), detail: tr('codeStudio.workspaceStaysHint', 'Some files could not be saved.') })
-            })) return false;
-            if (!await terminalSettle(target, next, given) || !await auraMayGo(target)) return false;
-        } while (target.openTabs.some(tab => textWouldBeLost(tab, given) || tabWork(tab).length));
-        return isLiveInstance(target);
+        return textMayGo(target, () => target.openTabs, {
+            given, way: { next },
+            question: () => (canWrite() ? { message: tr('codeStudio.workspaceUnsaved', '{{workspace}} is opened next. Without saving, your changes are lost.', { workspace }) } : {}),
+            failed: () => showNotice({ tone: 'warning', text: tr('codeStudio.workspaceStays', '{{workspace}} was not opened', { workspace }), detail: tr('codeStudio.workspaceStaysHint', 'Some files could not be saved.') })
+        });
     }
 
     // The connection to another computer can take long. The window goes on working meanwhile, says where it is going, and the
@@ -79867,7 +79944,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     }
 
     function renewalEndsText() {
-        const count = activeRuns().length;
+        const count = activeRuns().length + activeDebugPrograms().length;
         const terminals = tr('codeStudio.renewTerminals', 'Terminals are closed.');
         if (runsTrouble()) return `${tr('codeStudio.renewEndsPrograms', 'Running programs are ended.')} ${terminals}`;
         if (!count) return `${tr('codeStudio.renewEndsNone', 'No program is running at the moment.')} ${terminals}`;
@@ -80295,6 +80372,3068 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     registerStudioCommands('view', [
         ['tools-show', () => tr('codeStudio.toolsShow', 'Tools of the workspace'), { icon: 'build', run: () => showTools() }]
+    ]);
+
+;
+/* ui/js/desktop/apps/code-studio/dap-wire.js */
+/* The book of one debug session: what the adapter was asked, what still waits, and whether an answer is good for anything
+   when it comes. One wire belongs to one WebSocket and knows neither it nor a clock.
+     newWire() -> wire
+     ask(wire, { owner, command, arguments, level, urgency, wait }, now) -> step
+       owner    comes back with the answer; what it is does not matter here
+       level    what makes the answer worthless: 'run' the program goes on or stops again, 'stack' that or new frames,
+                'values' that or changed values. Without one the answer always counts
+       urgency  a number: the request waits its turn, the lowest first, and at most 4 are under way. Without one it goes out now
+       wait     milliseconds until nobody expects an answer any more, 0 for as long as the session lives
+     take(wire, message, now) -> step      an answer of the adapter
+     raise(wire, level, now) -> step       from now on answers up to this level are old
+     tick(wire, now) -> step, due(wire) -> time    whose time is up, and when that is next
+     shut(wire) -> step                    the socket has closed
+     say(wire, message) -> step            an answer to the adapter
+   step = { wire, send: [text], done: [{ owner, command, arguments, outcome, body, message }] }
+     outcome    'ok', 'refused' (message is the answer), 'silent', 'old', 'closed', 'large', 'forbidden'
+   A wire is never changed, each step has the next one. Every request is done exactly once: a second answer, one that comes
+   too late and one nobody has asked for do nothing. Pure functions without DOM access. */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioDAPWire = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const UNDER_WAY = 4;
+    const MAX_REQUEST = 1024 * 1024; // The server closes the socket at 8 MiB.
+    // All a page ever asks for. `attach` would reach programs that Code Studio has not started, `restart` one that nobody has
+    // checked again, and the request of an adapter for a terminal is refused.
+    const REQUESTS = new Set(['initialize', 'launch', 'configurationDone', 'setBreakpoints', 'setFunctionBreakpoints', 'setExceptionBreakpoints',
+        'continue', 'next', 'stepIn', 'stepOut', 'pause', 'goto', 'disconnect', 'threads', 'stackTrace', 'scopes', 'variables', 'exceptionInfo',
+        'evaluate', 'setVariable', 'completions', 'gotoTargets', 'source']);
+    // Asking for these changes nothing, so two that want the same share one answer. It is kept until its level is raised.
+    const READS = new Set(['threads', 'stackTrace', 'scopes', 'variables', 'exceptionInfo']);
+    const LEVELS = ['run', 'stack', 'values'];
+
+    function newWire() {
+        return { seq: 0, marks: { run: 0, stack: 0, values: 0 }, open: [], queue: [], known: {}, closed: false };
+    }
+
+    function utf8Length(text) {
+        let bytes = text.length;
+        for (let i = 0; i < text.length; i++) {
+            const unit = text.charCodeAt(i);
+            if (unit > 0x7f) bytes += unit > 0x7ff && (unit < 0xd800 || unit > 0xdfff) ? 2 : 1; // Half of a pair is two bytes.
+        }
+        return bytes;
+    }
+
+    function isLarge(text) {
+        return text.length > MAX_REQUEST || (text.length * 3 > MAX_REQUEST && utf8Length(text) > MAX_REQUEST);
+    }
+
+    const isStale = (level, from) => !!level && LEVELS.indexOf(level) >= LEVELS.indexOf(from);
+    const close = (entry, outcome, body, message) => entry.owners.map(owner => ({
+        owner, command: entry.command, arguments: entry.arguments, outcome, body: body === undefined ? null : body, message: message || null
+    }));
+
+    // Sends what waits as long as there are free places.
+    function pump(step, now) {
+        let { wire } = step;
+        while (wire.queue.length && wire.open.filter(entry => entry.queued).length < UNDER_WAY) {
+            const [entry, ...queue] = wire.queue;
+            wire = dispatch({ ...wire, queue }, entry, step.send, now);
+        }
+        return { ...step, wire };
+    }
+
+    function dispatch(wire, entry, send, now) {
+        const seq = wire.seq + 1;
+        send.push(JSON.stringify({ seq, type: 'request', command: entry.command, arguments: entry.arguments }));
+        return { ...wire, seq, open: [...wire.open, { ...entry, seq, until: entry.wait ? now + entry.wait : Infinity }] };
+    }
+
+    function ask(wire, request, now) {
+        const { owner, command, level = '', wait = 0 } = request;
+        const urgency = request.urgency === undefined && READS.has(command) ? 0 : request.urgency;
+        const entry = { owners: [owner], command, arguments: request.arguments, level, urgency, wait, queued: urgency !== undefined, key: '' };
+        const refuse = outcome => ({ wire, send: [], done: close(entry, outcome) });
+        if (wire.closed) return refuse('closed');
+        if (!REQUESTS.has(command)) return refuse('forbidden');
+        const text = JSON.stringify(request.arguments) || '';
+        if (isLarge(text)) return refuse('large');
+        if (READS.has(command)) {
+            entry.key = `${command} ${text}`;
+            if (Object.hasOwn(wire.known, entry.key)) return { wire, send: [], done: close(entry, 'ok', wire.known[entry.key].body) };
+            const same = other => other.key === entry.key;
+            if ([...wire.open, ...wire.queue].some(same)) {
+                const join = other => (same(other) ? { ...other, owners: [...other.owners, owner], urgency: Math.min(other.urgency, urgency) } : other);
+                return { wire: { ...wire, open: wire.open.map(join), queue: inOrder(wire.queue.map(join)) }, send: [], done: [] };
+            }
+        }
+        if (entry.queued) return pump({ wire: { ...wire, queue: inOrder([...wire.queue, entry]) }, send: [], done: [] }, now);
+        const send = [];
+        return { wire: dispatch(wire, entry, send, now), send, done: [] };
+    }
+
+    const inOrder = queue => queue.sort((a, b) => a.urgency - b.urgency); // sort() keeps the order of equals
+
+    function take(wire, message, now) {
+        const entry = wire.open.find(other => other.seq === message.request_seq);
+        // An answer with the name of another request is none.
+        if (!entry || (message.command && message.command !== entry.command)) return { wire, send: [], done: [] };
+        const open = wire.open.filter(other => other !== entry);
+        const known = message.success && entry.key && entry.level ? { ...wire.known, [entry.key]: { level: entry.level, body: message.body } } : wire.known;
+        return pump({ wire: { ...wire, open, known }, send: [], done: close(entry, message.success ? 'ok' : 'refused', message.body, message) }, now);
+    }
+
+    function raise(wire, level, now) {
+        const marks = { ...wire.marks };
+        LEVELS.slice(LEVELS.indexOf(level)).forEach(name => { marks[name]++; });
+        const old = entry => isStale(entry.level, level);
+        const known = Object.fromEntries(Object.entries(wire.known).filter(([, answer]) => !old(answer)));
+        const done = [...wire.open, ...wire.queue].filter(old).flatMap(entry => close(entry, 'old'));
+        return pump({ wire: { ...wire, marks, known, open: wire.open.filter(entry => !old(entry)), queue: wire.queue.filter(entry => !old(entry)) }, send: [], done }, now);
+    }
+
+    function tick(wire, now) {
+        const late = entry => entry.until <= now;
+        if (!wire.open.some(late)) return { wire, send: [], done: [] };
+        return pump({ wire: { ...wire, open: wire.open.filter(entry => !late(entry)) }, send: [], done: wire.open.filter(late).flatMap(entry => close(entry, 'silent')) }, now);
+    }
+
+    function due(wire) { return wire.open.reduce((first, entry) => Math.min(first, entry.until), Infinity); }
+
+    function shut(wire) {
+        return { wire: { ...wire, open: [], queue: [], known: {}, closed: true }, send: [], done: [...wire.open, ...wire.queue].flatMap(entry => close(entry, 'closed')) };
+    }
+
+    function say(wire, message) {
+        if (wire.closed) return { wire, send: [], done: [] };
+        const seq = wire.seq + 1;
+        return { wire: { ...wire, seq }, send: [JSON.stringify({ seq, type: 'response', ...message })], done: [] };
+    }
+
+    return { newWire, ask, take, raise, tick, due, shut, say, REQUESTS: [...REQUESTS], LEVELS, UNDER_WAY, MAX_REQUEST };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/dap-adapters.js */
+/* What differs between the three debuggers: Delve ('go'), debugpy ('python') and js-debug ('node'). All of it is taken from
+   the recordings in ui/testdata/code-studio-debug, whose README has the reasons.
+     adapterInfo(adapter) -> { name, tool, builds, children, pages, firstThread, slowAfter } or null
+     helloArguments(adapter)                    the arguments of `initialize`
+     launchArguments(adapter, launch, id)       those of `launch`, null for anything but the start of a program. id is that of
+                                                the session: the program that Delve builds is named after it
+     canDo(adapter, capabilities)               { conditions, counts, logs, functions, setVariable, completions, jump,
+                                                exceptionInfo }. Without capabilities what the adapter could do when it was recorded
+     exceptionChoices(adapter, capabilities)    [{ filter, label, on, fixed }]; fixed cannot be switched off
+     exceptionFilters(adapter, chosen, capabilities) -> [filter] for `setExceptionBreakpoints`
+     exitCodeOf(adapter, output)                the exit code that the body of an output event names, or null
+     isPackageManager(name)                     a process of js-debug that only starts the program behind it
+     tidyValue(adapter, { value, type })        both without what they repeat. The original is never changed anywhere
+     workspaceFileOf(source)                    the path of a file of the workspace, or ''. Only this function may decide that
+     ownFrame(frames)                           index of the first frame in a file of the workspace that is no library, or -1
+   Pure functions without DOM access. */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioDAPAdapters = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const label = (name, text) => ({ key: 'codeStudio.' + name, text });
+
+    const ADAPTERS = {
+        go: {
+            // slowAfter: how long the start may take before the page says that it is unusual. 0 for Delve, which builds first,
+            // and for js-debug, of which every process has to be waited for.
+            info: { name: 'Delve', tool: 'dlv', builds: true, children: false, pages: true, firstThread: 1, slowAfter: 0 },
+            can: {
+                supportsConditionalBreakpoints: true, supportsHitConditionalBreakpoints: true, supportsLogPoints: true, supportsFunctionBreakpoints: true,
+                supportsSetVariable: true, supportsExceptionInfoRequest: true
+            },
+            // Without these two a panic ends the program without a stop.
+            exceptions: [
+                { filter: 'unrecovered-panic', label: label('debugStopPanic', 'At a panic'), on: true, fixed: true },
+                { filter: 'runtime-fatal-throw', label: label('debugStopFatal', 'At a fatal error of the runtime'), on: true, fixed: true }
+            ]
+        },
+        python: {
+            info: { name: 'debugpy', tool: 'debugpy', builds: false, children: false, pages: false, firstThread: 1, slowAfter: 20000 },
+            can: {
+                supportsConditionalBreakpoints: true, supportsHitConditionalBreakpoints: true, supportsLogPoints: true, supportsFunctionBreakpoints: true,
+                supportsSetVariable: true, supportsExceptionInfoRequest: true, supportsCompletionsRequest: true, supportsGotoTargetsRequest: true
+            },
+            exceptions: [
+                { filter: 'raised', label: label('debugStopEvery', 'At every error'), on: false, fixed: false },
+                { filter: 'uncaught', label: label('debugStopUnhandled', 'At errors that nothing handles'), on: true, fixed: false },
+                { filter: 'userUnhandled', label: label('debugStopLeaving', 'At errors that leave your code'), on: false, fixed: false }
+            ]
+        },
+        node: {
+            info: { name: 'js-debug', tool: 'js_debug', builds: false, children: true, pages: true, firstThread: 0, slowAfter: 0 },
+            can: {
+                supportsConditionalBreakpoints: true, supportsHitConditionalBreakpoints: true, supportsLogPoints: true, supportsFunctionBreakpoints: false,
+                supportsSetVariable: true, supportsExceptionInfoRequest: true, supportsCompletionsRequest: true
+            },
+            exceptions: [
+                { filter: 'all', label: label('debugStopEvery', 'At every error'), on: false, fixed: false },
+                { filter: 'uncaught', label: label('debugStopUnhandled', 'At errors that nothing handles'), on: true, fixed: false }
+            ]
+        }
+    };
+    const knows = adapter => Object.hasOwn(ADAPTERS, adapter);
+
+    function adapterInfo(adapter) { return knows(adapter) ? ADAPTERS[adapter].info : null; }
+
+    /* ---- The start ---- */
+
+    function helloArguments(adapter) {
+        return {
+            clientID: 'aurago', adapterID: adapter, pathFormat: 'path', linesStartAt1: true, columnsStartAt1: true, locale: 'en',
+            supportsRunInTerminalRequest: false, supportsStartDebuggingRequest: ADAPTERS[adapter].info.children,
+            supportsVariableType: true, supportsVariablePaging: true, supportsInvalidatedEvent: true, supportsANSIStyling: true
+        };
+    }
+
+    function launchArguments(adapter, launch, id) {
+        if (!knows(adapter) || !launch || typeof launch !== 'object') return null;
+        if (launch.request !== undefined && launch.request !== 'launch') return null;
+        const all = { ...launch, request: 'launch' };
+        if (adapter === 'node') all.type = 'pwa-node';
+        if (adapter === 'go' && ['', 'debug', 'test'].includes(all.mode || '')) all.output = '/tmp/aurago-dlv-' + id;
+        return all;
+    }
+
+    const isPackageManager = name => /^(?:npm|npx|pnpm|pnpx|yarn|yarnpkg|corepack)(?: \[\d+\])?$/.test(String(name || ''));
+
+    /* ---- What it can do ---- */
+
+    function canDo(adapter, capabilities) {
+        const can = capabilities || (knows(adapter) ? ADAPTERS[adapter].can : {});
+        return {
+            conditions: !!can.supportsConditionalBreakpoints, counts: !!can.supportsHitConditionalBreakpoints, logs: !!can.supportsLogPoints,
+            functions: !!can.supportsFunctionBreakpoints, setVariable: !!can.supportsSetVariable, completions: !!can.supportsCompletionsRequest,
+            jump: !!can.supportsGotoTargetsRequest, exceptionInfo: !!can.supportsExceptionInfoRequest
+        };
+    }
+
+    // A filter that nobody has written a text for has the words of the adapter.
+    function exceptionChoices(adapter, capabilities) {
+        const own = knows(adapter) ? ADAPTERS[adapter].exceptions : [];
+        const offered = capabilities && Array.isArray(capabilities.exceptionBreakpointFilters) ? capabilities.exceptionBreakpointFilters : null;
+        if (!offered) return own;
+        return offered.map(({ filter, label: words, default: on }) => own.find(choice => choice.filter === filter)
+            || { filter, label: { key: '', text: String(words || filter) }, on: !!on, fixed: false });
+    }
+
+    // chosen: null for those that are on by default.
+    function exceptionFilters(adapter, chosen, capabilities) {
+        return exceptionChoices(adapter, capabilities).filter(choice => choice.fixed || (Array.isArray(chosen) ? chosen.includes(choice.filter) : choice.on)).map(choice => choice.filter);
+    }
+
+    /* ---- What it says ---- */
+
+    // Only Delve says it itself, in the category that no program can write to. A line of the program could look the same.
+    function exitCodeOf(adapter, output) {
+        const found = adapter === 'go' && output && output.category === 'console' && /^Process \d+ has exited with status (-?\d+)\s*$/.exec(output.output || '');
+        return found ? Number(found[1]) : null;
+    }
+
+    // example.com/orbit/internal/store.Satellite is store.Satellite in the code and in the values of Delve.
+    const shortType = type => type.replace(/(?:[\w.~-]+\/)+(?=[\w~-]+\.)/g, '');
+
+    function tidyValue(adapter, item) {
+        let value = String(item.value === undefined || item.value === null ? '' : item.value);
+        let type = String(item.type || '');
+        if (adapter === 'python') return { value, type };
+        if (adapter === 'go') {
+            type = type.replace(/^[^{]*?: /, ''); // "string: float64" is an entry of a map
+            const time = /^time\.Time\(([^)]+)\)\{/.exec(value);
+            if (time) return { value: time[1], type };
+        }
+        const repeated = [type, shortType(type)].find(name => name && value.startsWith(name + ' ') && value.length > name.length + 1);
+        if (repeated) value = value.slice(repeated.length + 1);
+        return { value, type: shortType(type) };
+    }
+
+    /* ---- Where it is ---- */
+
+    // On an SSH host a folder that is really called /workspace comes as //workspace. A source with a number is text that only
+    // the adapter has, for example what a TypeScript file was compiled to: its lines are not those of the file with that name.
+    function workspaceFileOf(source) {
+        const path = source && source.path;
+        if (typeof path !== 'string' || Number(source.sourceReference) > 0) return '';
+        if (!path.startsWith('/workspace/') || path.length > 4096 || path.includes('\\')) return '';
+        if (/[\p{Cc}\p{Cs}]/u.test(path)) return '';
+        return path.slice(1).split('/').every(part => part && part !== '.' && part !== '..') ? path : '';
+    }
+
+    const FOREIGN = new Set(['subtle', 'deemphasize', 'label']);
+
+    function ownFrame(frames) {
+        return frames.findIndex(frame => !!workspaceFileOf(frame.source) && !FOREIGN.has(frame.presentationHint) && !FOREIGN.has(frame.source.presentationHint));
+    }
+
+    return {
+        ADAPTERS: Object.keys(ADAPTERS), adapterInfo, helloArguments, launchArguments, isPackageManager, canDo, exceptionChoices, exceptionFilters,
+        exitCodeOf, tidyValue, workspaceFileOf, ownFrame
+    };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/dap-breakpoints.js */
+/* The breakpoints of one debug session: what the adapter has been told, and what it has made of it.
+     newPoints() -> points
+     tellAll(points, wanted, session) -> { points, requests }      everything, for `initialized`
+     tellChanges(points, wanted, session) -> { points, requests }  only what is different from what was told last
+       wanted     { files: [{ path, breakpoints }], functions, exceptions }
+                  a breakpoint is { id, line, column?, condition?, hitCondition?, logMessage? }, one of a function { id, name,
+                  condition?, hitCondition? }; id is a text of the page and stays here. exceptions: [filter], or null for those
+                  that are on by default
+       session    { adapter, capabilities }
+       requests   [{ command, arguments, note }], in the order they go out. note comes back with the answer
+     answered(points, note, body) -> points       the answer; body is null when the request was refused, then with its text
+     changed(points, body) -> points              an event `breakpoint`, which can come before the answer that has its number
+     markOf(points, id) -> { state, line, message } or null
+       state      'waiting' no answer yet, 'active', 'inactive', 'not-loaded' the adapter waits for the file, 'unable' the adapter
+                  cannot do what the breakpoint asks for, so it does not get it: it would stop every time
+       message    the words of the adapter
+     ownIds(points, numbers) -> [id]              which breakpoints a stop names
+   Pure functions without DOM access. */
+(function (root, factory) {
+    'use strict';
+    const api = factory(root && root.CodeStudioDAPAdapters);
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioDAPBreakpoints = api;
+})(typeof window !== 'undefined' ? window : null, ADAPTERS => {
+    'use strict';
+
+    const EARLY = 500; // Events about breakpoints that nobody knows. js-debug has some of its own.
+
+    // told: { text, ids, since } of what was told last for each place, since: the number of the first request that said so.
+    // rounds: the number of the last request for each place whose answer has counted.
+    function newPoints() { return { told: {}, round: 0, rounds: {}, owners: {}, early: {}, marks: {} }; }
+
+    // The place of a list: a file, or one of these two, which no file can be called.
+    const FUNCTIONS = ' functions';
+    const EXCEPTIONS = ' exceptions';
+
+    function wholeList(wanted, session) {
+        const can = ADAPTERS.canDo(session.adapter, session.capabilities);
+        const unable = [];
+        const possible = breakpoint => {
+            const yes = (!breakpoint.condition || can.conditions) && (!breakpoint.hitCondition || can.counts) && (!breakpoint.logMessage || can.logs);
+            if (!yes) unable.push(breakpoint.id);
+            return yes;
+        };
+        const plain = fields => breakpoint => Object.fromEntries(fields.filter(name => breakpoint[name] !== undefined && breakpoint[name] !== '').map(name => [name, breakpoint[name]]));
+        const lists = (wanted.files || []).map(({ path, breakpoints }) => {
+            const able = breakpoints.filter(possible);
+            return {
+                place: path, command: 'setBreakpoints', ids: able.map(({ id }) => id), empty: !able.length,
+                arguments: { source: { name: path.slice(path.lastIndexOf('/') + 1), path }, breakpoints: able.map(plain(['line', 'column', 'condition', 'hitCondition', 'logMessage'])) }
+            };
+        });
+        const functions = (wanted.functions || []).filter(breakpoint => {
+            if (!can.functions) unable.push(breakpoint.id);
+            return can.functions && possible(breakpoint);
+        });
+        if (can.functions) {
+            lists.push({
+                place: FUNCTIONS, command: 'setFunctionBreakpoints', ids: functions.map(({ id }) => id), empty: !functions.length,
+                arguments: { breakpoints: functions.map(plain(['name', 'condition', 'hitCondition'])) }
+            });
+        }
+        lists.push({
+            place: EXCEPTIONS, command: 'setExceptionBreakpoints', ids: [], empty: false,
+            arguments: { filters: ADAPTERS.exceptionFilters(session.adapter, wanted.exceptions, session.capabilities) }
+        });
+        return { lists, unable };
+    }
+
+    function tell(points, wanted, session, all) {
+        const { lists, unable } = wholeList(wanted, session);
+        const named = new Set(lists.map(({ place }) => place));
+        // A file without a breakpoint has to be told once that it has none any more.
+        Object.keys(points.told).filter(place => !named.has(place)).forEach(path => lists.unshift({
+            place: path, command: 'setBreakpoints', ids: [], empty: true, arguments: { source: { name: path.slice(path.lastIndexOf('/') + 1), path }, breakpoints: [] }
+        }));
+        const next = { ...points, told: { ...points.told }, marks: { ...points.marks } };
+        const requests = [];
+        lists.forEach(list => {
+            const text = JSON.stringify(list.arguments);
+            const before = next.told[list.place];
+            const same = !!before && before.text === text;
+            if (same) takeOver(next, before.ids, list.ids);
+            if (before && list.empty && !same && list.place !== FUNCTIONS) delete next.told[list.place];
+            else if (before || !list.empty) next.told[list.place] = { text, ids: list.ids, since: same ? before.since : next.round + 1 };
+            if (before ? same && !all : list.empty) return;
+            next.round++;
+            requests.push({ command: list.command, arguments: list.arguments, note: { place: list.place, round: next.round, ids: list.ids } });
+        });
+        const ids = lists.flatMap(list => list.ids);
+        next.marks = Object.fromEntries([
+            ...ids.map(id => [id, next.marks[id] && next.marks[id].state !== 'unable' ? next.marks[id] : { state: 'waiting', line: 0, message: '' }]),
+            ...unable.map(id => [id, { state: 'unable', line: 0, message: '' }])
+        ]);
+        return { points: next, requests };
+    }
+
+    // A breakpoint that was taken away and set again on its line has another id, and for the adapter nothing has happened:
+    // js-debug says nothing about it when it is asked. So what is known about the old one is known about the new one.
+    function takeOver(points, before, ids) {
+        const { marks } = points;
+        const now = new Map(before.map((id, i) => [id, ids[i]]));
+        points.marks = { ...marks, ...Object.fromEntries(before.filter(id => marks[id]).map(id => [now.get(id), marks[id]])) };
+        points.owners = Object.fromEntries(Object.entries(points.owners).map(([number, id]) => [number, now.get(id) || id]));
+    }
+
+    const tellAll = (points, wanted, session) => tell(points, wanted, session, true);
+    const tellChanges = (points, wanted, session) => tell(points, wanted, session, false);
+
+    // js-debug says "breakpoint.provisionalBreakpoint", the name of a text that it does not have.
+    function readMark(body) {
+        const words = String(body.message || '');
+        const waits = /^breakpoint\.provisionalBreakpoint$/.test(words) || (!body.verified && body.reason === 'pending');
+        return { state: body.verified ? 'active' : waits ? 'not-loaded' : 'inactive', line: Number(body.line) || 0, message: /^[\w-]+(?:\.[\w-]+)+$/.test(words) ? '' : words };
+    }
+
+    function answered(points, { place, round, ids: asked }, body, text = '') {
+        const told = points.told[place];
+        const ids = told && round >= told.since ? told.ids : asked; // Asked about the same lines, whoever is on them now.
+        if (!ids.length || round <= (points.rounds[place] || 0)) return points;
+        const answers = body && Array.isArray(body.breakpoints) ? body.breakpoints : null;
+        // js-debug answers a second round with an empty list. What it has said the first time still holds.
+        if (answers && !answers.length) return points;
+        const next = { ...points, rounds: { ...points.rounds, [place]: round }, owners: { ...points.owners }, early: { ...points.early }, marks: { ...points.marks } };
+        ids.forEach((id, i) => {
+            if (!next.marks[id]) return; // removed in the meantime
+            const own = answers && answers[i];
+            if (!own) {
+                next.marks[id] = { state: 'inactive', line: 0, message: text };
+                return;
+            }
+            let mark = readMark(own);
+            if (own.id !== undefined) {
+                next.owners[own.id] = id;
+                if (next.early[own.id]) mark = next.early[own.id];
+                delete next.early[own.id];
+            }
+            next.marks[id] = mark;
+        });
+        return next;
+    }
+
+    function changed(points, body) {
+        const about = body && body.breakpoint;
+        if (!about || about.id === undefined) return points;
+        const mark = body.reason === 'removed' ? { state: 'inactive', line: 0, message: '' } : readMark(about);
+        const owner = points.owners[about.id];
+        if (owner !== undefined) return points.marks[owner] ? { ...points, marks: { ...points.marks, [owner]: mark } } : points;
+        const early = Object.keys(points.early);
+        if (early.length >= EARLY && !points.early[about.id]) return points;
+        return { ...points, early: { ...points.early, [about.id]: mark } };
+    }
+
+    function markOf(points, id) { return Object.hasOwn(points.marks, id) ? points.marks[id] : null; }
+
+    function ownIds(points, numbers) { return (Array.isArray(numbers) ? numbers : []).filter(number => points.owners[number] !== undefined).map(number => points.owners[number]); }
+
+    return { newPoints, tellAll, tellChanges, answered, changed, markOf, ownIds };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/dap-items.js */
+/* What the views get to see of an answer of the adapter: frames, scopes, values, threads. An item knows where it is from
+   (`at`), so that it can be opened, and only for as long as that is right: Delve gives the same numbers again at every stop.
+     placeOf(session, level) -> at      { session, socket, level, mark }; level as in dap-wire.js, '' for as long as the session lives
+     isCurrent(at, session) -> bool     may the adapter still be asked about it?
+     itemsOf(command, asked, body, session, more) -> what a view gets for this answer, see READERS
+     outputOf(body, session) -> { category, text, group, ref, at, source, line, column, code, data }
+     refusalOf(message) -> { text, code }    the words of the adapter, and the code when it is one of the bridge
+   Every text is that of a stranger. Pure functions without DOM access. */
+(function (root, factory) {
+    'use strict';
+    const api = factory(root && root.CodeStudioDAPAdapters);
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioDAPItems = api;
+})(typeof window !== 'undefined' ? window : null, ADAPTERS => {
+    'use strict';
+
+    const listOf = (body, name) => (body && Array.isArray(body[name]) ? body[name] : []);
+    const text = value => (value === undefined || value === null ? '' : String(value));
+    const count = value => (Number.isInteger(value) && value > 0 ? value : 0);
+
+    function placeOf(session, level) {
+        return { session: session.id, socket: session.socket, level, mark: level ? session.wire.marks[level] : 0 };
+    }
+
+    function isCurrent(at, session) {
+        return !!at && !!session && at.socket === session.socket && (!at.level || session.wire.marks[at.level] === at.mark);
+    }
+
+    // Something that can have parts: a scope, a value, a result. ref 0 has none.
+    const parts = (from, session) => ({
+        ref: count(from.variablesReference), named: count(from.namedVariables), indexed: count(from.indexedVariables), at: placeOf(session, 'values')
+    });
+
+    function valueOf(from, session, more) {
+        const value = { value: text(from.value === undefined ? from.result : from.value), type: text(from.type) };
+        const hint = from.presentationHint || {};
+        const attributes = Array.isArray(hint.attributes) ? hint.attributes : [];
+        return {
+            ...value, shown: ADAPTERS.tidyValue(session.adapter, value), ...parts(from, session),
+            readOnly: attributes.includes('readOnly') || attributes.includes('constant'), internal: hint.visibility === 'internal', lazy: !!hint.lazy, ...more
+        };
+    }
+
+    const READERS = {
+        // { frames, total }. total is 0 when the adapter does not say how many there are.
+        stackTrace: (asked, body, session) => ({
+            total: count(body && body.totalFrames),
+            frames: listOf(body, 'stackFrames').map((frame, i) => ({
+                id: frame.id, index: (asked.startFrame || 0) + i, name: text(frame.name), line: count(frame.line), column: count(frame.column), endLine: count(frame.endLine),
+                endColumn: count(frame.endColumn), source: frame.source || null, path: ADAPTERS.workspaceFileOf(frame.source), hint: text(frame.presentationHint),
+                thread: asked.threadId, session: session.id, at: placeOf(session, 'stack')
+            }))
+        }),
+        // [{ name, kind, expensive, … }]
+        scopes: (asked, body, session) => listOf(body, 'scopes').map(scope => ({
+            name: text(scope.name), kind: text(scope.presentationHint), expensive: !!scope.expensive, line: count(scope.line), endLine: count(scope.endLine), ...parts(scope, session)
+        })),
+        // [{ name, value, type, shown, path, … }]. path is an expression with this value, '' when there is none. inside: whose part it is.
+        variables: (asked, body, session, { cut }) => {
+            const all = listOf(body, 'variables').map(variable => valueOf(variable, session, {
+                name: text(variable.name), path: text(variable.evaluateName), inside: asked.variablesReference
+            }));
+            return cut ? all.slice(cut.start, cut.start + cut.count) : all;
+        },
+        evaluate: (asked, body, session) => valueOf(body || {}, session, { name: asked.expression, path: asked.expression, inside: 0 }),
+        setVariable: (asked, body, session, { item }) => valueOf(body || {}, session, { name: item.name, path: item.path, inside: item.inside }),
+        // [{ id, name }]
+        threads: (asked, body) => listOf(body, 'threads').map(thread => ({ id: thread.id, name: text(thread.name) })),
+        exceptionInfo: (asked, body) => {
+            const details = (body && body.details) || {};
+            return {
+                id: text(body && body.exceptionId), description: text(body && body.description), mode: text(body && body.breakMode), type: text(details.typeName),
+                message: text(details.message), trace: text(details.stackTrace)
+            };
+        },
+        completions: (asked, body) => listOf(body, 'targets'),
+        gotoTargets: (asked, body, session) => listOf(body, 'targets').map(target => ({ id: target.id, label: text(target.label), line: count(target.line), at: placeOf(session, 'stack') })),
+        source: (asked, body) => ({ content: text(body && body.content), mimeType: text(body && body.mimeType) })
+    };
+
+    function itemsOf(command, asked, body, session, more = {}) {
+        const read = READERS[command];
+        return read ? read(asked || {}, body, session, more) : null;
+    }
+
+    function outputOf(body, session) {
+        const data = body.data && typeof body.data === 'object' ? body.data : null;
+        return {
+            category: text(body.category) || 'console', text: text(body.output), group: text(body.group), ref: count(body.variablesReference),
+            // js-debug keeps what console.log has shown until the end of the process.
+            at: placeOf(session, session.adapter === 'node' ? '' : 'values'),
+            source: body.source || null, path: ADAPTERS.workspaceFileOf(body.source), line: count(body.line), column: count(body.column),
+            session: session.id, code: data && typeof data.code === 'string' ? data.code : '', data
+        };
+    }
+
+    function refusalOf(message) {
+        const error = message && message.body && message.body.error;
+        const words = text(message && message.message);
+        const variables = (error && error.variables) || {};
+        const format = text(error && error.format).replace(/\{(\w+)\}/g, (all, name) => (Object.hasOwn(variables, name) ? text(variables[name]) : all));
+        return { text: format || words, code: /^[a-z]+(?:_[a-z]+)+$/.test(words) ? words : '' };
+    }
+
+    return { placeOf, isCurrent, itemsOf, outputOf, refusalOf };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/dap-stops.js */
+/* Stopping and going on: the part of dap-state.js that knows which thread the user looks at. Each function gets its `work`
+   and its tools and changes nothing else.
+     isHalted(session, thread) -> bool     can this thread be looked at and stepped?
+     hasProgram(session) -> bool           the first session of js-debug has none of its own
+     canPause(program, session) -> bool
+     resume, pause, step, select           what the user does
+     stopped, continued, thread, invalidated     what the adapter says
+     wentOn, pauseAnswered, looked         answers to what is asked here
+     useThreads, useStack                  answers that somebody else may have asked for
+     settle(work, tools)                   after every event: the focus is where something can be seen, and its frames are asked for
+
+   A session has `stops`, one for each thread that has reported a stop: { thread, order, reason, description, text, hits, all }.
+   thread is undefined when the adapter has not named it; 0 is a thread of js-debug. order counts the stops of all sessions.
+   program.stop is the stop in the focus, with its first frame once that is known.
+
+   The rules for the focus: { session, thread, frame }
+     - It never leaves a thread that stands still because something else stops.
+     - It waits for a thread that takes a step, even when another process stands still.
+     - Otherwise it goes to the next stop, or to the oldest one that is left.
+
+   Going on counts at once, before the adapter answers. If it refuses, the stops come back. A step that comes while the last one
+   is still under way is remembered once and for a second, and taken when its line has been shown. */
+(function (root, factory) {
+    'use strict';
+    const api = factory(root && root.CodeStudioDAPAdapters, root && root.CodeStudioDAPBreakpoints, root && root.CodeStudioDAPItems);
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioDAPStops = api;
+})(typeof window !== 'undefined' ? window : null, (ADAPTERS, POINTS, ITEMS) => {
+    'use strict';
+
+    const NOBODY = { session: null, thread: null, frame: null };
+    const FRAMES = 20;
+    const ORDER_WAIT = 10000;
+    const PRESS_LASTS = 1000;
+    const STEPS = { over: 'next', into: 'stepIn', out: 'stepOut' };
+    // Where the user wants to see the code he knows, and not what of the language it happens to be in.
+    const OWN_CODE_FIRST = ['exception', 'pause'];
+
+    const isLive = session => session.state === 'live' || session.state === 'launching';
+    const isHalted = (session, thread) => session.stops.some(stop => stop.all || stop.thread === thread);
+    const focused = work => work.p.sessions.find(session => session.id === work.p.focus.session) || null;
+    const knownThread = session => {
+        const [first] = Object.values(session.threads);
+        return first ? first.id : ADAPTERS.adapterInfo(session.adapter).firstThread;
+    };
+    const hasProgram = session => !!session.parent || !ADAPTERS.adapterInfo(session.adapter).children;
+
+    function canPause(program, session) {
+        return session.state === 'live' && !session.stops.length && hasProgram(session) && !program.sessions.some(other => other.stops.length);
+    }
+
+    // What is known about the frames is old. The same one is chosen again when they are there.
+    function lookAgain(p) {
+        if (p.focus.frame) {
+            p.frameIndex = p.focus.frame.index;
+            p.focus = { ...p.focus, frame: null };
+        }
+        p.viewed = '';
+    }
+
+    /* ---- Going on ---- */
+
+    function go(work, tools, socket, command, thread, step = '') {
+        const session = tools.sessionOf(work, socket);
+        const id = ++work.p.orders;
+        const { frame } = work.p.focus;
+        tools.change(work, socket, { stops: [], stepping: step, going: { id, stops: session.stops, index: frame ? frame.index : 0 } });
+        tools.raise(work, socket, 'run');
+        tools.request(work, socket, { owner: { does: 'go', id }, command, arguments: { threadId: thread }, wait: ORDER_WAIT });
+        work.p.press = null;
+        work.changes.add('threads');
+    }
+
+    function wentOn(work, tools, socket, { owner, command, arguments: asked, outcome, body, message }) {
+        const session = tools.sessionOf(work, socket);
+        // Something has happened since, for example the next stop. Then this answer says nothing about now.
+        if (!session.going || session.going.id !== owner.id) return;
+        const { stops, index } = session.going;
+        if (outcome === 'refused') {
+            tools.change(work, socket, { stops, stepping: '', going: null });
+            tools.raise(work, socket, 'run');
+            if (work.p.focus.session === session.id) Object.assign(work.p, { viewed: '', frameIndex: index });
+            work.changes.add('threads');
+            tools.say(work, ITEMS.refusalOf(message).text);
+            return;
+        }
+        const others = outcome === 'ok' && command === 'continue' && body && body.allThreadsContinued === false ? stops.filter(stop => stop.thread !== asked.threadId) : [];
+        tools.change(work, socket, { stops: others, going: null });
+    }
+
+    function resume(work, tools) {
+        const { focus } = work.p;
+        work.p.sessions.filter(session => isLive(session) && session.stops.length).forEach(session => {
+            const own = session.id === focus.session && focus.thread !== undefined && isHalted(session, focus.thread) ? focus.thread : session.stops[0].thread;
+            go(work, tools, session.socket, 'continue', own === undefined ? knownThread(session) : own);
+        });
+    }
+
+    function step(work, tools, kind) {
+        const session = focused(work);
+        const { thread } = work.p.focus;
+        if (!session || !isLive(session) || !Object.hasOwn(STEPS, kind) || thread === undefined) return;
+        const halted = isHalted(session, thread);
+        if (halted && !work.p.looking) go(work, tools, session.socket, STEPS[kind], thread, kind);
+        else if (halted || session.stepping) work.p.press = { kind, until: work.now + PRESS_LASTS };
+    }
+
+    function pause(work, tools) {
+        work.p.sessions.filter(session => canPause(work.p, session)).forEach(({ socket }) => {
+            work.p.pausing = true;
+            tools.request(work, socket, { owner: { does: 'pause' }, command: 'pause', arguments: { threadId: knownThread(tools.sessionOf(work, socket)) }, wait: ORDER_WAIT });
+        });
+    }
+
+    // js-debug can say yes and not stop. Then the program goes on, and the user can ask again.
+    function pauseAnswered(work, tools, socket, { outcome, message }) {
+        if (outcome !== 'refused' || !work.p.pausing) return;
+        work.p.pausing = false;
+        tools.say(work, ITEMS.refusalOf(message).text);
+    }
+
+    /* ---- Stopping ---- */
+
+    function stopped(work, tools, session, body) {
+        if (!isLive(session)) return; // Delve reports one more after `disconnect`.
+        const { p } = work;
+        const { socket } = session;
+        const thread = body.threadId === null ? undefined : body.threadId;
+        const looker = focused(work);
+        const stays = !!looker && (isHalted(looker, p.focus.thread) || (looker !== session && !!looker.stepping));
+        // Numbers of frames and values are good until something runs. If it ran unseen, for example during an evaluation, they are old.
+        const ran = !session.stops.length || session.stops.some(stop => stop.thread === thread);
+        const stop = {
+            thread, order: ++p.stops, reason: String(body.reason || ''), description: String(body.description || ''), text: String(body.text || ''),
+            hits: POINTS.ownIds(session.points, body.hitBreakpointIds), all: !!body.allThreadsStopped
+        };
+        tools.change(work, socket, { stops: [...session.stops.filter(other => other.thread !== thread), stop], going: null, stepping: '' });
+        if (ran) tools.raise(work, socket, 'run');
+        if (!stays) Object.assign(p, { focus: { session: session.id, thread, frame: null }, frameIndex: 0 });
+        else if (ran && looker === session) lookAgain(p);
+        p.pausing = false;
+        if (stop.reason !== 'step') p.press = null;
+        if (p.stopAt) {
+            p.stopAt = null;
+            tools.tellBreakpoints(work);
+        }
+        work.changes.add('threads');
+    }
+
+    // With a count js-debug says this at every pass, thousands of times. Then there is nothing to do.
+    function continued(work, tools, session, body) {
+        if (!session.stops.length && !session.going) return;
+        const stops = body.allThreadsContinued === false ? session.stops.filter(stop => stop.thread !== body.threadId) : [];
+        const less = stops.length !== session.stops.length;
+        tools.change(work, session.socket, { stops, going: null });
+        if (!less) return;
+        tools.raise(work, session.socket, 'run');
+        if (work.p.focus.session === session.id) lookAgain(work.p);
+        work.changes.add('threads');
+    }
+
+    function thread(work, tools, session, { reason, threadId: id }) {
+        if (id === undefined || id === null) return;
+        const threads = { ...session.threads };
+        if (reason === 'exited') delete threads[id];
+        else threads[id] = threads[id] || { id, name: '' };
+        const gone = reason === 'exited' && work.p.focus.session === session.id && work.p.focus.thread === id;
+        tools.change(work, session.socket, {
+            threads, stops: reason === 'exited' ? session.stops.filter(stop => stop.thread !== id) : session.stops, stepping: gone ? '' : session.stepping
+        });
+        work.changes.add('threads');
+    }
+
+    function invalidated(work, tools, session, { areas }) {
+        if (!isLive(session)) return;
+        const only = Array.isArray(areas) && areas.length && areas.every(area => area === 'variables');
+        tools.raise(work, session.socket, only ? 'values' : 'stack');
+        if (!only && work.p.focus.session === session.id) lookAgain(work.p);
+        work.changes.add('values');
+    }
+
+    /* ---- Looking ---- */
+
+    function useThreads(work, tools, socket, body) {
+        const session = tools.sessionOf(work, socket);
+        const list = Array.isArray(body && body.threads) ? body.threads : [];
+        const threads = Object.fromEntries(list.map(({ id, name }) => [id, { id, name: String(name || '') }]));
+        if (JSON.stringify(threads) !== JSON.stringify(session.threads)) work.changes.add('threads');
+        // Delve does not say who has been paused. It marks the one it looks at.
+        const unnamed = session.stops.find(stop => stop.thread === undefined);
+        const current = list.find(({ name }) => String(name).startsWith('* ')) || list[0];
+        const stops = unnamed && current ? session.stops.map(stop => (stop === unnamed ? { ...stop, thread: current.id } : stop)) : session.stops;
+        tools.change(work, socket, { threads, stops });
+        const { focus } = work.p;
+        if (stops !== session.stops && focus.session === session.id && focus.thread === undefined) work.p.focus = { ...focus, thread: current.id };
+    }
+
+    // The first answer about the frames of the thread in the focus decides which one is chosen, whoever has asked.
+    function useStack(work, tools, socket, { arguments: asked, body }) {
+        const { p } = work;
+        const session = tools.sessionOf(work, socket);
+        if (p.focus.frame || p.focus.session !== session.id || p.focus.thread !== asked.threadId || asked.startFrame || !isHalted(session, asked.threadId)) return;
+        const { frames } = ITEMS.itemsOf('stackTrace', asked, body, session);
+        if (!frames.length) return;
+        const stop = stopOf(session, p.focus.thread);
+        const own = stop.thread !== p.focus.thread || OWN_CODE_FIRST.includes(stop.reason) ? ADAPTERS.ownFrame(body.stackFrames) : -1;
+        p.focus = { ...p.focus, frame: frames[Math.min(p.frameIndex, frames.length - 1)] };
+        if (own > 0 && !p.frameIndex) p.focus = { ...p.focus, frame: frames[own] };
+        p.frameIndex = 0;
+        p.stop = { ...stop, session: session.id, frame: frames[0] };
+        const { press } = p;
+        p.looking = false;
+        p.press = null;
+        if (press && press.until >= work.now) step(work, tools, press.kind);
+    }
+
+    function looked(work, tools, socket, { owner, command, outcome }) {
+        if (work.p.viewed !== owner.key || (command === 'threads' && outcome === 'ok')) return;
+        work.p.looking = false;
+        if (outcome !== 'ok') work.p.press = null;
+    }
+
+    function select(work, tools, { session: id, thread: wanted, frame }) {
+        const { p } = work;
+        const session = p.sessions.find(other => other.id === (frame ? frame.session : id === undefined ? p.focus.session : id));
+        const next = frame ? frame.thread : wanted;
+        if (!session || !isLive(session) || next === undefined || next === null || !isHalted(session, next)) return;
+        if (frame) {
+            if (ITEMS.isCurrent(frame.at, session)) p.focus = { session: session.id, thread: next, frame };
+        } else if (p.focus.session !== session.id || p.focus.thread !== next) {
+            p.focus = { session: session.id, thread: next, frame: null };
+            p.frameIndex = 0;
+        }
+        p.press = null;
+    }
+
+    const stopOf = (session, wanted) => session.stops.find(stop => stop.thread === wanted) || session.stops.find(stop => stop.all);
+
+    function settle(work, tools) {
+        const { p } = work;
+        let session = focused(work);
+        if (!(session && isHalted(session, p.focus.thread)) && !(session && session.stepping)) {
+            const [oldest] = p.sessions.flatMap(other => other.stops.map(stop => ({ other, stop }))).sort((a, b) => a.stop.order - b.stop.order);
+            if (oldest) {
+                session = oldest.other;
+                p.focus = { session: session.id, thread: oldest.stop.thread, frame: null };
+            } else if (!session) {
+                if (p.focus !== NOBODY) p.focus = NOBODY;
+            }
+        }
+        const stop = session && isHalted(session, p.focus.thread) ? stopOf(session, p.focus.thread) : null;
+        if (!stop) {
+            if (p.focus.frame) p.focus = { ...p.focus, frame: null };
+            Object.assign(p, { stop: null, viewed: '', looking: false, frameIndex: 0 });
+            return;
+        }
+        if (!p.stop || p.stop.order !== stop.order || p.stop.thread !== stop.thread) p.stop = { ...stop, session: session.id, frame: null };
+        const key = `${session.socket} ${stop.order} ${p.focus.thread}`;
+        if (p.viewed === key) return;
+        Object.assign(p, { viewed: key, looking: true });
+        const asked = p.focus.thread === undefined ? { command: 'threads' } : { command: 'stackTrace', arguments: { threadId: p.focus.thread, startFrame: 0, levels: FRAMES } };
+        tools.request(work, session.socket, { owner: { does: 'look', key }, ...asked, level: 'stack', urgency: 0, wait: ORDER_WAIT });
+    }
+
+    return { NOBODY, isHalted, hasProgram, canPause, resume, pause, pauseAnswered, step, select, stopped, continued, thread, invalidated, useThreads, useStack, looked, wentOn, settle };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/debug-ends.js */
+/* How a debugged program can end, what that means and what makes sense next.
+     endOf(facts) -> end          { kind, code, tone, next, tool, refused, detail, output, exitCode, ran }
+       facts   close    { code, reason, cause } of the root socket. cause: a code of the page, when it knows more than the browser
+               ran      did the program run? started: has the adapter said that it started it, or that it has ended?
+               wish     'stop' when the user has ended it
+               refusal  { text, code } of the launch, or null
+               notices  [{ code, data, text }], what the bridge has said about the session, the newest last
+               adapter, output (what was written before the program ran), exitCode
+       kind    'exit'     it has ended by itself, with exitCode or null when nobody knows it
+               'stopped'  the user has ended it
+               'failed'   it never ran
+               'lost'     it ran, and something else has ended it
+       code    '' for an ordinary end
+       next    what to offer, the first one first: the names of runActionText(), and 'run' without the debugger, 'workspace' start
+               it, 'programs' the ones that are being debugged, 'problems' the first error, 'install' the debugger, 'reload' the page
+     endLabel(end) -> { key, text, vars } or null for an ordinary end. Where another part has the sentence, { general, code }:
+                                  general is 'errors' for errorText() or 'workspace' for workspaceErrorText()
+     noticeLabel(code) -> label or null    for a notice of the bridge while the program goes on
+     isNotice(code) -> bool       the session goes on after it
+     closeCode(close) -> code     what the number of a close frame means without a word of the bridge
+     ENDS                         every code -> { tone, next }
+   Codes: CONTRACTS.md, "Debugger", "Access and requests" and "Workspaces and their connection"; a Go test compares them with the
+   server. Pure functions without DOM access. */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioDebugEnds = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const TEXTS = {
+        debugger_missing: '{{tool}} is not installed in this workspace. Without it, programs of this language cannot be debugged.',
+        debugger_folder_unsafe: '{{tool}} is installed on this computer, but other people could have changed it there. Code Studio does not start it.',
+        debugger_limit: 'Too many programs are being debugged. End one and try again.',
+        debugger_processes: 'The debugger is connected to eight processes of this program. The others run without it.',
+        debugger_start_failed: 'The debugger could not be started.',
+        debugger_launch_failed: 'The debugger could not start the program. The output says why.',
+        start_timeout: 'The debugger did not start in time. The workspace may be busy; try again.',
+        debugger_session_open: 'This debug session is already open in another window.',
+        debugger_parent_unknown: 'The program of this process is no longer being debugged.',
+        debugger_ended: 'The debugger ended unexpectedly. Start it again.',
+        debugger_message_invalid: 'Code Studio and the debugger did not understand each other. Reload Code Studio.',
+        debugger_message_too_large: 'The debugger sent more than 8 MB at once. Look at a smaller part of the value.',
+        debugger_attach_refused: 'Code Studio debugs only programs it starts itself.',
+        debugger_launch_invalid: 'The launch configuration does not fit. The output says what is wrong.',
+        debugger_ptrace_blocked: 'This workspace does not let Delve control the program (ptrace is blocked). You can still run it without the debugger.',
+        debugger_leftovers: 'Parts of an earlier program are still running and could not be ended.',
+        time_limit: 'The debugger was ended because it ran for 4 hours.',
+        server_shutdown: 'The debugger was ended because AuraGo is shutting down.',
+        desktop_readonly: 'The desktop is read-only. Programs cannot be debugged.',
+        desktop_disabled: 'The desktop is switched off.',
+        code_studio_disabled: 'Code Studio is switched off.',
+        docker_disabled: 'Docker is switched off. The local workspace needs it.',
+        docker_readonly: 'Docker is read-only. The local workspace cannot run programs.',
+        cwd_not_found: 'The folder of the project does not exist any more.',
+        connection_lost: 'The connection to the workspace was lost. The program is ended as soon as the workspace answers again.',
+        ssh_unreachable: 'The SSH host does not answer.',
+        ssh_sessions_busy: 'The SSH host allows no more connections. Close a terminal or a run and try again.',
+        container_stopped: 'The container of the workspace was stopped.',
+        container_changed: 'The container of the workspace was replaced or stopped. Try again.',
+        port_refused: 'The debugger started but takes no connection. Try again.',
+        port_forwarding_disabled: 'The SSH server does not allow port forwarding (AllowTcpForwarding). Go programs cannot be debugged without it, Python and Node programs can.',
+        socket_forwarding_disabled: 'The SSH server does not forward Unix sockets (AllowStreamLocalForwarding). On this system, Go programs cannot be debugged without that, Python and Node programs can.',
+        tunnel_unavailable: 'The connection to the debugger could not be opened. The image of a local workspace needs Python 3 for it.',
+        ssh_key_unusable: 'The stored key for this computer cannot be read. Add it again in Quick Connect.',
+        invalid_request: 'AuraGo did not accept the request of the debugger. Reload Code Studio.',
+        invalid_workspace: 'AuraGo did not accept the request of the debugger. Reload Code Studio.',
+        not_a_directory: 'The folder of this workspace does not exist any more.',
+        forbidden_origin: 'AuraGo did not accept the address of this page. Open Code Studio through the usual address.',
+        // Codes of the page
+        build_failed: 'The code could not be compiled.',
+        offline: 'The connection to AuraGo was lost. The program was ended.',
+        settings_changed: 'The settings have changed. The program was ended.',
+        unauthorized: 'You are signed out. The program was ended.',
+        access_ended: 'You may not debug here any more. The program was ended.',
+        launch_too_large: 'The launch entry is too long for the debugger.',
+        socket_blocked: 'AuraGo answers, but the connection to the debugger does not open. A proxy in between may not let WebSockets through.',
+        unexplained: 'The debugger has ended, and Code Studio does not know why ({{code}}).'
+    };
+    // About the other computer. workspace-errors.js has the words, with its name.
+    const WORKSPACE = new Set(['ssh_auth_failed', 'ssh_access_invalid', 'unknown_host_key', 'host_key_mismatch', 'sftp_unavailable', 'device_not_found',
+        'inventory_unavailable', 'remote_scope_required', 'workspace_not_found']);
+    // The same before the program ran: nothing was ended then.
+    const BEFORE = {
+        offline: 'AuraGo does not answer. The program was not started.',
+        settings_changed: 'The settings have changed. The program was not started.',
+        unauthorized: 'You are signed out. The program was not started.',
+        access_ended: 'You may not debug here. The program was not started.',
+        unexplained: 'The program could not be debugged, and Code Studio does not know why ({{code}}).'
+    };
+
+    const end = (tone, ...next) => ({ tone, next });
+    const ENDS = {
+        debugger_missing: end('warning', 'install', 'run'),
+        debugger_folder_unsafe: end('warning', 'install', 'run'),
+        debugger_limit: end('warning', 'programs', 'retry'),
+        debugger_processes: end('info'),
+        debugger_start_failed: end('danger', 'retry', 'run'),
+        debugger_launch_failed: end('danger', 'run', 'entry'),
+        start_timeout: end('danger', 'retry', 'run'),
+        debugger_session_open: end('warning', 'retry'),
+        debugger_parent_unknown: end('info'),
+        debugger_ended: end('danger', 'again'),
+        debugger_message_invalid: end('danger', 'again', 'reload'),
+        debugger_message_too_large: end('warning'),
+        debugger_attach_refused: end('danger', 'entry'),
+        debugger_launch_invalid: end('danger', 'entry'),
+        debugger_ptrace_blocked: end('warning', 'run'),
+        debugger_leftovers: end('warning'),
+        time_limit: end('info', 'again'),
+        server_shutdown: end('warning', 'again'),
+        build_failed: end('danger', 'problems', 'fix'),
+        offline: end('danger', 'again'),
+        settings_changed: end('warning', 'again'),
+        launch_too_large: end('danger', 'entry'),
+        socket_blocked: end('danger', 'retry', 'run'),
+        unexplained: end('danger', 'again'),
+        // The access has ended. A button could not change that, except for the login.
+        unauthorized: end('danger', 'sign-in'),
+        access_ended: end('warning'),
+        desktop_readonly: end('warning'),
+        desktop_disabled: end('warning'),
+        code_studio_disabled: end('warning'),
+        docker_disabled: end('warning'),
+        docker_readonly: end('warning'),
+        remote_scope_required: end('warning'),
+        forbidden_origin: end('danger'),
+        // The workspace
+        cwd_not_found: end('danger', 'entry'),
+        not_a_directory: end('danger', 'entry'),
+        workspace_timeout: end('danger', 'retry'),
+        connection_lost: end('danger', 'again'),
+        container_stopped: end('danger', 'workspace'),
+        container_changed: end('danger', 'again'),
+        container_not_running: end('danger', 'workspace'),
+        container_replace_needed: end('warning', 'workspace'),
+        container_busy: end('warning', 'retry'),
+        container_inspect_failed: end('danger', 'retry'),
+        container_start_failed: end('danger', 'workspace'),
+        docker_host_changed: end('warning', 'retry'),
+        image_pull_failed: end('danger', 'workspace'),
+        workspace_unavailable: end('danger', 'retry'),
+        workspace_failed: end('danger', 'retry'),
+        workspace_not_found: end('danger'),
+        invalid_workspace: end('danger', 'reload'),
+        invalid_path: end('danger', 'entry'),
+        invalid_request: end('danger', 'reload'),
+        not_available: end('warning', 'run'),
+        shutting_down: end('warning', 'retry'),
+        interrupted: end('warning', 'retry'),
+        ssh_unreachable: end('danger', 'retry'),
+        ssh_connection_lost: end('danger', 'retry'),
+        ssh_sessions_busy: end('warning', 'retry'),
+        ssh_auth_failed: end('danger', 'reconnect'),
+        ssh_access_invalid: end('danger'),
+        ssh_key_unusable: end('danger'),
+        unknown_host_key: end('warning', 'reconnect'),
+        host_key_mismatch: end('danger'),
+        sftp_unavailable: end('danger', 'retry'),
+        device_not_found: end('danger'),
+        inventory_unavailable: end('danger', 'retry'),
+        port_refused: end('danger', 'retry'),
+        port_timeout: end('danger', 'retry'),
+        port_forwarding_disabled: end('warning', 'run'),
+        socket_forwarding_disabled: end('warning', 'run'),
+        tunnel_unavailable: end('danger', 'run')
+    };
+
+    // The bridge says these and goes on.
+    const NOTICES = new Set(['debugger_ptrace_blocked', 'debugger_leftovers', 'debugger_message_too_large', 'debugger_processes', 'debugger_parent_unknown']);
+    const isNotice = code => NOTICES.has(code);
+
+    // What the server says when a setting ends the access. It sends the sentence and no code.
+    const FORBIDDEN = {
+        'The desktop is switched off.': 'desktop_disabled', 'Code Studio is switched off.': 'code_studio_disabled', 'The desktop is read-only.': 'desktop_readonly',
+        'Docker is switched off.': 'docker_disabled', 'Docker is read-only.': 'docker_readonly'
+    };
+
+    function closeCode({ code, reason = '' }) {
+        switch (code) {
+            case 1000: return '';
+            case 1001: case 1005: case 1006: return 'offline';
+            case 1003: case 1007: case 1009: return 'debugger_message_invalid';
+            case 1008: return 'time_limit';
+            case 1011: return 'debugger_ended';
+            case 1012: return 'settings_changed';
+            case 4401: return 'unauthorized';
+            case 4403: return Object.hasOwn(FORBIDDEN, reason) ? FORBIDDEN[reason] : 'access_ended';
+            case 4404: return 'debugger_missing';
+            case 4429: return 'debugger_limit';
+            case 4500: return 'debugger_start_failed';
+            default: return 'unexplained';
+        }
+    }
+
+    // The number of a close frame about the access is worth more than what was said before it.
+    const ABOUT_ACCESS = [1012, 4401, 4403];
+
+    function endOf(facts) {
+        const { close, ran = false, started = false, wish = '', refusal = null, notices = [], adapter = '', output = '', exitCode = null } = facts;
+        const result = (kind, code, more = {}) => {
+            const rule = Object.hasOwn(ENDS, code) ? ENDS[code] : ENDS.unexplained;
+            return { kind, code, tone: rule.tone, next: rule.next, tool: '', refused: null, detail: '', output: kind === 'failed' ? output : '', exitCode: null, ran, ...more };
+        };
+        if (wish === 'stop') return result('stopped', '', { tone: 'info', next: ['again'] });
+        const blocked = notices.some(notice => notice.code === 'debugger_ptrace_blocked');
+        if (refusal) {
+            // Delve calls it "Build error", which stands beside the words of the compiler in the output.
+            const own = refusal.code || (adapter === 'go' && /\bbuild error\b/i.test(refusal.text) ? 'build_failed' : blocked ? 'debugger_ptrace_blocked' : 'debugger_launch_failed');
+            return result('failed', own, { detail: refusal.text });
+        }
+        const said = notices.filter(notice => !isNotice(notice.code)).at(-1);
+        const kind = ran || started ? 'lost' : 'failed';
+        if (close.code === 1000) {
+            if (!ran && !started) return result('failed', said ? said.code : 'debugger_launch_failed');
+            const good = exitCode === null || exitCode === 0;
+            return result('exit', '', { tone: good ? 'info' : 'warning', next: good ? ['again'] : ['again', 'fix'], exitCode });
+        }
+        if (close.cause) return result(kind, close.cause, { detail: close.reason || '' });
+        if (said && !ABOUT_ACCESS.includes(close.code)) {
+            const data = said.data || {};
+            return result(kind, said.code, { tool: String(data.tool || ''), refused: data.refused || null, detail: close.reason || '' });
+        }
+        const code = closeCode(close);
+        return result(kind, code, { detail: code === 'unexplained' ? `${close.code} ${close.reason || ''}`.trim() : close.reason || '' });
+    }
+
+    const labelOf = (code, vars) => ({ key: `codeStudio.debugError_${code}`, text: TEXTS[code], vars });
+
+    function endLabel(end) {
+        if (!end || !end.code) return null;
+        const vars = { tool: end.tool || 'debugger', code: end.code === 'unexplained' ? end.detail : end.code };
+        if (end.kind === 'failed' && Object.hasOwn(BEFORE, end.code)) return { key: `codeStudio.debugNotStarted_${end.code}`, text: BEFORE[end.code], vars };
+        if (Object.hasOwn(TEXTS, end.code)) return labelOf(end.code, vars);
+        if (Object.hasOwn(ENDS, end.code)) return { general: WORKSPACE.has(end.code) ? 'workspace' : 'errors', code: end.code };
+        return end.kind === 'failed' ? { key: 'codeStudio.debugNotStarted_unexplained', text: BEFORE.unexplained, vars } : labelOf('unexplained', vars);
+    }
+
+    function noticeLabel(code) { return isNotice(code) ? labelOf(code, {}) : null; }
+
+    return { endOf, endLabel, noticeLabel, isNotice, closeCode, ENDS, TEXTS, BEFORE, FORBIDDEN };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/dap-state.js */
+/* The state machine of one debugged program with all its debug sessions. It opens no socket, draws nothing and has no clock:
+   whatever happens comes in as an event with `now`, whatever has to be done comes back as an effect.
+     newProgram({ id, adapter, cwd, launch, label, entryKey, stopAt, wanted, asksAgain }) -> program
+       stopAt      { path, line } or { name } of a function: one more breakpoint until the first stop
+       wanted      the breakpoints, see dap-breakpoints.js
+       asksAgain   launch and all that is asked anew at every start, see `respawn`
+     reduce(program, event) -> { program, effects }. A program is never changed.
+     dueAt(program) -> time of the next `tick`, Infinity when nothing waits
+     viewOf(program) -> what the page shows: { state, stop, stepping, focus, sessions, can, note, pausing, … }
+     markOf(program, id) -> what the debugger has made of a breakpoint, see dap-breakpoints.js; also after the end
+
+   preparing -> connecting -> building | starting -> running <-> paused -> ending -> ended
+                    \-> failed (it never ran)        any of them -> lost
+
+   Events, all with now:
+     start; respawned { turn, plan }     plan { launch, cwd, label, stopAt, wanted }, or null: nothing is started
+     opened, message { message, fresh }, closed { code, reason, cause }    of a `socket`. fresh is a new session ID
+     tick; breakpoints { wanted }
+     resume, pause, step { kind }, stop, restart, select { session, thread, frame }     what the user does
+     ask { ticket, session, command, arguments, level, at, urgency, wait, more }        a view wants to know something
+   Effects:
+     open { socket, session, parent, adapter, cwd }, send { socket, text }, close { socket }
+     respawn { turn }, settle { ticket, answer }, output { item }, tell { change }
+     answer { ok: true, value } or { ok: false, why, text, code }. why: 'refused' by the adapter, 'silent', 'old', 'closed',
+     'large', 'forbidden' or 'over'. change: 'state', 'stop', 'resume', 'focus', 'threads', 'breakpoints', 'values', 'end'
+
+   A socket has a number of its own, never used again: a restart has the session ID of the program before it. What the stops
+   mean for the focus is in dap-stops.js. */
+(function (root, factory) {
+    'use strict';
+    const api = factory(root && root.CodeStudioDAPWire, root && root.CodeStudioDAPAdapters, root && root.CodeStudioDAPBreakpoints, root && root.CodeStudioDAPItems,
+        root && root.CodeStudioDAPStops, root && root.CodeStudioDebugEnds);
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioDAPState = api;
+})(typeof window !== 'undefined' ? window : null, (WIRE, ADAPTERS, POINTS, ITEMS, STOPS, ENDS) => {
+    'use strict';
+
+    const HELLO_WAIT = 60000;
+    const ADOPT_WAIT = 35000;    // So long a process waits for its page before it goes on without a debugger. The bridge needs 30 s at most.
+    const LEAVE_WAIT = 5000;     // The bridge closes 2 s after `disconnect`.
+    const CLOSE_WAIT = 2000;     // A browser can take much longer to say that a dead connection is closed.
+    const HARD_AFTER = 2000;
+    const RETRY_AFTER = 1000;
+    const NO_PROCESS_AFTER = 10000;
+    const PROCESSES = 8;
+    const NOTICES = 20;
+    const OUTPUT = 64 * 1024;
+    const OVER = ['ended', 'failed', 'lost'];
+    const isOver = program => OVER.includes(program.state);
+
+    // What belongs to one start and not to the program.
+    const fresh = () => ({
+        sessions: [], focus: STOPS.NOBODY, stop: null, stops: 0, viewed: '', looking: false, frameIndex: 0, press: null, pausing: false,
+        ran: false, started: false, wish: '', refusal: null, notices: [], output: '', exitCode: null, end: null, endedAt: 0, note: '',
+        leftAt: 0, retried: false, retryAt: Infinity, full: false, past: {}
+    });
+
+    function newProgram(options) {
+        const { id, adapter, cwd, launch = null, label = '', entryKey = '', stopAt = null, wanted = null, asksAgain = false } = options;
+        return {
+            id, adapter, cwd, launch, label, entryKey, stopAt, wanted: wanted || { files: [], functions: [], exceptions: null }, asksAgain,
+            state: 'preparing', since: 0, startedAt: 0, turn: 0, sockets: 0, orders: 0, before: null, ...fresh()
+        };
+    }
+
+    /* ---- One step of the machine: work is { p, effects, now, changes } ---- */
+
+    const infoOf = work => ADAPTERS.adapterInfo(work.p.adapter);
+    const sessionOf = (work, socket) => work.p.sessions.find(session => session.socket === socket) || null;
+    const rootOf = work => work.p.sessions.find(session => !session.parent) || null;
+    const effect = (work, type, more) => { work.effects.push({ type, ...more }); };
+
+    function change(work, socket, fields) {
+        work.p.sessions = work.p.sessions.map(session => (session.socket === socket ? { ...session, ...fields } : session));
+    }
+
+    // Takes over what dap-wire.js says.
+    function follow(work, socket, step) {
+        change(work, socket, { wire: step.wire });
+        step.send.forEach(text => effect(work, 'send', { socket, text }));
+        step.done.forEach(done => finished(work, socket, done));
+    }
+
+    function request(work, socket, asked) { follow(work, socket, WIRE.ask(sessionOf(work, socket).wire, asked, work.now)); }
+    function raise(work, socket, level) { follow(work, socket, WIRE.raise(sessionOf(work, socket).wire, level, work.now)); }
+
+    function setState(work, state) {
+        if (work.p.state === state) return;
+        work.p.state = state;
+        work.p.since = work.now;
+    }
+
+    function say(work, text, code = '') {
+        effect(work, 'output', { item: { category: 'important', text, code, own: true, group: '', ref: 0, at: null, source: null, path: '', line: 0, column: 0, session: '', data: null, name: '', when: work.now } });
+    }
+
+    /* ---- The start ---- */
+
+    function begin(work) {
+        Object.assign(work.p, fresh(), { startedAt: work.now });
+        const launch = ADAPTERS.launchArguments(work.p.adapter, work.p.launch, work.p.id);
+        if (!launch) {
+            work.p.refusal = { text: '', code: ADAPTERS.adapterInfo(work.p.adapter) && work.p.launch && work.p.launch.request ? 'debugger_attach_refused' : 'debugger_launch_invalid' };
+            conclude(work, { code: 1000 });
+            return;
+        }
+        connect(work, { id: work.p.id, configuration: launch });
+        setState(work, 'connecting');
+    }
+
+    function connect(work, { id, configuration, parent = '', asked = null, name = '' }) {
+        const socket = ++work.p.sockets;
+        work.p.sessions = [...work.p.sessions, {
+            socket, id, parent, asked, name, configuration, adapter: work.p.adapter, state: 'connecting', early: false, wire: WIRE.newWire(), capabilities: null,
+            points: POINTS.newPoints(), threads: {}, stops: [], stepping: '', going: null, until: asked ? work.now + ADOPT_WAIT : Infinity
+        }];
+        work.changes.add('threads');
+        effect(work, 'open', { socket, session: id, parent, adapter: work.p.adapter, cwd: work.p.cwd });
+    }
+
+    function opened(work, session) {
+        if (session.state !== 'connecting') return;
+        change(work, session.socket, { state: 'hello' });
+        request(work, session.socket, { owner: { does: 'hello' }, command: 'initialize', arguments: ADAPTERS.helloArguments(work.p.adapter), wait: HELLO_WAIT });
+    }
+
+    function launch(work, socket) {
+        const session = sessionOf(work, socket);
+        change(work, socket, { state: 'launching', until: Infinity });
+        request(work, socket, { owner: { does: 'launch' }, command: 'launch', arguments: session.configuration });
+        if (!session.parent && !isOver(work.p) && work.p.state === 'connecting') setState(work, infoOf(work).builds ? 'building' : 'starting');
+        if (session.early && sessionOf(work, socket) && sessionOf(work, socket).state === 'launching') configure(work, socket);
+    }
+
+    // js-debug says `initialized` twice, and wants to hear everything each time.
+    function configure(work, socket) {
+        const session = sessionOf(work, socket);
+        const { points, requests } = POINTS.tellAll(session.points, wantedOf(work.p), session);
+        change(work, socket, { points, state: 'live', early: false });
+        requests.forEach(({ command, arguments: asked, note }) => request(work, socket, { owner: { does: 'points', note }, command, arguments: asked }));
+        request(work, socket, { owner: { does: 'ready' }, command: 'configurationDone', arguments: {} });
+        work.changes.add('breakpoints');
+        if (STOPS.hasProgram(session)) work.p.ran = true;
+    }
+
+    // The breakpoints with the one of this start. On its line it stands alone: two on one line are an error for Delve.
+    function wantedOf({ wanted, stopAt }) {
+        if (!stopAt) return wanted;
+        if (stopAt.name) return { ...wanted, functions: [...(wanted.functions || []), { id: 'stop-at', name: stopAt.name }] };
+        const own = (wanted.files || []).find(file => file.path === stopAt.path);
+        const others = own ? own.breakpoints.filter(breakpoint => breakpoint.line !== stopAt.line) : [];
+        const same = own && own.breakpoints.find(breakpoint => breakpoint.line === stopAt.line);
+        const breakpoints = [...others, { id: same ? same.id : 'stop-at', line: stopAt.line }].sort((a, b) => a.line - b.line);
+        return { ...wanted, files: [...(wanted.files || []).filter(file => file !== own), { path: stopAt.path, breakpoints }] };
+    }
+
+    function tellBreakpoints(work) {
+        work.p.sessions.filter(session => session.state === 'live' && STOPS.hasProgram(session)).forEach(session => {
+            const { points, requests } = POINTS.tellChanges(session.points, wantedOf(work.p), session);
+            change(work, session.socket, { points });
+            requests.forEach(({ command, arguments: asked, note }) => request(work, session.socket, { owner: { does: 'points', note }, command, arguments: asked }));
+        });
+        work.changes.add('breakpoints');
+    }
+
+    /* ---- Processes of js-debug ---- */
+
+    function startDebugging(work, session, message, id) {
+        const { request: kind, configuration } = message.arguments || {};
+        const refuse = () => follow(work, session.socket, WIRE.say(sessionOf(work, session.socket).wire, { request_seq: message.seq, command: message.command, success: false }));
+        const children = work.p.sessions.filter(other => other.parent && other.state !== 'cut');
+        if (!infoOf(work).children || !['launching', 'live'].includes(session.state) || work.p.state === 'ending' || kind !== 'launch' || !configuration || !id) return refuse();
+        if (work.p.sessions.some(other => other.asked && other.asked.socket === session.socket && other.asked.seq === message.seq)) return undefined;
+        const name = String(configuration.name || '');
+        if (ADAPTERS.isPackageManager(name)) return refuse();
+        if (children.length >= PROCESSES) {
+            if (!work.p.full) say(work, '', 'debugger_processes');
+            work.p.full = true;
+            return refuse();
+        }
+        return connect(work, { id, parent: session.id, configuration, name, asked: { socket: session.socket, seq: message.seq, command: message.command } });
+    }
+
+    // js-debug waits with the process until it knows whether somebody looks after it.
+    function adopt(work, child, success) {
+        if (!child || !child.asked) return;
+        const { socket, seq, command } = child.asked;
+        change(work, child.socket, { asked: null });
+        const parent = sessionOf(work, socket);
+        if (parent && parent.state !== 'cut') follow(work, socket, WIRE.say(parent.wire, { request_seq: seq, command, success }));
+    }
+
+    /* ---- The end ---- */
+
+    function leave(work, socket) {
+        const session = sessionOf(work, socket);
+        if (!session || ['leaving', 'cut'].includes(session.state)) return;
+        if (['connecting', 'hello'].includes(session.state)) return cut(work, socket);
+        raise(work, socket, 'run');
+        change(work, socket, { state: 'leaving', stops: [], stepping: '', going: null, until: work.now + LEAVE_WAIT });
+        request(work, socket, { owner: { does: 'bye' }, command: 'disconnect', arguments: { terminateDebuggee: true } });
+        work.changes.add('threads');
+        return session.parent ? undefined : ending(work);
+    }
+
+    function ending(work) {
+        work.p.sessions.filter(session => session.stops.length || session.stepping).forEach(({ socket }) => {
+            raise(work, socket, 'run');
+            change(work, socket, { stops: [], stepping: '', going: null });
+        });
+        Object.assign(work.p, { leftAt: work.now, pausing: false, press: null, retryAt: Infinity });
+        setState(work, 'ending');
+    }
+
+    // Closes a socket without another word.
+    function cut(work, socket) {
+        const session = sessionOf(work, socket);
+        if (!session || session.state === 'cut') return;
+        change(work, socket, { state: 'cut', stops: [], stepping: '', going: null, until: work.now + CLOSE_WAIT });
+        effect(work, 'close', { socket });
+        adopt(work, session, false);
+        follow(work, socket, WIRE.shut(sessionOf(work, socket).wire));
+        if (!session.parent) ending(work);
+    }
+
+    function closed(work, session, close) {
+        adopt(work, session, false);
+        follow(work, session.socket, WIRE.shut(sessionOf(work, session.socket).wire));
+        work.p.past = rememberMarks(work.p.past, sessionOf(work, session.socket));
+        work.p.sessions = work.p.sessions.filter(other => other.socket !== session.socket);
+        work.changes.add('threads').add('breakpoints');
+        if (session.parent) return;
+        // The program has ended with its first session. The others belong to nothing any more.
+        work.p.sessions.forEach(other => {
+            effect(work, 'close', { socket: other.socket });
+            follow(work, other.socket, WIRE.shut(other.wire));
+            work.p.past = rememberMarks(work.p.past, sessionOf(work, other.socket));
+        });
+        work.p.sessions = [];
+        conclude(work, close, session.state === 'cut');
+    }
+
+    const rememberMarks = (past, session) => {
+        if (!STOPS.hasProgram(session)) return past;
+        const { points } = session;
+        return { ...past, ...Object.fromEntries(Object.entries(points.marks).filter(([id, mark]) => !past[id] || past[id].state !== 'active' || mark.state === 'active')) };
+    };
+
+    // After these the user has nothing to look at first, so a restart goes on. After a lost connection nothing starts by itself.
+    const GOES_ON = ['', 'debugger_ended', 'debugger_launch_failed', 'debugger_start_failed', 'debugger_message_invalid', 'start_timeout', 'build_failed', 'debugger_ptrace_blocked'];
+
+    function conclude(work, close, byUs = false) {
+        const { p } = work;
+        const facts = { ran: p.ran, started: p.started, refusal: p.refusal, notices: p.notices, adapter: p.adapter, output: p.output, exitCode: p.exitCode };
+        const end = ENDS.endOf({ ...facts, close: byUs ? { code: 1000 } : close, wish: p.wish === 'restart' ? '' : p.wish });
+        Object.assign(p, { focus: STOPS.NOBODY, stop: null, viewed: '', looking: false, press: null, pausing: false });
+        if (p.wish === 'restart' && (byUs || GOES_ON.includes(end.code))) {
+            prepare(work, end);
+        } else if (end.code === 'debugger_session_open' && !p.retried && !p.wish) {
+            Object.assign(p, { retried: true, retryAt: work.now + RETRY_AFTER, notices: [] });
+            setState(work, 'connecting');
+        } else {
+            finish(work, end);
+        }
+    }
+
+    function finish(work, end) {
+        Object.assign(work.p, { end, exitCode: end.exitCode, endedAt: work.now, wish: '', note: '', retryAt: Infinity });
+        setState(work, end.kind === 'failed' ? 'failed' : end.kind === 'lost' ? 'lost' : 'ended');
+    }
+
+    // The page saves, asks and builds the launch anew. Until its answer nothing runs.
+    function prepare(work, before) {
+        const { p } = work;
+        Object.assign(p, { ...fresh(), turn: p.turn + 1, before, stopAt: null });
+        setState(work, 'preparing');
+        if (p.asksAgain) effect(work, 'respawn', { turn: p.turn });
+        else begin(work);
+    }
+
+    /* ---- What the user does ---- */
+
+    const USER = {
+        start(work) {
+            if (work.p.state !== 'preparing' || work.p.turn) return;
+            work.p.turn = 1;
+            if (work.p.launch) begin(work);
+            else effect(work, 'respawn', { turn: 1 });
+        },
+        respawned(work, { turn, plan }) {
+            const { p } = work;
+            if (p.state !== 'preparing' || p.turn !== turn) return;
+            if (!plan) {
+                finish(work, p.before || ENDS.endOf({ close: { code: 1000 }, wish: 'stop' }));
+                return;
+            }
+            ['launch', 'cwd', 'label', 'stopAt', 'wanted'].forEach(name => { if (plan[name] !== undefined) p[name] = plan[name]; });
+            begin(work);
+        },
+        stop(work) {
+            const { p } = work;
+            const root = rootOf(work);
+            if (isOver(p)) return;
+            if (p.state === 'preparing' || !root) { // Nothing has been started, or it is between two tries.
+                p.turn++;
+                finish(work, (p.state === 'preparing' && p.before) || ENDS.endOf({ close: { code: 1000 }, wish: 'stop' }));
+            } else if (p.state === 'ending') {
+                if (p.wish === 'restart') p.wish = 'stop';
+                if (work.now - p.leftAt >= HARD_AFTER) cut(work, root.socket);
+            } else {
+                p.wish = 'stop';
+                leave(work, root.socket);
+            }
+        },
+        restart(work) {
+            const { p } = work;
+            const root = rootOf(work);
+            if (p.state === 'preparing') return;
+            if (isOver(p) || !root) {
+                prepare(work, p.end);
+                return;
+            }
+            p.wish = 'restart';
+            if (p.state !== 'ending') leave(work, root.socket);
+        },
+        breakpoints(work, { wanted }) {
+            work.p.wanted = wanted;
+            if (work.p.state !== 'ending') tellBreakpoints(work);
+        },
+        resume: work => STOPS.resume(work, TOOLS),
+        pause: work => STOPS.pause(work, TOOLS),
+        step: (work, { kind }) => STOPS.step(work, TOOLS, kind),
+        select: (work, wanted) => STOPS.select(work, TOOLS, wanted)
+    };
+
+    // A view asks. at: the item it asks about, which may be from an earlier stop.
+    function ask(work, { ticket, session: id, command, arguments: asked, level, at, urgency, wait, more }) {
+        const session = work.p.sessions.find(other => other.id === id);
+        const refuse = why => effect(work, 'settle', { ticket, answer: { ok: false, why, text: '', code: '' } });
+        if (!session || session.state !== 'live') return refuse('over');
+        if (at && !ITEMS.isCurrent(at, session)) return refuse('old');
+        return request(work, session.socket, { owner: { ticket, more }, command, arguments: asked, level, urgency, wait });
+    }
+
+    /* ---- What the adapter answers ---- */
+
+    const ANSWERS = {
+        hello(work, socket, { outcome, body, message }) {
+            if (outcome === 'ok') {
+                change(work, socket, { capabilities: body || {} });
+                launch(work, socket);
+            } else if (outcome !== 'closed') {
+                if (!sessionOf(work, socket).parent) work.p.refusal = { text: ITEMS.refusalOf(message).text, code: outcome === 'silent' ? 'start_timeout' : 'debugger_start_failed' };
+                cut(work, socket);
+            }
+        },
+        launch(work, socket, { outcome, message }) {
+            const { parent } = sessionOf(work, socket);
+            if (outcome === 'ok' && !parent) work.p.started = true;
+            if (!['refused', 'large'].includes(outcome)) return;
+            if (!parent && !work.p.wish) work.p.refusal = outcome === 'large' ? { text: '', code: 'launch_too_large' } : ITEMS.refusalOf(message);
+            leave(work, socket);
+        },
+        points(work, socket, { owner, outcome, body, message }) {
+            if (outcome !== 'ok' && outcome !== 'refused') return;
+            const session = sessionOf(work, socket);
+            const points = POINTS.answered(session.points, owner.note, outcome === 'ok' ? body : null, ITEMS.refusalOf(message).text);
+            if (points === session.points) return;
+            change(work, socket, { points });
+            work.changes.add('breakpoints');
+        },
+        go: (work, socket, done) => STOPS.wentOn(work, TOOLS, socket, done),
+        pause: (work, socket, done) => STOPS.pauseAnswered(work, TOOLS, socket, done),
+        look: (work, socket, done) => STOPS.looked(work, TOOLS, socket, done)
+    };
+
+    function finished(work, socket, done) {
+        const { owner, command, arguments: asked, outcome, body, message } = done;
+        // Whoever sets a value or types an expression may have changed others with it.
+        const changes = outcome === 'ok' && (command === 'setVariable' || (command === 'evaluate' && asked.context === 'repl'));
+        if (changes) {
+            raise(work, socket, 'values');
+            work.changes.add('values');
+        }
+        if (owner.ticket !== undefined) {
+            const answer = outcome === 'ok' ? { ok: true, value: ITEMS.itemsOf(command, asked, body, sessionOf(work, socket), owner.more) }
+                : { ok: false, why: outcome, ...ITEMS.refusalOf(message) };
+            effect(work, 'settle', { ticket: owner.ticket, answer });
+        } else if (ANSWERS[owner.does]) {
+            ANSWERS[owner.does](work, socket, done);
+        }
+        if (outcome === 'ok' && command === 'threads') STOPS.useThreads(work, TOOLS, socket, body);
+        if (outcome === 'ok' && command === 'stackTrace') STOPS.useStack(work, TOOLS, socket, done);
+    }
+
+    /* ---- What the adapter says ---- */
+
+    const EVENTS = {
+        initialized(work, session) {
+            if (session.state === 'connecting' || session.state === 'hello') change(work, session.socket, { early: true });
+            else if (session.state === 'launching' || session.state === 'live') configure(work, session.socket);
+        },
+        stopped: (work, session, body) => STOPS.stopped(work, TOOLS, session, body),
+        continued: (work, session, body) => STOPS.continued(work, TOOLS, session, body),
+        thread: (work, session, body) => STOPS.thread(work, TOOLS, session, body),
+        invalidated: (work, session, body) => STOPS.invalidated(work, TOOLS, session, body),
+        breakpoint(work, session, body) {
+            const points = POINTS.changed(session.points, body);
+            if (points === session.points) return;
+            change(work, session.socket, { points });
+            work.changes.add('breakpoints');
+        },
+        capabilities(work, session, body) {
+            change(work, session.socket, { capabilities: { ...session.capabilities, ...body.capabilities } });
+            work.changes.add('state');
+        },
+        output(work, session, body) {
+            if (body.category === 'telemetry') return;
+            const item = { ...ITEMS.outputOf(body, session), own: false, name: session.name, when: work.now };
+            if (!session.parent) {
+                if (item.code) work.p.notices = [...work.p.notices, { code: item.code, data: item.data, text: item.text }].slice(-NOTICES);
+                if (!work.p.ran && ['stderr', 'important'].includes(item.category)) work.p.output = (work.p.output + item.text).slice(0, OUTPUT);
+                if (work.p.exitCode === null) work.p.exitCode = ADAPTERS.exitCodeOf(work.p.adapter, body);
+            }
+            effect(work, 'output', { item });
+        },
+        exited(work, session, body) {
+            if (!session.parent && Number.isInteger(body.exitCode)) work.p.exitCode = body.exitCode;
+        },
+        terminated(work, session) {
+            if (!session.parent) work.p.started = true;
+            leave(work, session.socket);
+        }
+    };
+
+    function received(work, session, message, id) {
+        if (session.state === 'cut' || !message || typeof message !== 'object') return;
+        adopt(work, session, true);
+        if (message.type === 'response') {
+            follow(work, session.socket, WIRE.take(session.wire, message, work.now));
+        } else if (message.type === 'event') {
+            if (Object.hasOwn(EVENTS, message.event)) EVENTS[message.event](work, sessionOf(work, session.socket), message.body || {});
+        } else if (message.type === 'request') {
+            if (message.command === 'startDebugging') startDebugging(work, session, message, id);
+            else follow(work, session.socket, WIRE.say(session.wire, { request_seq: message.seq, command: message.command, success: false, message: 'notSupported' }));
+        }
+    }
+
+    /* ---- Time ---- */
+
+    function tick(work) {
+        const { now } = work;
+        if (now >= work.p.retryAt) {
+            work.p.retryAt = Infinity;
+            begin(work);
+            work.p.retried = true;
+        }
+        for (const { socket } of work.p.sessions) {
+            const session = sessionOf(work, socket);
+            if (!session) continue;
+            if (now >= session.until) {
+                if (session.state === 'cut') closed(work, session, { code: 1006 });
+                else cut(work, socket);
+            }
+            if (sessionOf(work, socket)) follow(work, socket, WIRE.tick(sessionOf(work, socket).wire, now));
+        }
+        if (now >= noteAt(work.p)) work.p.note = infoOf(work).children ? 'no-process' : 'slow';
+    }
+
+    // Until now nothing has happened that a user could see.
+    function noteAt({ state, since, startedAt, note, adapter }) {
+        const info = ADAPTERS.adapterInfo(adapter);
+        if (note || !info) return Infinity;
+        if (info.children) return state === 'starting' ? since + NO_PROCESS_AFTER : Infinity;
+        return info.slowAfter && (state === 'starting' || state === 'connecting') ? startedAt + info.slowAfter : Infinity;
+    }
+
+    function dueAt(program) {
+        return program.sessions.reduce((first, session) => Math.min(first, session.until, WIRE.due(session.wire)), Math.min(program.retryAt, noteAt(program)));
+    }
+
+    /* ---- Everything together ---- */
+
+    const TOOLS = { change, request, raise, say, sessionOf, tellBreakpoints };
+
+    function reduce(before, event) {
+        const work = { p: { ...before }, effects: [], now: event.now, changes: new Set() };
+        const { p } = work;
+        if (event.type === 'tick') {
+            tick(work);
+        } else if (event.type === 'ask') {
+            ask(work, event);
+        } else if (Object.hasOwn(USER, event.type)) {
+            USER[event.type](work, event);
+        } else {
+            const session = sessionOf(work, event.socket);
+            if (session && event.type === 'opened') opened(work, session);
+            if (session && event.type === 'message') received(work, session, event.message, event.fresh);
+            if (session && event.type === 'closed') closed(work, session, event);
+        }
+        STOPS.settle(work, TOOLS);
+        if (['building', 'starting', 'running', 'paused'].includes(p.state)) {
+            setState(work, p.sessions.some(session => session.stops.length) ? 'paused' : p.ran ? 'running' : p.state);
+            if (p.ran) p.note = '';
+        }
+        tell(work, before);
+        return { program: p, effects: work.effects };
+    }
+
+    // What is different for a view, in the order it has to hear it.
+    function tell({ p, effects, changes }, before) {
+        const orderOf = ({ stop }) => (stop ? `${stop.session} ${stop.order}` : '');
+        if (p.state !== before.state || p.pausing !== before.pausing || p.note !== before.note) changes.add('state');
+        if (orderOf(p) !== orderOf(before) && (p.stop || ['running', 'paused'].includes(p.state))) changes.add(p.stop ? 'stop' : 'resume');
+        if (p.focus !== before.focus) changes.add('focus');
+        if (isOver(p) && !isOver(before)) changes.add('end');
+        ['state', 'stop', 'resume', 'focus', 'threads', 'breakpoints', 'values', 'end'].filter(name => changes.has(name)).forEach(name => effects.push({ type: 'tell', change: name }));
+    }
+
+    /* ---- For the page ---- */
+
+    function viewOf(program) {
+        const { focus, sessions, state } = program;
+        const session = sessions.find(other => other.id === focus.session) || null;
+        const live = ['building', 'starting', 'running', 'paused'].includes(state);
+        const halted = live && !!session && STOPS.isHalted(session, focus.thread);
+        // Before the first session the language itself says what is possible.
+        const able = ADAPTERS.canDo(program.adapter, (session || sessions.find(other => other.capabilities) || {}).capabilities || null);
+        return {
+            state, stop: program.stop, focus, note: program.note, pausing: program.pausing, exitCode: program.exitCode, end: program.end, startedAt: program.startedAt,
+            endedAt: program.endedAt, since: program.since, stops: program.stops, stepping: session ? session.stepping : '',
+            sessions: sessions.map(({ id, parent, name, state: where, stops, threads }) => ({ id, parent, name, state: where, stops, threads: Object.values(threads) })),
+            can: {
+                resume: live && sessions.some(other => other.stops.length), pause: live && sessions.some(other => STOPS.canPause(program, other)),
+                step: live && focus.thread !== undefined && (halted || !!(session && session.stepping)), stop: !isOver(program), restart: state !== 'preparing',
+                evaluate: halted && !!focus.frame, setVariable: halted && able.setVariable, completions: halted && able.completions, jump: halted && able.jump,
+                exceptionInfo: halted && able.exceptionInfo, conditions: able.conditions, counts: able.counts, logs: able.logs, functions: able.functions
+            }
+        };
+    }
+
+    const RANK = ['active', 'inactive', 'not-loaded', 'waiting', 'unable'];
+
+    // Several processes can have it. One of them that stops there is enough.
+    function markOf({ sessions, past }, id) {
+        const own = sessions.filter(STOPS.hasProgram).map(session => POINTS.markOf(session.points, id)).filter(Boolean);
+        if (!own.length) return past[id] || null;
+        return own.reduce((best, mark) => (RANK.indexOf(mark.state) < RANK.indexOf(best.state) ? mark : best));
+    }
+
+    return { newProgram, reduce, dueAt, viewOf, markOf, isOver, PROCESSES };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/debug-store-model.js */
+/* What the browser remembers for the debugger, by workspace: breakpoints, watch expressions and choices. Never in the project:
+   there they would show up in Git, and a cloned one could bring conditions, which are code.
+     STORE_KEY                           the key in localStorage
+     emptyStore() -> data                { files, functions, exceptions, watch, muted, libraries, last }
+       files        { path: [breakpoint] }, breakpoint = { id, line, text, enabled, condition, hit, log, once }. path is one of
+                    the workspace or the absolute path of a library
+       functions    [{ id, name, enabled, condition, hit }]
+       exceptions   { adapter: [filter] }. An adapter that is not there has what is on by default
+       watch        [{ id, text }]
+       muted        all breakpoints are off, without losing them
+       libraries    steps and callers also show code that is not of the project
+       last         the key of the launch entry that was debugged last, or ''
+     readStore(text, id) -> data         text is what localStorage has. Whatever does not belong there is left out
+     checkStore(data) -> { store, problem }     in the form above
+       problem      '', or why it cannot be kept: 'breakpoints' or 'watch' too many, 'text' too long
+     writeStore(text, id, data, now) -> text    empty data takes the workspace out
+     joinStore(base, mine, theirs) -> data      two have changed base. What only one of them has touched counts
+   At most 24 workspaces; the one changed longest ago goes first. Pure functions without DOM access. */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioDebugStoreModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const STORE_KEY = 'aurago.codeStudio.debug.v1';
+    const WORKSPACES = 24;
+    const BREAKPOINTS = 500;
+    const WATCH = 50;
+    const TEXT = 2048;       // characters
+    const LINE_TEXT = 120;   // of the line a breakpoint is on, to find it again
+    const PATH = 4096;
+    const ADAPTERS = ['go', 'python', 'node'];
+
+    const isObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
+    const text = value => (typeof value === 'string' ? value : '');
+    const list = value => (Array.isArray(value) ? value : []);
+    const isPath = path => path.startsWith('/') && path.length <= PATH;
+
+    function emptyStore() { return { files: {}, functions: [], exceptions: {}, watch: [], muted: false, libraries: false, last: '' }; }
+
+    function cleanBreakpoint(item) {
+        if (!isObject(item) || !Number.isInteger(item.line) || item.line < 1 || !text(item.id)) return null;
+        return {
+            id: item.id, line: item.line, text: text(item.text).slice(0, LINE_TEXT), enabled: item.enabled !== false, condition: text(item.condition), hit: text(item.hit),
+            log: text(item.log), once: item.once === true
+        };
+    }
+
+    function cleanFunction(item) {
+        if (!isObject(item) || !text(item.id) || !text(item.name)) return null;
+        return { id: item.id, name: item.name, enabled: item.enabled !== false, condition: text(item.condition), hit: text(item.hit) };
+    }
+
+    const isShort = item => Object.values(item).every(value => typeof value !== 'string' || value.length <= TEXT);
+
+    // Puts data into the form above. Two of the same id or on the same line would be one for the debugger: the first one counts.
+    function clean(data) {
+        const from = isObject(data) ? data : {};
+        const ids = new Set();
+        const once = item => !!item && !ids.has(item.id) && !!ids.add(item.id);
+        const store = emptyStore();
+        Object.entries(isObject(from.files) ? from.files : {}).forEach(([path, items]) => {
+            const lines = new Set();
+            const alone = item => !lines.has(item.line) && !!lines.add(item.line);
+            const own = isPath(path) ? list(items).map(cleanBreakpoint).filter(once).filter(alone).sort((a, b) => a.line - b.line) : [];
+            if (own.length) store.files[path] = own;
+        });
+        store.functions = list(from.functions).map(cleanFunction).filter(once);
+        store.watch = list(from.watch).filter(item => isObject(item) && text(item.id) && text(item.text)).map(({ id, text: words }) => ({ id, text: words })).filter(once);
+        ADAPTERS.filter(adapter => isObject(from.exceptions) && Array.isArray(from.exceptions[adapter])).forEach(adapter => {
+            store.exceptions[adapter] = from.exceptions[adapter].filter(filter => text(filter));
+        });
+        store.muted = from.muted === true;
+        store.libraries = from.libraries === true;
+        store.last = text(from.last);
+        return store;
+    }
+
+    const everything = store => [...Object.values(store.files).flat(), ...store.functions];
+
+    function problemOf(store) {
+        if (everything(store).length > BREAKPOINTS) return 'breakpoints';
+        if (store.watch.length > WATCH) return 'watch';
+        const texts = [...everything(store), ...store.watch, { last: store.last }, ...Object.values(store.exceptions).flat().map(filter => ({ filter }))];
+        return texts.every(isShort) ? '' : 'text';
+    }
+
+    function readAll(raw) {
+        try {
+            const all = JSON.parse(raw);
+            if (isObject(all) && isObject(all.workspaces)) return new Map(Object.entries(all.workspaces).filter(([, data]) => isObject(data)));
+        } catch (_) { /* damaged, or nothing there */ }
+        return new Map();
+    }
+
+    // Somebody else may have written there. What is too much for this page is not a reason to lose the rest.
+    function readStore(raw, id) { return fit(clean(readAll(raw).get(id))); }
+
+    function fit(store) {
+        if (!problemOf(store)) return store;
+        let left = BREAKPOINTS;
+        const some = items => { const kept = items.filter(isShort).slice(0, left); left -= kept.length; return kept; };
+        store.files = Object.fromEntries(Object.entries(store.files).map(([path, items]) => [path, some(items)]).filter(([, items]) => items.length));
+        store.functions = some(store.functions);
+        store.watch = store.watch.filter(isShort).slice(0, WATCH);
+        store.last = store.last.length > TEXT ? '' : store.last;
+        Object.entries(store.exceptions).forEach(([adapter, filters]) => { store.exceptions[adapter] = filters.filter(filter => filter.length <= TEXT); });
+        return store;
+    }
+
+    const write = all => JSON.stringify({ workspaces: Object.fromEntries(all) });
+
+    function checkStore(data) {
+        const store = clean(data);
+        return { store, problem: problemOf(store) };
+    }
+
+    function writeStore(raw, id, data, now) {
+        const all = readAll(raw);
+        if (same(data, emptyStore())) all.delete(id);
+        else all.set(id, { ...data, at: now });
+        const oldest = [...all].filter(([other]) => other !== id).sort((a, b) => (Number(a[1].at) || 0) - (Number(b[1].at) || 0));
+        oldest.slice(0, Math.max(0, all.size - WORKSPACES)).forEach(([other]) => all.delete(other));
+        return write(all);
+    }
+
+    /* ---- Two pages at the same time ---- */
+
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    // What both have changed counts as mine: that is what the user sees here.
+    const choose = (before, mine, theirs) => (same(mine, before) ? theirs : mine);
+
+    function joinItems(before = [], mine = [], theirs = []) {
+        const [was, own, other] = [before, mine, theirs].map(items => new Map(items.map(item => [item.id, item])));
+        // The order here counts when there it is as before, or when something has been moved here.
+        const old = items => [...items.keys()].filter(id => own.has(id) && was.has(id));
+        const here = same([...other.keys()], [...was.keys()]) || !same(old(own), old(was));
+        const order = here ? [...own.keys(), ...other.keys()] : [...other.keys(), ...own.keys()];
+        return [...new Set(order)].map(id => choose(was.get(id), own.get(id), other.get(id))).filter(Boolean);
+    }
+
+    function joinByKey(before, mine, theirs, join) {
+        const keys = [...new Set([...Object.keys(theirs), ...Object.keys(mine)])];
+        return Object.fromEntries(keys.map(key => [key, join(before[key], mine[key], theirs[key])]).filter(([, value]) => value !== undefined));
+    }
+
+    function joinStore(base, mine, theirs) {
+        const joined = { files: joinByKey(base.files, mine.files, theirs.files, joinItems), exceptions: joinByKey(base.exceptions, mine.exceptions, theirs.exceptions, choose) };
+        ['functions', 'watch'].forEach(name => { joined[name] = joinItems(base[name], mine[name], theirs[name]); });
+        ['muted', 'libraries', 'last'].forEach(name => { joined[name] = choose(base[name], mine[name], theirs[name]); });
+        return fit(clean(joined));
+    }
+
+    return { STORE_KEY, WORKSPACES, BREAKPOINTS, WATCH, TEXT, emptyStore, readStore, checkStore, writeStore, joinStore };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/debug-shell-line.js */
+/* Reads a shell line as far as the debugger needs its parts. Package D1. Pure functions without DOM access. */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioDebugShellLine = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    return {};
+});
+
+;
+/* ui/js/desktop/apps/code-studio/debug-launch.js */
+/* What the debugger is told to start. Package D1. So far a single file in the form that the recordings have proven.
+     adapterOfFile(path, language) -> { adapter } or { reason }       without its text, so it can be asked after every key
+     launchOfFile({ path, language, text, folder }) -> { adapter, cwd, launch } or { reason }
+       path, folder   of the file and of its project, both from /workspace on. reason: a label { key, text }
+   Pure functions without DOM access. */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioDebugLaunch = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const label = (name, text) => ({ key: 'codeStudio.' + name, text });
+    const NODE = { console: 'internalConsole', outputCapture: 'std', sourceMaps: true, skipFiles: ['<node_internals>/**', '**/node_modules/**'] };
+
+    const ADAPTERS = { go: 'go', python: 'python', javascript: 'node', typescript: 'node' };
+    const noProgram = () => ({ reason: label('debugNoGoProgram', 'This Go file does not belong to a program of its own (package main).') });
+
+    function adapterOfFile(path, language) {
+        if (!Object.hasOwn(ADAPTERS, language)) return { reason: label('debugNoDebugger', 'There is no debugger for this file') };
+        return path.endsWith('_test.go') ? noProgram() : { adapter: ADAPTERS[language] };
+    }
+
+    function launchOfFile({ path, language, text, folder }) {
+        const { adapter, reason } = adapterOfFile(path, language);
+        if (reason) return { reason };
+        const common = { request: 'launch', name: path.split('/').pop(), cwd: folder, args: [] };
+        const start = launch => ({ adapter, cwd: folder, launch: { ...common, ...launch } });
+        if (adapter === 'python') return start({ program: path, console: 'internalConsole', redirectOutput: true, subProcess: false });
+        if (adapter === 'node') return start({ ...NODE, program: path, __workspaceFolder: folder, ...(language === 'typescript' ? { runtimeExecutable: 'tsx' } : {}) });
+        if (!/^package main\b/m.test(text)) return noProgram();
+        return start({ mode: 'debug', program: path.slice(0, path.lastIndexOf('/')), outputMode: 'remote', hideSystemGoroutines: true });
+    }
+
+    return { adapterOfFile, launchOfFile };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/debug-launch-tests.js */
+/* What the debugger is told to start for a test. Package D1. Pure functions without DOM access. */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioDebugLaunchTests = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    return {};
+});
+
+;
+/* ui/js/desktop/apps/code-studio/breakpoint-model.js */
+/* How breakpoints move with the text and are found again. Package D2. Pure functions without DOM access. */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioBreakpointModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    return {};
+});
+
+;
+/* ui/js/desktop/apps/code-studio/debug-variables-model.js */
+/* The tree of values: what is open, what has changed, what is covered. Package D3. Pure functions without DOM access. */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioDebugVariablesModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    return {};
+});
+
+;
+/* ui/js/desktop/apps/code-studio/debug-stack-model.js */
+/* Threads and callers as rows. Package D3. Pure functions without DOM access. */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioDebugStackModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    return {};
+});
+
+;
+/* ui/js/desktop/apps/code-studio/debug-inline-model.js */
+/* Which value stands behind which line. Package D4. Pure functions without DOM access. */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioDebugInlineModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    return {};
+});
+
+;
+/* ui/js/desktop/apps/code-studio/debug-ansi.js */
+/* Colours of the terminal in the output of a program. Package D5. Pure functions without DOM access. */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioDebugAnsi = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    return {};
+});
+
+;
+/* ui/js/desktop/apps/code-studio/debug-console-model.js */
+/* The lines of the debug console and what is left out when there are too many. Package D5. Pure functions without DOM access. */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioDebugConsoleModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    return {};
+});
+
+;
+/* ui/js/desktop/apps/code-studio/dap-session.js */
+    // One WebSocket to a debugger. What the messages mean is not known here, see dap-state.js.
+    //   openDapSocket({ adapter, session, parent, cwd }, { onOpen, onMessage, onClose }) -> { send(text), close() }
+    //     onMessage(message)               parsed. What is no JSON is left out: the bridge never sends that
+    //     onClose({ code, reason, cause }) once, also when it never opened. Then the browser says nothing but 1006, and cause is
+    //                                      what the server says to the same request without a WebSocket
+    //     After close() nothing more is reported but onClose, when the socket has really closed: until then the server has
+    //     the session, and a restart with the same ID would be refused.
+
+    const DAP_PATH = '/api/code-studio/dap';
+    const DAP_ASK_MS = 5000;
+
+    function dapAddress({ adapter, session, parent, cwd }) {
+        const query = new URLSearchParams({ adapter, session, cwd });
+        if (parent) query.set('parent', parent);
+        return `${DAP_PATH}?${query}`;
+    }
+
+    // Starts nothing: without a WebSocket the server only checks whether it would. Not api(), which would start the container
+    // of the workspace when that is the reason.
+    async function dapRefusal(address, workspaceId) {
+        const cancel = new AbortController();
+        const timer = setTimeout(() => cancel.abort(), DAP_ASK_MS);
+        try {
+            await sendRequest(address, { signal: cancel.signal }, workspaceId);
+            return 'socket_blocked';
+        } catch (err) {
+            const { status = 0, code = '' } = err;
+            if (status === 401) return 'unauthorized';
+            if (!status || status === 502 && !code) return 'offline';
+            // It would have been willing. Something between here and there takes no WebSockets.
+            if (status === 400 && code === 'invalid_request') return 'socket_blocked';
+            return code || (status === 403 ? 'access_ended' : 'debugger_start_failed');
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
+    function openDapSocket(place, { onOpen, onMessage, onClose }) {
+        const instance = state;
+        const { workspaceId } = instance;
+        const address = dapAddress(place);
+        let ws = null, opened = false, left = false, over = false;
+        const end = (code, reason = '', cause = '') => {
+            if (over) return;
+            over = true;
+            onClose({ code, reason, cause });
+        };
+        const later = cause => { Promise.resolve().then(() => end(1006, '', cause)); };
+        const handle = {
+            send(text) { if (ws && ws.readyState === WebSocket.OPEN) ws.send(text); },
+            close() {
+                left = true;
+                if (ws) ws.close();
+                else later('');
+            }
+        };
+        if (!canWrite(instance)) {
+            later('desktop_readonly');
+            return handle;
+        }
+        try {
+            ws = new WebSocket(workspaceSocketURL(address, instance));
+        } catch (err) { // The container does not run.
+            later(err && err.code || 'offline');
+            return handle;
+        }
+        ws.onopen = () => {
+            opened = true;
+            if (!left) onOpen();
+        };
+        ws.onmessage = event => {
+            if (left) return;
+            let message = null;
+            try { message = JSON.parse(event.data); } catch (_) { return; }
+            onMessage(message);
+        };
+        ws.onclose = event => {
+            if (opened || left || place.parent) end(event.code, event.reason);
+            else dapRefusal(address, workspaceId).then(cause => end(event.code, event.reason, cause));
+        };
+        return handle;
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/debug-store.js */
+    // Breakpoints, watch expressions and choices of the debugger, for the workspace of this window. debug-store-model.js has the
+    // form and the limits. The page has them in memory: reading costs nothing, and every change is written right behind it.
+    //   debugStore()             the data, and three more. Nobody can change it, and it is the same object as long as nothing in it
+    //                            is different.
+    //                            known   false until the browser has been read once
+    //                            kept    false when the browser keeps nothing, because it is full or there is no key to lock it
+    //                                    with (sealing.js): then it holds until the page is closed
+    //                            open    this tab of the browser was debugging when its page was left. The program has ended
+    //                                    with it; `last` says which one it was
+    //   changeDebugStore(fn)     fn(store) changes a copy or returns another one. Returns '' when it is kept, 'storage' when it
+    //                            only holds for this page, and 'breakpoints', 'watch' or 'text' when there is too much of it and
+    //                            nothing was changed
+    //   debugStoreIsRead()       a promise, for whoever has to know the breakpoints. startDebugProgram() waits by itself
+    //   forgetDebugStore(id)     goes with the workspace
+    //   rememberDebugOpen(open, id)  only for debug-program.js
+    // All windows and tabs with this workspace hear of a change as 'debug-state' { program: null, change: 'store' }, also when the
+    // first reading is through. Whoever changes something before that keeps it.
+
+    const DEBUG_STORE = window.CodeStudioDebugStoreModel;
+    const DEBUG_OPEN_KEY = 'aurago.codeStudio.debug.open.v1';
+
+    // How it lies in the browser: locked, because conditions and expressions are text of the user and of the project.
+    //   ready()      waits for the key, and always ends. Why nothing is kept, or ''; then what is there stays untouched
+    //   again(fn)    fn() when the key comes after all
+    //   open(raw)    the text in what is stored; '' when nobody can open it, and then the next change takes its place
+    //   lock(text)   what is stored of the text, at once. '' while that is not possible yet: keepDebugStores() is called when
+    //                it is. null when it never will be
+    const DEBUG_ABOUT = ['debug'];
+    const debugLock = {
+        ready: async () => { await sealAsked(); return sealTrouble(); },
+        again: fn => onSealKey(fn),
+        open: async raw => await unsealNote(DEBUG_ABOUT, raw) || '',
+        lock(text) {
+            const room = 3 * text.length + 64;
+            const note = sealNow(DEBUG_ABOUT, text);
+            if (!note && room > PAD_MOST) return null;
+            if (!note) keepPad(room).then(keepDebugStores);
+            return note;
+        }
+    };
+
+    // raw: what lies in the browser, as this page has last read or written it. text: what is in it.
+    const debugShelf = { raw: '', text: '', trouble: '', full: false, known: false, first: null };
+    const debugShelves = new Map(); // workspace -> { data, base, shown }. base: what the browser has of it
+    let debugWasOpen = null;
+
+    function debugRaw() {
+        try { return localStorage.getItem(DEBUG_STORE.STORE_KEY) || ''; } catch (_) { return ''; }
+    }
+
+    function frozenStore(value) {
+        if (value && typeof value === 'object') Object.values(Object.freeze(value)).forEach(frozenStore);
+        return value;
+    }
+
+    const sameStore = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+    function debugShelfOf(id) {
+        if (!debugShelves.has(id)) {
+            const base = frozenStore(DEBUG_STORE.readStore(debugShelf.text, id));
+            debugShelves.set(id, { data: base, base, shown: null });
+        }
+        return debugShelves.get(id);
+    }
+
+    function debugStoreIsRead() {
+        debugShelf.first = debugShelf.first || readDebugStores().then(() => { if (debugShelf.trouble) debugLock.again(readDebugStores); });
+        return debugShelf.first;
+    }
+
+    // At the first question, when the key has come late, and when another tab has written.
+    async function readDebugStores() {
+        const trouble = await debugLock.ready();
+        let raw, text;
+        do {
+            raw = debugRaw();
+            text = raw && !trouble ? await debugLock.open(raw) : '';
+        } while (raw !== debugRaw());
+        const news = !debugShelf.known || trouble !== debugShelf.trouble;
+        Object.assign(debugShelf, { raw, text, trouble, known: true });
+        const changed = [...debugShelves].filter(([id, shelf]) => {
+            const before = shelf.data;
+            const theirs = frozenStore(DEBUG_STORE.readStore(text, id));
+            const joined = DEBUG_STORE.joinStore(shelf.base, before, theirs);
+            Object.assign(shelf, { data: sameStore(joined, theirs) ? theirs : frozenStore(joined), base: theirs, shown: null });
+            return !sameStore(before, shelf.data);
+        }).map(([id]) => id);
+        keepDebugStores();
+        tellDebugStore(id => news || changed.includes(id));
+    }
+
+    // Returns '' or 'storage'. Before the first reading nothing is written: what is there would be lost.
+    function keepDebugStores() {
+        const waiting = [...debugShelves].filter(([, shelf]) => shelf.data !== shelf.base);
+        if (!debugShelf.known || !waiting.length) return '';
+        if (!debugShelf.trouble && debugRaw() !== debugShelf.raw) { // Another tab was faster, and its message is still on its way.
+            readDebugStores();
+            return '';
+        }
+        const full = !!debugShelf.trouble || !writeDebugStores(waiting);
+        if (full !== debugShelf.full) debugShelves.forEach(shelf => { shelf.shown = null; });
+        debugShelf.full = full;
+        return full ? 'storage' : '';
+    }
+
+    // false when there is no room or no storage. The next change tries again.
+    function writeDebugStores(waiting) {
+        const text = waiting.reduce((all, [id, shelf]) => DEBUG_STORE.writeStore(all, id, shelf.data, Date.now()), debugShelf.text);
+        const raw = debugLock.lock(text);
+        if (!raw) return raw === '';
+        try { localStorage.setItem(DEBUG_STORE.STORE_KEY, raw); } catch (_) { return false; }
+        Object.assign(debugShelf, { raw, text });
+        waiting.forEach(([, shelf]) => { shelf.base = shelf.data; });
+        return true;
+    }
+
+    function putDebugStore(id, store) {
+        Object.assign(debugShelfOf(id), { data: frozenStore(store), shown: null });
+        const problem = keepDebugStores();
+        tellDebugStore(other => other === id);
+        return problem;
+    }
+
+    function tellDebugStore(concerns) {
+        Array.from(instances.values()).filter(instance => concerns(instance.workspaceId))
+            .forEach(instance => runWithInstance(instance, () => emit('debug-state', { program: null, change: 'store' })));
+    }
+
+    /* ---- For everybody ---- */
+
+    function debugStore() {
+        debugStoreIsRead();
+        const { workspaceId } = state;
+        const shelf = debugShelfOf(workspaceId);
+        shelf.shown = shelf.shown || Object.freeze({ ...shelf.data, known: debugShelf.known, kept: !debugShelf.full && !debugShelf.trouble, open: debugOpenPlaces().includes(workspaceId) });
+        return shelf.shown;
+    }
+
+    function changeDebugStore(fn) {
+        debugStoreIsRead();
+        const { workspaceId } = state;
+        const { data } = debugShelfOf(workspaceId);
+        const copy = JSON.parse(JSON.stringify(data));
+        const { store, problem } = DEBUG_STORE.checkStore(fn(copy) || copy);
+        if (problem || sameStore(store, data)) return problem;
+        return putDebugStore(workspaceId, store);
+    }
+
+    function forgetDebugStore(id) {
+        rememberDebugOpen(false, id);
+        debugStoreIsRead().then(() => putDebugStore(id, DEBUG_STORE.emptyStore()));
+    }
+
+    /* ---- What was open. Numbers of workspaces and no names, so there is nothing to lock ---- */
+
+    function debugOpenPlaces() {
+        if (debugWasOpen) return debugWasOpen;
+        try { debugWasOpen = JSON.parse(pageStorage().getItem(DEBUG_OPEN_KEY)); } catch (_) { /* no storage, or damaged */ }
+        debugWasOpen = Array.isArray(debugWasOpen) ? debugWasOpen : [];
+        return debugWasOpen;
+    }
+
+    // In this tab only: another one may be debugging something else, and that has not ended with this page.
+    function rememberDebugOpen(open, id = state.workspaceId) {
+        const before = debugOpenPlaces();
+        if (before.includes(id) === open) return;
+        debugWasOpen = open ? [...before, id] : before.filter(other => other !== id);
+        debugShelfOf(id).shown = null;
+        try { pageStorage().setItem(DEBUG_OPEN_KEY, JSON.stringify(debugWasOpen)); } catch (_) { /* Then nobody says it after a reload. */ }
+    }
+
+    window.addEventListener('storage', event => {
+        if (debugShelf.first && (event.key === DEBUG_STORE.STORE_KEY || event.key === null)) debugShelf.first.then(readDebugStores);
+    });
+
+;
+/* ui/js/desktop/apps/code-studio/debug-program.js */
+    // The programs that are being debugged in this window. dap-state.js decides everything; here its events come in and its
+    // effects go out, and nothing of it is drawn. When nothing is debugged there is no socket, no timer and no request.
+    //
+    //   debugPrograms() -> [program]     the newest last. One that has ended stays until the next one starts
+    //   debugProgram() -> program|null   the one the controls belong to
+    //   chooseDebugProgram(id) -> bool
+    //   startDebugProgram({ adapter, cwd, launch, label, entryKey, respawn, stopAt }) -> program     only for debug-start.js
+    //     respawn({ id })    saves, asks and builds the launch anew: { launch, cwd, label, stopAt }, or null when nothing shall
+    //                        start; also as a promise. For every restart, and for the first start when launch is not given
+    //     stopAt             { path, line } or { name } of a function: stops there once
+    //     It is 'preparing' until the breakpoints are known: nothing runs past one because the browser was slow to read them.
+    //   debugEndText(end), debugNoticeText(code), debugActionText(id)     the words for debug-ends.js, '' when there are none
+    //
+    //   program   { id, label, adapter, cwd, entryKey, state, note, pausing, stepping, stopped, stops, sessions, focus, can, startedAt, endedAt, exitCode, end }
+    //     state, focus, can …   see viewOf() in dap-state.js. note: 'slow', 'no-process' or ''. stops: how often it has stopped
+    //     stopped               null while it runs, else { reason, description, text, hits: [id of a breakpoint], thread, session, frame },
+    //                           frame is null until it is known
+    //     stepping              'over', 'into' or 'out' while a step is on its way, else ''. Most steps take a few milliseconds:
+    //                           at 'resume' a view leaves its line and its values where they are when this is not '', dims them
+    //                           after 200 ms, and at 'stop' puts the new ones in their place. Only at 'resume' without a step,
+    //                           and at 'end', does it take them away. What it shows meanwhile is of the last stop: a question
+    //                           about it answers 'old'
+    //     resume() pause() step('over'|'into'|'out') restart() stop() select({ session, thread, frame })     do nothing where
+    //                           `can` says no. The second stop() after two seconds does not wait for the debugger any more
+    //     Questions. Each resolves to { ok: true, value } or { ok: false, why, text, code } and never rejects. why: 'old' the
+    //     program has gone on, 'silent', 'over', 'closed', 'refused' with the text of the adapter, 'large' over 1 MiB
+    //     threads(session) stack(thread, { start, count, session }) scopes(frame) exception(thread, session)
+    //     variables(item, { filter, start, count })     item: a scope, a value or an output with ref > 0
+    //     evaluate(text, { context, frame })     context: 'repl' what the user has typed; 'watch', 'hover', 'clipboard'
+    //     completions(text, column, frame) setVariable(item, text) jump(path, line)
+    //     source(frame)         { content, path }: a file outside of the workspace, or text that only the adapter has
+    //     breakpoint(id)        { state, line, message } or null, see dap-breakpoints.js; also after the end
+    //     onOutput(fn) -> off   fn(item) for every output, see outputOf() in dap-items.js. Not on the bus: there are too many
+    //
+    //   emit('debug-state', { program, change })     state, stop, resume, focus, threads, breakpoints, values, end
+
+    const DAP = window.CodeStudioDAPState;
+    const DAP_ADAPTERS = window.CodeStudioDAPAdapters;
+    const DEBUG_ENDS = window.CodeStudioDebugEnds;
+    const DEBUG_COLLECT_MS = 50;
+    const DEBUG_LOOK_MS = 10000;
+    const DEBUG_TYPED_MS = 30000;
+    // Of these there can be hundreds in a second.
+    const DEBUG_OFTEN = ['threads', 'breakpoints'];
+    const debugDesks = new WeakMap(); // instance -> { entries, chosen, events, busy, timer, resend }
+
+    function debugDesk() {
+        const instance = state;
+        let desk = debugDesks.get(instance);
+        if (!desk) {
+            desk = { instance, entries: [], chosen: '', events: [], busy: false, timer: 0, resend: Infinity };
+            debugDesks.set(instance, desk);
+            registerDisposer(() => leaveDebugPrograms(desk, desk.entries));
+            on('workspace', () => leaveDebugPrograms(desk, desk.entries.filter(entry => entry.workspaceId !== instance.workspaceId)));
+            on('debug-state', ({ change }) => {
+                if (change !== 'store' || !desk.entries.some(entry => !DAP.isOver(entry.machine))) return;
+                desk.resend = Math.min(desk.resend, debugNow() + DEBUG_COLLECT_MS);
+                wakeDebug(desk);
+            });
+        }
+        return desk;
+    }
+
+    // Does not jump when the clock of the computer is set.
+    function debugNow() { return Math.round(performance.timeOrigin + performance.now()); }
+
+    function newDebugId() { return Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join(''); }
+
+    /* ---- The programs of a window ---- */
+
+    function debugPrograms() { return debugDesk().entries.map(entry => entry.program); }
+
+    function debugEntryNow(desk) { return desk.entries.find(entry => entry.program.id === desk.chosen) || desk.entries.at(-1) || null; }
+
+    function debugProgram() {
+        const entry = debugEntryNow(debugDesk());
+        return entry ? entry.program : null;
+    }
+
+    function chooseDebugProgram(id) {
+        const desk = debugDesk();
+        const entry = desk.entries.find(other => other.program.id === id);
+        if (!entry) return false;
+        if (debugEntryNow(desk) !== entry) {
+            desk.chosen = id;
+            emit('debug-state', { program: entry.program, change: 'focus' });
+        }
+        return true;
+    }
+
+    function startDebugProgram(options) {
+        const { adapter, cwd, launch = null, label = '', entryKey = '', respawn = null, stopAt = null } = options;
+        const desk = debugDesk();
+        const id = newDebugId();
+        const entry = {
+            machine: DAP.newProgram({ id, adapter, cwd, launch, label, entryKey, stopAt, wanted: adapterBreakpoints(adapter), asksAgain: !!respawn }),
+            view: null, respawn, workspaceId: state.workspaceId, sockets: new Map(), questions: new Map(), tickets: 0, listeners: new Set(), often: new Set(), oftenAt: Infinity, program: null
+        };
+        entry.program = debugProgramOf(desk, entry);
+        desk.entries = [...desk.entries.filter(other => !DAP.isOver(other.machine)), entry];
+        desk.chosen = id;
+        rememberDebugOpen(true);
+        if (debugStore().known) tellDebugEntry(desk, entry, { type: 'start' });
+        else debugStoreIsRead().then(() => beginLateDebug(desk, entry));
+        return entry.program;
+    }
+
+    // Whoever has ended it in the meantime has ended it: the machine starts nothing any more.
+    function beginLateDebug(desk, entry) {
+        if (!desk.entries.includes(entry)) return;
+        tellDebugEntry(desk, entry, { type: 'breakpoints', wanted: runWithInstance(desk.instance, () => adapterBreakpoints(entry.machine.adapter)) });
+        tellDebugEntry(desk, entry, { type: 'start' });
+    }
+
+    // The window closes or shows another workspace. The server ends what nobody is connected to any more.
+    function leaveDebugPrograms(desk, entries) {
+        if (!entries.length) return;
+        desk.entries = desk.entries.filter(entry => !entries.includes(entry));
+        entries.forEach(entry => {
+            rememberDebugOpen(false, entry.workspaceId);
+            entry.sockets.forEach(socket => socket.close());
+            entry.sockets.clear();
+            entry.questions.forEach(resolve => resolve({ ok: false, why: 'closed', text: '', code: '' }));
+            entry.questions.clear();
+            entry.listeners.clear();
+        });
+        wakeDebug(desk);
+    }
+
+    /* ---- Events and effects ---- */
+
+    // A listener may do the next thing at once. It waits until this one is through, so that everything has one order.
+    function tellDebugEntry(desk, entry, event) {
+        desk.events.push([entry, event]);
+        if (desk.busy) return;
+        desk.busy = true;
+        try {
+            while (desk.events.length) {
+                const [own, next] = desk.events.shift();
+                if (desk.entries.includes(own)) runWithInstance(desk.instance, () => reduceDebugEntry(desk, own, next));
+            }
+        } finally {
+            desk.busy = false;
+        }
+        wakeDebug(desk);
+    }
+
+    function reduceDebugEntry(desk, entry, event) {
+        const { program, effects } = DAP.reduce(entry.machine, { ...event, now: debugNow() });
+        entry.machine = program;
+        entry.view = null;
+        effects.forEach(effect => DEBUG_EFFECTS[effect.type](desk, entry, effect));
+    }
+
+    const DEBUG_EFFECTS = {
+        open(desk, entry, { socket, ...place }) {
+            const tell = event => tellDebugEntry(desk, entry, { ...event, socket });
+            entry.sockets.set(socket, openDapSocket(place, {
+                onOpen: () => tell({ type: 'opened' }),
+                onMessage: message => tell({ type: 'message', message, fresh: message && message.type === 'request' ? newDebugId() : '' }),
+                onClose: end => {
+                    entry.sockets.delete(socket);
+                    tell({ type: 'closed', ...end });
+                }
+            }));
+        },
+        send(desk, entry, { socket, text }) { entry.sockets.get(socket)?.send(text); },
+        close(desk, entry, { socket }) { entry.sockets.get(socket)?.close(); },
+        settle(desk, entry, { ticket, answer }) {
+            const resolve = entry.questions.get(ticket);
+            entry.questions.delete(ticket);
+            resolve(answer);
+        },
+        output(desk, entry, { item }) { [...entry.listeners].forEach(listener => callExtension('a listener of the output', listener, undefined, item)); },
+        async respawn(desk, entry, { turn }) {
+            let plan = null;
+            try {
+                plan = await entry.respawn({ id: entry.program.id });
+            } catch (err) {
+                if (!(err && err.name === 'AbortError') && isLiveInstance(desk.instance)) runWithInstance(desk.instance, () => showOperationError(err));
+            }
+            if (!isLiveInstance(desk.instance)) return;
+            const wanted = runWithInstance(desk.instance, () => adapterBreakpoints(entry.machine.adapter));
+            tellDebugEntry(desk, entry, { type: 'respawned', turn, plan: plan ? { ...plan, wanted } : null });
+        },
+        tell(desk, entry, { change }) {
+            if (DEBUG_OFTEN.includes(change)) {
+                entry.often.add(change);
+                entry.oftenAt = Math.min(entry.oftenAt, debugNow() + DEBUG_COLLECT_MS);
+                return;
+            }
+            if (change === 'end') {
+                flushDebugOften(entry);
+                rememberDebugOpen(desk.entries.some(other => !DAP.isOver(other.machine)));
+            }
+            // Whoever waits for a stop of the other program gets to see it, unless there is something to look at here.
+            const now = debugEntryNow(desk);
+            if (change === 'stop' && now !== entry && now.machine.state !== 'paused') desk.chosen = entry.program.id;
+            if (change === 'state' && entry.machine.state === 'connecting') rememberDebugOpen(true);
+            emit('debug-state', { program: entry.program, change });
+        }
+    };
+
+    function flushDebugOften(entry) {
+        const changes = DEBUG_OFTEN.filter(change => entry.often.has(change));
+        entry.often.clear();
+        entry.oftenAt = Infinity;
+        changes.forEach(change => emit('debug-state', { program: entry.program, change }));
+    }
+
+    // One timer for everything that waits, and none when nothing does.
+    function wakeDebug(desk) {
+        clearTimeout(desk.timer);
+        desk.timer = 0;
+        if (desk.busy || !isLiveInstance(desk.instance)) return;
+        const due = desk.entries.reduce((first, entry) => Math.min(first, DAP.dueAt(entry.machine), entry.oftenAt), desk.resend);
+        if (due !== Infinity) desk.timer = setTimeout(() => runWithInstance(desk.instance, () => debugTimeIsUp(desk)), Math.max(0, due - debugNow()));
+    }
+
+    function debugTimeIsUp(desk) {
+        const now = debugNow();
+        if (now >= desk.resend) {
+            desk.resend = Infinity;
+            desk.entries.filter(entry => !DAP.isOver(entry.machine)).forEach(entry => tellDebugEntry(desk, entry, { type: 'breakpoints', wanted: adapterBreakpoints(entry.machine.adapter) }));
+        }
+        desk.entries.forEach(entry => {
+            if (now >= entry.oftenAt) flushDebugOften(entry);
+            if (now >= DAP.dueAt(entry.machine)) tellDebugEntry(desk, entry, { type: 'tick' });
+        });
+        wakeDebug(desk);
+    }
+
+    /* ---- A program ---- */
+
+    function debugProgramOf(desk, entry) {
+        const { id, adapter } = entry.machine;
+        const view = () => entry.view || (entry.view = DAP.viewOf(entry.machine));
+        const does = (type, more) => { tellDebugEntry(desk, entry, { type, ...more }); };
+        // The first session of js-debug has no program that could answer.
+        const sessionId = given => given || entry.machine.focus.session || (entry.machine.sessions.find(session => session.parent) || entry.machine.sessions[0] || { id: '' }).id;
+        const ask = (command, asked, { session, at = null, level, urgency, wait = DEBUG_LOOK_MS, more }) => new Promise(resolve => {
+            if (!desk.entries.includes(entry)) {
+                resolve({ ok: false, why: 'closed', text: '', code: '' });
+                return;
+            }
+            const ticket = ++entry.tickets;
+            entry.questions.set(ticket, resolve);
+            does('ask', { ticket, session: sessionId(at ? at.session : session), command, arguments: asked, level, at, urgency, wait, more });
+        });
+        const focusFrame = () => entry.machine.focus.frame;
+        // Asked a moment too late: what it was about is gone.
+        const gone = () => Promise.resolve({ ok: false, why: 'old', text: '', code: '' });
+
+        const program = {
+            id, adapter,
+            resume: () => does('resume'), pause: () => does('pause'), step: kind => does('step', { kind }), stop: () => does('stop'),
+            restart() {
+                does('breakpoints', { wanted: runWithInstance(desk.instance, () => adapterBreakpoints(adapter)) });
+                does('restart');
+            },
+            select: wanted => does('select', wanted),
+            threads: session => ask('threads', undefined, { session, level: 'stack', urgency: 4 }),
+            stack: (thread, { start = 0, count = 20, session } = {}) => ask('stackTrace', { threadId: thread, startFrame: start, levels: count }, { session, level: 'stack', urgency: 1 }),
+            scopes: (frame = focusFrame()) => (frame ? ask('scopes', { frameId: frame.id }, { at: frame.at, level: 'values', urgency: 2 }) : gone()),
+            variables(item, { filter, start, count } = {}) {
+                // debugpy does not know the last three and always sends everything it wants to show.
+                const cut = count === undefined ? null : { start: start || 0, count };
+                const paged = DAP_ADAPTERS.adapterInfo(adapter).pages;
+                const asked = paged ? { variablesReference: item.ref, filter, ...cut } : { variablesReference: item.ref };
+                return ask('variables', asked, { at: item.at, level: item.at.level, urgency: 3, more: { cut: paged ? null : cut } });
+            },
+            evaluate(text, { context = 'repl', frame = focusFrame() } = {}) {
+                const typed = context === 'repl';
+                return ask('evaluate', { expression: text, frameId: frame ? frame.id : undefined, context }, {
+                    at: frame ? frame.at : null, level: 'run', urgency: typed ? undefined : 3, wait: typed ? DEBUG_TYPED_MS : DEBUG_LOOK_MS
+                });
+            },
+            completions: (text, column, frame = focusFrame()) => ask('completions', { text, column, frameId: frame ? frame.id : undefined }, { at: frame ? frame.at : null, level: 'run' }),
+            setVariable: (item, text) => ask('setVariable', { variablesReference: item.inside, name: item.name, value: text }, { at: item.at, level: 'run', more: { item } }),
+            exception: (thread, session) => ask('exceptionInfo', { threadId: thread }, { session, level: 'stack', urgency: 2 }),
+            async jump(path, line) {
+                const { thread } = entry.machine.focus;
+                if (!focusFrame()) return gone();
+                const targets = await ask('gotoTargets', { source: { path }, line }, { level: 'run' });
+                if (!targets.ok) return targets;
+                const [target] = targets.value;
+                return target ? ask('goto', { threadId: thread, targetId: target.id }, { at: target.at }) : gone();
+            },
+            source: frame => debugSourceOf(desk, entry, ask, frame),
+            breakpoint: breakpointId => DAP.markOf(entry.machine, breakpointId),
+            onOutput(listener) {
+                entry.listeners.add(listener);
+                return () => { entry.listeners.delete(listener); };
+            }
+        };
+        const show = (name, get) => Object.defineProperty(program, name, { get, enumerable: true });
+        ['state', 'note', 'pausing', 'stepping', 'stops', 'sessions', 'focus', 'can', 'startedAt', 'endedAt', 'exitCode', 'end'].forEach(name => show(name, () => view()[name]));
+        ['label', 'cwd', 'entryKey'].forEach(name => show(name, () => entry.machine[name]));
+        show('stopped', () => view().stop); // stop() ends it.
+        return program;
+    }
+
+    // The text of a frame that is no file of the workspace. A number means that only the adapter has it.
+    async function debugSourceOf(desk, entry, ask, { source, session }) {
+        const reference = source && Number(source.sourceReference) || 0;
+        const path = source && source.path || '';
+        if (reference > 0 || !path.startsWith('/')) {
+            const answer = await ask('source', { source, sourceReference: reference }, { session });
+            return answer.ok ? { ok: true, value: { content: answer.value.content, path } } : answer;
+        }
+        const query = new URLSearchParams({ session: entry.program.id, path });
+        try {
+            const { content } = await runWithInstance(desk.instance, () => requestsOf(desk.instance)(() => api(`/api/code-studio/debug/source?${query}`)));
+            return { ok: true, value: { content, path } };
+        } catch (err) {
+            return { ok: false, why: 'refused', text: isLiveInstance(desk.instance) ? runWithInstance(desk.instance, () => errorText(err)) : '', code: err && err.code || '' };
+        }
+    }
+
+    /* ---- Words ---- */
+
+    function debugEndText(end) {
+        const label = DEBUG_ENDS.endLabel(end);
+        if (!label) return '';
+        const err = Object.assign(new Error(end.detail), { code: end.code });
+        if (label.general === 'workspace') return workspaceErrorText(workspaceErrorKind(err));
+        return label.general ? errorText(err) : runText(label);
+    }
+
+    function debugNoticeText(code) { return runText(DEBUG_ENDS.noticeLabel(code)); }
+
+    function debugActionText(id) {
+        switch (id) {
+            case 'run': return tr('codeStudio.debugRunWithout', 'Run without the debugger');
+            case 'programs': return tr('codeStudio.debugShowPrograms', 'Show the programs');
+            case 'problems': return tr('codeStudio.debugFirstError', 'Go to the first error');
+            case 'install': return tr('codeStudio.debugInstall', 'Install the debugger…');
+            case 'workspace': return tr('codeStudio.debugStartWorkspace', 'Start the workspace');
+            case 'reload': return tr('codeStudio.debugReloadPage', 'Reload Code Studio');
+            case 'sign-in': return tr('codeStudio.signIn', 'Sign in');
+            default: return runActionText(id);
+        }
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/debug-commands.js */
+    // What runs the debugger from outside of its views: the keys, the bug in the title bar, the word in the status bar and the
+    // question before a program ends. For everybody:
+    //   activeDebugPrograms() -> [program]   those of this window that have not ended
+    //   debugIsOn() -> bool                  the one with the controls has not ended. The keys belong to the debugger then
+    //   debugHasKeys() -> bool               that, or a start is being prepared. For takesKey of a command
+    //   debugWaitText() -> text              why it cannot go on or step at this moment, '' when it stands still
+    //   debugPlace(frame) -> text            'store.go:46', '' when nobody knows the file
+    // Commands of a view are registered in its own file. The menus of all are in commands.js.
+
+    const DEBUG_OVER = ['ended', 'failed', 'lost'];
+
+    function activeDebugPrograms() { return debugPrograms().filter(program => !DEBUG_OVER.includes(program.state)); }
+
+    function debugIsOn() {
+        const program = debugProgram();
+        return !!program && !DEBUG_OVER.includes(program.state);
+    }
+
+    function debugHasKeys() { return debugIsOn() || debugIsPreparing(); }
+
+    function debugWaitText() {
+        if (!debugHasKeys()) return tr('codeStudio.debugNothing', 'Nothing is being debugged');
+        const { state: now, pausing } = debugIsOn() ? debugProgram() : {};
+        if (now === 'paused') return '';
+        if (now === 'ending') return tr('codeStudio.debugEnding', 'The program is ending');
+        if (now !== 'running') return tr('codeStudio.debugStarting', 'The program is still starting');
+        return pausing ? tr('codeStudio.debugPausing', 'The program is being paused') : tr('codeStudio.debugRunning', 'The program is running. Pause it first ({{key}}).', { key: shortcutText('F5') });
+    }
+
+    function debugPlace(frame) {
+        const { path = '', source, line } = frame || {};
+        const file = String(path || source && (source.path || source.name) || '');
+        return file ? `${baseName(file)}:${line}` : '';
+    }
+
+    const debugCan = what => debugIsOn() && debugProgram().can[what];
+
+    // F11 is the size of the window and F10 a menu of the browser: only a program that is debugged takes them.
+    registerStudioCommands('debug', [
+        ['debug-continue', () => (debugCan('pause') ? tr('codeStudio.debugPause', 'Pause') : tr('codeStudio.debugContinue', 'Continue')), {
+            icon: 'continue', shortcut: 'F5', takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugCan('pause') || debugCan('resume'),
+            run: () => (debugCan('pause') ? debugProgram().pause() : debugProgram().resume())
+        }],
+        ['debug-over', () => tr('codeStudio.debugStepOver', 'Step over'), {
+            icon: 'step-over', shortcut: 'F10', repeats: true, takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugCan('step'), run: () => debugProgram().step('over')
+        }],
+        ['debug-into', () => tr('codeStudio.debugStepInto', 'Step into'), {
+            icon: 'step-into', shortcut: 'F11', moreShortcuts: ['Ctrl+F11'], repeats: true, takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugCan('step'), run: () => debugProgram().step('into')
+        }],
+        ['debug-out', () => tr('codeStudio.debugStepOut', 'Step out'), {
+            icon: 'step-out', shortcut: 'Shift+F11', takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugCan('step'), run: () => debugProgram().step('out')
+        }],
+        ['debug-stop', () => (debugHasKeys() ? tr('codeStudio.debugStopNamed', 'Stop debugging: {{name}}', { name: (state.debugPreparing || debugProgram()).label }) : tr('codeStudio.debugStop', 'Stop debugging')), {
+            icon: 'stop', shortcut: 'Shift+F5', takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugIsPreparing() || debugCan('stop'),
+            run: () => (debugIsPreparing() ? callOffDebug() : debugProgram().stop())
+        }]
+    ]);
+
+    /* ---- Title bar and status bar ---- */
+
+    // The bug stands at the end of the run group. deckRunText() in run-deck.js counts it there.
+    function mountDeckDebug(group) {
+        const button = studioButton('cs-run-debug', () => runCommand('debug-start'));
+        button.dataset.action = 'debug';
+        button.innerHTML = csIcon('debug', 14);
+        group.append(button);
+    }
+
+    function renderDeckDebug(group, ready) {
+        const button = group.querySelector('[data-action="debug"]');
+        button.disabled = !ready || !commandAvailable('debug-start');
+        button.classList.toggle('is-active', debugHasKeys());
+        setAttribute(button, 'title', titleWithReason([commandTitle('debug-start'), button.disabled && ready ? knownReason('debug-start') : ''].filter(Boolean).join('\n'), 'debug-start'));
+        setAttribute(button, 'aria-label', commandLabel('debug-start'));
+    }
+
+    registerStatusItem({
+        id: 'debug', side: 'left', order: 36,
+        render() {
+            const program = debugProgram();
+            if (!program || DEBUG_OVER.includes(program.state)) return null;
+            // Most steps are over before anybody could read that the program runs.
+            if (!program.stopped) return program.stepping ? state.debugStatusItem || null : null;
+            const { frame } = program.stopped;
+            const shown = frame && frame.path ? frame : program.focus.frame || frame;
+            const place = debugPlace(shown);
+            state.debugStatusItem = {
+                icon: 'debug', tone: 'warning', text: place ? tr('codeStudio.debugPausedAt', 'Paused in {{place}}', { place }) : tr('codeStudio.debugPaused', 'Paused'), short: place,
+                title: shown ? tr('codeStudio.debugShowPlace', 'Show the line') : '', className: 'cs-status-debug', run: shown ? () => revealFrame(shown, { focus: true }) : null
+            };
+            return state.debugStatusItem;
+        }
+    });
+
+    // While somebody holds F10 this comes thirty times in a second, and nothing but the place is different then.
+    on('debug-state', ({ program, change }) => {
+        if (!program || !['state', 'stop', 'resume', 'focus', 'end'].includes(change)) return;
+        const step = change === 'resume' ? !!program.stepping : ['stop', 'focus'].includes(change) && !!state.debugStepped;
+        if (change !== 'focus') state.debugStepped = change === 'resume' && step;
+        if (!(change === 'resume' && step)) drawEditorState();
+        if (step) return;
+        renderDeckState();
+        renderWindowMenus();
+    });
+
+    // What can be debugged depends on the file in front.
+    ['file-open', 'editor-focus', 'projects', 'tools'].forEach(name => on(name, () => renderDeckState()));
+
+    /* ---- Before it ends ---- */
+
+    // A debugged program ends with its page. Closing, another workspace and a reload ask first, all in the one question of
+    // closing.js.
+    registerCloseGuard('debug', ({ closing }) => activeDebugPrograms().map(program => {
+        const name = program.label;
+        return {
+            key: 'debug:' + program.id, value: true, icon: 'stop', title: tr('codeStudio.debugEndTitle', 'A program is being debugged'),
+            message: closing ? tr('codeStudio.debugEndClose', '“{{name}}” is being debugged and ends when you close the window.', { name })
+                : tr('codeStudio.debugEndTurn', '“{{name}}” is being debugged and ends with the change to the other workspace.', { name }),
+            confirm: closing ? tr('codeStudio.auraCloseAnyway', 'End and close') : tr('codeStudio.terminalEnd', 'End and open'),
+            line: tr('codeStudio.endsDebugged', 'Debugged program: {{name}}', { name })
+        };
+    }));
+
+;
+/* ui/js/desktop/apps/code-studio/debug-start.js */
+    // What is debugged, and the only caller of startDebugProgram(). Package D1. So far only the file in front.
+    //   debugTarget() -> { label, detail, adapter, reason }    what the bug and Ctrl+Shift+F5 take. adapter is null and reason
+    //                                                          says why when there is nothing
+    //   canDebug(entry) -> { ok, reason }                      an entry of runEntries()
+    //   debugEntry(entry, { stopAt, stopAtStart })             all four resolve with the program, or with null when nothing was
+    //   debugTest(scope, { stopAt })                           started; the reason has been said then
+    //   debugCurrentFile({ stopAt })
+    //   debugAgain()                                           what was debugged last
+    //   prepareDebug(label, async () => plan) -> plan          around everything that has to be waited for before a start. null
+    //                                                          when it was called off or another start is on its way
+    //   debugIsPreparing() -> bool                             callOffDebug() ends it
+    // stopAt as for startDebugProgram().
+
+    const DEBUG_LAUNCH = window.CodeStudioDebugLaunch;
+    const PROJECTS_NOTE_MS = 10000; // It goes with the wait. This is only for one that never ends.
+
+    function debugPlanOf(tab) {
+        const project = projectOfPath(tab.path);
+        return DEBUG_LAUNCH.launchOfFile({ path: tab.path, language: languageForPath(tab.path), text: String(tab.text), folder: projectPath(project ? project.dir : '') });
+    }
+
+    // The title bar asks after every key.
+    function debugTarget() {
+        const tab = activeTab();
+        const label = isSourceTab(tab) ? baseName(tab.path) : '';
+        const nothing = reason => ({ label, detail: '', adapter: null, reason });
+        if (!canWrite()) return nothing(tr('codeStudio.readOnlyReason', 'The desktop is read-only.'));
+        if (!label) return nothing(tr('codeStudio.noFileOpen', 'No file open'));
+        const { adapter = null, reason } = DEBUG_LAUNCH.adapterOfFile(tab.path, languageForPath(tab.path));
+        return { label, detail: codeStudioDesktopPath(tab.path), adapter, reason: reason ? runText(reason) : '' };
+    }
+
+    function canDebug(entry) {
+        const { reason } = entry === CURRENT_FILE_ENTRY ? debugTarget() : { reason: notAvailable() };
+        return { ok: !reason, reason };
+    }
+
+    async function debugEntry(entry, { stopAt } = {}) {
+        if (entry === CURRENT_FILE_ENTRY) return debugCurrentFile({ stopAt });
+        sayNotAvailable();
+        return null;
+    }
+
+    async function debugCurrentFile({ stopAt = null } = {}) {
+        const instance = state;
+        const tab = activeTab();
+        const { reason, adapter } = debugTarget();
+        if (reason) {
+            flashStatus(reason, 4000);
+            return null;
+        }
+        const ask = requestsOf(instance);
+        const { path } = tab;
+        return onceOnTheWay('debug:' + path, async () => {
+            const plan = await prepareDebug(baseName(path), () => debugPlanFor(instance, ask, path));
+            if (!plan) return null;
+            const respawn = () => debugPlanFor(instance, ask, path);
+            return runWithInstance(instance, () => startDebugProgram({ ...plan, adapter, stopAt, label: RUNS.cleanLabel(baseName(path)), entryKey: 'file:' + codeStudioDesktopPath(path), respawn }));
+        });
+    }
+
+    // Until the file is saved and its project is known there is no program yet. The keys belong to the debugger all the same,
+    // or F5 would start the program beside it, and stop calls the start off.
+    function debugIsPreparing() { return !!state.debugPreparing; }
+
+    function callOffDebug() { state.debugPreparing.off = true; }
+
+    async function prepareDebug(label, prepare) {
+        const instance = state;
+        if (instance.debugPreparing) return null;
+        const own = { label, off: false };
+        const tell = now => {
+            instance.debugPreparing = now;
+            if (isLiveInstance(instance)) runWithInstance(instance, () => { renderDeckState(); renderWindowMenus(); });
+        };
+        tell(own);
+        try {
+            const plan = await prepare();
+            return own.off ? null : plan;
+        } finally {
+            tell(null);
+        }
+    }
+
+    // Saves and looks again: what is on the screen is what gets started, at the first start and at every other one.
+    async function debugPlanFor(instance, ask, path) {
+        const tab = instance.openTabs.find(other => other.path === path && !isVirtualTab(other));
+        if (!tab) {
+            if (ask.here()) runWithInstance(instance, () => flashStatus(tr('codeStudio.debugFileClosed', 'The file is not open any more, so it was not started.'), 6000));
+            return null;
+        }
+        if ((tab.modified || tab.pendingSave) && !await saveForRun(instance, () => saveTabWithActions(instance, tab), [tab])) return null;
+        await runWithInstance(instance, () => projectIsKnown(path));
+        if (!stillMayRun(instance, ask)) return null;
+        const { cwd, launch, reason } = runWithInstance(instance, () => debugPlanOf(tab));
+        if (reason) runWithInstance(instance, () => flashStatus(runText(reason), 6000));
+        return launch ? { cwd, launch } : null;
+    }
+
+    // The folder of a program is that of its project. Right after the start of the page only those near the root are known, so
+    // while the names are being read a nearer one may still come, unless it is in the very folder of the file.
+    async function projectIsKnown(path) {
+        const project = projectOfPath(path);
+        const reading = !projectsAreRead() ? refreshProjects({ wait: true }) : project && projectPath(project.dir) === parentPath(path) ? null : projectBook().loading;
+        if (!reading) return;
+        const instance = state;
+        const text = tr('codeStudio.debugProjectsRead', 'Looking for the project of the file first…');
+        const note = setTimeout(bindInstance(instance, () => flashStatus(text, PROJECTS_NOTE_MS)), 300);
+        await reading;
+        clearTimeout(note);
+        if (instance.statusMessage !== text || !isLiveInstance(instance)) return;
+        instance.statusMessage = '';
+        runWithInstance(instance, () => renderStatus());
+    }
+
+    async function debugTest() {
+        sayNotAvailable();
+        return null;
+    }
+
+    async function debugAgain() {
+        sayNotAvailable();
+        return null;
+    }
+
+    // From the beginning: what is debugged once more, else what debugTarget() says.
+    function debugFromStart() {
+        if (debugIsOn()) return debugProgram().restart();
+        return debugCurrentFile();
+    }
+
+    registerStudioCommands('debug', [
+        ['debug-start', () => (debugIsOn() ? tr('codeStudio.debugRestartNamed', 'Debug from the start: {{name}}', { name: debugProgram().label })
+            : debugTarget().label ? tr('codeStudio.debugNamed', 'Debug: {{name}}', { name: debugTarget().label }) : tr('codeStudio.debugStart', 'Debug')), {
+            icon: 'debug-start', shortcut: 'Ctrl+Shift+F5', writes: true, why: () => (debugIsOn() ? debugWaitText() : debugTarget().reason),
+            when: () => (debugIsOn() ? debugProgram().can.restart : !debugTarget().reason), run: () => debugFromStart()
+        }],
+        ['debug-pick', () => tr('codeStudio.debugPick', 'Choose what to debug…'), { icon: 'debug', why: notAvailable, when: () => false, run: () => sayNotAvailable() }],
+        ['debug-current', () => tr('codeStudio.debugCurrent', 'Debug current file'), {
+            icon: 'debug-start', writes: true, why: () => debugTarget().reason, when: () => !debugTarget().reason, run: () => debugCurrentFile()
+        }],
+        ['debug-test', () => tr('codeStudio.debugTestHere', 'Debug the test at the cursor'), { icon: 'debug-start', writes: true, why: notAvailable, when: () => false, run: () => debugTest() }],
+        ['debug-last', () => tr('codeStudio.debugLast', 'Debug the last one again'), { icon: 'restart', writes: true, why: notAvailable, when: () => false, run: () => debugAgain() }]
+    ]);
+
+;
+/* ui/js/desktop/apps/code-studio/debug-missing.js */
+    // A debugger is missing on the computer of the workspace. Package D1. So far its sentence is that of debugEndText().
+
+;
+/* ui/js/desktop/apps/code-studio/breakpoints.js */
+    // Breakpoints in the text and what the debugger gets of them. Package D2. So far only what is in the store reaches the
+    // debugger, on the lines that are stored; nothing sets a breakpoint yet.
+    //   breakpointsOf(path) -> [breakpoint]      see debug-store-model.js
+    //   toggleBreakpoint(path, line)             sets one or takes it away
+    //   runToLine(path, line)                    goes on and stops there once
+    //   adapterBreakpoints(adapter) -> { files: [{ path, breakpoints }], functions, exceptions }     for debug-program.js: all
+    //                                            that are on and fit the language, in the form of dap-breakpoints.js
+    //   debugLineOnScreen(path, line) -> line    where a line of the program that is debugged stands in the text of the screen,
+    //                                            and
+    //   debugLineAtStart(path, line) -> line     the way back. 0 when nobody can know it. So far both are the same line
+
+    const BREAKPOINT_FILES = { go: /\.go$/i, python: /\.pyw?$/i, node: /\.(?:[cm]?[jt]s|[jt]sx|vue|svelte|astro)$/i };
+
+    function breakpointsOf(path) { return debugStore().files[path] || []; }
+
+    function toggleBreakpoint() { sayNotAvailable(); }
+
+    function runToLine() { sayNotAvailable(); }
+
+    function debugLineOnScreen(_path, line) { return line; }
+
+    function debugLineAtStart(_path, line) { return line; }
+
+    function adapterBreakpoints(adapter) {
+        const { files, functions, exceptions, muted } = debugStore();
+        const wanted = items => (muted ? [] : items.filter(item => item.enabled));
+        const lines = Object.entries(files).filter(([path]) => BREAKPOINT_FILES[adapter].test(path)).map(([path, items]) => ({
+            path, breakpoints: wanted(items).map(({ id, line, condition, hit, log }) => ({ id, line, condition, hitCondition: hit, logMessage: log }))
+        }));
+        return {
+            files: lines, functions: wanted(functions).map(({ id, name, condition, hit }) => ({ id, name, condition, hitCondition: hit })), exceptions: exceptions[adapter] || null
+        };
+    }
+
+    const inCodeEditor = place => place.editor && !place.typing && isSourceTab(activeTab());
+
+    registerStudioCommands('debug', [
+        ['breakpoint-toggle', () => tr('codeStudio.breakpointToggle', 'Set or remove a breakpoint'), {
+            icon: 'breakpoint', shortcut: 'F9', needsFile: true, takesKey: place => inCodeEditor(place), why: notAvailable, when: () => false, run: () => toggleBreakpoint(activeTab().path, codeStudioCursor().line)
+        }],
+        ['breakpoint-edit', () => tr('codeStudio.breakpointEdit', 'Edit the breakpoint…'), {
+            icon: 'breakpoint-condition', shortcut: 'Shift+F9', needsFile: true, takesKey: place => inCodeEditor(place), why: notAvailable, when: () => false,
+            run: () => editBreakpoint(activeTab().path, codeStudioCursor().line, 'condition')
+        }],
+        ['debug-cursor', () => tr('codeStudio.debugToCursor', 'Run to the cursor'), {
+            icon: 'run-to-cursor', shortcut: 'Ctrl+F10', needsFile: true, takesKey: () => debugHasKeys(), why: () => debugWaitText() || notAvailable(), when: () => false, run: () => runToLine(activeTab().path, codeStudioCursor().line)
+        }]
+    ]);
+
+;
+/* ui/js/desktop/apps/code-studio/breakpoint-edit.js */
+    // The row below a line where a condition, a count or a log text is written. Package D2.
+    //   editBreakpoint(path, line, 'condition' | 'count' | 'log')
+
+    function editBreakpoint() { sayNotAvailable(); }
+
+;
+/* ui/js/desktop/apps/code-studio/breakpoints-list.js */
+    // The section "Breakpoints" of the Debug view. Package D2.
+    //   mountBreakpointList(host) -> { update, focus }     for debug-view.js
+
+    function mountBreakpointList(host) {
+        host.textContent = notAvailable();
+        return { update() {}, focus() {} };
+    }
+
+    registerStudioCommands('debug', [
+        ['debug-exceptions', () => tr('codeStudio.debugExceptions', 'Stop at errors…'), { icon: 'error', why: notAvailable, when: () => false, run: () => sayNotAvailable() }],
+        ['debug-mute', () => tr('codeStudio.debugMute', 'Switch off all breakpoints'), { icon: 'breakpoints-mute', why: notAvailable, when: () => false, checked: () => debugStore().muted, run: () => sayNotAvailable() }],
+        ['debug-clear', () => tr('codeStudio.debugClear', 'Remove all breakpoints'), { icon: 'breakpoints-clear', why: notAvailable, when: () => false, run: () => sayNotAvailable() }]
+    ]);
+
+;
+/* ui/js/desktop/apps/code-studio/debug-variables.js */
+    // The tree of values. Package D3; the hover of the editor (D4) and the console (D5) show the same one.
+    //   renderVariableTree(host, item, options) -> { update, focus, dispose }     item: a value with `ref`, see dap-items.js
+
+    function renderVariableTree(host) {
+        host.textContent = notAvailable();
+        return { update() {}, focus() {}, dispose() {} };
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/debug-watch.js */
+    // Watch expressions. Package D3.
+    //   addWatch(text)     puts it into the list; without a text the field for a new one gets the keyboard
+
+    function addWatch() { sayNotAvailable(); }
+
+    registerStudioCommands('debug', [
+        ['debug-watch-add', () => tr('codeStudio.debugWatchAdd', 'Watch an expression…'), { icon: 'eye', why: notAvailable, when: () => false, run: () => addWatch() }]
+    ]);
+
+;
+/* ui/js/desktop/apps/code-studio/debug-stack.js */
+    // Threads and callers. Package D3.
+
+;
+/* ui/js/desktop/apps/code-studio/debug-view.js */
+    // The Debug view on the left. Package D3. So far it says how the last program has ended, and nothing else.
+    //   showDebug(section)     brings it to the front: '' or 'variables', 'watch', 'stack', 'breakpoints'
+
+    registerView({
+        id: 'debug', dock: 'left', order: 40, icon: 'debug',
+        title: () => tr('codeStudio.debugShow', 'Debug'),
+        mount: mountDebugView
+    });
+
+    function mountDebugView(host) {
+        const update = () => {
+            const program = debugProgram();
+            const over = program && program.end ? debugEndText(program.end) : '';
+            host.innerHTML = emptyPage('debug', program ? program.label : tr('codeStudio.debugShow', 'Debug'), over || notAvailable());
+        };
+        update();
+        return { update };
+    }
+
+    function showDebug() { return showView('debug', { focus: true }); }
+
+    registerStudioCommands('debug', [
+        ['debug-show', () => tr('codeStudio.debugShow', 'Debug'), { icon: 'debug', checked: () => viewIsVisible('debug'), run: () => showDebug('') }],
+        ['debug-libraries', () => tr('codeStudio.debugLibraries', 'Debug libraries too'), { icon: 'package', why: notAvailable, when: () => false, checked: () => debugStore().libraries, run: () => sayNotAvailable() }]
+    ]);
+
+    on('debug-state', ({ program, change }) => {
+        if (!program || !['state', 'stop', 'resume', 'end'].includes(change)) return;
+        const mounted = state.views.get('debug');
+        if (mounted && mounted.shown) mounted.handle.update();
+        if (change === 'end' && debugEndText(program.end)) flashStatus(`${program.label}: ${debugEndText(program.end)}`, 8000);
+    });
+
+;
+/* ui/js/desktop/apps/code-studio/debug-line.js */
+    // The line where the program stands, and that of the chosen caller. Package D4.
+    //   revealFrame(frame, { focus })     shows the place of a frame; focus puts the keyboard there. So far only files of the
+    //                                     workspace, without a colour
+
+    function revealFrame(frame, { focus = false } = {}) {
+        if (!frame || !frame.path) return sayNotAvailable();
+        const line = debugLineOnScreen(frame.path, frame.line);
+        return openFilePreview(frame.path, () => {
+            jumpToLine(line || 1, frame.column || 1);
+            if (focus) focusEditor();
+        });
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/debug-exception.js */
+    // The card below the line where an exception has stopped the program. Package D4.
+
+;
+/* ui/js/desktop/apps/code-studio/debug-inline.js */
+    // Values behind the code while the program stands still. Package D4.
+    //   debugValueRows() -> [row]     for the settings, see settingsSections(). The setting is `debugValues`, at first on
+
+    function debugValueRows() { return []; }
+
+    registerStudioCommands('debug', [
+        ['debug-values', () => tr('codeStudio.debugValues', 'Values in the code while debugging'), {
+            icon: 'inlay-hints', why: notAvailable, when: () => false, checked: () => editorSettings().debugValues, run: () => updateEditorSettings({ debugValues: !editorSettings().debugValues })
+        }]
+    ]);
+
+;
+/* ui/js/desktop/apps/code-studio/debug-hover.js */
+    // The value under the pointer while the program stands still. Package D4.
+
+;
+/* ui/js/desktop/apps/code-studio/debug-bar.js */
+    // The bar with the controls above the text. Package D4. Its buttons are the commands of debug-commands.js.
+
+;
+/* ui/js/desktop/apps/code-studio/debug-source.js */
+    // The text of a library, in a tab that can only be read. Package D4.
+
+;
+/* ui/js/desktop/apps/code-studio/debug-console.js */
+    // The debug console at the bottom. Package D5.
+    //   debugLog({ tone, text, action })     a line of Code Studio itself. tone: '' or 'warning', 'danger'; action: { label, run }.
+    //                                        So far it goes to the status bar
+
+    // In other layouts its tab would only be in the way until there is something in it.
+    registerView({
+        id: 'debug-console', dock: 'bottom', order: 5, icon: 'debug-console',
+        title: () => tr('codeStudio.debugConsole', 'Debug console'),
+        when: () => currentLayout() === 'debug' || debugPrograms().length > 0,
+        mount(host) {
+            host.innerHTML = emptyPage('debug-console', tr('codeStudio.debugConsole', 'Debug console'), notAvailable());
+            return {};
+        }
+    });
+
+    function debugLog({ text }) { flashStatus(text, 8000); }
+
+    registerStudioCommands('debug', [
+        ['debug-console-show', () => tr('codeStudio.debugConsole', 'Debug console'), {
+            icon: 'debug-console', checked: () => viewIsVisible('debug-console'), when: () => viewAvailable('debug-console'), run: () => showView('debug-console', { focus: true })
+        }]
+    ]);
+
+;
+/* ui/js/desktop/apps/code-studio/debug-console-input.js */
+    // The line at the bottom of the console, where an expression is evaluated. Package D5.
+
+;
+/* ui/js/desktop/apps/code-studio/debug-explain.js */
+    // "Explain this stop": what Aura gets to see. Package D5.
+    //   explainStop()     opens Aura with what is known about the stop. Nothing is sent without the user
+
+    function explainStop() { sayNotAvailable(); }
+
+    registerStudioCommands('debug', [
+        ['debug-explain', () => tr('codeStudio.debugExplain', 'Explain this stop'), { icon: 'spark', why: () => debugWaitText() || notAvailable(), when: () => false, run: () => explainStop() }]
     ]);
 
 ;
@@ -81205,6 +84344,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         click('[data-ws-switcher]', button => openWorkspaceMenu(button));
         click('[data-action="command-palette"]', () => runCommand('go-to-file'));
         wireDeckRun(element.querySelector('.cs-run'));
+        mountDeckDebug(element.querySelector('.cs-run'));
         click('[data-deck-layouts]', button => openMenu(button, () => deckLayoutMenu(state.deck.level >= 2), { label: tr('codeStudio.layout', 'Layout') }));
         click('[data-deck-menu]', button => openMenu(button, deckMenu, { label: tr('codeStudio.menu', 'Menu') }));
         element.addEventListener('contextmenu', bind(event => { if (event.target.closest('button')) event.preventDefault(); }));
@@ -81304,6 +84444,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         setAttribute(find('[data-action="command-palette"]'), 'title', commandTitle('go-to-file'));
         project.disabled = find('[data-action="command-palette"]').disabled = !ready;
         renderDeckRun(find('.cs-run'), ready);
+        renderDeckDebug(find('.cs-run'), ready);
         fitDeck();
     }
 
@@ -81357,6 +84498,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     //   tabAction: 'find'     or on a tab of another kind whose mount() returned a function of that name
     //   why: () => text       why "when" says no: a key that does nothing looks broken
     //   repeats: true         it runs again and again while its keys are held down
+    //   takesKey: place => bool   its keys are only sometimes its own, see commandForKey() in shortcuts.js
 
     // The first shortcut that can work in this browser becomes the one that is shown. One that the browser keeps works all the
     // same where it lets go of it, in full screen for example. Other parts call this while the bundle loads, before the
@@ -81558,7 +84700,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     function commandCategory(category) {
         const names = {
             file: tr('desktop.menu_file', 'File'), tabs: tr('codeStudio.categoryTabs', 'Tabs'), edit: tr('desktop.menu_edit', 'Edit'), view: tr('desktop.menu_view', 'View'),
-            go: tr('codeStudio.menuGo', 'Go to'), run: tr('desktop.menu_run', 'Run'), git: 'Git', aura: tr('codeStudio.auraView', 'Aura'), ai: tr('codeStudio.categoryAI', 'AI in the editor')
+            go: tr('codeStudio.menuGo', 'Go to'), run: tr('desktop.menu_run', 'Run'), debug: tr('codeStudio.categoryDebug', 'Debugging'), git: 'Git', aura: tr('codeStudio.auraView', 'Aura'), ai: tr('codeStudio.categoryAI', 'AI in the editor')
         };
         return names[category] || '';
     }
@@ -81591,13 +84733,16 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         ['edit', () => tr('desktop.menu_edit', 'Edit'), ['undo', 'redo', '?undo-removal', '-', 'find', '?find-next', '?find-previous', '?find-select-all', 'replace', '-', 'search', 'search-replace', '-', [() => tr('codeStudio.menuFileTree', 'In the file tree'), ['tree-cut', 'tree-copy', 'tree-paste', 'tree-duplicate', '-', 'tree-download']], '-', 'toggle-comment', 'format-document', '-', 'expand-selection', 'shrink-selection', 'select-next-occurrence', '-',
             'move-line-up', 'move-line-down', 'copy-line-up', 'copy-line-down', 'delete-line', '-', 'fold', 'unfold', '-', 'lsp-rename', 'lsp-quick-fix', '?ai-edit', 'insert-snippet', '?change-color']],
         ['view', () => tr('desktop.menu_view', 'View'), ['command-palette', 'home', '-', 'layout-code', '?layout-debug', 'layout-review', '-', 'sidebar', 'bottom-dock', 'right-dock', '-', 'outline', 'git-panel', 'tasks-panel',
-            'tests-show', 'agent-panel', 'html-preview', '?preview-browser-tab', '?view-source', '?view-picture', '?view-bytes', '-', 'panel-terminal', 'panel-problems', 'panel-output', 'tests-results', 'ports-show', 'tools-show', '-', 'split-right', 'split-down', 'toggle-split', 'zen', '-',
+            'debug-show', 'tests-show', 'agent-panel', 'html-preview', '?preview-browser-tab', '?view-source', '?view-picture', '?view-bytes', '-', '?debug-console-show', 'panel-terminal', 'panel-problems', 'panel-output', 'tests-results', 'ports-show', 'tools-show', '-', 'split-right', 'split-down', 'toggle-split', 'zen', '-',
             [() => tr('codeStudio.menuInEditor', 'In the editor'), ['toggle-minimap', 'toggle-sticky-scroll', 'toggle-indent-guides', 'toggle-bracket-colors', 'toggle-color-swatches', '-', 'change-marks', 'blame-line', '?git-toggle-blame', '-',
-                'toggle-code-hints', 'toggle-reference-counts', 'toggle-snippets']],
+                'toggle-code-hints', 'toggle-reference-counts', 'debug-values', 'toggle-snippets']],
             [() => tr('codeStudio.menuComparison', 'Comparison'), ['diff-file', 'compare-saved', 'compare-with', '-', 'diff-mode', 'diff-fold', 'diff-blank']], '-', 'zoom-in', 'zoom-out', 'zoom-reset']],
         ['go', () => tr('codeStudio.menuGo', 'Go to'), ['navigate-back', 'navigate-forward', 'switch-tab', '-', 'go-to-file', 'go-to-symbol', 'go-to-project-symbol', 'go-to-line', '-', 'lsp-definition', 'lsp-implementation', 'lsp-type-definition', 'lsp-references', 'lsp-call-hierarchy', '-', '?git-file-history', '-', 'filter-files', '?reveal-file', '-',
             'next-problem', 'previous-problem', 'next-change', 'previous-change', '?next-changed-file', '?previous-changed-file', '?next-conflict', '?previous-conflict', '?search-next', '?search-previous', '?task-next', '?task-previous']],
-        ['run', () => tr('desktop.menu_run', 'Run'), ['run-entry', 'run-pick', 'run-current', 'run-restart', 'stop-run', '?run-stop-all', '-', 'tests-cursor', 'tests-file', 'tests-all', 'tests-failed', 'tests-on-save', '-',
+        ['run', () => tr('desktop.menu_run', 'Run'), ['run-entry', 'run-pick', 'run-current', 'run-restart', 'stop-run', '?run-stop-all', '-', 'debug-start', 'debug-pick', 'debug-current', 'debug-test', 'debug-last',
+            [() => tr('codeStudio.menuWhileDebugging', 'While debugging'), ['debug-continue', 'debug-over', 'debug-into', 'debug-out', 'debug-cursor', '-', 'debug-stop', '-', 'debug-watch-add', 'debug-explain', '-', 'debug-libraries']],
+            [() => tr('codeStudio.menuBreakpoints', 'Breakpoints'), ['breakpoint-toggle', 'breakpoint-edit', 'debug-exceptions', '-', 'debug-mute', 'debug-clear']], '-',
+            'tests-cursor', 'tests-file', 'tests-all', 'tests-failed', 'tests-on-save', '-',
             'run-checks', '?app-publish', 'port-open', '-', 'run-new-entry', 'run-edit-config', '-', 'new-terminal', 'terminal-split', 'terminal-find', 'terminal-clear']]
     ];
 
@@ -83628,7 +86773,9 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return !!frame && shown(frame) && !Array.from(document.querySelectorAll('[aria-modal="true"], .vd-modal-backdrop')).some(shown);
     }
 
-    // The command of a key press, first one that can run now, so that two commands can share a key: F5 starts and goes on.
+    // The command of a key press. Several can share a key: takesKey(place) says whether it is theirs now, and then nobody else
+    // gets it, not even while they cannot run: F5 must not start a program that is about to stop. Of the others the first one
+    // counts that can run. null when nobody wants the key: then it goes on to the desktop, which has F11 for the window.
     // place: { terminal, editor, typing } says where the focus is.
     function commandForKey(event, place) {
         const env = studioKeyboard();
@@ -83641,7 +86788,9 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             if (command.scope === 'editor' && !(place.editor && (shortcut !== command.shortcut || SHORTCUTS.editorMisses(event, shortcut)))) return;
             found.push(command);
         });
-        return found.find(command => commandAvailable(command.id)) || found[0] || null;
+        const takers = found.filter(command => command.takesKey && callExtension(`takesKey() of command "${command.id}"`, command.takesKey, false, place));
+        const left = takers.length ? takers : found.filter(command => !command.takesKey);
+        return left.find(command => commandAvailable(command.id)) || left[0] || null;
     }
 
     // A key without Ctrl, Alt or Command types something, except the function keys and "?".
@@ -83666,10 +86815,13 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const command = commandForKey(event, {
             terminal: isTerminalTarget(target), editor: inside('[data-editor] .cm-content'), typing: isEditableTarget(target) && (event.key === '?' || !inside('[data-editor]') || inside('.cs-inline'))
         });
-        if (!command) return;
+        // Whoever holds F11 steps until the program ends. What still comes of the key is not for the window of the desktop.
+        const rest = event.repeat && state.takenKey === event.code;
+        state.takenKey = command || rest ? event.code : '';
+        if (!command && !rest) return;
         event.preventDefault();
         event.stopPropagation();
-        runShortcut(command, event);
+        if (command) runShortcut(command, event);
     }
 
     // Escape goes to the innermost thing that is open. The editor and the menus have had their turn before.
@@ -83742,7 +86894,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     // [{ title, rows: [{ label, keys, words }] }]. A category that a package brings along gets a section of its own.
     function shortcutSections() {
         const extras = shortcutExtras();
-        const sections = new Map(['file', 'tabs', 'edit', 'view', 'go', 'run', 'git', 'aura', 'ai'].map(category => [category, []]));
+        const sections = new Map(['file', 'tabs', 'edit', 'view', 'go', 'run', 'debug', 'git', 'aura', 'ai'].map(category => [category, []]));
         commandTable.forEach(command => {
             const keys = [command.shortcut, ...(command.moreShortcuts || [])].filter(Boolean);
             if (!keys.length) return;

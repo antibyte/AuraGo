@@ -51,6 +51,13 @@
         file_system_readonly: () => tr('codeStudio.errorReadonlyDisk', 'This disk can only be read.'),
         folder_not_empty: () => tr('codeStudio.errorFolderNotEmpty', 'The folder is not empty.'),
         search_pattern_invalid: () => tr('codeStudio.searchPatternInvalid', 'This expression is not valid'),
+        // The debugger, for a file outside of the workspace
+        debug_session_unknown: () => tr('codeStudio.errorDebugSessionUnknown', 'This program is no longer being debugged.'),
+        debug_source_in_workspace: () => tr('codeStudio.errorDebugSourceHere', 'This file belongs to the workspace. Open it in the file tree.'),
+        debug_source_unknown: () => tr('codeStudio.errorDebugSourceUnknown', 'The program has not been in this file during this debug session, so it is not shown.'),
+        debug_source_secret: () => tr('codeStudio.errorDebugSourceSecret', 'This file can contain credentials, so it is not shown.'),
+        debug_source_binary: () => tr('codeStudio.errorDebugSourceBinary', 'This file is not text.'),
+        debug_source_changed: () => tr('codeStudio.errorDebugSourceChanged', 'The file changed while it was being read. Open it again.'),
         // The local history
         history_not_found: () => tr('codeStudio.errorHistoryGone', 'This version is no longer in the local history.'),
         history_content_lost: () => tr('codeStudio.errorHistoryGone', 'This version is no longer in the local history.'),

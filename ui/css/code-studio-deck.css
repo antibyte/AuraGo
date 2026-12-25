@@ -105,8 +105,11 @@
 .cs-run-badge { display: grid; min-width: 14px; place-items: center; color: var(--cs-muted); }
 .cs-run-label { max-width: 130px; overflow: hidden; line-height: 1.45; text-overflow: ellipsis; }
 .cs-run > .cs-run-start > svg:last-child { color: var(--cs-success); }
+.cs-run > .cs-run-debug > svg:last-child { color: var(--cs-soft); }
+.cs-run > .cs-run-debug.is-active { background: var(--cs-accent-soft); }
+.cs-run > .cs-run-debug.is-active > svg:last-child { color: var(--cs-accent-ink); }
 .cs-run > button:disabled { cursor: default; }
-.cs-run > .cs-run-start:disabled > svg { color: var(--cs-faint); }
+.cs-run > :is(.cs-run-start, .cs-run-debug):disabled > svg { color: var(--cs-faint); }
 
 .cs-deck-docks { display: flex; gap: 3px; }
 
@@ -116,7 +119,7 @@
 .cs-deck:not([data-level="0"]) .cs-deck-layouts,
 .cs-deck:is([data-level="2"], [data-level="3"], [data-level="4"]) .cs-deck-docks,
 .cs-deck:is([data-level="3"], [data-level="4"]) .cs-deck-menus,
-.cs-deck[data-level="4"] :is(.cs-deck-logo, .cs-run-label, .cs-deck-center .cs-kbd) { display: none; }
+.cs-deck[data-level="4"] :is(.cs-deck-logo, .cs-run-label, .cs-run-debug, .cs-deck-center .cs-kbd) { display: none; }
 
 .cs-deck-layout-button { margin-left: 6px; }
 .cs-deck[data-level="4"] { column-gap: 8px; padding: 0 6px; }

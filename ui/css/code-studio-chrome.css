@@ -344,6 +344,8 @@
 .cs-status-item[data-cs-tone="muted"],
 .cs-status-item:not([data-cs-tone]) { color: var(--cs-muted); }
 .cs-status-item[data-cs-tone="text"] { color: var(--cs-text); }
+.cs-status-item[data-cs-tone="warning"] { color: color-mix(in srgb, var(--cs-warning) 62%, var(--cs-text)); }
+.cs-status-item[data-cs-tone="danger"] { color: color-mix(in srgb, var(--cs-danger) 62%, var(--cs-text)); }
 button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-active); color: var(--cs-text); }
 .cs-status-message { flex: 0 1 auto; max-width: none; color: var(--cs-soft); }
 .cs-status-icon { display: grid; flex: none; }

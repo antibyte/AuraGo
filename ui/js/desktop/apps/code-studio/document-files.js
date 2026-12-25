@@ -341,9 +341,9 @@
         if (instance.fileGuards) return;
         instance.fileGuards = true;
         const look = bindInstance(instance, () => { checkShownTabs(); });
-        // The browser asks before it leaves the page with text that is saved nowhere.
+        // The browser asks before it leaves the page with text that is saved nowhere, or with something that ends with the page.
         const leave = event => {
-            if (!instance.openTabs.some(tab => tab.modified)) return;
+            if (!instance.openTabs.some(tab => tab.modified) && !whatEnds(instance, { reload: true }).length) return;
             event.preventDefault();
             event.returnValue = '';
         };

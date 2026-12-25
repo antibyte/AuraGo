@@ -61,7 +61,7 @@
                 if (!note && 3 * text.length > PAD_MOST) return false;
                 value.waits = !note;
                 if (!note) {
-                    keepPad().then(() => { if (value.waits && sealing.pad) write(before); });
+                    keepPad(3 * text.length + 64).then(() => { if (value.waits && sealing.pad) write(before); });
                     return true;
                 }
                 storageOf(kind).setItem(name, note);

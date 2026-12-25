@@ -214,7 +214,7 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
   disposer. Closing the last terminal leaves no session. Verify
   `TestDesktopCodeStudioPersistentTerminalDOMAndCleanup` and `TestCodeStudioTerminalSessionsBrowser`.
 - No program tells the terminal that it runs. `terminal-model.js` knows it from Enter and from the prompt that
-  returns; `terminalIsBusy(session)` is the one question for leaving a workspace (`terminalSettle`), which ends the shells. Stop
+  returns; `terminalIsBusy(session)` is the one question for leaving a workspace (close guard `terminal`), which ends the shells. Stop
   means a run first; only without one it sends byte `0x03` to the shell where a program runs.
 - What ended a terminal connection stands in its pane (`terminalClosed`, `renderTerminalNote`). It never comes back by
   itself after 4401 (signed out) and 4403 (forbidden), once after 1012 (new settings), otherwise with "Connect" or

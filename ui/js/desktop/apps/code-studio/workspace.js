@@ -204,6 +204,7 @@
         }
         if (!isLiveInstance(target)) return;
         forgetSessions(id);
+        forgetDebugStore(id);
         deleteDraftsOfWorkspace(id);
         target.workspaces = (target.workspaces || []).filter(item => item.id !== id);
         runWithInstance(target, workspaceRenderChrome);
@@ -382,7 +383,10 @@
         const id = instance.workspaceId;
         instance.workspaces = (instance.workspaces || []).filter(ws => ws.id !== id);
         switchWorkspace(WS_MODEL.LOCAL_ID).then(ok => {
-            if (ok) forgetSessions(id);
+            if (ok) {
+                forgetSessions(id);
+                forgetDebugStore(id);
+            }
             if (!isLiveInstance(instance)) return;
             runWithInstance(instance, () => showWorkspaceTrouble('workspace_not_found', ok ? tr('codeStudio.workspaceMissingHint', 'Code Studio shows the container instead.') : ''));
         }).finally(() => { instance.workspaceForgetting = false; });
@@ -394,15 +398,11 @@
     // Called again after the connection, it only asks about what has come since; given knows what was given up already.
     async function workspaceSettle(target, next, given) {
         const workspace = runWithInstance(target, () => workspaceDisplayLabel(next));
-        do {
-            if (!await textMayGo(target, () => target.openTabs, {
-                given,
-                question: () => (canWrite() ? { message: tr('codeStudio.workspaceUnsaved', '{{workspace}} is opened next. Without saving, your changes are lost.', { workspace }) } : {}),
-                failed: () => showNotice({ tone: 'warning', text: tr('codeStudio.workspaceStays', '{{workspace}} was not opened', { workspace }), detail: tr('codeStudio.workspaceStaysHint', 'Some files could not be saved.') })
-            })) return false;
-            if (!await terminalSettle(target, next, given) || !await auraMayGo(target)) return false;
-        } while (target.openTabs.some(tab => textWouldBeLost(tab, given) || tabWork(tab).length));
-        return isLiveInstance(target);
+        return textMayGo(target, () => target.openTabs, {
+            given, way: { next },
+            question: () => (canWrite() ? { message: tr('codeStudio.workspaceUnsaved', '{{workspace}} is opened next. Without saving, your changes are lost.', { workspace }) } : {}),
+            failed: () => showNotice({ tone: 'warning', text: tr('codeStudio.workspaceStays', '{{workspace}} was not opened', { workspace }), detail: tr('codeStudio.workspaceStaysHint', 'Some files could not be saved.') })
+        });
     }
 
     // The connection to another computer can take long. The window goes on working meanwhile, says where it is going, and the

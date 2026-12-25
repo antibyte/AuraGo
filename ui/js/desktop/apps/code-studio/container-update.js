@@ -96,7 +96,7 @@
     }
 
     function renewalEndsText() {
-        const count = activeRuns().length;
+        const count = activeRuns().length + activeDebugPrograms().length;
         const terminals = tr('codeStudio.renewTerminals', 'Terminals are closed.');
         if (runsTrouble()) return `${tr('codeStudio.renewEndsPrograms', 'Running programs are ended.')} ${terminals}`;
         if (!count) return `${tr('codeStudio.renewEndsNone', 'No program is running at the moment.')} ${terminals}`;

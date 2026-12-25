@@ -116,7 +116,7 @@ shared parts, then each feature with its model before its consumers, and `app.js
 - `hidden-signs.js` - The one rule for characters that nobody sees or that turn a text around. Whatever a model or a project wrote goes
   through it before somebody agrees to it. `seen-model.js` - Which rows were in view. `edge-marks.js` - The mark where a line goes on.
 - `terminal*.js`, `project*.js`, `run*.js`, `tools*.js`, `missing-bar.js`, `test*.js`, `port*.js`, `clone-*.js`, `publish*.js`,
-  `container-update*.js` - Read `RUNS.md`.
+  `container-update*.js` - Read `RUNS.md`. `dap-*.js`, `debug-*.js`, `breakpoint*.js` - Read `DEBUG.md`.
 - `checkpoint-*.js`, `change-card.js`, `fix-*.js`, `review-*.js`, `git-ai.js`, `pull-request.js`, `inline-edit*.js`, `ghost-*.js`,
   `editor-ghost.js`, `selection-bar*.js`, `floating-bar.js` - Read `REVIEW.md`.
 - `problems-model.js`, `problems.js`, `problems-view.js`, `output.js` - Problems without DOM, with their marks, as a list; what tools printed.
@@ -639,6 +639,6 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
 
 ## Child DOX Index
 
-- `RUNS.md` - Terminals, runs, tests, ports and projects. `REVIEW.md` - Aura's changes, proposals in the editor, suggestions, fixes,
+- `RUNS.md` - Terminals, runs, tests, ports and projects. `DEBUG.md` - The debugger. `REVIEW.md` - Aura's changes, proposals in the editor, suggestions, fixes,
   reviews, messages and pull requests.
   They lie here because their files do.

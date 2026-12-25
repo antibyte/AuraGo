@@ -58,6 +58,7 @@
 
     // { id, label: () => text, category, shortcut, icon, when: () => bool, writes, run(...args) }
     // writes: true for a command that changes something or runs code: a read-only desktop locks it and says why.
+    // takesKey, and everything else about keys, menus and words: see commands.js.
     function registerCommand(command) {
         const entry = Object.assign({ category: '', shortcut: '', icon: '' }, command);
         return registerExtensionPoint(commandTable, 'command', entry.id, entry, ['label', 'run']);
@@ -106,6 +107,26 @@
                 return failed(err);
             }
         });
+    }
+
+    /* ---- What ends when a window closes, turns to another workspace, or its page is reloaded ---- */
+
+    // guard({ closing, next, reload }) -> [item]: what would end now. One of the three is set; next is the workspace that comes.
+    // For a reload only its number counts, because the browser asks with its own words.
+    //   item   { key, value, title, message, details, prose, confirm, icon, cancel, line, solves }
+    //     key, value   it is asked about once: again only when there is another value under the same key
+    //     title …      the question while nothing else ends: details, prose and the label of Cancel as for askChoice()
+    //     line         one sentence that names it, for a question about several things
+    //     many         (count) => the title for several with the same message, such as the programs of the terminal
+    //     solves       true: when it has ended by itself while somebody read the question, "Cancel" stands in the way of nothing
+    const closeGuardTable = new Map();
+
+    function registerCloseGuard(id, guard) {
+        return registerExtensionPoint(closeGuardTable, 'close guard', id, { guard }, ['guard']);
+    }
+
+    function whatEnds(instance, way) {
+        return runWithInstance(instance, () => Array.from(closeGuardTable).flatMap(([id, { guard }]) => callExtension(`close guard "${id}"`, guard, [], way)));
     }
 
     /* ---- Mounted parts: a view of a dock or an editor kind in its host ---- */

@@ -55,6 +55,12 @@
     --cs-info-soft: color-mix(in srgb, var(--cs-info) 13%, transparent);
     --cs-focus: var(--cs-info);
 
+    /* Debugger: the dot of a breakpoint, the line where the program stands, that of the chosen caller, a value that is new. */
+    --cs-breakpoint: var(--cs-danger);
+    --cs-stop-line: color-mix(in srgb, var(--cs-warning) 13%, transparent);
+    --cs-frame-line: color-mix(in srgb, var(--cs-info) 10%, transparent);
+    --cs-changed: color-mix(in srgb, var(--cs-accent) 14%, transparent);
+
     /* Editor. Change marks use the plain colour in the gutter and the soft one behind a line. */
     --cs-add: var(--cs-success);
     --cs-mod: var(--cs-info);
@@ -117,6 +123,8 @@
     --cs-info: #2468c9;
     --cs-success-soft: color-mix(in srgb, var(--cs-success) 10%, transparent);
     --cs-danger-soft: color-mix(in srgb, var(--cs-danger) 9%, transparent);
+    --cs-stop-line: color-mix(in srgb, #ffe01f 24%, transparent); /* a bright yellow leaves the words what they are */
+    --cs-frame-line: color-mix(in srgb, #4fa3ff 9%, transparent);
     --cs-selection: color-mix(in srgb, var(--cs-info) 14%, transparent);
     --cs-selection-strong: color-mix(in srgb, var(--cs-info) 22%, transparent);
     --cs-current-line: color-mix(in srgb, var(--cs-raise-2) 45%, var(--cs-isle));
