@@ -143,7 +143,7 @@ func TestCodeStudioGitOperationsBrowser(t *testing.T) {
         lab.run('git-history');await lab.wait('the commits',()=>lab.row('old1'));await lab.still();
         await lab.choose(['old1','old2']);
         lab.row('old1').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:300,clientY:600}));
-        const items=await lab.wait('the menu',()=>{const found=[...document.querySelectorAll('[role="menuitem"]')].filter(item=>/Cherry-pick|Revert/.test(item.textContent));return found.length>1&&found;});
+        const items=await lab.wait('the menu',()=>{const found=[...document.querySelectorAll('[role="menuitem"]')].filter(item=>/Cherry-pick|Revert/i.test(item.textContent));return found.length>1&&found;});
         const locked=items.every(item=>item.getAttribute('aria-disabled')==='true'||item.disabled);
         csKey(document.activeElement,{key:'Escape'});
         for(const id of ['git-merge','git-rebase','git-cherry-pick','git-revert','git-continue','git-skip','git-abort'])await lab.run(id);

@@ -42521,7 +42521,7 @@
 
     /* ---- Hearing ---- */
 
-    // null for a turn of this page: that one is known better.
+    // null for a turn of this page, that one is known better, and for the last events of one that has just ended.
     function auraNameOf(sessionId) {
         const [, workspaceId, id] = /^code-studio:(.+):([a-z0-9]+)$/.exec(String(sessionId || '')) || [];
         const conversation = id && auraConversations.get(`${workspaceId}:${id}`);
@@ -42585,6 +42585,8 @@
     function endAuraSession(session) {
         if (auraSessionOf(session) !== session) return;
         forgetAuraSession(session);
+        const conversation = auraConversations.get(`${session.workspaceId}:${session.id}`);
+        if (conversation) conversation.endedAt = Date.now();
         readAuraSession(session);
         drawAuraWork(session.workspaceId);
     }
@@ -45519,7 +45521,8 @@
         const turn = conversation.turns.at(-1);
         if (conversation.running) return;
         if (running === true) {
-            noteAuraElsewhere(conversation);
+            // The end of a turn is told before the server lets go of its conversation.
+            if (!turn || AURA_HISTORY.lifeOf(turn) !== 'ended' || Date.now() - conversation.endedAt > AURA_ECHO_MS) noteAuraElsewhere(conversation);
             return;
         }
         if (!turn || turn.closed || !['cut', 'silent'].includes(AURA_HISTORY.lifeOf(turn))) return;

@@ -65,7 +65,7 @@ func (other *auraElsewhere) ends(answer string, told bool) {
 	other.lab.auraMu.Lock()
 	other.conversation.messages = append(other.conversation.messages, map[string]any{"role": "assistant", "content": answer, "timestamp": time.Now().UTC()})
 	if other.conversation.running != nil {
-		other.conversation.running = new(false)
+		other.conversation.running, other.conversation.heldUntil = new(false), time.Now().Add(1500*time.Millisecond)
 	}
 	if other.checkpoint != nil {
 		other.checkpoint["state"] = "sealed"
@@ -201,6 +201,7 @@ func TestCodeStudioAuraElsewhereSilentBrowser(t *testing.T) {
 			lab.until("the end of it", `au.gate()===''`)
 			lab.do(`await new Promise(r=>setTimeout(r,400));`)
 			lab.shot("2-ended")
+			lab.wants("the end stays one while the server still holds the turn", `au.gate()===''`)
 			lab.wants("the answer of the other page", `au.asked().join()==='Eins,Zwei'&&au.last().textContent.includes('Die zweite Antwort.')`)
 			lab.clean()
 		})

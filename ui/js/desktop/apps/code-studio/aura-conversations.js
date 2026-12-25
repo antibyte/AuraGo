@@ -190,7 +190,8 @@
         const turn = conversation.turns.at(-1);
         if (conversation.running) return;
         if (running === true) {
-            noteAuraElsewhere(conversation);
+            // The end of a turn is told before the server lets go of its conversation.
+            if (!turn || AURA_HISTORY.lifeOf(turn) !== 'ended' || Date.now() - conversation.endedAt > AURA_ECHO_MS) noteAuraElsewhere(conversation);
             return;
         }
         if (!turn || turn.closed || !['cut', 'silent'].includes(AURA_HISTORY.lifeOf(turn))) return;
