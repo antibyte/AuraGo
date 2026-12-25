@@ -7800,6 +7800,11 @@ Verification (System World):
   validated conversation ID. All 16 desktop locales must include
   `desktop.meshcore_*`. Verify `TestDesktopMeshCoreBrowser` in standard and fruity
   light/dark themes at wide and narrow widths.
+  Keep the full sorted conversation list searchable and keyboard-accessible.
+  Mount only the viewport, a small buffer and the focused row. Reuse unchanged
+  rows by conversation ID on selection, read receipts and refresh. Replacing
+  messages with a loading placeholder invalidates the message signature, even
+  when reopening the same chat. Verify `TestDesktopMeshCoreLargeListBrowser`.
   New channels default to the hashtag type so a name such as `#bot` uses its derived key; the invitation field also accepts `#bot` as shorthand when the name is empty. Selecting Public fixes the channel name to `Public` and restores the draft name when switching back.
 
 - `file-manager/` (under `ui/js/desktop/file-manager/`, bundled to

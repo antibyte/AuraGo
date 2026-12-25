@@ -350,14 +350,16 @@
 }
 
 /* === Conversation list === */
-.vd-meshcore .mc-conversations { flex: 1; overflow: auto; padding: 4px 8px 14px; }
+.vd-meshcore .mc-conversations { flex: 1; overflow: auto; overflow-anchor: none; padding: 4px 8px 14px; }
+.vd-meshcore .mc-conversation-window { position: relative; }
 .vd-meshcore .mc-conversation {
-    position: relative;
+    position: absolute;
+    left: 0;
+    height: calc(var(--mc-row-step) - 2px);
     display: flex;
     align-items: center;
     gap: 12px;
     width: 100%;
-    margin-bottom: 2px;
     padding: 10px;
     border: 0;
     border-radius: 12px;
