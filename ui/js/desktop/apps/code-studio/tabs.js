@@ -7,13 +7,6 @@
 
     /* ---- Names ---- */
 
-    // A name for a row of any width. When it does not fit it loses its middle: the first part shrinks, the end with the file
-    // type stays. The full name belongs into the tooltip of the element around it.
-    function cutNameHtml(name, tail = 12) {
-        const parts = DOC.splitName(name, tail);
-        return `<span class="cs-cut"><span class="cs-cut-head">${esc(parts.head)}</span>${parts.tail ? `<span class="cs-cut-tail">${esc(parts.tail)}</span>` : ''}</span>`;
-    }
-
     // Add just enough parent components to distinguish e.g. client/src/index.js and server/src/index.js.
     function tabContexts() {
         const groups = new Map();

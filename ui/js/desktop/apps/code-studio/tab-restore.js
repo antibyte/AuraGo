@@ -77,7 +77,7 @@
     function sayTabsGone(found) {
         if (!found.length) return;
         const paths = state.tabsGone = [...(state.tabsGone || []), ...found];
-        const names = paths.slice(0, GONE_NAMES_SHOWN).map(codeStudioDesktopPath).join(', ') + (paths.length > GONE_NAMES_SHOWN ? ', \u2026' : '');
+        const names = signNames(paths.slice(0, GONE_NAMES_SHOWN).map(codeStudioDesktopPath)) + (paths.length > GONE_NAMES_SHOWN ? ', \u2026' : '');
         flashStatus(paths.length === 1 ? tr('codeStudio.tabGone', '{{name}} does not exist any more, its tab is closed.', { name: names })
             : tr('codeStudio.tabsGone', 'These files do not exist any more, their tabs are closed: {{names}}', { names }), 10000);
     }

@@ -118,9 +118,9 @@
     function drawGitMessage(box) {
         const [subject, rest] = box.parentElement.querySelectorAll('.cs-git-mirror > span');
         const end = box.value.indexOf('\n');
-        setText(subject, end < 0 ? box.value : box.value.slice(0, end));
+        writeText(subject, end < 0 ? box.value : box.value.slice(0, end));
         // A line break at the end needs something behind it to take up a line.
-        setText(rest, end < 0 ? '\u200b' : box.value.slice(end) + '\u200b');
+        writeText(rest, end < 0 ? '\u200b' : box.value.slice(end) + '\u200b');
     }
 
     function gitFinishLabel(operation) {
@@ -150,10 +150,10 @@
         case 'finish': return { label: gitFinishLabel(state.gitReview.operation) };
         case 'staged':
             if (push) return { label: one ? tr('codeStudio.gitCommitPushOne', 'Commit 1 file and push') : tr('codeStudio.gitCommitPushMany', 'Commit {{count}} files and push', count), short: tr('codeStudio.gitCommitPushShort', 'Commit and push') };
-            return { label: one ? tr('codeStudio.gitCommitOne', 'Commit 1 file') : tr('codeStudio.gitCommitMany', 'Commit {{count}} files', count) };
+            return { label: one ? tr('codeStudio.gitCommitOne', 'Commit 1 file') : tr('codeStudio.gitCommitMany', 'Commit {{count}} files', count), short: plan.count > 999 ? tr('codeStudio.gitCommitManyShort', 'Commit {{count}}', count) : '' };
         default:
-            if (push) return { label: one ? tr('codeStudio.gitCommitPushOne', 'Commit 1 file and push') : tr('codeStudio.gitCommitPushAll', 'Commit all {{count}} files and push', count), short: one ? tr('codeStudio.gitCommitPushShort', 'Commit and push') : tr('codeStudio.gitCommitPushAllShort', 'All {{count}}: commit and push', count) };
-            return { label: one ? tr('codeStudio.gitCommitOne', 'Commit 1 file') : tr('codeStudio.gitCommitAll', 'Commit all {{count}} files', count) };
+            if (push) return { label: one ? tr('codeStudio.gitCommitPushOne', 'Commit 1 file and push') : tr('codeStudio.gitCommitPushAll', 'Commit all {{count}} files and push', count), short: tr('codeStudio.gitCommitPushShort', 'Commit and push') };
+            return { label: one ? tr('codeStudio.gitCommitOne', 'Commit 1 file') : tr('codeStudio.gitCommitAll', 'Commit all {{count}} files', count), short: one ? '' : tr('codeStudio.gitCommitAllShort', 'Commit all {{count}}', count) };
         }
     }
 

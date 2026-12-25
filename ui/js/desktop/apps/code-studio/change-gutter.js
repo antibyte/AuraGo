@@ -42,6 +42,7 @@
     }
 
     function tabChanges(tab) {
+        if (!tab) return NO_CHANGES;
         const base = tab.gitBase;
         const cm = state.cmModule;
         const doc = base && base.state === 'ready' ? tabDoc(tab) : null;

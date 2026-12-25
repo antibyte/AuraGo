@@ -120,7 +120,7 @@
         };
         const name = options.label || options.title || (anchor.point || !anchor.source ? '' : anchor.source.getAttribute('aria-label') || anchor.source.textContent.trim());
         overlay.body.setAttribute('role', kind === 'menu' ? 'menu' : 'dialog');
-        if (name) overlay.body.setAttribute('aria-label', name);
+        if (name) setAttribute(overlay.body, 'aria-label', name);
         // Dialogs lie above popovers, so a popover that belongs to a dialog has to go one layer up.
         if (anchor.source && anchor.source.closest('[aria-modal="true"]')) element.dataset.layer = 'dialog';
         fillSheetHead(overlay, options.title || (anchor.point ? options.label : name));
@@ -144,7 +144,7 @@
         const back = overlay.parent && overlay.options.parent;
         if (!title && !back) { head.remove(); return; }
         const button = (kind, icon, label) => `<button type="button" class="cs-iconbtn" data-sheet="${kind}" aria-label="${esc(label)}">${csIcon(icon, 18)}</button>`;
-        head.innerHTML = (back ? button('back', 'back', tr('desktop.back', 'Back')) : '') + `<span class="cs-sheet-title">${esc(title || '')}</span>` + button('close', 'close', tr('desktop.close', 'Close'));
+        head.innerHTML = (back ? button('back', 'back', tr('desktop.back', 'Back')) : '') + `<span class="cs-sheet-title">${signHTML(title)}</span>` + button('close', 'close', tr('desktop.close', 'Close'));
         head.addEventListener('click', event => {
             const action = event.target.closest('[data-sheet]');
             if (action) closeOverlay(action.dataset.sheet === 'back' ? overlay : menuRoot(overlay), 'closed');
@@ -402,7 +402,7 @@
         const lead = entries.some(entry => entry.icon || entry.badge || entry.type === 'checkbox' || entry.type === 'radio');
         overlay.body.innerHTML = entries.map((entry, index) => {
             if (entry.type === 'separator') return '<div class="cs-menu-separator" role="separator"></div>';
-            if (entry.type === 'header') return `<div class="cs-menu-header" role="presentation">${esc(entry.label)}</div>`;
+            if (entry.type === 'header') return `<div class="cs-menu-header" role="presentation">${signHTML(entry.label)}</div>`;
             const checkable = entry.type !== 'item';
             const picture = entry.badge ? fileBadge(entry.badge) : entry.icon ? csIcon(entry.icon, 16) : '';
             const check = checkable && entry.checked ? csIcon('check', 16) : '';
@@ -412,10 +412,10 @@
                 + (entry.items ? ' aria-haspopup="menu" aria-expanded="false"' : '') + (entry.tone ? ` data-tone="${esc(entry.tone)}"` : '')
                 + (reasonId ? ` aria-describedby="${reasonId}"` : '') + (entry.item.id ? ` data-menu-id="${esc(entry.item.id)}"` : '') + '>'
                 + (lead ? `<span class="cs-menu-lead">${picture || check}</span>` : '')
-                + `<span class="cs-menu-text"><span class="cs-menu-label">${esc(entry.label)}</span>`
-                + (entry.hint ? `<span class="cs-menu-hint">${esc(entry.hint)}</span>` : '')
-                + (reasonId ? `<span class="cs-menu-reason" id="${reasonId}">${esc(entry.reason)}</span>` : '') + '</span>'
-                + (entry.detail ? `<span class="cs-menu-detail">${esc(entry.detail)}</span>` : '')
+                + `<span class="cs-menu-text"><span class="cs-menu-label">${signHTML(entry.label)}</span>`
+                + (entry.hint ? `<span class="cs-menu-hint">${signHTML(entry.hint)}</span>` : '')
+                + (reasonId ? `<span class="cs-menu-reason" id="${reasonId}">${signHTML(entry.reason)}</span>` : '') + '</span>'
+                + (entry.detail ? `<span class="cs-menu-detail">${signHTML(entry.detail)}</span>` : '')
                 + (entry.shortcut ? `<kbd class="cs-menu-keys">${esc(entry.shortcut)}</kbd>` : '')
                 + (picture && checkable ? `<span class="cs-menu-check">${check}</span>` : '')
                 + (entry.items ? `<span class="cs-menu-more">${csIcon('chevron-right', 14)}</span>` : '') + '</div>';

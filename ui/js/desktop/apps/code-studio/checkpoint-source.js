@@ -62,7 +62,7 @@
     function openCheckpointDiff(id, file, { after = false, preview = false, reuse = null } = {}) {
         const { path } = file;
         const right = after ? checkpointSide(id, path, 'after') : { type: 'file', path };
-        return openDiff(checkpointSide(id, path, 'before'), right, { path, preview, reuse, title: tr('codeStudio.checkpointTab', '{{name}} (Aura)', { name: signText(baseName(path)) }) });
+        return openDiff(checkpointSide(id, path, 'before'), right, { path, preview, reuse, title: tr('codeStudio.checkpointTab', '{{name}} (Aura)', { name: baseName(path) }) });
     }
 
     const isCheckpointDiff = ({ tab }) => !!tab.left && tab.left.type === 'checkpoint';

@@ -44,6 +44,8 @@
         others: [], bare: [], elsewhere: [],
         // Git shows nothing before the programs are allowed.
         blocked: () => !!lab.programs && !!lab.programs.programs_blocked && lab.programs.programs_state !== 'allowed',
+        // What another commit than usual changes: hash -> { diff, files, truncated }.
+        patches: new Map(),
         head: () => refs.find(ref => ref.name === lab.branch).hash,
         get: selector => csRoot().querySelector(selector), all: selector => [...csRoot().querySelectorAll(selector)],
         // Also counts what is only there for a moment, so nothing has to be caught in time.
@@ -249,7 +251,7 @@
         if (route === 'git/graph') return graph(target.searchParams);
         if (route === 'git/show') {
             const commit = commits.find(item => item.hash === target.searchParams.get('hash'));
-            return commit ? json({ status: 'ok', ...commit, short: commit.hash.slice(0, 7), diff, truncated: false, files: [{ path: 'internal/store.go', status: 'M' }, { path: 'docs/guide.md', status: 'R', old_path: 'docs/old.md' }] }) : refuse(404, 'git_ref_not_found');
+            return commit ? json({ status: 'ok', ...commit, short: commit.hash.slice(0, 7), diff, truncated: false, files: [{ path: 'internal/store.go', status: 'M' }, { path: 'docs/guide.md', status: 'R', old_path: 'docs/old.md' }], ...lab.patches.get(commit.hash) }) : refuse(404, 'git_ref_not_found');
         }
         if (route === 'git/file') {
             const [path, ref] = [target.searchParams.get('path'), target.searchParams.get('ref')];

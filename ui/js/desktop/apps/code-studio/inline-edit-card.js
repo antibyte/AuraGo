@@ -209,7 +209,7 @@
             host: make('div', 'cs-inline'), box: make('div', 'cs-inline-card'), field, close,
             say: make('div', 'cs-inline-say', make('span', 'cs-inline-text'), button('cs-btn is-small', () => edit.way && edit.way.run())),
             range: make('span', 'cs-inline-lines'), choice: make('div', 'cs-seg cs-inline-choice'), time: make('span', 'cs-inline-time'),
-            numbers: button('cs-btn is-ghost is-small cs-inline-numbers', () => showNextInlineHunk(edit)),
+            numbers: button('cs-btn is-ghost is-small cs-inline-numbers cs-git-numbers', () => showNextInlineHunk(edit)),
             tries: make('span', 'cs-inline-tries', button('cs-iconbtn is-small', () => stepInlineEdit(edit, { type: 'show', step: -1 })), make('span', ''), button('cs-iconbtn is-small', () => stepInlineEdit(edit, { type: 'show', step: 1 }))),
             again: button('cs-btn is-small is-ghost cs-inline-again', () => sendInlineEdit(edit, true), make('span', '')), stop: button('cs-btn is-small', () => stopInlineEdit(edit)),
             send: button('cs-btn is-small is-ai', () => sendInlineEdit(edit)), clean: button('cs-btn is-small is-ai', () => pressInlineTake(edit, 'without')),
@@ -280,7 +280,7 @@
         card.numbers.hidden = !face.numbers;
         if (face.numbers) {
             const { plus, minus, text } = face.numbers;
-            card.numbers.innerHTML = `${plus ? `<b data-cs-tone="add">+${formatNumber(plus)}</b>` : ''}${minus ? `<b data-cs-tone="del">\u2212${formatNumber(minus)}</b>` : ''}`;
+            card.numbers.innerHTML = lineNumbersHTML(plus, minus);
             setAttribute(card.numbers, 'title', tr('codeStudio.inlineNextPart', 'Go to the next change'));
             setAttribute(card.numbers, 'aria-label', `${text}. ${tr('codeStudio.inlineNextPart', 'Go to the next change')}`);
         }

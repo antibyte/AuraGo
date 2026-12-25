@@ -57,7 +57,7 @@
         const name = label => {
             const text = PALETTE_MODEL.fold(label);
             const word = wanted.filter(item => item.length > 1 && text.includes(item)).sort((a, b) => b.length - a.length)[0];
-            return markedText(label, word ? [[text.indexOf(word), text.indexOf(word) + word.length]] : []);
+            return markedHTML(label, word ? [[text.indexOf(word), text.indexOf(word) + word.length]] : []);
         };
         const keyHits = (row, keys) => {
             const rest = wanted.filter(word => !has(PALETTE_MODEL.fold(row.label), word));

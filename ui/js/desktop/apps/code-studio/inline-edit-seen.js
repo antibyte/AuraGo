@@ -13,7 +13,6 @@
     // While the card is out of sight a small bar at the edge of the pane has the same button.
 
     const SEEN = window.CodeStudioSeenModel;
-    const INLINE_PAUSE_MS = 400; // The second press of a double click is no look at anything.
     const INLINE_BAR_GAP = 10;
 
     /* ---- What was there ---- */
@@ -130,7 +129,7 @@
         const now = performance.now();
         if (now < (edit.busyUntil || 0)) return false;
         const look = show => {
-            edit.busyUntil = now + INLINE_PAUSE_MS;
+            edit.busyUntil = now + SEEN.PAUSE_MS;
             show();
             return false;
         };

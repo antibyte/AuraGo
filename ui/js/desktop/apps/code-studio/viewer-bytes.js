@@ -167,7 +167,7 @@
             parent: box, doc: text, extensions: [
                 cm.lineNumbers(), specialCharMarks(cm), cm.drawSelection(),
                 cm.EditorState.readOnly.of(true), cm.EditorView.editable.of(false),
-                cm.EditorView.contentAttributes.of({ tabindex: '0', 'data-view-focus': '', 'aria-label': name }),
+                cm.EditorView.contentAttributes.of({ tabindex: '0', 'data-view-focus': '', 'aria-label': signName(name) }),
                 colours.of(looks()), languageExtension(cm, tab.language), cm.keymap.of(cm.defaultKeymap)
             ]
         });

@@ -104,7 +104,7 @@
         const about = `${commit.hash.slice(0, 7)} ${commit.subject || ''}`.trim();
         const created = await openStudioDialog({
             tag: 'form', className: 'cs-ask cs-git-dialog is-small', cancelValue: '',
-            markup: `<h2 class="cs-ask-title" data-dialog-title>${esc(tr('codeStudio.gitTagCreate', 'Create a tag'))}</h2><p data-dialog-text dir="auto">${esc(about)}</p>
+            markup: `<h2 class="cs-ask-title" data-dialog-title>${esc(tr('codeStudio.gitTagCreate', 'Create a tag'))}</h2><p data-dialog-text dir="auto">${signHTML(about)}</p>
                 <label>${esc(tr('codeStudio.gitTagName', 'Name'))}<input name="tag" placeholder="v1.0.0" maxlength="200" autocomplete="off" spellcheck="false" required></label>
                 <label>${esc(tr('codeStudio.gitTagMessage', 'Message (optional)'))}<input name="message" maxlength="1000" autocomplete="off"></label>
                 <div class="cs-git-dialog-error" role="alert" hidden></div>

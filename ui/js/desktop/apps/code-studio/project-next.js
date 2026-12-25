@@ -284,12 +284,12 @@
         const { dir, name, test } = next;
         const project = studioProjects().find(other => other.dir === dir);
         if (project && !isOnlyChecked(next)) return runTests({ project });
-        return launchRun({ name: tr('codeStudio.nextCheckRun', 'Check {{name}}', { name }), kind: 'task', command: test.command, dir });
+        return launchRun({ name: tr('codeStudio.nextCheckRun', 'Check {{name}}', { name }, { exact: true }), kind: 'task', command: test.command, dir });
     }
 
     // Their run is on the screen. When it fails, the card offers it again.
     async function submodulesFromCard(next) {
-        const run = await launchRun({ name: tr('codeStudio.nextSubmodulesRun', 'Submodules of {{name}}', { name: next.name }), kind: 'task', command: CLONE.SUBMODULES, dir: next.dir });
+        const run = await launchRun({ name: tr('codeStudio.nextSubmodulesRun', 'Submodules of {{name}}', { name: next.name }, { exact: true }), kind: 'task', command: CLONE.SUBMODULES, dir: next.dir });
         if (run) Object.assign(next, { submoduleRun: run.id, clone: { ...next.clone, submodules: false } });
     }
 

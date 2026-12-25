@@ -64,25 +64,20 @@
         renderStatus();
     }
 
-    function createFileView(tab, name, second) {
-        const target = state;
-        const stop = new AbortController();
+    // The frame of a view: a bar with facts(...texts) and tools(...buttons), and the body below it. The bar shows once it has something.
+    function viewerFrame(name, label) {
         const element = document.createElement('div');
-        element.className = 'cs-viewer cs-kind';
+        element.className = 'cs-viewer';
         element.dataset.viewer = name;
         element.tabIndex = -1;
         element.setAttribute('role', 'group');
+        element.setAttribute('aria-label', label);
         element.innerHTML = '<div class="cs-viewer-head" hidden><div class="cs-viewer-facts"></div><div class="cs-viewer-tools" role="toolbar"></div></div><div class="cs-viewer-body"></div>';
         const [head, body] = element.children;
         const [facts, tools] = head.children;
         tools.setAttribute('aria-label', tr('codeStudio.viewerTools', 'View'));
-        const view = {
-            name, tab, element, body, target, signal: stop.signal, scrolled: [],
-            // Zoom and place, kept for the next version of the file. Each half of a split editor has its own.
-            place: second ? { ...tab.viewPlace } : tab.viewPlace || (tab.viewPlace = {}),
-            focus: () => (body.querySelector('[data-view-focus], button') || element).focus({ preventScroll: true }),
-            alive: () => !stop.signal.aborted && isLiveInstance(target) && target.openTabs.includes(tab),
-            ends: release => keepForTab(tab, release),
+        return {
+            element, head, body,
             facts(...texts) {
                 facts.replaceChildren(...texts.filter(Boolean).map(text => Object.assign(document.createElement('span'), { textContent: text })));
                 head.hidden = false;
@@ -94,7 +89,23 @@
                 head.hidden = false;
                 const again = focused && tools.querySelector(`[data-tool="${focused}"]`);
                 if (again) again.focus({ preventScroll: true });
-            },
+            }
+        };
+    }
+
+    function createFileView(tab, name, second) {
+        const target = state;
+        const stop = new AbortController();
+        const { element, body, facts, tools } = viewerFrame(name, baseName(tab.path));
+        element.classList.add('cs-kind');
+        const view = {
+            name, tab, element, body, target, signal: stop.signal, scrolled: [],
+            // Zoom and place, kept for the next version of the file. Each half of a split editor has its own.
+            place: second ? { ...tab.viewPlace } : tab.viewPlace || (tab.viewPlace = {}),
+            focus: () => (body.querySelector('[data-view-focus], button') || element).focus({ preventScroll: true }),
+            alive: () => !stop.signal.aborted && isLiveInstance(target) && target.openTabs.includes(tab),
+            ends: release => keepForTab(tab, release),
+            facts, tools,
             tell(page) { tellInView(view, page); },
             broken(title, hint = '') {
                 view.tell({ icon: 'warning', role: 'alert', title, hint: hint || tr('codeStudio.viewerBrokenHint', 'The file is damaged, or this browser does not know the format.'),
@@ -103,7 +114,6 @@
             blob: () => loadViewedFile(view),
             fail: err => viewFailed(view, err)
         };
-        element.setAttribute('aria-label', baseName(tab.path));
         element.addEventListener('contextmenu', bind(event => {
             event.preventDefault();
             event.stopPropagation();

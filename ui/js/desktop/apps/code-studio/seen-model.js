@@ -1,8 +1,10 @@
 // What is taken has been seen: which rows of a proposal were in the open part of the pane, and which signs in its new lines nobody
-// sees. For the card of Ctrl+I (inline-edit-seen.js) and for suggestions (editor-ghost.js). Pure functions, see seen-model.test.cjs.
+// sees. For the card of Ctrl+I (inline-edit-seen.js), for suggestions (editor-ghost.js) and for the programs of a repository
+// (git-programs-seen.js). Pure functions, see seen-model.test.cjs.
 //
 // Places are counted in rows: 2.5 is the middle of the third one. So they stay right when the rows get another height.
 //
+//   PAUSE_MS                          so long after a look a press takes nothing
 //   openRows(edges, from, to)         [from, to] in rows, null when none of them is there. edges: [[top, bottom], ...] of the rows
 //                                     in turn; from and to: the edges of the open part
 //   addRows(seen, rows)               what was seen before and now: [[from, to], ...] in turn, without gaps between
@@ -18,6 +20,7 @@
 })(typeof window !== 'undefined' ? window : null, SIGNS => {
     'use strict';
 
+    const PAUSE_MS = 400; // The second press of a double click is no look at anything.
     const EDGE = 4; // So many pixels of a row may be cut off.
 
     function openRows(edges, from, to) {
@@ -100,5 +103,5 @@
         return lines.join('\n');
     }
 
-    return { openRows, addRows, firstUnseen, unseenRows, hiddenIn, withoutHidden };
+    return { PAUSE_MS, openRows, addRows, firstUnseen, unseenRows, hiddenIn, withoutHidden };
 });

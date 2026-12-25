@@ -45,7 +45,7 @@
         const notice = document.createElement('div');
         notice.className = 'cs-notice cs-card';
         notice.innerHTML = `${tone ? `<span class="cs-notice-icon" data-cs-tone="${esc(tone)}">${csIcon(tone === 'danger' ? 'error' : tone === 'warning' ? 'warning' : 'check', 16)}</span>` : ''}
-            <span class="cs-notice-text"><span>${esc(text)}</span>${detail ? `<small>${esc(detail)}</small>` : ''}</span>`;
+            <span class="cs-notice-text"><span>${signHTML(text)}</span>${detail ? `<small>${signHTML(detail)}</small>` : ''}</span>`;
         const row = document.createElement('span');
         row.className = 'cs-notice-actions';
         const buttons = actions || [];
@@ -58,7 +58,7 @@
                 if (state.workspaceId === workspaceId) action.run();
             });
             button.dataset.noticeAction = action.id || '';
-            button.innerHTML = (action.icon ? csIcon(action.icon, 14) : '') + `<span>${esc(action.label)}</span>`;
+            button.innerHTML = (action.icon ? csIcon(action.icon, 14) : '') + `<span>${signHTML(action.label)}</span>`;
             row.append(button);
         });
         if (buttons.length) notice.append(row);
@@ -100,14 +100,14 @@
     }
 
     function fileNames(paths, most = 3) {
-        const names = paths.slice(0, most).map(path => baseName(typeof path === 'string' ? path : path.path)).join(', ');
-        return paths.length > most ? tr('codeStudio.namesAndMore', '{{names}} and {{count}} more', { names, count: paths.length - most }) : names;
+        const names = signNames(paths.slice(0, most).map(path => baseName(typeof path === 'string' ? path : path.path)));
+        return paths.length > most ? tr('codeStudio.namesAndMore', '{{names}} and {{count}} more', { names, count: formatNumber(paths.length - most) }) : names;
     }
 
     // The same for an answer that counts paths and names the first of them: { count, paths }.
     function countedNames({ count, paths }, most = 3) {
         const shown = Math.min(most, paths.length);
-        const names = paths.slice(0, shown).map(path => baseName(path)).join(', ');
+        const names = signNames(paths.slice(0, shown).map(path => baseName(path)));
         return count > shown ? tr('codeStudio.namesAndMore', '{{names}} and {{count}} more', { names, count: formatNumber(count - shown) }) : names;
     }
 

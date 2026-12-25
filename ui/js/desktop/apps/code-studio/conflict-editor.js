@@ -197,7 +197,7 @@
     function drawConflictRow(row, { ours, theirs, index, total, writable }) {
         row.dataset.conflict = index;
         const title = total > 1 ? tr('codeStudio.conflictNumber', 'Conflict {{number}} of {{total}}', { number: formatNumber(index + 1), total: formatNumber(total) }) : tr('codeStudio.conflictOne', 'Conflict');
-        row.firstChild.innerHTML = `${csIcon('conflict', 14)}<span>${esc(title)}</span>`;
+        row.firstChild.innerHTML = `${csIcon('conflict', 14)}<span>${signHTML(title)}</span>`;
         setAttribute(row, 'aria-label', title);
         setText(row.children[1], writable ? tr('codeStudio.conflictKeep', 'Keep:') : '');
         const looks = {
@@ -330,13 +330,13 @@
         const look = JSON.stringify([kind, left, writable, tab.gitBase.file]);
         if (bar && bar.dataset.look === look) return;
         const focused = bar && bar.contains(document.activeElement) && document.activeElement.dataset.conflictBar;
-        const button = (action, icon, label, { primary, reason } = {}) => `<button type="button" class="cs-btn is-small${primary ? ' is-primary' : ''}" data-conflict-bar="${action}" aria-label="${esc(label)}" title="${esc(reason || label)}"${reason ? ' aria-disabled="true"' : ''}>${csIcon(icon, 14)}<span>${esc(label)}</span></button>`;
+        const button = (action, icon, label, { primary, reason } = {}) => `<button type="button" class="cs-btn is-small${primary ? ' is-primary' : ''}" data-conflict-bar="${action}" aria-label="${esc(signName(label))}" title="${esc(signName(reason || label))}"${reason ? ' aria-disabled="true"' : ''}>${csIcon(icon, 14)}<span>${signHTML(label)}</span></button>`;
         const fresh = document.createElement('div');
         fresh.className = 'cs-conflict-bar';
         fresh.dataset.look = look;
         fresh.setAttribute('role', 'group');
         fresh.setAttribute('aria-label', tr('codeStudio.gitConflicts', 'Merge conflicts'));
-        fresh.innerHTML = `<span class="cs-conflict-state" role="status" data-cs-tone="${left || deleted ? 'warning' : 'success'}">${csIcon(left || deleted ? 'conflict' : 'check', 15)}<span>${esc(text)}</span></span>
+        fresh.innerHTML = `<span class="cs-conflict-state" role="status" data-cs-tone="${left || deleted ? 'warning' : 'success'}">${csIcon(left || deleted ? 'conflict' : 'check', 15)}<span>${signHTML(text)}</span></span>
             <span class="cs-conflict-ways">${[
                 left > 0 && button('previous', 'change-previous', tr('codeStudio.conflictPreviousShort', 'Previous')),
                 left > 0 && button('next', 'change-next', tr('codeStudio.conflictNextShort', 'Next')),

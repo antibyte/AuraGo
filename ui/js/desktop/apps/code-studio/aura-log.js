@@ -325,8 +325,8 @@
             element.append(text);
             if (turn.user.chips.length) {
                 const along = document.createElement('small');
-                setSignText(along, turn.user.chips.join(', '));
-                along.title = signText(turn.user.chips.join('\n'));
+                setText(along, signNames(turn.user.chips));
+                along.title = signName(turn.user.chips.join('\n'));
                 element.append(along);
             }
         } else {
