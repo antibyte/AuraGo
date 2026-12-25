@@ -1,6 +1,10 @@
 package codehistory
 
-import "testing"
+import (
+	"regexp"
+	"strings"
+	"testing"
+)
 
 // sensitiveSamples and ordinarySamples also check the patterns for a search.
 var (
@@ -31,6 +35,9 @@ var (
 		"/workspace/.gemini/oauth_creds.json", "/workspace/.my.cnf", "/workspace/.s3cfg", "/workspace/.config/rclone/rclone.conf",
 		"/workspace/.env.local.bak", "/workspace/tls/server.key.old", "/workspace/credentials.json.orig",
 		"/workspace/.docker", "/workspace/.docker/contexts/tls/a/ca.crt", "/workspace/.aws/sso/cache/1f.json", "/workspace/.aws/credentials",
+		"/workspace/_netrc", "/workspace/home/_NETRC", "/workspace/.boto", "/workspace/office.ovpn", "/workspace/vpn/client.ovpn.bak",
+		"/workspace/wg0.conf", "/workspace/etc/wireguard/wg-home.conf", "/workspace/wg.conf", "/workspace/wg0.conf.old", "/workspace/a.PPK",
+		"/workspace/.config/sops/age/keys.txt", "/workspace/.config/age/keys.txt", "/workspace/.age/keys.txt", "/workspace/sops/keys.txt~",
 	}
 	ordinarySamples = []string{
 		"", "/workspace", "/workspace/main.go",
@@ -47,6 +54,9 @@ var (
 		"/workspace/testdata/auth.json", "/workspace/locales/en/auth.json", "/workspace/src/containers/auth.json", "/workspace/auth.ts",
 		"/workspace/.docker/php/Dockerfile", "/workspace/.docker/nginx/default.conf", "/workspace/.docker/entrypoint.sh", "/workspace/.docker/docker-compose.yml",
 		"/workspace/.aws/task-definition.json", "/workspace/.env.dist", "/workspace/.env.example.bak", "/workspace/main.go.orig", "/workspace/~",
+		"/workspace/netrc.go", "/workspace/my_netrc", "/workspace/boto.py", "/workspace/boto/config.py", "/workspace/ovpn.go", "/workspace/docs/ovpn.md",
+		"/workspace/wg0.conf.example", "/workspace/wg.go", "/workspace/wg/nginx.conf", "/workspace/awg.conf", "/workspace/shaders/wgsl.conf.js",
+		"/workspace/keys.txt", "/workspace/i18n/keys.txt", "/workspace/storage/keys.txt", "/workspace/age/ages.txt", "/workspace/age/keys.txt.go",
 	}
 )
 
@@ -63,6 +73,13 @@ func TestIsSensitivePath(t *testing.T) {
 	}
 }
 
+// Made up at run time, so that secret scanners do not report this file.
+var (
+	testAgeKey       = "AGE-SECRET-KEY-" + "1" + strings.Repeat("QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L", 2)[:58]
+	testPuTTYKey     = "PuTTY-User-Key-File-3: ssh-ed25519\r\nEncryption: none\r\nComment: a\r\nPublic-Lines: 1\r\nAAAA\r\nPrivate-Lines: 1\r\n" + strings.Repeat("aB3/", 12) + "\r\nPrivate-MAC: " + strings.Repeat("0a", 32) + "\r\n"
+	testWireGuardKey = strings.Repeat("aB3/", 10) + "aB8="
+)
+
 func TestHasPrivateKey(t *testing.T) {
 	// Joined at run time so that secret scanners do not report this file.
 	header := func(label string) string { return "-----BEGIN " + label + "-----" }
@@ -72,6 +89,33 @@ func TestHasPrivateKey(t *testing.T) {
 	} {
 		if !HasPrivateKey("key = `" + header(label) + "\nMIIE\n`") {
 			t.Errorf("%s was not recognised", label)
+		}
+	}
+	for name, text := range map[string]string{
+		"age": "# public key: age1abc\n" + testAgeKey + "\n", "age in code": `key := "` + testAgeKey + `"`, "age, hybrid": strings.Replace(testAgeKey, "KEY-1", "KEY-PQ-1", 1),
+		"PuTTY": testPuTTYKey, "PuTTY in JSON": strings.ReplaceAll(testPuTTYKey, "\r\n", `\r\n`),
+		"WireGuard": "[Interface]\nAddress = 10.0.0.2/32\nPrivateKey = " + testWireGuardKey + "\n", "WireGuard, Windows": "privatekey=" + testWireGuardKey + "\r\n[Peer]\r\n",
+		"WireGuard, shared": "[Peer]\n  PresharedKey = " + testWireGuardKey + " # of the office", "WireGuard, switched off": "#PrivateKey = " + testWireGuardKey,
+	} {
+		if !HasPrivateKey(text) || !HoldsCredentials("notes.md", []byte(text)) || !ShowsPrivateKey(text) {
+			t.Errorf("%s was not recognised", name)
+		}
+		if found, err := regexp.MatchString("(?m)"+PrivateKeyPattern, text); err != nil || !found {
+			t.Errorf("a search does not find %s: %v", name, err)
+		}
+	}
+	// The end of a PuTTY key says what stands before it.
+	if _, end, _ := strings.Cut(testPuTTYKey, "Private-Lines: 1\r\n"); !ShowsPrivateKey(end) {
+		t.Error("the end of a PuTTY key was not recognised")
+	}
+	for _, text := range []string{
+		`if strings.HasPrefix(line, "AGE-SECRET-KEY-1") {`, "AGE-SECRET-KEY-1...", `const agePattern = /AGE-SECRET-KEY-1[A-Z0-9]{58}/`,
+		`strings.Contains(text, "PuTTY-User-Key-File-") && strings.Contains(text, "Private-Lines: ")`, "Private-Lines: 14\n<base64>",
+		"PrivateKey = <your key>", "PrivateKey = ", "PublicKey = " + testWireGuardKey, `PrivateKey: "` + testWireGuardKey + `",`,
+		"PrivateKey = load(" + testWireGuardKey + ")", "privateKey = crypto.createPrivateKey(options)",
+	} {
+		if HasPrivateKey(text) || HoldsCredentials("a.go", []byte(text)) {
+			t.Errorf("%q is not a private key", text)
 		}
 	}
 	for _, text := range []string{"", "PRIVATE KEY", header("PUBLIC KEY"), header("CERTIFICATE"), "-----BEGIN a PRIVATE KEY-----", "-----END PRIVATE KEY-----"} {

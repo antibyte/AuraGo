@@ -50,6 +50,7 @@ type codeStudioDAPLink struct {
 	printed    bool                    // output came since launch
 	targets    []*codeStudioDAPProcess // that wait for a page
 	claimed    bool                    // a child has got its process
+	questions  map[int64]bool          // open requests whose answer may name a source, see noteSources
 }
 
 // codeStudioDAPAsked is a request of the page whose answer means something to the bridge.
@@ -192,6 +193,7 @@ func (l *codeStudioDAPLink) fromPage(raw []byte) {
 			l.pass(codeStudioDAPRefusal(message, refused.code, refused.text), nil)
 			return
 		}
+		l.noteSources(message)
 		l.noteRequest(message)
 	}
 	if l.closed() || !l.page.passes() {
@@ -270,6 +272,7 @@ func (l *codeStudioDAPLink) fromAdapter(m codeStudioDAPMessage) {
 	if m.kind == "event" && m.event == "output" && m.text(m.body, "category") == "telemetry" {
 		return // numbers for the makers of the adapter
 	}
+	l.learnSources(m) // before the page can ask for one
 	raw := l.session.paths.toPage(m.raw)
 	if m.kind == "request" && m.command == "startDebugging" && l.session.adapter.processes {
 		l.wait(m, raw)

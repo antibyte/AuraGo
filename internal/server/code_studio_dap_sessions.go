@@ -128,6 +128,38 @@ func (d *codeStudioDAPSessions) release(session *codeStudioDAPSession) {
 	close(session.done)
 }
 
+// reachable reports whether a request with access may know of session. The ID is no secret of
+// the workspace, but whoever has it can take the place of the session between its end and a new
+// start, and Delve names a file after it.
+func (session *codeStudioDAPSession) reachable(workspace string, access *codeStudioAccess) bool {
+	return !session.leaving && session.ctx.Err() == nil && session.workspace == workspace && session.access.sameLogin(access)
+}
+
+// find returns the session of a program that is being debugged, nil if there is none for this
+// workspace and login. Nobody hears which of the three was wrong.
+func (d *codeStudioDAPSessions) find(id, workspace string, access *codeStudioAccess) *codeStudioDAPSession {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if session := d.sessions[id]; session != nil && session.reachable(workspace, access) {
+		return session
+	}
+	return nil
+}
+
+// byTag returns the IDs of the sessions that access may know of by the tag of their processes.
+// All processes of a program have that of its first session.
+func (d *codeStudioDAPSessions) byTag(workspace string, access *codeStudioAccess) map[string]string {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	ids := map[string]string{}
+	for id, session := range d.sessions {
+		if session.reachable(workspace, access) {
+			ids[session.tag] = id
+		}
+	}
+	return ids
+}
+
 // clearLeftovers ends what an earlier AuraGo process left in the container, once per
 // container, and groups of this one that could not be ended before. It may take as long as
 // the workspace needs to answer; no session waits for it. The page hears of what is still

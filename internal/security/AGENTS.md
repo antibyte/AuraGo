@@ -22,6 +22,8 @@ This package owns reusable primitives; server owns session and HTTP policy.
   Temporary registrations retain reference-counted release and the eight-byte
   minimum. Precompute encoded forms on registration, never per log message.
 
+- `Vault.DeriveKey(label)` gives a feature 32 bytes of its own (HKDF-SHA-256 of the master key, nothing stored). Every purpose has its own constant label, and a label or the way to derive never changes: what is encrypted with the key would be lost. Never return the master key itself. Verify `TestVaultDeriveKey`.
+
 - `StoredFileGuardianCheck` selects exact local file-write/text-edit operations by runtime tool and operation, never by payload labels. Scan all file data locally and all action metadata, retain complete values for cache identity and fence every shown source/metadata parameter. Source findings trigger review but do not become action regex flags; high findings require completed explicit allow. Commands, memory persistence and unknown operations keep their existing policy. `homepage_registry` is internal warned output; `homepage_file` is bound project source, with critical/boundary content escaped. Archive policy comes only from a session-authorized stored record. Verify stored-file/output-policy tests and agent/MCP archive regressions.
 
 - Tool evaluation and clarification reserve at most 8192 completion tokens, including provider reasoning, so a reasoning model can finish its verdict. Timeouts, spending limits, strict parsing, truncation fail-safe and cache admission stay unchanged; content-scan ceilings remain separate. Verify `TestGuardianToolVerdictBudgetLeavesRoomForReasoning` and `TestGuardianIncompleteVerdictsAreFailSafeAndNeverCached`.

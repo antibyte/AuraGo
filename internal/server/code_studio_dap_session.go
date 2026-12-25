@@ -60,6 +60,7 @@ type codeStudioDAPSession struct {
 	folder  atomic.Pointer[string] // with the socket it listens on instead of a port; nil without one
 	relay   *codeStudioDAPRelay    // the other way to that socket, nil for Delve
 	paths   *codeStudioDAPPaths
+	sources codeStudioDAPSources // outside of the workspace, named by the adapter
 }
 
 // debugCodeStudioProgram runs a debug session for the page that starts the program. When it
@@ -187,7 +188,10 @@ func (s *codeStudioDAPSession) startFailure(err error) codeStudioDAPEnd {
 	}
 	s.logger.Warn("Code Studio debugger did not start", "error", err)
 	var missing codeStudioDAPMissingTool
+	var unsafe codeStudioDAPUnsafeTool
 	switch {
+	case errors.As(err, &unsafe):
+		err = &codeStudioRemoteError{Status: http.StatusConflict, Code: "debugger_folder_unsafe", Message: unsafe.Error() + ".", Err: err}
 	case errors.As(err, &missing):
 		message := missing.Error()
 		if s.host != "" {

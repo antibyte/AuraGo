@@ -36,7 +36,7 @@ func holdsPrivateKey(content string) bool {
 			}
 		}
 	}
-	return false
+	return otherPrivateKey.MatchString(content)
 }
 
 // composerLogin is an entry of the auth.json that Composer reads next to composer.json.
@@ -56,11 +56,13 @@ func MayHoldLogin(vpath string) bool {
 }
 
 // PrivateKeyPattern finds the files for which HoldsCredentials needs to see the content, as
-// an extended regular expression for grep.
-const PrivateKeyPattern = `-----BEGIN ([A-Z0-9]+ )*PRIVATE KEY( BLOCK)?-----`
+// an extended regular expression for grep. Each such file costs a read, so it must not find
+// every line with the words "private key".
+const PrivateKeyPattern = `-----BEGIN ([A-Z0-9]+ )*PRIVATE KEY( BLOCK)?-----|AGE-SECRET-KEY-(PQ-)?1[0-9A-Z]{32}|Private-Lines: *[0-9]` +
+	`|^[[:space:]#;]*([Pp][Rr][Ii][Vv][Aa][Tt][Ee]|[Pp][Rr][Ee][Ss][Hh][Aa][Rr][Ee][Dd])[Kk][Ee][Yy][[:space:]]*=[[:space:]]*[A-Za-z0-9+/]{43}=`
 
 var (
-	variableFile = regexp.MustCompile(`(?:^\.env.*|\.env|\.(?:tfvars|properties|ini|cnf|conf)|^\.(?:npmrc|pypirc|s3cfg))$|^\.aws/(?:credentials|config)$`)
+	variableFile = regexp.MustCompile(`(?:^\.env.*|\.env|\.(?:tfvars|properties|ini|cnf|conf)|^\.(?:npmrc|pypirc|s3cfg|boto))$|^\.aws/(?:credentials|config)$`)
 	variableLine = regexp.MustCompile(`^(?:export\s+)?([A-Za-z_][A-Za-z0-9_.-]*|(?:@|//)[A-Za-z0-9_.:@/-]+)\s*=\s*(.*)$`)
 	sectionLine  = regexp.MustCompile(`^\[[^\[\]=]+\]$`)
 	plainName    = regexp.MustCompile(`^(?:[A-Z][A-Z0-9_]*|[a-z][a-z0-9_.-]*)$`)
@@ -126,7 +128,7 @@ func SensitiveNames() (folders, files, paths []string) {
 			folders = append(folders, name)
 		}
 	}
-	files = []string{"*.env*", "auth.json*", "hosts.yml*", "config.yml*", "settings.xml*", "gradle.properties*"}
+	files = []string{"*.env*", "auth.json*", "hosts.yml*", "config.yml*", "settings.xml*", "gradle.properties*", "keys.txt*", "wg*.conf*"}
 	for _, word := range secretWords {
 		files = append(files, "*"+word+"*")
 	}

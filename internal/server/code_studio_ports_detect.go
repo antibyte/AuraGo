@@ -29,12 +29,13 @@ const (
 // codeStudioPortsScript prints the listening rows of /proc/net/tcp and tcp6 as they are,
 // then for every process that holds one of these sockets:
 //
-//	p <pid> <studio tag or -> <lsp or -> <in or -> <name>
+//	p <pid> <studio tag or -> <lsp, dbg or -> <in or -> <name>
 //	f <pid> <inode>
 //
 // $1 is the mode, $2 the folder of the workspace. Only the tag is read from the
 // environment of a process and only whether its folder is inside the workspace is
-// printed, because both can hold secrets. "ls -n" asks no user database. A process whose
+// printed, because both can hold secrets. "dbg" is the debugger itself, which its command line
+// tells from the program with the same tag. "ls -n" asks no user database. A process whose
 // descriptors the user may not read is not named. No backslash pairs in here: a fish
 // login shell on an SSH host changes them.
 const codeStudioPortsScript = `exec 2>/dev/null
@@ -58,18 +59,23 @@ for row in $rows; do
 done
 unset IFS
 about() {
-  tag=- lsp=- inside=- name=
+  tag=- role=- inside=- name=
   for v in $(tr '\000' '\n' <"/proc/$1/environ" | grep -e '^AURAGO_STUDIO_SESSION=' -e '^AURAGO_LSP_SESSION=' | cut -c 1-91); do
     case $v in
       AURAGO_STUDIO_SESSION=?*) tag=${v#*=} ;;
-      AURAGO_LSP_SESSION=*) lsp=lsp ;;
+      AURAGO_LSP_SESSION=*) role=lsp ;;
     esac
   done
+  case $tag in
+    *.dap.*) case $(tr '\000' ' ' <"/proc/$1/cmdline") in
+      *'dlv dap --listen='* | *'/debugpy/adapter '*) role=dbg ;;
+    esac ;;
+  esac
   if [ -n "$root" ]; then
     case $(cd "/proc/$1/cwd" && pwd -P)/ in "$root"/*) inside=in ;; esac
   fi
   IFS= read -r name <"/proc/$1/comm"
-  echo "p $1 $tag $lsp $inside $name"
+  echo "p $1 $tag $role $inside $name"
 }
 if [ -n "$wanted" ]; then
   set --
@@ -106,11 +112,12 @@ type codeStudioListener struct {
 }
 
 type codeStudioPortOwner struct {
-	pid    int
-	tag    string // raw
-	lsp    bool
-	inside bool // its folder is in the workspace
-	name   string
+	pid      int
+	tag      string // raw
+	lsp      bool
+	debugger bool // Delve or the adapter of debugpy, not what they debug
+	inside   bool // its folder is in the workspace
+	name     string
 }
 
 var errCodeStudioPortsUnsupported = &codeStudioRemoteError{Status: http.StatusConflict, Code: "ports_unsupported",
@@ -167,7 +174,7 @@ func parseCodeStudioListeners(output string) (listeners []codeStudioListener, ui
 			if len(fields) == 5 {
 				pid, _ := strconv.Atoi(fields[0])
 				owners[fields[0]] = &codeStudioPortOwner{pid: pid, tag: strings.TrimPrefix(fields[1], "-"),
-					lsp: fields[2] == "lsp", inside: fields[3] == "in", name: codeStudioProcessName(fields[4])}
+					lsp: fields[2] == "lsp", debugger: fields[2] == "dbg", inside: fields[3] == "in", name: codeStudioProcessName(fields[4])}
 			}
 		case "f":
 			pid, inode, _ := strings.Cut(rest, " ")
@@ -230,10 +237,14 @@ func codeStudioProcessName(comm string) string {
 
 func compareCodeStudioPortOwners(a, b *codeStudioPortOwner) int {
 	rank := func(o *codeStudioPortOwner) int {
-		if o.runID() != "" {
+		tag, ok := parseCodeStudioProcessTag(o.tag)
+		switch {
+		case o.runID() != "":
 			return 0
+		case ok && tag.Kind == codeStudioProcessDAP && tag.ThisBoot():
+			return 1
 		}
-		return 1
+		return 2
 	}
 	return cmp.Or(cmp.Compare(rank(a), rank(b)), cmp.Compare(a.pid, b.pid))
 }
@@ -264,13 +275,14 @@ func (o *codeStudioPortOwner) belongsToWorkspace() bool {
 }
 
 // internal reports a listener of the studio itself. A debugged program inherits the tag
-// of its debugger and is not internal: only a debugger chooses a high port on loopback.
+// of its debugger and is not internal: only a debugger chooses a high port on loopback. The
+// inspector of Node needs that rule, because it listens in the process of the program.
 func (l codeStudioListener) internal() bool {
 	if l.owner == nil {
 		return false
 	}
 	tag, tagged := parseCodeStudioProcessTag(l.owner.tag)
-	if l.owner.lsp || (tagged && tag.Kind == codeStudioProcessTunnel) {
+	if l.owner.lsp || l.owner.debugger || (tagged && tag.Kind == codeStudioProcessTunnel) {
 		return true
 	}
 	return tagged && tag.Kind == codeStudioProcessDAP && l.address.IsLoopback() && l.port >= codeStudioEphemeralPort

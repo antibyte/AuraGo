@@ -130,7 +130,7 @@ func (p *codeStudioDAPPage) say(end codeStudioDAPEnd) {
 		_ = p.send(codeStudioDAPOutput(end.Detail))
 	}
 	if end.Code != "" {
-		_ = p.send(codeStudioDAPNotice(end.Code, end.Reason, end.Tool))
+		_ = p.send(codeStudioDAPNoticeEvent(end.Reason, codeStudioDAPNoticeData{end.Code, end.Tool, end.Refused}))
 	}
 	_ = p.conn.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(end.Close, codeStudioLSPCloseReason(end.Reason)),
 		time.Now().Add(codeStudioLSPCloseWriteWait))
@@ -152,14 +152,19 @@ type codeStudioDAPOutputBody struct {
 }
 
 type codeStudioDAPNoticeData struct {
-	Code string `json:"code"`
-	Tool string `json:"tool,omitempty"`
+	Code    string                `json:"code"`
+	Tool    string                `json:"tool,omitempty"`
+	Refused *codeStudioDebugDoubt `json:"refused,omitempty"` // as in GET /api/code-studio/tools
 }
 
 // codeStudioDAPNotice is an output event with a reason of the bridge. The code in body.data
 // lets the page show its own text.
 func codeStudioDAPNotice(code, text, tool string) []byte {
-	return codeStudioDAPOutputEvent(codeStudioDAPOutputBody{Category: "important", Output: text + "\n", Data: &codeStudioDAPNoticeData{code, tool}})
+	return codeStudioDAPNoticeEvent(text, codeStudioDAPNoticeData{Code: code, Tool: tool})
+}
+
+func codeStudioDAPNoticeEvent(text string, data codeStudioDAPNoticeData) []byte {
+	return codeStudioDAPOutputEvent(codeStudioDAPOutputBody{Category: "important", Output: text + "\n", Data: &data})
 }
 
 // codeStudioDAPOutput is an output event with what the adapter printed.

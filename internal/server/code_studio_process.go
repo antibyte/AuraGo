@@ -174,9 +174,13 @@ type codeStudioPort struct {
 	PID       int      `json:"pid"`
 	Process   string   `json:"process"`
 	RunID     string   `json:"run_id,omitempty"`
-	Tag       string   `json:"-"` // raw AURAGO_STUDIO_SESSION of the listener, "" without one
-	Hosts     []string `json:"-"` // loopback addresses that lead to it, best first; none if it takes no local connections
-	Internal  bool     `json:"-"` // of a tunnel, a debugger or a language server
+	// DebugSession is the session of the program that is being debugged there, see
+	// codeStudioDAPSessions.byTag. A port has a run, a debug session or neither.
+	DebugSession string `json:"debug_session,omitempty"`
+
+	Tag      string   `json:"-"` // raw AURAGO_STUDIO_SESSION of the listener, "" without one
+	Hosts    []string `json:"-"` // loopback addresses that lead to it, best first; none if it takes no local connections
+	Internal bool     `json:"-"` // of a tunnel, a debugger or a language server
 }
 
 // codeStudioProcessesOf returns the process side of a workspace, or a 501 error with

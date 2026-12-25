@@ -118,6 +118,14 @@ func TestCodeStudioDAPRefusedStarts(t *testing.T) {
 			a.send(1, "aurago-dap missing dlv\n")
 			env.engine.finish(a.processTestExec, 127)
 		}, codeStudioDAPCloseMissing, "debugger_missing", "dlv is not installed", ""},
+		"others could have changed Delve": {func(env *dapTestServer, a *dapTestAdapter) {
+			a.send(1, "aurago-dap unsafe dlv writable /home/developer/.local\n")
+			env.engine.finish(a.processTestExec, 127)
+		}, codeStudioDAPCloseMissing, "debugger_folder_unsafe", "dlv is not started, because others may have changed /home/developer/.local.", ""},
+		"nobody knows what the script says about Delve": {func(env *dapTestServer, a *dapTestAdapter) {
+			a.send(1, "aurago-dap unsafe dlv\n")
+			env.engine.finish(a.processTestExec, 127)
+		}, codeStudioDAPCloseMissing, "debugger_missing", "dlv is not installed", ""},
 		"Delve ends at once": {func(env *dapTestServer, a *dapTestAdapter) {
 			a.send(2, "dlv: exec format error\n")
 			a.send(1, "aurago-dap ready /workspace\n")
@@ -141,6 +149,10 @@ func TestCodeStudioDAPRefusedStarts(t *testing.T) {
 			messages, reason := page.requireClose(t, tc.close)
 			if len(messages) == 0 || (tc.text != "" && reason != tc.text) || !strings.Contains(messages[len(messages)-1], `"code":"`+tc.code+`"`) {
 				t.Errorf("end = %q, %q", messages, reason)
+			}
+			refused := `"data":{"code":"debugger_folder_unsafe","tool":"dlv","refused":{"reason":"writable","path":"/home/developer/.local","command":"chmod go-w '/home/developer/.local'"}}`
+			if tc.code == "debugger_folder_unsafe" && !strings.Contains(messages[len(messages)-1], refused) {
+				t.Errorf("the page does not know what to do: %s", messages[len(messages)-1])
 			}
 			if tc.output != "" && (len(messages) != 2 || !strings.Contains(messages[0], tc.output)) {
 				t.Errorf("the page did not get the output %q: %q", tc.output, messages)

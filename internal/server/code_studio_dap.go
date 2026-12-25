@@ -25,7 +25,8 @@ import (
 // The parts of code_studio_dap_*.go: sessions counts the sessions, session starts and ends one,
 // adapters has the start scripts, children adds the processes of js-debug, relay is a way to it
 // over its own input and output, page is the socket, link moves the messages, rules decides what
-// may pass, and paths translates the paths of an SSH workspace.
+// may pass, paths translates the paths of an SSH workspace, and sources remembers the files
+// outside of it that the adapter has named.
 
 const (
 	codeStudioDAPMessageLimit = 8 << 20
@@ -47,6 +48,8 @@ type codeStudioDAPEnd struct {
 	Reason string
 	Tool   string // that is missing
 	Detail string // what the workspace printed
+	// Refused is why Tool was not started although it is there. A pointer: ends are compared.
+	Refused *codeStudioDebugDoubt
 }
 
 func (e codeStudioDAPEnd) Error() string { return e.Reason }
@@ -100,6 +103,10 @@ func codeStudioDAPStartFailure(err error) codeStudioDAPEnd {
 	var missing codeStudioDAPMissingTool
 	if errors.As(err, &missing) {
 		end.Close, end.Tool = codeStudioDAPCloseMissing, missing.Tool
+	}
+	var unsafe codeStudioDAPUnsafeTool
+	if errors.As(err, &unsafe) {
+		end.Close, end.Tool, end.Refused = codeStudioDAPCloseMissing, unsafe.Tool, unsafe.Doubt
 	}
 	var refusal *codeStudioStartRefusal
 	if errors.As(err, &refusal) {

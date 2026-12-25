@@ -291,9 +291,9 @@ type codeStudioAIEditAnswer struct {
 func (h codeStudioHandlers) handleAIEdit(w http.ResponseWriter, r *http.Request) {
 	body := &codeStudioAIEditRequest{}
 	h.serveAI(w, r, codeStudioAIEdit, desktopWrite, body, func(run *codeStudioAIRun) (any, error) {
-		data := newCodeStudioAIData(body.Before, body.Selection, body.After)
+		data := newCodeStudioAIData(body.Before, body.Selection, body.After, body.Instruction)
 		code := data.mask.hide(body.Before, body.Selection, body.After)
-		spot := codeStudioEditSpot{Language: body.Language, Selection: code[1], Instruction: data.mask.hide(body.Instruction)[0]}
+		spot := codeStudioEditSpot{Language: body.Language, Selection: code[1], Instruction: body.Instruction}
 		spot.Before, _ = codeStudioTail(code[0], codeStudioAIAroundMax)
 		spot.After, _ = codeStudioHead(code[2], codeStudioAIAroundMax)
 		// The answer is as long as the selection. When it cannot fit, it is not paid for.

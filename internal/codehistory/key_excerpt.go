@@ -6,7 +6,8 @@ import (
 )
 
 var (
-	privateKeyFooter = regexp.MustCompile(`-----END (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----`)
+	// PuTTY signs its keys: that line stands behind the key.
+	privateKeyFooter = regexp.MustCompile(`-----END (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----|Private-MAC: *[0-9a-f]{40}`)
 
 	// A line of a key, also inside a string or a list of strings.
 	keyLine = regexp.MustCompile(`^\s*["'` + "`" + `]?(=?[A-Za-z0-9+/]+={0,2})["'` + "`" + `]?\s*[+.,;)\\]*\s*$`)

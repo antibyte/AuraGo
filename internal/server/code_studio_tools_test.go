@@ -65,10 +65,11 @@ func (d *toolsTestDocker) Exec(_ context.Context, id string, cmd []string, _ tim
 }
 
 type toolsTestAnswer struct {
-	Tools    map[string]bool `json:"tools"`
-	Outdated bool            `json:"image_outdated"`
-	Code     string          `json:"code"`
-	Error    string          `json:"error"`
+	Tools     map[string]bool      `json:"tools"`
+	Outdated  bool                 `json:"image_outdated"`
+	Debuggers *codeStudioDebuggers `json:"debuggers"`
+	Code      string               `json:"code"`
+	Error     string               `json:"error"`
 }
 
 // getToolsForTest asks for the tools of a workspace; more can follow its name in the query.
@@ -92,7 +93,7 @@ func TestCodeStudioToolsOfTheContainer(t *testing.T) {
 	h := codeStudioHandlers{server: s, docker: docker}
 
 	status, answer := getToolsForTest(t, h, "")
-	if status != http.StatusOK || !answer.Outdated || len(answer.Tools) != len(codeStudioToolChecks) {
+	if status != http.StatusOK || !answer.Outdated || len(answer.Tools) != len(codeStudioToolChecks) || answer.Debuggers != nil {
 		t.Fatalf("an old default image: %d %+v", status, answer)
 	}
 	for _, check := range codeStudioToolChecks {
@@ -211,7 +212,7 @@ func TestCodeStudioToolsOverSSH(t *testing.T) {
 		mu.Lock()
 		defer mu.Unlock()
 		checks = append(checks, cmd)
-		return "has=dlv\nhas=docker\ndone=1\n", 0
+		return "common=/home/dev/.local/share/aurago\ndoubt=- writable /home/dev/.local\ndoubt=debugpy writable /home/dev/.local\nhas=dlv\nhas=docker\ndone=1\n", 0
 	}
 	s := testCodeStudioServerWithFakeCodeContainer(t, 1)
 	_, remote := newCodeStudioTestSSHBackend(t, f, "/home/dev/proj")
@@ -229,6 +230,16 @@ func TestCodeStudioToolsOverSSH(t *testing.T) {
 		status, answer := getToolsForTest(t, h, workspace.ID)
 		if status != http.StatusOK || !answer.Tools["dlv"] || !answer.Tools["docker"] || answer.Tools["go"] || answer.Outdated {
 			t.Fatalf("answer %d %+v", status, answer)
+		}
+		found := answer.Debuggers
+		if found == nil || found.Folder != "/home/dev/.local/share/aurago" || found.Refused == nil || found.Refused.Path != "/home/dev/.local" ||
+			found.Refused.Command != "chmod go-w '/home/dev/.local'" || len(found.Adapters) != len(codeStudioDebugTools) {
+			t.Fatalf("debuggers = %+v", found)
+		}
+		for _, name := range codeStudioDebugTools {
+			if adapter := found.Adapters[name]; (adapter.Refused != nil) != (name == "debugpy") || adapter.Command == "" || adapter.Version == "" || len(adapter.Needs) == 0 {
+				t.Errorf("%s = %+v", name, adapter)
+			}
 		}
 	}
 	if len(checks) != 1 || !strings.Contains(checks[0], "aurago-tools") {
@@ -250,10 +261,10 @@ func TestCodeStudioToolsOverSSH(t *testing.T) {
 func TestCodeStudioToolCacheSharesOneCheck(t *testing.T) {
 	var cache codeStudioToolCache
 	started, release := make(chan struct{}, 9), make(chan struct{})
-	check := func(ctx context.Context) (codeStudioToolSet, error) {
+	check := func(ctx context.Context) (codeStudioToolReport, error) {
 		started <- struct{}{}
 		<-release
-		return codeStudioToolSet{"go": true}, ctx.Err()
+		return codeStudioToolReport{tools: codeStudioToolSet{"go": true}}, ctx.Err()
 	}
 	first, leave := context.WithCancel(t.Context())
 	gone := make(chan error, 1)
@@ -262,8 +273,8 @@ func TestCodeStudioToolCacheSharesOneCheck(t *testing.T) {
 	var others sync.WaitGroup
 	for i := range 8 {
 		others.Go(func() {
-			if tools, err := cache.get(t.Context(), "a", i%2 == 0, check); err != nil || !tools["go"] {
-				t.Errorf("a waiting request got %v, %v", tools, err)
+			if found, err := cache.get(t.Context(), "a", i%2 == 0, check); err != nil || !found.tools["go"] {
+				t.Errorf("a waiting request got %v, %v", found, err)
 			}
 		})
 	}
@@ -279,7 +290,10 @@ func TestCodeStudioToolCacheSharesOneCheck(t *testing.T) {
 
 	failure := errors.New("no")
 	for range 2 {
-		if _, err := cache.get(t.Context(), "b", false, func(context.Context) (codeStudioToolSet, error) { started <- struct{}{}; return nil, failure }); err != failure {
+		if _, err := cache.get(t.Context(), "b", false, func(context.Context) (codeStudioToolReport, error) {
+			started <- struct{}{}
+			return codeStudioToolReport{}, failure
+		}); err != failure {
 			t.Errorf("error = %v", err)
 		}
 	}
