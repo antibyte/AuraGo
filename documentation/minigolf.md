@@ -661,7 +661,7 @@ listed twice. The manifest only carries a SHA-256 over the welded meshes
 (`collision.digest`), which the generator (Python) and the game (`minigolf-collision.js`)
 compute identically and the asset test compares. A GLB without a readable grass floor
 fails to load. The meshes include real cup openings and stay independent of visual
-effects. The isolated renderer uses Three.js 0.187.0 and Rapier 0.21.0 with 120 Hz
+effects. The isolated renderer uses Three.js 0.188.0 and Rapier 0.21.0 with 120 Hz
 fixed physics updates, continuous collision detection and bounded catch-up work.
 The ball rolls with its own model instead of Rapier contact friction: a
 constant plus a speed-proportional deceleration per floor surface, rolling

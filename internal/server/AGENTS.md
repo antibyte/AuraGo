@@ -770,6 +770,10 @@ Server-owned HTTP and cross-component integration contracts.
 
 ### Forma Studio and owner chat
 
+- `/api/desktop/layerling/ui/source.zip` remains a single seekable download
+  with Desktop read permission even when Layerling is disabled. Stream
+  `source-1.bin` then `source-2.bin` from the verified resource set. Check
+  both parts before sending headers. Run `TestLayerlingSourceDownload`.
 - The STL and 3MF artifact routes accept `unit=mm` for Layerling. The 3MF
   variant carries the selected revision's part colors and accepts paired
   `max_width` and `max_depth` in millimetres. Return the actual assembly

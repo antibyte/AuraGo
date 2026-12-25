@@ -287,7 +287,7 @@ node scripts/build-chat-ocean-aquarium.js          # or: npm run build:chat-ocea
 node scripts/build-chat-ocean-aquarium.js --check  # fails if the committed output differs
 ```
 
-The build needs `node_modules/three` at version 0.187.0 (the script throws for any other version) and `esbuild`. Rebuild after every edit under `ui/js/chat/ocean-aquarium/`. The loader `ocean-aquarium.js` is a separate file that is loaded as it is, so it needs no build. `npm run check:ui` runs the `--check` form, and `npm run test:chat-ocean-aquarium` runs the check followed by the Node test.
+The build needs `node_modules/three` at version 0.188.0 (the script throws for any other version) and `esbuild`. Rebuild after every edit under `ui/js/chat/ocean-aquarium/`. The loader `ocean-aquarium.js` is a separate file that is loaded as it is, so it needs no build. `npm run check:ui` runs the `--check` form, and `npm run test:chat-ocean-aquarium` runs the check followed by the Node test.
 
 ### Kit manifest
 

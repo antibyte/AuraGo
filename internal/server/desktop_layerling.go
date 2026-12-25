@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"net/http"
 	"path"
@@ -137,8 +138,13 @@ func (h *layerlingHTTP) serve(w http.ResponseWriter, r *http.Request) {
 		} else if strings.HasSuffix(name, "/") {
 			name += "index.html"
 		}
-		if !fs.ValidPath(name) {
+		// The ZIP parts are storage details. Keep them out of the buffered asset path.
+		if !fs.ValidPath(name) || strings.EqualFold(name, "source-1.bin") || strings.EqualFold(name, "source-2.bin") {
 			http.NotFound(w, r)
+			return
+		}
+		if name == "source.zip" {
+			h.serveSource(w, r)
 			return
 		}
 		content, err := fs.ReadFile(h.assets, name)
@@ -158,6 +164,54 @@ func (h *layerlingHTTP) serve(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 	}
 }
+
+// Keep a single seekable ZIP download without loading the complete archive
+// into memory. Both parts come from the version-bound resource set.
+type layerlingSource struct {
+	first, second io.ReaderAt
+	split         int64
+}
+
+func (s layerlingSource) ReadAt(p []byte, off int64) (int, error) {
+	if off >= s.split {
+		return s.second.ReadAt(p, off-s.split)
+	}
+	if int64(len(p)) <= s.split-off {
+		return s.first.ReadAt(p, off)
+	}
+	n, err := s.first.ReadAt(p[:s.split-off], off)
+	if err != nil {
+		return n, err
+	}
+	m, err := s.second.ReadAt(p[n:], 0)
+	return n + m, err
+}
+
+func (h *layerlingHTTP) serveSource(w http.ResponseWriter, r *http.Request) {
+	var parts [2]io.ReaderAt
+	var sizes [2]int64
+	for i, name := range []string{"source-1.bin", "source-2.bin"} {
+		f, err := h.assets.Open(name)
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		defer f.Close()
+		reader, ok := f.(io.ReaderAt)
+		info, err := f.Stat()
+		if err != nil || !ok || !info.Mode().IsRegular() || info.Size() <= 0 {
+			http.NotFound(w, r)
+			return
+		}
+		parts[i], sizes[i] = reader, info.Size()
+	}
+	source := layerlingSource{parts[0], parts[1], sizes[0]}
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Content-Type", "application/zip")
+	w.Header().Set("Content-Disposition", `attachment; filename="source.zip"`)
+	http.ServeContent(w, r, "source.zip", time.Time{}, io.NewSectionReader(source, 0, sizes[0]+sizes[1]))
+}
+
 func (h *layerlingHTTP) file(w http.ResponseWriter, r *http.Request) {
 	p := r.URL.Query().Get("path")
 	agent := r.Header.Get("X-Layerling-Editor") != "" || r.Header.Get("X-Layerling-Command") != ""

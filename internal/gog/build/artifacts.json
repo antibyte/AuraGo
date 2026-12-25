@@ -2,43 +2,43 @@
   {
     "os": "linux",
     "arch": "amd64",
-    "archive": "gog-0.49.0-aurago1-linux-amd64.zip",
-    "archive_sha256": "dd0ce509ddd4bf1ab440c55f08182d933b877144aa5d72f72ba440fdb887db1d",
-    "binary_sha256": "fee90f8fbb0054bb9683057fbbda58b247c9a7e36b4ebea365783e6faf0e78b4"
+    "archive": "gog-0.52.0-aurago1-linux-amd64.zip",
+    "archive_sha256": "7bd739965623cf0f8a5910f0eb96f2c560168fdfc92ddfc3d6e7cac2db1ac42e",
+    "binary_sha256": "bdd306d28c71e9ad90ccca9f2eea7cad8efb1ad6860416a08b07c8aaaf24018d"
   },
   {
     "os": "linux",
     "arch": "arm64",
-    "archive": "gog-0.49.0-aurago1-linux-arm64.zip",
-    "archive_sha256": "45f711068e953d1677b4d23f43d20837ab1de0c6d1640d613fbb399848a6a0d7",
-    "binary_sha256": "dbdf5c8359867b94fbc1c60d3c754f39c1011a14c85cdfa1c6fcdc473dce504f"
+    "archive": "gog-0.52.0-aurago1-linux-arm64.zip",
+    "archive_sha256": "992df3c5182e03503156a8dbb404c34a165bfae2e6b1531efe58034c03980120",
+    "binary_sha256": "0ed45947ac70ebdca2f36e41cef8915ce5a206cdaf5c4c94c0b89202a656e322"
   },
   {
     "os": "windows",
     "arch": "amd64",
-    "archive": "gog-0.49.0-aurago1-windows-amd64.zip",
-    "archive_sha256": "a1e4b8b1013f018b6c23af7fba6ac2004a3ed9689d728967f1d734995c219442",
-    "binary_sha256": "0194092d8eaf0130cd1c8f8d6e11502164fbe99c7d622bdf7c4f0ea37022b212"
+    "archive": "gog-0.52.0-aurago1-windows-amd64.zip",
+    "archive_sha256": "9a9ee72396f515003fc36ff732eeee72e8daa3c9427582eb227b03eccc81784f",
+    "binary_sha256": "bcbf4a54f7a14e2e5d63f1f92b39ceb60b8138e70b530ada8c1e155fa329e927"
   },
   {
     "os": "windows",
     "arch": "arm64",
-    "archive": "gog-0.49.0-aurago1-windows-arm64.zip",
-    "archive_sha256": "e2cca454eba2491e5b28d578b30559f479857115cc8cdebda136775ec3629ab3",
-    "binary_sha256": "8df9c2dbfa5651cab453609df83a55ec4cfff3431e61530edd4b65849addd94c"
+    "archive": "gog-0.52.0-aurago1-windows-arm64.zip",
+    "archive_sha256": "4b3c0a62611c5107eb78185a50884829c2581df320aa622fd9b23e87a0da5884",
+    "binary_sha256": "31b04f235bf87f211ea694d938d21809e33881358792643f40a50a1d5d772dbc"
   },
   {
     "os": "darwin",
     "arch": "amd64",
-    "archive": "gog-0.49.0-aurago1-darwin-amd64.zip",
-    "archive_sha256": "0fe0fca64db645230cff8bc3a78ee624fe3b9d64c085074e8a8bfa5cf047839e",
-    "binary_sha256": "e2f03e40928a94c071123e234a22d731a3e7ab4d51d3408ccda761e0c2a79bd3"
+    "archive": "gog-0.52.0-aurago1-darwin-amd64.zip",
+    "archive_sha256": "09fa2e84635fb2b5d76c474c39ed30b9968c6ec14b13ed6b5e497edcf4a8d232",
+    "binary_sha256": "5c728d7f2f348c81e77bda077a3d3fcc4e874fbe0e51e130f5a75e8315e40833"
   },
   {
     "os": "darwin",
     "arch": "arm64",
-    "archive": "gog-0.49.0-aurago1-darwin-arm64.zip",
-    "archive_sha256": "8517f012ce308ee28bf9fa79c5fc77155291be02a6b4fc62cc392f4d82f5d7e0",
-    "binary_sha256": "744c6f44eefae2dc6ffbca57dfc4d2f6559b276b89352db31d249667ee744446"
+    "archive": "gog-0.52.0-aurago1-darwin-arm64.zip",
+    "archive_sha256": "e1617ac95e5e194829da858b764b322ec60c47999ea2571f819ba20afcad802d",
+    "binary_sha256": "fcc1ff089d8a712e5da9484d8c0cafdb593a027bf9e13d601512a97edd224001"
   }
 ]

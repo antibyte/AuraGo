@@ -1,5 +1,5 @@
 {
-  "three": "0.187.0",
+  "three": "0.188.0",
   "entry": "ui/js/chat/threedee/index.js",
   "bytes": 242711,
   "sha256": "37cd007b1ce61c8afdd987c7924cb05c1f1f99f651ef5208c4e07a0082bcc279"

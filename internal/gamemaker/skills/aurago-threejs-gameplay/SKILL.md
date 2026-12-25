@@ -2,7 +2,7 @@
 name: aurago-threejs-gameplay
 description: Build efficient playable 3D browser games with the pinned Three.js runtime.
 license: MIT
-compatibility: Three.js 0.187.0
+compatibility: Three.js 0.188.0
 metadata:
   managed_by: aurago
   source: majidmanzarpour/threejs-game-skills
@@ -12,7 +12,7 @@ allowed-tools: game_maker_project, game_maker_file, game_maker_asset, game_maker
 
 # Optional Three.js and Voxel guidance
 
-Use local Three.js modules (`vendor/three-0.187.0.module.min.js`) when building 3D games.
+Use local Three.js modules (`vendor/three-0.188.0.module.min.js`) when building 3D games.
 `game_maker_project` `add_library` (`library: "three"` or `"voxel"`) installs local
 modules into `vendor/` without overwriting source; `reference` (`framework: "three"` or
 `"voxel"`) returns helper documentation, and `use_template` installs optional starters

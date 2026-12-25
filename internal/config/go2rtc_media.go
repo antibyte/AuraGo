@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-const Go2RTCHardwareImage = "alexxit/go2rtc:1.10.0-hardware@sha256:4d33ef8ef16436ec99f0986a2b2ec97eb2a3993de2c6e92f4032de55fb8da4af"
+const Go2RTCHardwareImage = "alexxit/go2rtc:1.11.0-hardware@sha256:4733117de60722a40f8b4de403c823802647f0931bad7232662a553d4bd17979"
 
 // Go2RTCSourceKey preserves the original main-source key; optional roles get
 // separate keys and never share secrets with another camera or role.

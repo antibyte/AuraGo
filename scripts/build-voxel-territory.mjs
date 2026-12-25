@@ -18,7 +18,7 @@ const source = 'ui/js/desktop/apps/voxel-territory/';
 const three = JSON.parse(await fs.readFile('node_modules/three/package.json'));
 const digest = (b) => createHash('sha256').update(b).digest('hex');
 const manifest = { version: 1, three: three.version, files: {} };
-if (three.version !== '0.187.0') throw Error('Review the pinned Three.js runtime');
+if (three.version !== '0.188.0') throw Error('Review the pinned Three.js runtime');
 async function emit(path, contents) {
     if (check) {
         if (!(await fs.readFile(path)).equals(Buffer.from(contents))) throw Error('Stale ' + path);

@@ -1,7 +1,7 @@
 {
-  "three": "0.187.0",
+  "three": "0.188.0",
   "license": "MIT",
   "entry": "ui/js/chat/ocean-aquarium/scene.js",
-  "bytes": 853321,
-  "sha256": "95b900421785ac49d6929c51e84a69bebd56a1b3be9ea4d1cb04758f62d5f749"
+  "bytes": 865019,
+  "sha256": "5b450cfa4d1710b1357d6b0baa9d70e35715ed417d77fbd479a81dd9bca1a4b3"
 }

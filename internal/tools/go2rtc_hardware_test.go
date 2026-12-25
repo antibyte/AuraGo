@@ -14,6 +14,9 @@ import (
 
 func TestGo2RTCBaseImageForSavedDefaults(t *testing.T) {
 	for _, tc := range []struct{ image, backend, want string }{
+		{go2RTCDefaultImage110, "software", config.Go2RTCDefaultImage},
+		{go2RTCDefaultImage110, "vaapi", config.Go2RTCHardwareImage},
+		{go2RTCHardwareImage110, "cuda", config.Go2RTCHardwareImage},
 		{previousGo2RTCDefaultImage, "software", config.Go2RTCDefaultImage},
 		{previousGo2RTCDefaultImage, "vaapi", config.Go2RTCHardwareImage},
 		{previousGo2RTCHardwareImage, "cuda", config.Go2RTCHardwareImage},
