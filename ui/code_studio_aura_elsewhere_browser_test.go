@@ -63,9 +63,11 @@ func (other *auraElsewhere) works() {
 func (other *auraElsewhere) ends(answer string, told bool) {
 	other.lab.t.Helper()
 	other.lab.auraMu.Lock()
-	other.conversation.messages = append(other.conversation.messages, map[string]any{"role": "assistant", "content": answer, "timestamp": time.Now().UTC()})
+	if answer != "" {
+		other.conversation.messages = append(other.conversation.messages, map[string]any{"role": "assistant", "content": answer, "timestamp": time.Now().UTC()})
+	}
 	if other.conversation.running != nil {
-		other.conversation.running = new(false)
+		other.conversation.running, other.conversation.heldUntil = new(false), time.Now().Add(1500*time.Millisecond)
 	}
 	if other.checkpoint != nil {
 		other.checkpoint["state"] = "sealed"
@@ -141,6 +143,20 @@ func TestCodeStudioAuraElsewhereBrowser(t *testing.T) {
 	lab.clean()
 }
 
+// Stopped from here before Aura had said anything: the server keeps no answer then, and the page knows why.
+func TestCodeStudioAuraElsewhereStoppedBrowser(t *testing.T) {
+	lab, id := newCodeStudioAuraElsewhereLab(t)
+	other := lab.elsewhere(id, "Zwei", false)
+	lab.until("that Aura works elsewhere", `au.gate()==='elsewhere'`)
+	lab.click(`au.$('.cs-aura-gate [data-gate-action="stop"]')`)
+	lab.do(`await new Promise(r=>setTimeout(r,250));`)
+	other.ends("", true)
+	lab.until("the end of it", `au.gate()===''&&au.asked().join()==='Eins,Zwei'`)
+	lab.until("that it was stopped", `au.end().includes(au.words('codeStudio.auraStopped','Stopped'))`)
+	lab.shot("stopped")
+	lab.clean()
+}
+
 // The page is loaded while the turn runs, so it knows the question already. The answer has to come all the same.
 func TestCodeStudioAuraElsewhereLoadedBrowser(t *testing.T) {
 	for _, one := range []struct {
@@ -201,6 +217,7 @@ func TestCodeStudioAuraElsewhereSilentBrowser(t *testing.T) {
 			lab.until("the end of it", `au.gate()===''`)
 			lab.do(`await new Promise(r=>setTimeout(r,400));`)
 			lab.shot("2-ended")
+			lab.wants("the end stays one while the server still holds the turn", `au.gate()===''`)
 			lab.wants("the answer of the other page", `au.asked().join()==='Eins,Zwei'&&au.last().textContent.includes('Die zweite Antwort.')`)
 			lab.clean()
 		})

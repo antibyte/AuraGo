@@ -175,7 +175,10 @@
         const own = (Array.isArray(checkpoints) ? checkpoints : []).filter(checkpoint => checkpoint && checkpoint.conversation_id === conversation.id);
         const stored = AURA_HISTORY.storedTurns(messages, own, readAuraMemory().turns.get(conversation.id));
         conversation.turns = AURA_HISTORY.mergeTurns(conversation.turns, stored).map(turn => (turn.user ? turn : asAuraTurn(turn)));
-        Object.assign(conversation, { title: title || conversation.title, readAt: Date.now() });
+        const last = conversation.turns.at(-1);
+        // Without an answer, "Stopped" says more than that none was kept.
+        if (last && conversation.stoppedHere && AURA_HISTORY.lifeOf(last) === 'silent') last.stoppedHere = true;
+        Object.assign(conversation, { title: title || conversation.title, readAt: Date.now(), stoppedHere: false });
         watchLastAuraTurn(conversation, running, own);
     }
 
@@ -190,7 +193,8 @@
         const turn = conversation.turns.at(-1);
         if (conversation.running) return;
         if (running === true) {
-            noteAuraElsewhere(conversation);
+            // The end of a turn is told before the server lets go of its conversation.
+            if (!turn || AURA_HISTORY.lifeOf(turn) !== 'ended' || Date.now() - conversation.endedAt > AURA_ECHO_MS) noteAuraElsewhere(conversation);
             return;
         }
         if (!turn || turn.closed || !['cut', 'silent'].includes(AURA_HISTORY.lifeOf(turn))) return;

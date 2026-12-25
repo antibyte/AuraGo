@@ -46,6 +46,7 @@
             file: String(problem.file || ''),
             line: Math.max(1, Number(problem.line) || 1),
             column: Math.max(1, Number(problem.column) || 1),
+            wholeLine: !!problem.wholeLine || !(Number(problem.column) >= 1),
             severity,
             message: String(problem.message || '').trim(),
             source: String(problem.source || '')
@@ -500,12 +501,13 @@
         const diagnostics = findings.map(problem => {
             const lineNumber = Math.min(Math.max(1, problem.line), doc.lines);
             const docLine = doc.line(lineNumber);
-            const from = Math.min(docLine.to, docLine.from + Math.max(0, problem.column - 1));
-            let to = Math.min(docLine.to, Math.max(from + 1, docLine.from + Math.max(0, problem.column - 1)));
+            let [from, to] = (window.CodeStudioProblemsModel.markInLine(problem, docLine.text) || [0, 0]).map(at => docLine.from + at);
             // A finding with an end (language servers) is painted over its whole range.
             if (problem.endLine) {
                 const endDocLine = doc.line(Math.min(Math.max(lineNumber, problem.endLine), doc.lines));
-                to = Math.max(to, Math.min(endDocLine.to, endDocLine.from + Math.max(0, problem.endColumn - 1)));
+                const start = Math.min(docLine.to, docLine.from + problem.column - 1);
+                const end = Math.min(endDocLine.to, endDocLine.from + Math.max(0, problem.endColumn - 1));
+                if (end > start) [from, to] = [start, end];
             }
             return {
                 from,

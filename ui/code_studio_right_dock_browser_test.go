@@ -32,7 +32,14 @@ const auraStreamFixture = `()=>{
 		turns,log:()=>csView('aura').querySelector('[role="log"]'),box:()=>csView('aura').querySelector('[name="message"]'),
 		type(text){const box=csAura.box();box.value=text;box.dispatchEvent(new Event('input',{bubbles:true}));},
 		async ask(text){const count=turns.length;csAura.type(text);csView('aura').querySelector('[data-agent-form]').requestSubmit();await csWait(()=>turns.length>count,3000);return turns.at(-1);},
-		settle:()=>new Promise(resolve=>setTimeout(resolve,160)),
+		// A while, and then until nothing in the view changes any more: a busy computer draws later.
+		settle:()=>new Promise(resolve=>{
+			const start=performance.now();let last=start,frames=0;
+			const watch=new MutationObserver(()=>{last=performance.now();frames=0;});
+			watch.observe(csView('aura'),{subtree:true,childList:true,characterData:true,attributes:true});
+			const look=()=>{const now=performance.now();if((now-start>160&&now-last>100&&++frames>2)||now-start>3000){watch.disconnect();resolve();}else requestAnimationFrame(look);};
+			requestAnimationFrame(look);
+		}),
 		last:()=>[...csView('aura').querySelectorAll('.cs-agent-message.agent')].at(-1)
 	};
 	CodeStudioApp.command('showView',['aura']);csState().aura.conversation.mode='ask';

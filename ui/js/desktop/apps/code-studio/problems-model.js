@@ -59,6 +59,16 @@
         return { rows, shown };
     }
 
+    // What is underlined in the line of a problem whose end nobody named: [from, to] in its text, null for an empty line.
+    // Programs that crash often name no column, and a wave below the indentation shows nothing: then it is all of the code.
+    function markInLine({ column, wholeLine }, text) {
+        const code = [text.length - text.trimStart().length, text.trimEnd().length];
+        if (code[0] >= code[1]) return null;
+        const from = column - 1;
+        if (wholeLine || from < code[0]) return code;
+        return from < text.length ? [from, from + 1] : [code[1] - 1, code[1]]; // "expected ;" stands behind the last sign
+    }
+
     /* ---- Output ---- */
 
     // Colours and cursor movements, as programs send them to a terminal.
@@ -72,5 +82,5 @@
         return plain.split('\n').map(line => (line.replace(/\r+$/, '').split('\r').pop() || '').replace(/[\x00-\x08\x0b-\x1f\x7f]/g, ''));
     }
 
-    return { KINDS, countKinds, problemRows, outputLines };
+    return { KINDS, countKinds, problemRows, markInLine, outputLines };
 });

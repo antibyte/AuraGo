@@ -84,11 +84,10 @@
         const resend = { ...aiAction('resend', { again }), ...(auraResendLabel(turn) && { label: auraResendLabel(turn) }) };
         const ways = { again, resend: again, 'send-anyway': () => retryAuraTurn(turn, { unkept: true }), ask: { label: tr('codeStudio.auraOnlyAsk', 'Only ask'), run: () => retryAuraTurn(turn, { mode: 'ask' }) } };
         const doubt = last && auraDoubt(turn) ? auraDoubtText() : null;
-        if (turn.status === 'stopped') return { text: tr('codeStudio.auraStopped', 'Stopped'), tone: 'muted', icon: 'stop', actions: [resend] };
+        if (turn.status === 'stopped' || (turn.stoppedHere && AURA_HISTORY.lifeOf(turn) === 'silent')) return { text: tr('codeStudio.auraStopped', 'Stopped'), tone: 'muted', icon: 'stop', actions: [resend] };
         if (doubt && !turn.closed && turn.status === 'interrupted') return { ...doubt, tone: 'plain', icon: 'info', actions: [auraLookAction(), resend] };
         if (turn.status === 'interrupted') {
-            const text = !turn.closed ? tr('codeStudio.auraNoAnswer', 'No answer was kept for this.') : turn.checkpointId
-                ? tr('codeStudio.auraClosedChanges', 'Broken off, because the window was closed. The changes are below.') : tr('codeStudio.auraClosed', 'Broken off, because the window was closed.');
+            const text = turn.closed ? tr('codeStudio.auraClosed', 'Broken off, because the window was closed.') : tr('codeStudio.auraNoAnswer', 'No answer was kept for this.');
             return { text, tone: 'muted', icon: 'warning', actions: [resend] };
         }
         // The words of a message that Aura never heard of are the user's to take away.

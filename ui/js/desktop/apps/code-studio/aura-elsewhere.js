@@ -47,7 +47,7 @@
 
     /* ---- Hearing ---- */
 
-    // null for a turn of this page: that one is known better.
+    // null for a turn of this page, that one is known better, and for the last events of one that has just ended.
     function auraNameOf(sessionId) {
         const [, workspaceId, id] = /^code-studio:(.+):([a-z0-9]+)$/.exec(String(sessionId || '')) || [];
         const conversation = id && auraConversations.get(`${workspaceId}:${id}`);
@@ -111,6 +111,8 @@
     function endAuraSession(session) {
         if (auraSessionOf(session) !== session) return;
         forgetAuraSession(session);
+        const conversation = auraConversations.get(`${session.workspaceId}:${session.id}`);
+        if (conversation) Object.assign(conversation, { endedAt: Date.now(), stoppedHere: !!session.stopAt });
         readAuraSession(session);
         drawAuraWork(session.workspaceId);
     }

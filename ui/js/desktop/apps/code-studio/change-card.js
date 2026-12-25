@@ -45,7 +45,8 @@
         function draw() {
             const now = entry.over || CHECKPOINT_MODEL.stateOf(entry.checkpoint);
             const focused = card.contains(document.activeElement);
-            host.hidden = now === 'nothing';
+            // As long as Aura works on it in another place there is nothing to put together, and the panel says who works.
+            host.hidden = now === 'nothing' || (now === 'waiting' && !!auraElsewhere() && !(entry.trouble && entry.trouble.error));
             card.dataset.changes = entry.busy || now;
             drawHead(now);
             const rows = now === 'changed' ? entry.checkpoint.files : [];

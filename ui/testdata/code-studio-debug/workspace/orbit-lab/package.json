@@ -1,0 +1,12 @@
+{
+  "name": "orbit-lab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "test:jest": "jest --rootDir jest",
+    "test:node": "node --test node-test/",
+    "start": "node src/server.js"
+  }
+}

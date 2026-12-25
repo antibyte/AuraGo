@@ -59,6 +59,12 @@
     --cs-info-soft: color-mix(in srgb, var(--cs-info) 13%, transparent);
     --cs-focus: var(--cs-info);
 
+    /* Debugger: the dot of a breakpoint, the line where the program stands, that of the chosen caller, a value that is new. */
+    --cs-breakpoint: var(--cs-danger);
+    --cs-stop-line: color-mix(in srgb, var(--cs-warning) 13%, transparent);
+    --cs-frame-line: color-mix(in srgb, var(--cs-info) 10%, transparent);
+    --cs-changed: color-mix(in srgb, var(--cs-accent) 14%, transparent);
+
     /* Editor. Change marks use the plain colour in the gutter and the soft one behind a line. */
     --cs-add: var(--cs-success);
     --cs-mod: var(--cs-info);
@@ -121,6 +127,8 @@
     --cs-info: #2468c9;
     --cs-success-soft: color-mix(in srgb, var(--cs-success) 10%, transparent);
     --cs-danger-soft: color-mix(in srgb, var(--cs-danger) 9%, transparent);
+    --cs-stop-line: color-mix(in srgb, #ffe01f 24%, transparent); /* a bright yellow leaves the words what they are */
+    --cs-frame-line: color-mix(in srgb, #4fa3ff 9%, transparent);
     --cs-selection: color-mix(in srgb, var(--cs-info) 14%, transparent);
     --cs-selection-strong: color-mix(in srgb, var(--cs-info) 22%, transparent);
     --cs-current-line: color-mix(in srgb, var(--cs-raise-2) 45%, var(--cs-isle));
@@ -1704,8 +1712,12 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-run-badge { display: grid; min-width: 14px; place-items: center; color: var(--cs-muted); }
 .cs-run-label { max-width: 130px; overflow: hidden; line-height: 1.45; text-overflow: ellipsis; }
 .cs-run > .cs-run-start > svg:last-child { color: var(--cs-success); }
+.cs-run > .cs-run-debug > svg:last-child { color: var(--cs-soft); }
+.cs-run > .cs-run-debug.is-active { background: var(--cs-accent-soft); }
+.cs-run > .cs-run-debug.is-active > svg:last-child { color: var(--cs-accent-ink); }
 .cs-run > button:disabled { cursor: default; }
-.cs-run > .cs-run-start:disabled > svg { color: var(--cs-faint); }
+.cs-run > .cs-run-start:disabled > svg,
+.cs-run > .cs-run-debug:disabled > svg { color: var(--cs-faint); }
 
 .cs-deck-docks { display: flex; gap: 3px; }
 
@@ -1717,6 +1729,7 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-deck:is([data-level="3"], [data-level="4"]) .cs-deck-menus,
 .cs-deck[data-level="4"] :where(.cs-deck-logo):not(._):not(._),
 .cs-deck[data-level="4"] :where(.cs-run-label):not(._):not(._),
+.cs-deck[data-level="4"] :where(.cs-run-debug):not(._):not(._),
 .cs-deck[data-level="4"] :is(.cs-deck-center .cs-kbd) { display: none; }
 
 .cs-deck-layout-button { margin-left: 6px; }
@@ -4244,6 +4257,8 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-status-item[data-cs-tone="muted"],
 .cs-status-item:not([data-cs-tone]) { color: var(--cs-muted); }
 .cs-status-item[data-cs-tone="text"] { color: var(--cs-text); }
+.cs-status-item[data-cs-tone="warning"] { color: color-mix(in srgb, var(--cs-warning) 62%, var(--cs-text)); }
+.cs-status-item[data-cs-tone="danger"] { color: color-mix(in srgb, var(--cs-danger) 62%, var(--cs-text)); }
 button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-active); color: var(--cs-text); }
 .cs-status-message { flex: 0 1 auto; max-width: none; color: var(--cs-soft); }
 .cs-status-icon { display: grid; flex: none; }
@@ -7386,6 +7401,26 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 @media (prefers-reduced-motion: reduce) {
     .cs-publish-more > svg { transition: none; }
 }
+
+/* ui/css/code-studio-breakpoints.css */
+/* Breakpoints: signs beside the line numbers, the row that edits one, the list. Package D2. */
+.cs-gutter-sign[data-sign="breakpoint"] { color: var(--cs-breakpoint); }
+
+/* ui/css/code-studio-debug.css */
+/* The Debug view: values, watch expressions, callers. Package D3. */
+.cs-debug { min-height: 0; color: var(--cs-text); }
+
+/* ui/css/code-studio-debug-editor.css */
+/* The debugger in the editor: the line, values, controls, the card of an exception. Package D4. */
+.code-studio .cs-stop-line,
+.code-studio .cs-frame-line { --cs-syn-comment: var(--cs-soft); } /* a comment is too weak on their colour */
+.code-studio .cs-stop-line { background: var(--cs-stop-line); }
+.code-studio .cs-frame-line { background: var(--cs-frame-line); }
+.cs-debug-bar { position: absolute; background: var(--cs-raise); }
+
+/* ui/css/code-studio-debug-console.css */
+/* The debug console. Package D5. */
+.cs-debug-console { min-height: 0; color: var(--cs-text); }
 
 /* ui/css/code-studio-viewers.css */
 /* Code Studio: pages in the place of the editor. Pictures, sound, films, PDF, bytes, long texts, and the table beside a CSV

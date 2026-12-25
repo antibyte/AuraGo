@@ -59,7 +59,9 @@
         return !!frame && shown(frame) && !Array.from(document.querySelectorAll('[aria-modal="true"], .vd-modal-backdrop')).some(shown);
     }
 
-    // The command of a key press, first one that can run now, so that two commands can share a key: F5 starts and goes on.
+    // The command of a key press. Several can share a key: takesKey(place) says whether it is theirs now, and then nobody else
+    // gets it, not even while they cannot run: F5 must not start a program that is about to stop. Of the others the first one
+    // counts that can run. null when nobody wants the key: then it goes on to the desktop, which has F11 for the window.
     // place: { terminal, editor, typing } says where the focus is.
     function commandForKey(event, place) {
         const env = studioKeyboard();
@@ -72,7 +74,9 @@
             if (command.scope === 'editor' && !(place.editor && (shortcut !== command.shortcut || SHORTCUTS.editorMisses(event, shortcut)))) return;
             found.push(command);
         });
-        return found.find(command => commandAvailable(command.id)) || found[0] || null;
+        const takers = found.filter(command => command.takesKey && callExtension(`takesKey() of command "${command.id}"`, command.takesKey, false, place));
+        const left = takers.length ? takers : found.filter(command => !command.takesKey);
+        return left.find(command => commandAvailable(command.id)) || left[0] || null;
     }
 
     // A key without Ctrl, Alt or Command types something, except the function keys and "?".
@@ -97,10 +101,13 @@
         const command = commandForKey(event, {
             terminal: isTerminalTarget(target), editor: inside('[data-editor] .cm-content'), typing: isEditableTarget(target) && (event.key === '?' || !inside('[data-editor]') || inside('.cs-inline'))
         });
-        if (!command) return;
+        // Whoever holds F11 steps until the program ends. What still comes of the key is not for the window of the desktop.
+        const rest = event.repeat && state.takenKey === event.code;
+        state.takenKey = command || rest ? event.code : '';
+        if (!command && !rest) return;
         event.preventDefault();
         event.stopPropagation();
-        runShortcut(command, event);
+        if (command) runShortcut(command, event);
     }
 
     // Escape goes to the innermost thing that is open. The editor and the menus have had their turn before.

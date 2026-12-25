@@ -59,6 +59,8 @@ shared parts, then each feature with its model before its consumers, and `app.js
   `scroll-marks.js` (both from `setEditorMarks`), `editor-sticky.js` (head lines of the blocks around the view), `editor-indent.js`
   (guides), `editor-pairs.js` (brackets, partner of a JSX tag), `editor-swatches.js` (colours), `editor-expand.js` (growing selection).
 - `snippets-data.js`, `snippets-model.js`, `editor-snippets.js` - Snippets, when they fit, and their place in the suggestions.
+- `wasbas-words.js` - The names `../wasbas/wasbas-lang.js` colours in BASIC files. That script is part of this bundle too; the test
+  `TestStudioWordsMatchReference` in `internal/wasbas/reference` writes and checks the names.
 - `long-lines.js` - Corrects the height CodeMirror gives a very long wrapped line.
 - `files-view.js`, `files-sections.js` - The files view: head, folder shown alone, the sections below the tree.
 - `tree-model.js`, `tree-folders.js`, `file-tree.js`, `file-tree-rows.js`, `tree-edit.js`, `tree-filter.js`,
@@ -116,7 +118,7 @@ shared parts, then each feature with its model before its consumers, and `app.js
 - `hidden-signs.js` - The one rule for characters that nobody sees or that turn a text around. Whatever a model or a project wrote goes
   through it before somebody agrees to it. `seen-model.js` - Which rows were in view. `edge-marks.js` - The mark where a line goes on.
 - `terminal*.js`, `project*.js`, `run*.js`, `tools*.js`, `missing-bar.js`, `test*.js`, `port*.js`, `clone-*.js`, `publish*.js`,
-  `container-update*.js` - Read `RUNS.md`.
+  `container-update*.js` - Read `RUNS.md`. `dap-*.js`, `debug-*.js`, `breakpoint*.js` - Read `DEBUG.md`.
 - `checkpoint-*.js`, `change-card.js`, `fix-*.js`, `review-*.js`, `git-ai.js`, `pull-request.js`, `inline-edit*.js`, `ghost-*.js`,
   `editor-ghost.js`, `selection-bar*.js`, `floating-bar.js` - Read `REVIEW.md`.
 - `problems-model.js`, `problems.js`, `problems-view.js`, `output.js` - Problems without DOM, with their marks, as a list; what tools printed.
@@ -633,13 +635,13 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
 
 ## Verification
 
-- `node --test ui/js/desktop/apps/code-studio/*.test.cjs`; the names of `*.test.cjs` above mean files of this folder.
+- `npm run test:code-studio` runs all `*.test.cjs` of this folder, also in the Security Gates; `node --test <file>` runs one. The names of `*.test.cjs` above mean files of this folder.
 - `go test ./ui -run '(?i)(CodeStudio|LineBudget|I18n|Theme|Bundle)'`
 - Browser: `TestCodeStudio*Browser` and `TestDesktopCodeStudio*Browser` with `AURAGO_RUN_BROWSER_SMOKE=1` draw the real shell and bundle over a
   backend in memory. Small windows: `ui/code_studio_room_browser_test.go`; foreign text: `ui/code_studio_foreign_text_browser_test.go`.
 
 ## Child DOX Index
 
-- `RUNS.md` - Terminals, runs, tests, ports and projects. `REVIEW.md` - Aura's changes, proposals in the editor, suggestions, fixes,
+- `RUNS.md` - Terminals, runs, tests, ports and projects. `DEBUG.md` - The debugger. `REVIEW.md` - Aura's changes, proposals in the editor, suggestions, fixes,
   reviews, messages and pull requests.
   They lie here because their files do.

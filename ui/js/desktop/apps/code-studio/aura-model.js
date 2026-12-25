@@ -14,6 +14,8 @@
     const MAX_DETAIL = 4000;
     const SHORT_SUBJECT = 40; // is to be read whole in the line of its step
     const MAX_OPTIONS = 50; // answers of a question that are shown
+    // Before the first call of a tool the agent reads the rules for it and then calls it again. That is no step of the work.
+    const RULES_LOADED = /^\{"status":"blocked","code":"task_rules_loaded"/; // the event may cut the rest
     const RUNNING_STATES = ['proposed', 'accepted', 'started'];
     const FAILED_STATES = ['failed', 'blocked', 'unknown', 'needs_setup'];
     const FILE_TOOLS = ['virtual_desktop_files', 'code_studio_workspace', 'filesystem', 'file_editor', 'file_reader_advanced'];
@@ -230,6 +232,11 @@
         turn.preparing = '';
         turn.thinking = false;
         const step = part.steps.find(item => item.id === id);
+        if (state === 'failed' && RULES_LOADED.test(bareResult(action.error || action.result))) {
+            part.steps.splice(part.steps.indexOf(step), 1);
+            if (!part.steps.length) turn.parts.splice(turn.parts.indexOf(part), 1);
+            return null;
+        }
         step.state = state;
         const { target } = action;
         if (target && typeof target.text === 'string' && target.text.trim()) Object.assign(step, { kind: String(target.kind || ''), subject: target.text.trim(), named: true });
@@ -243,12 +250,17 @@
         return part;
     }
 
+    const bareResult = text => String(text || '').replace(/^Tool Output:\s*/i, '');
+
+    // {} for what is no object.
+    function parsed(text) {
+        try { return Object(JSON.parse(bareResult(text))); } catch (_) { return {}; }
+    }
+
     function firstLine(text) {
-        const line = String(text || '').replace(/^Tool Output:\s*/i, '').split('\n').map(value => value.trim()).find(Boolean) || '';
-        try {
-            const body = JSON.parse(line);
-            return String(body.error || body.message || body.status || '').slice(0, MAX_SUBJECT);
-        } catch (_) { return line.slice(0, MAX_SUBJECT); }
+        const line = bareResult(text).split('\n').map(value => value.trim()).find(Boolean) || '';
+        const { error, message, status } = parsed(line);
+        return String(error || message || status || line).slice(0, MAX_SUBJECT);
     }
 
     // What a step does, as one word for the wording and for what belongs together.
@@ -278,7 +290,7 @@
         steps.forEach(step => {
             const verb = stepVerb(step);
             const last = lines[lines.length - 1];
-            const joins = ['read', 'write', 'delete', 'list'].includes(verb) && step.state !== 'failed' && step.state !== 'waiting';
+            const joins = ['read', 'write', 'delete', 'list'].includes(verb) && !['failed', 'waiting', 'cancelled'].includes(step.state);
             if (last && joins && last.verb === verb && last.joins) {
                 if (step.state === 'running' || last.state === 'running') last.state = 'running';
                 last.steps.push(step);
@@ -290,7 +302,25 @@
         return lines.map(line => Object.assign(line, { label: lineLabel(line) }));
     }
 
-    function lineLabel({ verb, steps, state }) {
+    // What was not done must not read as if it was. Nobody knows how far a cancelled step has come. null: the words for all fit.
+    function undoneLabel({ verb, steps: [{ subject }], state }) {
+        const file = fileName(subject);
+        const label = (bare, named) => (file ? { ...named, vars: { file } } : bare);
+        if (!['read', 'write', 'delete', 'list', 'skill'].includes(verb)) return null;
+        if (state === 'cancelled') return label({ key: 'codeStudio.auraStepCancelled', text: 'Cancelled' }, { key: 'codeStudio.auraStepCancelledOne', text: '{{file}}: cancelled' });
+        switch (verb) {
+            case 'read': return label({ key: 'codeStudio.auraStepNotRead', text: 'Files not read' }, { key: 'codeStudio.auraStepNotReadOne', text: '{{file}} not read' });
+            case 'write': return label({ key: 'codeStudio.auraStepNotWritten', text: 'Files not changed' }, { key: 'codeStudio.auraStepNotWrittenOne', text: '{{file}} not changed' });
+            case 'delete': return label({ key: 'codeStudio.auraStepNotDeleted', text: 'Files not deleted' }, { key: 'codeStudio.auraStepNotDeletedOne', text: '{{file}} not deleted' });
+            case 'list': return { key: 'codeStudio.auraStepNotListed', text: 'Folders not looked through' };
+            default: return { key: 'codeStudio.auraStepNoSkill', text: 'Skill {{name}} not loaded', vars: { name: subject } };
+        }
+    }
+
+    function lineLabel(line) {
+        const { verb, steps, state } = line;
+        const undone = ['failed', 'cancelled'].includes(state) && undoneLabel(line);
+        if (undone) return undone;
         const now = state === 'running' || state === 'waiting';
         const subject = steps[0].subject;
         const names = [...new Set(steps.map(step => fileName(step.subject)).filter(Boolean))];
