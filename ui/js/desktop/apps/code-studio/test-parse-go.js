@@ -56,7 +56,15 @@
             const next = second.exec(message);
             return next && second.lastIndex < message.length ? { at: next.index, to: endOfValue(message, from, next.index, needsComma), rest: second.lastIndex } : null;
         };
-        const found = ({ to, rest }) => [message.slice(from, to).trim(), message.slice(rest).trim()];
+        const found = ({ to, rest }) => {
+            let [value, last] = [message.slice(from, to).trim(), message.slice(rest).trim()];
+            // "got status 201, want 200 (the body)": a number has its name in front of it and an explanation behind it.
+            const plain = /^(-?\d[^\s()]*)\s+\([^]*\)$/.exec(last);
+            if (plain) last = plain[1];
+            const named = /^-?\d\S*$/.test(last) && /^[A-Za-z][\w-]*\s+(-?\d\S*)$/.exec(value);
+            if (named) value = named[1];
+            return [value, last];
+        };
         // The words can stand inside of a value in quotes.
         QUOTED.lastIndex = from;
         const quoted = QUOTED.test(message) ? QUOTED.lastIndex : 0;

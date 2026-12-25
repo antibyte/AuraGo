@@ -93,6 +93,13 @@
         return tab && (tab.focusedView || tab.view);
     }
 
+    // The open list of suggestions belongs to typing: whatever else somebody does ends it.
+    function closeSuggestions() {
+        const view = state.cmModule && focusedEditorView(activeTab());
+        if (view && view.dom && state.cmModule.completionStatus(view.state)) state.cmModule.closeCompletion(view);
+    }
+    on('command', closeSuggestions);
+
     // A tab that holds a workspace file. The others (Git diff, commit, settings ...) carry a kind.
     function isSourceTab(tab) {
         return !!tab && !tab.kind;

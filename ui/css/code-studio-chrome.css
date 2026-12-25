@@ -367,8 +367,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
     .cs-status-item { padding: 0 6px; }
     .cs-status-item[data-status-branch] { flex: 0 1 auto; min-width: 44px; }
     .cs-status-item[data-status-item="workspace"] .cs-status-text,
-    .cs-status-item[data-short] .cs-status-text,
-    .cs-status-idle { display: none; }
+    .cs-status-item[data-short] .cs-status-text { display: none; }
     .cs-status-item[data-short]::after { content: attr(data-short); }
     .cs-status:has(.cs-status-message) .cs-status-item:not(.cs-status-message) { display: none; }
 }

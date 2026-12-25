@@ -118,7 +118,7 @@ test('sentences with two values', () => {
         return [actual, expected];
     };
     for (const [text, actual, expected] of [
-        ['got 2, want 3', '2', '3'], ['Get(1): got "a, want b", want "c"', '"a, want b"', '"c"'], ['want 3; got 2', '2', '3'], ['Count() = 2, want 3', '2', '3'], ['expected 3 but got 2', '2', '3'],
+        ['got 2, want 3', '2', '3'], ['Get(1): got "a, want b", want "c"', '"a, want b"', '"c"'], ['want 3; got 2', '2', '3'], ['Count() = 2, want 3', '2', '3'], ['expected 3 but got 2', '2', '3'], ['POST /api: got status 201, want 200 ({"id": 2}\n)', '201', '200'], ['got 3 (three), want 4', '3 (three)', '4'],
         ['got: 2\nwant: 3', '2', '3'], ['got `a b`, want `c`', '`a b`', '`c`'], ['received 2 , expected 3', '2 ', '3'].map(part => part.trim()), ['have 1.5. want 2', '1.5', '2'], ['got "a" + "b", want "ab"', '"a" + "b"', '"ab"']
     ]) assert.deepEqual(read(text), [actual, expected], text);
     for (const text of ['got 2', 'we want 3', 'x = 2', 'got  want 3', 'nothing']) assert.deepEqual(read(text), [undefined, undefined], text);

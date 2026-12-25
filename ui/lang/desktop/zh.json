@@ -1313,7 +1313,6 @@
   "codeStudio.saveIdentity": "保存身份",
   "codeStudio.readOnly": "只读",
   "codeStudio.networkOff": "网络已关闭",
-  "codeStudio.idleUntil": "空闲至 {{time}}",
   "codeStudio.committed": "已提交",
   "codeStudio.containerFailed": "容器错误",
   "codeStudio.containerRunning": "容器运行中",

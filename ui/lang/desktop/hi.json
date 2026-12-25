@@ -1313,7 +1313,6 @@
   "codeStudio.saveIdentity": "पहचान सहेजें",
   "codeStudio.readOnly": "केवल पढ़ने के लिए",
   "codeStudio.networkOff": "नेटवर्क बंद",
-  "codeStudio.idleUntil": "{{time}} तक निष्क्रिय",
   "codeStudio.committed": "कमिट किया गया",
   "codeStudio.containerFailed": "कंटेनर त्रुटि",
   "codeStudio.containerRunning": "कंटेनर चल रहा है",
