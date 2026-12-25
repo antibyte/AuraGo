@@ -177,3 +177,69 @@ func TestCodeStudioGitShowAndBlameRevision(t *testing.T) {
 		t.Fatalf("blame of a missing file %+v", blame)
 	}
 }
+
+// With a branch the graph has its commits only, and the facts of the whole one.
+func TestCodeStudioGitGraphOfBranch(t *testing.T) {
+	h, dir := newStudioGitFixture(t)
+	git := func(args ...string) string { t.Helper(); return studioGitRun(t, dir, args...) }
+	studioGitWrite(t, dir, "a.txt", "one\n")
+	git("add", "-A")
+	first := studioGitCommit(t, dir, 0, "first")
+	git("switch", "-q", "-c", "topic")
+	git("mv", "a.txt", "b.txt")
+	topic := studioGitCommit(t, dir, 1, "on topic")
+	git("switch", "-q", "main")
+	studioGitWrite(t, dir, "main.txt", "main\n")
+	git("add", "-A")
+	main := studioGitCommit(t, dir, 2, "on main")
+	git("update-ref", "refs/remotes/origin/topic", first)
+	git("update-ref", "refs/heads/origin/both", topic)
+	git("update-ref", "refs/remotes/origin/both", first)
+	h.docker = studioGitFixture{dir: dir}
+
+	var whole codeStudioGitGraph
+	studioGitCall(t, h.handleGitGraph, "graph?", nil, 200, &whole)
+	for query, want := range map[string]string{
+		"branch=topic":                                 topic + " " + first,
+		"branch=refs/heads/topic":                      topic + " " + first,
+		"branch=origin/topic":                          first,
+		"branch=origin/both":                           topic + " " + first,
+		"branch=refs/remotes/origin/both":              first,
+		"branch=main&limit=1":                          main,
+		"branch=topic&q=first":                         first,
+		"branch=topic&q=" + main[:10]:                  "",
+		"branch=topic&q=" + first[:10]:                 first,
+		"branch=topic&author=studio%40":                topic + " " + first,
+		"branch=topic&path=b.txt":                      topic + " " + first,
+		"branch=main&path=main.txt":                    main,
+		"branch=" + url.QueryEscape("refs/heads/main"): main + " " + first,
+	} {
+		var graph codeStudioGitGraph
+		studioGitCall(t, h.handleGitGraph, "graph?"+query, nil, 200, &graph)
+		var hashes []string
+		for _, commit := range graph.Commits {
+			hashes = append(hashes, commit.Hash)
+			if commit.Hash == first && len(commit.Refs) == 0 {
+				t.Errorf("%s: the labels of the other branches are missing", query)
+			}
+		}
+		if got := strings.Join(hashes, " "); got != want {
+			t.Errorf("%s = %s, want %s", query, got, want)
+		}
+		if graph.Head != whole.Head || graph.Branch != "main" || graph.Revision != whole.Revision || graph.Shallow {
+			t.Errorf("%s: %+v differs from the whole graph", query, graph)
+		}
+		if tip, _, _ := strings.Cut(want, " "); !strings.Contains(query, "&") && graph.DefaultHash != tip {
+			t.Errorf("%s: the last commit is %s", query, graph.DefaultHash)
+		}
+	}
+	studioGitCode(t, h.handleGitGraph, "graph?branch=none", nil, 404, "git_branch_not_found")
+	studioGitCode(t, h.handleGitGraph, "graph?branch=v1", nil, 404, "git_branch_not_found")
+	studioGitCode(t, h.handleGitGraph, "graph?branch=topic&scope=head", nil, 400, "invalid_request")
+	for _, name := range []string{"--all", "a..b", "$(id) x", "top*", "a%0Ab"} {
+		if strings.Contains(name, " ") {
+			name = url.QueryEscape(name)
+		}
+		studioGitCode(t, h.handleGitGraph, "graph?branch="+name, nil, 400, "git_invalid_ref")
+	}
+}
