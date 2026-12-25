@@ -41,10 +41,12 @@
         wireTerminalSize(host.querySelector('.cs-terminal-main'));
         startTerminal();
         renderTerminal();
+        openChosenTerminalItem();
         return {
             update() {
                 startTerminal();
                 renderTerminal();
+                openChosenTerminalItem();
                 scheduleTerminalFit();
             },
             focus: focusTerminal,
@@ -56,16 +58,16 @@
     function terminalActions() {
         const more = tr('codeStudio.terminalMore', 'More for the terminal');
         return [
-            state.runSession && canWrite() && { id: 'stop', icon: 'stop', title: tr('codeStudio.stop', 'Stop') + ' (' + shortcutText('Ctrl+C') + ')', run: stopTerminalRun },
+            somethingCanStop() && { id: 'stop', icon: 'stop', title: commandTitle('stop-run'), run: () => runCommand('stop-run') },
             { id: 'new-terminal', icon: 'plus', title: titleWithReason(commandTitle('new-terminal'), 'new-terminal'), disabled: !canWrite(), run: () => runCommand('new-terminal') },
             { id: 'terminal-split', icon: 'split-right', title: [commandTitle('terminal-split'), knownReason('terminal-split')].filter(Boolean).join('\n'), disabled: !commandAvailable('terminal-split'), run: () => runCommand('terminal-split') },
             { id: 'terminal-more', icon: 'more', title: more, run: button => openMenu(button, () => terminalMenu(), { label: more }) }
         ];
     }
 
-    // The first session starts when the terminal is on screen for the first time, not before.
+    // The first session starts when the terminal is on screen for the first time, not before, and not behind a run.
     function startTerminal() {
-        if (!state.booted || !canWrite() || state.terminalSessions.length || !viewIsVisible('terminal')) return;
+        if (!state.booted || !canWrite() || state.terminalSessions.length || activeTerminalItem() || !viewIsVisible('terminal')) return;
         state.activeTerminalSession = 0;
         state.terminalSessions = [newTerminalSession()];
         connectTerminalSession(0, true);
@@ -79,6 +81,11 @@
             id, group: group || id, number: TERMINAL_MODEL.nextNumber(state.terminalSessions.map(session => session.number)), name: '', share: 1,
             term: null, ws: null, status: '', end: null, lineMode: false, ready: false, waiting: [], activity: TERMINAL_MODEL.newActivity()
         };
+    }
+
+    // Every xterm of the window, also those of the added rows.
+    function terminalScreens() {
+        return [...state.terminalSessions.map(session => session.term), ...terminalItems().map(item => callTerminalItem(item, 'term'))].filter(Boolean);
     }
 
     function activeTerminalSession() {
@@ -321,6 +328,7 @@
         session.startedAt = performance.now();
         session.leaving = /^(?:exit|logout)\b/.test(session.activity.command);
         syncTerminalRun();
+        emit('run-start', { session, command: session.activity.command });
         clearTimeout(session.runTimer);
         session.runTimer = setTimeout(bind(() => { if (state.terminalSessions.includes(session) && terminalIsBusy(session)) renderTerminal(); }), TERMINAL_SHOW_RUN_MS);
     }
@@ -328,7 +336,6 @@
     function terminalRunChanged(session) {
         clearTimeout(session.runTimer);
         syncTerminalRun();
-        if (!state.runSession && state.statusNote && state.statusNote === tr('codeStudio.running', 'Running…')) renderStatus();
         renderTerminal();
     }
 
@@ -347,7 +354,11 @@
     function terminalRests(session) {
         const line = terminalLine(session);
         const fullScreen = session.term.buffer.active.type === 'alternate';
-        if (TERMINAL_MODEL.activityRest(session.activity, line, fullScreen)) terminalRunChanged(session);
+        const { command } = session.activity;
+        if (TERMINAL_MODEL.activityRest(session.activity, line, fullScreen)) {
+            terminalRunChanged(session);
+            if (!terminalIsBusy(session)) emit('run-exit', { session, command });
+        }
         if (line.trim()) terminalIsReady(session);
     }
 
@@ -367,10 +378,11 @@
     viewShortcutOf('terminal', 'panel-terminal');
 
     on('settings', payload => {
-        if (!payload || payload.source !== 'theme' || !state.terminalSessions.length) return;
+        const screens = payload && payload.source === 'theme' ? terminalScreens() : [];
+        if (!screens.length) return;
         const theme = terminalColors();
         const fontFamily = terminalFont();
-        state.terminalSessions.forEach(({ term }) => { if (term) Object.assign(term.options, { theme, fontFamily }); });
+        screens.forEach(term => Object.assign(term.options, { theme, fontFamily }));
         scheduleTerminalFit();
         refreshTerminalFind();
     });

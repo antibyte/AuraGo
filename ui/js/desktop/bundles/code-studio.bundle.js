@@ -52,9 +52,8 @@
             workspaceVisit: null, // another one with each workspace the window turns to, see workspaceOpen()
             containerInfo: null,  // what the server last said about the container, see container-start.js
             containerWait: false, // the window waits for it and says so in the place of the editor
-            project: null,
             projectNames: {}, // by workspace, from last time
-            runEntries: {},   // by workspace: what Run runs
+            runEntries: {},   // by workspace: what Run runs, see run-choice.js
 
             // Files
             currentPath: WORKSPACE_ROOT,
@@ -636,12 +635,13 @@
             if (view.textarea) view.textarea.readOnly = readOnly;
         }));
         lspApplyAvailability(); // A read-only desktop turns LSP off; the bridge would refuse it anyway
+        // The shells end with their connection. Runs belong to the server: they go on, and what they have written stays here.
         if (readOnly) {
             state.terminalSessions.forEach(session => session.dispose && session.dispose());
             state.terminalSessions = [];
             state.runSession = null;
             syncTerminalAliases();
-        }
+        } else runStreamsReturn(state.workspaceId, true);
         // While the container starts only the rule is kept; renderShell() draws with it.
         if (state.phase !== 'ready') return;
         startTerminal();
@@ -721,6 +721,7 @@
                 && (!error.code || error.code === 'git_commit_failed');
             throw error;
         }
+        noteServerTime(response.headers.get('Date'));
         if (response.status === 204) return {};
         return response.json();
     }
@@ -925,7 +926,7 @@
     };
 
     // The terminal gives up these keys besides the combinations of Ctrl with Shift or Alt.
-    const TERMINAL_GIVES = new Set(['Ctrl+J', 'Ctrl+P', 'Ctrl+Shift+P', 'F5', 'Ctrl+=', 'Ctrl+-', 'Ctrl+0', 'Control+`']);
+    const TERMINAL_GIVES = new Set(['Ctrl+J', 'Ctrl+P', 'Ctrl+Shift+P', 'F5', 'Shift+F5', 'Ctrl+=', 'Ctrl+-', 'Ctrl+0', 'Control+`']);
     // Copy and paste of every terminal.
     const TERMINAL_KEEPS = new Set(['Ctrl+Shift+C', 'Ctrl+Shift+V']);
 
@@ -1215,6 +1216,24 @@
         'run-entry': ['run', 'start', 'launch', 'run project', 'ausführen', 'starten', 'projekt starten'],
         'run-current': ['run file', 'execute script', 'aktuelle datei ausführen', 'skript starten'],
         'stop-run': ['stop', 'terminate', 'kill', 'cancel', 'stoppen', 'abbrechen', 'beenden'],
+        'run-pick': ['select configuration', 'choose what to run', 'run configuration', 'startkonfiguration', 'was starten', 'eintrag wählen'],
+        'run-restart': ['restart', 'rerun', 'run again', 'neu starten', 'erneut starten', 'nochmal ausführen'],
+        'run-stop-all': ['stop all', 'kill all', 'alle stoppen', 'alles beenden'],
+        'run-new-entry': ['add configuration', 'launch configuration', 'launch.json', 'arguments', 'environment variables', 'startkonfiguration anlegen', 'umgebungsvariablen', 'argumente'],
+        'run-edit-config': ['run.json', 'launch.json', 'edit configurations', 'startkonfiguration bearbeiten'],
+        'tests-cursor': ['run test', 'test at cursor', 'test ausführen', 'diesen test starten'],
+        'tests-file': ['test file', 'run tests in file', 'tests der datei', 'datei testen'],
+        'tests-all': ['run all tests', 'test', 'unit tests', 'alle tests ausführen', 'testen'],
+        'tests-failed': ['rerun failed tests', 'failed tests', 'fehlgeschlagene tests', 'tests wiederholen'],
+        'tests-on-save': ['watch tests', 'continuous testing', 'auto test', 'tests beim speichern', 'automatisch testen'],
+        'tests-show': ['test explorer', 'show tests', 'testing', 'tests anzeigen', 'testübersicht'],
+        'tests-results': ['test output', 'failed tests', 'testergebnisse', 'fehlgeschlagene tests'],
+        'port-open': ['open port', 'forward port', 'localhost', 'port öffnen', 'port weiterleiten', 'server im browser'],
+        'ports-show': ['ports', 'forwarded ports', 'localhost', 'server', 'ports anzeigen', 'weitergeleitete ports'],
+        'app-publish': ['publish app', 'deploy', 'desktop app', 'app veröffentlichen', 'bereitstellen'],
+        'tools-show': ['tools', 'installed programs', 'sdk', 'compiler', 'werkzeuge', 'installierte programme', 'was fehlt'],
+        'project-new': ['new project', 'template', 'create project', 'scaffold', 'neues projekt', 'projekt anlegen', 'vorlage'],
+        'project-clone': ['git clone', 'clone repository', 'github', 'checkout', 'repository klonen', 'projekt klonen'],
         'run-checks': ['run checks', 'lint', 'vet', 'typecheck', 'build', 'prüfungen ausführen', 'prüfen', 'linter'],
         'new-terminal': ['new terminal', 'new shell', 'neues terminal', 'neue konsole'],
 
@@ -1257,7 +1276,7 @@
     // before the first window opens. A part that fails is reported once in the console and left out; it never takes the
     // window down with it.
     const STUDIO_EVENTS = new Set(['file-open', 'file-save', 'file-change', 'file-disk', 'editor-mount', 'editor-marks', 'editor-focus', 'selection', 'git-status', 'problems', 'workspace',
-        'layout', 'run-start', 'run-exit', 'tests', 'ports', 'debug-state', 'agent-turn', 'settings', 'drafts', 'lsp', 'symbols',
+        'layout', 'projects', 'runs', 'run-start', 'run-exit', 'tests', 'ports', 'tools', 'debug-state', 'agent-turn', 'settings', 'drafts', 'lsp', 'symbols',
         'files-changed', 'ai', 'checkpoint']);
     const STUDIO_DOCKS = ['left', 'right', 'bottom'];
     // These fields of an editor tab belong to the studio; the data of openEditorKind cannot replace them.
@@ -5762,6 +5781,9 @@
         if (kind === 'denied') return tr('codeStudio.fileDenied', 'There is no permission for this.');
         if (kind === 'connection') return sentence(silentWorkspaceText());
         if (ERROR_KINDS.includes(kind)) return sentence(saveFailureReason({ saveError: kind }));
+        // Codes of runs, projects, clones and ports that came through a general way.
+        const known = RUN_CODES.codeLabel(code);
+        if (known) return runText(known);
         if (!status || err.printed) return String(err && err.message || err || '').trim();
         console.warn('[code-studio]', status, code, String(err.message || '').slice(0, 300));
         return sentence(statusText(status));
@@ -39969,7 +39991,7 @@
         const items = [];
         if (tab) {
             items.push({ id: 'save', label: tr('codeStudio.save', 'Save'), icon: 'save', shortcut: 'Ctrl+S', disabled: !tab.modified, action: bind(() => saveCurrentFile()) });
-            items.push({ id: 'run', label: tr('codeStudio.run', 'Run'), icon: 'run', shortcut: 'F5', action: bind(() => runCurrentFile()), hidden: !isSourceTab(tab) });
+            items.push({ id: 'run', label: commandLabel('run-current'), icon: 'run-file', disabled: !commandAvailable('run-current'), action: bind(() => runCommand('run-current')), hidden: !isSourceTab(tab) });
             items.push({ id: 'copy-path', label: tr('codeStudio.copyPath', 'Copy path'), icon: 'copy-path', action: bind(() => copyTextToClipboard(tab.path)) });
             items.push({ id: 'git-file-history', label: tr('codeStudio.gitFileHistoryShort', 'File history'), icon: 'git-history', hidden: !isSourceTab(tab) || !commandAvailable('git-file-history'), action: bind(() => showGitFileHistory(tab.path)) });
             items.push({ separator: true });
@@ -40280,10 +40302,12 @@
         wireTerminalSize(host.querySelector('.cs-terminal-main'));
         startTerminal();
         renderTerminal();
+        openChosenTerminalItem();
         return {
             update() {
                 startTerminal();
                 renderTerminal();
+                openChosenTerminalItem();
                 scheduleTerminalFit();
             },
             focus: focusTerminal,
@@ -40295,16 +40319,16 @@
     function terminalActions() {
         const more = tr('codeStudio.terminalMore', 'More for the terminal');
         return [
-            state.runSession && canWrite() && { id: 'stop', icon: 'stop', title: tr('codeStudio.stop', 'Stop') + ' (' + shortcutText('Ctrl+C') + ')', run: stopTerminalRun },
+            somethingCanStop() && { id: 'stop', icon: 'stop', title: commandTitle('stop-run'), run: () => runCommand('stop-run') },
             { id: 'new-terminal', icon: 'plus', title: titleWithReason(commandTitle('new-terminal'), 'new-terminal'), disabled: !canWrite(), run: () => runCommand('new-terminal') },
             { id: 'terminal-split', icon: 'split-right', title: [commandTitle('terminal-split'), knownReason('terminal-split')].filter(Boolean).join('\n'), disabled: !commandAvailable('terminal-split'), run: () => runCommand('terminal-split') },
             { id: 'terminal-more', icon: 'more', title: more, run: button => openMenu(button, () => terminalMenu(), { label: more }) }
         ];
     }
 
-    // The first session starts when the terminal is on screen for the first time, not before.
+    // The first session starts when the terminal is on screen for the first time, not before, and not behind a run.
     function startTerminal() {
-        if (!state.booted || !canWrite() || state.terminalSessions.length || !viewIsVisible('terminal')) return;
+        if (!state.booted || !canWrite() || state.terminalSessions.length || activeTerminalItem() || !viewIsVisible('terminal')) return;
         state.activeTerminalSession = 0;
         state.terminalSessions = [newTerminalSession()];
         connectTerminalSession(0, true);
@@ -40318,6 +40342,11 @@
             id, group: group || id, number: TERMINAL_MODEL.nextNumber(state.terminalSessions.map(session => session.number)), name: '', share: 1,
             term: null, ws: null, status: '', end: null, lineMode: false, ready: false, waiting: [], activity: TERMINAL_MODEL.newActivity()
         };
+    }
+
+    // Every xterm of the window, also those of the added rows.
+    function terminalScreens() {
+        return [...state.terminalSessions.map(session => session.term), ...terminalItems().map(item => callTerminalItem(item, 'term'))].filter(Boolean);
     }
 
     function activeTerminalSession() {
@@ -40560,6 +40589,7 @@
         session.startedAt = performance.now();
         session.leaving = /^(?:exit|logout)\b/.test(session.activity.command);
         syncTerminalRun();
+        emit('run-start', { session, command: session.activity.command });
         clearTimeout(session.runTimer);
         session.runTimer = setTimeout(bind(() => { if (state.terminalSessions.includes(session) && terminalIsBusy(session)) renderTerminal(); }), TERMINAL_SHOW_RUN_MS);
     }
@@ -40567,7 +40597,6 @@
     function terminalRunChanged(session) {
         clearTimeout(session.runTimer);
         syncTerminalRun();
-        if (!state.runSession && state.statusNote && state.statusNote === tr('codeStudio.running', 'Running…')) renderStatus();
         renderTerminal();
     }
 
@@ -40586,7 +40615,11 @@
     function terminalRests(session) {
         const line = terminalLine(session);
         const fullScreen = session.term.buffer.active.type === 'alternate';
-        if (TERMINAL_MODEL.activityRest(session.activity, line, fullScreen)) terminalRunChanged(session);
+        const { command } = session.activity;
+        if (TERMINAL_MODEL.activityRest(session.activity, line, fullScreen)) {
+            terminalRunChanged(session);
+            if (!terminalIsBusy(session)) emit('run-exit', { session, command });
+        }
         if (line.trim()) terminalIsReady(session);
     }
 
@@ -40606,10 +40639,11 @@
     viewShortcutOf('terminal', 'panel-terminal');
 
     on('settings', payload => {
-        if (!payload || payload.source !== 'theme' || !state.terminalSessions.length) return;
+        const screens = payload && payload.source === 'theme' ? terminalScreens() : [];
+        if (!screens.length) return;
         const theme = terminalColors();
         const fontFamily = terminalFont();
-        state.terminalSessions.forEach(({ term }) => { if (term) Object.assign(term.options, { theme, fontFamily }); });
+        screens.forEach(term => Object.assign(term.options, { theme, fontFamily }));
         scheduleTerminalFit();
         refreshTerminalFind();
     });
@@ -41027,8 +41061,8 @@
         // Zoom of the code writes its size on the root of the window.
         const zoom = new MutationObserver(bindInstance(instance, () => {
             const fontSize = terminalFontSize();
-            state.terminalSessions.forEach(({ term }) => {
-                if (!term || term.options.fontSize === fontSize) return;
+            terminalScreens().forEach(term => {
+                if (term.options.fontSize === fontSize) return;
                 term.options.fontSize = fontSize;
                 scheduleTerminalFit();
             });
@@ -41054,7 +41088,10 @@
     }
 
     function fitTerminals() {
-        if (viewIsVisible('terminal')) shownTerminals().forEach(fitTerminal);
+        if (!viewIsVisible('terminal')) return;
+        const item = activeTerminalItem();
+        if (item) callTerminalItem(item, 'fit');
+        else shownTerminals().forEach(fitTerminal);
     }
 
     // A hidden or tiny screen says nothing about the size the shell should have.
@@ -41080,11 +41117,14 @@
     //     menu()                         items for its context menu
     //     mount(host)                    builds its screen, called when it is shown for the first time
     //     show(), hide(), focus()        its screen comes, goes, gets the keyboard
+    //     fit()                          the room for the screen has changed
+    //     term()                         its xterm, if it has one: it follows the theme and the size of the code
     //     search()                       { term, host }: the xterm to search in, and the element the search bar floats in
     //     close(), closeLabel            what the cross and Delete do, without close() there is no cross
     //     dispose()                      it is removed, or the window closes
     //   })
     //   row.update({ label, ... })   row.remove()   showTerminalItem(id, { focus: true })
+    //   chooseTerminalItem(id)       the same without opening the terminal view: it is there when the view is
 
     function terminalItems() {
         if (!state.terminalItems) state.terminalItems = [];
@@ -41115,6 +41155,7 @@
         renderTerminal();
         return {
             update: live(changes => {
+                if (Object.keys(changes).every(key => item[key] === changes[key])) return;
                 Object.assign(item, changes, { id: item.id });
                 renderTerminal();
             }),
@@ -41132,15 +41173,32 @@
     }
 
     function showTerminalItem(id, { focus = false } = {}) {
-        const item = terminalItems().find(entry => entry.id === id);
-        if (!item) return;
-        const before = activeTerminalItem();
+        // It is chosen before the view opens: an empty view would start a shell nobody has asked for.
+        if (!chooseTerminalItem(id)) return;
         showView('terminal');
+        openChosenTerminalItem();
+        if (focus) callTerminalItem(activeTerminalItem(), 'focus');
+    }
+
+    function chooseTerminalItem(id) {
+        const item = terminalItems().find(entry => entry.id === id);
+        if (!item) return false;
+        const before = activeTerminalItem();
+        if (before !== item) {
+            hideTerminalItem(before);
+            state.activeTerminalItem = id;
+            closeTerminalFind();
+            renderTerminal();
+        }
+        if (viewIsVisible('terminal')) openChosenTerminalItem();
+        return true;
+    }
+
+    // The chosen row gets its screen as soon as there is a place for it.
+    function openChosenTerminalItem() {
+        const item = activeTerminalItem();
         const main = shellPart('.cs-terminal-main');
-        if (!main) return;
-        if (before && before !== item) hideTerminalItem(before);
-        state.activeTerminalItem = id;
-        closeTerminalFind();
+        if (!item || !main || (item.host && !item.host.hidden)) return;
         if (!item.host) {
             item.host = document.createElement('div');
             item.host.className = 'cs-terminal-item';
@@ -41150,7 +41208,6 @@
         item.host.hidden = false;
         renderTerminal();
         callTerminalItem(item, 'show');
-        if (focus) callTerminalItem(item, 'focus');
     }
 
     function hideTerminalItem(item) {
@@ -41387,7 +41444,7 @@
     // An address a program has put behind its own words. xterm lets nothing but http and https through.
     function terminalLinkHandler() {
         const instance = state;
-        const screenOf = event => state.terminalSessions.find(({ pane }) => pane && pane.contains(event.target));
+        const screenOf = event => [...state.terminalSessions, ...runScreens()].find(({ pane }) => pane && pane.contains(event.target));
         return {
             allowNonHttpProtocols: false,
             activate: (event, url) => { if (terminalLinkWanted(event)) runWithInstance(instance, () => openWebAddress(url)); },
@@ -41412,8 +41469,11 @@
         return screen.link || null;
     }
 
+    // localhost is the workspace here, not the computer of the user, so its pages take the way through openPort().
     function openWebAddress(url) {
-        if (/^https?:\/\//i.test(url)) window.open(url, '_blank', 'noopener,noreferrer');
+        const local = window.CodeStudioPorts.localAddress(url);
+        if (local) openPort(local.port, { path: local.path, target: 'preview' });
+        else if (/^https?:\/\//i.test(url)) window.open(url, '_blank', 'noopener,noreferrer');
     }
 
     // Names from the project root on. A file with a place that the list of files leaves out, such as one Git ignores, still
@@ -41574,7 +41634,7 @@
             { label: tr('codeStudio.selectAll', 'Select All'), run: () => term.selectAll() },
             ...terminalFixItems(session, term.getSelection()),
             { type: 'separator' },
-            ...terminalCommandMenu(['terminal-find', 'terminal-clear', '-', 'terminal-split', 'terminal-close'])
+            ...terminalCommandMenu(session.run ? ['terminal-find'] : ['terminal-find', 'terminal-clear', '-', 'terminal-split', 'terminal-close'])
         ];
         return link ? [{ label: link.url ? tr('codeStudio.openLink', 'Open the address') : tr('codeStudio.openPlace', 'Open the place'), icon: link.url ? 'external' : 'file', hint: link.text, run: event => link.open(event) }, { type: 'separator' }, ...items] : items;
     }
@@ -43767,9 +43827,10 @@
         instance.workspaceVisit = null; // Whoever still opened the old one stops, see workspaceOpen().
         coverEditor(tr('codeStudio.openingWorkspace', 'Opening {{name}}…', { name: workspaceDisplayLabel(next) }));
         // Requests of the old workspace that are still in flight must not land in the new one.
-        instance.treeRequest = instance.openRequest = instance.pathRequest = instance.gitRequest = instance.projectRequest = Symbol('workspace');
+        instance.treeRequest = instance.openRequest = instance.pathRequest = instance.gitRequest = Symbol('workspace');
         stopAura();
         closeTerminalSessionSockets(instance);
+        leaveRuns();
         lspShutdownInstance(instance);
         if (instance.findOpen) closeFindWidget();
         instance.openTabs.forEach(tab => {
@@ -43783,7 +43844,6 @@
         instance.files = [];
         instance.filesLoaded = false;
         instance.treeError = '';
-        instance.project = null;
         instance.gitRepository = '';
         instance.treeCache = {};
         instance.expandedDirs.clear();
@@ -50362,8 +50422,9 @@
         return state.htmlPreview;
     }
 
+    // The page of the workspace is on screen, and not another source, see preview-sources.js.
     function previewIsOpen() {
-        return viewIsVisible('preview');
+        return viewIsVisible('preview') && previewSourceId() === 'page';
     }
 
     function isPreviewablePath(path) {
@@ -50388,7 +50449,7 @@
         if (options && options.pin === true) preview.pinned = true;
         const built = !!preview.pane;
         preview.opening = true;
-        showView('preview');
+        showPreviewSource('page');
         preview.opening = false;
         if (built && !same) navigatePreview(); // Building the view loads the page by itself.
         syncPreviewEyeButton();
@@ -50397,12 +50458,13 @@
     function openPreviewForActive() {
         const path = previewableActivePath();
         if (path) openPreview(path);
-        else showView('preview');
+        else showPreviewSource('page');
     }
 
     function togglePreviewPane() {
         if (besidePath()) toggleBeside();
-        else if (previewIsOpen()) hideDock('right');
+        else if (viewIsVisible('preview')) hideDock('right');
+        else if (previewSourceId() !== 'page') showView('preview');
         else openPreviewForActive();
     }
 
@@ -50427,6 +50489,7 @@
     // token is dropped and a token request still on its way is ignored when it lands.
     function resetPreview() {
         const preview = previewState();
+        resetPreviewSources();
         preview.navigation += 1;
         Object.assign(preview, { path: '', directory: false, suffix: '', base: '', expiresAt: '', tokenRequest: null, console: [], consoleOpen: false, followedPath: '', pinned: false });
         if (!preview.pane) return;
@@ -50671,7 +50734,8 @@
     registerCommand({
         id: 'preview-reload', category: 'view', icon: 'refresh', label: () => tr('codeStudio.previewReload', 'Reload preview'),
         words: ['refresh preview', 'reload page', 'vorschau neu laden', 'seite neu laden'],
-        when: () => previewIsOpen() && !!previewState().path, run: () => { navigatePreview(); }
+        when: () => (previewSourceId() === 'page' ? previewIsOpen() && !!previewState().path : viewIsVisible('preview') && callPreviewSource(previewSourceId(), 'canReload', true)),
+        run: () => { if (previewSourceId() === 'page') navigatePreview(); else callPreviewSource(previewSourceId(), 'reload'); }
     });
     on('layout', syncPreviewEyeButton);
 
@@ -50698,6 +50762,8 @@
         const preview = previewState();
         host.dataset.htmlPreview = '';
         buildPreviewPane(host);
+        host.querySelector('.cs-hp-bar').prepend(createPreviewSourceButton());
+        renderPreviewSource();
         updatePreviewChrome();
         if (preview.path) navigatePreview();
         else setPreviewStatus('empty');
@@ -50707,11 +50773,15 @@
                 updatePreviewChrome();
                 if (!preview.opening) previewFollowActiveTab();
             },
-            focus: () => host.querySelector('[data-hp-address]').focus(),
-            actions: () => [{
-                id: 'external', icon: 'external', title: tr('codeStudio.previewOpenExternal', 'Open in new browser tab'),
-                disabled: !previewState().path, run: () => openPreviewInBrowserTab()
-            }],
+            focus: () => (previewSourceId() === 'page' ? host.querySelector('[data-hp-address]').focus() : callPreviewSource(previewSourceId(), 'focus')),
+            actions: () => {
+                const source = previewSourceId();
+                const page = source === 'page';
+                return [{
+                    id: 'external', icon: 'external', title: tr('codeStudio.previewOpenExternal', 'Open in new browser tab'),
+                    disabled: page ? !previewState().path : !callPreviewSource(source, 'canOpenOutside', true), run: () => (page ? openPreviewInBrowserTab() : callPreviewSource(source, 'openOutside'))
+                }];
+            },
             dispose() {
                 preview.navigation += 1;
                 preview.pane = null;
@@ -51030,72 +51100,739 @@
     });
 
 ;
-/* ui/js/desktop/apps/code-studio/run-entries.js */
-/* Code Studio run entries: which commands a project offers, read from its file list, package.json, Makefile and
-   Cargo.toml. Pure functions without DOM access. Every command ends up in a shell line, so a name that is not a plain word
-   is left out instead of being quoted. Runs in the code-studio bundle (window.CodeStudioRunEntries) and under node
-   (run-entries.test.cjs). */
+/* ui/js/desktop/apps/code-studio/preview-sources.js */
+    // What the preview dock can show besides an HTML page of the workspace, such as the page of a server that runs in it. Each
+    // source has an address row and a stage of its own, and its frame stays in its place: another source, a hidden dock or a
+    // changed layout only hides it, because a frame that moves loads its page again.
+    //
+    //   registerPreviewSource({
+    //     id, order, icon, label()       name in the menu that chooses between the sources
+    //     available()                    false while there is nothing to choose; without it the source is always offered
+    //     mount(host, bar)               builds it when it is shown for the first time: bar is the address row (its first
+    //                                    button, the choice of the source, is there already), host the stage below it
+    //     show(), hide()                 it comes to the front, or another one does. A closed dock is no reason for either
+    //     reload(), openOutside()        the command "Reload preview" and the button for a browser tab
+    //     focus()                        the keyboard goes to it
+    //     canReload(), canOpenOutside()  false disables them
+    //     reset()                        the window turns to another workspace: drop the page and every address
+    //   })
+    //   showPreviewSource(id, { focus })   opens the dock with this source; 'page' is the HTML preview (preview.js)
+    //   previewSourceId()                  the one in front, 'page' at first
+
+    const previewSourceTable = new Map();
+
+    function registerPreviewSource(source) {
+        return registerExtensionPoint(previewSourceTable, 'preview source', source.id, { order: 100, icon: 'preview', ...source }, ['label', 'mount']);
+    }
+
+    function previewSourceId() { return state.previewSource || 'page'; }
+
+    function callPreviewSource(id, name, fallback, ...args) {
+        const source = previewSourceTable.get(id);
+        return callExtension(`${name}() of preview source "${id}"`, source && source[name], fallback, ...args);
+    }
+
+    // { host, bar } of the sources that were on screen in this window, by id.
+    function previewSourceParts() { return state.previewSourceParts || (state.previewSourceParts = new Map()); }
+
+    function previewSourceElement(id) {
+        const pane = viewHost('preview');
+        const parts = previewSourceParts();
+        const known = parts.get(id);
+        if (!pane || (known && known.element.parentNode === pane)) return known || null;
+        const element = document.createElement('div');
+        element.className = 'cs-preview-source';
+        element.dataset.previewSource = id;
+        element.innerHTML = '<div class="cs-hp-bar"></div><div class="cs-preview-stage"></div>';
+        const [bar, host] = element.children;
+        bar.append(createPreviewSourceButton());
+        pane.append(element);
+        const part = { element, bar, host };
+        parts.set(id, part);
+        callPreviewSource(id, 'mount', undefined, host, bar);
+        return part;
+    }
+
+    function showPreviewSource(id, { focus = false } = {}) {
+        if (id !== 'page' && !previewSourceTable.has(id)) return;
+        const before = previewSourceId();
+        state.previewSource = id;
+        showView('preview');
+        renderPreviewSource();
+        if (before !== id) {
+            callPreviewSource(before, 'hide');
+            callPreviewSource(id, 'show');
+            refreshHeads();
+            syncPreviewEyeButton();
+        }
+        if (focus) callPreviewSource(id, 'focus');
+    }
+
+    function renderPreviewSource() {
+        const pane = viewHost('preview');
+        if (!pane) return;
+        const id = previewSourceId();
+        if (id !== 'page') previewSourceElement(id);
+        setAttribute(pane, 'data-source', id);
+        previewSourceParts().forEach((part, other) => { part.element.hidden = other !== id; });
+        renderPreviewSourceButtons();
+    }
+
+    /* ---- The choice ---- */
+
+    function offeredPreviewSources() {
+        return byExtensionOrder(previewSourceTable).filter(source => source.id === previewSourceId() || callPreviewSource(source.id, 'available', true));
+    }
+
+    function createPreviewSourceButton() {
+        const button = studioButton('cs-iconbtn cs-preview-choose', () => openMenu(button, () => [
+            { header: tr('codeStudio.previewSource', 'What the preview shows') },
+            { type: 'radio', icon: 'preview', label: tr('codeStudio.previewSourcePage', 'Page of the workspace'), checked: previewSourceId() === 'page', run: () => showPreviewSource('page') },
+            ...offeredPreviewSources().map(source => ({ type: 'radio', icon: source.icon, label: callPreviewSource(source.id, 'label', source.id), checked: source.id === previewSourceId(), run: () => showPreviewSource(source.id) }))
+        ], { label: tr('codeStudio.previewSource', 'What the preview shows') }));
+        button.setAttribute('aria-haspopup', 'menu');
+        button.title = tr('codeStudio.previewSource', 'What the preview shows');
+        button.setAttribute('aria-label', button.title);
+        return button;
+    }
+
+    // With nothing but pages there is no choice, and the row looks as it always did.
+    function renderPreviewSourceButtons() {
+        const pane = viewHost('preview');
+        if (!pane) return;
+        const id = previewSourceId();
+        const source = previewSourceTable.get(id);
+        pane.querySelectorAll('.cs-preview-choose').forEach(button => {
+            button.hidden = id === 'page' && !offeredPreviewSources().length;
+            setIcon(button, source ? source.icon : 'preview', 15);
+        });
+    }
+
+    // For resetPreview(): the addresses name things of the old workspace.
+    function resetPreviewSources() {
+        previewSourceParts().forEach((_part, id) => callPreviewSource(id, 'reset'));
+        if (previewSourceId() === 'page') return;
+        callPreviewSource(previewSourceId(), 'hide');
+        state.previewSource = 'page';
+        renderPreviewSource();
+    }
+
+    on('ports', renderPreviewSourceButtons);
+
+;
+/* ui/js/desktop/apps/code-studio/run-codes.js */
+/* What the codes of runs, projects, clones and ports mean, in one English sentence each. The server puts such a code into
+   the answer to a request or, as reason_code, into a run. A label is { key, text, vars } for tr(): the key is made of the
+   area and the code. Pure data without DOM access. Runs in the code-studio bundle (window.CodeStudioRunCodes) and under
+   node (run-model.test.cjs). */
 (function (root, factory) {
     'use strict';
     const api = factory();
     if (typeof module === 'object' && module && module.exports) module.exports = api;
-    if (root) root.CodeStudioRunEntries = api;
+    if (root) root.CodeStudioRunCodes = api;
 })(typeof window !== 'undefined' ? window : null, () => {
     'use strict';
 
-    const WORKSPACE_ROOT = '/workspace';
-    // A plain word that no shell and no command line reads as anything else (a leading "-" would be an option).
-    const SAFE_NAME = /^[A-Za-z0-9_][A-Za-z0-9:._-]*$/;
-    // npm runs these by itself; starting them by hand is never what the user wants from a run menu.
-    const LIFECYCLE = ['install', 'preinstall', 'postinstall', 'prepare', 'preprepare', 'postprepare', 'prepublish', 'prepublishOnly',
-        'publish', 'postpublish', 'prepack', 'postpack', 'preversion', 'version', 'postversion', 'dependencies'];
-    // The scripts that start something come first, in this order; the others keep the order of the file.
-    const START_SCRIPTS = ['dev', 'start', 'serve', 'preview'];
-    const MAX_PER_SOURCE = 200;
+    const TEXTS = {
+        // How a run ended, and why one could not start.
+        run: {
+            run_limit: 'As many programs are running as AuraGo allows: 8 in one workspace, 16 in all. Stop one of them.',
+            run_active: 'This program is still running. Stop it first.',
+            run_not_found: 'This run does not exist any more.',
+            ssh_sessions_busy: 'This server already has four connections from Code Studio. Close a terminal or stop a program.',
+            invalid_kind: 'The program could not be started because its launch entry is not valid.',
+            invalid_entry: 'The program could not be started because its launch entry is not valid.',
+            invalid_command: 'The command is empty, too long or contains characters that are not allowed.',
+            invalid_cwd: 'The folder of this launch entry does not lie inside the workspace.',
+            invalid_env: 'The environment of this launch entry is not valid. Names consist of letters, digits and underscores and do not start with AURAGO_.',
+            start_refused: 'The workspace refused the start.',
+            start_timeout: 'The workspace did not answer in time.',
+            cwd_not_found: 'The folder {{name}} is missing.',
+            command_not_found: '{{name}} is not installed here.',
+            stop_incomplete: 'A part of the program is still running.',
+            time_limit: 'Ended after 12 hours. No program runs longer here.',
+            access_revoked: 'Ended because a setting does not allow running it.',
+            server_shutdown: 'Ended because AuraGo was restarted.',
+            container_stopped: 'The workspace was stopped.',
+            container_not_running: 'The workspace was stopped.',
+            container_changed: 'The workspace was replaced in the meantime.',
+            connection_lost: 'The connection to the workspace broke off. It is not known whether the program is still running.',
+            ssh_connection_lost: 'The connection to the workspace broke off. It is not known whether the program is still running.',
+            exit_unknown: 'Ended. The exit code is not known.',
+            tools_unavailable: 'The workspace did not say which tools it has.'
+        },
+        project: {
+            template_unknown: 'This project template does not exist.',
+            project_name_invalid: 'Use up to 49 lowercase letters, digits and hyphens for the name, for example my-app. A few names are reserved.',
+            local_only: 'Desktop apps live in the local workspace.',
+            apps_disabled: 'Own apps are switched off in the settings of the desktop.',
+            app_exists: 'The desktop already has an app or a folder with this name. Choose another one.',
+            app_invalid: 'The app cannot be published.',
+            app_failed: 'The desktop could not add the app.',
+            project_failed: 'The workspace could not create the folder.',
+            invalid_path: 'Choose a folder inside the workspace. Links to other places are not followed.',
+            target_not_empty: 'There is already something in this folder. Choose another one.',
+            target_busy: 'Something else is being created in this folder. Wait until it is done.',
+            permission_denied: 'The workspace does not allow a new folder here.',
+            disk_full: 'The disk of this workspace is full.',
+            git_not_installed: 'Git is not installed in this workspace.',
+            workspace_timeout: 'The workspace took too long. Look whether the folder is there before you try again.',
+            workspace_unavailable: 'The workspace did not answer.',
+            app_permissions_new: 'The app asks for new permissions. Check them before you publish it.'
+        },
+        clone: {
+            clone_url_invalid: 'Use an https or ssh address, or user@host:path.',
+            clone_credentials_in_url: 'The address must not contain a password or token. Save the login with Git in the terminal of the workspace, then clone without it.',
+            clone_http_public: 'Use https for this server. Addresses with http work only for servers in your own network.',
+            clone_branch_invalid: 'This is not a valid name of a branch or tag.',
+            network_disabled: 'The local workspace has no network access. Allow it in the settings of Code Studio first.',
+            clone_stopped: 'The clone was stopped.',
+            clone_has_submodules: 'The repository uses submodules. They were not fetched.',
+            clone_ssh_missing: 'The workspace has no ssh program. Use an https address.',
+            clone_host_key_changed: 'The SSH key of the server has changed. Find out why before you trust the new one.',
+            clone_host_key_unknown: 'The SSH key of the server is not known yet. Connect to it once with ssh in the terminal of the workspace and check the key.',
+            clone_certificate: 'The certificate of the server cannot be trusted.',
+            clone_unreachable: 'The server does not answer. Check the address and the network of the workspace.',
+            clone_protocol_refused: 'The server or the Git settings lead to an address with a protocol that is not allowed. Only https and ssh are.',
+            clone_redirected: 'The server sends Git to another address. Use that address.',
+            clone_auth_required: 'The repository needs a login, or it does not exist. Save the login with Git in the terminal of the workspace, or use an SSH address with a key.',
+            clone_branch_not_found: 'The repository has no branch or tag with this name.',
+            clone_not_found: 'There is no repository at this address, or you may not read it.',
+            clone_interrupted: 'The connection broke off before the clone was complete.',
+            clone_failed: 'Git could not clone the repository. Its output says why.'
+        },
+        port: {
+            port_not_listening: 'No program of this workspace listens on this port.',
+            port_not_loopback: 'The server does not take local connections. Let it listen on localhost.',
+            port_refused: 'Nothing answers on this port. Has the server ended?',
+            port_https: 'This server wants HTTPS. Start it with plain HTTP to see it here.',
+            port_not_http: 'This program does not serve web pages.',
+            port_timeout: 'The server did not answer in time.',
+            port_connection_lost: 'The connection to the server was lost. Reload the page.',
+            port_expired: 'The access to this port has ended. Open it again.',
+            forbidden_origin: 'Only the page of this port may do this.',
+            no_service_worker: 'Service workers do not run in this preview.',
+            ports_busy: 'Too many connections to ports are open. Close a page and try again.',
+            ports_too_many: 'Too many ports are open. Close one and try again.',
+            ports_unsupported: 'Ports can only be found on Linux.',
+            ports_unavailable: 'The ports could not be read.',
+            port_forwarding_disabled: 'The SSH server does not allow port forwarding (AllowTcpForwarding).',
+            tunnel_unavailable: 'The connection to the port could not be opened. The image of a local workspace needs Python 3 for it.',
+            container_changed: 'The container of the workspace was replaced or stopped. Try again.',
+            invalid_port: 'The port must be between 1 and 65535.',
+            invalid_path: 'The path must start with a single slash.',
+            port_redirect_blocked: 'The server redirects to AuraGo or another service on the same host. That page is not opened here.',
+            port_redirect_invalid: 'The server redirects to an address that does not exist.',
+            port_headers_too_large: 'The answer of the server has too many or too large headers.',
+            code_studio_disabled: 'Code Studio is switched off.',
+            unauthorized: 'You are signed out. Sign in again to open the port.',
+            desktop_disabled: 'The desktop is switched off.',
+            desktop_readonly: 'The desktop is read-only. Ports cannot be opened.',
+            docker_disabled: 'Docker is switched off. The local workspace needs it.',
+            docker_readonly: 'Docker is read-only. Ports of the local workspace cannot be opened.',
+            invalid_json: 'The request could not be read. Reload Code Studio and try again.'
+        }
+    };
+    const AREAS = Object.keys(TEXTS);
 
-    function own(object, key) { return Object.prototype.hasOwnProperty.call(object, key); }
+    // areas: the ones that are asked, in this order: 'run', 'project', 'clone', 'port' or a list of them. Some codes mean
+    // something else in each. null when none of them knows the code.
+    function codeLabel(code, areas = AREAS, vars = {}) {
+        const name = String(code || '');
+        const found = [].concat(areas).find(area => Object.hasOwn(TEXTS[area], name));
+        return found ? { key: `codeStudio.${found}Error_${name}`, text: TEXTS[found][name], vars } : null;
+    }
 
-    function entry(kind, label, command) { return { id: kind + ':' + label, kind, label, command }; }
+    return { AREAS, codeLabel, codesOf: area => Object.keys(TEXTS[area]) };
+});
 
-    // Paths may be absolute (/workspace/a), relative (./a) or listing entries ({ path, type }). The result is relative.
-    function relativeFiles(files) {
-        const result = new Set();
-        for (const item of files && typeof files !== 'string' && typeof files[Symbol.iterator] === 'function' ? files : []) {
+;
+/* ui/js/desktop/apps/code-studio/run-model.js */
+/* What there is to say about a run: whether it lasts, how it ended and what can be done about it. Texts are labels
+   { key, text, vars } for tr(); vars can hold labels and numbers, runText() of run-words.js makes one sentence of it. Pure
+   functions without DOM access. Runs in the code-studio bundle (window.CodeStudioRuns, behind run-codes.js) and under node
+   (run-model.test.cjs). */
+(function (root, factory) {
+    'use strict';
+    const api = factory(root && root.CodeStudioRunCodes);
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioRuns = api;
+})(typeof window !== 'undefined' ? window : null, CODES => {
+    'use strict';
+
+    const SECOND = 1000;
+    const MINUTE = 60 * SECOND;
+    const HOUR = 60 * MINUTE;
+    const SIGNALS = { 1: 'SIGHUP', 2: 'SIGINT', 3: 'SIGQUIT', 4: 'SIGILL', 6: 'SIGABRT', 7: 'SIGBUS', 8: 'SIGFPE', 9: 'SIGKILL', 11: 'SIGSEGV', 13: 'SIGPIPE', 14: 'SIGALRM', 15: 'SIGTERM' };
+
+    function label(name, text, vars) { return { key: 'codeStudio.' + name, text, vars: vars || {} }; }
+
+    // One word that a shell reads as it stands, whatever is in it.
+    function shellQuote(text) { return "'" + String(text == null ? '' : text).replaceAll("'", "'\"'\"'") + "'"; }
+
+    // A name from a manifest, a program or a server as one short line. Characters that nobody sees could turn it around or
+    // hide a part of it.
+    function cleanLabel(text, max = 60) {
+        const line = String(text == null ? '' : text).slice(0, 4096).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ')
+            .replace(/[\u061c\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, '').replace(/\s+/g, ' ').trim();
+        const signs = Array.from(line);
+        return signs.length > max ? signs.slice(0, max - 1).join('').trimEnd() + '…' : signs.join('');
+    }
+
+    function isActive(run) { return !!run && run.state === 'running'; }
+
+    // Processes that outlived the run, or could not be looked for.
+    function isIncomplete(run) { return !!run && (run.reason_code === 'stop_incomplete' || !!(run.left && run.left.count > 0)); }
+
+    // The run belongs to this entry. key: entryKey() of run-entries.js.
+    function sameEntry(run, key) { return !!run && !!key && run.kind !== 'clone' && run.entry === key; }
+
+    /* ---- Time ---- */
+
+    function millis(time) {
+        const value = typeof time === 'number' ? time : Date.parse(time || '');
+        return Number.isFinite(value) ? value : NaN;
+    }
+
+    // How long the run lasts or lasted, NaN when nobody knows.
+    function lasted(run, now) {
+        const end = isActive(run) ? now : millis(run && run.ended_at);
+        const took = end - millis(run && run.started_at);
+        return Number.isFinite(took) ? Math.max(0, took) : NaN;
+    }
+
+    // coarse: for a time that goes on and is not written anew every second.
+    function duration(ms, { coarse = false } = {}) {
+        const took = Math.max(0, Number(ms) || 0);
+        if (took < 59500) {
+            const seconds = coarse || took >= 9950 ? Math.round(took / SECOND) : Math.round(took / 100) / 10;
+            return label('runSeconds', '{{seconds}} s', { seconds });
+        }
+        if (took < HOUR) {
+            const whole = Math.round(took / SECOND);
+            const [minutes, seconds] = [Math.floor(whole / 60), whole % 60];
+            if (minutes < 60) {
+                return coarse || !seconds || minutes >= 10 ? label('runMinutes', '{{minutes}} min', { minutes }) : label('runMinutesSeconds', '{{minutes}} min {{seconds}} s', { minutes, seconds });
+            }
+        }
+        const minutes = Math.round(took / MINUTE);
+        const hours = Math.floor(minutes / 60);
+        return minutes % 60 ? label('runHoursMinutes', '{{hours}} h {{minutes}} min', { hours, minutes: minutes % 60 }) : label('runHours', '{{hours}} h', { hours });
+    }
+
+    /* ---- How it ended ---- */
+
+    // The last part of a folder, or the first word of a command: what a sentence about something missing names.
+    function folderName(run) {
+        const cwd = String(run.cwd || '').replace(/\/+$/, '');
+        return cwd.split('/').pop() || cwd || '/';
+    }
+
+    // The program a command starts, '' when the shell decides that. Assignments before it are no program.
+    function programOf(run) {
+        if (run && Array.isArray(run.argv) && run.argv.length) return String(run.argv[0]);
+        const words = String(run && run.command || '').trim().split(/\s+/);
+        const program = words.find(word => !/^[A-Za-z_][A-Za-z0-9_]*=[^'"`$(]*$/.test(word)) || '';
+        return /^[\w./@+-]+$/.test(program) ? program : '';
+    }
+
+    // Why something is left, and what happens with it. Only a run that still counts as running can be stopped again: the
+    // server looks after the rest of an ended one when the next program starts.
+    function leftDetail(run) {
+        const count = run.left && Number(run.left.count) || 0;
+        if (!count) return label('runLeftUnknown', 'Whether everything has ended could not be checked.');
+        const why = {
+            other_user: ['runLeftOtherUser', 'It belongs to another user, for example after sudo.', 'They belong to another user, for example after sudo.'],
+            device: ['runLeftDevice', 'It waits for a disk or a network share that does not answer.', 'They wait for a disk or a network share that does not answer.']
+        }[run.left.why] || ['runLeftFailed', 'It could not be ended.', 'They could not be ended.'];
+        const [name, one, many] = why;
+        return count === 1 ? label('runLeftOne', '1 process is left. {{why}}', { why: label(name + 'One', one) })
+            : label('runLeft', '{{count}} processes are left. {{why}}', { count, why: label(name, many) });
+    }
+
+    function runningView(run, now) {
+        const since = lasted(run, now);
+        if (run.stopping) return { state: 'stopping', tone: '', icon: 'loading', word: label('runStopping', 'Stopping…'), actions: [] };
+        const word = Number.isNaN(since) ? label('runRunning', 'Running') : label('runRunningFor', 'Running for {{time}}', { time: duration(since, { coarse: true }) });
+        if (isIncomplete(run)) return { state: 'running', tone: 'warning', icon: 'warning', word: CODES.codeLabel('stop_incomplete', 'run'), detail: leftDetail(run), actions: ['stop-again'] };
+        return { state: 'running', tone: 'success', icon: 'run', word, actions: ['stop'] };
+    }
+
+    // after: the word with the time, or without it when the time is not known.
+    function withTime(took, name, text, plain, vars) {
+        return Number.isNaN(took) ? label(name + 'Plain', plain, vars) : label(name, text, { ...vars, time: duration(took) });
+    }
+
+    function exitView(run, took, memoryMB) {
+        const code = Number(run.exit_code);
+        if (code === 0) return { state: 'done', tone: 'success', icon: 'success', word: withTime(took, 'runDone', 'Finished after {{time}}', 'Finished'), actions: ['again'] };
+        const failed = { state: 'failed', tone: 'danger', icon: 'error', actions: ['fix', 'again'] };
+        // Ctrl+C in the screen of the run is the same wish as Stop.
+        if (code === 130) return { state: 'stopped', tone: '', icon: 'stop', word: withTime(took, 'runInterrupted', 'Ended with Ctrl+C after {{time}}', 'Ended with Ctrl+C'), actions: ['again'] };
+        if (code === 126 || code === 127) {
+            return { ...failed, word: withTime(took, 'runExit', 'Ended with code {{code}} after {{time}}', 'Ended with code {{code}}', { code }), detail: label('runNotFound', 'The program was not found or cannot be executed.'), actions: ['tools', 'again'] };
+        }
+        if (code === 137) {
+            return {
+                ...failed, word: label('runKilled', 'Ended by the system (signal 9)'), actions: ['again'],
+                detail: memoryMB > 0 ? label('runMemory', 'Often there is not enough memory: the workspace has {{memory}} MB.', { memory: memoryMB }) : label('runMemoryPlain', 'Often there is not enough memory.')
+            };
+        }
+        if (code > 128 && code < 160) {
+            const signal = code - 128;
+            return { ...failed, actions: ['again'], word: label('runSignal', 'Ended by signal {{signal}}', { signal: SIGNALS[signal] ? `${signal} (${SIGNALS[signal]})` : signal }) };
+        }
+        return { ...failed, word: withTime(took, 'runExit', 'Ended with code {{code}} after {{time}}', 'Ended with code {{code}}', { code }) };
+    }
+
+    // What to do about a code beside starting again. A code that is not here gets that.
+    const CODE_ACTIONS = {
+        access_revoked: [], connection_lost: ['reconnect', 'again'], ssh_connection_lost: ['reconnect', 'again'], cwd_not_found: ['entry', 'again'], command_not_found: ['tools', 'again'],
+        start_refused: ['retry'], start_timeout: ['retry'], invalid_command: ['entry'], invalid_cwd: ['entry'], invalid_env: ['entry'], invalid_entry: ['entry'], invalid_kind: ['entry']
+    };
+    const NO_FAILURE = ['access_revoked', 'server_shutdown', 'container_stopped', 'container_not_running', 'time_limit', 'clone_stopped'];
+
+    function codeWord(run, code) {
+        if (!code || code === 'clone_has_submodules') return null;
+        const name = code === 'cwd_not_found' ? folderName(run) : programOf(run);
+        if (code === 'command_not_found' && !name) return label('runNotFound', 'The program was not found or cannot be executed.');
+        return CODES.codeLabel(code, run.kind === 'clone' ? ['clone', 'project', 'run'] : 'run', { name });
+    }
+
+    // run: as the server describes it. now: the time of the server (runsNow() of runs.js). memoryMB: what the local
+    // workspace has. say(code) => text for a code that belongs to no run, '' when it is not known either.
+    // => { state, tone, icon, word, detail, actions }
+    //   state     'running', 'stopping', 'done', 'failed', 'stopped' or 'lost'
+    //   tone      'success', 'warning', 'danger' or ''; icon: a name for csIcon(), 'loading' for a spinner
+    //   word      one line that says enough by itself; detail: one more sentence or null
+    //   actions   ids, the best one first: 'stop', 'stop-again', 'again', 'retry', 'fix', 'tools', 'entry', 'reconnect'
+    function runView(run, now, { memoryMB = 0, say = () => '' } = {}) {
+        if (isActive(run)) return { detail: null, ...runningView(run, now) };
+        const took = lasted(run, now);
+        const code = String(run.reason_code || '');
+        const known = codeWord(run, code);
+        const rest = isIncomplete(run) ? leftDetail(run) : null;
+        if (code === 'stop_incomplete') return { state: run.state === 'lost' ? 'lost' : 'stopped', tone: 'warning', icon: 'warning', word: known, detail: rest, actions: ['again'] };
+        if (code === 'clone_has_submodules') return { ...exitView({ exit_code: 0 }, took), detail: CODES.codeLabel(code, 'clone') };
+        if (known) {
+            const calm = NO_FAILURE.includes(code);
+            return {
+                state: calm ? 'stopped' : run.state === 'lost' ? 'lost' : 'failed', tone: calm ? '' : run.state === 'lost' ? 'warning' : 'danger',
+                icon: calm ? 'stop' : run.state === 'lost' ? 'warning' : 'error', word: known, detail: rest, actions: CODE_ACTIONS[code] || ['again']
+            };
+        }
+        if (code) return unknownView(run, took, rest || (say(code) ? label('', say(code)) : null));
+        if (run.state === 'exited' && Number.isInteger(run.exit_code)) return { detail: rest, ...exitView(run, took, memoryMB) };
+        if (run.state === 'stopped') return { state: 'stopped', tone: '', icon: 'stop', word: withTime(took, 'runStopped', 'Stopped after {{time}}', 'Stopped'), detail: rest, actions: ['again'] };
+        return unknownView(run, took, rest);
+    }
+
+    // A code from a newer AuraGo, or an end nobody can explain. Only what is certain is said.
+    function unknownView(run, took, detail) {
+        if (run.state === 'failed') return { state: 'failed', tone: 'danger', icon: 'error', word: label('runNotStarted', 'The program did not start'), detail: detail || label('runReasonLog', 'The log of AuraGo names the reason.'), actions: ['retry'] };
+        if (run.state === 'exited' && Number.isInteger(run.exit_code)) return { ...exitView(run, took, 0), ...(detail ? { detail } : {}) };
+        return { state: run.state === 'stopped' ? 'stopped' : 'lost', tone: 'warning', icon: 'warning', word: label('runEndedSomehow', 'The program is no longer running'), detail: detail || label('runReasonLog', 'The log of AuraGo names the reason.'), actions: ['again'] };
+    }
+
+    return { runView, duration, lasted, sameEntry, shellQuote, cleanLabel, isActive, isIncomplete, programOf };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/run-words.js */
+    // The words for runs: labels of the models run-model.js and run-codes.js as sentences in the language of the user.
+    //   runText(label)          a label { key, text, vars }; its vars can be labels and numbers. '' for null
+    //   runActionText(id)       what a button says for an action of runView()
+    //   codeText(area, err)     what went wrong with a project, a clone, a port or a run: err is an error of api() or a code.
+    //                           The words of the area win over the ones errorText() has for everything else.
+
+    const RUNS = window.CodeStudioRuns;
+    const RUN_CODES = window.CodeStudioRunCodes;
+
+    function runText(label) {
+        if (!label) return '';
+        const vars = {};
+        for (const [name, value] of Object.entries(label.vars || {})) vars[name] = value && typeof value === 'object' ? runText(value) : typeof value === 'number' ? formatNumber(value) : value;
+        return label.key ? tr(label.key, label.text, vars) : label.text;
+    }
+
+    function runActionText(id) {
+        switch (id) {
+            case 'stop': return tr('codeStudio.stop', 'Stop');
+            case 'stop-again': return tr('codeStudio.runStopAgain', 'Stop again');
+            case 'restart': return tr('codeStudio.runRestart', 'Restart');
+            case 'again': return tr('codeStudio.runAgain', 'Start again');
+            case 'retry': return tr('codeStudio.tryAgain', 'Try again');
+            case 'reconnect': return tr('codeStudio.workspaceReconnect', 'Reconnect');
+            case 'fix': return tr('codeStudio.runFix', 'Fix with Aura');
+            case 'tools': return tr('codeStudio.runTools', 'What is missing?');
+            case 'entry': return tr('codeStudio.runEditEntry', 'Edit launch entry…');
+            default: return '';
+        }
+    }
+
+    // For what a part does not bring yet: the reason of a grey command, and the answer to a click.
+    function notAvailable() { return tr('codeStudio.notAvailableYet', 'Not available yet'); }
+
+    function sayNotAvailable() { flashStatus(notAvailable(), 4000); }
+
+    function codeText(area, err) {
+        const code = typeof err === 'string' ? err : err && (err.code || err.body && err.body.code) || '';
+        const label = RUN_CODES.codeLabel(code, area);
+        return label ? runText(label) : errorText(typeof err === 'string' ? { code } : err);
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/project-model.js */
+/* The projects of a workspace: found in the names of its files, described by their manifests. A project is
+     { dir, name, kinds, manifests, files, manager, scripts, dependencies, targets, cargo, python, packages, environment, repo, broken }
+   dir is relative to the workspace, '' is its root. See describeProject() for the rest. Manifests come from anywhere, also
+   from a cloned repository: they are only read here, nothing in them is executed, and a broken one is named in broken.
+   Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioProjects) and under node
+   (project-model.test.cjs). */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioProjects = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const MAX_DEPTH = 5;
+    const MAX_PROJECTS = 50;
+    const MAX_BYTES = 256 * 1024;
+    const MAX_NAMES = 500;
+    const KINDS = ['node', 'go', 'python', 'rust', 'wasbas', 'app', 'make', 'compose'];
+    const MANIFESTS = new Map([
+        ['package.json', 'node'], ['go.mod', 'go'], ['pyproject.toml', 'python'], ['requirements.txt', 'python'], ['Cargo.toml', 'rust'], ['main.bas', 'wasbas'], ['wasbas.json', 'wasbas'],
+        ['GNUmakefile', 'make'], ['makefile', 'make'], ['Makefile', 'make'], ['compose.yaml', 'compose'], ['compose.yml', 'compose'], ['docker-compose.yaml', 'compose'], ['docker-compose.yml', 'compose']
+    ]);
+    // Their text says something. Of the other manifests it is enough that they are there.
+    const READ = new Set(['package.json', 'go.mod', 'pyproject.toml', 'requirements.txt', 'Cargo.toml', 'GNUmakefile', 'makefile', 'Makefile', 'manifest.json']);
+    const LOCKS = [['pnpm-lock.yaml', 'pnpm'], ['yarn.lock', 'yarn'], ['bun.lock', 'bun'], ['bun.lockb', 'bun'], ['package-lock.json', 'npm']];
+    const LOCK_NAMES = new Set(LOCKS.map(([name]) => name));
+    const OTHERS_CODE = new Set(['node_modules', 'vendor', 'target', 'dist', 'build', '.venv', 'venv']);
+    // The files a start entry is made of, seen from the folder of the project.
+    const PROGRAM = /^(?:main\.go|cmd\/[^/]+\/main\.go|src\/main\.rs|src\/bin\/(?:[^/]+\.rs|[^/]+\/main\.rs)|manage\.py|main\.py|app\.py|app\/main\.py)$/;
+    const PROGRAM_NAMES = /(?:^|\/)(?:main\.go|manage\.py|main\.py|app\.py|[^/]+\.rs)$/;
+
+    function clean(path) {
+        let text = String((path && typeof path === 'object' ? path.path : path) || '').replaceAll('\x5c', '/');
+        if (text.startsWith('/workspace/')) text = text.slice(11);
+        return text.replace(/^(?:\.?\/)+/, '');
+    }
+
+    /* ---- Finding ---- */
+
+    // paths: the names of the files from the workspace on, or listing entries { path, type }. More projects than MAX_PROJECTS
+    // are cut, the ones closest to the root stay. => [{ dir, kinds, manifests, files, locks }], the root first
+    function findProjects(paths) {
+        const found = new Map();
+        const locks = new Map();
+        const programs = [];
+        const add = (dir, kind, manifest) => {
+            const project = found.get(dir) || { dir, kinds: [], manifests: [] };
+            if (!project.kinds.includes(kind)) project.kinds.push(kind);
+            project.manifests.push(manifest);
+            found.set(dir, project);
+        };
+        for (const item of paths && typeof paths !== 'string' ? paths : []) {
             if (item && typeof item === 'object' && item.type === 'directory') continue;
-            let path = String((item && typeof item === 'object' ? item.path : item) || '').replaceAll('\x5c', '/');
-            if (path.startsWith(WORKSPACE_ROOT + '/')) path = path.slice(WORKSPACE_ROOT.length + 1);
-            path = path.replace(/^(\.?\/)+/, '');
-            if (path) result.add(path);
+            const path = clean(item);
+            const cut = path.lastIndexOf('/');
+            const name = path.slice(cut + 1);
+            const kind = MANIFESTS.get(name);
+            const isApp = name === 'manifest.json' && /^Apps\/[^/]+\/manifest\.json$/.test(path);
+            const isLock = LOCK_NAMES.has(name);
+            if (!kind && !isApp && !isLock) {
+                if (PROGRAM_NAMES.test(path)) programs.push(path);
+                continue;
+            }
+            const dir = cut < 0 ? '' : path.slice(0, cut);
+            const folders = dir ? dir.split('/') : [];
+            if (folders.length > MAX_DEPTH || folders.some(folder => OTHERS_CODE.has(folder))) continue;
+            if (isLock) locks.set(dir, (locks.get(dir) || []).concat(name));
+            else if (isApp) add(dir, 'app', name);
+            // The program of a WasBas project may lie in its folder src.
+            else if (name === 'main.bas' && folders[folders.length - 1] === 'src') add(folders.slice(0, -1).join('/'), kind, 'src/' + name);
+            else add(dir, kind, name);
         }
-        return result;
-    }
-
-    function parseObject(value) {
-        let parsed = value;
-        if (typeof value === 'string') {
-            try { parsed = JSON.parse(value.replace(/^\uFEFF/, '')); } catch (_) { return null; }
-        }
-        return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
-    }
-
-    // "npm run" also works in projects of other package managers once their packages are installed, and npm is the one
-    // that is always there.
-    function packageEntries(packageJson) {
-        const scripts = parseObject(packageJson)?.scripts;
-        if (!scripts || typeof scripts !== 'object' || Array.isArray(scripts)) return [];
-        const names = Object.keys(scripts).filter(name => {
-            if (!SAFE_NAME.test(name) || typeof scripts[name] !== 'string' || !scripts[name].trim() || LIFECYCLE.includes(name)) return false;
-            const hook = /^(?:pre|post)(.+)$/.exec(name);
-            return !hook || !own(scripts, hook[1]);
+        const depth = dir => (dir ? dir.split('/').length : 0);
+        const projects = Array.from(found.values()).sort((a, b) => depth(a.dir) - depth(b.dir) || (a.dir < b.dir ? -1 : 1)).slice(0, MAX_PROJECTS);
+        const kept = new Map(projects.map(project => [project.dir, project]));
+        projects.forEach(project => {
+            project.kinds.sort((a, b) => KINDS.indexOf(a) - KINDS.indexOf(b));
+            project.files = [];
+            project.locks = nearest(project.dir, locks) || [];
         });
-        const rank = name => (START_SCRIPTS.includes(name) ? START_SCRIPTS.indexOf(name) : START_SCRIPTS.length);
-        return names.sort((a, b) => rank(a) - rank(b)).map(name => entry('npm', name, 'npm run ' + name));
+        programs.forEach(path => foldersAbove(path).forEach(dir => {
+            const project = kept.get(dir);
+            const name = dir ? path.slice(dir.length + 1) : path;
+            if (project && PROGRAM.test(name)) project.files.push(name);
+        }));
+        return projects.sort((a, b) => (a.dir < b.dir ? -1 : a.dir > b.dir ? 1 : 0));
     }
 
-    // Reads the explicit rules of a Makefile. Recipes, variables, patterns, special targets and "define" blocks are no
-    // targets. A target that looks like a file (main.o) only counts when .PHONY names it.
+    // '' and every folder on the way to a file, the inner one first.
+    function foldersAbove(path) {
+        const folders = [];
+        for (let cut = path.lastIndexOf('/'); cut > 0; cut = path.lastIndexOf('/', cut - 1)) folders.push(path.slice(0, cut));
+        folders.push('');
+        return folders;
+    }
+
+    function nearest(dir, values) {
+        const place = foldersAbove(dir + '/').find(folder => values.has(folder));
+        return place === undefined ? null : values.get(place);
+    }
+
+    // The project a file belongs to: the deepest folder wins. null outside of all.
+    function projectOf(path, projects) {
+        const byDir = new Map((projects || []).map(project => [project.dir, project]));
+        return nearest(clean(path).replace(/\/[^/]*$|^[^/]*$/, ''), byDir);
+    }
+
+    // How a project is called among others: by its name, with its folder when another one has the same.
+    function projectLabel(project, projects) {
+        const name = project.name || project.dir.split('/').pop();
+        const twice = (projects || []).some(other => other.dir !== project.dir && (other.name || other.dir.split('/').pop()) === name);
+        return twice && project.dir ? project.dir : name;
+    }
+
+    /* ---- Manifests ---- */
+
+    function own(object, key) { return !!object && Object.prototype.hasOwnProperty.call(object, key); }
+
+    function readText(text) { return String(text == null ? '' : text).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n'); }
+
+    function readJSON(text) {
+        try {
+            const value = JSON.parse(readText(text));
+            return value && typeof value === 'object' && !Array.isArray(value) ? value : null;
+        } catch (_) {
+            return null;
+        }
+    }
+
+    // names: the lock files of the folder, or of the nearest one above that has one.
+    function packageManager(pkg, names) {
+        const field = /^(npm|pnpm|yarn|bun)(?:@|$)/.exec(String(own(pkg, 'packageManager') ? pkg.packageManager : ''));
+        if (field) return field[1];
+        const lock = LOCKS.find(([name]) => Array.from(names || []).includes(name));
+        return lock ? lock[1] : 'npm';
+    }
+
+    function parsePackage(pkg) {
+        const scripts = own(pkg, 'scripts') && pkg.scripts && typeof pkg.scripts === 'object' && !Array.isArray(pkg.scripts) ? pkg.scripts : {};
+        const dependencies = new Set();
+        ['dependencies', 'devDependencies', 'optionalDependencies'].forEach(field => {
+            const list = own(pkg, field) ? pkg[field] : null;
+            if (list && typeof list === 'object' && !Array.isArray(list)) Object.keys(list).slice(0, MAX_NAMES).forEach(name => dependencies.add(name));
+        });
+        return {
+            name: typeof pkg.name === 'string' ? pkg.name : '',
+            scripts: Object.keys(scripts).filter(name => typeof scripts[name] === 'string' && scripts[name].trim()).slice(0, MAX_NAMES).map(name => ({ name, command: scripts[name] })),
+            dependencies: Array.from(dependencies),
+            workspaces: !!pkg.workspaces
+        };
+    }
+
+    // The part of TOML these files use: tables, strings, lists of strings and what is written on one line. Returns
+    // [{ table, values: { key: string | string[] } }] in the order of the file; a value of another form is left out.
+    function readToml(text) {
+        const tables = [{ table: '', values: Object.create(null) }];
+        const lines = readText(text).split('\n');
+        for (let i = 0; i < lines.length; i += 1) {
+            const head = lines[i].length < 300 && /^\s*\[\[?([^\]]+)\]\]?\s*(?:#.*)?$/.exec(lines[i]);
+            if (head) {
+                tables.push({ table: head[1].replace(/["'\s]/g, ''), values: Object.create(null) });
+                continue;
+            }
+            const pair = /^\s*("[^"\n]*"|'[^'\n]*'|[A-Za-z0-9_.-]+)\s*=\s*(.*)$/.exec(lines[i]);
+            if (!pair) continue;
+            let value = pair[2];
+            const long = /^(?:"""|''')/.exec(value);
+            if (long) {
+                // Nothing in a text over several lines is a table.
+                if (!value.includes(long[0], 3)) do { i += 1; } while (i < lines.length && !lines[i].includes(long[0]));
+                continue;
+            }
+            if (value.startsWith('[')) {
+                const list = [value];
+                for (let open = openLists(value); open > 0 && i + 1 < lines.length; open += openLists(lines[i])) list.push(lines[i += 1]);
+                value = list.join('\n');
+            }
+            const read = tomlValue(value);
+            if (read !== undefined) tables[tables.length - 1].values[pair[1].replace(/^["']|["']$/g, '')] = read;
+        }
+        return tables;
+    }
+
+    // How many lists a line leaves open. Brackets in texts and comments do not count.
+    function openLists(line) {
+        const plain = line.replace(/"(?:[^"\\]|\\.)*"|'[^']*'/g, '').replace(/#.*$/, '');
+        return plain.split('[').length - plain.split(']').length;
+    }
+
+    function tomlValue(text) {
+        const string = /^("(?:[^"\\\n]|\\.)*"|'[^'\n]*')/.exec(text);
+        if (string) return unquote(string[1]);
+        if (text.startsWith('[')) return Array.from(text.replace(/^\s*#[^\n]*/gm, '').matchAll(/"(?:[^"\\\n]|\\.)*"|'[^'\n]*'/g), match => unquote(match[0]));
+        const plain = /^[^\s#]+/.exec(text);
+        return plain ? plain[0] : undefined;
+    }
+
+    function unquote(text) { return text[0] === '"' ? text.slice(1, -1).replace(/\\(["\\])/g, '$1') : text.slice(1, -1); }
+
+    function tableOf(tables, name) {
+        return Object.assign(Object.create(null), ...tables.filter(table => table.table === name).map(table => table.values));
+    }
+
+    // "pytest>=8 ; python_version > '3.9'" => pytest
+    function requirement(text) {
+        const name = /^\s*([A-Za-z0-9][A-Za-z0-9._-]*)/.exec(String(text || ''));
+        return name ? name[1].toLowerCase().replace(/[._]+/g, '-') : '';
+    }
+
+    // => { name, scripts: [{ name, target }], dependencies: [names], tables: [names] }
+    function parsePyproject(text) {
+        const tables = readToml(text);
+        const project = tableOf(tables, 'project');
+        const poetry = tableOf(tables, 'tool.poetry');
+        const scripts = { ...tableOf(tables, 'project.scripts'), ...tableOf(tables, 'tool.poetry.scripts') };
+        const lists = [project.dependencies, ...Object.values(tableOf(tables, 'project.optional-dependencies')), ...Object.values(tableOf(tables, 'dependency-groups'))].filter(Array.isArray);
+        const poetryNames = tables.filter(({ table }) => /^tool\.poetry\.(?:group\.[^.]+\.)?dependencies$/.test(table)).flatMap(({ values }) => Object.keys(values));
+        return {
+            name: [project.name, poetry.name].find(name => typeof name === 'string') || '',
+            scripts: Object.keys(scripts).filter(name => typeof scripts[name] === 'string').slice(0, MAX_NAMES).map(name => ({ name, target: scripts[name] })),
+            dependencies: Array.from(new Set([...lists.flat(), ...poetryNames].map(requirement).filter(name => name && name !== 'python'))),
+            tables: Array.from(new Set(tables.map(({ table }) => table).filter(Boolean)))
+        };
+    }
+
+    function parseRequirements(text) {
+        return Array.from(new Set(readText(text).split('\n').filter(line => !/^\s*(?:#|-|$)/.test(line)).slice(0, MAX_NAMES).map(requirement).filter(Boolean)));
+    }
+
+    // => { name, defaultRun, programs: [{ name, path }] }. name is '' in a workspace without a package of its own.
+    function parseCargo(text) {
+        const tables = readToml(text);
+        const pkg = tableOf(tables, 'package');
+        const string = value => (typeof value === 'string' ? value : '');
+        return {
+            name: string(pkg.name), defaultRun: string(pkg['default-run']),
+            programs: tables.filter(({ table, values }) => table === 'bin' && string(values.name)).map(({ values }) => ({ name: values.name, path: string(values.path) }))
+        };
+    }
+
+    function parseGoModule(text) {
+        const line = /^[ \t]*module[ \t]+"?([^\s"]+)/m.exec(readText(text));
+        return line ? line[1].replace(/\/v[0-9]+$/, '').split('/').pop() : '';
+    }
+
+    // The explicit rules of a Makefile. Recipes, variables, patterns, special targets and "define" blocks are no targets. A
+    // target that looks like a file (main.o) only counts when .PHONY names it.
     function makeTargets(makefile) {
-        const lines = String(makefile || '').replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/\\\n[ \t]*/g, ' ').split('\n');
+        const lines = readText(makefile).replace(/\\\n[ \t]*/g, ' ').split('\n');
         const targets = [];
         const phony = new Set();
         let inDefine = false;
@@ -51110,299 +51847,2539 @@
             }
             if (line.startsWith('\t')) continue;
             const text = line.replace(/#.*$/, '');
-            const rule = /^ *([^:=\s][^:=]*?)\s*::?(?![:=])(.*)$/.exec(text);
-            if (!rule) continue;
-            const names = rule[1].split(/\s+/);
+            const at = text.search(/[:=]/);
+            const rest = at < 1 || text[at] === '=' ? '=' : text.slice(at + (text[at + 1] === ':' ? 2 : 1));
+            if (/^[:=]/.test(rest)) continue; // an assignment
+            const names = text.slice(0, at).trim().split(/\s+/).filter(Boolean);
             if (names.includes('.PHONY')) {
-                rule[2].split(';')[0].split(/\s+/).filter(Boolean).forEach(name => phony.add(name));
+                rest.split(';')[0].split(/\s+/).filter(Boolean).forEach(name => phony.add(name));
                 continue;
             }
             // "target: NAME = value" only sets a variable for the target.
-            if (/^\s*(?:(?:export|override|private)\s+)*[\w.-]+\s*(?::{1,3}|[+?!])?=/.test(rule[2])) continue;
+            if (/^\s*(?:(?:export|override|private)\s+)*[\w.-]+\s*(?::{1,3}|[+?!])?=/.test(rest)) continue;
             names.forEach(name => { if (!targets.includes(name)) targets.push(name); });
         }
-        return targets.filter(name => SAFE_NAME.test(name) && (phony.has(name) || !/\.[A-Za-z0-9]+$/.test(name)));
+        // Only words that make and a shell read as they stand: "%.o", "$(NAME)" and "-B" are none.
+        return targets.filter(name => /^[A-Za-z0-9_][A-Za-z0-9._/+@-]*$/.test(name) && (phony.has(name) || !/\.[A-Za-z0-9]+$/.test(name))).slice(0, MAX_NAMES);
     }
 
-    function makeEntries(makefile) {
-        return makeTargets(makefile).map(name => entry('make', name, 'make ' + name));
+    /* ---- The whole project ---- */
+
+    // The manifests of a found project whose text is needed. Of several Makefiles make takes the first one.
+    function manifestsToRead(found) {
+        const make = ['GNUmakefile', 'makefile', 'Makefile'].find(name => found.manifests.includes(name));
+        return found.manifests.filter(name => READ.has(name) && (MANIFESTS.get(name) !== 'make' || name === make));
     }
 
-    function goEntries(files) {
-        if (!files.has('go.mod')) return [];
-        const entries = files.has('main.go') ? [entry('go', '.', 'go run .')] : [];
-        const commands = [...files].map(path => /^cmd\/([^/]+)\/main\.go$/.exec(path)).filter(Boolean).map(match => match[1]);
-        commands.filter(name => SAFE_NAME.test(name)).sort()
-            .forEach(name => entries.push(entry('go', 'cmd/' + name, 'go run ./cmd/' + name)));
-        return entries;
-    }
-
-    // The two values "cargo run" depends on. A full TOML reader would be too much for one name.
-    function cargoPackage(cargoToml) {
-        const section = /(?:^|\n)[ \t]*\[package\][ \t]*(?:#[^\n]*)?\n([\s\S]*?)(?=\n[ \t]*\[|$)/.exec(String(cargoToml || '').replace(/\r\n?/g, '\n'));
-        const value = key => {
-            const match = section && new RegExp('(?:^|\\n)[ \\t]*' + key + '[ \\t]*=[ \\t]*["\']([^"\']+)["\']').exec(section[1]);
-            return match ? match[1] : '';
+    // found: from findProjects(). texts: { name of the manifest: its text, or null when it is too large or cannot be read }.
+    // folders: the folders inside of the project, null when they are not known. above: whether a folder node_modules lies in
+    // a folder above. repositories: the folders of the Git repositories, '' for the root. Adds to found:
+    //   name          of the module, the package or the app, else of the folder. '' only for a nameless root
+    //   manager       'npm', 'pnpm', 'yarn' or 'bun'; '' without package.json
+    //   scripts       of package.json: [{ name, command }]
+    //   dependencies  the names from package.json, pyproject.toml and requirements.txt
+    //   targets       of the Makefile; cargo: from parseCargo(); python: from parsePyproject()
+    //   packages      of Node: 'none' needed, 'installed', 'missing' or '' when nobody knows
+    //   environment   of Python: '.venv', 'venv' or ''
+    //   repo          the folder of its repository, null outside of one or when that is not known
+    //   broken        the names of the manifests that could not be read
+    function describeProject(found, texts = {}, { folders = null, above = false, repositories = [] } = {}) {
+        const broken = manifestsToRead(found).filter(name => own(texts, name) && texts[name] === null);
+        const read = name => (own(texts, name) && texts[name] !== null && found.manifests.includes(name) ? texts[name] : '');
+        const json = name => {
+            const text = read(name);
+            const value = text ? readJSON(text) : null;
+            if (text && !value) broken.push(name);
+            return value;
         };
-        return { name: value('name'), defaultRun: value('default-run') };
+        const pkg = json('package.json');
+        const node = pkg && parsePackage(pkg);
+        const app = found.kinds.includes('app') ? json('manifest.json') : null;
+        const python = read('pyproject.toml') ? parsePyproject(read('pyproject.toml')) : null;
+        const cargo = read('Cargo.toml') ? parseCargo(read('Cargo.toml')) : null;
+        const make = manifestsToRead(found).find(name => MANIFESTS.get(name) === 'make');
+        const has = name => !!folders && folders.includes(name);
+        const last = name => String(name || '').split('/').pop();
+        const wantsPackages = !!node && (node.dependencies.length > 0 || node.workspaces);
+        const repo = foldersAbove(found.dir + '/').find(folder => repositories.includes(folder));
+        return {
+            ...found,
+            name: [parseGoModule(read('go.mod')), node && last(node.name), cargo && cargo.name, python && python.name, app && typeof app.name === 'string' && app.name, last(found.dir)].find(Boolean) || '',
+            manager: found.kinds.includes('node') ? packageManager(pkg, found.locks) : '',
+            scripts: node ? node.scripts : [],
+            dependencies: Array.from(new Set([...(node ? node.dependencies : []), ...(python ? python.dependencies : []), ...parseRequirements(read('requirements.txt'))])),
+            targets: make ? makeTargets(read(make)) : [],
+            cargo, python,
+            packages: !node ? '' : !wantsPackages ? 'none' : has('node_modules') || above ? 'installed' : folders ? 'missing' : '',
+            environment: ['.venv', 'venv'].find(has) || '',
+            repo: repo === undefined ? null : repo,
+            broken
+        };
+    }
+
+    // Does the name of a file say something about a project? Then the projects are read again when it appears or changes.
+    function isProjectFile(path) {
+        const name = clean(path);
+        const last = name.split('/').pop();
+        return MANIFESTS.has(last) || LOCK_NAMES.has(last) || PROGRAM_NAMES.test(name) || /^Apps\/[^/]+\/manifest\.json$|(?:^|\/)\.code-studio\/run\.json$/.test(name);
+    }
+
+    return {
+        findProjects, projectOf, projectLabel, packageManager, parsePyproject, parseCargo, parseRequirements, parseGoModule, makeTargets, manifestsToRead, describeProject, isProjectFile, readJSON,
+        MAX_BYTES, MAX_PROJECTS
+    };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/run-entries.js */
+/* What can be started in a workspace, and with which command. An entry is
+     { id, dir, kind, label, command }
+   id is kind + ':' + name, dir the folder of its project ('' is the root of the workspace), command a line for a shell that
+   stands in dir, so it never holds a path of the computer. label is what the user reads, '' for the kinds 'app' and 'file',
+   which run-choice.js names. Own entries (kind 'own', see run-config.js) also have cwd, env, again and preview.
+   Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioRunEntries, behind run-model.js) and
+   under node (run-entries.test.cjs). */
+(function (root, factory) {
+    'use strict';
+    const api = factory(root && root.CodeStudioRuns);
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioRunEntries = api;
+})(typeof window !== 'undefined' ? window : null, RUNS => {
+    'use strict';
+
+    const { shellQuote, cleanLabel } = RUNS;
+
+    // npm runs these by itself; starting them by hand is never what the user wants from a run menu.
+    const LIFECYCLE = ['install', 'preinstall', 'postinstall', 'prepare', 'preprepare', 'postprepare', 'prepublish', 'prepublishOnly',
+        'publish', 'postpublish', 'prepack', 'postpack', 'preversion', 'version', 'postversion', 'dependencies'];
+    // The scripts that start something come first, in this order; the others keep the order of the file.
+    const START_SCRIPTS = ['dev', 'start', 'serve', 'preview', 'build'];
+    const MAX_PER_SOURCE = 200;
+    const MAX_KEY = 200;
+
+    // A word of a command line. What a shell could read as more than a word is quoted. '' for a name that cannot be one: a
+    // leading "-" would be an option, and a control character is no part of a name anybody chose.
+    function word(name) {
+        if (!name || name.startsWith('-') || /[\u0000-\u001f\u007f]/.test(name)) return '';
+        return /^[A-Za-z0-9_.][A-Za-z0-9_.:/@+-]*$/.test(name) ? name : shellQuote(name);
+    }
+
+    // The same for a file, seen from the folder the command runs in.
+    function fileWord(name) { return word(name.startsWith('-') ? './' + name : name); }
+
+    function entry(kind, name, command, label) { return { id: kind + ':' + name, kind, label: cleanLabel(label === undefined ? name : label), command }; }
+
+    // The key of an entry in its workspace. It goes along with each run it starts, and the server takes 200 characters.
+    function entryKey(item) {
+        if (!item) return '';
+        const key = `${item.dir || ''}|${item.id}`;
+        if (key.length <= MAX_KEY) return key;
+        let hash = 0;
+        for (let i = 0; i < key.length; i += 1) hash = (hash * 31 + key.charCodeAt(i)) | 0;
+        return `${key.slice(0, MAX_KEY - 12)}~${(hash >>> 0).toString(36)}`;
+    }
+
+    // Earlier versions knew only the root and stored "npm:dev" for "|npm:dev".
+    function sameKey(stored, key) { return !!stored && (stored === key || (!stored.includes('|') && '|' + stored === key)); }
+
+    /* ---- What a project offers ---- */
+
+    // "test" belongs to the tests.
+    function packageEntries({ scripts, manager }) {
+        const names = scripts.map(script => script.name);
+        const rank = name => (START_SCRIPTS.includes(name) ? START_SCRIPTS.indexOf(name) : START_SCRIPTS.length);
+        return names.filter(name => {
+            const hook = /^(?:pre|post)(.+)$/.exec(name);
+            return word(name) && name !== 'test' && !LIFECYCLE.includes(name) && !(hook && names.includes(hook[1]));
+        }).sort((a, b) => rank(a) - rank(b)).map(name => entry('npm', name, `${manager || 'npm'} run ${word(name)}`));
+    }
+
+    function goEntries({ files, kinds }) {
+        if (!kinds.includes('go')) return [];
+        const programs = files.map(path => /^cmd\/([^/]+)\/main\.go$/.exec(path)).filter(match => match && word(match[1])).map(match => match[1]).sort();
+        return [...(files.includes('main.go') ? [entry('go', '.', 'go run .', 'go run .')] : []), ...programs.map(name => entry('go', 'cmd/' + name, 'go run ' + word('./cmd/' + name)))];
     }
 
     // Cargo refuses a plain "cargo run" when a package has several programs, so each one is then named.
-    function cargoEntries(files, cargoToml) {
-        if (!files.has('Cargo.toml')) return [];
-        const programs = [...files].map(path => /^src\/bin\/(?:([^/]+)\.rs|([^/]+)\/main\.rs)$/.exec(path)).filter(Boolean)
-            .map(match => match[1] || match[2]).filter(name => SAFE_NAME.test(name)).sort();
-        const main = files.has('src/main.rs');
-        const plain = entry('cargo', 'run', 'cargo run');
+    function cargoEntries({ files, kinds, cargo }) {
+        if (!kinds.includes('rust')) return [];
+        const { name = '', defaultRun = '', programs: declared = [] } = cargo || {};
+        const found = files.map(path => /^src\/bin\/(?:([^/]+)\.rs|([^/]+)\/main\.rs)$/.exec(path)).filter(Boolean).map(match => match[1] || match[2]);
+        const own = declared.filter(program => program.path);
+        const main = files.includes('src/main.rs');
+        // The program in src/main.rs has the name of the package, unless Cargo.toml gives it another one.
+        const mainName = (own.find(program => program.path === 'src/main.rs') || { name }).name;
+        const programs = [...new Set([...found, ...own.filter(program => program.path !== 'src/main.rs').map(program => program.name)])].filter(word).sort();
+        const plain = entry('cargo', 'run', 'cargo run', 'cargo run');
         if (programs.length + (main ? 1 : 0) <= 1) return main || programs.length ? [plain] : [];
-        const { name, defaultRun } = cargoPackage(cargoToml);
-        // The program in src/main.rs has the name of the package. Without Cargo.toml it stays unknown and is left out.
-        const named = [...new Set([...(main && SAFE_NAME.test(name) ? [name] : []), ...programs])]
-            .filter(program => program !== defaultRun)
-            .map(program => entry('cargo', program, 'cargo run --bin ' + program));
+        const named = [...(main && word(mainName) ? [mainName] : []), ...programs].filter(program => program !== defaultRun).map(program => entry('cargo', program, 'cargo run --bin ' + word(program)));
         return defaultRun ? [plain, ...named] : named;
     }
 
-    // files: the project's paths. packageJson: text or object. makefile, cargoToml: text. All of them belong to the
-    // workspace root. Returns [{ id, kind: 'npm'|'make'|'go'|'cargo', label, command }]; the entry for the current file is
-    // added by the run control, because it follows the active tab.
-    function detectRunEntries({ files, packageJson, makefile, cargoToml } = {}) {
-        const paths = relativeFiles(files);
+    function pythonOf(project) { return project && project.environment ? project.environment + '/bin/python' : 'python3'; }
+
+    // Nothing is guessed from a dependency: only a file that is there can be started. The programs of the project itself lie
+    // in its environment.
+    function pythonEntries(project) {
+        const { files, kinds, environment, python } = project;
+        if (!kinds.includes('python')) return [];
+        const program = ['main.py', 'app.py', 'app/main.py'].find(name => files.includes(name));
+        const entries = files.includes('manage.py') ? [entry('python', 'manage.py', `${pythonOf(project)} manage.py runserver 127.0.0.1:8000`, 'manage.py runserver')] : program ? [entry('python', program, `${pythonOf(project)} ${program}`)] : [];
+        const scripts = environment && python ? python.scripts.filter(script => word(script.name) && !script.name.includes('/')) : [];
+        return entries.concat(scripts.map(({ name }) => entry('python', 'script/' + name, word(`${environment}/bin/${name}`), name)));
+    }
+
+    // project: from describeProject() of project-model.js. docker: whether the workspace has Docker. local: apps of the
+    // desktop lie in the local workspace only.
+    function detectRunEntries(project, { docker = false, local = false } = {}) {
+        const has = kind => project.kinds.includes(kind);
         const seen = new Set();
-        return [packageEntries(packageJson), goEntries(paths), cargoEntries(paths, cargoToml), makeEntries(makefile)]
-            .flatMap(entries => entries.slice(0, MAX_PER_SOURCE))
-            .filter(item => !seen.has(item.id) && seen.add(item.id));
+        return [
+            packageEntries(project), goEntries(project), cargoEntries(project), pythonEntries(project),
+            has('wasbas') ? [entry('wasbas', '.', 'wasbas-dev run .', 'wasbas-dev run')] : [],
+            has('app') && local ? [entry('app', 'publish', '', '')] : [],
+            project.targets.map(name => entry('make', name, 'make ' + name)),
+            has('compose') && docker ? [entry('compose', 'up', 'docker compose up', 'docker compose up')] : []
+        ].flatMap(entries => entries.slice(0, MAX_PER_SOURCE)).filter(item => !seen.has(item.id) && seen.add(item.id)).map(item => ({ dir: project.dir, ...item }));
+    }
+
+    // own: what the user has written down comes first and takes the place of a found entry that does the same.
+    function mergeEntries(detected, own) {
+        const taken = new Set((own || []).map(item => `${item.cwd || ''}|${item.command}`));
+        return [...(own || []), ...(detected || []).filter(item => item.kind === 'app' || !taken.has(`${item.dir}|${item.command}`))];
     }
 
     // For a short list: what starts the program comes before what builds or checks it.
     function startersFirst(entries) {
-        const starts = item => item.kind === 'go' || item.kind === 'cargo' || item.label === 'run' || START_SCRIPTS.includes(item.label);
+        const starts = item => ['own', 'go', 'cargo', 'python', 'wasbas', 'app'].includes(item.kind) || item.label === 'run' || START_SCRIPTS.slice(0, 4).includes(item.label);
         return [...entries.filter(starts), ...entries.filter(item => !starts(item))];
     }
 
-    return { detectRunEntries, startersFirst, makeTargets, SAFE_NAME };
-});
+    /* ---- One file ---- */
 
-;
-/* ui/js/desktop/apps/code-studio/run-file.js */
-    // Running the open file: which command starts it, and how a command gets into the terminal.
-
-    // Brings the terminal to the front and returns the session to write into: the given one, else one where nothing runs and
-    // nothing is typed, else a new one. A shell that has ended, for example after a restart of the container, is started again.
-    function focusRunTerminal(session) {
-        showView('terminal');
-        const terminal = session && state.terminalSessions.includes(session) ? session : terminalForRun();
-        if (!terminal) addTerminalSession();
-        else if (terminal.status === 'closed') restartTerminalSession(terminal);
-        else switchTerminalSession(state.terminalSessions.indexOf(terminal));
-        return activeTerminalSession();
+    // Compiles into a folder that goes away with the program.
+    function compiled(compiler) {
+        return `(cs_run_dir=$(mktemp -d /tmp/cs-run.XXXXXX) && trap 'rm -rf "$cs_run_dir"' EXIT && ${compiler} -o "$cs_run_dir/program" && "$cs_run_dir/program")`;
     }
 
-    // Types a command into the terminal. detail goes along with 'run-start', for example { kind: 'file', path }.
-    function runInTerminal(command, detail) {
-        if (!canWrite()) return;
-        const terminal = focusRunTerminal();
-        if (!terminal) return;
-        state.runSession = terminal;
-        command = workspaceShellCommand(command);
-        renderStatus(tr('codeStudio.running', 'Running…'));
-        writeTerminalBytes(command + '\n', terminal);
-        renderTerminal();
-        emit('run-start', Object.assign({ command, session: terminal }, detail));
-    }
-
-    async function runCurrentFile() {
-        const target = state;
-        if (!canWrite(target)) return;
-        const tab = activeTab();
-        if (!tab || isVirtualTab(tab)) return;
-        const path = tab.path;
-        let content = editorValue(tab);
-        if (tab.modified || tab.pendingSave) {
-            // The save runs the save actions, which may change the text that gets saved and run.
-            if (!await saveTabWithActions(target, tab)) return;
-            content = editorValue(tab);
-        }
-        if (!canWrite(target) || !target.openTabs.includes(tab) || tab.path !== path || tab.pathMutation || tab.modified || editorValue(tab) !== content) return;
-        runWithInstance(target, () => {
-            const command = runCommandFor(path);
-            if (command) runInTerminal(command, { kind: 'file', path });
-            else flashStatus(tr('codeStudio.noRunner', 'No runner for this file'));
-        });
-    }
-
-    // A WasBas project is the workspace root with its entry file (wasbas.json, src/main.bas or main.bas) and the
-    // modules it imports. Run starts the project when the workspace has such an entry, so that the modules of the
-    // entry resolve; without one it runs the file alone, like the other languages.
-    function wasbasProjectRoot() {
-        const current = normalizeCodeStudioPath(state.currentPath);
-        const root = current === WORKSPACE_ROOT ? state.files : state.treeCache[WORKSPACE_ROOT];
-        const names = (root || []).map(entry => entry.name || '');
-        const src = (state.treeCache[WORKSPACE_ROOT + '/src'] || []).map(entry => entry.name || '');
-        return names.includes('wasbas.json') || names.includes('main.bas') || src.includes('main.bas') ? WORKSPACE_ROOT : '';
-    }
-
-    function runCommandFor(path) {
-        const quoted = "'" + String(path).replaceAll("'", "'\"'\"'") + "'";
-        const ext = String(path || '').split('.').pop().toLowerCase();
-        const lang = languageForPath(path);
-        if (lang === 'go') return 'go run ' + quoted;
-        if (lang === 'python') return 'python3 ' + quoted;
-        if (lang === 'wasbas') {
-            const project = wasbasProjectRoot();
-            return 'wasbas-dev run ' + (project ? "'" + project + "'" : quoted);
-        }
-        if (ext === 'js' || ext === 'mjs' || ext === 'cjs') return 'node ' + quoted;
-        if (ext === 'jsx' || ext === 'ts' || ext === 'tsx') return 'tsx ' + quoted;
-        if (ext === 'c') {
-            return '(cs_run_dir=$(mktemp -d /tmp/cs-run.XXXXXX) && ' +
-                'trap \'rm -rf "$cs_run_dir"\' EXIT && ' +
-                'gcc -std=c17 -Wall -Wextra -x c ' + quoted + ' -o "$cs_run_dir/program" && "$cs_run_dir/program")';
-        }
-        if (lang === 'rust') {
-            return '(cs_run_dir=$(mktemp -d /tmp/cs-run.XXXXXX) && ' +
-                'trap \'rm -rf "$cs_run_dir"\' EXIT && ' +
-                'rustc ' + quoted + ' -o "$cs_run_dir/program" && "$cs_run_dir/program")';
-        }
+    // How a file is started. path: from the workspace on. language: as languageForPath() names it. project: the one it
+    // belongs to, or null. => { command, dir } or null when nothing starts such a file
+    function runCommandFor(path, language, project) {
+        const dir = project ? project.dir : '';
+        const file = fileWord(dir ? path.slice(dir.length + 1) : path);
+        const ext = path.split('.').pop().toLowerCase();
+        const line = command => (file ? { command, dir } : null);
+        if (language === 'go') return line('go run ' + file);
+        if (language === 'python') return line(`${pythonOf(project)} ${file}`);
+        // A module of a WasBas project is not started by itself: the program of the project imports it.
+        if (language === 'wasbas') return line('wasbas-dev run ' + (project && project.kinds.includes('wasbas') ? '.' : file));
+        if (['js', 'mjs', 'cjs'].includes(ext)) return line('node ' + file);
+        if (['jsx', 'ts', 'tsx'].includes(ext)) return line('tsx ' + file);
+        if (ext === 'c') return line(compiled(`gcc -std=c17 -Wall -Wextra -x c ${file}`));
+        if (language === 'rust') return line(compiled(`rustc ${file}`));
         return null;
     }
 
-;
-/* ui/js/desktop/apps/code-studio/project.js */
-    // The project in the workspace: its name and what can be run in it. Both come from the files of the workspace root and
-    // are read again when one of them changes. The run control of the deck, F5 and the menu "Run" use this part.
-    const PROJECT_FILES = ['go.mod', 'package.json', 'Cargo.toml', 'Makefile'];
-    const PROJECT_FOLDERS = ['cmd', 'src', 'src/bin'];
-    const PROJECT_MAX_COMMANDS = 20;
-    const CURRENT_FILE_ENTRY = { id: 'file', kind: 'file' };
-    const RUN_ENTRY_FILES = { npm: 'package.json', go: 'main.go', cargo: 'main.rs', make: 'Makefile' }; // for the badge
+    return { detectRunEntries, mergeEntries, startersFirst, entryKey, sameKey, runCommandFor };
+});
 
-    async function readProject() {
-        const target = state;
-        const request = target.projectRequest = Symbol('project');
-        const ask = requestsOf(target);
-        const list = path => ask(() => apiClient.files(path)).then(result => result.files || [], () => []);
-        const root = await list(WORKSPACE_ROOT);
-        const has = (name, type) => root.some(entry => entry.name === name && (entry.type === 'directory') === (type === 'directory'));
-        const files = root.slice();
-        const [top, texts] = await Promise.all([
-            Promise.all(PROJECT_FOLDERS.filter(name => has(name.split('/')[0], 'directory')).map(name => list(`${WORKSPACE_ROOT}/${name}`))),
-            Promise.all(PROJECT_FILES.map(name => (has(name, 'file')
-                ? ask(() => apiClient.file(`${WORKSPACE_ROOT}/${name}`)).then(result => String(result.content || ''), () => '') : '')))
-        ]);
-        top.forEach(entries => files.push(...entries));
-        const commands = files.filter(entry => entry.type === 'directory' && /^\/workspace\/(cmd|src\/bin)\/[^/]+$/.test(entry.path)).slice(0, PROJECT_MAX_COMMANDS);
-        (await Promise.all(commands.map(entry => list(entry.path)))).forEach(entries => files.push(...entries));
-        if (!ask.here() || target.projectRequest !== request) return;
-        const [goMod, packageJson, cargoToml, makefile] = texts;
-        runWithInstance(target, () => {
-            state.project = { name: readProjectName(goMod, packageJson, cargoToml), entries: window.CodeStudioRunEntries.detectRunEntries({ files, packageJson, makefile, cargoToml }) };
-            const known = state.projectNames[state.workspaceId] || '';
-            if (known !== state.project.name) {
-                if (state.project.name) state.projectNames[state.workspaceId] = state.project.name;
-                else delete state.projectNames[state.workspaceId];
-                saveState();
-            }
-            renderDeckState();
-            refreshHeads();
-            refreshStartPage();
+;
+/* ui/js/desktop/apps/code-studio/run-config.js */
+/* The start entries people write themselves: .code-studio/run.json in the folder of a project, so that they travel with it
+   through Git.
+     { "version": 1, "entries": [{ "id", "name", "command", "cwd", "env", "again": "restart" | "parallel", "preview": "ask" | "open" | "never" }] }
+   cwd is relative to the folder that holds .code-studio. Fields and entries this version does not understand stay in the
+   file when it is written again, and a file that cannot be read is never written. Pure functions without DOM access. Runs
+   in the code-studio bundle (window.CodeStudioRunConfig, behind run-model.js) and under node (run-config.test.cjs). */
+(function (root, factory) {
+    'use strict';
+    const api = factory(root && root.CodeStudioRuns);
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioRunConfig = api;
+})(typeof window !== 'undefined' ? window : null, RUNS => {
+    'use strict';
+
+    const CONFIG_NAME = '.code-studio/run.json';
+    const VERSION = 1;
+    const MAX_ENTRIES = 200;
+    const AGAIN = ['restart', 'parallel'];
+    const PREVIEW = ['ask', 'open', 'never'];
+
+    const isObject = value => !!value && typeof value === 'object' && !Array.isArray(value);
+    const idOf = (item, index) => (isObject(item) && typeof item.id === 'string' && item.id.trim() ? item.id : '#' + (index + 1));
+
+    // The line a broken JSON text breaks in, 0 when the browser does not say it.
+    function errorLine(text, error) {
+        const message = String(error && error.message || '');
+        const line = /\bline (\d+)/.exec(message);
+        const position = /\bposition (\d+)/.exec(message);
+        if (line) return Number(line[1]);
+        return position ? text.slice(0, Number(position[1])).split('\n').length : /end of|unterminated/i.test(message) ? text.trimEnd().split('\n').length : 0;
+    }
+
+    // One entry as the file has it, with a value for every field. null when there is nothing to start.
+    function readEntry(item, index) {
+        if (!isObject(item) || typeof item.command !== 'string' || !item.command.trim()) return null;
+        const env = {};
+        if (isObject(item.env)) Object.keys(item.env).forEach(name => { if (['string', 'number', 'boolean'].includes(typeof item.env[name])) env[name] = String(item.env[name]); });
+        return {
+            id: idOf(item, index), name: typeof item.name === 'string' ? item.name : '', command: item.command, cwd: typeof item.cwd === 'string' ? item.cwd : '', env,
+            again: AGAIN.includes(item.again) ? item.again : 'restart', preview: PREVIEW.includes(item.preview) ? item.preview : 'ask'
+        };
+    }
+
+    // text: of the file, '' when there is none. => { entries, problems, config }
+    //   entries   what can be started: [{ id, name, command, cwd, env, again, preview }]
+    //   problems  [{ kind: 'syntax', line }], [{ kind: 'version' }] or [{ kind: 'entry', index }]
+    //   config    for withEntry() and serializeRunConfig(); null when the file must not be written
+    function parseRunConfig(text) {
+        const source = String(text == null ? '' : text).replace(/^\uFEFF/, '');
+        if (!source.trim()) return { entries: [], problems: [], config: { version: VERSION, entries: [] } };
+        let raw;
+        try { raw = JSON.parse(source); } catch (error) { return { entries: [], problems: [{ kind: 'syntax', line: errorLine(source, error) }], config: null }; }
+        if (!isObject(raw) || (raw.entries !== undefined && !Array.isArray(raw.entries))) return { entries: [], problems: [{ kind: 'syntax', line: 1 }], config: null };
+        const items = raw.entries || [];
+        const newer = Number(raw.version) > VERSION;
+        const problems = newer ? [{ kind: 'version' }] : [];
+        const known = new Set();
+        const entries = [];
+        items.slice(0, MAX_ENTRIES).forEach((item, index) => {
+            const entry = readEntry(item, index);
+            if (entry && !known.has(entry.id)) entries.push(entry);
+            else problems.push({ kind: 'entry', index });
+            if (entry) known.add(entry.id);
+        });
+        return { entries, problems, config: newer ? null : { ...raw, entries: items } };
+    }
+
+    // The same configuration with one entry changed or, when nobody has its id, with one more at the end.
+    function withEntry(config, entry) {
+        const at = config.entries.findIndex((item, index) => idOf(item, index) === entry.id);
+        const entries = config.entries.slice();
+        if (at < 0) entries.push(entry);
+        else entries[at] = { ...entries[at], ...entry };
+        return { ...config, entries };
+    }
+
+    function withoutEntry(config, id) { return { ...config, entries: config.entries.filter((item, index) => idOf(item, index) !== id) }; }
+
+    function serializeRunConfig(config) { return JSON.stringify({ ...config, version: VERSION, entries: config.entries }, null, 2) + '\n'; }
+
+    // The entries of a file as run-entries.js has them. dir: the folder that holds .code-studio.
+    function ownEntries(entries, dir) {
+        return entries.map(item => {
+            const whole = /^\/workspace(?:\/|$)/.test(item.cwd);
+            const folder = (whole ? item.cwd.slice(10) : item.cwd).replace(/^(?:\.?\/)+|\/+$/g, '');
+            return { ...item, id: 'own:' + item.id, entry: item, dir, kind: 'own', label: RUNS.cleanLabel(item.name || item.command), cwd: [whole ? '' : dir, folder === '.' ? '' : folder].filter(Boolean).join('/') };
         });
     }
 
-    function readProjectName(goMod, packageJson, cargoToml) {
-        const module = /^\s*module\s+"?([^\s"]+)/m.exec(goMod || '');
-        if (module) return module[1].replace(/\/v[0-9]+$/, '').split('/').pop();
-        try {
-            const name = packageJson ? JSON.parse(packageJson).name : '';
-            if (name && typeof name === 'string') return name.split('/').pop();
-        } catch (_) { /* not finished yet */ }
-        const cargo = /\[package\][^[]*?\n\s*name\s*=\s*"([^"]+)"/.exec(cargoToml || '');
-        return cargo ? cargo[1] : '';
+    function newEntryId(random = Math.random) { return 'r_' + Array.from({ length: 6 }, () => Math.floor(random() * 36).toString(36)).join(''); }
+
+    return { CONFIG_NAME, parseRunConfig, withEntry, withoutEntry, serializeRunConfig, ownEntries, newEntryId };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/run-stream-model.js */
+/* One connection to the output of a run, as rules: which byte comes next, and what to do when the connection ends. The
+   server keeps the last 2 MB of the output and counts every byte from the start on, so a page that was away goes on at the
+   exact byte it has. Pure functions without DOM access; run-stream.js has the socket. Runs in the code-studio bundle
+   (window.CodeStudioRunStreamModel) and under node (run-stream-model.test.cjs). */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioRunStreamModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const DELAYS = [1000, 2000, 4000, 8000];
+    const DELAY_MAX = 15000;
+    const STEADY_MS = 5000;   // A connection that lasted this long was a good one: the next break starts from the beginning.
+    const REFUSED_MAX = 3;    // After so many refusals without a reason it is the user who tries again.
+
+    // phase: 'connecting', 'live', 'waiting' (for the next attempt), 'asking' (GET /runs has to say what is true), 'ended',
+    //        'signed-out', 'refused' (reason: the words of the server) or 'gone' (the server does not know the run)
+    // offset: of the next byte. skipped: bytes that nobody has any more, in all.
+    function newStream(from = 0) { return { offset: from, skipped: 0, phase: 'connecting', attempt: 0, refused: 0, restarted: false, openedAt: 0, exited: false, reason: '' }; }
+
+    function retry(stream) {
+        const wait = stream.attempt < DELAYS.length ? DELAYS[stream.attempt] : DELAY_MAX;
+        stream.attempt += 1;
+        stream.phase = 'waiting';
+        return { retryIn: wait };
     }
 
-    // The name in the deck and above the tree. Until the files are read it is the name of last time.
+    function rest(stream, phase, answer) {
+        stream.phase = phase;
+        return answer;
+    }
+
+    // A frame of the server: the length of the bytes, or the message. => { gap } when output is missing before the next
+    // byte, { run } or { exit } when the state of the run changed, else {}.
+    function onFrame(stream, frame, now = Date.now()) {
+        if (typeof frame === 'number') {
+            stream.offset += frame;
+            return {};
+        }
+        const type = frame && frame.type;
+        if (type === 'hello' || type === 'gap') {
+            const skipped = Math.max(0, Number(frame.skipped) || 0);
+            if (Number.isFinite(frame.offset)) stream.offset = frame.offset;
+            stream.skipped += skipped;
+            if (type === 'hello') Object.assign(stream, { phase: 'live', openedAt: now, refused: 0 });
+            return { ...(skipped ? { gap: skipped } : {}), ...(frame.run ? { run: frame.run } : {}) };
+        }
+        if (type === 'run' && frame.run) return { run: frame.run };
+        if (type === 'exit') {
+            stream.exited = true;
+            const { state, exit_code = null, reason = '', reason_code = '', left = null, ended_at = null } = frame;
+            return { exit: { state, exit_code, reason, reason_code, left, ended_at, stopping: false } };
+        }
+        return {};
+    }
+
+    // The connection ended. => what to do:
+    //   { done }            the run is over, and the page has all of it
+    //   { login }           nobody is signed in: the user signs in, then the window connects again
+    //   { refused }         a setting does not allow it: nothing changes that before the setting does
+    //   { retryIn }         connect again after so many milliseconds
+    //   { reconcile }       only GET /runs knows; onAnswer() goes on from there
+    function onClose(stream, code, reason, now = Date.now()) {
+        const wasLive = stream.phase === 'live';
+        if (stream.exited) return rest(stream, 'ended', { done: true });
+        if (wasLive && now - stream.openedAt >= STEADY_MS) Object.assign(stream, { attempt: 0, restarted: false });
+        if (code === 4401) return rest(stream, 'signed-out', { login: true });
+        if (code === 4403) {
+            stream.reason = String(reason || '');
+            return rest(stream, 'refused', { refused: stream.reason });
+        }
+        // The settings were changed. The new ones allow it, or they refuse the next attempt with a reason.
+        if (code === 1012 && !stream.restarted) {
+            stream.restarted = true;
+            stream.phase = 'waiting';
+            return { retryIn: 0 };
+        }
+        if (wasLive && code !== 1012 && code !== 1000 && code !== 1008 && code !== 1011) return retry(stream);
+        return rest(stream, 'asking', { reconcile: true });
+    }
+
+    // What GET /runs said after { reconcile }: 'active', 'ended', 'gone' or, when it did not answer, 'offline'. An ended run
+    // is fetched once more, because its last output is still missing here.
+    function onAnswer(stream, answer) {
+        if (answer === 'gone') return rest(stream, 'gone', { done: true });
+        if (answer === 'offline') return retry(stream);
+        stream.refused += 1;
+        if (stream.refused >= REFUSED_MAX) return rest(stream, 'refused', { refused: '' });
+        return retry(stream);
+    }
+
+    // The user, a new login or a returning network wants it to be tried now.
+    function again(stream) { Object.assign(stream, { phase: 'connecting', attempt: 0, refused: 0, restarted: false, reason: '' }); }
+
+    const isOver = stream => ['ended', 'gone'].includes(stream.phase);
+    const waitsForUser = stream => ['signed-out', 'refused'].includes(stream.phase);
+
+    return { newStream, onFrame, onClose, onAnswer, again, isOver, waitsForUser };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/tools-model.js */
+/* What to do when a tool or the packages of a project are missing. A remedy only names what really works in this kind of
+   workspace, with the exact command; it runs after a click and as a run everybody sees. Texts are labels { key, text, vars }
+   as in run-model.js. Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioToolsModel) and
+   under node (tools-model.test.cjs). */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioToolsModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    // The names GET /tools has, and what people call them.
+    const TOOLS = {
+        go: 'Go', node: 'Node.js', npm: 'npm', pnpm: 'pnpm', yarn: 'yarn', bun: 'bun', python3: 'Python', pytest: 'pytest', uv: 'uv', poetry: 'poetry', cargo: 'Rust', make: 'make',
+        git: 'Git', bash: 'bash', docker: 'Docker', wasbas_dev: 'wasbas-dev', dlv: 'Delve', debugpy: 'debugpy', js_debug: 'js-debug'
+    };
+    // The image AuraGo brings is made anew with these. The others come from the image the user chose, or from nowhere.
+    const NEWER_IMAGE = ['wasbas_dev', 'dlv', 'debugpy', 'js_debug'];
+
+    function label(name, text, vars) { return { key: 'codeStudio.' + name, text, vars: vars || {} }; }
+
+    // The tool of GET /tools a program of a command line belongs to, '' when it is none of them.
+    function toolOfProgram(program) {
+        const name = String(program || '').split('/').pop();
+        const known = { python: 'python3', pip: 'python3', pip3: 'python3', 'wasbas-dev': 'wasbas_dev', npx: 'npm', rustc: 'cargo', gofmt: 'go', gcc: '' };
+        if (Object.hasOwn(known, name)) return known[name];
+        return Object.hasOwn(TOOLS, name) ? name : '';
+    }
+
+    // Which packages a project waits for: 'node', 'python' or ''. Unknown is no.
+    function missingPackages(project) {
+        if (!project) return '';
+        if (project.packages === 'missing') return 'node';
+        return project.kinds.includes('python') && !project.environment && project.dependencies.length > 0 ? 'python' : '';
+    }
+
+    // One program of the environment of a Python project; without one it is made first.
+    function pip(project, what) {
+        const environment = project && project.environment;
+        return `${environment ? '' : 'python3 -m venv .venv && '}${environment || '.venv'}/bin/python -m pip install ${what}`;
+    }
+
+    // tool: a name of GET /tools, 'node-packages' or 'python-packages'. context:
+    //   remote     whether the workspace is an SSH server
+    //   network    false when the local workspace has no network
+    //   outdated   image_outdated of GET /tools
+    //   project    the one it is needed for
+    //   commands   { tool: command } for what another part knows how to set up, such as Rust
+    // => { tool, text, command, dir, action, offline }
+    //   text       what is wrong, or what the user can do. A label
+    //   command    for a run of kind "task" in dir, '' when there is none
+    //   action     'install' (run command), 'renew' (a newer image) or '' (only the text)
+    //   offline    true when the command needs a network the workspace does not have: say that first
+    function remedyFor(tool, { remote = false, network = null, outdated = false, project = null, commands = {} } = {}) {
+        const dir = project ? project.dir : '';
+        const install = (text, command) => ({ tool, text, command, dir, action: 'install', offline: network === false && !remote });
+        const say = (text, action = '') => ({ tool, text, command: '', dir, action, offline: false });
+        const name = TOOLS[tool] || tool;
+        if (tool === 'node-packages') return install(label('toolNodePackages', 'The packages of this project are not installed yet.'), `${project && project.manager || 'npm'} install`);
+        if (tool === 'python-packages') {
+            const what = project && project.manifests.includes('requirements.txt') ? '-r requirements.txt' : '-e .';
+            return install(label('toolPythonPackages', 'The packages of this project are not installed yet. They go into a folder of its own, .venv.'), pip(project, what));
+        }
+        if (tool === 'pytest') return install(label('toolPytest', 'pytest is not installed in the environment of this project.'), pip(project, 'pytest'));
+        if (Object.hasOwn(commands, tool)) return install(label('toolSetUp', '{{name}} is not installed yet.', { name }), commands[tool]);
+        if (remote) return say(tool === 'wasbas_dev' ? label('toolWasbasSource', 'wasbas-dev comes with the source code of AuraGo.') : label('toolInstallServer', 'Install {{name}} on this server.', { name }));
+        if (tool === 'docker') return say(label('toolNoDocker', 'There is no Docker in the local workspace.'));
+        if (NEWER_IMAGE.includes(tool) || outdated) return say(label('toolNewerImage', '{{name}} comes with a newer image.', { name }), 'renew');
+        // npm reads the same package.json. A lock file of another manager says that somebody wants that one.
+        if (['pnpm', 'yarn', 'bun'].includes(tool) && project && !project.locks.length) return say(label('toolNpmWorks', '{{name}} is not in the image. npm works here as well.', { name }));
+        return say(label('toolNotInImage', 'The image of this workspace has no {{name}}.', { name }));
+    }
+
+    return { TOOLS, toolOfProgram, missingPackages, remedyFor };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/projects.js */
+    // The projects of the workspace, see project-model.js for what one is. There is one list for each workspace, shared by
+    // its windows. For the other parts:
+    //   studioProjects()             the projects, the one in the root first; empty until the first ones are read
+    //   projectsAreRead()            false until then
+    //   refreshProjects({ wait })    resolves with the list once it is read again. wait: now, also when nothing seems to have
+    //                                changed; without it a moment later, because several files often change together
+    //   activeProject()              the one of the file in front, else of the chosen start entry, else the only one, else null
+    //   projectOfPath(path)          the one a file of the workspace belongs to, or null
+    //   runConfigOf(dir)             the own start entries of a folder: { path, entries, problems, config, sha }, see run-config.js.
+    //                                sha is null while there is no such file
+    //   event 'projects'             after a change
+    // The names of the files say where a project is (project-index.js). Its manifests are read once and then only after their
+    // size or time has changed. A read-only desktop has no list of files: there the root and its folders are looked at.
+
+    const PROJECTS = window.CodeStudioProjects;
+    const RUN_CONFIG = window.CodeStudioRunConfig;
+    const PROJECT_READS = 6;
+    const PROJECT_FOLDERS_MAX = 100;
+    const PROJECT_REST_MS = 250;
+    const PROJECT_INDEX_MS = 1500;       // The list of files is read ahead after so long, see project-index.js.
+    const PROJECT_PAUSE_MS = 5000;       // Between two looks because of commands in a terminal.
+    const PROJECT_RETRY_MS = 15000;      // After the server has not answered.
+    const PROJECT_SIGNS = ['node_modules', '.venv', 'venv', '.code-studio'];
+    const projectBooks = new Map();      // The id of the workspace and what is known about its projects
+
+    function projectBook(instance = state) {
+        const id = instance.workspaceId;
+        if (!projectBooks.has(id)) projectBooks.set(id, { projects: null, configs: new Map(), texts: new Map(), folders: new Map(), drawn: '', loading: null, again: false, timer: 0, resting: null, look: 0, lookedAt: 0 });
+        return projectBooks.get(id);
+    }
+
+    function studioProjects() { return projectBook().projects || []; }
+
+    function projectsAreRead() { return !!projectBook().projects; }
+
+    function projectOfPath(path) { return PROJECTS.projectOf(codeStudioDesktopPath(path), studioProjects()); }
+
+    function activeProject() {
+        const tab = activeTab();
+        const projects = studioProjects();
+        const entry = selectedRunEntry();
+        return (isSourceTab(tab) && projectOfPath(tab.path)) || (entry.kind !== 'file' && projects.find(project => project.dir === entry.dir)) || (projects.length === 1 ? projects[0] : null);
+    }
+
+    function runConfigOf(dir) {
+        return projectBook().configs.get(dir) || { path: projectPath(dir, RUN_CONFIG.CONFIG_NAME), ...RUN_CONFIG.parseRunConfig(''), sha: null };
+    }
+
+    // dir and name from the workspace on, as a path for the requests.
+    function projectPath(dir, name = '') { return [WORKSPACE_ROOT, dir, name].filter(Boolean).join('/'); }
+
+    /* ---- Reading ---- */
+
+    // For a request that failed: null when the server says no to this one folder or file, which is no reason to know nothing
+    // about the others. When nobody answers, or the login has ended, the whole reading ends and what is known stays.
+    function projectRefusal(err) {
+        err.unanswered = !err.status || [401, 502, 503, 504].includes(err.status);
+        if (err.unanswered || err.code === 'workspace_changed') throw err;
+        return null;
+    }
+
+    // The names around the root, known after a few requests: the start page and the run button wait for them.
+    async function readNearNames(ask) {
+        const names = new Map([['', await readProjectFolder(ask, '')]]);
+        const inside = (dir, wanted) => (names.get(dir) || []).filter(entry => entry.type === 'directory' && wanted(entry.name)).map(entry => (dir ? dir + '/' : '') + entry.name);
+        const read = folders => treeInParallel(folders, ask.here, async folder => { names.set(folder, await readProjectFolder(ask, folder)); }, PROJECT_READS);
+        await read(inside('', name => ['cmd', 'src', 'app'].includes(name)));
+        await read([...inside('cmd', () => true).slice(0, 20), ...inside('src', name => name === 'bin')]);
+        return names;
+    }
+
+    async function readProjectFolder(ask, dir) {
+        const answer = await ask(() => apiClient.files(projectPath(dir))).catch(projectRefusal);
+        return answer ? answer.files || [] : null;
+    }
+
+    // All names, and the folders of the repositories.
+    async function readAllNames(instance, ask) {
+        if (canWrite(instance)) await refreshProjectIndex(instance);
+        if (!ask.here()) return null;
+        const { files, repositories } = projectIndex(instance);
+        if (files) return { paths: files.paths, repositories };
+        const names = await readNearNames(ask);
+        const folders = (names.get('') || []).filter(entry => entry.type === 'directory' && !names.has(entry.name)).map(entry => entry.name).filter(name => !INDEX_SKIPPED.has(name)).slice(0, PROJECT_FOLDERS_MAX);
+        await treeInParallel(folders, ask.here, async folder => { names.set(folder, await readProjectFolder(ask, folder)); }, PROJECT_READS);
+        return { paths: namesAsPaths(names), repositories: [] };
+    }
+
+    function namesAsPaths(names) {
+        return Array.from(names.values()).flatMap(entries => entries || []).filter(entry => entry.type !== 'directory').map(entry => codeStudioDesktopPath(entry.path));
+    }
+
+    // The text of a manifest, null when it cannot be read or is too large to be one.
+    async function readManifest(ask, book, dir, entry) {
+        const path = projectPath(dir, entry.name);
+        const stamp = `${entry.size}|${entry.modified}`;
+        const known = book.texts.get(path);
+        if (known && known.stamp === stamp) return known.text;
+        const text = entry.size > PROJECTS.MAX_BYTES ? null : await ask(() => apiClient.file(path)).then(file => String(file.content || ''), projectRefusal);
+        book.texts.set(path, { stamp, text });
+        return text;
+    }
+
+    async function readRunConfig(ask, dir) {
+        const path = projectPath(dir, RUN_CONFIG.CONFIG_NAME);
+        try {
+            const file = await ask(() => apiClient.file(path));
+            return { path, ...RUN_CONFIG.parseRunConfig(file.content), sha: typeof file.sha === 'string' ? file.sha : undefined };
+        } catch (err) {
+            return projectRefusal(err);
+        }
+    }
+
+    // Everything about the projects in these names. near: listings that are known already.
+    async function readTheirManifests(ask, book, { paths, repositories }, near = new Map()) {
+        const found = PROJECTS.findProjects(paths);
+        const projects = [];
+        const configs = new Map();
+        const folders = new Set(['', ...found.map(project => project.dir)]);
+        const lists = new Map(near);
+        await treeInParallel(Array.from(folders).filter(dir => !lists.has(dir)), ask.here, async dir => { lists.set(dir, await readProjectFolder(ask, dir)); }, PROJECT_READS);
+        if (ask.here()) book.folders = new Map(Array.from(lists).filter(([, entries]) => entries).map(([dir, entries]) => [dir, folderSignature(entries)]));
+        const foldersIn = dir => (lists.get(dir) ? lists.get(dir).filter(entry => entry.type === 'directory').map(entry => entry.name) : null);
+        const above = dir => found.some(other => other.dir !== dir && (other.dir === '' || dir.startsWith(other.dir + '/')) && (foldersIn(other.dir) || []).includes('node_modules'));
+        await treeInParallel(found, ask.here, async project => {
+            const texts = {};
+            const entries = lists.get(project.dir) || [];
+            for (const name of PROJECTS.manifestsToRead(project)) {
+                // The list of files can be a little older than the folder.
+                const entry = entries.find(item => item.name === name);
+                texts[name] = entry ? await readManifest(ask, book, project.dir, entry) : '';
+            }
+            projects.push(PROJECTS.describeProject(project, texts, { folders: foldersIn(project.dir), above: above(project.dir), repositories }));
+        }, PROJECT_READS);
+        await treeInParallel(Array.from(folders).filter(dir => (foldersIn(dir) || []).includes('.code-studio')), ask.here, async dir => {
+            const config = await readRunConfig(ask, dir);
+            if (config) configs.set(dir, config);
+        }, PROJECT_READS);
+        const order = found.map(project => project.dir);
+        return { projects: projects.sort((a, b) => order.indexOf(a.dir) - order.indexOf(b.dir)), configs };
+    }
+
+    async function loadProjects(instance, book) {
+        const ask = requestsOf(instance);
+        if (!book.projects) {
+            const near = await readNearNames(ask);
+            const first = await readTheirManifests(ask, book, { paths: namesAsPaths(near), repositories: [] }, near);
+            if (!ask.here()) return;
+            showProjects(instance.workspaceId, book, first);
+            await new Promise(done => { setTimeout(done, PROJECT_INDEX_MS); });
+            if (!ask.here()) return;
+        }
+        const names = await readAllNames(instance, ask);
+        if (!names || !ask.here()) return;
+        const all = await readTheirManifests(ask, book, names);
+        if (ask.here()) showProjects(instance.workspaceId, book, all);
+    }
+
+    // Every window of the workspace shows them. Nothing is drawn when nothing has changed.
+    function showProjects(id, book, { projects, configs }) {
+        const drawn = JSON.stringify([projects, Array.from(configs)]);
+        const first = !book.projects;
+        Object.assign(book, { projects, configs });
+        if (!first && drawn === book.drawn) return;
+        book.drawn = drawn;
+        windowsOnWorkspace(id).forEach(instance => runWithInstance(instance, () => {
+            rememberProjectName();
+            renderDeckState();
+            refreshHeads();
+            refreshStartPage();
+            emit('projects', { projects });
+        }));
+    }
+
+    // A read that is asked for while one is on its way comes after it: the running one may have passed the change already.
+    function refreshProjects({ wait = false } = {}) {
+        const instance = state;
+        const book = projectBook();
+        const id = instance.workspaceId;
+        clearTimeout(book.timer);
+        if (!wait) {
+            // Everybody who asks during the rest gets the same answer.
+            if (!book.resting) {
+                book.resting = {};
+                book.resting.promise = new Promise(done => { book.resting.done = done; });
+            }
+            book.timer = setTimeout(() => {
+                const window = isLiveInstance(instance) && instance.workspaceId === id ? instance : windowsOnWorkspace(id).find(other => other.booted);
+                const { done } = book.resting;
+                book.resting = null;
+                done(window ? runWithInstance(window, () => refreshProjects({ wait: true })) : book.projects || []);
+            }, PROJECT_REST_MS);
+            return book.resting.promise;
+        }
+        projectIndex().changed = true;
+        if (book.loading) {
+            book.again = true;
+            return book.loading;
+        }
+        const load = async () => {
+            do {
+                book.again = false;
+                await loadProjects(instance, book).catch(err => {
+                    if (err.code === 'workspace_changed') return;
+                    if (!err.unanswered) reportExtensionError('reading the projects', err);
+                    else if (err.status !== 401) book.timer = setTimeout(bindInstance(instance, () => { refreshProjects(); }), PROJECT_RETRY_MS);
+                });
+            } while (book.again && isLiveInstance(instance) && instance.workspaceId === id);
+            book.loading = null;
+            // The window that was reading has gone, another one still shows the workspace.
+            const other = (book.again || !book.projects) && windowsOnWorkspace(id).find(window => window !== instance && window.booted);
+            if (other) runWithInstance(other, () => { refreshProjects(); });
+            return book.projects || [];
+        };
+        book.loading = load();
+        return book.loading;
+    }
+
+    /* ---- When to look again ---- */
+
+    // Called when a folder of the tree was read. Only what decides about projects counts: another file does not matter.
+    function projectFilesChanged() {
+        if (!state.booted) return;
+        const signature = projectSignature();
+        if (signature === state.projectSignature) return;
+        const known = state.projectSignature !== undefined;
+        state.projectSignature = signature;
+        if (known && projectsAreRead()) refreshProjects();
+    }
+
+    function projectSignature() {
+        return Object.values(state.treeCache).flatMap(entries => (entries || []).filter(entry => (entry.type === 'directory' ? PROJECT_SIGNS.includes(entry.name) : PROJECTS.isProjectFile(entry.path))))
+            .map(entry => (entry.type === 'directory' ? entry.path : `${entry.path}|${entry.modified}`)).sort().join('\n');
+    }
+
+    function forgetUnusedProjects() {
+        const used = new Set(Array.from(instances.values(), instance => instance.workspaceId));
+        projectBooks.forEach((book, id) => {
+            if (used.has(id)) return;
+            clearTimeout(book.timer);
+            clearTimeout(book.look);
+            if (book.resting) book.resting.done(book.projects || []);
+            projectBooks.delete(id);
+        });
+    }
+
+    on('workspace', (_detail, instance) => {
+        forgetUnusedProjects();
+        if (!instance.projectsWatched) {
+            instance.projectsWatched = true;
+            registerDisposer(() => setTimeout(forgetUnusedProjects));
+        }
+        instance.projectSignature = projectSignature();
+        refreshProjects({ wait: true });
+    });
+    on('file-save', ({ path }) => { if (PROJECTS.isProjectFile(path)) refreshProjects(); });
+    // Folders come without what is in them, so everything that can be one counts.
+    on('files-changed', ({ paths }) => {
+        if (!paths) lookAtProjectsSoon();
+        else if (paths.some(path => PROJECTS.isProjectFile(path) || !/\.[^/]*$/.test(path))) refreshProjects();
+    });
+    on('agent-turn', ({ phase }) => { if (phase === 'end') refreshProjects(); });
+    // Git names new files, also those a command has made in a folder nobody has open.
+    on('git-status', () => {
+        const names = Array.from(state.gitReview.files.keys()).filter(path => PROJECTS.isProjectFile(path)).sort().join('\n');
+        if (names === state.projectChanges) return;
+        const known = state.projectChanges !== undefined;
+        state.projectChanges = names;
+        if (known) refreshProjects();
+    });
+    // A program that has ended may have written files. What it was says how much there is to look at.
+    on('run-exit', ({ run }) => {
+        if (!run) lookAtProjectsSoon();
+        if (!run || run.kind === 'test') return;
+        // Every window hears of the end, and one of them tells all.
+        if (windowsOnWorkspace(state.workspaceId)[0] === state) filesChangedOnDisk(run.kind === 'clone' && run.dir ? [run.dir] : null);
+        if (['clone', 'task'].includes(run.kind)) refreshProjects();
+    });
+
+    // Most programs have changed nothing about the projects. So two folders are looked at, and only a new folder or manifest in
+    // them means reading everything again.
+    function lookAtProjectsSoon() {
+        const book = projectBook();
+        if (book.look || !book.projects) return;
+        const pause = Math.max(PROJECT_REST_MS, book.lookedAt + PROJECT_PAUSE_MS - Date.now());
+        book.look = setTimeout(bind(() => { lookAtProjectFolders(book); }), pause);
+    }
+
+    async function lookAtProjectFolders(book) {
+        const instance = state;
+        const ask = requestsOf(instance);
+        const active = activeProject();
+        const folders = new Set(['', ...(active ? [active.dir] : [])]);
+        book.lookedAt = Date.now();
+        let changed = false;
+        await treeInParallel(Array.from(folders), ask.here, async dir => {
+            const entries = await readProjectFolder(ask, dir);
+            const signature = entries && folderSignature(entries);
+            if (signature && book.folders.has(dir) && book.folders.get(dir) !== signature) changed = true;
+        }).catch(() => {});
+        book.look = 0;
+        if (changed && ask.here()) runWithInstance(instance, () => { refreshProjects(); });
+    }
+
+    // Folders count with their names, files only when they say something about a project.
+    function folderSignature(entries) {
+        return entries.filter(entry => entry.type === 'directory' || PROJECTS.isProjectFile(entry.path)).map(entry => (entry.type === 'directory' ? entry.name + '/' : `${entry.name}|${entry.size}|${entry.modified}`)).sort().join('\n');
+    }
+
+    /* ---- The name of the whole ---- */
+
+    // The project in the root gives the workspace its name: in the deck, above the tree and on the start page.
+    function rootProjectName() {
+        const root = projectsAreRead() && studioProjects().find(project => project.dir === '');
+        return root ? RUNS.cleanLabel(root.name) : '';
+    }
+
+    function rememberProjectName() {
+        const name = rootProjectName();
+        if ((state.projectNames[state.workspaceId] || '') === name) return;
+        if (name) state.projectNames[state.workspaceId] = name;
+        else delete state.projectNames[state.workspaceId];
+        saveState();
+    }
+
+    // '' when the workspace has no name of its own. Until the files are read it is the one of last time.
+    function knownProjectName() { return projectsAreRead() ? rootProjectName() : state.projectNames[state.workspaceId] || ''; }
+
     function projectName() {
-        const known = state.project ? state.project.name : state.projectNames[state.workspaceId];
+        const known = knownProjectName();
         if (known) return known;
         if (!workspaceIsRemote()) return tr('codeStudio.workspaceRoot', 'Workspace');
         const root = activeWorkspace().root;
         return String(root || '').split('/').filter(Boolean).pop() || '/';
     }
 
-    // The first time at once, the start page waits for it. Later several files may change together.
-    function scheduleProjectRead() {
-        clearTimeout(state.projectTimer);
-        state.projectSignature = projectSignature();
-        state.projectTimer = setTimeout(bind(() => { readProject().catch(err => reportExtensionError('reading the project', err)); }), state.project ? 250 : 0);
+;
+/* ui/js/desktop/apps/code-studio/tools.js */
+    // Which programs the workspace has: compilers, package managers, Docker. The answer of the server is kept for each
+    // workspace and shared by its windows. For the other parts:
+    //   workspaceTools({ refresh })     resolves with { tools: { go: true, … }, image_outdated }. It rejects when nobody knows,
+    //                                   with an error for codeText('run', err); container_not_running starts nothing
+    //   hasTool(name)                   true, false, or null while it is not known. It never asks by itself
+    //   toolRemedy(tool, { project })   what helps, see remedyFor() in tools-model.js; for this workspace and project
+    //   registerToolSetup(tool, command)  this command installs a tool in the home folder, so remedyFor() can offer it
+    //   event 'tools'                   the answer has changed. { tools, image_outdated }
+
+    const TOOLS_MODEL = window.CodeStudioToolsModel;
+    const TOOLS_FRESH_MS = 5 * 60 * 1000;   // The server keeps its answer as long.
+    const toolBooks = new Map();            // The id of the workspace and { answer, at, loading }
+    const toolSetups = {};
+
+    function toolBook(id = state.workspaceId) {
+        if (!toolBooks.has(id)) toolBooks.set(id, { answer: null, at: 0, loading: null });
+        return toolBooks.get(id);
     }
 
-    // Only what decides about the project counts; a new file somewhere else does not read everything again.
-    function projectFilesChanged() {
-        if (state.booted && state.projectSignature !== projectSignature()) scheduleProjectRead();
+    function workspaceTools({ refresh = false } = {}) {
+        const instance = state;
+        const id = instance.workspaceId;
+        const book = toolBook();
+        if (book.loading && !refresh) return book.loading;
+        if (!refresh && book.answer && Date.now() - book.at < TOOLS_FRESH_MS) return Promise.resolve(book.answer);
+        const loading = requestsOf(instance)(() => api('/api/code-studio/tools' + (refresh ? '?refresh=1' : ''))).then(answer => {
+            const known = JSON.stringify(book.answer);
+            Object.assign(book, { answer: { tools: answer.tools || {}, image_outdated: answer.image_outdated === true }, at: Date.now() });
+            if (JSON.stringify(book.answer) !== known) windowsOnWorkspace(id).forEach(window => runWithInstance(window, () => emit('tools', book.answer)));
+            return book.answer;
+        }).finally(() => { if (book.loading === loading) book.loading = null; });
+        book.loading = loading;
+        return loading;
     }
 
-    function projectSignature() {
-        return (state.treeCache[WORKSPACE_ROOT] || []).map(entry => entry.name)
-            .filter(name => PROJECT_FILES.includes(name) || PROJECT_FOLDERS.includes(name) || /^main\.(go|rs)$/.test(name)).sort().join('|');
+    function hasTool(name) {
+        const { answer } = toolBook();
+        const there = answer ? answer.tools[name] : undefined;
+        return typeof there === 'boolean' ? there : null;
     }
 
-    on('workspace', () => scheduleProjectRead());
-    const decidesAboutProject = path => PROJECT_FILES.includes(codeStudioDesktopPath(path)) || /\/main\.(go|rs)$/.test(path);
-    on('file-save', ({ path }) => { if (decidesAboutProject(path)) scheduleProjectRead(); });
-    on('files-changed', ({ paths }) => { if (!paths || paths.some(decidesAboutProject)) scheduleProjectRead(); });
+    function registerToolSetup(tool, command) { toolSetups[tool] = command; }
 
-    /* ---- What Run runs ---- */
-
-    function runEntries() {
-        return [CURRENT_FILE_ENTRY, ...(state.project ? state.project.entries : [])];
+    function toolRemedy(tool, { project = null } = {}) {
+        const { answer } = toolBook();
+        return TOOLS_MODEL.remedyFor(tool, {
+            project, commands: toolSetups, remote: workspaceIsRemote(), network: workspaceIsRemote() || !state.containerInfo ? null : state.containerInfo.network !== 'none',
+            outdated: !!answer && answer.image_outdated
+        });
     }
+
+    // An installation may have brought a tool. The container was perhaps made anew with a workspace that opens.
+    on('run-exit', ({ run }) => { if (run && run.kind === 'task' && toolBook().answer) workspaceTools({ refresh: true }).catch(() => {}); });
+    on('workspace', () => { toolBook().at = 0; });
+
+;
+/* ui/js/desktop/apps/code-studio/run-stream.js */
+    // The output of a run as it comes, and the input to it. One stream is one screen or one reader of a run:
+    //   openRunStream(run, { from, cols, rows, onBytes, onRun, onExit, onGap, onPhase }) => stream
+    //     from            offset of the first byte that is wanted, 0 for everything the server still has
+    //     cols, rows      the size the program was started with, when this window has started it
+    //     onBytes(bytes)  the next part, a Uint8Array. It can end in the middle of a character
+    //     onGap(count)    so many bytes before the next part are lost: the server keeps the last 2 MB
+    //     onRun(run)      it is being stopped, or could not be stopped
+    //     onExit(run)     it has ended, and everything it wrote was here
+    //     onPhase(phase)  'connecting', 'live', 'waiting', 'asking', 'parked', 'signed-out', 'refused', 'gone' or 'ended'.
+    //                     runStreamText(stream) says it in words
+    //   stream.send(data)          a text or bytes for the program. False when they did not go out
+    //   stream.resize(cols, rows)  the size of the screen. It is sent while the keyboard is in this window
+    //   stream.eof()               the end of the input, for a program without a terminal
+    //   stream.park()              gives the connection back and keeps the place, for example while the screen is too slow
+    //   stream.again()             connects now, also after 'parked', 'signed-out' and 'refused'. Nothing happens on a live one
+    //   stream.close()             for good. The run goes on
+    // When a connection breaks, run-stream-model.js says what happens. All streams of the page take turns with connecting, and
+    // at most 8 are open: the one nobody has used for the longest time is parked.
+
+    const RUN_STREAM = window.CodeStudioRunStreamModel;
+    const RUN_STREAMS_MAX = 8;
+    const RUN_STREAM_TURN_MS = 5000;     // A server that does not answer holds up the others no longer than that.
+    const RUN_INPUT_BYTES = 32 * 1024;   // The server takes 64 KB in one frame.
+    const runStreams = [];               // of all windows, the one used last at the end
+    const runStreamQueue = [];
+    let runStreamTurn = null;
+
+    function openRunStream(run, options = {}) {
+        const instance = state;
+        const { from = 0, cols = 0, rows = 0 } = options;
+        const model = RUN_STREAM.newStream(from);
+        const stream = {
+            runId: run.id, workspaceId: instance.workspaceId, instance, model, ws: null, timer: 0, closed: false, told: '', pty: run.pty !== false,
+            size: cols && rows ? { cols, rows } : null, sentSize: cols && rows ? `${cols}x${rows}` : '', hadFocus: true
+        };
+        const tell = (name, value) => { if (!stream.closed && isLiveInstance(instance) && options[name]) runWithInstance(instance, () => callExtension(`${name}() of a run`, options[name], undefined, value)); };
+        const phase = () => {
+            if (stream.told === model.phase) return;
+            stream.told = model.phase;
+            tell('onPhase', model.phase);
+        };
+        const drop = () => {
+            clearTimeout(stream.timer);
+            const at = runStreamQueue.indexOf(stream);
+            if (at >= 0) runStreamQueue.splice(at, 1);
+            const { ws } = stream;
+            stream.ws = null;
+            if (ws) {
+                ws.onmessage = ws.onclose = null;
+                try { ws.close(); } catch (_) { /* It was not open yet. */ }
+            }
+            endRunStreamTurn(stream);
+        };
+
+        // What the model says about an end.
+        const follow = answer => {
+            if (answer.reconcile) askAboutRun();
+            else if (answer.retryIn !== undefined) stream.timer = setTimeout(() => queueRunStream(stream), answer.retryIn);
+            phase();
+        };
+        // Refused without a reason, or the container has gone: the list of runs knows what is true.
+        const askAboutRun = async () => {
+            await runWithInstance(instance, refreshRuns);
+            if (stream.closed || model.phase !== 'asking' || !isLiveInstance(instance) || instance.workspaceId !== stream.workspaceId) return;
+            const trouble = runWithInstance(instance, runsTrouble);
+            const known = runWithInstance(instance, () => findRun(stream.runId));
+            if (trouble && trouble.status === 401) follow(RUN_STREAM.onClose(model, 4401, ''));
+            else follow(RUN_STREAM.onAnswer(model, trouble ? 'offline' : !known || known.gone ? 'gone' : RUNS.isActive(known) ? 'active' : 'ended'));
+        };
+
+        // Called when it is this one's turn.
+        stream.connect = () => {
+            model.phase = 'connecting';
+            phase();
+            if (!canWrite(instance)) { // The server would refuse it without saying why.
+                endRunStreamTurn(stream);
+                follow(RUN_STREAM.onClose(model, 4403, 'the desktop is read-only'));
+                return;
+            }
+            let ws;
+            try {
+                ws = new WebSocket(runWithInstance(instance, () => workspaceSocketURL(`${RUNS_PATH}/${encodeURIComponent(stream.runId)}/stream?from=${model.offset}`, instance)));
+            } catch (_) {
+                endRunStreamTurn(stream);
+                follow(RUN_STREAM.onClose(model, 1006, ''));
+                return;
+            }
+            ws.binaryType = 'arraybuffer';
+            stream.ws = ws;
+            ws.onmessage = event => {
+                if (event.data instanceof ArrayBuffer) {
+                    const bytes = new Uint8Array(event.data);
+                    RUN_STREAM.onFrame(model, bytes.length);
+                    tell('onBytes', bytes);
+                    return;
+                }
+                let frame = null;
+                try { frame = JSON.parse(event.data); } catch (_) { return; }
+                const answer = RUN_STREAM.onFrame(model, frame);
+                if (frame.type === 'hello') {
+                    endRunStreamTurn(stream);
+                    phase();
+                    sendRunSize(stream);
+                }
+                if (answer.gap) tell('onGap', answer.gap);
+                const known = runBook(stream.workspaceId).runs.find(other => other.id === stream.runId) || run;
+                const now = answer.exit ? { ...known, ...answer.exit } : answer.run;
+                if (now) takeRun(stream.workspaceId, now);
+                if (answer.run) tell('onRun', answer.run);
+                if (answer.exit) tell('onExit', now);
+            };
+            ws.onclose = event => {
+                stream.ws = null;
+                endRunStreamTurn(stream);
+                follow(RUN_STREAM.onClose(model, event.code, event.reason));
+            };
+        };
+
+        const isOpen = () => !!stream.ws && stream.ws.readyState === WebSocket.OPEN && model.phase === 'live' && !model.exited;
+        const unregister = registerDisposer(() => stream.close());
+        Object.assign(stream, {
+            isOpen,
+            send(data) {
+                if (!isOpen() || !canWrite(instance)) return false;
+                const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : data;
+                for (let at = 0; at < bytes.length; at += RUN_INPUT_BYTES) stream.ws.send(bytes.slice(at, at + RUN_INPUT_BYTES));
+                return true;
+            },
+            resize(width, height) {
+                stream.size = { cols: width, rows: height };
+                sendRunSize(stream);
+            },
+            eof() { if (isOpen() && canWrite(instance)) stream.ws.send('{"type":"eof"}'); },
+            park() {
+                if (stream.closed || RUN_STREAM.isOver(model)) return;
+                drop();
+                model.phase = 'parked';
+                phase();
+            },
+            again() {
+                if (stream.closed || RUN_STREAM.isOver(model)) return;
+                useRunStream(stream);
+                if (stream.ws || runStreamQueue.includes(stream)) return;
+                clearTimeout(stream.timer);
+                RUN_STREAM.again(model);
+                queueRunStream(stream);
+            },
+            close() {
+                if (stream.closed) return;
+                stream.closed = true;
+                unregister();
+                drop();
+                runStreams.splice(runStreams.indexOf(stream), 1);
+            }
+        });
+        runStreams.push(stream);
+        useRunStream(stream);
+        queueRunStream(stream);
+        return stream;
+    }
+
+    /* ---- Taking turns ---- */
+
+    function queueRunStream(stream) {
+        if (stream.closed || stream.ws || runStreamQueue.includes(stream)) return;
+        runStreamQueue.push(stream);
+        nextRunStream();
+    }
+
+    function nextRunStream() {
+        if (runStreamTurn || !runStreamQueue.length) return;
+        const stream = runStreamQueue.shift();
+        const turn = runStreamTurn = { stream, timer: setTimeout(() => { if (runStreamTurn === turn) endRunStreamTurn(stream); }, RUN_STREAM_TURN_MS) };
+        stream.connect();
+    }
+
+    function endRunStreamTurn(stream) {
+        if (!runStreamTurn || runStreamTurn.stream !== stream) return;
+        clearTimeout(runStreamTurn.timer);
+        runStreamTurn = null;
+        queueMicrotask(nextRunStream);
+    }
+
+    function useRunStream(stream) {
+        runStreams.push(...runStreams.splice(runStreams.indexOf(stream), 1));
+        const held = runStreams.filter(other => !RUN_STREAM.isOver(other.model) && other.model.phase !== 'parked');
+        held.slice(0, Math.max(0, held.length - RUN_STREAMS_MAX)).forEach(other => other.park());
+    }
+
+    // The server has answered again. Who was sent away because nobody was signed in, or waits for the next attempt, goes on.
+    function runStreamsReturn(workspaceId, allowed = false) {
+        runStreams.filter(stream => stream.workspaceId === workspaceId && (['signed-out', 'waiting'].includes(stream.model.phase) || (allowed && stream.model.phase === 'refused'))).forEach(stream => stream.again());
+    }
+
+    /* ---- Words ---- */
+
+    // '' while there is nothing to say.
+    function runStreamText({ model }) {
+        switch (model.phase) {
+            case 'waiting': case 'asking': return model.attempt ? tr('codeStudio.runStreamLost', 'The connection was interrupted. Programs go on without it.') : '';
+            case 'signed-out': return tr('codeStudio.runStreamSignedOut', 'You are signed out. Programs go on running.');
+            case 'gone': return tr('codeStudio.runStreamGone', 'AuraGo no longer has the output of this program.');
+            case 'refused': {
+                const cause = model.reason ? lspCauseText(lspCloseMeaning(4403, model.reason).cause) : '';
+                return cause ? tr('codeStudio.runStreamRefused', 'The output is not shown any further: {{reason}}', { reason: cause.replace(/[^.]$/, '$&.') }) : tr('codeStudio.runStreamNoReason', 'The output cannot be shown at the moment.');
+            }
+            default: return '';
+        }
+    }
+
+    /* ---- Size ---- */
+
+    // Two windows can show the same run. The program has one size, that of the window somebody works in.
+    function sendRunSize(stream) {
+        const { instance, size } = stream;
+        if (!size || !stream.pty || !stream.isOpen() || !canWrite(instance) || !document.hasFocus() || !runWithInstance(instance, studioHasFocus)) return;
+        const text = `${size.cols}x${size.rows}`;
+        if (stream.sentSize === text) return;
+        stream.sentSize = text;
+        stream.ws.send(JSON.stringify({ type: 'resize', ...size }));
+    }
+
+    // The keyboard comes into a window. Another one may have changed the size since it was here last.
+    function runFocusMoved(left) {
+        runStreams.forEach(stream => {
+            const has = !left && isLiveInstance(stream.instance) && runWithInstance(stream.instance, studioHasFocus);
+            if (has && !stream.hadFocus) {
+                stream.sentSize = '';
+                sendRunSize(stream);
+            }
+            stream.hadFocus = has;
+        });
+    }
+
+    document.addEventListener('focusin', () => { if (runStreams.length) runFocusMoved(false); });
+    window.addEventListener('focus', () => { if (runStreams.length) runFocusMoved(false); });
+    window.addEventListener('blur', () => { if (runStreams.length) runFocusMoved(true); });
+
+    on('workspace', (_detail, instance) => runStreams.filter(stream => stream.instance === instance && stream.workspaceId !== instance.workspaceId).forEach(stream => stream.close()));
+
+;
+/* ui/js/desktop/apps/code-studio/runs.js */
+    // The programs AuraGo runs in a workspace: servers, scripts, tests, installations and clones. They belong to the workspace
+    // and not to a window, so there is one list for all windows, and closing one ends nothing. This is the only part that
+    // talks to /api/code-studio/runs; the output comes through run-stream.js. For the other parts:
+    //   studioRuns()            the runs of the workspace as the server describes them, the newest first
+    //   findRun(id), activeRuns()
+    //   startRun(spec, { first })   { name, kind, command | argv, dir, env, entry, cols, rows } => the run. dir: from the
+    //                           workspace on, '' for the root. A refusal is an error with a code for codeText('run', err).
+    //                           first(run) is called before anybody else hears of the run
+    //   stopRun(id)             asks for the end and resolves at once, with run.stopping
+    //   runEnded(id)            resolves with the run once it is over, or once it could not be stopped (RUNS.isActive(run))
+    //   forgetRun(id)           takes an ended run off the list, in every window
+    //   refreshRuns()           resolves with the list; it never rejects, runsTrouble() has the error
+    //   runsTrouble()           why the list may be old, else null
+    //   runIsOurs(id)           it was started in this tab of the browser
+    //   viewOfRun(run)          what to say about it, see runView() in run-model.js
+    //   event 'runs'            the list has changed. { runs }
+    //   event 'run-start'       { run }, a run that was not there before
+    //   event 'run-exit'        { run }. Both also come from programs in a shell, then with { session, command } and no run
+    // The list is read when a workspace opens, when the desktop says that something happened, when the page comes back to the
+    // front and after everything that was done here. While nothing happens nothing is asked.
+
+    const RUNS_PATH = '/api/code-studio/runs';
+    const RUNS_RETRY_MS = [5000, 15000, 30000];  // while the server does not answer and something may be running
+    const RUNS_STOP_LOOK_MS = 3000;              // a stop whose end nobody has told
+    const RUNS_OURS_KEY = 'aurago.codeStudio.ourRuns';
+    const RUNS_OURS_MAX = 64;
+    const runBooks = new Map();                  // The id of the workspace and its runs
+    let runClock = 0;                            // How far the clock of the server is ahead
+
+    function runBook(id = state.workspaceId) {
+        if (!runBooks.has(id)) runBooks.set(id, { runs: [], read: false, trouble: null, loading: null, again: false, retry: 0, tries: 0, ends: [], readAt: 0 });
+        return runBooks.get(id);
+    }
+
+    function studioRuns() { return runBook().runs; }
+
+    function findRun(id) { return studioRuns().find(run => run.id === id) || null; }
+
+    function activeRuns() { return studioRuns().filter(RUNS.isActive); }
+
+    function runsTrouble() { return runBook().trouble; }
+
+    // The runs carry the time of the server. Its answers say what time it is there, to the second.
+    function noteServerTime(date) {
+        const ahead = Date.parse(date || '') + 500 - Date.now();
+        if (Number.isFinite(ahead)) runClock = Math.abs(ahead) < 2000 ? 0 : ahead;
+    }
+
+    function runsNow() { return Date.now() + runClock; }
+
+    function viewOfRun(run) {
+        const memoryMB = !workspaceIsRemote() && state.containerInfo && state.containerInfo.resources ? Number(state.containerInfo.resources.MemoryMB) || 0 : 0;
+        const view = RUNS.runView(run, runsNow(), { memoryMB, say: code => (Object.hasOwn(ERROR_TEXTS, code) ? errorText({ code }) : '') });
+        if (!RUNS.isActive(run) || !runsTrouble()) return view;
+        const text = tr('codeStudio.runNotKnown', 'Whether it is still running is not known at the moment.');
+        return { ...view, state: 'unknown', tone: 'warning', icon: 'warning', word: { text }, detail: { text: errorText(runsTrouble()) }, actions: ['reconnect'] };
+    }
+
+    /* ---- The list ---- */
+
+    // While a request is on its way another one waits behind it: the first may have passed the change already.
+    function refreshRuns() {
+        const instance = state;
+        const id = instance.workspaceId;
+        const book = runBook();
+        clearTimeout(book.retry);
+        if (book.loading) {
+            book.again = true;
+            return book.loading;
+        }
+        const load = async () => {
+            do {
+                book.again = false;
+                const ask = requestsOf(instance);
+                const answer = await ask(() => api(RUNS_PATH)).catch(err => err);
+                if (answer && answer.code === 'workspace_changed') break;
+                book.readAt = Date.now();
+                if (answer instanceof Error) runsAreUnknown(id, book, answer);
+                else takeRuns(id, book, Array.isArray(answer.runs) ? answer.runs : []);
+            } while (book.again && isLiveInstance(instance) && instance.workspaceId === id);
+            const missed = book.again || !book.read;
+            book.loading = null;
+            // The window that was asking has gone. Another one may still show the workspace.
+            const other = missed && !book.trouble && windowsOnWorkspace(id).find(window => window !== instance && window.booted);
+            if (other) runWithInstance(other, () => { refreshRuns(); });
+            return book.runs;
+        };
+        book.loading = load();
+        return book.loading;
+    }
+
+    function runsAreUnknown(id, book, err) {
+        const known = book.trouble && errorText(book.trouble) === errorText(err);
+        book.trouble = err;
+        if (!known) tellRuns(id, [], []);
+        if (err.status === 401 || !book.runs.some(RUNS.isActive)) return;
+        const wait = RUNS_RETRY_MS[Math.min(book.tries, RUNS_RETRY_MS.length - 1)];
+        book.tries += 1;
+        book.retry = setTimeout(() => { if (!document.hidden) lookForRuns(id); }, wait);
+    }
+
+    function takeRuns(id, book, list) {
+        const before = new Map(book.runs.map(run => [run.id, run]));
+        const listed = new Set(list.map(run => run.id));
+        // The list lives in the memory of AuraGo. When it knows none of the runs of before, AuraGo has started anew, and what
+        // was running then has ended with it. What is on the screens here is all there is left of them.
+        const restarted = before.size > 0 && !list.some(run => before.has(run.id));
+        const lost = book.runs.filter(run => !listed.has(run.id) && (RUNS.isActive(run) || run.gone || restarted))
+            .map(run => (RUNS.isActive(run) ? { ...run, state: 'lost', reason_code: restarted ? 'server_shutdown' : 'exit_unknown', stopping: false, gone: true } : { ...run, gone: true }));
+        // An answer that was on its way when a run ended is older than what its stream has said since.
+        const runs = list.map(run => (before.has(run.id) && !RUNS.isActive(before.get(run.id)) && RUNS.isActive(run) ? before.get(run.id) : run)).concat(lost);
+        const first = !book.read;
+        Object.assign(book, { read: true, trouble: null, tries: 0 });
+        changeRuns(id, book, runs, first);
+        runStreamsReturn(id);
+    }
+
+    // One run as the server has just described it, in an answer or through its stream.
+    function takeRun(id, run) {
+        const book = runBook(id);
+        const known = book.runs.some(other => other.id === run.id);
+        if (book.loading) book.again = true;
+        changeRuns(id, book, known ? book.runs.map(other => (other.id === run.id ? run : other)) : [run, ...book.runs]);
+    }
+
+    function changeRuns(id, book, runs, first = false) {
+        const before = new Map(book.runs.map(run => [run.id, run]));
+        book.runs = runs;
+        const started = first ? [] : runs.filter(run => !before.has(run.id));
+        const ended = runs.filter(run => !RUNS.isActive(run) && (before.has(run.id) ? RUNS.isActive(before.get(run.id)) : !first));
+        tellRuns(id, started, ended);
+        const settled = run => !run || !RUNS.isActive(run) || (RUNS.isIncomplete(run) && !run.stopping);
+        book.ends = book.ends.filter(end => {
+            const run = runs.find(other => other.id === end.id);
+            if (!settled(run)) return true;
+            end.done(run || null);
+            return false;
+        });
+    }
+
+    function tellRuns(id, started, ended) {
+        windowsOnWorkspace(id).forEach(instance => runWithInstance(instance, () => {
+            emit('runs', { runs: studioRuns() });
+            started.forEach(run => emit('run-start', { run }));
+            ended.forEach(run => emit('run-exit', { run }));
+        }));
+    }
+
+    /* ---- Starting and ending ---- */
+
+    async function startRun({ dir = '', ...spec }, { first } = {}) {
+        const instance = state;
+        const id = instance.workspaceId;
+        const ask = requestsOf(instance);
+        const body = JSON.stringify({ ...spec, cwd: projectPath(dir) });
+        const run = await ask(() => api(RUNS_PATH, { method: 'POST', body })).catch(err => {
+            // It runs, although the window has turned to another workspace meanwhile.
+            if (err.sent && err.answer && err.answer.id) takeRun(id, err.answer);
+            throw err;
+        });
+        rememberOurRun(run.id);
+        if (first) runWithInstance(instance, () => first(run));
+        takeRun(id, run);
+        return run;
+    }
+
+    async function stopRun(runId) {
+        const instance = state;
+        const id = instance.workspaceId;
+        const run = await requestsOf(instance)(() => api(`${RUNS_PATH}/${encodeURIComponent(runId)}/stop`, { method: 'POST' })).catch(err => {
+            if (err.status === 404) lookForRuns(id); // It is off the list, so there is nothing left to stop.
+            throw err;
+        });
+        takeRun(id, run);
+        return run;
+    }
+
+    function runEnded(runId) {
+        const id = state.workspaceId;
+        const book = runBook();
+        const run = findRun(runId);
+        if (!run || !RUNS.isActive(run) || (RUNS.isIncomplete(run) && !run.stopping)) return Promise.resolve(run);
+        return new Promise(done => {
+            const end = { id: runId, done };
+            book.ends.push(end);
+            const look = () => {
+                if (!book.ends.includes(end)) return;
+                if (!windowsOnWorkspace(id).length) {
+                    book.ends.splice(book.ends.indexOf(end), 1);
+                    done(null);
+                    return;
+                }
+                lookForRuns(id);
+                setTimeout(look, RUNS_STOP_LOOK_MS);
+            };
+            setTimeout(look, RUNS_STOP_LOOK_MS);
+        });
+    }
+
+    async function forgetRun(runId) {
+        const instance = state;
+        const id = instance.workspaceId;
+        const run = findRun(runId);
+        if (!run) return;
+        if (!run.gone) {
+            await requestsOf(instance)(() => api(`${RUNS_PATH}/${encodeURIComponent(runId)}`, { method: 'DELETE' })).catch(err => {
+                if (err.status !== 404) throw err;
+            });
+        }
+        const book = runBook(id);
+        if (book.loading) book.again = true;
+        changeRuns(id, book, book.runs.filter(other => other.id !== runId));
+    }
+
+    /* ---- What this tab has started ---- */
+
+    function ourRuns() {
+        try {
+            const ids = JSON.parse(sessionStorage.getItem(RUNS_OURS_KEY) || '[]');
+            return Array.isArray(ids) ? ids : [];
+        } catch (_) {
+            return [];
+        }
+    }
+
+    function runIsOurs(id) { return ourRuns().includes(id); }
+
+    function rememberOurRun(id) {
+        try { sessionStorage.setItem(RUNS_OURS_KEY, JSON.stringify([...ourRuns().filter(other => other !== id), id].slice(-RUNS_OURS_MAX))); } catch (_) { /* Then a notice may be missing after a reload. */ }
+    }
+
+    /* ---- When to look ---- */
+
+    function lookForRuns(id) {
+        const instance = windowsOnWorkspace(id).find(window => window.booted);
+        if (instance) runWithInstance(instance, () => { refreshRuns(); });
+    }
+
+    function lookForAllRuns(least = 0) {
+        const shown = new Set(Array.from(instances.values()).filter(instance => instance.booted).map(instance => instance.workspaceId));
+        shown.forEach(id => { if (Date.now() - runBook(id).readAt >= least) lookForRuns(id); });
+    }
+
+    // Nobody shows the workspace any more. What has started there goes on, and is read again when somebody comes back.
+    function forgetUnusedRuns() {
+        runBooks.forEach((book, id) => {
+            if (windowsOnWorkspace(id).length) return;
+            clearTimeout(book.retry);
+            runBooks.delete(id);
+        });
+    }
+
+    document.addEventListener('aurago:code-studio-run', event => lookForRuns(String(event.detail && event.detail.workspace || WS_MODEL.LOCAL_ID)));
+    // The connection of the desktop has come back or the rules have changed: events may be missing.
+    document.addEventListener('aurago:desktop-policy', () => lookForAllRuns());
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) lookForAllRuns(1000); });
+    window.addEventListener('online', () => lookForAllRuns());
+
+    on('workspace', () => {
+        forgetUnusedRuns();
+        emit('runs', { runs: studioRuns() }); // what other windows know already
+        refreshRuns();
+    });
+
+;
+/* ui/js/desktop/apps/code-studio/run-choice.js */
+    // What Run runs: the start entries of all projects in the workspace, the open file, and the one of them that is chosen in
+    // the deck. For the other parts:
+    //   runEntries()              CURRENT_FILE_ENTRY, then the entries of the projects as run-entries.js finds them
+    //   selectedRunEntry()        the chosen one, CURRENT_FILE_ENTRY without a choice
+    //   selectRunEntry(entry)     chooses it, in every window of the workspace
+    //   runEntryLabel(entry)      its name for the user; with several projects "shop · dev"
+    //   runEntrySign(entry)       a file name for fileBadge(), '' for the open file
+    //   runEntryReason(entry)     why it cannot be started, '' when it can
+    //   newestRunOf(entry)        the last run of it that the server still knows, or null; the open file has a run for each file
+    //   currentFileRun(tab)       { command, dir, name, entry } for an open file, or null when nothing starts such a file
+
+    const RUN_ENTRY_MODEL = window.CodeStudioRunEntries;
+    const CURRENT_FILE_ENTRY = Object.freeze({ id: 'file', dir: '', kind: 'file', label: '', command: '' });
+    const RUN_ENTRY_FILES = { npm: 'package.json', go: 'main.go', cargo: 'main.rs', make: 'Makefile', python: 'main.py', wasbas: 'main.bas', compose: 'compose.yaml', app: 'manifest.json', own: 'run.sh' };
+
+    // The deck asks after every step, so they are kept until the projects or Docker change.
+    function projectRunEntries() {
+        const book = projectBook();
+        const { projects, configs, entries } = book;
+        const docker = hasTool('docker') === true;
+        if (entries && entries.projects === projects && entries.configs === configs && entries.docker === docker) return entries.list;
+        const own = Array.from(configs, ([dir, config]) => RUN_CONFIG.ownEntries(config.entries, dir)).flat();
+        const found = (projects || []).flatMap(project => RUN_ENTRY_MODEL.detectRunEntries(project, { docker, local: !workspaceIsRemote() }));
+        book.entries = { projects, configs, docker, list: RUN_ENTRY_MODEL.mergeEntries(found, own) };
+        return book.entries.list;
+    }
+
+    function runEntries() { return [CURRENT_FILE_ENTRY, ...projectRunEntries()]; }
 
     function selectedRunEntry() {
-        const id = state.runEntries[state.workspaceId];
-        return runEntries().find(entry => entry.id === id) || CURRENT_FILE_ENTRY;
-    }
-
-    function runEntryLabel(entry) {
-        return entry === CURRENT_FILE_ENTRY ? tr('codeStudio.currentFile', 'Current file') : entry.label;
-    }
-
-    function runEntryAvailable(entry) {
-        return entry === CURRENT_FILE_ENTRY ? !policyDisables('run') : canWrite();
+        const stored = state.runEntries[state.workspaceId];
+        return (stored && projectRunEntries().find(entry => RUN_ENTRY_MODEL.sameKey(stored, RUN_ENTRY_MODEL.entryKey(entry)))) || CURRENT_FILE_ENTRY;
     }
 
     function selectRunEntry(entry) {
         const id = state.workspaceId;
-        // The choice belongs to the workspace, so every window of it shows it.
         workspaceWindows(id).forEach(instance => runWithInstance(instance, () => {
             if (entry === CURRENT_FILE_ENTRY) delete state.runEntries[id];
-            else state.runEntries[id] = entry.id;
+            else state.runEntries[id] = RUN_ENTRY_MODEL.entryKey(entry);
             renderDeckState();
             renderWindowMenus();
         }));
         saveState();
     }
 
-    // A command of the project runs with what is on screen: open changes are saved first.
-    async function runSelectedEntry() {
-        const target = state;
-        const entry = selectedRunEntry();
-        if (entry === CURRENT_FILE_ENTRY) return runCurrentFile();
-        if (!await saveAllFiles() || !canWrite(target)) return;
-        runWithInstance(target, () => runInTerminal(`cd '${WORKSPACE_ROOT}' && ${entry.command}`, { kind: entry.kind, entry: entry.id }));
+    function runEntryLabel(entry) {
+        if (entry === CURRENT_FILE_ENTRY) return tr('codeStudio.currentFile', 'Current file');
+        const label = entry.kind === 'app' ? tr('codeStudio.runPublishApp', 'Publish and open') : entry.label;
+        const projects = studioProjects();
+        const project = projects.find(other => other.dir === entry.dir);
+        return projects.length > 1 && project ? `${RUNS.cleanLabel(PROJECTS.projectLabel(project, projects), 30)} · ${label}` : label;
     }
+
+    function runEntrySign(entry) { return RUN_ENTRY_FILES[entry.kind] || ''; }
+
+    function runEntryReason(entry) {
+        if (!canWrite()) return tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        return entry === CURRENT_FILE_ENTRY && !isSourceTab(activeTab()) ? tr('codeStudio.noFileOpen', 'No file open') : '';
+    }
+
+    // The key goes along with each run, so that a run is found again after a reload and in another window.
+    function runKeyOf(entry) {
+        if (entry !== CURRENT_FILE_ENTRY) return RUN_ENTRY_MODEL.entryKey(entry);
+        const tab = activeTab();
+        return isSourceTab(tab) ? RUN_ENTRY_MODEL.entryKey({ dir: '', id: 'file:' + codeStudioDesktopPath(tab.path) }) : '';
+    }
+
+    function newestRunOf(entry) {
+        const key = runKeyOf(entry);
+        return studioRuns().find(run => RUNS.sameEntry(run, key)) || null;
+    }
+
+    function currentFileRun(tab = activeTab()) {
+        if (!isSourceTab(tab)) return null;
+        const path = codeStudioDesktopPath(tab.path);
+        const found = RUN_ENTRY_MODEL.runCommandFor(path, languageForPath(path), projectOfPath(tab.path));
+        return found && { ...found, name: RUNS.cleanLabel(baseName(path)), entry: RUN_ENTRY_MODEL.entryKey({ dir: '', id: 'file:' + path }) };
+    }
+
+    // Docker is worth a question only where a compose file could use it. The local workspace has none.
+    on('projects', ({ projects }) => { if (workspaceIsRemote() && hasTool('docker') === null && projects.some(project => project.kinds.includes('compose'))) workspaceTools().catch(() => {}); });
+    on('tools', () => {
+        renderDeckState();
+        refreshStartPage('run');
+    });
+
+;
+/* ui/js/desktop/apps/code-studio/run-control.js */
+    // Starting, restarting and stopping: what the run button, F5, Shift+F5 and the start page do. For the other parts:
+    //   runEntry(entry, { fresh, reveal })   saves everything and starts the entry. When it runs already it is started again,
+    //                                        with fresh another one is started beside it. reveal: false leaves the terminal
+    //                                        view as it is. Resolves with the run, or with null when nothing was started; what
+    //                                        went wrong has been said by then
+    //   launchRun(spec, { fresh, reveal })   the same for something that is no entry, such as an installation; spec as for
+    //                                        startRun() in runs.js. Nothing is saved
+    //   stopStudioRun(run)                   asks for the end and says when that fails
+    //   runToStop()                          the run "Stop" means, or null
+    //   doRunAction(id, run)                 carries out an action of runView(), see run-model.js
+    // Nothing here writes into a shell: a run belongs to the server and lives on without this window.
+
+    const runsOnTheirWay = new Set();   // workspace and entry between the click and the answer, so a double click starts once
+
+    async function runEntry(entry, { fresh = false, reveal = true } = {}) {
+        const instance = state;
+        const reason = runEntryReason(entry);
+        if (reason) {
+            flashStatus(reason, 4000);
+            return null;
+        }
+        if (entry === CURRENT_FILE_ENTRY) return runCurrentFile({ fresh, reveal });
+        if (entry.kind === 'app') {
+            await publishApp(entry.dir, { open: true });
+            return null;
+        }
+        const ask = requestsOf(instance);
+        return onceOnTheWay(RUN_ENTRY_MODEL.entryKey(entry), async () => {
+            if (!await saveAllFiles() || !ask.here() || !canWrite(instance)) return null;
+            return runWithInstance(instance, () => launchRun({
+                name: runEntryLabel(entry), kind: 'run', command: entry.command, dir: entry.cwd === undefined ? entry.dir : entry.cwd, env: entry.env, entry: RUN_ENTRY_MODEL.entryKey(entry)
+            }, { fresh, reveal }));
+        });
+    }
+
+    // The file is saved with its save actions, which may change the text that gets run.
+    async function runCurrentFile({ fresh = false, reveal = true } = {}) {
+        const instance = state;
+        const tab = activeTab();
+        const reason = runEntryReason(CURRENT_FILE_ENTRY);
+        if (reason) {
+            flashStatus(reason, 4000);
+            return null;
+        }
+        const ask = requestsOf(instance);
+        const { path } = tab;
+        return onceOnTheWay('file:' + path, async () => {
+            if ((tab.modified || tab.pendingSave) && !await saveTabWithActions(instance, tab)) return null;
+            // Which folder the file is run in depends on its project.
+            if (!runWithInstance(instance, projectsAreRead)) await runWithInstance(instance, () => refreshProjects({ wait: true }));
+            if (!ask.here() || !canWrite(instance) || !instance.openTabs.includes(tab) || tab.path !== path || tab.modified) return null;
+            return runWithInstance(instance, () => {
+                const spec = currentFileRun(tab);
+                if (spec) return launchRun({ kind: 'run', ...spec }, { fresh, reveal });
+                flashStatus(tr('codeStudio.noRunner', 'No runner for this file'), 4000);
+                return null;
+            });
+        });
+    }
+
+    async function onceOnTheWay(key, start) {
+        const instance = state;
+        const lock = `${instance.workspaceId}|${key}`;
+        if (runsOnTheirWay.has(lock)) return null;
+        runsOnTheirWay.add(lock);
+        instance.runStarting = (instance.runStarting || 0) + 1;
+        renderDeckState();
+        try {
+            return await start();
+        } finally {
+            runsOnTheirWay.delete(lock);
+            instance.runStarting -= 1;
+            if (isLiveInstance(instance)) runWithInstance(instance, renderDeckState);
+        }
+    }
+
+    async function launchRun(spec, { fresh = false, reveal = true } = {}) {
+        const instance = state;
+        const ask = requestsOf(instance);
+        const old = fresh || !spec.entry ? [] : activeRuns().filter(run => RUNS.sameEntry(run, spec.entry));
+        const screen = reveal ? prepareRunScreen(spec.name) : null;
+        try {
+            for (const run of old) {
+                if (!run.stopping) await ask(() => stopRun(run.id));
+                const ended = await ask(() => runEnded(run.id));
+                // A second one beside what is left would only find its port taken.
+                if (ended && RUNS.isActive(ended)) {
+                    if (screen) screen.discard();
+                    runWithInstance(instance, () => { if (reveal) showRun(ended.id); });
+                    return null;
+                }
+            }
+            const run = await ask(() => startRun({ ...spec, ...(screen ? screen.size() : {}) }, { first: started => { if (screen) screen.take(started); } }));
+            if (!fresh && run.state !== 'failed') runWithInstance(instance, () => forgetRunsBefore(run));
+            return run;
+        } catch (err) {
+            if (screen) screen.discard();
+            if (err.code !== 'workspace_changed') runWithInstance(instance, () => { if (isLiveInstance(instance)) sayRunRefused(spec, err); });
+            return null;
+        }
+    }
+
+    // The new run takes the place of the last one of the same entry. Otherwise every start would leave one more row behind.
+    function forgetRunsBefore(run) {
+        studioRuns().filter(old => old.id !== run.id && !RUNS.isActive(old) && RUNS.sameEntry(old, run.entry)).forEach(old => {
+            forgetRun(old.id).catch(() => { /* Then its row stays. */ });
+        });
+    }
+
+    function sayRunRefused(spec, err) {
+        showNotice({ text: tr('codeStudio.runNotStartedNamed', '{{name}} was not started', { name: spec.name }), detail: codeText('run', err), tone: 'danger' });
+    }
+
+    /* ---- Stopping ---- */
+
+    // The run on the screen, else one of the chosen entry, else the newest.
+    function runToStop() {
+        const active = activeRuns().filter(run => !run.stopping);
+        const shown = shownRun();
+        return active.find(run => shown && run.id === shown.id) || active.find(run => RUNS.sameEntry(run, runKeyOf(selectedRunEntry()))) || active[0] || null;
+    }
+
+    async function stopStudioRun(run) {
+        const instance = state;
+        try {
+            return await stopRun(run.id);
+        } catch (err) {
+            if (err.code !== 'workspace_changed' && isLiveInstance(instance)) runWithInstance(instance, () => showNotice({ text: tr('codeStudio.runNotStopped', '{{name}} was not stopped', { name: RUNS.cleanLabel(run.name) }), detail: codeText('run', err), tone: 'danger' }));
+            return null;
+        }
+    }
+
+    // A run first, then a program somebody has started in a shell.
+    function stopWhatRuns() {
+        const run = runToStop();
+        if (run) return stopStudioRun(run);
+        stopTerminalRun();
+        return null;
+    }
+
+    function somethingCanStop() { return !!runToStop() || (canWrite() && !!state.runSession); }
+
+    function stopLabel() {
+        const run = runToStop();
+        if (run) return tr('codeStudio.stopNamed', 'Stop: {{name}}', { name: RUNS.cleanLabel(run.name) });
+        return state.runSession ? tr('codeStudio.stopRun', 'Stop (Ctrl+C in the terminal)') : tr('codeStudio.stop', 'Stop');
+    }
+
+    async function stopAllRuns() { await Promise.all(activeRuns().filter(run => !run.stopping).map(stopStudioRun)); }
+
+    // The run "Restart" means: what is on the screen, over or not, else what "Stop" means.
+    function runToRestart() {
+        const run = shownRun() || runToStop();
+        return run && !run.stopping && canStartAgain(run) ? run : null;
+    }
+
+    registerStudioCommands('run', [
+        ['run-pick', () => tr('codeStudio.runPick', 'Choose what to run…'), { icon: 'run', run: () => openRunMenu() }],
+        ['run-restart', () => tr('codeStudio.runRestart', 'Restart'), { icon: 'restart', writes: true, why: () => tr('codeStudio.runNothingShown', 'No program was started'), when: () => !!runToRestart(), run: () => startAgain(runToRestart()) }],
+        ['run-stop-all', () => tr('codeStudio.runStopAll', 'Stop all'), { icon: 'stop', why: () => tr('codeStudio.nothingRuns', 'Nothing is running'), when: () => activeRuns().some(run => !run.stopping), run: () => stopAllRuns() }]
+    ]);
+
+    /* ---- Actions of a run ---- */
+
+    function entryOfRun(run) { return projectRunEntries().find(entry => RUN_ENTRY_MODEL.entryKey(entry) === run.entry) || null; }
+
+    // The entry as it is now, or the same command once more when there is no entry (any more).
+    async function startAgain(run) {
+        const instance = state;
+        const entry = entryOfRun(run);
+        if (entry) return runEntry(entry);
+        const ask = requestsOf(instance);
+        const command = Array.isArray(run.argv) && run.argv.length ? { argv: run.argv } : { command: run.command };
+        if (!await saveAllFiles() || !ask.here() || !canWrite(instance)) return null;
+        return runWithInstance(instance, () => launchRun({ name: run.name, kind: run.kind, ...command, dir: codeStudioDesktopPath(run.cwd), entry: run.entry || undefined }));
+    }
+
+    // Clones and tests are started by their own views. The server tells only the names of the environment, so without the
+    // entry nobody knows its values.
+    function canStartAgain(run) {
+        return canWrite() && !['clone', 'test'].includes(run.kind) && (!!entryOfRun(run) || !(run.env_names && run.env_names.length));
+    }
+
+    // Actions that belong to another part and are not here are no buttons, see runActions().
+    const RUN_ACTIONS = {
+        stop: stopStudioRun, 'stop-again': stopStudioRun, again: startAgain, retry: startAgain,
+        reconnect: () => (workspaceIsLost() ? runCommand('workspace-reconnect') : refreshRuns())
+    };
+
+    function runActions(run) {
+        return viewOfRun(run).actions.filter(id => Object.hasOwn(RUN_ACTIONS, id) && (!['again', 'retry'].includes(id) || canStartAgain(run)));
+    }
+
+    function doRunAction(id, run) { return Object.hasOwn(RUN_ACTIONS, id) ? RUN_ACTIONS[id](run) : null; }
+
+    /* ---- The group in the deck ---- */
+
+    function deckRunMarkup() {
+        return `<div class="cs-run" role="group" aria-label="${esc(tr('desktop.menu_run', 'Run'))}">
+                <button type="button" class="cs-run-entry" data-run-entry aria-haspopup="menu"><span class="cs-run-badge"></span><span class="cs-run-label"></span>${csIcon('chevron-down', 12)}</button>
+                <button type="button" class="cs-run-start" data-action="run"></button>
+                <button type="button" class="cs-run-stop" data-action="stop">${csIcon('stop', 14)}</button>
+            </div>`;
+    }
+
+    // group: the element of deckRunMarkup().
+    function wireDeckRun(group) {
+        const click = (selector, fn) => {
+            const button = group.querySelector(selector);
+            button.addEventListener('click', bind(() => fn(button)));
+        };
+        click('[data-action="run"]', () => runCommand('run-entry'));
+        click('[data-action="stop"]', () => runCommand('stop-run'));
+        click('[data-run-entry]', openRunMenu);
+    }
+
+    function openRunMenu(button = state.deck.element.querySelector('[data-run-entry]')) {
+        return openMenu(button, runEntryMenu, { label: tr('codeStudio.runWhat', 'Run'), minWidth: 240 });
+    }
+
+    // Called after every step, so it writes only what is different.
+    function renderDeckRun(group, ready) {
+        const entry = selectedRunEntry();
+        const label = runEntryLabel(entry);
+        const run = newestRunOf(entry);
+        const running = RUNS.isActive(run);
+        const button = group.querySelector('[data-run-entry]');
+        const badge = button.querySelector('.cs-run-badge');
+        const sign = state.runStarting ? 'loading' : running ? (runsTrouble() ? 'unknown' : 'running') : runEntrySign(entry) || 'file';
+        if (badge.dataset.sign !== sign) {
+            badge.dataset.sign = sign;
+            const signs = { loading: '<span class="cs-loader"></span>', running: '<span class="cs-run-dot"></span>', unknown: csIcon('warning', 14), file: csIcon('run-file', 14) };
+            badge.innerHTML = Object.hasOwn(signs, sign) ? signs[sign] : fileBadge(sign);
+        }
+        setText(button.querySelector('.cs-run-label'), label);
+        const choose = [tr('codeStudio.runChoose', 'Choose what to run: {{name}}', { name: label }), run ? runText(viewOfRun(run).word) : ''].filter(Boolean).join('\n');
+        button.disabled = !ready;
+        setAttribute(button, 'title', choose);
+        setAttribute(button, 'aria-label', choose);
+        const start = group.querySelector('[data-action="run"]');
+        start.disabled = !ready || !!state.runStarting || !commandAvailable('run-entry');
+        setIcon(start, running ? 'restart' : 'run', 14);
+        setAttribute(start, 'title', titleWithReason(commandTitle('run-entry'), 'run-entry'));
+        setAttribute(start, 'aria-label', commandLabel('run-entry'));
+        const stop = group.querySelector('[data-action="stop"]');
+        stop.hidden = !activeRuns().length;
+        stop.disabled = !runToStop();
+        setAttribute(stop, 'title', commandTitle('stop-run'));
+        setAttribute(stop, 'aria-label', commandLabel('stop-run'));
+    }
+
+    // What decides about the width of the group, for fitDeck().
+    function deckRunText(group) { return Array.from(group.children, child => (child.hidden ? '' : child.textContent || '+')).join('/'); }
 
     function runEntryMenu() {
         const selected = selectedRunEntry();
         const tab = activeTab();
         const item = entry => ({
             type: 'radio', label: runEntryLabel(entry), checked: entry === selected, run: () => selectRunEntry(entry),
-            badge: entry !== CURRENT_FILE_ENTRY ? RUN_ENTRY_FILES[entry.kind] : isSourceTab(tab) ? tab.path : '', icon: 'run-file',
-            detail: entry !== CURRENT_FILE_ENTRY ? entry.command : isSourceTab(tab) ? baseName(tab.path) : ''
+            badge: entry !== CURRENT_FILE_ENTRY ? runEntrySign(entry) : isSourceTab(tab) ? tab.path : '', icon: 'run-file',
+            detail: entry !== CURRENT_FILE_ENTRY ? RUNS.cleanLabel(entry.command, 200) : isSourceTab(tab) ? baseName(tab.path) : ''
         });
         return [
             { header: tr('codeStudio.runWhat', 'Run') }, ...runEntries().map(item), { type: 'separator' },
-            ...commandMenu(['?stop-run', 'run-checks', 'new-terminal'])
+            ...commandMenu(['?stop-run', '?run-stop-all', 'run-checks', 'new-terminal', '-', 'run-new-entry', 'run-edit-config'])
         ];
+    }
+
+    on('runs', () => {
+        renderDeckState();
+        renderWindowMenus();
+    });
+
+;
+/* ui/js/desktop/apps/code-studio/run-screen.js */
+    // The screens of the runs. Each run is a row in the list of the terminal view, above the shells, with the output below it.
+    // For the other parts:
+    //   showRun(id, { focus })       brings the screen of a run to the front; focus: true puts the keyboard into it
+    //   shownRun()                   the run on the screen, or null while a shell is there
+    //   prepareRunScreen(name)       a row and an empty screen for a run that is about to start: { size(), take(run), discard() }.
+    //                                size() is { cols, rows } for startRun(); take() before the list of runs knows it
+    //   runOutput(id)                the text on the screen of a run, '' when it has none here
+    // A run in the list has only a row. Its screen is made when somebody looks at it, and the server sends the output from the
+    // beginning. The screens of runs that were started here stay connected, the others while they are shown.
+
+    const RUN_SCREENS_MAX = 6;           // with 10,000 lines each
+    const RUN_SCREEN_FULL = 4 << 20;     // bytes that wait to be drawn. More would only make the page slow,
+    const RUN_SCREEN_EMPTY = 1 << 19;    // so the stream rests until this is left. What the server drops meanwhile is said.
+    const RUN_COLS = 120;                // the size of a program nobody looks at
+    const RUN_ROWS = 30;
+    let runScreenIds = 0;
+
+    // { id, run, name, row, term, fitAddon, pane, stream, waits, usedAt } of this window; run is null while it is about to start.
+    function runScreens() { return state.runScreens || (state.runScreens = []); }
+
+    function runScreenOf(id) { return runScreens().find(screen => screen.run && screen.run.id === id) || null; }
+
+    function shownRun() {
+        const screen = runScreens().find(other => other.id === state.activeTerminalItem);
+        return screen && screen.run ? findRun(screen.run.id) : null;
+    }
+
+    function showRun(id, { focus = false } = {}) {
+        const screen = runScreenOf(id);
+        if (screen) showTerminalItem(screen.id, { focus });
+    }
+
+    function newRunScreen(run, name) {
+        const instance = state;
+        const screen = { id: `run:${++runScreenIds}`, run, name, waits: 0, rests: false, usedAt: 0, end: null, get status() { return screen.stream && screen.stream.isOpen() ? 'open' : 'closed'; } };
+        runScreens().push(screen);
+        screen.row = addTerminalItem({
+            id: screen.id, order: -(run ? Date.parse(run.started_at) || 0 : runsNow()), sign: 'loading', label: name,
+            mount: host => { screen.host = host; }, show: () => runScreenShown(screen), hide: () => runScreenHidden(screen), focus: () => { if (screen.term) screen.term.focus(); },
+            fit: () => fitRunScreen(screen), term: () => screen.term, search: () => (screen.term ? { term: screen.term, host: screen.pane } : null),
+            menu: () => runRowMenu(screen), close: () => closeRunRow(screen), closeLabel: tr('codeStudio.runRemove', 'Remove'),
+            dispose() {
+                closeRunScreen(screen);
+                const screens = instance.runScreens;
+                if (screens.includes(screen)) screens.splice(screens.indexOf(screen), 1);
+            }
+        });
+        return screen;
+    }
+
+    // The rows are those of the list of runs, whoever started them.
+    function syncRunRows() {
+        const runs = studioRuns();
+        runScreens().filter(screen => screen.run && !runs.some(run => run.id === screen.run.id)).forEach(screen => screen.row.remove());
+        runs.slice().reverse().forEach(run => {
+            const screen = runScreenOf(run.id) || newRunScreen(run, RUNS.cleanLabel(run.name));
+            screen.run = run;
+            drawRunRow(screen);
+        });
+    }
+
+    function drawRunRow(screen) {
+        const { run } = screen;
+        const view = viewOfRun(run);
+        const active = RUNS.isActive(run);
+        const took = RUNS.lasted(run, runsNow());
+        screen.row.update({
+            label: RUNS.cleanLabel(run.name), sign: view.icon, tone: view.tone,
+            trailing: active ? portsOfRun(run.id).slice(0, 1).map(port => ':' + port).join('') : Number.isNaN(took) ? '' : runText(RUNS.duration(took)),
+            title: [RUNS.cleanLabel(run.name), RUNS.cleanLabel(run.command || (run.argv || []).join(' '), 200), runText(view.word)].filter(Boolean).join('\n'),
+            closeLabel: active ? tr('codeStudio.runStopRemove', 'Stop and remove') : tr('codeStudio.runRemove', 'Remove')
+        });
+        drawRunNote(screen);
+    }
+
+    /* ---- The screen ---- */
+
+    // Shown for the first time, or after its place was needed by others: the output comes from the beginning.
+    function runScreenShown(screen) {
+        screen.usedAt = performance.now();
+        if (!screen.host) return;
+        if (!screen.term) buildRunScreen(screen);
+        if (screen.run) connectRunScreen(screen);
+        const full = runScreens().filter(other => other.term && other.run).sort((a, b) => b.usedAt - a.usedAt);
+        full.slice(RUN_SCREENS_MAX).forEach(closeRunScreen);
+        fitRunScreen(screen);
+        renderWindowMenus();
+    }
+
+    function runScreenHidden(screen) {
+        if (screen.stream && !runIsOurs(screen.run.id)) screen.stream.park();
+    }
+
+    function buildRunScreen(screen) {
+        if (!window.Terminal) return;
+        const pane = screen.pane = document.createElement('div');
+        pane.className = 'cs-terminal-pane cs-run-screen';
+        pane.innerHTML = '<div class="cs-terminal-host"></div><div class="cs-terminal-note" data-run-note role="status" hidden></div>';
+        screen.host.replaceChildren(pane);
+        const term = screen.term = new window.Terminal(terminalOptions());
+        if (window.FitAddon && window.FitAddon.FitAddon) {
+            screen.fitAddon = new window.FitAddon.FitAddon();
+            term.loadAddon(screen.fitAddon);
+        }
+        term.open(pane.firstElementChild);
+        term.write('\x1b[?47l'); // see createTerminalScreen() in terminal.js
+        wireTerminalInput(screen);
+        term.registerLinkProvider(terminalLinkProvider(screen));
+        const send = data => { if (screen.stream) screen.stream.send(data); };
+        term.onData(bind(send));
+        term.onBinary(bind(data => send(Uint8Array.from(data, char => char.charCodeAt(0)))));
+        term.onResize(({ cols, rows }) => { if (screen.stream) screen.stream.resize(cols, rows); });
+        measureTerminalFont(term);
+        takeRunIntoScreen(screen);
+    }
+
+    // What depends on the run: a program without a terminal reads nothing from the keyboard and ends its lines with LF only.
+    function takeRunIntoScreen(screen) {
+        const { run, term } = screen;
+        if (!run) return;
+        screen.base = codeStudioDesktopPath(run.cwd);
+        if (!term) return;
+        term.options.convertEol = run.pty === false;
+        term.options.disableStdin = run.pty === false;
+        drawRunNote(screen);
+    }
+
+    function connectRunScreen(screen, size) {
+        if (screen.stream) {
+            screen.stream.again();
+            return;
+        }
+        const { term, run } = screen;
+        if (!term) return;
+        screen.stream = openRunStream(run, {
+            ...size,
+            onBytes: bytes => writeRunBytes(screen, bytes),
+            onGap: count => term.write(`\r\n\x1b[0;2m${runGapText(screen, count)}\x1b[0m\r\n`),
+            onPhase: () => drawRunNote(screen),
+            onExit: () => {
+                term.options.cursorBlink = false;
+                term.write('\x1b[?25l');
+                drawRunNote(screen);
+            }
+        });
+        if (!size) screen.stream.resize(term.cols, term.rows);
+    }
+
+    function runGapText(screen, count) {
+        return screen.stream.model.offset === screen.stream.model.skipped ? tr('codeStudio.runGapStart', 'The beginning is missing. AuraGo keeps only the last 2 MB.')
+            : tr('codeStudio.runGap', '{{size}} are missing here. AuraGo keeps only the last 2 MB.', { size: formatBytes(count) });
+    }
+
+    // A program can write faster than any screen draws. Then the stream rests, and the page stays as quick as before.
+    function writeRunBytes(screen, bytes) {
+        const { term, stream } = screen;
+        screen.waits += bytes.length;
+        if (screen.waits > RUN_SCREEN_FULL && !screen.rests) {
+            screen.rests = true;
+            stream.park();
+        }
+        term.write(bytes, () => {
+            if (screen.term !== term) return;
+            screen.waits -= bytes.length;
+            if (!screen.rests || screen.waits > RUN_SCREEN_EMPTY) return;
+            screen.rests = false;
+            stream.again();
+        });
+    }
+
+    // The run and its output stay on the server; only what this window holds of them goes.
+    function closeRunScreen(screen) {
+        if (screen.stream) screen.stream.close();
+        if (screen.term) {
+            if (state && state.terminalFind && state.terminalFind.term === screen.term) closeTerminalFind();
+            screen.term.dispose();
+            screen.pane.remove();
+        }
+        Object.assign(screen, { stream: null, term: null, fitAddon: null, pane: null, waits: 0, rests: false });
+    }
+
+    function fitRunScreen(screen) {
+        const { fitAddon, term, pane } = screen;
+        if (!fitAddon || !pane || !pane.offsetWidth) return;
+        const size = fitAddon.proposeDimensions();
+        if (!size || !(size.cols >= TERMINAL_MIN_COLS) || !(size.rows >= TERMINAL_MIN_ROWS)) return;
+        if (size.cols !== term.cols || size.rows !== term.rows) term.resize(size.cols, size.rows);
+    }
+
+    // The row and the screen are there before the server has answered, and the program starts in its final size.
+    function prepareRunScreen(name) {
+        const instance = state;
+        const screen = newRunScreen(null, name);
+        showTerminalItem(screen.id);
+        const size = () => (screen.pane && screen.pane.offsetWidth ? { cols: screen.term.cols, rows: screen.term.rows } : { cols: RUN_COLS, rows: RUN_ROWS });
+        return {
+            size,
+            take(run) {
+                const started = size();
+                screen.run = run;
+                takeRunIntoScreen(screen);
+                if (screen.term) connectRunScreen(screen, started);
+            },
+            discard() { if (isLiveInstance(instance) && !screen.run) runWithInstance(instance, () => screen.row.remove()); }
+        };
+    }
+
+    function runOutput(id) {
+        const screen = runScreenOf(id);
+        if (!screen || !screen.term) return '';
+        const buffer = screen.term.buffer.normal;
+        const lines = [];
+        for (let y = 0; y < buffer.length; y += 1) {
+            const line = buffer.getLine(y);
+            const text = line.translateToString(!(buffer.getLine(y + 1) || {}).isWrapped);
+            if (line.isWrapped && lines.length) lines[lines.length - 1] += text;
+            else lines.push(text);
+        }
+        return lines.join('\n').trimEnd();
+    }
+
+    /* ---- What is said below it ---- */
+
+    // How it ended and what can be done, or why there is no output at the moment. Nothing while it runs.
+    function drawRunNote(screen) {
+        const host = screen.pane && screen.pane.querySelector('[data-run-note]');
+        const run = screen.run && findRun(screen.run.id);
+        if (!host || !run) return;
+        const view = viewOfRun(run);
+        const quiet = ['running', 'stopping'].includes(view.state) && view.tone !== 'warning';
+        const trouble = screen.stream && view.state !== 'unknown' ? runStreamText(screen.stream) : ''; // one reason is enough
+        const text = quiet ? trouble : [runText(view.word), runText(view.detail), trouble].filter(Boolean).map(part => part.replace(/[\p{L}\p{N})]$/u, '$&.')).join(' ');
+        const phase = screen.stream ? screen.stream.model.phase : '';
+        const actions = [
+            ...(phase === 'signed-out' ? [{ id: 'sign-in', label: tr('codeStudio.signIn', 'Sign in'), run: openSignInPage }] : []),
+            ...(['waiting', 'signed-out', 'refused'].includes(phase) && canWrite() && trouble ? [{ id: 'connect', label: tr('codeStudio.terminalConnect', 'Connect'), run: () => screen.stream && screen.stream.again() }] : []),
+            ...(quiet ? [] : runActions(run)).map(id => ({ id, label: runActionText(id), run: () => doRunAction(id, findRun(run.id) || run) }))
+        ];
+        const shown = JSON.stringify([text, view.tone, actions.map(action => action.label)]);
+        if (host.dataset.shown === shown) return;
+        const focused = host.contains(document.activeElement);
+        host.dataset.shown = shown;
+        host.hidden = !text;
+        const icon = document.createElement('span');
+        icon.className = 'cs-terminal-note-icon';
+        icon.dataset.csTone = quiet ? 'warning' : view.tone || 'muted';
+        icon.innerHTML = csIcon(quiet ? 'warning' : view.icon, 14);
+        const words = document.createElement('span');
+        words.className = 'cs-terminal-note-text';
+        words.textContent = text;
+        host.replaceChildren(icon, words, ...actions.map(action => {
+            const button = studioButton('cs-btn is-small', action.run);
+            button.dataset.runAction = action.id;
+            button.textContent = action.label;
+            return button;
+        }));
+        if (focused) (host.querySelector('button') || screen.term.textarea).focus();
+        fitRunScreen(screen);
+    }
+
+    /* ---- The row ---- */
+
+    function runRowMenu(screen) {
+        const run = screen.run && findRun(screen.run.id);
+        if (!run) return [];
+        const command = run.command || (run.argv || []).join(' ');
+        return [
+            ...runActions(run).map(id => ({ label: runActionText(id), icon: id.startsWith('stop') ? 'stop' : 'restart', run: () => doRunAction(id, findRun(run.id) || run) })),
+            { label: tr('codeStudio.runCopyCommand', 'Copy command'), icon: 'copy', run: () => { writeClipboardText(command).then(bind(copied => flashClipboard(copied))); } },
+            { type: 'separator' },
+            { label: RUNS.isActive(run) ? tr('codeStudio.runStopRemove', 'Stop and remove') : tr('codeStudio.runRemove', 'Remove'), icon: 'close', shortcut: shortcutText('Delete'), run: () => closeRunRow(screen) }
+        ];
+    }
+
+    async function closeRunRow(screen) {
+        const instance = state;
+        const ask = requestsOf(instance);
+        const run = screen.run && findRun(screen.run.id);
+        if (!run) return;
+        try {
+            if (RUNS.isActive(run)) {
+                const answer = await askChoice({
+                    title: tr('codeStudio.runCloseTitle', 'Stop {{name}}?', { name: RUNS.cleanLabel(run.name) }), message: tr('codeStudio.runCloseText', 'The program is still running.'),
+                    choices: [{ id: 'stop', kind: 'danger', label: tr('codeStudio.runStopRemove', 'Stop and remove') }]
+                });
+                if (answer !== 'stop') return;
+                await ask(() => stopRun(run.id));
+                const ended = await ask(() => runEnded(run.id));
+                if (ended && RUNS.isActive(ended)) return; // It could not be stopped, and its row says so.
+            }
+            await ask(() => forgetRun(run.id));
+        } catch (err) {
+            if (err.code !== 'workspace_changed') runWithInstance(instance, () => showNotice({ text: tr('codeStudio.runNotRemoved', '{{name}} was not removed', { name: RUNS.cleanLabel(run.name) }), detail: codeText('run', err), tone: 'danger' }));
+        }
+    }
+
+    /* ---- Coming and going ---- */
+
+    // The window turns to another workspace. The programs of this one go on.
+    function leaveRuns() {
+        runScreens().slice().forEach(screen => screen.row.remove());
+    }
+
+    // After a reload the program that was started last is in front again, with what it has written.
+    function returnToRun() {
+        if (state.runReturned === state.workspaceVisit) return;
+        state.runReturned = state.workspaceVisit;
+        const run = activeRuns()[0];
+        const screen = run && runScreenOf(run.id);
+        if (screen && !activeTerminalItem() && !state.runStarting) chooseTerminalItem(screen.id);
+    }
+
+    on('ports', syncRunRows);
+    on('runs', () => {
+        const known = runBook().read;
+        syncRunRows();
+        if (known) returnToRun();
+    });
+
+;
+/* ui/js/desktop/apps/code-studio/run-dialog.js */
+    // The dialog for an own entry of .code-studio/run.json, and the question before one is started for the first time.
+    //   openRunEntryDialog(entry, { field })   an entry of runEntries() to change (a found one becomes an own copy), or null for
+    //                                          a new one; field: 'command', 'dir' or 'env' gets the keyboard
+    //   openRunConfig()                        the file itself in the editor
+    // run-config.js reads and changes the text of the file, projects.js knows its content: runConfigOf(dir).
+
+    function openRunEntryDialog() { sayNotAvailable(); }
+
+    function openRunConfig() {
+        const project = activeProject();
+        const config = project && runConfigOf(project.dir);
+        if (config && config.path) openFile(desktopToCodeStudioPath(config.path));
+        else flashStatus(tr('codeStudio.runNoConfig', 'This project has no entries of its own yet.'), 4000);
+    }
+
+    registerStudioCommands('run', [
+        ['run-new-entry', () => tr('codeStudio.runNewEntry', 'New launch entry…'), { icon: 'plus', writes: true, why: notAvailable, when: () => false, run: () => openRunEntryDialog(null) }],
+        ['run-edit-config', () => tr('codeStudio.runEditConfig', 'Edit run.json'), {
+            icon: 'run-edit', why: () => tr('codeStudio.runNoConfig', 'This project has no entries of its own yet.'),
+            when: () => { const project = activeProject(); return !!(project && runConfigOf(project.dir) && runConfigOf(project.dir).path); }, run: () => openRunConfig()
+        }]
+    ]);
+
+;
+/* ui/js/desktop/apps/code-studio/run-notice.js */
+    // The notification of the desktop when a run that took a while is over and nobody is looking at Code Studio. Only the
+    // window that started it sends one: runIsOurs(run.id). It listens to 'run-exit' and offers nothing to the other parts.
+
+;
+/* ui/js/desktop/apps/code-studio/test-events.js */
+/* The events of a test run, whatever the tool: the parsers make them, test-model.js reads them.
+     createTestParser(format, context) -> { push(text), end(run) }, both give { events, text }: text is the output without
+     the lines that were events. format: 'lines' (the helpers of test-helpers.js) or one of registerTestFormat().
+     An event is one of
+       { type: 'start', id, name, path: [], file, line }
+       { type: 'end', id, name, path, file, line, state: 'passed' | 'failed' | 'skipped', ms, cached, failure }
+       { type: 'output', id, text }
+       { type: 'notice', code: 'build_failed' | 'collection_error' | 'no_tests' | 'incomplete', text, file, line }
+     failure: { message, file, line, expected, actual, labels, from: 'runner' | 'text', stack }; file is as the tool names it,
+     and context.dir is the folder it ran in. ms is null when the tool does not say. */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioTestEvents = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const formats = new Map();
+
+    function registerTestFormat(format, create) { formats.set(format, create); }
+
+    // An unknown format has no events: everything is output.
+    function createTestParser(format, context) {
+        const create = formats.get(format);
+        return create ? create(context || {}) : { push: text => ({ events: [], text }), end: () => ({ events: [], text: '' }) };
+    }
+
+    return { createTestParser, registerTestFormat };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/test-parse-go.js */
+/* Reads go test -json: the format 'go-json' of test-events.js, where the events are described. */
+(function (events) {
+    'use strict';
+
+    if (!events) return;
+})(typeof window !== 'undefined' ? window.CodeStudioTestEvents : require('./test-events.js'));
+
+;
+/* ui/js/desktop/apps/code-studio/test-parse-jest.js */
+/* Reads the report of vitest and jest behind its marker: the format 'jest-json' of test-events.js, where the events are described. */
+(function (events) {
+    'use strict';
+
+    if (!events) return;
+})(typeof window !== 'undefined' ? window.CodeStudioTestEvents : require('./test-events.js'));
+
+;
+/* ui/js/desktop/apps/code-studio/test-parse-rust.js */
+/* Reads the text of cargo test: the format 'rust-text' of test-events.js, where the events are described. */
+(function (events) {
+    'use strict';
+
+    if (!events) return;
+})(typeof window !== 'undefined' ? window.CodeStudioTestEvents : require('./test-events.js'));
+
+;
+/* ui/js/desktop/apps/code-studio/test-helpers.js */
+/* The small programs that a test run gets in the environment variable CS_TEST_HELPER (at most 32 KiB): they use the official
+   extension point of a test tool and print its results as lines for test-events.js. TEST_HELPERS[name] is the source. */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioTestHelpers = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const TEST_HELPERS = Object.freeze({});
+
+    return { TEST_HELPERS };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/test-runners.js */
+/* Which tool runs the tests of a project, what it can do and with which command.
+     testRunnersOf(project, { files, tools }) -> [{ id, label, format, can }], [] when the project has no tests. project is one
+       of project-model.js, files the paths below its folder, tools the answer of GET /tools or null
+       can: { live, times, lines, compare, file, one }, true for what the tool reports or can be asked for
+     testCommand(runner, project, scope) -> { command, env, context } for startRun(), or null when the tool cannot run just that.
+       scope: { files, tests, failed }, as in runTests() of tests-run.js; context is for createTestParser()
+   Every name and path in a command goes through shellQuote of run-model.js. */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioTestRunners = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    function testRunnersOf() { return []; }
+
+    function testCommand() { return null; }
+
+    return { testRunnersOf, testCommand };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/test-scan.js */
+/* The tests of a project from its source lines, without running anything.
+     testSearch(runner, project) -> { query, regex, include, limit } for GET /search, or null
+     testsInLines(runner, matches) -> [{ id, name, path: [], file, line }], the ids are those of the events of the runner.
+       matches: [{ file, line, text }], text with its indentation */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioTestScan = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    function testSearch() { return null; }
+
+    function testsInLines() { return []; }
+
+    return { testSearch, testsInLines };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/test-model.js */
+/* What is known about the tests of a workspace: found in the source, waiting, running, passed, failed, skipped, no result.
+     createTestModel() -> { discover(project, tests), begin(runId, scope), apply(event), finish(run), rows({ filter, open }),
+       counts(), byFile(path), failed() }
+   A run changes only the tests of its scope, and what was still running when it ended has no result. */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioTestModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    return {};
+});
+
+;
+/* ui/js/desktop/apps/code-studio/tests-run.js */
+    // Finding, starting and following tests. For the other parts:
+    //   runTests(scope, { reveal, reason })   resolves with the run, or with null when none was started. scope: { project, files,
+    //                                         tests, failed }, null for all tests of the active project; project is one of
+    //                                         studioProjects(). reason: 'save' opens nothing and says nothing
+    //   testAtCursor()                        the scope of the test the caret is in, or null
+    //   testCommandReason(id)                 why one of the commands below is grey, '' while it can run
+    //   event 'tests'                         results or the known tests have changed. { summary }, see testSummary()
+
+    async function runTests() {
+        sayNotAvailable();
+        return null;
+    }
+
+    function testAtCursor() { return null; }
+
+    function testCommandReason() { return notAvailable(); }
+
+    function toggleTestsOnSave() { sayNotAvailable(); }
+
+    registerStudioCommands('run', [
+        ['tests-cursor', () => tr('codeStudio.testsCursor', 'Run test at cursor'), {
+            writes: true, why: () => testCommandReason('tests-cursor'), when: () => !testCommandReason('tests-cursor'), icon: 'test', shortcut: 'F4', run: () => runTests(testAtCursor())
+        }],
+        ['tests-file', () => tr('codeStudio.testsFile', 'Run tests of this file'), {
+            writes: true, why: () => testCommandReason('tests-file'), when: () => !testCommandReason('tests-file'), icon: 'run-file', run: () => runTests({ files: [codeStudioDesktopPath(activeTab().path)] })
+        }],
+        ['tests-all', () => tr('codeStudio.testsAll', 'Run all tests'), {
+            writes: true, why: () => testCommandReason('tests-all'), when: () => !testCommandReason('tests-all'), icon: 'run-all', run: () => runTests(null)
+        }],
+        ['tests-failed', () => tr('codeStudio.testsFailed', 'Run failed tests again'), {
+            writes: true, why: () => testCommandReason('tests-failed'), when: () => !testCommandReason('tests-failed'), icon: 'run-failed', shortcut: 'Shift+F4', run: () => runTests({ failed: true })
+        }],
+        ['tests-on-save', () => tr('codeStudio.testsOnSave', 'Run tests on save'), {
+            writes: true, why: () => testCommandReason('tests-on-save'), when: () => !testCommandReason('tests-on-save'), icon: 'save', checked: () => false, run: () => toggleTestsOnSave()
+        }]
+    ]);
+
+;
+/* ui/js/desktop/apps/code-studio/tests-view.js */
+    // The view "tests" in the left dock and what the rest of the window says about them.
+    //   testSummary()    { passed, failed, skipped, running, total, at } of the last results of the workspace, or null
+    //   testStartRow()   the row "All tests" of the start page, as drawStartList() takes it, or null without tests
+
+    function testSummary() { return null; }
+
+    function testStartRow() { return null; }
+
+    // null while there is nothing to say.
+    function testStatus() { return null; }
+
+    registerStudioCommands('view', [
+        ['tests-show', () => tr('codeStudio.testsShow', 'Tests'), {
+            icon: 'test', why: notAvailable, when: () => viewTable.has('tests'), checked: () => viewIsVisible('tests'), run: () => showView('tests', { focus: true })
+        }]
+    ]);
+    registerStatusItem({ id: 'tests', side: 'left', order: 35, render: () => testStatus() });
+    on('tests', () => {
+        renderStatus();
+        refreshStartPage('run');
+    });
+
+;
+/* ui/js/desktop/apps/code-studio/tests-results.js */
+    // The view "test-results" in the bottom dock: the failed tests, and what the chosen one says.
+    //   showTestResult(id)   opens it with this test, or as it was without an id
+
+    function showTestResult() { sayNotAvailable(); }
+
+    registerStudioCommands('view', [
+        ['tests-results', () => tr('codeStudio.testsResults', 'Test results'), {
+            icon: 'output', why: notAvailable, when: () => viewTable.has('test-results'), checked: () => viewIsVisible('test-results'), run: () => showView('test-results', { focus: true })
+        }]
+    ]);
+
+;
+/* ui/js/desktop/apps/code-studio/tests-editor.js */
+    // The tests in the text: the line above a test that starts it, and the mark at the line that failed, setEditorMarks(tab,
+    // 'test', marks). It listens to 'tests' and 'editor-mount' and offers nothing to the other parts.
+
+;
+/* ui/js/desktop/apps/code-studio/port-model.js */
+/* The ports of the programs in a workspace, without asking for them or drawing them.
+     localAddress(url) -> { port, path } of an address that means the workspace itself, or null */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioPorts = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    function localAddress(text) {
+        let url;
+        try { url = new URL(text); } catch (_) { return null; }
+        if (!/^https?:$/.test(url.protocol) || !/^(?:localhost|(?:[^.]+\.)*localhost|127(?:\.\d+){3}|0\.0\.0\.0|\[::1?\])$/.test(url.hostname)) return null;
+        return { port: Number(url.port) || (url.protocol === 'https:' ? 443 : 80), path: url.pathname + url.search + url.hash };
+    }
+
+    return { localAddress };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/ports.js */
+    // The ports the programs of the workspace listen on. For the other parts:
+    //   openPort(port, { path, target })   target: 'preview' (the dock) or 'tab' (of the browser, only inside a click). It says
+    //                                      what went wrong and resolves with true or false
+    //   studioPorts()                      { port, addresses, pid, process, run_id } of GET /ports, as far as known
+    //   portsOfRun(runId)                  the numbers of the ports of a run, [] while none is known
+    //   event 'ports'                      a port came or went. { ports }
+
+    async function openPort() {
+        sayNotAvailable();
+        return false;
+    }
+
+    function studioPorts() { return []; }
+
+    function portsOfRun(runId) { return studioPorts().filter(entry => entry.run_id === runId).map(entry => entry.port); }
+
+;
+/* ui/js/desktop/apps/code-studio/ports-view.js */
+    // The view "ports" in the bottom dock.
+    //   pickPort()   chooses one of the ports, or takes a number, and opens it
+
+    function pickPort() { sayNotAvailable(); }
+
+    registerStudioCommands('run', [
+        ['port-open', () => tr('codeStudio.portOpen', 'Open port…'), { icon: 'external', writes: true, why: notAvailable, when: () => false, run: () => pickPort() }]
+    ]);
+    registerStudioCommands('view', [
+        ['ports-show', () => tr('codeStudio.portsShow', 'Ports'), {
+            icon: 'ports', why: notAvailable, when: () => viewTable.has('ports'), checked: () => viewIsVisible('ports'), run: () => showView('ports', { focus: true })
+        }]
+    ]);
+
+;
+/* ui/js/desktop/apps/code-studio/port-preview.js */
+    // The page of a port in the preview dock: a source of preview-sources.js with a frame of its own. openPort() shows it.
+
+;
+/* ui/js/desktop/apps/code-studio/project-dialog-model.js */
+/* The rules of the dialog for a new project: templates, names, folders, and which field an error of the server belongs to. */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioProjectDialog = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    return {};
+});
+
+;
+/* ui/js/desktop/apps/code-studio/template-samples.js */
+/* What the programs of the templates really print, recorded: TEMPLATE_SAMPLES[id]. The dialog for a new project shows it. */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioTemplateSamples = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    return { TEMPLATE_SAMPLES: Object.freeze({}) };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/clone-model.js */
+/* Cloning without the network and the page: what is wrong with an address, the other way to write it, the progress of Git from
+   its output, and the next step for a code of the server. */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioClone = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    return {};
+});
+
+;
+/* ui/js/desktop/apps/code-studio/project-dialog.js */
+    // The dialog "New project" with the templates and the clone form.
+    //   openProjectDialog({ template, clone })   template: 'go-service', 'web-app', 'python', 'desktop-app' or 'wasbas' is chosen
+    //                                            already; clone: true begins with the form for a repository
+
+    function openProjectDialog() { sayNotAvailable(); }
+
+    registerStudioCommands('file', [
+        ['project-new', () => tr('codeStudio.projectNew', 'New project…'), { icon: 'package', writes: true, why: notAvailable, when: () => false, run: () => openProjectDialog({}) }],
+        ['project-clone', () => tr('codeStudio.projectClone', 'Clone repository…'), { icon: 'clone', writes: true, why: notAvailable, when: () => false, run: () => openProjectDialog({ clone: true }) }]
+    ]);
+
+;
+/* ui/js/desktop/apps/code-studio/clone-form.js */
+    // The form for cloning a repository inside the dialog of project-dialog.js, and the clone while it runs.
+
+;
+/* ui/js/desktop/apps/code-studio/project-next.js */
+    // The card that says what to do with a project that has just been made or cloned.
+    //   showProjectNext({ dir, name, run, missing })   dir of the project from the workspace on; run and missing (missing_tools)
+    //                                                  as in the answer of POST /projects
+
+    function showProjectNext() {}
+
+;
+/* ui/js/desktop/apps/code-studio/publish-model.js */
+/* What to ask before a desktop app of the workspace is published: publishPlan(review) -> { ask, isFirst, rows, agreed }. review
+   is the answer of GET /projects/publish, agreed the list of permissions to send. */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioPublish = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    return {};
+});
+
+;
+/* ui/js/desktop/apps/code-studio/publish.js */
+    // Publishing a desktop app of the local workspace.
+    //   publishApp(projectDir, { open })   saves, asks about the permissions, publishes Apps/<id> and with open: true shows it. It
+    //                                      says what went wrong and resolves with true or false
+
+    async function publishApp() {
+        sayNotAvailable();
+        return false;
+    }
+
+    registerStudioCommands('run', [
+        ['app-publish', () => tr('codeStudio.runPublishApp', 'Publish and open'), {
+            icon: 'upload', writes: true, when: () => { const project = activeProject(); return !!project && project.kinds.includes('app') && !workspaceIsRemote(); }, run: () => publishApp(activeProject().dir, { open: true })
+        }]
+    ]);
+
+;
+/* ui/js/desktop/apps/code-studio/tools-view.js */
+    // The tab "Tools": which programs the workspace has and what the active project needs, an editor of the kind "tools".
+    //   showTools()   opens it
+
+    function showTools() { sayNotAvailable(); }
+
+    registerStudioCommands('view', [
+        ['tools-show', () => tr('codeStudio.toolsShow', 'Tools of the workspace'), { icon: 'build', why: notAvailable, when: () => editorKindTable.has('tools'), run: () => showTools() }]
+    ]);
+
+;
+/* ui/js/desktop/apps/code-studio/missing-bar.js */
+    // The bar that says which tool or packages are missing and sets them up after a click.
+    //   showMissing(host, { tool, packages, project, then })   tool: a name of GET /tools; packages: 'node' or 'python', see
+    //       missingPackages() in tools-model.js; then() goes on with what the user wanted once it is there. host is emptied
+    //       first. Returns the function that takes the bar away
+
+    function showMissing(host) {
+        host.textContent = notAvailable();
+        return () => { host.textContent = ''; };
     }
 
 ;
@@ -51590,7 +54567,7 @@
         const { element } = state.startPage;
         if (!part || part === 'head') drawStartHead(element);
         if (!part || part === 'aura') drawStartField();
-        if (state.project || state.startPage.waited || workspaceIsLost()) element.querySelector('.cs-start-side').classList.remove('is-waiting');
+        if (projectsAreRead() || state.startPage.waited || workspaceIsLost()) element.querySelector('.cs-start-side').classList.remove('is-waiting');
         element.querySelectorAll('[data-start-section]').forEach(section => { if (!part || part === section.dataset.startSection) drawStartSection(section); });
     }
 
@@ -51602,7 +54579,7 @@
     /* ---- The headline and the sentence ---- */
 
     function drawStartHead(element) {
-        const known = state.project ? state.project.name : state.projectNames[state.workspaceId];
+        const known = knownProjectName();
         const name = known || (workspaceIsRemote() ? projectName() : '');
         const welcome = state.firstVisit && !state.recentFiles.length;
         setText(element.querySelector('.cs-start-title'), welcome ? tr('codeStudio.welcome', 'Welcome to Code Studio')
@@ -51874,16 +54851,18 @@
     registerStartSection({
         id: 'run', order: 10, column: 'side',
         render: host => {
-            const entries = window.CodeStudioRunEntries.startersFirst(runEntries().filter(entry => entry !== CURRENT_FILE_ENTRY));
+            const entries = RUN_ENTRY_MODEL.startersFirst(projectRunEntries());
+            const tests = testStartRow();
             const items = entries.slice(0, entries.length > START_RUN + 1 ? START_RUN : START_RUN + 1).map(entry => ({
-                key: entry.id, icon: 'run', tone: 'success', name: runEntryLabel(entry), detail: entry.command, code: true, title: entry.command,
-                reason: !runEntryAvailable(entry) ? tr('codeStudio.readOnlyReason', 'The desktop is read-only.') : workspaceIsLost() ? startOfflineText() : '',
+                key: RUN_ENTRY_MODEL.entryKey(entry), icon: 'run', tone: 'success', name: runEntryLabel(entry), detail: RUNS.cleanLabel(entry.command, 200), code: true, title: RUNS.cleanLabel(entry.command, 200),
+                reason: runEntryReason(entry) || (workspaceIsLost() ? startOfflineText() : ''),
                 run: () => {
                     selectRunEntry(entry);
                     runCommand('run-entry');
                 }
             }));
             if (entries.length > items.length) items.push({ key: 'more', plain: true, icon: 'more', name: moreText(entries.length - items.length), run: () => openMenu(host.querySelector('[data-key="more"]'), runEntryMenu, { label: tr('codeStudio.runWhat', 'Run') }) });
+            if (tests) items.push(tests);
             return drawStartList(host, tr('codeStudio.startRun', 'Run'), items);
         }
     });
@@ -52296,10 +55275,7 @@
                 </button>
             </div>
             <div class="cs-deck-side" data-side="right">
-                <div class="cs-run" role="group" aria-label="${esc(tr('desktop.menu_run', 'Run'))}">
-                    <button type="button" class="cs-run-entry" data-run-entry aria-haspopup="menu"><span class="cs-run-badge"></span><span class="cs-run-label"></span>${csIcon('chevron-down', 12)}</button>
-                    <button type="button" class="cs-run-start" data-action="run">${csIcon('run', 14)}</button>
-                </div>
+                ${deckRunMarkup()}
                 <div class="cs-deck-docks" role="group" aria-label="${esc(tr('codeStudio.docks', 'Panels'))}">${DECK_DOCKS.map(([id, dock]) => command('cs-iconbtn', id, 'panel-' + dock, 17)).join('')}</div>
             </div>
             <div data-window-menu-host hidden></div>`;
@@ -52341,8 +55317,7 @@
         };
         click('[data-ws-switcher]', button => openWorkspaceMenu(button));
         click('[data-action="command-palette"]', () => runCommand('go-to-file'));
-        click('[data-action="run"]', () => runCommand('run-entry'));
-        click('[data-run-entry]', button => openMenu(button, runEntryMenu, { label: tr('codeStudio.runWhat', 'Run'), minWidth: 240 }));
+        wireDeckRun(element.querySelector('.cs-run'));
         click('[data-deck-layouts]', button => openMenu(button, () => deckLayoutMenu(state.deck.level >= 2), { label: tr('codeStudio.layout', 'Layout') }));
         click('[data-deck-menu]', button => openMenu(button, deckMenu, { label: tr('codeStudio.menu', 'Menu') }));
         element.addEventListener('contextmenu', bind(event => { if (event.target.closest('button')) event.preventDefault(); }));
@@ -52440,29 +55415,9 @@
         setAttribute(project, 'title', `${where}\n${commandLabel('workspace-switch')}`);
         setAttribute(project, 'aria-label', `${tr('codeStudio.workspaceMenu', 'Workspaces')}: ${where}`);
         setAttribute(find('[data-action="command-palette"]'), 'title', commandTitle('go-to-file'));
-        project.disabled = find('[data-run-entry]').disabled = find('[data-action="command-palette"]').disabled = !ready;
-        renderDeckRun(element, ready);
+        project.disabled = find('[data-action="command-palette"]').disabled = !ready;
+        renderDeckRun(find('.cs-run'), ready);
         fitDeck();
-    }
-
-    function renderDeckRun(element, ready) {
-        const entry = selectedRunEntry();
-        const label = runEntryLabel(entry);
-        const button = element.querySelector('[data-run-entry]');
-        const badge = button.querySelector('.cs-run-badge');
-        const sign = entry === CURRENT_FILE_ENTRY ? '' : RUN_ENTRY_FILES[entry.kind];
-        if (badge.dataset.sign !== sign + '|') {
-            badge.dataset.sign = sign + '|';
-            badge.innerHTML = sign ? fileBadge(sign) : csIcon('run-file', 14);
-        }
-        setText(button.querySelector('.cs-run-label'), label);
-        const choose = tr('codeStudio.runChoose', 'Choose what to run: {{name}}', { name: label });
-        setAttribute(button, 'title', choose);
-        setAttribute(button, 'aria-label', choose);
-        const start = element.querySelector('[data-action="run"]');
-        start.disabled = !ready || !commandAvailable('run-entry');
-        setAttribute(start, 'title', titleWithReason(commandTitle('run-entry'), entry === CURRENT_FILE_ENTRY ? 'run' : 'run-entry'));
-        setAttribute(start, 'aria-label', commandLabel('run-entry'));
     }
 
     /* ---- Fitting ---- */
@@ -52476,7 +55431,7 @@
         const { element } = deck;
         const width = element.clientWidth;
         if (!width) return;
-        const texts = [width, projectName(), element.querySelector('.cs-run-label').textContent, document.body.dataset.theme, document.body.dataset.globalMenus, layoutAvailable('debug')].join('|');
+        const texts = [width, projectName(), deckRunText(element.querySelector('.cs-run')), document.body.dataset.theme, document.body.dataset.globalMenus, layoutAvailable('debug')].join('|');
         if (deck.measured === texts) return;
         deck.measured = texts;
         const sides = Array.from(element.querySelectorAll('.cs-deck-side'));
@@ -52555,7 +55510,7 @@
         ['send-email', () => tr('desktop.email_export', 'Email …'), {
             icon: 'mail', writes: true, needsFile: true, when: () => !activeTab().binary && !!state.emailExport, run: () => { state.emailExport.refresh(); state.emailExport.activate(); }
         }],
-        ['refresh', () => tr('codeStudio.refresh', 'Refresh'), { icon: 'refresh', run: () => { projectIndex().changed = true; return refreshFiles(state.currentPath); } }],
+        ['refresh', () => tr('codeStudio.refresh', 'Refresh'), { icon: 'refresh', run: () => { projectIndex().changed = true; refreshProjects(); return refreshFiles(state.currentPath); } }],
         ['collapse-all', () => tr('codeStudio.collapseAll', 'Collapse all'), { icon: 'collapse-all', why: () => tr('codeStudio.noFolderExpanded', 'No folder is expanded'), when: () => state.expandedDirs.size > 0, run: () => collapseAllDirectories() }],
         ['reveal-file', () => tr('codeStudio.revealFile', 'Show the open file in the tree'), {
             icon: 'reveal', needsFile: true, run: () => revealFileInTree(activeTab().path)
@@ -52683,11 +55638,12 @@
 
     registerStudioCommands('run', [
         ['run-entry', () => tr('codeStudio.runNamed', 'Run: {{name}}', { name: runEntryLabel(selectedRunEntry()) }), {
-            icon: 'run', shortcut: 'F5', when: () => runEntryAvailable(selectedRunEntry()), run: () => runSelectedEntry()
+            icon: 'run', shortcut: 'F5', why: () => runEntryReason(selectedRunEntry()), when: () => !runEntryReason(selectedRunEntry()), run: () => runEntry(selectedRunEntry())
         }],
         ['run-current', () => tr('codeStudio.runCurrent', 'Run current file'), { icon: 'run-file', run: () => runCurrentFile() }],
-        ['stop-run', () => tr('codeStudio.stopRun', 'Stop (Ctrl+C in the terminal)'), {
-            icon: 'stop', writes: true, why: () => tr('codeStudio.nothingRuns', 'Nothing is running'), when: () => !!state.runSession, run: () => stopTerminalRun() }],
+        ['stop-run', () => stopLabel(), {
+            icon: 'stop', shortcut: 'Shift+F5', why: () => tr('codeStudio.nothingRuns', 'Nothing is running'), when: () => somethingCanStop(), run: () => stopWhatRuns()
+        }],
         ['run-checks', () => tr('codeStudio.runDiagnostics', 'Run Checks'), { icon: 'check', writes: true, run: () => runDiagnostics() }],
         ['new-terminal', () => tr('codeStudio.newTerminal', 'New Terminal'), { icon: 'terminal-new', run: () => addTerminalSession() }]
     ]);
@@ -52742,19 +55698,20 @@
     // not here works on something a menu bar cannot point at (refresh, collapse-all, knowledge); its button is in its view.
     // [label, ids] is a menu inside the menu.
     const STUDIO_MENUS = [
-        ['file', () => tr('desktop.menu_file', 'File'), ['new-file', 'new-folder', 'open-file-dialog', 'upload', '-', 'workspace-switch', 'workspace-connect', '?workspace-reconnect', '?workspace-disconnect',
+        ['file', () => tr('desktop.menu_file', 'File'), ['new-file', 'new-folder', 'open-file-dialog', 'upload', '-', 'project-new', 'project-clone', '-', 'workspace-switch', 'workspace-connect', '?workspace-reconnect', '?workspace-disconnect',
             '-', 'save', 'save-all', '?reload-from-disk', '?overwrite-on-disk', '?send-email', '-',
             [() => tr('codeStudio.settingsHistory', 'Local history'), ['timeline', '?history-restore', '-', 'history-delete', 'history-delete-all']], '-', '?keep-tab', '?pin-tab', '?move-tab-left', '?move-tab-right', 'close-tab', 'close-others', 'close-saved', 'close-all', 'reopen-tab', '-', 'open-settings', 'color-theme', 'shortcuts']],
         ['edit', () => tr('desktop.menu_edit', 'Edit'), ['undo', 'redo', '?undo-removal', '-', 'find', '?find-next', '?find-previous', '?find-select-all', 'replace', '-', 'search', 'search-replace', '-', 'toggle-comment', 'format-document', '-', 'expand-selection', 'shrink-selection', 'select-next-occurrence', '-',
             'move-line-up', 'move-line-down', 'copy-line-up', 'copy-line-down', 'delete-line', '-', 'fold', 'unfold', '-', 'lsp-rename', 'lsp-quick-fix', '?ai-edit', 'insert-snippet', '?change-color']],
         ['view', () => tr('desktop.menu_view', 'View'), ['command-palette', 'home', '-', 'layout-code', '?layout-debug', 'layout-review', '-', 'sidebar', 'bottom-dock', 'right-dock', '-', 'outline', 'git-panel', 'tasks-panel',
-            'agent-panel', 'html-preview', '?preview-browser-tab', '?view-source', '?view-picture', '?view-bytes', '-', 'panel-terminal', 'panel-problems', 'panel-output', '-', 'split-right', 'split-down', 'toggle-split', 'zen', '-',
+            'tests-show', 'agent-panel', 'html-preview', '?preview-browser-tab', '?view-source', '?view-picture', '?view-bytes', '-', 'panel-terminal', 'panel-problems', 'panel-output', 'tests-results', 'ports-show', 'tools-show', '-', 'split-right', 'split-down', 'toggle-split', 'zen', '-',
             [() => tr('codeStudio.menuInEditor', 'In the editor'), ['toggle-minimap', 'toggle-sticky-scroll', 'toggle-indent-guides', 'toggle-bracket-colors', 'toggle-color-swatches', '-', 'change-marks', 'blame-line', '?git-toggle-blame', '-',
                 'toggle-code-hints', 'toggle-reference-counts', 'toggle-snippets']],
             [() => tr('codeStudio.menuComparison', 'Comparison'), ['diff-file', 'compare-saved', 'compare-with', '-', 'diff-mode', 'diff-fold', 'diff-blank']], '-', 'zoom-in', 'zoom-out', 'zoom-reset']],
         ['go', () => tr('codeStudio.menuGo', 'Go to'), ['navigate-back', 'navigate-forward', 'switch-tab', '-', 'go-to-file', 'go-to-symbol', 'go-to-project-symbol', 'go-to-line', '-', 'lsp-definition', 'lsp-implementation', 'lsp-type-definition', 'lsp-references', 'lsp-call-hierarchy', '-', '?git-file-history', '-', 'filter-files', '?reveal-file', '-',
             'next-problem', 'previous-problem', 'next-change', 'previous-change', '?next-changed-file', '?previous-changed-file', '?next-conflict', '?previous-conflict', '?search-next', '?search-previous', '?task-next', '?task-previous']],
-        ['run', () => tr('desktop.menu_run', 'Run'), ['run-entry', 'run-current', 'stop-run', '-', 'run-checks', '-', 'new-terminal', 'terminal-split', 'terminal-find', 'terminal-clear']]
+        ['run', () => tr('desktop.menu_run', 'Run'), ['run-entry', 'run-pick', 'run-current', 'run-restart', 'stop-run', '?run-stop-all', '-', 'tests-cursor', 'tests-file', 'tests-all', 'tests-failed', 'tests-on-save', '-',
+            'run-checks', '?app-publish', 'port-open', '-', 'run-new-entry', 'run-edit-config', '-', 'new-terminal', 'terminal-split', 'terminal-find', 'terminal-clear']]
     ];
 
     function commandLabel(id) {
@@ -54905,7 +57862,7 @@ END
     function terminalNote() {
         const key = shortcut => shortcutText(shortcut);
         return tr('codeStudio.shortcutsTerminal', 'In the terminal the keys belong to the shell. These still work there: {{keys}} and everything with {{shift}} or {{alt}}.', {
-            keys: ['Control+`', 'Ctrl+J', 'Ctrl+P', 'F5', 'Ctrl+=', 'Ctrl+-'].map(key).join(', '), shift: key('Ctrl+Shift+A').replace(/\s?A$/, ''), alt: key('Ctrl+Alt+A').replace(/\s?A$/, '')
+            keys: ['Control+`', 'Ctrl+J', 'Ctrl+P', 'F5', 'Shift+F5', 'Ctrl+=', 'Ctrl+-'].map(key).join(', '), shift: key('Ctrl+Shift+A').replace(/\s?A$/, ''), alt: key('Ctrl+Alt+A').replace(/\s?A$/, '')
         });
     }
 

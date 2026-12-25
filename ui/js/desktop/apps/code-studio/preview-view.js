@@ -19,6 +19,8 @@
         const preview = previewState();
         host.dataset.htmlPreview = '';
         buildPreviewPane(host);
+        host.querySelector('.cs-hp-bar').prepend(createPreviewSourceButton());
+        renderPreviewSource();
         updatePreviewChrome();
         if (preview.path) navigatePreview();
         else setPreviewStatus('empty');
@@ -28,11 +30,15 @@
                 updatePreviewChrome();
                 if (!preview.opening) previewFollowActiveTab();
             },
-            focus: () => host.querySelector('[data-hp-address]').focus(),
-            actions: () => [{
-                id: 'external', icon: 'external', title: tr('codeStudio.previewOpenExternal', 'Open in new browser tab'),
-                disabled: !previewState().path, run: () => openPreviewInBrowserTab()
-            }],
+            focus: () => (previewSourceId() === 'page' ? host.querySelector('[data-hp-address]').focus() : callPreviewSource(previewSourceId(), 'focus')),
+            actions: () => {
+                const source = previewSourceId();
+                const page = source === 'page';
+                return [{
+                    id: 'external', icon: 'external', title: tr('codeStudio.previewOpenExternal', 'Open in new browser tab'),
+                    disabled: page ? !previewState().path : !callPreviewSource(source, 'canOpenOutside', true), run: () => (page ? openPreviewInBrowserTab() : callPreviewSource(source, 'openOutside'))
+                }];
+            },
             dispose() {
                 preview.navigation += 1;
                 preview.pane = null;

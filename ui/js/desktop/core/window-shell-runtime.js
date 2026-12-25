@@ -1726,6 +1726,11 @@
         const existing = (context && context.forceNew) ? null : findExistingAppWindow(appId, context || {});
         if (existing) {
             focusWindow(existing.id);
+            // reload: true shows an installed app anew, for the program that has just published it.
+            if (context && context.reload === true && !isBuiltinApp(appId)) {
+                renderAppContent(existing.id, appId, existing.context);
+                return;
+            }
             if (appId === 'findit' && context && (context.item_id || context.location_id)) {
                 updateWindowContext(existing.id, context.item_id ? { item_id: context.item_id } : { location_id: context.location_id });
                 window.FindItApp?.open?.(existing.id, context);

@@ -53,7 +53,7 @@ func TestEasyDragShellIntegration(t *testing.T) {
 		"easydrag: 'EasyDragApp'",
 		"appId === 'easydrag' && window.EasyDragApp",
 		"window.EasyDragApp.open(existing.id, context)",
-		"new CustomEvent('aurago:flows-changed'",
+		"flows_changed: 'aurago:flows-changed'",
 		"payload.appId === 'easydrag'",
 		"const SESSION_CONTEXT_KEYS = ['path', 'category', 'flowId', 'dashboard_id', 'page_id', 'anchor'];",
 		"'easydrag': { width: 1320, height: 840 }",

@@ -49,6 +49,7 @@
                 && (!error.code || error.code === 'git_commit_failed');
             throw error;
         }
+        noteServerTime(response.headers.get('Date'));
         if (response.status === 204) return {};
         return response.json();
     }

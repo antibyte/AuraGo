@@ -14246,6 +14246,11 @@ void main(){
         const existing = (context && context.forceNew) ? null : findExistingAppWindow(appId, context || {});
         if (existing) {
             focusWindow(existing.id);
+            // reload: true shows an installed app anew, for the program that has just published it.
+            if (context && context.reload === true && !isBuiltinApp(appId)) {
+                renderAppContent(existing.id, appId, existing.context);
+                return;
+            }
             if (appId === 'findit' && context && (context.item_id || context.location_id)) {
                 updateWindowContext(existing.id, context.item_id ? { item_id: context.item_id } : { location_id: context.location_id });
                 window.FindItApp?.open?.(existing.id, context);
@@ -31712,7 +31717,7 @@ if (appId === 'system-info') {
             if (typeof window.Viewer3DApp.render === 'function') return window.Viewer3DApp.render(contentEl(id), id, withDesktopFileDialogs(context, { esc, api, t, iconMarkup, notify: showDesktopNotification, setWindowMenus, clearWindowMenus, wireContextMenuBoundary, openApp }));
         } if (appId === 'quick-connect') return renderQuickConnect(id, context);
         if (appId === 'code-studio' && window.CodeStudio && typeof window.CodeStudio.render === 'function') {
-            return window.CodeStudio.render(contentEl(id), id, Object.assign(officeAppContext(context), { focusWindow, openApp }));
+            return window.CodeStudio.render(contentEl(id), id, Object.assign(officeAppContext(context), { focusWindow, openApp, isActive: () => state.activeWindowId === id }));
         }
         if (appId === 'terminal') {
             if (!window.TerminalApp) {
@@ -38104,12 +38109,9 @@ if (appId === 'pixel') {
             showDesktopNotification({ title: 'RTL-SDR', message: t('rtlSdr.recording_soon'), appId: 'rtl-sdr' });
             return;
         }
-        if (event.type === 'flows_changed') {
-            document.dispatchEvent(new CustomEvent('aurago:flows-changed', { detail: event.payload || {} }));
-            return;
-        }
-        if (event.type === 'bluetooth_changed') {
-            document.dispatchEvent(new CustomEvent('aurago:bluetooth-change', { detail: event.payload || {} }));
+        const forwarded = { flows_changed: 'aurago:flows-changed', bluetooth_changed: 'aurago:bluetooth-change', code_studio_run: 'aurago:code-studio-run' }[event.type];
+        if (forwarded) {
+            document.dispatchEvent(new CustomEvent(forwarded, { detail: event.payload || {} }));
             return;
         }
         if (event.type === 'bluetooth_interaction') {

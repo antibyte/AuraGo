@@ -75,7 +75,7 @@ function studio(server, { windows = [windowOf('a')], answers = [] } = {}) {
     const source = read('api.js');
     const api = source.slice(source.indexOf('    async function api('), source.indexOf('    // Every Git request goes through here.'));
     const context = {
-        window, console, document: { hidden: false }, FormData, DOMException, Map, Set, Promise, Date,
+        window, console, document: { hidden: false }, FormData, DOMException, Headers, Map, Set, Promise, Date,
         setTimeout: (fn, ms) => { const timer = setTimeout(fn, ms > 10000 ? ms : 0); timer.unref?.(); return timer; }, clearTimeout,
         instances: new Map(windows.map(item => [item.windowId, item])), sent, asked, answers: [...answers],
         fetch: async (path, options = {}) => {
@@ -99,7 +99,7 @@ function studio(server, { windows = [windowOf('a')], answers = [] } = {}) {
         const errorText = err => 'text of ' + (err.code || err.message);
         const askChoice = async question => { asked.push(question.message); return answers.shift() || 'cancel'; };
         const addDisposer = (instance, fn) => instance.disposers.push(fn);
-        const studioRoot = () => null, shellPart = () => null, applyStudioPolicy = () => {}, workspaceNoteRequestError = () => {};
+        const studioRoot = () => null, shellPart = () => null, applyStudioPolicy = () => {}, workspaceNoteRequestError = () => {}, noteServerTime = () => {};
         const flashStatus = () => {}, startTerminal = () => {}, canWrite = () => true, workspaceCatchUp = () => { state.caughtUp = (state.caughtUp || 0) + 1; };
         ${api}
         ${read('container-start.js')}
