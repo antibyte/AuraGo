@@ -53,7 +53,7 @@
             text: shown,
             range: { start: cells[link.start], end: cells[link.end - 1] },
             activate: event => { if (terminalLinkWanted(event)) open(event); },
-            hover: () => runWithInstance(instance, () => markTerminalLink(screen, { url: link.url, text: link.url || shown, open })),
+            hover: () => runWithInstance(instance, () => markTerminalLink(screen, { url: link.url, text: shown, ...(link.url ? TERMINAL_MODEL.describeAddress(link.url, shown) : {}), open })),
             leave: () => markTerminalLink(screen, null)
         };
     }
@@ -66,10 +66,20 @@
             allowNonHttpProtocols: false,
             activate: (event, url) => { if (terminalLinkWanted(event)) runWithInstance(instance, () => openWebAddress(url)); },
             // Its words may say something else, so the tooltip names the address.
-            hover: (event, url) => runWithInstance(instance, () => markTerminalLink(screenOf(event), { url, text: url, open: () => openWebAddress(url) })),
+            hover: (event, url, range) => runWithInstance(instance, () => {
+                const screen = screenOf(event);
+                markTerminalLink(screen, { url, ...TERMINAL_MODEL.describeAddress(url, screen && range ? terminalWords(screen.term, range) : ''), open: () => openWebAddress(url) });
+            }),
             leave: event => runWithInstance(instance, () => markTerminalLink(screenOf(event), null))
         };
     }
+
+    function terminalWords(term, { start, end }) {
+        const line = term.buffer.active.getLine(start.y - 1);
+        return line ? line.translateToString(true, start.x - 1, start.y === end.y ? end.x : undefined) : '';
+    }
+
+    function terminalHostText(link) { return link.host ? tr('codeStudio.linkHost', 'Leads to {{host}}', { host: link.host }) : ''; }
 
     function terminalLinkWanted(event) {
         return event.ctrlKey || event.metaKey || window.matchMedia('(hover: none)').matches;
@@ -78,7 +88,7 @@
     function markTerminalLink(screen, link) {
         if (!screen || !screen.pane) return;
         screen.link = link;
-        setAttribute(screen.pane, 'title', link ? `${link.text}\n${tr('codeStudio.linkHint', '{{keys}} opens it', { keys: shortcutText('Ctrl+Click') })}` : null);
+        setAttribute(screen.pane, 'title', link ? [link.text, terminalHostText(link), tr('codeStudio.linkHint', '{{keys}} opens it', { keys: shortcutText('Ctrl+Click') })].filter(Boolean).join('\n') : null);
     }
 
     // For the context menu: the link the pointer stands on.
