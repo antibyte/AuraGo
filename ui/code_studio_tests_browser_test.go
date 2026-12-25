@@ -206,7 +206,8 @@ func TestCodeStudioTestRunBrowser(t *testing.T) {
 	const all = "go test -json ./..."
 	d.runs.program("go test", csPrints(string(recorded), 5, 40*time.Millisecond, 1))
 
-	d.step("before the first run nothing is green", `()=>{
+	d.step("before the first run nothing is green", `async()=>{
+		await lab.wait('the tests in the status bar',()=>/39/.test(lab.status()));
 		const c=lab.counts();
 		return {ok:c.unknown===c.total&&c.total===39&&lab.rows().includes('TestCount')&&!lab.problems().length&&/39/.test(lab.status()),c,rows:lab.rows()};
 	}`)
