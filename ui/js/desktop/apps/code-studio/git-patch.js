@@ -1,8 +1,6 @@
-    // Patches as Git writes them, for what is more than one file: a stash, and a commit (git-commit-tab.js). The versions of one
-    // file are compared in diff-editor.js. A tab belongs to the repository it was opened from and stays with it when another
-    // one is chosen.
-
-    const PATCH_LINES = 12000; // longer patches are shown without marks
+    // The tabs for what is more than one file: a stash, and a commit (git-commit-tab.js). The patch in them is drawn by
+    // patch-view.js, the versions of one file are compared in diff-editor.js. A tab belongs to the repository it was opened from
+    // and stays with it when another one is chosen.
 
     // path is relative to the repository.
     function openGitSource(path, line, repository = state.gitRepository) {
@@ -20,34 +18,99 @@
         return `<button type="button" class="cs-git-back cs-iconbtn is-small" data-git-back title="${esc(label)}" aria-label="${esc(label)}">${csIcon('back', 14)}</button>`;
     }
 
-    registerEditorKind('stash', { title: tab => GIT_MODEL.stashName(tab.path), icon: () => 'stash', mount: (host, tab) => mountGitPatch(host, tab, renderGitStash) });
+    registerEditorKind('stash', { title: tab => GIT_MODEL.stashName(tab.path), icon: () => 'stash', mount: (host, tab) => mountPatchTab(host, tab, gitStashPart) });
 
-    // Both kinds of tabs draw into their host again when something changed. The place in the patch stays.
-    function mountGitPatch(host, tab, render) {
-        const place = () => host.querySelector('.cs-diff-view');
+    // Both kinds of tabs. partOf(tab) says what is in it at this moment:
+    //   { key, title: HTML of the row above, tooltip, waiting: a sentence, page: HTML in place of the patch,
+    //     text, truncated: the patch, label, above: an element over it, acts, act: see patch-view.js }
+    // The place in it and what is folded stay with the tab, as long as key is the same.
+    function mountPatchTab(host, tab, partOf) {
+        const page = diffElement('cs-diff');
+        page.tabIndex = -1;
+        page.dataset.patchTab = tab.kind;
+        const top = diffElement('cs-diff-top');
+        const body = diffElement('cs-diff-body');
+        page.append(top, body);
+        host.append(page);
+        let view = null;
+
+        function close() {
+            if (!view) return;
+            tab.patchKept = { key: tab.patchKept.key, ...view.keep() };
+            view.dispose();
+            view = null;
+        }
+
         tab.redraw = () => {
-            const view = place();
-            const top = view ? view.scrollTop : tab.scrollTop || 0;
-            const inside = view && view.contains(document.activeElement);
-            render(host, tab);
-            place().scrollTop = top;
-            if (inside) focusGitPatch(host);
+            const part = partOf(tab);
+            const inside = page.contains(document.activeElement);
+            close();
+            const patch = part.text ? patchOf(tab, part) : null;
+            const { added, removed, files } = patch || { added: 0, removed: 0, files: [] };
+            const step = (id, icon) => `<button type="button" class="cs-iconbtn is-small" data-patch-do="${id}" title="${esc(commandTitle(id))}" aria-label="${esc(commandTitle(id))}">${csIcon(icon, 14)}</button>`;
+            top.innerHTML = `<div class="cs-diff-head">${gitBackButton()}${part.title}<span class="cs-diff-stats cs-git-numbers" dir="ltr"></span><span class="cs-diff-space"></span>
+                ${files.length ? `<span class="cs-diff-nav">${step('previous-change', 'change-previous')}${step('next-change', 'change-next')}</span>` : ''}${files.length > 1 ? '<button type="button" class="cs-iconbtn is-small" data-patch-do="fold"></button>' : ''}</div>`;
+            if (!part.truncated) drawLineNumbers(top.querySelector('.cs-diff-stats'), { added, deleted: removed });
+            body.replaceChildren();
+            if (patch) {
+                const kept = tab.patchKept && tab.patchKept.key === part.key ? tab.patchKept : null;
+                view = mountPatchView(body, tab, { patch, label: part.label, above: part.above, acts: part.acts, act: part.act, kept: kept && kept.shut ? kept : null, onFold: drawFold });
+                tab.patchKept = { key: part.key };
+                if (part.ready) part.ready(view);
+                if (activeTab() === tab) syncFindWidget();
+            } else {
+                const scroll = diffElement('cs-diff-scroll');
+                if (part.above) scroll.append(part.above);
+                const words = diffElement('cs-patch-page');
+                words.innerHTML = part.waiting ? `<div class="cs-diff-waiting" role="status"><span class="cs-loader" aria-hidden="true"></span><span>${esc(part.waiting)}</span></div>` : part.page || '';
+                scroll.append(words);
+                body.append(scroll);
+                if (part.ready) part.ready({ scroller: scroll, showFile: () => false });
+            }
+            drawFold();
+            if (inside) focus();
         };
+
+        function drawFold() {
+            const button = top.querySelector('[data-patch-do="fold"]');
+            if (!button || !view) return;
+            const label = view.folded ? tr('codeStudio.patchUnfoldAll', 'Unfold all files') : tr('codeStudio.patchFoldAll', 'Fold all files');
+            setAttribute(button, 'title', label);
+            setAttribute(button, 'aria-label', label);
+            setIcon(button, view.folded ? 'expand-all' : 'collapse-all', 14);
+        }
+
+        function focus() {
+            if (view) view.focus();
+            else page.focus({ preventScroll: true });
+        }
+
+        top.addEventListener('click', bind(event => {
+            const button = event.target.closest('button');
+            if (!button) return;
+            const { patchDo: act } = button.dataset;
+            if (button.hasAttribute('data-git-back')) showView('git', { focus: true });
+            else if (act === 'fold') view.foldAll(!view.folded);
+            else if (act) runCommand(act);
+            else if (button.hasAttribute('data-commit-copy')) copyTextToClipboard(tab.commit.hash);
+        }));
+        const sizes = new ResizeObserver(() => page.classList.toggle('is-tight', page.clientWidth > 0 && page.clientWidth < DIFF_TIGHT));
+        sizes.observe(page);
         tab.redraw();
         return {
-            focus: () => focusGitPatch(host),
+            focus, find: () => (view ? openFindWidget(false) : false), step: way => (view ? view.step(way) : false),
             dispose() {
-                tab.scrollTop = place() ? place().scrollTop : 0;
+                sizes.disconnect();
+                close();
                 tab.redraw = null;
             }
         };
     }
 
-    function focusGitPatch(host) {
-        const view = host.querySelector('.cs-diff-content');
-        if (!view) return;
-        view.tabIndex = -1;
-        view.focus({ preventScroll: true });
+    // Read once: a commit and a stash never change.
+    function patchOf(tab, { key, text, truncated }) {
+        if (!tab.patchRead || tab.patchRead.key !== key) tab.patchRead = { key, patch: PATCH.readPatch(text, { truncated }) };
+        return tab.patchRead.patch;
     }
 
     async function openGitStash(entry) {
@@ -72,76 +135,12 @@
         if (tab.redraw) runWithInstance(target, tab.redraw);
     }
 
-    /* ---- Drawing a patch ---- */
-
-    function gitPatchStats(text) {
-        let added = 0, removed = 0, hunks = 0, body = false;
-        for (const line of text.split('\n')) {
-            if (line.startsWith('diff --')) body = false;
-            else if (line.startsWith('@@ ')) { body = true; hunks++; }
-            else if (body && line.startsWith('+')) added++;
-            else if (body && line.startsWith('-')) removed++;
-        }
-        return { added, removed, hunks };
-    }
-
-    function gitDiffStatsHtml(stats) {
-        const numbers = (stats.added ? `<b>+${stats.added}</b>` : '') + (stats.removed ? `<i>−${stats.removed}</i>` : '');
-        return numbers && `<span class="cs-diff-stats cs-git-numbers" dir="ltr">${numbers}</span>`;
-    }
-
-    // Keep patch bytes out of attributes. Count the two columns of line numbers independently, including additions that begin
-    // with "++" and removals with "--".
-    function diffLinesHtml(text) {
-        const lines = String(text || '').split('\n');
-        if (lines.length > PATCH_LINES) return `<pre class="cs-diff-plain">${esc(text)}</pre>`;
-        let oldLine = 0, newLine = 0, file = 0, inHunk = false;
-        const words = { new: tr('codeStudio.gitStateNew', 'new'), deleted: tr('codeStudio.gitStateDeleted', 'deleted') };
-        return lines.map((line, index) => {
-            if (line.startsWith('diff --')) {
-                inHunk = false;
-                const word = words[(/^(new|deleted) file mode/.exec(lines[index + 1]) || [])[1]];
-                return `<span class="cs-diff-line cs-diff-file" data-diff-file="${file++}">${esc(GIT_MODEL.patchFile(line))}${word ? `<em>${esc(word)}</em>` : ''}</span>`;
-            }
-            // The line above and the title say all of this in words. A changed mode and a binary file are news.
-            if (!inHunk && /^(index |--- |\+\+\+ |new file|deleted file|similarity|dissimilarity|rename |copy |$)/.test(line)) return '';
-            const header = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line);
-            if (header) {
-                inHunk = true;
-                oldLine = Number(header[1]);
-                newLine = Number(header[2]);
-                return `<div class="cs-diff-line context"><span>${esc(line)}</span></div>`;
-            }
-            const normal = inHunk && ['+', '-', ' '].includes(line.charAt(0));
-            const style = !normal ? 'meta' : line[0] === '+' ? 'added' : line[0] === '-' ? 'removed' : '';
-            const left = normal && style !== 'added' ? oldLine++ : '';
-            const right = normal && style !== 'removed' ? newLine++ : '';
-            const gutter = normal ? `<i aria-hidden="true">${left}</i><i aria-hidden="true">${right}</i>` : '';
-            return `<span class="cs-diff-line ${style}">${gutter}${esc(line)}</span>`;
-        }).join('');
-    }
-
-    // Head of both kinds of tabs. title: what is shown, facts: HTML behind it, tools: HTML at the end.
-    function gitPatchHead(title, tooltip, facts, tools) {
-        const close = tr('desktop.close', 'Close');
-        return `<div class="cs-diff-view-head">
-                <span class="cs-diff-view-title" title="${esc(tooltip)}">${gitBackButton()}<strong>${esc(title)}</strong>${facts}</span>
-                <span class="cs-diff-view-spacer"></span>${tools}
-                <button type="button" class="cs-iconbtn is-small" data-diff-close title="${esc(close)}" aria-label="${esc(close)}">${csIcon('close', 14)}</button>
-            </div>`;
-    }
-
-    function wireGitPatchHead(host, tab) {
-        host.querySelector('[data-diff-close]').addEventListener('click', bind(() => closeTab(state.openTabs.indexOf(tab))));
-        host.querySelector('[data-git-back]').addEventListener('click', bind(() => showView('git', { focus: true })));
-    }
-
-    function renderGitStash(host, tab) {
-        const text = tab.content || '';
+    function gitStashPart(tab) {
+        const name = GIT_MODEL.stashName(tab.path);
         const quiet = message => emptyPage('git', '', message);
-        const content = tab.loading ? '<span class="cs-git-waiting" role="status"><span class="cs-loader" aria-hidden="true"></span></span>'
-            : tab.error ? emptyPage('error', '', tab.error, { role: 'alert' }) : text ? diffLinesHtml(text) : tab.binary ? quiet(tr('codeStudio.gitBinary', 'Binary file')) : quiet(tr('codeStudio.noChanges', 'No changes'));
-        const cut = tab.truncated ? `<div class="cs-git-truncated">${esc(tr('codeStudio.gitDiffTruncated', 'The diff is too large and was cut off.'))}</div>` : '';
-        host.innerHTML = `<div class="cs-diff-view">${gitPatchHead(GIT_MODEL.stashName(tab.path), tab.path, gitDiffStatsHtml(gitPatchStats(text)), '')}<div class="cs-diff-content" dir="ltr">${content}${cut}</div></div>`;
-        wireGitPatchHead(host, tab);
+        return {
+            key: tab.key, label: name, text: tab.content, truncated: tab.truncated, waiting: tab.loading && tr('codeStudio.gitLoadingStash', 'Loading stash…'),
+            title: `<span class="cs-diff-path" title="${esc(signName(tab.path))}"><b>${signHTML(name)}</b></span>`,
+            page: tab.error ? emptyPage('error', '', tab.error, { role: 'alert' }) : quiet(tab.binary ? tr('codeStudio.gitBinary', 'Binary file') : tr('codeStudio.noChanges', 'No changes'))
+        };
     }

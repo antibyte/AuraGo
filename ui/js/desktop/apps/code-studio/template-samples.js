@@ -31,7 +31,7 @@
             "print": "b9e062d9848f59b9"
         },
         "python": {
-            "print": "9e5a64e7549520f4",
+            "print": "e7c08c4563bf0676",
             "sample": [
                 {
                     "command": "python3 app/main.py"

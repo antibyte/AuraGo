@@ -95,7 +95,7 @@
     function resultPart(tag, className, text) {
         const element = document.createElement(tag);
         element.className = className;
-        if (text !== undefined) element.textContent = text;
+        if (text !== undefined) setSignText(element, text);
         return element;
     }
 
@@ -162,8 +162,8 @@
         if (!path) return part;
         const place = { path: projectPath('', path), line: line || 1 };
         const button = studioButton('cs-result-place', () => openTestPlace(place));
-        button.textContent = `${baseName(path)}${line ? ':' + line : ''}`;
-        button.title = testPlaceLabel(place);
+        setText(button, `${baseName(path)}${line ? ':' + line : ''}`);
+        setAttribute(button, 'title', testPlaceLabel(place));
         part.append(button);
         return part;
     }
@@ -192,7 +192,7 @@
             const side = resultPart('figure', 'cs-result-side');
             const value = resultPart('pre', 'cs-scroll');
             side.dataset.side = id;
-            pieces[at].forEach(piece => value.append(piece.isOther ? resultPart('mark', '', piece.text) : piece.text));
+            pieces[at].forEach(piece => value.append(...(piece.isOther ? [resultPart('mark', '', piece.text)] : signNodes(piece.text))));
             if (!text) value.append(resultPart('i', '', tr('codeStudio.testEmptyValue', 'empty')));
             value.tabIndex = 0;
             const name = resultPart('figcaption', '', label);

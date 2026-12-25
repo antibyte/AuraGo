@@ -4,6 +4,7 @@
        isSecretName(name)           password, apiKey, "X-Auth-Token" …, also when one of these stands in an expression
        coverText(text)              the text with a cover over what stands behind such a name in it, over logins in addresses and keys
        coverValue(name, value)      the same for a value with a name; the whole of it when the name says so
+       coverOutput(text, secrets)   the same for the many lines a program has printed
        COVER                        what is shown instead
      toneOf(value)                  'string', 'number', 'keyword' or '', for the colours of the code
 
@@ -77,6 +78,8 @@
         + '|AKIA[0-9A-Z]{16}|eyJ[\\w-]{8,}\\.[\\w-]{8,}(?:\\.[\\w-]+)?)', 'g');
     const PRIVATE_KEY = /(-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----)[\s\S]*|AGE-SECRET-KEY-[\s\S]*/;
 
+    const KEY_LINES = /(-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----)[\s\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----|$)/g;
+
     function coverInside(text) {
         return text.replace(PRIVATE_KEY, (all, head = '') => `${head} ${COVER}`.trim()).replace(LOGIN, `$1${COVER}`).replace(LOOKS, (all, scheme) => (scheme ? `${scheme} ${COVER}` : COVER))
             .replace(INSIDE, (all, open = '', name, close = '', between, quote = '', scheme = '', value) => {
@@ -117,7 +120,14 @@
         return at;
     }
 
-    function coverText(value) {
+    // Behind a value as a shell reads it: up to the next space that stands in no quotation marks.
+    function afterWord(text, from) {
+        const word = /^(?![`{[(])(?:"(?:\\.|[^"\\])*"?|'[^']*'?|[^\s"'])+/.exec(text.slice(from, from + LONG));
+        return word ? from + word[0].length : afterValue(text, from);
+    }
+
+    // words: in a command and in most messages "TOKEN=x ./start" goes on behind the word.
+    function coverText(value, { words = false } = {}) {
         const text = String(value === undefined || value === null ? '' : value);
         // Most values are short and have no name in them.
         if (!/[:=_-]|AKIA|eyJ|Bearer|Basic/.test(text)) return text;
@@ -137,7 +147,7 @@
             const between = name.length < 200 && BETWEEN.exec(text);
             if (between && isSecretWord(name)) {
                 const from = end + between[0].length;
-                const to = afterValue(text, from);
+                const to = words && between[0] === '=' ? afterWord(text, from) : afterValue(text, from);
                 const own = text.slice(from, to);
                 covered += text.slice(at, from) + (hidesNothing(name, own) ? own : COVER);
                 at = to;
@@ -147,6 +157,13 @@
             }
         }
         return coverInside(covered);
+    }
+
+    // The same for what a program has printed. Every line for itself: an apostrophe or "token:" at the end of a line says nothing about
+    // the next one. Only a key goes over many lines, and what stands behind it is wanted. secrets: values to cover wherever they stand.
+    function coverOutput(value, secrets = []) {
+        const text = secrets.reduce((rest, secret) => rest.replaceAll(secret, COVER), String(value === undefined || value === null ? '' : value));
+        return text.replace(KEY_LINES, `$1 ${COVER}`).split('\n').map(line => coverText(line, { words: true })).join('\n');
     }
 
     function coverValue(name, value) {
@@ -437,7 +454,7 @@
     }
 
     return {
-        GROUP, PAGE, DEEP, COVER, isSecretName, coverText, coverValue, toneOf, newTree, beginStop, useRoots, useRoot, arrangeRoots, toLoad, partsOf, beginLoad, useParts, failLoad, retryLoad, setOpen, showMore,
+        GROUP, PAGE, DEEP, COVER, isSecretName, coverText, coverOutput, coverValue, toneOf, newTree, beginStop, useRoots, useRoot, arrangeRoots, toLoad, partsOf, beginLoad, useParts, failLoad, retryLoad, setOpen, showMore,
         uncover, shownOf, rowsOf
     };
 });

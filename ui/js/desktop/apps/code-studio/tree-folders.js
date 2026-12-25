@@ -37,7 +37,10 @@
             target.treeCache[path] = entries;
             tree.failed.delete(path);
             tree.readAt.set(path, Date.now());
-            tree.withGit[(result.files || []).some(entry => entry.name === '.git') ? 'add' : 'delete'](path);
+            const git = (result.files || []).some(entry => entry.name === '.git');
+            // Once for each change: not every .git is a repository.
+            if (git !== tree.withGit.has(path) && gitIsNews(target, path, git)) lookForGitRepositories(target);
+            tree.withGit[git ? 'add' : 'delete'](path);
             if (path === target.currentPath) {
                 target.files = entries.slice();
                 target.filesLoaded = true;

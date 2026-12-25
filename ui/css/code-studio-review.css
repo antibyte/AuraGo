@@ -24,7 +24,7 @@
 .cs-changes-file[data-state="deleted"] .cs-changes-name { color: var(--cs-soft); text-decoration: line-through; }
 .cs-changes-file[data-state="reset"] .cs-changes-name { color: var(--cs-muted); }
 .cs-changes-file > .cs-iconbtn { position: absolute; top: calc((max(28px, var(--cs-row)) - var(--cs-icon-control-small)) / 2); right: 6px; }
-.cs-changes-file > small { display: block; padding: 0 10px 7px 32px; color: var(--cs-warning); font-size: var(--cs-ui-small); }
+.cs-changes-file > small { display: block; padding: 0 10px 7px 32px; color: var(--cs-warning-ink); font-size: var(--cs-ui-small); }
 
 /* With a mouse the button takes the place of the numbers, a finger finds it beside them. */
 @media (hover: hover) {
@@ -40,7 +40,7 @@
 .cs-changes-notes { padding: 8px 10px 0; border-top: 1px solid var(--cs-line); }
 .cs-changes-notes > p { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; color: var(--cs-soft); font-size: var(--cs-ui-small); }
 .cs-changes-notes > p > span { flex: 1 1 160px; min-width: 0; }
-.cs-changes-notes > p[data-tone="warning"] > span { color: var(--cs-warning); }
+.cs-changes-notes > p[data-tone="warning"] > span { color: var(--cs-warning-ink); }
 .cs-changes-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--cs-line); }
 .cs-changes-why { flex: 1 1 100px; min-width: 0; color: var(--cs-soft); font-size: var(--cs-ui-small); }
 .cs-changes-why:empty { display: none; }
@@ -131,7 +131,7 @@
 /* ---- The review: a button in the head of a comparison ---- */
 .cs-diff-ai[data-ai="review"] { order: 1; flex: none; }
 .cs-diff-ai[data-ai="review"] ~ [data-diff-do="more"] { order: 2; }
-.cs-btn.cs-diff-review { color: var(--cs-ai); }
+.cs-btn.cs-diff-review { color: var(--cs-ai-ink); }
 .cs-btn.cs-diff-review[aria-disabled="true"] { color: var(--cs-muted); }
 @container cs-diff (width < 620px) {
     .cs-diff-review > span { display: none; }
@@ -156,9 +156,9 @@
 .cs-finding-text > p + p { margin-top: 4px; }
 .cs-finding-title > strong { color: var(--cs-text); font-weight: 500; }
 .cs-finding-title > .cs-finding-severity { margin-right: 8px; }
-.cs-finding-severity { color: var(--cs-info); font-size: var(--cs-ui-small); font-weight: 600; }
-[data-severity="high"] > .cs-finding-severity, [data-severity="high"] .cs-finding-severity { color: var(--cs-danger); }
-[data-severity="medium"] > .cs-finding-severity, [data-severity="medium"] .cs-finding-severity { color: var(--cs-warning); }
+.cs-finding-severity { color: var(--cs-info-ink); font-size: var(--cs-ui-small); font-weight: 600; }
+[data-severity="high"] > .cs-finding-severity, [data-severity="high"] .cs-finding-severity { color: var(--cs-danger-ink); }
+[data-severity="medium"] > .cs-finding-severity, [data-severity="medium"] .cs-finding-severity { color: var(--cs-warning-ink); }
 .cs-finding-detail { white-space: pre-wrap; }
 .cs-finding-where { color: var(--cs-muted); font-size: var(--cs-ui-small); }
 .cs-finding-close { align-self: start; margin: -3px 0 0; }
@@ -181,7 +181,7 @@
 .cs-review-line { color: var(--cs-muted); font: 400 var(--cs-ui-small)/1.45 var(--cs-mono-font); font-variant-numeric: tabular-nums; text-align: right; }
 .cs-review-actions { display: flex; align-self: start; opacity: 0; }
 .cs-review-actions > .cs-iconbtn { width: 22px; height: calc(var(--cs-row) - 6px); }
-.cs-review-actions > [data-finding-action="fix"] { color: var(--cs-ai); }
+.cs-review-actions > [data-finding-action="fix"] { color: var(--cs-ai-ink); }
 .cs-review-row:is(:hover, :focus-within) > .cs-review-actions { opacity: 1; }
 .cs-review-notes { flex: none; padding: 7px 12px 9px; border-top: 1px solid var(--cs-line); color: var(--cs-soft); font-size: var(--cs-ui-small); line-height: 1.45; }
 .cs-review-notes > p { margin: 0; overflow-wrap: anywhere; }

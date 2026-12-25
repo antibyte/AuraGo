@@ -49,7 +49,8 @@
         const [time, from, words] = line.children;
         if (first) {
             time.textContent = new Intl.DateTimeFormat(document.documentElement.lang || undefined, { timeStyle: 'medium' }).format(at);
-            from.textContent = from.title = source;
+            setText(from, source);
+            setAttribute(from, 'title', source);
         }
         let done = 0;
         TERMINAL_MODEL.findLinks(text).forEach(link => {

@@ -513,7 +513,7 @@
                 from,
                 to,
                 severity: problem.severity === 'warning' ? 'warning' : (problem.severity === 'info' ? 'info' : 'error'),
-                message: problem.message,
+                message: signText(problem.message),
                 source: problem.source || undefined,
                 actions: hintFixActions(problem)
             };

@@ -25,6 +25,7 @@ type csRunFile struct {
 	writes int
 	// meanwhile runs once between the reading and the next writing, as somebody else would.
 	meanwhile func(text string) string
+	slow      time.Duration // so long the next answer to a reading is on its way
 }
 
 func (f *csRunFile) set(entries ...string) {
@@ -60,12 +61,15 @@ func (f *csRunFile) over(next http.Handler) http.Handler {
 		}
 		if r.URL.Path == "/api/code-studio/file" && r.Method == http.MethodGet && r.URL.Query().Get("path") == path {
 			f.mu.Lock()
-			defer f.mu.Unlock()
-			if f.text == "" {
+			text, sha, slow := f.text, f.sha(), f.slow
+			f.slow = 0
+			f.mu.Unlock()
+			time.Sleep(slow)
+			if text == "" {
 				answer(http.StatusNotFound, map[string]any{"error": "no such file"})
 				return
 			}
-			answer(http.StatusOK, map[string]any{"status": "ok", "path": path, "content": f.text, "sha": f.sha()})
+			answer(http.StatusOK, map[string]any{"status": "ok", "path": path, "content": text, "sha": sha})
 			return
 		}
 		if r.URL.Path == "/api/code-studio/file" && r.Method == http.MethodPut {
@@ -371,6 +375,21 @@ func TestCodeStudioRunEntryDialogBrowser(t *testing.T) {
 	if got := file.entries(t); fmt.Sprintf("%v, %v, %v", got["a"]["command"], got["a"]["note"], got["b"]["command"]) != "demo mine, kept, changed" {
 		t.Fatalf("the file has %v", got)
 	}
+
+	// The projects are read again just then: what that reading has got is older than what is written.
+	file.mu.Lock()
+	file.slow = time.Second
+	file.mu.Unlock()
+	d.step("a reading that is late does not bring the old entry back", `async()=>{
+		await lab.open('a');
+		const reading=lab.again();await new Promise(done=>setTimeout(done,300));
+		lab.type(lab.field('command'),'demo late');
+		lab.save();
+		await lab.closed();
+		const seen=new Set(),watch=setInterval(()=>seen.add(lab.own('a').command),5);
+		await reading;await new Promise(done=>setTimeout(done,100));clearInterval(watch);
+		return {ok:[...seen].join()==='demo late',seen:[...seen]};
+	}`)
 
 	d.step("the dialog is open", `async()=>{await lab.open('a');lab.type(lab.field('command'),'demo ours');return {ok:true};}`)
 	file.set(`{"id":"a","name":"Demo","command":"demo theirs"}`, `{"id":"b","name":"Other","command":"other"}`)

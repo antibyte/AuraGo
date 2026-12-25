@@ -146,14 +146,14 @@
     function searchLineHtml(preview) {
         const model = window.CodeStudioSearchModel;
         const ranges = model.hitRanges(preview, buildReplaceRegExp(state.searchQuery, state.searchOptions || {}));
-        return model.snippet(preview, ranges, state.searchRoom).map(part => (part.hit ? `<mark>${esc(part.text)}</mark>` : esc(part.text))).join('');
+        return model.snippet(preview, ranges, state.searchRoom).map(part => (part.hit ? `<mark>${markedHTML(part.text)}</mark>` : markedHTML(part.text))).join('');
     }
 
     function replaceRowHtml(item) {
-        if (!item.parts) return esc(String(item.preview || '').trim()) + (item.nomatch ? `<span class="cs-replace-nomatch">${esc(tr('codeStudio.replaceNoMatchLine', 'no match'))}</span>` : '');
+        if (!item.parts) return markedHTML(String(item.preview || '').trim()) + (item.nomatch ? `<span class="cs-replace-nomatch">${esc(tr('codeStudio.replaceNoMatchLine', 'no match'))}</span>` : '');
         const { before, old, next, after } = item.parts;
         const lead = window.CodeStudioSearchModel.shortLead(before, old.length + next.length, after.length, state.searchRoom);
-        return `${esc(lead)}<del class="cs-replace-old">${esc(old)}</del><ins class="cs-replace-new">${esc(next)}</ins>${esc(after.slice(0, 200))}`;
+        return `${markedHTML(lead)}<del class="cs-replace-old">${markedHTML(old)}</del><ins class="cs-replace-new">${markedHTML(next)}</ins>${markedHTML(after.slice(0, 200))}`;
     }
 
     /* ---- The view around the rows ---- */
@@ -175,9 +175,9 @@
         let text = '';
         if (running) text = running;
         else if (state.searchPerformed && count) {
-            text = count === 1 ? tr('codeStudio.searchCountOne', '1 result') : files === 1 ? tr('codeStudio.searchCountFile', '{{count}} results in 1 file', { count: count.toLocaleString() })
-                : tr('codeStudio.searchCount', '{{count}} results in {{files}} files', { count: count.toLocaleString(), files: files.toLocaleString() });
-            if (state.searchTruncated) text = tr('codeStudio.searchLimit', 'The first {{count}} results. Narrow the search to see the rest.', { count: count.toLocaleString() });
+            text = count === 1 ? tr('codeStudio.searchCountOne', '1 result') : files === 1 ? tr('codeStudio.searchCountFile', '{{count}} results in 1 file', { count: formatNumber(count) })
+                : tr('codeStudio.searchCount', '{{count}} results in {{files}} files', { count: formatNumber(count), files: formatNumber(files) });
+            if (state.searchTruncated) text = tr('codeStudio.searchLimit', 'The first {{count}} results. Narrow the search to see the rest.', { count: formatNumber(count) });
         }
         setText(element, text);
         element.title = text;

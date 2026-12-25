@@ -40,6 +40,8 @@
     }
 
     function runEntryTitle() {
+        const held = pendingRunChoice();
+        if (held) return tr('codeStudio.runNamed', 'Run: {{name}}', { name: held.name });
         const run = runThatStartsAgain();
         const label = runEntryLabel(selectedRunEntry());
         if (!run) return tr('codeStudio.runNamed', 'Run: {{name}}', { name: label });
@@ -50,13 +52,14 @@
     // Called after every step, so it writes only what is different.
     function renderDeckRun(group, ready) {
         const entry = selectedRunEntry();
-        const label = runEntryLabel(entry);
+        const held = pendingRunChoice();
+        const label = held ? shownName(held.name, 30) : runEntryLabel(entry);
         const { deck: run, isNamed } = meantRunsNow();
         const active = askedRuns();
         const running = RUNS.isActive(run);
         const button = group.querySelector('[data-run-entry]');
         const badge = button.querySelector('.cs-run-badge');
-        const sign = state.runStarting || (running && run.stopping) ? 'loading' : running ? (runsTrouble() ? 'unknown' : 'running') : run && runIsNews(run.id) ? 'failed' : runEntrySign(entry) || 'file';
+        const sign = held || state.runStarting || (running && run.stopping) ? 'loading' : running ? (runsTrouble() ? 'unknown' : 'running') : run && runIsNews(run.id) ? 'failed' : runEntrySign(entry) || 'file';
         if (badge.dataset.sign !== sign) {
             badge.dataset.sign = sign;
             badge.innerHTML = Object.hasOwn(RUN_DECK_SIGNS, sign) ? RUN_DECK_SIGNS[sign]() : fileBadge(sign);
@@ -75,7 +78,7 @@
         start.disabled = !ready || !!state.runStarting || !commandAvailable('run-entry');
         setIcon(start, again ? 'restart' : 'run', 14);
         const title = commandLabel('run-entry');
-        setAttribute(start, 'title', titleWithReason(`${title} (${shortcutText('F5')})`, 'run-entry'));
+        setAttribute(start, 'title', [`${title} (${shortcutText('F5')})`, knownReason('run-entry')].filter(Boolean).join('\n'));
         setAttribute(start, 'aria-label', title);
         const stop = group.querySelector('[data-action="stop"]');
         const target = whatStopMeans();

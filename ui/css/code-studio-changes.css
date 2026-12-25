@@ -78,11 +78,6 @@
     font: 400 var(--cs-ui-small)/1.4 var(--cs-ui-font);
 }
 .cs-peek-title { color: var(--cs-text); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cs-peek-numbers { display: inline-flex; gap: 6px; font: 500 var(--cs-ui-small)/1.4 var(--cs-mono-font); }
-.cs-peek-numbers:empty { display: none; }
-.cs-peek-numbers > b { font-weight: 500; }
-.cs-peek-numbers > [data-cs-tone="add"] { color: color-mix(in srgb, var(--cs-add) 72%, var(--cs-text)); }
-.cs-peek-numbers > [data-cs-tone="del"] { color: color-mix(in srgb, var(--cs-del) 78%, var(--cs-text)); }
 .cs-peek-note { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .cs-peek-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-left: auto; }
 .cs-peek [hidden] { display: none; }

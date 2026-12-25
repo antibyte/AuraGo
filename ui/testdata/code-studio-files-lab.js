@@ -26,6 +26,7 @@
         committed: 'as it was committed\n', tracked: null, branch: 'main', differs: [], stashes: [], limit: 4 << 20, recording: true, skipped: {}, // of the local history: { path: reason }
         copying: {}, // more for the answer of a copy: { skipped, changed, left }; with { status, code } it is refused
         downloads: [], // [name, query] of the links that were clicked
+        lost: [], // methods and routes whose next answer gets lost after the thing was done: 'PATCH file'
         sent: [], hold: null, changes: [{ path: 'internal/store/store.go', index: ' ', worktree: 'M' }, { path: 'docs/guide.md', index: '?', worktree: '?' }],
         wait: (label, check, ms) => csWait(check, ms || 9000).catch(() => { throw Error('waited in vain for ' + label); }),
         get: selector => csRoot().querySelector(selector), all: selector => [...csRoot().querySelectorAll(selector)],
@@ -80,6 +81,14 @@
     };
 
     window.fetch = async (url, options = {}) => {
+        const at = lab.lost.indexOf((options.method || 'GET') + ' ' + new URL(String(url), location.origin).pathname.replace('/api/code-studio/', ''));
+        if (at < 0) return answer(url, options);
+        lab.lost.splice(at, 1);
+        await answer(url, options);
+        return refuse(502, 'bad_gateway');
+    };
+
+    async function answer(url, options) {
         const target = new URL(String(url), location.origin);
         const route = target.pathname.replace('/api/code-studio/', '');
         if (route === target.pathname) return before(url, options);
@@ -112,6 +121,7 @@
         }
         if (route === 'download') return at.files.has(path) ? new Response(bytesOf(at.files.get(path)), { headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': String(bytesOf(at.files.get(path)).length) } }) : refuse(404, 'file_not_found');
         if (route === 'file' && method === 'PUT') {
+            if (body.expected_sha && body.expected_sha !== 'sha:' + at.files.get(body.path)) return refuse(409, 'file_changed');
             if (body.create_only && thing(at, body.path)) return taken(at, body.path);
             if (at.files.has(body.path) && !at.versions.some(item => item.path === body.path)) keep(at, body.path, at.files.get(body.path), 'baseline');
             at.files.set(body.path, body.content);
@@ -237,5 +247,5 @@
             log: [{ hash, short: '1111111', author: 'Ada', date: '2026-12-01T10:00:00Z', message: 'Add the store' }] });
         if (route === 'git/graph') return json({ status: 'ok', more: false, commits: [{ hash, short: '1111111', author: 'Ada', date: '2026-12-01T10:00:00Z', subject: 'Add the store', parents: [], refs: [] }] });
         return before(url, options);
-    };
+    }
 })();

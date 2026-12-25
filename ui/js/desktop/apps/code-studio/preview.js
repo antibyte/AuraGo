@@ -283,7 +283,7 @@
         const address = previewAddressText();
         const file = quotedPath(address);
         askAura({
-            text: file ? tr('codeStudio.previewAskFile', 'The preview of {{file}} reports the attached errors. Find the cause and fix it.', { file })
+            text: file ? tr('codeStudio.previewAskFile', 'The preview of {{file}} reports the attached errors. Find the cause and fix it.', { file }, { exact: true })
                 : tr('codeStudio.previewAskAttached', 'The preview reports the attached errors. Find the cause and fix it.'),
             attachments: [{ kind: 'output', label: address || tr('codeStudio.previewTitle', 'Preview'), text: lines.join('\n') }]
         });

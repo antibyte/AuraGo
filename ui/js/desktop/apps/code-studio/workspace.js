@@ -74,8 +74,8 @@
         const ws = activeWorkspace();
         if (workspaceIsRemote()) subtitle.setAttribute('data-cs-subtitle', 'ssh');
         else subtitle.removeAttribute('data-cs-subtitle');
-        subtitle.textContent = workspaceIsRemote() ? workspaceHostLabel(ws) + ':' + WS_MODEL.displayRoot(ws) : '';
-        subtitle.title = workspaceIsRemote() ? workspaceHostLabel(ws) + ':' + ws.root : '';
+        setText(subtitle, workspaceIsRemote() ? workspaceHostLabel(ws) + ':' + WS_MODEL.displayRoot(ws) : '');
+        subtitle.title = workspaceIsRemote() ? signName(workspaceHostLabel(ws) + ':' + ws.root) : '';
     }
     // Commands name files by their place in the container. In an SSH workspace the shell runs on the server, where the
     // workspace has its own path.
@@ -113,7 +113,7 @@
         banner.dataset.signature = signature;
         banner.setAttribute('role', note.tone === 'danger' ? 'alert' : 'status');
         banner.innerHTML = `<span class="cs-ws-banner-icon">${note.busy ? '<span class="cs-loader" aria-hidden="true"></span>' : csIcon(note.icon || 'warning', 16)}</span>
-            <span class="cs-ws-banner-text"><strong>${esc(note.title)}</strong><span class="cs-ws-banner-detail" data-ws-banner-detail${note.counts ? ' aria-hidden="true"' : ''}>${esc(note.text)}</span></span>
+            <span class="cs-ws-banner-text"><strong>${signHTML(note.title)}</strong><span class="cs-ws-banner-detail" data-ws-banner-detail${note.counts ? ' aria-hidden="true"' : ''}>${signHTML(note.text)}</span></span>
             <span class="cs-ws-banner-actions">${note.actions.map(action => `<button type="button" class="cs-btn is-small${action.primary ? ' is-primary' : ''}" data-ws-banner-action="${action.id}">${esc(action.label)}</button>`).join('')}</span>`;
         banner.querySelectorAll('[data-ws-banner-action]').forEach(button => button.addEventListener('click', bind(() => note.actions.find(action => action.id === button.dataset.wsBannerAction).run())));
         if (focused) (banner.querySelector('button') || studioRoot().querySelector('[data-status-remote]') || document.body).focus();
@@ -182,22 +182,31 @@
         return target.workspaces;
     }
 
-    async function workspaceRemove(id) {
+    // agreed: the drafts that the user has read about in the question. When there are more of them by then, it comes again.
+    async function workspaceRemove(id, agreed = null) {
         const target = state;
         const ws = (target.workspaces || []).find(item => item.id === id);
         if (!ws) return;
         const drafts = await draftsOfWorkspace(id);
         if (!isLiveInstance(target)) return;
+        const named = drafts.map(draft => draft.key);
+        if (agreed && !PLACE.listSince(agreed, named).fresh.length) return void await runAsyncStep(target, () => workspaceTakeOut(id));
         const question = runWithInstance(target, () => tr('codeStudio.workspaceRemoveConfirm', 'Remove {{workspace}} from the list? The files on the host stay untouched.', { workspace: workspaceDisplayLabel(ws) })
             + (drafts.length ? ' ' + tr('codeStudio.workspaceRemoveDrafts', 'This browser still has unsaved text for it, which is lost: {{names}}.', { names: draftNames(drafts) }) : ''));
         const confirmed = await runWithInstance(target, () => confirmValue(question, { confirmLabel: tr('codeStudio.workspaceRemove', 'Remove'), confirmIcon: 'trash' }));
-        if (!confirmed || !isLiveInstance(target)) return;
+        if (confirmed) await runAsyncStep(target, () => workspaceRemove(id, named));
+    }
+
+    async function workspaceTakeOut(id) {
+        const target = state;
         if (target.workspaceId === id && !await runWithInstance(target, () => switchWorkspace(WS_MODEL.LOCAL_ID))) return;
         try {
             await apiClient.deleteWorkspace(id);
         } catch (err) {
+            const lost = LOST.isLost(err);
+            if (lost) await workspaceLoadList(target);
             if (!isLiveInstance(target)) return;
-            if (err.status !== 404) {
+            if (err.status !== 404 && !(lost && !(target.workspaces || []).some(item => item.id === id))) {
                 runWithInstance(target, () => showWorkspaceTrouble(workspaceErrorKind(err)));
                 return;
             }
@@ -520,6 +529,7 @@
     // Tears the old workspace down (explorer, search, git, problems, terminals, LSP, tabs) and applies the new session.
     function workspaceActivate(next) {
         const instance = state;
+        const questions = cancelQuestions(instance); // They are about the old one.
         saveState(); // the leaving workspace's session
         leaveCommitDraft();
         closeOverlays(instance.windowId);
@@ -573,6 +583,10 @@
         applyWorkspaceSession(next.id);
         setProblems([]);
         hideNotice(); // It is about the old workspace, and its buttons do nothing in the new one, which may take long to open.
+        if (questions) showNotice({
+            tone: 'warning', stays: true, text: tr('codeStudio.questionGivenUp', 'The question was closed, and nothing was changed'),
+            detail: tr('codeStudio.questionGivenUpHint', 'It was about the workspace that was open before. Now it is {{workspace}}.', { workspace: workspaceDisplayLabel(next) })
+        });
         renderTabs();
         renderBreadcrumbs();
         renderSearchPanel();

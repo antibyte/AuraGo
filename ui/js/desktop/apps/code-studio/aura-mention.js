@@ -119,8 +119,8 @@
                 label.dataset.drawn = drawn;
                 label.replaceChildren(...auraMarked(row.name, query));
             }
-            setSignText(option.lastElementChild, row.detail);
-            setAttribute(option, 'title', signText(codeStudioDesktopPath(row.path)));
+            setText(option.lastElementChild, row.detail);
+            setAttribute(option, 'title', codeStudioDesktopPath(row.path));
             setAttribute(option, 'aria-selected', String(row.key === mentions.active));
             option.classList.toggle('is-active', row.key === mentions.active);
         });

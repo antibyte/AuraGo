@@ -226,7 +226,7 @@
 .cs-output-source { width: 12ch; }
 .cs-output-text { flex: 1; min-width: 0; min-height: 18px; overflow-wrap: anywhere; white-space: pre-wrap; user-select: text; }
 .cs-output-link { color: inherit; text-decoration: underline var(--cs-line-2); text-underline-offset: 3px; cursor: pointer; }
-.cs-output-link:hover { color: var(--cs-info); text-decoration: underline; }
+.cs-output-link:hover { color: var(--cs-info-ink); text-decoration: underline; }
 .desktop-body .cs-output-link:focus-visible { border-radius: 2px; outline: 2px solid var(--cs-focus); }
 
 /* Without room for the columns, time and source stand above what they belong to. */

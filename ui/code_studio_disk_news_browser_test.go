@@ -124,7 +124,8 @@ func TestCodeStudioOneRequestForAChangeBrowser(t *testing.T) {
             await lab.wait('the committed text',()=>text()===lab.committed);
         });
         const back=await lab.asked(async()=>{await lab.undo();await lab.wait('the text',()=>text().startsWith('package store'));});
-        return {ok:result.most===1&&result.count('GET file ')===1&&result.count('GET git/status')===1&&back.most===1&&back.count('GET git/status')===1,result,back};
+        // The list is read once more between the question and the request: it cannot be done again when a file has changed since.
+        return {ok:result.twice.map(String).join()==='GET git/status,2'&&result.count('GET file ')===1&&back.most===1&&back.count('GET git/status')===1,result,back};
     }`)
 
 	step("putting changes aside and bringing them back", `async()=>{

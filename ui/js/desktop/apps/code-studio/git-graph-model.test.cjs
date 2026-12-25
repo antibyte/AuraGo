@@ -324,6 +324,18 @@ test('the commits of one branch, page by page: its last one stands on the left',
     assert.deepEqual(trace(rows.map(entry => entry.row)), edges(branch));
 });
 
+test('so many labels are drawn as can be read beside their number', () => {
+    const label = (name, more) => ({ kind: 'branch', name, current: false, remotes: [], ...more });
+    const long = label('feature/ground-stations');
+    const fit = (labels, room, most = 3) => GRAPH.labelsThatFit(labels, room, most);
+    // Two long names and the number for the third need 84 + 5 + 84 + 5 + 26.
+    assert.deepEqual([205, 204, 203].map(room => fit([long, long, long], room)), [2, 2, 1]);
+    // The last one needs no number behind it.
+    assert.deepEqual([173, 172].map(room => fit([long, long], room)), [2, 1]);
+    assert.deepEqual([fit([long, long], 0), fit([], 500), fit([long, long, long, long], 900), fit(Array(9).fill(long), Infinity, Infinity)], [1, 0, 3, 9]);
+    assert.deepEqual([label('main'), label('feature/map'), label('feature/map', { remotes: ['origin'] }), label('über-alles'), label(String.fromCodePoint(0x5730).repeat(6))].map(item => GRAPH.labelRoom(item).short), [true, true, false, true, false]);
+});
+
 test('a list with gaps has no lanes', () => {
     const pages = createHistoryPages({ plain: true });
     assert.equal(pages.append({ commits: commits('a:b c'), more: false, next_skip: 2 }, 200), 2);

@@ -87,8 +87,8 @@
                 state.aiWorkList.handle.close();
                 work.show();
             }) : Object.assign(document.createElement('span'), { className: 'cs-ai-work-label' });
-            label.textContent = work.label;
-            label.title = work.label;
+            setText(label, work.label);
+            setAttribute(label, 'title', work.label);
             const time = Object.assign(document.createElement('span'), { className: 'cs-aura-time' });
             const stop = studioButton('cs-btn is-small', () => stopAIWork(work));
             row.append(label, time, stop);

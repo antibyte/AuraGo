@@ -1,8 +1,6 @@
     // Fetch, pull, push and publish. Sync does all of it in one go: it fetches, takes in what is new and pushes what is ready.
     // It asks before the first push to a branch in this window, before publishing, and whenever both sides have moved on.
 
-    const GIT_SYNC_STASH = 'Code Studio sync';
-
     registerStudioCommands('git', [
         ['git-sync', () => tr('codeStudio.gitSyncCommand', 'Git: Sync'), { icon: 'sync', writes: true, why: gitWhy(gitPushReason), when: () => ['sync', 'publish'].includes(gitSyncPlan().kind), run: () => synchronizeGit() }],
         ['git-fetch', () => tr('codeStudio.gitFetchCommand', 'Git: Fetch'), { icon: 'fetch', writes: true, why: gitWhy(gitPushReason), when: () => gitSyncPlan().kind !== 'none', run: () => synchronizeGit({ only: 'fetch' }) }],
@@ -74,12 +72,13 @@
     }
 
     // Which branch goes where was confirmed once in this window. Publishing creates something on a server and always asks.
-    async function confirmGitPush(plan) {
+    // within: it is asked in the middle of a sync.
+    async function confirmGitPush(plan, { within = false, again = null } = {}) {
         const target = state;
         if (plan.kind !== 'publish' && gitPushIsConfirmed(plan)) return true;
         const text = plan.kind === 'publish' ? tr('codeStudio.gitPublishAsk', 'Push the branch {{branch}} to {{target}}? It does not exist there yet.', { branch: plan.branch, target: plan.target })
             : tr('codeStudio.gitPushAsk', 'Push {{branch}} to {{target}}? You are only asked once for this branch.', { branch: plan.branch, target: plan.target });
-        const answer = await confirmValue(text, { confirmLabel: plan.kind === 'publish' ? tr('codeStudio.gitPublishShort', 'Publish') : tr('codeStudio.gitPush', 'Push'), confirmIcon: 'check' });
+        const answer = await askForGit(gitPlace(), () => confirmValue(text, { confirmLabel: plan.kind === 'publish' ? tr('codeStudio.gitPublishShort', 'Publish') : tr('codeStudio.gitPush', 'Push'), confirmIcon: 'check' }), { within, again });
         if (answer) runWithInstance(target, () => gitPushIsConfirmed(plan, true));
         return answer;
     }
@@ -102,21 +101,30 @@
         const pushes = only !== 'fetch' && only !== 'pull';
         // Where both sides have new commits, the question about the merge names the push as well.
         const asked = pushes && start.push && !start.behind;
-        if (asked && (!await confirmGitPush(start) || !live())) return false;
+        const again = () => synchronizeGit({ only });
+        const place = gitPlace(['branch']);
+        if (asked && (!await confirmGitPush(start, { again }) || !live())) return false;
         const before = { ahead: start.ahead, behind: 0 };
         let finished = false;
-        review.aside = '';
+        review.aside = null;
         // Every step is a change of its own: afterwards the status is fresh, and the next step goes by it.
         const step = async (label, execute, options) => {
             if (!live() || !canWrite(target)) return false;
             review.syncing = label + '…';
-            return inside(() => gitMutation(label, execute, null, { ...options, step: true, again: () => synchronizeGit({ only }) }));
+            return inside(() => gitMutation(label, execute, null, { ...options, step: true, again }));
         };
+        // Between two steps the terminal can check out something else. What comes next was not meant for that.
+        const branchStays = () => {
+            if (stillAt(target, place)) return true;
+            if (live()) inside(() => tellGitMoved(place, again, null, tr('codeStudio.gitSyncStopped', 'Sync has stopped')));
+            return false;
+        };
+        const pushed = () => { const now = gitSyncPlan(); return now.kind === 'sync' && !now.push ? {} : null; };
         const request = (action, plan) => () => ask(() => apiClient.gitSync({ action, remote: plan.remote, branch: plan.branch, head: plan.head, upstream: plan.upstream }));
         try {
             // A push alone needs no fetch: the server says when it has something newer.
             if (only !== 'push' && !await step(tr('codeStudio.gitFetching', 'Fetching'), request('fetch', start))) return false;
-            if (!live()) return false;
+            if (!branchStays()) return false;
             let plan = inside(gitSyncPlan);
             if (only === 'fetch' || plan.kind === 'fetch') {
                 inside(() => flashStatus(plan.behind ? tr('codeStudio.gitFetchedNew', 'New commits on {{target}}: {{count}}', { target: plan.target, count: plan.behind }) : tr('codeStudio.gitFetchedNothing', 'Nothing new'), 5000));
@@ -126,23 +134,25 @@
             if (plan.behind && only !== 'push') {
                 before.behind = plan.behind;
                 if (inside(() => gitNeedsSave(null, () => synchronizeGit({ only })))) return false;
-                const taken = plan.ahead ? await mergeGitUpstream(target, plan, step, pushes) : await pullGitCommits(target, plan, step, request('pull', plan));
-                if (!taken || !live()) return false;
+                const taken = plan.ahead ? await mergeGitUpstream(target, plan, step, { pushes, again }) : await pullGitCommits(target, plan, step, request('pull', plan), again);
+                if (!taken || !branchStays()) return false;
                 plan = inside(gitSyncPlan);
             }
             if (pushes && plan.push) {
                 before.ahead = plan.ahead;
-                if (!asked && (!await inside(() => confirmGitPush(plan)) || !live())) return false;
-                if (!await step(tr('codeStudio.gitPushing', 'Pushing'), request(plan.kind === 'publish' && !plan.gone ? 'publish' : 'push', plan)) || !live()) return false;
+                if (!asked && (!await inside(() => confirmGitPush(plan, { within: true, again })) || !live())) return false;
+                if (!await step(tr('codeStudio.gitPushing', 'Pushing'), request(plan.kind === 'publish' && !plan.gone ? 'publish' : 'push', plan), { landed: pushed }) || !live()) return false;
             } else if (pushes) before.ahead = 0;
             inside(() => flashStatus(gitSyncResult(plan, before, pushes), 5000));
             finished = true;
             return true;
         } finally {
             review.syncing = '';
+            const { aside } = review;
+            review.aside = null;
             if (isLiveInstance(target)) inside(() => {
-                if (!live() && !finished) showGitStopped(tr('codeStudio.gitSync', 'Sync'), review.aside
-                    ? tr('codeStudio.gitAsideWaits', 'Your open changes are still put aside there, in the stash "{{name}}".', { name: review.aside }) : '');
+                if (!live() && !finished) showGitStopped(tr('codeStudio.gitSync', 'Sync'), !aside ? '' : aside.back ? tr('codeStudio.gitAsideBack', 'Your open changes are back there.')
+                    : tr('codeStudio.gitAsideWaits', 'Your open changes are still put aside there, in the stash "{{name}}".', { name: GIT_SYNC_STASH }));
                 updateGitControls();
                 renderGitLists();
             });
@@ -155,53 +165,49 @@
         return parts.length ? `${plan.target}: ${parts.join(', ')}` : tr('codeStudio.gitUpToDate', 'Up to date with {{target}}', { target: plan.target });
     }
 
-    // Git takes new commits only into a clean folder. Open changes step aside for that moment and come back afterwards.
-    async function pullGitCommits(target, plan, step, pull) {
+    // Git takes new commits only into a clean folder. Open changes step aside for that moment and come back afterwards, whether
+    // pulling worked or not, and also when the window has gone meanwhile.
+    async function pullGitCommits(target, plan, step, pull, again) {
         const review = target.gitReview;
         const inside = fn => runWithInstance(target, fn);
         const pulling = tr('codeStudio.gitPulling', 'Pulling');
-        if (!target.gitChanges.length) return step(pulling, pull, { files: true });
+        const pulls = { files: true, landed: () => { const now = gitSyncPlan(); return now.kind === 'sync' && !now.behind ? {} : null; } };
+        if (!target.gitChanges.length) return step(pulling, pull, pulls);
         if (gitChangeGroupsOf(target).conflicts.length) {
             inside(() => showGitNote({ tone: 'warning', text: tr('codeStudio.gitConflictsFirst', 'Resolve the conflicts first') }));
             return false;
         }
         const count = plan.behind === 1 ? tr('codeStudio.gitPullAsideOne', 'One new commit from {{target}}. Your open changes are put aside for a moment and come back after it.', { target: plan.target })
             : tr('codeStudio.gitPullAside', '{{count}} new commits from {{target}}. Your open changes are put aside for a moment and come back after them.', { count: plan.behind, target: plan.target });
-        const agreed = await inside(() => confirmValue(count, { confirmLabel: tr('codeStudio.gitPull', 'Pull'), confirmIcon: 'check' }));
-        if (!agreed || !gitOwnerLive(target, review)) return false;
-        let stash = null;
-        const ask = inside(gitSteps);
-        if (!await step(tr('codeStudio.gitStashing', 'Putting changes aside'), async () => {
-            review.aside = GIT_SYNC_STASH; // until they are back
-            stash = await putGitAside(GIT_SYNC_STASH);
-            if (stash === undefined) throw new Error(tr('codeStudio.gitStashFailed', 'The stashes could not be read.'));
-            if (!stash) review.aside = '';
-        }, { files: true })) return false;
-        const pulled = await step(pulling, pull, { files: true });
+        if (!await askForGit(inside(gitPlace), () => confirmValue(count, { confirmLabel: tr('codeStudio.gitPull', 'Pull'), confirmIcon: 'check' }), { within: true, again })) return false;
+        let aside = null;
+        const put = await step(tr('codeStudio.gitStashing', 'Putting changes aside'), async () => { aside = review.aside = await putChangesAside(); }, { files: true });
+        const pulled = put && await step(pulling, pull, pulls);
+        if (!aside) return pulled;
         const failure = review.note;
-        if (!stash || !gitOwnerLive(target, review)) return pulled;
-        // The changes come back whether pulling worked or not. The stash goes only after they are there.
-        const back = await step(tr('codeStudio.gitUnstashing', 'Bringing changes back'), async () => {
-            await ask(() => apiClient.gitStash({ action: 'apply', hash: stash.hash }));
-            review.aside = '';
-            await ask(() => apiClient.gitStash({ action: 'drop', hash: stash.hash }));
-        }, { files: true });
+        if (gitOwnerLive(target, review)) await step(tr('codeStudio.gitUnstashing', 'Bringing changes back'), () => bringChangesBack(aside), { files: true });
+        // The window has left before that, or it may not write any more.
+        if (!aside.back && !aside.error) {
+            await bringChangesBackLater(aside, target);
+            filesChangedOnDisk(null, { head: true, workspaceId: aside.workspaceId });
+        } else if (!aside.back) tellAsideStays(aside, target);
         if (!gitOwnerLive(target, review)) return false;
-        if (!back) {
+        if (!aside.back) {
+            const fits = ['git_stash_conflict', 'git_would_overwrite'].includes(aside.error.code);
             inside(() => {
                 setSectionOpen('git-stash', true);
                 renderGitLists();
                 showGitNote({
-                    tone: 'warning', text: tr('codeStudio.gitAsideStays', 'Your changes do not fit the new commits'),
-                    detail: tr('codeStudio.gitAsideStaysHint', 'Nothing is lost: they are in the stash "{{name}}".', { name: GIT_MODEL.stashName(stash.message) })
+                    tone: 'warning', text: fits ? tr('codeStudio.gitAsideStays', 'Your changes do not fit the new commits') : tr('codeStudio.gitAsideLeft', 'Your changes are still put aside'),
+                    detail: [!fits && errorText(aside.error), tr('codeStudio.gitAsideStaysHint', 'Nothing is lost: they are in the stash "{{name}}".', { name: GIT_SYNC_STASH })].filter(Boolean).join(' ')
                 });
             });
         } else if (!pulled && failure) inside(() => showGitNote(failure));
-        return pulled && back;
+        return pulled && aside.back;
     }
 
     // Both sides have commits of their own. A merge keeps all of them.
-    async function mergeGitUpstream(target, plan, step, pushes) {
+    async function mergeGitUpstream(target, plan, step, { pushes, again }) {
         const review = target.gitReview;
         const inside = fn => runWithInstance(target, fn);
         const ask = inside(gitSteps);
@@ -214,20 +220,23 @@
             return false;
         }
         const values = { branch: plan.branch, target: plan.target, ahead: plan.ahead, behind: plan.behind };
-        const agreed = await inside(() => confirmValue(pushes
+        const place = inside(gitPlace);
+        const agreed = await askForGit(place, () => confirmValue(pushes
             ? tr('codeStudio.gitMergePushAsk', '{{branch}} has new commits here ({{ahead}}) and on {{target}} ({{behind}}). Merge both and push the result?', values)
             : tr('codeStudio.gitMergeAsk', '{{branch}} has new commits here ({{ahead}}) and on {{target}} ({{behind}}). Merge both?', values),
-        { confirmLabel: pushes ? tr('codeStudio.gitMergePush', 'Merge and push') : tr('codeStudio.gitMerge', 'Merge'), confirmIcon: 'check' }));
-        if (!agreed || !gitOwnerLive(target, review)) return false;
+        { confirmLabel: pushes ? tr('codeStudio.gitMergePush', 'Merge and push') : tr('codeStudio.gitMerge', 'Merge'), confirmIcon: 'check' }), { within: true, again });
+        if (!agreed) return false;
         if (pushes) inside(() => gitPushIsConfirmed(plan, true));
-        const course = OPERATION.newCourse({ kind: 'merge', name: plan.target, head: plan.head });
+        const course = OPERATION.newCourse({ kind: 'merge', name: plan.target, branch: plan.branch, head: plan.head });
         const request = { action: 'start', ref: plan.upstream };
         let answer = null;
         const merged = await step(tr('codeStudio.gitMerging', 'Merging'), async () => {
-            answer = await ask(() => apiClient.gitOperate({ kind: 'merge', head: plan.head, ...request }));
+            answer = await gitCourseStep(target, review, course, request, ask);
             OPERATION.noteStep(course, request, answer);
-            review.course = answer.operation ? course : null;
-        }, { files: true });
+            if (!answer.operation) return;
+            if (review.course) review.courses.unshift(review.course);
+            review.course = course;
+        }, { files: true, place });
         if (!merged || !answer.operation) return merged;
         if (gitOwnerLive(target, review)) inside(() => showGitCourseEnd(course, answer, 'start'));
         return false;

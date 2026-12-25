@@ -15,11 +15,15 @@ const part = (name, from, to) => {
     return source.slice(start, end);
 };
 
+const window = {};
+vm.runInNewContext(read('lost-answer.js'), { window });
+vm.runInNewContext(read('place-model.js'), { window });
+
 // Two windows: the work runs in "a", "b" was used last. Every request notes the window it is sent for.
 function load(answer) {
     const a = { windowId: 'a', workspaceId: 'local', openTabs: [] };
     const b = { windowId: 'b', workspaceId: 'ws-1', openTabs: [] };
-    const context = { a, b, answer, sent: [], instances: new Map([['a', a], ['b', b]]) };
+    const context = { a, b, answer, window, sent: [], instances: new Map([['a', a], ['b', b]]) };
     const work = vm.runInNewContext(`(() => {
         let state = null;
         const isLiveInstance = instance => !!instance && instances.get(instance.windowId) === instance;
@@ -29,16 +33,14 @@ function load(answer) {
             sent.push([kind, path, state ? state.windowId + ':' + state.workspaceId : 'nobody'].join(' '));
             return Promise.resolve(answer(kind, path, { a, b, instances }));
         };
-        const apiClient = { file: path => send('read', path) };
-        const putFile = path => send('write', path);
-        const workspaceChangedError = sent => Object.assign(new Error('codeStudio.workspaceChanged'), { code: 'workspace_changed', sent });
-        const DOC = { splitDiskText: text => ({ text, eol: '\\n' }), joinDiskText: text => text, saveErrorKind: () => 'other' };
+        const apiClient = { writeFile: path => send('write', path) };
+        const DOC = { joinDiskText: text => text, saveErrorKind: () => 'other', readErrorKind: () => 'other' };
         const CodeStudioLSPEdits = { planTextEdits: text => ({ text: text + '!' }) };
-        const LSP_ACT_INVALID_TEXT = '\\uFFFD';
         const lspActOpenTab = () => null, lspActApplyToTab = () => ({ ok: true, buffer: true });
         const lspActFailure = (label, err) => label + ': ' + err.message, lspActReadOnlyText = () => 'read-only';
         const searchResultLabel = path => path, canWrite = () => true, tr = key => key, reloadCleanTabFromDisk = async () => {};
-        ${part('document-files.js', '    // Paths are the same in every workspace.', '    /* ---- Reading ---- */')}
+        ${read('place.js')}
+        ${read('file-lost.js')}
         ${part('lsp-apply.js', '    async function lspActApplyFiles(', '    // Open files change in their buffer as one step')}
         const FILE_MOVES = { isWithin: (path, folder) => path === folder || path.startsWith(folder + '/') };
         const isSourceTab = () => true, windowsOnWorkspace = id => [...instances.values()].filter(item => item.workspaceId === id);
@@ -46,7 +48,7 @@ function load(answer) {
         ${part('documents.js', '    async function mutatePath(', '\n    }\n')}
     }
         return {
-            run: files => lspActApplyFiles(a, files.map(path => ({ path, count: 1, batches: [] })), {}, sameWorkspace(a)),
+            run: files => lspActApplyFiles(a, requestsOf(a), files.map(path => ({ path, count: 1, batches: [] })), new Map(files.map(path => [path, { text: 'text', eol: '\\n', sha: '1' }]))),
             mutate: (path, options) => mutatePath(a, { path }, () => send('delete', path), options)
         };
     })()`, context);
@@ -55,10 +57,10 @@ function load(answer) {
 
 const file = { content: 'text', sha: '1' };
 
-test('every file is read and written for the window of the rename', async () => {
+test('every file is written for the window of the rename', async () => {
     const { run, sent } = load(() => file);
     const report = await run(['one', 'two']);
-    assert.deepEqual(sent, ['read one a:local', 'write one a:local', 'read two a:local', 'write two a:local']);
+    assert.deepEqual(sent, ['write one a:local', 'write two a:local']);
     assert.deepEqual([report.files, report.failures.length], [2, 0]);
 });
 
@@ -68,9 +70,9 @@ test('nothing is written after the window has changed its workspace', async () =
         return file;
     });
     const report = await run(['one', 'two', 'three']);
-    assert.deepEqual(sent, ['read one a:local', 'write one a:local', 'read two a:local']);
-    assert.deepEqual([...report.written], ['one']);
-    assert.deepEqual([...report.failures], ['two: codeStudio.workspaceChanged', 'three: codeStudio.workspaceChanged']);
+    assert.deepEqual(sent, ['write one a:local', 'write two a:local']);
+    assert.deepEqual([...report.written], ['one', 'two']); // The second one was sent before.
+    assert.deepEqual([...report.failures], ['three: codeStudio.workspaceChanged']);
 });
 
 test('nothing is written after the window has closed', async () => {
@@ -79,7 +81,7 @@ test('nothing is written after the window has closed', async () => {
         return file;
     });
     await run(['one', 'two']);
-    assert.deepEqual(sent, ['read one a:local']);
+    assert.deepEqual(sent, ['write one a:local']);
 });
 
 test('a file is removed for the window that asked for it', async () => {

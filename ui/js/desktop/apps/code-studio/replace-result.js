@@ -3,8 +3,7 @@
     // Takes a replace back: a closed file while nobody has written it since, an open one while its text is the same.
     function undoProjectReplace(ask, records) {
         const changed = () => Object.assign(new Error(tr('codeStudio.fileChangedSince', 'The file has changed since.')), { code: 'file_changed' });
-        return window.CodeStudioUndoModel.bringBack(records, record => ask(() => {
-            if (!record.tab) return apiClient.writeFile(record.path, record.content, false, record.sha);
+        return window.CodeStudioUndoModel.bringBack(records, record => !record.tab ? SURELY.write(ask, record.path, record.content, { sha: record.sha }) : ask(() => {
             if (!state.openTabs.includes(record.tab) || editorValue(record.tab) !== record.after) throw changed();
             return applyTabChanges(record.tab, record.changes, 'input.replace');
         }));

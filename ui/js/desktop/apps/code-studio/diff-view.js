@@ -87,7 +87,7 @@
                 options.ends ? cm.EditorState.lineSeparator.of('\n') : [],
                 parts.extensions(side),
                 cm.EditorState.phrases.of(editorPhrases()),
-                cm.EditorView.contentAttributes.of(() => ({ 'aria-label': isNew ? names.b : names.a, tabindex: '0' })),
+                cm.EditorView.contentAttributes.of(() => ({ 'aria-label': signName(isNew ? names.b : names.a), tabindex: '0' })),
                 mounted.extensions,
                 isNew ? editorMarkExtensions(cm) : [],
                 specialCharMarks(cm), edgeMarks(cm, ({ contentDOM }) => contentDOM.querySelectorAll('.cs-diff-add, .cs-diff-del, .cs-peek-row')),

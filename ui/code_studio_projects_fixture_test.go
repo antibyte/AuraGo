@@ -2,6 +2,7 @@ package ui
 
 import (
 	"cmp"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -128,8 +129,9 @@ func (b *codeStudioFixtureBackend) createProject(workspace, id, name, dir string
 	return map[string]any{"status": "ok", "template": id, "name": name, "dir": at, "open": open, "run": run, "test": map[string]any{"name": name + " tests", "kind": "test", "command": fill(template.test), "cwd": at}, "git": git, "missing_tools": missing}, nil
 }
 
-// publish says what the app asks for. With agree it is published, unless it asks for more than the user has agreed to.
-func (b *codeStudioFixtureBackend) publish(workspace, dir string, agree bool, permissions []string) (map[string]any, error) {
+// publish says what the app asks for. With agree it is published, unless it asks for more than the user has agreed to, or
+// revision is another state of the manifest.
+func (b *codeStudioFixtureBackend) publish(workspace, dir string, agree bool, permissions []string, revision string) (map[string]any, error) {
 	if workspace != "local" {
 		return nil, csRefuse(409, "local_only", "Desktop apps live in the local workspace.")
 	}
@@ -144,7 +146,7 @@ func (b *codeStudioFixtureBackend) publish(workspace, dir string, agree bool, pe
 	if json.Unmarshal([]byte(b.files["/workspace/Apps/"+id+"/manifest.json"]), &manifest) != nil || manifest.ID != id {
 		return nil, csRefuse(422, "app_invalid", "manifest.json is missing or cannot be read.")
 	}
-	asks := append([]string{}, manifest.Permissions...)
+	asks, state := append([]string{}, manifest.Permissions...), fmt.Sprintf("%x", sha256.Sum256(fmt.Append(nil, manifest)))
 	before, published := b.projects.agreed[id]
 	fresh := []string{}
 	for _, permission := range asks {
@@ -158,9 +160,12 @@ func (b *codeStudioFixtureBackend) publish(workspace, dir string, agree bool, pe
 				return nil, csRefuse(409, "app_permissions_new", "The app asks for new permissions. Check them before you publish it.")
 			}
 		}
+		if revision != "" && revision != state {
+			return nil, csRefuse(409, "app_manifest_changed", "manifest.json has changed since you have seen it. Look at it again.")
+		}
 		b.projects.agreed[id] = asks
 	}
-	answer := map[string]any{"status": "ok", "app_id": id, "name": manifest.Name, "permissions": asks, "previous_permissions": nil, "new_permissions": fresh}
+	answer := map[string]any{"status": "ok", "app_id": id, "name": manifest.Name, "revision": state, "permissions": asks, "previous_permissions": nil, "new_permissions": fresh}
 	if published {
 		answer["previous_permissions"] = before
 	}
@@ -300,17 +305,17 @@ func (b *codeStudioFixtureBackend) registerProjects(mux *http.ServeMux) {
 		return b.createProject(csWorkspaceOf(r), body.Template, body.Name, body.Dir, body.GitInit)
 	})
 	route("GET /projects/publish", false, 200, func(r *http.Request) (map[string]any, error) {
-		return b.publish(csWorkspaceOf(r), r.URL.Query().Get("dir"), false, nil)
+		return b.publish(csWorkspaceOf(r), r.URL.Query().Get("dir"), false, nil, "")
 	})
 	route("POST /projects/publish", true, 200, func(r *http.Request) (map[string]any, error) {
 		var body struct {
-			Dir         string
-			Permissions []string
+			Dir, Revision string
+			Permissions   []string
 		}
 		if err := read(r, &body); err != nil {
 			return nil, err
 		}
-		return b.publish(csWorkspaceOf(r), body.Dir, true, body.Permissions)
+		return b.publish(csWorkspaceOf(r), body.Dir, true, body.Permissions, body.Revision)
 	})
 	route("POST /clone", true, 201, func(r *http.Request) (map[string]any, error) {
 		var body struct{ URL, Dir, Branch string }

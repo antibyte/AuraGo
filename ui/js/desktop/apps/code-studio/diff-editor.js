@@ -420,7 +420,7 @@
         }
 
         return {
-            focus, find: () => (diff.surface ? openFindWidget(false) : false), replace: () => (diff.surface ? openFindWidget(true) : false), editor: name => runDiffCommand(diff, name), step: step => stepInDiff(diff, step),
+            focus, find: () => (diff.surface || tab.patchView ? openFindWidget(false) : false), replace: () => (diff.surface ? openFindWidget(true) : false), editor: name => runDiffCommand(diff, name), step: step => goInDiff(diff, step),
             dispose() {
                 keep();
                 stop.abort();

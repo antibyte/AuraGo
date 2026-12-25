@@ -5,20 +5,22 @@
    has a dark and a light set. The ids are COLOR_THEMES in theme-tokens.js; ui/code_studio_tokens_test.go measures every
    set in all desktop themes. The colours of the lanes in the commit graph stand here too, they follow the desktop theme. */
 
-/* 0 is the lane on the left, 1 to 7 take turns. None of them is the colour of AI. */
+/* 0 is the lane on the left, 1 to 7 take turns. None of them is the colour of AI. The accent can have the hue of any of them, so the
+   left lane is that far on the way to the colour of the text: nearer to it than all others, brighter on a dark ground and darker on a
+   light one. */
 .desktop-body {
-    --cs-graph-0: var(--cs-accent); --cs-graph-1: #5aa9f0; --cs-graph-2: #b78bf0; --cs-graph-3: #6cc46a;
-    --cs-graph-4: #f07aa8; --cs-graph-5: #d9b13c; --cs-graph-6: #3fbcd0; --cs-graph-7: #cf9a70;
+    --cs-graph-0: color-mix(in srgb, var(--cs-accent) 40%, var(--cs-text)); --cs-graph-1: #4c9deb; --cs-graph-2: #ad7ce8; --cs-graph-3: #60b65d;
+    --cs-graph-4: #e86494; --cs-graph-5: #cfa529; --cs-graph-6: #32b0c7; --cs-graph-7: #c67f52;
 }
 
 .desktop-body[data-scheme="light"] {
-    --cs-graph-0: color-mix(in srgb, var(--cs-accent) 62%, var(--cs-text)); --cs-graph-1: #1f6fc0; --cs-graph-2: #7d4bc4; --cs-graph-3: #2e7d32;
-    --cs-graph-4: #b8336a; --cs-graph-5: #8a6400; --cs-graph-6: #0b7285; --cs-graph-7: #8a5430;
+    --cs-graph-1: #2678c8; --cs-graph-2: #8c5ad3; --cs-graph-3: #34853a;
+    --cs-graph-4: #cd3976; --cs-graph-5: #9a6e0b; --cs-graph-6: #138297; --cs-graph-7: #aa5830;
 }
 
 /* The Workbench is grey, not white: its lanes have to be darker. */
 .desktop-body[data-theme="amiga"][data-scheme="light"] {
-    --cs-graph-1: #1a5ca3; --cs-graph-2: #7445ba; --cs-graph-3: #276c2b; --cs-graph-4: #aa2c60; --cs-graph-5: #7a5800; --cs-graph-6: #0a6576;
+    --cs-graph-1: #1a5ca3; --cs-graph-2: #7445ba; --cs-graph-3: #276c2b; --cs-graph-4: #aa2c60; --cs-graph-5: #7a5800; --cs-graph-6: #0a6576; --cs-graph-7: #8f4a26;
 }
 
 .desktop-body,

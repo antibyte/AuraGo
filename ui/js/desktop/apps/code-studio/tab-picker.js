@@ -79,11 +79,11 @@
                 const folder = item.path ? codeStudioDesktopPath(parentPath(item.path)) : '';
                 if (!terms.every(term => (item.path + ' ' + name).toLowerCase().includes(term))) continue;
                 const index = entries.push({ item, closed }) - 1;
-                const pin = !closed && isSourceTab(item) ? `<button type="button" class="cs-iconbtn is-small cs-pin-action" data-pin aria-pressed="${!!item.pinned}" title="${esc(pinTabLabel(item))}" aria-label="${esc(pinTabLabel(item) + ': ' + name)}">${csIcon('tab-pin', 15)}</button>` : '';
+                const pin = !closed && isSourceTab(item) ? `<button type="button" class="cs-iconbtn is-small cs-pin-action" data-pin aria-pressed="${!!item.pinned}" title="${esc(pinTabLabel(item))}" aria-label="${esc(pinTabLabel(item) + ': ' + signName(name))}">${csIcon('tab-pin', 15)}</button>` : '';
                 const mark = item.conflict || item.saveError ? csIcon('warning', 14) : item.modified ? `<span class="cs-tab-modified cs-dot" role="img" aria-label="${esc(tr('codeStudio.unsavedChanges', 'Unsaved changes'))}"></span>` : '';
                 rows.push(`<div class="cs-tab-row" data-row="${index}">
-                    <button type="button" data-pick aria-current="${item === activeTab()}" title="${esc(item.path || name)}">
-                        ${closed ? csIcon('tab-reopen', 16) : tabSign(item)}<span class="cs-tab-row-text"><strong>${cutNameHtml(name)}</strong>${folder ? `<small>${cutNameHtml(folder)}</small>` : ''}</span>${mark}
+                    <button type="button" data-pick aria-current="${item === activeTab()}" title="${esc(signName(item.path || name))}">
+                        ${closed ? csIcon('tab-reopen', 16) : tabSign(item)}<span class="cs-tab-row-text"><strong>${fileNameHTML(name)}</strong>${folder ? `<small>${fileNameHTML(folder)}</small>` : ''}</span>${mark}
                     </button>${pin}
                 </div>`);
             }

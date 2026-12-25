@@ -11,9 +11,9 @@
 .cs-tasks-bar > .cs-field > .cs-iconbtn { margin-right: 0; }
 
 /* Small letters need more of the colour of the text than signs do. */
-:is(.cs-task-chip > b, .cs-task-tag)[data-cs-tone="warning"] { color: color-mix(in srgb, var(--cs-warning) 88%, var(--cs-text)); }
-:is(.cs-task-chip > b, .cs-task-tag)[data-cs-tone="danger"] { color: color-mix(in srgb, var(--cs-danger) 72%, var(--cs-text)); }
-:is(.cs-task-chip > b, .cs-task-tag)[data-cs-tone="info"] { color: color-mix(in srgb, var(--cs-info) 88%, var(--cs-text)); }
+:is(.cs-task-chip > b, .cs-task-tag)[data-cs-tone="warning"] { color: var(--cs-warning-ink); }
+:is(.cs-task-chip > b, .cs-task-tag)[data-cs-tone="danger"] { color: var(--cs-danger-ink); }
+:is(.cs-task-chip > b, .cs-task-tag)[data-cs-tone="info"] { color: var(--cs-info-ink); }
 
 /* The switches for the tags. A tag that is switched off is struck out, one without a task has no colour. */
 .cs-tasks-tags { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -29,7 +29,7 @@
 
 .cs-tasks-summary { flex: none; padding: 8px 10px 5px 12px; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.35; }
 .cs-tasks-hint { flex: none; padding: 0 10px 6px 12px; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; }
-.cs-tasks-hint[data-cs-tone="danger"] { color: color-mix(in srgb, var(--cs-danger) 72%, var(--cs-text)); }
+.cs-tasks-hint[data-cs-tone="danger"] { color: var(--cs-danger-ink); }
 
 /* ---- Rows ----------------------------------------------------------------------------------------------------------- */
 

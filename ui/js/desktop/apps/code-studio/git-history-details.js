@@ -3,7 +3,7 @@
 
     const GIT_COMMITS_KEPT = 20;     // answers with a patch can be large
     const GIT_FOLLOW_REST = 140;     // milliseconds on a row before the details follow the keyboard
-    const GIT_DETAILS_SIZE = { least: 240, usual: 380, list: 280 }; // pixels; list: what is left for the commits
+    const GIT_DETAILS_SIZE = { least: 240, usual: 380, list: 280, both: 150 }; // pixels; list: what is left for the commits, both: the height for some commits with the details below them
 
     /* ---- The pane ---- */
 
@@ -82,6 +82,27 @@
         setAttribute(sash, 'aria-valuemax', Math.max(GIT_DETAILS_SIZE.least, host.clientWidth - GIT_DETAILS_SIZE.list));
         if (keep) setGitPreference('details', width);
         return width;
+    }
+
+    // Below each other both need some height. With less the details lie over the list, and leaving them leads back to it.
+    function fitGitDetails(host) {
+        setGitDetailsWidth(host);
+        const covers = host.clientWidth < GIT_HISTORY_NARROW && host.clientHeight < GIT_DETAILS_SIZE.both;
+        if (covers === host.classList.contains('is-covered')) return;
+        const inList = host.querySelector('[data-git-history]').contains(document.activeElement);
+        host.classList.toggle('is-covered', covers);
+        if (covers && inList) focusGitCommitDetails({ head: true });
+    }
+
+    const gitListIsCovered = () => !!viewHost('git-history') && viewHost('git-history').classList.contains('is-covered');
+
+    // Whoever looks for something in the list or goes back to it has to see it.
+    function uncoverGitHistory() {
+        if (!gitListIsCovered()) return;
+        clearTimeout(state.gitFollowTimer);
+        state.gitReview.history.detailsOpen = false;
+        renderGitCommitDetails();
+        if (state.gitHistoryList) state.gitHistoryList.refresh();
     }
 
     function wireGitDetailsSash(host, sash) {
@@ -184,7 +205,8 @@
         const row = at < 0 ? null : history.pages.at(at);
         const entry = history.commits.get(selected);
         const refs = row ? row.commit.refs : [];
-        if (entry && entry.commit) return { ...entry.commit, refs };
+        // The answer does not have to name the parents.
+        if (entry && entry.commit) return { ...entry.commit, parents: entry.commit.parents || (row ? row.commit.parents : []), refs };
         return row ? { ...row.commit, waiting: true } : null;
     }
 
@@ -200,10 +222,10 @@
         host.classList.toggle('has-details', open);
         pane.hidden = sash.hidden = !open;
         if (!open) {
+            host.classList.remove('is-covered');
             state.gitCommitFiles.set([]);
             return;
         }
-        setGitDetailsWidth(host);
         const entry = history.commits.get(history.selected) || {};
         const commit = gitShownCommit();
         const at = history.pages ? history.pages.indexOf(history.selected) : -1;
@@ -214,6 +236,7 @@
         drawGitDetails(pane.querySelector('[data-git-details-count]'), entry.commit ? gitDetailsCountHtml(entry, files) : '');
         state.gitCommitFiles.set(files.map(file => ({ key: file.path, file, numbers: entry.numbers.get(file.path) })));
         drawGitDetails(pane.querySelector('[data-git-details-note]'), gitDetailsNoteHtml(entry, files));
+        fitGitDetails(host);
         updateGitControls();
     }
 
@@ -238,19 +261,19 @@
 
     function gitDetailsTextHtml(commit, row) {
         const { subject, body, author, email, date, refs, parents = [] } = commit;
-        const labels = gitLabelsHtml(refs, row ? row.color : '', 40);
+        const labels = gitLabelsHtml(refs, row ? row.color : '');
         const { history } = state.gitReview;
         const links = parents.map(parent => {
             const at = history.pages ? history.pages.indexOf(parent) : -1;
             const known = at < 0 ? '' : history.pages.at(at).commit.subject;
-            return `<button type="button" class="cs-git-parent" data-git-detail="parent" data-git-parent="${esc(parent)}" title="${esc(known || parent)}">${esc(parent.slice(0, 7))}</button>`;
+            return `<button type="button" class="cs-git-parent" data-git-detail="parent" data-git-parent="${esc(parent)}" title="${esc(signName(known || parent))}">${esc(parent.slice(0, 7))}</button>`;
         }).join('');
         const name = parents.length > 1 ? tr('codeStudio.gitDetailsMerge', 'Merge of') : tr('codeStudio.gitDetailsParent', 'Parent');
         return `${labels ? `<div class="cs-git-refs">${labels}</div>` : ''}
-            <h3 class="cs-git-details-subject" dir="auto">${esc(subject || '')}</h3>
-            ${body ? `<div class="cs-git-details-body" dir="auto">${esc(GIT_GRAPH.flowMessage(body))}</div>` : ''}
+            <h3 class="cs-git-details-subject" dir="auto">${markedHTML(subject)}</h3>
+            ${body ? `<div class="cs-git-details-body" dir="auto">${markedHTML(GIT_GRAPH.flowMessage(body))}</div>` : ''}
             <dl class="cs-git-facts">
-                <dt>${esc(tr('codeStudio.gitHistoryAuthor', 'Author'))}</dt><dd dir="auto">${esc(author || '')}${email ? ` <span>${esc(email)}</span>` : ''}</dd>
+                <dt>${esc(tr('codeStudio.gitHistoryAuthor', 'Author'))}</dt><dd dir="auto">${signHTML(author)}${email ? ` <span>${signHTML(email)}</span>` : ''}</dd>
                 <dt>${esc(tr('codeStudio.gitDetailsDate', 'Date'))}</dt><dd>${esc(gitAbsoluteDate(date))} <span>${esc(gitRelativeDate(date))}</span></dd>
                 <dt>${esc(name)}</dt><dd>${links || `<span>${esc(tr('codeStudio.gitDetailsFirst', 'None, the first commit'))}</span>`}</dd>
             </dl>`;
@@ -263,7 +286,7 @@
             added += count.added || 0;
             removed += count.removed || 0;
         });
-        const numbers = entry.commit.truncated ? '' : (added ? `<b>+${formatNumber(added)}</b>` : '') + (removed ? `<i>−${formatNumber(removed)}</i>` : '');
+        const numbers = entry.commit.truncated ? '' : lineNumbersHTML(added, removed);
         const text = files.length === 1 ? tr('codeStudio.gitDetailsOneFile', '1 file changed') : tr('codeStudio.gitDetailsManyFiles', '{{count}} files changed', { count: formatNumber(files.length) });
         const against = (entry.commit.parents || []).length > 1 ? `<small>${esc(tr('codeStudio.gitDetailsAgainst', 'compared with the first parent'))}</small>` : '';
         return `<span>${esc(text)}</span>${numbers ? `<span class="cs-git-numbers">${numbers}</span>` : ''}${against}`;
@@ -290,16 +313,21 @@
         return row;
     }
 
-    function updateGitCommitFileRow(row, { file, numbers }) {
+    function updateGitCommitFileRow(row, item) {
+        const { selected } = state.gitReview.history;
+        row.classList.toggle('is-active', gitRowIsOpen(tab => tab.commitHash === selected && tab.gitPath === item.file.path));
+        drawGitCommitFileRow(row, item);
+    }
+
+    // Also for the list in the tab of a commit.
+    function drawGitCommitFileRow(row, { file, numbers }) {
         const code = String(file.status || '').charAt(0);
         const { name, folder } = GIT_MODEL.splitPath(file.path);
         const text = gitStatusText({}, code);
-        const { selected } = state.gitReview.history;
-        row.classList.toggle('is-active', gitRowIsOpen(tab => tab.commitHash === selected && tab.gitPath === file.path));
         setAttribute(row, 'data-git-commit-file', file.path);
         setAttribute(row, 'data-git-kind', GIT_MODEL.statusKind(code));
-        setAttribute(row, 'title', `${file.old_path ? file.old_path + ' → ' : ''}${file.path}\n${text}`);
-        setAttribute(row, 'aria-label', [file.path, text, numbers && !numbers.binary ? `+${numbers.added} −${numbers.removed}` : ''].filter(Boolean).join(', '));
+        setAttribute(row, 'title', `${file.old_path ? signName(file.old_path) + ' → ' : ''}${signName(file.path)}\n${text}`);
+        setAttribute(row, 'aria-label', [file.path, text, numbers && !numbers.binary ? lineNumbersText(numbers.added, numbers.removed) : ''].filter(Boolean).join(', '));
         const badge = row.querySelector('.cs-git-badge');
         if (badge.dataset.path !== name) {
             badge.dataset.path = name;

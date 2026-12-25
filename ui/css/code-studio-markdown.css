@@ -43,12 +43,19 @@
 .cs-markdown-page input:focus-visible,
 .cs-markdown-page pre:focus-visible { outline: 2px solid var(--cs-focus) !important; outline-offset: 1px; }
 
-.cs-markdown-page a { color: var(--cs-info); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 2px; cursor: pointer; }
+.cs-markdown-page a { color: var(--cs-info-ink); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 2px; cursor: pointer; }
 .cs-markdown-page a:hover { text-decoration-color: currentColor; }
 .cs-markdown-page a:not([href], [role]) { color: inherit; text-decoration: none; cursor: inherit; }
 .cs-markdown-page a.is-dead { color: var(--cs-soft); text-decoration: underline dotted; cursor: help; }
 
 .cs-markdown-page input[type="checkbox"] { width: 15px; height: 15px; margin: 0 7px 0 0; vertical-align: -2px; accent-color: var(--cs-accent); cursor: pointer; }
+.cs-markdown-tick { display: contents; }
+
+@media (pointer: coarse) {
+    .cs-markdown-page li.is-task { padding-block: 4px; }
+    .cs-markdown-tick { display: inline-grid; place-items: center; position: relative; z-index: 1; width: 34px; height: 34px; margin: -10px 0 -10px -9px; vertical-align: middle; }
+    .cs-markdown-page .cs-markdown-tick > input { width: 18px; height: 18px; margin: 0; }
+}
 
 /* A wide table scrolls by itself, so that the page keeps its width. */
 .cs-markdown-table { max-width: 100%; margin: 0 0 14px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--cs-line-2) transparent; }
@@ -82,13 +89,13 @@
 .cs-markdown-picture > img { max-width: 100%; height: auto; vertical-align: middle; }
 .cs-markdown-picture > img[height]:not([width]) { width: auto; }
 .cs-markdown-picture:is(.is-broken, .is-loading),
-.cs-markdown-picture.is-waiting > button { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 24px; box-sizing: border-box; padding: 2px 9px; border: 1px dashed var(--cs-line-2); border-radius: var(--cs-radius-small); background: var(--cs-raise); color: var(--cs-soft); font: 400 12px/1.4 var(--cs-ui-font); vertical-align: middle; }
-.cs-markdown-picture > button > span,
+.cs-markdown-offer { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 24px; box-sizing: border-box; padding: 2px 9px; border: 1px dashed var(--cs-line-2); border-radius: var(--cs-radius-small); background: var(--cs-raise); color: var(--cs-soft); font: 400 12px/1.4 var(--cs-ui-font); vertical-align: middle; }
+.cs-markdown-offer > span,
 .cs-markdown-picture.is-broken > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cs-markdown-picture svg { flex: none; }
 .cs-markdown-picture.is-broken { color: var(--cs-muted); }
-.cs-markdown-picture.is-waiting > button { cursor: pointer; }
-.cs-markdown-picture.is-waiting > button:hover { border-style: solid; background: var(--cs-raise-2); color: var(--cs-text); }
+button.cs-markdown-offer { cursor: pointer; }
+button.cs-markdown-offer:hover { border-style: solid; background: var(--cs-raise-2); color: var(--cs-text); }
 .cs-viewer-plain { flex: 1; margin: 0; padding: 14px; overflow: auto; font: 400 12.5px/1.6 var(--cs-code-font); white-space: pre-wrap; }
 
 @container cs-viewer (width < 520px) {

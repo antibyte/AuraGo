@@ -172,6 +172,11 @@ func TestCodeStudioSearchAndGitBrowser(t *testing.T) {
         CodeStudioApp.command('git-refresh',[],csState().windowId);
         await lab.wait('the picker',()=>lab.get('[data-git-repository]'));
         lab.type(lab.get('[data-git-commit-msg]'),'For the root');
+        // Something was just done here, and its notice still offers the way back: the view stays. Later it follows an opened file.
+        csState().gitReview.acted=Date.now();
+        await CodeStudioApp.openFile('/workspace/src/app.js');await csFrame();
+        const stays=csState().gitRepository==='';
+        csState().gitReview.acted=0;
         await CodeStudioApp.openFile('/workspace/src/app.js');
         await lab.wait('the repository of the open file',()=>csState().gitRepository==='src'&&lab.get('[data-git-file="app.js"]'));
         const own=lab.get('[data-git-commit-msg]').value==='';
@@ -183,7 +188,7 @@ func TestCodeStudioSearchAndGitBrowser(t *testing.T) {
         entries[0].click();
         await lab.wait('the chosen repository',()=>csState().gitRepository===''&&lab.get('[data-git-file="main.go"]'));
         const draft=lab.get('[data-git-commit-msg]').value;
-        return {ok:own&&entries.length===2&&draft==='For the root',own,entries:entries.length,draft};
+        return {ok:stays&&own&&entries.length===2&&draft==='For the root',stays,own,entries:entries.length,draft};
     }`)
 
 	step("no browser errors", `()=>({ok:window.fixtureErrors.length===0,errors:window.fixtureErrors})`)

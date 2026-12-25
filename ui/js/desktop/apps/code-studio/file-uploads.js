@@ -24,8 +24,8 @@
         else runWithInstance(target, () => nothingUploaded(tr('codeStudio.workspaceChangedNotice', 'The workspace was changed in the meantime.')));
     }
 
-    function nothingUploaded(detail) {
-        showNotice({ text: tr('codeStudio.nothingUploaded', 'Nothing was uploaded'), detail, tone: 'danger', stays: true });
+    function nothingUploaded(detail, failed = []) {
+        showNotice({ text: nothingDoneText(tr('codeStudio.nothingUploaded', 'Nothing was uploaded'), failed), detail, tone: 'danger', stays: true });
     }
 
     function pickFilesOfComputer() {
@@ -67,7 +67,7 @@
                     if ((kept && kept.length) || (not_kept && not_kept.count)) result.answers.push({ kept, not_kept });
                 };
                 try {
-                    arrived(await ask(() => sendFile(item, to, !replaces, job.signal)));
+                    arrived(await SURELY.upload(ask, joinPath(item.folder, to), item.file.size, replaces, () => sendFile(item, to, !replaces, job.signal)));
                 } catch (err) {
                     if (err.code === 'workspace_changed' && err.sent) arrived(err.answer);
                     throw err;
@@ -84,7 +84,7 @@
             // Empty folders. One that is there already is what was wanted.
             for (const path of found.folders) {
                 if (left || !ask.here() || !canWrite(target) || job.stopped) break;
-                await ask(() => apiClient.createDirectory(joinPath(directory, path)));
+                await SURELY.makeFolder(ask, joinPath(directory, path));
                 result.folders.push(path);
             }
         } catch (err) {
@@ -121,7 +121,7 @@
             const replaced = answers.flatMap(answer => (answer.kept || []).map(item => item.path));
             const detail = [
                 replaced.length ? tr('codeStudio.uploadReplaced', 'Undo brings back what was replaced: {{names}}.', { names: fileNames(replaced) }) : '',
-                failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: errorText(failed[0].error) }) : '',
+                failedFilesText(failed),
                 refused ? errorText(refused) : '',
                 stopped ? tr('codeStudio.uploadLeft', 'Stopped after {{done}} of {{count}}.', { done: formatNumber(count), count: formatNumber(total) })
                     : left && count ? tr('codeStudio.leftAlone', 'Left alone: {{count}}.', { count: formatNumber(left) }) : ''
@@ -129,7 +129,7 @@
             const first = done[0] || (folders.length ? joinPath(directory, folders[0].split('/')[0]) : '');
             if (first) showTreeRow(FILE_MOVES.isWithin(first, directory) ? joinPath(directory, first.slice(directory.length + 1).split('/')[0]) : first);
             if (!count && !folders.length) {
-                if (detail) nothingUploaded(detail);
+                if (detail) nothingUploaded(detail, failed);
             } else if (answers.length) offerUndo({ text, detail, tone: failed.length ? 'warning' : '', answers });
             else if (detail) showNotice({ text, detail, tone: 'warning', stays: !!failed.length });
             else flashStatus(count ? text : tr('codeStudio.uploadedFolders', 'The folders are there now.'), 4000);

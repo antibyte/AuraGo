@@ -89,7 +89,7 @@
         setText(time, ms >= AURA_LONG_MS ? auraDuration(ms) : '');
         const details = AURA_MODEL.stepDetails(line);
         more.hidden = !details.length;
-        setAttribute(more, 'aria-label', tr('codeStudio.auraStepDetails', 'Details: {{step}}', { step: signText(words) }));
+        setAttribute(more, 'aria-label', tr('codeStudio.auraStepDetails', 'Details: {{step}}', { step: words }));
         setAttribute(more, 'aria-expanded', String(!!row.children[1]));
         if (row.children[1]) fillAuraStep(row, details);
     }
@@ -97,14 +97,14 @@
     // The sentence with the names of its files as links to them. The place of a name in it is a matter of the language.
     function auraStepWords({ verb, steps, label }) {
         const { key, text, vars = {} } = label;
-        if (!['read', 'write'].includes(verb)) return signNodes(key ? tr(key, text, vars) : text);
+        if (!['read', 'write'].includes(verb)) return nameNodes(key ? tr(key, text, vars) : text);
         const names = Object.keys(vars).filter(name => name !== 'count');
         const mark = String.fromCharCode(1);
-        const parts = tr(key, text, { ...vars, ...Object.fromEntries(names.map(name => [name, mark + name + mark])) }).split(mark);
+        const parts = tr(key, text, { ...vars, ...Object.fromEntries(names.map(name => [name, mark + name + mark])) }, { exact: true }).split(mark);
         return parts.flatMap((part, index) => {
             if (index % 2 === 0) return [part];
             const step = steps.find(item => baseName(item.subject) === vars[part]);
-            return step ? [auraFileLink(step.subject, vars[part])] : signNodes(vars[part]);
+            return step ? [auraFileLink(step.subject, vars[part])] : nameNodes(vars[part]);
         });
     }
 
@@ -114,7 +114,7 @@
         if (!target || target.kind !== 'file') return auraSigned('span', text);
         const link = auraLink(target);
         link.className = 'cs-md-file';
-        setSignText(link, text);
+        setText(link, text);
         return link;
     }
 

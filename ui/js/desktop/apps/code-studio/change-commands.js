@@ -20,11 +20,11 @@
     registerStudioCommands('git', [
         ['next-change', () => tr('codeStudio.nextChange', 'Next change'), {
             icon: 'change-next', shortcut: 'Alt+F5', needsFile: true, tabAction: 'step', repeats: true, words: ['next diff', 'next hunk', 'go to next change', 'nächste änderung', 'geänderte zeilen'],
-            why: () => tr('codeStudio.changeNone', 'Nothing differs from the last commit'), when: () => !!activeDiff() || tabChanges(activeSource()).length > 0, run: () => (activeDiff() ? stepInDiff(activeDiff(), 1) : goToChange(1))
+            why: () => tr('codeStudio.changeNone', 'Nothing differs from the last commit'), when: () => !!activePatch() || !!activeDiff() || tabChanges(activeSource()).length > 0, run: () => (activePatch() ? activePatch().step(1) : activeDiff() ? stepInDiff(activeDiff(), 1) : goToChange(1))
         }],
         ['previous-change', () => tr('codeStudio.previousChange', 'Previous change'), {
             icon: 'change-previous', shortcut: 'Shift+Alt+F5', needsFile: true, tabAction: 'step', repeats: true, words: ['previous diff', 'previous hunk', 'go to previous change', 'vorherige änderung', 'vorige änderung'],
-            why: () => tr('codeStudio.changeNone', 'Nothing differs from the last commit'), when: () => !!activeDiff() || tabChanges(activeSource()).length > 0, run: () => (activeDiff() ? stepInDiff(activeDiff(), -1) : goToChange(-1))
+            why: () => tr('codeStudio.changeNone', 'Nothing differs from the last commit'), when: () => !!activePatch() || !!activeDiff() || tabChanges(activeSource()).length > 0, run: () => (activePatch() ? activePatch().step(-1) : activeDiff() ? stepInDiff(activeDiff(), -1) : goToChange(-1))
         }],
         ['change-show', () => tr('codeStudio.changeShow', 'Show the old lines'), {
             icon: 'diff', needsFile: true, words: ['peek change', 'show diff here', 'inline diff', 'alte fassung', 'was stand hier'],

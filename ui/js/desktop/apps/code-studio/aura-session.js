@@ -410,18 +410,19 @@
 
     function runCodeAction(action) {
         const tab = activeTab();
-        if (!isSourceTab(tab) || !canWrite()) return;
+        if (!auraTaskFits(action, tab) || !canWrite()) return;
         const selection = codeStudioSelection();
         const target = selection.text ? tr('codeStudio.promptSelection', 'selected code') : tr('codeStudio.promptFile', 'current file');
         const vars = { target, path: quotedPath(searchResultLabel(tab.path)) };
+        const exact = { exact: true };
         const works = action === 'tests' && !auraBlock('agent');
         // The code goes along by itself, so a name that may not stand in a task is not missing there.
         const prompts = vars.path ? {
-            explain: tr('codeStudio.promptExplain', 'Explain the {{target}} in {{path}}.', vars),
-            comments: tr('codeStudio.promptComments', 'Add clear comments to the {{target}} in {{path}}. Return only the modified code.', vars),
-            tests: works ? tr('codeStudio.auraTestsTask', 'Write useful tests for {{path}} and run them.', vars)
-                : tr('codeStudio.promptTests', 'Generate useful tests for {{path}}. Return code blocks for new or changed files.', vars),
-            refactor: tr('codeStudio.promptRefactor', 'Refactor the {{target}} in {{path}}. Return only the modified code.', vars)
+            explain: tr('codeStudio.promptExplain', 'Explain the {{target}} in {{path}}.', vars, exact),
+            comments: tr('codeStudio.promptComments', 'Add clear comments to the {{target}} in {{path}}. Return only the modified code.', vars, exact),
+            tests: works ? tr('codeStudio.auraTestsTask', 'Write useful tests for {{path}} and run them.', vars, exact)
+                : tr('codeStudio.promptTests', 'Generate useful tests for {{path}}. Return code blocks for new or changed files.', vars, exact),
+            refactor: tr('codeStudio.promptRefactor', 'Refactor the {{target}} in {{path}}. Return only the modified code.', vars, exact)
         } : {
             explain: tr('codeStudio.promptExplainThis', 'Explain this code.'),
             comments: tr('codeStudio.promptCommentsThis', 'Add clear comments to this code. Return only the modified code.'),
@@ -447,7 +448,7 @@
         }
         const own = selectionMenuItems();
         if (own.length) items.push(...own);
-        else AURA_TASKS.forEach(id => items.push({ id, label: auraTaskLabel(id), icon: commandTable.get(id).icon, disabled: !commandAvailable(id), action: bind(() => runCodeAction(id)) }));
+        else AURA_TASKS.filter(id => auraTaskFits(id, tab)).forEach(id => items.push({ id, label: auraTaskLabel(id), icon: commandTable.get(id).icon, disabled: !commandAvailable(id), action: bind(() => runCodeAction(id)) }));
         if (!own.length && codeStudioSelection().text) {
             items.push({ separator: true });
             items.push({ id: 'ask-agent', label: tr('codeStudio.askAura', 'Ask Aura'), icon: 'ask', action: bind(() => askAura()) });

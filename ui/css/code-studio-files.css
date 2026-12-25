@@ -62,10 +62,10 @@
 .cs-tree-chain i { color: var(--cs-muted); font-style: normal; }
 .cs-tree-chain > span:last-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
-.cs-tree-item[data-git-kind] > .cs-file-name { color: var(--cs-git-tone, var(--cs-warning)); }
-.cs-tree-item:is([data-git-kind="added"], [data-git-kind="untracked"]) { --cs-git-tone: var(--cs-success); }
-.cs-tree-item:is([data-git-kind="deleted"], [data-git-kind="conflict"]) { --cs-git-tone: var(--cs-danger); }
-.cs-tree-item[data-git-kind="renamed"] { --cs-git-tone: var(--cs-info); }
+.cs-tree-item[data-git-kind] > .cs-file-name { color: var(--cs-git-tone, var(--cs-warning-ink)); }
+.cs-tree-item:is([data-git-kind="added"], [data-git-kind="untracked"]) { --cs-git-tone: var(--cs-success-ink); }
+.cs-tree-item:is([data-git-kind="deleted"], [data-git-kind="conflict"]) { --cs-git-tone: var(--cs-danger-ink); }
+.cs-tree-item[data-git-kind="renamed"] { --cs-git-tone: var(--cs-info-ink); }
 
 /* Cut, until it is pasted: a dashed frame, and everything in it steps back. */
 .cs-tree-rows > .cs-tree-item.is-cut > .cs-file-name { color: var(--cs-soft); }
@@ -96,7 +96,7 @@
 .cs-tree-item.is-editing.is-editing > :is(.cs-file-actions, [data-git-marker]) { display: none; }
 
 .cs-tree-note { color: var(--cs-muted); }
-.cs-tree-rows > .cs-tree-note[data-note="error"] { color: var(--cs-danger); cursor: pointer; }
+.cs-tree-rows > .cs-tree-note[data-note="error"] { color: var(--cs-danger-ink); cursor: pointer; }
 .cs-tree-note[data-note="error"] > .cs-tree-twisty { color: inherit; }
 .cs-tree-note:not([data-note="error"]):hover:hover { background: none; }
 .cs-tree-note[data-note="loading"] > .cs-row-label { animation: cs-fade-in 200ms ease-out 200ms backwards; }

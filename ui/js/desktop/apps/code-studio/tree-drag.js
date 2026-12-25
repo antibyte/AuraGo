@@ -19,7 +19,7 @@
             event.dataTransfer.setData(TREE_DRAG_TYPE, JSON.stringify(entries.map(entry => entry.path)));
             const image = document.createElement('div');
             image.className = 'cs-tree-drag';
-            image.innerHTML = `${entries.length === 1 && entries[0].type === 'file' ? fileBadge(entries[0].path) : csIcon(entries.length === 1 ? 'folder' : 'files', 14)}<span>${esc(entries.length === 1 ? entries[0].name : tr('codeStudio.chosenCount', '{{count}} chosen', { count: formatNumber(entries.length) }))}</span>`;
+            image.innerHTML = `${entries.length === 1 && entries[0].type === 'file' ? fileBadge(entries[0].path) : csIcon(entries.length === 1 ? 'folder' : 'files', 14)}<span>${signHTML(entries.length === 1 ? entries[0].name : tr('codeStudio.chosenCount', '{{count}} chosen', { count: formatNumber(entries.length) }))}</span>`;
             studioRoot().append(image);
             event.dataTransfer.setDragImage(image, -12, 10);
             setTimeout(() => image.remove());

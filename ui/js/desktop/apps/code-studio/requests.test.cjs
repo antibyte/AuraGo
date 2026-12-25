@@ -2,7 +2,7 @@
 // Run: node --test ui/js/desktop/apps/code-studio/requests.test.cjs
 //
 // `state` is the window only until the first await of a function. A request after that belongs to nobody: with two windows on
-// two workspaces it once deleted files on the wrong computer. Such requests go through requestsOf(), see api.js.
+// two workspaces it once deleted files on the wrong computer. Such requests go through requestsOf(), see place.js.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -12,6 +12,8 @@ const test = require('node:test');
 const read = name => fs.readFileSync(path.join(__dirname, name), 'utf8').replace(/\r\n/g, '\n');
 const window = {};
 vm.runInNewContext(read('workspace-model.js'), { window });
+vm.runInNewContext(read('lost-answer.js'), { window });
+vm.runInNewContext(read('place-model.js'), { window });
 const WS_MODEL = window.CodeStudioWorkspaceModel;
 
 // The names in apiClient whose requests belong to no workspace: the list of workspaces, SSH hosts.
@@ -21,11 +23,28 @@ function globalRequests() {
 }
 
 const REQUEST = /\b(?:apiClient\.(\w+)|gitApi|apiLines|api)\(/;
-const NAMED = /\b(?:ask|requestsOf\([^)]*\)|runWithInstance|runAsyncStep|bind|bindInstance)\(/;
+const NAMED = /\b(?:ask|askSurely|requestsOf\([^)]*\)|runWithInstance|runAsyncStep|bind|bindInstance)\(/;
 const HEAD = /^(\s*)(?:async function\b|(?:const|let) \w+ = async\b|\w+: async\b|.*\basync (?:\([^)]*\)|\w+) => \{$|.*\basync function\s*\()/;
 
-// Requests a function starts after an await, those in a loop with an await (from the second turn on they come after it) and
-// those in a then(), which always runs later.
+// A function that is handed its window as first parameter may be called when `state` no longer names it.
+const HANDED = /^\s*(?:async )?function \w+\(\s*(?:target|instance)\b/;
+// A head line with one of these binds its callback to a window.
+const BINDS = /\b(?:bind|bindInstance|runWithInstance|ask)\(|\brequestsOf\([^)]*\)\(/;
+
+// Whether the loop that starts at lines[index] has an await in it.
+function loopAwaits(lines, index, indent) {
+    for (let next = index + 1; next < lines.length; next += 1) {
+        const line = lines[next];
+        if (!line.trim()) continue;
+        if (line.match(/^\s*/)[0].length <= indent && /^\s*[}\])]/.test(line)) return false;
+        if (!/^\s*\/\//.test(line) && /\bawait\b/.test(line)) return true;
+    }
+    return false;
+}
+
+// Requests a function starts after an await, those in a loop with an await (from the second turn on they come after it),
+// those in a then(), which always runs later, those in a function that is handed its window, and those in an unbound async
+// callback of a late function or of a loop with an await.
 function findUnnamed(source, global) {
     const found = [];
     const blocks = []; // open functions and loops, the inner one last
@@ -43,10 +62,13 @@ function findUnnamed(source, global) {
             const near = lines.slice(Math.max(0, index - 3), index).filter(text => continued || /(?:=>|\()\s*\{?$/.test(text)).join('\n');
             if (late && !NAMED.test(line.slice(0, request.index)) && !NAMED.test(near)) found.push(`${index + 1}: ${line.trim().slice(0, 120)}`);
         }
-        if (HEAD.test(line)) blocks.push({ type: 'function', indent, awaited: /\.(?:then|finally|catch)\(/.test(line) });
-        else if (/^\s*(?:for|while) \(.*\{$/.test(line)) blocks.push({ type: 'loop', indent });
-        const inner = blocks.findLast(block => block.type === 'function');
-        if (inner && /\bawait\b/.test(line)) inner.awaited = true;
+        // An await on a head line belongs to the function around it, not to the one that starts there.
+        const around = blocks.findLast(block => block.type === 'function');
+        if (around && /\bawait\b/.test(line)) around.awaited = true;
+        if (HEAD.test(line) || HANDED.test(line)) {
+            const lateCallback = !!around && !BINDS.test(line) && (around.awaited || blocks.some(block => block.type === 'loop' && block.awaits && blocks.indexOf(block) > blocks.indexOf(around)));
+            blocks.push({ type: 'function', indent, awaited: HANDED.test(line) || lateCallback || /\.(?:then|finally|catch)\(/.test(line) });
+        } else if (/^\s*(?:for|while) \(.*\{$/.test(line)) blocks.push({ type: 'loop', indent, awaits: loopAwaits(lines, index, indent) });
     });
     return found;
 }
@@ -67,6 +89,23 @@ test('the search finds what it is made for', () => {
         return tab.pendingSave.then(async () => {
             await apiClient.writeFile(tab.path, '');
         });
+    }
+    function four(target) {
+        return apiClient.file(target.path);
+    }
+    async function five(list) {
+        await something();
+        list.forEach(async item => {
+            await apiClient.file(item);
+        });
+    }
+    async function six(list) {
+        for (const part of list) {
+            part.forEach(async item => {
+                const result = apiClient.file(item);
+            });
+            await something();
+        }
     }`;
     const good = `
     async function one(path) {
@@ -78,8 +117,17 @@ test('the search finds what it is made for', () => {
     }
     async function two(path) {
         const result = await apiClient.file(path);
+    }
+    function three(target) {
+        return runWithInstance(target, () => apiClient.file(target.path));
+    }
+    async function four(button) {
+        await something();
+        button.onclick = bind(async () => {
+            const result = await apiClient.file('a');
+        });
     }`;
-    assert.deepEqual(findUnnamed(bad, new Set()).map(line => line.split(':')[0]), ['5', '9', '14']);
+    assert.deepEqual(findUnnamed(bad, new Set()).map(line => line.split(':')[0]), ['5', '9', '14', '18', '23', '29']);
     assert.deepEqual(findUnnamed(good, new Set(['workspaces'])), []);
 });
 
@@ -92,21 +140,22 @@ test('no request after an await without its window', () => {
     assert.deepEqual(found, [], 'take const ask = requestsOf(target) at the start of the function and send the request with ask(() => ...)');
 });
 
-// The two functions of api.js, with windows made for the test.
+// requestWindow() of api.js and place.js, with windows made for the test.
 function load(windows) {
     const source = read('api.js');
     const from = source.indexOf('    // `state` names the window only');
     const to = source.indexOf('    // Every Git request goes through here.');
     const context = {
-        WS_MODEL, instances: new Map(windows.map(item => [item.windowId, item])), errors: [], console: { error: text => context.errors.push(text) }, tr: (key, text) => text
+        WS_MODEL, window, instances: new Map(windows.map(item => [item.windowId, item])), errors: [], console: { error: text => context.errors.push(text) }, tr: (key, text) => text
     };
     return vm.runInNewContext(`(() => {
         let state = null;
         const currentInstance = () => state || Array.from(instances.values()).at(-1) || null;
         const isLiveInstance = instance => !!instance && instances.get(instance.windowId) === instance;
         const runWithInstance = (instance, fn) => { const previous = state; state = instance; try { return fn(); } finally { state = previous; } };
+        ${read('place.js')}
         ${source.slice(from, to)}
-        return { requestsOf, requestWindow, runWithInstance, instances, errors, now: () => state };
+        return { requestsOf, gitSteps, sameWorkspace, gitOwnerLive, requestWindow, runWithInstance, instances, errors, now: () => state };
     })()`, context);
 }
 
@@ -179,6 +228,25 @@ test('requestsOf keeps the window and the workspace', async () => {
     studio.instances.delete('b');
     await assert.rejects(other(async () => { sent += 1; }), changed(false));
     assert.equal(sent, 1);
+});
+
+test('the steps of a Git action stay in their repository, and what was done counts', async () => {
+    const a = { windowId: 'a', workspaceId: 'local', gitReview: { of: 'orbit' } };
+    const studio = load([a]);
+    const review = a.gitReview;
+    const ask = studio.runWithInstance(a, () => studio.gitSteps());
+    assert.ok(studio.gitOwnerLive(a, review));
+    // The files are at the server by the time the window shows another repository: that is reported, and nothing more is sent.
+    assert.equal(await ask(async () => { a.gitReview = { of: 'other' }; return 'staged'; }), 'staged');
+    assert.equal(ask.here(), false);
+    let sent = 0;
+    await assert.rejects(ask(async () => { sent += 1; }), changed(false));
+    assert.equal(sent, 0);
+    assert.equal(studio.gitOwnerLive(a, review), false);
+    a.gitReview = review;
+    assert.ok(ask.here());
+    studio.instances.delete('a');
+    assert.equal(studio.gitOwnerLive(a, review), false);
 });
 
 test('a request without a window is reported, and with two windows it is not sent', () => {

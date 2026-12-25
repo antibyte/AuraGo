@@ -2,6 +2,7 @@
     // files when nothing is staged, or end a merge. After the last file it goes on with what is next: push, pull or both.
 
     const GIT_PREFERENCES = 'aurago.codeStudio.git.v1';
+    const GIT_PATHS_AT_ONCE = 50; // so many files go along with the request for the commit
 
     // { push: also push after every commit, all: commit all files without asking }
     function gitPreferences() {
@@ -117,9 +118,9 @@
     function drawGitMessage(box) {
         const [subject, rest] = box.parentElement.querySelectorAll('.cs-git-mirror > span');
         const end = box.value.indexOf('\n');
-        setText(subject, end < 0 ? box.value : box.value.slice(0, end));
+        writeText(subject, end < 0 ? box.value : box.value.slice(0, end));
         // A line break at the end needs something behind it to take up a line.
-        setText(rest, end < 0 ? '\u200b' : box.value.slice(end) + '\u200b');
+        writeText(rest, end < 0 ? '\u200b' : box.value.slice(end) + '\u200b');
     }
 
     function gitFinishLabel(operation) {
@@ -149,10 +150,10 @@
         case 'finish': return { label: gitFinishLabel(state.gitReview.operation) };
         case 'staged':
             if (push) return { label: one ? tr('codeStudio.gitCommitPushOne', 'Commit 1 file and push') : tr('codeStudio.gitCommitPushMany', 'Commit {{count}} files and push', count), short: tr('codeStudio.gitCommitPushShort', 'Commit and push') };
-            return { label: one ? tr('codeStudio.gitCommitOne', 'Commit 1 file') : tr('codeStudio.gitCommitMany', 'Commit {{count}} files', count) };
+            return { label: one ? tr('codeStudio.gitCommitOne', 'Commit 1 file') : tr('codeStudio.gitCommitMany', 'Commit {{count}} files', count), short: plan.count > 999 ? tr('codeStudio.gitCommitManyShort', 'Commit {{count}}', count) : '' };
         default:
-            if (push) return { label: one ? tr('codeStudio.gitCommitPushOne', 'Commit 1 file and push') : tr('codeStudio.gitCommitPushAll', 'Commit all {{count}} files and push', count), short: one ? tr('codeStudio.gitCommitPushShort', 'Commit and push') : tr('codeStudio.gitCommitPushAllShort', 'All {{count}}: commit and push', count) };
-            return { label: one ? tr('codeStudio.gitCommitOne', 'Commit 1 file') : tr('codeStudio.gitCommitAll', 'Commit all {{count}} files', count) };
+            if (push) return { label: one ? tr('codeStudio.gitCommitPushOne', 'Commit 1 file and push') : tr('codeStudio.gitCommitPushAll', 'Commit all {{count}} files and push', count), short: tr('codeStudio.gitCommitPushShort', 'Commit and push') };
+            return { label: one ? tr('codeStudio.gitCommitOne', 'Commit 1 file') : tr('codeStudio.gitCommitAll', 'Commit all {{count}} files', count), short: one ? '' : tr('codeStudio.gitCommitAllShort', 'Commit all {{count}}', count) };
         }
     }
 
@@ -250,22 +251,38 @@
             askGitMessage();
             return undefined;
         }
-        const addAll = plan.what === 'all';
-        if (addAll) {
-            if (gitNeedsSave(null, () => commitGitChanges({ push, asIs }))) return undefined;
-            if (!gitPreferences().all && !await confirmAllFiles(plan)) return undefined;
-            if (!gitOwnerLive(target, review) || target.gitCommitMessage !== draft) return undefined;
+        const again = () => commitGitChanges({ push, asIs });
+        const place = gitPlace(['branch']);
+        const course = plan.what === 'finish' ? gitCourseHere() : null;
+        const { hash: head = '' } = target.gitLog[0] || {};
+        let files = null; // which ones go into it, when they are not staged yet
+        if (plan.what === 'all') {
+            if (gitNeedsSave(null, again)) return undefined;
+            files = await agreeOnGitFiles(plan, place, again);
+            if (!files || !gitOwnerLive(target, review)) return undefined;
+            if (target.gitCommitMessage !== draft) {
+                runWithInstance(target, () => sayNothingChanged(tr('codeStudio.gitMessageMoved', 'The message is another one now than at the time of the question.'), again));
+                return undefined;
+            }
         }
         // Only one accepted commit is pushed, never what was there before a failure.
-        const done = await runWithInstance(target, () => gitMutation(tr('codeStudio.gitCommitting', 'Committing'), () => apiClient.gitCommit(draft.trim(), { addAll, asIs }), result => {
+        const done = await runWithInstance(target, () => gitMutation(tr('codeStudio.gitCommitting', 'Committing'), () => sendGitCommit(draft.trim(), files, { branch: place.branch, asIs }), result => {
             flashStatus(tr('codeStudio.committed', 'Committed') + ' · ' + String(result.hash || '').slice(0, 7), 4000);
+            if (files && files.fresh.length + files.gone.length) sayGitFilesLeft(files);
             // What was typed while Git worked belongs to the next commit.
             if (state.gitCommitMessage === draft) state.gitCommitMessage = '';
             followCommitDraft();
             state.gitIdentityPrompt = false;
-        }, { again: () => commitGitChanges({ push }), asIs: () => commitGitChanges({ push, asIs: true }) }));
+        }, {
+            place, again: () => commitGitChanges({ push }), asIs: () => commitGitChanges({ push, asIs: true }),
+            // A new commit on top of the one from before.
+            landed: () => {
+                const [last, below] = state.gitLog;
+                return last && last.hash !== head && state.gitBranch === place.branch && (plan.what === 'finish' || (below ? below.hash : '') === head) ? { hash: last.hash } : null;
+            }
+        }));
         if (!gitOwnerLive(target, review)) return done;
-        if (done && plan.what === 'finish') await runWithInstance(target, goOnAfterGitCommit);
+        if (done && plan.what === 'finish') await runWithInstance(target, () => goOnAfterGitCommit(course));
         else if (done && push) await runWithInstance(target, () => (gitCanPush() ? synchronizeGit({ only: 'push' }) : undefined));
         else if (!done && target.gitIdentityPrompt) {
             review.identityThen = null;
@@ -276,6 +293,68 @@
             });
         }
         return done;
+    }
+
+    // Nothing is staged, so all changed files are meant: those that the button has counted and the question names. Resolves with
+    // { paths, fresh, gone } after one more look, or with null. fresh came since and stays as it is, gone has no changes any more.
+    async function agreeOnGitFiles(plan, place, again) {
+        const { window: target, repository: review } = place;
+        const asked = gitCommitPaths(target.gitChanges);
+        if (!gitPreferences().all && !await askForGit(place, () => confirmAllFiles(plan), { again })) return null;
+        if (!gitOwnerLive(target, review)) return null;
+        let now;
+        try {
+            now = await requestsOf(target)(() => apiClient.gitStatus(target.gitRepository));
+        } catch (err) {
+            if (gitOwnerLive(target, review)) runWithInstance(target, () => showGitError(err, { again }));
+            return null;
+        }
+        if (!gitOwnerLive(target, review)) return null;
+        return runWithInstance(target, () => {
+            if ((now.branch || '') !== place.branch) {
+                showGitStatus(now, null, review.running);
+                tellGitMoved(place, again);
+                return null;
+            }
+            const { staged, conflicts } = GIT_MODEL.changeGroups(now.changes || []);
+            const { still: paths, fresh, gone } = PLACE.listSince(asked, gitCommitPaths(now.changes || []));
+            // Somebody has begun to stage meanwhile, or nothing is left: that is another commit than the one that was meant.
+            if (paths.length && !conflicts.length && !staged.some(change => !asked.includes(change.path))) return { paths, fresh, gone };
+            showGitStatus(now, null, review.running);
+            sayNothingChanged(tr('codeStudio.gitListMoved', 'The list of changes is another one now than at the time of the question.'), paths.length ? again : null);
+            return null;
+        });
+    }
+
+    // A rename is only whole with both names.
+    function gitCommitPaths(changes) {
+        return changes.flatMap(change => {
+            const { path, original } = GIT_MODEL.normalizeChange(change);
+            return original ? [path, original] : [path];
+        });
+    }
+
+    // The server checks the branch before it stages a file. It stages them one by one, which takes long for many: those go into
+    // the index beforehand in one step, and out of it again when the commit is refused for its branch.
+    async function sendGitCommit(message, files, options) {
+        if (!files || files.paths.length <= GIT_PATHS_AT_ONCE) return apiClient.gitCommit(message, { ...options, paths: files ? files.paths : [] });
+        const ask = gitSteps();
+        await ask(() => gitPathRequests(files.paths, apiClient.gitStage));
+        try {
+            return await ask(() => apiClient.gitCommit(message, options));
+        } catch (err) {
+            if (err.code === 'git_branch_changed') await ask(() => gitPathRequests(files.paths, apiClient.gitUnstage));
+            throw err;
+        }
+    }
+
+    function sayGitFilesLeft({ fresh, gone }) {
+        showNotice({
+            tone: 'success', text: tr('codeStudio.committed', 'Committed'), detail: [
+                fresh.length && countedText('codeStudio.gitFilesFresh', ['1 file has changed since the question. It is not in the commit: {{names}}.', '', '{{count}} files have changed since the question. They are not in the commit: {{names}}.'], fresh.length, 0, { names: fileNames(fresh) }),
+                gone.length && countedText('codeStudio.gitFilesGone', ['1 file had no changes any more: {{names}}.', '', '{{count}} files had no changes any more: {{names}}.'], gone.length, 0, { names: fileNames(gone) })
+            ].filter(Boolean).join(' ')
+        });
     }
 
     function confirmAllFiles(plan) {

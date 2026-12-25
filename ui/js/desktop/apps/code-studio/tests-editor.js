@@ -225,7 +225,7 @@
                 place.className = `cs-test-line${this.isOld ? ' is-old' : ''}`;
                 place.setAttribute('aria-hidden', 'true');    // The sign beside the number has the words.
                 const text = document.createElement('span');
-                text.textContent = this.text;
+                text.textContent = signText(this.text);
                 if (this.isOld) text.title = testOldText();
                 text.addEventListener('mousedown', event => event.preventDefault());
                 text.addEventListener('click', () => view.state.facet(open).forEach(run => run(this.key)));

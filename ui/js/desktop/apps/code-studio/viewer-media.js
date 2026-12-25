@@ -44,7 +44,7 @@
             view.body.className = `cs-viewer-body is-media${tag === 'audio' ? ' is-sound' : ''}`;
             const box = document.createElement('div');
             box.className = 'cs-media';
-            if (tag === 'audio') box.innerHTML = `<span class="cs-media-sign">${csIcon('sound', 34)}</span><strong>${esc(name)}</strong>`;
+            if (tag === 'audio') box.innerHTML = `<span class="cs-media-sign">${csIcon('sound', 34)}</span><strong>${signHTML(name)}</strong>`;
             box.append(player);
             view.body.replaceChildren(box);
             player.src = tabBlobURL(tab, blob);

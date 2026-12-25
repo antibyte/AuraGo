@@ -129,10 +129,6 @@ test('long names are cut in the middle and keep their ending', () => {
     assert.ok(cut.startsWith('a_really'), cut);
     assert.ok(cut.endsWith('_test.go'), cut);
     assert.equal(Array.from(M.cutMiddle('\u{1F600}'.repeat(30), 10)).length, 10);
-    assert.deepEqual(json(M.splitName('short.go', 12)), { head: 'short.go', tail: '' });
-    const parts = M.splitName('a_really_long_file_name_test.go', 12);
-    assert.equal(parts.head + parts.tail, 'a_really_long_file_name_test.go');
-    assert.equal(parts.tail.length, 12);
 });
 
 test('the symbols around a line', () => {

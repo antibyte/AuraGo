@@ -55,7 +55,8 @@
             git_not_installed: 'Git is not installed in this workspace.',
             workspace_timeout: 'The workspace took too long. Look whether the folder is there before you try again.',
             workspace_unavailable: 'The workspace did not answer.',
-            app_permissions_new: 'The app asks for new permissions. Check them before you publish it.'
+            app_permissions_new: 'The app asks for new permissions. Check them before you publish it.',
+            app_manifest_changed: 'manifest.json has changed in the meantime. Try it again.'
         },
         // The reason that comes with app_invalid: what the author of a desktop app has to put right.
         app: {

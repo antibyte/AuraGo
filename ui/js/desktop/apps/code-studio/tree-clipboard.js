@@ -38,18 +38,23 @@
         return tr('codeStudio.pasteElsewhere', '{{names}} belongs to another workspace ({{workspace}}). Download it there and upload it here.', { names: fileNames(treeClipboard.entries, 1), workspace: treeClipboard.workspace });
     }
 
-    function pasteTreeFiles(folder) {
+    async function pasteTreeFiles(folder) {
         const reason = pasteReason();
         if (reason) {
             flashStatus(reason, 6000);
             return undefined;
         }
-        const { cut, entries } = treeClipboard;
+        const clipboard = treeClipboard;
+        const { cut, entries } = clipboard;
         flashStatus(''); // It still says that a folder has to be chosen.
         if (!cut) return copyPaths(entries, folder);
         if (!mayChangeFiles()) return undefined;
-        giveUpCut();
-        return movePaths(entries, folder);
+        // Without a move it stays cut: another job is still running, or the user did not want to replace what is there.
+        const moved = await movePaths(entries, folder);
+        if (!moved || treeClipboard !== clipboard) return undefined;
+        treeClipboard = null;
+        drawAllTrees();
+        return undefined;
     }
 
     // What was cut or copied got another path, or is gone.

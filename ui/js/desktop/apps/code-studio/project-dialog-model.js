@@ -1,14 +1,13 @@
 /* The rules of the dialog for a new project: templates, names, folders, and which field an error of the server belongs to.
    A sentence is a label { key, text, vars } for tr(), as in run-codes.js. The server has the last word: these are its rules
    (code_studio_templates/templates.go, codeStudioNewFolderPath), and ui/code_studio_templates_contract_test.go compares them.
-   Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioProjectDialog, behind lost-answer.js)
-   and under node. */
+   Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioProjectDialog) and under node. */
 (function (root, factory) {
     'use strict';
-    const api = factory(root && root.CodeStudioLostAnswer, root && root.CodeStudioLimits);
+    const api = factory(root && root.CodeStudioLimits);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioProjectDialog = api;
-})(typeof window !== 'undefined' ? window : null, (LOST, SERVER) => {
+})(typeof window !== 'undefined' ? window : null, SERVER => {
     'use strict';
 
     const NAME_MAX = 49;
@@ -144,10 +143,5 @@
         return template && template.app ? 'name' : 'folder';
     }
 
-    // Nobody knows whether the project is there: the server gave up waiting, or its answer never came.
-    function isUnsure(err) {
-        return LOST.isLost(err) || !!(err && err.body && err.body.may_have_changed);
-    }
-
-    return { TEMPLATES, APP_PERMISSIONS, templateOf, tidyName, nameProblem, suggestedName, folderOf, folderProblem, appFolder, repositoryAround, missingFor, fieldOfError, isUnsure };
+    return { TEMPLATES, APP_PERMISSIONS, templateOf, tidyName, nameProblem, suggestedName, folderOf, folderProblem, appFolder, repositoryAround, missingFor, fieldOfError };
 });

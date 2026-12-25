@@ -4,6 +4,7 @@
     //   review.operation   its kind, '' when nothing waits. 'am' and 'bisect' can only be ended in the terminal
     //   review.running     what the server says about it: OPERATION.operationState()
     //   review.course      what was begun in this window, with the commits that are still to come: OPERATION.newCourse()
+    //   review.courses     others whose commits are still to come: for another branch, or behind something begun elsewhere
 
     const OPERATION = window.CodeStudioOperationModel;
 
@@ -24,6 +25,8 @@
     }
 
     function gitContinueReason() {
+        const { operation, course } = state.gitReview;
+        if (!operation && course && course.rest.length && course.branch !== state.gitBranch) return gitRestElsewhere(course);
         if (!gitOperationWaits()) return tr('codeStudio.gitNoOperation', 'No merge, rebase, cherry-pick or revert is waiting.');
         return gitChangeGroups().conflicts.length ? tr('codeStudio.gitConflictsFirst', 'Resolve the conflicts first') : '';
     }
@@ -36,27 +39,28 @@
         const review = target.gitReview;
         if (!result || result.is_repo === false || result.status_failed || result.programs_blocked) return null;
         if (review.loaded && result.branch && !review.operation && !GIT_MODEL.changeGroups(result.changes).conflicts.length) return null;
-        return apiClient.gitOperation().then(OPERATION.operationState, () => review.running);
+        return runWithInstance(target, () => apiClient.gitOperation()).then(OPERATION.operationState, () => review.running);
     }
 
     function takeGitOperation(running) {
         const review = state.gitReview;
-        const kind = running ? running.kind : '';
-        const typed = (state.gitCommitMessage || '').trim();
-        const prepared = running && kind !== 'rebase' ? running.message : '';
-        // The message Git prepared stands in the field while nobody wrote another one, and goes with the operation.
-        if (prepared && (!typed || typed === review.prepared)) state.gitCommitMessage = review.prepared = prepared;
-        else if (!prepared && review.prepared && typed === review.prepared) {
-            state.gitCommitMessage = '';
-            followCommitDraft();
-        }
-        if (!prepared) review.prepared = '';
-        review.operation = kind;
-        review.running = kind ? running : null;
+        review.operation = running ? running.kind : '';
+        review.running = review.operation ? running : null;
+        takeGitMessage(review.running);
         review.loaded = true;
-        // The terminal has ended it, or has begun another one.
         const { course } = review;
-        if (course && !review.busy && (kind ? kind !== course.kind : !course.rest.length)) review.course = null;
+        if (review.busy) return;
+        // The terminal has ended it, or has begun another one. The commits that are still to come stay on offer.
+        if (course && !OPERATION.isOf(course, review.running, state.gitBranch)) course.waits = false;
+        chooseGitCourse();
+    }
+
+    // The course that the view speaks of: the one that waits, else the one for this branch.
+    function chooseGitCourse() {
+        const review = state.gitReview;
+        const open = [review.course, ...review.courses].filter(course => course && (course.waits || course.rest.length));
+        review.course = open.find(course => course.waits) || open.find(course => course.branch === state.gitBranch) || open[0] || null;
+        review.courses = open.filter(course => course !== review.course);
     }
 
     // The words for each kind of operation. The commands are those of Git.
@@ -86,9 +90,10 @@
     // The banner above the lists.
     function gitOperationNote() {
         const { operation: kind, running, course } = state.gitReview;
-        const after = course && course.rest.length ? countedText('codeStudio.gitStepsFollow', ['After it 1 more commit follows.', '', 'After it {{count}} more commits follow.'], course.rest.length) : '';
         const giveUp = { id: 'abort', icon: 'close', write: true, run: () => abortGitOperation() };
-        if (!kind) return after ? gitCourseNote(course, giveUp) : gitDetachedNote();
+        if (!kind) return course && course.rest.length ? gitCourseNote(course, giveUp) : gitDetachedNote();
+        const own = OPERATION.isOf(course, running, state.gitBranch);
+        const after = own && course.rest.length ? countedText('codeStudio.gitStepsFollow', ['After it 1 more commit follows.', '', 'After it {{count}} more commits follow.'], course.rest.length) : '';
         const texts = gitOperationTexts(kind);
         if (!OPERATION.endsHere(kind)) {
             return { id: 'operation', icon: 'merge', tone: 'info', text: texts.waits, detail: tr('codeStudio.gitEndInTerminal', 'It can only be ended in the terminal.'), actions: [gitTerminalAction()] };
@@ -100,10 +105,10 @@
             left === 1 ? tr('codeStudio.gitOneConflict', 'One file still has a conflict.') : left ? tr('codeStudio.gitManyConflicts', '{{count}} files still have conflicts.', { count: formatNumber(left) })
                 : tr('codeStudio.gitNoConflict', 'There are no conflicts left.'),
             running && running.steps > 1 && tr('codeStudio.gitStepOf', 'This is commit {{step}} of {{steps}}.', { step: formatNumber(running.step), steps: formatNumber(running.steps) }),
-            after
+            after, gitMessageWaits()
         ].filter(Boolean).join(' ');
         // Leaving out the only commit is the same as giving up.
-        const more = kind === 'rebase' || !course || !!after;
+        const more = kind === 'rebase' || !own || !!after;
         return {
             id: 'operation', icon: 'merge', tone: left ? 'warning' : 'info', text: texts.waits, detail,
             actions: [
@@ -117,19 +122,26 @@
     }
 
     // Git waits for nothing, but some of the chosen commits have not been done yet: one was refused, or the terminal has ended
-    // the one that waited.
+    // the one that waited. They go on where they were begun and nowhere else.
     function gitCourseNote(course, giveUp) {
         const count = course.rest.length;
+        const elsewhere = course.branch !== state.gitBranch;
         return {
             id: 'operation', icon: course.kind, tone: 'info',
             text: course.kind === 'revert' ? countedText('codeStudio.gitRevertRest', ['1 commit is not taken back yet', '', '{{count}} commits are not taken back yet'], count)
                 : countedText('codeStudio.gitPickRest', ['1 commit is not taken over yet', '', '{{count}} commits are not taken over yet'], count),
-            detail: tr('codeStudio.gitNextCommit', 'The next one is {{name}}.', { name: gitCommitName(course.rest[0]) }),
+            detail: [elsewhere && gitRestElsewhere(course), tr('codeStudio.gitNextCommit', 'The next one is {{name}}.', { name: gitCommitName(course.rest[0]) })].filter(Boolean).join(' '),
             actions: [
-                { id: 'continue', icon: 'continue', label: tr('codeStudio.gitContinue', 'Continue'), write: true, primary: true, run: () => continueGitOperation() },
+                !elsewhere && { id: 'continue', icon: 'continue', label: tr('codeStudio.gitContinue', 'Continue'), write: true, primary: true, run: () => continueGitOperation() },
+                elsewhere && course.branch && { id: 'switch', icon: 'branch', label: tr('codeStudio.gitSwitchTo', 'Switch to {{name}}', { name: course.branch }), write: true, primary: true, run: () => changeGitBranch(course.branch, 'switch') },
                 { ...giveUp, label: tr('codeStudio.gitRestLeave', 'Leave them out') }
-            ]
+            ].filter(Boolean)
         };
+    }
+
+    function gitRestElsewhere({ branch }) {
+        return branch ? tr('codeStudio.gitRestFor', 'The commits still to come are for {{branch}}.', { branch })
+            : tr('codeStudio.gitRestForNone', 'The commits still to come were begun without a branch.');
     }
 
     function gitDetachedNote() {
@@ -155,37 +167,46 @@
 
     // step: { action, … } of the next request; without it the next commit of the course. Goes on with the commits that follow
     // until Git stops or all of them are done. Resolves with true when nothing was refused.
-    async function runGitCourse(course, step) {
+    //   place, again   for a course that begins now: what the user has agreed to, and the question once more
+    async function runGitCourse(course, step, { place = null, again = null } = {}) {
         const target = state;
         const review = target.gitReview;
         if (gitBlockedReason()) return false;
         const ask = gitSteps();
         const known = review.running ? review.running.head : state.gitLog[0] && state.gitLog[0].hash;
-        if (known) OPERATION.atHead(course, known);
-        review.course = course;
+        // Whoever goes on means the commit that is shown now. What was just agreed to keeps the one that the question was about.
+        if (known && !place) OPERATION.atHead(course, known);
+        if (review.course !== course) {
+            if (review.course) review.courses.unshift(review.course);
+            review.course = course;
+        }
         let next = step || OPERATION.nextStep(course);
         const answers = [];
+        const begun = () => course.made + course.empty + course.left > 0;
         const done = await gitMutation(gitCourseLabel(course, next), async () => {
             while (next) {
                 if (gitOwnerLive(target, review)) runWithInstance(target, () => showGitProgress(gitCourseLabel(course, next)));
-                const answer = await ask(() => apiClient.gitOperate({ kind: course.kind, head: course.head, ...next }));
+                const answer = await gitCourseStep(target, review, course, next, ask);
                 answers.push(answer);
                 OPERATION.noteStep(course, next, answer);
                 next = answer.operation ? null : OPERATION.nextStep(course);
             }
         }, null, {
-            files: true, givesUp: !!next && ['abort', 'skip'].includes(next.action),
+            files: true, givesUp: !!next && ['abort', 'skip'].includes(next.action), place,
             // The last step can have been refused for what only the user could change, so his own way is taken once more.
-            again: () => (next.action === 'continue' ? continueGitOperation() : runGitCourse(course, next)), asIs: () => continueGitOperation({ asIs: true })
+            again: () => (next.action === 'continue' ? continueGitOperation() : runGitCourse(course, next, { place, again })), asIs: () => continueGitOperation({ asIs: true }),
+            // The banner has the way on for the commits that are still to come.
+            moved: (asked, _again, err) => (begun() ? tellGitMoved(asked, null, err, tr('codeStudio.gitCourseStopped', 'The remaining commits were not taken')) : tellGitMoved(asked, again, err))
         });
         if (!gitOwnerLive(target, review)) return done;
         if (!done) {
             // Nothing has begun yet, so nothing waits either.
-            if (!review.operation && !course.made && !course.empty && !course.left) review.course = null;
+            if (!review.operation && !begun()) review.course = null;
             runWithInstance(target, () => {
+                chooseGitCourse();
                 renderGitNotes();
                 if (!state.gitIdentityPrompt) return;
-                review.identityThen = () => runGitCourse(course, next);
+                review.identityThen = () => runGitCourse(course, next, { place, again });
                 renderGitCommit();
                 focusGitIdentity();
             });
@@ -195,6 +216,19 @@
         if (answers.length) runWithInstance(target, () => showGitKeptFiles(answers, action === 'abort' ? gitOperationTexts(course.kind).aborted : tr('codeStudio.gitSkipped', 'The commit was left out')));
         if (done) runWithInstance(target, () => showGitCourseEnd(course, answers.at(-1), action));
         return done;
+    }
+
+    // One request. Its answer can get lost while Git goes on to the end: then the repository tells what became of the step.
+    async function gitCourseStep(target, review, course, step, ask) {
+        const before = { head: course.head, running: review.running };
+        try {
+            return await ask(() => apiClient.gitOperate({ kind: course.kind, head: course.head, ...step, ...(step.action === 'start' && { branch: course.branch }) }));
+        } catch (err) {
+            if (!LOST.isLost(err) || !gitOwnerLive(target, review)) throw err;
+            const looked = await lookAfterLostAnswer(target, review, () => OPERATION.answerAfterLoss(course, step, before, { running: state.gitReview.running, branch: state.gitBranch, log: state.gitLog }));
+            if (looked.answer) return looked.answer;
+            throw Object.assign(err, { looked });
+        }
     }
 
     // While several commits are done: which of them it is.
@@ -209,14 +243,13 @@
     }
 
     function showGitCourseEnd(course, answer, action) {
-        const review = state.gitReview;
         if (answer.operation) {
             // A rebase can also stop where it was told to; then the banner has it all.
             if (answer.result === 'stopped') showGitStopReason(answer);
             else leadToGitConflicts(gitOperationTexts(course.kind).conflicts);
             return;
         }
-        if (!course.rest.length) review.course = null;
+        chooseGitCourse();
         flashStatus(''); // It may still speak of the conflicts.
         renderGitNotes();
         tellGitCourse(course, action);
@@ -243,7 +276,8 @@
     // The course of what waits. One that was begun in the terminal has none yet.
     function gitCourseHere() {
         const { operation, course, running } = state.gitReview;
-        return course && (!operation || course.kind === operation) ? course : OPERATION.newCourse({ kind: operation, head: running ? running.head : '', started: false });
+        if (course && (!operation || OPERATION.isOf(course, running, state.gitBranch))) return course;
+        return OPERATION.newCourse({ kind: operation, branch: running ? running.branch : state.gitBranch, head: running ? running.head : '', started: false });
     }
 
     // asIs: also files that still have the marks of a conflict.
@@ -262,10 +296,13 @@
         return runGitCourse(gitCourseHere(), { action: 'continue', ...(asIs && { as_is: true }) });
     }
 
-    // After the commit box has ended what waited, with another message than the one of Git.
-    async function goOnAfterGitCommit() {
-        const { course } = state.gitReview;
-        if (!course || !state.gitLog[0]) return;
+    // After the commit box has ended what waited, with another message than the one of Git. course: whose step that was.
+    async function goOnAfterGitCommit(course) {
+        if (state.gitReview.course !== course || !state.gitLog[0]) {
+            chooseGitCourse();
+            renderGitNotes();
+            return;
+        }
         OPERATION.noteStep(course, { action: 'continue' }, { result: 'done', operation: '', head: state.gitLog[0].hash });
         if (course.rest.length) await runGitCourse(course);
         else showGitCourseEnd(course, { operation: '' }, 'continue');
@@ -280,14 +317,29 @@
             : tr('codeStudio.gitChangesLost', 'What you have changed in the files since then is lost.');
     }
 
-    async function askGitStep(question, options, still) {
+    // Resolves with true when the answer was yes and still counts. Another merge can begin at the same commit as the one before
+    // it, and only its message tells them apart, so there is one more look before anything is thrown away.
+    async function askGitStep(question, options) {
         const target = state;
         const review = target.gitReview;
-        const live = () => gitOwnerLive(target, review) && still();
-        const outlook = review.operation ? await gitLossOutlook() : '';
-        if (!live()) return false;
-        const confirmed = await runWithInstance(target, () => confirmValue([question, outlook].filter(Boolean).join(' '), options));
-        return confirmed && live();
+        const { running } = review;
+        const place = gitPlace();
+        const outlook = await gitLossOutlook();
+        if (!await askForGit(place, () => confirmValue([question, outlook].filter(Boolean).join(' '), options))) return false;
+        let now;
+        try {
+            now = OPERATION.operationState(await requestsOf(target)(() => apiClient.gitOperation()));
+        } catch (err) {
+            if (gitOwnerLive(target, review)) runWithInstance(target, () => showGitError(err));
+            return false;
+        }
+        if (!gitOwnerLive(target, review)) return false;
+        if (OPERATION.sameOperation(running, now)) return true;
+        runWithInstance(target, () => {
+            refreshGitStatus();
+            sayNothingChanged(now.kind ? tr('codeStudio.gitOtherOperation', 'By now something else waits here than what you were asked about.') : errorText({ code: 'git_operation_missing' }));
+        });
+        return false;
     }
 
     async function skipGitCommit() {
@@ -297,7 +349,7 @@
         if (!OPERATION.canSkip(kind) || gitBlockedReason()) return false;
         const question = kind === 'rebase' ? tr('codeStudio.gitSkipRebaseAsk', 'Leave this commit out? Its changes are not in the branch afterwards, and the rebase goes on with the next one.')
             : tr('codeStudio.gitSkipAsk', 'Leave this commit out? The files go back to where they were before it.');
-        if (!await askGitStep(question, { confirmLabel: tr('codeStudio.gitSkip', 'Leave out'), confirmIcon: 'skipped' }, () => review.operation === kind)) return false;
+        if (!await askGitStep(question, { confirmLabel: tr('codeStudio.gitSkip', 'Leave out'), confirmIcon: 'skipped' })) return false;
         return runWithInstance(target, () => runGitCourse(gitCourseHere(), { action: 'skip' }));
     }
 
@@ -305,17 +357,18 @@
         const target = state;
         const review = target.gitReview;
         const kind = review.operation;
-        const course = review.course;
+        const { course } = review;
         if (!gitOperationWaits() || gitBlockedReason()) return false;
         if (!kind) {
             // Nothing runs. The commits that were still to come are left out, nothing else changes.
-            review.course = null;
-            renderGitNotes();
             tellGitCourse(course, 'rest');
+            course.rest = [];
+            chooseGitCourse();
+            renderGitNotes();
             return true;
         }
         const texts = gitOperationTexts(kind);
-        const made = course && course.made ? countedText('codeStudio.gitMadeStay', ['The commit that was made before it stays.', '', 'The {{count}} commits that were made before it stay.'], course.made) : '';
-        if (!await askGitStep([texts.ask, made].filter(Boolean).join(' '), { confirmLabel: texts.abort, confirmIcon: 'close' }, () => review.operation === kind)) return false;
+        const made = OPERATION.isOf(course, review.running, state.gitBranch) && course.made ? countedText('codeStudio.gitMadeStay', ['The commit that was made before it stays.', '', 'The {{count}} commits that were made before it stay.'], course.made) : '';
+        if (!await askGitStep([texts.ask, made].filter(Boolean).join(' '), { confirmLabel: texts.abort, confirmIcon: 'close' })) return false;
         return runWithInstance(target, () => runGitCourse(gitCourseHere(), { action: 'abort' }));
     }

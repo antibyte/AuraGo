@@ -19,6 +19,7 @@
         bar.hidden = !file;
         if (!file) {
             bar.replaceChildren();
+            bar.csLook = '';
             return;
         }
         const names = codeStudioDesktopPath(file.path).split('/').filter(Boolean);
@@ -31,6 +32,10 @@
         items.forEach((item, index) => { item.last = index === items.length - 1; });
         syncChildren(bar, items, createCrumb, updateCrumb);
         keepOneTabStop(bar, '.cs-crumb', '.is-current');
+        // Measuring lays the whole studio out, and this runs with every key. The observer of the bar sees its width.
+        const look = JSON.stringify([document.body.dataset.theme, ...items.map(item => item.key + ' ' + (item.name || ''))]);
+        if (bar.csLook === look) return;
+        bar.csLook = look;
         fitBreadcrumbs(bar);
     }
 
@@ -56,7 +61,7 @@
         if (item.kind === 'more') return;
         if (part.dataset.name !== item.name) {
             part.dataset.name = item.name;
-            button.innerHTML = item.kind === 'symbol' ? esc(item.name) : cutNameHtml(item.name, 10);
+            button.innerHTML = item.kind === 'symbol' ? signHTML(item.name) : fileNameHTML(item.name, { tail: 10, most: 16 });
         }
         setAttribute(button, 'data-bc-path', item.path || null);
         setAttribute(button, 'data-symbol-kind', item.symbol || null);
@@ -149,7 +154,7 @@
         let input = null;
         let list = null;
         const row = (symbol, index) => `<button type="button" class="cs-row" id="cs-symbol-${index}" role="option" tabindex="-1" aria-posinset="${index + 1}" aria-setsize="${shown.length}" data-symbol="${index}" style="--cs-depth:${input.value ? 0 : Math.min(symbol.level, 6)}">
-                    <span class="cs-outline-sign" data-kind="${esc(symbol.kind)}" aria-hidden="true">${esc(symbol.sign || outlineSymbolSign(symbol.kind))}</span><span class="cs-row-label">${esc(symbol.name)}</span>${symbol.container && (input.value || !symbol.level) ? `<span class="cs-symbol-holder">${esc(symbol.container)}</span>` : ''}<span class="cs-symbol-line">${symbol.line}</span></button>`;
+                    <span class="cs-outline-sign" data-kind="${esc(symbol.kind)}" aria-hidden="true">${esc(symbol.sign || outlineSymbolSign(symbol.kind))}</span><span class="cs-row-label">${signHTML(symbol.name)}</span>${symbol.container && (input.value || !symbol.level) ? `<span class="cs-symbol-holder">${signHTML(symbol.container)}</span>` : ''}<span class="cs-symbol-line">${symbol.line}</span></button>`;
         // Draws the rows around one of them, with room for the others above and below.
         const draw = middle => {
             first = Math.max(0, Math.min(Math.round(middle - SYMBOL_ROWS / 2), shown.length - SYMBOL_ROWS));

@@ -1,5 +1,5 @@
-    // The numbers beside a comparison, the signs of the changed lines and the buttons of a change: one cell for every line and
-    // for every row between the lines that has something to say here.
+    // The numbers beside a comparison or a patch (patch-view.js), the signs of the changed lines and the buttons of a change: one
+    // cell for every line and for every row between the lines that has something to say here.
     //
     // CodeMirror's own gutter gives its cells away by their place on the screen and leaves the page while it does so. With three
     // of them on two sides every step of scrolling worked out the look of some hundred cells again. Here a cell belongs to its
@@ -11,7 +11,6 @@
     // Rows between the lines are widgets with a method cell(value, side), see diff-rows.js.
 
     function diffGutter(cm, { field, sideOf }) {
-        const { EditorView, ViewPlugin } = cm;
         const digitsOf = doc => Math.max(2, String(doc.lines).length);
 
         // The cell of a line of the editor.
@@ -28,6 +27,25 @@
             };
         }
 
+        return cellGutter(cm, {
+            changed: update => update.startState.field(field) !== update.state.field(field) || editorMarks(update.startState, 'review') !== editorMarks(update.state, 'review'),
+            read({ state: editorState }) {
+                const value = editorState.field(field);
+                if (!value.shown) return null;
+                const side = editorState.facet(sideOf);
+                const marks = editorMarks(editorState, 'review');
+                return {
+                    digits: Math.max(digitsOf(value.shown.a), digitsOf(value.shown.b)), both: side === 'ab', acts: value.shown.acts || null, here: value.here,
+                    ofLine: line => lineCell(value, side, line, marks), ofRow: widget => widget.cell(value, side)
+                };
+            }
+        });
+    }
+
+    // source: { changed(update): something else than the place of the lines is different now, read(view): { digits, both: two
+    // numbers, acts, here: the key of the change of the caret, ofLine(line) and ofRow(widget): their cells } or null }
+    function cellGutter(cm, source) {
+        const { EditorView, ViewPlugin } = cm;
         return ViewPlugin.fromClass(class {
             constructor(view) {
                 this.cells = new Map();
@@ -39,23 +57,17 @@
             }
 
             update(update) {
-                const [was, now] = [update.startState.field(field), update.state.field(field)];
-                const marked = editorMarks(update.startState, 'review') !== editorMarks(update.state, 'review');
-                if (was !== now || marked || update.selectionSet || update.geometryChanged || editorMoved(update)) this.draw(update.view);
+                if (update.selectionSet || update.geometryChanged || editorMoved(update) || source.changed(update)) this.draw(update.view);
             }
 
             draw(view) {
                 const { doc, selection } = view.state;
-                const value = view.state.field(field);
-                const side = view.state.facet(sideOf);
-                if (!value.shown) return;
-                const digits = Math.max(digitsOf(value.shown.a), digitsOf(value.shown.b));
-                const now = { digits, both: side === 'ab', acts: value.shown.acts || null, here: value.here };
-                const marks = editorMarks(view.state, 'review');
+                const now = source.read(view);
+                if (!now) return;
                 const active = new Set(selection.ranges.map(range => doc.lineAt(range.head).number - 1));
                 const { scaleY } = view;
                 const top = view.documentPadding.top;
-                this.size(digits, view.contentHeight / scaleY);
+                this.size(now.digits, view.contentHeight / scaleY);
                 const before = this.cells;
                 this.cells = new Map();
                 const put = (key, block, cell, isActive) => {
@@ -69,11 +81,12 @@
                     let text = false;
                     (Array.isArray(block.type) ? block.type : [block]).forEach((part, index) => {
                         if (part.widget) {
-                            const cell = part.widget.cell && part.widget.cell(value, side);
+                            const cell = part.widget.cell && now.ofRow(part.widget);
                             if (cell) put(line + '/' + index, part, cell, false);
                         } else if (!text) {
                             text = true;
-                            put(line, part, lineCell(value, side, line, marks), active.has(line));
+                            const cell = now.ofLine(line);
+                            if (cell) put(line, part, cell, active.has(line));
                         }
                     });
                 });

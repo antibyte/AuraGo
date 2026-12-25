@@ -67,6 +67,7 @@
         history_unavailable: () => tr('codeStudio.errorHistory', 'The local history does not answer.'),
         // Git
         git_target_changed: () => tr('codeStudio.gitTargetChanged', 'The branch or stash changed. Check the refreshed list.'),
+        git_branch_changed: () => tr('codeStudio.errorGitBranchMoved', 'Another branch is checked out now. Nothing was changed.'),
         git_head_changed: () => tr('codeStudio.errorGitHead', 'There are new commits in the meantime. Check the refreshed list.'),
         git_would_overwrite: () => tr('codeStudio.errorGitOverwrite', 'Your changes would be overwritten. Commit or stash them first.'),
         git_branch_name_invalid: () => tr('codeStudio.errorGitName', 'Git does not allow this name.'),

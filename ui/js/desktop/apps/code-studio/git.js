@@ -49,7 +49,7 @@
         host.dataset.gitPanel = '';
         host.innerHTML = `<div class="cs-git-progress" aria-hidden="true" data-git-bar hidden></div><span class="cs-sr" role="status" data-git-progress></span>
             <div data-git-repository-place></div>
-            <div class="cs-git-main" data-git-main hidden>
+            <div class="cs-git-main cs-scroll" data-git-main hidden>
                 <div class="cs-git-top">
                     <div class="cs-git-notes" data-git-notes></div>
                     ${gitCommitMarkup()}
@@ -59,6 +59,7 @@
             </div>
             <div class="cs-git-page" data-git-page></div>`;
         wireGitCommit(host);
+        watchGitPrograms(host);
         wireGitFilter(host);
         buildGitLists(host.querySelector('[data-git-lists]'));
         buildPullRequestSection(host.querySelector('[data-git-lists]'));
@@ -77,7 +78,7 @@
     }
 
     function refreshGitView() {
-        state.gitReview.found.loaded = 0;
+        Object.assign(state.gitReview.found, { loaded: 0, tried: 0 });
         state.gitReview.stashesOld = true;
         return refreshGitStatus();
     }
@@ -144,6 +145,7 @@
             renderGitLists();
         }
         updateGitControls();
+        noteGitPrograms();
         if (lost) focusGitView();
     }
 
@@ -165,7 +167,7 @@
                 actions: [terminal, { ...retry, primary: true }]
             };
         }
-        if (review.shut === 'programs') return { ...gitProgramsNote(true), card: true };
+        if (review.shut === 'programs') return gitProgramsNote(true);
         if (review.shut) {
             // Cloning is only offered where it can be done.
             const clone = review.shut === 'bare' && commandAvailable('project-clone') && { id: 'clone', icon: 'clone', label: commandLabel('project-clone'), primary: true, write: true, run: () => runCommand('project-clone') };
@@ -177,8 +179,13 @@
         if (state.gitIsRepo) return null;
         if (review.error) return { icon: 'error', title: tr('codeStudio.gitFailed', 'Git could not be read'), hint: review.error, alert: true, actions: [terminal, { ...retry, primary: true }] };
         if (state.gitIsRepo === null) return { waiting: tr('codeStudio.gitReading', 'Reading the repository…') };
+        const { found } = review;
+        if (found.error) return {
+            icon: 'error', attribute: 'data-git-list-failed', title: gitNoneText(), alert: true, actions: [terminal, { ...retry, primary: true }],
+            hint: `${errorText(found.error)} ${tr('codeStudio.gitListFailedHint', 'So it is not known whether there is one in a folder below.')}`
+        };
         return {
-            icon: 'git', title: tr('codeStudio.gitNone', 'This folder has no repository yet'),
+            icon: 'git', title: gitNoneText(),
             hint: tr('codeStudio.gitNoneHint', 'With Git you can go back to every version you commit.'),
             actions: [{ id: 'init', icon: 'plus', label: tr('codeStudio.gitCreate', 'Create repository'), primary: true, write: true, attribute: 'data-git-init', run: initGitRepository }]
         };
@@ -192,7 +199,7 @@
 
     function initGitRepository() {
         return gitMutation(tr('codeStudio.gitCreate', 'Create repository'), () => apiClient.gitInit(), () => {
-            state.gitReview.found.loaded = 0;
+            Object.assign(state.gitReview.found, { loaded: 0, tried: 0 });
             flashStatus(tr('codeStudio.gitCreated', 'Repository created'), 4000);
         });
     }
@@ -202,15 +209,17 @@
     // note: { tone, text, detail, output, files, actions: [{ id, label, icon, write, run }] }, files as in git-note-files.js,
     // write as data-git-write in updateGitControls(). One at a time; the next change or the close button takes it away. While the
     // view is out of sight the same words come as a notice, which leads to the files.
+    // branch: it was written for this one. When the terminal checks out another one, its buttons would mean that one.
     // Others have place: which repository, programs and after: text below them, quiet: only a line with title, closes and close().
     function showGitNote(note) {
-        state.gitReview.note = note;
+        state.gitReview.note = { ...note, branch: state.gitBranch };
         if (gitViewIsVisible() && state.gitIsRepo) {
             renderGitNotes();
             return;
         }
+        const place = gitPlace(['branch']);
         const files = note.files && { id: 'files', icon: 'files', label: tr('codeStudio.gitShowFiles', 'Show the files'), run: () => showView('git', { focus: true }) };
-        showNotice({ text: note.text, detail: note.detail || note.output, tone: note.tone, actions: [files, ...(note.actions || [])].filter(Boolean), stays: note.tone === 'danger' || !!files });
+        showNotice({ text: note.text, detail: note.detail || note.output, tone: note.tone, actions: [files, ...(note.actions || []).map(action => ({ ...action, run: whileGitStays(place, action.run) }))].filter(Boolean), stays: note.tone === 'danger' || !!files });
     }
 
     function hideGitNote() {
@@ -228,6 +237,11 @@
                 id: 'old', tone: 'warning', text: tr('codeStudio.gitOld', 'This list may be out of date'), detail: review.error,
                 actions: [{ id: 'retry', icon: 'refresh', label: tr('codeStudio.tryAgain', 'Try again'), run: refreshGitView }]
             },
+            // Without the list the repository that is shown is fine, but nobody knows of the others.
+            !review.error && review.found.error && {
+                id: 'list', tone: 'warning', text: gitNoneText(), detail: errorText(review.found.error),
+                actions: [{ id: 'retry-list', icon: 'refresh', label: tr('codeStudio.tryAgain', 'Try again'), run: refreshGitView }]
+            },
             gitOperationNote(),
             review.note && { ...review.note, id: 'note', closes: true },
             gitProgramsNote()
@@ -240,7 +254,9 @@
             card.setAttribute('role', note.tone === 'danger' ? 'alert' : 'status');
             return card;
         }, (card, { note }) => drawGitPart(card, note));
+        place.closest('[data-git-main]').classList.toggle('has-notes', notes.length > 0);
         updateGitControls();
+        noteGitPrograms();
         if (focused && !place.contains(document.activeElement)) focusGitView();
     }
 
@@ -257,19 +273,19 @@
             return;
         }
         if (part.waiting) {
-            host.innerHTML = `<div class="cs-git-waiting" role="status"><span class="cs-loader" aria-hidden="true"></span><span>${esc(part.waiting)}</span></div>`;
+            host.innerHTML = `<div class="cs-git-waiting" role="status"><span class="cs-loader" aria-hidden="true"></span><span>${signHTML(part.waiting)}</span></div>`;
             return;
         }
         const page = host.hasAttribute('data-git-page') && !part.card;
         const actions = (part.actions || []).map((action, index) =>
-            `<button type="button" class="cs-btn${page ? '' : ' is-small'}${action.primary ? ' is-primary' : ''}" data-git-step="${index}" ${action.attribute || `data-git-do="${esc(action.id)}"`}${action.write ? ` data-git-write="${action.write === true ? '' : action.write}"` : ''}${part.quiet ? ` aria-label="${esc(`${part.title} ${action.label}`)}"` : ''}>${action.icon ? csIcon(action.icon, 14) : ''}<span>${esc(action.label)}</span></button>`).join('');
-        const after = (part.after || []).map(text => `<p class="cs-git-note-detail">${esc(text)}</p>`).join('');
+            `<button type="button" class="cs-btn${page ? '' : ' is-small'}${action.primary ? ' is-primary' : ''}" data-git-step="${index}" ${action.attribute || `data-git-do="${esc(action.id)}"`}${action.write ? ` data-git-write="${action.write === true ? '' : action.write}"` : ''}${part.quiet ? ` aria-label="${esc(`${part.title} ${action.label}`)}"` : ''}>${action.icon ? csIcon(action.icon, 14) : ''}<span>${signHTML(action.label)}</span></button>`).join('');
+        const after = (part.after || []).map(text => `<p class="cs-git-note-detail">${signHTML(text)}</p>`).join('');
         const close = tr('codeStudio.closeNotice', 'Close message');
         host.innerHTML = page
             ? `<div class="cs-empty"${part.alert ? ' role="alert"' : ''} ${part.attribute || ''}>${emptyPageParts(part.icon, part.title, part.hint, actions)}</div>`
-            : `${part.card ? `<div class="cs-git-notes"><div class="cs-git-note cs-card" role="status" ${part.attribute}>` : ''}<div class="cs-git-note-head">${csIcon(part.icon || (part.tone === 'danger' ? 'error' : part.tone === 'warning' ? 'warning' : 'info'), 15)}<span class="cs-git-note-text"${part.title ? ` title="${esc(part.title)}"` : ''}>${esc(part.text)}${part.place ? `<small class="cs-git-note-place">${csIcon('folder', 12)}<bdi>${esc(part.place)}</bdi></small>` : ''}</span>
+            : `${part.card ? `<div class="cs-git-notes"><div class="cs-git-note cs-card" role="status" ${part.attribute}>` : ''}<div class="cs-git-note-head">${csIcon(part.icon || (part.tone === 'danger' ? 'error' : part.tone === 'warning' ? 'warning' : 'info'), 15)}<span class="cs-git-note-text"${part.title ? ` title="${esc(signName(part.title))}"` : ''}>${signHTML(part.text)}${part.place ? `<small class="cs-git-note-place">${csIcon('folder', 12)}<bdi>${signHTML(part.place)}</bdi></small>` : ''}</span>
                 ${part.quiet ? actions : ''}${part.closes ? `<button type="button" class="cs-iconbtn is-small" data-git-note-close title="${esc(close)}" aria-label="${esc(close)}">${csIcon('close', 12)}</button>` : ''}</div>
-                ${part.detail ? `<div class="cs-git-note-detail">${esc(part.detail)}</div>` : ''}${part.programs ? gitProgramsHTML(part.programs) : ''}${after}${part.files ? gitNoteFilesHTML(part.files) : ''}${part.output ? `<pre class="cs-git-note-output cs-scroll" tabindex="0">${esc(part.output)}</pre>` : ''}
+                ${part.detail ? `<div class="cs-git-note-detail">${signHTML(part.detail)}</div>` : ''}${part.programs ? gitProgramsHTML(part.programs) : ''}${after}${part.files ? gitNoteFilesHTML(part.files) : ''}${part.output ? `<pre class="cs-git-note-output cs-scroll" tabindex="0">${markedHTML(part.output)}</pre>` : ''}
                 ${actions && !part.quiet ? `<div class="cs-git-note-actions">${actions}</div>` : ''}${part.card ? '</div></div>' : ''}`;
         const head = host.querySelector('.cs-git-note-head > svg');
         if (head) setAttribute(head, 'data-cs-tone', part.tone || 'info');

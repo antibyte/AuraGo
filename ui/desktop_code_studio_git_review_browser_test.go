@@ -148,7 +148,7 @@ func TestDesktopCodeStudioGitReviewBrowser(t *testing.T) {
         click('[data-git-section="stash"] [data-git-section-toggle]');
         await csWait(()=>get('[data-git-stash-view]'));
         click('[data-git-stash-view]');
-        await csWait(()=>get('.cs-diff-line.added'));
+        await csWait(()=>get('.cs-diff-add'));
         check(!get('[data-diff-act]')&&get('[data-git-stash-apply]').disabled,'stash preview');
         type('[data-git-commit-msg]','First');
         csKey(get('[data-git-commit-msg]'),{key:'Enter',ctrlKey:true});
