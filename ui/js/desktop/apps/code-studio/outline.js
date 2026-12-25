@@ -229,7 +229,7 @@
         if (now >= 0 && now !== place.index) outline.scroller.scrollTop = place.top + (now - place.index) * place.height;
         const note = outline.scroller.querySelector('.cs-files-note');
         note.hidden = !!rows.length;
-        setText(note, rows.length ? '' : source ? tr('codeStudio.noOutline', 'No symbols found in this file.') : tr('codeStudio.noFileOpen', 'No file open'));
+        setText(note, rows.length ? '' : isSourceTab(tab) ? tr('codeStudio.noOutline', 'No symbols found in this file.') : tr('codeStudio.noFileOpen', 'No file open'));
         if (other) showCurrentSymbol();
     }
 

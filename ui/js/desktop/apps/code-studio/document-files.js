@@ -93,8 +93,11 @@
 
     // { file } with the answer of the server, { gone: true } when a listing confirms that the file does not exist, or
     // { problem } when it cannot be shown or read now. null: the window has closed meanwhile.
-    async function readTabFile(target, path) {
+    // A picture and everything else with a view of its own is not read, see viewer-source.js; asText wants its text all the same.
+    async function readTabFile(target, path, asText = false) {
         try {
+            const viewed = await readViewedFile(target, path, asText);
+            if (viewed) return viewed;
             const file = await runAsyncStep(target, () => apiClient.file(path));
             if (!file) return null;
             return file.binary === true ? { problem: { kind: 'binary', size: Number(file.size) || 0 }, file } : { file };
@@ -121,6 +124,7 @@
         tab.problem = read.problem || (read.gone ? { kind: 'gone' } : null);
         if (tab.problem) {
             tab.size = tab.problem.size || 0;
+            if (tabView(tab)) tab.stamp = tab.problem.stamp || (read.file ? DOC.fileStamp(read.file.entry) : '');
             tab.text = tab.saved = '';
             tab.modified = false;
             return;
@@ -159,6 +163,7 @@
 
     function takeDiskState(tab, read) {
         if (tab.problem) {
+            if (tabView(tab) && read.problem && !tabView(read) && DOC.canRetry(read.problem.kind)) return; // What is seen is worth more than a page about the connection.
             const before = JSON.stringify(tab.problem);
             takeReadResult(tab, read);
             if (!tab.problem || JSON.stringify(tab.problem) !== before) showReplacedTab(tab);

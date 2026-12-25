@@ -15246,7 +15246,6 @@
   "codeStudio.previewOpenTab": "Vista previa: abrir en una pestaña del navegador",
   "codeStudio.previewOpenMenu": "Abrir vista previa",
   "codeStudio.previewOpenTabMenu": "Abrir en una pestaña del navegador",
-  "codeStudio.previewToggle": "Alternar vista previa HTML",
   "codeStudio.previewReload": "Recargar vista previa",
   "codeStudio.previewAddress": "Dirección de la vista previa (ruta dentro del espacio de trabajo)",
   "codeStudio.previewAddressInvalid": "Introduce una ruta dentro del espacio de trabajo.",

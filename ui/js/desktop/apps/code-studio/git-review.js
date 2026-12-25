@@ -21,9 +21,9 @@
     }
 
     registerEditorKind('diff', {
-        title: tab => (gitTabShowsVersions(tab) ? tab.title : tab.stashHash ? GIT_MODEL.stashName(tab.path) : tr('codeStudio.gitDiffTab', '{{name}} (changes)', { name: baseName(tab.path) })),
+        title: tab => (gitTabShowsVersions(tab) || tabComparesHistory(tab) ? tab.title : tab.stashHash ? GIT_MODEL.stashName(tab.path) : tr('codeStudio.gitDiffTab', '{{name}} (changes)', { name: baseName(tab.path) })),
         icon: tab => (tab.stashHash ? 'stash' : 'diff'),
-        mount: (host, tab) => (gitTabShowsVersions(tab) ? mountGitVersionDiff(host, tab) : mountGitPatch(host, tab, renderGitDiffTab))
+        mount: (host, tab) => (tabComparesHistory(tab) ? mountConflictCompare(host, tab) : gitTabShowsVersions(tab) ? mountGitVersionDiff(host, tab) : mountGitPatch(host, tab, renderGitDiffTab))
     });
 
     // Both kinds of tabs draw into their host again when something changed. The place in the patch stays.

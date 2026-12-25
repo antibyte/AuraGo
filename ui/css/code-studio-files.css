@@ -218,6 +218,14 @@
 .cs-timeline-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--cs-faint); }
 .cs-timeline-item[data-kind="save"] > .cs-timeline-dot { background: var(--cs-info); }
 .cs-timeline-item[data-kind="aura"] > .cs-timeline-dot { background: var(--cs-ai); }
+.cs-timeline-item[data-kind="restore"] > .cs-timeline-dot { background: var(--cs-success); }
+.cs-timeline-item[data-kind="checkpoint"] > .cs-timeline-dot { background: var(--cs-warning); }
+.cs-timeline-item[data-kind="commit"] > .cs-timeline-dot { border-radius: 1px; background: var(--cs-soft); }
+.cs-timeline-item.is-now > .cs-row-label { color: var(--cs-text); font-weight: 600; }
+.cs-timeline-item.is-now > .cs-timeline-dot { box-shadow: 0 0 0 2px var(--cs-isle), 0 0 0 3px currentColor; }
+.cs-timeline-item > [data-restore] { flex: none; width: 20px; height: 20px; margin-right: -4px; }
+.cs-timeline-item:not(:hover, :focus-within) > [data-restore],
+.cs-timeline-item.can-restore:is(:hover, :focus-within) > .cs-row-end { position: absolute; opacity: 0; pointer-events: none; }
 
 @media (pointer: coarse) {
     :is(.cs-outline-rows, .cs-timeline-rows) > .cs-row { height: var(--cs-row); }

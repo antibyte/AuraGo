@@ -233,9 +233,10 @@
         };
     }
 
-    // The tabs of deleted files go with everything that remembers them, except those in kept.
+    // The tabs of deleted files go with everything that remembers them, except those in kept. The page beside a text stays with it.
     function closeTabsOf(entries, kept) {
-        const removed = state.openTabs.filter(tab => !isVirtualTab(tab) && !kept.includes(tab) && entries.some(entry => FILE_MOVES.isWithin(tab.path, entry.path)));
+        const removed = state.openTabs.filter(tab => (!isVirtualTab(tab) || isBesideTab(tab)) && !kept.some(item => item === tab || item.path === tab.path)
+            && entries.some(entry => FILE_MOVES.isWithin(tab.path, entry.path)));
         forgetTabLocations(removed);
         entries.forEach(entry => {
             updateTabPaths(entry.path);

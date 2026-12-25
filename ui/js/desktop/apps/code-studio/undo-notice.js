@@ -115,11 +115,8 @@
     function removalEntry({ answers, restored, count, bringBack, items }) {
         const model = window.CodeStudioUndoModel;
         const { kept, lost } = model.readKept(...(answers || []));
-        const gone = lost.count ? (lost.count === 1 && lost.paths.length
-            ? tr('codeStudio.undoLostOne', '{{name}} cannot be brought back.', { name: baseName(lost.paths[0]) })
-            : tr('codeStudio.undoLost', '{{count}} files cannot be brought back.', { count: lost.count })) : '';
         return {
-            workspaceId: state.workspaceId, restored, gone, items, count: count || kept.length,
+            workspaceId: state.workspaceId, restored, gone: keptText(lost), items, count: count || kept.length,
             bringBack: bringBack || ((ask, some = kept) => model.bringBack(some, item => ask(() => apiClient.restoreVersion(item))))
         };
     }

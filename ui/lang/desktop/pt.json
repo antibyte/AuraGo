@@ -15246,7 +15246,6 @@
   "codeStudio.previewOpenTab": "Pré-visualização: abrir num separador do navegador",
   "codeStudio.previewOpenMenu": "Abrir pré-visualização",
   "codeStudio.previewOpenTabMenu": "Abrir num separador do navegador",
-  "codeStudio.previewToggle": "Alternar pré-visualização HTML",
   "codeStudio.previewReload": "Recarregar pré-visualização",
   "codeStudio.previewAddress": "Endereço da pré-visualização (caminho no espaço de trabalho)",
   "codeStudio.previewAddressInvalid": "Introduza um caminho dentro do espaço de trabalho.",
