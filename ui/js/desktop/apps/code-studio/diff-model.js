@@ -268,7 +268,7 @@
     // Two comparisons with the same name are the same one: the tab comes to the front instead of a second one.
     function pairKey(left, right) {
         const name = source => (!source ? '' : source.type === 'git' ? ['git', source.repository === undefined ? '?' : source.repository, source.ref, source.path]
-            : source.type === 'history' ? ['history', source.id] : source.type === 'checkpoint' ? ['checkpoint', source.id, source.side, source.path] : source.type === 'text' ? ['text', source.label || ''] : [source.type, source.path]);
+            : source.type === 'history' ? ['history', source.id] : source.type === 'checkpoint' ? ['checkpoint', source.id, source.side, source.path] : source.type === 'text' ? ['text', source.label || '', source.id || ''] : [source.type, source.path]);
         return JSON.stringify([name(left), name(right)]);
     }
 

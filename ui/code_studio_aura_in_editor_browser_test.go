@@ -38,7 +38,7 @@ func TestCodeStudioAuraFixesInEditorBrowser(t *testing.T) {
 	lab.until("the rows", `kc.all('[data-problem-aura]').length>=2`)
 	lab.do(`ieFix('undefined: seen')`)
 	lab.until("the question", `csAI.of('edit').length===1`)
-	lab.is("for the lines around the problem", `(({body})=>body.path==='/workspace/store.go'&&body.instruction==='Fix this problem: undefined: seen'&&body.selection.includes('\tseen()')&&body.diagnostics.length===1&&body.diagnostics[0].line===5)(csAI.asked[0])`)
+	lab.is("for the lines around the problem", `(({body})=>body.path==='/workspace/store.go'&&body.instruction==='Fix the reported problem'&&body.selection.includes('\tseen()')&&body.diagnostics.length===1&&body.diagnostics[0].line===5)(csAI.asked[0])`)
 	lab.do(`const [ask]=csAI.asked;ask.answer({replacement:ask.body.selection.replace('\tseen()\n',''),note:'There is no seen().'})`)
 	lab.until("the proposal", `ie.phase()==='result'`)
 	lab.is("nothing is in the file yet", `ie.text()===ieStart`)

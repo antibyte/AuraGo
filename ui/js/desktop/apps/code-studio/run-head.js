@@ -155,7 +155,7 @@
         }
         const view = tab.textView = new cm.EditorView({
             parent: box, doc: tab.text || '', extensions: [
-                cm.lineNumbers(), cm.highlightSpecialChars({ render: specialCharMark }), cm.drawSelection(), cm.EditorState.readOnly.of(true), cm.EditorView.editable.of(false),
+                cm.lineNumbers(), specialCharMarks(cm), cm.drawSelection(), cm.EditorState.readOnly.of(true), cm.EditorView.editable.of(false),
                 cm.EditorView.contentAttributes.of({ tabindex: '0', 'aria-label': label }), editorSettingsExtensions(cm), codeMirrorSchemeExtensions(cm), cm.keymap.of(cm.defaultKeymap)
             ]
         });

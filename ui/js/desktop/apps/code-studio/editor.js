@@ -223,7 +223,7 @@
             cm.foldService && cm.syntaxTree && cm.foldService.of((editorState, from, to) => foldGoBody(cm, editorState, from, to)),
             mounted.extensions,
             cm.highlightActiveLineGutter && cm.highlightActiveLineGutter(),
-            cm.highlightSpecialChars && cm.highlightSpecialChars({ render: specialCharMark }),
+            cm.highlightSpecialChars && specialCharMarks(cm),
             cm.tooltips && cm.tooltips({ parent: editorTooltipLayer(), position: 'fixed', tooltipSpace: editorTooltipSpace }),
             wrapIndentExtension(cm),
             cm.drawSelection && cm.drawSelection(),
@@ -332,6 +332,9 @@
         scheduleAutoSave(tab);
         drawEditorState(tab);
     }
+
+    // CodeMirror knows only some of the signs that nobody sees (hidden-signs.js).
+    function specialCharMarks(cm) { return cm.highlightSpecialChars({ render: specialCharMark, addSpecialChars: window.CodeStudioHiddenSigns.pattern }); }
 
     // A line end that differs from the others of its file, instead of a red mark in every line. Everything else keeps the mark
     // of CodeMirror.

@@ -223,7 +223,7 @@
         const { tab, card, instance, model } = edit;
         const instruction = card.field.value.trim();
         const reason = inlineReason(tab);
-        if (!instruction || model.phase === 'waiting' || edit.retryAt > Date.now() || inlineTooLarge(edit)) {
+        if (!instruction || model.phase === 'waiting' || edit.retryAt > Date.now() || inlineTooLarge(edit, again)) {
             if (!instruction) card.field.focus({ preventScroll: true });
             return;
         }
@@ -291,23 +291,14 @@
 
     /* ---- Taking it, leaving it ---- */
 
-    // One step of undo with only the parts that differ, so that breakpoints and folds beside them stay where they are.
-    function takeInlineEdit(edit) {
-        const { tab, model } = edit;
-        const attempt = model.phase === 'result' ? INLINE_MODEL.shownAttempt(model) : null;
-        if (!attempt) return false;
-        if (!canWrite()) {
-            flashStatus(tr('codeStudio.readOnlyReason', 'The desktop is read-only.'));
-            return false;
-        }
-        // A proposal that nobody sees is shown first.
-        if (!inlineEditInSight(edit)) {
-            showInlineEdit(edit);
-            return false;
-        }
-        const { from, to } = edit;
+    // The last step of pressInlineTake(). clean: without the signs that nobody sees. One step of undo with only the parts that
+    // differ, so that breakpoints and folds beside them stay where they are.
+    function takeInlineEdit(edit, clean = false) {
+        const { tab, model, from, to } = edit;
+        const { replacement, drawn } = INLINE_MODEL.shownAttempt(model);
         const cm = state.cmModule;
-        const [before, after] = [model.original, attempt.replacement].map(text => cm.Text.of(text.split('\n')));
+        const text = clean ? SEEN.withoutHidden(drawn.hunks, model.original.split('\n'), replacement.split('\n')) : replacement;
+        const [before, after] = [model.original, text].map(part => cm.Text.of(part.split('\n')));
         const { length } = tabDoc(tab);
         // Lines that shall go take their line break along.
         const changes = after.length ? docChanges(before, after).map(change => ({ ...change, from: from + change.from, to: from + change.to }))
@@ -323,14 +314,20 @@
             view.dispatch({ selection: { anchor: cm.ChangeSet.of(changes, length).mapPos(last, 1) }, scrollIntoView: true, userEvent: 'select' });
         }
         view.focus();
-        sayInStudio(tr('codeStudio.inlineTaken', 'Taken over: {{numbers}}', { numbers }));
-        return true;
+        if (before.eq(after)) flashStatus(tr('codeStudio.inlineNothingLeft', 'Without the invisible characters nothing is different here.'));
+        else sayInStudio(tr('codeStudio.inlineTaken', 'Taken over: {{numbers}}', { numbers }));
     }
 
-    // Escape means the innermost thing: the request, the proposal, the card.
+    // Escape means the innermost thing: the request, the question, the proposal, the card.
     function escapeInlineEdit(edit) {
         if (edit.model.phase === 'waiting') {
             stopInlineEdit(edit);
+            return true;
+        }
+        if (edit.asks) {
+            edit.asks = null;
+            drawInlineCard(edit);
+            edit.card.take.focus({ preventScroll: true });
             return true;
         }
         const view = inlineViewOf(edit);
@@ -346,7 +343,11 @@
         if (event.isComposing) return;
         const plain = !word && !event.shiftKey && !event.altKey;
         if (event.key === 'Escape') escapeInlineEdit(edit);
-        else if (event.key === 'Enter' && word && edit.model.phase === 'result' && !inlineWish(edit)) takeInlineEdit(edit);
+        else if (event.key === 'Enter' && word && edit.model.phase === 'result' && !inlineWish(edit)) {
+            const { clean, take } = edit.card;
+            // With the question open it is the button with the keyboard that is meant.
+            if (!event.repeat) pressInlineTake(edit, !edit.asks ? '' : event.target === clean ? 'without' : event.target === take ? 'with' : '');
+        }
         else if (event.key === 'Enter' && (word || (typing && plain))) sendInlineEdit(edit, !inlineWish(edit));
         else if (typing && word && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'i') field.select();
         else if (!typing && !word && !event.altKey && event.key.length === 1 && event.key !== ' ' && edit.model.phase !== 'waiting') {
@@ -386,19 +387,34 @@
             const edit = tab.inlineEdit;
             return !!edit && view.csInline === edit && run(edit, view);
         });
-        return cm.Prec.highest(cm.keymap.of([
-            { key: 'Mod-Enter', run: own(edit => (edit.model.phase === 'result' ? takeInlineEdit(edit) || true : false)) },
+        const held = event => event.repeat && event.key === 'Enter' && (event.ctrlKey || event.metaKey);
+        return [cm.Prec.highest(cm.EditorView.domEventHandlers({
+            // A key that is held down has seen nothing.
+            keydown: (event, view) => held(event) && !!tab.inlineEdit && view.csInline === tab.inlineEdit && tab.inlineEdit.model.phase === 'result'
+        })), cm.Prec.highest(cm.keymap.of([
+            { key: 'Mod-Enter', run: own(edit => edit.model.phase === 'result' && (pressInlineTake(edit), true)) },
             { key: 'Escape', run: own((edit, view) => (cm.completionStatus(view.state) || !view.state.selection.main.empty && view.state.selection.ranges.length > 1 ? false : escapeInlineEdit(edit))) }
-        ]));
+        ]))];
     }
 
     /* ---- What the card says ---- */
 
-    function inlineTooLarge(edit) {
-        const { from, to, tab, model } = edit;
-        if (model.phase === 'result' || to - from <= AI_MODEL.LIMITS.selection) return 0;
-        const count = AI_MODEL.countCharacters(tabDoc(tab).sliceString(from, to));
+    // The characters of what the next question is about when there are too many of them, else 0. A wish goes on from the proposal.
+    function inlineTooLarge(edit, again = false) {
+        const { from, to, tab, model, card } = edit;
+        const { base } = INLINE_MODEL.nextAsk(model, card.field.value.trim(), again);
+        if ((base === null ? to - from : base.length) <= AI_MODEL.LIMITS.selection) return 0;
+        const count = AI_MODEL.countCharacters(base === null ? tabDoc(tab).sliceString(from, to) : base);
         return count > AI_MODEL.LIMITS.selection ? count : 0;
+    }
+
+    // What has been reported about these lines: the instruction only says that it shall be fixed.
+    function inlineAbout({ diagnostics, tab }) {
+        const [first] = diagnostics;
+        if (!first) return '';
+        const text = `${baseName(tab.path)}:${first.line}: ${FIX_MODEL.shorten(first.message, 200)}`;
+        const more = new Set(diagnostics.map(({ line }) => line)).size - 1;
+        return window.CodeStudioHiddenSigns.mark(more > 0 ? `${text} (+${formatNumber(more)})` : text).text;
     }
 
     function inlineNumbers(edit) {
@@ -431,7 +447,8 @@
         const wish = inlineWish(edit);
         const waiting = phase === 'waiting';
         const result = phase === 'result';
-        const large = inlineTooLarge(edit);
+        const large = waiting ? 0 : inlineTooLarge(edit, result && !wish);
+        const left = result ? inlineSeenFace(edit) : null;
         const writing = tr('codeStudio.inlineWriting', 'Aura is writing\u2026');
         const face = {
             label: tr('codeStudio.inlineLabel', 'Change with Aura: {{range}}', { range }), range: phase === 'input' && !choice || phase === 'stale' ? range : '',
@@ -445,10 +462,12 @@
         };
         const again = { text: tr('codeStudio.inlineAgain', 'Another try'), title: tr('codeStudio.inlineAgainHint', 'Asks once more, from the lines as they are in the file') };
         const send = { text: attempt ? tr('codeStudio.inlineRefineNow', 'Refine') : blank ? tr('codeStudio.inlineInsertNow', 'Write') : tr('codeStudio.inlineSend', 'Change'), title: shortcutText('Enter'), reason: '' };
-        if (large) {
+        if (large && (!result || wish)) {
+            const numbers = { count: formatNumber(large), most: formatNumber(AI_MODEL.LIMITS.selection) };
             Object.assign(face, {
                 tone: 'warning', way: { label: tr('codeStudio.aiAskInstead', 'Ask in the panel'), run: () => askInlineInPanel(edit) },
-                say: tr('codeStudio.inlineTooLarge', 'The selection is too large ({{count}} of {{most}} characters).', { count: formatNumber(large), most: formatNumber(AI_MODEL.LIMITS.selection) })
+                say: result ? tr('codeStudio.inlineProposalTooLarge', 'The proposal is too large for another wish ({{count}} of {{most}} characters).', numbers)
+                    : tr('codeStudio.inlineTooLarge', 'The selection is too large ({{count}} of {{most}} characters).', numbers)
             });
         } else if (phase === 'stale') face.say = face.told = tr('codeStudio.inlineStale', 'These lines have changed in the meantime.');
         else if (trouble && trouble.kind === 'unchanged') face.say = face.told = [tr('codeStudio.inlineUnchanged', 'Aura would not change anything here.'), trouble.note].filter(Boolean).join(' ');
@@ -457,20 +476,20 @@
             const info = aiErrorInfo(error, 'edit', { ask: () => askInlineInPanel(edit) });
             // A screen reader hears the first count and not every second of it.
             Object.assign(face, { tone: 'danger', say: info.text, told: errorText(trouble.error), way: info.action });
-        } else if (result) face.say = [source, attempt.note].filter(Boolean).join(': ');
+        } else if (result) face.say = [source, window.CodeStudioHiddenSigns.mark(attempt.note).text].filter(Boolean).join(': ');
+        if (waiting || result) face.say = [inlineAbout(edit), ...(left ? left.notes : []), face.say].filter(Boolean).join('\n');
+        if (left && left.notes.length) Object.assign(face, { tone: face.tone || 'warning', way: left.way || face.way });
         send.reason = again.reason = edit.retryAt > Date.now() ? face.say : '';
         if (waiting) {
             Object.assign(face, { time: `${writing} ${auraDuration(Date.now() - edit.startedAt)}`, told: writing });
             face.buttons.stop = { text: tr('codeStudio.stop', 'Stop'), title: shortcutText('Escape') };
         } else if (result) {
             face.numbers = inlineNumbers(edit);
-            if (!trouble) face.told = tr('codeStudio.inlineReady', 'Ready: {{numbers}}', { numbers: face.numbers.text });
+            if (!trouble) face.told = [tr('codeStudio.inlineReady', 'Ready: {{numbers}}', { numbers: face.numbers.text }), ...left.notes].join('. ');
             if (model.attempts.length > 1) face.tries = { text: `${formatNumber(model.at + 1)}/${formatNumber(model.attempts.length)}`, first: !model.at, last: model.at === model.attempts.length - 1 };
-            if (attempt.instruction || wish) face.buttons.again = again;
-            if (wish) face.buttons.send = send;
-            face.buttons.take = {
-                text: tr('codeStudio.inlineTake', 'Take over'), title: shortcutText('Ctrl+Enter'), reason: canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.')
-            };
+            if (!large && !left.asks && (attempt.instruction || wish)) face.buttons.again = again;
+            if (!large && !left.asks && wish) face.buttons.send = send;
+            Object.assign(face.buttons, left.buttons);
         } else if (phase === 'stale') face.buttons.again = again;
         else {
             if (trouble) send.text = again.text;
@@ -483,10 +502,12 @@
     function askInlineInPanel(edit) {
         const { field } = edit.card;
         const text = field.value.trim();
-        const attachment = inlineAttachment(edit.tab, edit);
+        const { tab: { path }, diagnostics } = edit;
+        // "Fix the reported problems" says nothing without them.
+        const attachments = [inlineAttachment(edit.tab, edit), ...diagnostics.map(({ line, message, source }) => FIX_MODEL.problemAttachment({ file: path, line, message, source }, WORKSPACE_ROOT))];
         field.value = ''; // The panel has it.
         endInlineEdit(edit);
-        askAura({ text, mode: 'agent', attachments: [attachment] });
+        askAura({ text, mode: 'agent', attachments: attachments.slice(0, FIX_MODEL.PROBLEMS_MOST) });
     }
 
     // Lines of a file for askAura().

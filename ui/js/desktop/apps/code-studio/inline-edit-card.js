@@ -70,7 +70,7 @@
             }
 
             toDOM() {
-                return drawInlineRow(this.row);
+                return drawChangedRow(this.row, 'cs-inline', '+ ');
             }
 
             ignoreEvent() {
@@ -125,15 +125,23 @@
             const blocks = block ? (Array.isArray(block.type) ? block.type : [block]) : [];
             return blocks.find(part => part.widget instanceof Gap) || null;
         };
+        // The blocks of the new rows below a line, or in front of all lines of the range (line 0), in turn.
+        const rowsBelow = (view, line, from) => {
+            const { doc } = view.state;
+            const block = view.lineBlockAt(line ? rowBelow(doc.line(line), doc).at : from);
+            return (Array.isArray(block.type) ? block.type : [block]).filter(part => part.widget instanceof NewRow);
+        };
         // How much of the upper edge the lines that stay there will cover, wherever it is scrolled to.
         const topRoom = view => Math.max(stickyHeight(view), ...view.state.facet(EditorView.scrollMargins).map(margin => (margin(view) || {}).top || 0));
         const follow = EditorView.updateListener.of(update => {
             const { view } = update;
             if (!view.csInline) return;
             if (update.docChanged || update.selectionSet) holdInlineSelection(view, update.changes);
-            if (update.geometryChanged || update.viewportChanged) placeInlineCard(view);
+            if (!update.geometryChanged && !update.viewportChanged) return;
+            placeInlineCard(view);
+            noteInlineSeen(view.csInline);
         });
-        return { show, field, none, gapOf, topRoom, extension: [field, cm.gutterWidgetClass.of((_view, widget) => (widget instanceof NewRow ? besideNew : null)), follow] };
+        return { show, field, none, gapOf, rowsBelow, topRoom, extension: [field, cm.gutterWidgetClass.of((_view, widget) => (widget instanceof NewRow ? besideNew : null)), follow] };
     });
 
     registerEditorExtension('inline-edit', { order: 4, create: (tab, cm) => [inlineParts(cm).extension, inlineKeys(tab, cm)] });
@@ -177,30 +185,6 @@
         return attempt.drawn.hunks;
     }
 
-    function drawInlineRow({ text, spans, start, parts, indent, more }) {
-        const row = document.createElement('div');
-        row.className = 'cs-inline-row';
-        if (more) {
-            row.classList.add('is-more');
-            row.textContent = more;
-            return row;
-        }
-        const { text: shown, hidden } = window.CodeStudioHiddenSigns.mark(text);
-        const pieces = peekPieces(shown, spans, start, [...parts, ...hidden]);
-        const code = renderStaticLine(shown, pieces);
-        Array.from(code.children).forEach((element, index) => {
-            const { from, to, part } = pieces[index];
-            if (hidden.some(sign => sign[0] <= from && sign[1] >= to)) element.className = 'cm-specialChar';
-            else if (part) element.classList.add('cs-inline-part');
-        });
-        if (indent) code.style.cssText = `padding-left:${indent}ch;text-indent:-${indent}ch`;
-        const sign = document.createElement('span');
-        sign.className = 'cs-sr';
-        sign.textContent = '+ ';
-        row.append(sign, code);
-        return row;
-    }
-
     /* ---- The card ---- */
 
     function buildInlineCard(edit) {
@@ -228,7 +212,8 @@
             numbers: button('cs-btn is-ghost is-small cs-inline-numbers', () => showNextInlineHunk(edit)),
             tries: make('span', 'cs-inline-tries', button('cs-iconbtn is-small', () => stepInlineEdit(edit, { type: 'show', step: -1 })), make('span', ''), button('cs-iconbtn is-small', () => stepInlineEdit(edit, { type: 'show', step: 1 }))),
             again: button('cs-btn is-small is-ghost cs-inline-again', () => sendInlineEdit(edit, true), make('span', '')), stop: button('cs-btn is-small', () => stopInlineEdit(edit)),
-            send: button('cs-btn is-small is-ai', () => sendInlineEdit(edit)), take: button('cs-btn is-small is-ai', () => takeInlineEdit(edit)),
+            send: button('cs-btn is-small is-ai', () => sendInlineEdit(edit)), clean: button('cs-btn is-small is-ai', () => pressInlineTake(edit, 'without')),
+            take: button('cs-btn is-small is-ai', () => pressInlineTake(edit, edit.asks ? 'with' : '')),
             said: make('span', 'cs-sr')
         };
         parts.again.insertAdjacentHTML('afterbegin', csIcon('refresh', 16));
@@ -237,7 +222,7 @@
         parts.choice.setAttribute('role', 'group');
         parts.said.setAttribute('role', 'status');
         parts.box.append(make('div', 'cs-inline-ask', sign, field, close), parts.say,
-            make('div', 'cs-inline-foot', parts.range, parts.choice, parts.time, parts.numbers, parts.tries, make('span', 'cs-inline-actions', parts.again, parts.stop, parts.send, parts.take)), parts.said);
+            make('div', 'cs-inline-foot', parts.range, parts.choice, parts.time, parts.numbers, parts.tries, make('span', 'cs-inline-actions', parts.again, parts.stop, parts.send, parts.clean, parts.take)), parts.said);
         parts.host.append(parts.box);
         field.addEventListener('input', bind(() => {
             growInlineField(edit);
@@ -272,6 +257,7 @@
         };
         card.box.dataset.phase = model.phase;
         card.box.toggleAttribute('data-wish', !!face.buttons.take && !!face.buttons.send);
+        card.take.classList.toggle('is-ai', !face.buttons.clean); // The careful answer is the one that is offered.
         setAttribute(card.box, 'aria-label', face.label);
         setAttribute(card.field, 'aria-label', face.placeholder);
         setAttribute(card.field, 'placeholder', face.placeholder);
@@ -309,12 +295,13 @@
                 setAttribute(element, 'aria-disabled', end ? 'true' : null);
             });
         }
-        ['again', 'stop', 'send', 'take'].forEach(name => {
+        ['again', 'stop', 'send', 'clean', 'take'].forEach(name => {
             const look = face.buttons[name];
             card[name].hidden = !look;
             if (look) button(name === 'again' ? card.again.lastChild : card[name], look.text, look.title, look.reason);
         });
         setAttribute(card.again, 'aria-label', face.buttons.again ? face.buttons.again.text : null);
+        drawInlineBar(edit);
         if (edit.told !== face.told) {
             edit.told = face.told;
             card.said.textContent = face.told;
@@ -354,11 +341,13 @@
             host.hidden = false;
             placeInlineHost(edit, inlineRoom(view, minimapWidth(view)));
             growInlineField(edit);
+            watchInlineSeen(edit, view);
         }
         edit.height = box.offsetHeight + INLINE_ROOM.above + INLINE_ROOM.below;
         openInlineFolds(view, edit);
         view.dispatch({ effects: parts.show.of(inlineDrawing(edit, view)) });
         placeInlineCard(view);
+        noteInlineSeen(edit);
         return view;
     }
 
@@ -373,6 +362,7 @@
         editorViewsOf(edit.tab).forEach(view => { if (view.csInline === edit) clearInlineView(view); });
         edit.card.watch.disconnect();
         edit.card.host.remove();
+        leaveInlineSeen(edit);
     }
 
     // The card began with a selection, and the marks of the lines say the same. So the selection is not drawn until it is another one.
@@ -399,6 +389,7 @@
         edit.height = height;
         view.dispatch({ effects: inlineParts().show.of(inlineDrawing(edit, view)) });
         placeInlineCard(view);
+        if (edit.asks && edit.asks === INLINE_MODEL.shownAttempt(edit.model)) revealInlineCard(edit); // The question is higher.
     }
 
     // Where the code begins, and how much of its width can be seen beside the minimap.
@@ -439,13 +430,23 @@
     }
 
     // Below the lines that stay at the top, with as many of its own lines as fit. What can be read already stays where it is.
-    function revealInlineCard(edit) {
+    function revealInlineCard(edit, again = 2) {
         const view = inlineViewOf(edit);
-        if (!view || view.csInline !== edit) return;
+        edit.revealing = !!view && view.csInline === edit; // What is there now is not what will be there, see noteInlineSeen().
+        if (!edit.revealing) return;
         view.requestMeasure({
             key: 'inline-reveal',
-            read: () => inlineScroll(edit, view),
-            write: next => { if (next !== null) view.scrollDOM.scrollTop = next; }
+            read: bind(() => inlineScroll(edit, view)),
+            write: bind(next => {
+                if (next !== null) view.scrollDOM.scrollTop = next;
+                // Another line may stay at the top there.
+                if (next !== null && again) {
+                    requestAnimationFrame(bindInstance(edit.instance, () => revealInlineCard(edit, again - 1)));
+                    return;
+                }
+                edit.revealing = false;
+                noteInlineSeen(edit);
+            })
         });
     }
 
@@ -456,7 +457,7 @@
         const { scrollTop, clientHeight } = view.scrollDOM;
         const place = height => (height + view.documentPadding.top) / view.scaleY;
         const highest = Math.max(0, place(gap.top) - inlineParts().topRoom(view) - 4);
-        const bottom = Math.max(place(gap.bottom), place(view.lineBlockAt(edit.to).bottom)) + 8;
+        const bottom = Math.max(place(gap.bottom), place(view.lineBlockAt(edit.to).bottom), ...inlineHunkPlaces(edit, view).map(part => part[1])) + 8;
         if (highest < scrollTop) return highest;
         return bottom > scrollTop + clientHeight ? Math.min(highest, bottom - clientHeight) : null;
     }
@@ -467,7 +468,12 @@
         const { doc } = view.state;
         const first = doc.lineAt(edit.from).number;
         const place = height => (height + view.documentPadding.top) / view.scaleY;
-        return (hunks || []).map(({ a0, a1 }) => [place(view.lineBlockAt(doc.line(first + Math.min(a0, doc.lines - first)).from).top), place(view.lineBlockAt(doc.line(first + Math.max(a0, a1 - 1)).from).bottom)]);
+        return (hunks || []).map(({ a0, a1, rows }) => {
+            // The new rows belong to the block of the next line, see rowBelow().
+            const below = rows.length ? inlineParts().rowsBelow(view, a1 ? first + a1 - 1 : 0, edit.from) : [];
+            const last = below[below.length - 1] || view.lineBlockAt(doc.line(first + Math.max(a0, a1 - 1)).from);
+            return [place(a1 || !below.length ? view.lineBlockAt(doc.line(first + Math.min(a0, doc.lines - first)).from).top : below[0].top), place(last.bottom)];
+        });
     }
 
     // Whether somebody who takes the proposal now has it before his eyes, or at least a part of it.
