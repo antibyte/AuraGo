@@ -397,13 +397,13 @@
             event.preventDefault();
             handle.setPointerCapture(event.pointerId);
             drag = { id: event.pointerId, from: vertical ? event.clientY : event.clientX, size: parseFloat(handle.getAttribute('aria-valuenow')), moved: false };
+            studioRoot().dataset.resizing = vertical ? 'row' : 'column'; // The preview frame must not swallow the pointer, not even its first move.
         }));
         handle.addEventListener('pointermove', bind(event => {
             if (!drag || event.pointerId !== drag.id) return;
             const delta = (vertical ? event.clientY : event.clientX) - drag.from;
             if (!drag.moved && Math.abs(delta) < 2) return;
             drag.moved = true;
-            studioRoot().dataset.resizing = vertical ? 'row' : 'column'; // The preview frame must not swallow the pointer.
             resize(drag.size + delta * direction);
         }));
         const end = bind(event => {

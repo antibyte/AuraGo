@@ -29,7 +29,9 @@ Each head comment names what the part offers to others. Models have no DOM and a
   "test" of a `package.json`; the tests in source lines. `test-events.js`, `test-parse-*.js` - What a run says, as the same
   events for every tool. `test-helpers.js`, `test-helpers-python.js` - The programs that report from inside the tools.
 - `test-model.js`, `tests-*.js` - The list of tests, view, results and signs in the editor.
-- `port-model.js`, `ports.js`, `ports-view.js`, `port-preview.js` - Ports of the programs and their pages in the preview.
+- `port-model.js`, `ports.js`, `ports-view.js`, `port-open.js`, `port-preview.js`, `port-keyboard.js`, `port-info.js` - Every
+  decision about ports without DOM; the list, when it is asked for, and the offer; the view; opening in the dock or a tab and the ways
+  on after an error; the page in the preview; who has the keyboard beside it; what it cannot do and why.
 - `project-dialog.js`, `project-form.js`, `project-dialog-model.js`, `template-samples.js` - The dialog "New project" with its list
   and footer; the form for a template and its picture; templates, names, folders and errors; what the running templates print.
 - `clone-form.js`, `clone-watch.js`, `clone-model.js` - The form for a repository and its progress; clones that go on without the
@@ -50,6 +52,8 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
   when a workspace opens, when the page comes back and after own actions; nothing polls. When the server does not answer,
   `viewOfRun` says that nobody knows, not that it runs. A run missing from a list that knows none of the old ones has ended
   with AuraGo.
+- An answer that was asked for before a start does not know the new run. `takeRuns` keeps it (`asked`), or its end would be told
+  to every part. Verify `TestCodeStudioLateRunListBrowser`.
 - `runView` decides words, tone and actions for every state and code. A code nobody knows gets an honest general sentence.
   Add a code to `run-codes.js` and its test, and never build such a sentence elsewhere.
 - Text of programs, projects and servers is untrusted: `RUNS.cleanLabel` for names, `textContent` for everything, and
@@ -107,6 +111,42 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
   container is there again, perhaps another one, and `{ back: false }` while a renewal goes on.
 - Verify `TestCodeStudio{Publish,PublishTrouble,Missing,MissingWindows,Tools}Browser` and `node --test` for `publish-model`,
   `tools-model`, `tools-list-model`, `container-update-model`, `container-start`.
+
+### Ports and their pages
+
+- The page of a port is a foreign program. `showPortFrame()` is the only place that makes a frame for one, with the rights of
+  `PORTS.frameSandbox(mode, url, origin)`: `allow-same-origin` only for `localhost` and `gateway` with an origin that is not AuraGo's,
+  never top navigation, an escaping pop-up or an `allow` attribute. `null` means no frame, never a frame with less. Each load makes a new frame.
+- The address carries a key. It goes from the answer into `src` or into the tab and nowhere else: no message, title, clipboard,
+  storage, console or thrown text. "Copy address" copies `localhost:<port>`.
+- The frame may not open dialogs (`allow-modals`), in no mode: `alert()` and `print()` of a page would stand in front of the whole
+  desktop. The popover of the info button says so and leads to a tab of its own, where everything works.
+- A message of a page counts only from the window and origin of its own frame. Only `PAGE_CODES`, what the proxy itself puts on its
+  error page, lead to one of our texts. Any other known code, such as one about the login, leads to a look at the list, at most
+  every ten seconds, and the answer of the server decides. Nothing from a message is shown, a note is drawn once for each load, and
+  after `PORT_MESSAGES_MAX` in a second nobody listens for the rest of it.
+- There is one limit for loads nobody has asked for, whatever their reason: `PORT_RELOADS_MAX` in a row, then a card with a button.
+  A page that stands for `PORT_STEADY_MS` or a new run starts the count anew. Only when the list of the server shows another process
+  does the page still come back after that, at most every ten seconds and under a cover with "Reload now": a watcher restarts at every save.
+- The keyboard belongs to the user (`port-keyboard.js`). It stays in the page after a click into it, after Tab and after our own
+  `focus()`. What the page takes itself goes back at once, to the place and the selection; the second time within a minute the page
+  is taken away until somebody clicks "Show again". Give the keyboard back only after the `blur` event: inside it the document
+  names the editor, but the browser goes on sending the keys to the page. Judge both in the event and with the next frame: the
+  browser tells about the mouse once in a frame, so a busy desktop hears of it too late, or only when it has left again.
+- The path field takes a path (`PORTS.pagePath`), never an address. A tab of its own is opened in the click, loses its `opener`
+  before it gets an address, and is closed when the request fails. It goes there through a link with `noreferrer`, so that the page
+  does not learn the address of AuraGo. A blocked tab is opened by the button of the notice; never advise allowing pop-ups.
+- `GET /ports` is asked only while a run is active or something shows ports, and never by a hidden page. `run-screen.js` tells
+  `notePortsIn()` what a program prints, so that a named port is found at once.
+- A port is offered once for each entry in a tab of the browser, as one sentence in the status bar; its number stays there and at the run. Databases, ports of other programs and
+  high ports nobody has named are listed, not offered.
+- When its program ends, the page stays under a cover and loads by itself once another process answers; the same process loads
+  nothing. The end of the login and a read-only desktop remove the frame, because the server ends the access with them. Leaving the
+  workspace forgets the page.
+- The list belongs to the server. Add an error to `run-codes.js` and its way on to `portErrorInfo()`; the test of the model asks for both.
+- Verify `port-model.test.cjs` and `TestCodeStudio{Ports,PortKeyboard,PortLinks,PortErrors}Browser`, whose pages lie on a second origin
+  (`ui/code_studio_ports_fixture_test.go`). A mouse that is controlled from outside goes straight into a frame; `lab.mouse()` tells
+  the desktop what a real one would have told it.
 
 ### Tests
 

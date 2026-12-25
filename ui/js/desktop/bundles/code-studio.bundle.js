@@ -4477,13 +4477,13 @@
             event.preventDefault();
             handle.setPointerCapture(event.pointerId);
             drag = { id: event.pointerId, from: vertical ? event.clientY : event.clientX, size: parseFloat(handle.getAttribute('aria-valuenow')), moved: false };
+            studioRoot().dataset.resizing = vertical ? 'row' : 'column'; // The preview frame must not swallow the pointer, not even its first move.
         }));
         handle.addEventListener('pointermove', bind(event => {
             if (!drag || event.pointerId !== drag.id) return;
             const delta = (vertical ? event.clientY : event.clientX) - drag.from;
             if (!drag.moved && Math.abs(delta) < 2) return;
             drag.moved = true;
-            studioRoot().dataset.resizing = vertical ? 'row' : 'column'; // The preview frame must not swallow the pointer.
             resize(drag.size + delta * direction);
         }));
         const end = bind(event => {
@@ -42444,6 +42444,27 @@
         return links.sort((a, b) => a.start - b.start);
     }
 
+    // What a tooltip or a menu says about an address: { text, host }. text has no signs in it that nobody sees or that turn the
+    // rest around. host is the one it really leads to, when the address or the words in front of it look like another one, as
+    // http://localhost:8080@example.com/ does, else ''.
+    const UNSEEN = /[\p{C}\p{Zl}\p{Zp}\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u2800\u3164\ufe00-\ufe0f\uffa0]/gu;
+    const HOST_IN_WORDS = /(?:^|[\s/(<"'[])((?:[\p{L}\p{N}-]+\.)+\p{L}{2,}|localhost|\d{1,3}(?:\.\d{1,3}){3})(?::(\d{1,5}))?(?![\p{L}\p{N}.@-])/iu;
+
+    function describeAddress(url, words = '') {
+        const text = String(url).replace(UNSEEN, '');
+        let address;
+        try {
+            address = new URL(url);
+        } catch (_) {
+            return { text, host: '' };
+        }
+        const [, written = ''] = /^[a-z][a-z0-9+.-]*:\/\/([^/?#]*)/i.exec(String(url)) || [];
+        const plain = written.toLowerCase().replace(address.protocol === 'https:' ? /:443$/ : /:80$/, '');
+        const [, name = '', port = ''] = HOST_IN_WORDS.exec(String(words).replace(UNSEEN, '')) || [];
+        const other = name && (name.toLowerCase() !== address.hostname || port && port !== (address.port || (address.protocol === 'https:' ? '443' : '80')));
+        return { text, host: plain !== address.host || other ? address.host : '' };
+    }
+
     function joinPath(base, path) {
         const parts = [];
         for (const part of `${base}/${path}`.split('/')) {
@@ -42610,7 +42631,7 @@
     }
 
     return {
-        findLinks, resolveFile, cleanPaste, plainCommand, splitFrames,
+        findLinks, describeAddress, resolveFile, cleanPaste, plainCommand, splitFrames,
         samePrompt, endsWithPrompt, newActivity, activityInput, activityLine, activityOutput, activityRest, nextNumber
     };
 });
@@ -43794,7 +43815,7 @@
             text: shown,
             range: { start: cells[link.start], end: cells[link.end - 1] },
             activate: event => { if (terminalLinkWanted(event)) open(event); },
-            hover: () => runWithInstance(instance, () => markTerminalLink(screen, { url: link.url, text: link.url || shown, open })),
+            hover: () => runWithInstance(instance, () => markTerminalLink(screen, { url: link.url, text: shown, ...(link.url ? TERMINAL_MODEL.describeAddress(link.url, shown) : {}), open })),
             leave: () => markTerminalLink(screen, null)
         };
     }
@@ -43807,10 +43828,20 @@
             allowNonHttpProtocols: false,
             activate: (event, url) => { if (terminalLinkWanted(event)) runWithInstance(instance, () => openWebAddress(url)); },
             // Its words may say something else, so the tooltip names the address.
-            hover: (event, url) => runWithInstance(instance, () => markTerminalLink(screenOf(event), { url, text: url, open: () => openWebAddress(url) })),
+            hover: (event, url, range) => runWithInstance(instance, () => {
+                const screen = screenOf(event);
+                markTerminalLink(screen, { url, ...TERMINAL_MODEL.describeAddress(url, screen && range ? terminalWords(screen.term, range) : ''), open: () => openWebAddress(url) });
+            }),
             leave: event => runWithInstance(instance, () => markTerminalLink(screenOf(event), null))
         };
     }
+
+    function terminalWords(term, { start, end }) {
+        const line = term.buffer.active.getLine(start.y - 1);
+        return line ? line.translateToString(true, start.x - 1, start.y === end.y ? end.x : undefined) : '';
+    }
+
+    function terminalHostText(link) { return link.host ? tr('codeStudio.linkHost', 'Leads to {{host}}', { host: link.host }) : ''; }
 
     function terminalLinkWanted(event) {
         return event.ctrlKey || event.metaKey || window.matchMedia('(hover: none)').matches;
@@ -43819,7 +43850,7 @@
     function markTerminalLink(screen, link) {
         if (!screen || !screen.pane) return;
         screen.link = link;
-        setAttribute(screen.pane, 'title', link ? `${link.text}\n${tr('codeStudio.linkHint', '{{keys}} opens it', { keys: shortcutText('Ctrl+Click') })}` : null);
+        setAttribute(screen.pane, 'title', link ? [link.text, terminalHostText(link), tr('codeStudio.linkHint', '{{keys}} opens it', { keys: shortcutText('Ctrl+Click') })].filter(Boolean).join('\n') : null);
     }
 
     // For the context menu: the link the pointer stands on.
@@ -43994,7 +44025,7 @@
             { type: 'separator' },
             ...terminalCommandMenu(session.run ? ['terminal-find'] : ['terminal-find', 'terminal-clear', '-', 'terminal-split', 'terminal-close'])
         ];
-        return link ? [{ label: link.url ? tr('codeStudio.openLink', 'Open the address') : tr('codeStudio.openPlace', 'Open the place'), icon: link.url ? 'external' : 'file', hint: link.text, run: event => link.open(event) }, { type: 'separator' }, ...items] : items;
+        return link ? [{ label: link.url ? tr('codeStudio.openLink', 'Open the address') : tr('codeStudio.openPlace', 'Open the place'), icon: link.url ? 'external' : 'file', hint: terminalHostText(link) || link.text, run: event => link.open(event) }, { type: 'separator' }, ...items] : items;
     }
 
     // The button at the end of the head.
@@ -58414,12 +58445,7 @@
         pin.classList.toggle('is-active', preview.pinned);
         pin.disabled = !preview.path;
         previewPart('[data-hp-action="reload"]').disabled = !preview.path;
-        const device = PREVIEW_DEVICES[preview.viewport];
-        const button = previewPart('[data-hp-action="device"]');
-        setIcon(button, device.icon, 15);
-        setAttribute(button, 'title', tr('codeStudio.previewDevice', 'Screen: {{device}}', { device: device.label() }));
-        setAttribute(button, 'aria-label', tr('codeStudio.previewDevice', 'Screen: {{device}}', { device: device.label() }));
-        button.classList.toggle('is-active', preview.viewport !== 'responsive');
+        drawPreviewDeviceButton(previewPart('[data-hp-action="device"]'));
         renderPreviewConsole();
         syncPreviewDirtyHint();
         applyPreviewViewport();
@@ -58442,13 +58468,27 @@
         setAttribute(input, 'title', cut ? input.value : null);
     }
 
-    function openPreviewDeviceMenu(button) {
+    // The choice of the screen is the same for all sources of the preview. chosen() is called after it has changed.
+    function drawPreviewDeviceButton(button) {
+        const { viewport } = previewState();
+        const device = PREVIEW_DEVICES[viewport];
+        const label = tr('codeStudio.previewDevice', 'Screen: {{device}}', { device: device.label() });
+        setIcon(button, device.icon, 15);
+        setAttribute(button, 'title', label);
+        setAttribute(button, 'aria-label', label);
+        button.classList.toggle('is-active', viewport !== 'responsive');
+    }
+
+    function openPreviewDeviceMenu(button, chosen = () => {}) {
         const preview = previewState();
         const { VIEWPORTS } = previewModel();
         openMenu(button, () => PREVIEW_VIEWPORTS.map(id => ({
             type: 'radio', icon: PREVIEW_DEVICES[id].icon, label: PREVIEW_DEVICES[id].label(), checked: preview.viewport === id,
             detail: !VIEWPORTS[id] ? '' : VIEWPORTS[id].fill ? tr('codeStudio.previewPixels', '{{width}} px', { width: VIEWPORTS[id].width }) : `${VIEWPORTS[id].width} × ${VIEWPORTS[id].height}`,
-            run: () => setPreviewViewport(id)
+            run: () => {
+                setPreviewViewport(id);
+                chosen();
+            }
         })), { label: tr('codeStudio.previewViewport', 'Viewport') });
     }
 
@@ -58508,17 +58548,22 @@
         if (!previewIsOpen()) return; // A hidden view has no size; it catches up when it is shown.
         const preview = state && state.htmlPreview;
         const stage = previewPart('[data-hp-stage]');
-        if (!stage || !stage.isConnected) return;
-        const device = previewPart('[data-hp-device]');
-        const label = previewPart('[data-hp-device-label]');
-        const size = previewModel().deviceSize(preview.viewport, stage.clientWidth, stage.clientHeight, PREVIEW_DEVICE_INSET);
-        stage.dataset.viewport = preview.viewport;
+        if (stage && stage.isConnected) sizePreviewStage(stage, preview.status !== 'empty' && preview.status !== 'error');
+    }
+
+    // The stage of any source: .cs-hp-stage with .cs-hp-device and .cs-hp-size in it. filled: it shows a page.
+    function sizePreviewStage(stage, filled) {
+        const { viewport } = previewState();
+        const device = stage.querySelector('.cs-hp-device');
+        const label = stage.querySelector('.cs-hp-size');
+        const size = previewModel().deviceSize(viewport, stage.clientWidth, stage.clientHeight, PREVIEW_DEVICE_INSET);
+        stage.dataset.viewport = viewport;
         const measures = size ? { '--cs-hp-device-w': size.width + 'px', '--cs-hp-device-h': size.height + 'px', '--cs-hp-scale': String(size.scale) } : {};
         ['--cs-hp-device-w', '--cs-hp-device-h', '--cs-hp-scale'].forEach(name => {
             if (measures[name]) device.style.setProperty(name, measures[name]);
             else device.style.removeProperty(name);
         });
-        label.hidden = !size || preview.status === 'empty' || preview.status === 'error';
+        label.hidden = !size || !filled;
         if (!label.hidden) {
             setText(label, tr('codeStudio.previewDeviceLabel', '{{width}} × {{height}} at {{scale}}%', { width: size.width, height: size.height, scale: Math.round(size.scale * 100) }));
         }
@@ -61095,12 +61140,13 @@ chmod +x "$file"
         const load = async () => {
             do {
                 book.again = false;
+                const asked = new Set(book.runs.map(run => run.id));
                 const ask = requestsOf(instance);
                 const answer = await ask(() => api(RUNS_PATH)).catch(err => err);
                 if (answer && answer.code === 'workspace_changed') break;
                 book.readAt = Date.now();
                 if (answer instanceof Error) runsAreUnknown(id, book, answer);
-                else takeRuns(id, book, Array.isArray(answer.runs) ? answer.runs : []);
+                else takeRuns(id, book, Array.isArray(answer.runs) ? answer.runs : [], asked);
             } while (book.again && isLiveInstance(instance) && instance.workspaceId === id);
             const missed = book.again || !book.read;
             book.loading = null;
@@ -61123,16 +61169,18 @@ chmod +x "$file"
         book.retry = setTimeout(() => { if (!document.hidden) lookForRuns(id); }, wait);
     }
 
-    function takeRuns(id, book, list) {
+    // asked: the runs that were known when the question was sent. One that has started since is not in the answer, and not lost.
+    function takeRuns(id, book, list, asked) {
         const before = new Map(book.runs.map(run => [run.id, run]));
         const listed = new Set(list.map(run => run.id));
         // The list lives in the memory of AuraGo. When it knows none of the runs of before, AuraGo has started anew, and what
         // was running then has ended with it. What is on the screens here is all there is left of them.
-        const restarted = before.size > 0 && !list.some(run => before.has(run.id));
-        const lost = book.runs.filter(run => !listed.has(run.id) && (RUNS.isActive(run) || run.gone || restarted))
+        const restarted = asked.size > 0 && !list.some(run => before.has(run.id));
+        const fresh = book.runs.filter(run => !listed.has(run.id) && !asked.has(run.id));
+        const lost = book.runs.filter(run => !listed.has(run.id) && asked.has(run.id) && (RUNS.isActive(run) || run.gone || restarted))
             .map(run => (RUNS.isActive(run) ? { ...run, state: 'lost', reason_code: restarted ? 'server_shutdown' : 'exit_unknown', stopping: false, gone: true } : { ...run, gone: true }));
         // An answer that was on its way when a run ended is older than what its stream has said since.
-        const runs = list.map(run => (before.has(run.id) && !RUNS.isActive(before.get(run.id)) && RUNS.isActive(run) ? before.get(run.id) : run)).concat(lost);
+        const runs = fresh.concat(list.map(run => (before.has(run.id) && !RUNS.isActive(before.get(run.id)) && RUNS.isActive(run) ? before.get(run.id) : run)), lost);
         const first = !book.read;
         Object.assign(book, { read: true, trouble: null, tries: 0 });
         changeRuns(id, book, runs, first);
@@ -62365,6 +62413,7 @@ chmod +x "$file"
     // A program can write faster than any screen draws. Then the stream rests, and the page stays as quick as before.
     function writeRunBytes(screen, bytes) {
         const { term, stream } = screen;
+        notePortsIn(screen.run, bytes);
         screen.waits += bytes.length;
         if (screen.waits > RUN_SCREEN_FULL && !screen.rests) {
             screen.rests = true;
@@ -66812,63 +66861,1867 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
 ;
 /* ui/js/desktop/apps/code-studio/port-model.js */
-/* The ports of the programs in a workspace, without asking for them or drawing them.
-     localAddress(url) -> { port, path } of an address that means the workspace itself, or null */
+/* The ports of the programs in a workspace, without asking for them or drawing them. Texts are labels { key, text, vars } for
+   runText(). Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioPorts, behind run-model.js)
+   and under node (port-model.test.cjs).
+
+   The page of a port is a foreign program. These functions decide about it, and nobody else does:
+     frameSandbox()     whether an address may be shown in a frame, and with which rights
+     pagePath()         whether a typed path may go to the server
+     messageCode()      whether a message has the form of the error page of AuraGo, and isPageCode() whether that page can say it
+     keyboardIsGiven()  whether the user has put the keyboard into the page, and takenTooOften() when the page has to go */
 (function (root, factory) {
     'use strict';
-    const api = factory();
+    const api = factory(root && root.CodeStudioRuns);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioPorts = api;
-})(typeof window !== 'undefined' ? window : null, () => {
+})(typeof window !== 'undefined' ? window : null, RUNS => {
     'use strict';
 
+    const { cleanLabel } = RUNS;
+    const label = (name, text, vars = {}) => ({ key: 'codeStudio.' + name, text, vars });
+    const isPort = number => Number.isInteger(number) && number >= 1 && number <= 65535;
+
+    /* ---- Addresses ---- */
+
+    // The names of the computer itself, as URL() writes them.
+    const OWN_COMPUTER = /^(?:localhost|127(?:\.\d+){3}|0\.0\.0\.0|\[::1?\]|\[::ffff:7f[0-9a-f]{0,2}:[0-9a-f]{1,4}\])$/;
+
+    function parsed(text, base) {
+        try { return new URL(text, base); } catch (_) { return null; } // its message can hold the address
+    }
+
+    // { port, path } of an address that means the workspace itself, or null.
     function localAddress(text) {
-        let url;
-        try { url = new URL(text); } catch (_) { return null; }
-        if (!/^https?:$/.test(url.protocol) || !/^(?:localhost|(?:[^.]+\.)*localhost|127(?:\.\d+){3}|0\.0\.0\.0|\[::1?\])$/.test(url.hostname)) return null;
+        const url = parsed(text);
+        if (!url || !/^https?:$/.test(url.protocol) || !(OWN_COMPUTER.test(url.hostname) || url.hostname.endsWith('.localhost'))) return null;
         return { port: Number(url.port) || (url.protocol === 'https:' ? 443 : 80), path: url.pathname + url.search + url.hash };
     }
 
-    return { localAddress };
+    // What somebody types to open a port: "8080", ":8080/admin" or "localhost:8080". => { port, path } or null.
+    function typedPort(text) {
+        const typed = String(text == null ? '' : text).trim();
+        const short = /^:?(\d{1,5})(\/.*)?$/.exec(typed);
+        const found = short ? { port: Number(short[1]), path: short[2] || '/' } : localAddress(/^https?:\/\//i.test(typed) ? typed : 'http://' + typed);
+        const path = found ? pagePath(found.path) : null;
+        return path !== null && isPort(found.port) ? { port: found.port, path } : null;
+    }
+
+    // The path of a page as the server takes it (codeStudioPortStart), or null for what is no path: an address, a way out of the
+    // page, a line break. A missing first slash is added, so "admin" is "/admin".
+    function pagePath(text) {
+        const typed = String(text == null ? '' : text);
+        if (/[\x00-\x1f\x7f]/.test(typed)) return null;
+        const path = typed.trim();
+        if (!path) return '/';
+        if (path.includes('\\') || path.startsWith('//') || /^[a-z][a-z0-9+.-]*:/i.test(path)) return null;
+        const whole = path.startsWith('/') ? path : '/' + path;
+        const names = whole.split(/[?#]/, 1)[0];
+        if (/%(?![0-9a-f]{2})/i.test(names)) return null;
+        return names.replace(/%2e/gi, '.').replace(/%2f/gi, '/').split('/').includes('..') ? null : whole;
+    }
+
+    /* ---- The frame ---- */
+
+    // Without allow-modals: alert() and prompt() would come up in front of the whole desktop, stop it and could ask for a password.
+    const SANDBOX = 'allow-scripts allow-forms allow-popups allow-downloads';
+    const PAGE_OF_PATH = /^\/code-studio-port\/[0-9A-Za-z_-]{16,}(?:\/|$)/;
+    const HOST_OF_LOCALHOST = /^cs-[0-9a-f]{32}\.localhost$/;
+
+    // The rights of the frame for this address, or null when it must not be shown at all. There is no frame with fewer rights
+    // instead: an address that does not look as the server makes it is a mistake that should be seen.
+    //   mode         of the server: 'gateway', 'localhost' or 'path'
+    //   url          of the page, exactly as the server has sent it
+    //   pageOrigin   location.origin of AuraGo
+    // allow-same-origin gives the page its own origin back. On an address of AuraGo that would be the origin of AuraGo, with all
+    // its rights. So it needs another host: another port is not enough, because cookies do not know ports.
+    function frameSandbox(mode, url, pageOrigin) {
+        const own = parsed(pageOrigin);
+        if (!own || !/^https?:$/.test(own.protocol) || !own.hostname) return null;
+        // A browser reads over spaces and line breaks, and takes a backslash for a slash.
+        if (typeof url !== 'string' || /[\x00-\x20\x7f\\]/.test(url)) return null;
+        if (mode === 'path') {
+            const page = /^\/(?!\/)/.test(url) ? parsed(url, own.origin) : null;
+            return page && page.origin === own.origin && PAGE_OF_PATH.test(page.pathname) ? SANDBOX : null;
+        }
+        if (mode !== 'gateway' && mode !== 'localhost') return null;
+        const authority = /^https?:\/\/([^/?#]+)/i.exec(url);
+        const page = authority && !authority[1].includes('@') ? parsed(url) : null;
+        if (!page || page.hostname.endsWith('.')) return null;
+        const host = own.hostname.replace(/\.+$/, '');
+        if (page.hostname === host || (OWN_COMPUTER.test(page.hostname) && OWN_COMPUTER.test(host) && page.port === own.port)) return null;
+        if (mode === 'localhost' ? !HOST_OF_LOCALHOST.test(page.hostname) : own.protocol === 'https:' && page.protocol !== 'https:') return null;
+        return SANDBOX + ' allow-same-origin';
+    }
+
+    // The code in a message of an error page, '' when it is no such message. Any page can send one, so it is only a hint.
+    function messageCode(data) {
+        if (!data || typeof data !== 'object' || data.type !== 'aurago:port-error' || typeof data.code !== 'string') return '';
+        return /^[a-z_]{1,40}$/.test(data.code) ? data.code : '';
+    }
+
+    // What the proxy of a port can say on its error page (writeCodeStudioPortError and what leads there). The login and the rules
+    // are not among it: only an answer to AuraGo itself says how those are.
+    const PAGE_CODES = [
+        'port_expired', 'forbidden_origin', 'no_service_worker', 'port_https', 'port_not_http', 'port_headers_too_large', 'port_redirect_blocked', 'port_redirect_invalid', 'port_timeout',
+        'port_connection_lost', 'port_not_listening', 'port_not_loopback', 'port_refused', 'port_forwarding_disabled', 'ports_busy', 'ports_unavailable', 'ports_unsupported', 'tunnel_unavailable', 'container_changed'
+    ];
+
+    function isPageCode(code) { return PAGE_CODES.includes(code); }
+
+    /* ---- The keyboard ---- */
+
+    // Whether the user has put the keyboard into the page. A browser tells the desktop that it went there, but not by whom.
+    //   tab       Tab was pressed last, and no control of AuraGo got the keyboard by it
+    //   over      the mouse is over the page
+    //   typed     the last thing that was done in AuraGo was a key, so the hand is not known to be at the mouse
+    //   finger    the last press was one of a finger or a pen, which nobody sees coming
+    //   pressed   the browser knows of a press, and it was none in AuraGo
+    function keyboardIsGiven({ tab = false, over = false, typed = false, finger = false, pressed = false }) { return tab || pressed || (over || finger) && !typed; }
+
+    const TAKEN_WITHIN_MS = 60000;
+    const TAKEN_MAX = 2;
+
+    // times: when a page has taken the keyboard by itself, the last time at the end. Once can be an accident.
+    function takenTooOften(times) { return times.length >= TAKEN_MAX && times.at(-1) - times.at(-TAKEN_MAX) < TAKEN_WITHIN_MS; }
+
+    /* ---- The list ---- */
+
+    // The answer of the server with nothing in it that cannot be drawn or compared.
+    function readPorts(list) {
+        const seen = new Set();
+        return (Array.isArray(list) ? list : []).filter(entry => entry && isPort(entry.port) && !seen.has(entry.port) && seen.add(entry.port)).map(entry => ({
+            port: entry.port, pid: Number(entry.pid) || 0, process: cleanLabel(entry.process), run_id: typeof entry.run_id === 'string' ? entry.run_id : '',
+            addresses: (Array.isArray(entry.addresses) ? entry.addresses : []).map(address => cleanLabel(address))
+        })).sort((a, b) => a.port - b.port);
+    }
+
+    function sameProcess(a, b) { return a.pid === b.pid && a.run_id === b.run_id; }
+
+    // came, went: entries. again: those of the ports another process listens on now. changed: anything is different at all.
+    function diffPorts(before, after) {
+        const known = new Map(before.map(entry => [entry.port, entry]));
+        const there = new Set(after.map(entry => entry.port));
+        return {
+            came: after.filter(entry => !known.has(entry.port)), went: before.filter(entry => !there.has(entry.port)),
+            again: after.filter(entry => known.has(entry.port) && !sameProcess(known.get(entry.port), entry)), changed: JSON.stringify(before) !== JSON.stringify(after)
+        };
+    }
+
+    // Who is behind a port: the entry a run was started with, so that a restart is no stranger, else the name of the process.
+    function ownerOf(entry, run) { return run ? `run:${run.entry || run.name}` : `process:${entry.process}`; }
+
+    // What has happened to the program behind a page that is open. page: { entry, owner } as it was opened. entry, owner: now.
+    //   'same'   nothing      'gone'   nobody listens      'again'   it was restarted      'other'   somebody else listens
+    function whatHappened(page, entry, owner) {
+        if (!entry) return 'gone';
+        if (!page.entry || sameProcess(page.entry, entry)) return 'same';
+        return page.owner === owner ? 'again' : 'other';
+    }
+
+    // Databases, and the debugger of Node, which opens beside the program.
+    const NO_PAGES = [3306, 5432, 6379, 9229, 11211, 27017];
+    const FIRST_RANDOM_PORT = 32768;
+
+    // Whether a port is worth an offer. run: the one that listens, or null. named: the ports its output has named.
+    function isOffered(entry, run, named) {
+        if (!run || run.state !== 'running' || ['test', 'clone'].includes(run.kind) || NO_PAGES.includes(entry.port)) return false;
+        return entry.port < FIRST_RANDOM_PORT || !!(named && named.has(entry.port));
+    }
+
+    // The page people want comes first: a program with several ports names that one.
+    function offeredFirst(entries, named) {
+        const rank = entry => (named && named.has(entry.port) ? 0 : 1);
+        return entries.slice().sort((a, b) => rank(a) - rank(b) || a.port - b.port);
+    }
+
+    // The ports of addresses in the output of a program: "http://localhost:5173/", "listening on :8080", "port 3000".
+    const COLOURS = /\x1b\[[0-9;:]*[A-Za-z]/g; // Vite writes the number in bold
+    const NAMED_PORT = /(?:https?:\/\/[^\s/:"'<>]+|(?<![\w.:\])])(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1?\]|\*)?):(\d{2,5})(?!\d)|\bport[ :=]{1,3}(\d{2,5})(?!\d)/gi;
+
+    function portsIn(output) {
+        const ports = new Set();
+        for (const [, address, word] of String(output).replace(COLOURS, '').matchAll(NAMED_PORT)) ports.add(Number(address || word));
+        return Array.from(ports).filter(isPort);
+    }
+
+    // The pause before the next question. since: of the last start, or of the last sign that a server is coming.
+    function pollDelay({ now, since = 0, failures = 0 }) {
+        const age = Math.abs(now - since);
+        const pause = age < 10000 ? 1000 : age < 60000 ? 3000 : 10000;
+        return failures ? Math.max(pause, Math.min(30000, 1000 * 2 ** Math.min(failures, 5))) : pause;
+    }
+
+    /* ---- Words ---- */
+
+    // Who can reach the port. remote: on a server over SSH. The container of AuraGo is in no network but that of Docker.
+    function audienceText(addresses, remote) {
+        const own = address => /^(?:127\.|::1$|\[::1\]$|::ffff:127\.)/.test(address);
+        const all = address => /^(?:0\.0\.0\.0|::|\[::\]|\*)$/.test(address);
+        if (!addresses.length) return null;
+        if (addresses.every(own)) return label('portAudienceOwn', 'only in this workspace');
+        if (addresses.some(all)) return remote ? label('portAudienceNetwork', 'visible in the network') : label('portAudienceContainer', 'visible to other containers');
+        return label('portAudienceSome', 'on {{address}}', { address: addresses.filter(address => !own(address)).join(', ') });
+    }
+
+    const MODES = {
+        gateway: 'Own address below the preview domain',
+        localhost: 'Own address on this computer',
+        path: 'Shown inside AuraGo, with limits'
+    };
+    const REASONS = {
+        local_browser: 'Your browser runs on the same computer as AuraGo.',
+        preview_domain_missing: 'No preview domain is set. With one, every page works without limits.',
+        preview_domain_invalid: 'The preview domain does not fit. It must be on another site than AuraGo.',
+        preview_disabled: 'A preview domain is set, but isolated previews are switched off.',
+        https_required: 'The preview domain needs HTTPS. AuraGo is open over plain HTTP.',
+        login_disabled: 'The preview domain needs the login of AuraGo, which is switched off.'
+    };
+    const WAYS_OUT = { preview_domain_missing: 'domain', preview_domain_invalid: 'domain', preview_disabled: 'domain', https_required: 'https', login_disabled: 'login' };
+    const LIMITS = {
+        cookies: 'Cookies do not work, and with them most logins.',
+        script_cookies: 'Cookies that a script sets only work when the page is open in its own tab.',
+        storage: 'What the page stores is gone after a reload.',
+        databases: 'Databases in the browser (IndexedDB, Cache Storage) do not work.',
+        workers: 'Web workers and service workers do not run.',
+        client_routing: 'Routers that read the address of the page can show the wrong view.',
+        script_location: 'A script that sends the browser to an address from the root leaves the page.'
+    };
+    const textOf = (area, texts, id) => (Object.hasOwn(texts, id) ? label(`${area}_${id}`, texts[id]) : null);
+
+    function modeText(mode) { return textOf('portMode', MODES, mode); }
+
+    function reasonText(reason) { return textOf('portReason', REASONS, reason); }
+
+    function limitText(limit) { return textOf('portLimit', LIMITS, limit); }
+
+    // 'domain' (set up the preview domain), 'https', 'login' or ''.
+    function wayOut(reason) { return Object.hasOwn(WAYS_OUT, reason) ? WAYS_OUT[reason] : ''; }
+
+    // What a page in this mode cannot do, for as long as none is open that has said it itself.
+    function limitsOf(mode) {
+        if (mode === 'path') return Object.keys(LIMITS).filter(limit => limit !== 'script_cookies');
+        return Object.hasOwn(MODES, mode) ? ['script_cookies'] : [];
+    }
+
+    /* ---- What to do about an error ---- */
+
+    const OUTPUT = { steps: ['output'], waits: true };
+    const AGAIN = { steps: ['retry'], waits: true };
+    const START = { steps: ['start', 'output', 'retry'], waits: true, late: true }; // the last only while it runs
+    const ERRORS = {
+        port_not_listening: START,
+        port_refused: START,
+        port_not_loopback: { steps: ['output', 'retry'], waits: true, hint: label('portHintHost', 'Vite and Uvicorn, for example, take --host 127.0.0.1.') },
+        port_https: OUTPUT,
+        port_not_http: OUTPUT,
+        port_headers_too_large: OUTPUT,
+        port_redirect_invalid: OUTPUT,
+        port_redirect_blocked: OUTPUT,
+        port_timeout: AGAIN,
+        port_connection_lost: { ...AGAIN, late: true },
+        container_changed: AGAIN,
+        port_expired: { steps: ['reopen'] },
+        port_forwarding_disabled: { hint: label('portHintForwarding', 'Whoever manages this server can allow it in sshd_config with "AllowTcpForwarding local".') },
+        ports_unsupported: { steps: [] },
+        invalid_port: { steps: [] },
+        invalid_path: { steps: [], place: 'path' },
+        forbidden_origin: { steps: [], place: 'note' },
+        no_service_worker: { steps: [], place: 'note' },
+        unauthorized: { steps: ['sign-in', 'retry'] },
+        access_revoked: { steps: ['sign-in', 'retry'] },
+        desktop_readonly: { steps: [] }
+    };
+
+    // steps   the ways on, the best one first: 'start', 'retry', 'reopen', 'output', 'sign-in'
+    // waits   it can be over as soon as the program was started again, so the page then loads by itself
+    // late    a program that is just starting answers like this for a moment
+    // place   where it is said: 'page' instead of the page, 'path' at the field, 'note' beside a page that goes on
+    // hint    one more sentence that helps, or null
+    function portErrorInfo(code) {
+        return { steps: ['retry'], waits: false, late: false, place: 'page', hint: null, ...(Object.hasOwn(ERRORS, code) ? ERRORS[code] : {}) };
+    }
+
+    return {
+        isPort, localAddress, typedPort, pagePath, frameSandbox, messageCode, isPageCode, PAGE_CODES, keyboardIsGiven, takenTooOften, readPorts, diffPorts, ownerOf, whatHappened, isOffered, offeredFirst, portsIn, pollDelay,
+        audienceText, modeText, reasonText, limitText, wayOut, limitsOf, portErrorInfo
+    };
 });
 
 ;
 /* ui/js/desktop/apps/code-studio/ports.js */
-    // The ports the programs of the workspace listen on. For the other parts:
-    //   openPort(port, { path, target })   target: 'preview' (the dock) or 'tab' (of the browser, only inside a click). It says
-    //                                      what went wrong and resolves with true or false
-    //   studioPorts()                      { port, addresses, pid, process, run_id } of GET /ports, as far as known
-    //   portsOfRun(runId)                  the numbers of the ports of a run, [] while none is known
-    //   event 'ports'                      a port came or went. { ports }
+    // The ports the programs of a workspace listen on. The list belongs to the workspace, like the runs, so there is one for all
+    // windows. port-model.js decides what it means, port-open.js opens a page. For the other parts:
+    //   studioPorts()           { port, addresses, pid, process, run_id } of GET /ports by number, as far as known
+    //   portsOfRun(runId)       the numbers of the ports of a run that are worth an offer, the one its output has named first,
+    //                           [] while there is none. Databases and the ports of debuggers are not among them
+    //   notePortsIn(run, bytes) a run has written this: an address in it means that its port is there at any moment
+    //   event 'ports'           the list or what is known about it has changed. { ports }
+    //
+    // Nobody tells when a port opens, so the server is asked, but only while somebody would see the answer: a program runs, the
+    // view "ports" is open or the page of a port is shown, and never while the page of the browser is hidden.
 
-    async function openPort() {
-        sayNotAvailable();
-        return false;
+    const PORTS = window.CodeStudioPorts;
+    const PORTS_PATH = '/api/code-studio/ports';
+    const PORT_OFFER_MS = 12000;
+    const PORT_OFFERS_KEY = 'aurago.codeStudio.portsOffered';
+    const PORT_OFFERS_MAX = 128;
+    const PORT_OUTPUT_MAX = 1 << 20;     // An address stands at the beginning of the output. What comes later is the log.
+    const PORT_OUTPUT_PART = 1 << 16;
+    const PORT_OUTPUT_TAIL = 80;         // for an address that is cut in two
+    const PORT_NAMES_MAX = 64;
+    const portBooks = new Map();         // The id of the workspace and its ports
+
+    // known: ports is what the server has said. rests: asking again would only bring the same answer. since: something started.
+    // output: what the runs have written, by id: { bytes, tail, named: the ports in it }. turn: grows when an answer on its way
+    // has become wrong. askedAt: when the question was sent that ports is the answer to.
+    function portBook(id = state.workspaceId) {
+        if (!portBooks.has(id)) {
+            portBooks.set(id, { ports: [], mode: '', reason: '', known: false, trouble: null, rests: false, loading: false, again: false, turn: 0, askedAt: 0, readAt: 0, since: 0, failures: 0, timer: 0, offer: null, output: new Map() });
+        }
+        return portBooks.get(id);
     }
 
-    function studioPorts() { return []; }
+    function studioPorts() { return portBook().ports; }
 
-    function portsOfRun(runId) { return studioPorts().filter(entry => entry.run_id === runId).map(entry => entry.port); }
+    function portEntry(port) { return studioPorts().find(entry => entry.port === port) || null; }
+
+    function runOfPort(entry) { return entry && entry.run_id ? findRun(entry.run_id) : null; }
+
+    // The program behind a port as people know it.
+    function portProgram(entry) {
+        const run = runOfPort(entry);
+        return run ? RUNS.cleanLabel(run.name) : entry.process || tr('codeStudio.portUnknown', 'Unknown program');
+    }
+
+    function namedPorts(run) { return portBook().output.has(run.id) ? portBook().output.get(run.id).named : new Set(); }
+
+    function offeredEntries(run) {
+        const named = namedPorts(run);
+        return PORTS.offeredFirst(studioPorts().filter(entry => entry.run_id === run.id && PORTS.isOffered(entry, run, named)), named);
+    }
+
+    function portsOfRun(runId) {
+        const run = findRun(runId);
+        return run ? offeredEntries(run).map(entry => entry.port) : [];
+    }
+
+    // Of all programs, the one that was started last first.
+    function offeredPorts() { return activeRuns().flatMap(offeredEntries); }
+
+    /* ---- Asking ---- */
+
+    function portsAreShown() { return viewIsVisible('ports') || portPageIsShown(); }
+
+    function portsAreWanted(id) {
+        const windows = document.hidden ? [] : windowsOnWorkspace(id).filter(window => window.booted);
+        return windows.length > 0 && (runBook(id).runs.some(RUNS.isActive) || windows.some(window => runWithInstance(window, portsAreShown)));
+    }
+
+    // Asks when it is time, or at once. Called whenever something could have changed that.
+    function followPorts(id = state.workspaceId, now = false) {
+        const book = portBook(id);
+        clearTimeout(book.timer);
+        if (!portsAreWanted(id)) {
+            // What nobody follows is soon wrong. A hidden page comes back, and its ports are most likely the same.
+            if (!document.hidden && book.known) {
+                Object.assign(book, { ports: [], known: false });
+                tellPorts(id);
+            }
+            return;
+        }
+        if (book.loading) {
+            book.again = book.again || now;
+            return;
+        }
+        if (book.rests) return;
+        const wait = now ? 0 : PORTS.pollDelay({ now: Date.now(), since: book.since, failures: book.failures }) - (Date.now() - book.readAt);
+        if (wait > 0) book.timer = setTimeout(() => followPorts(id, true), wait);
+        else askForPorts(id, book);
+    }
+
+    async function askForPorts(id, book) {
+        const instance = windowsOnWorkspace(id).find(window => window.booted);
+        const { turn } = book;
+        const askedAt = performance.now();
+        Object.assign(book, { loading: true, again: false });
+        const answer = await requestsOf(instance)(() => api(PORTS_PATH)).catch(err => err);
+        Object.assign(book, { loading: false, readAt: Date.now() });
+        if (portBooks.get(id) !== book) return;
+        // The window that was asking has left, or a program has ended since.
+        if (turn !== book.turn || answer && answer.code === 'workspace_changed') {
+            followPorts(id, true);
+            return;
+        }
+        if (answer instanceof Error) portsAreUnknown(id, book, answer);
+        else takePorts(id, book, answer || {}, askedAt);
+        checkPortPages(id);
+        followPorts(id, book.again);
+    }
+
+    function takePorts(id, book, answer, askedAt) {
+        const ports = PORTS.readPorts(answer.ports);
+        const next = { mode: String(answer.mode || ''), reason: String(answer.mode_reason || '') };
+        const changed = !book.known || !!book.trouble || PORTS.diffPorts(book.ports, ports).changed || next.mode !== book.mode || next.reason !== book.reason;
+        Object.assign(book, next, { ports, known: true, trouble: null, failures: 0, askedAt });
+        if (offerNewPort(id, book) || changed) tellPorts(id);
+    }
+
+    // The list stays as it was, and the view says why it is old.
+    function portsAreUnknown(id, book, err) {
+        const said = portsTrouble(book);
+        Object.assign(book, { trouble: err, failures: book.failures + 1, rests: err.status === 401 || err.code === 'ports_unsupported' });
+        if (portsTrouble(book) !== said) tellPorts(id);
+    }
+
+    // Why the list may be old or empty, '' when it is right.
+    function portsTrouble(book = portBook()) { return book.trouble ? codeText('port', book.trouble) : ''; }
+
+    function tellPorts(id) {
+        windowsOnWorkspace(id).forEach(instance => runWithInstance(instance, () => emit('ports', { ports: studioPorts() })));
+    }
+
+    function checkPortPages(id) {
+        windowsOnWorkspace(id).filter(instance => instance.booted).forEach(instance => runWithInstance(instance, checkPortPage));
+    }
+
+    /* ---- When to look ---- */
+
+    // For the views that show something of it, when they come and go.
+    function portsShownChanged() {
+        const shown = portsAreShown();
+        if (!!state.portsShown === shown) return;
+        state.portsShown = shown;
+        followPorts(state.workspaceId, shown);
+    }
+
+    // The page is back in front, the connection is back, or the rules or the login have changed.
+    function lookForAllPorts() {
+        new Set(Array.from(instances.values()).filter(instance => instance.booted).map(instance => instance.workspaceId)).forEach(id => {
+            const book = portBook(id);
+            if (!book.trouble || book.trouble.code !== 'ports_unsupported') book.rests = false;
+            followPorts(id, true);
+            checkPortPages(id);
+        });
+    }
+
+    document.addEventListener('visibilitychange', lookForAllPorts);
+    window.addEventListener('online', lookForAllPorts);
+    // The windows learn from the same event whether they are read-only, so their turn comes first.
+    document.addEventListener('aurago:desktop-policy', () => setTimeout(lookForAllPorts));
+
+    on('workspace', () => {
+        portBooks.forEach((book, id) => {
+            if (windowsOnWorkspace(id).length) return;
+            clearTimeout(book.timer);
+            endPortOffer(book);
+            portBooks.delete(id);
+        });
+        portBook().rests = false;
+        emit('ports', { ports: studioPorts() }); // what other windows know already
+        followPorts();
+    });
+    on('layout', portsShownChanged);
+    on('runs', () => {
+        followPorts();
+        checkPortPage();
+    });
+
+    on('run-start', ({ run }) => {
+        if (!run) return;
+        portBook().since = Date.now();
+        followPorts(state.workspaceId, true);
+    });
+
+    // Its ports have ended with it. Nobody has to be asked for that.
+    on('run-exit', ({ run }) => {
+        if (!run) return;
+        const book = portBook();
+        const ports = book.ports.filter(entry => entry.run_id !== run.id);
+        book.turn += 1;
+        book.output.delete(run.id);
+        if (ports.length === book.ports.length) return;
+        Object.assign(book, { ports, askedAt: performance.now() });
+        offerNewPort(state.workspaceId, book);
+        tellPorts(state.workspaceId);
+        checkPortPages(state.workspaceId);
+    });
+
+    function notePortsIn(run, bytes) {
+        const id = state.workspaceId;
+        const book = portBook();
+        let read = book.output.get(run.id);
+        if (!read) book.output.set(run.id, read = { bytes: 0, tail: '', named: new Set(), decoder: new TextDecoder() });
+        if (read.bytes > PORT_OUTPUT_MAX || read.named.size > PORT_NAMES_MAX) return;
+        read.bytes += bytes.length;
+        const text = read.tail + read.decoder.decode(bytes.subarray(0, PORT_OUTPUT_PART), { stream: true });
+        read.tail = text.slice(-PORT_OUTPUT_TAIL);
+        const named = PORTS.portsIn(text).filter(port => !read.named.has(port));
+        if (!named.length) return;
+        named.forEach(port => read.named.add(port));
+        if (!RUNS.isActive(findRun(run.id))) return;
+        if (named.every(portEntry)) {
+            if (offerNewPort(id, book)) tellPorts(id);
+            return;
+        }
+        book.since = Date.now();
+        followPorts(id, Date.now() - book.readAt > 250);
+    }
+
+    /* ---- The offer ---- */
+
+    // Once for each entry and port in this tab of the browser, as one sentence in the status bar. The memory holds no address.
+    function rememberedPortOffers() {
+        try {
+            const keys = JSON.parse(sessionStorage.getItem(PORT_OFFERS_KEY) || '[]');
+            return Array.isArray(keys) ? keys : [];
+        } catch (_) {
+            return [];
+        }
+    }
+
+    // Keeps the keys and answers with those that were not known.
+    function rememberPortOffers(keys) {
+        const known = rememberedPortOffers();
+        const fresh = keys.filter(key => !known.includes(key));
+        if (!fresh.length) return fresh;
+        try {
+            sessionStorage.setItem(PORT_OFFERS_KEY, JSON.stringify([...known, ...fresh].slice(-PORT_OFFERS_MAX)));
+            return fresh;
+        } catch (_) {
+            return []; // Without a memory it would be said again and again.
+        }
+    }
+
+    function portOfferKey(id, run, port) { return [id, run.entry || run.name, port].join('|'); }
+
+    // Answers whether the offer has changed.
+    function offerNewPort(id, book) {
+        const instance = windowsOnWorkspace(id).find(window => window.booted);
+        if (!instance) return false;
+        return runWithInstance(instance, () => {
+            const before = book.offer;
+            const offered = offeredPorts();
+            const keyOf = entry => portOfferKey(id, runOfPort(entry), entry.port);
+            if (before && !offered.some(entry => entry.port === before.port && entry.run_id === before.run)) endPortOffer(book);
+            const fresh = rememberPortOffers(offered.map(keyOf));
+            const entry = offered.find(item => fresh.includes(keyOf(item)) && isWorthSaying(item));
+            if (entry) makePortOffer(id, book, entry);
+            return book.offer !== before;
+        });
+    }
+
+    // What opens by itself, or never should, needs no word. A second port the output does not mention is for the program itself.
+    function isWorthSaying(entry) {
+        const run = runOfPort(entry);
+        const named = namedPorts(run);
+        const settings = entryOfRun(run);
+        return !(settings && ['open', 'never'].includes(settings.preview)) && (!named.size || named.has(entry.port));
+    }
+
+    function makePortOffer(id, book, entry) {
+        endPortOffer(book);
+        const offer = { port: entry.port, run: entry.run_id, text: portOfferText(entry), timer: 0 };
+        offer.timer = setTimeout(() => {
+            if (book.offer !== offer) return;
+            endPortOffer(book);
+            windowsOnWorkspace(id).forEach(window => runWithInstance(window, () => renderStatus()));
+        }, PORT_OFFER_MS);
+        book.offer = offer;
+        flashStatus(offer.text, PORT_OFFER_MS); // read out; to be seen it is in the item below, and only there
+    }
+
+    function portOfferText(entry) { return tr('codeStudio.portOffer', '{{name}} answers on port {{port}}', { name: portProgram(entry), port: entry.port }); }
+
+    function endPortOffer(book) {
+        const { offer } = book;
+        if (!offer) return;
+        clearTimeout(offer.timer);
+        book.offer = null;
+        instances.forEach(instance => { if (instance.statusMessage === offer.text) instance.statusMessage = ''; });
+    }
+
+    // After the offer the number stays for as long as the port is there.
+    registerStatusItem({
+        id: 'ports', side: 'left', order: 36,
+        render() {
+            const { offer } = portBook();
+            const ports = offeredPorts();
+            if (!ports.length) return null;
+            const first = offer && portEntry(offer.port) || ports[0];
+            const many = !offer && ports.length > 1;
+            const open = canWrite() ? tr('codeStudio.portShow', 'Show it in the preview') : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+            return {
+                icon: 'ports', tone: 'success', text: offer ? offer.text : `:${first.port}${many ? ` +${ports.length - 1}` : ''}`, short: ':' + first.port, menu: many,
+                title: many ? tr('codeStudio.portChoose', 'Choose a port') : offer ? open : `${portOfferText(first)}\n${open}`, className: 'cs-status-ports', dataset: { statusPorts: ports.map(entry => entry.port).join(' ') },
+                run: many ? element => openMenu(element, portMenu, { label: tr('codeStudio.portsShow', 'Ports') }) : canWrite() ? () => openPort(first.port) : null
+            };
+        }
+    });
+
+    function portMenu() {
+        return offeredPorts().map(entry => ({
+            icon: 'preview', label: ':' + entry.port, detail: portProgram(entry), disabled: !canWrite(), reason: tr('codeStudio.readOnlyReason', 'The desktop is read-only.'), run: () => openPort(entry.port)
+        }));
+    }
+
+    on('ports', () => renderStatus());
 
 ;
 /* ui/js/desktop/apps/code-studio/ports-view.js */
-    // The view "ports" in the bottom dock.
-    //   pickPort()   chooses one of the ports, or takes a number, and opens it
+    // The view "ports" in the bottom dock: every port a program of the workspace listens on, also those that are not offered.
+    //   pickPort()   asks for a port and opens it
 
-    function pickPort() { sayNotAvailable(); }
+    function mountPortsView(host) {
+        host.classList.add('cs-ports');
+        host.innerHTML = `
+            <div class="cs-ports-note" data-ports-note role="status" hidden></div>
+            <div class="cs-ports-scroll cs-scroll" tabindex="-1"><div class="cs-ports-list" role="grid" aria-label="${esc(tr('codeStudio.portsShow', 'Ports'))}"></div></div>
+            <div class="cs-empty" data-ports-empty hidden></div>`;
+        const list = createRowList(host.querySelector('.cs-ports-list'), {
+            scroller: host.querySelector('.cs-ports-scroll'), create: createPortRow, update: updatePortRow,
+            activate: ({ entry }) => openPort(entry.port), menu: (event, { entry }) => openMenu(event, () => portRowMenu(entry.port)),
+            emptied: () => host.querySelector('.cs-ports-scroll').focus({ preventScroll: true })
+        });
+        const draw = () => drawPorts(host, list);
+        portsShownChanged();
+        draw();
+        return {
+            update: draw,
+            focus() {
+                if (list.items.length) list.focus(list.active);
+                else (host.querySelector('[data-ports-empty] button') || host.querySelector('.cs-ports-scroll')).focus({ preventScroll: true });
+            },
+            actions: portsActions,
+            dispose: () => list.dispose()
+        };
+    }
+
+    function drawPorts(host, list) {
+        const book = portBook();
+        const ports = studioPorts();
+        const why = portsTrouble(book);
+        const code = why ? portTrouble(book.trouble).code : '';
+        const steps = why ? portSteps(PORTS.portErrorInfo(code).steps, 0, lookForAllPorts, null) : [];
+        list.set(ports.map(entry => ({ key: String(entry.port), entry })));
+        host.classList.toggle('is-old', !!why);
+        // Above a list: why it may be old. Without one the same stands where the list would be.
+        const note = host.querySelector('[data-ports-note]');
+        note.hidden = !why || !ports.length;
+        drawPortsText(note, note.hidden ? '' : why, () => `<span class="cs-ports-note-icon">${csIcon('warning', 14)}</span><span class="cs-ports-note-text">${esc(why)}</span><span class="cs-ports-note-steps" data-steps></span>`, steps);
+        const empty = host.querySelector('[data-ports-empty]');
+        const title = why || (book.known ? tr('codeStudio.portsEmpty', 'No program is waiting for a connection.') : '');
+        empty.hidden = ports.length > 0 || !title;
+        drawPortsText(empty, empty.hidden ? '' : title, () => emptyPageParts(why ? 'warning' : 'ports', title, why ? '' : tr('codeStudio.portsEmptyHint', 'Start a server, and it appears here.'), why && steps.length ? ' ' : ''), why ? steps : []);
+        host.querySelector('.cs-ports-scroll').hidden = !ports.length;
+    }
+
+    function drawPortsText(element, text, markup, steps) {
+        if (element.dataset.shown !== text) {
+            element.dataset.shown = text;
+            element.innerHTML = text ? markup() : '';
+        }
+        const host = text && element.querySelector('[data-steps], .cs-empty-actions');
+        if (host) drawPortSteps(host, steps, { small: host.dataset.steps !== undefined });
+    }
+
+    const PORT_ROW_ACTIONS = [
+        ['preview', 'preview', () => tr('codeStudio.portPreview', 'Preview'), port => openPort(port)],
+        ['tab', 'external', () => tr('codeStudio.portOwnTab', 'Open in its own tab'), port => openPort(port, { target: 'tab' })],
+        ['copy', 'copy', () => tr('codeStudio.portCopy', 'Copy address'), port => copyPortAddress(port)]
+    ];
+
+    function createPortRow() {
+        const row = document.createElement('div');
+        row.className = 'cs-row cs-port-row';
+        row.setAttribute('role', 'row');
+        row.innerHTML = '<span class="cs-port-row-number" role="gridcell"></span><span class="cs-port-row-program" role="gridcell"></span><span class="cs-port-row-audience" role="gridcell"></span><span class="cs-port-row-pid" role="gridcell"></span><span class="cs-port-row-actions" role="gridcell"></span>';
+        PORT_ROW_ACTIONS.forEach(([id, icon, label, run]) => {
+            const button = studioButton('cs-iconbtn is-small', () => run(Number(row.dataset.key)));
+            button.dataset.portRow = id;
+            button.tabIndex = -1;
+            button.innerHTML = csIcon(icon, 14);
+            button.title = label();
+            button.setAttribute('aria-label', label());
+            row.lastChild.append(button);
+        });
+        return row;
+    }
+
+    function updatePortRow(row, { entry }) {
+        const run = runOfPort(entry);
+        const [number, program, audience, pid] = row.children;
+        setText(number, String(entry.port));
+        setText(program, portProgram(entry));
+        program.classList.toggle('is-run', !!run);
+        setAttribute(program, 'title', run && entry.process ? entry.process : null);
+        setText(audience, runText(PORTS.audienceText(entry.addresses, workspaceIsRemote())));
+        setAttribute(audience, 'title', entry.addresses.join(', ') || null);
+        setText(pid, entry.pid ? 'PID ' + entry.pid : '');
+        row.lastChild.querySelectorAll('[data-port-row="preview"], [data-port-row="tab"]').forEach(button => {
+            button.disabled = !canWrite();
+            setAttribute(button, 'title', canWrite() ? button.getAttribute('aria-label') : tr('codeStudio.readOnlyReason', 'The desktop is read-only.'));
+        });
+    }
+
+    function portRowMenu(port) {
+        const run = runOfPort(portEntry(port));
+        const reason = canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        return [
+            ...PORT_ROW_ACTIONS.map(([id, icon, label, act]) => ({ icon, label: label(), disabled: id !== 'copy' && !!reason, reason, run: () => act(port) })),
+            ...(run ? [
+                { type: 'separator' },
+                { icon: 'terminal', label: tr('codeStudio.portOutput', 'View output'), run: () => showRun(run.id, { focus: true }) },
+                { icon: 'stop', label: tr('codeStudio.stopNamed', 'Stop: {{name}}', { name: RUNS.cleanLabel(run.name) }), disabled: !RUNS.isActive(run) || run.stopping, run: () => stopStudioRun(run) }
+            ] : [])
+        ];
+    }
+
+    function portsActions() {
+        const { mode } = portBook();
+        const shown = runText(PORTS.modeText(mode));
+        return [
+            ...(shown ? [{ id: 'mode', icon: 'info', text: shown, title: `${tr('codeStudio.portInfo', 'How this page is shown')}: ${shown}`, run: button => openPortInfo(button, null) }] : []),
+            { id: 'open', icon: 'external', title: titleWithReason(commandTitle('port-open'), 'port-open'), disabled: !commandAvailable('port-open'), run: () => runCommand('port-open') }
+        ];
+    }
+
+    /* ---- Asking for a port ---- */
+
+    async function pickPort() {
+        const instance = state;
+        const ports = studioPorts();
+        const first = offeredPorts()[0] || ports[0];
+        const label = tr('codeStudio.portPick', 'Which port?');
+        const answer = await openStudioDialog({
+            tag: 'form', className: 'cs-port-pick', label, cancelValue: null,
+            markup: `<label>${esc(label)}<input name="value" value="${first ? first.port : ''}" placeholder="8080" inputmode="url" autocomplete="off" spellcheck="false"></label>
+                <p class="cs-port-pick-hint" data-dialog-text>${esc(tr('codeStudio.portPickHint', 'A number, or an address such as localhost:8080/admin.'))}</p>
+                ${ports.length ? `<div class="cs-port-pick-list cs-scroll" role="group" aria-label="${esc(tr('codeStudio.portsShow', 'Ports'))}">${ports.map(entry => `<button type="button" class="cs-row" data-port="${entry.port}"><span class="cs-port-row-number">${entry.port}</span><span class="cs-row-label">${esc(portProgram(entry))}</span></button>`).join('')}</div>` : ''}
+                <div class="cs-modal-actions">
+                    <button type="button" class="cs-btn" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
+                    <button type="button" class="cs-btn" data-own-tab>${esc(tr('codeStudio.portOwnTabShort', 'Own tab'))}</button>
+                    <button type="submit" class="cs-btn is-primary">${esc(tr('codeStudio.portPreview', 'Preview'))}</button>
+                </div>`,
+            wire(form, close) {
+                const input = form.querySelector('input');
+                const hint = form.querySelector('[data-dialog-text]');
+                const take = target => {
+                    const typed = PORTS.typedPort(input.value);
+                    if (typed) {
+                        close({ ...typed, target });
+                        return;
+                    }
+                    input.setAttribute('aria-invalid', 'true');
+                    hint.setAttribute('role', 'alert');
+                    hint.textContent = runWithInstance(instance, () => tr('codeStudio.portPickWrong', 'This is no port of the workspace. Enter a number between 1 and 65535.'));
+                    input.focus();
+                    input.select();
+                };
+                form.addEventListener('submit', event => {
+                    event.preventDefault();
+                    take('preview');
+                });
+                input.addEventListener('input', () => input.removeAttribute('aria-invalid'));
+                form.querySelector('[data-own-tab]').addEventListener('click', () => take('tab'));
+                form.querySelector('[data-cancel]').addEventListener('click', () => close(null));
+                form.querySelectorAll('[data-port]').forEach(button => button.addEventListener('click', () => close({ port: Number(button.dataset.port), path: undefined, target: 'preview' })));
+                return input;
+            }
+        });
+        if (answer && isLiveInstance(instance)) runWithInstance(instance, () => openPort(answer.port, { path: answer.path, target: answer.target, focus: true }));
+    }
+
+    registerView({
+        id: 'ports', dock: 'bottom', order: 35, icon: 'ports',
+        title: () => tr('codeStudio.portsShow', 'Ports'),
+        badge: () => (studioPorts().length ? formatNumber(studioPorts().length) : ''),
+        mount: mountPortsView
+    });
+
+    on('ports', () => {
+        const mounted = state.views.get('ports');
+        if (mounted && mounted.shown) mounted.handle.update();
+        refreshHeads();
+    });
+    // The names of the programs come with the runs.
+    on('runs', () => {
+        const mounted = state.views.get('ports');
+        if (mounted && mounted.shown && studioPorts().length) mounted.handle.update();
+    });
 
     registerStudioCommands('run', [
-        ['port-open', () => tr('codeStudio.portOpen', 'Open port…'), { icon: 'external', writes: true, why: notAvailable, when: () => false, run: () => pickPort() }]
+        ['port-open', () => tr('codeStudio.portOpen', 'Open port…'), { icon: 'external', writes: true, run: () => pickPort() }]
     ]);
     registerStudioCommands('view', [
-        ['ports-show', () => tr('codeStudio.portsShow', 'Ports'), {
-            icon: 'ports', why: notAvailable, when: () => viewTable.has('ports'), checked: () => viewIsVisible('ports'), run: () => showView('ports', { focus: true })
-        }]
+        ['ports-show', () => tr('codeStudio.portsShow', 'Ports'), { icon: 'ports', checked: () => viewIsVisible('ports'), run: () => showView('ports', { focus: true }) }]
     ]);
 
 ;
+/* ui/js/desktop/apps/code-studio/port-keyboard.js */
+    // The keyboard and the page of a port. The page is a foreign program and may ask the browser for the keyboard, also while
+    // somebody types a password next to it. The browser allows that for some seconds after each click into the page.
+    //   guardPortKeyboard(page)   for as long as the page has a frame. => { end() }
+    //
+    // The desktop learns that the keyboard went into a frame, but not why, and it sees no press inside it. So it keeps in mind
+    // what has been done in AuraGo: the keyboard stays in the page when the mouse has come over it since the last key, when Tab
+    // was pressed or when our own code has put it there. In every other case it goes back at once to where it was. The second
+    // time within a minute the page goes away, until the user wants it again.
+    //
+    // One case needs help: the mouse rests over the page while somebody types. A press without a move would look as if nobody
+    // had pressed. So a clear pane lies over the page after a key, until the mouse moves. Some seconds later it is not needed
+    // any more, because then the browser itself can tell whether anybody has pressed. A finger is not seen coming at all, so
+    // for a finger the pane is there whenever somebody types.
+
+    const PORT_PRESS_MS = 5500;          // a press counts for 5 s in the browser (transient activation)
+    const PORT_LOOK_AGAIN_MS = 250;      // for what no event tells, such as a page that waits for the browser to lose the focus
+    const LONE_KEYS = ['Shift', 'Control', 'Alt', 'AltGraph', 'Meta', 'CapsLock'];
+
+    function guardPortKeyboard(page) {
+        const pane = document.createElement('div');
+        pane.className = 'cs-port-pane';
+        let alive = true;
+        const whenAlive = then => bind((...args) => { if (alive) then(...args); });
+        const inPage = element => !!element && (element === page.frame || element === page.next);
+        const isMouse = event => event.pointerType === 'mouse';
+        const spot = event => `${event.clientX},${event.clientY}`;
+        // last: who had the keyboard in AuraGo. inside: the user has put it into the page. over, typed, finger: keyboardIsGiven().
+        // tab: the event of that key. at: where the mouse was seen last, '' when nobody knows. actedAt: the last key or press in
+        // AuraGo. misses: how often in a row the keyboard did not come back. away: the page has it, whatever the document says.
+        // given: isGiven() at the moment it went there. turn: the look that comes with the next picture. The browser tells about
+        // the mouse only once for each picture, so in a busy desktop it can have come over the page before the keyboard went there
+        // and be known only now, or have left again since. Both moments count.
+        let last = null;
+        let inside = false;
+        let over = false;
+        let typed = true;
+        let finger = window.matchMedia('(hover: none)').matches;
+        let tab = null;
+        let at = '';
+        let actedAt = performance.now();
+        let misses = 0;
+        let away = inPage(document.activeElement);
+        let given = false;
+        let turn = 0;
+        let timer = 0;
+
+        function drawPane() {
+            clearTimeout(timer);
+            const rest = actedAt + PORT_PRESS_MS - performance.now();
+            const device = portPagePart('.cs-hp-device');
+            if (!device || inside || !typed || !(over || finger) || rest <= 0) {
+                pane.remove();
+                return;
+            }
+            if (pane.parentNode !== device) {
+                device.append(pane);
+                at = ''; // It may have moved inside the page, where nobody sees it.
+            }
+            timer = setTimeout(whenAlive(drawPane), rest + 1);
+        }
+
+        // The browser also tells that the mouse is over the page when only what lies under it has changed.
+        function follow(event) {
+            const moved = at !== '' && at !== spot(event);
+            at = spot(event);
+            if (over && moved) typed = false;
+            drawPane();
+        }
+
+        function handAtMouse() {
+            typed = false;
+            drawPane();
+        }
+
+        // The browser can still send the keys into the page when the document already names an element of its own.
+        function isGone() {
+            const active = document.activeElement;
+            return inPage(active) || away && document.hasFocus() && !(active && active.tagName === 'IFRAME');
+        }
+
+        function isGiven() {
+            // A press in another frame of AuraGo is known to the browser as well.
+            const pressed = performance.now() - actedAt > PORT_PRESS_MS && !(last && last.tagName === 'IFRAME') && !!(navigator.userActivation && navigator.userActivation.isActive);
+            return PORTS.keyboardIsGiven({ tab: !!tab && !tab.defaultPrevented, over, typed, finger, pressed });
+        }
+
+        function look() {
+            const wasGiven = given;
+            given = false;
+            if (!isGone()) {
+                last = document.activeElement === document.body ? null : document.activeElement;
+                inside = false;
+                return;
+            }
+            if (inside) return;
+            inside = wasGiven || isGiven();
+            tab = null;
+            if (inside) {
+                drawPane();
+                return;
+            }
+            returnKeyboard(last);
+            const again = misses % 4 > 0;
+            misses = isGone() ? misses + 1 : 0;
+            if (misses) setTimeout(whenAlive(look), 20);
+            if (!again) portTookKeyboard(page); // The next look at something that was not over yet is no second time.
+        }
+
+        // Never in the middle of an event: there the browser does not take the keyboard back.
+        function lookSoon() {
+            if (!turn) turn = requestAnimationFrame(whenAlive(() => {
+                turn = 0;
+                look();
+            }));
+        }
+
+        const events = {
+            keydown(event) {
+                actedAt = performance.now();
+                tab = event.key === 'Tab' ? event : null;
+                // Ctrl for a click on a link of the page is no typing.
+                if (!LONE_KEYS.includes(event.key)) typed = true;
+                drawPane();
+            },
+            // Dictation and the keyboard on a screen do not always press keys.
+            beforeinput() {
+                typed = true;
+                drawPane();
+            },
+            pointerover(event) {
+                if (!isMouse(event)) return;
+                over = inPage(event.target) || event.target === pane;
+                follow(event);
+            },
+            pointerout(event) {
+                if (isMouse(event) && !event.relatedTarget) over = false;
+            },
+            pointerdown(event) {
+                actedAt = performance.now();
+                finger = !isMouse(event);
+                tab = null;
+                typed = finger && (isEditableTarget(event.target) || isTerminalTarget(event.target));
+                if (event.target !== pane) drawPane();
+            },
+            pointerup() { actedAt = performance.now(); },
+            focusin(event) {
+                tab = null;
+                // The page and Tab do not cause this event, only focus() in our own code.
+                inside = inPage(event.target);
+                given = false;
+                if (!inside) last = event.target;
+                if (finger && isEditableTarget(event.target)) typed = true;
+                drawPane();
+            },
+            focusout: lookSoon,
+            blur(event) {
+                if (event.target !== window) return;
+                if (inPage(document.activeElement)) {
+                    away = true;
+                    given = isGiven();
+                }
+                lookSoon();
+            },
+            focus(event) {
+                if (event.target === window) away = false;
+            }
+        };
+        const onPane = {
+            pointermove: follow,
+            wheel: handAtMouse,
+            // This press was meant for the page. It cannot be handed on, but the keyboard can.
+            mousedown(event) {
+                event.preventDefault();
+                handAtMouse();
+                if (page.frame) page.frame.focus();
+            }
+        };
+
+        const listeners = Object.entries(events).map(([name, then]) => [window, name, whenAlive(then)]);
+        listeners.push(...Object.entries(onPane).map(([name, then]) => [pane, name, whenAlive(then)]));
+        listeners.forEach(([target, name, then]) => target.addEventListener(name, then, { capture: true, passive: name !== 'mousedown' }));
+        const clock = setInterval(whenAlive(() => { if (!turn) look(); }), PORT_LOOK_AGAIN_MS);
+        look();
+
+        return {
+            end() {
+                alive = false;
+                clearInterval(clock);
+                clearTimeout(timer);
+                cancelAnimationFrame(turn);
+                pane.remove();
+                listeners.forEach(([target, name, then]) => target.removeEventListener(name, then, { capture: true }));
+            }
+        };
+    }
+
+    // To the place it came from, with the selection: some fields select everything as soon as they get the keyboard.
+    function returnKeyboard(element) {
+        const selection = document.getSelection();
+        const marked = selection && selection.anchorNode ? [selection.anchorNode, selection.anchorOffset, selection.focusNode, selection.focusOffset] : null;
+        let range = null;
+        try {
+            if (element && typeof element.selectionStart === 'number') range = [element.selectionStart, element.selectionEnd, element.selectionDirection];
+        } catch (_) { /* A field without one, such as a number. */ }
+        const active = document.activeElement;
+        if (active && active.tagName === 'IFRAME') active.blur();
+        if (!element || element.tagName !== 'IFRAME') window.focus();
+        if (element && element.isConnected) element.focus({ preventScroll: true });
+        if (range) element.setSelectionRange(...range);
+        else if (marked && marked[0].isConnected && [selection.anchorNode, selection.anchorOffset, selection.focusNode, selection.focusOffset].some((part, index) => part !== marked[index])) selection.setBaseAndExtent(...marked);
+    }
+
+    // The count belongs to the port in this window, so a page does not get rid of it by loading itself anew.
+    function portTookKeyboard(page) {
+        const key = `${state.workspaceId}|${page.port}`;
+        const book = state.portKeyboard || (state.portKeyboard = new Map());
+        const times = [...(book.get(key) || []), performance.now()].slice(-2);
+        book.set(key, times);
+        if (!PORTS.takenTooOften(times)) return;
+        book.delete(key);
+        holdPortPage(page);
+    }
+
+;
 /* ui/js/desktop/apps/code-studio/port-preview.js */
-    // The page of a port in the preview dock: a source of preview-sources.js with a frame of its own. openPort() shows it.
+    // The page of a port in the preview dock: a source of preview-sources.js. openPort() in port-open.js shows it, port-info.js
+    // says what it cannot do, port-keyboard.js keeps it from taking the keyboard.
+    //   showPortPage(port, path, { focus })   resolves with true when the page is on its way into the frame
+    //   checkPortPage()                       looks whether the program behind the page is still the same
+    //
+    // The page is a foreign program. Its frame gets the rights frameSandbox() allows and no others. Every load makes a new frame,
+    // which takes the place of the old one once it shows something: the rights always belong to the address, the browser keeps
+    // no address in its history, and what was there stays in sight meanwhile. A frame is never moved, because that loads its
+    // page again. All that is known about the page here comes from the server, and what the page itself says is only a hint.
+    //
+    // The page goes with the workspace, with the login and with the right to write, and comes back by itself after the last
+    // two. When its program ends it stays under a cover until the program answers again.
+    //
+    // Loads nobody has asked for are counted, whatever their cause. After PORT_RELOADS_MAX in a row no error, message or login
+    // brings the page back, only a button. A program the server sees starting again still does, but only every PORT_STEADY_MS.
+
+    const PORT_RELOAD_MS = 2000;         // between two loads nobody has asked for
+    const PORT_RELOADS_MAX = 5;          // in a row, until a page has stayed for PORT_STEADY_MS
+    const PORT_STEADY_MS = 10000;
+    const PORT_MESSAGES_MAX = 20;        // of a page in a second. What comes after them is not looked at
+    const PORT_LOOK_MS = 10000;          // between two looks at the list because of a message
+    const PORT_SHOW_MS = 600;            // a page that has not finished by then is shown as far as it is,
+    const PORT_SWAP_MS = 1500;           // or takes the place of the one before
+    const PORT_SETTLE_MS = 80;           // the error page of AuraGo says so right after it has loaded
+
+    // phase: empty, loading, ready or error. program: who listened when the page was loaded, { entry, owner, name }.
+    // cover: null, 'starting', 'silent', 'ended', 'other' or 'restarts'. trouble: what portTrouble() says. gone: nobody listened
+    // after it. alone: loaded without anybody asking. tries: such loads in a row. steadyAt: when the page had finished loading.
+    // late: the program is not there yet, and that was said. notes: what was said beside the page. lookedAt: when a message
+    // has led to a look at the list. guard: guardPortKeyboard().
+    // path: as it was asked for; the page may have gone elsewhere since. line: see port-info.js.
+    function newPortPage(port = 0) {
+        return {
+            port, path: '/', mode: '', limits: [], expiresAt: 0, phase: 'empty', busy: false, program: null, cover: null, trouble: null, gone: false, line: null,
+            frame: null, next: null, guard: null, turn: 0, alone: false, tries: 0, late: false, reused: false, loadedAt: 0, lastLoad: 0, steadyAt: 0, timer: 0,
+            notes: new Set(), lookedAt: -Infinity
+        };
+    }
+
+    // One timer for each page: for showing a slow one, or for the next load. It is 0 while none runs.
+    function waitForPort(page, ms, then) {
+        stopPortWait(page);
+        page.timer = setTimeout(bind(() => {
+            page.timer = 0;
+            if (state.portPage === page) then();
+        }), ms);
+    }
+
+    function stopPortWait(page) {
+        clearTimeout(page.timer);
+        page.timer = 0;
+    }
+
+    function portPage() { return state.portPage || (state.portPage = newPortPage()); }
+
+    function portPageIsShown() { return !!(state.portPage && state.portPage.port) && viewIsVisible('preview') && previewSourceId() === 'port'; }
+
+    function portPagePart(selector) { return state.portParts ? state.portParts.querySelector(selector) : null; }
+
+    function showPortPage(port, path, { focus = false } = {}) {
+        let page = portPage();
+        const other = page.port !== port;
+        const stays = !other && (path === undefined || path === page.path) && ['loading', 'ready'].includes(page.phase) && !page.cover;
+        if (other) {
+            clearPortPage();
+            page = state.portPage = newPortPage(port);
+        }
+        if (!stays) Object.assign(page, { path: path === undefined ? page.path : path, phase: 'loading', line: null });
+        showPreviewSource('port', { focus });
+        drawPortPage();
+        return stays ? Promise.resolve(true) : loadPortPage();
+    }
+
+    /* ---- Loading ---- */
+
+    // reuse: the same address once more, where the mode allows that. alone: nobody has asked for it.
+    async function loadPortPage({ reuse = false, alone = false } = {}) {
+        const instance = state;
+        const page = portPage();
+        const turn = page.turn + 1;
+        const here = () => isLiveInstance(instance) && instance.portPage === page && page.turn === turn;
+        const known = reuse && page.frame && page.mode !== 'gateway' && page.expiresAt > Date.now() ? { url: page.frame.getAttribute('src'), mode: page.mode, limits: page.limits, expires_at: new Date(page.expiresAt).toISOString() } : null;
+        stopPortWait(page);
+        dropPortFrame(page, 'next');
+        Object.assign(page, { turn, phase: 'loading', busy: true, late: alone && page.late, trouble: null, alone, tries: alone ? page.tries + 1 : 0, reused: !!known, loadedAt: performance.now(), lastLoad: Date.now(), steadyAt: 0 });
+        if (!alone) page.notes.clear();
+        drawPortPage();
+        try {
+            const address = known ? readPortPage(known) : await requestPortPage(page.port, page.path, { wanted: here, waits: () => { if (here()) runWithInstance(instance, () => portPageIsLate(page)); } });
+            if (!here()) return false;
+            return runWithInstance(instance, () => showPortFrame(page, address));
+        } catch (err) {
+            if (here() && err.code !== 'workspace_changed') runWithInstance(instance, () => failPortPage(err));
+            return false;
+        }
+    }
+
+    function portPageIsLate(page) {
+        if (page.late) return;
+        page.late = true;
+        drawPortPage();
+    }
+
+    // The only place that makes a frame, and the only one the address goes to.
+    function showPortFrame(page, { url, sandbox, origin, mode, limits, expiresAt }) {
+        const device = portPagePart('.cs-hp-device');
+        if (!device) return false;
+        const frame = document.createElement('iframe');
+        frame.className = 'cs-hp-frame cs-port-frame';
+        frame.setAttribute('sandbox', sandbox);
+        frame.referrerPolicy = 'no-referrer';
+        frame.title = tr('codeStudio.portFrameTitle', 'Page of port {{port}}. The shortcuts of the desktop do not work inside it.', { port: page.port });
+        frame.inert = true;
+        frame.csOrigin = origin;
+        frame.src = url;
+        Object.assign(page, { mode, limits, expiresAt, next: frame });
+        // It also comes when the page has loaded itself anew.
+        frame.addEventListener('load', bind(() => setTimeout(bind(() => portFrameArrived(page, frame, true)), PORT_SETTLE_MS)));
+        waitForPort(page, page.frame ? PORT_SWAP_MS : PORT_SHOW_MS, () => portFrameArrived(page, frame, false));
+        if (!page.guard) page.guard = guardPortKeyboard(page);
+        device.append(frame);
+        return true;
+    }
+
+    // Called when the page has loaded, or when it takes too long to wait for that.
+    function portFrameArrived(page, frame, loaded) {
+        if (state.portPage !== page || ![page.next, page.frame].includes(frame)) return;
+        if (page.next === frame) {
+            const focused = [page.frame, frame].includes(document.activeElement);
+            stopPortWait(page);
+            dropPortFrame(page, 'frame');
+            frame.inert = false;
+            frame.classList.add('is-shown');
+            Object.assign(page, { frame, next: null, phase: 'ready', cover: null, gone: false, program: portProgramNow(page.port) || page.program });
+            tellPortLimits(page);
+            if (focused) frame.focus();
+            followPorts(state.workspaceId, true); // Who is it that answers?
+        }
+        if (loaded) Object.assign(page, { busy: false, late: false, steadyAt: Date.now() });
+        drawPortPage();
+    }
+
+    function dropPortFrame(page, name) {
+        if (page[name]) page[name].remove();
+        page[name] = null;
+        if (page.frame || page.next || !page.guard) return;
+        page.guard.end();
+        page.guard = null;
+    }
+
+    function clearPortPage() {
+        const page = state.portPage;
+        if (!page) return;
+        page.turn += 1;
+        stopPortWait(page);
+        dropPortFrame(page, 'next');
+        dropPortFrame(page, 'frame');
+    }
+
+    // Again as before: the same address in a new frame, or a new one after a change or an error.
+    function reloadPortPage() {
+        const page = portPage();
+        if (page.port) loadPortPage({ reuse: page.phase === 'ready' && !page.cover });
+    }
+
+    function portPathText() { return tr('codeStudio.portPathWrong', 'Only a path on this port. It begins with a single slash and has no ".." in it.'); }
+
+    function openPortPath(text) {
+        const page = portPage();
+        const path = PORTS.pagePath(text);
+        if (path === null) {
+            sayPortLine('path', portPathText());
+            return;
+        }
+        Object.assign(page, { path, line: null });
+        loadPortPage();
+        // The keyboard may stay in the field, which then shows what is opened.
+        portPagePart('[data-port-path]').value = path;
+    }
+
+    /* ---- When it fails ---- */
+
+    function failPortPage(err) {
+        const page = portPage();
+        const trouble = portTrouble(err);
+        const { place, late } = PORTS.portErrorInfo(trouble.code);
+        if (place === 'note') {
+            // Once is enough, also for somebody who has closed the line.
+            if (!page.notes.has(trouble.code)) sayPortLine('note', trouble.text);
+            page.notes.add(trouble.code);
+            return;
+        }
+        if (place === 'path') {
+            Object.assign(page, { phase: page.frame ? 'ready' : 'empty', busy: false });
+            sayPortLine('path', trouble.text);
+            drawPortPage();
+            return;
+        }
+        const tired = portPageIsTired(page);
+        // The address was old, and nobody can know that before.
+        if (trouble.code === 'port_expired' && page.reused && !tired) {
+            loadPortPage({ alone: true });
+            return;
+        }
+        stopPortWait(page);
+        dropPortFrame(page, 'next');
+        Object.assign(page, { busy: false, steadyAt: 0 });
+        // A program that is just starting answers late, or resets the first connections. That is no news.
+        if (late && !tired && (page.alone || page.late || portIsYoung(page.port))) {
+            Object.assign(page, { alone: true, late: true, phase: page.frame ? 'ready' : 'loading', cover: page.frame ? page.cover || 'starting' : null });
+            waitForPort(page, PORT_RELOAD_MS, () => loadPortPage({ alone: true }));
+            drawPortPage();
+            return;
+        }
+        dropPortFrame(page, 'frame');
+        Object.assign(page, { phase: 'error', trouble: { ...trouble, at: performance.now() }, cover: null, gone: !portEntry(page.port), program: portProgramNow(page.port) || page.program });
+        drawPortPage();
+        if (trouble.code !== 'unauthorized') followPorts(state.workspaceId, true);
+    }
+
+    // Whether the page has been loaded too often without anybody asking. One that has stayed for a while starts the count anew,
+    // and its program is no longer one that is just starting.
+    function portPageIsTired(page) {
+        if (page.steadyAt && Date.now() - page.steadyAt > PORT_STEADY_MS) Object.assign(page, { tries: 0, alone: false, late: false });
+        return page.tries >= PORT_RELOADS_MAX;
+    }
+
+    // The error page of AuraGo tells its code. Any page can send the same, so it counts only from the frame itself, and leads to
+    // a text of our own and a look at the list. Any other code of ours leads to that look alone: how it is with the login and
+    // the rules only the server knows, and checkPortPage() hears it.
+    function onPortMessage(event) {
+        const page = state.portPage;
+        const frame = page && [page.next, page.frame].find(item => item && item.contentWindow && item.contentWindow === event.source);
+        if (!frame || frame.csFailed || event.origin !== frame.csOrigin) return;
+        const now = performance.now();
+        // The count belongs to the frame: the next one may have something real to say at once.
+        if (!frame.csHeard || now - frame.csHeard.since >= 1000) frame.csHeard = { since: now, count: 0 };
+        frame.csHeard.count += 1;
+        if (frame.csHeard.count > PORT_MESSAGES_MAX) return;
+        const code = PORTS.messageCode(event.data);
+        if (PORTS.isPageCode(code)) {
+            // Beside a note this page is over: another frame takes its place, or none.
+            frame.csFailed = PORTS.portErrorInfo(code).place !== 'note';
+            failPortPage(code);
+        } else if (RUN_CODES.codesOf('port').includes(code) && now - page.lookedAt >= PORT_LOOK_MS) {
+            page.lookedAt = now;
+            followPorts(state.workspaceId, true);
+        }
+    }
+
+    // The page has taken the keyboard twice. Without a frame it can do nothing any more, and only the user brings it back.
+    function holdPortPage(page) {
+        page.turn += 1;
+        stopPortWait(page);
+        dropPortFrame(page, 'next');
+        dropPortFrame(page, 'frame');
+        const title = tr('codeStudio.portKeyboardTitle', 'The page tried to take the keyboard');
+        const text = tr('codeStudio.portKeyboardText', 'It took it twice without a click from you, and could have read along what you type.');
+        Object.assign(page, { phase: 'error', busy: false, cover: null, line: null, trouble: { code: 'port_keyboard', title, text, at: performance.now() } });
+        drawPortPage();
+    }
+
+    function portPageIsHeld(page) { return page.phase === 'error' && page.trouble.code === 'port_keyboard'; }
+
+    /* ---- The program behind it ---- */
+
+    function portProgramNow(port) {
+        const entry = portEntry(port);
+        return entry ? { entry, owner: PORTS.ownerOf(entry, runOfPort(entry)), name: portProgram(entry) } : null;
+    }
+
+    function portIsYoung(port) {
+        const run = runOfPort(portEntry(port));
+        return portMayCome() || !!run && runsNow() - Date.parse(run.started_at) < PORT_YOUNG_MS;
+    }
+
+    function checkPortPage() {
+        const page = state.portPage;
+        if (!page || !page.port || !state.portParts || portPageIsHeld(page)) return;
+        const book = portBook();
+        const barred = !canWrite() ? 'desktop_readonly' : book.trouble && book.trouble.status === 401 ? 'unauthorized' : '';
+        const waiting = page.phase === 'error' ? page.trouble.code : '';
+        // The way to the program has ended with the login or the rules. What the page has shown is not for the next one.
+        if (barred) {
+            if (waiting !== barred) {
+                page.turn += 1;
+                failPortPage(barred);
+            }
+            return;
+        }
+        if (!book.known || book.trouble || book.askedAt < page.loadedAt) return;
+        if (['desktop_readonly', 'unauthorized'].includes(waiting)) {
+            if (book.askedAt > page.trouble.at && !portPageIsTired(page)) loadPortPageAgain(page);
+            return;
+        }
+        const now = portProgramNow(page.port);
+        // Another run was started by somebody.
+        if (now && page.program && page.program.entry && now.entry.run_id !== page.program.entry.run_id) page.tries = 0;
+        const what = PORTS.whatHappened(page.program || { entry: null }, now && now.entry, now ? now.owner : '');
+        if (page.phase === 'error') {
+            if (!PORTS.portErrorInfo(waiting).waits || book.askedAt < page.trouble.at) return;
+            if (what === 'gone') page.gone = true;
+            else if (page.gone || what !== 'same') loadPortPageAgain(page);
+        } else if (page.phase === 'ready' && !page.timer) {
+            if (!page.program) page.program = now;
+            if (what === 'again') loadPortPageAgain(page);
+            else coverPortPage(what === 'gone' ? silenceOf(page) : what === 'other' ? 'other' : null);
+        }
+    }
+
+    // Why nobody listens: the program is just starting, it runs and has closed the port, or it has ended.
+    function silenceOf(page) {
+        const owner = page.program ? page.program.owner : '';
+        const run = activeRuns().find(item => PORTS.ownerOf(null, item) === owner);
+        if (state.runStarting || run && runsNow() - Date.parse(run.started_at) < PORT_YOUNG_MS) return 'starting';
+        return run ? 'silent' : 'ended';
+    }
+
+    function coverPortPage(cover) {
+        const page = portPage();
+        if (page.cover === cover) return;
+        page.cover = cover;
+        drawPortPage();
+    }
+
+    // At most every two seconds, however often the program starts anew, and less often when it does so all the time.
+    function loadPortPageAgain(page) {
+        const tired = portPageIsTired(page);
+        const rest = page.lastLoad + (tired ? PORT_STEADY_MS : PORT_RELOAD_MS) - Date.now();
+        if (rest <= 0) {
+            loadPortPage({ alone: true });
+            return;
+        }
+        if (tired && page.phase === 'ready') coverPortPage('restarts');
+        waitForPort(page, rest, checkPortPage);
+    }
+
+    /* ---- What is on screen ---- */
+
+    function mountPortPage(host, bar) {
+        const page = portPage();
+        state.portParts = bar.parentNode;
+        const text = (key, fallback) => esc(tr(key, fallback));
+        bar.insertAdjacentHTML('beforeend', `
+            <button type="button" class="cs-iconbtn" data-port-action="reload" aria-label="${text('codeStudio.previewReload', 'Reload preview')}" title="${text('codeStudio.previewReload', 'Reload preview')}">${csIcon('refresh', 15)}</button>
+            <form class="cs-field cs-hp-address cs-port-address">
+                <button type="button" class="cs-port-number" data-port-action="ports" aria-haspopup="menu"><span></span>${csIcon('chevron-down', 11)}</button>
+                <input type="text" data-port-path spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="/" aria-label="${text('codeStudio.portPath', 'Path the page was opened with')}" title="${text('codeStudio.portPath', 'Path the page was opened with')}">
+            </form>
+            <button type="button" class="cs-iconbtn" data-port-action="device" aria-haspopup="menu"></button>
+            <button type="button" class="cs-iconbtn" data-port-action="info" aria-haspopup="dialog" aria-label="${text('codeStudio.portInfo', 'How this page is shown')}" title="${text('codeStudio.portInfo', 'How this page is shown')}">${csIcon('info', 15)}</button>`);
+        host.innerHTML = `
+            <div class="cs-port-line" hidden></div>
+            <div class="cs-hp-stage" data-port-stage data-status="empty">
+                <div class="cs-hp-device"></div>
+                <div class="cs-hp-loading" role="status"><span class="cs-loader" aria-hidden="true"></span><span data-port-loading></span></div>
+                <div class="cs-port-cover" hidden><div class="cs-port-cover-box"><span class="cs-port-cover-sign" aria-hidden="true"></span><span class="cs-port-cover-text" role="status"></span><span class="cs-port-cover-steps"></span></div></div>
+                <div class="cs-empty cs-hp-card" hidden></div>
+                <div class="cs-hp-float"><div class="cs-hp-size" hidden></div></div>
+            </div>`;
+        wirePortPage(host, bar);
+        // The view was built anew: the frame of before has gone with it.
+        if (page.port && page.phase !== 'loading' && !portPageIsHeld(page)) loadPortPage();
+        drawPortPage();
+    }
+
+    function wirePortPage(host, bar) {
+        const actions = {
+            reload: reloadPortPage, ports: button => openMenu(button, portPageMenu, { label: tr('codeStudio.portsShow', 'Ports') }),
+            device: button => openPreviewDeviceMenu(button, drawPortPage), info: button => openPortInfo(button, portPage())
+        };
+        bar.querySelectorAll('[data-port-action]').forEach(button => button.addEventListener('click', bind(() => actions[button.dataset.portAction](button))));
+        const input = bar.querySelector('[data-port-path]');
+        bar.querySelector('form').addEventListener('submit', bind(event => {
+            event.preventDefault();
+            if (portPage().port) openPortPath(input.value);
+        }));
+        input.addEventListener('focus', () => input.select());
+        input.addEventListener('input', bind(() => clearPortLine('path')));
+        input.addEventListener('blur', bind(() => requestAnimationFrame(bind(drawPortPage))));
+        input.addEventListener('keydown', bind(event => {
+            if (event.key !== 'Escape' || input.value === portPage().path) return;
+            event.preventDefault();
+            event.stopPropagation();
+            input.value = portPage().path;
+            clearPortLine('path');
+            input.select();
+        }));
+        const observer = new ResizeObserver(bind(() => { if (portPageIsShown()) sizePortStage(); }));
+        observer.observe(host.querySelector('[data-port-stage]'));
+        registerDisposer(() => observer.disconnect());
+        if (state.portMessages) return;
+        state.portMessages = bind(onPortMessage);
+        window.addEventListener('message', state.portMessages);
+        const listener = state.portMessages;
+        registerDisposer(() => window.removeEventListener('message', listener));
+        registerDisposer(bind(clearPortPage));
+    }
+
+    function portPageMenu() {
+        const page = portPage();
+        const reason = canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        const open = studioPorts().map(entry => ({ type: 'radio', icon: 'ports', label: ':' + entry.port, detail: portProgram(entry), checked: entry.port === page.port, disabled: !!reason, reason, run: () => openPort(entry.port) }));
+        return [
+            ...open, ...(open.length ? [{ type: 'separator' }] : []),
+            ...(page.port ? [{ icon: 'copy', label: tr('codeStudio.portCopy', 'Copy address'), detail: 'localhost:' + page.port, run: () => copyPortAddress(page.port) }] : []),
+            ...commandMenu(['port-open', 'ports-show'])
+        ];
+    }
+
+    function sizePortStage() {
+        const { phase, frame } = portPage();
+        sizePreviewStage(portPagePart('[data-port-stage]'), phase === 'ready' || !!frame);
+    }
+
+    function drawPortPage() {
+        const page = state.portPage;
+        if (!page || !state.portParts || !state.portParts.isConnected) return;
+        const stage = portPagePart('[data-port-stage]');
+        const input = portPagePart('[data-port-path]');
+        const number = portPagePart('.cs-port-number');
+        const reload = portPagePart('[data-port-action="reload"]');
+        const loading = page.phase === 'loading';
+        setAttribute(stage, 'data-status', loading && page.frame ? 'reloading' : page.phase);
+        setAttribute(stage, 'aria-busy', String(page.busy));
+        setText(number.firstElementChild, page.port ? ':' + page.port : tr('codeStudio.portNone', 'Port'));
+        setAttribute(number, 'aria-label', page.port ? tr('codeStudio.portNumber', 'Port {{port}}', { port: page.port }) : tr('codeStudio.portChoose', 'Choose a port'));
+        setAttribute(number, 'title', page.port ? [tr('codeStudio.portNumber', 'Port {{port}}', { port: page.port }), page.program && page.program.name].filter(Boolean).join(', ') : tr('codeStudio.portChoose', 'Choose a port'));
+        if (document.activeElement !== input && !(page.line && page.line.kind === 'path')) input.value = page.port ? page.path : '';
+        input.disabled = reload.disabled = !page.port;
+        reload.classList.toggle('is-busy', page.busy);
+        setText(portPagePart('[data-port-loading]'), !loading || page.frame ? '' : page.late ? tr('codeStudio.portWaits', 'Waiting for an answer on port {{port}}…', { port: page.port }) : '');
+        drawPreviewDeviceButton(portPagePart('[data-port-action="device"]'));
+        if (page.frame) page.frame.inert = !!page.cover;
+        drawPortLine();
+        drawPortCover();
+        drawPortCard();
+        if (portPageIsShown()) sizePortStage();
+        refreshHeads();
+    }
+
+    // Buttons as { id, icon, label, run }. They are made anew only when something has changed, so the focus stays.
+    function drawPortSteps(host, steps, { small = false } = {}) {
+        const shown = steps.map(step => `${step.id}:${step.label}`).join('|');
+        host.csSteps = steps;
+        if (host.dataset.shown === shown) return;
+        const focused = host.contains(document.activeElement);
+        host.dataset.shown = shown;
+        host.replaceChildren(...steps.map(({ id, icon, label }, index) => {
+            const button = studioButton('cs-btn' + (small ? ' is-small' : index ? '' : ' is-primary'), () => host.csSteps.find(step => step.id === id).run());
+            button.dataset.portStep = id;
+            button.innerHTML = `${csIcon(icon, 14)}<span>${esc(label)}</span>`;
+            return button;
+        }));
+        if (focused && host.firstChild) host.firstChild.focus();
+    }
+
+    function drawPortCover() {
+        const page = portPage();
+        const cover = portPagePart('.cs-port-cover');
+        const shown = !!page.cover && !!page.frame;
+        cover.hidden = !shown;
+        if (!shown) return;
+        const now = portProgramNow(page.port);
+        const name = page.cover === 'other' && now ? now.name : page.program ? page.program.name : tr('codeStudio.portUnknown', 'Unknown program');
+        const texts = {
+            starting: tr('codeStudio.portCoverStarting', '{{name}} is starting. The preview reloads as soon as the server answers.', { name }),
+            silent: tr('codeStudio.portCoverSilent', 'Nothing answers on port {{port}} at the moment. The preview reloads as soon as it does.', { port: page.port }),
+            ended: tr('codeStudio.portCoverEnded', 'The server has ended. The preview reloads as soon as it answers again.'),
+            other: tr('codeStudio.portCoverOther', '{{name}} answers on port {{port}} now.', { name, port: page.port }),
+            restarts: tr('codeStudio.portCoverRestarts', '{{name}} keeps restarting. The preview waits a moment before it reloads.', { name })
+        };
+        const run = page.program && studioRuns().find(item => PORTS.ownerOf(null, item) === page.program.owner);
+        const steps = {
+            starting: [], silent: portSteps(['output'], page.port, reloadPortPage, run), ended: portSteps(['start'], page.port, reloadPortPage, run),
+            other: [{ id: 'open', icon: 'preview', label: tr('codeStudio.searchOpenResult', 'Open'), run: () => loadPortPage() }],
+            restarts: [{ id: 'reload', icon: 'refresh', label: tr('codeStudio.portReloadNow', 'Reload now'), run: () => loadPortPage() }]
+        }[page.cover];
+        const sign = portPagePart('.cs-port-cover-sign');
+        const busy = ['starting', 'restarts'].includes(page.cover) || page.phase === 'loading';
+        sign.classList.toggle('cs-loader', busy);
+        setIcon(sign, busy ? '' : page.cover === 'other' ? 'info' : 'offline', 16);
+        setText(portPagePart('.cs-port-cover-text'), texts[page.cover]);
+        drawPortSteps(portPagePart('.cs-port-cover-steps'), page.phase === 'loading' ? [] : steps);
+    }
+
+    // Instead of the page: why there is none, and the way on.
+    function drawPortCard() {
+        const page = portPage();
+        const card = portPagePart('.cs-hp-card');
+        const failed = page.phase === 'error';
+        card.hidden = !failed && page.phase !== 'empty';
+        setAttribute(card, 'role', failed ? 'alert' : null);
+        const shown = card.hidden ? '' : JSON.stringify([page.phase, page.port, page.trouble && page.trouble.text]);
+        if (card.dataset.shown !== shown) {
+            card.dataset.shown = shown;
+            card.innerHTML = card.hidden ? '' : failed ? emptyPageParts('warning', page.trouble.title || tr('codeStudio.portCardTitle', 'Port {{port}} cannot be shown', { port: page.port }), page.trouble.text, ' ')
+                : emptyPageParts('ports', tr('codeStudio.portCardEmpty', 'No page is open'), tr('codeStudio.portCardEmptyHint', 'Choose a port to see its page here.'), ' ');
+        }
+        if (card.hidden) return;
+        drawPortSteps(card.querySelector('.cs-empty-actions'), failed ? portCardSteps(page) : [{ id: 'choose', icon: 'ports', label: tr('codeStudio.portChoose', 'Choose a port'), run: () => runCommand('port-open') }]);
+    }
+
+    function portCardSteps(page) {
+        const load = () => loadPortPage();
+        if (portPageIsHeld(page)) return [{ id: 'show', icon: 'preview', label: tr('codeStudio.portShowAgain', 'Show again'), run: load }, portTabStep(page.port, page.path)];
+        const { steps } = PORTS.portErrorInfo(page.trouble.code);
+        // What would come back by itself needs a button once it has tried too often.
+        return portSteps(steps.length || page.tries < PORT_RELOADS_MAX ? steps : ['retry'], page.port, load);
+    }
+
+    registerPreviewSource({
+        id: 'port', order: 10, icon: 'ports',
+        label() {
+            const port = portPage().port || (offeredPorts()[0] || {}).port;
+            return port ? tr('codeStudio.portNumber', 'Port {{port}}', { port }) : tr('codeStudio.portNone', 'Port');
+        },
+        available: () => !!portPage().port || offeredPorts().length > 0,
+        mount: mountPortPage,
+        show() {
+            const first = offeredPorts()[0];
+            if (!portPage().port && first) openPort(first.port);
+            portsShownChanged();
+            drawPortPage();
+        },
+        hide: () => portsShownChanged(),
+        reload: () => reloadPortPage(),
+        openOutside: () => openPort(portPage().port, { path: portPage().path, target: 'tab' }),
+        focus: () => portPagePart(portPage().port ? '[data-port-path]' : '.cs-hp-card button, .cs-port-number').focus(),
+        canReload: () => !!portPage().port,
+        canOpenOutside: () => !!portPage().port && canWrite(),
+        reset() {
+            clearPortPage();
+            state.portPage = newPortPage();
+            drawPortPage();
+        }
+    });
+
+;
+/* ui/js/desktop/apps/code-studio/port-open.js */
+    // Opening the page of a port, and what can be done when that fails. For the other parts:
+    //   openPort(port, { path, target, focus })   target: 'preview' (the dock, also without a word) or 'tab' (of the browser, only
+    //                                      inside a click). path: where the page begins; without it a page that is open already
+    //                                      just comes to the front as it is. focus: true puts the keyboard there. It says what
+    //                                      went wrong and resolves with true or false
+    //   copyPortAddress(port)              "localhost:8080" in the clipboard
+    //
+    // The address of a page carries a key: whoever has it can use the port until the login ends. It goes from the answer of the
+    // server into the frame or the tab and nowhere else, not into a message, a title, the clipboard, a storage or the console.
+
+    const PORT_PATIENCE_MS = 10000;      // for a program that has just been started
+    const PORT_PATIENCE_STEP_MS = 400;
+    const PORT_YOUNG_MS = 15000;
+
+    async function openPort(port, { path, target = 'preview', focus = false } = {}) {
+        const start = path === undefined ? undefined : PORTS.pagePath(path);
+        const refused = !canWrite() ? tr('codeStudio.readOnlyReason', 'The desktop is read-only.') : !PORTS.isPort(port) ? codeText('port', 'invalid_port') : start === null ? portPathText() : '';
+        if (refused) {
+            flashStatus(refused, 4000);
+            return false;
+        }
+        const book = portBook();
+        if (book.offer && book.offer.port === port) {
+            endPortOffer(book);
+            renderStatus();
+        }
+        return target === 'tab' ? openPortTab(port, start || '/') : showPortPage(port, start, { focus });
+    }
+
+    // A program that was started a moment ago and does not listen yet.
+    function portMayCome() {
+        return !!state.runStarting || activeRuns().some(run => runsNow() - Date.parse(run.started_at) < PORT_YOUNG_MS && !studioPorts().some(entry => entry.run_id === run.id));
+    }
+
+    // Asks for the address of a page. wanted() says whether anybody still waits for it, waits() is called while the program is
+    // not there yet. Resolves with { url, sandbox, origin, mode, limits, expiresAt } or fails with an error for portTrouble().
+    async function requestPortPage(port, path, { wanted = () => true, waits = () => {} } = {}) {
+        const instance = state;
+        const ask = requestsOf(instance);
+        const until = Date.now() + PORT_PATIENCE_MS;
+        for (;;) {
+            try {
+                return readPortPage(await ask(() => api(`${PORTS_PATH}/${port}/open`, { method: 'POST', body: JSON.stringify({ path }) })));
+            } catch (err) {
+                if (err.code !== 'port_not_listening' || Date.now() > until || !wanted() || !runWithInstance(instance, portMayCome)) throw err;
+            }
+            waits();
+            await new Promise(done => setTimeout(done, PORT_PATIENCE_STEP_MS));
+        }
+    }
+
+    // An address that is not of the kind its mode promises is not used at all, also not in a tab.
+    function readPortPage(answer) {
+        const { url = '', mode = '', limits, expires_at: expires } = answer || {};
+        const sandbox = PORTS.frameSandbox(mode, url, location.origin);
+        if (sandbox === null) throw Object.assign(new Error(tr('codeStudio.portAddressRefused', 'AuraGo has sent an address that must not be shown here. The page stays closed.')), { code: 'port_address' });
+        return { url, sandbox, mode, origin: mode === 'path' ? 'null' : new URL(url).origin, limits: Array.isArray(limits) ? limits.map(String) : PORTS.limitsOf(mode), expiresAt: Date.parse(expires) || 0 };
+    }
+
+    /* ---- A tab of the browser ---- */
+
+    function portTabStep(port, path) { return { id: 'tab', icon: 'external', label: tr('codeStudio.portOwnTab', 'Open in its own tab'), run: () => openPort(port, { path, target: 'tab' }) }; }
+
+    // The tab has to come from the click itself, or the browser takes it for a pop-up. So it is there before its address is.
+    // Nobody is asked to allow pop-ups for AuraGo: the pages in its frames could then open windows too, without any click.
+    async function openPortTab(port, path) {
+        const instance = state;
+        const tab = window.open('about:blank', '_blank');
+        if (!tab) {
+            showNotice({
+                text: tr('codeStudio.portTabBlocked', 'The browser has blocked the new tab'), detail: tr('codeStudio.portTabByClick', 'With a click on the button it opens.'), tone: 'warning',
+                actions: [portTabStep(port, path), { id: 'preview', icon: 'preview', label: tr('codeStudio.portPreview', 'Preview'), run: () => openPort(port, { path }) }]
+            });
+            return false;
+        }
+        tab.opener = null;
+        drawWaitingTab(tab, port);
+        try {
+            const page = await requestPortPage(port, path, { wanted: () => !tab.closed });
+            return !tab.closed && goWithoutReferrer(tab, new URL(page.url, location.origin).href);
+        } catch (err) {
+            tab.close();
+            if (err.code !== 'workspace_changed' && isLiveInstance(instance)) runWithInstance(instance, () => sayPortClosed(port, path, err));
+            return false;
+        }
+    }
+
+    // The tab goes there by a link of its own, because that can keep to itself where it stands. With location.replace() the page
+    // would learn the address of AuraGo from document.referrer. The link takes the place of the empty page in the history.
+    function goWithoutReferrer(tab, address) {
+        let link;
+        try {
+            link = tab.document.createElement('a');
+        } catch (_) {
+            return false; // Somebody has gone elsewhere in this tab meanwhile.
+        }
+        link.rel = 'noreferrer';
+        link.href = address;
+        link.click();
+        return true;
+    }
+
+    function drawWaitingTab(tab, port) {
+        try {
+            const page = tab.document;
+            page.title = ':' + port;
+            page.documentElement.style.cssText = 'color-scheme:light dark;font:15px/1.5 system-ui,sans-serif';
+            page.body.style.margin = '40px';
+            page.body.textContent = tr('codeStudio.portOpening', 'Opening port {{port}}…', { port });
+        } catch (_) { /* Then the tab stays empty for this moment. */ }
+    }
+
+    function sayPortClosed(port, path, err) {
+        const { code, text } = portTrouble(err);
+        showNotice({
+            text: tr('codeStudio.portNotOpened', 'Port {{port}} was not opened', { port }), detail: text, tone: 'danger',
+            actions: portSteps(PORTS.portErrorInfo(code).steps, port, () => openPort(port, { path, target: 'tab' }))
+        });
+        if (code !== 'unauthorized') followPorts(state.workspaceId, true);
+    }
+
+    /* ---- When it fails ---- */
+
+    // { code, text } of an error of the server or of a code in a message. The text ends with what helps, where there is something.
+    function portTrouble(err) {
+        const code = typeof err === 'string' ? err : err.status === 401 ? 'unauthorized' : err.code || '';
+        const { hint } = PORTS.portErrorInfo(code);
+        return { code, text: [codeText('port', typeof err === 'string' || err.status === 401 ? code : err), runText(hint)].filter(Boolean).join(' ') };
+    }
+
+    // The run a port belongs to or has belonged to in this tab of the browser.
+    function lastRunOfPort(port) {
+        const now = runOfPort(portEntry(port));
+        if (now) return now;
+        const keys = rememberedPortOffers();
+        return studioRuns().find(run => keys.includes(portOfferKey(state.workspaceId, run, port))) || null;
+    }
+
+    // The ways on as buttons { id, icon, label, run }, for the names portErrorInfo() gives. Without the program of the port only
+    // retry() is left, which does again what has failed.
+    function portSteps(wanted, port, retry, run = lastRunOfPort(port)) {
+        const known = run && findRun(run.id);
+        const again = { id: 'retry', icon: 'refresh', label: tr('codeStudio.tryAgain', 'Try again'), run: retry };
+        const steps = {
+            retry: again,
+            reopen: { ...again, id: 'reopen', label: tr('codeStudio.portReopen', 'Open again') },
+            start: known && !RUNS.isActive(known) && canStartAgain(known) ? { id: 'start', icon: 'run', label: tr('codeStudio.startRun', 'Run'), run: () => startAgain(known) } : null,
+            output: known ? { id: 'output', icon: 'terminal', label: tr('codeStudio.portOutput', 'View output'), run: () => showRun(known.id, { focus: true }) } : null,
+            'sign-in': { id: 'sign-in', icon: 'user', label: tr('codeStudio.signIn', 'Sign in'), run: openSignInPage }
+        };
+        // Once the program has started again, the page comes by itself.
+        const found = wanted.filter(id => id !== 'retry' || !steps.start || !wanted.includes('start')).map(id => steps[id]).filter(Boolean);
+        return found.length || !wanted.length ? found : [again];
+    }
+
+    function copyPortAddress(port) { writeClipboardText('localhost:' + port).then(bind(copied => flashClipboard(copied))); }
+
+;
+/* ui/js/desktop/apps/code-studio/port-info.js */
+    // What the page of a port cannot do here, why that is so and what helps: the popover behind the info button and the line
+    // above the page.
+    //   openPortInfo(anchor, page)      page: a portPage(), or null for what is true for every port of the workspace
+    //   sayPortLine(kind, text)         one line above the page: 'path' for a path that is none, 'note' for something the page was
+    //                                   refused, 'limits' for the limits of this kind of preview, once in each browser
+    //   clearPortLine(kind)
+    //
+    // The page itself can cause a note, so a note draws this line and nothing else, once in each picture of the screen.
+
+    const PORT_LIMITS_KEY = 'aurago.codeStudio.portLimitsSaid';
+
+    function sayPortLine(kind, text) {
+        const page = portPage();
+        if (page.line && page.line.kind === kind && page.line.text === text) return;
+        page.line = { kind, text };
+        drawPortLineSoon();
+    }
+
+    function clearPortLine(kind) {
+        const page = portPage();
+        if (!page.line || page.line.kind !== kind) return;
+        page.line = null;
+        drawPortLineSoon();
+    }
+
+    function drawPortLineSoon() {
+        if (state.portLineTurn) return;
+        state.portLineTurn = requestAnimationFrame(bind(() => {
+            state.portLineTurn = 0;
+            drawPortLine();
+        }));
+    }
+
+    // Most people need this sentence once, and a page that needs none of it should not begin with a warning every day.
+    function tellPortLimits(page) {
+        if (page.mode !== 'path') {
+            if (page.line && page.line.kind === 'limits') page.line = null; // It was true for the address before.
+            return;
+        }
+        if (page.line) return;
+        try {
+            if (localStorage.getItem(PORT_LIMITS_KEY)) return;
+            localStorage.setItem(PORT_LIMITS_KEY, '1');
+        } catch (_) {
+            return;
+        }
+        page.line = { kind: 'limits', text: tr('codeStudio.portLimitsLine', 'Logins, stored data and web workers do not work in this preview.') };
+    }
+
+    function drawPortLine() {
+        const { line } = portPage();
+        const host = portPagePart('.cs-port-line');
+        if (!host) return;
+        const input = portPagePart('[data-port-path]');
+        const kind = line ? line.kind : '';
+        setAttribute(input, 'aria-invalid', kind === 'path' ? 'true' : null);
+        host.hidden = !line;
+        const shown = line ? `${kind}|${line.text}` : '';
+        if (host.dataset.shown === shown) return;
+        host.dataset.shown = shown;
+        host.dataset.kind = kind;
+        setAttribute(host, 'role', !line ? null : kind === 'path' ? 'alert' : 'status');
+        if (!line) {
+            host.replaceChildren();
+            return;
+        }
+        const sign = document.createElement('span');
+        sign.className = 'cs-port-line-sign';
+        sign.innerHTML = csIcon(kind === 'path' ? 'error' : 'info', 14);
+        const text = document.createElement('span');
+        text.className = 'cs-port-line-text';
+        text.textContent = line.text;
+        host.replaceChildren(sign, text);
+        if (kind === 'path') return; // The field below shows what is wrong, and typing takes the line away.
+        if (kind === 'limits') {
+            const more = studioButton('cs-btn is-ghost is-small', () => openPortInfo(portPagePart('[data-port-action="info"]'), portPage()));
+            more.dataset.portMore = '';
+            more.textContent = tr('codeStudio.portMore', 'More');
+            host.append(more);
+        }
+        const close = studioButton('cs-iconbtn is-small', () => {
+            clearPortLine(kind);
+            portPagePart('[data-port-action="info"]').focus();
+        });
+        close.innerHTML = csIcon('close', 14);
+        close.title = tr('desktop.close', 'Close');
+        close.setAttribute('aria-label', close.title);
+        host.append(close);
+    }
+
+    function openPortInfo(anchor, page) {
+        return openPopover(anchor, (_body, handle) => portInfoContent(page, () => handle.close()), { label: tr('codeStudio.portInfo', 'How this page is shown'), className: 'cs-port-info' });
+    }
+
+    function portInfoContent(page, close) {
+        const book = portBook();
+        const mode = page && page.mode || book.mode;
+        const limits = page && page.mode ? page.limits : PORTS.limitsOf(mode);
+        const box = document.createElement('div');
+        const add = (tag, className, text) => {
+            if (!text) return null;
+            const element = document.createElement(tag);
+            element.className = className;
+            element.textContent = text;
+            box.append(element);
+            return element;
+        };
+        box.className = 'cs-port-info-box';
+        add('strong', 'cs-port-info-mode', runText(PORTS.modeText(mode)) || tr('codeStudio.portModeUnknown', 'Not known yet'));
+        add('p', 'cs-port-info-reason', runText(PORTS.reasonText(book.reason)));
+        const texts = limits.map(limit => runText(PORTS.limitText(limit))).filter(Boolean);
+        if (texts.length) {
+            const list = add('ul', 'cs-port-info-limits', ' ');
+            list.replaceChildren(...texts.map(text => {
+                const item = document.createElement('li');
+                item.textContent = text;
+                return item;
+            }));
+        }
+        const way = PORTS.wayOut(book.reason);
+        add('p', 'cs-port-info-way', { https: tr('codeStudio.portWayHttps', 'Open AuraGo over HTTPS.'), login: tr('codeStudio.portWayLogin', 'Switch on the login of AuraGo.') }[way]);
+        const act = (id, icon, label, run) => {
+            const button = studioButton('cs-btn is-small', () => {
+                close();
+                run();
+            });
+            button.dataset.portInfo = id;
+            button.innerHTML = `${csIcon(icon, 14)}<span>${esc(label)}</span>`;
+            box.append(button);
+        };
+        if (way === 'domain') act('domain', 'settings', tr('codeStudio.portWayDomain', 'Set up the preview domain'), () => openConfigPage('server'));
+        // The frame may not open them: they would stop the whole desktop and could pass for one of its own.
+        add('p', 'cs-port-info-dialogs', tr('codeStudio.portDialogs', 'Windows such as alert() and print() only come up in a tab of its own.'));
+        if (page && page.port && canWrite()) {
+            const { id, icon, label, run } = portTabStep(page.port, page.path);
+            act(id, icon, label, run);
+        }
+        return box;
+    }
 
 ;
 /* ui/js/desktop/apps/code-studio/project-dialog-model.js */
