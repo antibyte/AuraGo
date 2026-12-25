@@ -160,6 +160,7 @@ func TestDesktopCodeStudioWorkspaceBrowser(t *testing.T) {
 		wsStub.offline=false;
 		(await ask()).querySelector('[data-choice="discard"]').click();
 		await csWait(()=>csState().workspaceId==='local'&&csRoot().querySelector('[data-status-remote]').dataset.remoteState==='local',8000);
+		if(csRoot().querySelector('.cs-notice'))throw new Error('the notice about the old workspace stays');
 		const before=wsStub.requests.length;
 		await CodeStudioApp.refreshFiles('/workspace',csState().windowId);
 		const files=wsStub.requests.slice(before).filter(r=>r.url.startsWith('/api/code-studio/files'));

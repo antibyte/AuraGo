@@ -573,6 +573,7 @@
         forgetLaunchPath(instance);
         applyWorkspaceSession(next.id);
         setProblems([]);
+        hideNotice(); // It is about the old workspace, and its buttons do nothing in the new one, which may take long to open.
         renderTabs();
         renderBreadcrumbs();
         renderSearchPanel();

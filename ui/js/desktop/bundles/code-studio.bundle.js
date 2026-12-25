@@ -5888,7 +5888,7 @@
         const host = undoNoticeHost();
         if (!host) return null;
         const instance = state;
-        const workspaceId = instance.noticeWorkspace = instance.workspaceId;
+        const { workspaceId } = instance;
         const before = host.contains(document.activeElement) ? instance.noticeReturn : document.activeElement;
         hideNotice();
         instance.noticeReturn = before;
@@ -6051,11 +6051,8 @@
         showNotice({ text, detail: lines.join(' '), tone: lines.length ? 'warning' : 'success', stays: !!failed.length });
     }
 
-    // Removals wait for the window to come back to their workspace; a notice about another one goes.
-    on('workspace', () => {
-        if (state.noticeWorkspace !== state.workspaceId) hideNotice();
-        offerWaitingUndo();
-    });
+    // Removals wait for the window to come back to their workspace.
+    on('workspace', offerWaitingUndo);
 
     registerStudioCommands('edit', [
         ['undo-removal', () => tr('codeStudio.undoLast', 'Undo the last deletion, discard or replace'), {
@@ -39968,6 +39965,7 @@
         forgetLaunchPath(instance);
         applyWorkspaceSession(next.id);
         setProblems([]);
+        hideNotice(); // It is about the old workspace, and its buttons do nothing in the new one, which may take long to open.
         renderTabs();
         renderBreadcrumbs();
         renderSearchPanel();
