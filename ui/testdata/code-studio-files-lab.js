@@ -1,5 +1,6 @@
 // The files of two workspaces for TestCodeStudioFilesBrowser. It answers like the server: a new file never replaces one, a
-// rename replaces silently and keeps the old text, a deleted text can be restored, a folder goes with all that is in it.
+// rename replaces silently and keeps the old text, a deleted text can be restored, a folder goes with all that is in it. Every
+// save is a version of the local history. A file that is no text is a Uint8Array.
 (() => {
     const W = '/workspace';
     const parent = path => path.slice(0, path.lastIndexOf('/'));
@@ -15,6 +16,7 @@
     const tree = files => ({ files: new Map(Object.entries(files).map(([name, text]) => [W + '/' + name, text])), folders: new Set([W]), versions: [] });
     const lab = window.lab = {
         trees: { local: tree(project), 'ws-2': tree({ 'other.txt': 'the other computer\n', 'go.mod': 'module other\n' }) },
+        limit: 4 << 20, recording: true, skipped: {}, // of the local history: { path: reason }
         sent: [], hold: null, changes: [{ path: 'internal/store/store.go', index: ' ', worktree: 'M' }, { path: 'docs/guide.md', index: '?', worktree: '?' }],
         wait: (label, check, ms) => csWait(check, ms || 9000).catch(() => { throw Error('waited in vain for ' + label); }),
         get: selector => csRoot().querySelector(selector), all: selector => [...csRoot().querySelectorAll(selector)],
@@ -43,7 +45,12 @@
         files.forEach((_text, path) => { for (let at = parent(path); at.length >= W.length; at = parent(at)) all.add(at); });
         return all;
     };
-    const keep = (at, path, text) => { const id = 'v' + (at.versions.length + 1); at.versions.push({ id, path, text, sha: 'sha:' + text }); return { path, id, sha: '' }; };
+    const bytesOf = text => (typeof text === 'string' ? new TextEncoder().encode(text) : text);
+    const keep = (at, path, text, source, label) => {
+        const id = 'v' + (at.versions.length + 1);
+        at.versions.push({ id, path, text, sha: 'sha:' + text, size: bytesOf(text).length, source: source || 'save', label: label || '', created_at: new Date(Date.now() - 1000 + at.versions.length).toISOString() });
+        return { path, id, sha: '' };
+    };
 
     window.fetch = async (url, options = {}) => {
         const target = new URL(String(url), location.origin);
@@ -67,12 +74,21 @@
             if (!folders.has(path)) return refuse(400, 'no_folder');
             const entry = (name, type, size) => ({ name: name.split('/').pop(), path: name, type, size, modified: '2026-12-20T10:00:00Z' });
             return json({ status: 'ok', files: [...[...folders].filter(name => name !== path && parent(name) === path).map(name => entry(name, 'directory', 0)),
-                ...[...at.files].filter(([name]) => parent(name) === path).map(([name, text]) => entry(name, 'file', text.length))] });
+                ...[...at.files].filter(([name]) => parent(name) === path).map(([name, text]) => entry(name, 'file', bytesOf(text).length))] });
         }
-        if (route === 'file' && method === 'GET') return at.files.has(path) ? json({ status: 'ok', path, content: at.files.get(path), sha: 'sha:' + at.files.get(path) }) : refuse(404, 'not_found');
+        if (route === 'file' && method === 'GET') {
+            const text = at.files.get(path);
+            if (text === undefined) return refuse(404, 'file_not_found');
+            const size = bytesOf(text).length;
+            if (size > lab.limit) return json({ error: 'too large', code: 'file_too_large', size, limit: lab.limit }, 413);
+            return json(typeof text === 'string' ? { status: 'ok', path, content: text, sha: 'sha:' + text } : { status: 'ok', path, content: '', binary: true, size });
+        }
+        if (route === 'download') return at.files.has(path) ? new Response(bytesOf(at.files.get(path)), { headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': String(bytesOf(at.files.get(path)).length) } }) : refuse(404, 'file_not_found');
         if (route === 'file' && method === 'PUT') {
             if (body.create_only && (at.files.has(body.path) || foldersOf(at).has(body.path))) return refuse(409, 'file_exists');
+            if (at.files.has(body.path) && !at.versions.some(item => item.path === body.path)) keep(at, body.path, at.files.get(body.path), 'baseline');
             at.files.set(body.path, body.content);
+            keep(at, body.path, body.content);
             return json({ status: 'ok', sha: 'sha:' + body.content });
         }
         if (route === 'file' && method === 'PATCH') {
@@ -96,13 +112,24 @@
             at.files.set(name, text);
             return json({ status: 'ok', path: name, sha: 'sha:' + text });
         }
-        if (route === 'history') return json({ status: 'ok', enabled: true, versions: at.versions.filter(item => item.path === path).map(({ id, sha }) => ({ id, sha })).reverse() });
+        if (route === 'history' && method === 'DELETE') {
+            const kept = at.versions.filter(item => path && item.path !== path);
+            const deleted = at.versions.length - kept.length;
+            at.versions = kept;
+            return json({ status: 'ok', path: path || '', deleted });
+        }
+        if (route === 'history') return json({ status: 'ok', path, enabled: lab.recording, versions: at.versions.filter(item => item.path === path).map(({ text, ...version }) => version).reverse(), skipped: lab.skipped[path] || '' });
+        if (route.startsWith('history/') && method === 'GET') {
+            const version = at.versions.find(item => item.id === route.slice(8));
+            return version ? json({ status: 'ok', ...version, text: undefined, content: version.text }) : refuse(404, 'history_not_found');
+        }
         if (route === 'history/restore') {
             const version = at.versions.find(item => item.id === body.id);
             const now = at.files.get(version.path);
             if ((now === undefined ? '' : 'sha:' + now) !== body.expected_sha) return refuse(409, 'file_changed');
             at.files.set(version.path, version.text);
-            return json({ status: 'ok', path: version.path });
+            keep(at, version.path, version.text, 'restore', version.created_at);
+            return json({ status: 'ok', path: version.path, sha: version.sha, size: version.size });
         }
         if (route === 'exec' && String(body.command).includes('aurago code-studio file index')) {
             return json({ status: 'ok', output: '//index 1\n//in .\n' + [...at.files.keys()].map(name => '.' + name.slice(W.length)).join('\n') + '\n//end\n', exit_code: 0 });
