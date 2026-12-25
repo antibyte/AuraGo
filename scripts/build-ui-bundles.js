@@ -662,6 +662,7 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/breakpoint-model.js',
       'ui/js/desktop/apps/code-studio/debug-variables-model.js',
       'ui/js/desktop/apps/code-studio/debug-stack-model.js',
+      'ui/js/desktop/apps/code-studio/debug-names-model.js',
       'ui/js/desktop/apps/code-studio/debug-inline-model.js',
       'ui/js/desktop/apps/code-studio/debug-ansi.js',
       'ui/js/desktop/apps/code-studio/debug-console-model.js',
