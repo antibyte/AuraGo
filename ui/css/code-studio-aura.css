@@ -101,7 +101,7 @@
 .cs-step-more:is(:focus-visible, [aria-expanded="true"]) { opacity: 1; }
 .cs-step-more[aria-expanded="true"] > svg { rotate: 180deg; }
 
-.cs-step-details { margin: 4px 0 2px 22px; color: var(--cs-muted); }
+.cs-step-details { margin: 4px 0 2px 22px; color: var(--cs-soft); }
 .cs-step-details > p { margin: 0 0 3px; overflow-wrap: anywhere; font: 11.5px/1.5 var(--cs-mono-font); }
 .cs-step-details > pre {
     max-height: 220px;
@@ -132,7 +132,7 @@
 
 .cs-step-text { flex: 1; min-width: 0; }
 .cs-step-text code { display: -webkit-box; overflow: hidden; font: 11.5px/1.62 var(--cs-mono-font); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.cs-step-text small { display: -webkit-box; overflow: hidden; color: var(--cs-muted); font-size: var(--cs-ui-small); -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.cs-step-text small { display: -webkit-box; overflow: hidden; color: var(--cs-soft); font-size: var(--cs-ui-small); -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 
 .cs-aura-time { flex: none; color: var(--cs-muted); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; line-height: 1.7; }
 
@@ -162,7 +162,7 @@
 .cs-md-file:focus-visible { border-radius: 2px; outline: 2px solid var(--cs-focus); outline-offset: 1px; }
 .cs-step .cs-md-file { color: inherit; text-decoration: underline dotted; }
 .cs-step .cs-md-file:hover { color: var(--cs-info); text-decoration: underline; }
-.cs-md blockquote { margin: 0; padding: 1px 12px; border-left: 2px solid var(--cs-line-2); color: var(--cs-muted); }
+.cs-md blockquote { margin: 0; padding: 1px 12px; border-left: 2px solid var(--cs-line-2); color: var(--cs-soft); }
 .cs-md blockquote > p { margin: 0; }
 .cs-md blockquote > * + * { margin-top: 6px; }
 .cs-md hr { width: 100%; border: 0; border-top: 1px solid var(--cs-line); }
@@ -206,7 +206,7 @@
 
 /* Belongs to the code above it. */
 .cs-agent-suggestion { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px; }
-.cs-agent-suggestion > small { min-width: 0; color: var(--cs-muted); font-size: var(--cs-ui-small); }
+.cs-agent-suggestion > small { min-width: 0; color: var(--cs-soft); font-size: var(--cs-ui-small); }
 
 /* ---- The end of an answer ---- */
 .cs-aura-foot { display: flex; align-items: center; gap: 4px; margin: -5px 0 0 -5px; }
@@ -223,13 +223,13 @@
 .cs-aura-end p { flex: 1; min-width: 0; margin: 0; }
 .cs-aura-note > .cs-aura-icon { color: var(--cs-warning); }
 .cs-aura-file > .cs-aura-icon { color: var(--cs-muted); }
-.cs-aura-end small { display: block; color: var(--cs-muted); font-size: var(--cs-ui-small); }
+.cs-aura-end small { display: block; color: var(--cs-soft); font-size: var(--cs-ui-small); }
 .cs-aura-end small:empty { display: none; }
 .cs-aura-end-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .cs-aura-end[data-cs-tone="danger"] > .cs-aura-icon { color: var(--cs-danger); }
 .cs-aura-end[data-cs-tone="danger"] p { flex-basis: calc(100% - 22px); }
 .cs-aura-end[data-cs-tone="danger"] > :is(.cs-btn, .cs-aura-end-actions) { margin-left: 22px; }
-.cs-aura-end[data-cs-tone="muted"] { align-items: center; color: var(--cs-muted); }
+.cs-aura-end[data-cs-tone="muted"] { align-items: center; color: var(--cs-soft); }
 .cs-aura-end[data-cs-tone="muted"] p { flex-basis: 110px; }
 
 /* ---- A question ---- */
@@ -239,14 +239,14 @@
 .cs-aura-question .cs-row { width: 100%; height: auto; min-height: var(--cs-row); padding-block: 5px; background: var(--cs-raise-2); white-space: normal; }
 .cs-aura-question .cs-row:hover:not(:disabled) { background: var(--cs-raise-3); }
 .cs-aura-question .cs-row-label { overflow: visible; }
-.cs-aura-question small { display: block; color: var(--cs-muted); font-size: var(--cs-ui-small); }
+.cs-aura-question small { display: block; color: var(--cs-soft); font-size: var(--cs-ui-small); }
 .cs-aura-question-form { display: flex; gap: 4px; }
 .cs-aura-question-form .cs-field { flex: 1; min-width: 0; }
 .cs-aura-question-form .cs-btn { height: auto; }
-.cs-aura-question .cs-aura-question-note { padding: 0 8px 6px; color: var(--cs-muted); font-size: var(--cs-ui-size); }
+.cs-aura-question .cs-aura-question-note { padding: 0 8px 6px; color: var(--cs-soft); font-size: var(--cs-ui-size); }
 .cs-aura-question .cs-aura-question-note:empty { display: none; }
 .cs-aura-question .cs-aura-question-note.is-error { color: var(--cs-danger); }
-.cs-aura-question .cs-aura-question-time { padding: 0 8px 5px; color: var(--cs-muted); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; }
+.cs-aura-question .cs-aura-question-time { padding: 0 8px 5px; color: var(--cs-soft); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; }
 .cs-aura-question .cs-aura-question-time:empty { display: none; }
 
 /* ---- What stands in the way of the next message ---- */
@@ -266,7 +266,7 @@
 
 .cs-aura-gate-text { flex: 1 1 120px; min-width: 0; }
 .cs-aura-gate-text p { margin: 0; overflow-wrap: anywhere; }
-.cs-aura-gate-text small { display: block; overflow: hidden; color: var(--cs-muted); font-size: var(--cs-ui-small); text-overflow: ellipsis; white-space: nowrap; }
+.cs-aura-gate-text small { display: block; overflow: hidden; color: var(--cs-soft); font-size: var(--cs-ui-small); text-overflow: ellipsis; white-space: nowrap; }
 .cs-aura-gate-text small:empty { display: none; }
 .cs-aura-gate-actions { display: flex; flex-wrap: wrap; gap: 5px; }
 .cs-aura-gate-actions > .cs-btn:not(.is-ai) { background: var(--cs-raise-3); }
@@ -311,7 +311,7 @@
 .cs-agent-context .cs-chip:hover { background: var(--cs-raise-3); color: var(--cs-text); }
 .cs-aura-chip-out:hover { color: var(--cs-text); }
 :is(.cs-aura-chip-show, .cs-aura-chip-out):focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px; }
-.cs-aura-chip-mark { color: var(--cs-muted); font-style: italic; }
+.cs-aura-chip-mark { color: var(--cs-soft); font-style: italic; }
 .cs-aura-chip-mark:empty { display: none; }
 .cs-chip[data-cs-tone="warning"] .cs-aura-chip-mark { color: inherit; }
 .cs-chip-badge > .cs-loader { box-sizing: border-box; width: 11px; height: 11px; border-width: 1.5px; }
@@ -348,7 +348,7 @@
 .cs-aura-mention b { color: var(--cs-accent-ink); font-weight: 600; }
 .cs-aura-mention-sign { display: grid; flex: none; place-items: center; width: 18px; }
 .cs-aura-mention-place { flex: 1 1 60px; min-width: 25%; overflow: hidden; color: var(--cs-muted); font-size: var(--cs-ui-small); text-overflow: ellipsis; white-space: nowrap; }
-.cs-aura-list-note { margin: 0; padding: 7px 9px; color: var(--cs-muted); font-size: var(--cs-ui-size); }
+.cs-aura-list-note { margin: 0; padding: 7px 9px; color: var(--cs-soft); font-size: var(--cs-ui-size); }
 
 /* ---- The conversations ---- */
 .cs-aura-conversations { width: min(330px, calc(100vw - 20px)); max-height: 420px; padding: 5px; box-sizing: border-box; }
@@ -367,7 +367,7 @@
 /* ---- Where a link leads ---- */
 .cs-aura-address-popover { width: min(400px, calc(100vw - 16px)); }
 .cs-aura-address-popover p { margin: 0; padding: 9px 12px 0; color: var(--cs-soft); }
-.cs-aura-address-popover .cs-aura-address { max-height: 160px; padding: 4px 12px 10px; color: var(--cs-muted); font: 12px/1.5 var(--cs-mono-font); overflow-wrap: anywhere; user-select: text; }
+.cs-aura-address-popover .cs-aura-address { max-height: 160px; padding: 4px 12px 10px; color: var(--cs-soft); font: 12px/1.5 var(--cs-mono-font); overflow-wrap: anywhere; user-select: text; }
 .cs-aura-address > b { color: var(--cs-text); font-weight: 600; }
 
 .cs-agent-form textarea {

@@ -183,7 +183,12 @@ test('a step names what the server says it works on, and hides what is long', ()
     assert.deepEqual(json(lines.map(words)), ['b.go changed', 'go vet ./...', 'Searched for “func Put”']);
     assert.deepEqual(json(M.stepDetails(lines[0])), [{ path: '/workspace/a/b.go', text: 'ok' }]);
     const long = M.stepDetails(lines[1])[0];
-    assert.ok(long.text.startsWith('go vet ./...\nxxx') && long.text.length <= 4001, String(long.text.length));
+    assert.ok(long.text.startsWith('xxx') && long.text.length === 4000, String(long.text.length));
+    // What the line says already, and that something went well, is no detail.
+    const lone = more => json(M.stepDetails(M.stepLines(run([act('x', 'some_tool', 'completed', more)]).parts[0].steps)[0]));
+    assert.deepEqual(json(M.stepDetails(lines[2])), []);
+    assert.deepEqual(lone({ target: { kind: 'path', text: '/workspace/a.go' }, operation: 'write_file', result: '{"status":"ok"}' }), [{ path: '/workspace/a.go', text: '' }]);
+    assert.deepEqual(lone({ target: { kind: 'command', text: 'a\nb' }, result: 'ok' }), [{ path: '', text: 'a\nb\nok' }]);
     assert.deepEqual(json(M.stepSum(turn)), { count: 3, failed: 1 });
 });
 

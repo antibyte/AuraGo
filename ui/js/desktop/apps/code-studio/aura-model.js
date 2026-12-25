@@ -12,6 +12,7 @@
 
     const MAX_SUBJECT = 160;
     const MAX_DETAIL = 4000;
+    const SHORT_SUBJECT = 40; // is to be read whole in the line of its step
     const LABEL_CHARACTERS = 160; // The server names a checkpoint after the first characters of the message.
     const RUNNING_STATES = ['proposed', 'accepted', 'started'];
     const FAILED_STATES = ['failed', 'blocked', 'unknown', 'needs_setup'];
@@ -528,7 +529,7 @@
     }
 
     // What stands behind a line of the steps, to be opened: [{ path, text }]. path is a file that can be opened, text what the step
-    // was about and what it brought. All of it is text from outside.
+    // was about and what it brought, unless the line says it already. All of it is text from outside.
     function stepDetails(line) {
         let room = MAX_DETAIL;
         const take = value => {
@@ -539,8 +540,9 @@
         return line.steps.map(step => {
             const isFile = (step.kind === 'path' && !['delete', 'list'].includes(line.verb)) || (!step.kind && ['read', 'write'].includes(line.verb));
             const path = isFile ? step.subject : '';
-            const about = isFile ? '' : take(step.subject);
-            const result = take(step.result);
+            const inLine = ['run', 'search'].includes(line.verb) && step.subject.length <= SHORT_SUBJECT && !step.subject.includes('\n');
+            const about = isFile || inLine ? '' : take(step.subject);
+            const result = step.result.trim() === step.error || /^\s*\{\s*"status"\s*:\s*"\w+"\s*\}\s*$/.test(step.result) ? '' : take(step.result);
             return { path, text: [about, result].filter(Boolean).join('\n') };
         }).filter(item => item.path || item.text);
     }
