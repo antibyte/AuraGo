@@ -41,7 +41,7 @@
         debug: { left: [true, 'debug', 304], right: [false, 'aura', 348], bottom: [true, 'debug-console', 214] },
         review: { left: [true, 'git', 304], right: [false, 'aura', 348], bottom: [true, 'git-history', 232] }
     };
-    const DEFAULT_SECTIONS = { outline: true, timeline: false };
+    const DEFAULT_SECTIONS = { outline: true, timeline: false, 'debug-variables': true, 'debug-watch': true, 'debug-stack': true, 'debug-breakpoints': true };
     const VIEW_ID = /^[A-Za-z][A-Za-z0-9_.:-]{0,63}$/;
 
     // Version 1 wrote its own defaults into every saved state. These values are therefore no choice of the user.

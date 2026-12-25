@@ -83,7 +83,7 @@ test('damaged input falls back field by field', () => {
     deepEq(model.layouts.code.left, { open: true, view: 'todo', size: 264 });
     deepEq(model.layouts.code.right, { open: true, view: 'aura', size: 640 });
     deepEq(model.layouts.code.bottom, { open: true, view: 'ports', size: 120 });
-    deepEq(model.sections, { outline: true, timeline: true });
+    deepEq(model.sections, { ...M.defaults(1600).sections, outline: true, timeline: true });
     assert.equal(model.scene, '');
     deepEq(model.overlay, { left: false, right: false });
     for (const v1 of [null, 'x', [], { openTabs: 'x', recentFiles: 3, activeTabIndex: 'a', split: 'x', sidebarWidth: null, terminalHeight: {} }]) {

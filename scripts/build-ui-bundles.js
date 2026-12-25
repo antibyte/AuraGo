@@ -670,6 +670,7 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/debug-variables.js',
       'ui/js/desktop/apps/code-studio/debug-watch.js',
       'ui/js/desktop/apps/code-studio/debug-stack.js',
+      'ui/js/desktop/apps/code-studio/debug-card.js',
       'ui/js/desktop/apps/code-studio/debug-view.js',
       'ui/js/desktop/apps/code-studio/debug-line.js',
       'ui/js/desktop/apps/code-studio/debug-exception.js',
