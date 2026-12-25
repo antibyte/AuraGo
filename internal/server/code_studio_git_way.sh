@@ -100,9 +100,11 @@ for change do
 done
 
 # Goes along every name. What is there is the thing itself, or a file or a link above it. $good is
-# the last folder that was fine: most names have the same one as the name before.
-existing='good=
+# the last folder that was fine, $gone the last one that is not there: most names have the same one
+# as the name before.
+existing='good= gone=/
 for name do
+  case $name in "$gone"*) continue ;; esac
   rest=${name##*/}
   at=${name%"$rest"}
   if [ "$at" != "$good" ]; then
@@ -110,6 +112,7 @@ for name do
     while case $rest in */*) ;; *) false ;; esac; do
       at=$at${rest%%/*} rest=${rest#*/}
       if [ -L "./$at" ] || [ ! -d "./$at" ]; then
+        if [ ! -L "./$at" ] && [ ! -e "./$at" ]; then gone=$at/; fi
         rest= good=
         break
       fi
