@@ -2,6 +2,7 @@ package ui
 
 import (
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -45,6 +46,12 @@ const codeStudioDebugLab = `()=>{
 // for each start.
 func newCodeStudioDebug(t *testing.T, recording ...string) (codeStudioDockTest, *fakeCodeStudioDAP) {
 	t.Helper()
+	return newCodeStudioDebugWith(t, nil, recording...)
+}
+
+// newCodeStudioDebugWith does it with more files in the workspace.
+func newCodeStudioDebugWith(t *testing.T, more map[string]string, recording ...string) (codeStudioDockTest, *fakeCodeStudioDAP) {
+	t.Helper()
 	requirePrecisionBrowserSmoke(t)
 	fake := newFakeCodeStudioDAP(t, map[string]any{"recording": recording, "anyBreakpoints": true, "loose": []string{"launch"}})
 	d := newCodeStudioDockOver(t, fake.over)
@@ -61,6 +68,7 @@ func newCodeStudioDebug(t *testing.T, recording ...string) (codeStudioDockTest, 
 		t.Fatal(err)
 	}
 	files["/workspace/py/pyproject.toml"] = "[project]\nname = \"orbit\"\n"
+	maps.Copy(files, more)
 	d.has(files)
 	d.page.MustReload().MustWaitLoad()
 	d.page.MustEval(`async()=>{await fixtureReady;}`)
