@@ -32,6 +32,7 @@ func TestDesktopLogViewerRegistrationAndLifecycle(t *testing.T) {
 		"'log-viewer'",
 		"/css/desktop-app-log-viewer.css",
 		"/js/desktop/apps/log-viewer-filters.js",
+		"/js/desktop/apps/log-viewer-views.js",
 		"/js/desktop/apps/log-viewer.js",
 	} {
 		if !strings.Contains(loader, marker) {
@@ -57,6 +58,22 @@ func TestDesktopLogViewerRegistrationAndLifecycle(t *testing.T) {
 	}
 	if strings.Contains(app, "innerHTML = record") || strings.Contains(app, "innerHTML = payload") {
 		t.Fatal("log-viewer must not inject raw log text as HTML")
+	}
+
+	views := readDesktopAssetText(t, "js/desktop/apps/log-viewer-views.js")
+	for _, marker := range []string{
+		"window.LogViewerViews = {",
+		"function shellMarkup(",
+		"function renderDetail(",
+		"function renderRow(",
+		"textContent",
+	} {
+		if !strings.Contains(views, marker) {
+			t.Errorf("log-viewer-views.js missing marker %q", marker)
+		}
+	}
+	if strings.Contains(views, "innerHTML = record") || strings.Contains(views, "innerHTML = payload") || strings.Contains(views, "innerHTML = msg") {
+		t.Fatal("log-viewer-views.js must not inject raw log text as HTML")
 	}
 
 	filters := readDesktopAssetText(t, "js/desktop/apps/log-viewer-filters.js")

@@ -5498,20 +5498,26 @@ buttons and menu popovers remain excluded from those gestures.
   meta-progression.
 - `log-viewer*.js` implements Log Viewer, a first-party desktop app for
   browsing and tailing AuraGo log files. Load order is
-  `log-viewer-filters.js` then `log-viewer.js`. Exposes
-  `window.LogViewerApp = { render, dispose }` and
-  `window.LogViewerFilters = { create }`. Every window owns its
-  `EventSource` (or 2s tail poll fallback), ring buffer, keyboard
-  handlers, and timers and must close them in `dispose`. Styles are
-  scoped under `.vd-logviewer`. The virtualized log scroller must keep
-  native incremental wheel movement in both directions; disable browser
-  scroll anchoring where rows are replaced. Visible strings use
+  `log-viewer-filters.js`, `log-viewer-views.js`, then `log-viewer.js`. Exposes
+  `window.LogViewerFilters`, `window.LogViewerViews`, and
+  `window.LogViewerApp = { render, dispose }`. Every window owns its
+  `EventSource` (with exponential backoff reconnect or 2s tail poll fallback),
+  ring buffer, debounced whole-file search abort controller, resize observer,
+  keyboard handlers, `aurago:desktop-policy` listener, and timers and must
+  close them in `dispose`. Styles are scoped under `.vd-logviewer` with
+  fixed window grid tracks (`.vd-window-content:has(> .vd-logviewer)`),
+  container-query responsive drawers (`lv-root`), persistent banner slot
+  outside the virtualized rows, and a bottom status bar. The virtualized log
+  scroller keeps native incremental wheel movement in both directions; disable
+  browser scroll anchoring where rows are replaced. Visible strings use
   `desktop.app_log_viewer` plus `desktop.log_viewer_*` in all 16
   `ui/lang/desktop/*.json` files. File-list sizes use `desktop.bytes`,
   `desktop.kib`, `desktop.mib`, `desktop.gib`, and `desktop.tib`.
-  Download is hidden when the desktop
-  is readonly; the backend also returns HTTP 403 for
-  `/api/desktop/logs/download` in that mode.
+  Download is hidden when the desktop is readonly; the backend also returns
+  HTTP 403 for `/api/desktop/logs/download` in that mode. Verify
+  `TestDesktopLogViewerRegistrationAndLifecycle`,
+  `TestDesktopLogViewerBytesI18n`, `TestDesktopLogViewerWheelScrollBrowser`,
+  and `TestDesktopLogViewerWorkbenchBrowser`.
 - `chess*.js` implements Chess, a desktop chess app using `cm-chessboard`,
   `chess.js`, a local Stockfish WebWorker, and the optional AuraGo agent move
   endpoint. Features four opponent modes (Computer, Agent, Local 2P,
@@ -8300,11 +8306,14 @@ Verification (System World):
   missing parser throw reuse `desktop.chat_request_failed`. Exposes `window.HomepageStudioApp` plus
   `HomepageStudioPreview`/`HomepageStudioSites`/`HomepageStudioHistory`
   factories. No child DOX file needed.
-- `log-viewer-filters.js` / `log-viewer.js` - Log Viewer: file sidebar,
-  virtualized tail list, level/search filters, dedicated per-window
-  EventSource to `/api/desktop/logs/stream`, readonly-gated download.
-  Exposes `window.LogViewerFilters` then `window.LogViewerApp`. No child
-  DOX file needed.
+- `log-viewer-filters.js` / `log-viewer-views.js` / `log-viewer.js` - Log
+  Viewer: collapsible file sidebar with filter/sort, virtualized tail list
+  with inline attribute tokens and search highlighting, level/solo/regex/issue
+  filters, persistent alert banner, detail inspector drawer with surrounding
+  context, status bar, dedicated per-window `EventSource` to
+  `/api/desktop/logs/stream`, and readonly-gated download. Exposes
+  `window.LogViewerFilters`, `window.LogViewerViews`, then
+  `window.LogViewerApp`. No child DOX file needed.
 - `mailer*.js` - Mailer: mail client with rail, message list, reader and
   composer. `mailer.js` is the shell and the only entry point
   (`window.MailerApp = { render, dispose }`); every other file attaches one

@@ -891,7 +891,7 @@
         },
         'log-viewer': {
             styles: appStyles('/css/desktop-app-log-viewer.css'),
-            scripts: ['/js/desktop/apps/log-viewer-filters.js', '/js/desktop/apps/log-viewer.js']
+            scripts: ['/js/desktop/apps/log-viewer-filters.js', '/js/desktop/apps/log-viewer-views.js', '/js/desktop/apps/log-viewer.js']
         },
         systemguard: {
             styles: appStyles('/css/desktop-app-systemguard.css'),

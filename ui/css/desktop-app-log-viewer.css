@@ -1,37 +1,90 @@
-/* Virtual Desktop Log Viewer */
+/* Virtual Desktop Log Viewer — Theme-Native Observability Workbench */
+.vd-window-content:has(> .vd-logviewer) {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+
 .vd-logviewer {
+    --lv-font: 12px;
     --lv-row-h: 28px;
+    --lv-col-no: 5.5ch;
+    --lv-col-time: 9.2ch;
+    --lv-col-level: 62px;
+    --lv-line: var(--vd-mat-divider, var(--vd-theme-border));
+    --lv-muted: var(--vd-mat-label-color, var(--vd-theme-muted, #9aa6b8));
+    --lv-mono: var(--vd-mat-mono-font, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+    --lv-info: light-dark(color-mix(in srgb, var(--vd-accent) 48%, var(--vd-text)), var(--ds-color-info-fg, var(--vd-accent)));
+    --lv-warn: light-dark(color-mix(in srgb, var(--vd-amber, #e0a23a) 42%, var(--vd-text)), var(--ds-color-warning-fg, var(--vd-amber, #e0a23a)));
+    --lv-err: light-dark(color-mix(in srgb, var(--vd-coral, #ff8066) 44%, var(--vd-text)), var(--ds-color-danger-fg, var(--vd-coral, #ff8066)));
+    --lv-ok: light-dark(color-mix(in srgb, var(--ds-color-success-fg, #22c55e) 50%, var(--vd-text)), var(--ds-color-success-fg, #4ad29c));
+    container-type: inline-size;
+    container-name: lv-root;
+    position: relative;
     display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
     height: 100%;
     min-height: 0;
     color: var(--vd-text);
     background: var(--vd-mat-canvas, var(--vd-theme-app-bg));
+    overflow: clip;
+    font-family: var(--vd-font-ui, system-ui, -apple-system, sans-serif);
+    font-size: 13px;
+}
+
+.vd-logviewer *,
+.vd-logviewer *::before,
+.vd-logviewer *::after {
+    box-sizing: border-box;
+}
+
+.vd-logviewer [hidden] {
+    display: none !important;
+}
+
+.vd-logviewer-ico {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 14px;
+    block-size: 14px;
+    flex: none;
+}
+
+.vd-logviewer-ico svg {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+}
+
+.vd-logviewer-sr-check {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
     overflow: hidden;
+    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
-.vd-logviewer-toolbar,
-.vd-logviewer-sidebar,
-.vd-logviewer-list,
-.vd-logviewer-detail {
-    border: 1px solid var(--vd-mat-divider, var(--vd-theme-border));
-    background: var(--vd-mat-side, var(--vd-theme-panel-bg));
-    box-shadow: none;
-    backdrop-filter: none;
-    border-radius: 0;
-}
-
+/* Primary Toolbar */
 .vd-logviewer-toolbar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
-    margin: 0;
-    padding: var(--vd-toolbar-padding);
-    border-radius: 0;
-
+    gap: 8px;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--lv-line);
     background: var(--vd-mat-bar, var(--vd-theme-chrome-bg));
     box-shadow: var(--vd-mat-bar-edge, none);
+    min-width: 0;
+}
+
+.vd-logviewer-toolbar-lead {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
 }
 
 .vd-logviewer-kicker {
@@ -43,220 +96,675 @@
     text-transform: uppercase;
 }
 
-.vd-logviewer-search {
-    flex: 1 1 220px;
-    min-width: 160px;
-    height: 32px;
+.vd-logviewer-toolbar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    margin-inline-start: auto;
+}
+
+/* Search Capsule */
+.vd-logviewer-searchbox {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: 1 1 240px;
+    min-width: 180px;
+    max-width: 560px;
+    height: 30px;
+    padding: 0 4px 0 9px;
     border: 1px solid var(--vd-mat-field-border, var(--vd-theme-border));
-    border-radius: var(--vd-mat-field-radius, 9px);
-    padding: 0 10px;
+    border-radius: var(--vd-mat-field-radius, 8px);
     background: var(--vd-mat-field, var(--vd-theme-control-bg));
     box-shadow: var(--vd-mat-field-shadow, none);
+    color: var(--lv-muted);
+    transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.vd-logviewer-searchbox:focus-within {
+    border-color: color-mix(in srgb, var(--vd-accent) 70%, var(--lv-line));
+    box-shadow: var(--vd-mat-glow, 0 0 0 2px color-mix(in srgb, var(--vd-accent) 20%, transparent));
     color: var(--vd-text);
 }
 
-.vd-logviewer-search:focus-visible,
-.vd-logviewer-toolbar button:focus-visible,
-.vd-logviewer-file:focus-visible,
-.vd-logviewer-row:focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--vd-accent) 70%, transparent);
-    outline-offset: 2px;
+.vd-logviewer-searchbox.is-invalid {
+    border-color: var(--lv-err);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--lv-err) 22%, transparent);
+}
+
+.vd-logviewer-search {
+    flex: 1 1 auto;
+    min-width: 80px;
+    height: 100%;
+    padding: 0 4px;
+    border: 0;
+    background: transparent;
+    color: var(--vd-text);
+    font: inherit;
+    font-size: 12px;
+    outline: none;
+}
+
+.vd-logviewer-search::placeholder {
+    color: var(--lv-muted);
+}
+
+.vd-logviewer-search::-webkit-search-cancel-button {
+    display: none;
+}
+
+.vd-logviewer-search-clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 22px;
+    block-size: 22px;
+    flex: none;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--lv-muted);
+    cursor: pointer;
+}
+
+.vd-logviewer-search-clear:hover {
+    color: var(--vd-text);
+    background: var(--vd-mat-hover, rgba(255, 255, 255, 0.08));
+}
+
+.vd-logviewer-opt {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 22px;
+    padding: 0 7px;
+    flex: none;
+    border: 1px solid transparent;
+    border-radius: max(4px, calc(var(--vd-mat-field-radius, 8px) - 2px));
+    color: var(--lv-muted);
+    font-size: 11px;
+    font-weight: 600;
+    font-family: var(--lv-mono);
+    line-height: 1;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+}
+
+.vd-logviewer-opt:hover {
+    color: var(--vd-text);
+    background: var(--vd-mat-hover, rgba(255, 255, 255, 0.07));
+}
+
+.vd-logviewer-opt.is-on {
+    color: var(--vd-mat-selected-text, var(--vd-text));
+    background: var(--vd-mat-selected, color-mix(in srgb, var(--vd-accent) 20%, transparent));
+    border-color: color-mix(in srgb, var(--vd-accent) 45%, transparent);
+}
+
+.vd-logviewer-opt:has(input:focus-visible) {
+    outline: 2px solid color-mix(in srgb, var(--vd-accent) 75%, transparent);
+    outline-offset: 1px;
+}
+
+.vd-logviewer-opt-label {
+    font-family: var(--vd-font-ui, system-ui, sans-serif);
+    font-size: 11px;
+    font-weight: 500;
+}
+
+/* Controls */
+.vd-logviewer-btn,
+.vd-logviewer-icon-btn,
+.vd-logviewer-select,
+.vd-logviewer-chip,
+.vd-logviewer-jump,
+.vd-logviewer-banner-btn,
+.vd-logviewer-primary-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    border: 1px solid var(--vd-mat-btn-border, var(--vd-theme-border));
+    border-radius: var(--vd-mat-btn-radius, 7px);
+    background: var(--vd-mat-btn, var(--vd-theme-control-bg));
+    box-shadow: var(--vd-mat-btn-shadow, none);
+    color: var(--vd-mat-btn-text, var(--vd-text));
+    font: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.vd-logviewer-btn {
+    height: 30px;
+    padding: 0 9px;
+}
+
+.vd-logviewer-btn.is-compact {
+    height: 26px;
+    padding: 0 8px;
+    font-size: 11.5px;
+}
+
+.vd-logviewer-icon-btn {
+    inline-size: 30px;
+    block-size: 30px;
+    padding: 0;
+}
+
+.vd-logviewer-icon-btn.is-compact {
+    inline-size: 26px;
+    block-size: 26px;
+}
+
+.vd-logviewer-icon-btn.is-xs {
+    inline-size: 24px;
+    block-size: 24px;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    color: var(--lv-muted);
+}
+
+.vd-logviewer-icon-btn.is-xs:hover:not(:disabled) {
+    color: var(--vd-text);
+    background: var(--vd-mat-hover, rgba(255, 255, 255, 0.08));
+}
+
+.vd-logviewer-btn:hover:not(:disabled),
+.vd-logviewer-icon-btn:hover:not(:disabled),
+.vd-logviewer-chip:hover:not(:disabled),
+.vd-logviewer-jump:hover:not(:disabled),
+.vd-logviewer-banner-btn:hover:not(:disabled) {
+    background: var(--vd-mat-btn-hover, var(--vd-mat-hover));
+}
+
+.vd-logviewer-btn:disabled,
+.vd-logviewer-icon-btn:disabled,
+.vd-logviewer-stepper button:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.vd-logviewer-btn[aria-pressed="true"],
+.vd-logviewer-icon-btn[aria-pressed="true"] {
+    color: var(--vd-mat-selected-text, var(--vd-text));
+    background: var(--vd-mat-selected, color-mix(in srgb, var(--vd-accent) 18%, transparent));
+    border-color: color-mix(in srgb, var(--vd-accent) 45%, var(--lv-line));
+    box-shadow: var(--vd-mat-selected-edge, none);
+}
+
+.vd-logviewer-btn.is-copied,
+.vd-logviewer-mini-btn.is-copied,
+.vd-logviewer-primary-btn.is-copied {
+    color: var(--lv-ok);
+    border-color: color-mix(in srgb, var(--lv-ok) 50%, var(--lv-line));
+}
+
+.vd-logviewer-select {
+    height: 30px;
+    padding: 0 7px;
+    background: var(--vd-mat-field, var(--vd-theme-control-bg));
+    border-color: var(--vd-mat-field-border, var(--vd-theme-border));
+    border-radius: var(--vd-mat-field-radius, 7px);
+    box-shadow: var(--vd-mat-field-shadow, none);
+    color: var(--vd-text);
+    font-variant-numeric: tabular-nums;
+}
+
+.vd-logviewer-select option {
+    color: CanvasText;
+    background: Canvas;
+}
+
+.vd-logviewer :is(button, select, input):focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--vd-accent) 78%, transparent);
+    outline-offset: 1px;
+}
+
+/* Live Status Pill */
+.vd-logviewer-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 26px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--lv-ok) 35%, transparent);
+    background: color-mix(in srgb, var(--lv-ok) 13%, transparent);
+    color: var(--lv-ok);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+.vd-logviewer-live::before {
+    content: "";
+    inline-size: 6px;
+    block-size: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: vd-logviewer-pulse 1.8s ease-in-out infinite;
+}
+
+.vd-logviewer.is-paused .vd-logviewer-live {
+    color: var(--lv-warn);
+    border-color: color-mix(in srgb, var(--lv-warn) 40%, transparent);
+    background: color-mix(in srgb, var(--lv-warn) 14%, transparent);
+}
+
+.vd-logviewer.is-paused .vd-logviewer-live::before {
+    animation: none;
+}
+
+.vd-logviewer.is-reconnecting .vd-logviewer-live {
+    color: var(--lv-err);
+    border-color: color-mix(in srgb, var(--lv-err) 40%, transparent);
+    background: color-mix(in srgb, var(--lv-err) 14%, transparent);
+}
+
+.vd-logviewer.is-search-mode .vd-logviewer-live {
+    color: var(--lv-info);
+    border-color: color-mix(in srgb, var(--lv-info) 40%, transparent);
+    background: color-mix(in srgb, var(--lv-info) 14%, transparent);
+}
+
+.vd-logviewer.is-search-mode .vd-logviewer-live::before {
+    animation: none;
+}
+
+/* Secondary Filter & View Strip */
+.vd-logviewer-filterbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 10px;
+    padding: 5px 10px;
+    border-bottom: 1px solid var(--lv-line);
+    background: var(--vd-mat-side, var(--vd-theme-panel-bg));
+    min-width: 0;
+}
+
+.vd-logviewer-filterbar-left,
+.vd-logviewer-filterbar-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
 }
 
 .vd-logviewer-levels {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px;
-}
-
-.vd-logviewer-chip,
-.vd-logviewer-toolbar button,
-.vd-logviewer-jump {
-    border: 1px solid var(--vd-mat-btn-border, var(--vd-theme-border));
-    border-radius: var(--vd-mat-btn-radius, 5px);
-    background: var(--vd-mat-btn, var(--vd-theme-control-bg));
-    box-shadow: var(--vd-mat-btn-shadow, none);
-    color: var(--vd-theme-muted);
-    font: inherit;
-    font-size: 12px;
-    font-weight: 500;
-    cursor: pointer;
+    gap: 4px;
 }
 
 .vd-logviewer-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 28px;
-    padding: 0 10px;
+    height: 25px;
+    padding: 0 8px;
+    font-size: 11.5px;
+    border-radius: 999px;
+    color: var(--lv-muted);
+    background: transparent;
+    border-color: var(--lv-line);
+    box-shadow: none;
+    opacity: 0.62;
+    transition: opacity 120ms ease, background-color 120ms ease, border-color 120ms ease;
 }
 
 .vd-logviewer-chip.is-on {
+    opacity: 1;
     color: var(--vd-text);
-    border-color: color-mix(in srgb, var(--vd-accent) 40%, transparent);
-    background: color-mix(in srgb, var(--vd-accent) 14%, transparent);
 }
 
-.vd-logviewer-chip[data-level="DEBUG"].is-on { border-color: rgba(160, 176, 192, 0.4); }
-.vd-logviewer-chip[data-level="INFO"].is-on { border-color: color-mix(in srgb, var(--vd-accent) 45%, transparent); }
-.vd-logviewer-chip[data-level="WARN"].is-on { color: light-dark(color-mix(in srgb, #e0a23a 22%, var(--vd-text)), color-mix(in srgb, var(--vd-text) 65%, #e0a23a)); border-color: color-mix(in srgb, var(--vd-amber, #e0a23a) 45%, transparent); }
-.vd-logviewer-chip[data-level="ERROR"].is-on { color: light-dark(color-mix(in srgb, #ff8066 22%, var(--vd-text)), color-mix(in srgb, var(--vd-text) 65%, #ff8066)); border-color: color-mix(in srgb, var(--vd-coral, #ff8066) 45%, transparent); }
+.vd-logviewer-chip-dot {
+    inline-size: 6px;
+    block-size: 6px;
+    border-radius: 50%;
+    background: var(--lv-muted);
+    flex: none;
+}
+
+.vd-logviewer-chip[data-level="DEBUG"].is-on {
+    border-color: color-mix(in srgb, var(--lv-muted) 55%, var(--lv-line));
+    background: color-mix(in srgb, var(--lv-muted) 12%, transparent);
+}
+
+.vd-logviewer-chip[data-level="INFO"] .vd-logviewer-chip-dot { background: var(--lv-info); }
+.vd-logviewer-chip[data-level="INFO"].is-on {
+    color: var(--lv-info);
+    border-color: color-mix(in srgb, var(--lv-info) 45%, var(--lv-line));
+    background: color-mix(in srgb, var(--lv-info) 12%, transparent);
+}
+
+.vd-logviewer-chip[data-level="WARN"] .vd-logviewer-chip-dot { background: var(--lv-warn); }
+.vd-logviewer-chip[data-level="WARN"].is-on {
+    color: var(--lv-warn);
+    border-color: color-mix(in srgb, var(--lv-warn) 45%, var(--lv-line));
+    background: color-mix(in srgb, var(--lv-warn) 13%, transparent);
+}
+
+.vd-logviewer-chip[data-level="ERROR"] .vd-logviewer-chip-dot { background: var(--lv-err); }
+.vd-logviewer-chip[data-level="ERROR"].is-on {
+    color: var(--lv-err);
+    border-color: color-mix(in srgb, var(--lv-err) 45%, var(--lv-line));
+    background: color-mix(in srgb, var(--lv-err) 13%, transparent);
+}
 
 .vd-logviewer-chip-count {
-    min-width: 1.4em;
-    opacity: 0.75;
+    min-width: 1.2em;
+    font-size: 10.5px;
+    font-weight: 700;
+    opacity: 0.85;
     font-variant-numeric: tabular-nums;
 }
 
-.vd-logviewer-toolbar button {
-    min-height: 30px;
-    padding: 0 11px;
-}
-
-.vd-logviewer-toolbar button:not(.vd-logviewer-chip) {
-    color: var(--vd-mat-btn-text, var(--vd-theme-muted));
-}
-
-.vd-logviewer-toolbar button.is-on,
-.vd-logviewer-toolbar button[aria-pressed="true"] {
-    color: var(--vd-text);
-    background: color-mix(in srgb, var(--vd-accent) 16%, transparent);
-}
-
-/* Pressed toolbar toggles take the theme's selection material; the level chips keep their translucent tint so the
-   amber and coral level colours stay readable on every theme. */
-.vd-logviewer-toolbar button.is-on:not(.vd-logviewer-chip),
-.vd-logviewer-toolbar button[aria-pressed="true"]:not(.vd-logviewer-chip) {
-    color: var(--vd-mat-selected-text, var(--vd-text));
-    background: var(--vd-mat-selected, color-mix(in srgb, var(--vd-accent) 16%, transparent));
-    box-shadow: var(--vd-mat-selected-edge, none);
-}
-
-.vd-logviewer-live {
+.vd-logviewer-stepper {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 0 10px;
-    min-height: 28px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--vd-accent) 12%, transparent);
-    color: var(--vd-accent);
-    font-size: 0.72rem;
-    font-weight: 800;
+    height: 26px;
+    border: 1px solid var(--vd-mat-btn-border, var(--lv-line));
+    border-radius: var(--vd-mat-btn-radius, 7px);
+    background: var(--vd-mat-btn, var(--vd-theme-control-bg));
+    overflow: hidden;
 }
 
-.vd-logviewer-live::before {
-    content: "";
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--vd-accent);
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--vd-accent) 40%, transparent);
-    animation: vd-logviewer-pulse 1.6s ease-in-out infinite;
+.vd-logviewer-stepper button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 100%;
+    padding: 0 5px;
+    border: 0;
+    background: transparent;
+    color: var(--vd-mat-btn-text, var(--vd-text));
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
 }
 
-.vd-logviewer.is-paused .vd-logviewer-live {
-    color: var(--vd-amber, #e0a23a);
-    background: color-mix(in srgb, var(--vd-amber, #e0a23a) 12%, transparent);
+.vd-logviewer-stepper button:hover:not(:disabled) {
+    background: var(--vd-mat-hover, rgba(255, 255, 255, 0.08));
 }
 
-.vd-logviewer.is-paused .vd-logviewer-live::before {
-    background: var(--vd-amber, #e0a23a);
-    animation: none;
+.vd-logviewer-font-val,
+.vd-logviewer-issue-count {
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    padding: 0 6px;
+    border-inline: 1px solid var(--lv-line);
+    color: var(--vd-text);
+    line-height: 24px;
+    min-width: 34px;
+    text-align: center;
 }
 
+.vd-logviewer-issues .vd-logviewer-issue-count {
+    color: var(--lv-warn);
+    min-width: 26px;
+}
+
+.vd-logviewer-link-btn {
+    border: 0;
+    background: transparent;
+    color: var(--lv-info);
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 3px 6px;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.vd-logviewer-link-btn:hover {
+    background: var(--vd-mat-hover, rgba(255, 255, 255, 0.07));
+    text-decoration: underline;
+}
+
+/* Main 3-Pane Workspace */
 .vd-logviewer-body {
+    position: relative;
     display: grid;
-    grid-template-columns: 220px minmax(0, 1fr) 280px;
-    gap: 0;
+    grid-template-columns: 224px minmax(0, 1fr) 330px;
     min-height: 0;
-    padding: 0;
+    overflow: clip;
+}
+
+.vd-logviewer.is-sidebar-closed .vd-logviewer-body {
+    grid-template-columns: minmax(0, 1fr) 330px;
+}
+
+.vd-logviewer.is-sidebar-closed .vd-logviewer-sidebar {
+    display: none;
 }
 
 .vd-logviewer.is-detail-closed .vd-logviewer-body {
-    grid-template-columns: 220px minmax(0, 1fr);
+    grid-template-columns: 224px minmax(0, 1fr);
+}
+
+.vd-logviewer.is-sidebar-closed.is-detail-closed .vd-logviewer-body {
+    grid-template-columns: minmax(0, 1fr);
 }
 
 .vd-logviewer.is-detail-closed .vd-logviewer-detail {
     display: none;
 }
 
-.vd-logviewer-sidebar,
-.vd-logviewer-list,
-.vd-logviewer-detail {
-    min-height: 0;
-    border-radius: 14px;
-    overflow: hidden;
+.vd-logviewer-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    background: rgba(0, 0, 0, 0.42);
 }
 
+/* Sidebar */
 .vd-logviewer-sidebar {
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    min-height: 0;
+    border-inline-end: 1px solid var(--lv-line);
+    background: var(--vd-mat-side, var(--vd-theme-panel-bg));
     box-shadow: var(--vd-mat-side-edge, none);
+    overflow: clip;
+}
+
+.vd-logviewer-pane-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 34px;
+    padding: 4px 8px 4px 10px;
+    border-bottom: 1px solid var(--lv-line);
 }
 
 .vd-logviewer-pane-title {
-    padding: 10px 12px 6px;
-    color: var(--vd-mat-label-color, var(--vd-theme-muted));
+    color: var(--vd-mat-label-color, var(--lv-muted));
     font-family: var(--vd-mat-label-font, inherit);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: var(--vd-mat-label-tracking, 0.04em);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: var(--vd-mat-label-tracking, 0.06em);
     text-transform: var(--vd-mat-label-transform, uppercase);
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.vd-logviewer-pill {
+    display: inline-flex;
+    align-items: center;
+    height: 18px;
+    padding: 0 6px;
+    border-radius: 999px;
+    border: 1px solid var(--lv-line);
+    background: var(--vd-mat-well, rgba(0, 0, 0, 0.14));
+    color: var(--lv-muted);
+    font-size: 10.5px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.vd-logviewer-file-filter-wrap {
+    padding: 6px 8px 2px;
+}
+
+.vd-logviewer-file-filter {
+    width: 100%;
+    height: 26px;
+    padding: 0 8px;
+    border: 1px solid var(--vd-mat-field-border, var(--lv-line));
+    border-radius: var(--vd-mat-field-radius, 6px);
+    background: var(--vd-mat-field, var(--vd-theme-control-bg));
+    color: var(--vd-text);
+    font: inherit;
+    font-size: 11.5px;
 }
 
 .vd-logviewer-files {
     min-height: 0;
     overflow: auto;
-    padding: 0 8px 10px;
+    padding: 6px;
 }
 
 .vd-logviewer-file {
     display: grid;
-    gap: 2px;
+    gap: 3px;
     width: 100%;
-    margin: 0 0 6px;
-    padding: 8px 9px;
+    margin: 0 0 3px;
+    padding: 7px 9px;
     border: 1px solid transparent;
-    border-radius: 10px;
+    border-radius: max(4px, calc(var(--vd-mat-card-radius, 10px) - 3px));
     background: transparent;
     color: inherit;
     text-align: left;
     cursor: pointer;
 }
 
+.vd-logviewer-file:hover {
+    background: var(--vd-mat-hover, rgba(255, 255, 255, 0.06));
+}
+
 .vd-logviewer-file.is-active {
-    border-color: var(--vd-mat-divider, color-mix(in srgb, var(--vd-accent) 35%, transparent));
-    background: var(--vd-mat-selected, color-mix(in srgb, var(--vd-accent) 12%, transparent));
+    border-color: color-mix(in srgb, var(--vd-accent) 35%, var(--lv-line));
+    background: var(--vd-mat-selected, color-mix(in srgb, var(--vd-accent) 14%, transparent));
     box-shadow: var(--vd-mat-selected-edge, none);
     color: var(--vd-mat-selected-text, inherit);
 }
 
-.vd-logviewer-file.is-active .vd-logviewer-file-meta {
-    color: color-mix(in srgb, var(--vd-mat-selected-text, var(--vd-theme-muted)) 82%, transparent);
+.vd-logviewer-file-name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
 }
 
-.vd-logviewer-file-name {
-    font-size: 0.82rem;
-    font-weight: 700;
+.vd-logviewer-file-title {
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.vd-logviewer-file-dot {
+    inline-size: 6px;
+    block-size: 6px;
+    flex: none;
+    margin-inline-start: auto;
+    border-radius: 50%;
+    background: var(--lv-ok);
+}
+
+.vd-logviewer-file.is-active .vd-logviewer-file-dot {
+    box-shadow: 0 0 0 1.5px var(--vd-mat-canvas-color, #fff);
 }
 
 .vd-logviewer-file-meta {
-    color: var(--vd-theme-muted);
-    font-size: 0.68rem;
+    color: var(--lv-muted);
+    font-size: 10.5px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
-.vd-logviewer-file.is-live .vd-logviewer-file-name::after {
-    content: "●";
-    margin-left: 6px;
-    color: var(--vd-accent);
-    font-size: 0.6rem;
+.vd-logviewer-file.is-active .vd-logviewer-file-meta {
+    color: color-mix(in srgb, var(--vd-mat-selected-text, var(--lv-muted)) 82%, transparent);
 }
 
+.vd-logviewer-sidebar-foot {
+    padding: 5px 10px;
+    border-top: 1px solid var(--lv-line);
+    color: var(--lv-muted);
+    font-family: var(--lv-mono);
+    font-size: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Log Stream Pane */
 .vd-logviewer-list {
     position: relative;
     display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    min-height: 0;
     background: var(--vd-mat-well, var(--vd-theme-panel-bg));
     box-shadow: var(--vd-mat-well-shadow, none);
+    overflow: clip;
+}
+
+.vd-logviewer-banner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-bottom: 1px solid color-mix(in srgb, var(--lv-warn) 42%, var(--lv-line));
+    background: color-mix(in srgb, var(--lv-warn) 14%, var(--vd-mat-bar-color, var(--vd-theme-panel-bg)));
+    color: var(--vd-text);
+    font-size: 12px;
+}
+
+.vd-logviewer-banner-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.vd-logviewer-banner-btn {
+    height: 24px;
+    padding: 0 8px;
+    font-size: 11px;
+    flex: none;
+}
+
+.vd-logviewer-colhead {
+    display: grid;
+    grid-template-columns: var(--lv-col-no) var(--lv-col-time) var(--lv-col-level) minmax(0, 1fr);
+    gap: 8px;
+    align-items: center;
+    padding: 4px 10px 4px 13px;
+    border-bottom: 1px solid var(--lv-line);
+    background: var(--vd-mat-bar, var(--vd-theme-chrome-bg));
+    color: var(--lv-muted);
+    font-family: var(--vd-mat-label-font, inherit);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: var(--vd-mat-label-tracking, 0.06em);
+    text-transform: var(--vd-mat-label-transform, uppercase);
+    user-select: none;
 }
 
 .vd-logviewer-scroller {
@@ -264,168 +772,628 @@
     overflow: auto;
     /* Virtual rows are replaced during scrolling; anchoring would amplify wheel steps. */
     overflow-anchor: none;
-    font-family: var(--vd-mat-mono-font, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+    font-family: var(--lv-mono);
     font-size: var(--lv-font, 12px);
-}
-
-.vd-logviewer.is-wrap .vd-logviewer-row-msg {
-    white-space: normal;
+    outline: none;
 }
 
 .vd-logviewer-row {
     display: grid;
-    grid-template-columns: 64px 64px minmax(0, 1fr);
+    grid-template-columns: var(--lv-col-no) var(--lv-col-time) var(--lv-col-level) minmax(0, 1fr);
     gap: 8px;
-    align-items: start;
+    align-items: baseline;
+    width: 100%;
     min-height: var(--lv-row-h);
     padding: 4px 10px;
     border: 0;
-    border-bottom: 1px solid color-mix(in srgb, var(--vd-mat-divider, var(--vd-theme-border)) 55%, transparent);
+    border-inline-start: 3px solid transparent;
+    border-bottom: 1px solid color-mix(in srgb, var(--lv-line) 42%, transparent);
     background: transparent;
     color: inherit;
-    width: 100%;
+    font: inherit;
+    line-height: 1.45;
     text-align: left;
     cursor: pointer;
 }
 
-.vd-logviewer-row:nth-child(odd) {
-    background: color-mix(in srgb, var(--vd-mat-divider, rgba(255, 255, 255, 0.06)) 14%, transparent);
+.vd-logviewer-row:nth-child(even) {
+    background: color-mix(in srgb, var(--lv-line) 12%, transparent);
 }
 
-/* The selected row keeps a translucent tint (the level pills carry their own semantic colours) and gains the
-   theme's selection marker. */
+.vd-logviewer-row.is-lv-warn {
+    border-inline-start-color: color-mix(in srgb, var(--lv-warn) 72%, transparent);
+    background: color-mix(in srgb, var(--lv-warn) 6%, transparent);
+}
+
+.vd-logviewer-row.is-lv-error {
+    border-inline-start-color: color-mix(in srgb, var(--lv-err) 82%, transparent);
+    background: color-mix(in srgb, var(--lv-err) 8%, transparent);
+}
+
+.vd-logviewer-row:hover {
+    background: var(--vd-mat-hover, color-mix(in srgb, var(--vd-accent) 9%, transparent));
+}
+
 .vd-logviewer-row.is-selected {
-    background: color-mix(in srgb, var(--vd-accent) 14%, transparent);
-    box-shadow: var(--vd-mat-selected-edge, none);
+    background: color-mix(in srgb, var(--vd-accent) 16%, transparent);
+    box-shadow: var(--vd-mat-selected-edge, inset 3px 0 0 var(--vd-accent));
+    border-inline-start-color: var(--vd-accent);
 }
 
 .vd-logviewer-row-no,
 .vd-logviewer-row-time {
-    color: var(--vd-muted);
+    color: var(--lv-muted);
+    font-size: 0.88em;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
-.vd-logviewer-row-msg {
-    min-width: 0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+.vd-logviewer-row-no {
+    text-align: right;
+    opacity: 0.78;
+}
+
+.vd-logviewer-row-level {
+    display: flex;
+    align-items: center;
 }
 
 .vd-logviewer-level {
     display: inline-flex;
     align-items: center;
-    min-width: 52px;
-    margin-right: 8px;
-    padding: 0 6px;
+    justify-content: center;
+    min-width: 50px;
+    padding: 1px 6px;
     border-radius: 999px;
-    font-size: 0.68rem;
+    font-family: var(--vd-font-ui, system-ui, sans-serif);
+    font-size: 0.66rem;
     font-weight: 800;
     letter-spacing: 0.04em;
+    line-height: 1.3;
+    color: var(--lv-muted);
+    background: color-mix(in srgb, var(--lv-muted) 14%, transparent);
 }
 
-.vd-logviewer-level.is-debug { color: var(--vd-muted); background: rgba(160, 176, 192, 0.12); }
-/* Light themes tint the level colour into the ink (raw amber and coral fall to 2:1 on the Amiga grey); dark themes keep the raw colours. */
-.vd-logviewer-level.is-info { color: light-dark(color-mix(in srgb, var(--vd-accent) 30%, var(--vd-text)), var(--vd-accent)); background: color-mix(in srgb, var(--vd-accent) 14%, transparent); }
-.vd-logviewer-level.is-warn { color: light-dark(color-mix(in srgb, var(--vd-amber, #e0a23a) 22%, var(--vd-text)), var(--vd-amber, #e0a23a)); background: color-mix(in srgb, var(--vd-amber, #e0a23a) 16%, transparent); }
-.vd-logviewer-level.is-error { color: light-dark(color-mix(in srgb, var(--vd-coral, #ff8066) 22%, var(--vd-text)), var(--vd-coral, #ff8066)); background: color-mix(in srgb, var(--vd-coral, #ff8066) 16%, transparent); }
+.vd-logviewer-level.is-info {
+    color: var(--lv-info);
+    background: color-mix(in srgb, var(--lv-info) 15%, transparent);
+}
 
-.vd-logviewer-empty,
-.vd-logviewer-banner {
+.vd-logviewer-level.is-warn {
+    color: var(--lv-warn);
+    background: color-mix(in srgb, var(--lv-warn) 17%, transparent);
+}
+
+.vd-logviewer-level.is-error {
+    color: var(--lv-err);
+    background: color-mix(in srgb, var(--lv-err) 17%, transparent);
+}
+
+.vd-logviewer-row-msg {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.vd-logviewer-msg-text {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vd-logviewer.is-wrap .vd-logviewer-row-msg {
+    display: block;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.vd-logviewer.is-wrap .vd-logviewer-msg-text {
+    white-space: normal;
+}
+
+.vd-logviewer-mark {
+    border-radius: 3px;
+    padding: 0 2px;
+    background: color-mix(in srgb, var(--vd-amber, #f2b84b) 42%, transparent);
+    color: var(--vd-text);
+    box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--vd-amber, #f2b84b) 80%, transparent);
+}
+
+.vd-logviewer-inline-attrs {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    flex-wrap: nowrap;
+    align-items: baseline;
+    gap: 5px;
+    overflow: hidden;
+    margin-inline-start: 2px;
+}
+
+.vd-logviewer.is-wrap .vd-logviewer-inline-attrs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    margin-inline-start: 8px;
+    vertical-align: baseline;
+}
+
+.vd-logviewer-inline-attr {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: baseline;
+    max-width: 240px;
+    padding: 0 5px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--lv-line) 24%, transparent);
+    font-size: 0.88em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.vd-logviewer-inline-attr-k {
+    color: var(--lv-muted);
+}
+
+.vd-logviewer-inline-attr-v {
+    color: var(--vd-text);
+}
+
+.vd-logviewer-inline-attr.is-more {
+    color: var(--lv-muted);
+    font-weight: 600;
+}
+
+.vd-logviewer-trunc-pill {
+    display: inline-flex;
+    margin-inline-start: 6px;
+    padding: 0 5px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--lv-warn) 18%, transparent);
+    color: var(--lv-warn);
+    font-family: var(--vd-font-ui, system-ui, sans-serif);
+    font-size: 10px;
+    font-weight: 700;
+}
+
+/* Empty & Jump */
+.vd-logviewer-empty {
     padding: 16px;
-    color: var(--vd-theme-muted);
-    font-size: 0.86rem;
+    color: var(--lv-muted);
+    font-size: 12.5px;
+}
+
+.vd-logviewer-empty-card {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    padding: 36px 20px;
+    color: var(--lv-muted);
+    text-align: center;
+    font-family: var(--vd-font-ui, system-ui, sans-serif);
+}
+
+.vd-logviewer-empty-card .vd-logviewer-ico {
+    inline-size: 26px;
+    block-size: 26px;
+    opacity: 0.65;
+}
+
+.vd-logviewer-empty-text {
+    margin: 0;
+    font-size: 13px;
+    max-width: 340px;
 }
 
 .vd-logviewer-jump {
     position: absolute;
     right: 14px;
     bottom: 14px;
-    min-height: 32px;
+    height: 30px;
     padding: 0 12px;
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
-    color: var(--vd-mat-btn-text, var(--vd-theme-muted));
+    border-radius: 999px;
+    background: var(--vd-mat-primary, var(--vd-accent));
+    border-color: var(--vd-mat-primary-border, var(--lv-line));
+    color: var(--vd-mat-primary-text, var(--vd-accent-contrast, #fff));
+    box-shadow: var(--vd-mat-primary-shadow, 0 8px 20px rgba(0, 0, 0, 0.3));
+    font-size: 11.5px;
+    font-weight: 700;
 }
 
+.vd-logviewer-jump:hover:not(:disabled) {
+    background: var(--vd-mat-primary-hover, var(--vd-accent));
+}
+
+/* Detail Inspector Drawer */
 .vd-logviewer-detail {
     display: grid;
     grid-template-rows: auto minmax(0, 1fr) auto;
+    min-height: 0;
+    border-inline-start: 1px solid var(--lv-line);
+    background: var(--vd-mat-side, var(--vd-theme-panel-bg));
+    box-shadow: var(--vd-mat-side-edge, none);
+    overflow: clip;
+}
+
+.vd-logviewer-detail-nav {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex: none;
 }
 
 .vd-logviewer-detail-body {
     min-height: 0;
     overflow: auto;
-    padding: 0 12px 12px;
+    padding: 10px;
+}
+
+.vd-logviewer-detail-card {
+    padding: 9px 10px;
+    margin-bottom: 10px;
+    border: 1px solid var(--vd-mat-card-border, var(--lv-line));
+    border-radius: max(4px, calc(var(--vd-mat-card-radius, 10px) - 2px));
+    background: var(--vd-mat-card, var(--vd-theme-panel-bg));
+    box-shadow: var(--vd-mat-card-shadow, none);
+}
+
+.vd-logviewer-detail-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.vd-logviewer-detail-time {
+    color: var(--vd-text);
+    font-family: var(--lv-mono);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
 }
 
 .vd-logviewer-kv {
     display: grid;
-    grid-template-columns: 88px minmax(0, 1fr);
-    gap: 6px 10px;
-    margin: 0 0 10px;
-    font-size: 0.78rem;
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 4px 8px;
+    margin: 0;
+    font-size: 11.5px;
 }
 
 .vd-logviewer-kv dt {
-    color: var(--vd-mat-label-color, var(--vd-theme-muted));
-    font-family: var(--vd-mat-label-font, inherit);
-    font-weight: 700;
+    color: var(--lv-muted);
+    font-weight: 600;
 }
 
 .vd-logviewer-kv dd {
     margin: 0;
+    font-family: var(--lv-mono);
     overflow-wrap: anywhere;
 }
 
-.vd-logviewer-raw {
+.vd-logviewer-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin: 10px 0 5px;
+}
+
+.vd-logviewer-detail-msg,
+.vd-logviewer-raw,
+.vd-logviewer-attr-json {
     margin: 0;
-    padding: 8px;
-    border-radius: 8px;
-    background: var(--vd-mat-well, rgba(0, 0, 0, 0.28));
+    padding: 8px 9px;
+    border: 1px solid var(--lv-line);
+    border-radius: max(4px, calc(var(--vd-mat-field-radius, 8px) - 1px));
+    background: var(--vd-mat-well, rgba(0, 0, 0, 0.24));
     box-shadow: var(--vd-mat-well-shadow, none);
     color: var(--vd-text);
-    font-family: var(--vd-mat-mono-font, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
-    font-size: 0.74rem;
+    font-family: var(--lv-mono);
+    font-size: 11.5px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.vd-logviewer-attr-list {
+    display: grid;
+    gap: 5px;
+}
+
+.vd-logviewer-attr-row {
+    padding: 6px 8px;
+    border: 1px solid var(--vd-mat-card-border, var(--lv-line));
+    border-radius: max(4px, calc(var(--vd-mat-field-radius, 8px) - 2px));
+    background: var(--vd-mat-card, transparent);
+}
+
+.vd-logviewer-attr-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 3px;
+}
+
+.vd-logviewer-attr-key {
+    color: var(--lv-info);
+    font-family: var(--lv-mono);
+    font-size: 11px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.vd-logviewer-attr-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex: none;
+}
+
+.vd-logviewer-mini-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 20px;
+    padding: 0 5px;
+    border: 1px solid var(--lv-line);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--lv-muted);
+    font: inherit;
+    font-size: 10.5px;
+    cursor: pointer;
+}
+
+.vd-logviewer-mini-btn:hover {
+    color: var(--vd-text);
+    background: var(--vd-mat-hover, rgba(255, 255, 255, 0.08));
+}
+
+.vd-logviewer-attr-val {
+    font-family: var(--lv-mono);
+    font-size: 11.5px;
+    overflow-wrap: anywhere;
+}
+
+.vd-logviewer-context {
+    border: 1px solid var(--lv-line);
+    border-radius: max(4px, calc(var(--vd-mat-field-radius, 8px) - 1px));
+    background: var(--vd-mat-well, rgba(0, 0, 0, 0.22));
+    overflow: hidden;
+}
+
+.vd-logviewer-context-line {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: 6px;
+    padding: 3px 7px;
+    font-family: var(--lv-mono);
+    font-size: 11px;
+    color: var(--lv-muted);
+    border-bottom: 1px solid color-mix(in srgb, var(--lv-line) 35%, transparent);
+}
+
+.vd-logviewer-context-line:last-child {
+    border-bottom: 0;
+}
+
+.vd-logviewer-context-line.is-current {
+    color: var(--vd-text);
+    background: color-mix(in srgb, var(--vd-accent) 16%, transparent);
+}
+
+.vd-logviewer-context-no {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.75;
+}
+
+.vd-logviewer-context-text {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
 
 .vd-logviewer-detail-actions {
-    padding: 10px 12px 12px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 8px 10px;
+    border-top: 1px solid var(--lv-line);
 }
 
-.vd-logviewer-detail-actions button {
-    width: 100%;
-    min-height: 32px;
-    border: 0;
-    border-radius: var(--vd-mat-btn-radius, 9px);
-    background: var(--vd-mat-primary, linear-gradient(135deg, color-mix(in srgb, var(--vd-accent) 80%, #000), var(--vd-accent)));
+.vd-logviewer-primary-btn {
+    height: 30px;
+    padding: 0 10px;
+    border-color: var(--vd-mat-primary-border, transparent);
+    background: var(--vd-mat-primary, var(--vd-accent));
     box-shadow: var(--vd-mat-primary-shadow, none);
     color: var(--vd-mat-primary-text, var(--vd-accent-contrast, #fff));
     font-weight: 700;
-    cursor: pointer;
 }
 
-.vd-logviewer-font {
-    width: 92px;
+.vd-logviewer-primary-btn:hover:not(:disabled) {
+    background: var(--vd-mat-primary-hover, var(--vd-accent));
+}
+
+/* Status Bar */
+.vd-logviewer-statusbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 24px;
+    padding: 3px 10px;
+    border-top: 1px solid var(--lv-line);
+    background: var(--vd-mat-bar, var(--vd-theme-chrome-bg));
+    color: var(--lv-muted);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.vd-logviewer-status-file {
+    color: var(--vd-text);
+    font-family: var(--lv-mono);
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.vd-logviewer-status-pill {
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--lv-warn) 18%, transparent);
+    color: var(--lv-warn);
+    font-size: 10.5px;
+    font-weight: 600;
+}
+
+.vd-logviewer-status-buffer {
+    margin-inline-start: auto;
+    font-family: var(--lv-mono);
+    font-size: 10.5px;
+    opacity: 0.8;
+}
+
+.vd-logviewer-status-hints {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    opacity: 0.85;
+}
+
+.vd-logviewer kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border: 1px solid var(--lv-line);
+    border-radius: 4px;
+    background: var(--vd-mat-well, rgba(0, 0, 0, 0.16));
+    color: var(--vd-text);
+    font-family: var(--lv-mono);
+    font-size: 10px;
+    line-height: 1;
+}
+
+/* Keyboard Shortcuts Popover */
+.vd-logviewer-shortcuts {
+    position: absolute;
+    top: 78px;
+    right: 10px;
+    z-index: 12;
+    width: min(300px, calc(100% - 20px));
+    border: 1px solid var(--vd-mat-card-border, var(--lv-line));
+    border-radius: var(--vd-mat-card-radius, 10px);
+    background: var(--vd-mat-card, var(--vd-theme-panel-bg));
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.36);
+    overflow: hidden;
+}
+
+.vd-logviewer-shortcut-list {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 7px 12px;
+    align-items: center;
+    margin: 0;
+    padding: 10px 12px;
+    font-size: 11.5px;
+}
+
+.vd-logviewer-shortcut-list dt {
+    white-space: nowrap;
+}
+
+.vd-logviewer-shortcut-list dd {
+    margin: 0;
+    color: var(--lv-muted);
 }
 
 @keyframes vd-logviewer-pulse {
     0%, 100% { opacity: 0.45; transform: scale(0.85); }
-    50% { opacity: 1; transform: scale(1.15); }
+    50% { opacity: 1; transform: scale(1.12); }
 }
 
-@media (max-width: 900px) {
+/* Container Queries */
+@container lv-root (max-width: 980px) {
     .vd-logviewer-body,
     .vd-logviewer.is-detail-closed .vd-logviewer-body {
-        grid-template-columns: 1fr;
-        grid-template-rows: 140px minmax(180px, 1fr) auto;
+        grid-template-columns: 192px minmax(0, 1fr);
     }
 
-    .vd-logviewer.is-detail-closed .vd-logviewer-detail {
+    .vd-logviewer.is-sidebar-closed .vd-logviewer-body,
+    .vd-logviewer.is-sidebar-closed.is-detail-closed .vd-logviewer-body {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .vd-logviewer-detail {
+        position: absolute;
+        inset: 0 0 0 auto;
+        width: min(360px, 88%);
+        z-index: 6;
+        box-shadow: -12px 0 32px rgba(0, 0, 0, 0.32);
+    }
+
+    .vd-logviewer-status-hints {
+        display: none;
+    }
+}
+
+@container lv-root (max-width: 760px) {
+    .vd-logviewer-body,
+    .vd-logviewer.is-detail-closed .vd-logviewer-body,
+    .vd-logviewer.is-sidebar-closed .vd-logviewer-body {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .vd-logviewer-sidebar {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: min(260px, 84%);
+        z-index: 6;
+        box-shadow: 12px 0 32px rgba(0, 0, 0, 0.32);
+    }
+
+    .vd-logviewer-toolbar-actions .vd-logviewer-btn-label,
+    .vd-logviewer-opt-label {
+        display: none;
+    }
+
+    .vd-logviewer-searchbox {
+        flex-basis: 180px;
+        min-width: 140px;
+    }
+}
+
+@container lv-root (max-width: 520px) {
+    .vd-logviewer {
+        --lv-col-no: 4.5ch;
+        --lv-col-time: 0px;
+    }
+
+    .vd-logviewer-colhead,
+    .vd-logviewer-row {
+        grid-template-columns: var(--lv-col-no) var(--lv-col-level) minmax(0, 1fr);
+    }
+
+    .vd-logviewer-col-time,
+    .vd-logviewer-row-time {
+        display: none;
+    }
+
+    .vd-logviewer-status-buffer {
         display: none;
     }
 }
@@ -434,4 +1402,18 @@
     .vd-logviewer-live::before {
         animation: none;
     }
+
+    .vd-logviewer-searchbox,
+    .vd-logviewer-chip {
+        transition: none;
+    }
+}
+
+.desktop-body[data-animations="false"] .vd-logviewer-live::before {
+    animation: none;
+}
+
+.desktop-body[data-animations="false"] .vd-logviewer-searchbox,
+.desktop-body[data-animations="false"] .vd-logviewer-chip {
+    transition: none;
 }
