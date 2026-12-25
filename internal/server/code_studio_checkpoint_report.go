@@ -19,7 +19,7 @@ import (
 // the undo can take them away: with the rules and the limits of a deletion by the user
 // (code_studio_keep.go). It returns what is in there and what is not.
 func (u *codeStudioUndo) keep(ctx context.Context, conflicts []string) ([]codeStudioKeptFile, []codeStudioUndoLoss) {
-	paths, contents := []string{}, map[string][]byte{}
+	paths, contents, modes := []string{}, map[string][]byte{}, map[string]fs.FileMode{}
 	for _, path := range conflicts {
 		if u.rows[path] != nil { // otherwise something in a folder that has to make room; the undo leaves it alone
 			paths = append(paths, codeStudioRelativePath(path))
@@ -51,7 +51,7 @@ func (u *codeStudioUndo) keep(ctx context.Context, conflicts []string) ([]codeSt
 			if refusal != "" {
 				removal.refuse(refusal, path)
 			} else if !nothing[path] {
-				size, contents[path] = size+state.Size, state.Content
+				size, contents[path], modes[path] = size+state.Size, state.Content, state.Mode
 			}
 		}
 		removal.paths = slices.DeleteFunc(removal.paths, func(path string) bool { return nothing[path] })
@@ -60,7 +60,7 @@ func (u *codeStudioUndo) keep(ctx context.Context, conflicts []string) ([]codeSt
 	if err != nil {
 		u.h.reportNotKept(err)
 	}
-	removal.record(contents)
+	removal.record(contents, modes)
 	kept, there, losses := removal.answer(ctx, true).Kept, map[string]bool{}, []codeStudioUndoLoss{}
 	for _, file := range kept {
 		there[file.Path] = true

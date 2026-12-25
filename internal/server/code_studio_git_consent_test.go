@@ -415,7 +415,6 @@ func TestCodeStudioGitDamagedSettings(t *testing.T) {
 func TestCodeStudioGitOperationsWithoutAConsent(t *testing.T) {
 	onBothWorkspaces(t, func(t *testing.T, b *codeStudioKeepBench) {
 		c := newStudioGitConsentBench(t, b)
-		b.mux.HandleFunc("/api/code-studio/git/hunk", b.handlers.handleGitHunk)
 		c.git("switch", "-q", "-c", "dev")
 		studioGitWrite(t, c.dir, "c.txt", "c\n")
 		c.git("add", ".")

@@ -8,7 +8,6 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -215,50 +214,6 @@ func studioGitCall(t *testing.T, handler http.HandlerFunc, query string, body an
 	}
 }
 
-func TestCodeStudioGitHunkRoundTrip(t *testing.T) {
-	h, dir := newStudioGitFixture(t)
-	const path = "-Grüße [1].txt"
-	write := func(data string) {
-		t.Helper()
-		if err := os.WriteFile(filepath.Join(dir, path), []byte(data), 0600); err != nil {
-			t.Fatal(err)
-		}
-	}
-	middle := "2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n"
-	write("first\n" + middle + "last\n")
-	studioGitRun(t, dir, "add", "-A")
-	studioGitRun(t, dir, "commit", "-m", "base")
-	changed := "new\nextra\n" + middle + "end"
-	write(changed)
-	query := "diff?file=" + url.QueryEscape(path)
-	var patch codeStudioGitPatch
-	studioGitCall(t, h.handleGitDiff, query, nil, 200, &patch)
-	if patch.Hunks != 2 || patch.Revision == "" {
-		t.Fatalf("expected two editable hunks: %+v", patch)
-	}
-	body := map[string]any{"path": path, "revision": patch.Revision, "hunk": 2, "staged": false}
-	write(changed + "!")
-	studioGitCall(t, h.handleGitHunk, "hunk", body, 409, nil)
-	if got := studioGitRun(t, dir, "diff", "--cached"); got != "" {
-		t.Fatal(got)
-	}
-	write(changed)
-	studioGitCall(t, h.handleGitHunk, "hunk", body, 200, nil)
-	if got := studioGitRun(t, dir, "show", ":"+path); got != "first\n"+middle+"end" {
-		t.Fatalf("wrong staged text %q", got)
-	}
-	studioGitCall(t, h.handleGitHunk, "hunk", body, 409, nil)
-	studioGitCall(t, h.handleGitDiff, query+"&staged=true", nil, 200, &patch)
-	body["revision"], body["hunk"], body["staged"] = patch.Revision, 1, true
-	studioGitCall(t, h.handleGitHunk, "hunk", body, 200, nil)
-	if got := studioGitRun(t, dir, "diff", "--cached"); got != "" {
-		t.Fatalf("index changed: %s", got)
-	}
-	if got, err := os.ReadFile(filepath.Join(dir, path)); err != nil || string(got) != changed {
-		t.Fatalf("worktree changed: %q, %v", got, err)
-	}
-}
-
 func TestCodeStudioGitSyncAndStashRoundTrip(t *testing.T) {
 	h, dir := newStudioGitFixture(t)
 	git := func(args ...string) string { t.Helper(); return studioGitRun(t, dir, args...) }
@@ -332,13 +287,11 @@ func TestCodeStudioGitReviewGuards(t *testing.T) {
 	docker := &recordingCodeStudioDockerAPI{}
 	h := codeStudioHandlers{server: testCodeStudioServerWithFakeCodeContainer(t, 1), docker: docker}
 	studioGitCall(t, h.handleGitDiff, "diff?file=../outside", nil, 400, nil)
-	studioGitCall(t, h.handleGitHunk, "hunk", nil, 405, nil)
-	studioGitCall(t, h.handleGitHunk, "hunk", map[string]any{"path": "../outside", "hunk": 1, "revision": strings.Repeat("a", 64)}, 400, nil)
 	studioGitCall(t, h.handleGitSync, "sync", map[string]string{"action": "fetch", "remote": "https://example.invalid"}, 400, nil)
 	studioGitCall(t, h.handleGitSync, "sync", map[string]string{"action": "force", "remote": "origin"}, 400, nil)
 	studioGitCall(t, h.handleGitStash, "stash", map[string]string{"action": "apply", "hash": "stash@{0}"}, 400, nil)
 	h.server.Cfg.VirtualDesktop.ReadOnly = true
-	for path, handler := range map[string]http.HandlerFunc{"sync": h.handleGitSync, "stash": h.handleGitStash, "hunk": h.handleGitHunk} {
+	for path, handler := range map[string]http.HandlerFunc{"sync": h.handleGitSync, "stash": h.handleGitStash} {
 		studioGitCall(t, handler, path, map[string]string{}, 403, nil)
 	}
 	if len(docker.commands) != 0 {
@@ -448,7 +401,7 @@ func TestCodeStudioGitUntrackedPreview(t *testing.T) {
 			if err := json.Unmarshal(rec.Body.Bytes(), &patch); err != nil {
 				t.Fatal(err)
 			}
-			if patch.Revision != "" || patch.Binary != (tc.name == "binary") || patch.Truncated != (tc.name == "large") || (tc.name == "new" && !strings.Contains(patch.Diff, "+hello\n+second\n")) {
+			if patch.Binary != (tc.name == "binary") || patch.Truncated != (tc.name == "large") || (tc.name == "new" && !strings.Contains(patch.Diff, "+hello\n+second\n")) {
 				t.Fatalf("preview %+v", patch)
 			}
 		})

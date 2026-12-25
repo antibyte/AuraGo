@@ -283,6 +283,11 @@ func (h codeStudioHandlers) handleHistoryRestore(w http.ResponseWriter, r *http.
 		h.writeHistoryError(w, r, codeStudioHistoryFileError(err))
 		return
 	}
+	if version.Mode != 0 && strings.TrimSpace(body.ExpectedSHA) == "" { // it was gone: a script that comes back can be run again
+		if err := permitCodeStudioFile(r.Context(), b, codeStudioRelativePath(path), version.Mode); err != nil {
+			h.server.reportCodeStudioHistory(fmt.Errorf("permissions of a file that is back: %w", err))
+		}
+	}
 	h.notifyWorkspaceChange(ws, path)
 	h.recordCodeStudioFile(r.Context(), ws, codehistory.NewVersion{Path: path, Content: content, Source: codehistory.SourceRestore,
 		Label: version.CreatedAt.Format(time.RFC3339)}, codeStudioHistorySaveWait)

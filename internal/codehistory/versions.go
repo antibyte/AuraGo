@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"io/fs"
 	"sync"
 	"time"
 )
@@ -53,6 +54,8 @@ type Version struct {
 	CreatedAt time.Time `json:"created_at"`
 	// Kept: the store promises this version, see NewVersion.Keep.
 	Kept bool `json:"-"`
+	// Mode is what the file was allowed, 0 if nobody knows. A file that is gone gets it back.
+	Mode fs.FileMode `json:"-"`
 }
 
 // NewVersion is what Record stores.
@@ -63,6 +66,7 @@ type NewVersion struct {
 	Content   []byte
 	Source    Source
 	Label     string
+	Mode      fs.FileMode // its permissions, if known
 	// Keep asks for a promise, for content that is about to go: whatever is saved, deleted
 	// or pruned, the version stays for the age limit from now on. Only a clean-up that the
 	// user orders and a new name of the file that sounds like a secret end it earlier. The
@@ -89,13 +93,14 @@ func (s *Store) Skipped(path string, content []byte) Skip {
 	return ""
 }
 
-const versionColumns = `id, path, sha, size, source, label, created_at, kept`
+const versionColumns = `id, path, sha, size, source, label, created_at, kept, mode`
 
 func scanVersion(row interface{ Scan(...any) error }) (Version, error) {
 	var v Version
 	var created int64
-	err := row.Scan(&v.ID, &v.Path, &v.SHA, &v.Size, &v.Source, &v.Label, &created, &v.Kept)
-	v.CreatedAt = fromMillis(created)
+	var mode uint32
+	err := row.Scan(&v.ID, &v.Path, &v.SHA, &v.Size, &v.Source, &v.Label, &created, &v.Kept, &mode)
+	v.CreatedAt, v.Mode = fromMillis(created), fs.FileMode(mode)
 	return v, err
 }
 
@@ -236,15 +241,15 @@ func (s *Store) insertVersion(ctx context.Context, tx *sql.Tx, v NewVersion, sha
 	}
 	if same.ID != "" && (!keep || same.Kept) {
 		if same.Kept = keep; keep { // a conflict that comes again does not fill the list
-			same.CreatedAt = fromMillis(millis(now))
-			_, err = tx.ExecContext(ctx, `UPDATE versions SET created_at = ? WHERE id = ?`, millis(now), same.ID)
+			same.CreatedAt, same.Mode = fromMillis(millis(now)), v.Mode.Perm()
+			_, err = tx.ExecContext(ctx, `UPDATE versions SET created_at = ?, mode = ? WHERE id = ?`, millis(now), uint32(same.Mode), same.ID)
 		}
 		return same, freed, err
 	}
 	recorded := Version{ID: newID(), Path: v.Path, SHA: sha, Size: int64(len(v.Content)), Source: v.Source, Label: v.Label,
-		CreatedAt: fromMillis(millis(now)), Kept: keep}
-	if _, err := tx.ExecContext(ctx, `INSERT INTO versions (id, ws, path, sha, size, source, label, created_at, merge_from, kept)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, recorded.ID, v.Workspace, v.Path, sha, recorded.Size, v.Source, v.Label, millis(now), mergeFrom, keep); err != nil {
+		CreatedAt: fromMillis(millis(now)), Kept: keep, Mode: v.Mode.Perm()}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO versions (id, ws, path, sha, size, source, label, created_at, merge_from, kept, mode)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, recorded.ID, v.Workspace, v.Path, sha, recorded.Size, v.Source, v.Label, millis(now), mergeFrom, keep, uint32(recorded.Mode)); err != nil {
 		return Version{}, nil, err
 	}
 	dropped, err := scanStrings(tx.QueryContext(ctx, `DELETE FROM versions WHERE ws = ? AND path = ? AND NOT `+promised+` AND seq <=

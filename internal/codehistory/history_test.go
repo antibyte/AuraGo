@@ -331,12 +331,12 @@ func TestReplacedVersionAgesFromItsReplacement(t *testing.T) {
 	}
 }
 
-// A database from before the promises opens, and can hold one.
+// A database from before the promises opens, and can hold one, with the permissions of its file.
 func TestOpenAddsPromisesToAnOlderDatabase(t *testing.T) {
 	dir := t.TempDir()
 	s, _ := openTestStore(t, dir)
 	record(t, s, "/workspace/a.go", "one", SourceSave)
-	for _, stmt := range []string{`DROP INDEX versions_kept`, `ALTER TABLE versions DROP COLUMN kept`, `PRAGMA user_version = 4`} {
+	for _, stmt := range []string{`DROP INDEX versions_kept`, `ALTER TABLE versions DROP COLUMN kept`, `ALTER TABLE versions DROP COLUMN mode`, `PRAGMA user_version = 4`} {
 		if _, err := s.db.Exec(stmt); err != nil {
 			t.Fatal(err)
 		}
@@ -345,9 +345,12 @@ func TestOpenAddsPromisesToAnOlderDatabase(t *testing.T) {
 		t.Fatal(err)
 	}
 	s, _ = openTestStore(t, dir)
-	v, _, err := s.Record(context.Background(), NewVersion{Workspace: testWS, Path: "/workspace/a.go", Content: []byte("one"), Source: SourceBaseline, Keep: true})
+	v, _, err := s.Record(context.Background(), NewVersion{Workspace: testWS, Path: "/workspace/a.go", Content: []byte("one"), Source: SourceBaseline, Mode: 0o750, Keep: true})
 	if err != nil || !v.Kept {
 		t.Fatalf("%+v, %v", v, err)
+	}
+	if stored, _, err := s.Get(context.Background(), testWS, v.ID); err != nil || stored.Mode != 0o750 {
+		t.Fatalf("%+v, %v", stored, err)
 	}
 	wantContents(t, s, "/workspace/a.go", "one", "one")
 }

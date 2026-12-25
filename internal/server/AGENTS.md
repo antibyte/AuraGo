@@ -863,9 +863,8 @@ Server-owned HTTP and cross-component integration contracts.
   `TestCodeStudioGitCommitStagesOnlyGivenPaths` and
   `TestCodeStudioGitIdentityIsLocal`.
 - `code_studio_git_patch.go` caps diffs at 512 KiB. Preview untracked files
-  through the bounded workspace reader. POST `git/hunk` re-reads one ordinary
-  text patch, checks its revision and sends the selected hunk on stdin to
-  `git apply --cached` (reverse for unstaging). Never accept a client patch.
+  through the bounded workspace reader. Single changes are staged as whole
+  content by `git/stage-content`; never accept a client patch.
 - `code_studio_git_sync.go` accepts explicit POST actions for configured
   remote names only. Check branch, HEAD and tracking target before pull or
   push. Pull requires a clean checkout and fast-forward; it fetches first and then moves
@@ -1073,7 +1072,8 @@ Server-owned HTTP and cross-component integration contracts.
   its own that no save merges and no limit removes; only the user's clean-up, a removed
   workspace and a new name that sounds like a secret do. One workspace may hold 128 MiB of
   them. What is not kept has a reason (`codeStudioLoss*`), and an old version ages from the
-  moment something replaced it. Verify `TestPromisedVersionsStay`,
+  moment something replaced it. It carries the permissions of its file, which come back with a
+  file that was gone. Verify `TestPromisedVersionsStay`,
   `TestReplacedVersionAgesFromItsReplacement` and `TestCodeStudio*Promise*`.
 - Before something is replaced or removed, ask `Look` (`code_studio_look.go`) what stands
   there, never `Read`: it does not follow a link, in the container, over SSH and on the

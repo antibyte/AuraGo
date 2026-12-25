@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"maps"
 	pathpkg "path"
 	"regexp"
@@ -154,7 +155,7 @@ func (h codeStudioHandlers) keepCodeStudioTarget(ctx context.Context, b codeStud
 		removal.refuse(refusal, rel)
 		return removal, found
 	}
-	removal.record(map[string][]byte{rel: found.Content})
+	removal.record(map[string][]byte{rel: found.Content}, map[string]fs.FileMode{rel: found.Mode})
 	return removal, found
 }
 
@@ -190,7 +191,7 @@ func (h codeStudioHandlers) keepCodeStudioFiles(ctx context.Context, b codeStudi
 	if len(wanted) == 0 {
 		return removal
 	}
-	contents, missing, err := readCodeStudioFiles(ctx, b, wanted)
+	contents, modes, missing, err := readCodeStudioFiles(ctx, b, wanted)
 	if err != nil {
 		h.reportNotKept(err)
 	}
@@ -199,7 +200,7 @@ func (h codeStudioHandlers) keepCodeStudioFiles(ctx context.Context, b codeStudi
 			removal.refuse(firstNonEmpty(missing[path], codeStudioLossUnreadable), path)
 		}
 	}
-	removal.record(contents)
+	removal.record(contents, modes)
 	return removal
 }
 
@@ -251,7 +252,7 @@ func (h codeStudioHandlers) reportNotKept(err error) {
 
 // record stores the contents within the limits of a request. It returns when all of them
 // are in the history, or when the store does not get on with them.
-func (r *codeStudioRemoval) record(contents map[string][]byte) {
+func (r *codeStudioRemoval) record(contents map[string][]byte, modes map[string]fs.FileMode) {
 	ws, size := r.b.Info().ID, 0
 	paths, versions := []string{}, []codehistory.NewVersion{}
 	for _, path := range r.paths {
@@ -270,7 +271,7 @@ func (r *codeStudioRemoval) record(contents map[string][]byte) {
 		size += len(content)
 		paths = append(paths, path)
 		versions = append(versions, codehistory.NewVersion{Workspace: ws, Path: codeStudioGitVirtualPath(r.b, path),
-			Content: content, Source: codehistory.SourceBaseline, Keep: true})
+			Content: content, Source: codehistory.SourceBaseline, Mode: modes[path], Keep: true})
 	}
 	if len(paths) == 0 {
 		return
@@ -449,6 +450,17 @@ case "${parent%/}/" in "${root%/}"/*) ;; *) exit 1 ;; esac
 find "$3" -name .git -prune -print0 -o ! -type d -print0 2>/dev/null
 printf '\000'`
 
+// codeStudioKeepModeScript gives a file the permissions "$2".
+const codeStudioKeepModeScript = `cd "$1" && xargs -0 sh -c 'mode=$1
+shift
+exec find "$@" -prune -type f -exec chmod "$mode" {} +' sh "$2"`
+
+// permitCodeStudioFile works as the user who owns the files, which AuraGo need not be.
+func permitCodeStudioFile(ctx context.Context, b codeStudioBackend, path string, mode fs.FileMode) error {
+	_, err := runCodeStudioKeepScript(ctx, b, codeStudioKeepModeScript, 4096, []string{path}, fmt.Sprintf("%o", mode.Perm()))
+	return err
+}
+
 func runCodeStudioKeepScript(ctx context.Context, b codeStudioBackend, script string, limit int, paths []string, args ...string) (string, error) {
 	names := []byte{} // not nil: standard input is always attached, see codeStudioGitShell
 	for _, path := range paths {
@@ -465,13 +477,13 @@ func runCodeStudioKeepScript(ctx context.Context, b codeStudioBackend, script st
 
 // readCodeStudioFiles returns the contents of the regular files among paths that the
 // history could take, and the reason for each of the others that is known.
-func readCodeStudioFiles(ctx context.Context, b codeStudioBackend, paths []string) (contents map[string][]byte, missing map[string]string, err error) {
+func readCodeStudioFiles(ctx context.Context, b codeStudioBackend, paths []string) (contents map[string][]byte, modes map[string]fs.FileMode, missing map[string]string, err error) {
 	output, err := runCodeStudioKeepScript(ctx, b, codeStudioKeepReadScript, codeStudioKeepWire, paths,
 		strconv.FormatInt(codehistory.DefaultLimits().VersionBytes+1, 10), strconv.Itoa(codeStudioKeepWire))
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
-	contents, missing = unpackCodeStudioOutput(output)
+	contents, modes, missing = unpackCodeStudioOutput(output)
 	if len(output) >= codeStudioKeepWire { // it was cut
 		for _, path := range paths {
 			if _, read := contents[path]; !read && missing[path] == "" {
@@ -479,20 +491,20 @@ func readCodeStudioFiles(ctx context.Context, b codeStudioBackend, paths []strin
 			}
 		}
 	}
-	return contents, missing, nil
+	return contents, modes, missing, nil
 }
 
 // unpackCodeStudioFiles returns the complete files of an archive, which can be cut. With
 // many long names, xargs starts tar more than once and the archives follow each other.
 func unpackCodeStudioFiles(archive string) map[string][]byte {
-	files, _ := unpackCodeStudioOutput(archive)
+	files, _, _ := unpackCodeStudioOutput(archive)
 	return files
 }
 
 // unpackCodeStudioOutput does the same for the output of codeStudioKeepReadScript, with its
 // records in front of every archive. All names in an archive start with "./".
-func unpackCodeStudioOutput(output string) (files map[string][]byte, missing map[string]string) {
-	files, missing = map[string][]byte{}, map[string]string{}
+func unpackCodeStudioOutput(output string) (files map[string][]byte, modes map[string]fs.FileMode, missing map[string]string) {
+	files, modes, missing = map[string][]byte{}, map[string]fs.FileMode{}, map[string]string{}
 	for output = strings.TrimLeft(output, "\x00"); output != ""; output = strings.TrimLeft(output, "\x00") {
 		record, rest, complete := strings.Cut(output, "\x00")
 		switch reason, name, _ := strings.Cut(record, "/"); reason {
@@ -510,25 +522,25 @@ func unpackCodeStudioOutput(output string) (files map[string][]byte, missing map
 				break
 			}
 			if err != nil {
-				return files, missing
+				return files, modes, missing
 			}
 			name := pathpkg.Clean(entry.Name)
 			switch entry.Typeflag {
 			case tar.TypeReg:
 				content, err := io.ReadAll(entries)
 				if err != nil {
-					return files, missing
+					return files, modes, missing
 				}
-				files[name] = content
+				files[name], modes[name] = content, fs.FileMode(entry.Mode).Perm()
 			case tar.TypeLink: // another name of a file that came before
-				if content, ok := files[pathpkg.Clean(entry.Linkname)]; ok {
-					files[name] = content
+				if first := pathpkg.Clean(entry.Linkname); files[first] != nil {
+					files[name], modes[name] = files[first], modes[first]
 				}
 			}
 		}
 		output = output[len(output)-archive.Len():]
 	}
-	return files, missing
+	return files, modes, missing
 }
 
 // hashCodeStudioFiles returns the SHA-256 of every regular file among paths.

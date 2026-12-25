@@ -372,6 +372,21 @@ func TestCodeStudioDeleteKeepsContents(t *testing.T) {
 				return paths
 			}
 
+			script := func(path string) (check func()) {
+				t.Helper()
+				path = filepath.Join(b.root, path)
+				if err := os.Chmod(path, 0o750); err != nil {
+					t.Fatal(err)
+				}
+				return func() {
+					t.Helper()
+					if info, err := os.Stat(path); err != nil || info.Mode().Perm() != 0o750 {
+						t.Fatalf("the permissions are not back: %v %v", info, err)
+					}
+				}
+			}
+
+			canRun := script("proj/src/deep/it's.txt")
 			answer := remove("/workspace/proj")
 			b.expect(answer, before, "/workspace/proj/.env", "/workspace/proj/.git", "/workspace/proj/data.bin", "/workspace/proj/out")
 			if _, err := os.Stat(filepath.Join(b.root, "proj")); !os.IsNotExist(err) {
@@ -381,14 +396,17 @@ func TestCodeStudioDeleteKeepsContents(t *testing.T) {
 				t.Fatalf("noted as deleted: %q", got)
 			}
 			b.undoAll(answer, before)
+			canRun()
 			if got := deleted(); len(got) != 0 {
 				t.Fatalf("still noted as deleted: %q", got)
 			}
 
 			single := map[string]string{"/workspace/single.txt": "alone\n"}
+			canRun = script("single.txt")
 			answer = remove("/workspace/single.txt")
 			b.expect(answer, single)
 			b.undoAll(answer, single)
+			canRun()
 			b.expect(remove("/workspace/empty"), map[string]string{})
 
 			// Neither the delete nor what it keeps leaves the workspace through a link.

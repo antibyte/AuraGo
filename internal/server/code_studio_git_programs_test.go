@@ -379,7 +379,7 @@ func (trap studioGitTrap) spring(t *testing.T, b *codeStudioKeepBench) {
 // studioGitCoversReads fails for a Git route that is in none of the lists.
 func studioGitCoversReads(t *testing.T) {
 	t.Helper()
-	posts := []string{"git/programs", "git/resolve", "git/identity", "git/fetch", "git/checkout", "git/hunk", "git/sync", "git/commit", "git/stage", "git/unstage", "git/discard", "git/init", "git/stage-content", "git/undo-commit"}
+	posts := []string{"git/programs", "git/resolve", "git/identity", "git/fetch", "git/checkout", "git/sync", "git/commit", "git/stage", "git/unstage", "git/discard", "git/init", "git/stage-content", "git/undo-commit"}
 	source, err := os.ReadFile("code_studio_handlers.go")
 	if err != nil {
 		t.Fatal(err)

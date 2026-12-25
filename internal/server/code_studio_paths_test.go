@@ -16,7 +16,7 @@ func TestCodeStudioPathRecordsPreserveNames(t *testing.T) {
 		if err != nil || len(entries) != 1 || entries[0].Name != name || entries[0].Path != path {
 			t.Fatalf("find %q: %v %#v", name, err, entries)
 		}
-		results, truncated, err := parseCodeStudioGrepOutput(path + "\x0012:  preview: kept  \n")
+		results, truncated, err := parseCodeStudioGrepRecords(path+"\x0012:  preview: kept  \n", codeStudioSearchResultLimit)
 		if err != nil || truncated || len(results) != 1 || results[0].Path != path || results[0].Preview != "  preview: kept  " {
 			t.Fatalf("search %q: %v %#v", name, err, results)
 		}

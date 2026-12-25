@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	schemaVersion = 5
+	schemaVersion = 6
 	historyDBName = "history.db"
 	blobDirName   = "blobs"
 	// inlineBytes is the largest compressed content that is kept in the database. Its log
@@ -126,7 +126,8 @@ CREATE TABLE IF NOT EXISTS versions (
 	created_at INTEGER NOT NULL,
 	merge_from INTEGER NOT NULL,
 	deleted INTEGER NOT NULL DEFAULT 0,
-	kept INTEGER NOT NULL DEFAULT 0
+	kept INTEGER NOT NULL DEFAULT 0,
+	mode INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS versions_path ON versions(ws, path, seq);
 CREATE INDEX IF NOT EXISTS versions_sha ON versions(sha);
@@ -266,6 +267,11 @@ func (s *Store) initSchema() error {
 	}
 	if version > 0 && version < 5 {
 		if err := dbutil.MigrateAddColumnChecked(s.db, "versions", "kept", "INTEGER NOT NULL DEFAULT 0", s.logger); err != nil {
+			return fmt.Errorf("extend code history tables: %w", err)
+		}
+	}
+	if version > 0 && version < 6 {
+		if err := dbutil.MigrateAddColumnChecked(s.db, "versions", "mode", "INTEGER NOT NULL DEFAULT 0", s.logger); err != nil {
 			return fmt.Errorf("extend code history tables: %w", err)
 		}
 	}

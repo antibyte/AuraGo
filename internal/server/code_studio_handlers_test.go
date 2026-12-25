@@ -111,9 +111,9 @@ func TestDemuxDockerAttachStream(t *testing.T) {
 func TestParseCodeStudioGrepOutput(t *testing.T) {
 	output := "/workspace/main.go\x0012:func main() {\n/workspace/pkg/app.go\x008:func Run() error {\n"
 
-	results, truncated, err := parseCodeStudioGrepOutput(output)
+	results, truncated, err := parseCodeStudioGrepRecords(output, codeStudioSearchResultLimit)
 	if err != nil {
-		t.Fatalf("parseCodeStudioGrepOutput: %v", err)
+		t.Fatalf("parseCodeStudioGrepRecords: %v", err)
 	}
 	if truncated {
 		t.Fatal("two results should not be truncated")
@@ -131,18 +131,18 @@ func TestParseCodeStudioGrepOutput(t *testing.T) {
 
 func TestParseCodeStudioGrepOutputCapsResults(t *testing.T) {
 	line := "/workspace/main.go\x001:hit\n"
-	results, truncated, err := parseCodeStudioGrepOutput(strings.Repeat(line, codeStudioSearchResultLimit))
+	results, truncated, err := parseCodeStudioGrepRecords(strings.Repeat(line, codeStudioSearchResultLimit), codeStudioSearchResultLimit)
 	if err != nil || truncated || len(results) != codeStudioSearchResultLimit {
 		t.Fatalf("exact cap: n=%d truncated=%v err=%v", len(results), truncated, err)
 	}
-	results, truncated, err = parseCodeStudioGrepOutput(strings.Repeat(line, codeStudioSearchResultLimit) + line)
+	results, truncated, err = parseCodeStudioGrepRecords(strings.Repeat(line, codeStudioSearchResultLimit)+line, codeStudioSearchResultLimit)
 	if err != nil || !truncated || len(results) != codeStudioSearchResultLimit {
 		t.Fatalf("over cap: n=%d truncated=%v err=%v", len(results), truncated, err)
 	}
-	if _, _, err = parseCodeStudioGrepOutput("not valid\n" + strings.Repeat(line, codeStudioSearchResultLimit)); err == nil {
+	if _, _, err = parseCodeStudioGrepRecords("not valid\n"+strings.Repeat(line, codeStudioSearchResultLimit), codeStudioSearchResultLimit); err == nil {
 		t.Fatal("an invalid line before the cap should fail the search")
 	}
-	results, truncated, err = parseCodeStudioGrepOutput("")
+	results, truncated, err = parseCodeStudioGrepRecords("", codeStudioSearchResultLimit)
 	if err != nil || truncated || len(results) != 0 {
 		t.Fatalf("empty: n=%d truncated=%v err=%v", len(results), truncated, err)
 	}

@@ -106,7 +106,6 @@ func registerCodeStudioRoutes(mux *http.ServeMux, s *Server) {
 	mux.HandleFunc("/api/code-studio/git/status", codeStudioRoute(handlers.handleGitStatus))
 	mux.HandleFunc("/api/code-studio/git/programs", codeStudioRoute(handlers.handleGitPrograms))
 	mux.HandleFunc("/api/code-studio/git/diff", codeStudioRoute(handlers.handleGitDiff))
-	mux.HandleFunc("/api/code-studio/git/hunk", codeStudioRoute(handlers.handleGitHunk))
 	mux.HandleFunc("/api/code-studio/git/sync", codeStudioRoute(handlers.handleGitSync))
 	mux.HandleFunc("/api/code-studio/git/operation", codeStudioRoute(handlers.handleGitOperation))
 	mux.HandleFunc("/api/code-studio/git/checkout", codeStudioRoute(handlers.handleGitCheckout))
@@ -1190,10 +1189,6 @@ func buildCodeStudioSearchCommand(options codeStudioSearchOptions) ([]string, er
 	args = append(args, "-e", options.Query, "--")
 	payload, _ := json.Marshal(map[string]interface{}{"args": args, "include": sanitizeCodeStudioGlob(options.Include), "exclude": sanitizeCodeStudioExclude(options.Exclude), "limit": options.limit() + 1})
 	return codeStudioPathCommand("search", path, string(payload)), nil
-}
-
-func parseCodeStudioGrepOutput(output string) ([]codeStudioSearchResult, bool, error) {
-	return parseCodeStudioGrepRecords(output, codeStudioSearchResultLimit)
 }
 
 func parseCodeStudioGrepRecords(output string, limit int) ([]codeStudioSearchResult, bool, error) {
