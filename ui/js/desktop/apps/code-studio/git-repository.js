@@ -231,11 +231,21 @@
 
     function gitListIsDue(found) { return !found.loaded && Date.now() - found.tried > GIT_LIST_REST; }
 
-    // Something can have made or removed a repository: a program, a clone, a new project, a folder with .git in it.
+    // Something can have made or removed a repository: a program that has ended, a new project, a listing that has another .git
+    // than before (tree-folders.js). Nobody looks for them otherwise, and "no repository yet" would stay on screen.
     function lookForGitRepositories(instance = state) {
         const { found } = instance.gitReview;
         found.loaded = found.tried = 0;
         runWithInstance(instance, scheduleGitRefresh);
+    }
+
+    // For a program in a terminal as well, as far as its end is known. Runs of the workspace come into each of its windows.
+    on('run-exit', () => lookForGitRepositories());
+
+    // path: a folder that was read, there: whether it has a .git. Without a list there is nothing to compare: it is read anyway.
+    function gitIsNews(instance, path, there) {
+        const { found } = instance.gitReview;
+        return found.loaded > 0 && there !== found.list.some(repository => GIT_MODEL.workspacePath(repository.path, '') === path);
     }
 
     function gitActivePath() {
