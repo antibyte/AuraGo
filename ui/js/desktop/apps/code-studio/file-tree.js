@@ -165,6 +165,13 @@
         return !!row;
     }
 
+    // Where the keyboard is after something arrived: on it, unless it is busy elsewhere.
+    function landOnTreeRow(path) {
+        const { treeView } = state;
+        const { activeElement } = document;
+        return treeView && (activeElement === document.body || treeView.host.contains(activeElement)) ? focusTreeRow(path) : showTreeRow(path);
+    }
+
     // The element of a path. In a long tree it exists only after its row was brought into sight.
     function treeRow(_tree, path) {
         if (!showTreeRow(path)) return null;
@@ -252,12 +259,16 @@
         const { tree, rows, list, view } = state.treeView;
         const { key } = event;
         const command = event.ctrlKey || event.metaKey;
+        if (key === 'ArrowDown' && event.shiftKey && event.altKey && !command) { // As a line in the editor.
+            if (item.entry) duplicatePaths(treeTargets(item));
+            return true;
+        }
         if (event.shiftKey || view.many || command) queueMicrotask(bind(drawTreeRows)); // The list may choose other rows now.
         if (command) return !event.altKey && !event.shiftKey && treeCommandKey(key, item);
         if (event.altKey) return false;
         if (key === 'Escape') {
-            if (tree.cut.length) tree.cut = [];
-            else if (view.many) list.clearSelection();
+            if (giveUpCut()) return true;
+            if (view.many) list.clearSelection();
             else if (tree.query) setTreeFilter('');
             else return false;
             drawTreeRows();
@@ -297,37 +308,12 @@
 
     function treeCommandKey(key, item) {
         switch (key.toLowerCase()) {
-            case 'x': cutTreeItems(item); return true;
+            case 'x': if (item.entry) takeIntoClipboard(treeTargets(item), true); return true;
+            case 'c': if (item.entry) takeIntoClipboard(treeTargets(item), false); return true;
             case 'v': pasteTreeFiles(item.type === 'file' ? parentPath(item.path) : item.path); return true;
             case 'z': if (lastRemoval()) undoRemoval(); return true;
             case 'enter': if (item.type === 'file') openToSide(item.path); return true;
             case 'backspace': if (item.entry) deletePaths(treeTargets(item)); return true;
             default: return false;
         }
-    }
-
-    /* ---- Cutting and pasting: moving without a mouse ---- */
-
-    function cutTreeItems(item) {
-        const tree = fileTree();
-        if (!item.entry) return;
-        if (!canWrite()) {
-            flashStatus(unavailableReason('rename'), 5000);
-            return;
-        }
-        tree.cutEntries = treeTargets(item);
-        tree.cut = tree.cutEntries.map(entry => entry.path);
-        flashStatus(tr('codeStudio.cutReady', 'Go to a folder and paste: {{names}}', { names: fileNames(tree.cut) }), 6000);
-        drawTreeRows();
-    }
-
-    function pasteTreeFiles(folder) {
-        const tree = fileTree();
-        if (!tree.cut.length) {
-            flashStatus(tr('codeStudio.nothingCut', 'Cut files in the tree first.'), 4000);
-            return;
-        }
-        tree.cut = [];
-        drawTreeRows();
-        movePaths(tree.cutEntries, folder);
     }

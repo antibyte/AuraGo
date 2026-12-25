@@ -218,8 +218,8 @@ func TestCodeStudioProjectIndexBrowser(t *testing.T) {
 		await reopen(true);
 		CodeStudioApp.command('go-to-file');cp.type('format');
 		await wait('question',()=>index.asked===1);
-		index.say(['src/util/formats.py','src/format-old.py','docs/größe "neu".md']);
-		await wait('format-old.py',()=>cp.rows().includes('format-old.py'));
+		index.say(['src/util/formats.py','src/old-format.py','docs/größe "neu".md']);
+		await wait('old-format.py',()=>cp.rows().includes('old-format.py'));
 		if(cp.chosen())return 'something is chosen while a better name can still come: '+cp.chosen();
 		if(!/3/.test(note().textContent))return 'nobody says that the list is not whole: '+note().outerHTML;
 		index.say(['format','a/format.js']);
@@ -237,7 +237,7 @@ func TestCodeStudioProjectIndexBrowser(t *testing.T) {
 		await wait('question',()=>index.asked===1);
 		index.say(['src/util/format.py']);index.cut();
 		await new Promise(done=>setTimeout(done,300));
-		if(!['format','format.js','format-old.py'].every(name=>cp.rows().includes(name)))return 'names are missing: '+cp.rows();
+		if(!['format','format.js','old-format.py'].every(name=>cp.rows().includes(name)))return 'names are missing: '+cp.rows();
 		csKey(cp.input(),{key:'Escape'});
 		// It is read again as soon as somebody asks.
 		index.asked=0;CodeStudioApp.command('go-to-file');

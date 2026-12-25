@@ -109,6 +109,7 @@
         const from = entry.path;
         const moved = path => FILE_MOVES.movedPath(path, from, to);
         codeTaskPathMoved(workspaceId, from, to);
+        clipboardPathMoved(workspaceId, from, to);
         windowsOnWorkspace(workspaceId).forEach(instance => runWithInstance(instance, () => {
             updateTabPaths(from, to);
             const inside = state.openTabs.filter(tab => !isVirtualTab(tab) && FILE_MOVES.isWithin(tab.path, from));
@@ -250,26 +251,36 @@
 
     /* ---- Downloading ---- */
 
-    function downloadFile(entry) {
-        if (!entry || entry.type !== 'file') return Promise.resolve();
+    // A folder comes as a ZIP that the server makes while it is sent. git: with the .git folders in it.
+    function downloadFile(entry, { git = false } = {}) {
+        if (!entry) return Promise.resolve();
         const target = state;
-        const url = workspaceURL('/api/code-studio/download?path=' + encodeURIComponent(entry.path));
+        const folder = entry.type === 'directory';
+        const name = (entry.name || baseName(entry.path)) + (folder ? '.zip' : '');
+        const url = workspaceURL('/api/code-studio/download?path=' + encodeURIComponent(entry.path) + (folder && git ? '&git=1' : ''));
+        if (folder) flashStatus(tr('codeStudio.zipStarts', 'The browser is downloading {{name}}.', { name }), 6000);
         const { exportDesktopFile } = target.context || {};
         if (typeof exportDesktopFile !== 'function') {
             window.location.href = url;
             return Promise.resolve();
         }
-        return exportDesktopFile({ path: entry.path, name: entry.name || baseName(entry.path), url }).catch(err => {
-            if (isLiveInstance(target)) runWithInstance(target, () => showNotice({ text: tr('codeStudio.downloadFailed', '{{name}} could not be downloaded', { name: entry.name || baseName(entry.path) }), detail: errorText(err), tone: 'danger' }));
+        return exportDesktopFile({ path: entry.path, name, url }).catch(err => {
+            if (isLiveInstance(target)) runWithInstance(target, () => showNotice({ text: tr('codeStudio.downloadFailed', '{{name}} could not be downloaded', { name }), detail: errorText(err), tone: 'danger' }));
         });
     }
 
-    async function downloadFiles(entries) {
+    async function downloadEntries(entries, options) {
         const target = state;
         const here = sameWorkspace(target);
         for (const entry of entries) {
             if (!here()) return;
-            await runAsyncStep(target, () => downloadFile(entry));
+            await runAsyncStep(target, () => downloadFile(entry, options));
             await new Promise(resolve => setTimeout(resolve, 300)); // Browsers drop downloads that start at the same moment.
         }
+    }
+
+    // Is there a repository in the folder, or is it one? As far as the tree, the Git view and the list of files know.
+    function folderHasGit(path) {
+        const known = [...state.gitReview.found.list.map(repository => repository.path), ...projectIndex().repositories];
+        return fileTree().withGit.has(path) || known.some(repository => FILE_MOVES.isWithin(GIT_MODEL.workspacePath(repository, ''), path));
     }

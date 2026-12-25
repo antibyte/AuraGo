@@ -177,17 +177,21 @@
             if (!here()) throw Object.assign(new Error('workspace_changed'), { code: 'workspace_changed' });
             return runWithInstance(target, request);
         };
-        const { restored, changed, failed, left = [] } = await entry.bringBack(ask, entry.items);
+        const { restored, changed, failed, left = [], changedText } = await entry.bringBack(ask, entry.items);
         const paths = restored.map(item => item.path);
         // A file that went back to its old place (was: where it lay) has given its new one free, or back to the file that it
         // had replaced there (again).
+        // A copy is taken away (removed). A text that was only changed in its tab (open) is no news.
         const back = restored.filter(item => item.was);
-        filesChangedOnDisk([...restored.filter(item => !item.open).map(item => item.path), ...back.map(item => item.was)], { gone: back.filter(item => !item.again).map(item => item.was), followed: back.map(item => item.path), workspaceId: entry.workspaceId });
+        filesChangedOnDisk([...restored.filter(item => !item.open && !item.removed).map(item => item.path), ...back.map(item => item.was)], {
+            gone: [...back.filter(item => !item.again).map(item => item.was), ...restored.filter(item => item.removed).map(item => item.path)],
+            followed: back.map(item => item.path), workspaceId: entry.workspaceId
+        });
         if (!isLiveInstance(target)) return;
         runWithInstance(target, () => {
             if (paths.length && here() && entry.restored) entry.restored(paths);
             if (!left.length) {
-                showUndoResult({ restored, changed, failed });
+                showUndoResult({ restored, changed, failed, changedText });
                 return;
             }
             const count = left.length + paths.length + changed.length + failed.length;
@@ -198,9 +202,10 @@
         });
     }
 
-    function showUndoResult({ restored, changed, failed }) {
+    // changedText(names): another sentence about those that were changed.
+    function showUndoResult({ restored, changed, failed, changedText = names => tr('codeStudio.undoChanged', 'Changed since then and left alone: {{names}}.', { names }) }) {
         const lines = [];
-        if (changed.length) lines.push(tr('codeStudio.undoChanged', 'Changed since then and left alone: {{names}}.', { names: fileNames(changed) }));
+        if (changed.length) lines.push(changedText(fileNames(changed)));
         if (failed.length) lines.push(tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: failed[0].error ? errorText(failed[0].error) : '' }));
         const text = !restored.length ? tr('codeStudio.undoNothing', 'Nothing was undone')
             : restored.length === 1 ? tr('codeStudio.undoDoneOne', 'Undone: {{name}}', { name: baseName(restored[0].path) })

@@ -213,6 +213,7 @@
             return;
         }
         if (!course.rest.length) review.course = null;
+        flashStatus(''); // It may still speak of the conflicts.
         renderGitNotes();
         tellGitCourse(course, action);
     }
@@ -270,8 +271,8 @@
         const { conflicts, staged, changes } = gitChangeGroups();
         const [first] = [...conflicts, ...changes, ...staged];
         if (!first) return '';
-        return await historyKeeps(GIT_MODEL.workspacePath(state.gitRepository, first.path)) ? tr('codeStudio.gitChangesKept', 'What you have changed in them since then goes into their local history.')
-            : tr('codeStudio.gitChangesLost', 'What you have changed in them since then is lost.');
+        return await historyKeeps(GIT_MODEL.workspacePath(state.gitRepository, first.path)) ? tr('codeStudio.gitChangesKept', 'What you have changed in the files since then goes into their local history.')
+            : tr('codeStudio.gitChangesLost', 'What you have changed in the files since then is lost.');
     }
 
     async function askGitStep(question, options, still) {

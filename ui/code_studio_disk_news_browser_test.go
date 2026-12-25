@@ -81,6 +81,18 @@ func TestCodeStudioOneRequestForAChangeBrowser(t *testing.T) {
         return {ok:good(there)&&good(back),there,back};
     }`)
 
+	step("copying, and the way back", `async()=>{
+        const there=await lab.asked(async()=>{
+            lab.key('internal/store/depot.go',{key:'c',ctrlKey:true});await csFrame();lab.key('docs',{key:'v',ctrlKey:true});
+            await lab.wait('its row',()=>lab.row('docs/depot.go'));
+        });
+        // Before the copy goes, its folder is read to see that nobody has changed it.
+        const back=await lab.asked(async()=>{await lab.undo();await lab.wait('the copy to go',()=>!lab.row('docs/depot.go'));});
+        const files='GET files ?path=%2Fworkspace%2Fdocs';
+        return {ok:there.most===1&&there.count('POST file/copy')===1&&there.count('GET files ?')===1&&!there.count('GET file ')&&there.count('GET git/status')===1
+            &&back.count('GET files ?')===2&&!back.twice.some(([name])=>name!==files)&&!back.count('GET file ')&&back.count('GET git/status')===1,there,back};
+    }`)
+
 	step("deleting, and the way back", `async()=>{
         const gone=await lab.asked(async()=>{
             lab.key('docs/store.go','Delete');await lab.choose('delete');await lab.wait('the row to go',()=>!lab.row('docs/store.go'));

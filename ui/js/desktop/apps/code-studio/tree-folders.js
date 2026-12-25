@@ -15,8 +15,8 @@
         if (!instance.fileTree || instance.fileTree.workspaceId !== workspaceId) {
             if (instance.fileTree && instance.fileTree.edit) instance.fileTree.edit.resolve(null);
             instance.fileTree = {
-                workspaceId, loading: new Map(), failed: new Map(), readAt: new Map(), looked: new Set(), looking: new Set(), followed: new Set(),
-                query: '', toggled: new Set(), hits: null, cut: [], cutEntries: [], edit: null, drop: null, revealed: ''
+                workspaceId, loading: new Map(), failed: new Map(), readAt: new Map(), withGit: new Set(), looked: new Set(), looking: new Set(), followed: new Set(),
+                query: '', toggled: new Set(), hits: null, edit: null, drop: null, revealed: ''
             };
         }
         return instance.fileTree;
@@ -37,6 +37,7 @@
             target.treeCache[path] = entries;
             tree.failed.delete(path);
             tree.readAt.set(path, Date.now());
+            tree.withGit[(result.files || []).some(entry => entry.name === '.git') ? 'add' : 'delete'](path);
             if (path === target.currentPath) {
                 target.files = entries.slice();
                 target.filesLoaded = true;

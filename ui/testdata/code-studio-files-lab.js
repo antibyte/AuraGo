@@ -7,16 +7,25 @@
     const json = (value, status) => new Response(JSON.stringify(value), { status: status || 200, headers: { 'Content-Type': 'application/json' } });
     const refuse = (status, code, more) => json({ error: 'refused: ' + code, code, ...more }, status);
     const before = window.fetch;
+    // A download is a link that is clicked. Here it is only noted.
+    const click = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () {
+        if (this.hasAttribute('download')) lab.downloads.push([this.getAttribute('download'), new URL(this.href).search]);
+        else click.call(this);
+    };
     const hash = '1'.repeat(40);
     const project = {
         'go.mod': 'module orbit\n', 'README.md': '# Orbit\n', 'cmd/orbit/main.go': 'package main\n',
         'internal/store/store.go': 'package store\n\ntype Store struct {\n}\n\nfunc (s *Store) Put(id string) {\n\tprintln(id)\n}\n\nfunc Open() *Store {\n\treturn nil\n}\n',
         'internal/store/store_test.go': 'package store\n', 'internal/api/router.go': 'package api\n', 'docs/store.go': 'an old text\n', 'docs/guide.md': '# Guide\n'
     };
-    const tree = files => ({ files: new Map(Object.entries(files).map(([name, text]) => [W + '/' + name, text])), folders: new Set([W]), versions: [] });
+    // times: when a file was written, for those that are newer than the project.
+    const tree = files => ({ files: new Map(Object.entries(files).map(([name, text]) => [W + '/' + name, text])), folders: new Set([W]), times: new Map(), versions: [] });
     const lab = window.lab = {
         trees: { local: tree(project), 'ws-2': tree({ 'other.txt': 'the other computer\n', 'go.mod': 'module other\n' }) },
         committed: 'as it was committed\n', tracked: null, branch: 'main', differs: [], stashes: [], limit: 4 << 20, recording: true, skipped: {}, // of the local history: { path: reason }
+        copying: {}, // more for the answer of a copy: { skipped, changed }
+        downloads: [], // [name, query] of the links that were clicked
         sent: [], hold: null, changes: [{ path: 'internal/store/store.go', index: ' ', worktree: 'M' }, { path: 'docs/guide.md', index: '?', worktree: '?' }],
         wait: (label, check, ms) => csWait(check, ms || 9000).catch(() => { throw Error('waited in vain for ' + label); }),
         get: selector => csRoot().querySelector(selector), all: selector => [...csRoot().querySelectorAll(selector)],
@@ -90,7 +99,7 @@
         if (route === 'files') {
             const folders = foldersOf(at);
             if (!folders.has(path)) return refuse(400, 'no_folder');
-            const entry = (name, type, size) => ({ name: name.split('/').pop(), path: name, type, size, modified: '2026-12-20T10:00:00Z' });
+            const entry = (name, type, size) => ({ name: name.split('/').pop(), path: name, type, size, modified: at.times.get(name) || '2026-12-20T10:00:00Z' });
             return json({ status: 'ok', files: [...[...folders].filter(name => name !== path && parent(name) === path).map(name => entry(name, 'directory', 0)),
                 ...[...at.files].filter(([name]) => parent(name) === path).map(([name, text]) => entry(name, 'file', bytesOf(text).length))] });
         }
@@ -106,6 +115,7 @@
             if (body.create_only && thing(at, body.path)) return taken(at, body.path);
             if (at.files.has(body.path) && !at.versions.some(item => item.path === body.path)) keep(at, body.path, at.files.get(body.path), 'baseline');
             at.files.set(body.path, body.content);
+            at.times.set(body.path, new Date().toISOString());
             keep(at, body.path, body.content);
             return json({ status: 'ok', sha: 'sha:' + body.content });
         }
@@ -117,6 +127,26 @@
             moving.forEach(name => { at.files.set(body.new_path + name.slice(body.old_path.length), at.files.get(name)); at.files.delete(name); });
             if (at.folders.delete(body.old_path)) at.folders.add(body.new_path);
             return json({ status: 'ok', old_path: body.old_path, new_path: body.new_path, kept, not_kept });
+        }
+        // All of it or nothing. A copy keeps the times of its files. When the page has left meanwhile, there is no copy.
+        if (route === 'file/copy') {
+            const found = thing(at, body.new_path);
+            if (body.path === body.new_path || body.new_path.startsWith(body.path + '/')) return refuse(400, 'invalid_path');
+            if (!thing(at, body.path)) return refuse(404, 'file_not_found');
+            if (options.signal && options.signal.aborted) throw new DOMException('Aborted', 'AbortError');
+            if (found && (!body.replace || found !== 'file' || !at.files.has(body.path))) return taken(at, body.new_path);
+            const type = thing(at, body.path);
+            const { kept, not_kept } = keepReplaced(at, body.new_path, 'sha:' + at.files.get(body.path));
+            const sub = [...at.folders].filter(name => name === body.path || name.startsWith(body.path + '/'));
+            inside(body.path).forEach(name => {
+                const to = body.new_path + name.slice(body.path.length);
+                at.files.set(to, at.files.get(name));
+                if (at.times.has(name)) at.times.set(to, at.times.get(name));
+                else at.times.delete(to);
+            });
+            sub.forEach(name => at.folders.add(body.new_path + name.slice(body.path.length)));
+            const none = { count: 0, paths: [] };
+            return json({ status: 'ok', path: body.path, new_path: body.new_path, type, skipped: none, kept, not_kept, ...lab.copying });
         }
         if (route === 'file' && method === 'DELETE') {
             const kept = inside(path).map(name => { const version = keep(at, name, at.files.get(name)); at.files.delete(name); return version; });
