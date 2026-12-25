@@ -150,7 +150,7 @@ func (s *CodeContainerService) loadImage(ctx context.Context, image string) erro
 	docker := s.docker
 	s.mu.RUnlock()
 	if err := docker.EnsureImage(ctx, image); err != nil {
-		return &CodeContainerUpdateError{Code: "image_pull_failed", Left: CodeWorkspaceUnchanged,
+		return &CodeContainerUpdateError{Code: codeImageFailure(err), Left: CodeWorkspaceUnchanged,
 			Err: fmt.Errorf("prepare code studio image %s: %w", image, err)}
 	}
 	return nil

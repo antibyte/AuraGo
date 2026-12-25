@@ -1387,15 +1387,5 @@ func (a codeStudioDockerAdapter) exec(ctx context.Context, containerID string, c
 		}
 		output = buf.String()
 	}
-	exitCode := -1
-	inspectData, inspectCode, inspectErr := tools.DockerRequestContext(context.Background(), a.cfg, http.MethodGet, "/exec/"+url.PathEscape(created.ID)+"/json", "")
-	if inspectErr == nil && inspectCode == http.StatusOK {
-		var inspect struct {
-			ExitCode int `json:"ExitCode"`
-		}
-		if json.Unmarshal(inspectData, &inspect) == nil {
-			exitCode = inspect.ExitCode
-		}
-	}
-	return codeStudioExecResult{ExitCode: exitCode, Output: output}, nil
+	return codeStudioExecResult{ExitCode: a.execExitCode(ctx, created.ID), Output: output}, nil
 }

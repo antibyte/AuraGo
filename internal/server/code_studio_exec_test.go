@@ -4,14 +4,17 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
+	"aurago/internal/desktop"
 	"aurago/internal/tools"
 )
 
@@ -162,5 +165,77 @@ func TestCodeStudioExecWithStdinStreamsThroughDocker(t *testing.T) {
 	}
 	if created["AttachStdin"] != true || created["Tty"] != false {
 		t.Fatalf("exec create = %v, want AttachStdin without a TTY", created)
+	}
+}
+
+// A busy Docker says for a while that a command still runs, or fails to answer. Its output is
+// complete by then, and "still running" must be read neither as a success nor as a failure.
+func TestCodeStudioExecWaitsForTheEndThatDockerReports(t *testing.T) {
+	var asked atomic.Int32
+	host := newContainerDockerAPI(t, func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case strings.HasSuffix(r.URL.Path, "/containers/code-1/exec"):
+			w.WriteHeader(http.StatusCreated)
+			_, _ = w.Write([]byte(`{"Id":"end-1"}`))
+		case strings.HasSuffix(r.URL.Path, "/exec/end-1/start"):
+			var frames bytes.Buffer
+			writeAttachFrame(t, &frames, 1, []byte("done"))
+			if r.Header.Get("Upgrade") == "" {
+				_, _ = w.Write(frames.Bytes())
+				return
+			}
+			conn, err := hijackCodeStudioTTY(w)
+			if err != nil {
+				return
+			}
+			defer conn.Close()
+			_, _ = io.ReadAll(conn)
+			_, _ = conn.Write(frames.Bytes())
+		case strings.HasSuffix(r.URL.Path, "/exec/end-1/json"):
+			switch asked.Add(1) {
+			case 1:
+				_, _ = w.Write([]byte(`{"Running":true,"ExitCode":null}`))
+			case 2:
+				http.Error(w, "busy", http.StatusInternalServerError)
+			default:
+				_, _ = w.Write([]byte(`{"Running":false,"ExitCode":4}`))
+			}
+		default:
+			http.Error(w, "unexpected "+r.Method+" "+r.URL.Path, http.StatusConflict)
+		}
+	})
+	adapter := codeStudioDockerAdapter{cfg: tools.DockerConfig{Host: host}}
+	for name, run := range map[string]func() (codeStudioExecResult, error){
+		"without input": func() (codeStudioExecResult, error) {
+			return adapter.exec(t.Context(), "code-1", []string{"true"}, "", nil, time.Minute)
+		},
+		"with input": func() (codeStudioExecResult, error) {
+			return adapter.ExecWithStdin(t.Context(), "code-1", []string{"true"}, []byte("x"), time.Minute)
+		},
+	} {
+		asked.Store(0)
+		if result, err := run(); err != nil || result.ExitCode != 4 || result.Output != "done" {
+			t.Errorf("%s: %+v, %v; want the output and exit code 4", name, result, err)
+		}
+	}
+}
+
+func TestCodeStudioLocalImageAsksABusyDockerAgain(t *testing.T) {
+	for name, tc := range map[string]struct {
+		failures int32
+		found    bool
+	}{"once busy": {1, true}, "always busy": {100, false}} {
+		var asked atomic.Int32
+		host := newContainerDockerAPI(t, func(w http.ResponseWriter, _ *http.Request) {
+			if asked.Add(1) <= tc.failures {
+				http.Error(w, "", http.StatusInternalServerError)
+				return
+			}
+			_, _ = w.Write([]byte(`{"Id":"sha256:1"}`))
+		})
+		_, found, err := codeStudioDockerAdapter{cfg: tools.DockerConfig{Host: host}}.LocalImage(t.Context(), "studio")
+		if found != tc.found || tc.found != (err == nil) || !tc.found && !errors.Is(err, desktop.ErrCodeDockerUnclear) || asked.Load() != 2 {
+			t.Errorf("%s: found %v, %v after %d questions", name, found, err, asked.Load())
+		}
 	}
 }

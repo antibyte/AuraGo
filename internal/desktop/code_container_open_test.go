@@ -3,6 +3,7 @@ package desktop
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -169,6 +170,9 @@ func TestStartContainer(t *testing.T) {
 
 		"no image": {state: "missing", prepare: func(_ *CodeContainerService, d *codeUpdateDocker) { d.fail["load aurago-code-studio"] = broken },
 			code: "image_pull_failed", left: CodeWorkspaceUnchanged, log: []string{"load aurago-code-studio"}, phases: "loading"},
+		"Docker does not say whether there is an image": {state: "missing", prepare: func(_ *CodeContainerService, d *codeUpdateDocker) {
+			d.fail["load aurago-code-studio"] = fmt.Errorf("%w: HTTP 500", ErrCodeDockerUnclear)
+		}, code: "container_inspect_failed", left: CodeWorkspaceUnchanged, log: []string{"load aurago-code-studio"}, phases: "loading"},
 		"its image is gone and no other comes": {state: "network", replace: true, prepare: func(_ *CodeContainerService, d *codeUpdateDocker) {
 			d.gone, d.fail["load aurago-code-studio"] = codeUpdateOldImage, broken
 		}, code: "image_pull_failed", left: CodeWorkspaceUnchanged, log: []string{"load aurago-code-studio"}, phases: "loading"},

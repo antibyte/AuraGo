@@ -188,15 +188,25 @@ func (a codeStudioDockerAdapter) imageExists(ctx context.Context, image string) 
 
 // LocalImage is part of desktop.CodeContainerImages.
 func (a codeStudioDockerAdapter) LocalImage(ctx context.Context, image string) (desktop.CodeDockerImage, bool, error) {
-	data, code, err := tools.DockerRequestContext(ctx, a.cfg, "GET", "/images/"+url.PathEscape(image)+"/json", "")
+	ask := func() ([]byte, int, error) {
+		return tools.DockerRequestContext(ctx, a.cfg, "GET", "/images/"+url.PathEscape(image)+"/json", "")
+	}
+	data, code, err := ask()
+	if err == nil && code >= 500 { // Docker is busy, or just starting
+		select {
+		case <-time.After(time.Second):
+			data, code, err = ask()
+		case <-ctx.Done():
+		}
+	}
 	if err != nil {
-		return desktop.CodeDockerImage{}, false, fmt.Errorf("inspect code studio image %s: %w", image, err)
+		return desktop.CodeDockerImage{}, false, fmt.Errorf("%w: inspect code studio image %s: %w", desktop.ErrCodeDockerUnclear, image, err)
 	}
 	if code == 404 {
 		return desktop.CodeDockerImage{}, false, nil
 	}
 	if code != 200 {
-		return desktop.CodeDockerImage{}, false, fmt.Errorf("inspect code studio image %s returned HTTP %d: %s", image, code, strings.TrimSpace(string(data)))
+		return desktop.CodeDockerImage{}, false, fmt.Errorf("%w: inspect code studio image %s returned HTTP %d: %s", desktop.ErrCodeDockerUnclear, image, code, strings.TrimSpace(string(data)))
 	}
 	var found struct {
 		ID     string `json:"Id"`

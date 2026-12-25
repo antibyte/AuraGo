@@ -39,6 +39,18 @@ const (
 // asking again changes nothing.
 var ErrCodeImageNotInRegistry = errors.New("no registry offers this image")
 
+// ErrCodeDockerUnclear means that Docker did not say whether an image is on this host. That
+// is no trouble with loading one.
+var ErrCodeDockerUnclear = errors.New("docker gave no clear answer")
+
+// codeImageFailure is the code for a failure of whoever wants an image on this host.
+func codeImageFailure(err error) string {
+	if errors.Is(err, ErrCodeDockerUnclear) {
+		return "container_inspect_failed"
+	}
+	return "image_pull_failed"
+}
+
 // CodeContainerUpdater is what a Docker backend needs to renew the container.
 type CodeContainerUpdater interface {
 	CodeContainerImages
@@ -114,7 +126,7 @@ func (s *CodeContainerService) update(ctx context.Context, cfg CodeStudioConfig,
 		err = fmt.Errorf("image %s is not on this host", name)
 	}
 	if err != nil {
-		return codeUpdateNotBegun(ctx, "image_pull_failed", errors.Join(pullErr, err))
+		return codeUpdateNotBegun(ctx, codeImageFailure(err), errors.Join(pullErr, err))
 	}
 
 	s.watched.Add(1) // before the lock, so that nobody who asks for the status waits for it

@@ -113,7 +113,7 @@ func (a codeStudioDockerAdapter) ExecWithStdin(ctx context.Context, containerID 
 	if readErr != nil && ctx.Err() != nil {
 		return codeStudioExecResult{}, fmt.Errorf("code studio exec: %w", ctx.Err())
 	}
-	return codeStudioExecResult{ExitCode: a.execExitCode(created.ID), Output: output}, nil
+	return codeStudioExecResult{ExitCode: a.execExitCode(ctx, created.ID), Output: output}, nil
 }
 
 // openCodeStudioExecStdinStream starts an exec with stdin attached and no
@@ -195,25 +195,60 @@ func readCodeStudioExecFrames(r io.Reader, keep int) (string, error) {
 	}
 }
 
-// execExitCode waits until Docker reports the exec as finished (at most about
-// two seconds) and returns its exit code, or -1 when that cannot be read.
-func (a codeStudioDockerAdapter) execExitCode(execID string) int {
-	for attempt := 0; attempt < 40; attempt++ {
-		data, code, err := tools.DockerRequestContext(context.Background(), a.cfg, http.MethodGet, "/exec/"+url.PathEscape(execID)+"/json", "")
-		if err != nil || code != http.StatusOK {
+const (
+	// A busy Docker can take seconds to notice the end of a command whose output has ended.
+	codeStudioExecEndWait = 20 * time.Second
+	// Nobody waits for the answer any more, but whether the command goes on still matters.
+	codeStudioExecEndGrace = 2 * time.Second
+)
+
+// execExitCode waits until Docker reports the exec as finished and returns its exit code,
+// or -1 when Docker does not say it in time.
+func (a codeStudioDockerAdapter) execExitCode(ctx context.Context, execID string) int {
+	waiting, cancel := context.WithTimeout(context.WithoutCancel(ctx), codeStudioExecEndWait)
+	defer cancel()
+	stop := context.AfterFunc(ctx, func() {
+		grace := time.NewTimer(codeStudioExecEndGrace)
+		defer grace.Stop()
+		select {
+		case <-grace.C:
+			cancel()
+		case <-waiting.Done():
+		}
+	})
+	defer stop()
+	pause := 25 * time.Millisecond
+	for {
+		if code, known := a.execEnd(waiting, execID); known {
+			return code
+		}
+		select {
+		case <-time.After(pause):
+		case <-waiting.Done():
 			return -1
 		}
-		var inspect struct {
-			Running  bool `json:"Running"`
-			ExitCode int  `json:"ExitCode"`
+		if pause < 400*time.Millisecond {
+			pause *= 2
 		}
-		if json.Unmarshal(data, &inspect) != nil {
-			return -1
-		}
-		if !inspect.Running {
-			return inspect.ExitCode
-		}
-		time.Sleep(50 * time.Millisecond)
 	}
-	return -1
+}
+
+// execEnd is the exit code of the exec; known is false while it runs, and when Docker has
+// failed to answer. An exec that Docker does not know any more has -1.
+func (a codeStudioDockerAdapter) execEnd(ctx context.Context, execID string) (exitCode int, known bool) {
+	data, code, err := tools.DockerRequestContext(ctx, a.cfg, http.MethodGet, "/exec/"+url.PathEscape(execID)+"/json", "")
+	if err != nil || code >= http.StatusInternalServerError {
+		return -1, false
+	}
+	var inspect struct {
+		Running  bool `json:"Running"`
+		ExitCode *int `json:"ExitCode"`
+	}
+	if code != http.StatusOK || json.Unmarshal(data, &inspect) != nil {
+		return -1, true
+	}
+	if inspect.Running || inspect.ExitCode == nil {
+		return -1, false
+	}
+	return *inspect.ExitCode, true
 }
