@@ -6,6 +6,7 @@
      addressHint(text)       a code only for what is certain while somebody still types
      createProgress()        reads the output of a clone: write(text), gap(), view()
      nextStep(code, address) where the sentence of a code stands, and what can be done about it
+     keepable(text)          what the form may remember of an address: never a password, also not half of one
 
    Nothing here keeps an address. Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioClone)
    and under node (clone-model.test.cjs). */
@@ -114,6 +115,14 @@
         const [start, who, rest] = long ? long.slice(1) : ['', short[1], short[2]];
         const user = who.split(':')[0];
         return start + (user && USER.test(user) && !looksSecret(user) ? user + '@' : '') + rest;
+    }
+
+    // Before the "@" is typed a password looks like the port of a server. So a port only stays with a path behind it.
+    function keepable(raw) {
+        const text = withoutCredentials(raw);
+        const long = /^([^:/?#]+:\/\/)(\[[^\]]*\]|[^/?#:]*)(:[^/?#]*)?(.*)$/.exec(text);
+        if (long) return !long[3] || (/^:\d+$/.test(long[3]) && long[4]) ? text : /^:\d*$/.test(long[3]) ? long[1] + long[2] : long[1];
+        return /^[^/@]*:/.test(text) ? '' : text;
     }
 
     // The way with ssh for an address with https and the other way round, or '' when that is not certain.
@@ -286,8 +295,11 @@
         return ['ssh', '-T', ...(port ? ['-p', port] : []), quote((user ? user + '@' : '') + host)].join(' ');
     }
 
+    // The server could not remove what a stopped clone had written.
+    function hasLeftover(run) { return !!run && / A part of it can still be in /.test(String(run.reason || '')); }
+
     // Fetches submodules with the rule the clone follows: only https and ssh, whatever the repository says.
     const SUBMODULES = 'git -c protocol.allow=never -c protocol.https.allow=always -c protocol.ssh.allow=always submodule update --init --recursive';
 
-    return { readAddress, addressHint, pastedAddress, withoutCredentials, otherWay, isBranchName, createProgress, stepLabel, nextStep, signInCommand, hostKeyCommand, SUBMODULES };
+    return { readAddress, addressHint, pastedAddress, withoutCredentials, keepable, otherWay, isBranchName, createProgress, stepLabel, nextStep, signInCommand, hostKeyCommand, hasLeftover, SUBMODULES };
 });

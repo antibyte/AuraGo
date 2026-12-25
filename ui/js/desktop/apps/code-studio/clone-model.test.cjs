@@ -166,6 +166,24 @@ test('every code of the server has a sentence, a place and a step', () => {
     for (const code of CODES.codesOf('clone')) assert.ok(CODES.codeLabel(code, 'clone'), code);
 });
 
+test('the form never remembers a password, also not a half typed one', () => {
+    const kept = CLONE.keepable;
+    for (const address of ['https://andi:geheim@github.com/andi/orbit', 'https://andi:geheim@github.com', 'https://andi:geheim', 'https://andi:geh/eim', 'https://andi:12ab', 'andi:geheim', 'andi:geheim@github.com:andi/orbit',
+        'https://ghp_geheimgeheimgeheimgeheim@github.com/a/b', 'https://geheim1geheim2geheim3geheim4geheim5geheim6@github.com/a/b']) {
+        assert.doesNotMatch(kept(address), /geh|12ab/, address);
+    }
+    assert.equal(kept('https://andi:1234'), 'https://andi', 'a password of digits');
+    for (const address of ['', 'https://github.com/andi/orbit.git', 'git@github.com:andi/orbit.git', 'ssh://git@server:2222/orbit', 'https://server.lan:8443/orbit', 'http://[fd00::1]:3000/a/b', 'https://git', 'github.com/andi']) {
+        assert.equal(kept(address), address);
+    }
+});
+
+test('a stopped clone says when something of it is left', () => {
+    assert.equal(CLONE.hasLeftover({ reason: 'The clone was stopped. A part of it can still be in orbit. Clone into this folder again, or delete it.' }), true);
+    assert.equal(CLONE.hasLeftover({ reason: 'The clone was stopped.' }), false);
+    assert.equal(CLONE.hasLeftover(null), false);
+});
+
 test('commands for the terminal', () => {
     assert.equal(CLONE.signInCommand(" https://example.org/it's ", RUNS.shellQuote),
         "git config --get credential.helper || git config --global credential.helper 'cache --timeout=36000'; git ls-remote 'https://example.org/it'\"'\"'s' HEAD");
