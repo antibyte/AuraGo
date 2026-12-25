@@ -13,7 +13,7 @@ var codeStudioGitHiddenScript string
 // hidden from Git: no status shows them, so nobody would notice. settings belong to the
 // command. done has to be called when it has ended.
 func (h codeStudioHandlers) protectCodeStudioGitHidden(ctx context.Context, b codeStudioBackend) (settings []string, done func(), err error) {
-	command := slices.Concat(codeStudioGitAllowed(b), []string{"sh", "-c", codeStudioGitLook + codeStudioProgram(codeStudioGitHiddenScript), "aurago-hidden"}, codeStudioGitIn(b.Info().Root))
+	command := slices.Concat(codeStudioGitAllowed(b), []string{"sh", "-c", codeStudioGitLook + codeStudioProgram(codeStudioGitHiddenScript), "aurago-hidden"}, codeStudioGitIn(codeStudioGitHere(b)))
 	result, err := codeStudioGitRun(withCodeStudioExecLimit(ctx, codeStudioKeepNames), b, codeStudioGitReadEnv, codeStudioGitStdoutScript, nil, codeStudioGitTimeout, command...)
 	if err == nil && result.ExitCode != 0 {
 		err = codeStudioGitFailure(result)
@@ -24,7 +24,7 @@ func (h codeStudioHandlers) protectCodeStudioGitHidden(ctx context.Context, b co
 	settings = []string{"-c", "core.sparseCheckout=false"}
 	return settings, func() {
 		args := slices.Concat(settings, []string{"update-index", "--no-skip-worktree", "-z", "--stdin"})
-		result, err := codeStudioGitRun(context.WithoutCancel(ctx), b, nil, `exec "$@"`, []byte(result.Output), codeStudioGitTimeout, codeStudioGitIn(b.Info().Root, args...)...)
+		result, err := codeStudioGitRun(context.WithoutCancel(ctx), b, nil, `exec "$@"`, []byte(result.Output), codeStudioGitTimeout, codeStudioGitIn(codeStudioGitHere(b), args...)...)
 		if err == nil && result.ExitCode != 0 {
 			err = codeStudioGitFailure(result)
 		}

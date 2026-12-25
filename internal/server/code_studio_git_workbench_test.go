@@ -11,7 +11,7 @@ import (
 
 // codeStudioGitCmd is the docker exec command for the given git arguments.
 func codeStudioGitCmd(args ...string) []string {
-	return codeStudioGitCommand(&codeStudioLocalBackend{}, codeStudioGitEnglish, args...)
+	return codeStudioGitCommand(codeStudioGitRepoBackend{codeStudioBackend: &codeStudioLocalBackend{}}, codeStudioGitEnglish, args...)
 }
 
 func TestCodeStudioGitPorcelainKeepsIndexAndWorktree(t *testing.T) {

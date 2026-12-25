@@ -45,15 +45,14 @@ var (
 // codeStudioGitProgram is one command in the settings of a repository, or a file with settings
 // that the agent can change.
 type codeStudioGitProgram struct {
-	Name    string `json:"name"`             // of the filter; an extension of git-lfs is "lfs.extension.<name>", a hook "hook.<name>", a file "include", "includeif.<condition>" or "config"
-	Kind    string `json:"kind"`             // clean, smudge or process, of a hook command, of a file path
-	Folder  string `json:"folder,omitempty"` // of the submodule that has it, with a slash at the end
-	Command string `json:"command"`          // or the file; without control characters
+	Name    string `json:"name"`    // of the filter; an extension of git-lfs is "lfs.extension.<name>", a hook "hook.<name>", a file "include", "includeif.<condition>" or "config"
+	Kind    string `json:"kind"`    // clean, smudge or process, of a hook command, of a file path
+	Command string `json:"command"` // or the file; without control characters
 	Cut     bool   `json:"cut,omitempty"`
 }
 
-// codeStudioGitPrograms is the text of the script: one program in each line, the submodule or
-// nothing, \x02, the setting, \x01 and the command.
+// codeStudioGitPrograms is the text of the script: one program in each line, the setting, \x01
+// and the command.
 type codeStudioGitPrograms string
 
 func (p codeStudioGitPrograms) id() string {
@@ -81,15 +80,13 @@ func (p codeStudioGitPrograms) shown() ([]codeStudioGitProgram, bool) {
 		if len(list) == codeStudioGitProgramsShown {
 			break
 		}
-		folder, line, _ := strings.Cut(line, "\x02")
 		key, command, _ := strings.Cut(line, "\x01")
 		at := strings.LastIndexByte(key, '.')
 		one := codeStudioGitProgram{Kind: key[at+1:]}
-		nameCut, folderCut := false, false
-		one.Folder, folderCut = codeStudioGitProgramText(folder)
+		nameCut := false
 		one.Name, nameCut = codeStudioGitProgramText(strings.TrimPrefix(key[:max(at, 0)], "filter."))
 		one.Command, one.Cut = codeStudioGitProgramText(command)
-		one.Cut = one.Cut || nameCut || folderCut
+		one.Cut = one.Cut || nameCut
 		complete = complete && !one.Cut
 		list = append(list, one)
 	}

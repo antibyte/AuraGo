@@ -150,7 +150,8 @@ for one do
     if [ -e "./$one/.git" ]; then continue; fi
     case $(ours ls-files -s -- "$one") in "160000 "*) continue ;; esac
   fi
-  ours ls-files --others -z -- "$one"
+  # Where Git shall not tell "a" from "A", the disk may still have both.
+  ours -c core.ignorecase=false ls-files --others -z -- "$one"
   # Without the slash the index names the file whose place the folder has taken.
   if [ -z "$(ours ls-files --cached --others -- "$one/" | head -n 1)" ] && holds "$one"; then printf "%s/\000" "$one"; fi
   ours ls-files -s -- "$one" | sed -n "s/^160000 [0-9a-f]* [0-3].//p" | while IFS= read -r sub; do

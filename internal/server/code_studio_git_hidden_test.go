@@ -90,3 +90,43 @@ func TestCodeStudioGitSparesHiddenChanges(t *testing.T) {
 		}
 	}
 }
+
+// A hidden file that is gone, with a folder in its place: no status names it, and a reset would
+// make room for it.
+func TestCodeStudioGitKeepsWhatStandsForAHiddenFile(t *testing.T) {
+	for _, step := range []string{"abort", "skip", "discard", "stash"} {
+		for _, name := range []string{"place/mine.txt", "place/mine.log"} { // Git ignores the second one
+			t.Run(step+" "+name, func(t *testing.T) {
+				onBothWorkspaces(t, func(t *testing.T, b *codeStudioKeepBench) {
+					g := newStudioGitBench(b)
+					g.routes()
+					base := g.commit("files", map[string]string{"place": "a file\n", "c.txt": "c\n"})
+					g.branch("side", base, map[string]string{"a.txt": "one\ntheirs\nthree\n"})
+					if step == "abort" || step == "skip" {
+						g.commit("on main", map[string]string{"a.txt": "one\nmain\nthree\n"})
+						g.start("conflicts", "rebase", "side")
+					}
+					g.git("update-index", "--assume-unchanged", "place")
+					studioMust(t, os.Remove(filepath.Join(g.root, "place")))
+					g.put(map[string]string{name: "MINE\n"})
+					code, text := 0, ""
+					switch step {
+					case "discard":
+						code, _, text = g.send1("git/discard", map[string]any{"paths": []string{"place"}})
+						if code != http.StatusConflict || !strings.Contains(text, "git_would_overwrite") {
+							t.Errorf("%d %s", code, text)
+						}
+					case "stash":
+						g.put(map[string]string{"c.txt": "changed\n"})
+						code, _, text = g.send1("git/stash", map[string]any{"action": "save"})
+					default:
+						g.run(http.StatusOK, "rebase", step, nil)
+					}
+					if g.read("/workspace/"+name) != "MINE\n" {
+						t.Errorf("%s has replaced the file: %d %s", step, code, text)
+					}
+				})
+			})
+		}
+	}
+}

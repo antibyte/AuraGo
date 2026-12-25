@@ -43,9 +43,10 @@ func (f studioGitFixture) ExecWithStdin(ctx context.Context, _ string, argv []st
 		f.before(argv)
 	}
 	env := append([]string{}, f.env...)
-	var guard []string // the check in front of every command, which gets the real folder
+	var guard []string // the check in front of every command, which gets the real folder and goes there
+	folder := "/workspace"
 	if len(argv) > 5 && argv[0] == "sh" && argv[2] == codeStudioGitRootScript && argv[4] == "/workspace" {
-		guard, argv = []string{"-c", argv[2], argv[3], filepath.ToSlash(f.dir)}, argv[5:]
+		guard, argv, folder = []string{"-c", argv[2], argv[3], filepath.ToSlash(f.dir)}, argv[5:], "."
 	}
 	run := func(program string, args []string) (codeStudioExecResult, error) {
 		if guard != nil {
@@ -63,8 +64,11 @@ func (f studioGitFixture) ExecWithStdin(ctx context.Context, _ string, argv []st
 	program, args := "git", append([]string{}, argv[1:]...)
 	if len(argv) > 5 && slices.Contains([]string{codeStudioGitRepoScript, codeStudioGitRepositoriesScript, codeStudioIgnoredScript, codeStudioGitPull}, argv[2]) ||
 		len(argv) > 8 && slices.Contains([]string{codeStudioGitWaySteps, codeStudioGitMarkers}, argv[6]) {
-		// These scripts look at the folder themselves. A Git command behind them names it too.
-		if at := slices.Index(argv, "git"); at > 0 && (argv[at+1] != "-C" || !slices.Contains(argv[4:6], argv[at+2])) {
+		// These scripts look at the folder themselves. A Git command behind them names it too, or stays where they went.
+		if argv[2] == codeStudioGitRepoScript {
+			folder = "."
+		}
+		if at := slices.Index(argv, "git"); at > 0 && (argv[at+1] != "-C" || argv[at+2] != folder && !slices.Contains(argv[4:6], argv[at+2])) {
 			return codeStudioExecResult{}, fmt.Errorf("unexpected folder in %q", argv)
 		}
 		for i, arg := range args {
@@ -86,10 +90,12 @@ func (f studioGitFixture) ExecWithStdin(ctx context.Context, _ string, argv []st
 		command = argv[at:]
 	}
 	isGit := func(argv []string) bool { return len(command) >= len(argv) && slices.Equal(command[:len(argv)], argv) }
-	if !isGit(codeStudioGitIn("/workspace")) && !isGit(codeStudioGitWithPathspecs("/workspace")) {
+	if !isGit(codeStudioGitIn(folder)) && !isGit(codeStudioGitWithPathspecs(folder)) {
 		return codeStudioExecResult{}, fmt.Errorf("unexpected command %q", argv)
 	}
-	args[len(args)-len(command)+2] = filepath.ToSlash(f.dir)
+	if guard == nil {
+		args[len(args)-len(command)+2] = filepath.ToSlash(f.dir)
+	}
 	return run(program, args)
 }
 

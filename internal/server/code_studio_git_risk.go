@@ -44,7 +44,7 @@ type codeStudioGitLosses struct {
 // removes, unless they are in the commit other or in HEAD. hard is for a reset that also
 // takes changes away that are not in the index.
 func (h codeStudioHandlers) keepCodeStudioGitLosses(ctx context.Context, b codeStudioBackend, other, to string, hard bool) (losses codeStudioGitLosses, err error) {
-	command := slices.Concat(codeStudioGitAllowed(b), []string{"sh", "-c", codeStudioGitLook + codeStudioProgram(codeStudioGitRiskScript), "aurago-risk", other, to}, codeStudioGitIn(b.Info().Root))
+	command := slices.Concat(codeStudioGitAllowed(b), []string{"sh", "-c", codeStudioGitLook + codeStudioProgram(codeStudioGitRiskScript), "aurago-risk", other, to}, codeStudioGitIn(codeStudioGitHere(b)))
 	result, err := codeStudioGitRun(withCodeStudioExecLimit(ctx, codeStudioKeepNames), b, codeStudioGitReadEnv, codeStudioGitStdoutScript, nil, codeStudioGitTimeout, command...)
 	if err != nil {
 		return losses, err

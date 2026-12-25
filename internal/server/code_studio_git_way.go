@@ -114,7 +114,7 @@ func codeStudioGitWithoutOtherCase(ctx context.Context, b codeStudioBackend, fou
 }
 
 func lookCodeStudioGitWay(ctx context.Context, b codeStudioBackend, names []string, args ...string) (map[string][]string, error) {
-	command := slices.Concat([]string{"sh", "-c", codeStudioGitWaySteps, "aurago-way", b.Info().Root}, args)
+	command := slices.Concat([]string{"sh", "-c", codeStudioGitWaySteps, "aurago-way", codeStudioGitHere(b)}, args)
 	input := []byte(strings.Join(names, "\x00"))
 	if len(names) > 0 {
 		input = append(input, 0)

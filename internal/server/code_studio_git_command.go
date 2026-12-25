@@ -54,7 +54,8 @@ ask_git() {
 // AURAGO_ROOT, the workspace. The agent keeps out of .git, but not out of that one.
 var codeStudioGitOwnShell = codeStudioGitShell + `own_tree() {
   at= loose= up=$(ask_git -C "$1" rev-parse --is-inside-work-tree --show-cdup --show-prefix --git-path config --git-path config.worktree 2>/dev/null) || return 0
-  case $up in true*) ;; *) return 1 ;; esac
+  # Five answers. More of them mean a line break in the name of a folder, and nobody can tell them apart.
+  case $up in *"$nl"*"$nl"*"$nl"*"$nl"*"$nl"*) return 1 ;; true*) ;; *) return 1 ;; esac
   own=${up##*"$nl"}
   config=${up%"$nl"*}
   config=${config##*"$nl"}
@@ -86,8 +87,8 @@ export AURAGO_GIT
 eval "$AURAGO_GIT"`
 
 // codeStudioGitRootScript runs a command in the repository "$1", unless its files are elsewhere.
-var codeStudioGitRootScript = codeStudioProgram(codeStudioGitCarried, `AURAGO_ROOT=$(cd -P "$1" 2>/dev/null && pwd -P)
-AURAGO_ROOT=${AURAGO_ROOT%/}`, codeStudioGitOwnTree(`"$1"`), `shift
+var codeStudioGitRootScript = codeStudioProgram(codeStudioGitCarried, `cd -P "$1" || exit 128
+AURAGO_ROOT=${PWD%/}`, codeStudioGitOwnTree("."), `shift
 exec "$@"`)
 
 // codeStudioGitOwnTree is the check in front of every command in the repository folder.
@@ -178,8 +179,18 @@ func codeStudioGitSubcommand(args []string) (command string, rest []string) {
 	return args[0], args[1:]
 }
 
-// codeStudioGitIn is Git in the folder root. The script of a look and others read root from
-// the third place.
+// codeStudioGitHere is the folder of the repository of b for a command and for a script in it. Where
+// a check goes in front of the command it has gone into the folder, and the command stays there: a
+// project can be moved at any time, and then its name leads to another one that nobody has checked.
+func codeStudioGitHere(b codeStudioBackend) string {
+	if _, checked := b.(codeStudioGitRepoBackend); checked {
+		return "."
+	}
+	return b.Info().Root
+}
+
+// codeStudioGitIn is Git in the folder root, see codeStudioGitHere. The script of a look and others
+// read root from the third place.
 func codeStudioGitIn(root string, args ...string) []string {
 	return slices.Concat([]string{"git", "-C", root, "--literal-pathspecs"}, codeStudioGitSettings, args)
 }
@@ -192,7 +203,7 @@ func codeStudioGitWithPathspecs(root string, args ...string) []string {
 
 // codeStudioGitArgv is the Git command args in the repository of b.
 func codeStudioGitArgv(b codeStudioBackend, args ...string) []string {
-	argv := codeStudioGitIn(b.Info().Root, args...)
+	argv := codeStudioGitIn(codeStudioGitHere(b), args...)
 	if !codeStudioGitLooks(args) {
 		return argv
 	}

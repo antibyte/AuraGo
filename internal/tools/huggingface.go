@@ -362,6 +362,9 @@ func publishHuggingFaceDownload(ctx context.Context, client *hf.Client, workspac
 	if err := refuseHuggingFaceProtectedPath(resolved, workspaceDir, dataDir); err != nil {
 		return hf.DownloadResult{}, err
 	}
+	if err := requireChangeablePath(resolved); err != nil {
+		return hf.DownloadResult{}, err
+	}
 	result, err := client.DownloadFile(ctx, hf.DownloadFileOptions{
 		RepoType: req.RepoType, RepoID: requestRepoID(req), Revision: req.Revision, Path: req.Path,
 	})

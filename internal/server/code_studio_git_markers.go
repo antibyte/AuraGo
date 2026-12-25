@@ -58,7 +58,7 @@ func newCodeStudioGitFilesError(code, message string, paths ...string) *codeStud
 // is "files" before the command puts them into the index, "staged" for what is there.
 func checkCodeStudioGitMarkers(ctx context.Context, b codeStudioBackend, from string) error {
 	result, err := codeStudioGitRun(withCodeStudioExecLimit(ctx, codeStudioKeepNames), b, codeStudioGitReadEnv, codeStudioGitStdoutScript, nil, codeStudioGitTimeout,
-		"sh", "-c", codeStudioGitMarkers, "aurago-marks", b.Info().Root, from)
+		"sh", "-c", codeStudioGitMarkers, "aurago-marks", codeStudioGitHere(b), from)
 	if err != nil {
 		return err
 	}

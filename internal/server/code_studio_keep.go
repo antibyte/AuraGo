@@ -454,7 +454,7 @@ func runCodeStudioKeepScript(ctx context.Context, b codeStudioBackend, script st
 	for _, path := range paths {
 		names = append(append(append(names, "./"...), path...), 0)
 	}
-	argv := append([]string{"env", "LC_ALL=C", "COPYFILE_DISABLE=1", "sh", "-c", script, "aurago-keep", b.Info().Root}, args...)
+	argv := append([]string{"env", "LC_ALL=C", "COPYFILE_DISABLE=1", "sh", "-c", script, "aurago-keep", codeStudioGitHere(b)}, args...)
 	result, err := b.Exec(withCodeStudioExecLimit(ctx, limit), argv, "", names, codeStudioKeepTimeout)
 	if err == nil && result.ExitCode != 0 {
 		text, _ := capCodeStudioExecOutput(strings.TrimSpace(result.Output), 500)

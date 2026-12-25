@@ -142,7 +142,7 @@ func (h codeStudioHandlers) previewGitUntracked(w http.ResponseWriter, r *http.R
 		// the file, so below that folder only the file could be another one.
 		link := true
 		if codeStudioGitRepoBelow(b) != "" {
-			result, err := b.Exec(r.Context(), []string{"sh", "-c", `[ ! -L "$1" ]`, "aurago-git", b.Info().Root + "/" + file}, "", nil, 10*time.Second)
+			result, err := b.Exec(r.Context(), []string{"sh", "-c", `[ ! -L "$1" ]`, "aurago-git", codeStudioGitHere(b) + "/" + file}, "", nil, 10*time.Second)
 			if err != nil {
 				writeCodeStudioOpError(w, err)
 				return

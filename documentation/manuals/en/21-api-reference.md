@@ -4061,8 +4061,8 @@ Code Studio does not run them just to show something. `git/status` lists them in
 the `programs_id` that you have seen; after a change of the list it is
 `409 git_programs_changed`. Programs from your own Git settings, git-lfs and git-crypt
 need no consent. Commands that you start, such as a commit or a checkout, run hooks and
-filters as Git does in the terminal. An entry of a submodule has its folder in `folder`. An
-entry with `"kind": "path"` is no program but a file from which the repository reads more
+filters as Git does in the terminal. Code Studio never looks into a submodule: its changes
+are shown when you choose it in the list of repositories. An entry with `"kind": "path"` is no program but a file from which the repository reads more
 settings. Such a file can change at any time, so Code Studio shows no changes without your
 consent (`programs_blocked`). When you delete, move or replace a folder in Code Studio, the
 consent for the repositories in it ends. Code Studio does not open a repository whose settings

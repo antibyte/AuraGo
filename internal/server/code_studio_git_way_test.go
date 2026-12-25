@@ -245,6 +245,37 @@ func TestCodeStudioGitWayOfOtherCase(t *testing.T) {
 	}
 }
 
+// A project from a disk that takes "a" and "A" for the same name brings core.ignorecase along. Here
+// both names are there, and one of them is only the user's.
+func TestCodeStudioGitWayOfCapitalsOnADiskThatTellsThemApart(t *testing.T) {
+	if studioDiskIgnoresCase(t) {
+		t.Skip("this disk does not tell capitals apart")
+	}
+	for _, step := range []string{"git/checkout", "git/operation"} {
+		t.Run(step, func(t *testing.T) {
+			onBothWorkspaces(t, func(t *testing.T, b *codeStudioKeepBench) {
+				g := newStudioGitBench(b)
+				g.routes()
+				g.commit("files", map[string]string{"tree/readme": "shared\n"})
+				g.git("switch", "-q", "-c", "theirs")
+				g.git("rm", "-q", "tree/readme")
+				theirs := g.commit("a file now", map[string]string{"tree": "theirs\n"})
+				g.git("switch", "-q", "main")
+				g.git("config", "core.ignorecase", "true")
+				g.put(map[string]string{"tree/README": "MINE\n"})
+				body := map[string]any{"hash": theirs}
+				if step == "git/operation" {
+					body = map[string]any{"kind": "merge", "action": "start", "ref": "theirs", "head": g.git("rev-parse", "HEAD")}
+				}
+				code, answer, text := g.send1(step, body)
+				if code != http.StatusConflict || !slices.Equal(answer.Files.Paths, []string{"tree/README"}) || g.read("/workspace/tree/README") != "MINE\n" {
+					t.Errorf("%d %s", code, text)
+				}
+			})
+		})
+	}
+}
+
 // Git moves a new file into the folder that the other side has given a new name.
 func TestCodeStudioGitWayOfRenamedFolders(t *testing.T) {
 	for _, kind := range []string{"merge", "cherry-pick", "rebase", "stash"} {

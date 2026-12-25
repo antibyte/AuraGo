@@ -41,7 +41,7 @@ func fetchCodeStudioGitPull(ctx context.Context, b codeStudioBackend, remote, br
 	now := time.Now()
 	name := fmt.Sprintf("refs/aurago/pull/%d-%s", now.Unix(), strings.ToLower(rand.Text()))
 	fetch := codeStudioGitArgv(b, append(codeStudioGitRemoteSettings(remote), "fetch", "--no-recurse-submodules", "--", remote)...)
-	args := slices.Concat([]string{b.Info().Root, branch, name, strconv.FormatInt(now.Add(-time.Hour).Unix(), 10)}, fetch)
+	args := slices.Concat([]string{codeStudioGitHere(b), branch, name, strconv.FormatInt(now.Add(-time.Hour).Unix(), 10)}, fetch)
 	result, err := codeStudioGitRun(ctx, b, codeStudioGitRemoteEnv, codeStudioGitPull, nil, codeStudioGitRemoteTime, args...)
 	if err != nil { // the script may have been ended before it removed the name
 		_, _ = b.Git(context.WithoutCancel(ctx), codeStudioGitTimeout, "update-ref", "-d", name)

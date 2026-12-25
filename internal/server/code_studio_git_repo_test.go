@@ -313,7 +313,7 @@ func (f *studioGitPreviewFile) Exec(_ context.Context, argv []string, _ string, 
 	if slices.Contains(argv, "ls-files") {
 		return codeStudioExecResult{Output: "new.txt\x00"}, nil
 	}
-	if argv[len(argv)-1] == "/workspace/app/new.txt" && !f.link {
+	if argv[len(argv)-1] == "./new.txt" && !f.link {
 		return codeStudioExecResult{}, nil
 	}
 	return codeStudioExecResult{ExitCode: 1}, nil

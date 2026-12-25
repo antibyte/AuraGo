@@ -817,7 +817,7 @@ Server-owned HTTP and cross-component integration contracts.
   bring `codeStudioGitSettings`, which switch off settings that run a program without need. A
   command that compares files (`status`, `diff`, `blame`) goes through
   `code_studio_git_look.sh`: in the same call it asks for the filters, extensions of git-lfs and
-  hooks in the settings of the repository and of its submodules, and switches off what is
+  hooks in the settings of the repository, and switches off what is
   neither in the settings of the user, nor written by git-lfs or git-crypt, nor allowed.
   Never keep that answer for a later command. The agent can write every file outside of
   `.git`, so a file with settings that lies there (`include.path`, the settings themselves) is
@@ -825,7 +825,10 @@ Server-owned HTTP and cross-component integration contracts.
   `programs_blocked`). Every command in a repository goes through `own_tree`, also one in the
   workspace itself: it refuses a repository whose files or settings are of another folder
   (`git_files_elsewhere`), and `submodule.recurse` is off, so no command reaches into another
-  project. A consent ends with its folder: call `forgetGitConsent` wherever a folder of the
+  project. Nothing looks into a submodule either (`--ignore-submodules=dirty`), it is a
+  repository of its own in the list. The check goes into the folder and the command stays there:
+  name it with `codeStudioGitHere`, never with `Info().Root`, behind which another project can lie
+  by then. A consent ends with its folder: call `forgetGitConsent` wherever a folder of the
   workspace goes, comes or is replaced. `code_studio_git_programs.go` has the consent (`programs*` in the status,
   `POST git/programs`), one for each repository of a workspace and for exactly these commands,
   in the database of the desktop and not in the workspace. What is switched off can make a

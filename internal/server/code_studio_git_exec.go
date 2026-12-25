@@ -63,7 +63,7 @@ exit "$code"`
 // codeStudioGitScript runs a constant script that only reads. Its arguments are the Git
 // command of the workspace followed by args; none of them is ever part of the script text.
 func codeStudioGitScript(ctx context.Context, b codeStudioBackend, script string, stdin []byte, timeout time.Duration, args ...string) (codeStudioExecResult, error) {
-	return codeStudioGitRunReading(ctx, b, script, stdin, timeout, codeStudioGitIn(b.Info().Root, args...)...)
+	return codeStudioGitRunReading(ctx, b, script, stdin, timeout, codeStudioGitIn(codeStudioGitHere(b), args...)...)
 }
 
 // codeStudioGitLooking runs a script that begins with codeStudioGitLook. Its arguments are the
@@ -73,7 +73,7 @@ func codeStudioGitLooking(ctx context.Context, b codeStudioBackend, script strin
 	if allowed := codeStudioGitAllowed(b); allowed != nil {
 		env = append(slices.Clone(env), allowed[1:]...)
 	}
-	return codeStudioGitRun(ctx, b, env, script, nil, codeStudioGitTimeout, codeStudioGitIn(b.Info().Root, args...)...)
+	return codeStudioGitRun(ctx, b, env, script, nil, codeStudioGitTimeout, codeStudioGitIn(codeStudioGitHere(b), args...)...)
 }
 
 // codeStudioGitRunReading runs a script that only reads.

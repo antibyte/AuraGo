@@ -56,7 +56,7 @@ func codeStudioGitStashEntry(ctx context.Context, b codeStudioBackend, action, h
 			return codeStudioInvalidRequest("This commit is not a stash.")
 		}
 	}
-	command := append([]string{hash, action}, codeStudioGitWithPathspecs(b.Info().Root)...)
+	command := append([]string{hash, action}, codeStudioGitWithPathspecs(codeStudioGitHere(b))...)
 	// Once begun it comes to its end, also when the page leaves: half of it can lose a stash.
 	result, err := codeStudioGitRun(context.WithoutCancel(ctx), b, nil, codeStudioGitStashScript, nil, codeStudioGitTimeout, command...)
 	switch {
@@ -110,7 +110,7 @@ func checkCodeStudioGitSave(ctx context.Context, b codeStudioBackend) error {
 	}
 	// git check-ignore does not take --literal-pathspecs. "./" in front makes any name an ordinary one.
 	result, err = codeStudioGitRunReading(ctx, b, codeStudioGitStdoutScript, []byte("./"+strings.Join(found, "\x00./")+"\x00"), codeStudioGitTimeout,
-		codeStudioGitWithPathspecs(b.Info().Root, "check-ignore", "-z", "--stdin")...)
+		codeStudioGitWithPathspecs(codeStudioGitHere(b), "check-ignore", "-z", "--stdin")...)
 	if err != nil {
 		return err
 	}
@@ -241,7 +241,7 @@ func (h codeStudioHandlers) handleGitStash(w http.ResponseWriter, r *http.Reques
 	// Stash generates its own pathspecs when cleaning untracked files.
 	// --literal-pathspecs would leave those files behind after a successful
 	// push. This command accepts no path operands from the client.
-	command := slices.Concat([]string{"env"}, codeStudioGitEnglish, codeStudioGitWithPathspecs(b.Info().Root, args...))
+	command := slices.Concat([]string{"env"}, codeStudioGitEnglish, codeStudioGitWithPathspecs(codeStudioGitHere(b), args...))
 	result, err := b.Exec(r.Context(), command, "", nil, 30*time.Second)
 	// An unsuccessful apply can leave conflict markers in the workspace.
 	h.notifyWorkspaceChange(b.Info().ID)

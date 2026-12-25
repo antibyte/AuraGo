@@ -55,7 +55,7 @@ var codeStudioGitGlobEscaper = strings.NewReplacer(`\`, `\\`, `*`, `\*`, `?`, `\
 
 // codeStudioGitSearch is codeStudioBackend.Search with source=git, the same for every backend.
 func codeStudioGitSearch(ctx context.Context, b codeStudioBackend, opts codeStudioSearchOptions) ([]codeStudioSearchResult, bool, error) {
-	result, cut, err := codeStudioGitBounded(ctx, b, codeStudioGitSearchBytes, 60*time.Second, codeStudioGitWithPathspecs(b.Info().Root, codeStudioGitSearchArgs(b, opts)...)...)
+	result, cut, err := codeStudioGitBounded(ctx, b, codeStudioGitSearchBytes, 60*time.Second, codeStudioGitWithPathspecs(codeStudioGitHere(b), codeStudioGitSearchArgs(b, opts)...)...)
 	if err != nil {
 		return nil, false, err
 	}

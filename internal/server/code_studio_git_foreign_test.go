@@ -2,12 +2,14 @@ package server
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 // Tests for projects whose settings, folders and notes of Git somebody has prepared.
@@ -109,6 +111,46 @@ var studioGitForeignTraps = []studioGitTrap{
 			t.Skip(err)
 		}
 	}},
+	{name: "a line break in the name of the folder with the settings", plain: [][]string{{"status"}}, arm: func(t *testing.T, dir, program string, git func(...string) string) {
+		git("config", "filter.x.clean", program)
+		studioGitWrite(t, dir, ".gitattributes", "*.txt filter=x\n")
+		studioGitWrite(t, dir, "meta\nlink/x", "")
+		for _, name := range []string{"config", "objects", "refs"} {
+			if err := os.Rename(filepath.Join(dir, ".git", name), filepath.Join(dir, "meta\nlink", name)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		studioGitWrite(t, dir, ".git/commondir", "../meta\nlink\n")
+		studioGitWrite(t, dir, ".git/inside/x", "")
+		if err := os.Symlink(".git/inside", filepath.Join(dir, "link")); err != nil {
+			t.Skip(err)
+		}
+	}},
+}
+
+// A project that is moved between the check and the command does not hand its name on: the command
+// stays with the folder that was checked.
+func TestCodeStudioGitStaysWithTheFolderItHasChecked(t *testing.T) {
+	onBothWorkspaces(t, func(t *testing.T, b *codeStudioKeepBench) {
+		for _, name := range []string{"project", "other"} {
+			dir := filepath.Join(b.root, name)
+			git := studioGitStart(t, dir)
+			studioGitWrite(t, dir, "a.txt", name+"\n")
+			git("add", ".")
+			git("commit", "-q", "-m", "one")
+		}
+		request := httptest.NewRequest(http.MethodGet, "/api/code-studio/git/status?repo=project", nil)
+		request.Header.Set(codeStudioWorkspaceHeader, b.one)
+		workspace, err := b.handlers.gitBackendFor(request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		moved := []string{"sh", "-c", `mv ../project ../away && mv ../other ../project && exec "$@"`, "move"}
+		result, err := workspace.Exec(t.Context(), slices.Concat(moved, codeStudioGitArgv(workspace, "show", "HEAD:a.txt")), "", nil, time.Minute)
+		if err != nil || result.ExitCode != 0 || result.Output != "project\n" {
+			t.Errorf("%v %+v", err, result)
+		}
+	})
 }
 
 func TestCodeStudioShowingAProjectWithForeignFoldersRunsNothing(t *testing.T) {
@@ -321,9 +363,6 @@ func TestCodeStudioGitAsksForFilesWithSettings(t *testing.T) {
 		c.git("config", "--unset", "filter.up.clean")
 		c.git("config", "include.path", "../tools.cfg")
 		c.git("config", "includeIf.onbranch:main.path", "../tools.cfg")
-		studioGitTrapSub(t, filepath.Join(c.dir, "lib"), c.program)()
-		studioGitModules(t, c.dir, "lib")
-		c.git("add", "lib")
 		c.ran()
 		blocked := func() bool {
 			var answer struct {
@@ -339,7 +378,6 @@ func TestCodeStudioGitAsksForFilesWithSettings(t *testing.T) {
 		for _, want := range []codeStudioGitProgram{
 			{Name: "include", Kind: "path", Command: "../tools.cfg"},
 			{Name: "includeif.onbranch:main", Kind: "path", Command: "../tools.cfg"},
-			{Name: "x", Kind: "clean", Folder: "lib/", Command: c.program},
 		} {
 			if !slices.Contains(answer.Programs, want) {
 				t.Errorf("%+v is missing in %+v", want, answer.Programs)

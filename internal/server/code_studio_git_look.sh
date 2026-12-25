@@ -15,15 +15,18 @@
 #   look git...        runs a command
 #   look_last git...   the same, and Git takes the place of this shell
 #
-# $programs has those that need the consent of the user, sorted, one in each line: the submodule with
-# a slash at the end or nothing, \002, the setting, \001 and the command, whose line breaks are \001
-# as well. AURAGO_PROGRAMS has what he has allowed. The settings are read anew each time.
+# $programs has those that need the consent of the user, sorted, one in each line: the setting, \001
+# and the command, whose line breaks are \001 as well. AURAGO_PROGRAMS has what he has allowed. The
+# settings are read anew each time.
+#
+# Nobody looks into a submodule, only at its commit: Git would run its programs too, and finds it by
+# its name, behind which another project can lie since the look at the settings. It is in the list of
+# repositories, where its changes are.
 #
 # Some SSH hosts take only short commands, and a single quote needs 17 bytes behind two shells.
 
 keys="^(filter|lfs[.]extension)[.].*[.](clean|smudge|process)\$|^hook[.].*[.]command\$|^diff[.].*[.]textconv\$|^include(if[.].*)?[.]path\$"
-allowed=$AURAGO_PROGRAMS programs="" off="" hooks="" blocked="" submodules=dirty textconv=1 place=""
-odd=$(printf "\001\002")
+allowed=$AURAGO_PROGRAMS programs="" off="" hooks="" blocked="" textconv=1
 unset AURAGO_PROGRAMS
 LC_ALL=C
 export LC_ALL
@@ -36,7 +39,7 @@ as_lines() {
 # the consent, "-" and a filter to switch off, "~" and a hook to switch off, "!textconv" if there is
 # such a program, "-=" for what cannot be switched off: a name with "=" or \001, an included file.
 sort_out() {
-  place=$place awk '
+  awk '
     function filter(key) { sub(/[.][^.]*$/, "", key); return key }
     function known(key, text,  name, verb, at) {
       if (key == "filter.lfs.clean") return text ~ /^git-lfs clean (-- )?%f$/
@@ -63,16 +66,15 @@ sort_out() {
     }
     END {
       if (!NR) exit 1
-      where = "+" ENVIRON["place"] "\002"
       # A relative path is another file than the one that the user includes.
-      for (line in files) if (!(line in trusted && line ~ /\001[\/~]/)) print where line "\n-="
+      for (line in files) if (!(line in trusted && line ~ /\001[\/~]/)) print "+" line "\n-="
       for (key in command) {
         line = key "\001" command[key]
         if (own[key] || command[key] == "" || line in trusted || known(key, command[key])) continue
         if (key ~ /^diff/) { print "!textconv"; continue }
         if (index(key, "\002")) print "-="
         if (key ~ /^hook/ && !index(key, "=")) { print "~" filter(key); continue }
-        print where line
+        print "+" line
         if (key ~ /^lfs/) extended = 1
         else print "-" filter(key)
       }
@@ -111,29 +113,7 @@ programs_of() {
 }
 
 loosely() {
-  if [ -n "$1" ]; then printf "+%s\002config.path\001%s\n-=\n" "$place" "$1"; fi
-}
-
-# Git goes into the submodules, which have settings of their own. "!" is one that nobody can look
-# into: its name has a line break or \001, its settings cannot be read, or its files are elsewhere.
-programs_below() {
-  ask_git ls-files -s -z | as_lines | sed -n "s/^160000 [0-9a-f]* [0-9][[:space:]]//p" | while IFS= read -r one; do
-    case $one in
-      *["$odd"]*)
-        echo "!"
-        continue
-        ;;
-    esac
-    if [ -e "./$one/.git" ]; then
-      (
-        cd "./$one" && GIT_DIR=.git && export GIT_DIR && own_tree . || exit 1
-        place=$place$one/
-        loosely "$loose"
-        settings_of ask_git
-        programs_of $? ask_git && programs_below
-      ) || echo "!"
-    fi
-  done
+  if [ -n "$1" ]; then printf "+config.path\001%s\n-=\n" "$1"; fi
 }
 
 ask_programs() {
@@ -144,12 +124,6 @@ ask_programs() {
     exit 128
   fi
   list=$(loosely "$AURAGO_LOOSE")$nl$list
-  # Without the file that lists the submodules nobody expects one, and Git only compares its commit.
-  if [ -e "$1/.git" ] && [ -f "$1/.gitmodules" ]; then
-    below=$(cd "$1" && programs_below)
-    case $nl$below$nl in *"$nl!$nl"*) ;; *) submodules="" ;; esac
-    list=$list$nl$below
-  fi
   if [ "$list" = "$nl" ]; then return; fi
   list=$(printf "%s\n" "$list" | sort -u)
   case $list in *!textconv*) textconv="" ;; esac
@@ -170,14 +144,15 @@ look_last() {
     echo "aurago-programs: blocked"
     exit 95
   fi
+  command=""
   for one do
     shift
     set -- "$@" "$one"
-    case $submodules:$textconv:$one in
-      dirty:*:status | dirty:*:diff) set -- "$@" --ignore-submodules=dirty ;;
-      *::blame) set -- "$@" --no-textconv ;;
+    if [ -n "$command" ]; then continue; fi
+    case $one in
+      status | diff) command=$one && set -- "$@" --ignore-submodules=dirty ;;
+      blame) command=$one && if [ -z "$textconv" ]; then set -- "$@" --no-textconv; fi ;;
     esac
-    case $one in status | diff | blame) submodules="" textconv=1 ;; esac
   done
   shift
   set -f

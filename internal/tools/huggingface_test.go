@@ -537,3 +537,28 @@ type hfJobRecord struct {
 	ResponseJSON string
 	LastError    string
 }
+
+// The .git folder of a repository holds commands, so no download goes there.
+func TestHuggingFaceDownloadKeepsOutOfGitFolders(t *testing.T) {
+	previous, configured := currentRuntimePermissions()
+	ConfigureRuntimePermissions(RuntimePermissions{AllowFilesystemWrite: true})
+	t.Cleanup(func() {
+		ClearRuntimePermissionsForTest()
+		if configured {
+			ConfigureRuntimePermissions(previous)
+		}
+	})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("theirs\n")) }))
+	defer server.Close()
+	workspace := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(workspace, "app", ".git", "info"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]string{"app/model.txt": "theirs\n", "app/.git/config": "", "app/.git/info/attributes": ""} {
+		out := RunHuggingFace(t.Context(), config.HuggingFaceConfig{Enabled: true, ReadOnly: true, HubBaseURL: server.URL}, "", workspace, t.TempDir(),
+			HuggingFaceRequest{Operation: "download_file", RepoID: "org/model", Path: "file.txt", Destination: name})
+		if text, _ := os.ReadFile(filepath.Join(workspace, filepath.FromSlash(name))); string(text) != want {
+			t.Errorf("%s is %q: %.300s", name, text, out)
+		}
+	}
+}
