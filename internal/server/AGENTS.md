@@ -962,7 +962,8 @@ Server-owned HTTP and cross-component integration contracts.
   A conversation of another workspace is unknown, not forbidden. Titles pass
   `security.RedactForDisplay`. Deleting goes through the privacy deletion, is refused
   while a turn runs and keeps the checkpoints: they are the only way back for the
-  files. Its ID is never used again; a turn in it answers `invalid_conversation`. Verify
+  files. Both answers say `running`, read before the messages: true while a turn holds or
+  waits for the conversation. Its ID is never used again; a turn in it answers `invalid_conversation`. Verify
   `TestCodeStudioConversation*`.
 - `context.attachments` of any Desktop chat (`desktop_chat_attachments.go`) belong to
   one turn and never reach the history. They are checked before anything runs, and each

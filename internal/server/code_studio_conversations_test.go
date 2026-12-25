@@ -46,6 +46,18 @@ func (b *studioTurnBench) conversationIDs(ws string) []string {
 	return ids
 }
 
+// conversationRuns reads from both routes whether somebody works in the conversation.
+func (b *studioTurnBench) conversationRuns(ws, id string) bool {
+	b.t.Helper()
+	runs := b.conversations(200, "", http.MethodGet, ws, id)["running"].(bool)
+	for _, item := range b.conversations(200, "", http.MethodGet, ws, "")["conversations"].([]any) {
+		if entry := item.(map[string]any); entry["id"] == id && entry["running"] != runs {
+			b.t.Errorf("%s in %s: the list says %v, the conversation %v", id, ws, entry["running"], runs)
+		}
+	}
+	return runs
+}
+
 func TestCodeStudioConversations(t *testing.T) {
 	b := newStudioTurnBench(t)
 	if ids := b.conversationIDs("local"); len(ids) != 0 {
@@ -80,21 +92,23 @@ func TestCodeStudioConversations(t *testing.T) {
 	first := list[0].(map[string]any)
 	title, _ := first["title"].(string)
 	if first["id"] != "conversation1" || first["message_count"] != 4.0 || !strings.HasPrefix(title, "Why does this fail with [redacted]? Please") ||
-		utf8.RuneCountInString(title) > 60 || !strings.HasSuffix(first["created_at"].(string), "Z") || !strings.HasSuffix(first["last_active_at"].(string), "Z") || len(first) != 5 {
+		utf8.RuneCountInString(title) > 60 || !strings.HasSuffix(first["created_at"].(string), "Z") || !strings.HasSuffix(first["last_active_at"].(string), "Z") || len(first) != 6 || first["running"] != false {
 		t.Errorf("entry: %v", first)
 	}
 
 	shown := b.conversations(200, "", http.MethodGet, b.one, "conversation1")
 	text := studioJSON(t, shown)
 	messages := shown["messages"].([]any)
-	if shown["id"] != "conversation1" || shown["title"] != title || len(messages) != 4 || strings.Contains(text, "attached marker") || strings.Contains(text, "hidden thought") {
+	if shown["id"] != "conversation1" || shown["title"] != title || shown["running"] != false || len(messages) != 4 || strings.Contains(text, "attached marker") || strings.Contains(text, "hidden thought") {
 		t.Fatalf("conversation: %s", text)
 	}
+	before := 0.0
 	for i, want := range []string{"user " + question, "assistant The file holds one line.", "user And now?", "assistant Yes."} {
 		m := messages[i].(map[string]any)
-		if got := m["role"].(string) + " " + m["content"].(string); strings.TrimSpace(got) != strings.TrimSpace(want) || m["timestamp"] == "" {
+		if got := m["role"].(string) + " " + m["content"].(string); strings.TrimSpace(got) != strings.TrimSpace(want) || m["timestamp"] == "" || m["id"].(float64) <= before {
 			t.Errorf("message %d: %v", i, m)
 		}
+		before = m["id"].(float64)
 	}
 
 	// Another workspace does not know the conversation, for reading and for deleting.
@@ -125,6 +139,10 @@ func TestCodeStudioConversationDelete(t *testing.T) {
 	go func() { done <- b.turn(context.Background(), "Remember marmalade", chat) }()
 	<-entered
 	b.conversations(409, "conversation_running", http.MethodDelete, "local", "conversation1")
+	// Every page learns that somebody works in it, and only in it.
+	if !b.conversationRuns("local", "conversation1") {
+		t.Error("the conversation of a turn that works is not called running")
+	}
 	close(leave)
 	if end, _ := studioEventNamed(<-done, "llm_stream_done"); end.Code != "" {
 		t.Fatalf("the refused deletion broke the turn: %+v", end)
@@ -134,6 +152,11 @@ func TestCodeStudioConversationDelete(t *testing.T) {
 	}
 	b.turn(t.Context(), "Other", studioChat("local", "conversation2"))
 	b.turn(t.Context(), "Other", studioChat(b.one, "conversation1"))
+	release := lockSessionRequest("code-studio:" + b.one + ":conversation1")
+	if b.conversationRuns("local", "conversation1") || b.conversationRuns("local", "conversation2") || !b.conversationRuns(b.one, "conversation1") {
+		t.Error("a turn in another workspace counts here, or not there")
+	}
+	release()
 
 	b.conversations(200, "", http.MethodDelete, "local", "conversation1")
 	b.conversations(404, "conversation_not_found", http.MethodGet, "local", "conversation1")

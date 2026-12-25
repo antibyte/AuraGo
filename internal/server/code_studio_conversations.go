@@ -35,9 +35,12 @@ type codeStudioConversation struct {
 	CreatedAt    string `json:"created_at"`
 	LastActiveAt string `json:"last_active_at"`
 	MessageCount int    `json:"message_count"`
+	// Running says whether a turn works in it or waits for its place, on whatever page it began.
+	Running bool `json:"running"`
 }
 
 type codeStudioConversationMessage struct {
+	ID        int64  `json:"id"`
 	Role      string `json:"role"`
 	Content   string `json:"content"`
 	Timestamp string `json:"timestamp"`
@@ -54,6 +57,9 @@ func (h codeStudioHandlers) handleConversations(w http.ResponseWriter, r *http.R
 		h.writeConversationError(w, r, err)
 		return
 	}
+	// An answer is stored before its turn ends. Asked first, a turn that has ended by now is still
+	// called running and looked at again; asked last, it could look over and without an answer.
+	running := activeSessionRequests(prefix)
 	sessions, err := h.server.ShortTermMem.SessionOverviews(r.Context(), prefix, codeStudioConversationsShown)
 	if err != nil {
 		h.writeConversationError(w, r, err)
@@ -61,7 +67,9 @@ func (h codeStudioHandlers) handleConversations(w http.ResponseWriter, r *http.R
 	}
 	list := make([]codeStudioConversation, 0, len(sessions))
 	for _, session := range sessions {
-		list = append(list, newCodeStudioConversation(prefix, session))
+		conversation := newCodeStudioConversation(prefix, session)
+		conversation.Running = running[session.ID]
+		list = append(list, conversation)
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	writeJSON(w, map[string]any{"status": "ok", "conversations": list})
@@ -108,6 +116,7 @@ func newCodeStudioConversation(prefix string, session memory.SessionOverview) co
 }
 
 func (h codeStudioHandlers) showConversation(w http.ResponseWriter, r *http.Request, prefix, id string) error {
+	running := sessionRequestActive(prefix + id) // first, as in the list
 	conversation, err := h.findConversation(r.Context(), prefix, id)
 	if err != nil {
 		return err
@@ -127,11 +136,11 @@ func (h codeStudioHandlers) showConversation(w http.ResponseWriter, r *http.Requ
 			continue
 		}
 		if strings.TrimSpace(content) != "" {
-			messages = append(messages, codeStudioConversationMessage{Role: m.Role, Content: security.Scrub(content), Timestamp: m.Timestamp})
+			messages = append(messages, codeStudioConversationMessage{ID: m.ID, Role: m.Role, Content: security.Scrub(content), Timestamp: m.Timestamp})
 		}
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	writeJSON(w, map[string]any{"status": "ok", "id": id, "title": conversation.Title, "messages": messages})
+	writeJSON(w, map[string]any{"status": "ok", "id": id, "title": conversation.Title, "running": running, "messages": messages})
 	return nil
 }
 
