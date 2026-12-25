@@ -1237,6 +1237,8 @@ Sets the opacity of an entity and of every mesh below it.
 - An entity with alpha 0 cannot be seen, but [[CameraPick]] still hits it. [[HideEntity]] hides it from both.
 - Transparent surfaces are drawn after the solid ones. Where several transparent entities overlap, the nearer one can
   be drawn first.
+- On a see-through entity, the transparent pixels of its [[EntityTexture]] fade out softly instead of being cut out.
+  A fine pattern of set and unset pixels then looks like smoke or mist from a distance.
 - The interpreter and the Node model mode check the value but keep no materials.
 
 #### Example

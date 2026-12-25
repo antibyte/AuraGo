@@ -22,7 +22,8 @@ or an expression such as <code>1 + 2</code>.</li>
 </ul>
 <h4 id="ref-data--remarks">Remarks</h4>
 <ul>
-<li>A <code>Data</code> statement can stand anywhere in the module, before or after the code that reads it.</li>
+<li>A <code>Data</code> statement can stand anywhere in the main file, before or after the code that reads it. In an imported module
+it stands inside a procedure.</li>
 <li><a class="wbm-xref" href="#ref-read" data-anchor="ref-read">Read</a> takes the items in order, and each <code>Read</code> continues after the last item it took. <a class="wbm-xref" href="#ref-restore" data-anchor="ref-restore">Restore</a> moves back to
 the first item, or to the first item after a label.</li>
 <li>A number is stored as a <code>Double</code> and converted when it is read. Reading it into an <code>Integer</code> variable converts it;

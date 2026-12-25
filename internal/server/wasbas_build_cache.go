@@ -156,7 +156,7 @@ func (c *wasbasBuildCache) response(ctx context.Context, scope [32]byte, p *proj
 			body, _ := json.Marshal(c.build(ctx, p, profile, simd))
 			return body
 		}
-		// The compiler owns its normal five-second budget, including queue time.
+		// The compiler owns its own budget (compiler.Deadline, more for large projects), including queue time.
 		// The first HTTP request can go away while another still needs the build.
 		work, cancel := context.WithCancel(context.Background())
 		f = &wasbasBuildFlight{done: make(chan struct{}), cancel: cancel}

@@ -1,0 +1,13 @@
+{
+  "id": "eisenflut",
+  "order": 61,
+  "tags": ["game", "graphics", "sound", "showcase"],
+  "title": {
+    "en": "Iron Flood",
+    "de": "Eisenflut"
+  },
+  "description": {
+    "en": "Fly the last hover tank against thousands of drones, each of them steered on its own, and against walking machines whose legs feel for the ground. Six missions lead through desert, ice and lava to a colossus as tall as a tower. Aim with the mouse, drive with WASD, boost with Shift and hop with Space. The left button fires the guns, the right one the rail cannon, Q the missiles and F the nova; a gamepad works too. Tab opens the engine room, which shows live what every processor core is doing. Land, models, music and sounds all come from the code, without a single asset file.",
+    "de": "Steuere den letzten Schwebepanzer gegen Tausende Drohnen, von denen jede selbst entscheidet, und gegen Laufmaschinen, deren Beine den Boden ertasten. Sechs Einsätze führen durch Wüste, Eis und Lava bis zu einem Koloss, so hoch wie ein Turm. Ziele mit der Maus, fahre mit WASD, gib mit Shift Schub und springe mit der Leertaste. Links feuert das Bordgeschütz, rechts die Schienenkanone, Q die Raketen und F die Nova; ein Gamepad geht auch. Tab öffnet den Maschinenraum und zeigt live, was jeder Prozessorkern gerade tut. Landschaft, Modelle, Musik und Klänge entstehen im Code, ganz ohne Dateien."
+  }
+}

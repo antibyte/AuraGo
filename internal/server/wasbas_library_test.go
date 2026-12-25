@@ -5,10 +5,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"image"
+	"image/color"
 	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -32,6 +35,51 @@ func wasbasWithLibrary(t *testing.T, s *Server) *wasbasLibrary {
 
 func wasbasLibraryPost(s *Server, path, body string) *httptest.ResponseRecorder {
 	return serveWasBas(s, "POST", "/api/wasbas/"+path, body, map[string]string{"Origin": "http://example.com"})
+}
+
+// wasbasCheckStrip compares every pose of an action strip with the cell its
+// metadata names on the source page.
+func wasbasCheckStrip(t *testing.T, s *Server, a *wasbasAsset) image.Image {
+	t.Helper()
+	data, _, err := a.read(s.GameMaker, false)
+	if err != nil {
+		t.Fatal(a.Name, err)
+	}
+	strip, err := png.Decode(bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(a.Name, err)
+	}
+	if size := strip.Bounds().Size(); size.X != len(a.rects)*a.Width || size.Y != a.Height {
+		t.Fatalf("%s: wrong strip size %v", a.Name, size)
+	}
+	pages := make(map[string]image.Image)
+	for i, f := range a.rects {
+		file := f.Atlas
+		if file == "" {
+			file = a.file
+		}
+		page := pages[file]
+		if page == nil {
+			raw, err := s.GameMaker.AssetPackFile(a.packID, file)
+			if err != nil {
+				t.Fatal(a.Name, err)
+			}
+			page, err = png.Decode(bytes.NewReader(raw))
+			if err != nil {
+				t.Fatal(a.Name, err)
+			}
+			pages[file] = page
+		}
+		for y := 0; y < a.Height; y++ {
+			for x := 0; x < a.Width; x++ {
+				// Opaque pages decode as RGBA, the strip as NRGBA: compare values.
+				if color.NRGBAModel.Convert(strip.At(i*a.Width+x, y)) != color.NRGBAModel.Convert(page.At(f.X+x, f.Y+y)) {
+					t.Fatalf("%s: pose %d does not show its source cell", a.Name, i)
+				}
+			}
+		}
+	}
+	return strip
 }
 
 func TestWasBasLibrary(t *testing.T) {
@@ -72,41 +120,8 @@ func TestWasBasLibrary(t *testing.T) {
 				if err != nil || conf.Width != a.Frames*a.Width || conf.Height != a.Height {
 					t.Fatal("wrong sprite dimensions")
 				}
-				if test.query == "animals-boar-hit-up-right" {
-					if a.Frames != 6 || a.FPS != 13 || a.rects[0].Atlas == a.rects[3].Atlas {
-						t.Fatal("missing atlas pages")
-					}
-					img, err := png.Decode(bytes.NewReader(files[a.Path]))
-					if err != nil {
-						t.Fatal(err)
-					}
-					// The first three frames are on page zero, the next two
-					// on page one. The final pose is the first frame again.
-					page, err := s.GameMaker.AssetPackFile(a.packID, a.rects[3].Atlas)
-					if err != nil {
-						t.Fatal(err)
-					}
-					other, err := png.Decode(bytes.NewReader(page))
-					if err != nil {
-						t.Fatal(err)
-					}
-					var changed bool
-					for y := 0; y < a.Height; y++ {
-						for x := 0; x < a.Width; x++ {
-							if img.At(x, y) != img.At(x+5*a.Width, y) {
-								t.Fatal("out of order clip")
-							}
-							if img.At(x+3*a.Width, y) != other.At(a.rects[3].X+x, a.rects[3].Y+y) {
-								t.Fatal("wrong atlas page")
-							}
-							if img.At(x, y) != img.At(x+3*a.Width, y) {
-								changed = true
-							}
-						}
-					}
-					if !changed {
-						t.Fatal("missing pose from second page")
-					}
+				if test.query == "animals-boar-hit-up-right" && (a.Frames != 6 || a.FPS != 13) {
+					t.Fatal("missing action frames")
 				}
 				if test.query == "explosion" && a.Frames < 2 {
 					t.Fatal("animation flattened")
@@ -114,6 +129,35 @@ func TestWasBasLibrary(t *testing.T) {
 			}
 		})
 	}
+	t.Run("strip across atlas pages", func(t *testing.T) {
+		// Artwork updates move the page breaks. Find a clip by its layout: it
+		// leaves the first page and ends on its opening pose again.
+		i := slices.IndexFunc(idx.items, func(a *wasbasAsset) bool {
+			n := len(a.rects)
+			return n > 2 && a.rects[0] == a.rects[n-1] && a.rects[0].Atlas != a.rects[n/2].Atlas
+		})
+		if i < 0 {
+			t.Fatal("no clip spans several atlas pages")
+		}
+		a := idx.items[i]
+		t.Logf("asset %s (%s)", a.Path, a.Pack)
+		strip := wasbasCheckStrip(t, s, a)
+		last, mid := (len(a.rects)-1)*a.Width, len(a.rects)/2*a.Width
+		var changed bool
+		for y := 0; y < a.Height; y++ {
+			for x := 0; x < a.Width; x++ {
+				if strip.At(x, y) != strip.At(last+x, y) {
+					t.Fatal("out of order clip")
+				}
+				if strip.At(x, y) != strip.At(mid+x, y) {
+					changed = true
+				}
+			}
+		}
+		if !changed {
+			t.Fatal("missing pose from second page")
+		}
+	})
 	r := wasbasLibraryPost(s, "library/search", `{"kind":"2d","query":"interceptor"}`)
 	if r.Code != 200 || !strings.Contains(r.Body.String(), "LoadImage") {
 		t.Fatalf("search: %d %.150s", r.Code, r.Body.String())

@@ -353,7 +353,8 @@ after *label*.
 None of its own. A later `Read` can raise runtime error 4 when no item is left.
 
 #### Remarks
-- `Restore` with no label moves the pointer to the first `Data` item of the program.
+- `Restore` with no label moves the pointer to the first `Data` item of the program. The items of the main file come
+  first, then those of the imported modules.
 - `Restore` with a label moves the pointer to the items of the `Data` statement after that label.
 - [[Read]] describes the reading of the items and their errors.
 

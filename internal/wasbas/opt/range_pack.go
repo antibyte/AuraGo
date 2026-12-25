@@ -13,12 +13,7 @@ func (s *rangeState) packPrivateArrays() bool {
 	changed := false
 	for _, b := range s.f.Blocks {
 		for _, data := range b.Values {
-			if data.Op != ir.OpDataNew || data.Heap.Kind != ir.HData ||
-				data.Heap.Pack != ir.NarrowI32 || data.Heap.Elem.Kind != ir.KI32 {
-				continue
-			}
-			// Reserve the extra heap type for buffers of at least 4 KiB.
-			if n, _ := s.iv(data.Args[0]); n.lo < 1024 {
+			if !s.packCandidate(data) {
 				continue
 			}
 			if uses == nil {
@@ -37,6 +32,29 @@ func (s *rangeState) packPrivateArrays() bool {
 		}
 	}
 	return changed
+}
+
+// packCandidate reports a private Integer buffer that is large enough to be worth packing.
+func (s *rangeState) packCandidate(data *ir.Value) bool {
+	if data.Op != ir.OpDataNew || data.Heap.Kind != ir.HData ||
+		data.Heap.Pack != ir.NarrowI32 || data.Heap.Elem.Kind != ir.KI32 {
+		return false
+	}
+	// Reserve the extra heap type for buffers of at least 4 KiB.
+	n, _ := s.iv(data.Args[0])
+	return n.lo >= 1024
+}
+
+// mayPack reports whether packPrivateArrays has anything to look at.
+func (s *rangeState) mayPack() bool {
+	for _, b := range s.f.Blocks {
+		for _, data := range b.Values {
+			if s.packCandidate(data) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func (s *rangeState) storageWidth(data *ir.Value, uses analysis.UseMap) ir.NarrowKind {
