@@ -130,6 +130,7 @@
         const { rows } = view.state.field(lensParts().field);
         const row = rows.find(entry => entry.line === line && entry.items[index]);
         if (!row || typeof row.items[index].run !== 'function') return;
+        closeSuggestions();
         try {
             await row.items[index].run({ tab, view, line });
         } catch (err) {

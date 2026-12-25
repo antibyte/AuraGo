@@ -1313,7 +1313,6 @@
   "codeStudio.saveIdentity": "Αποθήκευση ταυτότητας",
   "codeStudio.readOnly": "Μόνο για ανάγνωση",
   "codeStudio.networkOff": "Δίκτυο κλειστό",
-  "codeStudio.idleUntil": "Αδράνεια έως {{time}}",
   "codeStudio.committed": "Commit εκτελέστηκε",
   "codeStudio.containerFailed": "Σφάλμα container",
   "codeStudio.containerRunning": "Το container εκτελείται",

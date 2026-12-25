@@ -28,7 +28,6 @@ func TestCodeStudioStatusAndSearchCap(t *testing.T) {
 		`dataset: { network: 'none' }`,
 		"codeStudio.networkOff",
 		"codeStudio.readOnly",
-		"codeStudio.idleUntil",
 		"function containerStatus(",
 	} {
 		if !strings.Contains(status, marker) {
@@ -50,7 +49,6 @@ func TestCodeStudioStatusAndSearchCap(t *testing.T) {
 	keys := []string{
 		"codeStudio.readOnly",
 		"codeStudio.networkOff",
-		"codeStudio.idleUntil",
 	}
 	var english map[string]string
 	for _, lang := range langs {
@@ -70,9 +68,6 @@ func TestCodeStudioStatusAndSearchCap(t *testing.T) {
 			if value == "" || strings.ContainsRune(value, '\uFFFD') {
 				t.Errorf("%s: %s missing or broken", lang, key)
 			}
-		}
-		if !strings.Contains(values["codeStudio.idleUntil"], "{{time}}") {
-			t.Errorf("%s: idleUntil drops the time placeholder", lang)
 		}
 		if lang == "de" {
 			for _, key := range keys {

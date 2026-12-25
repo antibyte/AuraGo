@@ -4,7 +4,7 @@
     // window down with it.
     const STUDIO_EVENTS = new Set(['file-open', 'file-save', 'file-change', 'file-disk', 'editor-mount', 'editor-marks', 'editor-focus', 'selection', 'git-status', 'problems', 'workspace',
         'layout', 'projects', 'runs', 'run-start', 'run-exit', 'tests', 'ports', 'tools', 'debug-state', 'agent-turn', 'settings', 'drafts', 'lsp', 'symbols',
-        'files-changed', 'ai', 'checkpoint', 'container']);
+        'files-changed', 'ai', 'checkpoint', 'container', 'command']);
     const STUDIO_DOCKS = ['left', 'right', 'bottom'];
     // These fields of an editor tab belong to the studio; the data of openEditorKind cannot replace them.
     const EDITOR_KIND_FIELDS = new Set(['kind', 'key', 'view', 'views', 'secondaryView', 'kindHandle', 'modified']);
@@ -97,6 +97,7 @@
         };
         return runWithInstance(instance, () => {
             if (!commandAvailable(id)) return false;
+            emit('command', { id });
             try {
                 const result = commandTable.get(id).run(...args);
                 if (result && typeof result.then === 'function') return Promise.resolve(result).then(value => (value === undefined ? true : value), failed);

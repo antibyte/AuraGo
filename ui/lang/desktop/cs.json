@@ -1313,7 +1313,6 @@
   "codeStudio.saveIdentity": "Uložit identitu",
   "codeStudio.readOnly": "Jen pro čtení",
   "codeStudio.networkOff": "Síť vypnutá",
-  "codeStudio.idleUntil": "Nečinnost do {{time}}",
   "codeStudio.committed": "Commit proveden",
   "codeStudio.containerFailed": "Chyba kontejneru",
   "codeStudio.containerRunning": "Kontejner běží",

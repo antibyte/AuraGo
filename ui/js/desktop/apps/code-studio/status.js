@@ -119,14 +119,6 @@
     });
 
     registerStatusItem({
-        id: 'idle', side: 'left', order: 60,
-        render() {
-            const text = workspaceIsRemote() ? '' : containerIdleLabel(state.containerInfo);
-            return text ? { icon: 'clock', text, className: 'cs-status-idle' } : null;
-        }
-    });
-
-    registerStatusItem({
         id: 'unsaved', side: 'left', order: 70,
         render() {
             const count = state.openTabs.filter(tab => tab.modified).length;
@@ -212,16 +204,6 @@
         const note = containerNote();
         if (state.phase === 'error' || (note && !note.busy)) return 'error';
         return note || !state.containerInfo || state.containerWait ? 'starting' : 'running';
-    }
-
-    function containerIdleLabel(info) {
-        if (!info || !info.running || info.active_terminal_sessions > 0) return '';
-        const minutes = Number(info.auto_stop_minutes);
-        if (!Number.isFinite(minutes) || minutes <= 0) return '';
-        const started = Date.parse(info.last_activity);
-        if (!Number.isFinite(started)) return '';
-        const until = new Date(started + minutes * 60000);
-        return tr('codeStudio.idleUntil', 'Idle until {{time}}', { time: until.toLocaleString() });
     }
 
     function cursorPositionText(tab) {
