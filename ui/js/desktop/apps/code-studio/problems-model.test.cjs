@@ -62,6 +62,18 @@ test('five thousand problems are quick', () => {
     assert.ok(performance.now() - from < 3000);
 });
 
+test('a mark covers code: the whole line without a column, one sign with one, never the indentation', () => {
+    const line = '    return a / b  ';
+    const marked = (problem, text = line) => { const at = model.markInLine(problem, text); return at && text.slice(...at); };
+    assert.equal(marked({ column: 1, wholeLine: true }), 'return a / b');
+    assert.equal(marked({ column: 1 }), 'return a / b');
+    assert.equal(marked({ column: 12 }), 'a');
+    assert.equal(marked({ column: 99 }), 'b');
+    assert.equal(marked({ column: 1 }, 'x := 1'), 'x');
+    assert.equal(marked({ column: 7 }, 'x := 1'), '1');
+    assert.equal(marked({ column: 1 }, '   '), null);
+});
+
 test('counts by kind', () => same(model.countKinds(problems), { error: 2, warning: 2, info: 1 }));
 
 test('output is plain text', () => {

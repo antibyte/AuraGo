@@ -2,6 +2,691 @@
 // Source files are listed in scripts/build-ui-bundles.js.
 
 ;
+/* ui/js/desktop/apps/wasbas/wasbas-lang.js */
+// WasBas IDE language mode (Part 0 §8.1). WasBasIDE.lang.support(cm, reference) returns the CodeMirror extensions of
+// the WasBas mode:
+// - a StreamLanguage tokenizer that follows the P1 lexer (internal/wasbas/lexer): "'" and Rem comments, "'''" doc
+//   comments, '$ metacommands at the start of a line, /' ... '/ block comments, strings with "" escapes, &H/&O/&B and
+//   decimal numbers with their suffixes, labels; keyword, type and builtin names come from the reference document
+//   (§4.4) and match without regard to case; in a file whose line 1 is '$DIALECT: QB, the QB statement words
+//   (QB_WORDS, P4b §11) are keywords too;
+// - an indentation service and a fold service that follow the formatter's block rules (§4.3), with the P4a blocks
+//   (Class, Interface, Enum, Property with Get/Set, Operator, Try/Catch/Finally, For Each, multi-line lambdas);
+// - the language data for toggleComment ("'"), closeBrackets and indentOnInput.
+// The tokenizer and the line scanner are plain functions over strings (WasBasIDE.lang.internal), so
+// scripts/wasbas/test-editor-unit.mjs runs them without CodeMirror. Classic script.
+(function () {
+    'use strict';
+
+    const IDE = window.WasBasIDE = window.WasBasIDE || {};
+
+    // ---- tokenizer ---------------------------------------------------------------------------------------------------
+
+    const IDENT_RE = /^(?:\p{L}|_(?=[\p{L}\p{Nd}_]))[\p{L}\p{Nd}_]*/u;
+    const BASED_RE = /^&[hHoObB][0-9A-Za-z_]+/;
+    const DECIMAL_RE = /^(?:\d[\d_]*(?:\.(?![\p{L}_])[\d_]*)?|\.\d[\d_]*)(?:[eEdD][+-]?\d[\d_]*)?/u;
+    const MODERN_NUMBER_SUFFIX_RE = /^(?:UI|UL|D)(?![\p{L}\p{Nd}_])/iu;
+    const DATE_RE = /^#\d{4}-\d{2}-\d{2}#/;
+    const OPERATOR_RE = /^(?:<<=|>>=|<<|>>|<>|<=|>=|[-+*\/\\^&]=|[-+*\/\\^&=<>])/;
+    const AMP_OPERAND_RE = /[\p{L}\p{Nd}_"(&.]/u;
+    const LABEL_TAIL_RE = /^\s*:\s*(?:'.*)?$/;
+    const BLANK_TAIL_RE = /^[ \t]*$/;
+    const BUILTIN_NAME_RE = /^[\p{L}_][\p{L}\p{Nd}_]*[$%!#]?$/u;
+    const BUILTIN_STYLE = 'variableName.special variableName.standard';
+    // The name after these keywords is a definition. P4a adds class, interface, enum, property and operator; an
+    // operator symbol is no identifier, so "operator" never marks one.
+    const DEFINING = new Set(['sub', 'function', 'type', 'class', 'interface', 'enum', 'property', 'operator']);
+    const NOT_DEFINING_AFTER = new Set(['end', 'exit', 'continue']);
+    const INDENT_ON_INPUT = /^\s*(?:end\s+(?:if|while|with|select|sub|function|type|class|interface|enum|property|get|set|operator|try)|next|loop|wend|else|elseif|case|catch|finally|get|set)$/i;
+    // The QB statement words of qbwords.Statements (P4b §4.1, plus the P4c graphics, sound, file and WAIT words). They
+    // are keywords only in a file whose line 1 is the '$DIALECT: QB metacommand (source.DetectDialect); a project-wide
+    // "dialect": "qb" does not reach the tokenizer.
+    const QB_WORDS = new Set(['resume', 'error', 'defint', 'deflng', 'defsng', 'defdbl', 'defstr', 'def', 'declare',
+        'common', 'swap', 'mid$', 'write', 'system', 'key', 'sound', 'play', 'screen', 'pset', 'preset', 'circle',
+        'paint', 'draw', 'palette', 'open', 'close', 'kill', 'wait']);
+    const QB_DIALECT_RE = /^[ \t]*' *\$dialect[ \t]*:[ \t]*qb[ \t]*$/i;
+    const THREAD_START_RE = /^[ \t]+(?:\p{L}|_[\p{L}\p{Nd}_])/u;
+    const PARALLEL_FOR_RE = /^[ \t]+for(?![\p{L}\p{Nd}_])/iu;
+    const BOM = String.fromCodePoint(0xFEFF);
+
+    function list(value) {
+        return Array.isArray(value) ? value : [];
+    }
+
+    // wordSets(reference) -> {keywords, types, builtins}: lower-case Sets. Builtin names and aliases that are not
+    // identifiers ("?", "Line Input") are left out; the tokenizer handles "?" itself.
+    function wordSets(reference) {
+        const ref = reference && typeof reference === 'object' ? reference : {};
+        const keywords = new Set();
+        const types = new Set();
+        const builtins = new Set();
+        list(ref.keywords).forEach(word => keywords.add(String(word).toLowerCase()));
+        list(ref.types).forEach(word => types.add(String(word).toLowerCase()));
+        list(ref.builtins).forEach(b => {
+            if (!b) return;
+            [b.name].concat(list(b.aliases)).forEach(name => {
+                const key = String(name == null ? '' : name).toLowerCase();
+                if (BUILTIN_NAME_RE.test(key)) builtins.add(key);
+            });
+        });
+        return { keywords, types, builtins };
+    }
+
+    // settle ends a token that is not a word: the line has started, a member access or a definition name is over.
+    function settle(state) {
+        state.lineStart = false;
+        state.afterDot = false;
+        state.defNext = false;
+        state.prev = '';
+    }
+
+    function blockComment(stream, state) {
+        const end = stream.string.indexOf("'/", stream.pos);
+        if (end < 0) {
+            stream.skipToEnd();
+        } else {
+            stream.pos = end + 2;
+            state.inBlock = false;
+        }
+        state.lineStart = false;
+        return 'blockComment';
+    }
+
+    function readString(stream) {
+        stream.next();
+        while (!stream.eol()) {
+            const ch = stream.next();
+            if (ch === '"') {
+                if (stream.peek() !== '"') return;
+                stream.next();
+            }
+        }
+    }
+
+    // numberSuffix consumes %, !, # or the Long suffix &; & is the concatenation operator when an operand follows.
+    function numberSuffix(stream, qb) {
+        if (!qb && stream.match(MODERN_NUMBER_SUFFIX_RE)) return;
+        const ch = stream.peek();
+        if (ch === '%' || ch === '!' || ch === '#') {
+            stream.next();
+            return;
+        }
+        if (ch === '&') {
+            const after = stream.string.charAt(stream.pos + 1);
+            if (!after || !AMP_OPERAND_RE.test(after)) stream.next();
+        }
+    }
+
+    function identifier(stream, state, words, text, atStart) {
+        const lower = text.toLowerCase();
+        if (lower === 'rem') {
+            stream.skipToEnd();
+            settle(state);
+            return 'lineComment';
+        }
+        if (words.keywords.has(lower)) {
+            const defines = DEFINING.has(lower) && !NOT_DEFINING_AFTER.has(state.prev);
+            settle(state);
+            state.prev = lower;
+            state.defNext = defines;
+            return lower === 'true' || lower === 'false' ? 'bool' : 'keyword';
+        }
+        // Thread (before a name) and Parallel (before For) are contextual words, not reserved ones.
+        const context = lower === 'thread' ? THREAD_START_RE : lower === 'parallel' ? PARALLEL_FOR_RE : null;
+        if (context && !state.afterDot && !state.defNext && !state.qb && stream.match(context, false)
+            && !(lower === 'thread' && /^[ \t]+(?:as|is|isnot|and|or|xor|mod|to|step|then)(?![\p{L}\p{Nd}_])/iu.test(stream.string.slice(stream.pos)))) {
+            settle(state);
+            state.prev = lower;
+            return 'keyword';
+        }
+        if (lower === 'with' && atStart && !state.qb && /^[ \t]+[^=.(\s]/.test(stream.string.slice(stream.pos))) {
+            settle(state);
+            state.prev = lower;
+            return 'keyword';
+        }
+        let suffixed = '';
+        const next = stream.peek();
+        if (next === '$' || next === '%' || next === '!' || next === '#') suffixed = lower + stream.next();
+        // MID$ is the QB statement only at the start of a statement; elsewhere it is the function.
+        if (state.qb && !state.afterDot && QB_WORDS.has(suffixed || lower) && (atStart || suffixed !== 'mid$')) {
+            settle(state);
+            state.prev = lower;
+            return 'keyword';
+        }
+        let style = 'variableName';
+        if (state.afterDot) style = 'propertyName';
+        else if (state.defNext) style = 'variableName.definition';
+        else if (atStart && !suffixed && stream.match(LABEL_TAIL_RE, false)) style = 'labelName';
+        else if (!suffixed && words.types.has(lower)) style = 'typeName';
+        else if (words.builtins.has(suffixed || lower)) style = BUILTIN_STYLE;
+        settle(state);
+        state.prev = lower;
+        return style;
+    }
+
+    function readToken(stream, state, words) {
+        if (stream.sol()) {
+            state.line++;
+            if (state.line === 1) {
+                const text = stream.string;
+                state.qb = QB_DIALECT_RE.test(text.startsWith(BOM) ? text.slice(1) : text);
+            }
+            state.lineStart = !state.cont && state.paren === 0;
+            state.cont = false;
+            state.afterDot = false;
+            state.defNext = false;
+            state.prev = '';
+        }
+        if (state.inBlock) return blockComment(stream, state);
+        if (stream.eatSpace()) return null;
+        const atStart = state.lineStart;
+        const ch = stream.peek();
+        if (ch === "'") {
+            const meta = atStart && stream.string.charAt(stream.pos + 1) === '$';
+            const doc = stream.string.startsWith("'''", stream.pos);
+            stream.skipToEnd();
+            settle(state);
+            return meta ? 'meta' : doc ? 'docComment' : 'lineComment';
+        }
+        if (ch === '/' && stream.string.charAt(stream.pos + 1) === "'") {
+            stream.pos += 2;
+            state.inBlock = true;
+            return blockComment(stream, state);
+        }
+        if (ch === '$' && stream.string.charAt(stream.pos + 1) === '"' && !state.qb) {
+            stream.next();
+            readString(stream);
+            settle(state);
+            return 'string';
+        }
+        if (ch === '"') {
+            readString(stream);
+            if (!state.qb && /^[cC](?![\p{L}\p{Nd}_])/u.test(stream.string.slice(stream.pos))) stream.next();
+            settle(state);
+            return 'string';
+        }
+        if (!state.qb && stream.match(DATE_RE)) {
+            settle(state);
+            return 'number';
+        }
+        if (stream.match(BASED_RE) || stream.match(DECIMAL_RE)) {
+            numberSuffix(stream, state.qb);
+            settle(state);
+            return atStart ? 'labelName' : 'number';
+        }
+        const word = stream.match(IDENT_RE);
+        if (word) return identifier(stream, state, words, word[0], atStart);
+        if (stream.match(OPERATOR_RE)) {
+            settle(state);
+            return 'operator';
+        }
+        stream.next();
+        settle(state);
+        switch (ch) {
+            case '(':
+                state.paren++;
+                return 'paren';
+            case ')':
+                if (state.paren > 0) state.paren--;
+                return 'paren';
+            case '.':
+                state.afterDot = true;
+                return 'punctuation';
+            case ',':
+            case ';':
+            case ':':
+                return 'punctuation';
+            case '?':
+                return 'keyword';
+            case '_':
+                if (stream.match(BLANK_TAIL_RE, false)) {
+                    state.cont = true;
+                    return 'meta';
+                }
+                return 'invalid';
+            case '#':
+                // A file number (PRINT #1, ...) in a QB file; the # type suffix is taken with the name.
+                return state.qb ? 'punctuation' : 'invalid';
+            default:
+                return 'invalid';
+        }
+    }
+
+    // createParser(reference) -> a CodeMirror StreamParser for StreamLanguage.define.
+    function createParser(reference) {
+        const words = wordSets(reference);
+        return {
+            name: 'wasbas',
+            startState: () => ({ inBlock: false, lineStart: true, cont: false, paren: 0, afterDot: false, defNext: false, prev: '', line: 0, qb: false }),
+            // CodeMirror calls blankLine instead of token for an empty line; counting it keeps line 1 exact.
+            blankLine: (state) => { state.line++; },
+            token: (stream, state) => readToken(stream, state, words),
+            languageData: {
+                commentTokens: { line: "'" },
+                closeBrackets: { brackets: ['(', '"'] },
+                indentOnInput: INDENT_ON_INPUT
+            }
+        };
+    }
+
+    // ---- line scanner (indentation and folding, Part 0 §4.3) ---------------------------------------------------------
+
+    const WORD_RE = /\s*([\p{L}_][\p{L}\p{Nd}_]*)([$%!#]?)/uy;
+    const NAME_LABEL_RE = /^\s*([\p{L}_][\p{L}\p{Nd}_]*)\s*:\s*$/u;
+    const NUMBER_LABEL_RE = /^\s*\d[\d_]*(?=[\s:]|$)/;
+    const THEN_END_RE = /(?:^|[^\p{L}\p{Nd}_])then\s*$/iu;
+    const CONT_RE = /(?:^|[^\p{L}\p{Nd}_])_\s*$/u;
+    const CONT_TAIL_RE = /_\s*$/;
+    const IDENT_CHAR_RE = /[\p{L}\p{Nd}_]/u;
+    const REM_RE = /^rem(?![\p{L}\p{Nd}_])/iu;
+    const CLOSERS = new Set(['if', 'while', 'with', 'select', 'sub', 'function', 'type', 'class', 'interface', 'enum', 'property', 'get', 'set', 'operator', 'try']);
+    // MOD_WORDS are the formatter's modifier words (modWords and Shared). Like its skipMods, the scanner skips them
+    // only in front of one of DECL_WORDS.
+    const MOD_WORDS = new Set(['public', 'private', 'protected', 'shared', 'async', 'iterator', 'overridable', 'overrides', 'mustoverride', 'mustinherit',
+        'notinheritable', 'readonly', 'default', 'friend', 'shadows', 'overloads', 'writeonly', 'notoverridable']);
+    const DECL_WORDS = new Set(['sub', 'function', 'property', 'operator', 'class', 'interface', 'enum', 'type', 'const', 'dim']);
+    // A Get or Set accessor opens its Property block directly in a class or TYPE body.
+    const MEMBER_HOSTS = new Set(['class', 'type']);
+    const ACCESSOR_RE = /^\s*(?:get|set)/i;
+    const LAMBDA_RE = /(^|[^\p{L}\p{Nd}_.])(function|sub)\s*\(/giu;
+    const TYPE_CONTEXT_RE = /(?:^|[^\p{L}\p{Nd}_])(?:as|of)\s*$/iu;
+    const AS_START_RE = /^\s*as\s/i;
+    const NOT_LABELS = new Set(['else', 'end', 'loop', 'next', 'wend', 'do', 'case', 'return', 'stop', 'print', 'input', 'exit', 'continue', 'restore', 'read', 'data']);
+    const FOLD_SCAN_LIMIT = 20000;
+    const INITIAL_SCAN = Object.freeze({ stack: Object.freeze([]), inBlock: false, paren: 0, pending: null });
+
+    // stripLine(text, inBlock) -> {code, inBlock}: the line without comments; strings become "" so that their
+    // content cannot look like code.
+    function stripLine(text, inBlock) {
+        const source = String(text == null ? '' : text);
+        let out = '';
+        let block = !!inBlock;
+        let i = 0;
+        while (i < source.length) {
+            if (block) {
+                const end = source.indexOf("'/", i);
+                if (end < 0) break;
+                i = end + 2;
+                block = false;
+                out += ' ';
+                continue;
+            }
+            const ch = source[i];
+            if (ch === '"') {
+                let j = i + 1;
+                while (j < source.length) {
+                    if (source[j] === '"') {
+                        if (source[j + 1] === '"') {
+                            j += 2;
+                            continue;
+                        }
+                        j++;
+                        break;
+                    }
+                    j++;
+                }
+                out += '""';
+                i = j;
+                continue;
+            }
+            if (ch === '/' && source[i + 1] === "'") {
+                block = true;
+                i += 2;
+                out += ' ';
+                continue;
+            }
+            if (ch === "'") break;
+            if ((ch === 'r' || ch === 'R') && !(i > 0 && IDENT_CHAR_RE.test(source[i - 1])) && REM_RE.test(source.slice(i, i + 4))) break;
+            out += ch;
+            i++;
+        }
+        return { code: out, inBlock: block };
+    }
+
+    function parenDelta(code) {
+        let delta = 0;
+        for (let i = 0; i < code.length; i++) {
+            if (code[i] === '(') delta++;
+            else if (code[i] === ')') delta--;
+        }
+        return delta;
+    }
+
+    function close(stack, kind) {
+        const at = stack.lastIndexOf(kind);
+        if (at >= 0) stack.length = at;
+    }
+
+    // statementLead(part) -> {w1, w2, flat}: the first two words of a statement, in lower case. Modifier words are
+    // skipped only in front of a declaration keyword, like the formatter's skipMods, so a variable named Default
+    // stays a statement word; flat marks a MustOverride header, which has no body.
+    function statementLead(part) {
+        const words = [];
+        WORD_RE.lastIndex = 0;
+        let m;
+        while (words.length < 8 && (m = WORD_RE.exec(part))) words.push({ word: m[1].toLowerCase(), plain: !m[2] });
+        let i = 0;
+        while (i < words.length && words[i].plain && MOD_WORDS.has(words[i].word)) i++;
+        if (i === words.length || !DECL_WORDS.has(words[i].word)) i = 0;
+        const flat = words.slice(0, i).some(w => w.word === 'mustoverride');
+        return { w1: words[i] ? words[i].word : '', w2: words[i + 1] ? words[i + 1].word : '', flat };
+    }
+
+    // closingParen(code, open) -> index of the ")" that closes the "(" at open, or -1.
+    function closingParen(code, open) {
+        let depth = 0;
+        for (let i = open; i < code.length; i++) {
+            if (code[i] === '(') depth++;
+            else if (code[i] === ')' && --depth === 0) return i;
+        }
+        return -1;
+    }
+
+    // balanced(code) reports parentheses that close in order and all close.
+    function balanced(code) {
+        let depth = 0;
+        for (const ch of code) {
+            if (ch === '(') depth++;
+            else if (ch === ')' && --depth < 0) return false;
+        }
+        return depth === 0;
+    }
+
+    // isAccessor(part, word) reports a Get or Set accessor line: Get alone, or Set alone or with its parameter list.
+    function isAccessor(part, word) {
+        const rest = part.replace(ACCESSOR_RE, '');
+        if (!rest.trim()) return true;
+        if (word !== 'set' || !/^\s*\(/.test(rest)) return false;
+        const end = closingParen(rest, rest.indexOf('('));
+        return end >= 0 && !rest.slice(end + 1).trim();
+    }
+
+    // lambdaKind(part) -> 'function', 'sub' or '': the kind of a multi-line lambda whose header ends the statement, as
+    // in "Dim f As Function(Integer) As Integer = Function(x As Integer) As Integer" or "Return Sub()". Sub( and
+    // Function( after As or Of name a function type; a single-line lambda has its body after the ")".
+    function lambdaKind(part) {
+        LAMBDA_RE.lastIndex = 0;
+        let m;
+        while ((m = LAMBDA_RE.exec(part))) {
+            const at = m.index + m[1].length;
+            if (TYPE_CONTEXT_RE.test(part.slice(0, at))) continue;
+            const end = closingParen(part, LAMBDA_RE.lastIndex - 1);
+            if (end < 0) return '';
+            const kind = m[2].toLowerCase();
+            const rest = part.slice(end + 1);
+            if (!rest.trim()) return kind;
+            if (kind === 'function' && AS_START_RE.test(rest) && balanced(rest)) return kind;
+        }
+        return '';
+    }
+
+    // analyze(code, stack) -> {indent, stack, min}: the indentation level of a logical line (from its first
+    // statement), the block stack after it and the smallest stack depth reached while it closed blocks. As in the
+    // formatter (internal/wasbas/format/layout.go), headers without a body open nothing: interface members,
+    // MustOverride members and auto-properties. A line scanner cannot see whether Get or Set follows a Property
+    // header, so the first accessor opens the Property block and its own block at once; the levels match the
+    // formatter, but the header line does not fold. Catch and Finally sit at the level of their Try.
+    function analyze(code, stackIn) {
+        const stack = stackIn.slice();
+        let min = stack.length;
+        let indent = -1;
+        const parts = code.split(':');
+        for (let k = 0; k < parts.length; k++) {
+            const part = parts[k];
+            if (!part.trim()) continue;
+            const s = statementLead(part);
+            let lead = stack.length;
+            if (s.w1) {
+                const w1 = s.w1;
+                const w2 = s.w2;
+                const top = stack[stack.length - 1];
+                if (w1 === 'if') {
+                    // A block If ends its line with Then; a single-line If owns the rest of the line.
+                    if (THEN_END_RE.test(parts.slice(k).join(':'))) stack.push('if');
+                    if (indent < 0) indent = lead;
+                    break;
+                }
+                switch (w1) {
+                    case 'elseif':
+                    case 'else':
+                        if (top === 'if') lead = stack.length - 1;
+                        break;
+                    case 'catch':
+                    case 'finally':
+                        if (top === 'try') lead = stack.length - 1;
+                        break;
+                    case 'select':
+                        if (w2 === 'case') stack.push('select');
+                        break;
+                    case 'case':
+                        if (stack[stack.length - 1] === 'case') stack.pop();
+                        min = Math.min(min, stack.length);
+                        if (stack[stack.length - 1] === 'select') {
+                            lead = stack.length;
+                            stack.push('case');
+                        }
+                        break;
+                    case 'end':
+                        if (CLOSERS.has(w2)) {
+                            close(stack, w2);
+                            lead = stack.length;
+                        }
+                        break;
+                    case 'for':
+                        // For Each too: its Next closes it, not an enclosing For.
+                        stack.push('for');
+                        break;
+                    case 'next':
+                        close(stack, 'for');
+                        lead = stack.length;
+                        break;
+                    case 'do':
+                        stack.push('do');
+                        break;
+                    case 'loop':
+                        close(stack, 'do');
+                        lead = stack.length;
+                        break;
+                    case 'while':
+                        stack.push('while');
+                        break;
+                    case 'with':
+                        stack.push('with');
+                        break;
+                    case 'wend':
+                        close(stack, 'while');
+                        lead = stack.length;
+                        break;
+                    case 'sub':
+                    case 'function':
+                        // Interface members and MustOverride headers have no body.
+                        if (!s.flat && top !== 'interface') stack.push(w1);
+                        break;
+                    case 'type':
+                    case 'class':
+                    case 'interface':
+                    case 'enum':
+                    case 'operator':
+                    case 'try':
+                        stack.push(w1);
+                        break;
+                    case 'get':
+                    case 'set':
+                        // The first accessor opens the Property block one level below the header.
+                        if (!isAccessor(part, w1)) break;
+                        if (MEMBER_HOSTS.has(top)) stack.push('property');
+                        if (stack[stack.length - 1] === 'property') {
+                            lead = stack.length;
+                            stack.push(w1);
+                        }
+                        break;
+                    default: {
+                        const lambda = lambdaKind(part);
+                        if (lambda) stack.push(lambda);
+                        break;
+                    }
+                }
+                min = Math.min(min, lead, stack.length);
+            }
+            if (indent < 0) indent = lead;
+        }
+        return { indent: indent < 0 ? stackIn.length : indent, stack, min };
+    }
+
+    // stepLine(state, text) -> {indent, label, blank, min, opens, next}. state is the scanner state before the line
+    // ({stack, inBlock, paren, pending}); next is the state after it. A statement continued with " _" or open
+    // parentheses is analyzed once its last line is read; its continuation lines are indented one level deeper.
+    function stepLine(state, text) {
+        const stripped = stripLine(text, state.inBlock);
+        let code = stripped.code;
+        const parenAfter = Math.max(0, state.paren + parenDelta(code));
+        const continues = CONT_RE.test(code) || parenAfter > 0;
+        if (CONT_RE.test(code)) code = code.replace(CONT_TAIL_RE, ' ');
+        const next = { stack: state.stack, inBlock: stripped.inBlock, paren: continues ? parenAfter : 0, pending: null };
+        if (state.pending !== null) {
+            const joined = state.pending + ' ' + code;
+            const result = { indent: state.stack.length + 1, label: false, blank: false, min: state.stack.length, opens: false, next };
+            if (continues) {
+                next.pending = joined;
+            } else {
+                const a = analyze(joined, state.stack);
+                next.stack = a.stack;
+                result.min = a.min;
+                result.opens = a.stack.length > a.min;
+            }
+            return result;
+        }
+        if (!code.trim()) {
+            return { indent: state.stack.length, label: false, blank: true, min: state.stack.length, opens: false, next };
+        }
+        let label = false;
+        let body = code;
+        const named = NAME_LABEL_RE.exec(code);
+        if (named && !NOT_LABELS.has(named[1].toLowerCase())) {
+            label = true;
+            body = '';
+        } else {
+            const numbered = NUMBER_LABEL_RE.exec(code);
+            if (numbered) {
+                label = true;
+                body = code.slice(numbered[0].length);
+            }
+        }
+        const a = analyze(body, state.stack);
+        if (continues) {
+            next.pending = body;
+            return { indent: a.indent, label, blank: false, min: state.stack.length, opens: false, next };
+        }
+        next.stack = a.stack;
+        return { indent: a.indent, label, blank: false, min: a.min, opens: a.stack.length > a.min, next };
+    }
+
+    // A line source is {count, text(i)} with 0-based line indexes; a cache is {states: []} (states[i] = the scanner
+    // state before line i) plus the fold results of foldEnd.
+    function arraySource(lines) {
+        return { count: lines.length, text: i => lines[i] };
+    }
+
+    function scanBefore(source, cache, index) {
+        const states = cache.states;
+        if (!states.length) states.push(INITIAL_SCAN);
+        while (states.length <= index && states.length <= source.count) {
+            const i = states.length - 1;
+            states.push(stepLine(states[i], source.text(i)).next);
+        }
+        return states[Math.min(index, states.length - 1)];
+    }
+
+    // lineIndent(source, index, cache) -> indentation level of line index; 0 for labels; null inside a block comment.
+    function lineIndent(source, index, cache) {
+        const before = scanBefore(source, cache || { states: [] }, index);
+        if (before.inBlock) return null;
+        const result = stepLine(before, source.text(index));
+        return result.label ? 0 : result.indent;
+    }
+
+    // foldEnd(source, index, cache) -> index of the line that closes the block opened on line index, or -1. One
+    // forward pass resolves every block opened on the way, so later requests for nested lines come from the cache.
+    function foldEnd(source, index, cache) {
+        const c = cache || { states: [] };
+        const folds = c.folds || (c.folds = new Map());
+        if (folds.has(index)) return folds.get(index);
+        const first = stepLine(scanBefore(source, c, index), source.text(index));
+        if (!first.opens) {
+            folds.set(index, -1);
+            return -1;
+        }
+        const open = [{ line: index, depth: first.next.stack.length }];
+        let state = first.next;
+        const last = Math.min(source.count, index + 1 + FOLD_SCAN_LIMIT);
+        for (let i = index + 1; i < last && open.length; i++) {
+            if (c.states.length === i) c.states.push(state);
+            const r = stepLine(state, source.text(i));
+            while (open.length && r.min < open[open.length - 1].depth) folds.set(open.pop().line, i);
+            if (r.opens && !folds.has(i)) open.push({ line: i, depth: r.next.stack.length });
+            else if (!folds.has(i)) folds.set(i, -1);
+            state = r.next;
+        }
+        open.forEach(o => folds.set(o.line, -1));
+        return folds.get(index);
+    }
+
+    // ---- CodeMirror adapters -----------------------------------------------------------------------------------------
+
+    const docCaches = new WeakMap();
+
+    function docSource(doc) {
+        return { count: doc.lines, text: i => doc.line(i + 1).text };
+    }
+
+    function docCache(doc) {
+        let cache = docCaches.get(doc);
+        if (!cache) {
+            cache = { states: [] };
+            docCaches.set(doc, cache);
+        }
+        return cache;
+    }
+
+    // indentAt is the indentService: columns for the line at pos. With a simulated line break (Enter) the part of
+    // the line before the break counts as the previous line.
+    function indentAt(cx, pos) {
+        const doc = cx.state.doc;
+        const line = doc.lineAt(pos);
+        let before = scanBefore(docSource(doc), docCache(doc), line.number - 1);
+        let text = line.text;
+        const here = cx.lineAt(pos, 1);
+        if (here.from > line.from) {
+            before = stepLine(before, line.text.slice(0, here.from - line.from)).next;
+            text = here.text;
+        }
+        if (before.inBlock) return null;
+        const result = stepLine(before, text);
+        return result.label ? 0 : result.indent * cx.unit;
+    }
+
+    // foldAt is the foldService: from the end of an opener line to the end of the line before its closer.
+    function foldAt(state, lineStart, lineEnd) {
+        const doc = state.doc;
+        const line = doc.lineAt(lineStart);
+        const end = foldEnd(docSource(doc), line.number - 1, docCache(doc));
+        if (end < 0) return null;
+        const to = doc.line(end + 1).from - 1;
+        return to > lineEnd ? { from: lineEnd, to } : null;
+    }
+
+    function support(cm, reference) {
+        const language = cm.StreamLanguage.define(createParser(reference));
+        return [new cm.LanguageSupport(language, [cm.indentService.of(indentAt), cm.foldService.of(foldAt)])];
+    }
+
+    IDE.lang = {
+        support,
+        internal: { createParser, wordSets, stripLine, stepLine, lineIndent, foldEnd, arraySource, initialScan: () => INITIAL_SCAN }
+    };
+})();
+
+;
 /* ui/js/desktop/apps/code-studio/core.js */
 (function () {
     const WORKSPACE_ROOT = '/workspace';
@@ -494,7 +1179,8 @@
             xml: () => cm.xml && cm.xml(),
             shell: () => streamLanguageSupport(cm, cm.shell),
             dockerfile: () => streamLanguageSupport(cm, cm.dockerFile),
-            toml: () => streamLanguageSupport(cm, cm.toml)
+            toml: () => streamLanguageSupport(cm, cm.toml),
+            wasbas: () => wasbasSupport(cm)
         };
         const factory = map[language];
         if (typeof factory !== 'function') return [];
@@ -509,6 +1195,15 @@
         if (!cm.StreamLanguage || !parser) return null;
         if (!streamLanguageCache.has(parser)) streamLanguageCache.set(parser, cm.StreamLanguage.define(parser));
         return streamLanguageCache.get(parser);
+    }
+
+    // The colours, folds and indentation of the WasBas app, with the names of wasbas-words.js.
+    let wasbasLanguage = null;
+
+    function wasbasSupport(cm) {
+        const mode = window.WasBasIDE && window.WasBasIDE.lang;
+        if (!wasbasLanguage && mode) [wasbasLanguage] = mode.support(cm, { ...WASBAS_WORDS, builtins: WASBAS_WORDS.builtins.map(name => ({ name })) });
+        return wasbasLanguage;
     }
 
     // A tab with a kind is no file: a Git diff, a commit, the settings. It is never saved, run, remembered or sent to Aura.
@@ -571,6 +1266,16 @@
         latestWindowId = instance.windowId;
         return runWithInstance(instance, fn);
     }
+
+;
+/* ui/js/desktop/apps/code-studio/wasbas-words.js */
+    // The names that wasbas-lang.js colours. Written by
+    // go test ./internal/wasbas/reference -run TestStudioWordsMatchReference -update-studio-words
+    const WASBAS_WORDS = {
+        keywords: 'AddHandler|AddressOf|And|AndAlso|As|Async|Await|ByRef|ByVal|Call|Case|Catch|Class|Const|Continue|CType|Data|Delegate|Dim|DirectCast|Do|Else|ElseIf|End|Enum|Eqv|Erase|Event|Exit|False|Finally|For|Function|GoSub|GoTo|If|Imp|Implements|Import|Inherits|Input|Interface|Is|IsNot|Iterator|Let|Line|LineInput|Loop|Me|Mod|MyBase|Namespace|New|Next|Not|Nothing|On|Operator|Option|Optional|Or|OrElse|Preserve|Print|Property|RaiseEvent|Read|ReDim|RemoveHandler|Restore|Return|Select|Shared|Static|Step|Stop|Sub|Then|Throw|To|True|Try|TryCast|Type|TypeOf|Until|Using|Wend|While|With|Xor|Yield'.split('|'),
+        types: 'Boolean|Byte|Char|Date|Decimal|Double|Integer|Long|SByte|Short|Single|String|UInteger|ULong|UShort'.split('|'),
+        builtins: 'Len|Mid|Mid$|Left|Left$|Right|Right$|InStr|UCase|UCase$|LCase|LCase$|Trim|Trim$|LTrim|LTrim$|RTrim|RTrim$|Str|Str$|Val|Chr|Chr$|Asc|String|String$|Space|Space$|Replace|Split|Join|Format|Abs|Sgn|Int|Fix|CInt|CLng|CSng|CDbl|Sqr|Sin|Cos|Tan|Atn|Exp|Log|Rnd|Randomize|Min|Max|Print|Input|LineInput|InKey|InKey$|Sleep|Cls|Locate|Color|Width|Timer|End|Stop|CopyArray|LBound|UBound|ReDim|Erase|Data|Read|Restore|CRLF|LF|TAB|QUOTE|Screen|ScreenWidth|ScreenHeight|PSet|Line|Rect|Circle|Ellipse|Triangle|LineWidth|SetAlpha|SetBlend|TextSize|DrawText|Camera|CameraOff|LoadImage|CreateImage|FreeImage|ImageWidth|ImageHeight|SetFrames|DrawImage|DrawSprite|SetPixel|GetPixel|Flip|SetFPS|DeltaTime|FixedStep|Millisecs|RGB|KeyDown|KeyHit|MouseX|MouseY|MouseZ|MouseDown|MouseHit|JoyCount|JoyDown|JoyAxis|TouchCount|TouchX|TouchY|KEY_ESCAPE|KEY_1|KEY_2|KEY_3|KEY_4|KEY_5|KEY_6|KEY_7|KEY_8|KEY_9|KEY_0|KEY_MINUS|KEY_EQUALS|KEY_BACKSPACE|KEY_TAB|KEY_Q|KEY_W|KEY_E|KEY_R|KEY_T|KEY_Y|KEY_U|KEY_I|KEY_O|KEY_P|KEY_LBRACKET|KEY_RBRACKET|KEY_ENTER|KEY_CTRL|KEY_A|KEY_S|KEY_D|KEY_F|KEY_G|KEY_H|KEY_J|KEY_K|KEY_L|KEY_SEMICOLON|KEY_APOSTROPHE|KEY_GRAVE|KEY_SHIFT|KEY_BACKSLASH|KEY_Z|KEY_X|KEY_C|KEY_V|KEY_B|KEY_N|KEY_M|KEY_COMMA|KEY_PERIOD|KEY_SLASH|KEY_RSHIFT|KEY_ALT|KEY_SPACE|KEY_F1|KEY_F2|KEY_F3|KEY_F4|KEY_F5|KEY_F6|KEY_F7|KEY_F8|KEY_F9|KEY_F10|KEY_F11|KEY_F12|KEY_RCTRL|KEY_RALT|KEY_HOME|KEY_UP|KEY_PGUP|KEY_LEFT|KEY_RIGHT|KEY_END|KEY_DOWN|KEY_PGDN|KEY_INSERT|KEY_DELETE|LoadSound|PlaySound|StopSound|FreeSound|Sound|Beep|RenderWorld|WorldClearColor|WorldFog|WorldFogDensity|WorldSky|WorldSun|WorldEnvironment|WorldShadows|WorldExposure|WorldBloom|ClearWorld|CreateCamera|CameraFOV|CameraRange|CameraOrtho|CameraPick|PickedEntity|PickedX|PickedY|PickedZ|CameraProject|ProjectedX|ProjectedY|CreatePivot|CreateCube|CreateSphere|CreateCylinder|CreateCone|CreatePlane|CreateTorus|CreateMesh|AddVertex|AddTriangle|VertexColor|LoadMesh|FindChild|CopyEntity|FreeEntity|PositionEntity|MoveEntity|TranslateEntity|RotateEntity|TurnEntity|ScaleEntity|PointEntity|LookAt|EntityParent|ShowEntity|HideEntity|EntityX|EntityY|EntityZ|EntityPitch|EntityYaw|EntityRoll|EntityDistance|EntityPickable|EntityColor|EntityPBR|EntityEmissive|EntityAlpha|EntityWireframe|EntityFlat|EntityShadow|EntityTexture|LoadTexture|CreateTexture|TextureRepeat|FreeTexture|CreateLight|LightColor|LightRange|LightCone|LightShadow|CreateEmitter|EmitterRate|EmitterMotion|EmitterLook|EmitBurst|CreatePoints|AddPoint|Animate|AnimationCount|PhysicsGravity|AddBody|RemoveBody|BodyMaterial|BodyDamping|ApplyImpulse|SetVelocity|VelocityX|VelocityY|VelocityZ|BodySleeping|PhysicsStep|CollisionCount|CollisionA|CollisionB|CollisionSpeed|EmitSound|SoundListener|LoopSound|SoundLevel|MicLevel|SIMDActive|GuiAdd|GuiSet|GuiGet|GuiEvent|JsonValid|JsonError|JsonType|JsonHas|JsonGet|JsonValue|JsonCount|JsonKey|JsonSet|JsonRemove|JsonQuote|JsonPretty|JsonCompact|XmlValid|XmlError|XmlName|XmlText|XmlAttr|XmlCount|XmlChild|XmlGet|XmlSetText|XmlSetAttr|XmlEscape|UrlEncode|UrlDecode|HttpGet|HttpPost|HttpRequest|HttpStatus|HttpBody|HttpHeader|SocketOpen|SocketSend|SocketAvailable|SocketReceive|NetState|NetError|NetClose|FrameWidth|FrameHeight|FrameCount|DrawSpriteQuad|SynthPatch|SynthEnvelope|SynthFilter|SynthEffect|SynthNote|SynthStop|MidiMessage|LoadMidi|LoadMod|ModRow|ModOrder|LoadBfxr|Bfxr|SoundPlaying|SoundPosition|SoundDuration|Speak|Speaking|StopSpeech|SpeechVoice|HostCan|HostMode|HostVersion|HostState|HostResult|HostError|HostClose|AgentAsk|Decide|FileRead|FileWrite|FileAppend|FileExists|FileList|FileDelete|FolderCreate|FileReadBytes|FileWriteBytes|DbOpen|DbClose|DbCreateTable|DbInsert|DbSelect|DbUpdate|DbDelete|DbQuery|DocxCreate|XlsxCreate|PdfCreate|ServerCall|ServerUser|ServerRole|ServiceRequest|ServiceSocketOpen|ServiceSocketSend|ServiceSocketReceive|ServiceSocketClose|ChannelOpen|ChannelSend|ChannelReceive|ChannelBroadcast|ChannelClose|MicRequest|MicOn|MicOff|MicRecord|MicStart|MicStop|MicUtterance|CamRequest|CamOn|CamOff|CamImage|CamFrame|CamSnapshot|CamWidth|CamHeight|AiWait|AiReady|AiProgress|AiContext|Narrate|Narrating|NarrationLevel|StopNarrating|SpeechSound|NarratorWait|NarratorReady|NarratorProgress|NarratorVoices|NarratorVoice|NarratorLanguage|CByte|CSByte|CShort|CUShort|Point|Eof|Lof|FreeFile|SaveData|LoadData|DeleteData|Erl'.split('|')
+    };
 
 ;
 /* ui/js/desktop/apps/code-studio/number-text.js */
@@ -3030,7 +3735,7 @@
         debug: { left: [true, 'debug', 304], right: [false, 'aura', 348], bottom: [true, 'debug-console', 214] },
         review: { left: [true, 'git', 304], right: [false, 'aura', 348], bottom: [true, 'git-history', 232] }
     };
-    const DEFAULT_SECTIONS = { outline: true, timeline: false };
+    const DEFAULT_SECTIONS = { outline: true, timeline: false, 'debug-variables': true, 'debug-watch': true, 'debug-stack': true, 'debug-breakpoints': true };
     const VIEW_ID = /^[A-Za-z][A-Za-z0-9_.:-]{0,63}$/;
 
     // Version 1 wrote its own defaults into every saved state. These values are therefore no choice of the user.
@@ -41848,6 +42553,8 @@
     const MAX_DETAIL = 4000;
     const SHORT_SUBJECT = 40; // is to be read whole in the line of its step
     const MAX_OPTIONS = 50; // answers of a question that are shown
+    // Before the first call of a tool the agent reads the rules for it and then calls it again. That is no step of the work.
+    const RULES_LOADED = /^\{"status":"blocked","code":"task_rules_loaded"/; // the event may cut the rest
     const RUNNING_STATES = ['proposed', 'accepted', 'started'];
     const FAILED_STATES = ['failed', 'blocked', 'unknown', 'needs_setup'];
     const FILE_TOOLS = ['virtual_desktop_files', 'code_studio_workspace', 'filesystem', 'file_editor', 'file_reader_advanced'];
@@ -42064,6 +42771,11 @@
         turn.preparing = '';
         turn.thinking = false;
         const step = part.steps.find(item => item.id === id);
+        if (state === 'failed' && RULES_LOADED.test(bareResult(action.error || action.result))) {
+            part.steps.splice(part.steps.indexOf(step), 1);
+            if (!part.steps.length) turn.parts.splice(turn.parts.indexOf(part), 1);
+            return null;
+        }
         step.state = state;
         const { target } = action;
         if (target && typeof target.text === 'string' && target.text.trim()) Object.assign(step, { kind: String(target.kind || ''), subject: target.text.trim(), named: true });
@@ -42077,12 +42789,17 @@
         return part;
     }
 
+    const bareResult = text => String(text || '').replace(/^Tool Output:\s*/i, '');
+
+    // {} for what is no object.
+    function parsed(text) {
+        try { return Object(JSON.parse(bareResult(text))); } catch (_) { return {}; }
+    }
+
     function firstLine(text) {
-        const line = String(text || '').replace(/^Tool Output:\s*/i, '').split('\n').map(value => value.trim()).find(Boolean) || '';
-        try {
-            const body = JSON.parse(line);
-            return String(body.error || body.message || body.status || '').slice(0, MAX_SUBJECT);
-        } catch (_) { return line.slice(0, MAX_SUBJECT); }
+        const line = bareResult(text).split('\n').map(value => value.trim()).find(Boolean) || '';
+        const { error, message, status } = parsed(line);
+        return String(error || message || status || line).slice(0, MAX_SUBJECT);
     }
 
     // What a step does, as one word for the wording and for what belongs together.
@@ -42112,7 +42829,7 @@
         steps.forEach(step => {
             const verb = stepVerb(step);
             const last = lines[lines.length - 1];
-            const joins = ['read', 'write', 'delete', 'list'].includes(verb) && step.state !== 'failed' && step.state !== 'waiting';
+            const joins = ['read', 'write', 'delete', 'list'].includes(verb) && !['failed', 'waiting', 'cancelled'].includes(step.state);
             if (last && joins && last.verb === verb && last.joins) {
                 if (step.state === 'running' || last.state === 'running') last.state = 'running';
                 last.steps.push(step);
@@ -42124,7 +42841,25 @@
         return lines.map(line => Object.assign(line, { label: lineLabel(line) }));
     }
 
-    function lineLabel({ verb, steps, state }) {
+    // What was not done must not read as if it was. Nobody knows how far a cancelled step has come. null: the words for all fit.
+    function undoneLabel({ verb, steps: [{ subject }], state }) {
+        const file = fileName(subject);
+        const label = (bare, named) => (file ? { ...named, vars: { file } } : bare);
+        if (!['read', 'write', 'delete', 'list', 'skill'].includes(verb)) return null;
+        if (state === 'cancelled') return label({ key: 'codeStudio.auraStepCancelled', text: 'Cancelled' }, { key: 'codeStudio.auraStepCancelledOne', text: '{{file}}: cancelled' });
+        switch (verb) {
+            case 'read': return label({ key: 'codeStudio.auraStepNotRead', text: 'Files not read' }, { key: 'codeStudio.auraStepNotReadOne', text: '{{file}} not read' });
+            case 'write': return label({ key: 'codeStudio.auraStepNotWritten', text: 'Files not changed' }, { key: 'codeStudio.auraStepNotWrittenOne', text: '{{file}} not changed' });
+            case 'delete': return label({ key: 'codeStudio.auraStepNotDeleted', text: 'Files not deleted' }, { key: 'codeStudio.auraStepNotDeletedOne', text: '{{file}} not deleted' });
+            case 'list': return { key: 'codeStudio.auraStepNotListed', text: 'Folders not looked through' };
+            default: return { key: 'codeStudio.auraStepNoSkill', text: 'Skill {{name}} not loaded', vars: { name: subject } };
+        }
+    }
+
+    function lineLabel(line) {
+        const { verb, steps, state } = line;
+        const undone = ['failed', 'cancelled'].includes(state) && undoneLabel(line);
+        if (undone) return undone;
         const now = state === 'running' || state === 'waiting';
         const subject = steps[0].subject;
         const names = [...new Set(steps.map(step => fileName(step.subject)).filter(Boolean))];
@@ -42669,7 +43404,7 @@
         if (auraSessionOf(session) !== session) return;
         forgetAuraSession(session);
         const conversation = auraConversations.get(`${session.workspaceId}:${session.id}`);
-        if (conversation) conversation.endedAt = Date.now();
+        if (conversation) Object.assign(conversation, { endedAt: Date.now(), stoppedHere: !!session.stopAt });
         readAuraSession(session);
         drawAuraWork(session.workspaceId);
     }
@@ -43930,11 +44665,10 @@
         const resend = { ...aiAction('resend', { again }), ...(auraResendLabel(turn) && { label: auraResendLabel(turn) }) };
         const ways = { again, resend: again, 'send-anyway': () => retryAuraTurn(turn, { unkept: true }), ask: { label: tr('codeStudio.auraOnlyAsk', 'Only ask'), run: () => retryAuraTurn(turn, { mode: 'ask' }) } };
         const doubt = last && auraDoubt(turn) ? auraDoubtText() : null;
-        if (turn.status === 'stopped') return { text: tr('codeStudio.auraStopped', 'Stopped'), tone: 'muted', icon: 'stop', actions: [resend] };
+        if (turn.status === 'stopped' || (turn.stoppedHere && AURA_HISTORY.lifeOf(turn) === 'silent')) return { text: tr('codeStudio.auraStopped', 'Stopped'), tone: 'muted', icon: 'stop', actions: [resend] };
         if (doubt && !turn.closed && turn.status === 'interrupted') return { ...doubt, tone: 'plain', icon: 'info', actions: [auraLookAction(), resend] };
         if (turn.status === 'interrupted') {
-            const text = !turn.closed ? tr('codeStudio.auraNoAnswer', 'No answer was kept for this.') : turn.checkpointId
-                ? tr('codeStudio.auraClosedChanges', 'Broken off, because the window was closed. The changes are below.') : tr('codeStudio.auraClosed', 'Broken off, because the window was closed.');
+            const text = turn.closed ? tr('codeStudio.auraClosed', 'Broken off, because the window was closed.') : tr('codeStudio.auraNoAnswer', 'No answer was kept for this.');
             return { text, tone: 'muted', icon: 'warning', actions: [resend] };
         }
         // The words of a message that Aura never heard of are the user's to take away.
@@ -45589,7 +46323,10 @@
         const own = (Array.isArray(checkpoints) ? checkpoints : []).filter(checkpoint => checkpoint && checkpoint.conversation_id === conversation.id);
         const stored = AURA_HISTORY.storedTurns(messages, own, readAuraMemory().turns.get(conversation.id));
         conversation.turns = AURA_HISTORY.mergeTurns(conversation.turns, stored).map(turn => (turn.user ? turn : asAuraTurn(turn)));
-        Object.assign(conversation, { title: title || conversation.title, readAt: Date.now() });
+        const last = conversation.turns.at(-1);
+        // Without an answer, "Stopped" says more than that none was kept.
+        if (last && conversation.stoppedHere && AURA_HISTORY.lifeOf(last) === 'silent') last.stoppedHere = true;
+        Object.assign(conversation, { title: title || conversation.title, readAt: Date.now(), stoppedHere: false });
         watchLastAuraTurn(conversation, running, own);
     }
 
@@ -48243,6 +48980,16 @@
         return { rows, shown };
     }
 
+    // What is underlined in the line of a problem whose end nobody named: [from, to] in its text, null for an empty line.
+    // Programs that crash often name no column, and a wave below the indentation shows nothing: then it is all of the code.
+    function markInLine({ column, wholeLine }, text) {
+        const code = [text.length - text.trimStart().length, text.trimEnd().length];
+        if (code[0] >= code[1]) return null;
+        const from = column - 1;
+        if (wholeLine || from < code[0]) return code;
+        return from < text.length ? [from, from + 1] : [code[1] - 1, code[1]]; // "expected ;" stands behind the last sign
+    }
+
     /* ---- Output ---- */
 
     // Colours and cursor movements, as programs send them to a terminal.
@@ -48256,7 +49003,7 @@
         return plain.split('\n').map(line => (line.replace(/\r+$/, '').split('\r').pop() || '').replace(/[\x00-\x08\x0b-\x1f\x7f]/g, ''));
     }
 
-    return { KINDS, countKinds, problemRows, outputLines };
+    return { KINDS, countKinds, problemRows, markInLine, outputLines };
 });
 
 ;
@@ -48443,6 +49190,7 @@
             file: String(problem.file || ''),
             line: Math.max(1, Number(problem.line) || 1),
             column: Math.max(1, Number(problem.column) || 1),
+            wholeLine: !!problem.wholeLine || !(Number(problem.column) >= 1),
             severity,
             message: String(problem.message || '').trim(),
             source: String(problem.source || '')
@@ -48897,12 +49645,13 @@
         const diagnostics = findings.map(problem => {
             const lineNumber = Math.min(Math.max(1, problem.line), doc.lines);
             const docLine = doc.line(lineNumber);
-            const from = Math.min(docLine.to, docLine.from + Math.max(0, problem.column - 1));
-            let to = Math.min(docLine.to, Math.max(from + 1, docLine.from + Math.max(0, problem.column - 1)));
+            let [from, to] = (window.CodeStudioProblemsModel.markInLine(problem, docLine.text) || [0, 0]).map(at => docLine.from + at);
             // A finding with an end (language servers) is painted over its whole range.
             if (problem.endLine) {
                 const endDocLine = doc.line(Math.min(Math.max(lineNumber, problem.endLine), doc.lines));
-                to = Math.max(to, Math.min(endDocLine.to, endDocLine.from + Math.max(0, problem.endColumn - 1)));
+                const start = Math.min(docLine.to, docLine.from + problem.column - 1);
+                const end = Math.min(endDocLine.to, endDocLine.from + Math.max(0, problem.endColumn - 1));
+                if (end > start) [from, to] = [start, end];
             }
             return {
                 from,
@@ -60022,7 +60771,8 @@
         const gone = trouble.error.code === 'checkpoint_not_found';
         entry.trouble = gone ? null : trouble;
         if (gone) {
-            entry.over = 'gone';
+            // A turn that has changed nothing: another tab of the browser was quicker to forget it, see forgetUnused().
+            entry.over = entry.checkpoint && CHECKPOINT_MODEL.stateOf(entry.checkpoint) === 'waiting' ? 'nothing' : 'gone';
             tellCheckpoint(entry);
         }
         entryChanged(entry);
@@ -60617,7 +61367,8 @@
         function draw() {
             const now = entry.over || CHECKPOINT_MODEL.stateOf(entry.checkpoint);
             const focused = card.contains(document.activeElement);
-            host.hidden = now === 'nothing';
+            // As long as Aura works on it in another place there is nothing to put together, and the panel says who works.
+            host.hidden = now === 'nothing' || (now === 'waiting' && !!auraElsewhere() && !(entry.trouble && entry.trouble.error));
             card.dataset.changes = entry.busy || now;
             drawHead(now);
             const rows = now === 'changed' ? entry.checkpoint.files : [];
@@ -62883,11 +63634,12 @@
         const model = previewModel();
         if (!force && preview.base && !model.tokenNeedsRefresh(preview.expiresAt, Date.now())) return Promise.resolve(preview.base);
         if (!force && preview.tokenRequest) return preview.tokenRequest;
-        // api() sends the workspace header of this instance, so the token belongs to the workspace shown right now.
-        const request = api('/api/code-studio/preview', {
+        // api() sends the workspace header of this instance, so the token belongs to the workspace shown right now. The second try
+        // of navigatePreview() comes after an answer, when nothing else names the window any more.
+        const request = runWithInstance(target, () => api('/api/code-studio/preview', {
             method: 'POST',
             body: JSON.stringify({ path: path || preview.path || WORKSPACE_ROOT })
-        }).then(result => {
+        })).then(result => {
             const base = String(result && result.base || '');
             if (!base.startsWith('/code-studio-preview/') || !base.endsWith('/')) throw new Error('invalid preview response');
             // A reset (workspace switch) cleared tokenRequest meanwhile: the token is for the old workspace.
@@ -82266,7 +83018,28 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
 ;
 /* ui/js/desktop/apps/code-studio/debug-variables-model.js */
-/* The tree of values: what is open, what has changed, what is covered. Package D3. Pure functions without DOM access. */
+/* The tree of values: what is open, what has changed, what is covered. Package D3. It asks nothing and draws nothing; all that
+   changes is the tree it is given.
+     What must not be read by somebody who looks over a shoulder. For every part that shows a value or hands it on:
+       isSecretName(name)           password, apiKey, "X-Auth-Token" …, also when one of these stands in an expression
+       coverText(text)              the text with a cover over what stands behind such a name in it, over logins in addresses and keys
+       coverValue(name, value)      the same for a value with a name; the whole of it when the name says so
+       COVER                        what is shown instead
+     toneOf(value)                  'string', 'number', 'keyword' or '', for the colours of the code
+
+     newTree() -> tree
+     beginStop(tree, place, stop)   everything in it is old now, and stays until something new comes. place: which function at which
+                                    depth, for the comparison with the last stop there. stop: the same for the same stop
+     useRoots(tree, roots)          [{ key, name, item, scope, closed, note }]. scope: a heading, which goes when it is the only one
+     useRoot(tree, root)            only this one, for a list whose values come one by one
+     arrangeRoots(tree, roots)      which there are, and their order; what is known of them stays
+     toLoad(tree) -> [node]         what is open and has not been read since
+     partsOf(tree, node) -> { item, options } or null    what to ask for it; null when that is known without a question
+     beginLoad(tree, node)          useParts(tree, node, items)     failLoad(tree, node, { why, text })     retryLoad(tree, node)
+     setOpen(tree, node, open)      showMore(tree, node)     uncover(tree, node, on)
+     rowsOf(tree) -> [row]          { key, kind, node, level, size, place, parent, open, parts }, see there
+     shownOf(tree, node) -> { name, type, text, covered, secret }
+     node      { path, item, name, kind: 'scope', 'value' or 'group', changed, … }. The path is the same at every stop */
 (function (root, factory) {
     'use strict';
     const api = factory();
@@ -82275,12 +83048,445 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 })(typeof window !== 'undefined' ? window : null, () => {
     'use strict';
 
-    return {};
+    const GROUP = 100;       // elements in a group. A list with fewer of them has none
+    const PAGE = 200;        // rows at once of what has no groups
+    const DEEP = 20;         // what lies deeper is not opened again by itself
+    const LONG = 2000;       // so much of a value is looked at. No row shows more
+    const PLACES = 40;       // functions whose last values are remembered
+    const COVER = '••••••';
+    const STEP = String.fromCharCode(31); // between the parts of a path
+
+    /* ---- What is covered ---- */
+
+    const SECRET = /^(?:password|passwd|passphrase|passcode|pwd|secret|token|apikey|authorization|cookie|credential|cred|privatekey|secretkey)s?$/;
+    // Written in one word: dbpassword, accesstoken.
+    const SECRET_END = /(?:password|passwd|passphrase|secret|apikey|privatekey|secretkey|credentials?|(?:access|auth|refresh|session|bearer|csrf|xsrf|login|api|id|bot|user)tokens?)$/;
+    // tokenCount and secret_name are about a secret, they are none.
+    const ABOUT = new Set(['count', 'counts', 'counter', 'length', 'len', 'limit', 'limits', 'max', 'min', 'size', 'total', 'used', 'usage', 'budget', 'name', 'names', 'type',
+        'types', 'kind', 'expires', 'expiry', 'expiration', 'ttl', 'age', 'index', 'position', 'pos', 'start', 'end', 'offset', 'enabled', 'required', 'valid', 'field', 'label']);
+
+    const wordsOf = name => name.replace(/(\p{Ll}|\p{N})(\p{Lu})/gu, '$1 $2').replace(/(\p{Lu})(\p{Lu}\p{Ll})/gu, '$1 $2').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+    function isSecretWord(name) {
+        const words = wordsOf(name);
+        if (!words.length || ABOUT.has(words.at(-1))) return false;
+        return words.some((word, i) => SECRET.test(word) || SECRET_END.test(word) || (i > 0 && SECRET.test(words[i - 1] + word)));
+    }
+
+    // headers["X-Auth-Token"] and cfg.Password: one of the names in it is enough.
+    function isSecretName(name) {
+        return (String(name || '').slice(0, LONG).match(/[\p{L}_$][\p{L}\p{N}_$-]*/gu) || []).some(isSecretWord);
+    }
+
+    // There is nothing to see in these, and an empty password is what somebody may be looking for.
+    const NOTHING = /^(?:|true|false|nil|null|none|undefined|<nil>|<optimized out>|""|''|``|b''|b""|\[\]|\{\}|\(\)|0|(?:\[\][^ ]+ )?len: 0, cap: 0.*)$/i;
+    const NUMBER = /^[-+]?\d[\d_.,]*$/;
+    const COUNTED = /\btokens\b|_tokens|Tokens|\(/; // maxTokens, len(password)
+
+    function hidesNothing(name, value) {
+        const text = value.trim();
+        return NOTHING.test(text) || (NUMBER.test(text) && COUNTED.test(name));
+    }
+
+    const BETWEEN = /\s{0,4}(?::=|=>|:|=(?!=))\s{0,4}/y;
+    const WORD = /[\p{L}_$][\p{L}\p{N}_$.-]*/uy;
+    // In a text: password=x&…, {\"token\":\"x\"}, Authorization: Bearer x
+    const INSIDE = /(\\*["'])?([A-Za-z_$][\w$.-]*)(\\*["'])?(\s{0,4}(?::=|=>|[:=])\s{0,4})(\\*["'])?((?:Bearer|Basic|Digest|Token) +)?([^\s"'\\&;,<>{}[\]()]+)/g;
+    const LOGIN = /(\b[a-z][a-z0-9+.-]{0,20}:\/\/[^\s:@/"'\\]{0,200}:)([^\s@/"'\\]+)(?=@)/gi;
+    const LOOKS = new RegExp('\\b(?:(Bearer|Basic) +[\\w.~+/=-]{8,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\\w{20,}|glpat-[\\w-]{16,}|sk-[\\w-]{20,}|xox[abeoprs]-[\\w-]{10,}'
+        + '|AKIA[0-9A-Z]{16}|eyJ[\\w-]{8,}\\.[\\w-]{8,}(?:\\.[\\w-]+)?)', 'g');
+    const PRIVATE_KEY = /(-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----)[\s\S]*|AGE-SECRET-KEY-[\s\S]*/;
+
+    function coverInside(text) {
+        return text.replace(PRIVATE_KEY, (all, head = '') => `${head} ${COVER}`.trim()).replace(LOGIN, `$1${COVER}`).replace(LOOKS, (all, scheme) => (scheme ? `${scheme} ${COVER}` : COVER))
+            .replace(INSIDE, (all, open = '', name, close = '', between, quote = '', scheme = '', value) => {
+                if (value.startsWith(COVER) || !isSecretWord(name) || hidesNothing(name, value)) return all;
+                return `${open}${name}${close}${between}${quote}${scheme}${COVER}`;
+            });
+    }
+
+    // Behind the end of a text in quotation marks, which may be cut off.
+    function afterQuoted(text, from) {
+        for (let at = from + 1; at < text.length; at++) {
+            if (text[at] === '\\') at++;
+            else if (text[at] === text[from]) return at + 1;
+        }
+        return text.length;
+    }
+
+    // Behind a value that stands in a summary: at the comma or the bracket that ends it. A list of Delve has commas before it begins.
+    function afterValue(text, from) {
+        let depth = 0;
+        let at = from;
+        while (at < text.length) {
+            const sign = text[at];
+            if ('"\'`'.includes(sign)) {
+                at = afterQuoted(text, at);
+                continue;
+            }
+            if ('{[('.includes(sign)) {
+                depth++;
+            } else if ('}])'.includes(sign)) {
+                if (!depth) return at;
+                depth--;
+            } else if (!depth && ',;\n'.includes(sign) && !/(?:len|cap): \d+$/.test(text.slice(Math.max(from, at - 24), at))) {
+                return at;
+            }
+            at++;
+        }
+        return at;
+    }
+
+    function coverText(value) {
+        const text = String(value === undefined || value === null ? '' : value);
+        // Most values are short and have no name in them.
+        if (!/[:=_-]|AKIA|eyJ|Bearer|Basic/.test(text)) return text;
+        let covered = '';
+        let at = 0;
+        while (at < text.length) {
+            const quoted = '"\'`'.includes(text[at]);
+            WORD.lastIndex = at;
+            const word = quoted ? null : WORD.exec(text);
+            if (!quoted && !word) {
+                covered += text[at++];
+                continue;
+            }
+            const end = quoted ? afterQuoted(text, at) : at + word[0].length;
+            const name = quoted ? text.slice(at + 1, end - 1) : word[0];
+            BETWEEN.lastIndex = end;
+            const between = name.length < 200 && BETWEEN.exec(text);
+            if (between && isSecretWord(name)) {
+                const from = end + between[0].length;
+                const to = afterValue(text, from);
+                const own = text.slice(from, to);
+                covered += text.slice(at, from) + (hidesNothing(name, own) ? own : COVER);
+                at = to;
+            } else {
+                covered += text.slice(at, end);
+                at = end;
+            }
+        }
+        return coverInside(covered);
+    }
+
+    function coverValue(name, value) {
+        const text = String(value === undefined || value === null ? '' : value);
+        return isSecretName(name) && !hidesNothing(String(name), text) ? COVER : coverText(text);
+    }
+
+    /* ---- Words of a row ---- */
+
+    function toneOf(value) {
+        const text = String(value || '');
+        if (/^[rbuf]{0,2}["'`]/i.test(text)) return 'string';
+        if (/^[-+]?(?:\d|\.\d|Infinity$|NaN$|inf$|nan$)/.test(text)) return 'number';
+        return /^(?:true|false|nil|null|none|undefined|<nil>)$/i.test(text) ? 'keyword' : '';
+    }
+
+    // A value that says what it is needs no type beside it.
+    function typeBeside({ shown, ref }) {
+        const { value, type } = shown;
+        if (!type || (type.length > 1 && value.startsWith(type))) return '';
+        if (value === 'nil' || value === '<nil>' || /^chan /.test(type)) return type;
+        return ref > 0 && /^(?:$|[{[(<*&]|len: |0x)/.test(value) ? type : '';
+    }
+
+    /* ---- The tree ---- */
+
+    function newTree() {
+        return { nodes: new Map(), roots: [], wish: new Map(), uncovered: new Set(), seen: new Map(), memory: { stop: -1, now: new Map(), before: null }, place: '', stop: -1, round: 0 };
+    }
+
+    // Whoever holds a key goes on before every value is known. A row that still shows the one of an earlier stop is compared with
+    // that, otherwise its mark would come and go with the speed of the answers.
+    function keepSkipped(tree) {
+        const { memory, place, nodes } = tree;
+        const visit = path => {
+            const node = nodes.get(path);
+            if (!node.fresh && node.text && node.place === place && !memory.now.has(path)) memory.now.set(path, node.text);
+            if (isOpen(tree, node)) (node.kids || []).forEach(visit);
+        };
+        tree.roots.forEach(visit);
+    }
+
+    function beginStop(tree, place, stop) {
+        keepSkipped(tree);
+        tree.round++;
+        tree.nodes.forEach(node => { node.fresh = node.done = node.busy = node.asked = false; });
+        if (tree.stop !== stop) tree.uncovered.clear();
+        Object.assign(tree, { stop, place });
+        const known = tree.seen.get(place);
+        tree.seen.delete(place);
+        // Once more at the same stop: somebody has changed a value, or comes back to this function.
+        const before = !known ? null : known.stop === stop ? new Map([...known.now, ...(known.before || [])]) : known.now;
+        tree.memory = { stop, now: new Map(), before };
+        tree.seen.set(place, tree.memory);
+        if (tree.seen.size > PLACES) tree.seen.delete(tree.seen.keys().next().value);
+    }
+
+    // The same name twice gets a number: a shadowed variable, two blocks.
+    function pathsOf(parent, names) {
+        const times = new Map();
+        return names.map(name => {
+            const part = String(name).slice(0, 400).replaceAll(STEP, ' ');
+            const nth = (times.get(part) || 0) + 1;
+            times.set(part, nth);
+            return parent + part + (nth > 1 ? `${STEP}#${nth}` : '');
+        });
+    }
+
+    function put(tree, path, fields) {
+        const node = tree.nodes.get(path) || { path, kids: null, items: null, most: PAGE };
+        const parent = tree.nodes.get(fields.parent) || null;
+        Object.assign(node, { note: null }, fields, { level: parent ? parent.level + 1 : 0, fresh: true, done: false, busy: false, asked: false });
+        node.secret = (node.kind === 'value' && isSecretName(node.name)) || !!(parent && parent.secret);
+        remember(tree, node);
+        if (!hasParts(node)) dropKids(tree, node);
+        tree.nodes.set(path, node);
+    }
+
+    function remember(tree, node) {
+        node.changed = false;
+        node.shown = null;
+        node.text = '';
+        if (node.kind !== 'value' || !node.item) return;
+        const { value, type } = node.item;
+        const text = [type, value.length, value.slice(0, LONG)].join(STEP);
+        const { now, before } = tree.memory;
+        node.changed = !!before && before.has(node.path) && before.get(node.path) !== text;
+        now.set(node.path, text);
+        Object.assign(node, { text, place: tree.place });
+    }
+
+    function dropKids(tree, node) {
+        (node.kids || []).forEach(path => dropNode(tree, path));
+        node.kids = node.items = null;
+    }
+
+    function dropNode(tree, path) {
+        const node = tree.nodes.get(path);
+        if (!node) return;
+        dropKids(tree, node);
+        tree.nodes.delete(path);
+    }
+
+    function useRoots(tree, roots) {
+        // The outermost of two blocks keeps its name when the program goes into another one.
+        const paths = pathsOf('', roots.map(({ key, name }) => (key === undefined ? name : key)).reverse()).reverse();
+        const wanted = new Set(paths);
+        tree.roots.filter(path => !wanted.has(path)).forEach(path => dropNode(tree, path));
+        roots.forEach(({ name, item = null, scope = false, closed = false, note = null }, i) => put(tree, paths[i], { parent: '', name, item, note, closed, kind: scope ? 'scope' : 'value' }));
+        tree.roots = paths;
+    }
+
+    function useRoot(tree, { key, name, item = null, note = null }) {
+        if (tree.roots.includes(key)) put(tree, key, { parent: '', name, item, note, closed: false, kind: 'value' });
+    }
+
+    function arrangeRoots(tree, roots) {
+        const keys = roots.map(({ key }) => key);
+        tree.roots.filter(path => !keys.includes(path)).forEach(path => dropNode(tree, path));
+        roots.filter(({ key }) => !tree.nodes.has(key)).forEach(({ key, name }) => {
+            tree.nodes.set(key, { path: key, parent: '', name, kind: 'value', item: null, kids: null, items: null, most: PAGE, level: 0, note: null, fresh: false, secret: isSecretName(name) });
+        });
+        tree.roots = keys;
+    }
+
+    const isGrouped = node => node.kind !== 'group' && !!node.item && node.item.indexed >= GROUP;
+    const hasParts = node => node.kind !== 'value' || (!!node.item && node.item.ref > 0);
+
+    // The headings that say something. One alone does not.
+    function headsOf(tree) {
+        const all = tree.roots.map(path => tree.nodes.get(path));
+        const some = all.filter(node => node.kind !== 'scope' || node.closed || !node.kids || node.note || node.kids.length);
+        const nodes = some.length ? some : all.slice(0, 1);
+        return { nodes, bare: nodes.length === 1 && nodes[0].kind === 'scope' && !nodes[0].closed };
+    }
+
+    function isOpen(tree, node) {
+        if (!hasParts(node) || (node.item && node.item.lazy)) return false;
+        const wish = tree.wish.get(node.path);
+        if (node.kind !== 'scope') return !!wish;
+        return headsOf(tree).bare || (wish === undefined ? !node.closed : wish);
+    }
+
+    function setOpen(tree, node, open) {
+        if (!hasParts(node)) return;
+        // A getter runs when it is asked for. That is once, for this stop, and never by itself.
+        if (node.item && node.item.lazy) node.asked = open;
+        else tree.wish.set(node.path, open);
+    }
+
+    function toLoad(tree) {
+        const found = [];
+        const visit = path => {
+            const node = tree.nodes.get(path);
+            const open = isOpen(tree, node);
+            if (!open && !node.asked) return;
+            if (node.fresh && !node.done && !node.busy && !node.note && node.level < DEEP) found.push(node);
+            if (open) (node.kids || []).forEach(visit);
+        };
+        tree.roots.forEach(visit);
+        return found;
+    }
+
+    /* ---- Parts ---- */
+
+    // Not more groups than rows at once. Of a very long list they have groups themselves.
+    function groupsOf([from, to]) {
+        let size = GROUP;
+        while ((to - from) / size > PAGE) size *= GROUP;
+        const groups = [];
+        for (let start = from; start < to; start += size) groups.push({ group: [start, Math.min(to, start + size)] });
+        return groups;
+    }
+
+    const isLarge = ({ range }) => range[1] - range[0] > GROUP;
+
+    function partsOf(tree, node) {
+        if (node.kind === 'group') {
+            const [start, end] = node.range;
+            return isLarge(node) ? null : { item: tree.nodes.get(node.owner).item, options: { filter: 'indexed', start, count: end - start } };
+        }
+        const { item } = node;
+        if (!isGrouped(node)) return { item, options: {} };
+        return item.named > 0 ? { item, options: { filter: 'named' } } : null;
+    }
+
+    function beginLoad(tree, node) { node.busy = true; }
+
+    // debugpy puts these first, before the variables of the program.
+    const isExtra = ({ name, value, type, ref }) => !value && !type && ref > 0 && /^(?:special|function|class|protected|private) variables$/.test(name);
+
+    function useParts(tree, node, items = []) {
+        node.busy = false;
+        node.note = null;
+        if (node.item && node.item.lazy) {
+            node.asked = false;
+            if (items.length === 1) node.item = { ...items[0], name: node.item.name, lazy: false };
+            else node.note = { why: 'empty', text: '' };
+            remember(tree, node);
+            return;
+        }
+        node.done = true;
+        const range = node.kind === 'group' ? isLarge(node) && node.range : isGrouped(node) && [0, node.item.indexed];
+        node.items = [...(range ? groupsOf(range) : []), ...items.filter(item => !isExtra(item)), ...items.filter(isExtra)];
+        useKids(tree, node);
+    }
+
+    function useKids(tree, node) {
+        const items = node.items.slice(0, node.most);
+        const paths = pathsOf(node.path + STEP, items.map(({ group, name }) => (group ? `[${group[0]}…` : name)));
+        const wanted = new Set(paths);
+        (node.kids || []).filter(path => !wanted.has(path)).forEach(path => dropNode(tree, path));
+        items.forEach((item, i) => {
+            const old = tree.nodes.get(paths[i]);
+            if (old && old.fresh && old.raw === item) return;
+            const own = item.group ? { kind: 'group', item: null, owner: node.kind === 'group' ? node.owner : node.path, range: item.group, name: `[${item.group[0]} … ${item.group[1] - 1}]` }
+                : { kind: 'value', item, name: item.name };
+            put(tree, paths[i], { parent: node.path, raw: item, ...own });
+        });
+        node.kids = paths;
+    }
+
+    function failLoad(tree, node, { why = '', text = '' }) {
+        node.busy = node.asked = false;
+        if (why === 'old') {
+            node.fresh = false; // Its number means nothing any more, so nobody asks with it again until the next stop.
+            return;
+        }
+        node.done = true;
+        node.note = { why, text };
+    }
+
+    function retryLoad(tree, node) { Object.assign(node, { note: null, done: false }); }
+
+    function showMore(tree, node) {
+        node.most += PAGE;
+        if (node.items) useKids(tree, node);
+    }
+
+    function uncover(tree, node, on) {
+        if (on) tree.uncovered.add(node.path);
+        else tree.uncovered.delete(node.path);
+        node.shown = null;
+    }
+
+    /* ---- Rows ---- */
+
+    const inOneLine = text => text.replace(/\s*[\r\n]\s*/g, ' ');
+
+    // covered: something of it is hidden now. secret: the eye has a use, also after it was opened.
+    function shownOf(tree, node) {
+        const plain = tree.uncovered.has(node.path);
+        if (node.shown && node.shown.plain === plain) return node.shown;
+        const item = node.kind === 'value' ? node.item : null; // That of a scope is only a number to ask with.
+        const all = item ? item.shown.value : '';
+        const value = inOneLine(all.slice(0, LONG)) + (all.length > LONG ? '…' : '');
+        const cover = node.secret && !hidesNothing(node.name, value) ? COVER : coverText(value);
+        const secret = cover !== value;
+        node.shown = {
+            plain, secret, covered: secret && !plain, name: node.name.replace(/\r\n|[\r\n]/g, '↵'), text: plain ? value : cover, type: item ? typeBeside(item) : '',
+            fullType: item ? item.shown.type : ''
+        };
+        return node.shown;
+    }
+
+    // kind 'scope', 'value', 'group'; 'more': there are `left` further rows of the node; 'note': the node has nothing to show, and
+    // note says why: null when it is empty, else { why, text }. parent is the key of the row it hangs on.
+    function rowsOf(tree) {
+        const rows = [];
+        const walk = (paths, level, parent) => paths.forEach((path, i) => {
+            const node = tree.nodes.get(path);
+            const open = isOpen(tree, node);
+            rows.push({ key: path, kind: node.kind, node, level, parent, size: paths.length, place: i + 1, open, parts: hasParts(node) });
+            if (open) below(node, level + 1, path);
+            else if (node.note) note(node, level + 1, path);
+        });
+        const note = (node, level, parent) => rows.push({ key: `${node.path}${STEP}${STEP}note`, kind: 'note', node, level, parent, note: node.note });
+        const below = (node, level, parent) => {
+            if (node.kids && !node.note) walk(node.kids, level, parent);
+            const left = node.items && !node.note ? node.items.length - node.kids.length : 0;
+            if (left > 0) rows.push({ key: `${node.path}${STEP}${STEP}more`, kind: 'more', node, level, parent, left });
+            if (node.note || (node.done && !node.kids.length)) note(node, level, parent);
+        };
+        const { nodes, bare } = headsOf(tree);
+        if (bare) below(nodes[0], 1, '');
+        else walk(nodes.map(node => node.path), 1, '');
+        return rows;
+    }
+
+    return {
+        GROUP, PAGE, DEEP, COVER, isSecretName, coverText, coverValue, toneOf, newTree, beginStop, useRoots, useRoot, arrangeRoots, toLoad, partsOf, beginLoad, useParts, failLoad, retryLoad, setOpen, showMore,
+        uncover, shownOf, rowsOf
+    };
 });
 
 ;
 /* ui/js/desktop/apps/code-studio/debug-stack-model.js */
-/* Threads and callers as rows. Package D3. Pure functions without DOM access. */
+/* Processes, threads and callers as rows. Package D3. Nothing here asks or draws.
+     threadName(adapter, { id, name }) -> { name, mark }     mark: what tells it from others with the same name, '' when nothing does
+     processName(name) -> { name, mark }                     'main.js [1001]' -> main.js and its number
+     stackKey(session, thread)                               the key of a stack
+     stackRows(facts) -> [row]
+       facts   adapter
+               processes  [{ id, name, stops, threads: [{ id, name }] }], only those that run a program
+               stopped    { session, thread } whose callers stand at the top, or null
+               stacks     Map stackKey -> { frames, total, note }     what has been read. total 0: nobody knows it
+               open       Set of the keys of rows that the user has opened, shut: of those that were closed
+               filter     what the threads are searched for
+               focus      { session, thread, frame }
+               isOwn(frame) -> bool      is it code of the user?
+       row     { key, kind, level, parent, open, size, place, … }
+               'process'  process, name, mark, halted  a heading, only when there is more than one
+               'others'   count, all, process          the threads that did not stop
+               'filter'   process
+               'thread'   process, thread, name, mark
+               'frame'    frame, own, chosen, process, thread
+               'fold'     count                        callers in libraries
+               'more'     process, thread, start       there are further callers
+               'note'     note                         null while it is being read, '' for nothing, 'running', else why
+     stackText(frames, placeOf) -> text                for the clipboard */
 (function (root, factory) {
     'use strict';
     const api = factory();
@@ -82289,7 +83495,126 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 })(typeof window !== 'undefined' ? window : null, () => {
     'use strict';
 
-    return {};
+    const PAGE = 20;          // callers at once
+    const FILTER_FROM = 200;  // threads
+    const FOLD_FROM = 3;      // shorter runs of library code take no more room than the row that would hide them
+
+    const stackKey = (session, thread) => `${session} ${thread}`;
+
+    // Delve writes "* [Go 1] main.main (Thread 1001)"; the star is the one that has stopped.
+    function threadName(adapter, { id, name }) {
+        const found = adapter === 'go' ? /^\*?\s*\[Go (\d+)\]\s*(.*?)(?:\s*\(Thread \d+\))?$/.exec(name) : null;
+        if (found) return { name: found[2] || String(id), mark: found[1] };
+        return processName(name || String(id));
+    }
+
+    function processName(name) {
+        const found = /^(.+?)\s*\[(?:pid\s*)?([^\]]+)\]$/i.exec(name);
+        return found ? { name: found[1], mark: found[2] } : { name, mark: '' };
+    }
+
+    // The first caller of each run through a library says where it goes, the others are behind one row.
+    function foldsOf(frames, isOwn, isChosen) {
+        const parts = [];
+        for (let at = 0; at < frames.length;) {
+            let end = at;
+            while (end < frames.length && !isOwn(frames[end])) end++;
+            const run = frames.slice(at, end);
+            if (run.length >= FOLD_FROM && !run.slice(1).some(isChosen)) parts.push(run[0], { fold: run.slice(1) });
+            else parts.push(...run);
+            if (end < frames.length) parts.push(frames[end]);
+            at = end + 1;
+        }
+        return parts;
+    }
+
+    function stackRows({ adapter, processes, stopped, stacks, open, shut, filter = '', focus, isOwn }) {
+        const rows = [];
+        const push = row => { rows.push(row); return row.key; };
+        const isOpen = (key, first) => (first ? !shut.has(key) : open.has(key));
+
+        function callers(process, thread, level, parent) {
+            const key = stackKey(process.id, thread);
+            const stack = stacks.get(key);
+            if (!stack || !stack.frames.length) {
+                push({ key: `${key} note`, kind: 'note', level, parent, note: stack ? stack.note : null });
+                return;
+            }
+            const isChosen = frame => !!focus.frame && focus.session === process.id && focus.thread === thread && focus.frame.index === frame.index;
+            const show = frame => push({ key: `${key} ${frame.index}`, kind: 'frame', level, parent, frame, own: isOwn(frame), chosen: isChosen(frame), process, thread });
+            foldsOf(stack.frames, isOwn, isChosen).forEach(part => {
+                if (!part.fold) {
+                    show(part);
+                    return;
+                }
+                // By name: when the program goes on, the same callers have other numbers.
+                const fold = `${key} fold ${part.fold[0].name}`;
+                const opened = open.has(fold);
+                push({ key: fold, kind: 'fold', level, parent, count: part.fold.length, open: opened });
+                if (opened) part.fold.forEach(show);
+            });
+            const { length } = stack.frames;
+            if (stack.note) push({ key: `${key} note`, kind: 'note', level, parent, note: stack.note });
+            else if (stack.total ? stack.total > length : length % PAGE === 0) push({ key: `${key} more`, kind: 'more', level, parent, process, thread, start: length });
+        }
+
+        function threadsOf(process, own, level, parent) {
+            const others = process.threads.filter(({ id }) => id !== own);
+            if (!others.length) return;
+            const key = `${process.id} others`;
+            const all = own === undefined;
+            const opened = isOpen(key, all && others.length <= PAGE);
+            push({ key, kind: 'others', level, parent, count: others.length, all, process, open: opened });
+            if (!opened) return;
+            const many = others.length >= FILTER_FROM;
+            if (many) push({ key: `${process.id} filter`, kind: 'filter', level: level + 1, parent: key, process });
+            const wanted = many ? filter.trim().toLowerCase() : '';
+            const found = others.map(thread => ({ thread: thread.id, ...threadName(adapter, thread) })).filter(({ name, mark }) => !wanted || name.toLowerCase().includes(wanted) || mark === wanted);
+            if (!found.length) push({ key: `${process.id} none`, kind: 'note', level: level + 1, parent: key, note: '' });
+            found.forEach(({ thread, name, mark }) => {
+                const row = `${stackKey(process.id, thread)} thread`;
+                push({ key: row, kind: 'thread', level: level + 1, parent: key, process, thread, name, mark, open: open.has(row) });
+                if (open.has(row)) callers(process, thread, level + 2, row);
+            });
+        }
+
+        const isHere = process => !!stopped && stopped.session === process.id;
+        // Where something has stopped comes first, the others keep their order.
+        [...processes].sort((a, b) => Number(isHere(b)) - Number(isHere(a))).forEach(process => {
+            const here = isHere(process);
+            const thread = here ? stopped.thread : process.stops.length ? process.stops[0].thread : undefined;
+            let level = 1;
+            let parent = '';
+            if (processes.length > 1) {
+                const key = `${process.id} process`;
+                const opened = isOpen(key, here);
+                parent = push({ key, kind: 'process', level, parent, process, ...processName(process.name), open: opened, halted: process.stops.length > 0 });
+                if (!opened) return;
+                level = 2;
+                if (!process.stops.length && process.threads.length < 2) {
+                    push({ key: `${process.id} note`, kind: 'note', level, parent, note: 'running' });
+                    return;
+                }
+            }
+            if (thread !== undefined) callers(process, thread, level, parent);
+            threadsOf(process, thread, level, parent);
+        });
+
+        // Which of how many, for whoever hears the list instead of seeing it.
+        const groups = new Map();
+        rows.forEach(row => {
+            const group = groups.get(row.parent) || [];
+            groups.set(row.parent, group);
+            group.push(row);
+            row.place = group.length;
+        });
+        rows.forEach(row => { row.size = groups.get(row.parent).length; });
+        return rows;
+    }
+
+    const stackText = (frames, placeOf) => frames.map(frame => [frame.name, placeOf(frame)].filter(Boolean).join('  ')).join('\n');
+
+    return { PAGE, stackKey, threadName, processName, stackRows, stackText };
 });
 
 ;
@@ -83294,33 +84619,1428 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
 ;
 /* ui/js/desktop/apps/code-studio/debug-variables.js */
-    // The tree of values. Package D3; the hover of the editor (D4) and the console (D5) show the same one.
-    //   renderVariableTree(host, item, options) -> { update, focus, dispose }     item: a value with `ref`, see dap-items.js
+    // The tree of values. Package D3. There is one of it: variables, watch expressions, the hover of the editor (D4) and the
+    // console (D5) show the same rows. debug-variables-model.js knows what is open, changed and covered.
+    //   renderVariableTree(host, item, options) -> { update(item), focus(), dispose() }     item: a value, see dap-items.js
+    //     program    whose value it is, the one with the controls without it
+    //     name       what stands before the value, '' for nothing. Without it the name of the item
+    //     open       its parts are there at once
+    //     bare       only its parts, for a value that already stands somewhere else
+    //     label      what a screen reader says for the tree
+    //     scroller   the element that scrolls, host without it
+    //     changed()  the rows are other ones now, for a box that has to fit them
+    //     leave(-1 | 1)   the arrow keys went beyond the first or the last row
+    //     When the program goes on, what is there stays, and what was not opened before cannot be opened any more: a row says that.
+    //   createDebugTree(host, options) -> tree     the same for a list of the view, see debugVariablesSection() and debug-watch.js
+    //     program(), label, scroller, leave, changed
+    //     edit       values may be changed
+    //     own        for the rows at the top, where they are more than a value: { key(event, row) -> bool, edit(row), menu(row) ->
+    //                items, shown(row) -> { text, tone, title }, retry(row) }
+    //     tree.model, .draw(), .drawSoon(), .load(), .rows, .list, .editing
+    //   openDebugField(tree, { path, text, hint, label, whole, send(text), left(text) })    a field in the place of a value, or of the
+    //     whole row. left: it lost the keyboard. failDebugField(tree, editing, text) says below it what is wrong
+    //   foldWithKeys(), debugTyping(), keepDebugFieldKeys()    the keys of a tree and of a field in it, for debug-stack.js too
 
-    function renderVariableTree(host) {
-        host.textContent = notAvailable();
-        return { update() {}, focus() {}, dispose() {} };
+    const DEBUG_VALUES = window.CodeStudioDebugVariablesModel;
+    const DEBUG_SIGNS = window.CodeStudioHiddenSigns;
+    const DEBUG_DEPTH = 14;         // further to the right there is no room for a value
+    const DEBUG_TITLE = 1200;
+    const DEBUG_TYPING_MS = 800;
+
+    const debugMark = text => DEBUG_SIGNS.mark(text).text;
+
+    function createDebugTree(host, options) {
+        const tree = { host, options, model: DEBUG_VALUES.newTree(), rows: [], editing: null, frame: 0, off: false, typed: debugTyping() };
+        host.classList.add('cs-debug-tree');
+        host.setAttribute('role', 'tree');
+        host.setAttribute('aria-label', options.label);
+        tree.list = createRowList(host, {
+            scroller: options.scroller, create: row => debugRowElement(tree, row), update: (element, row) => drawDebugRow(tree, element, row), kind: row => (row.kind === 'group' ? 'value' : row.kind),
+            activate: (row, event) => activateDebugRow(tree, row, event), key: (event, row, index) => keyInDebugTree(tree, event, row, index), menu: (event, row) => openDebugRowMenu(tree, event, row),
+            leave: options.leave
+        });
+        host.addEventListener('dblclick', bind(event => {
+            const row = debugRowOf(tree, event.target);
+            if (row && !event.target.closest('button, input') && startDebugEdit(tree, row)) event.preventDefault();
+        }));
+        tree.draw = () => { cancelAnimationFrame(tree.frame); tree.frame = 0; if (!tree.off) drawDebugTree(tree); };
+        // Answers come one by one, and nobody sees more than one picture for each frame.
+        tree.drawSoon = () => { if (!tree.frame && !tree.off) tree.frame = requestAnimationFrame(bind(tree.draw)); };
+        tree.load = () => loadDebugParts(tree);
+        tree.dispose = () => { tree.off = true; cancelAnimationFrame(tree.frame); tree.list.dispose(); };
+        return tree;
+    }
+
+    // Asks for what is open. An answer to a question of an earlier stop is nothing any more.
+    function loadDebugParts(tree) {
+        const { model, options } = tree;
+        const { round } = model;
+        const program = options.program();
+        if (!program || tree.off) return;
+        for (let next = DEBUG_VALUES.toLoad(model); next.length; next = next.some(node => !node.busy) ? DEBUG_VALUES.toLoad(model) : []) {
+            next.forEach(node => {
+                const asked = DEBUG_VALUES.partsOf(model, node);
+                if (!asked) {
+                    DEBUG_VALUES.useParts(model, node);
+                    return;
+                }
+                DEBUG_VALUES.beginLoad(model, node);
+                program.variables(asked.item, asked.options).then(bind(answer => {
+                    if (tree.off || model.round !== round || model.nodes.get(node.path) !== node) return;
+                    if (answer.ok) DEBUG_VALUES.useParts(model, node, answer.value);
+                    else DEBUG_VALUES.failLoad(model, node, { ...answer, why: ['old', 'over', 'closed'].includes(answer.why) ? options.gone || 'old' : answer.why });
+                    // While another program is in front its rows wait until it is chosen again.
+                    if (tree.model !== model) return;
+                    loadDebugParts(tree);
+                    tree.drawSoon();
+                }));
+            });
+        }
+    }
+
+    function drawDebugTree(tree) {
+        const { model, editing } = tree;
+        const rows = DEBUG_VALUES.rowsOf(model);
+        if (editing) {
+            const at = rows.findIndex(row => row.key === editing.path);
+            if (at < 0) tree.editing = null; // The variable is gone, and with it what was typed for it.
+            else if (editing.note) rows.splice(at + 1, 0, { ...rows[at], key: editing.path + ' mistake', kind: 'mistake', text: editing.note });
+        }
+        tree.rows = rows;
+        // One plain value in a small box needs no room for an arrow.
+        if (tree.options.flat) tree.host.classList.toggle('is-flat', !rows.some(({ parts }) => parts));
+        tree.list.set(rows);
+        if (tree.options.changed) tree.options.changed(rows);
+    }
+
+    /* ---- Rows ---- */
+
+    function debugRowOf(tree, target) {
+        const element = target.closest('[data-row]');
+        return element && tree.host.contains(element) ? tree.rows.find(({ key }) => key === element.dataset.key) || null : null;
+    }
+
+    function debugRowElement(tree, { kind }) {
+        const element = document.createElement('div');
+        element.className = 'cs-row cs-debug-row';
+        element.setAttribute('role', 'treeitem');
+        element.dataset.kind = kind;
+        if (kind === 'more') {
+            element.innerHTML = '<span class="cs-debug-say"></span>';
+        } else if (kind === 'note' || kind === 'mistake') {
+            element.innerHTML = '<span class="cs-debug-say"></span>';
+            if (kind === 'mistake') element.firstChild.setAttribute('role', 'alert');
+        } else {
+            element.innerHTML = `<span class="cs-debug-fold">${csIcon('chevron-right', 12)}</span><span class="cs-debug-name"></span><span class="cs-debug-type"></span><span class="cs-debug-text"></span>`;
+        }
+        return element;
+    }
+
+    function drawDebugRow(tree, element, row) {
+        const depth = String(Math.min(row.level - 1, DEBUG_DEPTH));
+        if (element.dataset.depth !== depth) {
+            element.dataset.depth = depth;
+            element.style.setProperty('--cs-depth', depth);
+        }
+        setAttribute(element, 'aria-level', row.level);
+        if (row.kind === 'more') return drawDebugMore(element, row);
+        if (row.kind === 'note' || row.kind === 'mistake') return drawDebugNote(tree, element, row);
+        return drawDebugValue(tree, element, row);
+    }
+
+    function drawDebugMore(element, { left }) {
+        const count = Math.min(left, DEBUG_VALUES.PAGE);
+        setText(element.firstChild, count === 1 ? tr('codeStudio.debugMoreOne', 'Show 1 more') : tr('codeStudio.debugMore', 'Show {{count}} more', { count: formatNumber(count) }));
+    }
+
+    function drawDebugNote(tree, element, row) {
+        const text = row.kind === 'mistake' ? row.text : debugNoteText(tree, row);
+        setText(element.firstChild, debugMark(text));
+        setAttribute(element, 'title', text.length > 40 ? text : null);
+        const again = row.kind === 'note' && !!row.note && ['silent', 'refused', 'large'].includes(row.note.why);
+        const button = element.children[1];
+        if (again && !button) {
+            const retry = studioButton('cs-debug-retry', event => {
+                const now = debugRowOf(tree, event.target);
+                if (!now) return;
+                DEBUG_VALUES.retryLoad(tree.model, now.node);
+                if (isOwnRow(tree, now) && !now.node.item) tree.options.own.retry(now); // Not its parts are missing, but the value itself.
+                tree.load();
+                tree.draw();
+            });
+            retry.textContent = tr('codeStudio.tryAgain', 'Try again');
+            element.append(retry);
+        } else if (!again && button) {
+            button.remove();
+        }
+    }
+
+    // Why there is nothing below a row. The words of the adapter only where they are all there is.
+    function debugNoteText(tree, row) {
+        const { note, node } = row;
+        if (note) {
+            switch (note.why) {
+                case 'silent': return tr('codeStudio.debugNoAnswer', 'No answer');
+                case 'large': return tr('codeStudio.debugTooLarge', 'That is too much for one answer');
+                case 'gone': return tr('codeStudio.debugGone', 'The program has gone on. Only this text is left.');
+                default: return note.text || tr('codeStudio.debugNoValue', 'The debugger does not say');
+            }
+        }
+        return node.kind === 'scope' ? tr('codeStudio.debugNoVariables', 'No variables') : tr('codeStudio.debugEmpty', 'Empty');
+    }
+
+    function drawDebugValue(tree, element, row) {
+        const { node, kind, open, parts } = row;
+        const [, name, type, text] = element.children;
+        const shown = DEBUG_VALUES.shownOf(tree.model, node);
+        const own = isOwnRow(tree, row) ? tree.options.own.shown(row) : null;
+        const editing = tree.editing && tree.editing.path === row.key ? tree.editing : null;
+        // An open one shows its parts. Their summary beside it would only say it twice.
+        const value = own && own.text !== undefined ? own.text : open ? '' : shown.text;
+        element.classList.toggle('is-changed', node.changed && !open && !editing);
+        element.classList.toggle('is-muted', !!(node.item && node.item.internal));
+        element.classList.toggle('is-busy', node.busy && !node.kids);
+        setAttribute(element, 'aria-expanded', parts ? String(open) : null);
+        setAttribute(element, 'aria-setsize', row.size);
+        setAttribute(element, 'aria-posinset', row.place);
+        setAttribute(element, 'data-value', kind);
+        const label = kind === 'scope' ? debugScopeName(node.name) : shown.name;
+        setText(name, debugMark(label));
+        setText(type, kind === 'value' ? debugMark(open && node.item ? shown.fullType : shown.type) : '');
+        setText(text, debugMark(value.slice(0, 600)));
+        setAttribute(text, 'data-tone', own && own.tone !== undefined ? own.tone : shown.covered && value === DEBUG_VALUES.COVER ? '' : DEBUG_VALUES.toneOf(value));
+        setAttribute(element, 'title', kind === 'value' ? debugMark([[label, shown.fullType].filter(Boolean).join(': '), own && own.title || shown.text].filter(Boolean).join('\n').slice(0, DEBUG_TITLE)) : null);
+        setAttribute(element, 'aria-description', [node.changed && !open ? tr('codeStudio.debugChanged', 'changed') : '', shown.covered && !open ? tr('codeStudio.debugCovered', 'covered') : ''].filter(Boolean).join(', ') || null);
+        drawDebugEye(tree, element, shown.secret && !open && !editing ? shown : null);
+        drawDebugField(tree, element, editing);
+    }
+
+    // The names of the adapters are the same in every language. Behind the colon js-debug writes the function.
+    function debugScopeName(name) {
+        const [head, ...rest] = name.split(':');
+        const known = {
+            Local: () => tr('codeStudio.debugScopeLocal', 'Local'), Locals: () => tr('codeStudio.debugScopeLocal', 'Local'), Global: () => tr('codeStudio.debugScopeGlobal', 'Global'),
+            Globals: () => tr('codeStudio.debugScopeGlobal', 'Global'), Arguments: () => tr('codeStudio.debugScopeArguments', 'Arguments'), Module: () => tr('codeStudio.debugScopeModule', 'Module')
+        }[head.trim()];
+        return [known ? known() : head.trim(), ...rest.map(part => part.trim())].join(': ');
+    }
+
+    function drawDebugEye(tree, element, shown) {
+        let eye = element.querySelector('.cs-debug-eye');
+        if (!shown) {
+            if (eye) eye.remove();
+            return;
+        }
+        if (!eye) {
+            eye = studioButton('cs-debug-eye', event => {
+                const row = debugRowOf(tree, event.target);
+                if (!row) return;
+                DEBUG_VALUES.uncover(tree.model, row.node, DEBUG_VALUES.shownOf(tree.model, row.node).covered);
+                tree.draw();
+            });
+            element.append(eye);
+        }
+        const label = shown.covered ? tr('codeStudio.debugShowValue', 'Show the value') : tr('codeStudio.debugCoverValue', 'Cover the value');
+        setIcon(eye, shown.covered ? 'eye' : 'eye-off', 14);
+        setAttribute(eye, 'title', label);
+        setAttribute(eye, 'aria-label', label);
+    }
+
+    /* ---- Mouse, keyboard and menu ---- */
+
+    const isOwnRow = (tree, row) => !!tree.options.own && row.kind === 'value' && !row.parent;
+
+    function toggleDebugRow(tree, row, open = !row.open) {
+        DEBUG_VALUES.setOpen(tree.model, row.node, open);
+        tree.load();
+        tree.draw();
+    }
+
+    function activateDebugRow(tree, row, event) {
+        const typed = event && event.type === 'keydown';
+        if (row.kind === 'more') {
+            DEBUG_VALUES.showMore(tree.model, row.node);
+            tree.draw();
+        } else if (row.kind === 'note' || row.kind === 'mistake') {
+            const button = event && event.target.querySelector && event.target.querySelector('button');
+            if (typed && button) button.click();
+        } else if (row.parts) {
+            toggleDebugRow(tree, row);
+        } else if (typed) {
+            startDebugEdit(tree, row);
+        }
+    }
+
+    // Right opens and goes in, left closes and goes out. True when it was one of them.
+    function foldWithKeys(list, rows, event, row, index, toggle) {
+        if (event.ctrlKey || event.metaKey || event.altKey) return false;
+        if (event.key === 'ArrowRight') {
+            if (row.parts && !row.open) toggle(row);
+            else if (row.open && rows[index + 1] && rows[index + 1].level > row.level) list.focus(index + 1);
+            else return false; // The buttons in the row.
+            return true;
+        }
+        if (event.key !== 'ArrowLeft') return false;
+        const above = rows.findIndex(({ key }) => key === row.parent);
+        if (row.parts && row.open) toggle(row);
+        else if (above >= 0) list.focus(above);
+        return true;
+    }
+
+    function keyInDebugTree(tree, event, row, index) {
+        const { options, list, rows } = tree;
+        if (isOwnRow(tree, row) && options.own.key(event, row)) return true;
+        if (foldWithKeys(list, rows, event, row, index, other => toggleDebugRow(tree, other))) return true;
+        const plain = !event.ctrlKey && !event.metaKey && !event.altKey;
+        if (event.key === 'F2' && plain) {
+            if (!startDebugEdit(tree, row)) flashStatus(debugEditReason(tree, row), 4000);
+            return true;
+        }
+        if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'c' && row.kind === 'value' && row.node.item) {
+            copyDebugValue(tree, row);
+            return true;
+        }
+        if (event.key === ' ' && plain && row.parts && !tree.typed.goesOn()) {
+            toggleDebugRow(tree, row);
+            return true;
+        }
+        const next = plain ? tree.typed(event, rows.map(({ kind, node }) => (['more', 'note', 'mistake'].includes(kind) ? '' : node.name)), index) : -1;
+        if (next >= 0) list.focus(next);
+        return next !== -1;
+    }
+
+    // Typing finds a name: the first letters of it, and the same letter again goes on to the next one. Answers the place, -1 for a
+    // key that is none of it, and -2 when nothing fits.
+    function debugTyping() {
+        let typed = '';
+        let last = 0;
+        const find = (event, names, from) => {
+            const now = Date.now();
+            if (now - last > DEBUG_TYPING_MS) typed = '';
+            if (event.key.length !== 1 || (event.key === ' ' && !typed)) return -1;
+            typed += event.key.toLowerCase();
+            last = now;
+            const wanted = typed.split('').every(sign => sign === typed[0]) ? typed[0] : typed;
+            const start = wanted.length === 1 ? from + 1 : from;
+            for (let step = 0; step < names.length; step++) {
+                const at = (start + step) % names.length;
+                if (names[at].replace(/^["'`[(]+/, '').toLowerCase().startsWith(wanted)) return at;
+            }
+            return -2;
+        };
+        return Object.assign(find, { goesOn: () => !!typed && Date.now() - last <= DEBUG_TYPING_MS });
+    }
+
+    function openDebugRowMenu(tree, event, row) {
+        const { options } = tree;
+        const { node } = row;
+        if (['more', 'note', 'mistake'].includes(row.kind) || tree.editing) return;
+        const own = isOwnRow(tree, row) ? options.own.menu(row) : null;
+        const { item } = node;
+        const reason = debugEditReason(tree, row);
+        openMenu(event, [
+            { id: 'open', label: row.open ? tr('codeStudio.collapse', 'Collapse') : tr('codeStudio.debugOpenValue', 'Open'), icon: row.open ? 'chevron-down' : 'chevron-right', hidden: !row.parts, run: () => toggleDebugRow(tree, row) },
+            { type: 'separator' },
+            { id: 'copy', label: tr('codeStudio.debugCopyValue', 'Copy value'), icon: 'copy', shortcut: shortcutText('Ctrl+C'), hidden: !item, run: () => copyDebugValue(tree, row) },
+            { id: 'copy-name', label: tr('codeStudio.debugCopyName', 'Copy name'), hidden: node.kind !== 'value' || !!own, run: () => copyDebugText(node.name) },
+            { id: 'edit', label: tr('codeStudio.debugSetValue', 'Change value'), icon: 'edit', shortcut: shortcutText('F2'), hidden: !item || !options.edit || !!own, disabled: !!reason, reason, run: () => startDebugEdit(tree, row) },
+            { type: 'separator' },
+            { id: 'watch', label: tr('codeStudio.debugWatch', 'Watch'), icon: 'eye', hidden: !item || !item.path || !!own, run: () => addWatch(item.path) },
+            {
+                id: 'console', label: tr('codeStudio.debugEvaluate', 'Evaluate in the console'), icon: 'debug-console', hidden: !item || !item.path || typeof evaluateInConsole !== 'function',
+                run: () => evaluateInConsole(item.path)
+            },
+            { type: 'separator' },
+            ...(own || [])
+        ], { label: node.name });
+    }
+
+    function copyDebugText(text) { writeClipboardText(text, document.activeElement).then(bind(flashClipboard)); }
+
+    // Complete, not as it is shown: the debugger cuts long values itself, except for this question.
+    async function copyDebugValue(tree, row) {
+        const instance = state;
+        const { item } = row.node;
+        const program = tree.options.program();
+        const back = document.activeElement;
+        let { value } = item;
+        if (item.path && program && program.can.evaluate && (item.ref > 0 || value.length > 60)) {
+            const answer = await program.evaluate(item.path, { context: 'clipboard' });
+            if (answer.ok) value = answer.value.value;
+        }
+        const copied = await writeClipboardText(value, back);
+        bindInstance(instance, flashClipboard)(copied);
+    }
+
+    /* ---- Changing a value ---- */
+
+    // '' when it can be changed.
+    function debugEditReason(tree, row) {
+        const program = tree.options.program();
+        const { item, fresh } = row.node;
+        if (!tree.options.edit || row.kind !== 'value' || !item) return tr('codeStudio.debugNotAValue', 'This is no value that can be changed');
+        if (!program || !program.can.evaluate || !fresh) return debugWaitText() || tr('codeStudio.debugOldValue', 'This value is from the last stop');
+        if (!program.can.setVariable || item.readOnly || item.lazy || item.internal || !item.inside) return tr('codeStudio.debugReadOnlyValue', 'The debugger cannot change this value');
+        return '';
+    }
+
+    function startDebugEdit(tree, row) {
+        if (isOwnRow(tree, row)) {
+            tree.options.own.edit(row);
+            return true;
+        }
+        if (debugEditReason(tree, row)) return false;
+        const { item } = row.node;
+        // Something that is cut off must not be written back, and what is covered is not opened by the way.
+        const whole = !DEBUG_VALUES.shownOf(tree.model, row.node).covered && item.value.length <= 1000 && !/…|\.\.\./.test(item.value);
+        const before = whole ? item.value : null;
+        openDebugField(tree, {
+            path: row.key, text: before || '', hint: whole ? '' : tr('codeStudio.debugNewValue', 'New value'), label: tr('codeStudio.debugNewValueOf', 'New value of {{name}}', { name: debugMark(row.node.name) }),
+            send: text => (text.trim() === before ? endDebugEdit(tree, true) : sendDebugValue(tree, text.trim())), left: text => { if (text === (before || '')) endDebugEdit(tree, false); }
+        });
+        return true;
+    }
+
+    /* ---- A field in a row ---- */
+
+    function openDebugField(tree, editing) {
+        tree.editing = { note: '', busy: false, ...editing };
+        tree.draw();
+        const field = tree.host.querySelector('.cs-debug-field');
+        if (!field) return;
+        field.focus({ preventScroll: true });
+        field.select();
+        field.closest('[data-row]').scrollIntoView({ block: 'nearest' });
+    }
+
+    function drawDebugField(tree, element, editing) {
+        let field = element.querySelector('.cs-debug-field');
+        element.classList.toggle('is-editing', !!editing);
+        element.classList.toggle('is-whole', !!editing && !!editing.whole);
+        if (!editing) {
+            if (field) field.remove();
+            return;
+        }
+        if (!field) {
+            field = document.createElement('input');
+            field.className = 'cs-debug-field';
+            field.spellcheck = false;
+            field.autocomplete = 'off';
+            field.setAttribute('autocapitalize', 'off');
+            field.value = editing.text;
+            field.addEventListener('input', bind(() => { if (tree.editing) tree.editing.text = field.value; }));
+            field.addEventListener('keydown', bind(event => {
+                keepDebugFieldKeys(event);
+                if (event.isComposing || !tree.editing || !['Enter', 'Escape'].includes(event.key)) return;
+                event.preventDefault();
+                if (event.key === 'Escape') endDebugEdit(tree, true);
+                else if (!tree.editing.busy) tree.editing.send(field.value);
+            }));
+            // Also when the row is drawn anew or the window closes: then there is nothing to decide.
+            field.addEventListener('blur', bind(() => {
+                const now = tree.editing;
+                if (now && !now.busy && !now.note && field.isConnected && document.hasFocus()) now.left(field.value);
+            }));
+            element.append(field);
+        }
+        setAttribute(field, 'placeholder', editing.hint || null);
+        setAttribute(field, 'aria-label', editing.label);
+        setAttribute(field, 'aria-invalid', editing.note ? 'true' : null);
+        field.readOnly = editing.busy;
+    }
+
+    // The keys of the debugger go on, everything else is for the text: the list would take the arrows.
+    function keepDebugFieldKeys(event) {
+        if (!/^F\d+$/.test(event.key) && !((event.ctrlKey || event.metaKey) && event.key.length === 1)) event.stopPropagation();
+    }
+
+    function failDebugField(tree, editing, text) {
+        if (tree.editing !== editing) return;
+        Object.assign(editing, { busy: false, note: text });
+        tree.draw();
+    }
+
+    function endDebugEdit(tree, focus) {
+        const at = tree.editing ? tree.rows.findIndex(({ key }) => key === tree.editing.path) : -1;
+        tree.editing = null;
+        tree.draw();
+        if (focus && at >= 0) tree.list.focus(at);
+    }
+
+    // The mistake stands below the row, and what was typed stays. A value that was taken over changes others, so the program says
+    // `values` then and everything is read anew.
+    function sendDebugValue(tree, text) {
+        const { editing, model } = tree;
+        const program = tree.options.program();
+        const node = model.nodes.get(editing.path);
+        const fail = why => failDebugField(tree, editing, why);
+        if (!node || !program || !node.fresh) {
+            fail(debugWaitText() || tr('codeStudio.debugOldValue', 'This value is from the last stop'));
+            return;
+        }
+        editing.busy = true;
+        tree.draw();
+        const before = node.item.value;
+        program.setVariable(node.item, text).then(bind(answer => {
+            if (!answer.ok) {
+                const why = {
+                    old: tr('codeStudio.debugWentOn', 'The program has gone on, so nothing was changed'), silent: tr('codeStudio.debugNoAnswer', 'No answer')
+                }[answer.why];
+                fail(why || answer.text || tr('codeStudio.debugReadOnlyValue', 'The debugger cannot change this value'));
+            } else if (program.adapter === 'python' && answer.value.value === before && text !== before) {
+                // debugpy says yes to everything. The reason stands in the output of the program.
+                fail(tr('codeStudio.debugNotTaken', 'Python has kept the old value. The console says why.'));
+            } else if (tree.editing === editing) {
+                endDebugEdit(tree, tree.host.contains(document.activeElement));
+            }
+        }));
+    }
+
+    /* ---- One value somewhere else ---- */
+
+    function renderVariableTree(host, item, options = {}) {
+        const box = document.createElement('div');
+        host.append(box);
+        const own = {
+            program: options.program || debugProgram(), item, turn: 0,
+            tree: createDebugTree(box, {
+                program: () => own.program, label: options.label || tr('codeStudio.debugValue', 'Value'), scroller: options.scroller || host, leave: options.leave, changed: options.changed, gone: 'gone', flat: true
+            })
+        };
+        const { tree } = own;
+        const show = next => {
+            own.item = next;
+            DEBUG_VALUES.beginStop(tree.model, 'one', ++own.turn);
+            DEBUG_VALUES.useRoots(tree.model, [{ key: 'value', name: options.name === undefined ? next.name : options.name, item: next, scope: !!options.bare }]);
+            if (own.turn === 1 && options.open) DEBUG_VALUES.setOpen(tree.model, tree.model.nodes.get('value'), true);
+            tree.load();
+            tree.draw();
+        };
+        show(item);
+        return {
+            update(next) { if (next && next !== own.item) show(next); },
+            focus: () => tree.list.focus(tree.list.active),
+            dispose() {
+                tree.dispose();
+                box.remove();
+            }
+        };
     }
 
 ;
 /* ui/js/desktop/apps/code-studio/debug-watch.js */
-    // Watch expressions. Package D3.
+    // Watch expressions. Package D3. They are in debugStore().watch, locked like the conditions of breakpoints, and only the user
+    // writes them: nothing of a project does. They are evaluated in the chosen frame, and only while the section is open.
     //   addWatch(text)     puts it into the list; without a text the field for a new one gets the keyboard
+    //   mountDebugWatch(host) -> { show(sheet), draw(), load(), add(text), reveal(text), focus(), dispose() }   sheet: see debug-view.js
 
-    function addWatch() { sayNotAvailable(); }
+    const DEBUG_NEW_WATCH = 'new';
+    const DEBUG_DRAG_FROM = 4; // px
+
+    // The words of the three debuggers for a name that does not exist at this place.
+    const DEBUG_UNKNOWN = /could not find symbol|NameError|ReferenceError|is not defined|undeclared name|has no member|AttributeError|KeyError/i;
+
+    function addWatch(text = '') {
+        if (!showView('debug')) return;
+        setSectionOpen('debug-watch', true);
+        const { debugView: view } = state;
+        if (!view) return;
+        drawDebugView(view);
+        if (!text) {
+            view.watch.add(selectedWatchText());
+            return;
+        }
+        if (debugStore().watch.some(item => item.text === text) || changeWatches(list => [...list, { id: newDebugId().slice(0, 12), text }])) view.watch.reveal(text);
+    }
+
+    // What is selected in the code is most likely what somebody wants to see.
+    function selectedWatchText() {
+        const tab = activeTab();
+        const view = isSourceTab(tab) ? focusedEditorView(tab) : null;
+        if (!view || !view.state || !view.state.selection) return '';
+        const { from, to } = view.state.selection.main;
+        const text = to - from > 200 ? '' : view.state.doc.sliceString(from, to).trim();
+        return text.includes('\n') ? '' : text;
+    }
+
+    // True when the list is another one now.
+    function changeWatches(change) {
+        const refused = changeDebugStore(store => { store.watch = change(store.watch); });
+        if (refused === 'watch') flashStatus(tr('codeStudio.debugWatchFull', 'There is no room for more expressions. Remove one first.'), 6000);
+        else if (refused === 'text') flashStatus(tr('codeStudio.debugWatchLong', 'This expression is too long to be watched.'), 6000);
+        return !refused || refused === 'storage';
+    }
+
+    function mountDebugWatch(host) {
+        host.innerHTML = '<div></div><div class="cs-debug-drop" hidden></div>';
+        const watch = { host, drop: host.lastElementChild, sheet: null, drag: null };
+        // An empty list says what it is for.
+        const none = studioButton('cs-row cs-debug-watch-none', () => startWatch(watch, selectedWatchText()));
+        setText(none, tr('codeStudio.debugWatchAdd', 'Watch an expression…'));
+        host.append(none);
+        watch.none = none;
+        const tree = createDebugTree(host.firstElementChild, {
+            program: () => watch.sheet.program, scroller: host, edit: true, label: tr('codeStudio.debugWatches', 'Watch'),
+            own: {
+                shown: row => watchWords(watch, row), edit: row => editWatch(watch, row.key), key: (event, row) => keyInWatch(watch, event, row), menu: row => watchMenu(watch, row), retry: row => askForWatch(watch, row.key)
+            }
+        });
+        watch.tree = tree;
+        wireWatchDrag(watch);
+        return {
+            show(sheet) {
+                if (watch.sheet === sheet) return;
+                watch.sheet = sheet;
+                tree.editing = null;
+                tree.model = sheet.watch;
+            },
+            draw() {
+                arrangeWatches(watch);
+                tree.draw();
+            },
+            load: () => loadWatches(watch),
+            add: text => startWatch(watch, text),
+            reveal(text) {
+                const at = tree.rows.findIndex(row => row.node.name === text && !row.parent);
+                if (at >= 0) tree.list.reveal(tree.rows[at].key);
+            },
+            focus: () => (tree.rows.length ? tree.list.focus(tree.list.active) : (none.focus(), true)),
+            dispose: tree.dispose
+        };
+    }
+
+    const watchKey = ({ id, text }) => `${id} ${text}`;
+
+    function watchOf(key) { return debugStore().watch.find(item => watchKey(item) === key) || null; }
+
+    function arrangeWatches({ tree, none }) {
+        const { editing } = tree;
+        const roots = debugStore().watch.map(item => ({ key: watchKey(item), name: item.text }));
+        if (editing && editing.path === DEBUG_NEW_WATCH) roots.push({ key: DEBUG_NEW_WATCH, name: '' });
+        DEBUG_VALUES.arrangeRoots(tree.model, roots);
+        none.hidden = roots.length > 0;
+    }
+
+    /* ---- Values ---- */
+
+    // All of them at first, then the parts of the open ones: the client sends four at a time, in this order.
+    function loadWatches(watch) {
+        const { tree } = watch;
+        arrangeWatches(watch);
+        tree.model.roots.filter(key => key !== DEBUG_NEW_WATCH && !tree.model.nodes.get(key).fresh).forEach(key => askForWatch(watch, key));
+        tree.draw();
+    }
+
+    function askForWatch(watch, key) {
+        const { sheet, tree } = watch;
+        const { model } = tree;
+        const { round } = model;
+        const { program, refusals, asked } = sheet;
+        const item = watchOf(key);
+        if (!item || !program || program.state !== 'paused' || !program.focus.frame || asked.has(key)) return;
+        asked.add(key);
+        program.evaluate(item.text, { context: 'watch' }).then(bind(answer => {
+            if (model.round !== round || answer.why === 'old') return;
+            asked.delete(key);
+            refusals.delete(key);
+            if (!answer.ok) refusals.set(key, answer.why === 'silent' ? '' : answer.text);
+            DEBUG_VALUES.useRoot(model, { key, name: item.text, item: answer.ok ? { ...answer.value, name: item.text } : null, note: answer.why === 'silent' ? { why: 'silent', text: '' } : null });
+            if (tree.model !== model) return;
+            tree.load();
+            tree.drawSoon();
+        }));
+    }
+
+    // A name that is not known here is nothing to be worried about: at the next stop it can be.
+    function watchWords({ sheet }, { key, node }) {
+        const refusal = sheet.refusals.get(key);
+        if (node.item || !refusal) return null;
+        return { text: DEBUG_UNKNOWN.test(refusal) ? tr('codeStudio.debugUnknownHere', 'not known here') : refusal, tone: 'muted', title: refusal };
+    }
+
+    /* ---- Changing the list ---- */
+
+    function startWatch(watch, text) {
+        watch.tree.editing = { path: DEBUG_NEW_WATCH };
+        arrangeWatches(watch);
+        openWatchField(watch, DEBUG_NEW_WATCH, text);
+        return true;
+    }
+
+    function editWatch(watch, key) {
+        const item = watchOf(key);
+        if (item) openWatchField(watch, key, item.text);
+    }
+
+    function openWatchField(watch, key, text) {
+        openDebugField(watch.tree, {
+            path: key, text, whole: true, hint: tr('codeStudio.debugWatchHint', 'Expression, for instance len(items)'), label: tr('codeStudio.debugWatchField', 'Expression to watch'),
+            send: typed => takeWatch(watch, key, typed.trim(), true), left: typed => takeWatch(watch, key, typed.trim(), false)
+        });
+    }
+
+    // An empty field takes nothing away: for that there is a key, and it can be undone.
+    function takeWatch(watch, key, text, focus) {
+        const { tree } = watch;
+        const old = watchOf(key);
+        const again = debugStore().watch.find(item => item.text === text && item !== old);
+        if (text && !again && !(old && old.text === text)) {
+            const item = { id: old ? old.id : newDebugId().slice(0, 12), text };
+            tree.editing = { ...tree.editing, busy: true };
+            if (!changeWatches(list => (old ? list.map(other => (other.id === old.id ? item : other)) : [...list, item]))) {
+                tree.editing.busy = false;
+                return;
+            }
+        }
+        tree.editing = null;
+        loadWatches(watch);
+        const at = tree.rows.findIndex(row => !row.parent && (text ? row.node.name === text : row.key === key));
+        if (focus && tree.rows.length) tree.list.focus(at < 0 ? tree.rows.length - 1 : at);
+    }
+
+    function removeWatch(key) {
+        const item = watchOf(key);
+        if (!item) return;
+        const at = debugStore().watch.indexOf(item);
+        changeWatches(list => list.filter(({ id }) => id !== item.id));
+        const back = () => { changeWatches(list => (list.some(({ id }) => id === item.id) ? list : [...list.slice(0, at), { ...item }, ...list.slice(at)])); };
+        showNotice({ text: tr('codeStudio.debugWatchRemoved', 'The expression is no longer watched'), actions: [{ id: 'undo', label: tr('codeStudio.undo', 'Undo'), icon: 'undo', run: back }] });
+    }
+
+    function moveWatch(watch, key, to) {
+        const { watch: list } = debugStore();
+        const from = list.findIndex(item => watchKey(item) === key);
+        if (from < 0 || to < 0 || to >= list.length || to === from) return;
+        changeWatches(now => {
+            const next = [...now];
+            next.splice(to, 0, ...next.splice(from, 1));
+            return next;
+        });
+        const at = watch.tree.rows.findIndex(row => row.key === key);
+        if (at >= 0 && watch.host.contains(document.activeElement)) watch.tree.list.focus(at);
+    }
+
+    function keyInWatch(watch, event, { key }) {
+        const at = debugStore().watch.findIndex(item => watchKey(item) === key);
+        const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+        if (event.ctrlKey || event.metaKey) return false;
+        if (event.altKey) {
+            if (!step) return false;
+            moveWatch(watch, key, at + step);
+            return true;
+        }
+        if (event.key !== 'Delete' && event.key !== 'Backspace') return false;
+        removeWatch(key);
+        return true;
+    }
+
+    function watchMenu(watch, { key }) {
+        const { watch: list } = debugStore();
+        const at = list.findIndex(item => watchKey(item) === key);
+        return [
+            { id: 'edit-watch', label: tr('codeStudio.debugWatchEdit', 'Edit expression'), icon: 'edit', shortcut: shortcutText('F2'), run: () => editWatch(watch, key) },
+            { id: 'up', label: tr('codeStudio.debugMoveUp', 'Move up'), icon: 'chevron-up', shortcut: shortcutText('Alt+Up'), hidden: at < 1, run: () => moveWatch(watch, key, at - 1) },
+            { id: 'down', label: tr('codeStudio.debugMoveDown', 'Move down'), icon: 'chevron-down', shortcut: shortcutText('Alt+Down'), hidden: at >= list.length - 1, run: () => moveWatch(watch, key, at + 1) },
+            { type: 'separator' },
+            { id: 'remove', label: tr('codeStudio.auraDrop', 'Remove'), icon: 'trash', shortcut: shortcutText('Delete'), run: () => removeWatch(key) },
+            { id: 'remove-all', label: tr('codeStudio.debugWatchClear', 'Remove all'), hidden: list.length < 2, run: () => clearWatches() }
+        ];
+    }
+
+    function clearWatches() {
+        const before = debugStore().watch.map(item => ({ ...item }));
+        changeWatches(() => []);
+        const back = () => { changeWatches(list => [...before, ...list.filter(({ id }) => !before.some(item => item.id === id))]); };
+        showNotice({ text: tr('codeStudio.debugWatchesRemoved', 'No expression is watched any more'), actions: [{ id: 'undo', label: tr('codeStudio.undo', 'Undo'), icon: 'undo', run: back }] });
+    }
+
+    /* ---- Dragging ---- */
+
+    // With the mouse. A finger scrolls here, and has the menu.
+    function wireWatchDrag(watch) {
+        const { host, tree, drop } = watch;
+        const roots = () => [...tree.host.children].filter(element => element.dataset.kind === 'value' && element.getAttribute('aria-level') === '1');
+        const placeOf = event => {
+            const rows = roots();
+            const at = rows.findIndex(element => { const box = element.getBoundingClientRect(); return event.clientY < box.top + box.height / 2; });
+            return at < 0 ? rows.length : at;
+        };
+        const show = to => {
+            const rows = roots();
+            const box = host.getBoundingClientRect();
+            const last = tree.host.lastElementChild.getBoundingClientRect().bottom;
+            drop.hidden = false;
+            drop.style.top = `${(rows[to] ? rows[to].getBoundingClientRect().top : last) - box.top + host.scrollTop - 1}px`;
+        };
+        const end = () => {
+            const { drag } = watch;
+            watch.drag = null;
+            drop.hidden = true;
+            if (drag && drag.element) drag.element.classList.remove('is-dragged');
+            return drag;
+        };
+        tree.host.addEventListener('pointerdown', bind(event => {
+            const element = event.target.closest('[data-row]');
+            if (event.button || event.pointerType === 'touch' || tree.editing || !element || event.target.closest('button, input') || !roots().includes(element) || roots().length < 2) return;
+            watch.drag = { id: event.pointerId, element, key: element.dataset.key, from: event.clientY, to: -1 };
+        }));
+        tree.host.addEventListener('pointermove', bind(event => {
+            const { drag } = watch;
+            if (!drag || event.pointerId !== drag.id) return;
+            if (drag.to < 0) {
+                if (Math.abs(event.clientY - drag.from) < DEBUG_DRAG_FROM) return;
+                tree.host.setPointerCapture(drag.id);
+                drag.element.classList.add('is-dragged');
+            }
+            drag.to = placeOf(event);
+            show(drag.to);
+        }));
+        tree.host.addEventListener('pointerup', bind(event => {
+            const drag = end();
+            if (!drag || drag.to < 0 || event.pointerId !== drag.id) return;
+            const from = debugStore().watch.findIndex(item => watchKey(item) === drag.key);
+            moveWatch(watch, drag.key, drag.to > from ? drag.to - 1 : drag.to);
+            // The click that follows belongs to the dragging, it does not open the row.
+            tree.host.addEventListener('click', stopDebugClick, { capture: true, once: true });
+            setTimeout(() => tree.host.removeEventListener('click', stopDebugClick, { capture: true }), 0);
+        }));
+        ['pointercancel', 'lostpointercapture'].forEach(type => tree.host.addEventListener(type, bind(() => end())));
+        tree.host.addEventListener('keydown', bind(event => {
+            if (event.key !== 'Escape' || !watch.drag) return;
+            event.stopPropagation();
+            end();
+        }), { capture: true });
+    }
+
+    function stopDebugClick(event) { event.stopPropagation(); }
 
     registerStudioCommands('debug', [
-        ['debug-watch-add', () => tr('codeStudio.debugWatchAdd', 'Watch an expression…'), { icon: 'eye', why: notAvailable, when: () => false, run: () => addWatch() }]
+        ['debug-watch-add', () => tr('codeStudio.debugWatchAdd', 'Watch an expression…'), { icon: 'eye', run: () => addWatch() }]
     ]);
 
 ;
 /* ui/js/desktop/apps/code-studio/debug-stack.js */
-    // Threads and callers. Package D3.
+    // Threads and callers. Package D3. The rows: debug-stack-model.js.
+    //   mountDebugStack(host) -> { show(sheet), draw(), load(), loadThreads(), focus(), dispose() }     host scrolls. sheet: see debug-view.js
+    //   debugStackText(frames) -> text     the callers for the clipboard and for Aura
+
+    const DEBUG_STACK = window.CodeStudioDebugStackModel;
+
+    // Files of a package in the folder of the project are no code of the user either.
+    function isOwnDebugFrame({ source, hint, path }) {
+        return DAP_ADAPTERS.ownFrame([{ source: source || {}, presentationHint: hint }]) === 0 && !/\/(?:node_modules|site-packages|vendor|\.venv|venv)\//.test(path);
+    }
+
+    // npm and its like only start the program behind them.
+    function debugProcesses(program) {
+        const own = program.adapter === 'node' ? program.sessions.filter(({ parent, name, stops }) => parent && (stops.length || !DAP_ADAPTERS.isPackageManager(name))) : program.sessions;
+        return own.map(({ id, name, stops, threads }) => ({ id, stops, threads, name: name || (threads[0] && threads[0].name) || program.label }));
+    }
+
+    // Go writes the whole path of a package before a function. The last part of it is the name that stands in the code.
+    function debugFunctionName(program, name) {
+        return program.adapter === 'go' ? name.replace(/^[^\s([]*\//, '') : name;
+    }
+
+    function debugStackText(frames) {
+        return DEBUG_VALUES.coverText(DEBUG_STACK.stackText(frames, ({ path, source, line }) => {
+            const place = path || (source && (source.path || source.name)) || '';
+            return place && line ? `${place}:${line}` : place;
+        }));
+    }
+
+    function mountDebugStack(host) {
+        host.innerHTML = '<div class="cs-debug-stack" role="tree"></div>';
+        const box = host.firstElementChild;
+        box.setAttribute('aria-label', tr('codeStudio.debugStack', 'Call stack'));
+        const stack = { host, box, sheet: null, rows: [], typed: debugTyping() };
+        stack.list = createRowList(box, {
+            scroller: host, create: createStackRow, update: (element, row) => drawStackRow(stack, element, row), kind: ({ kind }) => kind,
+            activate: (row, event) => activateStackRow(stack, row, event), key: (event, row, index) => keyInStack(stack, event, row, index), menu: (event, row) => openStackMenu(stack, event, row)
+        });
+        return {
+            show(sheet) { stack.sheet = sheet; },
+            draw: () => drawStack(stack),
+            load: () => loadStacks(stack),
+            loadThreads: () => loadThreads(stack),
+            focus() {
+                const at = stack.rows.findIndex(({ chosen }) => chosen);
+                return stack.list.focus(at < 0 ? stack.list.active : at);
+            },
+            dispose: () => stack.list.dispose()
+        };
+    }
+
+    function drawStack(stack) {
+        const { sheet } = stack;
+        const { program } = sheet;
+        if (!program) {
+            stack.rows = [];
+            stack.list.set(stack.rows);
+            return;
+        }
+        // What is there belongs to the last stop, until the callers of the next one are known.
+        if (program.focus.frame) {
+            sheet.focus = program.focus;
+            sheet.processes = debugProcesses(program);
+            // Whoever looks at another thread does not change which one stands at the top.
+            if (!sheet.stopped || sheet.stopped.stops !== program.stops) {
+                const { session = program.focus.session, thread = program.focus.thread } = program.stopped || {};
+                sheet.stopped = { session, thread, stops: program.stops };
+            }
+        }
+        const { adapter } = program;
+        const { processes, stopped, stacks, open, shut, filter, focus } = sheet;
+        stack.rows = DEBUG_STACK.stackRows({ adapter, processes, stopped, stacks, open, shut, filter, focus: focus || {}, isOwn: isOwnDebugFrame }).map(row => ({ ...row, parts: row.open !== undefined }));
+        stack.list.set(stack.rows);
+    }
+
+    /* ---- What is asked ---- */
+
+    // The callers of the thread that has stopped are known already, see loadDebugSheet(). Here are those of the threads that are open.
+    function loadStacks(stack) {
+        const { sheet } = stack;
+        stack.rows.filter(({ kind, open }) => kind === 'thread' && open).forEach(({ process, thread }) => {
+            const known = sheet.stacks.get(DEBUG_STACK.stackKey(process.id, thread));
+            if (!known || known.round !== sheet.round) askForStack(stack, process, thread, 0);
+        });
+    }
+
+    function askForStack(stack, process, thread, start) {
+        const { sheet } = stack;
+        const { round, program } = sheet;
+        const key = DEBUG_STACK.stackKey(process.id, thread);
+        const before = sheet.stacks.get(key);
+        sheet.stacks.set(key, { frames: [], total: 0, note: null, ...before, round });
+        program.stack(thread, { start, count: DEBUG_STACK.PAGE, session: process.id }).then(bind(answer => {
+            if (sheet.round !== round || answer.why === 'old') return;
+            const now = sheet.stacks.get(key);
+            if (answer.ok) sheet.stacks.set(key, { frames: [...now.frames.slice(0, start), ...answer.value.frames], total: answer.value.total, note: '', round });
+            else sheet.stacks.set(key, { ...now, note: answer.why === 'silent' ? 'silent' : answer.text || 'refused' });
+            if (stack.sheet === sheet) drawStack(stack);
+        }));
+    }
+
+    // The last question after a stop. Of a program with one thread it says that there is only one.
+    function loadThreads(stack) {
+        const { sheet } = stack;
+        const { round, program } = sheet;
+        const halted = debugProcesses(program).filter(({ stops }) => stops.length);
+        halted.forEach(({ id }) => {
+            program.threads(id).then(bind(answer => {
+                if (!answer.ok || sheet.round !== round || stack.sheet !== sheet) return;
+                drawStack(stack);
+                loadStacks(stack);
+            }));
+        });
+    }
+
+    /* ---- Rows ---- */
+
+    function createStackRow({ kind }) {
+        const element = document.createElement('div');
+        element.className = 'cs-row cs-debug-call';
+        element.setAttribute('role', 'treeitem');
+        element.dataset.kind = kind;
+        const fold = ['process', 'others', 'thread'].includes(kind) ? `<span class="cs-debug-fold">${csIcon('chevron-right', 12)}</span>` : '';
+        element.innerHTML = kind === 'filter' ? `<label class="cs-field cs-debug-filter">${csIcon('search', 13)}<input type="text" spellcheck="false" autocomplete="off" autocapitalize="off"></label>`
+            : `${fold}<span class="cs-row-label"></span><span class="cs-row-end"></span>`;
+        return element;
+    }
+
+    function othersText({ count, all }, adapter) {
+        const vars = { count: formatNumber(count) };
+        const one = count === 1;
+        if (adapter === 'go') {
+            if (all) return one ? tr('codeStudio.debugGoroutinesOne', '1 goroutine') : tr('codeStudio.debugGoroutines', '{{count}} goroutines', vars);
+            return one ? tr('codeStudio.debugOtherGoroutinesOne', '1 more goroutine') : tr('codeStudio.debugOtherGoroutines', '{{count}} more goroutines', vars);
+        }
+        if (all) return one ? tr('codeStudio.debugThreadsOne', '1 thread') : tr('codeStudio.debugThreads', '{{count}} threads', vars);
+        return one ? tr('codeStudio.debugOtherThreadsOne', '1 more thread') : tr('codeStudio.debugOtherThreads', '{{count}} more threads', vars);
+    }
+
+    function stackNoteText(note) {
+        switch (note) {
+            case null: return tr('codeStudio.loading', 'Loading…');
+            case '': return tr('codeStudio.debugNothingFound', 'Nothing found');
+            case 'running': return tr('codeStudio.debugStateRunning', 'Running');
+            case 'silent': return tr('codeStudio.debugNoAnswer', 'No answer');
+            case 'refused': return tr('codeStudio.debugNoCallers', 'The callers are not known');
+            default: return note;
+        }
+    }
+
+    // [text, right, title]
+    function stackRowWords(program, row) {
+        switch (row.kind) {
+            case 'process': return [row.name, row.halted ? row.mark && tr('codeStudio.debugPid', 'PID {{pid}}', { pid: row.mark }) : tr('codeStudio.debugStateRunning', 'Running'), [row.name, row.mark].filter(Boolean).join('\n')];
+            case 'others': return [othersText(row, program.adapter), '', ''];
+            case 'thread': return [debugFunctionName(program, row.name), row.mark && `#${row.mark}`, [row.name, row.mark && program.adapter === 'go' ? tr('codeStudio.debugGoroutine', 'Goroutine {{number}}', { number: row.mark }) : row.mark].filter(Boolean).join('\n')];
+            case 'fold': return [tr('codeStudio.debugFold', '+ {{count}} more', { count: formatNumber(row.count) }), '', tr('codeStudio.debugFoldTitle', 'Calls inside of libraries')];
+            case 'more': return [tr('codeStudio.debugMoreCallers', 'Load more'), '', ''];
+            case 'note': return [stackNoteText(row.note), '', ''];
+            default: return [debugFunctionName(program, row.frame.name), debugPlace(row.frame), debugStackText([row.frame]).replace('  ', '\n')];
+        }
+    }
+
+    function drawStackRow(stack, element, row) {
+        const { program, filter } = stack.sheet;
+        setAttribute(element, 'aria-level', row.level);
+        setAttribute(element, 'aria-setsize', row.size);
+        setAttribute(element, 'aria-posinset', row.place);
+        setAttribute(element, 'aria-expanded', row.parts ? String(row.open) : null);
+        element.style.setProperty('--cs-depth', String(row.level - 1));
+        if (row.kind === 'filter') {
+            drawStackFilter(stack, element.querySelector('input'), filter);
+            return;
+        }
+        const [text, right, title] = stackRowWords(program, row);
+        setText(element.querySelector('.cs-row-label'), debugMark(text));
+        setText(element.querySelector('.cs-row-end'), debugMark(right || ''));
+        setAttribute(element, 'title', title ? debugMark(title) : null);
+        element.classList.toggle('is-foreign', row.kind === 'frame' && !row.own);
+        element.classList.toggle('is-late', row.kind === 'note' && row.note === null);
+        if (row.kind === 'frame') setAttribute(element, 'aria-selected', String(row.chosen));
+    }
+
+    function drawStackFilter(stack, input, filter) {
+        if (!input.csWired) {
+            input.csWired = true;
+            const label = tr('codeStudio.debugFilterThreads', 'Filter by function or number');
+            input.placeholder = label;
+            input.setAttribute('aria-label', label);
+            input.addEventListener('input', bind(() => {
+                stack.sheet.filter = input.value;
+                drawStack(stack);
+            }));
+            input.addEventListener('keydown', bind(event => {
+                keepDebugFieldKeys(event);
+                const at = stack.rows.findIndex(({ kind }) => kind === 'filter');
+                const next = { ArrowDown: at + 1, ArrowUp: at - 1, Escape: at }[event.key];
+                if (next === undefined || event.isComposing) return;
+                event.preventDefault();
+                if (event.key === 'Escape' && input.value) {
+                    stack.sheet.filter = input.value = '';
+                    drawStack(stack);
+                } else {
+                    stack.list.focus(next);
+                }
+            }));
+        }
+        if (input.value !== filter) input.value = filter;
+    }
+
+    /* ---- Mouse, keyboard and menu ---- */
+
+    function toggleStackRow(stack, row) {
+        const { open, shut } = stack.sheet;
+        (row.open ? shut : open).add(row.key);
+        (row.open ? open : shut).delete(row.key);
+        drawStack(stack);
+        loadStacks(stack);
+    }
+
+    function activateStackRow(stack, row, event) {
+        const { program } = stack.sheet;
+        const typed = event && event.type === 'keydown';
+        if (row.parts) toggleStackRow(stack, row);
+        else if (row.kind === 'frame') chooseDebugFrame(program, row);
+        else if (row.kind === 'more') askForStack(stack, row.process, row.thread, row.start);
+        else if (row.kind === 'note' && row.note === 'silent') askAgainForStacks(stack);
+        else if (row.kind === 'filter' && typed) event.target.querySelector('input').focus();
+    }
+
+    function askAgainForStacks(stack) {
+        const { stacks, processes, round } = stack.sheet;
+        stacks.forEach((known, key) => {
+            const process = processes.find(({ id }) => key.startsWith(id + ' '));
+            const thread = process && process.threads.find(({ id }) => key === DEBUG_STACK.stackKey(process.id, id));
+            if (known.note === 'silent' && known.round === round && thread) askForStack(stack, process, thread.id, known.frames.length);
+        });
+        drawStack(stack);
+    }
+
+    // The line comes at once. What the program knows of the frame follows when it stands still.
+    function chooseDebugFrame(program, { frame, process, thread }) {
+        if (frame.hint === 'label') return;
+        const { focus } = program;
+        if (program.state === 'paused' && !(focus.session === process.id && focus.thread === thread && focus.frame && focus.frame.index === frame.index)) {
+            program.select({ session: process.id, thread, frame });
+        }
+        revealFrame(frame, { focus: false });
+    }
+
+    function keyInStack(stack, event, row, index) {
+        const { list, rows, sheet } = stack;
+        if (foldWithKeys(list, rows, event, row, index, other => toggleStackRow(stack, other))) return true;
+        if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'c') {
+            copyStack(stack, row);
+            return true;
+        }
+        if (event.ctrlKey || event.metaKey || event.altKey) return false;
+        if (event.key === ' ' && !stack.typed.goesOn()) {
+            activateStackRow(stack, row, event);
+            return true;
+        }
+        const next = stack.typed(event, rows.map(other => (['frame', 'thread', 'process'].includes(other.kind) ? stackRowWords(sheet.program, other)[0] : '')), index);
+        if (next >= 0) list.focus(next);
+        return next !== -1;
+    }
+
+    function framesOfRow(stack, row) {
+        const { stacks, stopped } = stack.sheet;
+        const at = row.thread !== undefined ? { session: row.process.id, thread: row.thread } : stopped;
+        const known = at && stacks.get(DEBUG_STACK.stackKey(at.session, at.thread));
+        return known ? known.frames : [];
+    }
+
+    function copyStack(stack, row) {
+        const frames = framesOfRow(stack, row);
+        if (frames.length) copyDebugText(debugStackText(frames));
+    }
+
+    function openStackMenu(stack, event, row) {
+        if (row.kind === 'filter') return;
+        const { program } = stack.sheet;
+        const none = !framesOfRow(stack, row).length;
+        openMenu(event, [
+            { id: 'line', label: tr('codeStudio.debugShowPlace', 'Show the line'), icon: 'arrow-right', hidden: row.kind !== 'frame', run: () => chooseDebugFrame(program, row) },
+            { id: 'open', label: row.open ? tr('codeStudio.collapse', 'Collapse') : tr('codeStudio.debugOpenValue', 'Open'), icon: row.open ? 'chevron-down' : 'chevron-right', hidden: !row.parts, run: () => toggleStackRow(stack, row) },
+            { type: 'separator' },
+            { id: 'copy', label: tr('codeStudio.debugCopyStack', 'Copy call stack'), icon: 'copy', shortcut: shortcutText('Ctrl+C'), hidden: none, run: () => copyStack(stack, row) }
+        ], { label: tr('codeStudio.debugStack', 'Call stack') });
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/debug-card.js */
+    // What the Debug view says while there are no values: what can be debugged, that a program is being built or runs, how it has
+    // ended and what makes sense next. Package D3. One card at the top, and above it the choice between two programs.
+    //   mountDebugCard(host) -> { draw(program, sheet), tick(), focus() }     sheet: see debug-view.js
+    //   runDebugNext(id, program, sheet)     carries out what debugActionText(id) says
+
+    const DEBUG_BREAKPOINTS_NAMED = 3;
+
+    function clockText(ms) {
+        const seconds = Math.max(0, Math.floor(ms / 1000));
+        return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    }
+
+    // { tone, busy, title, text, note, since, actions: [{ id, label, icon, primary, disabled, reason, run }], hint, rows: [{ id, icon, label, run }] }
+    // or null when the values say everything.
+    function debugCardOf(program, sheet) {
+        if (state.debugPreparing) {
+            return { busy: true, title: state.debugPreparing.label, text: tr('codeStudio.debugPreparing', 'Getting ready…'), actions: [commandAction('debug-stop', tr('desktop.cancel', 'Cancel'))] };
+        }
+        if (!program) return startCard();
+        if (DEBUG_OVER.includes(program.state)) return endCard(program, sheet);
+        return sheet.ready && program.stops > 0 ? null : liveCard(program);
+    }
+
+    function commandAction(id, label, more) {
+        return { id, label, disabled: !commandAvailable(id), reason: knownReason(id), run: () => runCommand(id), ...more };
+    }
+
+    /* ---- Before the first one ---- */
+
+    function hasBreakpoints() {
+        const { files, functions } = debugStore();
+        return functions.length > 0 || Object.values(files).some(items => items.length > 0);
+    }
+
+    function clickForBreakpoint() { return tr('codeStudio.debugClickLine', 'Click to the left of a line number. The program stops there.'); }
+
+    function startCard() {
+        const { label, detail, reason } = debugTarget();
+        return {
+            text: hasBreakpoints() ? '' : clickForBreakpoint(), hint: reason || (detail && !detail.endsWith(label) ? `${label} · ${detail}` : detail || label),
+            actions: [commandAction('debug-start', tr('codeStudio.debugStart', 'Debug'), { icon: 'debug-start', primary: true })], rows: startRows(label)
+        };
+    }
+
+    // What else could be meant. The open file only where the button does not mean it already.
+    function startRows(taken) {
+        const tab = activeTab();
+        const file = isSourceTab(tab) ? baseName(tab.path) : '';
+        const test = commandAvailable('debug-test') && testAtCursor();
+        const last = commandAvailable('debug-last') && typeof debugLastLabel === 'function' ? debugLastLabel() : '';
+        return [
+            { id: 'debug-current', icon: 'file', label: file && file !== taken && commandAvailable('debug-current') ? tr('codeStudio.debugCardFile', 'Current file: {{name}}', { name: file }) : '' },
+            { id: 'debug-test', icon: 'test', label: test && test.tests ? tr('codeStudio.debugCardTest', 'Test at the cursor: {{name}}', { name: test.tests[0].name }) : '' },
+            { id: 'debug-last', icon: 'history', label: last && last !== taken ? tr('codeStudio.debugCardLast', 'Last: {{name}}', { name: last }) : '' }
+        ].filter(({ label }) => label).map(row => ({ ...row, run: () => runCommand(row.id) }));
+    }
+
+    /* ---- Until the first stop ---- */
+
+    function liveCard(program) {
+        const { state: now, label: title, startedAt } = program;
+        const off = commandAction('debug-stop', tr('desktop.cancel', 'Cancel'));
+        switch (now) {
+            case 'building': return { busy: true, title, since: startedAt, actions: [off], text: tr('codeStudio.debugBuilding', 'Go is compiling the program for the debugger. The first time this takes longer.') };
+            case 'ending': return { busy: true, title, text: tr('codeStudio.debugEnding', 'The program is ending'), actions: [] };
+            case 'running': return runningCard(program);
+            // It has stopped, and what it knows is a moment away.
+            case 'paused': return { title, text: tr('codeStudio.debugPaused', 'Paused'), actions: [] };
+            default: return { busy: true, title, since: startedAt, actions: [off], text: tr('codeStudio.debugStarting', 'The program is still starting') };
+        }
+    }
+
+    function runningCard({ label: title, startedAt, pausing, can }) {
+        const pause = { id: 'pause', icon: 'pause', label: tr('codeStudio.debugPause', 'Pause'), disabled: !can.pause || pausing, reason: pausing ? debugWaitText() : '', run: () => runCommand('debug-continue') };
+        return {
+            title, since: startedAt, text: pausing ? tr('codeStudio.debugWaitsForLine', 'Waiting for the next line') : tr('codeStudio.debugStateRunning', 'Running'), actions: [pause],
+            note: hasBreakpoints() || pausing ? '' : tr('codeStudio.debugNoBreakpoint', 'No breakpoint is set. {{key}} pauses the program where it is.', { key: shortcutText('F5') })
+        };
+    }
+
+    /* ---- Afterwards ---- */
+
+    function endedWell({ end }) { return !!end && end.kind === 'exit' && !end.exitCode; }
+
+    // In words, for the card, the status bar and whoever hears it. With an error of the program its last words.
+    function debugOverText(program, sheet) {
+        const { end, startedAt, endedAt } = program;
+        if (!end) return '';
+        const words = debugEndText(end);
+        if (words) return words;
+        const time = startedAt && endedAt ? runText(RUNS.duration(endedAt - startedAt, { coarse: true })) : '';
+        if (sheet && sheet.crash && !endedWell(program) && end.kind === 'exit') return tr('codeStudio.debugCrashed', 'Crashed: {{reason}}', { reason: sheet.crash.text });
+        if (end.kind === 'exit' && end.exitCode) {
+            return time ? tr('codeStudio.debugExitAfter', 'Ended with code {{code}}, after {{time}}', { code: end.exitCode, time }) : tr('codeStudio.debugExit', 'Ended with code {{code}}', { code: end.exitCode });
+        }
+        if (end.kind === 'stopped') return time ? tr('codeStudio.debugStoppedAfter', 'Stopped after {{time}}', { time }) : tr('codeStudio.debugStopped', 'Stopped');
+        return time ? tr('codeStudio.debugEndedAfter', 'Ended after {{time}}', { time }) : tr('codeStudio.debugEnded', 'Ended');
+    }
+
+    function endCard(program, sheet) {
+        const { end, label: title, stops } = program;
+        const through = endedWell(program) && !stops;
+        const actions = (end ? end.next : []).map(id => debugNextStep(id, program, sheet)).filter(Boolean);
+        if (sheet.crash) actions.unshift({ id: 'place', label: tr('codeStudio.debugGoThere', 'Go to the line'), icon: 'arrow-right', run: () => revealFrame(sheet.crash.frame, { focus: true }) });
+        if (through) {
+            actions.unshift({
+                id: 'start', label: tr('codeStudio.debugStopAtStart', 'Stop at the start'), icon: 'debug-start', disabled: !canWrite(), reason: canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.'),
+                run: () => debugAgain({ stopAtStart: true })
+            });
+        }
+        if (actions.length) actions[0].primary = true;
+        return {
+            tone: !end ? '' : end.tone !== 'info' ? end.tone : end.kind === 'exit' ? 'success' : 'muted', title, actions, rows: startRows(title), hint: '',
+            text: through ? tr('codeStudio.debugRanThrough', 'The program ran through without stopping.') : debugOverText(program, sheet), note: through ? missedText(program) : ''
+        };
+    }
+
+    // Why it may not have stopped: breakpoints that the debugger could not use.
+    function missedText(program) {
+        if (!hasBreakpoints()) return clickForBreakpoint();
+        const { files, functions, muted } = debugStore();
+        if (muted) return tr('codeStudio.debugAllMuted', 'All breakpoints are switched off.');
+        const isDead = ({ id, enabled }) => { const mark = program.breakpoint(id); return enabled && (!mark || mark.state !== 'active'); };
+        const dead = [
+            ...Object.entries(files).filter(([path]) => BREAKPOINT_FILES[program.adapter].test(path)).flatMap(([path, items]) => items.filter(isDead).map(({ line }) => `${baseName(path)}:${line}`)),
+            ...functions.filter(isDead).map(({ name }) => name)
+        ];
+        if (!dead.length) return tr('codeStudio.debugNoneReached', 'It has not come past a breakpoint.');
+        const places = dead.slice(0, DEBUG_BREAKPOINTS_NAMED).join(', ') + (dead.length > DEBUG_BREAKPOINTS_NAMED ? ', …' : '');
+        return dead.length === 1 ? tr('codeStudio.debugDeadOne', 'This breakpoint never became active: {{places}}', { places }) : tr('codeStudio.debugDead', 'These breakpoints never became active: {{places}}', { places });
+    }
+
+    /* ---- What makes sense next ---- */
+
+    const debugEntryOf = program => projectRunEntries().find(entry => RUN_ENTRY_MODEL.entryKey(entry) === program.entryKey) || null;
+    const debugFileOf = program => (program.entryKey.startsWith('file:') ? program.entryKey.slice(5) : '');
+
+    // null when there is nothing behind it here.
+    function debugNextStep(id, program, sheet) {
+        const step = { id, label: debugActionText(id), icon: { again: 'restart', retry: 'restart', fix: 'ai-fix', problems: 'warning', run: 'play', reload: 'refresh', reconnect: 'refresh', workspace: 'play' }[id] || '', run: () => runDebugNext(id, program, sheet) };
+        const locked = canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        const reasons = { again: locked, retry: locked, run: locked, entry: locked, fix: aiState('edit').reason || locked };
+        const missing = {
+            again: !program.can.restart, retry: !program.can.restart, entry: !canEditEntry(debugEntryOf(program)), run: !debugEntryOf(program) && !debugFileOf(program), install: typeof installDebugger !== 'function',
+            programs: activeDebugPrograms().length === 0
+        };
+        return missing[id] || !step.label ? null : { ...step, disabled: !!reasons[id], reason: reasons[id] || '' };
+    }
+
+    function runDebugNext(id, program, sheet) {
+        const entry = debugEntryOf(program);
+        switch (id) {
+            case 'again':
+            case 'retry': return program.restart();
+            case 'problems': return runCommand('panel-problems');
+            case 'fix': return fixDebugged(program, sheet);
+            case 'entry': return openRunEntryDialog(entry, { reason: debugEndText(program.end) });
+            case 'run': return entry ? runEntry(entry) : openFilePreview(normalizeCodeStudioPath(debugFileOf(program)), () => runEntry(CURRENT_FILE_ENTRY));
+            case 'programs': return chooseDebugProgram(activeDebugPrograms()[0].id);
+            case 'workspace': return startContainer({ again: true });
+            case 'reconnect': return workspaceReconnect();
+            case 'sign-in': return openSignInPage();
+            case 'reload': return location.reload();
+            case 'install': return installDebugger(program);
+            default: return undefined;
+        }
+    }
+
+    // Aura gets what the program has written, without what looks like a password. The user sees it before it goes out.
+    function fixDebugged(program, { output }) {
+        const { end, cwd, label: name } = program;
+        const crash = output || (end && end.output) || '';
+        return fixRun({ command: name, cwd, exitCode: end && Number.isInteger(end.exitCode) ? end.exitCode : undefined, output: DEBUG_VALUES.coverText(crash) });
+    }
+
+    /* ---- Drawing ---- */
+
+    function mountDebugCard(host) {
+        host.innerHTML = `<div class="cs-debug-programs" role="radiogroup" hidden></div>
+            <div class="cs-debug-card" role="group" hidden>
+                <div class="cs-debug-card-head"><span class="cs-loader"></span><span class="cs-dot"></span><strong></strong><time></time></div>
+                <p class="cs-debug-card-text"></p>
+                <p class="cs-debug-card-note"></p>
+                <div class="cs-debug-card-actions"></div>
+                <p class="cs-debug-card-hint"></p>
+                <div class="cs-debug-card-rows"></div>
+            </div>`;
+        const [programs, box] = host.children;
+        const part = name => box.querySelector('.cs-debug-card-' + name);
+        programs.setAttribute('aria-label', tr('codeStudio.debugPrograms', 'Programs'));
+        programs.addEventListener('keydown', bind(event => moveInToolbar(event, programs, '[role="radio"]', true)));
+        box.setAttribute('aria-label', tr('codeStudio.debugShow', 'Debug'));
+        let card = null;
+        const tick = () => setText(part('head').querySelector('time'), card && card.since ? clockText(Date.now() - card.since) : '');
+        const words = (name, text) => {
+            const element = part(name);
+            element.hidden = !text;
+            setText(element, debugMark(text || ''));
+        };
+        return {
+            tick,
+            get card() { return card; },
+            focus() {
+                const button = box.hidden ? null : box.querySelector('.cs-debug-card-actions button:not(:disabled), .cs-debug-card-rows button');
+                if (button) button.focus();
+                return !!button;
+            },
+            draw(program, sheet) {
+                drawDebugPrograms(programs, program);
+                const had = box.contains(document.activeElement);
+                card = debugCardOf(program, sheet);
+                box.hidden = !card;
+                if (!card) return;
+                const { tone = '', busy = false, title = '', actions = [], rows = [] } = card;
+                part('head').hidden = !title;
+                part('head').querySelector('.cs-loader').hidden = !busy;
+                part('head').querySelector('.cs-dot').hidden = busy || !tone;
+                setAttribute(part('head').querySelector('.cs-dot'), 'data-cs-tone', tone || null);
+                setText(part('head').querySelector('strong'), debugMark(title));
+                setAttribute(part('head').querySelector('strong'), 'title', title);
+                tick();
+                words('text', card.text);
+                words('note', card.note);
+                words('hint', card.hint);
+                part('actions').hidden = !actions.length;
+                syncChildren(part('actions'), actions.map(action => ({ key: action.id, action })), createCardButton, updateCardButton);
+                part('rows').hidden = !rows.length;
+                syncChildren(part('rows'), rows.map(row => ({ key: row.id, action: row })), createCardRow, updateCardRow);
+                // The button that was pressed may have gone with its reason.
+                if (had && !box.contains(document.activeElement)) this.focus();
+            }
+        };
+    }
+
+    // The elements stay when another card comes, so what they do is looked up when they are pressed.
+    function createCardButton() {
+        const button = studioButton('cs-btn is-small', () => { if (button.getAttribute('aria-disabled') !== 'true') button.csRun(); });
+        button.innerHTML = '<span class="cs-debug-card-icon"></span><span class="cs-debug-card-label"></span>';
+        return button;
+    }
+
+    function updateCardButton(button, { action }) {
+        const { icon = '', label, primary = false, disabled = false, reason = '' } = action;
+        button.csRun = action.run;
+        button.dataset.debugAction = action.id;
+        button.classList.toggle('is-primary', primary);
+        setIcon(button.firstElementChild, icon, 14);
+        setText(button.lastElementChild, label);
+        // It can be reached all the same: only then does it say why it does nothing.
+        setAttribute(button, 'aria-disabled', disabled ? 'true' : null);
+        setAttribute(button, 'title', reason || null);
+    }
+
+    function createCardRow() {
+        const button = studioButton('cs-row', () => button.csRun());
+        button.innerHTML = '<span class="cs-debug-card-icon"></span><span class="cs-row-label"></span>';
+        return button;
+    }
+
+    function updateCardRow(button, { action }) {
+        button.csRun = action.run;
+        setIcon(button.firstElementChild, action.icon, 14);
+        setText(button.lastElementChild, debugMark(action.label));
+        setAttribute(button, 'title', debugMark(action.label));
+    }
+
+    /* ---- Two programs ---- */
+
+    function debugStateText(program) {
+        switch (program.state) {
+            case 'paused': return tr('codeStudio.debugPaused', 'Paused');
+            case 'running': return tr('codeStudio.debugStateRunning', 'Running');
+            case 'ending': return tr('codeStudio.debugStateEnding', 'Ending');
+            case 'ended':
+            case 'failed':
+            case 'lost': return tr('codeStudio.debugEnded', 'Ended');
+            default: return tr('codeStudio.debugStateStarting', 'Starting');
+        }
+    }
+
+    // Two programs are often called main.go. Then the folder says which one it is.
+    function debugProgramName(program, programs) {
+        const [name, folder] = debugFileOf(program).split('/').reverse();
+        return folder && name && programs.some(other => other !== program && other.label === program.label) ? `${folder}/${name}` : program.label;
+    }
+
+    function drawDebugPrograms(host, chosen) {
+        const programs = debugPrograms();
+        host.hidden = programs.length < 2;
+        syncChildren(host, host.hidden ? [] : programs.map(program => ({ key: program.id, program })), ({ program }) => {
+            const row = studioButton('cs-row cs-debug-program', () => { chooseDebugProgram(program.id); });
+            row.setAttribute('role', 'radio');
+            row.innerHTML = '<span class="cs-dot"></span><span class="cs-row-label"></span><span class="cs-row-end"></span>';
+            return row;
+        }, (row, { program }) => {
+            const isChosen = program === chosen;
+            setAttribute(row, 'aria-checked', String(isChosen));
+            row.classList.toggle('is-active', isChosen);
+            row.tabIndex = isChosen ? 0 : -1;
+            setAttribute(row.firstElementChild, 'data-cs-tone', { paused: 'warning', running: 'success', failed: 'danger', lost: 'danger' }[program.state] || null);
+            setText(row.children[1], debugMark(debugProgramName(program, programs)));
+            setAttribute(row, 'title', debugMark(debugFileOf(program) || program.label));
+            setText(row.lastElementChild, debugStateText(program));
+        });
+    }
 
 ;
 /* ui/js/desktop/apps/code-studio/debug-view.js */
-    // The Debug view on the left. Package D3. So far it says how the last program has ended, and nothing else.
+    // The Debug view on the left: variables, watch expressions, callers and breakpoints. Package D3. Its parts: debug-variables.js,
+    // debug-watch.js, debug-stack.js, breakpoints-list.js, and debug-card.js for the time without values.
     //   showDebug(section)     brings it to the front: '' or 'variables', 'watch', 'stack', 'breakpoints'
+    //
+    // After a stop it asks in this order: callers, scopes, variables of the open scopes, watch expressions and open rows, threads.
+    // Only for what is on the screen; the client drops the rest when the program goes on. Until the answers are here the values
+    // of the last stop stay in their places, and after DEBUG_LATE_MS they are dimmed.
+    //
+    // The arrangement of the window: a start turns to "Debug" and remembers where it came from. When the last program has ended
+    // it goes back, unless something is left to be read here. Whoever changes the arrangement in between has decided.
+
+    const DEBUG_LATE_MS = 200;
+    const DEBUG_QUICK_MS = 400;   // between two stops while a key is held
+    const DEBUG_THREADS_MS = 120; // then the threads wait for a moment without a step
+    const DEBUG_SAY_MS = 1000;
+    const DEBUG_OVER_MS = 12000;
+    const DEBUG_KEPT_OUTPUT = 32768;
+    const DEBUG_SECTIONS = ['variables', 'watch', 'stack', 'breakpoints'];
+
+    const debugSheets = new WeakMap(); // program, or the window without one -> what the view knows of it
 
     registerView({
         id: 'debug', dock: 'left', order: 40, icon: 'debug',
@@ -83328,29 +86048,458 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         mount: mountDebugView
     });
 
-    function mountDebugView(host) {
-        const update = () => {
-            const program = debugProgram();
-            const over = program && program.end ? debugEndText(program.end) : '';
-            host.innerHTML = emptyPage('debug', program ? program.label : tr('codeStudio.debugShow', 'Debug'), over || notAvailable());
-        };
-        update();
-        return { update };
+    function debugSectionLabel(name) {
+        switch (name) {
+            case 'variables': return tr('codeStudio.debugVariables', 'Variables');
+            case 'watch': return tr('codeStudio.debugWatches', 'Watch');
+            case 'stack': return tr('codeStudio.debugStack', 'Call stack');
+            default: return tr('codeStudio.menuBreakpoints', 'Breakpoints');
+        }
     }
 
-    function showDebug() { return showView('debug', { focus: true }); }
+    /* ---- What is known of a program ---- */
+
+    function debugSheet(program) {
+        const owner = program || state;
+        if (!debugSheets.has(owner)) debugSheets.set(owner, newDebugSheet(program));
+        return debugSheets.get(owner);
+    }
+
+    function newDebugSheet(program) {
+        return {
+            program, values: DEBUG_VALUES.newTree(), watch: DEBUG_VALUES.newTree(), refusals: new Map(), asked: new Set(),
+            stacks: new Map(), processes: [], stopped: null, focus: null, open: new Set(), shut: new Set(), filter: '',
+            // round: the place its values are of. done: the sections that have asked for it. ready: there is something to show
+            round: '', done: new Set(), changes: 0, place: '', kept: 0, ready: false, late: false, lateTimer: 0, threadsTimer: 0, stoppedAt: 0, quick: false, resumedAt: 0, saidAt: 0, keptPlace: '', keptOpen: 0,
+            crash: null, output: ''
+        };
+    }
+
+    // Another run or none at all: the values go, and what was open is remembered.
+    function clearDebugSheet(sheet, keep) {
+        const { program, values, watch, open, shut } = sheet;
+        clearTimeout(sheet.lateTimer);
+        clearTimeout(sheet.threadsTimer);
+        const next = newDebugSheet(program);
+        next.values.wish = values.wish;
+        next.watch.wish = watch.wish;
+        Object.assign(sheet, next, { open, shut }, keep);
+        const { debugView: view } = state;
+        if (view && view.sheet === sheet) view.sheet = null;
+    }
+
+    /* ---- The view ---- */
+
+    function mountDebugView(host) {
+        host.classList.add('cs-debug');
+        host.innerHTML = `<div class="cs-debug-top"></div>${DEBUG_SECTIONS.map(name => `<section class="cs-section cs-debug-section" data-debug-section="${name}">
+                <div class="cs-debug-section-head"><button type="button" class="cs-section-head">${csIcon('chevron-down', 12)}<span>${esc(debugSectionLabel(name))}</span></button></div>
+                <div class="cs-section-body cs-scroll"></div>
+            </section>`).join('')}`;
+        const sections = Object.fromEntries(DEBUG_SECTIONS.map(name => {
+            const section = host.querySelector(`[data-debug-section="${name}"]`);
+            return [name, { section, head: section.querySelector('.cs-section-head'), body: section.querySelector('.cs-section-body') }];
+        }));
+        const view = { host, sections, sheet: null, timer: 0, card: mountDebugCard(host.firstElementChild) };
+        state.debugView = view;
+        DEBUG_SECTIONS.forEach(name => sections[name].head.addEventListener('click', bind(() => {
+            setSectionOpen('debug-' + name, !sectionIsOpen('debug-' + name));
+            drawDebugView(view);
+        })));
+        mountDebugValues(view);
+        view.watch = mountDebugWatch(sections.watch.body);
+        view.stack = mountDebugStack(sections.stack.body);
+        view.breakpoints = mountBreakpointList(sections.breakpoints.body);
+        drawDebugView(view);
+        return {
+            update: () => { drawDebugView(view); view.breakpoints.update(); },
+            focus: () => focusDebugView(view),
+            actions: debugViewActions,
+            dispose() {
+                clearInterval(view.timer);
+                [view.tree, view.watch, view.stack, view.breakpoints].forEach(part => { if (part.dispose) part.dispose(); });
+                if (state && state.debugView === view) state.debugView = null;
+            }
+        };
+    }
+
+    function mountDebugValues(view) {
+        const { section, body } = view.sections.variables;
+        body.innerHTML = '<div></div>';
+        view.tree = createDebugTree(body.firstElementChild, {
+            program: () => view.sheet.program, scroller: body, edit: true, label: debugSectionLabel('variables'), changed: rows => holdDebugHeight(view, rows)
+        });
+        // Beside the name of the section, so that nothing moves when the program runs.
+        section.querySelector('.cs-debug-section-head').insertAdjacentHTML('beforeend', '<span class="cs-debug-run" hidden></span>');
+        view.run = section.querySelector('.cs-debug-run');
+        view.pause = studioButton('cs-iconbtn is-small', () => runCommand('debug-continue'));
+        view.pause.innerHTML = csIcon('pause', 14);
+        view.pause.setAttribute('aria-label', tr('codeStudio.debugPause', 'Pause'));
+        view.run.after(view.pause);
+    }
+
+    // In a loop variables come and go with every step. As long as it is the same function the callers below them stay where they
+    // are; the room is given back when a row is closed.
+    function holdDebugHeight(view, rows) {
+        const { sheet, tree } = view;
+        const open = rows.filter(row => row.open).length;
+        const same = sheet.keptPlace === sheet.place && sheet.keptOpen <= open;
+        Object.assign(sheet, { kept: same ? Math.max(sheet.kept, rows.length) : rows.length, keptPlace: sheet.place, keptOpen: open });
+        const rest = sheet.kept > rows.length && sheet.kept <= 60 ? sheet.kept : 0;
+        view.sections.variables.section.classList.toggle('is-short', sheet.kept < 6);
+        tree.host.style.minHeight = rest ? `calc(${rest} * var(--cs-debug-row))` : '';
+        const node = tree.model.roots.map(path => tree.model.nodes.get(path)).find(root => root.fresh && (root.done || root.closed));
+        if (node) settleDebugSheet(view, sheet);
+    }
+
+    function debugViewActions() {
+        const add = tr('codeStudio.debugAdd', 'Add');
+        const more = tr('codeStudio.moreActions', 'More');
+        return [
+            { id: 'add', icon: 'plus', title: add, run: button => openMenu(button, () => commandMenu(['debug-watch-add', '?breakpoint-function', 'breakpoint-toggle']), { label: add }) },
+            { id: 'more', icon: 'more', title: more, run: button => openMenu(button, () => commandMenu(['debug-libraries', 'debug-values', '-', 'debug-exceptions', 'debug-mute', 'debug-clear']), { label: more }) }
+        ];
+    }
+
+    function focusDebugView(view) {
+        if (view.card.focus()) return true;
+        const { variables, watch } = view.sections;
+        if (!variables.section.hidden && sectionIsOpen('debug-variables') && view.tree.list.focus(view.tree.list.active)) return true;
+        (variables.section.hidden ? watch : variables).head.focus();
+        return true;
+    }
+
+    function showDebug(section = '') {
+        if (!showView('debug', { focus: !section })) return false;
+        const { debugView: view } = state;
+        if (!section || !view) return true;
+        setSectionOpen('debug-' + section, true);
+        drawDebugView(view);
+        const part = { variables: { focus: () => view.tree.list.focus(view.tree.list.active) }, watch: view.watch, stack: view.stack, breakpoints: view.breakpoints }[section];
+        if (view.sections[section].section.hidden || part.focus() === false) view.sections[section].head.focus();
+        return true;
+    }
+
+    function debugViewIsShown() {
+        const mounted = state.views.get('debug');
+        return !!state.debugView && !!mounted && mounted.shown;
+    }
+
+    // Everything that depends on the state of the program. The rows are drawn when their answers come.
+    function drawDebugView(view) {
+        const program = debugProgram();
+        const sheet = debugSheet(program);
+        const other = view.sheet !== sheet;
+        if (other) {
+            view.sheet = sheet;
+            view.tree.editing = null;
+            view.tree.model = sheet.values;
+            view.stack.show(sheet);
+        }
+        view.watch.show(sheet);
+        // What a lost program has shown last can still be read and copied.
+        const live = !!program && program.stops > 0 && sheet.ready && !['ended', 'failed'].includes(program.state);
+        view.card.draw(program, sheet);
+        DEBUG_SECTIONS.forEach(name => {
+            const { section, head } = view.sections[name];
+            const open = sectionIsOpen('debug-' + name);
+            section.hidden = !live && (name === 'variables' || name === 'stack');
+            section.classList.toggle('is-open', open);
+            setAttribute(head, 'aria-expanded', String(open));
+        });
+        const running = live && program.state === 'running' && sheet.late;
+        view.host.classList.toggle('is-late', live && (sheet.late || program.state === 'lost'));
+        view.run.hidden = view.pause.hidden = !running;
+        view.pause.disabled = !program || !program.can.pause || program.pausing;
+        setAttribute(view.pause, 'title', commandTitle('debug-continue'));
+        if (other) {
+            view.tree.draw();
+            view.stack.draw();
+        }
+        if (other || !live) view.watch.draw();
+        tickDebugView(view);
+        // One second is enough for a clock, and without one nothing runs.
+        const ticks = debugViewIsShown() && (running || !!(view.card.card && view.card.card.since));
+        if (ticks && !view.timer) view.timer = setInterval(bind(() => (debugViewIsShown() ? tickDebugView(view) : drawDebugView(view))), 1000);
+        else if (!ticks && view.timer) {
+            clearInterval(view.timer);
+            view.timer = 0;
+        }
+        loadDebugSheet(view);
+    }
+
+    function tickDebugView(view) {
+        const { sheet } = view;
+        view.card.tick();
+        if (view.run.hidden) return;
+        const time = clockText(Date.now() - sheet.resumedAt);
+        setText(view.run, sheet.program.pausing ? tr('codeStudio.debugWaitsForLine', 'Waiting for the next line') : tr('codeStudio.debugRunningSince', 'Running {{time}}', { time }));
+    }
+
+    /* ---- What is asked after a stop ---- */
+
+    function loadDebugSheet(view) {
+        const { sheet } = view;
+        const { program } = sheet;
+        if (!debugViewIsShown() || !program || program.state !== 'paused' || !program.focus.frame) return;
+        const { session, thread, frame } = program.focus;
+        const round = [program.stops, session, thread, frame.index, sheet.changes].join(' ');
+        if (sheet.round === round) {
+            if (sheet.known === round) loadDebugSections(view);
+            return;
+        }
+        Object.assign(sheet, { round, done: new Set() });
+        // The program itself has asked for these, so this costs nothing.
+        program.stack(thread, { start: 0, count: DEBUG_STACK.PAGE, session }).then(bind(answer => {
+            if (sheet.round !== round || answer.why === 'old') return;
+            const key = DEBUG_STACK.stackKey(session, thread);
+            const { frames, total } = answer.ok ? answer.value : { frames: [frame], total: 0 };
+            const known = sheet.stacks.get(key);
+            // More of them may have been loaded for the same stop.
+            if (!known || known.stops !== program.stops) sheet.stacks.set(key, { frames, total, note: answer.ok ? '' : answer.why === 'silent' ? 'silent' : answer.text || 'refused', round, stops: program.stops });
+            else known.round = round;
+            Object.assign(sheet, { known: round, place: `${session} ${(total || frames.length) - frame.index} ${frame.name}` });
+            if (view.sheet === sheet) loadDebugSections(view);
+        }));
+    }
+
+    function loadDebugSections(view) {
+        const { sheet } = view;
+        const { program, done, round } = sheet;
+        const due = name => {
+            if (done.has(name) || !sectionIsOpen('debug-' + (name === 'threads' ? 'stack' : name))) return false;
+            done.add(name);
+            return true;
+        };
+        if (due('stack')) {
+            view.stack.draw();
+            view.stack.load();
+        }
+        const rest = () => {
+            if (due('watch')) {
+                DEBUG_VALUES.beginStop(sheet.watch, sheet.place, program.stops);
+                sheet.asked.clear();
+                view.watch.load();
+            }
+            if (due('threads')) {
+                clearTimeout(sheet.threadsTimer);
+                sheet.threadsTimer = setTimeout(bind(() => { if (sheet.round === round && view.sheet === sheet) view.stack.loadThreads(); }), sheet.quick ? DEBUG_THREADS_MS : 0);
+            }
+        };
+        if (!due('variables')) {
+            if (!sectionIsOpen('debug-variables')) settleDebugSheet(view, sheet);
+            rest();
+            return;
+        }
+        program.scopes().then(bind(answer => {
+            if (sheet.round !== round || answer.why === 'old') return;
+            DEBUG_VALUES.beginStop(sheet.values, sheet.place, program.stops);
+            DEBUG_VALUES.useRoots(sheet.values, answer.ok ? debugScopes(answer.value) : [{ name: 'Locals', scope: true, note: answer }]);
+            if (view.sheet !== sheet) return;
+            view.tree.load();
+            if (!answer.ok || !answer.value.length) {
+                view.tree.draw();
+                settleDebugSheet(view, sheet);
+            }
+            rest();
+        }));
+    }
+
+    // Registers are for people who read machine code. What costs much, and the globals of Python, wait until somebody opens them.
+    function debugScopes(scopes) {
+        return scopes.filter(({ name, kind }) => kind !== 'registers' && name !== 'Registers').map(item => ({ name: item.name, scope: true, item, closed: item.expensive || /^globals?$/i.test(item.name) }));
+    }
+
+    // The values of now are on the screen, or as much of them as there is.
+    function settleDebugSheet(view, sheet) {
+        clearTimeout(sheet.lateTimer);
+        sheet.lateTimer = 0;
+        if (!sheet.late && sheet.ready) return;
+        Object.assign(sheet, { late: false, ready: true });
+        if (view.sheet === sheet) drawDebugView(view);
+    }
+
+    function lateDebugSheet(sheet) {
+        clearTimeout(sheet.lateTimer);
+        sheet.lateTimer = setTimeout(bind(() => {
+            Object.assign(sheet, { late: true, ready: true });
+            // The status bar still names the last place, as it does during a step that nobody can see.
+            if (sheet.program.stepping) {
+                state.debugStatusItem = null;
+                renderStatus();
+            }
+            if (debugViewIsShown()) drawDebugView(state.debugView);
+        }), DEBUG_LATE_MS);
+    }
+
+    /* ---- What happens to a program ---- */
+
+    on('debug-state', ({ program, change }) => {
+        if (program) {
+            turnToDebug(program);
+            noteDebugChange(program, debugSheet(program), change);
+        }
+        // Only now: a start may just have brought the view here, and an end may have taken it away.
+        if (!debugViewIsShown()) return;
+        const { debugView: view } = state;
+        if (!program) {
+            drawDebugView(view);
+            view.watch.draw();
+            view.watch.load();
+            view.breakpoints.update();
+            return;
+        }
+        const sheet = debugSheet(program);
+        if (change === 'breakpoints') view.breakpoints.update();
+        else if (change === 'threads') {
+            if (sheet.ready && view.sheet === sheet && program.state === 'paused' && sheet.done.has('threads')) view.stack.draw();
+        } else if (!(change === 'resume' && program.stepping)) drawDebugView(view);
+    });
+
+    function noteDebugChange(program, sheet, change) {
+        const { stopped } = program;
+        switch (change) {
+            case 'values': sheet.changes++; break;
+            case 'resume':
+                sheet.resumedAt = Date.now();
+                if (sheet.ready) lateDebugSheet(sheet);
+                break;
+            case 'stop':
+                sheet.quick = performance.now() - sheet.stoppedAt < DEBUG_QUICK_MS;
+                sheet.stoppedAt = performance.now();
+                // It is here, and has as long again to say what it knows.
+                if (!sheet.late) lateDebugSheet(sheet);
+                break;
+            case 'focus':
+                if (!stopped || !stopped.frame || sheet.saidAt === program.stops) break;
+                sheet.saidAt = program.stops;
+                sheet.crash = stopped.reason === 'exception' ? { text: DEBUG_VALUES.coverText((stopped.text || stopped.description || '').split('\n')[0]).slice(0, 200), frame: program.focus.frame } : null;
+                sayDebug(debugStopWords(program));
+                break;
+            case 'state':
+                // From the beginning: the same program with another run.
+                if (program.state === 'preparing') clearDebugSheet(sheet);
+                if (!sheet.hears) sheet.hears = program.onOutput(bind(item => { if (item.category !== 'telemetry') sheet.output = (sheet.output + item.text).slice(-DEBUG_KEPT_OUTPUT); }));
+                break;
+            case 'end':
+                sayDebug(`${program.label}: ${debugOverText(program, sheet)}`);
+                // What a lost program has shown last can still be read.
+                if (program.state !== 'lost') clearDebugSheet(sheet, { crash: sheet.crash, output: sheet.output });
+                returnFromDebug(program, sheet);
+                break;
+            default:
+        }
+    }
+
+    function debugStopWords(program) {
+        const { path, line, source } = program.focus.frame;
+        const file = path ? baseName(path) : source && source.name || '';
+        return file && line ? tr('codeStudio.debugSayStop', 'Paused in {{file}}, line {{line}}', { file, line }) : tr('codeStudio.debugPaused', 'Paused');
+    }
+
+    // For whoever cannot see it. With a held key only the last place is worth a word.
+    function sayDebug(text) {
+        const instance = state;
+        const root = studioRoot();
+        if (!root) return;
+        const voice = instance.debugVoice || (instance.debugVoice = { element: null, at: 0, timer: 0 });
+        if (!voice.element || !root.contains(voice.element)) {
+            voice.element = document.createElement('div');
+            voice.element.className = 'cs-sr';
+            voice.element.setAttribute('role', 'status');
+            root.append(voice.element);
+        }
+        clearTimeout(voice.timer);
+        voice.timer = setTimeout(bind(() => {
+            voice.at = Date.now();
+            voice.element.textContent = debugMark(text);
+        }), Math.max(50, voice.at + DEBUG_SAY_MS - Date.now()));
+    }
+
+    /* ---- The arrangement of the window ---- */
+
+    // For the first word of a program, not for one that starts again.
+    function turnToDebug(program) {
+        state.debugKnown = state.debugKnown || new WeakSet();
+        if (state.debugKnown.has(program)) return;
+        state.debugKnown.add(program);
+        // Whoever sees nothing but the code has asked for that.
+        if (state.zenMode || currentLayout() === 'debug') return;
+        const from = currentLayout();
+        state.debugReturn = null;
+        applyLayout('debug');
+        if (currentLayout() === 'debug') state.debugReturn = { from };
+    }
+
+    on('layout', ({ layout }) => { if (layout !== 'debug') state.debugReturn = null; });
+
+    function returnFromDebug(program, sheet) {
+        const { debugReturn: back } = state;
+        const { end, stops } = program;
+        const readsHere = ['debug', 'debug-console'].some(id => { const host = viewHost(id); return !!host && viewIsVisible(id) && host.contains(document.activeElement); });
+        const isDone = end.kind === 'stopped' || (endedWell(program) && stops > 0 && !readsHere);
+        const goes = !!back && isDone && !activeDebugPrograms().length && !state.zenMode && currentLayout() === 'debug';
+        if (goes) {
+            state.debugReturn = null;
+            applyLayout(back.from);
+        }
+        if (goes || !viewIsVisible('debug')) sayDebugOver(program, sheet);
+    }
+
+    // Where the view has gone from the screen the status bar says for a while how it went.
+    function sayDebugOver(program, sheet) {
+        const { end } = program;
+        const words = endedWell(program) && end.exitCode === 0 ? tr('codeStudio.debugOverCode', '{{name}} ended, code {{code}}', { name: program.label, code: 0 })
+            : endedWell(program) || (end.kind === 'stopped' && !debugEndText(end)) ? tr('codeStudio.debugOver', '{{name}} ended', { name: program.label }) : `${program.label}: ${debugOverText(program, sheet)}`;
+        const over = { text: debugMark(words), tone: ['danger', 'warning'].includes(end.tone) ? end.tone : '' };
+        state.debugOver = over;
+        renderStatus();
+        setTimeout(bind(() => {
+            if (state.debugOver !== over) return;
+            state.debugOver = null;
+            renderStatus();
+        }), DEBUG_OVER_MS);
+    }
+
+    registerStatusItem({
+        id: 'debug-over', side: 'left', order: 36.1,
+        render: () => (state.debugOver && !debugIsOn() ? { icon: 'debug', text: state.debugOver.text, tone: state.debugOver.tone, title: tr('codeStudio.debugShow', 'Debug'), run: () => showDebug() } : null)
+    });
+    registerStatusItem({
+        id: 'debug-output', side: 'left', order: 36.2,
+        render: () => (state.debugOver && !debugIsOn() ? { text: tr('codeStudio.panelOutput', 'Output'), title: tr('codeStudio.debugConsole', 'Debug console'), run: () => runCommand('debug-console-show') } : null)
+    });
+
+    /* ---- What the card offers depends on the file and the place in it ---- */
+
+    ['file-open', 'editor-focus', 'projects', 'tools', 'selection', 'command'].forEach(name => on(name, () => {
+        const { debugView: view } = state;
+        if (!debugViewIsShown() || !view.card.card || view.cardTimer) return;
+        view.cardTimer = setTimeout(bind(() => {
+            view.cardTimer = 0;
+            if (debugViewIsShown()) view.card.draw(debugProgram(), view.sheet);
+        }), 150);
+    }));
+
+    /* ---- Commands ---- */
+
+    function debugLibrariesReason() {
+        const program = debugProgram();
+        const adapter = program && debugIsOn() ? program.adapter : debugTarget().adapter;
+        return adapter === 'go' ? tr('codeStudio.debugLibrariesGo', 'Go programs can always be followed into libraries') : '';
+    }
+
+    function toggleDebugLibraries() {
+        changeDebugStore(store => { store.libraries = !store.libraries; });
+        if (debugIsOn()) flashStatus(tr('codeStudio.debugFromNextStart', 'This holds from the next start on'), 5000);
+    }
 
     registerStudioCommands('debug', [
         ['debug-show', () => tr('codeStudio.debugShow', 'Debug'), { icon: 'debug', checked: () => viewIsVisible('debug'), run: () => showDebug('') }],
-        ['debug-libraries', () => tr('codeStudio.debugLibraries', 'Debug libraries too'), { icon: 'package', why: notAvailable, when: () => false, checked: () => debugStore().libraries, run: () => sayNotAvailable() }]
+        ['debug-libraries', () => tr('codeStudio.debugLibraries', 'Debug libraries too'), {
+            icon: 'package', why: () => debugLibrariesReason(), when: () => !debugLibrariesReason(), checked: () => debugStore().libraries, run: () => toggleDebugLibraries()
+        }]
     ]);
-
-    on('debug-state', ({ program, change }) => {
-        if (!program || !['state', 'stop', 'resume', 'end'].includes(change)) return;
-        const mounted = state.views.get('debug');
-        if (mounted && mounted.shown) mounted.handle.update();
-        if (change === 'end' && debugEndText(program.end)) flashStatus(`${program.label}: ${debugEndText(program.end)}`, 8000);
-    });
 
 ;
 /* ui/js/desktop/apps/code-studio/debug-line.js */

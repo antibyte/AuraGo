@@ -1,2 +1,236 @@
-/* The Debug view: values, watch expressions, callers. Package D3. */
-.cs-debug { min-height: 0; color: var(--cs-text); }
+/* The Debug view: values, watch expressions, callers. Package D3. The tree of values also stands in the hover of the editor and in
+   the console, so nothing of it asks where it is. */
+
+/* ---- Tree of values --------------------------------------------------------------------------------------------------- */
+
+.cs-debug-tree { --cs-debug-row: 21px; position: relative; box-sizing: border-box; min-width: 0; }
+.desktop-body[data-cs-density="compact"] .cs-debug-tree { --cs-debug-row: 20px; }
+
+/* A long list draws only what can be seen. The row with the keyboard may lie outside of that. */
+.cs-debug-tree > [data-outside="focus"] { position: absolute; right: 0; left: 0; }
+
+.cs-debug-tree > .cs-row {
+    --cs-depth: 0;
+    position: relative;
+    height: var(--cs-debug-row);
+    padding: 0 6px 0 calc(var(--cs-depth) * 12px);
+    border-width: 0;
+    border-radius: min(5px, var(--cs-corner));
+    font: 400 12px/1.5 var(--cs-mono-font);
+}
+
+/* A line below the arrow of everything the row lies in: without it a variable behind an open one looks like a part of it. */
+.cs-debug-tree > .cs-row::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: calc(var(--cs-depth) * 12px);
+    background: repeating-linear-gradient(to right, transparent 0 5.5px, var(--cs-guide) 5.5px 6.5px, transparent 6.5px 12px);
+    pointer-events: none;
+}
+
+.cs-debug-fold { display: grid; flex: none; place-items: center; width: 12px; height: 100%; color: var(--cs-muted); }
+.cs-debug-fold > svg { transition: transform var(--cs-transition-fast); }
+.cs-debug-tree > [aria-expanded="true"] > .cs-debug-fold > svg { transform: rotate(90deg); }
+.cs-debug-tree > .cs-row:not([aria-expanded]) > .cs-debug-fold > svg { visibility: hidden; }
+
+/* Names and values can be written from right to left. Each of them for itself, or they would change places. */
+.cs-debug-name,
+.cs-debug-type,
+.cs-debug-text { overflow: hidden; text-overflow: ellipsis; unicode-bidi: isolate; }
+.cs-debug-name { flex: none; max-width: 60%; color: var(--cs-syn-plain); }
+.cs-debug-type { flex: 0 1 auto; min-width: 0; color: var(--cs-muted); }
+.cs-debug-type:empty,
+.cs-debug-text:empty { display: none; }
+.cs-debug-text { flex: 1 1 0; min-width: 24%; color: var(--cs-soft); }
+.cs-debug-text[data-tone="string"] { color: var(--cs-syn-string); }
+.cs-debug-text[data-tone="number"] { color: var(--cs-syn-number); }
+.cs-debug-text[data-tone="keyword"] { color: var(--cs-syn-keyword); }
+.cs-debug-text[data-tone="muted"] { color: var(--cs-muted); }
+.cs-debug-tree.is-flat > .cs-row > .cs-debug-fold { display: none; }
+
+.cs-debug-tree > [data-value="scope"] > .cs-debug-name { color: var(--cs-soft); font-family: var(--cs-ui-font); }
+.cs-debug-tree > :is([data-value="group"], .is-muted) > .cs-debug-name { color: var(--cs-muted); }
+
+/* Another value than at the last stop here. Grey words would be too faint on this. */
+.cs-debug-tree > .is-changed,
+.cs-debug-tree > .is-changed:hover { --cs-debug-sign: var(--cs-text); background: var(--cs-changed); }
+.cs-debug-tree > .is-changed > :is(.cs-debug-type, .cs-debug-fold, .cs-debug-name, .cs-debug-text:not([data-tone]), .cs-debug-text[data-tone=""]) { color: var(--cs-text); }
+
+/* What takes longer than a glance shows it, in the place of the arrow: so no row moves. */
+.cs-debug-tree > .is-busy > .cs-debug-fold::after {
+    content: "";
+    grid-area: 1 / 1;
+    box-sizing: border-box;
+    width: 10px;
+    height: 10px;
+    border: 1.5px solid var(--cs-line-2);
+    border-top-color: var(--cs-accent);
+    border-radius: 50%;
+    animation: cs-spin 800ms linear infinite, cs-fade-in 1ms 200ms backwards;
+}
+.cs-debug-tree > .is-busy > .cs-debug-fold > svg { grid-area: 1 / 1; animation: cs-debug-away 1ms 200ms forwards; }
+@keyframes cs-debug-away { to { opacity: 0; } }
+
+.cs-debug-eye {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 20px;
+    height: 100%;
+    margin: 0 -4px 0 auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--cs-muted);
+    cursor: pointer;
+}
+.cs-debug-eye:hover { color: var(--cs-text); }
+.desktop-body :is(.cs-debug-eye, .cs-debug-retry):focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px; }
+
+/* Something to say instead of a value, and what else there is. */
+.cs-debug-tree > :is([data-kind="note"], [data-kind="more"], [data-kind="mistake"]) { padding-left: calc(var(--cs-depth) * 12px + 18px); color: var(--cs-muted); font-family: var(--cs-ui-font); }
+.cs-debug-tree > [data-kind="more"] { color: var(--cs-accent-ink); }
+.cs-debug-tree > [data-kind="note"]:hover { background: none; }
+.cs-debug-say { min-width: 0; overflow: hidden; text-overflow: ellipsis; unicode-bidi: isolate; }
+.cs-debug-tree:not(.is-windowed) > :is([data-kind="note"], [data-kind="mistake"]) { height: auto; min-height: var(--cs-debug-row); }
+.cs-debug-tree:not(.is-windowed) > :is([data-kind="note"], [data-kind="mistake"]) > .cs-debug-say { padding: 2px 0; line-height: 1.4; overflow-wrap: anywhere; white-space: normal; user-select: text; }
+.cs-debug-tree > [data-kind="mistake"] { color: var(--cs-danger); }
+.cs-debug-tree > [data-kind="mistake"]:hover { background: none; }
+.cs-debug-retry { flex: none; margin: 0; padding: 0 2px; border: 0; background: none; color: var(--cs-accent-ink); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+
+/* A new value, in the place of the old one. */
+.cs-debug-field {
+    flex: 1 1 60%;
+    box-sizing: border-box;
+    min-width: 0;
+    height: calc(var(--cs-debug-row) - 1px);
+    margin: 0 -5px 0 -4px;
+    padding: 0 4px;
+    border: 1px solid var(--cs-accent);
+    border-radius: var(--cs-radius-small);
+    outline: 0;
+    background: var(--cs-field);
+    color: var(--cs-text);
+    font: 400 12px/1.4 var(--cs-mono-font);
+}
+/* Its frame is the ring. One around it would lie on the name. */
+.desktop-body .cs-debug-field:focus-visible { outline: 0 !important; box-shadow: none !important; }
+.cs-debug-field:not([aria-invalid="true"]):focus { border-color: var(--cs-focus); }
+.cs-debug-field::placeholder { color: var(--cs-muted); opacity: 1; }
+.cs-debug-field[aria-invalid="true"] { border-color: var(--cs-danger); }
+.cs-debug-field:read-only { opacity: 0.6; }
+.cs-debug-tree > .is-editing,
+.cs-debug-tree > .is-editing:hover { z-index: 1; background: none; }
+.cs-debug-tree > .is-editing > :is(.cs-debug-type, .cs-debug-text) { display: none; }
+
+@media (pointer: coarse) {
+    .cs-debug-tree,
+    .desktop-body[data-cs-density="compact"] .cs-debug-tree { --cs-debug-row: 36px; }
+    .cs-debug-eye { width: 36px; }
+    .cs-debug-field { font-size: 16px; } /* or a phone zooms in */
+}
+
+@media (forced-colors: active) {
+    .cs-debug-tree > .is-changed { outline: 1px solid; outline-offset: -1px; }
+    .cs-debug-tree > .cs-row::before { background: none; }
+}
+
+/* ---- The view -------------------------------------------------------------------------------------------------------- */
+
+.cs-debug { display: flex; flex-direction: column; min-height: 0; overflow: hidden auto; color: var(--cs-text); }
+.cs-debug-top { flex: none; }
+
+/* Every section scrolls for itself, so the callers and the breakpoints stay in sight below a hundred variables. The variables
+   take what the others leave. */
+.cs-debug-section { position: relative; display: flex; flex: none; flex-direction: column; min-height: calc(var(--cs-row) + 4px); }
+.cs-debug-section[hidden] { display: none; }
+.cs-debug-top + .cs-debug-section,
+.cs-debug-section[hidden] + .cs-debug-section { border-top: 0; }
+.cs-debug-section.is-open { max-height: 36%; }
+.cs-debug-section.is-open[data-debug-section="variables"] { flex: 0 1 auto; min-height: 150px; max-height: none; }
+.cs-debug-section.is-open.is-short[data-debug-section="variables"] { min-height: calc(var(--cs-row) + 4px); flex-shrink: 0; }
+.cs-debug-section:not(.is-open) > .cs-section-body { display: none; }
+.cs-debug-section-head { display: flex; flex: none; align-items: center; }
+.cs-debug-section-head > .cs-section-head { flex: 1; min-width: 0; }
+.cs-debug-section > .cs-section-body { position: relative; flex: 1 1 auto; min-height: 0; }
+.cs-debug-section:is([data-debug-section="variables"], [data-debug-section="watch"]) > .cs-section-body { padding: 0 10px 8px; }
+.cs-debug.cs-view :is(.cs-btn, .cs-iconbtn, .cs-row, .cs-section-head):focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px !important; }
+
+/* The program runs, and what stands here is of its last stop. */
+.cs-debug-section:not([data-debug-section="breakpoints"]) > .cs-section-body > div { transition: opacity var(--cs-transition-normal); }
+.cs-debug.is-late > .cs-debug-section:not([data-debug-section="breakpoints"]) > .cs-section-body > div { opacity: 0.55; }
+.cs-debug-run { flex: none; color: var(--cs-muted); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; }
+.cs-debug-section-head > .cs-iconbtn { flex: none; margin: 0 8px 0 4px; }
+.cs-debug-section-head > [hidden] { display: none; }
+
+/* ---- Callers ---- */
+
+.cs-debug-stack { position: relative; }
+.cs-debug-stack > [data-outside="focus"] { position: absolute; right: 0; left: 0; }
+.cs-debug-stack > .cs-row { --cs-depth: 0; gap: 10px; padding-left: calc(8px + var(--cs-depth) * 14px); }
+.cs-debug-stack > .cs-row:has(> .cs-debug-fold) { gap: 4px; padding-left: calc(4px + var(--cs-depth) * 14px); }
+.cs-debug-stack > [aria-expanded="true"] > .cs-debug-fold > svg { transform: rotate(90deg); }
+.cs-debug-stack .cs-row-label { flex: 0 1 auto; }
+/* The place says more than the end of a long name. */
+.cs-debug-stack .cs-row-end { line-height: 1.5; flex: 0 0 auto; max-width: 60%; margin-left: auto; overflow: hidden; color: var(--cs-muted); font-size: inherit; text-overflow: ellipsis; }
+.cs-debug-stack > .is-foreign,
+.cs-debug-stack > :is([data-kind="fold"], [data-kind="note"]) { color: var(--cs-muted); }
+.cs-debug-stack > [data-kind="more"] { color: var(--cs-accent-ink); }
+.cs-debug-stack > [data-kind="fold"] { padding-left: calc(18px + var(--cs-depth) * 14px); }
+.cs-debug-stack > .is-late { animation: cs-fade-in 1ms 200ms backwards; }
+.cs-debug-stack > [data-kind="filter"],
+.cs-debug-stack > [data-kind="filter"]:hover { background: none; }
+.cs-debug-filter { flex: 1; min-width: 0; height: calc(var(--cs-row) - 2px); }
+
+/* ---- Watch ---- */
+
+.cs-debug-watch-none { padding: 0 8px 0 18px; color: var(--cs-muted); }
+.cs-debug-watch-none[hidden] { display: none; }
+
+.cs-debug-drop { position: absolute; z-index: 2; right: 10px; left: 10px; height: 2px; border-radius: 1px; background: var(--cs-accent); pointer-events: none; }
+.cs-debug-drop[hidden] { display: none; }
+.cs-debug-tree > .is-dragged { opacity: 0.5; }
+.cs-debug-section[data-debug-section="watch"] [aria-level="1"] > .cs-debug-name { color: var(--cs-soft); }
+/* "i * 2 4" would read as one expression. Only for the eye: a copy, the title and a screen reader have the words as they are. */
+.cs-debug-section[data-debug-section="watch"] [aria-level="1"]:not([aria-expanded="true"], .is-editing):has(> .cs-debug-text:not(:empty, [data-tone="muted"])) > .cs-debug-name::after {
+    content: "=";
+    content: "=" / "";
+    margin-left: 6px;
+    color: var(--cs-debug-sign, var(--cs-muted));
+}
+
+/* ---- Card ---- */
+
+.cs-debug-card { display: flex; flex-direction: column; gap: 6px; margin: 2px 10px 12px; }
+.cs-debug-card [hidden],
+.cs-debug-card[hidden],
+.cs-debug-programs[hidden] { display: none; }
+.cs-debug-card > p { margin: 0; color: var(--cs-soft); font-size: var(--cs-ui-size); line-height: 1.5; overflow-wrap: anywhere; }
+.cs-debug-card > :is(.cs-debug-card-note, .cs-debug-card-hint) { color: var(--cs-muted); font-size: var(--cs-ui-small); }
+.cs-debug-card-head { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 20px; }
+.cs-debug-card-head > strong { min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.cs-debug-card-head > time { margin-left: auto; color: var(--cs-muted); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; }
+.cs-debug-card-head > .cs-loader { flex: none; box-sizing: border-box; width: 12px; height: 12px; border-width: 1.5px; }
+.cs-debug-card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.cs-debug-card-actions > .cs-btn { min-width: 0; max-width: 100%; }
+.cs-debug-card-actions > .cs-btn:only-child.is-primary { flex: 1; }
+.cs-debug-card-icon { display: grid; flex: none; place-items: center; }
+.cs-debug-card-icon:empty { display: none; }
+.cs-debug-card-label { overflow: hidden; text-overflow: ellipsis; }
+.cs-debug-card > .cs-debug-card-hint { overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.cs-debug-card-rows { margin: 2px -4px 0; }
+.cs-debug-card-rows .cs-debug-card-icon { color: var(--cs-muted); }
+
+.cs-debug-programs { padding: 0 6px 8px; }
+
+/* A finger moves the whole view. Only a list that would fill the screen scrolls for itself, and there is always a way past it. */
+@media (pointer: coarse) {
+    .cs-debug-section.is-open,
+    .cs-debug-section.is-open[data-debug-section="variables"] { flex: none; min-height: calc(var(--cs-row) + 4px); max-height: 75%; }
+    .cs-debug-filter > input { font-size: 16px; }
+}
+
+@media (forced-colors: active) {
+    .cs-debug.is-late > .cs-debug-section > .cs-section-body > div { opacity: 1; font-style: italic; }
+}
