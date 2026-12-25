@@ -17,15 +17,16 @@
         '.docker': /^(?:dockerfile(?:\..+)?|(?:docker-)?compose.*\.ya?ml|.+\.(?:dockerfile|conf|cnf|ini|sh|md|php|sql))$/,
         '.aws': /^task-?def(?:inition)?.*\.json$/
     };
-    const NAMES = ['.npmrc', '.pypirc', '.netrc', '.pgpass', '.git-credentials', '.dockercfg', 'htpasswd', 'wp-config.php', '.vault-token', '.my.cnf', '.s3cfg',
-        'rclone.conf', 'oauth_creds.json', 'settings-security.xml'];
-    // Files with an ordinary name in the folder where a tool keeps its login.
+    const NAMES = ['.npmrc', '.pypirc', '.netrc', '_netrc', '.pgpass', '.git-credentials', '.dockercfg', 'htpasswd', 'wp-config.php', '.vault-token', '.my.cnf',
+        '.s3cfg', '.boto', 'rclone.conf', 'oauth_creds.json', 'settings-security.xml'];
+    // Files with an ordinary name in the folder where a tool keeps its login. The names of WireGuard are those of its network
+    // interfaces: wg0.conf.
     const LOGINS = new RegExp('/(?:gh/hosts\\.yml|glab-cli/config\\.yml|\\.m2/settings\\.xml|\\.gradle/gradle\\.properties|'
-        + '(?:\\.composer|\\.config/composer|\\.config/containers|\\.codex|opencode)/auth\\.json)$|^(?:/workspace)?/auth\\.json$');
+        + '(?:\\.composer|\\.config/composer|\\.config/containers|\\.codex|opencode)/auth\\.json|\\.?(?:age|sops)/keys\\.txt|wg[^/]*\\.conf)$|^(?:/workspace)?/auth\\.json$');
     const ENV_TEMPLATES = ['.env.example', '.env.sample', '.env.template', '.env.dist', 'example.env', 'sample.env'];
     const BACKUPS = ['~', '.bak', '.backup', '.old', '.orig', '.save'];
     const KEY_NAMES = ['id_rsa', 'id_dsa', 'id_ecdsa', 'id_ed25519'];
-    const ENDINGS = ['.pem', '.key', '.p12', '.pfx', '.jks', '.keystore', '.kdbx', '.ppk', '.gpg', '.asc', '.tfstate', '.tfvars', '.tfvars.json', '.htpasswd', '.kubeconfig'];
+    const ENDINGS = ['.pem', '.key', '.p12', '.pfx', '.jks', '.keystore', '.kdbx', '.ppk', '.gpg', '.asc', '.tfstate', '.tfvars', '.tfvars.json', '.htpasswd', '.kubeconfig', '.ovpn'];
     const WORDS = ['secret', 'credential', 'kubeconfig', 'vault_pass', 'vault-pass'];
     // Only in such a file does one of the words mean its content; secret_store.go stays usable.
     const DATA_EXTENSIONS = ['', '.json', '.yaml', '.yml', '.toml', '.ini', '.conf', '.txt', '.env', '.properties'];
@@ -63,10 +64,20 @@
 
     const KEY_LABEL = '(?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----';
     const KEY_HEADER = new RegExp('-----BEGIN ' + KEY_LABEL);
-    const KEY_FOOTER = new RegExp('-----END ' + KEY_LABEL);
+    const KEY_FOOTER = new RegExp('-----END ' + KEY_LABEL + '|Private-MAC: *[0-9a-f]{40}');
+    // The keys of age, PuTTY and WireGuard have no such header, so a part of the key itself has to be there: source code that only
+    // looks for them is no secret.
+    const OTHER_KEYS = [
+        /AGE-SECRET-KEY-(?:PQ-)?1[02-9AC-HJ-NP-Z]{32}/,
+        /Private-Lines: *[0-9]+(?:[\t\n\f\r ]|\\[nr])+[A-Za-z0-9+/]{28}/,
+        /(?:^|\n)[ \t#;]*(?:PrivateKey|PresharedKey)[ \t]*=[ \t]*[a-z0-9+/]{43}=[ \t\r]*(?:[#;][^\n]*)?(?:\n|$)/i
+    ];
 
     // Does a whole file hold a private key?
-    function hasPrivateKey(text) { return KEY_HEADER.test(String(text || '')); }
+    function hasPrivateKey(value) {
+        const text = String(value || '');
+        return KEY_HEADER.test(text) || OTHER_KEYS.some(key => key.test(text));
+    }
 
     // A line of a key, also inside a string or a list of strings: its start with the characters of the key, and what may follow.
     // In two steps and without spaces at the end, because one long line must not keep the page busy.
