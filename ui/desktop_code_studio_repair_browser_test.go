@@ -154,7 +154,8 @@ func TestDesktopCodeStudioLateStatusKeepsCurrentPolicy(t *testing.T) {
 }
 
 func TestDesktopCodeStudioDiffTabPreservesSource(t *testing.T) {
-	page, _ := newCodeStudioBrowser(t)
+	page, backend := newCodeStudioBrowser(t)
+	backend.commitText("main.go", "package main\n\nold line\n")
 	result, err := page.Eval(`async()=>{
         await csWait(()=>csState()?.terminalSessions.length);
         const app=CodeStudioApp,target=csState(),id=target.windowId;

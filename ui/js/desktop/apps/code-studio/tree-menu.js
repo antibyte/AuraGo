@@ -64,7 +64,8 @@
             treeMenuItem('open-to-side', tr('codeStudio.openToSide', 'Open to the Side'), 'split-right', () => openToSide(file.path), { shortcut: 'Ctrl+Enter' }),
             treeMenuItem('compare-with', tr('codeStudio.diffCompareWith', 'Compare with…'), 'compare', () => chooseFileToCompare(file.path))
         ];
-        if (isPreviewablePath(file.path)) {
+        if (VIEWER.besideOf(file.path)) items.push(treeMenuItem('view-beside', tr('codeStudio.previewOpenMenu', 'Open Preview'), 'preview', () => openBeside(file.path)));
+        else if (isPreviewablePath(file.path)) {
             items.push(treeMenuItem('preview-open', tr('codeStudio.previewOpenMenu', 'Open Preview'), 'preview', () => openPreview(file.path)));
             items.push(treeMenuItem('preview-browser-tab', tr('codeStudio.previewOpenTabMenu', 'Open in Browser Tab'), 'external', () => openPreviewInBrowserTab(file.path)));
         }

@@ -229,7 +229,7 @@
 
     // The tabs of deleted files go with everything that remembers them.
     function closeTabsOf(entries) {
-        const removed = state.openTabs.filter(tab => !isVirtualTab(tab) && entries.some(entry => FILE_MOVES.isWithin(tab.path, entry.path)));
+        const removed = state.openTabs.filter(tab => (!isVirtualTab(tab) || isBesideTab(tab)) && entries.some(entry => FILE_MOVES.isWithin(tab.path, entry.path)));
         forgetTabLocations(removed);
         entries.forEach(entry => {
             updateTabPaths(entry.path);

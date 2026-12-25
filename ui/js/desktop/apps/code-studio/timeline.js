@@ -1,5 +1,6 @@
-    // The timeline below the tree: the commits of the active file, what was saved in this window and what Aura has written. It
-    // is not there for a file without any of them. Commits are only read while the section is open.
+    // The timeline below the tree: the versions of the file in front, whatever made them. The commits come from Git, everything
+    // that was saved, by a person or by Aura, from the local history (timeline-versions.js). Where that keeps none, the section
+    // says why, and shows what this window has seen. Nothing is read while the section is folded.
 
     const TIMELINE_MODEL = window.CodeStudioTimelineModel;
     const TIMELINE_PAGE = 30;
@@ -10,7 +11,7 @@
     function fileTimeline() {
         const { workspaceId } = state;
         if (!state.timelineStore || state.timelineStore.workspaceId !== workspaceId) {
-            state.timelineStore = { workspaceId, saves: new Map(), git: { key: '', commits: [], next: 0, more: false, loading: false, error: '' } };
+            state.timelineStore = { workspaceId, saves: new Map(), versions: newVersionList(), git: { key: '', commits: [], next: 0, more: false, loading: false, error: '' } };
         }
         return state.timelineStore;
     }
@@ -18,8 +19,23 @@
     function noteTimeline(path, kind, text = '') {
         const { saves } = fileTimeline();
         saves.set(path, TIMELINE_MODEL.addSave(saves.get(path) || [], { time: Date.now(), kind, text }));
+        versionsChanged(path);
+    }
+
+    // The file of the tab in front: its text, its view, the page beside it or two of its versions.
+    function timelinePath() {
         const tab = activeTab();
-        if (isSourceTab(tab) && tab.path === path) renderTimeline();
+        const path = tab && (isSourceTab(tab) || isBesideTab(tab) || tab.kind === 'diff') ? String(tab.path || '') : '';
+        return path.startsWith(WORKSPACE_ROOT + '/') ? path : '';
+    }
+
+    function showTimeline() {
+        setSectionOpen('timeline', true);
+        showView('files');
+        renderTimeline();
+        const { list } = state.timeline;
+        if (list.active) list.focus();
+        else filesSection('timeline').querySelector('[data-section]').focus();
     }
 
     function moveTimeline(from, to) {
@@ -83,10 +99,15 @@
         const scroller = section.querySelector('[data-section-body]');
         scroller.classList.add('cs-timeline');
         scroller.innerHTML = `<div class="cs-timeline-rows" role="list" aria-label="${esc(tr('codeStudio.timeline', 'Timeline'))}"></div>
-            <div class="cs-files-note" role="status" hidden><span></span><button type="button" class="cs-btn is-small">${esc(tr('codeStudio.previewRetry', 'Try again'))}</button></div>`;
+            <div class="cs-files-note" role="status" hidden><span></span><button type="button" class="cs-btn is-small"></button></div>`;
         scroller.querySelector('.cs-files-note button').addEventListener('click', bind(() => {
-            fileTimeline().git.key = '';
-            renderTimeline();
+            const { git, versions } = fileTimeline();
+            if (versions.list && !versions.enabled && !git.error) {
+                showSetting('localHistory');
+                return;
+            }
+            if (git.error) git.key = '';
+            versionsChanged();
         }));
         const list = createRowList(scroller.firstElementChild, {
             scroller,
@@ -95,17 +116,28 @@
                 row.className = 'cs-timeline-item cs-row';
                 row.setAttribute('role', 'listitem');
                 row.innerHTML = '<span class="cs-timeline-dot" aria-hidden="true"></span><span class="cs-row-label"></span><span class="cs-row-end"></span>';
+                const back = studioButton('cs-iconbtn is-small', () => {
+                    const item = list.items.find(entry => entry.key === row.dataset.key);
+                    if (item && item.version) restoreFileVersion(timelinePath(), item.version);
+                });
+                back.dataset.restore = '';
+                back.title = tr('codeStudio.historyRestore', 'Restore this version');
+                back.setAttribute('aria-label', back.title);
+                back.innerHTML = csIcon('file-restore', 13);
+                row.append(back);
                 return row;
             },
             update: drawTimelineRow,
             activate: openTimelineRow,
-            menu: (event, { commit }) => { if (commit) openMenu(event, gitTimelineItems(commit, fileTimeline().git.path)); },
+            menu: (event, item) => {
+                if (item.commit) openMenu(event, gitTimelineItems(item.commit, fileTimeline().git.path));
+                else if (item.version) openMenu(event, versionMenuItems(timelinePath(), item));
+            },
             key: (event, item) => event.key === ' ' && (openTimelineRow(item), true),
             leave: direction => leaveFilesSection(section, direction),
             end: bind(() => {
                 const { git } = fileTimeline();
-                const tab = activeTab();
-                if (git.more && !git.loading && isSourceTab(tab) && git.path === tab.path) readTimeline(git.path, git.key, git.next);
+                if (git.more && !git.loading && git.path === timelinePath()) readTimeline(git.path, git.key, git.next);
             })
         });
         state.timeline = { list, scroller, path: '' };
@@ -118,49 +150,73 @@
         };
     }
 
-    function drawTimelineRow(row, item) {
-        const { kind, commit, count, time } = item;
-        row.dataset.kind = kind;
-        const text = kind === 'commit' ? item.text : kind === 'aura' ? (item.text ? tr('codeStudio.timelineAura', 'Aura: {{task}}', { task: item.text }) : tr('codeStudio.timelineAuraWrote', 'Changed by Aura'))
-            : count > 1 ? tr('codeStudio.timelineSaves', 'Saved, {{count}} times', { count: formatNumber(count) }) : tr('codeStudio.saved', 'Saved');
-        const date = new Date(time).toISOString();
-        setText(row.querySelector('.cs-row-label'), text);
-        setText(row.querySelector('.cs-row-end'), gitRelativeDate(date));
-        setAttribute(row, 'title', [text, commit && commit.author, gitAbsoluteDate(date)].filter(Boolean).join('\n'));
-        row.classList.toggle('is-still', kind !== 'commit');
+    function timelineText({ kind, text, count, time }) {
+        switch (kind) {
+            case 'commit': return text;
+            case 'aura': return text ? tr('codeStudio.timelineAura', 'Aura: {{task}}', { task: text }) : tr('codeStudio.timelineAuraWrote', 'Changed by Aura');
+            case 'baseline': return tr('codeStudio.timelineBaseline', 'Before the first change');
+            case 'restore': return Number.isFinite(Date.parse(text)) ? tr('codeStudio.timelineRestored', 'Restored: {{time}}', { time: gitAbsoluteDate(text) }) : tr('codeStudio.timelineRestoredPlain', 'Restored');
+            case 'checkpoint': return tr('codeStudio.timelineCheckpoint', 'Changes by Aura undone');
+            default: return count > 1 ? tr('codeStudio.timelineSaves', 'Saved, {{count}} times', { count: formatNumber(count) }) : tr('codeStudio.saved', 'Saved');
+        }
     }
 
-    function openTimelineRow({ commit }) {
-        if (!commit) return;
-        const { path } = fileTimeline().git;
-        openGitCommit(commit.hash, { path: commit.path || path, preview: true, repository: gitRepositoryFor(path) });
+    function drawTimelineRow(row, item) {
+        const { kind, commit, version, time, now } = item;
+        row.dataset.kind = kind;
+        const text = timelineText(item);
+        const date = new Date(time).toISOString();
+        setText(row.querySelector('.cs-row-label'), text);
+        setText(row.querySelector('.cs-row-end'), gitRelativeDate(date, { numeric: 'auto', style: 'short' }));
+        setAttribute(row, 'title', [text, commit && commit.author, version && formatBytes(version.size), gitAbsoluteDate(date), now && tr('codeStudio.historyIsNow', 'The file is this version.')].filter(Boolean).join('\n'));
+        row.classList.toggle('is-still', !commit && !version);
+        row.classList.toggle('is-now', !!now);
+        setAttribute(row, 'aria-current', now ? 'true' : null);
+        row.lastElementChild.hidden = !version || !!now || !canWrite();
+        row.classList.toggle('can-restore', !row.lastElementChild.hidden);
+    }
+
+    function openTimelineRow(item) {
+        const path = timelinePath();
+        if (item.version) openTimelineVersion(path, item);
+        if (!item.commit) return;
+        const { commit, before } = item;
+        const repository = gitRepositoryFor(path);
+        const file = commit.path || path.slice(GIT_MODEL.workspacePath(repository, '').length + 1);
+        // A commit of a repository that is not the one of the panel opens with all its changes, that needs no list beside it.
+        if (repository !== state.gitRepository) openGitCommit(commit.hash, { path: file, preview: true, repository });
+        else openGitCommitFile(commit, { path: file, old_path: before && before.path || file }, { preview: true });
     }
 
     function renderTimeline() {
         const section = filesSection('timeline');
         const { timeline } = state;
         if (!section || !timeline) return;
-        const tab = activeTab();
-        const path = isSourceTab(tab) ? tab.path : '';
-        const { saves, git } = fileTimeline();
-        const own = path && saves.get(path) || [];
-        const key = path ? timelineKey(path) : '';
-        const read = !!key && git.key === key;
-        // Tracked, but no commit has it: the only thing that is known after reading.
-        section.hidden = !own.length && (!key || (read && !git.loading && !git.error && !git.commits.length));
+        const path = timelinePath();
+        const { saves, git, versions } = fileTimeline();
+        section.hidden = !path;
         if (section.hidden || !drawFilesSection(section, 'timeline')) return;
-        if (key && !read) {
+        if (versions.path !== path || versions.stale) readFileVersions(path);
+        const key = timelineKey(path);
+        if (key && git.key !== key) {
             readTimeline(path, key);
             return;
         }
         if (timeline.path !== path) timeline.scroller.scrollTop = 0;
         timeline.path = path;
-        const rows = TIMELINE_MODEL.timelineRows(own, key ? git.commits : []);
+        const kept = !!versions.list && versions.enabled && !versions.skipped;
+        const tab = textTabOf(path);
+        const rows = TIMELINE_MODEL.timelineRows(saves.get(path) || [], key ? git.commits : [], kept || (versions.list && versions.list.length) ? versions.list : null, tab && tab.sha);
         timeline.list.set(rows);
+        const waiting = versions.loading && !versions.list || (key && git.loading);
+        const failed = [versions.error && tr('codeStudio.timelineVersionsFailed', 'The saved versions could not be read. {{error}}', { error: versions.error }),
+            key && git.error && tr('codeStudio.timelineFailed', 'The commits could not be read. {{error}}', { error: git.error })].filter(Boolean).join(' ');
+        const why = !versions.list || kept ? '' : keptReasonText(versions.enabled ? versions.skipped : 'off');
+        const text = failed || why || (rows.length ? '' : waiting ? tr('codeStudio.timelineReading', 'Reading the versions\u2026') : tr('codeStudio.timelineEmpty', 'From now on, every save is kept here.'));
         const note = timeline.scroller.querySelector('.cs-files-note');
-        const text = !key ? '' : git.error ? tr('codeStudio.timelineFailed', 'The commits could not be read. {{error}}', { error: git.error })
-            : git.loading && !rows.length ? tr('codeStudio.timelineLoading', 'Reading the commits…') : '';
+        const button = note.lastElementChild;
         note.hidden = !text;
         setText(note.firstElementChild, text);
-        note.lastElementChild.hidden = !git.error;
+        button.hidden = !failed && versions.enabled;
+        setText(button, failed ? tr('codeStudio.previewRetry', 'Try again') : tr('desktop.app_settings', 'Settings'));
     }

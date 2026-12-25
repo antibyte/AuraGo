@@ -19,7 +19,7 @@
         const tab = openEditorKind('diff', {
             key, title, path, left: open ? open.left : left, right: open ? open.right : right, reveal,
             preview: open ? !!open.preview && preview : slot && reuse ? !!slot.preview : preview,
-            repository: undefined, gitPath: '', staged: null, commitHash: '', parents: null, ...fields
+            repository: undefined, gitPath: '', staged: null, commitHash: '', parents: null, restored: false, ...fields
         });
         refreshGitRows();
         return tab;
@@ -115,7 +115,7 @@
         const moved = path => (FILE_MOVES.isWithin(path, from) ? FILE_MOVES.movedPath(path, from, to) : path);
         let shown = false;
         state.openTabs.filter(tab => tab.kind === 'diff').forEach(tab => {
-            const follow = source => ((source.type === 'file' || source.type === 'disk') && moved(source.path) !== source.path ? { ...source, path: moved(source.path) } : source);
+            const follow = source => (['file', 'disk', 'history'].includes(source.type) && moved(source.path) !== source.path ? { ...source, path: moved(source.path) } : source);
             const [left, right] = [follow(tab.left), follow(tab.right)];
             if (left === tab.left && right === tab.right) return;
             if (tab.diff && tab.kindHandle) {
@@ -170,6 +170,12 @@
         return {
             kind: 'diff', key: DIFF.pairKey(left, right), title: typeof item.title === 'string' ? item.title.slice(0, 400) : '', path: right.path || left.path, language: '', content: '', modified: false, view: null, views: [],
             left, right, pinned, preview: item.preview === true, repository, commitHash: DIFF.isHash(item.commit) ? item.commit : '', staged: inGit ? kind === 'staged' : null,
-            gitPath: typeof repository === 'string' ? gitFileIn(repository, right.path || left.path) : '', parents: hashes, reveal: null
+            gitPath: typeof repository === 'string' ? gitFileIn(repository, right.path || left.path) : '', parents: hashes, reveal: null, restored: true
         };
+    }
+
+    // The history was cleared since last time, or the version was too old to be kept.
+    function dropLostVersion(tab) {
+        closeTab(state.openTabs.indexOf(tab), true);
+        flashStatus(tr('codeStudio.diffVersionDropped', 'A version of {{name}} is no longer in the local history, its tab is closed.', { name: baseName(tab.path) }), 10000);
     }

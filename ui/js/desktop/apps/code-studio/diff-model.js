@@ -237,7 +237,8 @@
     // 'unstaged'  the index and the file          'staged'  the last commit and the index
     // 'commit'    a commit and the one before     'conflict'  the two versions of a merge
     // 'head'      the last commit and the file    'saved'  the disk and the editor
-    // 'history'   an earlier version and the file 'files'  two files         'other'  two texts
+    // 'history'   an earlier version and the file 'versions'  two earlier versions
+    // 'files'     two files                       'other'  two texts
     function pairKind(left, right) {
         const [from, to] = [left && left.type, right && right.type];
         if (from === 'git' && to === 'file') return left.ref === ':0' ? 'unstaged' : left.ref === 'HEAD' ? 'head' : 'other';
@@ -246,7 +247,7 @@
             if (left.ref === ':2' && right.ref === ':3') return 'conflict';
             return 'commit';
         }
-        if (from === 'history' && to === 'file') return 'history';
+        if (from === 'history') return to === 'file' ? 'history' : to === 'history' ? 'versions' : 'other';
         if (from === 'file' && to === 'file') return 'files';
         if (from === 'disk' && to === 'file') return 'saved';
         return 'other';
@@ -278,6 +279,7 @@
     function emptyReason(left, right, { equal, blank } = {}) {
         const sides = [['left', left], ['right', right]];
         const find = name => sides.find(([, side]) => side[name]);
+        if (find('gone')) return { why: 'no-version', side: find('gone')[0] }; // Not kept any more, which says nothing about the file.
         if (left.missing && right.missing && !find('submodule')) return { why: 'gone' };
         if (find('submodule')) return { why: 'submodule', side: find('submodule')[0] };
         if (find('binary')) return { why: 'binary', side: find('binary')[0], changed: !(left.blob && left.blob === right.blob) };

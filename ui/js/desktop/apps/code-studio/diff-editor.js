@@ -5,6 +5,8 @@
     //                   | { type: 'text', text, label }. A file on the right is the file itself and can be edited (diff-live.js).
     //     reveal        { line, side: 'a' | 'b' } | 'first' | 'last': where it opens, once
     //
+    //     restored      it comes from the memory of the window: without its version the tab goes away again
+    //
     // tab.diff is what is mounted: { live, surface, sides, … }. The parts are: diff-model.js (rules), diff-compare.js (what
     // differs), diff-view.js, diff-rows.js, diff-align.js and diff-overview.js (what one sees), diff-sides.js and diff-live.js
     // (the texts), diff-head.js (the row above and the pages without a text), diff-actions.js (staging, the way to the next one).
@@ -103,6 +105,11 @@
                 if (broken && answers[0] && answers[0].submodule) answers[1] = { missing: true, doc: cm.Text.empty };
                 else if (broken) throw broken;
                 clearTimeout(waiting);
+                if (tab.restored && answers.some(answer => answer.gone)) {
+                    runWithInstance(target, () => dropLostVersion(tab));
+                    return;
+                }
+                tab.restored = false;
                 runWithInstance(target, () => {
                     failed = false;
                     [left, right] = answers;

@@ -140,7 +140,10 @@
             body: JSON.stringify({ args, stdin, timeout_seconds: timeoutSeconds || 60 })
         }),
         search: (options, signal) => api('/api/code-studio/search?' + new URLSearchParams(options), { signal }),
-        // Local history. restoreVersion takes an entry of "kept", see undo-notice.js.
+        // Local history. restoreVersion takes an entry of "kept", see undo-notice.js; the rest is for timeline-versions.js.
+        fileHistory: path => api('/api/code-studio/history?path=' + encodeURIComponent(path)),
+        historyVersion: (id, signal) => api('/api/code-studio/history/' + encodeURIComponent(id), { signal }),
+        deleteHistory: path => api('/api/code-studio/history' + (path ? '?path=' + encodeURIComponent(path) : ''), { method: 'DELETE' }), // without a path: of all files
         historyEnabled: async path => (await api('/api/code-studio/history?path=' + encodeURIComponent(path))).enabled !== false,
         restoreVersion: item => api('/api/code-studio/history/restore', { method: 'POST', body: JSON.stringify({ id: item.id, expected_sha: item.sha }) }),
         agentChat: (message, context) => api('/api/desktop/chat', {

@@ -13,9 +13,9 @@
         });
     }
 
-    // What can stand in the halves, for tab-drop-model.js: the start page always has the whole editor, and what has no text of
-    // its own is there only once.
-    const SPLIT_RULES = { alone: tab => tab.kind === 'start', twice: tab => isSourceTab(tab) && !tab.problem };
+    // What can stand in the halves, for tab-drop-model.js: the start page always has the whole editor, and what has no file to
+    // look at is there only once.
+    const SPLIT_RULES = { alone: tab => tab.kind === 'start', twice: tab => isSourceTab(tab) && (!tab.problem || !!tabView(tab)) };
 
     // The halves as they are now, and the tab used before the active one, which takes its place when that goes to the side.
     function splitPanes() {
@@ -72,8 +72,9 @@
 
     function renderSplitPanes(editor, tab) {
         const panes = resolveSplitPaneTabs(tab);
-        if (panes.primary === panes.secondary && (!isSourceTab(tab) || tab.problem)) {
-            mountTabEditor(editor, tab); // Something without a text is there only once.
+        const twice = panes.primary === panes.secondary;
+        if (twice && !SPLIT_RULES.twice(tab)) {
+            mountTabEditor(editor, tab);
             return;
         }
         editor.classList.add('code-studio-split', state.splitMode === 'right' ? 'split-right' : 'split-down');
@@ -95,7 +96,9 @@
         applySplitRatio(editor, state.splitRatio);
         // Every pane shows its own tab and the focused pane shows the active tab. The same tab in both panes keeps the
         // linked views (one history, the second view follows the first).
-        if (panes.primary === panes.secondary) {
+        if (twice && tab.problem) {
+            mountFileViewTwice(pane1, pane2, tab);
+        } else if (twice) {
             const shared = panes.primary;
             const link = { views: [], syncing: false };
             shared.viewLink = link;
@@ -251,7 +254,7 @@
         const ratio = Math.max(0.2, Math.min(0.8, Number(state.splitRatio) || 0.5));
         const focus = state.splitFocus === 'secondary' ? 'secondary' : 'primary';
         if (state.splitMode && state.splitRestore) {
-            return { mode: state.splitMode, ratio, primary: state.splitRestore.primary, secondary: state.splitRestore.secondary, focus };
+            return { mode: state.splitMode, ratio, ...state.splitRestore, focus };
         }
         const primary = state.splitPrimaryTab;
         const secondary = state.splitSecondaryTab;
@@ -259,9 +262,10 @@
         return { mode: state.splitMode, ratio, primary: splitTabName(primary), secondary: splitTabName(secondary), focus };
     }
 
-    // What a tab in a pane is found by after a reload: files and comparisons come back.
+    // What a tab in a pane is found by after a reload: files, the page beside a text and comparisons come back.
     function splitTabName(tab) {
-        return isSourceTab(tab) ? tab.path : tab && tab.kind === 'diff' ? 'diff:' + tab.key : '';
+        if (isSourceTab(tab)) return tab.path;
+        return isBesideTab(tab) ? 'beside:' + tab.path : tab && tab.kind === 'diff' && DIFF.storedTab(tab) ? 'diff:' + tab.key : '';
     }
 
     // loadState: remember the saved split until restoreTabs has reopened the files.
@@ -280,7 +284,7 @@
         state.splitMode = mode;
         state.splitRatio = Math.max(0.2, Math.min(0.8, Number(split.ratio) || 0.5));
         state.splitFocus = split.focus === 'secondary' ? 'secondary' : 'primary';
-        const [primary, secondary] = [split.primary, split.secondary].map(name => (String(name).startsWith('diff:') ? name : normalizeCodeStudioPath(name)));
+        const [primary, secondary] = [split.primary, split.secondary].map(name => (/^(?:beside|diff):/.test(name) ? name : normalizeCodeStudioPath(name)));
         state.splitRestore = { primary, secondary };
     }
 

@@ -17,6 +17,13 @@
         return state.openTabs.find(tab => isSourceTab(tab) && tab.path === path) || null;
     }
 
+    // The tab with the text of a file. One that shows its source as a picture has none, so the text is read for the comparison
+    // alone, until somebody types there.
+    function comparableTab(path) {
+        const tab = openFileTab(path);
+        return tab && tab.problem && tab.problem.kind === 'view' && VIEWER.hasSource(path) ? null : tab;
+    }
+
     // The file that a comparison edits, for commands that work on a file: saving, undo. null for every other tab.
     function comparedTab(tab) {
         const live = tab && tab.kind === 'diff' && tab.diff && tab.diff.live;
@@ -33,6 +40,7 @@
         let passed = [];     // The changes that the tab has taken over from there.
         let twins = [];      // Two documents with the same text, that of the comparison and that of the tab.
         let look = null;
+        let read = null;     // What a tab that is in no strip was made from.
         let later = 0;
         const alive = () => !gone && ask.here();
         const inStrip = () => !!live.tab && target.openTabs.includes(live.tab);
@@ -43,8 +51,8 @@
             if (tab.problem) {
                 const { kind } = tab.problem;
                 if (kind === 'gone') return { label, missing: true };
-                if (kind === 'binary') return { label, binary: true };
-                if (kind === 'too-large') return { label, truncated: true };
+                if (kind === 'binary' || kind === 'view') return { label, binary: true, size: tab.size };
+                if (kind === 'too-large') return { label, truncated: true, size: tab.size };
                 throw new Error(readProblemLine(tab, tab.problem));
             }
             return { label, doc: tabDoc(tab), raw: savedBytes(tab), mixed: !!tab.mixed, tab };
@@ -52,7 +60,7 @@
 
         // The answer that is there without asking anybody: the text of an open tab. null when it has to be read first.
         function known() {
-            const open = openFileTab(live.path);
+            const open = comparableTab(live.path);
             if (!open || tabIsUnread(open) || !tabDoc(open)) return null;
             live.tab = open;
             lookAgain(); // A tab behind the others may be older than the disk.
@@ -60,37 +68,49 @@
         }
 
         async function load() {
-            const open = openFileTab(live.path);
+            const open = comparableTab(live.path);
             if (open && tabIsUnread(open)) await readUnreadTab(target, open);
             else if (!open) {
                 const from = live.path;
-                const read = await readTabFile(target, from);
-                if (!alive() || !read) throw new DOMException('The comparison is gone', 'AbortError');
+                const answer = await readTabFile(target, from, true);
+                if (!alive() || !answer) throw new DOMException('The comparison is gone', 'AbortError');
                 if (from !== live.path) return load(); // The file was renamed meanwhile.
                 return runWithInstance(target, () => {
                     // It was opened in the meantime, or somebody has typed in the text of before.
-                    const now = openFileTab(from);
-                    if (!now) live.tab = tabFromRead(from, read.gone ? { gone: true } : read);
-                    else live.tab = now;
+                    const now = comparableTab(from);
+                    if (now) live.tab = now;
+                    else takeRead(from, answer.gone ? { gone: true } : answer);
                     return tabIsUnread(live.tab) ? load() : answerOf(live.tab);
                 });
             }
             if (!alive()) throw new DOMException('The comparison is gone', 'AbortError');
             return runWithInstance(target, () => {
-                live.tab = openFileTab(live.path);
+                live.tab = comparableTab(live.path);
                 return live.tab ? answerOf(live.tab) : load();
             });
+        }
+
+        function takeRead(from, answer) {
+            read = answer;
+            live.tab = tabFromRead(from, answer);
         }
 
         // Whoever has this comparison open in another window or pane, and the strip itself, learn about the tab.
         function putInStrip() {
             const { tab } = live;
             const other = openFileTab(tab.path);
+            if (other && other !== tab && !comparableTab(tab.path)) {
+                showSourceInPlace(other, read);
+                live.tab = other;
+                emit('file-open', { tab: other, path: other.path, restored: true });
+                return;
+            }
             if (other) {
                 live.tab = other;
                 return;
             }
             tab.preview = false;
+            if (VIEWER.hasSource(tab.path)) tab.asText = true;
             target.openTabs.push(tab);
             rememberRecentFile(tab.path);
             renderTabs();
@@ -167,16 +187,16 @@
             const { tab } = live;
             const mine = look = Symbol();
             try {
-                const read = await readTabFile(target, tab.path);
-                if (!alive() || look !== mine || live.tab !== tab || !read) return;
+                const answer = await readTabFile(target, tab.path, true);
+                if (!alive() || look !== mine || live.tab !== tab || !answer) return;
                 runWithInstance(target, () => {
                     if (inStrip()) {
                         // Somebody has begun to type while the answer was on its way.
-                        if (!tab.pathMutation && !tab.pendingSave) takeDiskState(tab, read);
+                        if (!tab.pathMutation && !tab.pendingSave) takeDiskState(tab, answer);
                         return;
                     }
-                    if (read.problem && !read.file) return; // The connection broke; what is shown stays.
-                    const fresh = tabFromRead(tab.path, read);
+                    if (answer.problem && !answer.file) return; // The connection broke; what is shown stays.
+                    const fresh = tabFromRead(tab.path, answer);
                     if (!!fresh.problem || !!tab.problem) {
                         if (!fresh.problem || !tab.problem || fresh.problem.kind !== tab.problem.kind) reload();
                         return;
@@ -186,6 +206,7 @@
                         return;
                     }
                     live.tab = fresh;
+                    read = answer;
                     const doc = tabDoc(fresh);
                     if (!doc.eq(tabDoc(tab))) take(doc, null, false);
                 });
@@ -210,7 +231,7 @@
         }));
         // The file was opened as a tab of its own: that one counts from now on.
         offs.push(on('file-open', ({ tab }) => {
-            if (!isSourceTab(tab) || tab.path !== live.path || tab === live.tab) return;
+            if (!isSourceTab(tab) || tab.path !== live.path || tab === live.tab || tab !== comparableTab(live.path)) return;
             if (tab.problem || !live.tab || live.tab.problem || tab.mixed !== live.tab.mixed) {
                 reload();
                 return;

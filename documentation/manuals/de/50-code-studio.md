@@ -128,7 +128,41 @@ Frage an Aura. Ist ein Befehl gerade nicht möglich, steht der Grund daneben.
 Farben und Buchstaben im Baum zeigen den Stand in Git: `M` geändert, `U` neu, ein Ordner trägt die Farbe seiner Dateien.
 
 Unter dem Baum stehen zwei Abschnitte. Die **Gliederung** listet die Funktionen und Typen der offenen Datei und folgt dem Cursor. Die
-**Zeitachse** zeigt die Commits der Datei und was in diesem Fenster gespeichert oder von Aura geändert wurde.
+**Zeitachse** zeigt die Commits der Datei und ihre gespeicherten Versionen.
+
+### Bilder, PDF und andere Dateien
+
+Was kein Text ist, öffnet sich im passenden Betrachter:
+
+- **Bilder:** Das Mausrad oder zwei Finger zoomen, Ziehen verschiebt. **0** zeigt das ganze Bild, **1** die Originalgröße. Bei einem SVG
+  führt **Quelltext anzeigen** zum Text.
+- **PDF, Ton und Video** spielt oder zeigt Code Studio direkt im Tab, soweit der Browser das Format kennt.
+- **Binärdateien:** Code Studio sagt, was es ist, und zeigt die ersten Bytes. **Sehr große Texte** und Texte, die nicht in UTF-8 geschrieben
+  sind, siehst du nur zum Lesen, die großen nur am Anfang.
+
+### Markdown-Seite und Tabelle
+
+**Strg+Umschalt+V** oder das Auge über dem Editor zeigt neben einem Markdown-Text die fertige Seite, neben einer CSV- oder TSV-Datei eine
+Tabelle. Beide folgen dem Text beim Tippen.
+
+- In der Seite kannst du Aufgaben abhaken. Links zu Dateien im Projekt öffnen sich im Editor. Text und Seite scrollen gemeinsam, das
+  lässt sich in den Einstellungen ausschalten.
+- Bilder aus dem Internet lädt Code Studio erst, wenn du es erlaubst. Sonst wüsste der andere Server, dass du die Datei gerade ansiehst.
+- In der Tabelle sortiert ein Klick auf den Spaltenkopf. Die Datei ändert sich dadurch nicht.
+
+Eine Vorschau führt nichts aus, was in der Datei steht.
+
+### Frühere Versionen
+
+Bei jedem Speichern hebt AuraGo eine Version des Textes auf, auch wenn Aura die Datei geändert hat. Du findest sie in der **Zeitachse**.
+
+- Ein Klick auf eine Zeile vergleicht die Version mit der Datei von jetzt, ein Klick auf einen Commit zeigt, was er geändert hat.
+  Rechts steht die Datei selbst: Du kannst dort weiterschreiben oder mit dem Pfeil an einer Änderung nur diese Zeilen zurückholen.
+- **Diese Version wiederherstellen** über dem Vergleich holt den ganzen alten Text zurück. Ist die Datei offen, kommt er in den Editor, und **Strg+Z** nimmt ihn
+  wieder heraus.
+- Aufgehoben werden bis zu 100 Versionen je Datei, 30 Tage lang. Gibt es für eine Datei keine, sagt die Zeitachse warum.
+- **Datei → Lokaler Verlauf** löscht die Versionen einer Datei oder des ganzen Arbeitsbereichs. Ausschalten kannst du den Verlauf in den
+  Einstellungen unter **Dateien**. Lösche ihn, wenn einmal ein Passwort in einer gewöhnlichen Datei stand.
 
 ### Gelöschtes zurückholen
 
@@ -289,7 +323,7 @@ Die Seite läuft abgeschottet: Sie kommt weder an deine Anmeldung noch an andere
 |---|---|
 | Darstellung | Farbschema des Codes, Schrift, Größe, Zeilenhöhe und Dichte |
 | Editor | Einrückung, Tabulatorbreite, Zeilenumbruch, Marken an geänderten Zeilen, Autor der Zeile, Code-Intelligenz, Hinweise im Code und Zahl der Verweise |
-| Dateien | automatisch speichern, beim Speichern formatieren, Leerzeichen am Zeilenende entfernen, letzte Zeile abschließen, Stichwörter für Aufgaben im Code |
+| Dateien | automatisch speichern, beim Speichern formatieren, Leerzeichen am Zeilenende entfernen, letzte Zeile abschließen, Stichwörter für Aufgaben im Code, lokaler Verlauf, SVG-Dateien, Bildhintergrund und gemeinsames Scrollen |
 | KI | das Sprachmodell von Aura, dazu, was sie zu sehen bekommt |
 | Tastatur | die Übersicht aller Tastenkürzel |
 
@@ -341,7 +375,7 @@ Die Farben rund um den Code kommen vom Theme des Desktops.
 | `Strg+B`, `Strg+J`, `Strg+Alt+B` | Linke Seitenleiste, unterer Bereich, rechte Seitenleiste |
 | `Strg+Umschalt+G` | Quellcodeverwaltung |
 | `Strg+Umschalt+A` | Aura |
-| `Strg+Umschalt+V` | HTML-Vorschau |
+| `Strg+Umschalt+V` | Vorschau für HTML, Markdown, CSV und SVG |
 | `Strg+Ö` | Terminal |
 | `Strg+Umschalt+M`, `Strg+Umschalt+U` | Probleme, Ausgabe |
 | `Strg+<` | Geteilten Editor umschalten |

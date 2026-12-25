@@ -105,7 +105,8 @@
         state.tabNavigation = createTabNavigation();
         state.openTabs = (session ? session.openTabs : []).map(path => Object.assign(newUnreadTab(path), { pinned: session.pinnedTabs.includes(path) }));
         state.activeTabIndex = session ? session.activeTabIndex : -1;
-        restoreDiffs(session && session.diffs);
+        restoreBesideTabs(session);
+        restoreDiffs(session && session.diffs); // Their places count the tabs beside a text.
         if (session && session.diffMode) state.diffMode = session.diffMode;
         state.foldersWait = session && session.folders && session.folders.length ? session.folders : null;
         takeRecentFiles(state, SESSION_MODEL.readRecent(localStorage, id));
@@ -150,6 +151,7 @@
         const files = state.openTabs.filter(isSourceTab);
         const diffs = storedDiffs();
         const session = {
+            ...besideSession(),
             openTabs: files.map(tab => tab.path), pinnedTabs: files.filter(tab => tab.pinned).map(tab => tab.path),
             activeTabIndex: files.length ? Math.max(0, files.indexOf(activeTab())) : -1, split: splitStatePayload(), diffs, diffMode: state.diffMode,
             layout: LAYOUT_MODEL.serialize(state.layout), start: !files.length && !diffs.length && state.layout.scene === 'start', folders: [...new Set([...state.expandedDirs, ...(state.foldersWait || [])])]

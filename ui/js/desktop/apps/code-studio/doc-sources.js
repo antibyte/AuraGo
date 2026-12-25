@@ -37,7 +37,7 @@
         const tab = target.openTabs.find(item => isSourceTab(item) && item.path === path && !item.problem);
         // Places in a text with mixed line ends are others than in the one that is compared.
         if (tab) return tab.mixed ? { text: editorValue(tab), label } : { text: editorValue(tab), label, readOnly, tab };
-        const read = await readTabFile(target, path);
+        const read = await readTabFile(target, path, true);
         if (!read || read.gone) return { label, missing: true };
         if (!read.problem) return { text: read.file.content, label, readOnly };
         if (read.problem.kind === 'binary') return { label, binary: true };

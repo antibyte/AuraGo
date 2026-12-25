@@ -123,7 +123,40 @@ command is not possible right now, the reason stands beside it.
 Colours and letters in the tree show the state in Git: `M` changed, `U` new, and a folder has the colour of its files.
 
 Two sections stand below the tree. The **Outline** lists the functions and types of the open file and follows the cursor. The **Timeline** shows the
-commits of the file and what was saved in this window or changed by Aura.
+commits of the file and its saved versions.
+
+### Images, PDF and Other Files
+
+What is no text opens in a viewer of its own:
+
+- **Images:** The mouse wheel or two fingers zoom, dragging moves the picture. **0** shows all of it, **1** its actual size. For an SVG,
+  **Show source** leads to the text.
+- **PDF, sound and video** are shown or played in the tab, as far as the browser knows the format.
+- **Binary files:** Code Studio says what it is and shows the first bytes. **Very large texts** and texts that are not written in UTF-8 are
+  for reading only, the large ones only their beginning.
+
+### Markdown Page and Table
+
+**Ctrl+Shift+V** or the eye above the editor shows the finished page beside a Markdown text, and a table beside a CSV or TSV file. Both follow
+the text while you type.
+
+- In the page you can tick off tasks. Links to files of the project open in the editor. Text and page scroll together; the settings can
+  switch that off.
+- Code Studio loads pictures from the Internet only when you allow it. Otherwise the other server would know that you are looking at the file.
+- In the table, a click on the head of a column sorts. That does not change the file.
+
+A preview never runs anything that stands in the file.
+
+### Earlier Versions
+
+With every save, AuraGo keeps a version of the text, also when Aura has changed the file. You find them in the **Timeline**.
+
+- A click on a row compares the version with the file as it is now, a click on a commit shows what it changed. On the right is the
+  file itself: you can go on writing there, or bring back only the lines of one change with the arrow beside it.
+- **Restore this version** above the comparison brings the whole old text back. When the file is open, it goes into the editor, and **Ctrl+Z** takes it out again.
+- Up to 100 versions per file are kept for 30 days. When a file has none, the timeline says why.
+- **File → Local history** deletes the versions of a file or of the whole workspace. You can switch the history off in the settings under
+  **Files**. Delete it when a password once stood in an ordinary file.
 
 ### Bringing Back What Was Deleted
 
@@ -267,7 +300,7 @@ The page runs isolated: it reaches neither your login nor other windows. A singl
 |---|---|
 | Appearance | color theme of the code, font, size, line height and density |
 | Editor | indentation, tab size, word wrap, marks for changed lines, who wrote a line, code intelligence, hints in the code and the number of references |
-| Files | auto save, format on save, trim whitespace at line ends, finish the last line, tags of tasks in the code |
+| Files | auto save, format on save, trim whitespace at line ends, finish the last line, tags of tasks in the code, local history, SVG files, the background of pictures and scrolling together |
 | AI | the language model of Aura, and what she gets to see |
 | Keyboard | the overview of all keyboard shortcuts |
 
@@ -319,7 +352,7 @@ The colours around the code come from the theme of the desktop.
 | `Ctrl+B`, `Ctrl+J`, `Ctrl+Alt+B` | Left sidebar, bottom panel, right sidebar |
 | `Ctrl+Shift+G` | Source Control |
 | `Ctrl+Shift+A` | Aura |
-| `Ctrl+Shift+V` | HTML Preview |
+| `Ctrl+Shift+V` | Preview for HTML, Markdown, CSV and SVG |
 | ``Ctrl+` `` | Terminal |
 | `Ctrl+Shift+M`, `Ctrl+Shift+U` | Problems, Output |
 | `Ctrl+\` | Toggle Split Editor |

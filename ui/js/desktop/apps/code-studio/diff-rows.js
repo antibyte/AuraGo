@@ -346,7 +346,7 @@
         const from = start - starts[0];
         const parts = diffEmphasis(shown, change).a.filter(part => part[0] < from + text.length && part[1] > from)
             .map(part => [Math.max(0, part[0] - from), Math.min(text.length, part[1] - from)]);
-        const row = drawPeekLine({ text, spans: own, start, parts, indent: shown.wrap ? wrapIndentColumns(text, view.state.tabSize) : 0 });
+        const row = drawPeekLine({ text, spans: own, start, parts, indent: wrapIndentColumns(text, view.state.tabSize) });
         row.classList.add('cs-diff-old');
         row.csLine = change.a0 + index;
         if (shown.found) markDiffFound(row.lastChild, shown.a.line(row.csLine + 1), shown.found);

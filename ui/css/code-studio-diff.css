@@ -34,6 +34,7 @@
 .cs-diff-pair { flex: 0 1 auto; min-width: 0; color: var(--cs-muted); }
 .cs-diff-pair > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cs-diff-pair:hover { color: var(--cs-text); }
+.cs-diff-restore { flex: none; color: var(--cs-soft); }
 .cs-diff-space { flex: 1; }
 .cs-diff-place { min-width: 4ch; text-align: center; }
 .cs-diff-modes > button { height: 22px; padding: 0 9px; font-size: var(--cs-ui-small); }
@@ -207,6 +208,10 @@
 
 /* ---- Little room ------------------------------------------------------------------------------------------------------- */
 
+@container cs-diff (width < 760px) {
+    .cs-diff-restore > span { display: none; }
+    .cs-diff-restore.cs-btn { padding: 0 6px; }
+}
 @container cs-diff (width < 560px) {
     .cs-diff-head { gap: 2px 6px; padding: 4px 4px 4px 8px; }
     .cs-diff-pair > span { display: none; }

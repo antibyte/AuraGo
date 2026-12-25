@@ -1,0 +1,154 @@
+/* Code Studio: pages in the place of the editor. Pictures, sound, films, PDF, bytes, long texts, and the table beside a CSV
+   text. The page beside a Markdown text is in code-studio-markdown.css. */
+
+.cs-viewer { container: cs-viewer / size; display: flex; flex-direction: column; min-width: 0; height: 100%; background: var(--cs-isle); color: var(--cs-text); font: 400 var(--cs-ui-size)/1.45 var(--cs-ui-font); outline: 0; }
+.cs-viewer-head { display: flex; flex: none; align-items: center; gap: 4px 12px; min-width: 0; min-height: 34px; box-sizing: border-box; padding: 4px 8px 4px 14px; border-bottom: 1px solid var(--cs-line); }
+.cs-viewer-head[hidden] { display: none; }
+.cs-viewer-facts { display: flex; flex: 1; align-items: baseline; min-width: 0; overflow: hidden; color: var(--cs-soft); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cs-viewer-facts > span { flex: none; }
+.cs-viewer-facts > span:not(:last-child)::after { margin: 0 7px; color: var(--cs-muted); content: '·'; }
+.cs-viewer-tools { display: flex; flex: none; align-items: center; gap: 2px; }
+.cs-viewer-tools > .cs-btn { min-width: 0; padding-inline: 7px; color: var(--cs-soft); font-variant-numeric: tabular-nums; }
+.cs-viewer-tools > .cs-btn[data-tool="zoom"] { min-width: 52px; justify-content: center; }
+.cs-viewer-tools > [aria-pressed="true"] { background: var(--cs-raise-2); color: var(--cs-text); }
+.cs-viewer-line { flex: none; width: 1px; height: 14px; margin: 0 5px; background: var(--cs-line-2); }
+.cs-viewer-body { position: relative; display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
+.cs-viewer-body > .cs-empty { flex: 1; min-height: 0; overflow: auto; }
+.cs-viewer-body .cs-empty-title { max-width: 100%; overflow-wrap: anywhere; }
+.cs-viewer-body .cs-empty-hint { max-width: 48ch; }
+
+/* A line above the content that says something about it. */
+.cs-viewer-strip,
+.cs-viewer-note { display: flex; flex: none; align-items: center; gap: 8px; margin: 0; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--cs-line); background: var(--cs-raise); color: var(--cs-soft); font-size: var(--cs-ui-size); }
+.cs-viewer-strip[hidden] { display: none; }
+.cs-viewer-strip > svg,
+.cs-viewer-note > svg { flex: none; color: var(--cs-muted); }
+.cs-viewer-strip > span,
+.cs-viewer-note > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cs-viewer-strip > button { flex: none; }
+
+.cs-viewer-wait { display: grid; gap: 9px; justify-items: center; width: min(300px, 80%); margin: auto; color: var(--cs-soft); text-align: center; }
+.cs-viewer-wait > span:first-child { max-width: 100%; overflow-wrap: anywhere; }
+.cs-viewer-wait > [data-view-done] { color: var(--cs-muted); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; }
+.cs-viewer-progress { width: 100%; height: 4px; overflow: hidden; border-radius: 2px; background: var(--cs-raise-2); }
+.cs-viewer-progress > i { display: block; width: 0; height: 100%; border-radius: inherit; background: var(--cs-accent); transition: width 0.15s linear; }
+
+/* ---- Pictures ---- */
+
+.cs-picture { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--cs-canvas); outline: 0; touch-action: none; user-select: none; }
+.cs-picture > img { position: absolute; top: 0; left: 0; max-width: none; transform-origin: 0 0; }
+.cs-picture > img[hidden] { display: none; }
+.cs-picture > img.has-pixels { image-rendering: pixelated; }
+.cs-picture.is-larger { cursor: grab; }
+.cs-picture.is-moving { cursor: grabbing; }
+.cs-picture > img { background: repeating-conic-gradient(var(--cs-check-1) 0% 25%, var(--cs-check-2) 0% 50%) 0 0 / 16px 16px; }
+.cs-picture[data-grid="none"] > img { background: none; }
+.cs-picture:focus-visible,
+.cs-pdf:focus-visible,
+.cs-hex:focus-visible,
+.cs-table:focus-visible { box-shadow: inset 0 0 0 2px var(--cs-focus); }
+/* In dark themes the squares are of middle brightness: black and white drawings both show on them. */
+.cs-picture { --cs-check-1: light-dark(#ffffff, #5a616b); --cs-check-2: light-dark(#dfe2e7, #6d757f); }
+.cs-picture[data-grid="light"] { --cs-check-1: #ffffff; --cs-check-2: #dfe2e7; }
+.cs-picture[data-grid="dark"] { --cs-check-1: #1d2127; --cs-check-2: #2c323a; }
+
+/* ---- Sound and films ---- */
+
+.cs-media { display: flex; flex: 1; align-items: center; justify-content: center; min-width: 0; min-height: 0; padding: 16px; box-sizing: border-box; background: var(--cs-canvas); }
+.cs-media > video { max-width: 100%; max-height: 100%; border-radius: var(--cs-radius-small); background: #000000; outline: 0; }
+.cs-media > :is(video, audio):focus-visible { box-shadow: 0 0 0 2px var(--cs-focus); }
+.is-sound > .cs-media { flex-direction: column; gap: 14px; }
+.is-sound > .cs-media > audio { width: min(520px, 100%); }
+.is-sound > .cs-media > video { width: min(520px, 100%); height: 54px; }
+.is-sound > .cs-media > strong { max-width: 100%; overflow-wrap: anywhere; font-weight: 600; text-align: center; }
+.cs-media-sign { display: grid; place-items: center; width: 84px; height: 84px; border-radius: var(--cs-radius-card); background: var(--cs-raise-2); color: var(--cs-accent-ink); }
+
+/* ---- PDF ---- */
+
+.cs-pdf { position: relative; flex: 1; min-height: 0; padding: 14px; overflow: auto; background: var(--cs-canvas); outline: 0; scrollbar-width: thin; scrollbar-color: var(--cs-line-2) transparent; scrollbar-gutter: stable both-edges; }
+.cs-pdf-page { position: relative; margin: 0 auto 14px; overflow: hidden; background: #ffffff; box-shadow: 0 0 0 1px var(--cs-line), var(--cs-shadow-md); color: #444444; }
+.cs-pdf-page:last-child { margin-bottom: 0; }
+.cs-pdf-page > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cs-pdf-place { display: flex; align-items: center; gap: 6px; color: var(--cs-soft); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cs-pdf-place > input.cs-field { width: 40px; height: 24px; min-height: 0; box-sizing: border-box; padding: 0 5px; font: inherit; text-align: center; }
+.cs-pdf-password > .cs-field { width: min(260px, 100%); margin-top: 6px; }
+.cs-pdf-password > .cs-empty-hint { min-height: 1.45em; color: var(--cs-danger); }
+
+/* The text over the picture of a page. It is invisible and only there to be selected; PDF.js places it with these values. */
+.cs-pdf-text { --scale-round-x: 1px; --scale-round-y: 1px; --min-font-size: 1; --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size)); --min-font-size-inv: calc(1 / var(--min-font-size)); position: absolute; inset: 0; overflow: clip; color-scheme: only light; line-height: 1; text-align: initial; transform-origin: 0 0; forced-color-adjust: none; text-size-adjust: none; }
+.cs-pdf-text :is(span, br) { position: absolute; color: transparent; cursor: text; transform-origin: 0% 0%; white-space: pre; }
+.cs-pdf-text > :not(.markedContent),
+.cs-pdf-text .markedContent span:not(.markedContent) { --font-height: 0; --scale-x: 1; --rotate: 0deg; font-size: calc(var(--text-scale-factor) * var(--font-height)); transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv)); }
+.cs-pdf-text .markedContent { display: contents; }
+.cs-pdf-text ::selection { background: rgb(0 90 255 / 0.28); }
+
+/* ---- Bytes and long texts ---- */
+
+.cs-hex { display: flex; flex: 1; gap: 22px; min-height: 0; padding: 10px 14px 14px; overflow: auto; font: 400 12.5px/20px var(--cs-code-font); outline: 0; scrollbar-width: thin; scrollbar-color: var(--cs-line-2) transparent; }
+.cs-hex > pre { flex: none; height: max-content; margin: 0; font: inherit; }
+.cs-hex-offsets { color: var(--cs-muted); user-select: none; }
+.cs-hex-letters { padding-left: 20px; border-left: 1px solid var(--cs-line); color: var(--cs-soft); }
+.cs-viewer-text { flex: 1; min-height: 0; overflow: hidden; }
+.cs-viewer-text > .cm-editor { height: 100%; }
+.code-studio .cs-viewer-text .cm-lineNumbers .cm-gutterElement { padding: 0 14px; }
+
+/* ---- Tables ---- */
+
+.cs-table { position: relative; flex: 1; min-height: 0; overflow: auto; outline: 0; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--cs-line-2) transparent; user-select: none; }
+.cs-table[hidden] { display: none; }
+.cs-table-size { position: absolute; top: 0; left: 0; width: var(--cs-table-width); pointer-events: none; }
+.cs-table-probe { position: absolute; visibility: hidden; font: 400 12.5px/1 var(--cs-code-font); white-space: pre; }
+.cs-table-head { position: sticky; z-index: 3; top: 0; width: max(100%, var(--cs-table-width)); height: 26px; box-sizing: border-box; background: var(--cs-raise); box-shadow: 0 1px var(--cs-line-2); }
+.cs-table-head::before { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: inherit; content: ''; }
+.cs-table-rows { position: static; }
+.cs-table-row { position: absolute; left: 0; width: max(100%, var(--cs-table-width)); height: 26px; font: 400 12.5px/25px var(--cs-code-font); }
+.cs-table-name,
+.cs-table-cell { position: absolute; top: 0; height: 26px; box-sizing: border-box; padding: 0 9px; overflow: hidden; border-right: 1px solid var(--cs-line); border-bottom: 1px solid var(--cs-line); background: var(--cs-isle); text-overflow: ellipsis; white-space: pre; }
+.cs-table-name { padding: 0; border-bottom: 0; background: var(--cs-raise); }
+.cs-table-name > button { display: flex; align-items: center; gap: 5px; width: 100%; height: 100%; min-width: 0; padding: 0 9px; border: 0; background: none; color: var(--cs-text); font: 600 var(--cs-ui-small)/1 var(--cs-ui-font); text-align: left; cursor: pointer; }
+.cs-table-name > button > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-table-name > button > svg { flex: none; color: var(--cs-accent-ink); }
+.cs-table-name > button:hover { background: var(--cs-raise-2); }
+.cs-table-name.is-number > button { flex-direction: row-reverse; }
+.cs-table-name > i { position: absolute; top: 0; right: 0; width: 7px; height: 100%; cursor: col-resize; touch-action: none; }
+.cs-table-name > i:hover { box-shadow: inset -2px 0 var(--cs-accent); }
+.cs-table-number { position: sticky; z-index: 2; left: 0; width: var(--cs-table-numbers); height: 26px; box-sizing: border-box; padding: 0 9px; border-right: 1px solid var(--cs-line-2); border-bottom: 1px solid var(--cs-line); background: var(--cs-raise); color: var(--cs-muted); font: 400 11.5px/25px var(--cs-code-font); font-variant-numeric: tabular-nums; text-align: right; }
+.cs-table-cell.is-number { text-align: right; font-variant-numeric: tabular-nums; }
+.cs-table-cell.is-missing { background: var(--cs-canvas); }
+.cs-table-row.is-here > .cs-table-cell { background: var(--cs-current-line); }
+.cs-table-row.is-here > .cs-table-number { color: var(--cs-text); box-shadow: inset 2px 0 var(--cs-accent); }
+.cs-table-cell.is-active { box-shadow: inset 0 0 0 1px var(--cs-line-2); }
+.cs-table:focus-within .cs-table-cell.is-active,
+.cs-table:focus .cs-table-cell.is-active { box-shadow: inset 0 0 0 2px var(--cs-focus); }
+.cs-table-separator.cs-field { width: auto; max-width: 150px; height: var(--cs-control-small); }
+
+/* ---- Little room ---- */
+
+@container cs-viewer (width < 520px) {
+    .cs-viewer-head { gap: 2px 4px; padding: 4px 8px; }
+    .cs-viewer-facts { flex-wrap: wrap; padding-inline: 4px; }
+    /* Many buttons get a row of their own; the one to download stays beside the facts. */
+    .cs-viewer-head.has-many { flex-wrap: wrap; }
+    .cs-viewer-head.has-many > .cs-viewer-facts { flex: 1 1 calc(100% - 44px); }
+    .has-many > .cs-viewer-tools { display: contents; }
+    .has-many > .cs-viewer-tools > * { order: 2; }
+    .has-many > .cs-viewer-tools > [data-tool="download"] { order: 1; }
+    .cs-viewer-tools > .cs-viewer-line { display: none; }
+    .cs-viewer-strip { flex-wrap: wrap; }
+    .cs-viewer-strip > span { flex-basis: calc(100% - 60px); }
+    .cs-hex { gap: 8px; padding-inline: 6px; }
+    .cs-hex-letters { padding-left: 12px; }
+    .cs-media { padding: 8px; }
+}
+
+/* A finger needs more than a mouse. */
+@media (pointer: coarse) {
+    .cs-viewer-tools { gap: 4px; }
+    .cs-viewer-tools > :is(.cs-iconbtn, .cs-btn) { min-width: 36px; height: 36px; }
+    .cs-viewer-head { min-height: 44px; }
+    .cs-table-name > i { width: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cs-viewer-progress > i { transition: none; }
+}

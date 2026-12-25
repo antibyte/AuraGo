@@ -148,8 +148,8 @@ test('a pair says what it is and what can be done with it', () => {
     const file = { type: 'file', path: 'a' };
     const kind = (left, right) => D.pairKind(left, right);
     assert.deepEqual([kind(git(':0'), file), kind(git('HEAD'), git(':0')), kind(git('HEAD'), file), kind(git('abc1234^'), git('abc1234')), kind(git(':2'), git(':3')),
-        kind({ type: 'history', id: 'x' }, file), kind(file, { type: 'file', path: 'b' }), kind({ type: 'disk', path: 'a' }, file), kind({ type: 'text' }, { type: 'text' })],
-    ['unstaged', 'staged', 'head', 'commit', 'conflict', 'history', 'files', 'saved', 'other']);
+        kind({ type: 'history', id: 'x' }, file), kind({ type: 'history', id: 'x' }, { type: 'history', id: 'y' }), kind(file, { type: 'file', path: 'b' }), kind({ type: 'disk', path: 'a' }, file), kind({ type: 'text' }, { type: 'text' })],
+    ['unstaged', 'staged', 'head', 'commit', 'conflict', 'history', 'versions', 'files', 'saved', 'other']);
     assert.deepEqual(D.pairOffers('unstaged', true), { stage: true, unstage: false, revert: true });
     assert.deepEqual(D.pairOffers('staged', false), { stage: false, unstage: true, revert: false });
     assert.deepEqual(D.pairOffers('commit', false), { stage: false, unstage: false, revert: false });
@@ -164,6 +164,7 @@ test('there is always a reason when nothing can be shown', () => {
     const why = (left, right, more) => D.emptyReason(left, right, more);
     assert.equal(why(side('a'), side('b')), null);
     assert.deepEqual(why(side('', { missing: true }), side('', { missing: true })), { why: 'gone' });
+    assert.deepEqual(why(side('', { missing: true, gone: true }), side('b')), { why: 'no-version', side: 'left' });
     assert.deepEqual(why(side('', { submodule: true, missing: true }), side('', { submodule: true, missing: true })), { why: 'submodule', side: 'left' });
     assert.deepEqual(why(side('a'), side('', { binary: true })), { why: 'binary', side: 'right', changed: true });
     assert.deepEqual(why(side('', { truncated: true }), side('b')), { why: 'large', side: 'left' });

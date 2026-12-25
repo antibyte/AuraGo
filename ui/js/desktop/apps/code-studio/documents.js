@@ -18,6 +18,7 @@
             await refreshFiles(WORKSPACE_ROOT);
             return null;
         }
+        if (onReady && VIEWER.hasSource(path)) return openAsText(path, onReady); // A place in it is a place in its text.
         const existing = state.openTabs.findIndex(tab => tab.path === path && !isVirtualTab(tab));
         if (existing >= 0) {
             const tab = state.openTabs[existing];
@@ -26,7 +27,7 @@
             emit('file-open', { tab, path });
             await reloadCleanTabFromDisk(target, tab);
             if (isLiveInstance(target)) runWithInstance(target, () => {
-                if (!tab.problem && target.openTabs.includes(tab)) rememberRecentFile(tab.path);
+                if (!tabProblem(tab) && target.openTabs.includes(tab)) rememberRecentFile(tab.path);
                 if (typeof onReady === 'function' && activeTab() === tab && tab.path === path && !tab.problem) onReady(tab);
             });
             return tab;
@@ -53,7 +54,7 @@
             if (preview) takePreviewPlace(tab);
             else state.openTabs.push(tab);
             state.tabNavigation.closed = state.tabNavigation.closed.filter(item => item.path !== path);
-            if (!tab.problem) rememberRecentFile(path);
+            if (!tabProblem(tab)) rememberRecentFile(path);
             activateTab(state.openTabs.indexOf(tab), persist !== false);
             emit('file-open', { tab, path });
             if (typeof onReady === 'function' && !tab.problem) onReady(tab);

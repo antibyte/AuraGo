@@ -7,6 +7,7 @@
         const { name, folder } = GIT_MODEL.splitPath(searchResultLabel(tab.path));
         const inGit = kind === 'unstaged' || kind === 'staged' || kind === 'head';
         const button = (act, icon, title) => `<button type="button" class="cs-iconbtn is-small" data-diff-do="${act}" title="${esc(title)}" aria-label="${esc(title)}">${csIcon(icon, 14)}</button>`;
+        const [version] = comparedVersions(tab);
         const mode = (id, label) => `<button type="button" data-diff-mode="${id}">${esc(label)}</button>`;
         element.innerHTML = `<div class="cs-diff-head">
                 ${inGit ? gitBackButton() : ''}
@@ -15,6 +16,7 @@
                 <span class="cs-diff-stats cs-git-numbers" dir="ltr"></span>
                 ${inGit ? `<button type="button" class="cs-btn is-small is-ghost cs-diff-pair" data-diff-do="pair" aria-haspopup="menu" title="${esc(tr('codeStudio.gitDiffWhich', 'Which changes'))}"><span>${esc(diffPairName(kind))}</span>${csIcon('chevron-down', 12)}</button>` : ''}
                 ${tab.commitHash ? `<button type="button" class="cs-btn is-small is-ghost cs-git-details-hash" data-diff-do="commit" title="${esc(tr('codeStudio.gitShowDetails', 'Show details'))}">${csIcon('commit', 13)}${esc(tab.commitHash.slice(0, 7))}</button>` : ''}
+                ${version ? `<button type="button" class="cs-btn is-small is-ghost cs-diff-restore" data-diff-do="restore" aria-label="${esc(tr('codeStudio.historyRestore', 'Restore this version'))}">${csIcon('file-restore', 13)}<span>${esc(tr('codeStudio.historyRestore', 'Restore this version'))}</span></button>` : ''}
                 <span class="cs-diff-space"></span>
                 <span class="cs-diff-nav">${button('previous', 'change-previous', commandTitle('previous-change'))}<span class="cs-diff-place" dir="ltr"></span>${button('next', 'change-next', commandTitle('next-change'))}</span>
                 <span class="cs-seg cs-diff-modes" role="group" aria-label="${esc(tr('codeStudio.diffMode', 'How to show the changes'))}">${mode('unified', tr('codeStudio.diffUnified', 'Unified'))}${mode('split', tr('codeStudio.diffSplit', 'Side by side'))}</span>
@@ -32,6 +34,7 @@
             else if (target.dataset.diffDo === 'next' || target.dataset.diffDo === 'previous') stepInDiff(diff, target.dataset.diffDo === 'next' ? 1 : -1, { focus: false });
             else if (target.dataset.diffDo === 'pair') openMenu(target, () => diffPairMenu(diff), { label: target.title });
             else if (target.dataset.diffDo === 'commit') showDiffCommit(tab);
+            else if (target.dataset.diffDo === 'restore') restoreFileVersion(version.path, version.version, version.time || undefined);
             else if (target.dataset.diffDo === 'more') openMenu(target, () => diffMenu(diff), { placement: 'bottom-end', label: target.title });
         }));
 
@@ -59,6 +62,12 @@
             modes.querySelectorAll('button').forEach(item => setAttribute(item, 'aria-pressed', String((item.dataset.diffMode === 'unified') === diff.unified)));
             const pair = part('.cs-diff-pair');
             if (pair) setAttribute(pair, 'aria-label', `${pair.title}: ${diffPairName(kind)}`);
+            const restore = part('.cs-diff-restore');
+            if (restore) {
+                const reason = restoreReason(diff);
+                setAttribute(restore, 'aria-disabled', reason ? 'true' : null);
+                setAttribute(restore, 'title', reason || tr('codeStudio.historyRestoreTime', 'Restore the version of {{time}}', { time: version.time }));
+            }
             // The two versions are named where nothing else says what they are.
             names.hidden = inGit || !surface || diff.single || !left || !right;
             if (!names.hidden) {
@@ -75,6 +84,14 @@
         }
 
         return { element, draw, place: drawPlace };
+    }
+
+    // Why the version cannot come back, '' when it can.
+    function restoreReason({ kind, left, right, surface }) {
+        if (!canWrite()) return tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        if ((left && left.gone) || (right && right.gone)) return tr('codeStudio.diffVersionGone', 'This version is no longer in the local history');
+        const same = kind === 'history' && !!left && !!right && !right.missing && (surface ? !surface.list.length && !surface.blank : !right.binary && !right.truncated && left.doc.eq(right.doc));
+        return same ? tr('codeStudio.historyIsNow', 'The file is this version.') : '';
     }
 
     function diffPairName(kind) {
@@ -96,23 +113,27 @@
 
     function diffMenu(diff) {
         const { tab, surface, live, narrow, single, kind } = diff;
+        const listed = kind === 'unstaged' || kind === 'staged' || !!tab.commitHash; // One of several files that have changed.
+        const fileNow = !!live || kind === 'staged' || kind === 'versions' || !!tab.commitHash; // There is a file to open.
         const settings = editorSettings();
         const item = id => (commandAvailable(id) || diffCommandReason(id) ? { label: commandLabel(id), icon: commandTable.get(id).icon, shortcut: shortcutText(commandTable.get(id).shortcut || ''), disabled: !commandAvailable(id), reason: diffCommandReason(id), run: () => runCommand(id) } : null);
         const file = diffFileActions(diff);
+        const versions = comparedVersionItems(tab, restoreReason(diff));
         const mode = (id, label) => ({ type: 'radio', label, checked: diff.unified === (id === 'unified'), disabled: narrow || single, reason: single ? tr('codeStudio.diffOneText', 'There is only one version') : tr('codeStudio.diffNoRoom', 'There is too little room for two columns'), run: () => setDiffMode(id) });
         return [
-            item('next-changed-file'), item('previous-changed-file'),
-            { type: 'separator' },
+            ...(listed ? [item('next-changed-file'), item('previous-changed-file'), { type: 'separator' }] : []),
             ...file,
             file.length > 0 && { type: 'separator' },
+            ...versions,
+            versions.length > 0 && { type: 'separator' },
             surface && mode('unified', tr('codeStudio.diffUnified', 'Unified')), surface && mode('split', tr('codeStudio.diffSplit', 'Side by side')),
             surface && { type: 'separator' },
             ...diffParentMenu(tab), tab.parents && tab.parents.length > 1 && { type: 'separator' },
             { label: tr('codeStudio.settingsDiffFold', 'Hide unchanged lines'), checked: settings.diffFold, run: () => updateEditorSettings({ diffFold: !settings.diffFold }) },
             { label: tr('codeStudio.settingsDiffBlank', 'Ignore white space'), checked: settings.diffBlank, run: () => updateEditorSettings({ diffBlank: !settings.diffBlank }) },
             { label: tr('codeStudio.settingsWordWrap', 'Word wrap'), checked: settings.wordWrap, run: () => updateEditorSettings({ wordWrap: !settings.wordWrap }) },
-            live || kind === 'staged' || tab.commitHash ? { type: 'separator' } : null,
-            live || kind === 'staged' || tab.commitHash ? { label: tr('codeStudio.gitOpenFile', 'Open file'), icon: 'file', disabled: !!diff.right && diff.right.missing && !!live, reason: tr('codeStudio.diffFileGone', 'The file is deleted'), run: () => openDiffFile(diff) } : null
+            fileNow ? { type: 'separator' } : null,
+            fileNow ? { label: tr('codeStudio.gitOpenFile', 'Open file'), icon: 'file', disabled: !!diff.right && diff.right.missing && !!live, reason: tr('codeStudio.diffFileGone', 'The file is deleted'), run: () => openDiffFile(diff) } : null
         ].filter(Boolean);
     }
 
@@ -141,7 +162,7 @@
     function tellDiffReason(diff, { why, from, to, changed }) {
         const { tab, kind, left, right } = diff;
         const next = diffNeighbour(diff, 1) || diffNeighbour(diff, -1);
-        const open = !right.missing && (diff.live || tab.commitHash || kind === 'staged') && { label: tr('codeStudio.gitOpenFile', 'Open file'), icon: 'file', run: () => openDiffFile(diff) };
+        const open = (!right.missing || why === 'no-version') && (diff.live || tab.commitHash || kind === 'staged' || kind === 'versions') && { label: tr('codeStudio.gitOpenFile', 'Open file'), icon: 'file', run: () => openDiffFile(diff) };
         const goOn = next && { label: tr('codeStudio.diffNextFile', 'Go on with {{name}}', { name: baseName(next.path) }), icon: 'change-next', primary: true, run: next.open };
         const close = { label: tr('codeStudio.closeTab', 'Close tab'), icon: 'close', run: () => closeTab(state.openTabs.indexOf(tab)) };
         const other = kind === 'unstaged' && gitListHas(tab, 'staged') ? 'staged' : kind === 'staged' && gitListHas(tab, 'changes') ? 'unstaged' : '';
@@ -151,6 +172,7 @@
         // Git turns the line ends of the disk into its own for many files: that is no change.
         if (why === 'ends' && (kind === 'unstaged' || kind === 'head') && !gitListHas(tab, 'changes') && !gitListHas(tab, 'staged')) why = 'same';
         switch (why) {
+            case 'no-version': return tell('history', tr('codeStudio.diffVersionGone', 'This version is no longer in the local history'), tr('codeStudio.diffVersionGoneHint', 'The history of the file was deleted, or the version had become too old.'), open, close);
             case 'gone': return tell('file', tr('codeStudio.diffGone', 'Neither version has this file'), tr('codeStudio.diffGoneHint', 'It was renamed, deleted or committed in the meantime.'), goOn, close);
             case 'submodule': return tell('git', tr('codeStudio.diffSubmodule', 'A submodule'), tr('codeStudio.diffSubmoduleHint', 'Another repository lies in this folder. Git only keeps which of its commits belongs here: {{from}} → {{to}}', {
                 from: (left.blob || '').slice(0, 7) || '–', to: (right.blob || '').slice(0, 7) || '–'
@@ -178,7 +200,7 @@
                     saved: [tr('codeStudio.diffAllSaved', 'Everything is saved'), ''],
                     history: [tr('codeStudio.diffAsThen', 'The file is still as it was then'), ''],
                     files: [tr('codeStudio.diffFilesSame', 'Both files have the same text'), ''],
-                    commit: tab.left.ref.endsWith('^') && [tr('codeStudio.gitVersionSame', 'The text is the same. Only the name or the mode changed.'), '']
+                    commit: kind === 'commit' && tab.left.ref.endsWith('^') && [tr('codeStudio.gitVersionSame', 'The text is the same. Only the name or the mode changed.'), '']
                 }[kind] || [tr('codeStudio.diffSame', 'Both versions have the same text'), ''];
                 return tell('check', title, hint, goOn, switchTo && { ...switchTo, primary: !goOn }, open, !goOn && !switchTo && close);
             }

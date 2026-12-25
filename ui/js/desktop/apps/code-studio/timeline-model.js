@@ -1,8 +1,11 @@
-// The rows of the timeline of a file: its commits and what was saved in this session, newest first. Pure functions, see
+// The rows of the timeline of a file: its commits and its versions in the local history, newest first. Pure functions, see
 // timeline-model.test.cjs.
 //
-//   saves    [{ time, kind: 'save' | 'aura', text }] in milliseconds, oldest first
-//   commits  the commits of the file as Git tells them, newest first: [{ hash, author, date, subject, path }]
+//   saves     [{ time, kind: 'save' | 'aura', text }] in milliseconds, oldest first: what this window has seen. They stand in for
+//             the versions where the history keeps none, and tell what Aura was asked for
+//   commits   the commits of the file as Git tells them, newest first: [{ hash, author, date, subject, path }]
+//   versions  what the local history has, newest first: [{ id, sha, size, source, label, created_at }], null when it has nothing
+//             to say about the file
 (function (root, factory) {
     'use strict';
     const api = factory();
@@ -21,13 +24,36 @@
         return [...(again ? saves.slice(0, -1) : saves), again ? { ...save, count: (last.count || 1) + 1 } : save].slice(-SAVES_KEPT);
     }
 
-    function timelineRows(saves, commits) {
+    // Where a version comes from: the names of the server and those of the rows.
+    const SOURCES = { save: 'save', baseline: 'baseline', restore: 'restore', agent: 'aura', checkpoint: 'checkpoint' };
+
+    // now: the version that is the file on disk, by its checksum. Only the newest one of them is meant.
+    function versionRows(versions, saves, now) {
+        const current = versions.findIndex(version => now && version.sha === now);
+        return versions.map((version, index) => {
+            const kind = SOURCES[version.source] || 'save';
+            const time = Date.parse(version.created_at) || 0;
+            // The server does not know what Aura was asked for, the window that has asked does.
+            const known = kind === 'aura' && !version.label && saves.find(save => save.kind === 'aura' && save.text && Math.abs(save.time - time) < ONE_SAVE_MS / 2);
+            return { key: 'version/' + version.id, kind, time, text: known ? known.text : version.label || '', count: 1, version, before: versions[index + 1] || null, now: index === current };
+        });
+    }
+
+    function timelineRows(saves, commits, versions, now) {
         const rows = [
-            ...saves.map(save => ({ key: `${save.kind}/${save.time}`, kind: save.kind, time: save.time, text: save.text, count: save.count || 1 })),
-            ...commits.map(commit => ({ key: 'commit/' + commit.hash, kind: 'commit', time: Date.parse(commit.date) || 0, text: commit.subject || '', commit }))
+            ...(versions ? versionRows(versions, saves, now) : saves.map(save => ({ key: `${save.kind}/${save.time}`, kind: save.kind, time: save.time, text: save.text, count: save.count || 1 }))),
+            ...commits.map((commit, index) => ({ key: 'commit/' + commit.hash, kind: 'commit', time: Date.parse(commit.date) || 0, text: commit.subject || '', commit, before: commits[index + 1] || null }))
         ];
         // A commit of the same minute was made from what was saved before it.
         return rows.map((row, index) => [row, index]).sort(([a, i], [b, j]) => b.time - a.time || i - j).map(([row]) => row);
+    }
+
+    // The two versions that a click on a row compares: { id } or the file as it is now ({ file: true }). A version stands beside
+    // the file; the one that is the file, beside the version before it: that is what its save has changed.
+    function rowSides(row, changed) {
+        const right = { file: true };
+        if (row.now && !changed && row.before) return { left: { id: row.before.id }, right };
+        return { left: { id: row.version.id }, right };
     }
 
     // The saves of a file, or of all files in a folder, that has another path now.
@@ -42,5 +68,5 @@
         return chars.length <= most ? line : chars.slice(0, most - 1).join('').trimEnd() + '…';
     }
 
-    return { SAVES_KEPT, addSave, timelineRows, movedSaves, shortTask };
+    return { SAVES_KEPT, addSave, timelineRows, rowSides, movedSaves, shortTask };
 });

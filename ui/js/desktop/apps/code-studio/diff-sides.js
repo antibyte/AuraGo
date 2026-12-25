@@ -18,7 +18,7 @@
             const text = String(open.saved);
             return { label, text, raw: DOC.joinDiskText(text, open.eol) };
         }
-        const read = await readTabFile(target, path);
+        const read = await readTabFile(target, path, true);
         if (!read || read.gone) return { label, missing: true };
         if (!read.problem) return { label, text: read.file.content, raw: read.file.content };
         if (read.problem.kind === 'binary') return { label, binary: true };
@@ -86,6 +86,10 @@
             case 'conflict': return tr('codeStudio.conflictCompareTab', '{{name}} (both versions)', { name });
             case 'saved': return tr('codeStudio.diffSavedTab', '{{name}} (not saved yet)', { name });
             case 'files': return `${baseName(tab.left.path)} ↔ ${name}`;
+            case 'history': case 'versions': {
+                const [{ time }] = comparedVersions(tab);
+                return time ? `${name} (${time})` : name;
+            }
             default: return tab.title || name;
         }
     }

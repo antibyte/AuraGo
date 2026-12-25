@@ -8,7 +8,7 @@
         const units = ['desktop.bytes', 'desktop.kib', 'desktop.mib', 'desktop.gib', 'desktop.tib'];
         let count = Number(size || 0);
         let unit = 0;
-        for (; count >= 1024 && unit < units.length - 1; unit += 1) count /= 1024;
+        for (; count >= 1023.95 && unit < units.length - 1; unit += 1) count /= 1024;
         return tr(units[unit], undefined, { count: formatNumber(count, { maximumFractionDigits: 1 }) });
     }
 

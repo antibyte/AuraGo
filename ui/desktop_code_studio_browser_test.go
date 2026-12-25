@@ -64,6 +64,16 @@ func newCodeStudioFixtureBackend() *codeStudioFixtureBackend {
 	}
 }
 
+// commitText makes the last commit hold this text of a file.
+func (b *codeStudioFixtureBackend) commitText(name, text string) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.gitTexts == nil {
+		b.gitTexts = map[string]string{}
+	}
+	b.gitTexts[name] = text
+}
+
 func (b *codeStudioFixtureBackend) parent(path string) string {
 	idx := strings.LastIndex(path, "/")
 	if idx <= 0 {
@@ -380,9 +390,7 @@ func newCodeStudioBrowser(t *testing.T) (*rod.Page, *codeStudioFixtureBackend) {
 
 func TestDesktopCodeStudioBrowser(t *testing.T) {
 	page, backend := newCodeStudioBrowser(t)
-	backend.mu.Lock()
-	backend.gitTexts = map[string]string{"main.go": "package main\n\nold line\n"}
-	backend.mu.Unlock()
+	backend.commitText("main.go", "package main\n\nold line\n")
 	snapshot := func(name string) {
 		t.Helper()
 		if dir := os.Getenv("AURAGO_BROWSER_ARTIFACT_DIR"); dir != "" {

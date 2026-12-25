@@ -140,3 +140,16 @@ test('only folders whose parents are open are read again, parents first', () => 
     same(S.visibleFolders(['/workspace/a/b', '/workspace/a', '/workspace/x/y', '/elsewhere', '/workspace/a/b/c'], top), ['/workspace/a', '/workspace/a/b', '/workspace/a/b/c']);
     same(S.visibleFolders([], top), []);
 });
+
+test('the pages beside a text and the files open as text come back, each at its place', () => {
+    const storage = memoryStorage();
+    const [a, b] = ['/workspace/a.md', '/workspace/logo.svg'];
+    const beside = [{ path: a, at: 9, active: true }, { path: '/etc/passwd', at: 0 }, { path: b, at: 1, active: 'yes' }, { path: b, at: 0 }, { path: a, at: -1 }, null, 'x'];
+    assert.ok(S.write(storage, 'ws-1', 1, { openTabs: [a, b], activeTabIndex: 0, beside, asText: [b, '/workspace/closed.svg', 3] }, 1000));
+    const session = S.read(storage, 'ws-1');
+    same(session.beside, [{ path: b, at: 1, active: false }, { path: a, at: 3, active: true }]);
+    same(session.asText, [b]);
+    assert.ok(S.write(storage, 'ws-1', 1, { openTabs: [a], activeTabIndex: 0 }, 2000));
+    const older = S.read(storage, 'ws-1');
+    same([older.beside, older.asText], [[], []]);
+});

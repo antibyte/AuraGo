@@ -55,7 +55,7 @@
         const picker = tr('codeStudio.tabPicker', 'Switch tabs');
         const more = tr('codeStudio.moreActions', 'More');
         const split = tr('codeStudio.splitRight', 'Split Right');
-        const eye = tr('codeStudio.previewToggle', 'Toggle HTML Preview');
+        const eye = tr('codeStudio.previewToggleAny', 'Show or hide the preview');
         const button = (hook, icon, label, attributes = '') => `<button type="button" class="cs-iconbtn is-small" ${hook} title="${esc(label)}" aria-label="${esc(label)}"${attributes}>${csIcon(icon, 14)}</button>`;
         return `<div class="cs-tab-bar">
             <div class="cs-tabs" data-tabs role="tablist" aria-label="${esc(tr('codeStudio.openTabs', 'Open tabs'))}"></div>
