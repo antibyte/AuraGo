@@ -38,7 +38,9 @@ func TestCodeStudioViewersBrowser(t *testing.T) {
         await lab.wait('the facts',()=>/480.*300/.test(lab.facts()));
         const stage=lab.get('.cs-picture'), image=stage.querySelector('img'), wide=()=>Math.round(parseFloat(image.style.width));
         const whole=wide()<=stage.clientWidth&&lab.tool('fit').getAttribute('aria-pressed')==='true';
+        // The bar has just come and made the stage smaller. A key at this very moment counts too: seen is what the next frame shows.
         csKey(stage,{key:'1'});const real=wide();csKey(stage,{key:'+'});const larger=wide();
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
         const middle=()=>{const [x,y]=image.style.transform.match(/-?\d+/g).map(Number);return [(stage.clientWidth/2-x)/wide(),(stage.clientHeight/2-y)/parseFloat(image.style.height)];};
         const [x,y]=middle();csKey(stage,{key:'0'});
         return {ok:whole&&real===480&&larger>480&&Math.abs(x-0.5)<0.02&&Math.abs(y-0.5)<0.02&&lab.tool('fit').getAttribute('aria-pressed')==='true'&&!lab.sent.some(item=>item.route==='file'&&item.path?.endsWith('planet.png')),whole,real,larger,x,y};
