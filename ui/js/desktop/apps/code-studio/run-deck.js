@@ -1,0 +1,73 @@
+    // The run group in the deck: what is chosen and how it stands, start or restart, stop. deck.js puts it into the title bar and
+    // asks renderDeckRun() after every step. The menu behind the name is in run-menu.js.
+
+    function deckRunMarkup() {
+        return `<div class="cs-run" role="group" aria-label="${esc(tr('desktop.menu_run', 'Run'))}">
+                <button type="button" class="cs-run-entry" data-run-entry aria-haspopup="dialog"><span class="cs-run-badge"></span><span class="cs-run-label"></span><span class="cs-run-count" hidden></span>${csIcon('chevron-down', 12)}</button>
+                <button type="button" class="cs-run-start" data-action="run"></button>
+                <button type="button" class="cs-run-stop" data-action="stop">${csIcon('stop', 14)}</button>
+            </div>`;
+    }
+
+    // group: the element of deckRunMarkup().
+    function wireDeckRun(group) {
+        const click = (selector, fn) => {
+            const button = group.querySelector(selector);
+            button.addEventListener('click', bind(() => fn(button)));
+        };
+        click('[data-action="run"]', () => runCommand('run-entry'));
+        click('[data-action="stop"]', () => runCommand('stop-run'));
+        click('[data-run-entry]', openRunMenu);
+        // The tooltip says how long it has been running. Nobody needs that written anew every second.
+        ['pointerenter', 'focusin'].forEach(name => group.addEventListener(name, bind(renderDeckState)));
+    }
+
+    const RUN_DECK_SIGNS = {
+        loading: () => '<span class="cs-loader"></span>', running: () => '<span class="cs-run-dot"></span>', failed: () => '<span class="cs-run-dot is-failed"></span>',
+        unknown: () => csIcon('warning', 14), file: () => csIcon('run-file', 14)
+    };
+
+    // Called after every step, so it writes only what is different.
+    function renderDeckRun(group, ready) {
+        const entry = selectedRunEntry();
+        const label = runEntryLabel(entry);
+        const run = newestRunOf(entry);
+        const active = activeRuns();
+        const running = RUNS.isActive(run);
+        const button = group.querySelector('[data-run-entry]');
+        const badge = button.querySelector('.cs-run-badge');
+        const sign = state.runStarting || (running && run.stopping) ? 'loading' : running ? (runsTrouble() ? 'unknown' : 'running') : run && runIsNews(run.id) ? 'failed' : runEntrySign(entry) || 'file';
+        if (badge.dataset.sign !== sign) {
+            badge.dataset.sign = sign;
+            badge.innerHTML = Object.hasOwn(RUN_DECK_SIGNS, sign) ? RUN_DECK_SIGNS[sign]() : fileBadge(sign);
+        }
+        setText(button.querySelector('.cs-run-label'), label);
+        const count = button.querySelector('.cs-run-count');
+        count.hidden = active.length < 2;
+        setText(count, count.hidden ? '' : formatNumber(active.length));
+        const several = count.hidden ? '' : tr('codeStudio.runsActive', '{{count}} programs are running', { count: formatNumber(active.length) });
+        const choose = [run ? `${label}: ${runText(viewOfRun(run).word)}` : tr('codeStudio.runChoose', 'Choose what to run: {{name}}', { name: label }), several].filter(Boolean).join('\n');
+        button.disabled = !ready;
+        setAttribute(button, 'title', choose);
+        setAttribute(button, 'aria-label', choose);
+        const start = group.querySelector('[data-action="run"]');
+        const again = running && entry.again !== 'parallel';
+        start.disabled = !ready || !!state.runStarting || !commandAvailable('run-entry');
+        setIcon(start, again ? 'restart' : 'run', 14);
+        const title = again ? tr('codeStudio.runRestartNamed', 'Restart: {{name}}', { name: label }) : commandLabel('run-entry');
+        setAttribute(start, 'title', titleWithReason(`${title} (${shortcutText('F5')})`, 'run-entry'));
+        setAttribute(start, 'aria-label', title);
+        const stop = group.querySelector('[data-action="stop"]');
+        stop.hidden = !active.length;
+        stop.disabled = !runToStop();
+        setAttribute(stop, 'title', commandTitle('stop-run'));
+        setAttribute(stop, 'aria-label', commandLabel('stop-run'));
+    }
+
+    // What decides about the width of the group, for fitDeck().
+    function deckRunText(group) { return Array.from(group.children, child => (child.hidden ? '' : child.textContent || '+')).join('/'); }
+
+    on('runs', () => {
+        renderDeckState();
+        renderWindowMenus();
+    });

@@ -54,11 +54,11 @@
         };
     }
 
-    // Stop is there while something runs, before the others, so that they keep their place.
+    // Stop is there while something runs, before the others, so that they keep their place. A run on the screen has its own.
     function terminalActions() {
         const more = tr('codeStudio.terminalMore', 'More for the terminal');
         return [
-            somethingCanStop() && { id: 'stop', icon: 'stop', title: commandTitle('stop-run'), run: () => runCommand('stop-run') },
+            somethingCanStop() && !RUNS.isActive(shownRun()) && { id: 'stop', icon: 'stop', title: commandTitle('stop-run'), run: () => runCommand('stop-run') },
             { id: 'new-terminal', icon: 'plus', title: titleWithReason(commandTitle('new-terminal'), 'new-terminal'), disabled: !canWrite(), run: () => runCommand('new-terminal') },
             { id: 'terminal-split', icon: 'split-right', title: [commandTitle('terminal-split'), knownReason('terminal-split')].filter(Boolean).join('\n'), disabled: !commandAvailable('terminal-split'), run: () => runCommand('terminal-split') },
             { id: 'terminal-more', icon: 'more', title: more, run: button => openMenu(button, () => terminalMenu(), { label: more }) }
