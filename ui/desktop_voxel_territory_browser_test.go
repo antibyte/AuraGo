@@ -337,7 +337,9 @@ await start();window.loaded=true;
             const falls=['','-2','-3','-4','-5'].map(take=>'foley/fall'+take+'.ogg');
             const impacts=['rocket','mortar'].flatMap(id=>['','-2','-3','-4','-5'].map(t=>'foley/'+id+'-impact'+t+'.ogg'));
             const reloads=['carbine','pistol','compact','scope','heavy'].map(id=>'foley/reload-'+id+'.ogg');
-            const distinct=[...reports,...falls,...grenades,...impacts,...reloads,'foley/grenade-impact.ogg','foley/grenade-soft.ogg',
+            const contacts=['stone','wood','metal','glass','dirt','snow','water'].map(id=>'foley/strike-'+id+'.ogg');
+            contacts.push('foley/near-head.ogg');
+            const distinct=[...contacts,...reports,...falls,...grenades,...impacts,...reloads,'foley/grenade-impact.ogg','foley/grenade-soft.ogg',
                 'foley/mortar-launch.ogg','foley/blast-dry.ogg','foley/rocket-launch.ogg','foley/blast-heavy.ogg'];
             if(!distinct.every(path=>audio[path])||new Set(distinct.map(path=>audio[path].sha256)).size!==distinct.length)
                 throw Error('missing or duplicate gunshot, collapse, launch, impact or explosion sound');
@@ -400,6 +402,17 @@ await start();window.loaded=true;
                         throw Error('valve radio loop duration or seam '+path);
                     if(tools.includes(path)&&(clip.duration<4||Math.abs(samples[0]-samples.at(-1))>.065))
                         throw Error('broken repair loop '+path);
+                    if(contacts.includes(path)){
+                        if(samples.length!==120000)throw Error('wrong slot count '+path);
+                        const takes=new Set();
+                        for(let i=0;i<samples.length;i+=24000){
+                            const attack=samples.subarray(i,i+1920);
+                            if(!attack.some(v=>Math.abs(v)>.12)||samples.subarray(i+22200,i+24000).some(v=>Math.abs(v)>.002))
+                                throw Error('late or overlapping contact '+path);
+                            takes.add(attack.join(','));
+                        }
+                        if(takes.size!==5)throw Error('duplicate contact '+path);
+                    }
                     if(reports.includes(path)&&(clip.duration>=1||!samples.subarray(0,clip.sampleRate*.02).some(v=>Math.abs(v)>.15)))
                         throw Error('late or extended firearm report '+path);
                     if(falls.includes(path)&&(clip.duration<2||!samples.subarray(0,clip.sampleRate*.08).some(v=>Math.abs(v)>.05)
@@ -434,8 +447,8 @@ await start();window.loaded=true;
             }));
             return files.length;
         }`).Int()
-		if decoded != 499 {
-			t.Fatalf("expected 499 audio clips, got %d", decoded)
+		if decoded != 507 {
+			t.Fatalf("expected 507 audio clips, got %d", decoded)
 		}
 		t.Logf("Decoded %d audio clips", decoded)
 	}

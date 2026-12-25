@@ -17,6 +17,15 @@ Run `python assets/voxel-territory/master.py --check` to verify the active mix.
 The separate `prepare.mjs` recipe below reconstructs the complete historical
 pack in `disposable/_vt_legacy_audio/foley/`.
 
+## Material contacts and head passes
+
+The `strike-*` and `near-head` WAVs are original OpenAI Sound effects edited
+for this game. Each 48 kHz mono master contains five distinct performances
+in 24,000-sample slots. Keep the attack inside the first 40 ms and the last
+37.5 ms quiet. The game plays 480 ms from one slot with a short gain envelope.
+This keeps each shuffle independent without fetching 40 files. Regenerate
+the eight Vorbis banks from the edited masters with the standard recipe.
+
 ## Original ordnance and reload recordings
 
 OpenAI Sound supplied the five Panzerfaust and five mortar impacts, the mortar

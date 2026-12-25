@@ -210,6 +210,7 @@ export function impactCover(g, hit, contact, dx, dy, dz, power, owner) {
     if (wall && (b.kind === 'convoy' || b.kind === 'emplacement' || b.kind === 'shutter'))
         return Object.assign(contact, { metal: true });
     if (wall && b.fuel) {
+        contact.metal = true;
         if (!b.gone) detonate(g, b, owner);
         return contact;
     }

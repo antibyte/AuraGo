@@ -143,7 +143,16 @@ export function suffer(g, b, attacker, loss, head, source, fatal = false, paid =
 
 // Bent medics lean well beyond the upright cylinder. Sweep overlapping
 // volumes from the feet to the helmet, keeping the nearest unobstructed hit.
-function medicContact(a, b, dx, dy, dz, range, bend) {
+// The hit test already knows the exact head centre, including lean, prone
+// offset and the medic's kneel. Save only a candidate until all nearer
+// actors have shortened the ray. A direct hit takes priority over a flyby.
+function nearHead(trace, b, t, rx, ry, rz) {
+    if (t <= 0 || rx * rx + ry * ry + rz * rz >= 0.25) return;
+    trace.headRange = t;
+    trace.headPan = clamp((rz * Math.cos(b.yaw) - rx * Math.sin(b.yaw)) * 2.4, -0.85, 0.85);
+}
+
+function medicContact(a, b, dx, dy, dz, range, bend, trace) {
     const patient = b.task.target;
     const x = patient.x - b.x, z = patient.z - b.z;
     const distance = Math.hypot(x, z);
@@ -156,6 +165,7 @@ function medicContact(a, b, dx, dy, dz, range, bend) {
         const u = b.x - a.x + (forward - back) * Math.cos(yaw);
         const v = b.z - a.z + (forward - back) * Math.sin(yaw);
         const t = dx * u + dy * (h - eye) + dz * v;
+        if (trace && part === 'head') nearHead(trace, b, t, dx * t - u, dy * t + eye - h, dz * t - v);
         const disc = radius * radius - (u - t * dx) ** 2 - (h - eye - t * dy) ** 2 - (v - t * dz) ** 2;
         if (disc < 0 || t <= 0) return;
         const entry = Math.max(0, t - Math.sqrt(disc));
@@ -174,9 +184,9 @@ function medicContact(a, b, dx, dy, dz, range, bend) {
 
 // Intersect the actual pose, including the forward offset of a prone head.
 // Return the closest contact before scenery or another closer player.
-export function contactZone(a, b, dx, dy, dz, range) {
+export function contactZone(a, b, dx, dy, dz, range, trace) {
     const bend = treatment(b);
-    if (bend) return medicContact(a, b, dx, dy, dz, range, bend);
+    if (bend) return medicContact(a, b, dx, dy, dz, range, bend, trace);
     const flat = b.height < 1;
     const crouched = b.height < 1.6;
     const cos = Math.cos(b.yaw),
@@ -189,6 +199,7 @@ export function contactZone(a, b, dx, dy, dz, range) {
     const x = rx + offset * cos - b.lean * sin,
         z = rz + offset * sin + b.lean * cos;
     const t = x * dx + (h - eye) * dy + z * dz;
+    if (trace) nearHead(trace, b, t, dx * t - x, dy * t + eye - h, dz * t - z);
     const disc = 0.192 ** 2 - ((x - dx * t) ** 2 + (h - eye - dy * t) ** 2 + (z - dz * t) ** 2);
     let zone;
     if (disc >= 0 && t > 0 && t - Math.sqrt(disc) < range) {

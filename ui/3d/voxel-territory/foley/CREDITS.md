@@ -3,6 +3,8 @@
 The Luger, MP 40, Thompson, K43 and MG 42 reports were created for Voxel
 Territory with OpenAI Sound. The same source provided the five Panzerfaust
 impacts, five mortar impacts, mortar launch and five weapon reloads.
+OpenAI Sound also supplied the five close passes by the head and five
+bullet strikes each for masonry, wood, metal, glass, soil, snow and water.
 
 The five building collapse mixes use original OpenAI Sound recordings and
 stone impacts from Joseph SARDIN's CC0 Fall of Stone recording linked below.

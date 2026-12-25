@@ -91,7 +91,7 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   `node scripts/build-voxel-territory-physics.mjs --compile-physics` from the root
   with Rust 1.96.0 and the `wasm32-unknown-unknown` target, then re-bundle.
   The normal build needs no Rust installation. Hash the portrait and two print atlases
-  and the figure kit and embed all four in the offline preview. Verify the 499
+  and the figure kit and embed all four in the offline preview. Verify the 507
   outputs against `assets/voxel-territory/soundtrack.json`. Check the five WAV
   firearm masters, both factions' weapon assignments and CC0 fallback on decode
   failure. Verify five distinct collapse WAVs and two full playback cycles,
@@ -104,7 +104,9 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   Exercise one dry click per pull, both factions' 28 promotions and the
   rank reset in the feedback checks. Check both new clips in Chrome.
   Verify two full five-take cycles for personal bullet hits and for each
-  team's closing calls. Check helmet and near-miss sounds separately. Exercise
+  team's closing calls. Check helmet and near-miss sounds separately. Verify
+  five distinct slots per material and head pass, rotation across shuffles,
+  ten-metre attenuation and interception before a near miss. Exercise
   sprinting through the cathedral during a display stall, angled approaches
   to its nearby tower and climbs on all seven maps.
   `test-voxel-territory-input.mjs` compares batched and individual steps

@@ -6420,5 +6420,77 @@
     "duration_seconds": 2.0994,
     "channels": 1,
     "peak_4x": 0.84964
+  },
+  "foley/strike-stone": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "75c2aa587200fe84327721ba7646999d6c393aca8d7ccc99dc54d4a96d3ca4c2",
+    "sha256": "0ff99d262f8fd8d2c9e9017735ee7a37555a22597d90e70d6079e50650623c43",
+    "duration_seconds": 2.5,
+    "channels": 1,
+    "peak_4x": 0.7345
+  },
+  "foley/strike-wood": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "5b26318c5a2504e7ce537423a4243aecfb1cf5d9434374f4933ecddca5638fb1",
+    "sha256": "db35ac53c0cba8cb46a6fd6fde285afe9ecd0ae4ae0f5071266ee82f7772d37f",
+    "duration_seconds": 2.5,
+    "channels": 1,
+    "peak_4x": 0.75485
+  },
+  "foley/strike-metal": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "bf183ab7a8ee0f9bb4a9b43a80a20baf1fd4811fc6535819c3d7dcec2a6a8996",
+    "sha256": "68e485c369b4d7bf4ac3e5c98c5420b428c356e261407a3471cdf93e1cccf179",
+    "duration_seconds": 2.5,
+    "channels": 1,
+    "peak_4x": 0.68
+  },
+  "foley/strike-glass": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "eb8ddc28f44a00caf0d71ce3aaf42b436fdcbe43a78a6e4f6e5dd0702290156e",
+    "sha256": "2b4d7338354af9ba125326984b95556078a5e245d38eb7a02b318cfb5a968fb1",
+    "duration_seconds": 2.5,
+    "channels": 1,
+    "peak_4x": 0.72988
+  },
+  "foley/strike-dirt": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "065989f1bd1304fdb2038b5699a8a744e390b5f97f55715cc7dff00ff7d6c434",
+    "sha256": "0491dacc4242496f29b4d08d211af9301131c57135b0f081485f9d26d934ad89",
+    "duration_seconds": 2.5,
+    "channels": 1,
+    "peak_4x": 0.73092
+  },
+  "foley/strike-snow": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "775e60319105f149a485303e81c89a2bd6c610acdd61ae9d2308f2d6db3bcc13",
+    "sha256": "33c4ddf9586d34ea7d132330f0af7686b9b33e6772c491590d0af1581a4276a1",
+    "duration_seconds": 2.5,
+    "channels": 1,
+    "peak_4x": 0.64013
+  },
+  "foley/strike-water": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "8b1a40db0b823c9c3f3e3a85a5215f06c69ffd7eaec0ffdcd04657f09c57d70e",
+    "sha256": "0be3b3ce3c9e76b1423f3763e588630a3d30449149e3752d34ce81656eb60294",
+    "duration_seconds": 2.5,
+    "channels": 1,
+    "peak_4x": 0.72683
+  },
+  "foley/near-head": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "46bd92af2d2b1eeb75756f2e653773b4f5a89380a1658b387c0d5577d55088db",
+    "sha256": "3e81a07a1d1be9c0a1c8d859ca7beb3d2d9cf85817305efa010449973a9d55ae",
+    "duration_seconds": 2.5,
+    "channels": 1,
+    "peak_4x": 0.67155
   }
 }

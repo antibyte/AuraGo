@@ -481,13 +481,15 @@ export function fire(g, a, spread = 0, intended, zoom = false) {
         dz = Math.sin(yaw) * Math.cos(pitch),
         dy = Math.sin(pitch),
         ey = a.y + a.height * 0.9;
+    const listener = g.actors[g.player];
     const impact = {};
     let range = trace(g.world, a.x, ey, a.z, dx, dy, dz, 85, impact),
         victim,
         zone;
     for (const b of g.actors) {
         if (b === a || (!b.hp && b.down <= g.time) || b.shield > g.time) continue;
-        const contact = b.hp ? contactZone(a, b, dx, dy, dz, range) : fallenContact(g, a, b, dx, dy, dz, range);
+        const contact = b.hp ? contactZone(a, b, dx, dy, dz, range, b === listener && b.human ? impact : null)
+            : fallenContact(g, a, b, dx, dy, dz, range);
         if (!contact) continue;
         range = contact.range;
         zone = contact.zone;
@@ -510,10 +512,14 @@ export function fire(g, a, spread = 0, intended, zoom = false) {
         impactCover(g, impact, contact, dx, dy, dz, gun.power, a);
     }
     const canHit = victim && (g.friendly || victim.team !== a.team);
-    const listener = g.actors[g.player];
     if (listener?.human && listener.hp && listener !== a && listener !== victim) {
-        const pan = bulletPass(listener, a.x, ey, a.z, dx, dy, dz, range);
-        if (pan != null) contact.pass = pan;
+        if (impact.headRange < range) {
+            contact.headPass = true;
+            contact.pass = impact.headPan;
+        } else {
+            const pan = bulletPass(listener, a.x, ey, a.z, dx, dy, dz, range);
+            if (pan != null) contact.pass = pan;
+        }
     }
     event(g, 'shot', a, zone, { ...contact, ey, slot: a.slot, mounted: !!a.mounted, hit: !!canHit,
         helmetHit: !!(canHit && zone === 'head' && victim.helmet), victim: canHit ? victim.id : undefined });
