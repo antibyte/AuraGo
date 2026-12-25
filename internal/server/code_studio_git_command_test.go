@@ -57,9 +57,9 @@ func TestCodeStudioGitCommandsComeFromOnePlace(t *testing.T) {
 		t.Fatal(err)
 	}
 	argument := regexp.MustCompile(`"git",\s*"-|"git -`)
-	script := regexp.MustCompile("(?m)(?:^|[(|;&{!`]|\\b(?:exec|then|do|else|elif|if|while|until|xargs|env|command)\\b)[ \t]*git[ \t]+[$\"'a-z-]")
+	script := regexp.MustCompile("(?m)(?:^|[(|;&{!`]|\\b(?:exec|then|do|else|elif|if|while|until|xargs|env|command)\\b|\\$git_by\\b)[ \t]*git[ \t]+[$\"'a-z-]")
 	allowed := map[string][]string{
-		"code_studio_git_command.go": {`[]string{"git", "-C", root, "--literal-pathspecs"}`, `[]string{"git", "-C", root}`, "command git `"},
+		"code_studio_git_command.go": {`[]string{"git", "-C", root, "--literal-pathspecs"}`, `[]string{"git", "-C", root}`, "$git_by git `"},
 		"code_studio_new_folder.sh":  {"exec git $settings "},
 		"code_studio_git_way.sh":     {"ours() { git $settings "},
 		"code_studio_git_markers.go": {"ours() { git $settings ", "git $settings --literal-pathspecs grep "},
@@ -83,7 +83,7 @@ func TestCodeStudioGitCommandsComeFromOnePlace(t *testing.T) {
 			}
 		}
 	}
-	for _, line := range []string{"git status", "  if git diff --quiet; then", `x=$(git -C "$1" log)`, "a | git hash-object", "exec git clone", `[]string{"git", "-C", root, "log"}`, "`git log`"} {
+	for _, line := range []string{"git status", "  if git diff --quiet; then", `x=$(git -C "$1" log)`, "a | git hash-object", "exec git clone", "$git_by git log", `[]string{"git", "-C", root, "log"}`, "`git log`"} {
 		if !argument.MatchString(line) && !script.MatchString(line) {
 			t.Errorf("not found: %s", line)
 		}

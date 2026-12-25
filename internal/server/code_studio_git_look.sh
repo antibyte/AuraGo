@@ -8,6 +8,7 @@
 #
 #   ask_programs ROOT  finds the programs of the repository at ROOT, before the first look
 #   look git...        runs a command
+#   look_last git...   the same, and Git takes the place of this shell
 #
 # $programs has those that need the consent of the user, sorted, one in each line: the setting,
 # \001 and the command, whose line breaks are \001 as well. AURAGO_PROGRAMS has what he has allowed.
@@ -18,7 +19,7 @@
 keys="^(filter|lfs[.]extension)[.].*[.](clean|smudge|process)\$|^hook[.].*[.]command\$|^diff[.].*[.]textconv\$"
 allowed=$AURAGO_PROGRAMS programs="" off="" hooks="" blocked="" submodules=dirty textconv=1
 nl="
-" tab=$(printf "\t") mark=$(printf "\001")
+"
 unset AURAGO_PROGRAMS
 LC_ALL=C
 export LC_ALL
@@ -70,11 +71,18 @@ sort_out() {
     }'
 }
 
+# Most repositories have no such setting. Then this is all that a look costs.
+settings_of() {
+  said=$(git_by=exec; "$@" config --show-scope --get-regexp "$keys" 2>/dev/null)
+}
+
+# The first argument is the exit code of settings_of for the same repository.
 programs_of() {
-  said=$("$@" config --show-scope --get-regexp "$keys" 2>/dev/null)
-  case $? in
+  code=$1
+  shift
+  case $code in
     0)
-      if printf "%s\n" "$said" | grep -Eqv "^(system|global|command)$tab"; then
+      if printf "%s\n" "$said" | grep -Eqv "^(system|global|command)[[:space:]]"; then
         "$@" config -z --show-scope --get-regexp "$keys" | as_lines | sort_out
       fi
       ;;
@@ -95,16 +103,23 @@ programs_of() {
 
 # Git goes into the submodules, which have settings of their own. "!" is one that cannot be read.
 programs_below() {
-  ask_git ls-files -s -z | as_lines | sed -n "s/^160000 [0-9a-f]* [0-9]$tab//p" | while IFS= read -r one; do
+  mark=$(printf "\001")
+  ask_git ls-files -s -z | as_lines | sed -n "s/^160000 [0-9a-f]* [0-9][[:space:]]//p" | while IFS= read -r one; do
     case $one in *"$mark"*) echo "!" ;; esac
     if [ -e "./$one/.git" ]; then
-      (cd "./$one" && GIT_DIR=.git && export GIT_DIR && programs_of ask_git && programs_below) || echo "!"
+      (
+        cd "./$one" && GIT_DIR=.git && export GIT_DIR || exit 1
+        settings_of ask_git
+        programs_of $? ask_git && programs_below
+      ) || echo "!"
     fi
   done
 }
 
 ask_programs() {
-  if ! list=$(programs_of ask_git -C "$1"); then
+  settings_of ask_git -C "$1"
+  code=$? list=""
+  if [ $code != 1 ] && ! list=$(programs_of $code ask_git -C "$1"); then
     ask_git -C "$1" config --get-regexp "$keys" >/dev/null
     exit 128
   fi
@@ -126,6 +141,10 @@ ask_programs() {
 }
 
 look() (
+  look_last "$@"
+)
+
+look_last() {
   if [ -n "$blocked" ]; then
     echo "aurago-programs: blocked"
     exit 95
@@ -146,5 +165,6 @@ look() (
     set -- -c "$one.clean=" -c "$one.smudge=" -c "$one.process=" -c "$one.required=false" "$@"
   done
   for one in $hooks; do set -- -c "$one.enabled=false" "$@"; done
+  git_by=exec
   ask_git -c core.hooksPath=/dev/null -c hook.post-index-change.enabled=false "$@"
-)
+}

@@ -18,7 +18,7 @@ shift ` + strconv.Itoa(len(codeStudioGitIn(""))) + `
 run() { ask_git -C "$root" --literal-pathspecs "$@"; }
 ask_programs "$root"
 exec 3>&1
-err=$(look ask_git -C "$root" --literal-pathspecs status --porcelain=v2 -z -- "$@" 2>&1 >&3 3>&-) || { code=$?; printf '%s' "$err"; exit "$code"; }
+err=$(look_last ask_git -C "$root" --literal-pathspecs status --porcelain=v2 -z -- "$@" 2>&1 >&3 3>&-) || { code=$?; printf '%s' "$err"; exit "$code"; }
 printf 'prefix=%s\000\000' "$(run rev-parse --show-prefix 2>/dev/null)"
 run ls-files -o --exclude-standard -z -- "$@" 2>/dev/null || printf '/\000'
 printf '\000'

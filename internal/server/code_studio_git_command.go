@@ -33,9 +33,11 @@ var codeStudioGitReadEnv = []string{"GIT_OPTIONAL_LOCKS=0", "GIT_NO_LAZY_FETCH=1
 // codeStudioGitEnglish: the answers are parsed, and nobody could answer a prompt.
 var codeStudioGitEnglish = []string{"LC_ALL=C", "GIT_TERMINAL_PROMPT=0"}
 
-// codeStudioGitShell is ask_git for scripts, to put in front of them.
-var codeStudioGitShell = `ask_git() {
-  command git ` + strings.Join(codeStudioGitSettings, " ") + ` "$@"
+// codeStudioGitShell is ask_git for scripts, to put in front of them. With git_by=exec Git takes
+// the place of the shell or subshell that has nothing else to do.
+var codeStudioGitShell = `git_by=command
+ask_git() {
+  $git_by git ` + strings.Join(codeStudioGitSettings, " ") + ` "$@"
 }
 `
 
@@ -60,7 +62,7 @@ var codeStudioGitLookScript string
 // codeStudioGitLook is the beginning of a script that compares files with the repository.
 var codeStudioGitLook = codeStudioProgram(codeStudioGitShell, codeStudioGitLookScript)
 
-var codeStudioGitLookOnce = codeStudioGitLook + "ask_programs \"$3\"\nlook \"$@\"\n"
+var codeStudioGitLookOnce = codeStudioGitLook + "ask_programs \"$3\"\nlook_last \"$@\"\n"
 
 // codeStudioGitReads reports whether a Git command only reads. One that is not listed here
 // may write.

@@ -116,7 +116,7 @@ var codeStudioGitProgramsScript = codeStudioGitLook + `ask_programs "$3"
 printf '%s\000' "$programs"
 [ $# -gt ` + strconv.Itoa(len(codeStudioGitIn(""))) + ` ] || exit 0
 exec 3>&1
-err=$(look "$@" 2>&1 >&3 3>&-) && exit 0
+err=$(look_last "$@" 2>&1 >&3 3>&-) && exit 0
 code=$?
 printf '%s' "$err"
 exit "$code"`
