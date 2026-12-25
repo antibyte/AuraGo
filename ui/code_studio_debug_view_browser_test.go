@@ -124,6 +124,12 @@ func TestCodeStudioDebugViewBrowser(t *testing.T) {
 	}`)
 	asked("ten steps", map[string]int{"next": 10, "stackTrace": 11, "scopes": 11, "variables": 33, "evaluate": 33, "threads": 11})
 
+	d.step("a sign keeps an expression and its value apart, for the eye only", `()=>{
+		const sign=(name,text)=>getComputedStyle(lab.row(name,text).querySelector('.cs-debug-name'),'::after').content;
+		const signs=[sign('watch','i * 2'),sign('watch','len(name)'),sign('watch','nobody'),sign('variables','i')];
+		return {ok:signs[0].startsWith('"="')&&signs[1].startsWith('"="')&&signs[2]==='none'&&signs[3]==='none'&&!lab.row('watch','i * 2').textContent.includes('='),signs};
+	}`)
+
 	d.step("a held key", `()=>{
 		lab.frames=[];lab.looks=true;
 		const look=()=>{lab.frames.push([lab.words('variables').length,lab.words('watch').join(),lab.words('stack').length,lab.card(),[...document.querySelectorAll('.cs-debug-section')].map(s=>Math.round(s.getBoundingClientRect().top)).join()]);if(lab.looks)requestAnimationFrame(look);};

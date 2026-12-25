@@ -278,6 +278,12 @@
         }
     }
 
+    // Two programs are often called main.go. Then the folder says which one it is.
+    function debugProgramName(program, programs) {
+        const [name, folder] = debugFileOf(program).split('/').reverse();
+        return folder && name && programs.some(other => other !== program && other.label === program.label) ? `${folder}/${name}` : program.label;
+    }
+
     function drawDebugPrograms(host, chosen) {
         const programs = debugPrograms();
         host.hidden = programs.length < 2;
@@ -292,7 +298,8 @@
             row.classList.toggle('is-active', isChosen);
             row.tabIndex = isChosen ? 0 : -1;
             setAttribute(row.firstElementChild, 'data-cs-tone', { paused: 'warning', running: 'success', failed: 'danger', lost: 'danger' }[program.state] || null);
-            setText(row.children[1], debugMark(program.label));
+            setText(row.children[1], debugMark(debugProgramName(program, programs)));
+            setAttribute(row, 'title', debugMark(debugFileOf(program) || program.label));
             setText(row.lastElementChild, debugStateText(program));
         });
     }

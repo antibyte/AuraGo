@@ -54,7 +54,7 @@
 
 /* Another value than at the last stop here. Grey words would be too faint on this. */
 .cs-debug-tree > .is-changed,
-.cs-debug-tree > .is-changed:hover { background: var(--cs-changed); }
+.cs-debug-tree > .is-changed:hover { --cs-debug-sign: var(--cs-text); background: var(--cs-changed); }
 .cs-debug-tree > .is-changed > :is(.cs-debug-type, .cs-debug-fold, .cs-debug-name, .cs-debug-text:not([data-tone]), .cs-debug-text[data-tone=""]) { color: var(--cs-text); }
 
 /* What takes longer than a glance shows it, in the place of the arrow: so no row moves. */
@@ -192,6 +192,13 @@
 .cs-debug-drop[hidden] { display: none; }
 .cs-debug-tree > .is-dragged { opacity: 0.5; }
 .cs-debug-section[data-debug-section="watch"] [aria-level="1"] > .cs-debug-name { color: var(--cs-soft); }
+/* "i * 2 4" would read as one expression. Only for the eye: a copy, the title and a screen reader have the words as they are. */
+.cs-debug-section[data-debug-section="watch"] [aria-level="1"]:not([aria-expanded="true"], .is-editing):has(> .cs-debug-text:not(:empty, [data-tone="muted"])) > .cs-debug-name::after {
+    content: "=";
+    content: "=" / "";
+    margin-left: 6px;
+    color: var(--cs-debug-sign, var(--cs-muted));
+}
 
 /* ---- Card ---- */
 

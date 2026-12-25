@@ -208,8 +208,8 @@
         const at = list.findIndex(item => watchKey(item) === key);
         return [
             { id: 'edit-watch', label: tr('codeStudio.debugWatchEdit', 'Edit expression'), icon: 'edit', shortcut: shortcutText('F2'), run: () => editWatch(watch, key) },
-            { id: 'up', label: tr('codeStudio.debugMoveUp', 'Move up'), icon: 'chevron-up', shortcut: shortcutText('Alt+ArrowUp'), hidden: at < 1, run: () => moveWatch(watch, key, at - 1) },
-            { id: 'down', label: tr('codeStudio.debugMoveDown', 'Move down'), icon: 'chevron-down', shortcut: shortcutText('Alt+ArrowDown'), hidden: at >= list.length - 1, run: () => moveWatch(watch, key, at + 1) },
+            { id: 'up', label: tr('codeStudio.debugMoveUp', 'Move up'), icon: 'chevron-up', shortcut: shortcutText('Alt+Up'), hidden: at < 1, run: () => moveWatch(watch, key, at - 1) },
+            { id: 'down', label: tr('codeStudio.debugMoveDown', 'Move down'), icon: 'chevron-down', shortcut: shortcutText('Alt+Down'), hidden: at >= list.length - 1, run: () => moveWatch(watch, key, at + 1) },
             { type: 'separator' },
             { id: 'remove', label: tr('codeStudio.auraDrop', 'Remove'), icon: 'trash', shortcut: shortcutText('Delete'), run: () => removeWatch(key) },
             { id: 'remove-all', label: tr('codeStudio.debugWatchClear', 'Remove all'), hidden: list.length < 2, run: () => clearWatches() }
