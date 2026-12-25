@@ -18,33 +18,39 @@
 
     const label = (name, text, vars = {}) => ({ key: 'codeStudio.' + name, text, vars });
 
-    // In the order of the server. card and short: the card on the start page. line: what stands below the picture.
+    // In the order of the server. card and short: the card on the start page. line: what stands below the picture. sign: a file
+    // that is typical of it, for its badge. suggest: the name in the form until somebody types one.
     // picture: 'text' is a recorded output of template-samples.js, 'page' a pair of screenshots in ui/img/code-studio.
     // needs: what it takes to start it, tests: what it takes to test it, both with the names of GET /tools.
     // permissions: what the desktop allows the app at once; the form names all of them. reserved: names Go has for itself.
     const TEMPLATES = [
         {
-            id: 'go-service', name: label('template_go-service', 'Go web service'), card: label('projectCardGo', 'Go service'), short: label('projectShortGo', 'HTTP, tests, Makefile'),
+            id: 'go-service', sign: 'main.go', suggest: label('projectSuggestGo', 'my-service'),
+            name: label('template_go-service', 'Go web service'), card: label('projectCardGo', 'Go service'), short: label('projectShortGo', 'HTTP, tests, Makefile'),
             line: label('projectLineGo', 'A JSON interface for notes, only with the standard library. With tests.'),
             picture: 'text', needs: ['go'], tests: ['go'], permissions: [], reserved: ['vendor', 'testdata']
         },
         {
-            id: 'web-app', name: label('template_web-app', 'Web app'), card: label('template_web-app', 'Web app'), short: label('projectShortWeb', 'A page without packages'),
+            id: 'web-app', sign: 'index.html', suggest: label('projectSuggestWeb', 'my-page'),
+            name: label('template_web-app', 'Web app'), card: label('template_web-app', 'Web app'), short: label('projectShortWeb', 'A page without packages'),
             line: label('projectLineWeb', 'A finished page without packages. It reloads as soon as you save.'),
             picture: 'page', needs: ['node', 'npm'], tests: ['node', 'npm'], permissions: [], reserved: []
         },
         {
-            id: 'python', name: label('template_python', 'Python program'), card: label('projectCardPython', 'Python'), short: label('projectShortPython', 'Report from a CSV file'),
+            id: 'python', sign: 'main.py', suggest: label('projectSuggestPython', 'my-report'),
+            name: label('template_python', 'Python program'), card: label('projectCardPython', 'Python'), short: label('projectShortPython', 'Report from a CSV file'),
             line: label('projectLinePython', 'Reads a CSV file and prints a report. With tests.'),
             picture: 'text', needs: ['python3'], tests: ['python3'], permissions: [], reserved: []
         },
         {
-            id: 'desktop-app', name: label('template_desktop-app', 'Desktop app for AuraGo'), card: label('projectCardApp', 'Desktop app'), short: label('projectShortApp', 'Window in AuraGo'),
+            id: 'desktop-app', sign: '', suggest: label('projectSuggestApp', 'my-list'),
+            name: label('template_desktop-app', 'Desktop app for AuraGo'), card: label('projectCardApp', 'Desktop app'), short: label('projectShortApp', 'Window in AuraGo'),
             line: label('projectLineApp', 'A window of its own on the desktop that edits a file.'),
             picture: 'page', needs: [], tests: ['node', 'npm'], permissions: ['files:read', 'files:write'], reserved: [], app: true
         },
         {
-            id: 'wasbas', name: label('template_wasbas', 'WasBas program'), card: label('projectCardWasbas', 'WasBas'), short: label('projectShortWasbas', 'BASIC to Wasm'),
+            id: 'wasbas', sign: 'main.bas', suggest: label('projectSuggestWasbas', 'my-maze'),
+            name: label('template_wasbas', 'WasBas program'), card: label('projectCardWasbas', 'WasBas'), short: label('projectShortWasbas', 'BASIC to Wasm'),
             line: label('projectLineWasbas', 'Draws a maze. In BASIC.'),
             picture: 'text', needs: ['wasbas_dev'], tests: ['wasbas_dev'], permissions: [], reserved: []
         }
@@ -77,6 +83,18 @@
         if (text.length > NAME_MAX) return label('projectNameLong', 'At most {{count}} characters.', { count: NAME_MAX });
         const reserved = /^(con|prn|aux|nul|(com|lpt)[0-9])$/.test(text) || !!(template && template.reserved.includes(text));
         return reserved ? label('projectNameReserved', 'This name is reserved.') : null;
+    }
+
+    // The name the form begins with. said: suggest in the language of the user, which a translation may have made impossible.
+    // taken: what lies beside it already.
+    function suggestedName(template, said, taken = []) {
+        const own = tidyName(said).text;
+        const base = nameProblem(own, template) || own.length > NAME_MAX - 4 ? template.suggest.text : own;
+        const names = new Set(Array.from(taken, name => String(name).toLowerCase()));
+        for (let count = 2, name = base; ; count += 1) {
+            if (!names.has(name)) return name;
+            name = `${base}-${count}`;
+        }
     }
 
     /* ---- Folders ---- */
@@ -141,5 +159,5 @@
         return !!err && (err.code === 'workspace_timeout' || !!(err.body && err.body.may_have_changed) || (!err.status && !err.code));
     }
 
-    return { TEMPLATES, APP_PERMISSIONS, templateOf, tidyName, nameProblem, folderOf, folderProblem, appFolder, repositoryAround, missingFor, fieldOfError, isUnsure };
+    return { TEMPLATES, APP_PERMISSIONS, templateOf, tidyName, nameProblem, suggestedName, folderOf, folderProblem, appFolder, repositoryAround, missingFor, fieldOfError, isUnsure };
 });

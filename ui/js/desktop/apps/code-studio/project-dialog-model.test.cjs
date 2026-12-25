@@ -74,6 +74,18 @@ test('what is missing is only what the workspace has denied', () => {
     assert.deepEqual(missing(APP, { node: false, npm: true }), [[], ['node']]);
 });
 
+test('a suggestion is always a name the server takes, and one that is free', () => {
+    for (const template of NEW.TEMPLATES) {
+        assert.equal(NEW.nameProblem(template.suggest.text, template), null, template.id);
+        assert.equal(NEW.suggestedName(template, 'Größe', []), template.suggest.text, 'a translation that is no name');
+    }
+    const python = NEW.templateOf('python');
+    assert.equal(NEW.suggestedName(python, 'Mein Bericht'), 'mein-bericht');
+    assert.equal(NEW.suggestedName(python, 'mein-bericht', ['Mein-Bericht', 'mein-bericht-2']), 'mein-bericht-3');
+    assert.equal(NEW.suggestedName(python, 'x'.repeat(49)), python.suggest.text, 'no room for a number');
+    assert.equal(NEW.suggestedName(NEW.templateOf('go-service'), 'vendor'), 'my-service');
+});
+
 test('every error has its place', () => {
     const at = (code, template = PYTHON) => NEW.fieldOfError(code, template);
     for (const code of ['project_name_invalid', 'app_exists']) assert.equal(at(code), 'name', code);
