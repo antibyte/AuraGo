@@ -1359,6 +1359,11 @@ depends on the API, SSE and error contracts below; its side is in `ui/js/desktop
   same-origin session. Scope touch, serial output and the optional literal TCP endpoint to that socket.
   Stop on permission withdrawal. Automatic tests never receive a grant. Verify `TestCYDSimulationIsolation`,
   `TestCYDSimulationRelayRevocation` and the opt-in `TestCYDSimulationLive` in the builder workflow.
+  For interactive frames, bind the first matching firmware board announcement to the session before
+  calibration. Only the embedded board profile determines buffer sizes. Send RGB565 and accept touches
+  in that build's logical orientation. SPI pixel and touch axes can differ in portrait. Verify
+  `TestCYDSimulationDisplay` and the opt-in `TestCYDSimulationDisplayLive` matrix in
+  `documentation/cyd-creator.md` when changing the panel or input mapping.
 - Routes (`cyd_creator_routes.go`, handlers in `cyd_creator_handlers.go`, `cyd_creator_build_handlers.go`,
   `cyd_creator_job_handlers.go` and `cyd_creator_devices_handlers.go`): `/api/desktop/cyd-creator/` dispatches
   through `cydCreatorRoutes(s)` (the plan 2 table, plan 3's `cydCreatorJobRoutes` and plan 5's

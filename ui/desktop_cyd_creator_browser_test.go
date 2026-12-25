@@ -16,6 +16,7 @@ import (
 	"aurago/internal/desktop"
 	"github.com/go-rod/rod"
 	"github.com/go-rod/rod/lib/input"
+	"github.com/go-rod/rod/lib/proto"
 )
 
 // TestDesktopCYDCreatorShellBrowser drives the CYD Creator shell (plan 4a) inside the real desktop
@@ -248,6 +249,23 @@ func TestDesktopCYDCreatorShellBrowser(t *testing.T) {
 	s.shot("simulator-code")
 	page.MustSetViewport(590, 900, 1, false)
 	s.wait(`()=>document.querySelector('[data-cc-simulator]').clientWidth>0&&document.querySelector('.cydc-center-code').offsetWidth===0`)
+	// The large RGB boards send logical portrait frames after the server
+	// rotates their native scanout. Check both axes at a noncentral point.
+	point := page.MustEval(`() => {
+   const canvas = document.querySelector('[data-cc-simulator] canvas');
+   const pixels = btoa(String.fromCharCode(31,0).repeat(480*400) + String.fromCharCode(224,255).repeat(480*400));
+   window.__simSocket.onmessage({data:JSON.stringify({type:'frame', width:480, height:800, pixels})});
+   window.__simMessages.length=0;
+   const box=canvas.getBoundingClientRect();
+   return [box.left+box.width/4,box.top+box.height*3/4];
+ }`).Arr()
+	s.wait(`() => {
+   const c=document.querySelector('[data-cc-simulator] canvas'), ctx=c.getContext('2d'), r=c.getBoundingClientRect();
+   return c.width===480 && c.height===800 && Math.abs(r.width-r.height*0.6)<1 &&
+     ctx.getImageData(0,0,1,1).data[2]===255 && ctx.getImageData(479,799,1,1).data[0]===255;
+ }`)
+	page.Mouse.MustMoveTo(point[0].Num(), point[1].Num()).MustClick(proto.InputMouseButtonLeft)
+	s.wait(`()=>[true,false].every(down=>window.__simMessages.some(p=>p.down===down&&Math.abs(p.x-120)<3&&Math.abs(p.y-600)<3))`)
 	s.shot("simulator-narrow")
 	page.MustSetViewport(1440, 900, 1, false)
 	page.MustElement(`[data-cc-action="mode-design"]`).MustClick()

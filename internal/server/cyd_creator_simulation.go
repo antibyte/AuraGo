@@ -11,7 +11,9 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"aurago/internal/cydcreator"
@@ -138,6 +140,7 @@ func (sim *cydSimulator) Run(ctx context.Context, q cydcreator.SimulationRequest
 		defer mu.Unlock()
 		return json.NewEncoder(stream).Encode(value)
 	}
+	var panel atomic.Pointer[cydPanel]
 	ready := make(chan struct{})
 	go func() {
 		if send(map[string]any{"revision": cydcreator.SimRevision, "size": len(q.Image), "board": q.Board.ID, "interactive": q.Interactive, "setup": q.Setup, "target": q.Target}) != nil {
@@ -158,7 +161,8 @@ func (sim *cydSimulator) Run(ctx context.Context, q cydcreator.SimulationRequest
 					cancel()
 					return
 				}
-				if event.X < 0 || event.Y < 0 || event.X >= max(q.Board.Display.Width, q.Board.Display.Height) || event.Y >= max(q.Board.Display.Width, q.Board.Display.Height) {
+				event, ok = panel.Load().touch(event)
+				if !ok {
 					continue
 				}
 				if send(event) != nil {
@@ -199,9 +203,19 @@ func (sim *cydSimulator) Run(ctx context.Context, q cydcreator.SimulationRequest
 			if len(ev.Pixels) != w*h*2 {
 				return errSimProtocol
 			}
+			if !panel.Load().frame(&ev) {
+				continue
+			}
 		case "serial":
 			if len(ev.Text) > 16384 {
 				return errSimProtocol
+			}
+			if q.Interactive && panel.Load() == nil {
+				if p := cydPanelFromBoot(q.Board, ev.Text); p != nil {
+					panel.Store(p)
+				} else if strings.Contains(ev.Text, "][I] boot complete,") {
+					return cydcreator.ErrSimulationUnsupported
+				}
 			}
 		case "complete":
 			complete = true

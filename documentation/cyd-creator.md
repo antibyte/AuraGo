@@ -247,6 +247,9 @@ memory limits, so allow capacity for a build, one background test and one intera
    recent output. Show the code alongside it if needed. The running image stays selected through editor mode
    changes and new builds. Stop before choosing another build. Closing the project or losing the connection
    ends the session. One interactive slot is available per server for up to 20 minutes.
+   The display and touch coordinates follow the selected firmware's orientation, including during setup.
+   To see a new orientation, build again and select that build. Eight boards support both landscape
+   and portrait in either direction. The NV3041A (`jc4827w543`) supports both landscape directions.
 3. The normal start uses disposable touch calibration and a synthetic Wi-Fi network named
    `AuraGoTest`. Select first-time setup before starting to test calibration and Wi-Fi with empty settings.
    Neither mode changes the original firmware, provisions a device or transfers real Wi-Fi credentials.
@@ -281,6 +284,15 @@ and generates the panel and touch models from the nine CYD board descriptors. Th
 button position and the screen change after a press and release. To repeat locally, set `CYD_SIM_IT_IMAGE`
 to a trusted local image and `CYD_SIM_IT_DIR` to a directory containing `<board>/merged.bin` from
 `cyd-selftest`. Run `go test -count=1 -v -timeout 45m ./internal/server -run '^TestCYDSimulationLive$'`.
+
+To verify all 34 board and orientation combinations, set `CYD_SIM_IT_IMAGE` to the local image,
+set `CYD_SIM_DISPLAY_IT=1` and run
+`go test -count=1 -v -timeout 3h ./internal/server -run '^TestCYDSimulationDisplayLive$'`.
+This opt-in test builds a small LVGL app from `internal/server/testdata/cyd_display.cpp`, checks
+RGB565 colours in the four corners and centre, then checks press and release coordinates at each target.
+To reuse previously compiled copies of this fixture, set `CYD_SIM_DISPLAY_DIR` to a directory of
+merged images named `<board>-<rotation>.bin` (0 landscape, 1 portrait, 2 and 3 flipped).
+Use `-parallel 2` to limit concurrent simulations with prebuilt images.
 
 ## Boards
 
