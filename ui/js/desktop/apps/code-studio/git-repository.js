@@ -137,8 +137,10 @@
         const code = GIT_MODEL.errorCode(error);
         review.read = Date.now();
         review.missing = code === 'git_not_installed';
-        review.shut = GIT_SHUT[code] || (result && result.programs_blocked ? 'programs' : '');
-        if (review.shut || (!error && result)) takeGitPrograms(result || {});
+        const blocked = !!result && !!result.programs_blocked;
+        if (GIT_SHUT[code] || (!error && result)) takeGitPrograms(result || {});
+        // Without a list, because the settings have just changed, there is nothing to allow: then the look has failed.
+        review.shut = GIT_SHUT[code] || (blocked && review.programs.count ? 'programs' : '');
         if (review.shut) {
             review.error = errorText(error || { code: 'git_programs_blocked' });
             review.tracking = null;
@@ -146,7 +148,7 @@
             takeGitOperation(null);
         } else if (error || (result && result.status_failed)) {
             // What was known stays on screen, marked as old, and nothing can be done with it.
-            review.error = error && !review.missing ? errorText(error) : tr('codeStudio.gitFailedHint', 'Try again. If it stays like this, "git status" in the terminal shows the reason.');
+            review.error = error && !review.missing ? errorText(error) : blocked ? errorText({ code: 'git_programs_blocked' }) : tr('codeStudio.gitFailedHint', 'Try again. If it stays like this, "git status" in the terminal shows the reason.');
         } else {
             review.error = '';
             state.gitIsRepo = result ? result.is_repo !== false : null;

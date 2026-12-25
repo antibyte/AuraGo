@@ -109,6 +109,15 @@ func TestCodeStudioGitRefusalsBrowser(t *testing.T) {
             &&buttons===[lab.word('gitProgramsFilesAllow','Allow these settings'),lab.word('gitProgramsFilesRefuse','Do not allow')].join()&&later.includes(hint)&&!later.includes(scope),says,buttons,later};
     }`)
 
+	d.step("without a list there is nothing to allow: the look has failed, and what was known is marked as old", `async()=>{
+        lab.changes=[{path:'src/a.txt',index:' ',worktree:'M'}];lab.programs=null;await lab.look();await lab.free();
+        const why=lab.word('gitProgramsBlocked','Git cannot show this without a program that the repository names. Allow its programs first, or remove the setting.');
+        lab.programs={programs:[],programs_count:0,programs_id:'',programs_state:'',programs_blocked:true};lab.run('git-refresh');await lab.wait('the note',()=>lab.notes().includes(why));await lab.free();
+        const card=!!lab.card(), page=!lab.get('[data-git-main]').hidden, changes=csState().gitChanges.length;
+        lab.programs=null;await lab.look();await lab.wait('the end of the note',()=>!lab.notes().includes(why));
+        return {ok:!card&&page&&changes===1,card,page,changes};
+    }`)
+
 	d.step("a repository with its files in another folder is a state of the view, whichever request said so", `async()=>{
         lab.programs=null;lab.changes=[{path:'src/a.txt',index:' ',worktree:'M'}];await lab.look();await lab.free();
         lab.elsewhere=[''];lab.run('git-stage-all');
