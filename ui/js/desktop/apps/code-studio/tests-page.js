@@ -217,7 +217,9 @@
         const path = testNodeFile(node);
         const name = testNodeName(node, 60);
         const side = ({ id, label, text }) => ({ type: 'text', path, text, name: label, label: JSON.stringify([node.key, id, text]) });
-        openDiff(side(sides[0]), side(sides[1]), { path, title: tr('codeStudio.testCompareTab', '{{name}} (comparison)', { name }) });
+        // Red is what came and green what should be there, as on the page.
+        const of = id => side(sides.find(one => one.id === id));
+        openDiff(of('actual'), of('expected'), { path, title: tr('codeStudio.testCompareTab', '{{name}} (comparison)', { name }) });
     }
 
     /* ---- What went wrong outside of the tests ---- */
