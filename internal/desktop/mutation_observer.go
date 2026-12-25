@@ -69,11 +69,15 @@ func IsReadOnly(ctx context.Context) bool {
 	return readOnly
 }
 
-// observe announces a change that follows at once. The caller holds desktopMutationMu,
-// has finished its checks, and calls the returned function when the change has ended.
-func (s *Service) observe(ctx context.Context, m Mutation) (func(), error) {
+// observe announces a change by source that follows at once. The caller holds
+// desktopMutationMu, has finished its checks, and calls the returned function when the
+// change has ended.
+func (s *Service) observe(ctx context.Context, source string, m Mutation) (func(), error) {
 	if IsReadOnly(ctx) {
 		return nil, ErrReadOnlyContext
+	}
+	if err := s.guardGitFolder(ctx, source, m); err != nil {
+		return nil, err
 	}
 	observer, _ := ctx.Value(mutationObserverKey{}).(MutationObserver)
 	if observer == nil {
@@ -120,10 +124,10 @@ func realRelativePath(workspace, rel string) string {
 }
 
 // createParent creates the folder that a file is staged in before the change itself.
-func (s *Service) createParent(ctx context.Context, root *os.Root, dir string) error {
+func (s *Service) createParent(ctx context.Context, source string, root *os.Root, dir string) error {
 	desktopMutationMu.Lock()
 	defer desktopMutationMu.Unlock()
-	observed, err := s.observe(ctx, Mutation{Kind: MutationCreateDir, Path: filepath.ToSlash(dir)})
+	observed, err := s.observe(ctx, source, Mutation{Kind: MutationCreateDir, Path: filepath.ToSlash(dir)})
 	if err != nil {
 		return err
 	}

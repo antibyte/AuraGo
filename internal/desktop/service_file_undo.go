@@ -211,7 +211,7 @@ func (s *Service) MovePathWithReceipt(ctx context.Context, oldPath, newPath, sou
 			}
 		}()
 	}
-	observed, err := s.observe(ctx, Mutation{Kind: MutationMove, Path: fromRel, NewPath: toRel})
+	observed, err := s.observe(ctx, source, Mutation{Kind: MutationMove, Path: fromRel, NewPath: toRel})
 	if err != nil {
 		return "", "", err
 	}
@@ -316,7 +316,7 @@ func (s *Service) undoWorkspaceReceiptLocked(ctx context.Context, token string, 
 	if err != nil {
 		return FileUndoMove{}, err
 	}
-	observed, err := s.observe(ctx, Mutation{Kind: MutationMove, Path: receipt.path, NewPath: receipt.from})
+	observed, err := s.observe(ctx, SourceUser, Mutation{Kind: MutationMove, Path: receipt.path, NewPath: receipt.from})
 	if err != nil {
 		return FileUndoMove{}, err
 	}

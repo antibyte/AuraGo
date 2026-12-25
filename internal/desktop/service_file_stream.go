@@ -51,7 +51,7 @@ func (s *Service) WriteFileStreamConditional(ctx context.Context, rawPath string
 		return FileEntry{}, fmt.Errorf("open desktop root: %w", err)
 	}
 	defer root.Close()
-	if err := s.createParent(ctx, root, filepath.Dir(rel)); err != nil {
+	if err := s.createParent(ctx, source, root, filepath.Dir(rel)); err != nil {
 		return FileEntry{}, fmt.Errorf("create desktop stream directory: %w", err)
 	}
 	temp := filepath.Join(filepath.Dir(rel), ".aurago-write-"+rand.Text())
@@ -102,7 +102,7 @@ func (s *Service) WriteFileStreamConditional(ctx context.Context, rawPath string
 	} else if state.Exists {
 		return FileEntry{}, &PathConflict{Path: s.relativePath(path), Directory: state.Entry.Type == "directory"}
 	}
-	observed, err := s.observe(ctx, Mutation{Kind: MutationWrite, Path: s.relativePath(path)})
+	observed, err := s.observe(ctx, source, Mutation{Kind: MutationWrite, Path: s.relativePath(path)})
 	if err != nil {
 		return FileEntry{}, err
 	}

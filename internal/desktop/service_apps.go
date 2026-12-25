@@ -12,6 +12,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"aurago/internal/fileutil"
 )
 
 // InstallApp stores a generated app manifest and writes its files under Apps/<id>.
@@ -55,6 +57,9 @@ func (s *Service) installApp(ctx context.Context, manifest AppManifest, files ma
 		data := []byte(content)
 		if int64(len(data)) > maxBytes {
 			return fmt.Errorf("desktop app file %q exceeds max size", cleanRel)
+		}
+		if source == SourceAgent && fileutil.InGitFolder(cleanRel) {
+			return ErrAgentGitFolder
 		}
 		normalizedFiles[cleanRel] = data
 		fileRels = append(fileRels, cleanRel)
@@ -100,7 +105,7 @@ func (s *Service) installApp(ctx context.Context, manifest AppManifest, files ma
 	if err := s.guardDelete(ctx, s.relativePath(appDir), appDir); err != nil {
 		return err
 	}
-	observed, err := s.observe(ctx, Mutation{Kind: MutationReplace, Path: s.relativePath(appDir)})
+	observed, err := s.observe(ctx, source, Mutation{Kind: MutationReplace, Path: s.relativePath(appDir)})
 	if err != nil {
 		return err
 	}
@@ -112,7 +117,7 @@ func (s *Service) installApp(ctx context.Context, manifest AppManifest, files ma
 		return err
 	}
 	if manifest.Runtime == wasBasRuntime {
-		if err := s.prepareWasBasApp(ctx, manifest, revision, workspaceRoot, appDir); err != nil {
+		if err := s.prepareWasBasApp(ctx, source, manifest, revision, workspaceRoot, appDir); err != nil {
 			return err
 		}
 	}
@@ -276,7 +281,7 @@ func (s *Service) DeleteApp(ctx context.Context, id, source string) error {
 	if err := s.guardDelete(ctx, s.relativePath(appDir), appDir); err != nil {
 		return err
 	}
-	observed, err := s.observe(ctx, Mutation{Kind: MutationDelete, Path: s.relativePath(appDir)})
+	observed, err := s.observe(ctx, source, Mutation{Kind: MutationDelete, Path: s.relativePath(appDir)})
 	if err != nil {
 		return err
 	}

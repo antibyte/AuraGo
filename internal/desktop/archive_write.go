@@ -370,6 +370,10 @@ func (s *Service) publishPreparedArchive(ctx context.Context, root *os.Root, dst
 		if err := s.guardNoteWrite(entry.path, source, entry.data); err != nil {
 			return err
 		}
+		// Here, too, so that no part of the archive is written.
+		if err := s.guardGitFolder(ctx, source, Mutation{Kind: MutationWrite, Path: s.relativePath(entry.path)}); err != nil {
+			return err
+		}
 	}
 	for _, entry := range prepared {
 		if err := ctx.Err(); err != nil {
@@ -377,7 +381,7 @@ func (s *Service) publishPreparedArchive(ctx context.Context, root *os.Root, dst
 		}
 		if entry.directory {
 			rel, _ := filepath.Rel(s.Config().WorkspaceDir, entry.path)
-			observed, err := s.observe(ctx, Mutation{Kind: MutationCreateDir, Path: filepath.ToSlash(rel)})
+			observed, err := s.observe(ctx, source, Mutation{Kind: MutationCreateDir, Path: filepath.ToSlash(rel)})
 			if err != nil {
 				return err
 			}

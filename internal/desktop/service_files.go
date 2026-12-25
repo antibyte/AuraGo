@@ -497,6 +497,9 @@ func (s *Service) writeFileBytesLocked(ctx context.Context, path string, content
 	if err := s.guardNoteWrite(path, source, content); err != nil {
 		return FileEntry{}, err
 	}
+	if err := s.guardGitFolder(ctx, source, Mutation{Kind: MutationWrite, Path: s.relativePath(path)}); err != nil {
+		return FileEntry{}, err // observe asks again, but guardReplace knows no way for the agent
+	}
 	if err := s.guardReplace(ctx, path, maxBytes); err != nil {
 		return FileEntry{}, err
 	}
@@ -520,7 +523,7 @@ func (s *Service) writeFileBytesLocked(ctx context.Context, path string, content
 	if err := validateNoSymlinkComponents(rootAbs, dirAbs, true); err != nil {
 		return FileEntry{}, err
 	}
-	observed, err := s.observe(ctx, Mutation{Kind: MutationWrite, Path: s.relativePath(path)})
+	observed, err := s.observe(ctx, source, Mutation{Kind: MutationWrite, Path: s.relativePath(path)})
 	if err != nil {
 		return FileEntry{}, err
 	}
@@ -611,7 +614,7 @@ func (s *Service) CreateDirectory(ctx context.Context, rawPath, source string) e
 	if err := s.guardNoteMutation(path, source); err != nil {
 		return err
 	}
-	observed, err := s.observe(ctx, Mutation{Kind: MutationCreateDir, Path: s.relativePath(path)})
+	observed, err := s.observe(ctx, source, Mutation{Kind: MutationCreateDir, Path: s.relativePath(path)})
 	if err != nil {
 		return err
 	}
@@ -687,7 +690,7 @@ func (s *Service) movePathConditional(ctx context.Context, oldPath, newPath, sou
 		if err := s.checkPathTargetLocked(to, newPath, target); err != nil {
 			return err
 		}
-		observed, err := s.observe(ctx, Mutation{Kind: MutationMove, Path: mediaDesktopPath(fromMount, fromRel), NewPath: mediaDesktopPath(toMount, toRel), Media: true})
+		observed, err := s.observe(ctx, source, Mutation{Kind: MutationMove, Path: mediaDesktopPath(fromMount, fromRel), NewPath: mediaDesktopPath(toMount, toRel), Media: true})
 		if err != nil {
 			return err
 		}
@@ -746,7 +749,7 @@ func (s *Service) movePathConditional(ctx context.Context, oldPath, newPath, sou
 	if err := validateNoSymlinkComponents(rootAbs, toDirAbs, true); err != nil {
 		return err
 	}
-	observed, err := s.observe(ctx, Mutation{Kind: MutationMove, Path: s.relativePath(from), NewPath: s.relativePath(to)})
+	observed, err := s.observe(ctx, source, Mutation{Kind: MutationMove, Path: s.relativePath(from), NewPath: s.relativePath(to)})
 	if err != nil {
 		return err
 	}
@@ -805,7 +808,7 @@ func (s *Service) CopyPathConditional(ctx context.Context, srcPath, dstPath, sou
 		if err := s.checkPathTargetLocked(to, dstPath, target); err != nil {
 			return err
 		}
-		observed, err := s.observe(ctx, Mutation{Kind: MutationCopy, Path: mediaDesktopPath(fromMount, fromRel), NewPath: mediaDesktopPath(toMount, toRel), Media: true})
+		observed, err := s.observe(ctx, source, Mutation{Kind: MutationCopy, Path: mediaDesktopPath(fromMount, fromRel), NewPath: mediaDesktopPath(toMount, toRel), Media: true})
 		if err != nil {
 			return err
 		}
@@ -838,7 +841,7 @@ func (s *Service) CopyPathConditional(ctx context.Context, srcPath, dstPath, sou
 	if err := s.checkPathTargetLocked(to, dstPath, target); err != nil {
 		return err
 	}
-	observed, err := s.observe(ctx, Mutation{Kind: MutationCopy, Path: s.relativePath(from), NewPath: s.relativePath(to)})
+	observed, err := s.observe(ctx, source, Mutation{Kind: MutationCopy, Path: s.relativePath(from), NewPath: s.relativePath(to)})
 	if err != nil {
 		return err
 	}
@@ -957,7 +960,7 @@ func (s *Service) DeletePath(ctx context.Context, rawPath, source string) error 
 		if err := s.guardDelete(ctx, mediaDesktopPath(mount, rel), path); err != nil {
 			return err
 		}
-		observed, err := s.observe(ctx, Mutation{Kind: MutationDelete, Path: mediaDesktopPath(mount, rel), Media: true})
+		observed, err := s.observe(ctx, source, Mutation{Kind: MutationDelete, Path: mediaDesktopPath(mount, rel), Media: true})
 		if err != nil {
 			return err
 		}
@@ -982,7 +985,7 @@ func (s *Service) DeletePath(ctx context.Context, rawPath, source string) error 
 	if err := s.guardDelete(ctx, s.relativePath(path), path); err != nil {
 		return err
 	}
-	observed, err := s.observe(ctx, Mutation{Kind: MutationDelete, Path: s.relativePath(path)})
+	observed, err := s.observe(ctx, source, Mutation{Kind: MutationDelete, Path: s.relativePath(path)})
 	if err != nil {
 		return err
 	}
@@ -1114,7 +1117,7 @@ func (s *Service) CreateSymlink(ctx context.Context, targetPath, linkPath string
 	} else if !os.IsNotExist(err) {
 		return fmt.Errorf("inspect symlink destination: %w", err)
 	}
-	observed, err := s.observe(ctx, Mutation{Kind: MutationLink, Path: filepath.ToSlash(filepath.Join(parentRel, linkName))})
+	observed, err := s.observe(ctx, SourceUser, Mutation{Kind: MutationLink, Path: filepath.ToSlash(filepath.Join(parentRel, linkName))})
 	if err != nil {
 		return err
 	}

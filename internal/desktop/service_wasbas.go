@@ -89,7 +89,7 @@ func (s *Service) InstallWasBasApp(ctx context.Context, name string, target WasB
 
 // Called under desktopMutationMu before staging. Never replace a different
 // application or discard files someone added to the package directory.
-func (s *Service) prepareWasBasApp(ctx context.Context, app AppManifest, revision, workspace, appDir string) error {
+func (s *Service) prepareWasBasApp(ctx context.Context, source string, app AppManifest, revision, workspace, appDir string) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -121,7 +121,7 @@ func (s *Service) prepareWasBasApp(ctx context.Context, app AppManifest, revisio
 	defer root.Close()
 	// Keep mutable files, SQLite databases and SaveData outside the signed package.
 	for _, rel := range []string{WasBasDataDir, WasBasDataDir + "/" + app.ID} {
-		observed, err := s.observe(ctx, Mutation{Kind: MutationCreateDir, Path: rel})
+		observed, err := s.observe(ctx, source, Mutation{Kind: MutationCreateDir, Path: rel})
 		if err != nil {
 			return err
 		}
