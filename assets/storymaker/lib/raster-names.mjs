@@ -1,3 +1,5 @@
+import { PROP_NAMES } from '../motion/prop-names.mjs';
+import { SFX_NAMES } from '../motion/sfx-names.mjs';
 // Display names; row order: cs da de el en es fr hi it ja nl no pl pt sv zh.
 export const RASTER_NAMES={
   "char.teacher-1": [
@@ -1331,5 +1333,7 @@ export const RASTER_NAMES={
     "Quadro",
     "Tavla",
     "展板"
-  ]
+  ],
+  ...PROP_NAMES,
+  ...SFX_NAMES,
 };

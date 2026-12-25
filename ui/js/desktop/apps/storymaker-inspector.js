@@ -8,7 +8,7 @@
     'use strict';
 
     const S = window.StorymakerParts = window.StorymakerParts || {};
-    const THUMB_RE = /^thumbs\/[A-Za-z0-9._-]+\.svg$/;
+    const THUMB_RE = /^thumbs\/[A-Za-z0-9._-]+\.(?:png|webp|svg)$/;
     const SUPPORTED_TRANSITIONS = ['cut', 'fade', 'slide-left', 'wipe'];
 
     function option(value, label, selected) {
@@ -116,6 +116,18 @@
                     icon('box'), el('span', { class: 'stm-item-name', text: name }),
                     el('button', { type: 'button', class: 'stm-btn stm-btn-quiet stm-btn-icon', dataset: { stm: 'remove-prop', index: k }, ariaLabel: t('storymaker.inspector.remove_item', { name }), title: t('storymaker.inspector.remove'), disabled: inst.readonly || null,
                         onClick: () => inst.editScene(scene.id, draft => { if (Array.isArray(draft.props)) { draft.props.splice(k, 1); if (!draft.props.length) delete draft.props; } }, { immediate: true }) }, icon('close'))));
+            });
+            (Array.isArray(scene.beats) ? scene.beats : []).forEach((beat, k) => {
+                if (!beat || beat.do !== 'sfx') return;
+                const entry = inst.catalog?.byId[beat.sound];
+                const name = S.catalogName(t, entry) || beat.sound;
+                list.appendChild(el('li', { class: 'stm-item', dataset: { kind: 'sfx' } },
+                    icon(entry?.loop ? 'refresh' : 'sound'), el('span', { class: 'stm-item-name', text: name }),
+                    el('button', { type: 'button', class: 'stm-btn stm-btn-quiet stm-btn-icon', dataset: { stm: 'remove-sfx', index: k },
+                        ariaLabel: t('storymaker.inspector.remove_item', { name }), title: t('storymaker.inspector.remove'), disabled: inst.readonly,
+                        onClick: () => inst.editScene(scene.id, draft => {
+                            if (draft.beats?.[k]?.sound === beat.sound) draft.beats.splice(k, 1);
+                        }, { immediate: true }) }, icon('close'))));
             });
             if (!list.children.length) list.appendChild(el('li', { class: 'stm-muted', text: t('storymaker.inspector.no_items') }));
             return list;
@@ -239,6 +251,7 @@
         const { el, icon } = S;
         const t = inst.t;
         const TABS = [['character', 'storymaker.library.people', 'user'], ['prop', 'storymaker.library.props', 'box'], ['environment', 'storymaker.library.environments', 'scenery']];
+        if (inst.project?.mode !== 'free') TABS.push(['sfx', 'storymaker.library.sounds', 'sound']);
         if (inst.status?.forma_models && inst.project?.mode !== 'free') TABS.push(['forma', 'storymaker.library.forma', 'box']);
         let disposed = false, loading = false, importing = false, more = false, failed = false;
         let pageSeq = 0, timer, models = [];
@@ -250,11 +263,79 @@
                 type: 'button', class: 'stm-tab', role: 'tab', id: inst.domId('lib-' + kind), dataset: { stm: 'library-tab', kind }, ariaSelected: String(kind === tab),
                 onClick: () => { tab = kind; paint(); if (tab === 'forma') loadForma(false); }
             }, icon(glyph), el('span', { text: t(key) }))));
+        const animated = el('input', { type: 'checkbox', onChange: () => paint(), dataset: { stm: 'animated-only' } });
+        const loops = el('input', { type: 'checkbox', onChange: () => paint(), dataset: { stm: 'loops-only' } });
+        const propFilter = el('label', { class: 'stm-hint' }, animated, ' ', t('storymaker.library.animated'));
+        const soundFilter = el('label', { class: 'stm-hint' }, loops, ' ', t('storymaker.library.loops'));
         const grid = el('ul', { class: 'stm-cards', dataset: { stm: 'library-grid' } });
         const empty = el('p', { class: 'stm-muted', hidden: true, text: t('storymaker.library.empty') });
         const next = el('button', { type: 'button', class: 'stm-btn', hidden: true, dataset: { stm: 'forma-more' }, onClick: () => loadForma(true) });
         const root = el('section', { class: 'stm-library', ariaLabel: t('storymaker.library.title'), dataset: { stm: 'library' } },
-            el('h3', { class: 'stm-panel-title', text: t('storymaker.library.title') }), tabs, search, grid, empty, next);
+            el('h3', { class: 'stm-panel-title', text: t('storymaker.library.title') }), tabs, search, propFilter, soundFilter, grid, empty, next);
+
+        let audition = null;
+        function stopAudition() {
+            if (!audition) return;
+            const { audio, button, name } = audition;
+            audition = null;
+            audio.pause();
+            audio.removeAttribute('src');
+            audio.load();
+            S.clear(button).appendChild(icon('play'));
+            button.setAttribute('aria-label', t('storymaker.play') + ' · ' + name);
+            button.setAttribute('aria-pressed', 'false');
+        }
+
+        function listen(button, entry, name) {
+            const same = audition?.button === button;
+            stopAudition();
+            const file = entry.takes?.[0]?.file;
+            if (disposed || same || !/^sfx\/[A-Za-z0-9._-]+\.wav$/.test(file)) return;
+            const audio = new Audio('/img/storymaker/' + file);
+            audition = { audio, button, name };
+            audio.volume = entry.loop ? 0.45 : 0.75;
+            audio.loop = !!entry.loop;
+            S.clear(button).appendChild(icon('stop'));
+            button.setAttribute('aria-label', t('storymaker.pause') + ' · ' + name);
+            button.setAttribute('aria-pressed', 'true');
+            audio.onended = () => { if (audition?.audio === audio) stopAudition(); };
+            const failed = () => {
+                if (audition?.audio !== audio) return;
+                stopAudition();
+                inst.notify(t('storymaker.stage.audio_error'), 'error');
+            };
+            audio.onerror = failed;
+            audio.play().catch(failed);
+        }
+
+        function soundCard(entry, scene, name) {
+            const present = entry.loop && scene?.beats?.some(beat => beat.do === 'sfx' && beat.sound === entry.id);
+            const action = t(present ? 'storymaker.library.already_in_scene' : 'storymaker.library.add');
+            const play = el('button', { type: 'button', class: 'stm-btn stm-btn-icon', dataset: { stm: 'listen', id: entry.id },
+                ariaLabel: t('storymaker.play') + ' · ' + name, ariaPressed: 'false', onClick: () => listen(play, entry, name) }, icon('play'));
+            const add = el('button', { type: 'button', class: 'stm-btn stm-btn-quiet stm-btn-icon',
+                dataset: { stm: 'library-card', kind: 'sfx', id: entry.id }, ariaLabel: action + ' · ' + name,
+                title: action, disabled: !!present || inst.readonly || !scene || scene.kind === 'code',
+                onClick: () => {
+                    if (disposed || present || inst.readonly || !scene || scene.kind === 'code') return;
+                    stopAudition();
+                    inst.editScene(scene.id, draft => {
+                        const beats = draft.beats || (draft.beats = []);
+                        const beat = { do: 'sfx', sound: entry.id };
+                        if (entry.loop) beats.unshift(beat);
+                        else {
+                            if (beats.length) beat.with = 'prev';
+                            beats.push(beat);
+                        }
+                    }, { immediate: true });
+                    inst.notify(t('storymaker.library.added_prop', { name }));
+                }
+            }, icon(present ? 'check' : 'plus'));
+            const length = Math.ceil(entry.takes[0].dur_ms / 100) / 10;
+            return el('li', { class: 'stm-item', dataset: { id: entry.id, loop: !!entry.loop } }, play,
+                el('span', { class: 'stm-item-name', text: name, title: name }),
+                entry.loop ? icon('refresh') : null, el('span', { class: 'stm-muted', text: length.toLocaleString() + ' s' }), add);
+        }
 
         async function loadForma(append) {
             clearTimeout(timer);
@@ -292,6 +373,8 @@
         }
 
         function matches(entry) {
+            if (tab === 'prop' && animated.checked && !entry.animated) return false;
+            if (tab === 'sfx' && loops.checked && !entry.loop) return false;
             if (!query) return true;
             const haystack = [S.catalogName(t, entry), entry.id, ...(Array.isArray(entry.tags) ? entry.tags : [])].join(' ').toLowerCase();
             return query.split(/\s+/).every(word => haystack.indexOf(word) >= 0);
@@ -300,6 +383,7 @@
         function card(entry) {
             const scene = S.model.scenesOf(inst.story)[inst.selected];
             const name = S.catalogName(t, entry);
+            if (entry.kind === 'sfx') return soundCard(entry, scene, name);
             const isCode = !scene || scene.kind === 'code';
             const present = entry.kind === 'character' ? inst.actorInScene(entry) : entry.kind === 'environment' ? !!scene && scene.environment === entry.id : false;
             const disabled = inst.readonly || isCode || (entry.kind === 'forma' && importing);
@@ -322,12 +406,16 @@
         }
 
         function paint() {
+            stopAudition();
+            propFilter.hidden = tab !== 'prop';
+            soundFilter.hidden = tab !== 'sfx';
+            grid.className = tab === 'sfx' ? 'stm-items' : 'stm-cards';
             tabs.querySelectorAll('[data-kind]').forEach(button => button.setAttribute('aria-selected', String(button.dataset.kind === tab)));
             // A card that is rebuilt under the keyboard (putting something into the scene repaints the grid) keeps the focus.
             const active = grid.contains(document.activeElement) ? document.activeElement : null;
             const focused = active ? { id: active.dataset.id, kind: active.dataset.kind } : null;
             const refocus = () => {
-                const again = focused && Array.from(grid.children).map(item => item.firstChild).find(button => button && button.dataset.id === focused.id && button.dataset.kind === focused.kind);
+                const again = focused && Array.from(grid.querySelectorAll('button')).find(button => button.dataset.id === focused.id && button.dataset.kind === focused.kind);
                 if (again) again.focus();
             };
             S.clear(grid);
@@ -356,7 +444,8 @@
         });
         const off = [inst.bus.on('story', paint), inst.bus.on('selection', paint), inst.bus.on('readonly', paint), inst.bus.on('catalog', paint)];
         paint();
-        return { el: root, paint, dispose() { disposed = true; clearTimeout(timer); off.forEach(fn => fn()); } };
+        off.push(inst.bus.on('time', () => { if (inst.playing) stopAudition(); }));
+        return { el: root, paint, stopAudition, dispose() { disposed = true; stopAudition(); clearTimeout(timer); off.forEach(fn => fn()); } };
     }
 
     S.createInspector = createInspector;

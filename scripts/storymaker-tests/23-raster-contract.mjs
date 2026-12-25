@@ -18,9 +18,9 @@ t.check('app texture stream: invalid size metadata is refused before fetching an
     assert.equal(cancelled,1);assert.equal(released,1);
 });
 
-t.check('production catalog: all legacy IDs survive as aliases of three 3D pets, twelve places and eighty props',()=>{
+t.check('production catalog: all legacy IDs survive as aliases of three 3D pets, thirteen places and 180 props',()=>{
     const catalog=realCatalog();assert.equal(catalog.schema,'storymaker-catalog/2');
-    for(const [kind,count]of Object.entries({character:3,environment:13,prop:80}))assert.equal(catalog.entries.filter(e=>e.kind===kind).length,count);
+    for(const [kind,count]of Object.entries({character:3,environment:13,prop:180,sfx:111}))assert.equal(catalog.entries.filter(e=>e.kind===kind).length,count);
     const ids=new Set(catalog.entries.flatMap(e=>[e.id,...(e.aliases||[])]));for(const e of legacyCatalog().entries)assert.ok(ids.has(e.id),'Missing legacy ID '+e.id);
     for(const language of ['cs','da','de','el','en','es','fr','hi','it','ja','nl','no','pl','pt','sv','zh']){
         const names=readJSON('ui/lang/storymaker_catalog/'+language+'.json');for(const e of catalog.entries)assert.ok(names[e.name_key],language+'/'+e.name_key);
@@ -42,6 +42,14 @@ t.check('production provenance: retained original masters and their reference re
     const production=readJSON('assets/storymaker/production.json'),base=path.join(root,'assets/storymaker');
     assert.equal(production.schema,'storymaker-production/1');assert.ok(production.images.length>25);
     const files=new Set(production.images.map(e=>e.file));assert.equal(files.size,production.images.length);
+    const motion=readJSON('assets/storymaker/masters/motion/index.json');
+    assert.equal(motion.length,100);
+    for(const entry of motion){
+        const file='masters/motion/'+entry.id+'.png';
+        assert.ok(!files.has(file));
+        files.add(file);
+        assert.equal(createHash('sha256').update(fs.readFileSync(path.join(base,file))).digest('hex'),entry.sha256);
+    }
     const originals=fs.readdirSync(path.join(base,'masters'),{recursive:true}).filter(file=>file.endsWith('.png')&&!file.startsWith('previews'+path.sep)).map(file=>'masters/'+file.replaceAll(path.sep,'/'));
     assert.deepEqual(new Set(originals),files,'Every retained original needs a production record');
     for(const source of production.images){

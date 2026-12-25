@@ -49,6 +49,10 @@
         if (!isObject(raw) || EVENT_KINDS.indexOf(raw.kind) < 0 || typeof raw.ref !== 'string' || !raw.ref || raw.ref.length > 80) return null;
         if (!isMs(raw.start_ms) || !okSceneId(raw.scene_id)) return null;
         const out = { kind: raw.kind, ref: raw.ref, start_ms: raw.start_ms, scene_id: raw.scene_id };
+        if (raw.kind === 'sfx' && raw.end_ms !== undefined) {
+            if (!isMs(raw.end_ms) || raw.end_ms <= raw.start_ms) return null;
+            out.end_ms = raw.end_ms;
+        }
         if (raw.block_id !== undefined) {
             if (!okBlockId(raw.block_id)) return null;
             out.block_id = raw.block_id;

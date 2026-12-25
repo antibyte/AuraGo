@@ -1,0 +1,1 @@
+{"viewbox":[0,0,120,120],"image":{"file":"textures/props/candle.png","rect":[0,0,480,480]},"motion":[{"rect":[480,0,480,480]},{"rect":[960,0,480,480],"seconds":1.5,"x":60,"y":27,"grow":0.18,"dim":0.32},{"rect":[0,480,480,480],"seconds":1.1,"x":60,"y":35,"angle":10}]}

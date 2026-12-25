@@ -27,6 +27,9 @@ type catalogHit struct {
 	Variants     []string        `json:"variants,omitempty"`
 	Fit          string          `json:"fit,omitempty"`
 	Thumbnail    bool            `json:"thumbnail,omitempty"`
+	Animated     bool            `json:"animated,omitempty"`
+	Loop         bool            `json:"loop,omitempty"`
+	DurationMS   float64         `json:"duration_ms,omitempty"`
 }
 
 type catalogVoiceHit struct {
@@ -173,7 +176,10 @@ func (s *Studio) catalogDescribe(target, kind string) StudioResult {
 }
 
 func (s *Studio) catalogHitOf(e Entry) catalogHit {
-	hit := catalogHit{ID: e.ID, Kind: e.Kind, Tags: e.Tags, UsageExample: e.UsageExample}
+	hit := catalogHit{ID: e.ID, Kind: e.Kind, Tags: e.Tags, UsageExample: e.UsageExample, Animated: e.Animated, Loop: e.Loop}
+	if len(e.Takes) == 1 {
+		hit.DurationMS = e.Takes[0].DurMS
+	}
 	if e.Kind == "icon" {
 		hit.UsageExample = iconUsageExample(e.ID)
 		if s.freeMode() {

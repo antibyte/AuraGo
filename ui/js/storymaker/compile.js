@@ -175,7 +175,14 @@
             var base = scene.start_frame / fps;
             // sfx events: film-global start from the scene-local event time (frozen section 3).
             (built.sfxEvents || []).forEach(function (ev) {
-                audioEvents.push({ kind: 'sfx', ref: ev.ref, start_ms: Math.round((base + ev.t) * 1000), scene_id: sc.id, take: ev.take });
+                var event = { kind: 'sfx', ref: ev.ref, start_ms: Math.round((base + ev.t) * 1000), scene_id: sc.id, take: ev.take };
+                if (ev.loop) {
+                    var end = scene.end_frame / fps;
+                    if (ev.duration > 0) end = Math.min(end, base + ev.t + ev.duration);
+                    event.end_ms = Math.round(end * 1000);
+                    if (event.end_ms <= event.start_ms) return;
+                }
+                audioEvents.push(event);
             });
             if (n.seconds > 0 && !sc.silent) {
                 captionList = captionList.concat(SM.captions.forBlock(n.plain, n.block, Math.round((base + n.start) * 1000), sc.id));

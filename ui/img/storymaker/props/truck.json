@@ -1,0 +1,1 @@
+{"viewbox":[0,0,120,120],"image":{"file":"textures/props/truck.png","rect":[0,0,480,480]},"motion":[{"rect":[480,0,480,480]},{"rect":[960,0,480,480],"seconds":1.8,"x":30,"y":89,"turn":1},{"rect":[0,480,480,480],"seconds":1.8,"x":91,"y":89,"turn":1}]}
