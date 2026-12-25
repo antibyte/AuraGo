@@ -63,9 +63,17 @@
             return;
         }
         const client = await lspActClient(target, ctx.language);
-        if (!client || !view.dom.isConnected) return;
+        if (!view.dom.isConnected) return;
         const doc = view.state.doc;
         const line = doc.lineAt(Math.min(Math.max(0, pos), doc.length));
+        // Without an answer of the server there may still be a way on. It stands alone in the menu then.
+        const offerAura = () => {
+            if (isLiveInstance(target) && view.dom.isConnected && lineFixItems(view, line.number).length) lspActShowFixMenu(target, view, line.from, [], line.number);
+        };
+        if (!client) {
+            runWithInstance(target, offerAura);
+            return;
+        }
         const selection = view.state.selection.main;
         const from = wholeLine ? line.from : selection.from;
         const to = wholeLine ? line.to : selection.to;
@@ -81,19 +89,19 @@
                 context: { diagnostics, triggerKind: 1 }
             });
         } catch (err) {
-            if (isLiveInstance(target)) runWithInstance(target, () => lspActReportError(err));
+            if (isLiveInstance(target)) runWithInstance(target, () => { lspActReportError(err); offerAura(); });
             return;
         }
         if (!isLiveInstance(target)) return;
         lspActClearStatus(target);
         const actions = lspActNormalizeActions(result);
         if (!actions.length) {
-            runWithInstance(target, () => flashStatus(tr('codeStudio.lspQuickFixNone', 'No quick fixes available here.')));
+            runWithInstance(target, () => { flashStatus(tr('codeStudio.lspQuickFixNone', 'No quick fixes available here.')); offerAura(); });
             return;
         }
         if (!view.dom.isConnected) return;
         const run = Object.assign({}, ctx, { client, view, docsBefore });
-        runWithInstance(target, () => lspActShowFixMenu(target, view, wholeLine ? line.from : selection.head, actions, action => {
+        runWithInstance(target, () => lspActShowFixMenu(target, view, wholeLine ? line.from : selection.head, actions, line.number, action => {
             let pending;
             try {
                 pending = runWithInstance(target, () => lspActRunCodeAction(target, run, action));
@@ -106,8 +114,8 @@
         }));
     }
 
-    // The quick-fix menu at the cursor.
-    function lspActShowFixMenu(target, view, pos, actions, onPick) {
+    // The quick-fix menu at the cursor. What Aura offers for the line stands at its end.
+    function lspActShowFixMenu(target, view, pos, actions, line, onPick) {
         const shown = actions.slice(0, LSP_ACT_MAX_MENU);
         const isFix = action => !action.kind || /^quickfix/.test(action.kind);
         const entry = action => ({ label: action.title, icon: isFix(action) ? 'quick-fix' : 'edit', disabled: !!action.disabled, reason: action.disabled || '', run: () => onPick(action) });
@@ -115,6 +123,8 @@
         const others = shown.filter(action => !isFix(action));
         const items = [...fixes.map(entry), ...(fixes.length && others.length ? [{ type: 'separator' }] : []), ...others.map(entry)];
         if (actions.length > LSP_ACT_MAX_MENU) items.push({ type: 'separator' }, { label: lspActMoreText(actions.length - LSP_ACT_MAX_MENU), disabled: true });
+        const own = lineFixItems(view, line);
+        if (own.length) items.push(...(items.length ? [{ type: 'separator' }] : []), ...own);
         openMenu(lspActAnchor(view, pos), items, { className: 'cs-lsp-fix-menu', label: tr('codeStudio.lspQuickFix', 'Quick Fix…'), gap: 2, enter: true, returnFocus: view.contentDOM });
     }
 

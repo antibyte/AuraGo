@@ -109,7 +109,7 @@
     // everything else that has a tone.
     const PLACES = { change: 'edge', search: 'row', 'search-current': 'row', conflict: 'row' };
     // Later ones cover earlier ones.
-    const TONES = ['find', 'add', 'mod', 'del', 'accent', 'success', 'info', 'warning', 'danger', 'current'];
+    const TONES = ['find', 'add', 'mod', 'del', 'accent', 'ai', 'success', 'info', 'warning', 'danger', 'current'];
     const PLACE_ORDER = ['row', 'edge', 'side'];
     const layersOf = new WeakMap();
 

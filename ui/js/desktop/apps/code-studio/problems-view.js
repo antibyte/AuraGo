@@ -120,7 +120,7 @@
             const title = tr('codeStudio.problemFix', 'Quick fix');
             const fix = studioButton('cs-iconbtn is-small', event => {
                 const { key } = event.currentTarget.closest('[data-row]').dataset;
-                fixProblem(state.problemsList.items.find(entry => entry.key === key));
+                quickFixProblem(state.problemsList.items.find(entry => entry.key === key));
             });
             fix.innerHTML = csIcon('quick-fix', 14);
             fix.dataset.problemFix = '';
@@ -153,6 +153,7 @@
         setText(row.querySelector('.cs-problem-source'), problem.source);
         setText(row.querySelector('.cs-problem-place'), place);
         setAttribute(row, 'title', [problem.message, [item.name && `${item.name}:${place}`, problem.source].filter(Boolean).join('  ')].filter(Boolean).join('\n'));
+        drawProblemFix(row.querySelector('.cs-problem-actions'), problem);
         const fix = row.querySelector('[data-problem-fix]');
         if (!fix) return;
         const reason = canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
@@ -175,7 +176,7 @@
             return true;
         }
         if ((event.ctrlKey || event.metaKey) && event.key === '.' && item.problem && LSP_ACT_SOURCES.has(item.problem.source)) {
-            fixProblem(item);
+            quickFixProblem(item);
             return true;
         }
         if (event.ctrlKey || event.metaKey) return false;
@@ -216,15 +217,16 @@
             { label: tr('codeStudio.openPlace', 'Open the place'), icon: 'file', disabled: !item.name, run: () => jumpToProblem(problem) },
             {
                 label: tr('codeStudio.problemFix', 'Quick fix'), icon: 'quick-fix', shortcut: shortcutText('Ctrl+.'), disabled: !fixable || !canWrite(),
-                reason: !canWrite() ? tr('codeStudio.readOnlyReason', 'The desktop is read-only.') : fixable ? '' : tr('codeStudio.problemFixNone', 'Only for problems of a language server'), run: () => fixProblem(item)
+                reason: !canWrite() ? tr('codeStudio.readOnlyReason', 'The desktop is read-only.') : fixable ? '' : tr('codeStudio.problemFixNone', 'Only for problems of a language server'), run: () => quickFixProblem(item)
             },
+            ...problemFixItems(problem),
             { type: 'separator' },
             { label: tr('codeStudio.copyMessage', 'Copy message'), icon: 'copy', shortcut: shortcutText('Ctrl+C'), run: () => copyTextToClipboard(problemText(item)) }
         ];
     }
 
     // The corrections of a language server open where the problem is.
-    async function fixProblem(item) {
+    async function quickFixProblem(item) {
         const instance = state;
         if (!item || !item.problem || !canWrite()) return;
         await jumpToProblem(item.problem);
