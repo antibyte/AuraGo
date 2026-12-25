@@ -1143,6 +1143,8 @@ bell.Emit(<span class="hl-num">0</span>)</code></pre>
 <li>An entity with alpha 0 cannot be seen, but <a class="wbm-xref" href="#ref-camerapick" data-anchor="ref-camerapick">CameraPick</a> still hits it. <a class="wbm-xref" href="#ref-hideentity" data-anchor="ref-hideentity">HideEntity</a> hides it from both.</li>
 <li>Transparent surfaces are drawn after the solid ones. Where several transparent entities overlap, the nearer one can
 be drawn first.</li>
+<li>On a see-through entity, the transparent pixels of its <a class="wbm-xref" href="#ref-entitytexture" data-anchor="ref-entitytexture">EntityTexture</a> fade out softly instead of being cut out.
+A fine pattern of set and unset pixels then looks like smoke or mist from a distance.</li>
 <li>The interpreter and the Node model mode check the value but keep no materials.</li>
 </ul>
 <h4 id="ref-entityalpha--example">Example</h4>

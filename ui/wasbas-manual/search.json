@@ -9327,7 +9327,7 @@
       "kind": "ref",
       "title": "CreateTexture",
       "text": "Creates a texture from the pixels of an image and returns its handle. The image comes from CreateImage or LoadImage. image — the handle of an image. An Integer texture handle. Texture handles have their own count, separate from entity handles, starting at 1. Runtime error rt5 (Illegal function call…",
-      "words": "when is not live rt7 out memory 024 textures are freetexture frees one copies it created later setpixel on does change create new instead row 0 top that more than half transparent cut surface other shown fully entityalpha makes whole see through entitytexture puts texturerepeat tiles loadtexture 3d look"
+      "words": "when is not live rt7 out memory 024 textures are freetexture frees one copies it created later setpixel on does change create new instead row 0 top that more than half transparent cut surface other shown fully entityalpha makes whole see through gives outs soft edges entitytexture puts texturerepeat tiles loadtexture 3d look"
     },
     {
       "id": "ref-createtorus",
@@ -9399,7 +9399,7 @@
       "kind": "ref",
       "title": "Data",
       "text": "Statement Lists constant numbers and strings for Read. The items of all Data statements form one list, in the order in which the statements stand in the program. item — a number, with an optional + or - sign, or a string in double quotes, as in \"apple\". Every other item is a compile error. Compile…",
-      "words": "wb1010 default dialect when neither nor example name expression such 1 2 runtime rt4 out needs after last rt13 type mismatch takes into numeric variable can anywhere module before code that reads it each continues took restore moves back to first label stored converted reading integer converts gives text was written only constants be listed keep values computes store them array qb mode may also unquoted 25 not raises there empty 0 chapter teaches context dim"
+      "words": "wb1010 default dialect when neither nor example name expression such 1 2 runtime rt4 out needs after last rt13 type mismatch takes into numeric variable can anywhere main file before code that reads it imported module stands inside procedure each continues took restore moves back to first label stored converted reading integer converts gives text was written only constants be listed keep values computes store them array qb mode may also unquoted 25 not raises there empty 0 chapter teaches context dim"
     },
     {
       "id": "ref-date",
@@ -10047,7 +10047,7 @@
       "kind": "ref",
       "title": "EntityAlpha",
       "text": "Sets the opacity of an entity and of every mesh below it. entity — the handle of an entity. alpha — a Double from 0 (invisible) to 1 (solid, the default). Runtime error rt5 (Illegal function call) when the entity does not exist or alpha is outside 0 to 1. An entity with alpha 0 cannot be seen, but…",
-      "words": "camerapick still hits hideentity hides both transparent surfaces are drawn after ones where several entities overlap nearer one can first interpreter node model mode check value keep no materials entitycolor createtexture 3d look"
+      "words": "camerapick still hits hideentity hides both transparent surfaces are drawn after ones where several entities overlap nearer one can first on see through pixels its entitytexture fade out softly instead being cut fine pattern set unset then looks like smoke mist distance interpreter node model mode check value keep no materials entitycolor createtexture 3d look"
     },
     {
       "id": "ref-entitycolor",
@@ -11519,7 +11519,7 @@
       "kind": "ref",
       "title": "LoadTexture",
       "text": "Loads a picture file from the assets folder of the project as a texture and returns its handle. The program waits until the file is loaded. path — the path of the file. It must start with assets/, and it may name a subfolder, such as assets/textures/wood.png. An Integer texture handle. Texture hand…",
-      "words": "handles have their own count separate entity starting at 1 runtime error rt52 bad or number when does not part starts dot ends space rt53 found missing cannot be decoded wider taller than 4096 pixels rt7 out memory 024 are live reads files that loadimage row 0 top more half transparent cut surface load once before frame loop entitytexture puts on entities texturerepeat tiles interpreter node model mode check exists then return handbook s checker has no asset so every stops 53 there createtexture freetexture 3d look"
+      "words": "handles have their own count separate entity starting at 1 runtime error rt52 bad or number when does not part starts dot ends space rt53 found missing cannot be decoded wider taller than 4096 pixels rt7 out memory 024 are live reads files that loadimage row 0 top more half transparent cut surface entityalpha gives these outs soft edges load once before frame loop entitytexture puts on entities texturerepeat tiles interpreter node model mode check exists then return handbook s checker has no asset so every stops 53 there createtexture freetexture 3d look"
     },
     {
       "id": "ref-locate",
@@ -12831,7 +12831,7 @@
       "kind": "ref",
       "title": "Restore",
       "text": "Statement Moves the Read pointer back, so that the next Read takes the first item of the Data statements, or the first item after label. label — optional, a line label that is placed before a Data statement. None of its own. A later Read can raise runtime error 4 when no item is left. Restore with…",
-      "words": "to program items describes reading and their errors goto"
+      "words": "to program items main file come then those imported modules describes reading and their errors goto"
     },
     {
       "id": "ref-resume",
@@ -16702,8 +16702,8 @@
       "chapter": "compile-errors",
       "kind": "wb",
       "title": "WB5006",
-      "text": "The compiler did not finish within its time limit of 5 seconds. The placeholder {limit} is the limit in milliseconds. The compiler reports the time limit as 5000 ms. The compiler stops the check and reports this error in place of the other diagnostics of the program. A program that is normal in siz…",
-      "words": "size finishes well no example shown because takes longer than to compile would be too large for handbook make smaller remove generic instances deep nesting does need again when machine busy with work"
+      "text": "The compiler did not finish within its time limit. The limit is 5 seconds for up to 128 KiB of source text. Each further 64 KiB adds 5 seconds, up to 45 seconds. The placeholder {limit} is the limit in milliseconds. The compiler stops the check and reports this error in place of the other diagnosti…",
+      "words": "diagnostics program a that normal size finishes well no example shown because takes longer than compile would be too large handbook make smaller remove generic instances deep nesting does need again when machine busy with work"
     },
     {
       "id": "wb-5007",
