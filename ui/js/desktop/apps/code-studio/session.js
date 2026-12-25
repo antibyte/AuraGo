@@ -20,6 +20,13 @@
 
     function readSession(id, place) { return SESSION_MODEL.read(pageStorage(), id, place) || SESSION_MODEL.read(localStorage, id, place); }
 
+    // An own copy that cannot be written any more goes: it would hide the newer shared one. Tells whether that one is kept.
+    function writeSession(id, place, session) {
+        const own = pageStorage();
+        if (!SESSION_MODEL.write(own, id, place, session)) SESSION_MODEL.forget(own, id);
+        return SESSION_MODEL.write(localStorage, id, place, session);
+    }
+
     function forgetSessions(id) { [pageStorage(), localStorage].forEach(storage => SESSION_MODEL.forget(storage, id)); }
 
     function lastWorkspace() { return WS_MODEL.knowsActive(pageStorage()) ? WS_MODEL.readActive(pageStorage()) : WS_MODEL.readActive(localStorage); }
@@ -208,8 +215,7 @@
         };
         const written = JSON.stringify(session);
         if (written === state.sessionWritten) return;
-        SESSION_MODEL.write(pageStorage(), state.sessionWorkspace, state.sessionPlace, session);
-        if (SESSION_MODEL.write(localStorage, state.sessionWorkspace, state.sessionPlace, session)) state.sessionWritten = written;
+        if (writeSession(state.sessionWorkspace, state.sessionPlace, session)) state.sessionWritten = written;
         else sayNothingIsKept();
     }
 

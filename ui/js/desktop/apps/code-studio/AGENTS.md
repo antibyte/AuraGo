@@ -178,8 +178,7 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   draft, auto save) then happens for every tab, on screen or not.
 - Drafts (`drafts.js`): every unsaved tab and every commit message, also the one that waits while a commit is corrected, has a
   copy in the IndexedDB `aurago.codeStudio.drafts`, one second after the last key, every five seconds while somebody types on,
-  and when the page is hidden or left. The key is workspace, page and path; the copy has the text, the `sha` it is based on and
-  the time, no undo history.
+  and when the page is hidden or left. Key: workspace, page and path. Copy: text, time and the `sha` it is based on, no undo steps.
   - It goes when the text is saved, taken back or given up, after 30 days, or as the oldest one above 50 MB. What is on
     screen is never trimmed. Files that hold secrets (`isSecretPath`) get none; keep the manual and the hint in the settings true.
   - Back again it is unsaved text with a quiet notice, "Discard" is one undo step. When the file on disk has another `sha`
@@ -191,8 +190,9 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   - Only pages with AuraGo's origin can read them. Generated apps, widgets, previews and players run in a sandbox without
     `allow-same-origin` or on another port. Keep it that way: a frame with foreign code and this origin could read every draft.
   - Without a storage everything works; `draftStore.trouble` and one line in the settings say so.
-- Files that come from the desktop belong to this computer. The desktop asks `CodeStudioApp.showsThisComputer(windowId)`; a window
-  with an SSH folder never opens them, another or a new window does (`desktop-files.js`).
+- Files that come from the desktop belong to this computer. The desktop asks `showsThisComputer(windowId)` before it takes a
+  window for a file. A window with an SSH folder hands a dropped file on, another or a new window opens it (`desktop-files.js`).
+  In a window that starts, files keep their order and wait for `tabsKnown`, not for the text of every tab (`desktop-files.test.cjs`).
 
 ### Frame, views and commands
 
@@ -287,10 +287,10 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
 
 - `aurago.codeStudio.workspaceSessions.v1` stores for each workspace its tabs, split, docks, open folders and recent files
   (`session-model.js`, no DOM; `session.js`). Each tab of the browser has its own copy in `sessionStorage`, which it reads first;
-  `localStorage` is what a new tab starts with. After a reload each window has its workspace again (`aurago.codeStudio.windows`).
-  A full storage is said once. `aurago.codeStudio.state.v2` keeps what all share: code size, run entries,
-  project names and the last docks, with which a new workspace starts. `saveState()` leaves the stored session alone until
-  the workspace is open and writes only what changed in its own window.
+  `localStorage` is what a new tab starts with. An own copy that cannot be written goes, or it would hide the newer one. After a
+  reload each window has its workspace again (`aurago.codeStudio.windows`). A full storage is said once.
+  `aurago.codeStudio.state.v2` keeps what all share: code size, run entries, project names and the last docks, with which a new
+  workspace starts. `saveState()` leaves the stored session alone until the workspace is open and writes only its own changes.
 - Several windows of one workspace: each has its own place (`<id>`, `<id>#2` to `<id>#4`, a fifth window stores nothing), so
   none writes over the tabs of another. When one closes, the windows behind it move up. Recent files belong to the
   workspace: change them with `changeRecentFiles()`, one entry at a time, never as a list a window remembered. Verify

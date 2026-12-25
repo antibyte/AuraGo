@@ -17,6 +17,7 @@
             readOnly: !!(context && context.readonly),
             policyRevision: 0,
             phase: 'loading', // 'loading', 'ready' or 'error'
+            tabsKnown: false, // the strip has the tabs of last time, their files are still on the way
             booted: false,    // the workspace, its files and the tabs of last time are there
             saveWaits: false, // the tabs were not stored yet, see saveState()
             disposers: [],

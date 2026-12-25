@@ -26,12 +26,11 @@ function openPage(shared, own = storage()) {
         const on = (name, handler) => { listeners.push(handler); };
         const SESSION_MODEL = window.CodeStudioSessionModel, WS_MODEL = window.CodeStudioWorkspaceModel;
         ${section}
-        return { readSession, lastWorkspace, rememberWorkspace, rememberWindows, start: paths => { state = { launchPaths: paths || [] }; return workspaceToStartWith(); } };
+        return { readSession, writeSession, lastWorkspace, rememberWorkspace, rememberWindows, start: paths => { state = { launchPaths: paths || [] }; return workspaceToStartWith(); } };
     })()`, { window, localStorage: shared, instances, listeners: [], setTimeout, console });
-    const { write } = window.CodeStudioSessionModel;
     return Object.assign(page, {
         own, instances,
-        save: (id, tabs) => [own, shared].forEach(target => write(target, id, 1, { openTabs: tabs })),
+        save: (id, tabs) => page.writeSession(id, 1, { openTabs: tabs }),
         tabs: id => { const found = page.readSession(id, 1); return found && Array.from(found.openTabs); },
         window: (id, workspace, depth) => instances.set(id, { sessionWorkspace: workspace, root: { closest: () => ({ style: { zIndex: String(depth) } }) } })
     });
@@ -61,6 +60,18 @@ test('after a reload every window has its workspace again, the one in front last
     assert.deepEqual([next.start(), next.start(), next.start()], ['local', 'ws-1', 'local']);
     const launched = openPage(storage(), page.own);
     assert.deepEqual([launched.start(['/workspace/a.go']), launched.start()], ['local', 'ws-1'], 'a file of the desktop is on this computer');
+});
+
+test('an own copy that cannot be written any more does not hide the newer one', () => {
+    const shared = storage(), own = storage();
+    const page = openPage(shared, own);
+    assert.equal(page.save('local', ['/workspace/old.go']), true);
+    const room = own.values.get('aurago.codeStudio.workspaceSessions.v1').length, write = own.setItem;
+    own.setItem = (key, value) => { if (String(value).length > room) throw new Error('QuotaExceededError'); write(key, value); };
+    assert.equal(page.save('local', ['/workspace/old.go', '/workspace/new.go']), true, 'the shared one has room');
+    assert.deepEqual(openPage(shared, own).tabs('local'), ['/workspace/old.go', '/workspace/new.go']);
+    shared.setItem = () => { throw new Error('QuotaExceededError'); };
+    assert.equal(page.save('local', ['/workspace/a.go', '/workspace/b.go', '/workspace/c.go']), false);
 });
 
 test('without a storage of its own a page still starts', () => {

@@ -50,6 +50,7 @@
         saveState: windowId => runOnWindow(windowId, saveState),
         refreshFiles: (path, windowId) => runOnWindow(windowId, () => refreshFiles(path || state.currentPath)),
         showsThisComputer,
+        passOnToThisComputer,
         openFile: (path, persist, windowId) => runOnWindow(windowId, () => openWhenReady(path, persist, openFile)),
         openPath: (path, persist, windowId) => runOnWindow(windowId, () => openWhenReady(path, persist, openPath)),
         openFileFromDialog: windowId => runOnWindow(windowId, openFileFromDialog),

@@ -1,8 +1,10 @@
     // Files that come from the desktop: started there, dropped on the window, chosen in "Open file…". They are files of this
-    // computer, so only a window that shows this computer opens them. The desktop asks showsThisComputer() before it hands
-    // one over, and opens a new window when no window does.
+    // computer, so only a window that shows this computer opens them.
     //
-    //   state.launchPaths   what a window opens as soon as its workspace is there
+    //   showsThisComputer(windowId)            the desktop asks before it brings a window to the front for a file
+    //   passOnToThisComputer(windowId, path)   for a file that was given to a window: when that one shows another computer,
+    //                                          a window with the local workspace takes it. False: the window can have it
+    //   state.launchPaths   what a window opens as soon as its workspace is there, in the order in which it was asked for
 
     // Not a window that shows an SSH folder or is on its way to one.
     function showsThisComputer(windowId) {
@@ -10,9 +12,15 @@
         return !instance || !(WS_MODEL.isRemote(instance.sessionWorkspace) || WS_MODEL.isRemote(instance.workspaceSwitchTarget));
     }
 
-    // Called by the desktop. A window that still starts opens the file at the end, after the tabs of last time.
+    function passOnToThisComputer(windowId, path) {
+        if (showsThisComputer(windowId)) return false;
+        instances.get(windowId).context.openApp('code-studio', { path });
+        return true;
+    }
+
+    // Called by the desktop. A slow tab of last time does not hold a file up, but before the tabs are known it has no place.
     function openWhenReady(path, persist, open) {
-        if (state.booted) return open(path, persist);
+        if (state.tabsKnown && !state.launchPaths.length) return open(path, persist);
         state.launchPaths.push(path);
         return undefined;
     }
@@ -50,6 +58,5 @@
         });
         if (!result || result.canceled || !result.path || !isLiveInstance(target)) return;
         const path = desktopToCodeStudioPath(result.path);
-        if (showsThisComputer(target.windowId)) await runAsyncStep(target, () => openFile(path));
-        else if (typeof context.openApp === 'function') context.openApp('code-studio', { path });
+        if (!passOnToThisComputer(target.windowId, path)) await runAsyncStep(target, () => openFile(path));
     }

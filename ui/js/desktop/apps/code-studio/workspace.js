@@ -512,7 +512,7 @@
         saveState(); // the leaving workspace's session
         leaveCommitDraft();
         closeOverlays(instance.windowId);
-        instance.booted = instance.containerWait = false;
+        instance.booted = instance.tabsKnown = instance.containerWait = false;
         instance.workspaceVisit = null; // Whoever still opened the old one stops, see workspaceOpen().
         coverEditor(tr('codeStudio.openingWorkspace', 'Opening {{name}}…', { name: workspaceDisplayLabel(next) }));
         // Requests of the old workspace that are still in flight must not land in the new one.

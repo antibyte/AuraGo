@@ -27,6 +27,7 @@
         }
         if (target.firstVisit) target.saveWaits = true; // The next one is no first visit, even when nothing is opened now.
         restoreSplitTabs();
+        target.tabsKnown = true;
         target.tabsGone = [];
         const gone = [];
         // Unsaved text of last time comes first: it is there also when the file is gone or cannot be read now.
