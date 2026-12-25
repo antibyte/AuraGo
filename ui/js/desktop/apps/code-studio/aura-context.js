@@ -96,11 +96,13 @@
             ...(selection ? [{ key: 'selection', text: selected, state: secret ? 'secret' : selected.length < selection.text.length ? 'cut' : '' }] : []),
             ...list.map(({ item, state: mark, sent }) => ({ key: item.chip || auraItemKey(item), text: sent && sent.text || '', state: mark, sent }))
         ];
+        // What Aura has seen only a part of cannot be replaced by her answer.
         const range = attachments.find(item => item.kind === 'range' && item.text && item.path);
+        const place = secret ? null : selection ? selected === selection.text && { path: tab.path, text: selection.text, lineStart: selection.whole, line: selection.line }
+            : range ? list.some(entry => entry.item === range && !entry.state) && { path: range.path, text: range.text, lineStart: true, line: Number(range.from) || 0 }
+                : tab && fileText === content && { path: tab.path, text: content, lineStart: true, line: 1, file: true };
         return {
-            chips, names: auraChipItems(attachments).map(item => item.text),
-            source: secret ? null : selection ? { path: tab.path, text: selection.text, lineStart: selection.whole, line: selection.line }
-                : range ? { path: range.path, text: range.text, lineStart: true, line: Number(range.from) || 0 } : tab ? { path: tab.path, text: content, lineStart: true, line: 1, file: true } : null,
+            chips, names: auraChipItems(attachments).map(item => item.text), source: place || null,
             context: {
                 source: 'code-studio', workspace_id: agentWorkspaceId(),
                 current_file: tab ? tab.path : '', current_language: tab ? tab.language : '', current_content: fileText,

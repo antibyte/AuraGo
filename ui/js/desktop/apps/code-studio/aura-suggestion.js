@@ -11,8 +11,9 @@
         const { along, intent, mode } = turn.request;
         const source = along && along.source;
         turn.hadPlace = !!source && !!auraPlaceOf(source); // what is drawn, see updateSuggestionStatus()
-        // A whole file is only replaced when the task was to rewrite it.
-        if (turn.hadPlace && blocks.length === 1 && (!source.file || ['refactor', 'comments'].includes(intent))) return { kind: 'take', source };
+        // A whole file is only replaced when the task was to rewrite it, and nothing by its tests or by what explains it.
+        const fits = source && (source.file ? ['refactor', 'comments'].includes(intent) : !['tests', 'explain'].includes(intent));
+        if (turn.hadPlace && blocks.length === 1 && fits) return { kind: 'take', source };
         return last && blocks.length && mode === 'ask' ? { kind: 'do' } : null;
     }
 
@@ -21,7 +22,12 @@
         const tab = textTabOf(source.path);
         if (!tab) return sure ? null : { from: 0, to: 0 };
         const { place } = source;
-        if (!place || place.tab !== tab || place.revision !== (tab.revision || 0)) source.place = { tab, revision: tab.revision || 0, at: AURA_CONTEXT.onlyPlace(editorValue(tab), source.text) };
+        if (!place || place.tab !== tab || place.revision !== (tab.revision || 0)) {
+            const text = editorValue(tab);
+            // A whole file is the same or it is not: a line that was added at its top would stay above the new text.
+            const at = source.file && text !== source.text ? null : AURA_CONTEXT.onlyPlace(text, source.text);
+            source.place = { tab, revision: tab.revision || 0, at };
+        }
         return source.place.at;
     }
 

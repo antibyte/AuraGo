@@ -23,8 +23,9 @@ mountChangeCard = (host, { checkpointId }) => {
     return { update() { card.dataset.updates = String(Number(card.dataset.updates || 0) + 1); }, dispose() { csLab.disposed += 1; card.remove(); } };
 };
 
-showInlineDiff = (_view, change) => {
-    csLab.diffs.push(change);
+showInlineDiff = (view, change) => {
+    const tab = tabOfEditor(view);
+    csLab.diffs.push({ ...change, path: tab.path, second: view === tab.secondaryView, old: view.state.sliceDoc(change.from, change.to) });
     return csLab.inline;
 };
 
