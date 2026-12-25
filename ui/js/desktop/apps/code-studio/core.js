@@ -489,7 +489,8 @@
             xml: () => cm.xml && cm.xml(),
             shell: () => streamLanguageSupport(cm, cm.shell),
             dockerfile: () => streamLanguageSupport(cm, cm.dockerFile),
-            toml: () => streamLanguageSupport(cm, cm.toml)
+            toml: () => streamLanguageSupport(cm, cm.toml),
+            wasbas: () => wasbasSupport(cm)
         };
         const factory = map[language];
         if (typeof factory !== 'function') return [];
@@ -504,6 +505,15 @@
         if (!cm.StreamLanguage || !parser) return null;
         if (!streamLanguageCache.has(parser)) streamLanguageCache.set(parser, cm.StreamLanguage.define(parser));
         return streamLanguageCache.get(parser);
+    }
+
+    // The colours, folds and indentation of the WasBas app, with the names of wasbas-words.js.
+    let wasbasLanguage = null;
+
+    function wasbasSupport(cm) {
+        const mode = window.WasBasIDE && window.WasBasIDE.lang;
+        if (!wasbasLanguage && mode) [wasbasLanguage] = mode.support(cm, { ...WASBAS_WORDS, builtins: WASBAS_WORDS.builtins.map(name => ({ name })) });
+        return wasbasLanguage;
     }
 
     // A tab with a kind is no file: a Git diff, a commit, the settings. It is never saved, run, remembered or sent to Aura.
