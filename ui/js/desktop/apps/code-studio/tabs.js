@@ -46,7 +46,7 @@
     function tabStateText(tab) {
         if (tab.conflict || tab.saveError) return saveFailureLine(tab);
         if (tabProblem(tab)) return readProblemLine(tab, tab.problem);
-        return tab.modified ? tr('codeStudio.unsavedChanges', 'Unsaved changes') : '';
+        return [tab.modified && tr('codeStudio.unsavedChanges', 'Unsaved changes'), inlineTabText(tab)].filter(Boolean).join('\n');
     }
 
     /* ---- The strip ---- */
@@ -166,7 +166,7 @@
         if (!tabs) return;
         // This runs with every key. Nothing below happens before something in the strip is really different.
         const signature = JSON.stringify([state.activeTabIndex, state.readOnly, state.openTabs.map(tab => [tab.path, tab.kind, isSourceTab(tab) ? '' : studioTabLabel(tab),
-            !!tab.modified, !!tab.pinned, !!tab.preview, tab.conflict && tab.conflict.kind, tab.saveError, tab.problem && tab.problem.kind])]);
+            !!tab.modified, !!tab.pinned, !!tab.preview, tab.conflict && tab.conflict.kind, tab.saveError, tab.problem && tab.problem.kind, inlineTabText(tab)])]);
         if (tabs.dataset.signature === signature) return;
         tabs.dataset.signature = signature;
         const contexts = tabContexts();
@@ -201,7 +201,7 @@
         const note = tabStateText(tab);
         const alert = !!(tab.conflict || tab.saveError);
         const names = ['cs-tab', active && 'active', tab.modified && 'modified', tab.pinned && 'pinned', tab.preview && 'is-preview', alert && 'is-alert',
-            tab.conflict && tab.conflict.kind === 'deleted' && 'is-gone', tabProblem(tab) && 'is-problem'].filter(Boolean).join(' ');
+            tab.conflict && tab.conflict.kind === 'deleted' && 'is-gone', tabProblem(tab) && 'is-problem', inlineTabText(tab) && 'has-inline'].filter(Boolean).join(' ');
         // The classes of a running drag are not part of the state and stay.
         const drag = ['dragging', 'drop-before', 'drop-after'].filter(name => element.classList.contains(name));
         if (element.className !== [names, ...drag].join(' ')) element.className = [names, ...drag].join(' ');

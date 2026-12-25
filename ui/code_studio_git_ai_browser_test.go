@@ -38,7 +38,9 @@ func TestCodeStudioCommitProposalBrowser(t *testing.T) {
 		field("an empty field", "")
 	}
 	lab.change(func() { lab.git.repositories = []string{"", "lib"} })
-	lab.do(`await ks.command(0,'showView','git')`)
+	// The page may have read the list of repositories before there were two.
+	lab.do(`ks.windows()[0].gitReview.found.loaded=0;await ks.command(0,'showView','git');await ks.command(0,'git-refresh')`)
+	lab.until("both repositories", `ks.windows()[0].gitReview.found.list.length===2`)
 	lab.answer("commit-message", message("Set Seen", "Put notes when a satellite was seen."))
 	lab.click(suggest)
 	field("the proposal in the empty field", "Set Seen\n\nPut notes when a satellite was seen.")

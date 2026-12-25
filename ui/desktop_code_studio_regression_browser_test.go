@@ -46,11 +46,13 @@ func TestDesktopCodeStudioSaveOwnership(t *testing.T) {
             releases.shift()();await first;await csWait(()=>releases.length===1);
             releases.shift()();await second;
             return serialized && !tab.modified && (await app.api.file(tab.path)).content===tab.content;`},
-		{"run stops after superseded save", `
+		{"run starts what was there when it was asked for", `
             const running=app.command('runCurrentFile',[],id);await csWait(()=>releases.length===1);
             tab.view.dispatch({changes:{from:0,insert:'// later\n'}});
+            const early=runs;
             releases.shift()();await running;
-            return runs===0 && tab.modified;`},
+            const saved=(await app.api.file('/workspace/main.go')).content;
+            return early===0 && runs===1 && releases.length===0 && tab.modified && saved.startsWith('// snapshot\n') && !saved.includes('// later');`},
 		{"closed document cannot complete a run", `
             const running=app.command('runCurrentFile',[],id);await csWait(()=>releases.length===1);
             await app.command('closeTab',[0,true],id);

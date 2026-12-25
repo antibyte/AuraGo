@@ -22,7 +22,7 @@ test('every entry of a menu is a command, and no menu has one twice', () => {
         assert.ok(!/(^|,)-,(-|$)/.test(menu.entries.join(',')), `${menu.id}: a separator without a group`);
     }
     assert.equal(new Set(placed).size, placed.length);
-    assert.deepEqual(missing, ['ai-edit']); // It comes with inline-edit.js. Until then no menu shows it.
+    assert.deepEqual(missing, []);
     // These act on a view, not on the window; their buttons and menus are in the heads of the views. What belongs to
     // source control starts with "git-" and is reached from there, what belongs to a shell with "terminal-". What works on
     // the lines of a change or a conflict is in the menu on the text. What starts with "ai-", "aura-" or "checkpoint-" stands

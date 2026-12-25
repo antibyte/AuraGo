@@ -246,6 +246,8 @@
             lspCompartment.of(lspInitial),
             // Everything that is a command of the studio has its keys in shortcuts.js and never gets here.
             cm.keymap && cm.keymap.of([
+                // While the list is open, Tab takes its entry as Enter does.
+                ...(cm.completionKeymap || []).filter(binding => binding.key === 'Enter').map(({ run }) => ({ key: 'Tab', run })),
                 cm.indentWithTab,
                 ...(cm.closeBracketsKeymap || []),
                 ...(cm.defaultKeymap || []).filter(binding => binding.key !== 'Mod-i'), // Free for asking Aura at the caret.
