@@ -142,7 +142,8 @@
 
     function stopLabel() {
         const run = runToStop();
-        return run ? tr('codeStudio.stopNamed', 'Stop: {{name}}', { name: RUNS.cleanLabel(run.name) }) : tr('codeStudio.stopRun', 'Stop (Ctrl+C in the terminal)');
+        if (run) return tr('codeStudio.stopNamed', 'Stop: {{name}}', { name: RUNS.cleanLabel(run.name) });
+        return state.runSession ? tr('codeStudio.stopRun', 'Stop (Ctrl+C in the terminal)') : tr('codeStudio.stop', 'Stop');
     }
 
     async function stopAllRuns() { await Promise.all(activeRuns().filter(run => !run.stopping).map(stopStudioRun)); }

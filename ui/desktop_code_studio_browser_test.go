@@ -375,11 +375,18 @@ func newCodeStudioBrowserOver(t *testing.T, over func(http.Handler) http.Handler
 		t.Fatal("desktop startup seam missing")
 	}
 	shell = shell[:cut] + `window.codeStudioTest={state,openApp,loadIconManifest,closeWindow,applyDesktopSettings,renderTaskbar,handleDesktopEvent};})();`
+	// csInner(name) reaches a function inside the bundle, for the window in front.
+	studio := readDesktopAssetText(t, "js/desktop/bundles/code-studio.bundle.js")
+	end := strings.LastIndex(studio, "})();")
+	if end < 0 {
+		t.Fatal("the end of the studio's bundle was not found")
+	}
+	studio = studio[:end] + "window.csInner=name=>(...args)=>runOnWindow(null,()=>eval(name)(...args));" + studio[end:]
 	backend := newCodeStudioFixtureBackend()
 	mux := http.NewServeMux()
 	mux.Handle("/", http.FileServer(http.FS(Content)))
 	backend.register(mux)
-	for route, source := range map[string]string{"/fixture": html, "/code-studio-shell.js": shell, "/code-studio-fixture.js": codeStudioBrowserFixture} {
+	for route, source := range map[string]string{"/fixture": html, "/code-studio-shell.js": shell, "/code-studio-fixture.js": codeStudioBrowserFixture, "/js/desktop/bundles/code-studio.bundle.js": studio} {
 		route, source := route, source
 		mux.HandleFunc(route, func(w http.ResponseWriter, r *http.Request) {
 			if route == "/fixture" {

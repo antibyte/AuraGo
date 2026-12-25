@@ -228,7 +228,7 @@
         if (!host || !run) return;
         const view = viewOfRun(run);
         const quiet = ['running', 'stopping'].includes(view.state) && view.tone !== 'warning';
-        const trouble = screen.stream ? runStreamText(screen.stream) : '';
+        const trouble = screen.stream && view.state !== 'unknown' ? runStreamText(screen.stream) : ''; // one reason is enough
         const text = quiet ? trouble : [runText(view.word), runText(view.detail), trouble].filter(Boolean).map(part => part.replace(/[\p{L}\p{N})]$/u, '$&.')).join(' ');
         const phase = screen.stream ? screen.stream.model.phase : '';
         const actions = [

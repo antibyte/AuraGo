@@ -120,7 +120,7 @@ func TestDesktopCodeStudioAsyncWindows(t *testing.T) {
 	page, _ := newCodeStudioBrowser(t)
 	if !page.MustEval(`async()=>{
         // Reading the project asks for the same folder.
-        await csWait(()=>csState()?.terminalSessions.length&&csState().project);
+        await csWait(()=>csState()?.terminalSessions.length&&csInner('projectsAreRead')());
         const app=CodeStudioApp,first=csState(),originalFetch=window.fetch;
         let releaseList,releaseStatus,listWaiting=false,statusWaiting=false,second;
         window.fetch=async(url,opts)=>{
@@ -151,7 +151,7 @@ func TestDesktopCodeStudioIgnoresStaleRequests(t *testing.T) {
 	page, _ := newCodeStudioBrowser(t)
 	if !page.MustEval(`async()=>{
         // Reading the project asks for the same folder.
-        await csWait(()=>csState()?.terminalSessions.length&&csState().project);
+        await csWait(()=>csState()?.terminalSessions.length&&csInner('projectsAreRead')());
         const app=CodeStudioApp,target=csState(),id=target.windowId,originalFetch=window.fetch;
         let release;
         window.fetch=async(url,opts)=>{

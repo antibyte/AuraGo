@@ -87,27 +87,13 @@ type codeStudioDockTest struct {
 	key  func(keys ...input.Key)
 }
 
-// newCodeStudioDock opens the studio with the shell above. csInner(name) reaches a function inside the bundle: the seams for
-// other parts have no caller yet.
+// newCodeStudioDock opens the studio with the shell above.
 func newCodeStudioDock(t *testing.T) codeStudioDockTest {
 	t.Helper()
 	page, backend := newCodeStudioBrowser(t)
 	backend.mu.Lock()
 	backend.files["/workspace/src/util/long.py"] = strings.Repeat("print('line')\n", 60)
 	backend.mu.Unlock()
-	router := page.HijackRequests()
-	router.MustAdd("*/code-studio.bundle.js*", func(ctx *rod.Hijack) {
-		ctx.MustLoadResponse()
-		body := ctx.Response.Body()
-		at := strings.LastIndex(body, "})();")
-		if at < 0 {
-			t.Errorf("the end of the bundle was not found: %d, %d bytes, %v", ctx.Response.Payload().ResponseCode, len(body), ctx.Request.Req().Header)
-			return
-		}
-		ctx.Response.SetBody(body[:at] + "window.csInner=name=>(...args)=>runOnWindow(null,()=>eval(name)(...args));" + body[at:])
-	})
-	go router.Run()
-	t.Cleanup(func() { _ = router.Stop() })
 	page.MustEvalOnNewDocument(codeStudioDockShell)
 	page.MustReload().MustWaitLoad()
 	page.MustEval(`async()=>{await fixtureReady;}`)

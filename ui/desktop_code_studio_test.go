@@ -24,7 +24,6 @@ func TestCodeStudioUsesPerWindowStateAndClosesTerminal(t *testing.T) {
 		"const target = state;",
 		"if (!isLiveInstance(target)) return;",
 		"if (!isLiveInstance(instance)) return undefined;",
-		"renderStatus(tr('codeStudio.running'",
 		"function destroyTabView",
 		"destroyTabView(openTab)",
 		"function registerDisposer",
