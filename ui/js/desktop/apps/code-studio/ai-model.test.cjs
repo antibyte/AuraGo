@@ -106,3 +106,8 @@ test('every code of the server is known', t => {
 test('the id of a conversation is one the server takes', () => {
     assert.match(M.newConversationId(Uint8Array.from({ length: 24 }, (_, index) => index * 11)), /^[a-z0-9]{20}$/);
 });
+
+test('what can be asked about a file depends on what it is', () => {
+    const uses = { code: 'src/a.go web/orbit.ts app.py x.kt tool.ps1', page: 'index.html web/style.css Dockerfile Makefile logo.svg', text: 'README.md docs/plan.txt LICENSE CHANGELOG guide.adoc', data: 'data/satellites.csv package.json go.mod config.yaml .gitignore build.log Pipfile' };
+    for (const [use, names] of Object.entries(uses)) names.split(' ').forEach(name => assert.equal(M.fileUse('/workspace/' + name), use, name));
+});

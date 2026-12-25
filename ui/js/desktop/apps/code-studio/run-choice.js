@@ -3,6 +3,9 @@
     //   runEntries()              CURRENT_FILE_ENTRY, then the entries of the projects as run-entries.js finds them
     //   selectedRunEntry()        the chosen one, CURRENT_FILE_ENTRY without a choice
     //   selectRunEntry(entry)     chooses it, in every window of the workspace
+    //   holdRunChoice(name, { waits })   a new project whose start entry is still being looked for, see below. pendingRunChoice()
+    //                             is that project or null
+    //   startChosenEntry()        what F5 does; whyNotStart() why it cannot, '' when it can
     //   runEntryLabel(entry)      its name for the user; with several projects "shop · dev"
     //   runEntrySign(entry)       a file name for fileBadge(), '' for the open file
     //   runEntryReason(entry)     why it cannot be started, '' when it can
@@ -46,12 +49,51 @@
     function selectRunEntry(entry) {
         const id = state.workspaceId;
         workspaceWindows(id).forEach(instance => runWithInstance(instance, () => {
+            state.runChoosing = null; // Whoever chooses something has the last word.
             if (entry === CURRENT_FILE_ENTRY) delete state.runEntries[id];
             else state.runEntries[id] = RUN_ENTRY_MODEL.entryKey(entry);
             renderDeckState();
             renderWindowMenus();
         }));
         saveState();
+    }
+
+    // The start entry of a project that was just made is known only when the projects are read, and that can take seconds. Until
+    // then its name stands in the deck, and F5 does not start what was chosen before.
+    //   waits    F5 is remembered and starts the project later. Not for a clone: nobody has seen its command yet
+    //   returns  a function to be called with the entry, or with null when there is none. Its answer: whether F5 was asked for
+    function holdRunChoice(name, { waits = false } = {}) {
+        const instance = state;
+        const held = { name, waits, asked: false, workspaceId: instance.workspaceId };
+        instance.runChoosing = held;
+        renderDeckState();
+        return entry => {
+            if (instance.runChoosing !== held) return false;
+            instance.runChoosing = null;
+            if (!isLiveInstance(instance) || instance.workspaceId !== held.workspaceId) return false;
+            runWithInstance(instance, () => (entry ? selectRunEntry(entry) : renderDeckState()));
+            return held.asked;
+        };
+    }
+
+    function pendingRunChoice() {
+        const { runChoosing: held } = state;
+        return held && held.workspaceId === state.workspaceId ? held : null;
+    }
+
+    function whyNotStart() {
+        const held = pendingRunChoice();
+        if (!held || !canWrite()) return runEntryReason(selectedRunEntry());
+        return held.waits && !held.asked ? '' : tr('codeStudio.runChoosing', 'Still looking for what starts {{name}}.', { name: held.name });
+    }
+
+    function startChosenEntry() {
+        const held = pendingRunChoice();
+        if (!held) return runEntry(selectedRunEntry());
+        held.asked = true;
+        renderDeckState();
+        flashStatus(tr('codeStudio.runChoosingStarts', '{{name}} starts as soon as the project has been read.', { name: held.name }), 6000);
+        return null;
     }
 
     function runEntryLabel(entry) {

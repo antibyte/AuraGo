@@ -30,8 +30,8 @@
         return /^[A-Za-z0-9_.][A-Za-z0-9_.:/@+-]*$/.test(name) ? name : shellQuote(name);
     }
 
-    // The same for a file, seen from the folder the command runs in.
-    function fileWord(name) { return word(name.startsWith('-') ? './' + name : name); }
+    // The same for a file, seen from the folder the command runs in. Compilers read "@name" as a file with options.
+    function fileWord(name) { return word(/^[-@]/.test(name) ? './' + name : name); }
 
     // isNameless: the name is there and nobody can see it.
     function entry(kind, name, command, label = name) { return { id: kind + ':' + name, kind, label: cleanLabel(label), command, ...(isNameless(label) ? { isNameless: true } : {}) }; }

@@ -81,16 +81,23 @@
             flashStatus(action === 'delete' ? tr('codeStudio.gitBranchDeleted', 'Deleted branch {{name}}', { name })
                 : tr('codeStudio.gitSwitchedBranch', 'Switched to {{name}}', { name: result && result.current || name }), 4000);
             if (action !== 'delete') state.gitReview.remote = '';
-        }, { files: action !== 'delete', again: () => changeGitBranch(name, action) });
+        }, {
+            files: action !== 'delete', again: () => changeGitBranch(name, action),
+            async landed() {
+                if (action !== 'delete') return state.gitBranch === name ? { current: name } : null;
+                return gitBranchNames(await apiClient.gitBranch()).local.includes(name) ? null : {};
+            }
+        });
     }
 
     // startPoint is for the history: a branch at an older commit.
     async function createGitBranch(startPoint) {
         const target = state;
-        const review = target.gitReview;
         if (gitBlockedReason()) return;
-        const name = String(await promptValue(tr('codeStudio.gitNewBranchName', 'New branch name'), '') || '').trim().replace(/\s+/g, '-');
-        if (!name || !gitOwnerLive(target, review)) return;
+        // Without a commit of its own it begins at what is checked out now.
+        const answer = await askForGit(gitPlace(startPoint ? GIT_ONLY_REPOSITORY : undefined), () => promptValue(tr('codeStudio.gitNewBranchName', 'New branch name'), ''), { again: () => createGitBranch(startPoint) });
+        const name = String(answer || '').trim().replace(/\s+/g, '-');
+        if (!name) return;
         await runWithInstance(target, () => (startPoint && target.gitLog[0] && startPoint !== target.gitLog[0].hash ? branchFromGitCommit(name, startPoint) : changeGitBranch(name, 'create')));
     }
 
@@ -119,9 +126,8 @@
 
     async function deleteGitBranch(name) {
         const target = state;
-        const review = target.gitReview;
         if (gitBlockedReason() || !name || name === target.gitBranch) return;
-        const confirmed = await confirmValue(tr('codeStudio.gitDeleteBranchConfirm', 'Delete branch {{name}}? Git refuses to delete branches that are not merged.', { name }));
-        if (!confirmed || !gitOwnerLive(target, review)) return;
+        const confirmed = await askForGit(gitPlace(GIT_ONLY_REPOSITORY), () => confirmValue(tr('codeStudio.gitDeleteBranchConfirm', 'Delete branch {{name}}? Git refuses to delete branches that are not merged.', { name })));
+        if (!confirmed) return;
         await runWithInstance(target, () => changeGitBranch(name, 'delete'));
     }

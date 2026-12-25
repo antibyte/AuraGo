@@ -13,8 +13,9 @@
     const fixText = () => tr('codeStudio.fixWithAura', 'Fix it with Aura');
     const linesLeftOut = count => (count === 1 ? tr('codeStudio.fixLineLeftOut', '[… 1 line left out …]') : tr('codeStudio.fixLinesLeftOut', '[… {{count}} lines left out …]', { count: formatNumber(count) }));
 
-    // As the user has seen it: without colours, and long ones shortened.
-    const outputExcerpt = output => FIX_MODEL.excerpt(window.CodeStudioProblemsModel.outputLines(output).join('\n'), linesLeftOut);
+    // As the user has seen it: without colours, long ones shortened, and with a cover over what looks like a password.
+    const outputExcerpt = output => DEBUG_VALUES.coverOutput(FIX_MODEL.excerpt(window.CodeStudioProblemsModel.outputLines(output).join('\n'), linesLeftOut));
+    const problemForAura = problem => FIX_MODEL.problemAttachment({ ...problem, message: DEBUG_VALUES.coverOutput(problem.message) }, WORKSPACE_ROOT);
 
     // Says why Aura cannot do it, with the way out of that. false: she can.
     function auraIsMissing(feature) {
@@ -54,7 +55,7 @@
             const view = isSourceTab(tab) && tab.path === first.file && !tab.problem ? focusedEditorView(tab) : null;
             if (view && view.state && startFix(view, found)) return true;
             // Nothing to change here: the problem belongs to the whole project, or the file has no editor. Nothing goes off by itself then.
-            return giveAuraTask(problemsTask(found), found.map(problem => FIX_MODEL.problemAttachment(problem, WORKSPACE_ROOT)), { send: false });
+            return giveAuraTask(problemsTask(found), found.map(problemForAura), { send: false });
         });
     }
 
@@ -72,26 +73,28 @@
         const [{ file }] = problems;
         const name = file && file !== WORKSPACE_ROOT ? quotedPath(searchResultLabel(file)) : '';
         const [count, all] = [formatNumber(problems.length), formatNumber(problems.length + left)];
-        const what = problems.length === 1 ? (name ? tr('codeStudio.fixTaskOne', 'Fix the problem in {{file}}.', { file: name }) : tr('codeStudio.fixTaskProject', 'Fix the attached problem.'))
-            : left ? (name ? tr('codeStudio.fixTaskFirst', 'Fix the {{count}} worst problems in {{file}}. There are {{all}} in all.', { count, all, file: name })
+        const what = problems.length === 1 ? (name ? tr('codeStudio.fixTaskOne', 'Fix the problem in {{file}}.', { file: name }, { exact: true }) : tr('codeStudio.fixTaskProject', 'Fix the attached problem.'))
+            : left ? (name ? tr('codeStudio.fixTaskFirst', 'Fix the {{count}} worst problems in {{file}}. There are {{all}} in all.', { count, all, file: name }, { exact: true })
                 : tr('codeStudio.fixTaskFirstAttached', 'Fix the {{count}} attached problems. They are the worst ones of {{all}}.', { count, all }))
-            : name ? tr('codeStudio.fixTaskMany', 'Fix the {{count}} problems in {{file}}.', { count, file: name }) : tr('codeStudio.fixTaskAttached', 'Fix the {{count}} attached problems.', { count });
+            : name ? tr('codeStudio.fixTaskMany', 'Fix the {{count}} problems in {{file}}.', { count, file: name }, { exact: true }) : tr('codeStudio.fixTaskAttached', 'Fix the {{count}} attached problems.', { count });
         return `${what} ${tr('codeStudio.fixTaskCare', 'Change only what this needs, and check afterwards that it is gone.')}`;
     }
 
     // All problems of a file, whatever the filter of the list hides.
     function fixFile(file) {
         const { problems, left } = FIX_MODEL.chooseProblems(problemsForFile(file));
-        return problems.length > 0 && giveAuraTask(problemsTask(problems, left), problems.map(problem => FIX_MODEL.problemAttachment(problem, WORKSPACE_ROOT)));
+        return problems.length > 0 && giveAuraTask(problemsTask(problems, left), problems.map(problemForAura));
     }
 
-    // A command that has failed: { command, cwd, exitCode, output }, output with its last lines. false: nothing was started.
-    function fixRun({ command = '', cwd = '', exitCode, output = '' } = {}) {
-        const name = FIX_MODEL.shorten(command.split('\n').find(line => line.trim()), 160);
+    // A command that has failed: { command, cwd, exitCode, output, secrets }, output with its last lines. secrets: values that are
+    // covered wherever they stand, because nothing in front of them says what they are. false: nothing was started.
+    function fixRun({ command = '', cwd = '', exitCode, output = '', secrets = [] } = {}) {
+        const cover = text => DEBUG_VALUES.coverOutput(text, secrets);
+        const name = FIX_MODEL.shorten(cover(command).split('\n').find(line => line.trim()), 160);
         if (!name) return false;
-        const place = cwd && cwd !== WORKSPACE_ROOT ? tr('codeStudio.fixRunFolder', 'Folder: {{folder}}', { folder: searchResultLabel(cwd) }) : '';
+        const place = cwd && cwd !== WORKSPACE_ROOT ? tr('codeStudio.fixRunFolder', 'Folder: {{folder}}', { folder: searchResultLabel(cwd) }, { exact: true }) : '';
         const end = Number.isInteger(exitCode) ? tr('codeStudio.fixRunExit', 'Exit code: {{code}}', { code: exitCode }) : '';
-        const text = ['$ ' + FIX_MODEL.shorten(command, 4000), place, end, '', outputExcerpt(output) || tr('codeStudio.fixRunSilent', 'It has printed nothing.')].filter((line, index) => line || index === 3).join('\n');
+        const text = ['$ ' + FIX_MODEL.shorten(cover(command), 4000), place, end, '', cover(outputExcerpt(output)) || tr('codeStudio.fixRunSilent', 'It has printed nothing.')].filter((line, index) => line || index === 3).join('\n');
         return giveAuraTask(tr('codeStudio.fixRunAttached', 'The attached command has failed. Find the reason, fix it, and run it again.'), [{ kind: 'output', label: name, text }]);
     }
 
@@ -103,7 +106,7 @@
         const printed = outputExcerpt(output);
         const place = path ? { path, ...(line > 0 ? { from: line, to: line } : {}) } : {};
         return giveAuraTask(tr('codeStudio.fixTestAttached', 'The attached test fails. Find the reason and fix it. Leave the test as it is, unless the test itself is wrong.'), [
-            { kind: 'problem', ...place, label, text: FIX_MODEL.shorten(message, 4000) || label },
+            { kind: 'problem', ...place, label, text: FIX_MODEL.shorten(DEBUG_VALUES.coverOutput(message), 4000) || label },
             ...(printed ? [{ kind: 'output', label, text: printed }] : [])
         ]);
     }

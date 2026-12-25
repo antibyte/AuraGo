@@ -78,12 +78,6 @@
         return String(tab.content || '');
     }
 
-    function lspActSameDoc(before, now) {
-        if (before === now) return true;
-        if (before == null || now == null) return false;
-        return (typeof before === 'string' || typeof now === 'string') && String(before) === String(now);
-    }
-
     // What every open file looked like when a request went out; an edit for a buffer that changed since is stale.
     function lspActCaptureDocs() {
         return new Map(state.openTabs.filter(isSourceTab).map(tab => [tab, lspActDocKey(tab)]));

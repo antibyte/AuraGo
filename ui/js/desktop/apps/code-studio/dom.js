@@ -25,15 +25,32 @@
         if (element.tabIndex !== place || !element.hasAttribute('tabindex')) element.tabIndex = place;
     }
 
+    const SAID_ATTRIBUTES = new Set(['title', 'aria-label', 'aria-description']);
+
     function setAttribute(element, name, value) {
         if (value === null || value === undefined || value === false) {
             if (element.hasAttribute(name)) element.removeAttribute(name);
-        } else if (element.getAttribute(name) !== String(value)) {
-            element.setAttribute(name, String(value));
+        } else {
+            const text = SAID_ATTRIBUTES.has(name) ? signName(value) : String(value);
+            if (element.getAttribute(name) !== text) element.setAttribute(name, text);
         }
     }
 
+    // What a text says is what the user sees: a sign that nobody sees in a name gets its point here, see hidden-signs-view.js.
     function setText(element, text) {
+        if (HIDDEN_SIGNS.ordinary(text) || !HIDDEN_SIGNS.has(text, { pairs: true })) {
+            if (element.csSigned) element.csSigned = '';
+            writeText(element, text);
+        } else if (element.nodeType === Node.TEXT_NODE) {
+            writeText(element, signName(text));
+        } else if (element.csSigned !== text) {
+            element.csSigned = text;
+            element.replaceChildren(...nameNodes(text));
+        }
+    }
+
+    // For code, for a copy of what is being typed, and for all else that has to stand there sign for sign.
+    function writeText(element, text) {
         if (element.textContent === text) return;
         // Changing the text that is there costs a third of what a new text node does.
         const { firstChild } = element;
@@ -56,7 +73,7 @@
 
     // The same for a view that keeps its own .cs-empty element.
     function emptyPageParts(icon, title, hint, actions = '') {
-        const line = (name, text) => (text ? `<div class="cs-empty-${name}">${esc(text)}</div>` : '');
+        const line = (name, text) => (text ? `<div class="cs-empty-${name}">${signHTML(text)}</div>` : '');
         return `${csIcon(icon, 28)}${line('title', title)}${line('hint', hint)}${actions ? `<div class="cs-empty-actions">${actions}</div>` : ''}`;
     }
 

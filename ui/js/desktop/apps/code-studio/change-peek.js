@@ -131,7 +131,7 @@
         const text = document.createElement('span');
         text.className = 'cs-peek-title';
         const numbers = document.createElement('span');
-        numbers.className = 'cs-peek-numbers';
+        numbers.className = 'cs-peek-numbers cs-git-numbers';
         const note = document.createElement('span');
         note.className = 'cs-peek-note';
         const actions = document.createElement('span');
@@ -160,7 +160,7 @@
         setAttribute(card, 'aria-label', label);
         const [text, numbers, remark, actions] = card.children;
         setText(text, title);
-        numbers.innerHTML = (plus ? `<b data-cs-tone="add">+${esc(plus)}</b>` : '') + (minus ? `<b data-cs-tone="del">\u2212${esc(minus)}</b>` : '');
+        numbers.innerHTML = lineNumbersHTML(plus, minus);
         setText(remark, note);
         remark.title = note;
         remark.hidden = !note;
@@ -320,7 +320,7 @@
         const several = list.length > 1;
         const button = (label, why, hint) => ({ label, reason: why, title: why || hint });
         return {
-            title, plus: plus ? formatNumber(plus) : '', minus: minus ? formatNumber(minus) : '', note,
+            title, plus, minus, note,
             label: [title, plus ? countedText('codeStudio.changeAdded', ['1 new line', '1 new line', '{{count}} new lines'], plus) : '',
                 minus ? countedText('codeStudio.changeOldLines', ['1 old line', '1 old line', '{{count}} old lines'], minus) : '', note].filter(Boolean).join(', '),
             buttons: {

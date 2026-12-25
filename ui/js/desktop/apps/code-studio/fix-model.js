@@ -35,9 +35,9 @@
         for (let used = 0; from < lines.length && (used += lines[from].length + 1) <= OUTPUT_FIRST;) from += 1;
         let to = lines.length;
         for (let used = 0; to > from && (used += lines[to - 1].length + 1) <= OUTPUT_LAST;) to -= 1;
-        // A line that does not fit at all is cut in itself.
+        // A line that does not fit at all is cut in itself. Its end begins with a whole word: half a password looks like none.
         const head = from ? lines.slice(0, from).join('\n') : startOf(lines[0], OUTPUT_FIRST);
-        const tail = to < lines.length ? lines.slice(to).join('\n') : endOf(lines[lines.length - 1], OUTPUT_LAST);
+        const tail = to < lines.length ? lines.slice(to).join('\n') : endOf(lines[lines.length - 1], OUTPUT_LAST).replace(/^[^\s,;&]{1,500}[\s,;&]/, '');
         return [head, say(to - from), tail].join('\n');
     }
 

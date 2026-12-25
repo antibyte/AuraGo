@@ -36,16 +36,46 @@ func TestCodeStudioGitRefusalsBrowser(t *testing.T) {
         const codes=[...card.querySelectorAll('code')].map(code=>code.textContent), markup=!!card.querySelector('b');
         const says=card.textContent, dialog=lab.asked(), sent=lab.posts('git/programs').length;
         const list=card.querySelector('.cs-git-programs'), whole=list.scrollHeight<=list.clientHeight+1;
-        // In a low window the card scrolls and the answers stay in sight.
-        const notes=lab.get('[data-git-notes]'), yes=lab.get('[data-git-do="programs-yes"]');notes.style.maxHeight='160px';await csFrame();
-        const box=notes.getBoundingClientRect(), at=yes.getBoundingClientRect(), scrolls=notes.scrollHeight>notes.clientHeight+50, seen=at.top>=box.top&&at.bottom<=box.bottom+1;notes.style.maxHeight='';
+        // In a low window the view scrolls and the answers stay in sight.
+        const main=lab.get('[data-git-main]'), yes=lab.get('[data-git-do="programs-yes"]');main.style.maxHeight='230px';await csFrame();
+        const box=main.getBoundingClientRect(), at=yes.getBoundingClientRect(), scrolls=main.scrollHeight>main.clientHeight+50, seen=at.top>=box.top&&at.bottom<=box.bottom+1;main.style.maxHeight='';
         return {ok:whole&&scrolls&&seen&&codes.join('\n')===evil+'\ncat'&&!markup&&!dialog&&!sent&&!lab.line()&&!lab.get('[data-git-notes] [data-git-note-close]')
             &&['demo · clean','demo · smudge',lab.word('gitProgramsTitle','This repository names programs of its own'),lab.word('gitProgramsWithout','Until then Code Studio shows the repository without them. Some files can look changed that are not.'),lab.word('gitProgramsStarts','To stage, to switch the branch and to commit, Git always starts them, as in the terminal.')].every(text=>says.includes(text))
             &&lab.get('[data-git-do="programs-yes"]').textContent===lab.word('gitProgramsAllow','Allow these programs')&&lab.get('[data-git-do="programs-no"]').textContent===lab.word('gitProgramsRefuse','Do not run them'),whole,scrolls,seen,codes,markup,says,dialog};
     }`)
 
+	d.step("only who has seen the whole list can allow it, and no held key or double click runs through", `async()=>{
+        lab.sent.length=0;lab.pause=()=>new Promise(done=>setTimeout(done,450));
+        const yes=()=>document.querySelector('.cs-git-programs-dialog [data-git-do="programs-yes"]')||lab.get('[data-git-do="programs-yes"]');
+        const more=lab.word('gitProgramsSeeAll','See all of it'), allow=lab.word('gitProgramsAllow','Allow these programs');
+        lab.asksFor(Array.from({length:60},(_,at)=>({name:'tool-'+at,kind:'clean',command:'./tools/filter-'+at+'.sh'})));
+        lab.run('git-refresh');await lab.wait('the long list',()=>lab.all('.cs-git-programs > li').length===60);await lab.free();await csFrame();
+        const main=lab.get('[data-git-main]'), notes=lab.get('[data-git-notes]'), first=yes().textContent, uncut=notes.scrollHeight<=notes.clientHeight+1;
+        // The end alone is not enough: what lies between has not been in view.
+        main.scrollTop=main.scrollHeight;await csFrame();await csFrame();const atEnd=yes().textContent;main.scrollTop=0;await csFrame();await csFrame();
+        await lab.pause();yes().focus();let looks=0;const labels=new Set();
+        while(yes().textContent===more&&looks<40){const before=main.scrollTop;yes().click();yes().click();looks++;labels.add(main.scrollTop>before);await csFrame();await lab.pause();}
+        const last=yes().textContent, kept=document.activeElement===yes(), quiet=!lab.posts('git/programs').length;
+        // Enter that is still held down from the last look presses nothing.
+        const held=new KeyboardEvent('keydown',{key:'Enter',repeat:true,bubbles:true,cancelable:true});yes().dispatchEvent(held);
+        lab.asksFor([{name:'tool',kind:'clean',command:'./tools/one.sh'}]);lab.run('git-refresh');await lab.wait('the short list',()=>lab.all('.cs-git-programs > li').length===1);
+        // The list is another one now, and the press was meant for the one before.
+        yes().click();const early=lab.posts('git/programs').length;await lab.free();
+        return {ok:first===more&&atEnd===more&&uncut&&looks>1&&looks<40&&[...labels].join()==='true'&&last===allow&&kept&&quiet&&held.defaultPrevented&&!early,first,atEnd,uncut,looks,labels:[...labels],last,kept,quiet,held:held.defaultPrevented,early};
+    }`)
+
+	d.step("without room for the card a line leads to a dialog with the same answers, and it starts on the no", `async()=>{
+        const main=lab.get('[data-git-main]');main.style.maxHeight='120px';await lab.wait('the line',()=>!lab.card()&&lab.line());
+        lab.line().querySelector('button').click();const box=await lab.wait('the dialog',()=>document.querySelector('.cs-git-programs-dialog'));await csFrame();await csFrame();
+        const starts=document.activeElement.dataset.gitDo, says=box.textContent.includes('./tools/one.sh');await lab.pause();
+        const label=box.querySelector('[data-git-do="programs-yes"]').textContent;
+        box.querySelector('[data-git-note-close]').click();const closed=!document.querySelector('.cs-git-programs-dialog');
+        main.style.maxHeight='';await lab.wait('the card',lab.card);await lab.free();
+        return {ok:starts==='programs-no'&&says&&closed&&label===lab.word('gitProgramsAllow','Allow these programs')&&!lab.posts('git/programs').length,starts,says,label,closed};
+    }`)
+
 	d.step("other programs than those on screen are not allowed by accident", `async()=>{
-        const seen=lab.programs.programs_id;
+        const seen=lab.programs.programs_id;await lab.pause();
         lab.asksFor([{name:'demo',kind:'clean',command:'something-else'}]);
         await lab.press('programs-yes');
         await lab.wait('the new list',()=>lab.card()?.querySelector('code').textContent==='something-else');await lab.free();
@@ -54,7 +84,7 @@ func TestCodeStudioGitRefusalsBrowser(t *testing.T) {
     }`)
 
 	d.step("an answer leaves one line, which leads back to the card and to the other answer", `async()=>{
-        lab.sent.length=0;await lab.free();const allow=lab.get('[data-git-do="programs-yes"]');allow.focus();allow.click();
+        lab.sent.length=0;await lab.free();await lab.pause();const allow=lab.get('[data-git-do="programs-yes"]');allow.focus();allow.click();
         await lab.wait('the line',()=>!lab.card()&&lab.line());await lab.free();
         const [post]=lab.posts('git/programs'), state=lab.programs.programs_state, line=lab.line().textContent, back=document.activeElement.dataset.gitDo;
         document.activeElement.click();const card=await lab.wait('the card again',lab.card);
@@ -92,7 +122,7 @@ func TestCodeStudioGitRefusalsBrowser(t *testing.T) {
         const texts=['gitProgramsFileHint','A file with more Git settings can change at any time and then name new programs for Git.','gitProgramsNothing','Until you agree, Code Studio shows no changes here.'], without=lab.word('gitProgramsWithout','Until then Code Studio shows the repository without them. Some files can look changed that are not.');
         lab.get('[data-git-do="programs-no"]').focus();await lab.press('programs-no');await lab.wait('the other card',()=>lab.get('[data-git-page] [data-git-programs]')&&!lab.get('[data-git-do="programs-no"]'));await lab.free();
         const kept=lab.get('[data-git-main]').hidden, at=document.activeElement, safe=!!at.closest('.cs-git')&&at.dataset.gitDo!=='programs-yes';
-        await lab.press('programs-yes');await lab.wait('the list',()=>csState().gitIsRepo&&!lab.card()&&!lab.get('[data-git-main]').hidden);await lab.free();
+        await lab.pause();await lab.press('programs-yes');await lab.wait('the list',()=>csState().gitIsRepo&&!lab.card()&&!lab.get('[data-git-main]').hidden);await lab.free();
         return {ok:main&&state[0]===null&&!state[1]&&rows[0][0]&&!rows[1][0]&&rows[2][0]&&rows[1][1].includes(lab.word('gitProgramsFile','File with more Git settings')+' · includeif.onbranch:main')&&rows[1][1].endsWith('../tools/teamU+202Egitconfig')
             &&rows[2][1]==='demo · processthird'&&says.includes(lab.word(texts[0],texts[1]))&&says.includes(lab.word(texts[2],texts[3]))&&!says.includes(without)
             &&reason===blocked&&history.text===blocked&&history.action.label===lab.word('gitProgramsShow','Show the programs')&&kept&&safe&&csState().gitChanges.length===1&&lab.posts('git/programs').map(body=>body.allow).join()==='false,true',main,state,rows,says,reason,history,kept,safe,at:at.outerHTML.slice(0,120)};
@@ -102,7 +132,7 @@ func TestCodeStudioGitRefusalsBrowser(t *testing.T) {
         lab.asksFor([{name:'include',kind:'path',command:'/home/dev/team.gitconfig'}],{programs_blocked:true});
         lab.run('git-refresh');const card=await lab.wait('the card',()=>lab.get('[data-git-page] [data-git-programs]'));await lab.free();
         const says=card.textContent, buttons=[...card.querySelectorAll('button')].map(button=>button.textContent).join();
-        await lab.press('programs-yes');await lab.wait('the line',lab.line);await lab.free();lab.line().querySelector('button').click();const later=(await lab.wait('the card again',lab.card)).textContent;
+        await lab.pause();await lab.press('programs-yes');await lab.wait('the line',lab.line);await lab.free();lab.line().querySelector('button').click();const later=(await lab.wait('the card again',lab.card)).textContent;
         const hint=lab.word('gitProgramsFileHint','A file with more Git settings can change at any time and then name new programs for Git.'), scope=lab.word('gitProgramsScope','Your permission is for these commands, not for what is in the scripts that they start.');
         return {ok:says.includes(lab.word('gitProgramsFilesTitle','This repository reads more Git settings'))&&!says.includes(lab.word('gitProgramsHint','Its settings tell Git to start these programs when it compares or converts files. Whoever made the project can have written them. Allow them only if you know them.'))&&says.includes(hint)&&!says.includes(scope)
             &&buttons===[lab.word('gitProgramsFilesAllow','Allow these settings'),lab.word('gitProgramsFilesRefuse','Do not allow')].join()&&later.includes(hint)&&!later.includes(scope),says,buttons,later};
@@ -231,7 +261,7 @@ func TestCodeStudioGitRefusalsBrowser(t *testing.T) {
     }`)
 
 	d.step("an answer that comes after the window went to another workspace changes nothing there", `async()=>{
-        lab.sent.length=0;lab.asksFor([{name:'demo',kind:'clean',command:'cat'}]);lab.run('git-refresh');await lab.wait('the message',lab.card);await lab.free();
+        lab.sent.length=0;lab.asksFor([{name:'demo',kind:'clean',command:'cat'}]);lab.run('git-refresh');await lab.wait('the message',lab.card);await lab.free();await lab.pause();
         const gate=lab.hold={method:'POST',route:'git/programs'};gate.open=new Promise(open=>gate.release=open);
         await lab.press('programs-yes');await lab.wait('the request',()=>gate.reached);
         const id=csState().windowId;

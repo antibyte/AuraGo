@@ -38,7 +38,7 @@
             page, scroller, sheet, target, signal: stop.signal, document: null, units: [], references: {},
             places: new WeakMap(), links: new WeakMap(), anchors: new WeakMap(),
             pictures: new Map(), sizes: new Map(), addresses: [], queue: [], running: 0,
-            hosts: new Set(), waiting: new Map(), remote: allowed.has(allowedKey()),
+            waiting: new Map(), remote: allowed.has(allowedKey()),
             path: () => tab.path,
             picturesChanged: () => sync.moved()
         };

@@ -12,9 +12,9 @@
     // What is searched. A comparison answers for itself (diff-find.js): there matches have a second place, the one in their text.
     function findTarget() {
         const tab = activeTab();
-        if (tab && tab.diff) return diffFindTarget(tab.diff);
+        if (tab && tab.diff && !tab.patchView) return diffFindTarget(tab.diff);
         const part = isSourceTab(tab) && tabView(tab) && viewPageOf(tab); // The first part of a file that is too long.
-        const view = part ? part.editor || null : isSourceTab(tab) ? focusedEditorView(tab) : tab && tab.textView || null; // the output of a run
+        const view = part ? part.editor || null : isSourceTab(tab) ? focusedEditorView(tab) : tab && tab.textView || null; // the output of a run, a patch
         if (!view) return null;
         if (view.state && state.cmModule) {
             return {

@@ -128,13 +128,13 @@
             if (!group.collapsed) hidden += group.items.length - visible.length;
             const rows = visible.map((item, index) => {
                 const preview = item.preview;
-                const code = preview ? `${esc(preview.before)}<mark>${esc(preview.match)}</mark>${esc(preview.after)}` : '';
-                return `<button type="button" class="cs-reference" data-ref="${groupIndex}|${index}" title="${esc(group.label)}:${esc(item.line + 1)}"><em class="cs-search-line">${esc(item.line + 1)}</em><code>${code}</code></button>`;
+                const code = preview ? `${markedHTML(preview.before)}<mark>${markedHTML(preview.match)}</mark>${markedHTML(preview.after)}` : '';
+                return `<button type="button" class="cs-reference" data-ref="${groupIndex}|${index}" title="${esc(signName(group.label))}:${esc(item.line + 1)}"><em class="cs-search-line">${esc(item.line + 1)}</em><code>${code}</code></button>`;
             }).join('');
             return `<div class="cs-references-group${group.collapsed ? ' collapsed' : ''}">
-                <button type="button" class="cs-references-file" data-ref-group="${groupIndex}" aria-expanded="${group.collapsed ? 'false' : 'true'}" title="${esc(group.path)}">
+                <button type="button" class="cs-references-file" data-ref-group="${groupIndex}" aria-expanded="${group.collapsed ? 'false' : 'true'}" title="${esc(signName(group.path))}">
                     ${csIcon(group.collapsed ? 'chevron-right' : 'chevron-down', 12)}
-                    <strong>${esc(group.label)}</strong>
+                    <strong>${signHTML(group.label)}</strong>
                     <span class="cs-references-count">${esc(group.items.length)}</span>
                 </button>${rows}
             </div>`;

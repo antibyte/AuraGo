@@ -65,8 +65,12 @@
             return;
         }
         const before = draft.text;
+        const place = placeOf(target, state.gitRepository === draft.repository ? ['repository', 'branch'] : []);
         if (pullIsOwn(draft) && !await confirmValue(tr('codeStudio.pullReplace', 'Aura writes title and text anew. What you have changed is replaced.'), { confirmLabel: tr('codeStudio.pullAgain', 'Write anew'), confirmIcon: 'spark', danger: false })) return;
-        if (!isLiveInstance(target) || draft.job) return;
+        // In another repository the draft keeps its own, and the answer names the branch that was read.
+        const moved = PLACE.movedOn(place, placeNow(target));
+        if (moved === 'branch') runWithInstance(target, () => showNotice({ text: pullOtherBranch(draft), tone: 'warning' }));
+        if ((moved && moved !== 'repository') || draft.job) return;
         const inside = fn => { if (isLiveInstance(target)) runWithInstance(target, fn); };
         // The answer names the branch as the server of the project does. That is no sign that Aura has read another one, but
         // somebody who has switched meanwhile is.
@@ -118,6 +122,11 @@
         showNotice({
             text: tr('codeStudio.pullReplaced', 'Aura has written title and text anew'), actions: [{
                 id: 'pull-back', label: tr('codeStudio.undo', 'Undo'), icon: 'undo', run() {
+                    if (draft.job || pullIsOwn(draft)) {
+                        const why = draft.job ? tr('codeStudio.pullWritesAgain', 'Aura is writing title and text once more.') : tr('codeStudio.pullTypedSince', 'You have changed the new text since.');
+                        showNotice({ text: tr('codeStudio.nothingChanged', 'Nothing was changed'), detail: why, tone: 'warning' });
+                        return;
+                    }
                     draft.text = before;
                     pullChanged(draft);
                 }

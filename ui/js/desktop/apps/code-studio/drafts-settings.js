@@ -43,7 +43,7 @@
         const row = {
             id: 'draftsStored', label: tr('codeStudio.settingsDraftsStored', 'Kept texts'), hint: '\u2026', words: ['draft', 'drafts', 'delete', 'entwürfe', 'löschen', 'privacy', 'datenschutz'],
             control() {
-                button = studioButton('cs-btn is-small', askToDeleteDrafts);
+                button = studioButton('cs-btn is-small', () => askToDeleteDrafts());
                 button.dataset.setting = 'draftsStored';
                 button.innerHTML = `${csIcon('trash', 14)}<span>${esc(tr('codeStudio.draftsDeleteAll', 'Delete all drafts'))}</span>`;
                 return button;
@@ -62,13 +62,16 @@
         return row;
     }
 
-    // Text that is on screen stays there. What is nowhere else is named before it goes.
-    async function askToDeleteDrafts() {
+    // Text that is on screen stays there. What is nowhere else is named before it goes. When another window has left more of it
+    // since, the question comes again with all of them. agreed: the keys of those that the user has read.
+    async function askToDeleteDrafts(agreed = null) {
         const target = state;
         const drafts = await listDrafts();
         const shown = await shownDrafts(drafts.map(draft => draft.key));
         if (!isLiveInstance(target) || (!drafts.length && !draftStore.closed.length)) return;
         const only = drafts.filter(draft => !shown.has(draft.key));
+        const names = only.map(draft => draft.key);
+        if (agreed && !PLACE.listSince(agreed, names).fresh.length) return void await deleteAllDrafts();
         const answer = await runWithInstance(target, () => askChoice({
             title: tr('codeStudio.draftsDeleteTitle', 'Delete all drafts?'),
             message: !drafts.length ? tr('codeStudio.draftsDeleteClosed', 'Nobody can read these texts any more.') : only.length ? tr('codeStudio.draftsDeleteOnly', 'These texts are not open anywhere and are gone for good then. What is open in a tab stays there.')
@@ -76,7 +79,7 @@
             details: only.map(draftLabel),
             choices: [{ id: 'delete', kind: 'danger', icon: 'trash', label: tr('desktop.delete', 'Delete') }]
         }));
-        if (answer === 'delete') await deleteAllDrafts();
+        if (answer === 'delete') await runAsyncStep(target, () => askToDeleteDrafts(names));
     }
 
     on('drafts', () => {

@@ -184,7 +184,7 @@
         bar.hidden = path === WORKSPACE_ROOT;
         if (bar.dataset.path === path) return;
         bar.dataset.path = path;
-        bar.innerHTML = bar.hidden ? '' : `<span class="cs-chip" title="${esc(searchResultLabel(path))}">${csIcon('folder', 13)}<span class="cs-row-label">${esc(searchResultLabel(path))}</span>
+        bar.innerHTML = bar.hidden ? '' : `<span class="cs-chip" title="${esc(signName(searchResultLabel(path)))}">${csIcon('folder', 13)}<span class="cs-row-label">${signHTML(searchResultLabel(path))}</span>
             <button type="button" class="cs-iconbtn is-small" data-search-everywhere title="${esc(label)}" aria-label="${esc(label)}">${csIcon('close', 12)}</button></span>`;
         if (!bar.hidden) bar.querySelector('button').addEventListener('click', bind(() => {
             setSearchScope(WORKSPACE_ROOT);

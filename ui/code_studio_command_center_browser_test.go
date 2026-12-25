@@ -75,7 +75,7 @@ func TestCodeStudioCommandSearchBrowser(t *testing.T) {
 	}`)
 	check("a long name keeps its ending and its folder", `async()=>{
 		cp.type('exceptionprovider');await csWait(()=>cp.chosen()===longName,8000);
-		const row=document.querySelector('.cs-cp-item.selected'),ending=row.querySelector('.cs-cp-item-label > .cs-cp-ending'),folder=row.querySelector('.cs-cp-item-path');
+		const row=document.querySelector('.cs-cp-item.selected'),ending=row.querySelector('.cs-cp-item-label > .cs-cut-name > :last-child'),folder=row.querySelector('.cs-cp-item-path');
 		if(!longName.endsWith(ending.textContent)||!ending.textContent.endsWith('.java')||ending.scrollWidth>ending.clientWidth)return 'the ending is cut: '+ending.textContent;
 		if(folder.clientWidth<100||row.scrollWidth>row.clientWidth)return 'the folder has no room';
 		cp.type('api/in');await cp.until('input.go',8000);return '';

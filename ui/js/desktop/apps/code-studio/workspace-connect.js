@@ -276,9 +276,9 @@
         if (note.hidden) note.replaceChildren();
         else if (dialog.devicesLoading) note.innerHTML = '<div class="cs-wsd-skeleton cs-skeleton" aria-hidden="true"></div>'.repeat(3);
         else if (dialog.devicesError) {
-            note.innerHTML = `<strong>${esc(dialog.devicesError.title)}</strong><p>${esc(dialog.devicesError.text)}</p><button type="button" class="cs-btn is-small" data-wsd-retry>${esc(tr('codeStudio.previewRetry', 'Try again'))}</button>`;
+            note.innerHTML = `<strong>${signHTML(dialog.devicesError.title)}</strong><p>${signHTML(dialog.devicesError.text)}</p><button type="button" class="cs-btn is-small" data-wsd-retry>${esc(tr('codeStudio.previewRetry', 'Try again'))}</button>`;
         } else {
-            note.innerHTML = `<p>${esc(query ? tr('codeStudio.workspaceNoMatch', 'Nothing matches “{{query}}”.', { query }) : tr('codeStudio.workspaceNoComputers', 'No computer is saved yet. Add the first one below.'))}</p>`;
+            note.innerHTML = `<p>${signHTML(query ? tr('codeStudio.workspaceNoMatch', 'Nothing matches “{{query}}”.', { query }) : tr('codeStudio.workspaceNoComputers', 'No computer is saved yet. Add the first one below.'))}</p>`;
         }
     }
 

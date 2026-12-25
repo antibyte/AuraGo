@@ -16,7 +16,7 @@
         const shown = list.slice(0, count > GIT_NOTE_FILES ? GIT_NOTE_FILES - 1 : GIT_NOTE_FILES);
         const rows = shown.map(({ path, title, isFolder }, index) => {
             const { name, folder } = GIT_MODEL.splitPath(path.slice(WORKSPACE_ROOT.length + 1));
-            return `<li><button type="button" class="cs-git-note-file" data-git-note-file="${index}" title="${esc(`${path.slice(WORKSPACE_ROOT.length + 1)}\n${title}`)}">${isFolder ? csIcon('folder', 14) : fileBadge(path)}<span class="cs-row-label">${fileNameHTML(name)}</span>${folder ? `<small dir="auto">${esc(folder)}</small>` : ''}</button></li>`;
+            return `<li><button type="button" class="cs-git-note-file" data-git-note-file="${index}" title="${esc(signName(`${path.slice(WORKSPACE_ROOT.length + 1)}\n${title}`))}">${isFolder ? csIcon('folder', 14) : fileBadge(path)}<span class="cs-row-label">${fileNameHTML(name)}</span>${folder ? `<small>${signHTML(folder)}</small>` : ''}</button></li>`;
         });
         const more = count - shown.length;
         if (more > 0) rows.push(`<li class="cs-git-note-more">${esc(countedText('codeStudio.gitFilesMore', ['and 1 more file', '', 'and {{count}} more files'], more))}</li>`);

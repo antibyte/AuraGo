@@ -441,12 +441,16 @@
         const words = document.createElement('span');
         words.className = 'cs-terminal-note-text';
         words.textContent = text;
-        host.replaceChildren(icon, words, ...actions.map(action => {
+        // The buttons stay together when they get a row of their own.
+        const acts = document.createElement('span');
+        acts.className = 'cs-terminal-note-acts';
+        acts.append(...actions.map(action => {
             const button = studioButton(`cs-btn is-small${action.id === 'fix' ? ' is-ai' : ''}`, action.run);
             button.dataset.runAction = action.id;
             button.textContent = action.label;
             return button;
         }));
+        host.replaceChildren(icon, words, ...(actions.length ? [acts] : []));
         if (focused) (host.querySelector('button') || screen.term.textarea).focus({ preventScroll: true });
         fitRunScreen(screen);
     }

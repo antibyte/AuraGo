@@ -1,21 +1,25 @@
     // Signs that nobody sees, on the page: a point in the place of each, and the point says what it is. The rule for what they are
     // is in hidden-signs.js. For every text of a model, a project or a server that is shown for what it says.
     //
-    //   setSignText(element, text)       setText() with the points
-    //   signText(text)                   for a place that takes only text, such as a title: the points without their names
-    //   signNodes(text)                  the text as nodes, to be put into something
+    // Names are in name-view.js, and so is what sentences, titles and markup do with them. Other texts:
+    //   setSignText(element, text)       setText() for code and for what a model wrote, where every sign is shown
+    //   signNodes(text)                  the same as nodes, to be put into something
+    //   signCode(text)                   the same for a place that takes only text: the points without their names, as long as before
+    //   signText(text)                   the same for a text of the page
     //   askAboutSigns(anchor, text, options)   before such a text is taken: with them, without them, or not at all
 
     const HIDDEN_SIGNS = window.CodeStudioHiddenSigns;
     const SIGN_POINTS = 500;
 
-    function signText(text) { return HIDDEN_SIGNS.mark(text, { lines: true }).text; }
+    function signText(text) { return HIDDEN_SIGNS.mark(text, { lines: true, pairs: true }).text; }
+
+    function signCode(text) { return HIDDEN_SIGNS.mark(text, { lines: true }).text; }
 
     function setSignText(element, text) {
         const words = text === undefined || text === null ? '' : String(text);
         if (!HIDDEN_SIGNS.has(words)) {
             element.csSigned = '';
-            setText(element, words);
+            writeText(element, words);
         } else if (element.csSigned !== words) {
             element.csSigned = words;
             element.replaceChildren(...signNodes(words));

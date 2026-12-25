@@ -193,7 +193,7 @@
                 if (err.sent && err.answer) showNotice({ text: tr('codeStudio.projectElsewhere', '{{name}} was created in the other workspace.', { name: project.name }), tone: 'success' });
                 return;
             }
-            if (PROJECT_DIALOG.isUnsure(err) && await lookForProject(err, project)) return;
+            if (LOST.isLost(err) && await lookForProject(err, project)) return;
             if (isLiveInstance(instance)) runWithInstance(instance, () => sayRefused(err, project));
         }
 

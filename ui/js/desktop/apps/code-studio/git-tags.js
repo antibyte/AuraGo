@@ -104,7 +104,7 @@
         const about = `${commit.hash.slice(0, 7)} ${commit.subject || ''}`.trim();
         const created = await openStudioDialog({
             tag: 'form', className: 'cs-ask cs-git-dialog is-small', cancelValue: '',
-            markup: `<h2 class="cs-ask-title" data-dialog-title>${esc(tr('codeStudio.gitTagCreate', 'Create a tag'))}</h2><p data-dialog-text dir="auto">${esc(about)}</p>
+            markup: `<h2 class="cs-ask-title" data-dialog-title>${esc(tr('codeStudio.gitTagCreate', 'Create a tag'))}</h2><p data-dialog-text dir="auto">${signHTML(about)}</p>
                 <label>${esc(tr('codeStudio.gitTagName', 'Name'))}<input name="tag" placeholder="v1.0.0" maxlength="200" autocomplete="off" spellcheck="false" required></label>
                 <label>${esc(tr('codeStudio.gitTagMessage', 'Message (optional)'))}<input name="message" maxlength="1000" autocomplete="off"></label>
                 <div class="cs-git-dialog-error" role="alert" hidden></div>
@@ -158,9 +158,8 @@
 
     async function deleteGitTag(name, view) {
         const target = state;
-        const review = target.gitReview;
         const text = tr('codeStudio.gitTagDeleteAsk', 'Delete the tag {{name}} here? On the server it stays, if it was pushed.', { name });
-        if (!await confirmValue(text, { confirmLabel: tr('codeStudio.gitTagDelete', 'Delete tag') }) || !gitOwnerLive(target, review)) return false;
+        if (!await askForGit(gitPlace(GIT_ONLY_REPOSITORY), () => confirmValue(text, { confirmLabel: tr('codeStudio.gitTagDelete', 'Delete tag') }))) return false;
         const done = await runWithInstance(target, () => changeGitTag(tr('codeStudio.gitTagDeleting', 'Deleting the tag'), { action: 'delete', name }, view));
         if (done) runWithInstance(target, () => flashStatus(tr('codeStudio.gitTagDeleted', 'Tag {{name}} deleted', { name }), 4000));
         return done;
@@ -169,7 +168,6 @@
     // To the remote the other commands mean as well.
     async function pushGitTag(name, view) {
         const target = state;
-        const review = target.gitReview;
         const plan = gitSyncPlan();
         const remote = plan.remote || gitRemoteNames()[0];
         const reason = !remote ? tr('codeStudio.gitNoRemote', 'This repository has no remote.') : plan.blocked ? gitPushReason() : '';
@@ -179,7 +177,7 @@
             return false;
         }
         const text = tr('codeStudio.gitTagPushAsk', 'Push the tag {{name}} to {{remote}}?', { name, remote });
-        if (!await confirmValue(text, { confirmLabel: tr('codeStudio.gitTagPush', 'Push'), confirmIcon: 'check' }) || !gitOwnerLive(target, review)) return false;
+        if (!await askForGit(gitPlace(GIT_ONLY_REPOSITORY), () => confirmValue(text, { confirmLabel: tr('codeStudio.gitTagPush', 'Push'), confirmIcon: 'check' }))) return false;
         const done = await runWithInstance(target, () => changeGitTag(tr('codeStudio.gitTagPushing', 'Pushing the tag'), { action: 'push', name, remote }, view));
         if (!done) return false;
         const said = tr('codeStudio.gitTagPushed', 'Tag {{name}} is on {{remote}} now', { name, remote });

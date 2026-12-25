@@ -89,6 +89,46 @@ test('there is a way back only when it takes back nothing else', () => {
     assert.equal(O.wayBack(O.newCourse({ kind: 'rebase', head: 'x', started: false })), '', 'begun elsewhere');
 });
 
+test('commits still to come wait for their own operation on their own branch', () => {
+    const course = O.newCourse({ kind: 'cherry-pick', branch: 'main', head: 'h0', rest: [{ hash: 'a' }, { hash: 'b' }] });
+    const waiting = (more = {}) => O.operationState({ operation: 'cherry-pick', head: 'h0', ...more });
+    assert.equal(O.isOf(course, waiting(), 'main'), false, 'nothing of it has stopped yet');
+    O.noteStep(course, O.nextStep(course), { result: 'conflicts', operation: 'cherry-pick', head: 'h0' });
+    assert.equal(O.isOf(course, waiting(), 'main'), true);
+    assert.equal(O.isOf(course, waiting(), 'topic'), false, 'another branch');
+    assert.equal(O.isOf(course, waiting({ head: 'h9' }), 'main'), false, 'one that somebody has begun after another commit');
+    assert.equal(O.isOf(course, waiting({ operation: 'revert' }), 'main'), false);
+    assert.equal(O.isOf(null, waiting(), 'main'), false);
+    const rebase = O.newCourse({ kind: 'rebase', branch: 'topic', head: 'h0' });
+    O.noteStep(rebase, { action: 'start' }, { result: 'conflicts', operation: 'rebase', head: 'h5' });
+    assert.equal(O.isOf(rebase, O.operationState({ operation: 'rebase', head: 'h6', branch: 'topic' }), ''), true, 'a rebase moves on by itself');
+});
+
+test('another merge is not the one that was asked about', () => {
+    const one = O.operationState({ operation: 'merge', head: 'h0', message: 'Merge topic' });
+    assert.ok(O.sameOperation(one, O.operationState({ operation: 'merge', head: 'h0', message: 'Merge topic', conflicts: { count: 2, paths: [] } })), 'solving a conflict changes nothing');
+    assert.ok(!O.sameOperation(one, O.operationState({ operation: 'merge', head: 'h0', message: 'Merge other' })));
+    assert.ok(!O.sameOperation(one, null));
+});
+
+test('after a lost answer the repository says what has happened', () => {
+    const waiting = more => O.operationState({ operation: 'cherry-pick', head: 'h0', ...more });
+    const course = O.newCourse({ kind: 'cherry-pick', branch: 'main', head: 'h0', rest: [{ hash: 'a' }] });
+    const start = { action: 'start' };
+    const now = (running, branch, ...log) => ({ running, branch, log: log.map(hash => ({ hash })) });
+    const before = { head: 'h0', running: null };
+    assert.equal(O.answerAfterLoss(course, start, before, now(null, 'main', 'h0')), null, 'nothing');
+    assert.deepEqual(O.answerAfterLoss(course, start, before, now(null, 'main', 'h1', 'h0')), { result: 'done', operation: '', head: 'h1' });
+    assert.equal(O.answerAfterLoss(course, start, before, now(null, 'main', 'h7', 'h6')), null, 'commits of somebody else');
+    assert.equal(O.answerAfterLoss(course, start, before, now(null, 'topic', 'h1', 'h0')), null, 'on another branch');
+    assert.equal(O.answerAfterLoss(course, start, before, now(waiting(), 'main', 'h0')).result, 'conflicts');
+    const stopped = { head: 'h0', running: waiting() };
+    assert.equal(O.answerAfterLoss(course, { action: 'continue' }, stopped, now(waiting(), 'main', 'h0')), null, 'it still waits');
+    assert.equal(O.answerAfterLoss(course, { action: 'abort' }, stopped, now(waiting(), 'main', 'h0')), null);
+    assert.deepEqual(O.answerAfterLoss(course, { action: 'abort' }, stopped, now(null, 'main', 'h0')), { result: 'done', operation: '', head: 'h0' });
+    assert.deepEqual(O.answerAfterLoss(course, { action: 'skip' }, stopped, now(null, 'main', 'h0')), { result: 'done', operation: '', head: 'h0' });
+});
+
 test('only a message that somebody has written is one of his own', () => {
     assert.equal(O.ownMessage('Merge x\n', 'Merge x'), false);
     assert.equal(O.ownMessage('  ', 'Merge x'), false);

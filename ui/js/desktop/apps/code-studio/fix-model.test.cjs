@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const test = require('node:test');
+const { pureModel } = require('./commands.fixture.cjs');
 
 const mod = { exports: {} };
 vm.runInThisContext(`(function (module) {${fs.readFileSync(path.join(__dirname, 'fix-model.js'), 'utf8')}\n})`)(mod);
@@ -30,6 +31,8 @@ test('a line that is too long is cut in itself, and never through a character', 
     const cut = M.excerpt('a' + '\u{1F680}'.repeat(9000), count => `[${count}]`);
     assert.ok(!/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/.test(cut));
     assert.ok(cut.length < 12100 && cut.includes('\n[1]\n'));
+    const words = M.excerpt('x '.repeat(3000) + 'TOKEN=' + 'half '.repeat(3000), () => '');
+    assert.match(words.split('\n')[2], /^half half/, 'the end begins with a whole word');
     // The reason stands at the end, whatever is before it.
     assert.ok(M.excerpt('y'.repeat(50000) + '\nFAIL', () => '').endsWith('\nFAIL'));
 });
@@ -107,4 +110,26 @@ test('a report goes along in pieces that the server takes whole', () => {
     const many = M.reportsOf(Array.from({ length: 19 }, (_, index) => report('x'.repeat(2000), index + 1)));
     assert.equal(many.length, 20);
     assert.equal(new Set(many.map(({ line }) => line)).size, 19);
+});
+
+test('a password that a program has printed does not go along', () => {
+    const read = name => fs.readFileSync(path.join(__dirname, name), 'utf8').replace(/\r\n/g, '\n');
+    const DEBUG_VALUES = pureModel('debug-variables-model.js');
+    const sent = [];
+    const inside = vm.createContext({
+        window: { CodeStudioFixModel: M, CodeStudioProblemsModel: pureModel('problems-model.js'), CodeStudioTaskPath: {} }, DEBUG_VALUES, WORKSPACE_ROOT: '/workspace',
+        tr: (_, text) => text, searchResultLabel: name => name, registerEditorExtension() {}, on() {}, aiState: () => ({ available: true }), askAura: task => { sent.push(JSON.stringify(task)); }
+    });
+    const secretsOfEntry = /^    function secretsOfEntry.*?^    }/ms.exec(read('run-control.js'))[0];
+    vm.runInContext(`${read('fix-actions.js')}\n${secretsOfEntry}\nObject.assign(globalThis, { fixRun, fixTest, problemForAura });`, inside);
+    const printed = "it can't connect\nDB_PASSWORD=sunflower-field\nuser violet-7 is unknown";
+    const env = { DB_PASS: 'violet-7', API_TOKEN: 'violet-7-meadow', PORT: '8080', MODE: 'production', PIN: '' };
+    assert.deepEqual([...inside.secretsOfEntry({ env })], ['violet-7-meadow', 'violet-7'], 'the longer one first: it contains the other');
+    assert.equal(inside.secretsOfEntry(null).length, 0);
+    inside.fixRun({ command: 'TOKEN=sunflower-field ./connect --as violet-7', cwd: '/workspace', exitCode: 1, output: printed, secrets: ['violet-7'] });
+    inside.fixTest({ name: 'TestLogin', path: '/workspace/a_test.go', line: 3, message: printed, output: printed });
+    inside.askAura(inside.problemForAura({ file: '/workspace/a.go', line: 1, message: printed, source: 'go vet' }));
+    assert.equal(sent.length, 3);
+    sent.forEach(task => assert.ok(task.includes("it can't connect") && task.includes(`DB_PASSWORD=${DEBUG_VALUES.COVER}`) && !task.includes('sunflower'), task));
+    assert.ok(!sent[0].includes('violet') && sent[0].includes('./connect'), sent[0]);
 });

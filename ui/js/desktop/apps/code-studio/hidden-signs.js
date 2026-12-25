@@ -7,8 +7,15 @@
                      text, 'narrow' without a width, 'letter' a letter that is hidden, 'control', or 'empty' for the others
      has(text)       whether there is one. Line ends and tabs are none
      without(text)   the text without them
+     named(text)     a name for a sentence or a title: points, and pieces written from right to left kept apart from the words
+                     around them by a pair of signs. A pair that is there already stays, so a name can pass here twice
+     pieces(text)    [{ text, way }] in turn, the same for markup: way is 'ltr' or 'auto' for a piece to be kept apart, else ''
+     ordinary(text)  whether it has nothing that needs a look, as nearly every text. leftwards(text): whether a letter of it is
+                     written from right to left
      pattern         a regular expression for one of them, for editors that mark them in a text that is changed. Not for line ends
    An emoji may be made of several signs with an invisible one between them. That one is no hidden sign there.
+   With { pairs: true } mark() and has() leave the pairs of named() alone. Only for texts of the page itself: in a command, in code
+   and in what a model wrote each sign is shown. Such a pair does nothing but keep a right-to-left name to itself.
    Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioHiddenSigns) and under node
    (hidden-signs.test.cjs). */
 (function (root, factory) {
@@ -26,6 +33,13 @@
     const EVERY = '[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}\\p{DI}' + String.fromCodePoint(0x2800, 0xfffc) + ']';
     const PICTURE = '[\\p{ExtPict}\\p{EMod}' + COLOURED + ']';
     const HIDDEN = new RegExp(EVERY, 'gu');
+    // Most texts have none of all this, and a list asks for thousands: printable signs of the usual European texts.
+    const ORDINARY = new RegExp('^[\\t\\n -~' + [[0xa0, 0xac], [0xae, 0x24f], [0x2010, 0x2027], [0x2030, 0x205e], [0x20a0, 0x23ff]].map(range => String.fromCodePoint(...range).split('').join('-')).join('') + ']*$');
+    // Letters that are written from right to left, and the pairs that keep them apart: one gives the direction of a file name, one
+    // takes that of the first letter.
+    const LEFTWARDS = new RegExp('[' + [[0x590, 0x8ff], [0xfb1d, 0xfdff], [0xfe70, 0xfefc], [0x10800, 0x10fff], [0x1e800, 0x1efff]].map(range => Array.from(String.fromCodePoint(...range)).join('-')).join('') + ']', 'u');
+    const [LTR, AUTO, END] = [0x2066, 0x2068, 0x2069].map(code => String.fromCodePoint(code));
+    const PAIR = new RegExp(`([${LTR}${AUTO}])([^\\p{Cc}\\p{Cf}]*)${END}`, 'gu');
     const PICTURE_BEFORE = new RegExp(PICTURE + '$', 'u');
     const PICTURE_AFTER = /^\p{ExtPict}/u;
     const EMOJI_BEFORE = /\p{Emoji}$/u;
@@ -42,10 +56,22 @@
         return all.replace(HIDDEN, (sign, at) => (sign === '\t' || inEmoji(sign, at, all) ? sign : change(sign, at, all)));
     }
 
-    function mark(text, { lines = false } = {}) {
+    const ordinary = text => ORDINARY.test(text);
+    const leftwards = text => LEFTWARDS.test(text);
+
+    // The places of the signs that belong to such a pair.
+    function pairedIn(text) {
+        const places = new Set();
+        for (const found of text.matchAll(PAIR)) if (LEFTWARDS.test(found[2])) places.add(found.index).add(found.index + found[0].length - 1);
+        return places;
+    }
+
+    function mark(text, { lines = false, pairs = false } = {}) {
         const hidden = [];
+        const kept = pairs ? pairedIn(String(text)) : null;
         const shown = replace(text, (sign, at, all) => {
             if (lines && (sign === '\n' || (sign === '\r' && all[at + 1] === '\n'))) return sign;
+            if (kept && kept.has(at)) return sign;
             hidden.push([at, at + sign.length]);
             return POINT.repeat(sign.length);
         });
@@ -88,16 +114,56 @@
         return found;
     }
 
-    function has(text) {
+    function has(text, { pairs = false } = {}) {
         let found = false;
-        replace(String(text === undefined || text === null ? '' : text).replace(/\r\n?/g, '\n'), sign => {
-            found = found || sign !== '\n';
+        const all = String(text === undefined || text === null ? '' : text).replace(/\r\n?/g, '\n');
+        const kept = pairs ? pairedIn(all) : null;
+        replace(all, (sign, at) => {
+            found = found || (sign !== '\n' && !(kept && kept.has(at)));
             return sign;
         });
         return found;
     }
 
+    // A sentence begins with such a letter and has several words, most of them of that kind. Everything else is a name, often a
+    // path: each folder of it stands for itself, and the ending stays behind the name, as with every other file.
+    function readsLeftwards(line) {
+        const letters = line.match(/\p{L}/gu) || [];
+        return letters.length > 0 && LEFTWARDS.test(letters[0]) && letters.filter(letter => LEFTWARDS.test(letter)).length * 2 > letters.length
+            && /\s/.test(line.trim()) && !/\.\w{1,12}$/.test(line);
+    }
+
+    function pieces(text) {
+        const all = String(text === undefined || text === null ? '' : text);
+        if (ordinary(all) || !LEFTWARDS.test(all)) return [{ text: all, way: '' }];
+        const found = [];
+        const add = (part, way) => {
+            const last = found[found.length - 1];
+            if (!way && last && !last.way) last.text += part;
+            else if (part) found.push({ text: part, way });
+        };
+        const plain = part => part.split(/(\n)/).forEach(line => {
+            if (LEFTWARDS.test(line) && readsLeftwards(line)) add(line, 'auto');
+            else line.split(/([\/\\])/).forEach(step => add(step, LEFTWARDS.test(step) ? 'ltr' : ''));
+        });
+        let at = 0;
+        for (const pair of all.matchAll(PAIR)) {
+            if (!LEFTWARDS.test(pair[2])) continue;
+            plain(all.slice(at, pair.index));
+            add(pair[2], pair[1] === LTR ? 'ltr' : 'auto');
+            at = pair.index + pair[0].length;
+        }
+        plain(all.slice(at));
+        return found;
+    }
+
+    function named(text) {
+        const all = String(text === undefined || text === null ? '' : text);
+        if (ordinary(all)) return all;
+        return pieces(all).map(({ text: part, way }) => (way === 'ltr' ? LTR : way && AUTO) + mark(part, { lines: true }).text + (way && END)).join('');
+    }
+
     const without = text => replace(text, sign => (sign === '\n' || sign === '\r' ? sign : ''));
 
-    return { mark, parts, about, has, without, pattern };
+    return { mark, parts, about, has, without, named, pieces, ordinary, leftwards, pattern };
 });

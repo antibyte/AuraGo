@@ -4,10 +4,19 @@ const { pureModel } = require('./commands.fixture.cjs');
 
 const { isLost, requestId, ownStart } = pureModel('lost-answer.js');
 
-test('only an end without a word of AuraGo leaves open what has happened', () => {
-    [new TypeError('Failed to fetch'), { status: 504 }, { status: 502 }, { status: 408 }, { status: 504, code: 'workspace_timeout' }, { status: 200, code: 'answer_unreadable' }].forEach(err => assert.equal(isLost(err), true, JSON.stringify(err)));
-    [null, Object.assign(new Error('x'), { name: 'AbortError' }), { status: 400, code: 'invalid_entry' }, { status: 429, code: 'run_limit' }, { status: 500 }, { status: 401 }, { status: 503, code: 'shutting_down' }, { code: 'workspace_changed' }]
-        .forEach(err => assert.equal(isLost(err), false, JSON.stringify(err)));
+test('only an end without a clear word of AuraGo leaves open what has happened', () => {
+    const lost = [
+        new TypeError('Failed to fetch'), { status: 502 }, { status: 503 }, { status: 504 }, { status: 408 }, { status: 200, code: 'answer_unreadable' }, { status: 504, code: 'workspace_timeout' },
+        { status: 504, code: 'timeout' }, { status: 504, code: 'git_timeout' }, { status: 502, code: 'workspace_unavailable' }, { status: 504, code: 'workspace_unavailable' }, { status: 502, code: 'ssh_connection_lost' },
+        { status: 503, code: 'interrupted', body: { may_have_changed: true } }, { status: 403, code: 'permission_denied', body: { may_have_changed: true } }
+    ];
+    lost.forEach(err => assert.equal(isLost(err), true, JSON.stringify(err)));
+    const answered = [
+        null, undefined, {}, Object.assign(new Error('x'), { name: 'AbortError' }), { status: 400, code: 'invalid_entry' }, { status: 429, code: 'run_limit' }, { status: 500 }, { status: 401 }, { status: 403 },
+        { status: 503, code: 'shutting_down' }, { status: 503, code: 'workspace_unavailable' }, { status: 503, code: 'interrupted' }, { status: 503, code: 'git_locked' }, { status: 409, code: 'git_branch_changed' },
+        { status: 500, code: 'git_failed' }, { code: 'workspace_changed' }, Object.assign(new TypeError('x is not a function'), { status: 200 })
+    ];
+    answered.forEach(err => assert.equal(isLost(err), false, JSON.stringify(err)));
 });
 
 test('a start is found again in the list of the server', () => {

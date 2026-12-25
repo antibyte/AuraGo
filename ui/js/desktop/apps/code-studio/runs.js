@@ -27,7 +27,6 @@
     const RUNS_LOST_LOOKS_MS = [150, 900, 2500];  // after a start or a stop whose answer never came
     const RUNS_OURS_KEY = 'aurago.codeStudio.ourRuns';
     const RUNS_OURS_MAX = 64;
-    const LOST = window.CodeStudioLostAnswer;
     const runBooks = new Map();                  // The id of the workspace and its runs
     let runClock = 0;                            // How far the clock of the server is ahead
 

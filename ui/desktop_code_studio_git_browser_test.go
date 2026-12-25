@@ -58,8 +58,8 @@ func TestDesktopCodeStudioGitWorkbenchBrowser(t *testing.T) {
             step='commit tab';
             root.querySelector('[data-git-commit-hash]').click();
             (await csWait(()=>root.querySelector('[data-git-details-files] [data-row]')&&root.querySelector('[data-git-detail="tab"]'))).click();
-            await csWait(()=>root.querySelector('[data-git-commit-view] .cs-diff-line.added'));
-            const view=root.querySelector('[data-git-commit-view]');
+            await csWait(()=>root.querySelector('[data-patch-tab="commit"] .cs-diff-add'));
+            const view=root.querySelector('[data-patch-tab="commit"]');
             const commitTab=target.openTabs[target.activeTabIndex].kind==='commit'&&view.textContent.includes('Add engine')&&view.textContent.includes('Longer body');
             const saved=(await csKept.sessions()).local.openTabs;
             const commitIsVirtual=app.isVirtualTab(target.openTabs[target.activeTabIndex])&&saved.length===1&&saved[0]==='/workspace/main.go';

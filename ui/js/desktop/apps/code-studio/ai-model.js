@@ -141,7 +141,19 @@
         return kind === 'review' ? Array.isArray(content) || content === null : typeof content === 'string';
     };
 
+    // What a file is good for by its name: 'code', 'page' (code that nobody writes tests for), 'text' or 'data'.
+    const FILE_USES = [
+        ['page', /\.(html?|xhtml|css|scss|sass|less|svg|dockerfile)$|^(dockerfile|containerfile|makefile)(\.|$)/],
+        ['text', /\.(md|markdown|mdown|mkd|mdx|txt|text|rst|adoc|asciidoc|org|tex)$|^(readme|license|licence|changelog|contributing|authors|notice|copying)$/],
+        ['data', /\.(csv|tsv|tab|json|jsonc|json5|jsonl|ndjson|geojson|ipynb|xml|ya?ml|toml|ini|cfg|conf|properties|log|lock|sum|mod|po|srt|vtt|ics|map)$|^\.[^.]+$/]
+    ];
+    function fileUse(path) {
+        const name = String(path || '').split('/').pop().toLowerCase();
+        const found = FILE_USES.find(([, names]) => names.test(name));
+        return found ? found[0] : name.includes('.') ? 'code' : 'data';
+    }
+
     return {
-        LIMITS, SPARE, WAYS, isAnswer, countCharacters, firstCharacters, lastCharacters, clipBefore, clipAfter, errorInfo, retryAfterSeconds, newConversationId
+        LIMITS, SPARE, WAYS, fileUse, isAnswer, countCharacters, firstCharacters, lastCharacters, clipBefore, clipAfter, errorInfo, retryAfterSeconds, newConversationId
     };
 });

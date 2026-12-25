@@ -37,7 +37,7 @@ class FakeElement {
     }
 }
 
-const NAMES = ['registerCommand', 'runCommand', 'availableCommands', 'commandAvailable', 'commandTitle', 'registerViewDefinition', 'viewDefinition',
+const NAMES = ['registerCommand', 'runCommand', 'commandAvailable', 'commandTitle', 'registerViewDefinition', 'viewDefinition',
     'viewDefinitions', 'viewAvailable', 'viewTitle', 'viewBadge', 'mountView', 'registerEditorExtension', 'mountEditorExtensions', 'reconfigureEditorExtension',
     'registerEditorKind', 'openEditorKind', 'mountEditorKind', 'unmountEditorKind', 'editorKindTitle', 'editorKindIcon', 'registerStatusItem', 'statusItems',
     'registerStartSection', 'renderStartSections', 'on', 'emit', 'emitToAll', 'isLiveInstance', 'runWithInstance'];
@@ -60,6 +60,7 @@ function studio(extra = '') {
         const baseName = value => String(value || '').split('/').pop();
         const showOperationError = err => log.shown.push([state && state.windowId, err.message]);
         const shortcutText = keys => keys.replaceAll('+', ' ');
+        const setText = (element, text) => { element.textContent = text; };
         const canWrite = () => !!state && !state.readOnly;
         const closeDockOverlays = () => { log.covered = (log.covered || 0) + 1; };
         const activateTab = index => { state.activeTabIndex = index; log.activated.push(index); };
@@ -94,8 +95,9 @@ test('runCommand runs in the window, respects when() and tells a failure once to
     assert.equal(app.inside(one, () => app.runCommand('say', 1, 2)), true);
     assert.deepEqual(seen, [['one', 1, 2]]);
     assert.equal(app.commandTitle('say'), 'Say it (Ctrl I)');
-    assert.deepEqual(plain(app.inside(one, () => app.availableCommands('git'))), [{ id: 'say', category: 'git', shortcut: 'Ctrl+I', icon: '', label: 'Say it' }]);
+    assert.equal(app.inside(one, () => app.commandAvailable('say')), true);
     available = false;
+    assert.equal(app.inside(one, () => app.commandAvailable('say')), false);
     assert.equal(app.inside(one, () => app.runCommand('say')), false);
     assert.equal(app.inside(one, () => app.runCommand('nobody')), false);
     assert.equal(seen.length, 1);
@@ -117,7 +119,7 @@ test('a read-only desktop locks the commands that write, whatever their "when" s
     one.readOnly = true;
     assert.equal(app.inside(one, () => app.runCommand('erase')), false);
     assert.equal(app.inside(one, () => app.runCommand('look')), 'seen');
-    assert.deepEqual(plain(app.inside(one, () => app.availableCommands()).map(command => command.id)), ['look']);
+    assert.deepEqual(['erase', 'look'].map(id => app.inside(one, () => app.commandAvailable(id))), [false, true]);
     assert.equal(runs, 1);
 });
 

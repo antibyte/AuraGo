@@ -55,7 +55,7 @@
             async save(name, edit) {
                 const path = joinPath(directory, name);
                 try {
-                    await ask(() => (type === 'directory' ? apiClient.createDirectory(path) : apiClient.writeFile(path, '', true)));
+                    await (type === 'directory' ? SURELY.makeFolder(ask, path) : SURELY.write(ask, path, '', { createOnly: true }));
                 } catch (err) {
                     sayDoneBefore(target, err, tr('codeStudio.createdThenChanged', '{{name}} was made, then the workspace was changed.', { name: baseName(path) }));
                     throw nameError(err, path);
@@ -87,7 +87,7 @@
             async save(name, edit) {
                 const to = joinPath(folder, name);
                 try {
-                    await changePath(target, entry, () => ask(() => apiClient.renamePath(entry.path, to)), { follow: () => {
+                    await changePath(target, entry, () => SURELY.move(ask, entry.path, to), { follow: () => {
                         pathHasMoved(workspaceId, entry, to);
                         filesChangedOnDisk([to], { gone: [entry.path], followed: [to], workspaceId });
                     } });
@@ -192,7 +192,14 @@
         for (const entry of entries) {
             if (job.stopped || !ask.here() || !canWrite(target)) break;
             try {
-                await changePath(target, entry, () => ask(() => apiClient.deletePath(entry.path).then(result => { answers.push(result); })), { follow: () => filesHaveGone(workspaceId, [entry], given, target) });
+                await changePath(target, entry, async () => {
+                    try {
+                        answers.push(await SURELY.remove(ask, entry));
+                    } catch (err) {
+                        if (err.sent && err.answer) answers.push(err.answer);
+                        throw err;
+                    }
+                }, { follow: () => filesHaveGone(workspaceId, [entry], given, target) });
                 gone.push(entry);
             } catch (err) {
                 if (err.code === 'workspace_changed') {
@@ -218,11 +225,13 @@
             }
             const left = entries.length - count - failed.length;
             const detail = [
-                failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: errorText(failed[0].error) }) : '',
-                left ? tr('codeStudio.leftAlone', 'Left alone: {{count}}.', { count: formatNumber(left) }) : ''
+                failedFilesText(failed),
+                left ? tr('codeStudio.leftAlone', 'Left alone: {{count}}.', { count: formatNumber(left) }) : '',
+                // The answer that would have named all of them got lost.
+                answers.some(answer => answer && answer.partly) ? tr('codeStudio.deletePartly', 'Undo only knows the files that the tree had shown.') : ''
             ].filter(Boolean).join(' ');
             if (count) offerUndo({ text, detail, tone: failed.length ? 'warning' : '', answers, restored: filesAreBack(shown && gone.some(entry => FILE_MOVES.isWithin(shown.path, entry.path)) ? shown.path : null) });
-            else if (detail) showNotice({ text: tr('codeStudio.nothingDeleted', 'Nothing was deleted'), detail, tone: 'danger', stays: true });
+            else if (detail) showNotice({ text: nothingDoneText(tr('codeStudio.nothingDeleted', 'Nothing was deleted'), failed), detail, tone: 'danger', stays: true });
         });
         await runAsyncStep(target, treeIsRead);
     }

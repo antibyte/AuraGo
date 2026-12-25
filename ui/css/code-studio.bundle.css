@@ -59,6 +59,13 @@
     --cs-info-soft: color-mix(in srgb, var(--cs-info) 13%, transparent);
     --cs-focus: var(--cs-info);
 
+    /* The same colours for words, letters and numbers: 4.5:1 on every surface, where a sign needs 3:1. */
+    --cs-success-ink: var(--cs-success);
+    --cs-warning-ink: var(--cs-warning);
+    --cs-danger-ink: color-mix(in srgb, var(--cs-danger) 74%, var(--cs-text));
+    --cs-info-ink: var(--cs-info);
+    --cs-ai-ink: var(--cs-ai);
+
     /* Debugger: the dot of a breakpoint, the line where the program stands, that of the chosen caller, a value that is new. */
     --cs-breakpoint: var(--cs-danger);
     --cs-stop-line: color-mix(in srgb, var(--cs-warning) 13%, transparent);
@@ -125,6 +132,11 @@
     --cs-find-active: color-mix(in srgb, #a86d08 36%, transparent); /* the dark amber would swallow the words */
     --cs-danger: #bf3a48;
     --cs-info: #2468c9;
+    --cs-success-ink: color-mix(in srgb, var(--cs-success) 74%, var(--cs-text));
+    --cs-warning-ink: color-mix(in srgb, var(--cs-warning) 84%, var(--cs-text));
+    --cs-danger-ink: color-mix(in srgb, var(--cs-danger) 76%, var(--cs-text));
+    --cs-info-ink: color-mix(in srgb, var(--cs-info) 78%, var(--cs-text));
+    --cs-ai-ink: color-mix(in srgb, var(--cs-ai) 74%, var(--cs-text));
     --cs-success-soft: color-mix(in srgb, var(--cs-success) 10%, transparent);
     --cs-danger-soft: color-mix(in srgb, var(--cs-danger) 9%, transparent);
     --cs-stop-line: color-mix(in srgb, #ffe01f 24%, transparent); /* a bright yellow leaves the words what they are */
@@ -474,6 +486,11 @@ select.cs-field,
 .cs-row:is(.is-active, [aria-selected="true"]),
 .cs-row:is(.is-active, [aria-selected="true"]):hover { background: var(--cs-active); color: var(--cs-text); }
 .cs-row-label { flex: 1; min-width: 0; overflow: hidden; line-height: 1.45; text-overflow: ellipsis; }
+
+/* A long name in a row: the beginning gives way, the end stays (fileNameHTML in name-view.js). */
+.cs-cut-name { display: flex; min-width: 0; }
+.cs-cut-name > span { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+.cs-cut-name > span:first-child { flex: 0 1 auto; min-width: 0; }
 .cs-row-end { flex: none; margin-left: auto; color: var(--cs-muted); }
 /* On the raised surface of a selected row the grey would be too faint. */
 .cs-row:is(.is-active, [aria-selected="true"]) .cs-row-end,
@@ -551,11 +568,11 @@ select.cs-field,
 }
 
 /* Tones of status items, marks and results. */
-[data-cs-tone="success"] { color: var(--cs-success); }
-[data-cs-tone="warning"] { color: var(--cs-warning); }
-[data-cs-tone="danger"] { color: var(--cs-danger); }
-[data-cs-tone="info"] { color: var(--cs-info); }
-[data-cs-tone="ai"] { color: var(--cs-ai); }
+[data-cs-tone="success"] { color: var(--cs-success-ink); }
+[data-cs-tone="warning"] { color: var(--cs-warning-ink); }
+[data-cs-tone="danger"] { color: var(--cs-danger-ink); }
+[data-cs-tone="info"] { color: var(--cs-info-ink); }
+[data-cs-tone="ai"] { color: var(--cs-ai-ink); }
 [data-cs-tone="muted"] { color: var(--cs-muted); }
 
 /* Card: a raised group. Inside it the surfaces move up by one step. */
@@ -780,7 +797,7 @@ select.cs-field,
 
 .cs-menu-item.is-active,
 .cs-menu-item[aria-expanded="true"] { background: var(--cs-raise-2); color: var(--cs-text); }
-.cs-menu-item[data-tone="danger"] { color: var(--cs-danger); }
+.cs-menu-item[data-tone="danger"] { color: var(--cs-danger-ink); }
 .cs-menu-item[data-tone="danger"].is-active { background: var(--cs-danger-soft); }
 .cs-menu-item[data-tone="ai"] > .cs-menu-lead { color: var(--cs-ai); }
 /* The reason stays readable. */
@@ -934,20 +951,22 @@ select.cs-field,
    has a dark and a light set. The ids are COLOR_THEMES in theme-tokens.js; ui/code_studio_tokens_test.go measures every
    set in all desktop themes. The colours of the lanes in the commit graph stand here too, they follow the desktop theme. */
 
-/* 0 is the lane on the left, 1 to 7 take turns. None of them is the colour of AI. */
+/* 0 is the lane on the left, 1 to 7 take turns. None of them is the colour of AI. The accent can have the hue of any of them, so the
+   left lane is that far on the way to the colour of the text: nearer to it than all others, brighter on a dark ground and darker on a
+   light one. */
 .desktop-body {
-    --cs-graph-0: var(--cs-accent); --cs-graph-1: #5aa9f0; --cs-graph-2: #b78bf0; --cs-graph-3: #6cc46a;
-    --cs-graph-4: #f07aa8; --cs-graph-5: #d9b13c; --cs-graph-6: #3fbcd0; --cs-graph-7: #cf9a70;
+    --cs-graph-0: color-mix(in srgb, var(--cs-accent) 40%, var(--cs-text)); --cs-graph-1: #4c9deb; --cs-graph-2: #ad7ce8; --cs-graph-3: #60b65d;
+    --cs-graph-4: #e86494; --cs-graph-5: #cfa529; --cs-graph-6: #32b0c7; --cs-graph-7: #c67f52;
 }
 
 .desktop-body[data-scheme="light"] {
-    --cs-graph-0: color-mix(in srgb, var(--cs-accent) 62%, var(--cs-text)); --cs-graph-1: #1f6fc0; --cs-graph-2: #7d4bc4; --cs-graph-3: #2e7d32;
-    --cs-graph-4: #b8336a; --cs-graph-5: #8a6400; --cs-graph-6: #0b7285; --cs-graph-7: #8a5430;
+    --cs-graph-1: #2678c8; --cs-graph-2: #8c5ad3; --cs-graph-3: #34853a;
+    --cs-graph-4: #cd3976; --cs-graph-5: #9a6e0b; --cs-graph-6: #138297; --cs-graph-7: #aa5830;
 }
 
 /* The Workbench is grey, not white: its lanes have to be darker. */
 .desktop-body[data-theme="amiga"][data-scheme="light"] {
-    --cs-graph-1: #1a5ca3; --cs-graph-2: #7445ba; --cs-graph-3: #276c2b; --cs-graph-4: #aa2c60; --cs-graph-5: #7a5800; --cs-graph-6: #0a6576;
+    --cs-graph-1: #1a5ca3; --cs-graph-2: #7445ba; --cs-graph-3: #276c2b; --cs-graph-4: #aa2c60; --cs-graph-5: #7a5800; --cs-graph-6: #0a6576; --cs-graph-7: #8f4a26;
 }
 
 .desktop-body,
@@ -1583,6 +1602,9 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
         border-color: Highlight;
         background: Highlight;
         color: HighlightText;
+        /* What lies over an active row and the words in it take their colours from these. */
+        --cs-isle: Highlight; --cs-raise: Highlight; --cs-raise-2: Highlight; --cs-raise-3: Highlight; --cs-hover: Highlight; --cs-active: Highlight;
+        --cs-text: HighlightText; --cs-soft: HighlightText; --cs-muted: HighlightText;
     }
 
     :is(.cs-rail-btn, .cs-dock-tab, .cs-tab, .cs-row, .cs-iconbtn, .cs-btn, .cs-chip, .cs-seg > button, .cs-theme-card, .cs-cp-mode, .cs-outline-item, .cs-problems-kind):is(.active, .is-active, [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="true"]) :where(*):not(_),
@@ -1677,7 +1699,7 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 
 .cs-deck-project > span { display: block; overflow: hidden; text-overflow: ellipsis; }
 .cs-deck-project:hover:not(:disabled) { background: var(--cs-active); color: var(--cs-text); }
-.cs-deck-project:is([data-remote-state="lost"], [data-remote-state="error"], [data-remote-state="hostkey"]) { color: var(--cs-danger); }
+.cs-deck-project:is([data-remote-state="lost"], [data-remote-state="error"], [data-remote-state="hostkey"]) { color: var(--cs-danger-ink); }
 
 .cs-deck-palette {
     display: flex;
@@ -1825,10 +1847,10 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-tree-chain i { color: var(--cs-muted); font-style: normal; }
 .cs-tree-chain > span:last-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
-.cs-tree-item[data-git-kind] > .cs-file-name { color: var(--cs-git-tone, var(--cs-warning)); }
-.cs-tree-item:is([data-git-kind="added"], [data-git-kind="untracked"]) { --cs-git-tone: var(--cs-success); }
-.cs-tree-item:is([data-git-kind="deleted"], [data-git-kind="conflict"]) { --cs-git-tone: var(--cs-danger); }
-.cs-tree-item[data-git-kind="renamed"] { --cs-git-tone: var(--cs-info); }
+.cs-tree-item[data-git-kind] > .cs-file-name { color: var(--cs-git-tone, var(--cs-warning-ink)); }
+.cs-tree-item:is([data-git-kind="added"], [data-git-kind="untracked"]) { --cs-git-tone: var(--cs-success-ink); }
+.cs-tree-item:is([data-git-kind="deleted"], [data-git-kind="conflict"]) { --cs-git-tone: var(--cs-danger-ink); }
+.cs-tree-item[data-git-kind="renamed"] { --cs-git-tone: var(--cs-info-ink); }
 
 /* Cut, until it is pasted: a dashed frame, and everything in it steps back. */
 .cs-tree-rows > .cs-tree-item.is-cut > .cs-file-name { color: var(--cs-soft); }
@@ -1861,7 +1883,7 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-tree-item.is-editing.is-editing > [data-git-marker] { display: none; }
 
 .cs-tree-note { color: var(--cs-muted); }
-.cs-tree-rows > .cs-tree-note[data-note="error"] { color: var(--cs-danger); cursor: pointer; }
+.cs-tree-rows > .cs-tree-note[data-note="error"] { color: var(--cs-danger-ink); cursor: pointer; }
 .cs-tree-note[data-note="error"] > .cs-tree-twisty { color: inherit; }
 .cs-tree-note:not([data-note="error"]):hover:hover { background: none; }
 .cs-tree-note[data-note="loading"] > .cs-row-label { animation: cs-fade-in 200ms ease-out 200ms backwards; }
@@ -2240,11 +2262,6 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
     text-align: center;
 }
 
-/* A long file name, here and in the lists of source control: the beginning gives way, the end stays (fileNameHTML). */
-.cs-cut-name { display: flex; min-width: 0; }
-.cs-cut-name > span { flex: none; white-space: pre; }
-.cs-cut-name > span:first-child { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-
 /* ui/css/code-studio-todo.css */
 /* Code Studio: the tasks in the code (todo-view.js). The heads of the files and the marks come from code-studio-search.css. */
 
@@ -2262,9 +2279,9 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-tasks-bar > .cs-field > .cs-iconbtn { margin-right: 0; }
 
 /* Small letters need more of the colour of the text than signs do. */
-:is(.cs-task-chip > b, .cs-task-tag)[data-cs-tone="warning"] { color: color-mix(in srgb, var(--cs-warning) 88%, var(--cs-text)); }
-:is(.cs-task-chip > b, .cs-task-tag)[data-cs-tone="danger"] { color: color-mix(in srgb, var(--cs-danger) 72%, var(--cs-text)); }
-:is(.cs-task-chip > b, .cs-task-tag)[data-cs-tone="info"] { color: color-mix(in srgb, var(--cs-info) 88%, var(--cs-text)); }
+:is(.cs-task-chip > b, .cs-task-tag)[data-cs-tone="warning"] { color: var(--cs-warning-ink); }
+:is(.cs-task-chip > b, .cs-task-tag)[data-cs-tone="danger"] { color: var(--cs-danger-ink); }
+:is(.cs-task-chip > b, .cs-task-tag)[data-cs-tone="info"] { color: var(--cs-info-ink); }
 
 /* The switches for the tags. A tag that is switched off is struck out, one without a task has no colour. */
 .cs-tasks-tags { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -2280,7 +2297,7 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 
 .cs-tasks-summary { flex: none; padding: 8px 10px 5px 12px; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.35; }
 .cs-tasks-hint { flex: none; padding: 0 10px 6px 12px; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; }
-.cs-tasks-hint[data-cs-tone="danger"] { color: color-mix(in srgb, var(--cs-danger) 72%, var(--cs-text)); }
+.cs-tasks-hint[data-cs-tone="danger"] { color: var(--cs-danger-ink); }
 
 /* ---- Rows ----------------------------------------------------------------------------------------------------------- */
 
@@ -2318,11 +2335,10 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 
 .cs-git { container: git-panel / inline-size; display: flex; flex-direction: column; }
 .cs-git [hidden] { display: none; }
-.cs-git-main { display: flex; flex: 1; flex-direction: column; min-height: 0; }
-.cs-git-top { display: flex; flex: 0 1 auto; flex-direction: column; min-height: 0; }
-.cs-git-top > * { flex: none; }
-/* In a low window the messages scroll, so that the commit and the start of the list stay in sight. */
-.cs-git-top > .cs-git-notes { flex: 0 1 auto; min-height: 0; overflow: auto; }
+/* A message has the height it needs, whatever the window has left: the field and the lists move down then, and the view scrolls. */
+.cs-git-main { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: auto; }
+.cs-git-top { flex: none; }
+.cs-git-main.has-notes > .cs-git-lists { min-height: min(55%, 160px); }
 .cs-git-page { display: grid; flex: 1; align-content: start; min-height: 0; padding-top: 16px; overflow: auto; }
 .cs-git-page:empty { display: none; }
 .cs-git-page.is-card { padding-top: 0; }
@@ -2392,9 +2408,12 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-git-note[data-git-programs] .cs-git-note-detail,
 .cs-git-note[data-git-programs] .cs-git-note-actions { margin-left: 0; }
 .cs-git-programs + .cs-git-note-detail { margin-top: 7px; }
-/* The answers stay in sight when the card is longer than its place. */
-.cs-git-notes > [data-git-programs] { overflow: clip; }
-.cs-git-notes > [data-git-programs] > .cs-git-note-actions { position: sticky; bottom: 0; margin: 9px -10px -8px; padding: 9px 10px; border-top: 1px solid var(--cs-line); border-radius: 0 0 var(--cs-radius-card) var(--cs-radius-card); background: inherit; }
+/* The answers stay in sight when the card is longer than the view. */
+.cs-git-note[data-git-programs] { overflow: clip; }
+.cs-git-note[data-git-programs] > .cs-git-note-actions { position: sticky; bottom: 0; margin: 9px -10px -8px; padding: 9px 10px; border-top: 1px solid var(--cs-line); border-radius: 0 0 var(--cs-radius-card) var(--cs-radius-card); background: inherit; }
+.cs-modal.cs-ask.cs-git-programs-dialog { display: block; width: min(560px, calc(100cqw - 32px)); padding: 0; overflow: auto; }
+.cs-git-programs-dialog > .cs-git-note { margin: 0; padding: 12px 14px; background: inherit; }
+.cs-git-programs-dialog > .cs-git-note > .cs-git-note-actions { margin: 10px -14px -12px; padding: 10px 14px; border-radius: 0; }
 .cs-git-note-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 1px 22px; }
 .cs-git-note-actions > .cs-btn:not(.is-primary) { background: var(--cs-raise-3); }
 .cs-git-note-actions > .cs-btn { height: auto; min-height: 28px; max-width: 100%; padding-block: 3px; line-height: 1.3; text-align: left; white-space: normal; }
@@ -2473,15 +2492,15 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-git-row[data-git-kind="deleted"] .cs-git-name { text-decoration: line-through; text-decoration-color: var(--cs-muted); }
 
 .cs-git-numbers { display: inline-flex; flex: none; gap: 5px; color: var(--cs-muted); font: 500 11px/1.4 var(--cs-mono-font); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cs-git-numbers > b { color: var(--cs-add); font-weight: 500; }
-.cs-git-numbers > i { color: var(--cs-del); font-style: normal; }
+.cs-git-numbers > b { color: var(--cs-success-ink); font-weight: 500; }
+.cs-git-numbers > i { color: var(--cs-danger-ink); font-style: normal; }
 
 .cs-git-row:is([data-git-kind="added"], [data-git-kind="untracked"]),
-.cs-git-marker:is([data-git-kind="added"], [data-git-kind="untracked"]) { --cs-git-tone: var(--cs-success); }
+.cs-git-marker:is([data-git-kind="added"], [data-git-kind="untracked"]) { --cs-git-tone: var(--cs-success-ink); }
 .cs-git-row:is([data-git-kind="deleted"], [data-git-kind="conflict"]),
-.cs-git-marker:is([data-git-kind="deleted"], [data-git-kind="conflict"]) { --cs-git-tone: var(--cs-danger); }
-:is(.cs-git-row, .cs-git-marker)[data-git-kind="renamed"] { --cs-git-tone: var(--cs-info); }
-.cs-git-status { flex: none; min-width: 9px; color: var(--cs-git-tone, var(--cs-warning)); font: 600 10.5px/1 var(--cs-mono-font); text-align: center; }
+.cs-git-marker:is([data-git-kind="deleted"], [data-git-kind="conflict"]) { --cs-git-tone: var(--cs-danger-ink); }
+:is(.cs-git-row, .cs-git-marker)[data-git-kind="renamed"] { --cs-git-tone: var(--cs-info-ink); }
+.cs-git-status { flex: none; min-width: 9px; color: var(--cs-git-tone, var(--cs-warning-ink)); font: 600 10.5px/1 var(--cs-mono-font); text-align: center; }
 .cs-git-status:empty { display: none; }
 
 .cs-git-date { flex: none; color: var(--cs-muted); font-size: var(--cs-ui-small); }
@@ -2548,7 +2567,7 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 
 .cs-git-history { container: git-history / inline-size; display: flex; flex-direction: column; min-height: 0; }
 .cs-git-history [hidden] { display: none; }
-.cs-git-history-body { display: flex; flex: 1; min-width: 0; min-height: 0; }
+.cs-git-history-body { position: relative; display: flex; flex: 1; min-width: 0; min-height: 0; }
 
 /* ---- Search and filters --------------------------------------------------------------------------------------------- */
 
@@ -2599,11 +2618,13 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 
 /* ---- Labels --------------------------------------------------------------------------------------------------------- */
 
-.cs-git-refs { display: flex; flex: 0 1 auto; gap: 5px; min-width: 0; max-width: 55%; }
+/* So many labels are drawn that each of them can be read, see labelRoom() in git-graph-model.js. GIT_LABELS in
+   git-history-rows.js has the same share of the subject. */
+.cs-git-refs { display: flex; flex: 0 1 auto; gap: 5px; min-width: 0; max-width: max(55%, 122px); }
 .cs-git-refs:empty { display: none; }
 .cs-git-ref {
     --cs-lane-ink: color-mix(in srgb, var(--cs-lane, var(--cs-muted)) 45%, var(--cs-text));
-    display: inline-flex; flex: 0 1 auto; align-items: center; gap: 4px; box-sizing: border-box; min-width: 24px; height: 18px; padding: 0 6px;
+    display: inline-flex; flex: 0 1 auto; align-items: center; gap: 4px; box-sizing: border-box; min-width: 84px; height: 18px; padding: 0 6px; border: 0;
     border-radius: var(--cs-radius-small); background: color-mix(in srgb, var(--cs-lane, var(--cs-muted)) 16%, transparent); color: var(--cs-lane-ink);
     font: 400 11px/1.4 var(--cs-ui-font); white-space: nowrap;
 }
@@ -2611,7 +2632,12 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-git-ref > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; unicode-bidi: isolate; }
 .cs-git-ref[data-git-current] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cs-lane, var(--cs-soft)) 55%, transparent); font-weight: 600; }
 .cs-git-ref[data-git-ref="tag"] { background: none; box-shadow: inset 0 0 0 1px var(--cs-line-2); color: var(--cs-soft); }
-.cs-git-ref.is-rest { flex: none; background: var(--cs-active); color: var(--cs-soft); }
+.cs-git-ref:is(.is-short, .is-rest) { flex: none; min-width: 0; }
+.cs-git-ref.is-rest { background: color-mix(in srgb, var(--cs-text) 11%, transparent); color: var(--cs-text); cursor: default; }
+.cs-git-ref.is-rest:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--cs-text) 20%, transparent); }
+.cs-git-ref.is-rest:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -1px; }
+.cs-git-labels { max-width: min(340px, 90vw); }
+.cs-git-labels-list { display: grid; gap: 3px; margin: 0; padding: 8px 12px; list-style: none; color: var(--cs-text); line-height: 1.45; overflow-wrap: anywhere; }
 
 /* ---- The end of the list -------------------------------------------------------------------------------------------- */
 
@@ -2643,7 +2669,7 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-git-details-text .cs-git-ref { max-width: 100%; }
 .cs-git-details-subject { margin: 0; color: var(--cs-text); font: 600 13.5px/1.45 var(--cs-ui-font); letter-spacing: normal; overflow-wrap: anywhere; }
 .cs-git-details-body { margin-top: 5px; color: var(--cs-soft); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
-.cs-git-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; margin: 10px 0 0; line-height: 1.5; }
+.cs-git-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: baseline; gap: 2px 12px; margin: 10px 0 0; line-height: 1.5; }
 .cs-git-facts > dt { color: var(--cs-soft); }
 .cs-git-facts > dd { margin: 0; color: var(--cs-text); text-align: left; overflow-wrap: anywhere; }
 .cs-git-facts > dd > span { color: var(--cs-soft); }
@@ -2692,11 +2718,6 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 
 /* ---- Little room ---------------------------------------------------------------------------------------------------- */
 
-/* The longest name gives way first, a short one beside it stays readable. */
-@container git-history (width < 900px) {
-    .cs-git-ref:not(:only-child) { max-width: 16cqi; }
-}
-
 @container git-history (width < 800px) {
     .has-details .cs-git-commit-line.cs-row { grid-template-columns: minmax(0, 1fr) auto; }
     .has-details .cs-git-commit-line > .cs-git-author,
@@ -2708,10 +2729,13 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
     .cs-git-commit-line.cs-row { grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; }
     .cs-git-commit-line > .cs-git-author,
 .cs-git-commit-line > .cs-git-hash { display: none; }
-    .cs-git-ref:not(:only-child) { max-width: 24cqi; }
     .cs-git-history-body { flex-direction: column; }
     .cs-git-details-sash { width: auto; height: 1px; pointer-events: none; }
     .cs-git-details { flex: 0 0 58%; width: auto; padding-top: 4px; }
+    /* fitGitDetails() in git-history-details.js: too low for both. */
+    .is-covered .cs-git-history-scroll,
+.is-covered .cs-git-details-sash { visibility: hidden; }
+    .is-covered .cs-git-details { position: absolute; z-index: 2; inset: 0; background: var(--cs-isle); }
     .cs-git-history-bar { flex-wrap: wrap; }
     .cs-git-history-bar > .cs-field { flex: 1 1 100%; }
     .cs-git-choice.cs-btn { flex: 1 1 0; }
@@ -2736,8 +2760,8 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 }
 
 /* ui/css/code-studio-diff.css */
-/* Code Studio: two versions of a file beside each other or in one column (diff-*.js), and the patches of stashes and commits
-   (git-patch.js, git-commit-tab.js). */
+/* Code Studio: two versions of a file beside each other or in one column (diff-*.js), and patches (patch-*.js) with the tabs of
+   stashes and commits (git-patch.js, git-commit-tab.js). */
 
 /* ---- The row above ---------------------------------------------------------------------------------------------------- */
 
@@ -2792,7 +2816,7 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-diff-body { position: relative; display: grid; flex: 1; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto; min-height: 0; }
 .cs-diff-body > .cs-empty,
 .cs-diff-body > .cs-diff-waiting,
-.cs-diff-body > .cs-diff-patch,
+.cs-diff-body > .cs-diff-body,
 .cs-diff-body > .cs-diff-note { grid-column: 1 / -1; min-width: 0; }
 .cs-diff-waiting { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--cs-muted); }
 .cs-diff-scroll { grid-area: 1 / 1; min-width: 0; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
@@ -2862,17 +2886,6 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-diff-cell.is-fold { background: var(--cs-raise); }
 .cs-diff-cell.is-fold::after { content: none; }
 
-/* The patches of Git have the numbers of CodeMirror. */
-.code-studio .cs-editor .cs-diff-patch .cm-gutters .cm-gutterElement { background-color: var(--cs-isle); }
-.cs-diff-patch .cs-diff-numbers .cm-gutterElement { min-width: 20px; padding: 0 0 0 10px; font-size: 0.923em; font-variant-numeric: tabular-nums; text-align: right; }
-.cs-diff-patch .cs-diff-signs .cm-gutterElement { width: 25px; padding: 0 6px 0 0; font-weight: 600; text-align: center; }
-.code-studio .cs-editor .cs-diff-patch .cm-gutters .cm-gutterElement.is-add { background-image: linear-gradient(var(--cs-diff-new-soft), var(--cs-diff-new-soft)); color: var(--cs-soft); }
-.code-studio .cs-editor .cs-diff-patch .cm-gutters .cm-gutterElement.is-del { background-image: linear-gradient(var(--cs-diff-old-soft), var(--cs-diff-old-soft)); color: var(--cs-soft); }
-.code-studio .cs-editor .cs-diff-patch .cs-diff-signs .cm-gutterElement.is-add { color: color-mix(in srgb, var(--cs-diff-new) 72%, var(--cs-text)); }
-.code-studio .cs-editor .cs-diff-patch .cs-diff-signs .cm-gutterElement.is-del { color: color-mix(in srgb, var(--cs-diff-old) 78%, var(--cs-text)); }
-.cs-diff.is-tight .cs-diff-patch .cs-diff-numbers .cm-gutterElement { padding-left: 5px; }
-.cs-diff.is-tight .cs-diff-patch .cs-diff-signs .cm-gutterElement { width: 16px; padding-right: 3px; }
-
 /* What can be done with a change, at its first line. A finger gets one button of its size, and a menu that says it in words. */
 .cs-diff-body[data-diff-acts] { --cs-diff-acts-room: calc(var(--cs-diff-acts, 0) * 22px + 4px); }
 .cs-diff-body[data-diff-acts="0"], .cs-diff-side[data-side="a"] { --cs-diff-acts-room: 0px; }
@@ -2897,7 +2910,8 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-diff-fold button { display: inline-flex; align-items: center; height: 22px; padding: 0 5px; border: 0; border-radius: 5px; background: none; color: inherit; cursor: pointer; font: inherit; line-height: 22px; }
 .cs-diff-fold button:hover { background: var(--cs-hover); color: var(--cs-text); }
 .cs-diff-fold-ways { display: inline-flex; flex: none; }
-.cs-diff-fold-all { flex: 0 1 auto; gap: 10px; min-width: 0; overflow: hidden; }
+.cs-diff-fold-all { display: inline-flex; flex: 0 1 auto; gap: 10px; min-width: 0; overflow: hidden; }
+span.cs-diff-fold-all { align-items: center; height: 22px; padding: 0 5px; line-height: 22px; }
 .cs-diff-fold-count { flex: none; font-variant-numeric: tabular-nums; }
 .cs-diff-fold-all > code { overflow: hidden; color: var(--cs-muted); font: 400 calc(var(--cs-code-size, 13px) * 0.9)/22px var(--cs-code-font); text-overflow: ellipsis; }
 .cs-diff-fold.is-old { background: var(--cs-diff-old-soft); color: var(--cs-soft); }
@@ -2952,10 +2966,6 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-diff-body:has(> .cs-diff-note) { grid-template-rows: auto minmax(0, 1fr); }
 .cs-diff-note { display: flex; align-items: center; gap: 8px; padding: 6px 14px; border-bottom: 1px solid var(--cs-line); background: var(--cs-raise); color: var(--cs-soft); }
 .cs-diff-note > svg { flex: none; color: var(--cs-info); }
-.cs-diff-patch { min-height: 0; }
-.code-studio .cs-editor .cs-diff .cs-diff-patch .cm-scroller { scrollbar-width: thin; }
-.code-studio .cs-editor .cs-diff .cm-line.cs-diff-hunk { background: var(--cs-raise); color: var(--cs-muted); }
-.code-studio .cs-editor .cs-diff-patch .cm-gutters .cm-gutterElement.is-head { background: var(--cs-raise); }
 
 /* ---- Little room ------------------------------------------------------------------------------------------------------- */
 
@@ -2969,62 +2979,71 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
     .cs-diff-pair.cs-btn { padding: 0 4px; }
 }
 @container cs-diff (width < 380px) {
-    .cs-diff-path > span { display: none; }
+    .cs-diff-path > span,
+    .cs-diff-head > .cs-diff-path ~ .cs-diff-stats { display: none; } /* The list of changes has the numbers. */
 }
 
-/* ---- Patches of stashes and commits -------------------------------------------------------------------------------------- */
+/* ---- Patches ------------------------------------------------------------------------------------------------------------- */
 
-.cs-diff-view { container: git-review / inline-size; display: flex; flex-direction: column; min-width: 0; height: 100%; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--cs-line-2) transparent; font: 400 var(--cs-ui-size)/1.45 var(--cs-ui-font); }
-.cs-diff-view > * { flex: none; }
+.code-studio .cs-editor .cs-diff-body[data-diff-mode="patch"] .cm-editor { height: auto; }
+.code-studio .cs-editor .cs-diff-body[data-diff-mode="patch"] .cm-scroller { height: auto; overflow: auto hidden; }
+.code-studio .cs-editor .cs-diff-body[data-diff-mode="patch"] .cm-content { padding-top: 0; }
+.cs-diff-body[data-diff-mode="patch"] .cs-diff-panes { display: block; min-height: 0; }
+.code-studio .is-finding .cs-diff .cs-diff-body[data-diff-mode="patch"] .cm-content { padding-top: 0; }
+.cs-diff-body[data-diff-mode="patch"] .cs-diff-gutter { pointer-events: none; }
+.code-studio .cs-editor .cs-diff .cm-line.cs-patch-note { color: var(--cs-soft); font-family: var(--cs-ui-font); font-size: var(--cs-ui-size); }
 
-.cs-diff-view-head { position: sticky; z-index: 2; top: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; padding: 5px 8px 5px 14px; border-bottom: 1px solid var(--cs-line); background: var(--cs-isle); }
-.cs-diff-view-title { display: flex; align-items: center; gap: 9px; min-width: 0; overflow: hidden; }
-.cs-diff-view-title strong { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.cs-diff-view-title .cs-git-folder { flex: 0 1000 auto; white-space: nowrap; }
-.cs-diff-view-spacer { flex: 1; }
+/* The head of a file goes over the numbers. The one whose lines are in sight stays at the edge. */
+.cs-patch-file { box-sizing: border-box; height: 36px; margin-left: calc(-1 * var(--cs-code-left, 0px)); border-block: 1px solid var(--cs-line); background: var(--cs-raise); color: var(--cs-text); font: 400 var(--cs-ui-size)/1.45 var(--cs-ui-font); text-indent: 0; white-space: nowrap; user-select: none; }
+.cs-patch-file.is-shut { border-bottom-color: transparent; }
+.cs-patch-now { position: sticky; z-index: 3; top: 0; height: 0; }
+.cs-patch-now > .cs-patch-file { border-top-color: transparent; box-shadow: var(--cs-shadow-sm); }
+.cs-patch-file-room { position: sticky; left: 0; display: flex; align-items: center; gap: 10px; box-sizing: border-box; width: calc(var(--cs-code-left, 0px) + var(--cs-code-room, 100%)); height: 34px; padding: 0 8px 0 6px; }
+.cs-patch-now > .cs-patch-file > .cs-patch-file-room { width: 100%; }
+.cs-patch-fold { display: flex; flex: 0 1 auto; align-items: center; gap: 7px; min-width: 0; height: 28px; padding: 0 8px 0 4px; border: 0; border-radius: min(6px, var(--cs-corner)); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.cs-patch-fold:hover { background: var(--cs-hover); }
+.cs-patch-chevron { display: grid; flex: none; color: var(--cs-muted); transition: rotate 0.12s; }
+.cs-patch-fold[aria-expanded="false"] > .cs-patch-chevron { rotate: -90deg; }
+.cs-patch-name { flex: 0 1 auto; min-width: 48px; overflow: hidden; font-weight: 600; text-overflow: ellipsis; }
+.cs-patch-from { flex: 0 1 auto; min-width: 0; overflow: hidden; color: var(--cs-soft); text-overflow: ellipsis; }
+.cs-patch-fold > svg { flex: none; color: var(--cs-muted); }
+.cs-patch-fold > .cs-git-folder { flex: 0 1000 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cs-patch-file[data-git-kind="deleted"] .cs-patch-name { text-decoration: line-through; text-decoration-color: var(--cs-muted); }
+.cs-patch-state { flex: none; color: var(--cs-soft); font-size: var(--cs-ui-small); }
+.cs-patch-acts { display: flex; margin-left: auto; }
+:is(.cs-patch-file, .cs-git-commit-about) :where(button):focus-visible:not(._),
+:is(.cs-patch-file, .cs-git-commit-about) .cs-row:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px !important; }
+@media (prefers-reduced-motion: reduce) { .cs-patch-chevron { transition: none; } }
+.desktop-body[data-animations="false"] .cs-patch-chevron { transition: none; }
+
+/* What stands over the patch: who, when, why, and the files. */
+.cs-git-commit-about { display: grid; gap: 8px; min-width: 0; padding: 14px 14px 12px; }
+.cs-git-commit-about > :where(h3):not(._),
+.cs-git-commit-about > .cs-git-details-body { max-width: 90ch; margin: 0; }
+.cs-git-commit-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; color: var(--cs-soft); }
+.cs-git-commit-facts > span { display: inline-flex; align-items: center; gap: 6px; }
+.cs-git-commit-facts > span > svg { color: var(--cs-muted); }
+.cs-git-commit-facts small { color: var(--cs-muted); font-size: inherit; }
+.cs-git-commit-files-head { margin-top: 4px; color: var(--cs-soft); font-size: var(--cs-ui-small); font-weight: 500; }
+.cs-git-commit-files { min-width: 0; margin: -4px -6px 0; }
+.cs-git-commit-more { justify-self: start; margin: -2px 0 0 -4px; }
+.cs-patch-page { padding: 20px 14px; }
 .cs-git-back.cs-iconbtn { display: none; }
-.cs-diff-view :is(.cs-diff-view-head, .cs-git-commit-meta) .cs-btn:focus-visible,
-.cs-diff-view :is(.cs-diff-view-head, .cs-git-commit-meta) .cs-iconbtn:focus-visible,
-.cs-diff-view :is(.cs-diff-view-head, .cs-git-commit-meta) .cs-row:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px !important; }
 .cs-diff-nav { display: flex; flex: none; align-items: center; gap: 2px; color: var(--cs-muted); font: 500 var(--cs-ui-small)/1.4 var(--cs-mono-font); font-variant-numeric: tabular-nums; }
 
-.cs-diff-content { flex: 1 0 auto; min-width: 0; padding: 4px 0 12px; overflow-x: auto; color: var(--cs-syn-plain); font: 400 12.5px/20px var(--cs-code-font); outline: 0; }
-.cs-diff-content > .cs-git-waiting { font: 400 var(--cs-ui-size)/1.45 var(--cs-ui-font); }
-.cs-diff-line { display: block; width: max-content; min-width: 100%; box-sizing: border-box; padding: 0 14px 0 0; tab-size: 4; white-space: pre; }
-.cs-diff-line.added { background: var(--cs-add-soft); }
-.cs-diff-line.removed { background: var(--cs-del-soft); }
-.cs-diff-line > i { display: inline-block; width: 5ch; margin-right: 1.5ch; color: var(--cs-muted); font-size: 11.5px; font-style: normal; text-align: right; user-select: none; }
-.cs-diff-line:is(.added, .removed) > i { color: var(--cs-soft); }
-
-.cs-diff-line.meta,
-.cs-diff-file { padding-left: 14px; color: var(--cs-muted); font-size: 11.5px; }
-.cs-diff-file { margin-top: 8px; color: var(--cs-text); font-weight: 600; scroll-margin-top: 45px; }
-.cs-diff-file > em { margin-left: 8px; color: var(--cs-muted); font-style: normal; font-weight: 400; }
-
-.cs-diff-line.context { display: flex; align-items: center; min-height: 26px; margin: 5px 0; padding: 0 14px; background: var(--cs-raise); color: var(--cs-muted); font-size: 11.5px; }
-.cs-diff-plain { margin: 0 14px; font: inherit; }
-.cs-git-truncated { padding: 8px 14px; color: var(--cs-warning); font: 400 var(--cs-ui-size) var(--cs-ui-font); }
-
-.cs-git-commit-meta { display: grid; gap: 8px; min-width: 0; padding: 14px; border-bottom: 1px solid var(--cs-line); }
-.cs-git-commit-subject { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
-.cs-git-commit-body { margin: 0; color: var(--cs-soft); font: 400 var(--cs-ui-size)/1.5 var(--cs-ui-font); white-space: pre-wrap; overflow-wrap: anywhere; }
-.cs-git-commit-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; color: var(--cs-soft); }
-.cs-git-commit-facts > span { display: inline-flex; align-items: center; gap: 5px; }
-.cs-git-commit-files { display: grid; min-width: 0; margin: 2px -6px 0; }
-.cs-git-commit-files-head { padding: 4px 6px; color: var(--cs-muted); font-size: var(--cs-ui-small); }
-.cs-git-commit-files > .cs-row:disabled { opacity: 1; }
+/* A finger hits the buttons of this row also a little beside them. */
+@media (pointer: coarse) {
+    .cs-diff-head .cs-iconbtn,
+.cs-diff-head .cs-btn { position: relative; }
+    .cs-diff-head .cs-iconbtn::after,
+.cs-diff-head .cs-btn::after { position: absolute; inset: -5px; content: ""; }
+    .cs-diff-pair.cs-btn { min-width: 30px; }
+    .cs-diff-nav > .cs-iconbtn + .cs-iconbtn { margin-left: 7px; }
+}
 
 /* ---- Little room ---------------------------------------------------------------------------------------------------- */
 
-@container git-review (width < 520px) {
-    .cs-diff-view-title { flex: 1 0 100%; }
-    .cs-diff-view-spacer { display: none; }
-    .cs-diff-view-head { padding: 5px 8px; }
-}
-
-@container git-review (width < 280px) {
-    .cs-diff-line > i { width: 3ch; margin-right: 0.6ch; }
-}
+.cs-diff.is-tight .cs-patch-state { display: none; }
 
 @container code-studio (width < 640px) {
     .cs-git-back.cs-iconbtn { display: inline-grid; }
@@ -3177,7 +3196,7 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cm-lsp-documentation :not(pre) > code { padding: 1px 4px; border-radius: min(4px, var(--cs-corner)); background: var(--cs-raise-2); }
 .cm-lsp-documentation pre { white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
 .cm-lsp-documentation hr { height: 1px; margin: 8px -11px; border: 0; background: var(--cs-line); }
-.cm-lsp-documentation a { color: var(--cs-info); text-underline-offset: 3px; }
+.cm-lsp-documentation a { color: var(--cs-info-ink); text-underline-offset: 3px; }
 /* The call at the caret: the parameter being written stands out, the others step back. */
 .cs-editor-tips .cm-tooltip.cm-lsp-signature-tooltip { max-width: min(560px, calc(100vw - 24px)); max-height: 220px; padding: 7px 11px; overflow: auto; border-radius: var(--cs-radius-card); scrollbar-width: thin; scrollbar-color: var(--cs-line-2) transparent; }
 .cs-editor-tips .cm-lsp-signature-tooltip .cm-lsp-signature { color: var(--cs-soft); font: 400 12.5px/1.55 var(--cs-code-font); }
@@ -3274,8 +3293,8 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .code-studio .hljs-symbol,
 .code-studio .hljs-bullet,
 .code-studio .hljs-link { color: var(--cs-syn-number); }
-.code-studio .hljs-addition { color: var(--cs-success); }
-.code-studio .hljs-deletion { color: var(--cs-danger); }
+.code-studio .hljs-addition { color: var(--cs-success-ink); }
+.code-studio .hljs-deletion { color: var(--cs-danger-ink); }
 .code-studio .hljs-emphasis { font-style: italic; }
 .code-studio .hljs-strong { font-weight: 600; }
 
@@ -3342,7 +3361,7 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 [data-find-replace-toggle][aria-expanded="true"] > svg { transform: rotate(90deg); }
 .cs-find-replace-row { display: grid; grid-column: 2 / -1; grid-template-columns: subgrid; align-items: center; }
 .cs-find-count { padding: 0 5px; color: var(--cs-soft); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cs-find-count.is-empty { color: var(--cs-danger); }
+.cs-find-count.is-empty { color: var(--cs-danger-ink); }
 
 /* In a narrow pane the count and the steps get a line of their own. */
 .cs-find-widget.is-narrow { right: 8px; left: 8px; grid-template-columns: auto minmax(0, 1fr) auto; width: auto; margin-left: auto; }
@@ -3474,7 +3493,10 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-lsp-dialog-title { margin: 0; overflow: hidden; font: 600 14px/1.4 var(--cs-ui-font); text-overflow: ellipsis; white-space: nowrap; }
 .cs-modal .cs-lsp-dialog-summary,
 .cs-modal .cs-lsp-dialog-note { color: var(--cs-muted); }
-.cs-modal .cs-lsp-dialog-note.is-error { color: var(--cs-danger); }
+.cs-modal .cs-lsp-dialog-note.is-error { color: var(--cs-danger-ink); }
+.cs-modal .cs-lsp-dialog-note.is-moved { display: flex; align-items: flex-start; gap: 8px; margin: 0; color: var(--cs-text); }
+.cs-lsp-dialog-note.is-moved .cs-icon { flex: none; margin-top: 2px; color: var(--cs-warning); }
+.cs-lsp-dialog-files .is-moved .cs-lsp-dialog-where { color: var(--cs-warning-ink); }
 .cs-lsp-dialog-files,
 .cs-lsp-dialog-skipped { min-height: 0; max-height: 40vh; margin: 0; padding: 4px; overflow: auto; border-radius: min(8px, var(--cs-corner)); background: var(--cs-isle); list-style: none; scrollbar-width: thin; }
 .cs-lsp-dialog-files li { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 3px 7px; }
@@ -3714,11 +3736,6 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
     font: 400 var(--cs-ui-small)/1.4 var(--cs-ui-font);
 }
 .cs-peek-title { color: var(--cs-text); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cs-peek-numbers { display: inline-flex; gap: 6px; font: 500 var(--cs-ui-small)/1.4 var(--cs-mono-font); }
-.cs-peek-numbers:empty { display: none; }
-.cs-peek-numbers > b { font-weight: 500; }
-.cs-peek-numbers > [data-cs-tone="add"] { color: color-mix(in srgb, var(--cs-add) 72%, var(--cs-text)); }
-.cs-peek-numbers > [data-cs-tone="del"] { color: color-mix(in srgb, var(--cs-del) 78%, var(--cs-text)); }
 .cs-peek-note { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .cs-peek-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-left: auto; }
 .cs-peek [hidden] { display: none; }
@@ -3975,11 +3992,6 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-tab.is-gone .cs-tab-name { text-decoration: line-through; }
 .cs-tab.is-problem .cs-tab-sign { opacity: 0.45; }
 .cs-tab-context { flex: 0 1 auto; min-width: 0; max-width: 45%; overflow: hidden; color: var(--cs-muted); font-size: var(--cs-ui-small); text-overflow: ellipsis; white-space: nowrap; }
-
-/* A name that does not fit is cut before its end, so the type of the file stays readable. */
-.cs-cut { display: inline-flex; min-width: 0; max-width: 100%; white-space: pre; }
-.cs-cut-head { flex: 0 1 auto; min-width: 1.2em; overflow: hidden; text-overflow: ellipsis; }
-.cs-cut-tail { flex: none; }
 
 /* The end of a tab: 12 pixels for the cross of the active tab, for the mark of unsaved text or for the pin, so that nothing
    moves when one takes the place of the other. The cross of a quiet tab lies over the end of its name while the pointer is
@@ -4269,8 +4281,8 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-status-item[data-cs-tone="muted"],
 .cs-status-item:not([data-cs-tone]) { color: var(--cs-muted); }
 .cs-status-item[data-cs-tone="text"] { color: var(--cs-text); }
-.cs-status-item[data-cs-tone="warning"] { color: color-mix(in srgb, var(--cs-warning) 62%, var(--cs-text)); }
-.cs-status-item[data-cs-tone="danger"] { color: color-mix(in srgb, var(--cs-danger) 62%, var(--cs-text)); }
+.cs-status-item[data-cs-tone="warning"] { color: var(--cs-warning-ink); }
+.cs-status-item[data-cs-tone="danger"] { color: var(--cs-danger-ink); }
 button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-active); color: var(--cs-text); }
 .cs-status-message { flex: 0 1 auto; max-width: none; color: var(--cs-soft); }
 .cs-status-icon { display: grid; flex: none; }
@@ -4566,7 +4578,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-output-source { width: 12ch; }
 .cs-output-text { flex: 1; min-width: 0; min-height: 18px; overflow-wrap: anywhere; white-space: pre-wrap; user-select: text; }
 .cs-output-link { color: inherit; text-decoration: underline var(--cs-line-2); text-underline-offset: 3px; cursor: pointer; }
-.cs-output-link:hover { color: var(--cs-info); text-decoration: underline; }
+.cs-output-link:hover { color: var(--cs-info-ink); text-decoration: underline; }
 .desktop-body .cs-output-link:focus-visible { border-radius: 2px; outline: 2px solid var(--cs-focus); }
 
 /* Without room for the columns, time and source stand above what they belong to. */
@@ -4760,14 +4772,14 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-md li > .cs-code { margin-top: 4px; }
 .cs-md li > p { margin: 0; }
 .cs-md li::marker { color: var(--cs-muted); }
-.cs-md a { color: var(--cs-info); text-underline-offset: 2px; }
+.cs-md a { color: var(--cs-info-ink); text-underline-offset: 2px; }
 .cs-md a:focus-visible { border-radius: 2px; outline: 2px solid var(--cs-focus); outline-offset: 1px; }
 .cs-md :not(pre) > code { padding: 1px 4px; border-radius: min(4px, var(--cs-corner)); background: var(--cs-raise-2); font: 12px var(--cs-mono-font); }
-.cs-md-file { color: var(--cs-info); text-decoration: none; text-underline-offset: 2px; }
+.cs-md-file { color: var(--cs-info-ink); text-decoration: none; text-underline-offset: 2px; }
 .cs-md-file:hover { text-decoration: underline; }
 .cs-md-file:focus-visible { border-radius: 2px; outline: 2px solid var(--cs-focus); outline-offset: 1px; }
 .cs-step .cs-md-file { color: inherit; text-decoration: underline dotted; }
-.cs-step .cs-md-file:hover { color: var(--cs-info); text-decoration: underline; }
+.cs-step .cs-md-file:hover { color: var(--cs-info-ink); text-decoration: underline; }
 .cs-md blockquote { margin: 0; padding: 1px 12px; border-left: 2px solid var(--cs-line-2); color: var(--cs-soft); }
 .cs-md blockquote > p { margin: 0; }
 .cs-md blockquote > * + * { margin-top: 6px; }
@@ -4815,8 +4827,8 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 
 .cs-code pre:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px; }
 .cs-code pre > code { font: inherit; overflow-wrap: normal; }
-.cs-code .is-added { color: var(--cs-success); }
-.cs-code .is-removed { color: var(--cs-danger); }
+.cs-code .is-added { color: var(--cs-success-ink); }
+.cs-code .is-removed { color: var(--cs-danger-ink); }
 .cs-code .is-place { color: var(--cs-muted); }
 
 /* Belongs to the code above it. */
@@ -4868,7 +4880,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-aura-question-form .cs-btn { height: auto; }
 .cs-aura-question .cs-aura-question-note { padding: 0 8px 6px; color: var(--cs-soft); font-size: var(--cs-ui-size); }
 .cs-aura-question .cs-aura-question-note:empty { display: none; }
-.cs-aura-question .cs-aura-question-note.is-error { color: var(--cs-danger); }
+.cs-aura-question .cs-aura-question-note.is-error { color: var(--cs-danger-ink); }
 .cs-aura-question .cs-aura-question-time { padding: 0 8px 5px; color: var(--cs-soft); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; }
 .cs-aura-question .cs-aura-question-time:empty { display: none; }
 
@@ -5155,8 +5167,8 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 /* What Aura says about it: a remark, or why there is nothing. */
 .cs-inline-say { display: flex; align-items: flex-start; gap: 4px 10px; padding: 0 10px 8px 33px; color: var(--cs-soft); }
 .cs-inline-text { flex: 1; min-width: 0; max-height: 72px; padding: 1px 0; overflow: auto; overflow-wrap: anywhere; scrollbar-width: thin; scrollbar-color: var(--cs-line-2) transparent; unicode-bidi: isolate; white-space: pre-line; }
-.cs-inline-say[data-cs-tone="danger"] { color: color-mix(in srgb, var(--cs-danger) 62%, var(--cs-text)); }
-.cs-inline-say[data-cs-tone="warning"] { color: color-mix(in srgb, var(--cs-warning) 62%, var(--cs-text)); }
+.cs-inline-say[data-cs-tone="danger"] { color: var(--cs-danger-ink); }
+.cs-inline-say[data-cs-tone="warning"] { color: var(--cs-warning-ink); }
 .cs-inline-say > .cs-btn { margin-top: -2px; }
 
 .cs-inline-foot { display: flex; align-items: center; gap: 10px; min-height: 36px; box-sizing: border-box; padding: 5px 6px 5px 11px; border-top: 1px solid var(--cs-line); }
@@ -5166,9 +5178,6 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-inline-choice > button { min-width: 0; height: 20px; padding: 0 9px; overflow: hidden; text-overflow: ellipsis; }
 .cs-inline-choice > button:last-child { flex: 0 1 auto; display: block; }
 .cs-btn.cs-inline-numbers { gap: 7px; margin-left: -7px; padding: 0 6px; font: 500 var(--cs-ui-small)/1.4 var(--cs-mono-font); }
-.cs-inline-numbers > b { font-weight: 500; }
-.cs-inline-numbers > [data-cs-tone="add"] { color: color-mix(in srgb, var(--cs-add) 72%, var(--cs-text)); }
-.cs-inline-numbers > [data-cs-tone="del"] { color: color-mix(in srgb, var(--cs-del) 78%, var(--cs-text)); }
 .cs-inline-tries { display: inline-flex; align-items: center; gap: 1px; flex: none; color: var(--cs-soft); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; }
 .cs-inline-again > svg { display: none; }
 .cs-inline-actions { display: inline-flex; flex: none; align-items: center; gap: 6px; margin-left: auto; }
@@ -5242,7 +5251,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 /* Who wrote the line stands at its end. The suggestion goes on with the line, so it comes first and alone. */
 .cm-line:has(> .cs-ghost) > .cs-blame-line { display: none; }
 
-.cs-status-item[data-ghost="on"] { color: var(--cs-ai); }
+.cs-status-item[data-ghost="on"] { color: var(--cs-ai-ink); }
 .cs-status-item[data-ghost]:not([data-ghost="on"]) > .cs-status-icon { opacity: 0.65; }
 
 .cs-ghost-popover { width: min(360px, calc(100vw - 16px)); }
@@ -5309,7 +5318,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
     .cs-selection-bar { box-shadow: var(--cs-shadow); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
     .desktop-body .cs-selection-bar > .cs-float-btn { padding: 0 11px; }
     .cs-selection-bar > .cs-float-btn > svg { display: none; }
-    .cs-ghost-bar > [data-act="take"] { color: var(--cs-ai); font-weight: 600; }
+    .cs-ghost-bar > [data-act="take"] { color: var(--cs-ai-ink); font-weight: 600; }
     .cs-ghost-bar > [data-act="reject"] { width: 44px; padding: 0; justify-content: center; }
     .cs-ghost-bar > [data-act="reject"] > span { display: none; }
     .cs-ghost-trouble .cs-btn { height: 40px; }
@@ -5365,7 +5374,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-changes-file[data-state="deleted"] .cs-changes-name { color: var(--cs-soft); text-decoration: line-through; }
 .cs-changes-file[data-state="reset"] .cs-changes-name { color: var(--cs-muted); }
 .cs-changes-file > .cs-iconbtn { position: absolute; top: calc((max(28px, var(--cs-row)) - var(--cs-icon-control-small)) / 2); right: 6px; }
-.cs-changes-file > small { display: block; padding: 0 10px 7px 32px; color: var(--cs-warning); font-size: var(--cs-ui-small); }
+.cs-changes-file > small { display: block; padding: 0 10px 7px 32px; color: var(--cs-warning-ink); font-size: var(--cs-ui-small); }
 
 /* With a mouse the button takes the place of the numbers, a finger finds it beside them. */
 @media (hover: hover) {
@@ -5381,7 +5390,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-changes-notes { padding: 8px 10px 0; border-top: 1px solid var(--cs-line); }
 .cs-changes-notes > p { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; color: var(--cs-soft); font-size: var(--cs-ui-small); }
 .cs-changes-notes > p > span { flex: 1 1 160px; min-width: 0; }
-.cs-changes-notes > p[data-tone="warning"] > span { color: var(--cs-warning); }
+.cs-changes-notes > p[data-tone="warning"] > span { color: var(--cs-warning-ink); }
 .cs-changes-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--cs-line); }
 .cs-changes-why { flex: 1 1 100px; min-width: 0; color: var(--cs-soft); font-size: var(--cs-ui-small); }
 .cs-changes-why:empty { display: none; }
@@ -5472,7 +5481,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 /* ---- The review: a button in the head of a comparison ---- */
 .cs-diff-ai[data-ai="review"] { order: 1; flex: none; }
 .cs-diff-ai[data-ai="review"] ~ [data-diff-do="more"] { order: 2; }
-.cs-btn.cs-diff-review { color: var(--cs-ai); }
+.cs-btn.cs-diff-review { color: var(--cs-ai-ink); }
 .cs-btn.cs-diff-review[aria-disabled="true"] { color: var(--cs-muted); }
 @container cs-diff (width < 620px) {
     .cs-diff-review > span { display: none; }
@@ -5497,9 +5506,9 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-finding-text > p + p { margin-top: 4px; }
 .cs-finding-title > strong { color: var(--cs-text); font-weight: 500; }
 .cs-finding-title > .cs-finding-severity { margin-right: 8px; }
-.cs-finding-severity { color: var(--cs-info); font-size: var(--cs-ui-small); font-weight: 600; }
-[data-severity="high"] > .cs-finding-severity, [data-severity="high"] .cs-finding-severity { color: var(--cs-danger); }
-[data-severity="medium"] > .cs-finding-severity, [data-severity="medium"] .cs-finding-severity { color: var(--cs-warning); }
+.cs-finding-severity { color: var(--cs-info-ink); font-size: var(--cs-ui-small); font-weight: 600; }
+[data-severity="high"] > .cs-finding-severity, [data-severity="high"] .cs-finding-severity { color: var(--cs-danger-ink); }
+[data-severity="medium"] > .cs-finding-severity, [data-severity="medium"] .cs-finding-severity { color: var(--cs-warning-ink); }
 .cs-finding-detail { white-space: pre-wrap; }
 .cs-finding-where { color: var(--cs-muted); font-size: var(--cs-ui-small); }
 .cs-finding-close { align-self: start; margin: -3px 0 0; }
@@ -5524,7 +5533,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-review-line { color: var(--cs-muted); font: 400 var(--cs-ui-small)/1.45 var(--cs-mono-font); font-variant-numeric: tabular-nums; text-align: right; }
 .cs-review-actions { display: flex; align-self: start; opacity: 0; }
 .cs-review-actions > .cs-iconbtn { width: 22px; height: calc(var(--cs-row) - 6px); }
-.cs-review-actions > [data-finding-action="fix"] { color: var(--cs-ai); }
+.cs-review-actions > [data-finding-action="fix"] { color: var(--cs-ai-ink); }
 .cs-review-row:is(:hover, :focus-within) > .cs-review-actions { opacity: 1; }
 .cs-review-notes { flex: none; padding: 7px 12px 9px; border-top: 1px solid var(--cs-line); color: var(--cs-soft); font-size: var(--cs-ui-small); line-height: 1.45; }
 .cs-review-notes > p { margin: 0; overflow-wrap: anywhere; }
@@ -5664,7 +5673,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-cp-item[style] > .cs-cp-item-icon { margin-left: calc(var(--cs-depth, 0) * 14px); }
 .cs-cp-item:hover { background: var(--cs-hover); }
 .cs-cp-item.selected { background: var(--cs-active); color: var(--cs-text); }
-.cs-cp-item.is-ai { color: var(--cs-ai); }
+.cs-cp-item.is-ai { color: var(--cs-ai-ink); }
 .cs-cp-item[aria-disabled="true"] { color: var(--cs-muted); cursor: default; }
 .cs-cp-item-icon { display: grid; flex: none; place-items: center; width: 16px; color: var(--cs-muted); }
 .is-ai:not([aria-disabled="true"]) > .cs-cp-item-icon { color: inherit; }
@@ -5677,12 +5686,6 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 /* A long folder gives way before the name does, but it never vanishes: many files share a name. */
 .cs-cp-item-path { flex: 1 100 0; min-width: 25%; overflow: hidden; margin-left: -4px; color: var(--cs-muted); text-overflow: ellipsis; white-space: nowrap; }
 
-/* What is too long gives way in the middle: the beginning gets the dots, the ending keeps its place. */
-.cs-cp-item-label:has(> .cs-cp-ending),
-.cs-cp-item-path:has(> .cs-cp-ending) { display: flex; }
-.cs-cp-start, .cs-cp-ending { overflow: hidden; text-overflow: ellipsis; white-space: pre; }
-.cs-cp-start { min-width: 0; }
-.cs-cp-ending { flex: none; max-width: 100%; }
 .cs-cp-item mark { background: none; color: var(--cs-accent-ink); font: inherit; }
 .desktop-body[data-scheme="light"] .cs-cp-item mark { font-weight: 600; } /* The accent as text is nearly black there. */
 .cs-cp-item[aria-disabled="true"] mark { color: inherit; }
@@ -5851,7 +5854,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-start-sign:not([data-cs-tone]) { color: var(--cs-muted); }
 
 .cs-start-row.is-task > .cs-start-sign { width: auto; min-width: 44px; justify-items: start; font: 500 11px/1.45 var(--cs-mono-font); }
-.cs-start-row.is-task > .cs-start-sign[data-cs-tone="warning"] { color: color-mix(in srgb, var(--cs-warning) 90%, var(--cs-text)); } /* small letters */
+.cs-start-row.is-task > .cs-start-sign[data-cs-tone="warning"] { color: var(--cs-warning-ink); } /* small letters */
 .cs-start-row.is-task > b { flex: 1; color: inherit; font-weight: 400; }
 .cs-start-row.is-task > .cs-start-detail { display: none; }
 .cs-start-row.is-task > .cs-row-end { max-width: 45%; overflow: hidden; line-height: 1.45; text-overflow: ellipsis; }
@@ -6274,7 +6277,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-wsd-footer { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px 8px; padding: 10px 12px 10px 18px; border-top: 1px solid var(--cs-line); }
 .cs-wsd-target { overflow: hidden; font: 400 12px var(--cs-mono-font); text-overflow: ellipsis; white-space: nowrap; }
 .cs-wsd-target.is-empty { color: var(--cs-muted); font: inherit; }
-.cs-wsd p.cs-wsd-open-error { grid-column: 1 / -1; color: var(--cs-danger); }
+.cs-wsd p.cs-wsd-open-error { grid-column: 1 / -1; color: var(--cs-danger-ink); }
 
 /* ---- A new computer ---- */
 .cs-wsd-form { display: flex; flex: 1; flex-direction: column; min-height: 0; margin: 0; }
@@ -6286,7 +6289,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-modal .cs-wsd-field > label,
 .cs-wsd-auth > legend { color: var(--cs-soft); font-size: var(--cs-ui-small); font-weight: 400; }
 .cs-modal .cs-wsd-field > textarea.cs-field { min-height: 92px; font: 400 11px/1.5 var(--cs-mono-font); }
-.cs-wsd p.cs-wsd-field-error { color: var(--cs-danger); font-size: var(--cs-ui-small); }
+.cs-wsd p.cs-wsd-field-error { color: var(--cs-danger-ink); font-size: var(--cs-ui-small); }
 .cs-wsd p.cs-wsd-field-hint { color: var(--cs-muted); font-size: var(--cs-ui-small); }
 .cs-wsd-key { display: grid; justify-items: start; gap: 8px; }
 .cs-wsd-key > .cs-wsd-field { width: 100%; }
@@ -6522,7 +6525,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 /* Where the sentence and what can be done do not fit beside each other, the buttons go below it. */
 .cs-run-screen > .cs-terminal-note > .cs-terminal-note-text { flex-basis: 170px; }
 .cs-run-screen > .cs-terminal-note { flex: 0 1 auto; overflow: hidden auto; scrollbar-width: thin; }
-.cs-terminal-note-text + [data-run-action] { margin-left: auto; }
+.cs-terminal-note-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: inherit; margin-left: auto; }
 
 .cs-run-output { position: absolute; inset: 0; display: flex; flex-direction: column; min-height: 0; }
 .cs-run-output > .cm-editor { flex: 1; min-height: 0; }
@@ -7054,7 +7057,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 /* One line is always kept free, so nothing moves while somebody types. */
 .cs-project-say { display: grid; justify-items: start; gap: 4px; min-height: 1.45em; font-size: var(--cs-ui-small); line-height: 1.45; }
 .cs-modal .cs-project-say > p { color: var(--cs-muted); }
-.cs-modal .cs-project-say.is-wrong > p:first-child { color: var(--cs-danger); }
+.cs-modal .cs-project-say.is-wrong > p:first-child { color: var(--cs-danger-ink); }
 .cs-modal .cs-project-note { color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.45; }
 .cs-project-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 3px 0; }
 
@@ -7233,7 +7236,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
     vertical-align: bottom;
     white-space: nowrap;
 }
-.cs-modal .cs-publish-again { display: flex; gap: 7px; color: var(--cs-warning); }
+.cs-modal .cs-publish-again { display: flex; gap: 7px; color: var(--cs-warning-ink); }
 .cs-publish-again > svg { flex: none; margin-top: 3px; }
 .cs-publish-rights {
     flex: 0 1 auto;
@@ -7254,7 +7257,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-publish-rights > .is-unknown > svg { color: var(--cs-warning); }
 .cs-publish-right { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .cs-publish-right > bdi { font: 400 12.5px/1.6 var(--cs-mono-font); }
-.cs-publish-right > small { display: block; color: var(--cs-warning); font-size: var(--cs-ui-small); }
+.cs-publish-right > small { display: block; color: var(--cs-warning-ink); font-size: var(--cs-ui-small); }
 .cs-publish-new { flex: none; padding: 0 7px; border-radius: min(9px, var(--cs-corner)); background: var(--cs-warning-soft); color: var(--cs-warning); font: 500 11px/18px var(--cs-ui-font); }
 .cs-publish-before { display: flex; flex: 0 1 auto; flex-direction: column; gap: 6px; min-height: 26px; }
 .cs-publish-more { display: inline-flex; flex: none; align-items: center; align-self: flex-start; gap: 6px; min-height: 26px; margin: 0 -6px; padding: 0 6px; border: 0; border-radius: var(--cs-radius-small); background: none; color: var(--cs-soft); font: 400 var(--cs-ui-size)/1.4 var(--cs-ui-font); text-align: left; cursor: pointer; }
@@ -7264,7 +7267,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-publish-more[aria-expanded="true"] > svg { transform: none; }
 .cs-modal .cs-publish-hint { color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.55; }
 .desktop-body .cs-publish-hint > button:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: 2px; }
-.cs-modal .cs-publish-locked { display: flex; gap: 7px; color: var(--cs-warning); }
+.cs-modal .cs-publish-locked { display: flex; gap: 7px; color: var(--cs-warning-ink); }
 .cs-publish-locked > svg { flex: none; margin-top: 3px; }
 .cs-publish > .cs-modal-actions { margin-top: 4px; }
 
@@ -7335,7 +7338,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-tools-state { display: grid; flex: 1; place-items: center; }
 .cs-tools-state > .cs-empty { padding-bottom: 12cqh; }
 .cs-tools-state .cs-loader { width: 20px; height: 20px; margin-bottom: 8px; }
-.cs-tools-trouble { margin: 0 0 16px; color: var(--cs-warning); }
+.cs-tools-trouble { margin: 0 0 16px; color: var(--cs-warning-ink); }
 
 .cs-tools-old { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 22px; padding: 11px 14px; }
 .cs-tools-old > span { display: grid; flex: none; box-sizing: border-box; color: var(--cs-info); }
@@ -7383,7 +7386,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-tools-row[data-there="false"] .cs-tools-sign, .cs-tools-row[data-there="unknown"] .cs-tools-sign { color: var(--cs-muted); }
 /* What the project needs is a task; what the workspace could have besides is only a fact. */
 .cs-tools-project .cs-tools-row[data-there="false"] .cs-tools-sign,
-.cs-tools-project .cs-tools-row[data-there="false"] .cs-tools-there { color: var(--cs-warning); }
+.cs-tools-project .cs-tools-row[data-there="false"] .cs-tools-there { color: var(--cs-warning-ink); }
 .cs-tools-slot { padding: 0 14px 10px 44px; }
 .cs-tools-slot > .cs-missing { padding-top: 0; }
 .cs-tools-slot > .cs-missing > .cs-missing-sign:not([data-sign="loading"], [data-sign="error"]) { display: none; }
@@ -7951,7 +7954,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-pdf-place { display: flex; align-items: center; gap: 6px; color: var(--cs-soft); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cs-pdf-place > input.cs-field { width: 40px; height: 24px; min-height: 0; box-sizing: border-box; padding: 0 5px; font: inherit; text-align: center; }
 .cs-pdf-password > .cs-field { width: min(260px, 100%); margin-top: 6px; }
-.cs-pdf-password > .cs-empty-hint { min-height: 1.45em; color: var(--cs-danger); }
+.cs-pdf-password > .cs-empty-hint { min-height: 1.45em; color: var(--cs-danger-ink); }
 
 /* The text over the picture of a page. It is invisible and only there to be selected; PDF.js places it with these values. */
 .cs-pdf-text { --scale-round-x: 1px; --scale-round-y: 1px; --min-font-size: 1; --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size)); --min-font-size-inv: calc(1 / var(--min-font-size)); position: absolute; inset: 0; overflow: clip; color-scheme: only light; line-height: 1; text-align: initial; transform-origin: 0 0; forced-color-adjust: none; text-size-adjust: none; }
@@ -8102,12 +8105,19 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-markdown-page input:focus-visible,
 .cs-markdown-page pre:focus-visible { outline: 2px solid var(--cs-focus) !important; outline-offset: 1px; }
 
-.cs-markdown-page a { color: var(--cs-info); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 2px; cursor: pointer; }
+.cs-markdown-page a { color: var(--cs-info-ink); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 2px; cursor: pointer; }
 .cs-markdown-page a:hover { text-decoration-color: currentColor; }
 .cs-markdown-page a:not([href], [role]) { color: inherit; text-decoration: none; cursor: inherit; }
 .cs-markdown-page a.is-dead { color: var(--cs-soft); text-decoration: underline dotted; cursor: help; }
 
 .cs-markdown-page input[type="checkbox"] { width: 15px; height: 15px; margin: 0 7px 0 0; vertical-align: -2px; accent-color: var(--cs-accent); cursor: pointer; }
+.cs-markdown-tick { display: contents; }
+
+@media (pointer: coarse) {
+    .cs-markdown-page li.is-task { padding-block: 4px; }
+    .cs-markdown-tick { display: inline-grid; place-items: center; position: relative; z-index: 1; width: 34px; height: 34px; margin: -10px 0 -10px -9px; vertical-align: middle; }
+    .cs-markdown-page .cs-markdown-tick > input { width: 18px; height: 18px; margin: 0; }
+}
 
 /* A wide table scrolls by itself, so that the page keeps its width. */
 .cs-markdown-table { max-width: 100%; margin: 0 0 14px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--cs-line-2) transparent; }
@@ -8142,13 +8152,13 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-markdown-picture > img { max-width: 100%; height: auto; vertical-align: middle; }
 .cs-markdown-picture > img[height]:not([width]) { width: auto; }
 .cs-markdown-picture:is(.is-broken, .is-loading),
-.cs-markdown-picture.is-waiting > button { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 24px; box-sizing: border-box; padding: 2px 9px; border: 1px dashed var(--cs-line-2); border-radius: var(--cs-radius-small); background: var(--cs-raise); color: var(--cs-soft); font: 400 12px/1.4 var(--cs-ui-font); vertical-align: middle; }
-.cs-markdown-picture > button > span,
+.cs-markdown-offer { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 24px; box-sizing: border-box; padding: 2px 9px; border: 1px dashed var(--cs-line-2); border-radius: var(--cs-radius-small); background: var(--cs-raise); color: var(--cs-soft); font: 400 12px/1.4 var(--cs-ui-font); vertical-align: middle; }
+.cs-markdown-offer > span,
 .cs-markdown-picture.is-broken > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cs-markdown-picture svg { flex: none; }
 .cs-markdown-picture.is-broken { color: var(--cs-muted); }
-.cs-markdown-picture.is-waiting > button { cursor: pointer; }
-.cs-markdown-picture.is-waiting > button:hover { border-style: solid; background: var(--cs-raise-2); color: var(--cs-text); }
+button.cs-markdown-offer { cursor: pointer; }
+button.cs-markdown-offer:hover { border-style: solid; background: var(--cs-raise-2); color: var(--cs-text); }
 .cs-viewer-plain { flex: 1; margin: 0; padding: 14px; overflow: auto; font: 400 12.5px/1.6 var(--cs-code-font); white-space: pre-wrap; }
 
 @container cs-viewer (width < 520px) {

@@ -909,17 +909,25 @@
         return Math.min(MAX_EDITOR_FONT_SIZE, Math.max(MIN_EDITOR_FONT_SIZE, Math.round(numeric)));
     }
 
-    function tr(key, fallback, vars) {
+    // What is counted is written as the language of the page writes numbers. A port, a line and a year are no such thing.
+    const COUNTED = new Set(['count', 'files', 'total', 'done', 'added', 'removed']);
+
+    // Most values are names of files, branches and people. They show what nobody would see in them, and one that is written from
+    // right to left leaves the words around it alone (hidden-signs-view.js). exact: for a sentence that is sent or stored, where
+    // each value stays as it is.
+    function tr(key, fallback, vars, { exact = false } = {}) {
         const translator = typeof window.t === 'function'
             ? window.t
             : (window.AuraGo && typeof window.AuraGo.t === 'function' ? window.AuraGo.t : null);
-        let text = translator ? translator(key, vars || {}) : key;
+        let text = translator ? translator(key, {}) : key;
         if (text === key) text = fallback || key;
-        Object.entries(vars || {}).forEach(([name, value]) => {
-            text = text.replaceAll('{{' + name + '}}', String(value));
-            text = text.replaceAll('{' + name + '}', String(value));
+        const signs = window.CodeStudioHiddenSigns;
+        return !vars ? text : text.replace(/\{\{(\w+)\}\}|\{(\w+)\}/g, (place, name, short) => {
+            if (!Object.hasOwn(vars, name || short)) return place;
+            const value = vars[name || short];
+            if (!exact && typeof value === 'number' && COUNTED.has(name || short)) return formatNumber(value);
+            return exact || !signs ? String(value) : signs.named(String(value));
         });
-        return text;
     }
 
     function esc(value) {
@@ -1298,6 +1306,15 @@
         return tr(units[unit], undefined, { count: formatNumber(count, { maximumFractionDigits: 1 }) });
     }
 
+    // Lines that are new and lines that are gone, in .cs-git-numbers, and the same as words. Zero is no news.
+    function lineNumbersHTML(added, removed) {
+        return (added ? `<b>+${formatNumber(added)}</b>` : '') + (removed ? `<i>−${formatNumber(removed)}</i>` : '');
+    }
+
+    function lineNumbersText(added, removed) {
+        return added || removed ? tr('codeStudio.diffCounts', '{{added}} lines added, {{removed}} removed', { added: formatNumber(added), removed: formatNumber(removed) }) : '';
+    }
+
     // Numbers of things in files, as words: key + "One" for one thing, key + "OneFile" for several in one file, else key.
     // texts: the English for these three. More things than files are never counted, so one thing means one file.
     function countedText(key, texts, count, files, vars) {
@@ -1384,8 +1401,9 @@
 /* ui/js/desktop/apps/code-studio/lost-answer.js */
 /* A request whose answer never came. The server may have carried it out all the same, so "it did not work" would be a guess: who
    sent it looks first at what the server has now.
-     isLost(err)                 nobody knows whether it was carried out: the connection broke off, something between here and
-                                 AuraGo has given up waiting, or the answer was cut off. False for every refusal
+     isLost(err)                 the one rule for this: nobody knows whether it was carried out. The connection broke off, something
+                                 on the way has given up waiting, the answer was cut off, or it says so itself (may_have_changed).
+                                 False for every refusal, and when the workspace was never reached
      requestId(bytes)            the name of one start, from 16 random bytes. A server that knows it gives the same run for it
                                  when the browser or the user sends the start again
      ownStart(runs, sent)        the runs of the list that this start has made: { run, twins }, or null. sent: { request, known,
@@ -1400,13 +1418,16 @@
 })(typeof window !== 'undefined' ? window : null, () => {
     'use strict';
 
-    const GAVE_UP = [408, 502, 504];                      // a proxy, without a word of AuraGo
-    const UNKNOWN = ['workspace_timeout', 'answer_unreadable'];
+    const GAVE_UP = [408, 502, 503, 504];                 // a proxy, without a word of AuraGo
+    const UNKNOWN = ['workspace_timeout', 'timeout', 'git_timeout', 'ssh_connection_lost', 'connection_lost', 'answer_unreadable', 'bad_gateway', 'gateway_timeout'];
     const CLOCK_MS = 3000;                                // so much can lie between the clocks of the page and the server
 
     function isLost(err) {
-        if (!err || err.name === 'AbortError') return false;
-        return err.code ? UNKNOWN.includes(err.code) : !err.status || GAVE_UP.includes(err.status);
+        const { status, code, name, body } = err || {};
+        if (body && body.may_have_changed) return true;
+        if (code === 'workspace_unavailable') return status !== 503; // With 503 it was never reached.
+        if (code) return UNKNOWN.includes(code);
+        return status ? GAVE_UP.includes(status) : name === 'TypeError'; // fetch() without an answer; AbortError: given up here.
     }
 
     function requestId(bytes) { return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join(''); }
@@ -1424,6 +1445,113 @@
 
     return { isLost, requestId, ownStart };
 });
+
+;
+/* ui/js/desktop/apps/code-studio/place-model.js */
+/* The place that something began at, without DOM access and without texts. A question and an undo belong to the place they were
+   asked about: the window, the workspace, the repository, the branch, the commit and the list of files.
+   Runs in the code-studio bundle (window.CodeStudioPlaceModel) and under node (place-model.test.cjs). */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioPlaceModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    // From the outside in: in another workspace every repository is another one as well.
+    const PARTS = ['window', 'workspace', 'repository', 'branch', 'commit'];
+
+    // The first part that is another one now, '' while all is as it was. asked holds only the parts that count.
+    function movedOn(asked, now) {
+        return PARTS.find(part => Object.hasOwn(asked, part) && asked[part] !== now[part]) || '';
+    }
+
+    // What became of a list of names that somebody has agreed to: those that are still there, those that are gone, and those
+    // that have come since.
+    function listSince(asked, now) {
+        const [before, today] = [new Set(asked), new Set(now)];
+        return { still: [...before].filter(name => today.has(name)), gone: [...before].filter(name => !today.has(name)), fresh: [...today].filter(name => !before.has(name)) };
+    }
+
+    return { PARTS, movedOn, listSince };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/place.js */
+    // Whoever waits asks afterwards whether this is still the place it began at. A window can show another workspace by then,
+    // where the same path lies on another computer, or another repository. There is one core, stillAt(), and one name for each
+    // use of it:
+    //
+    //   sameWorkspace(target)          => here(). For files: one window and the workspace it shows now.
+    //   requestsOf(target)             => ask(request), ask.here(), ask.window. The same for whoever sends requests. Nothing is
+    //                                  sent from another workspace, and an answer that comes too late is dropped with
+    //                                  workspace_changed.
+    //   gitOwnerLive(target, review)   For the panel of a repository: review is the target.gitReview it began with.
+    //   gitSteps()                     => ask(request), ask.here(). For an action of several Git requests: each goes only to
+    //                                  the repository it began in. What was done there is reported all the same.
+    //   gitPlace(), askForGit()        Around a question about a repository, see git-question.js: branch and commit count too.
+    //
+    // Always taken before the question is asked, never after it: what is taken afterwards belongs to the wrong place already.
+
+    const PLACE = window.CodeStudioPlaceModel;
+    const LOST = window.CodeStudioLostAnswer;
+
+    function placeNow(target) {
+        const [last] = target.gitLog || [];
+        return {
+            window: isLiveInstance(target) ? target : null, workspace: target.workspaceId, repository: target.gitReview, branch: target.gitBranch || '', commit: last ? last.hash : ''
+        };
+    }
+
+    // parts: what counts besides the window and its workspace.
+    function placeOf(target, parts = []) {
+        const now = placeNow(target);
+        return { window: target, ...Object.fromEntries(['workspace', ...parts].map(part => [part, now[part]])) };
+    }
+
+    function stillAt(target, place) { return !PLACE.movedOn(place, placeNow(target)); }
+
+    function sameWorkspace(target = state) {
+        const place = placeOf(target);
+        return () => stillAt(target, place);
+    }
+
+    function gitOwnerLive(target, review) { return stillAt(target, { window: target, repository: review }); }
+
+    // Every request after an await goes through one of these two. It belongs to one window and to the place it has now:
+    //     const ask = requestsOf(target);          at the start of the function
+    //     await ask(() => apiClient.deletePath(path));
+    // ask.here() says whether the window is still where it was; a loop over many files stops when it is not.
+    function requestsOf(target = state) { return askingFrom(target, sameWorkspace(target), false); }
+
+    function gitSteps() {
+        const target = state;
+        const place = placeOf(target, ['repository']);
+        return askingFrom(target, () => stillAt(target, place), true);
+    }
+
+    // reports: an answer counts although the window has gone elsewhere meanwhile.
+    function askingFrom(target, here, reports) {
+        const ask = async request => {
+            if (!here()) throw workspaceChangedError(false);
+            const [answer] = await Promise.allSettled([runWithInstance(target, async () => request())]);
+            const done = answer.status === 'fulfilled';
+            if (!here() && !(done && reports)) throw workspaceChangedError(done, answer.value);
+            if (!done) throw answer.reason;
+            return answer.value;
+        };
+        return Object.assign(ask, { here, window: target });
+    }
+
+    // sent: the server has done it, only this window no longer needs the answer.
+    function workspaceChangedError(sent, answer) {
+        const error = new Error(tr('codeStudio.workspaceChanged', 'The workspace was changed in the meantime, so this was not carried out.'));
+        error.code = 'workspace_changed';
+        error.sent = sent;
+        error.answer = answer;
+        return error;
+    }
 
 ;
 /* ui/js/desktop/apps/code-studio/api.js */
@@ -1524,34 +1652,6 @@
         return currentInstance();
     }
 
-    // Every request after an await goes through this. It belongs to one window and to the workspace that window has now:
-    //     const ask = requestsOf(target);          at the start of the function
-    //     await ask(() => apiClient.deletePath(path));
-    // When the window is closed or shows another workspace, nothing more is sent. An answer that comes too late is dropped
-    // with the same error, code workspace_changed: what it says is not about the files the window shows now. ask.here() says
-    // whether the window is still where it was; a loop over many files stops when it is not.
-    function requestsOf(instance = state) {
-        const workspaceId = instance.workspaceId;
-        const here = () => isLiveInstance(instance) && instance.workspaceId === workspaceId;
-        const ask = async request => {
-            if (!here()) throw workspaceChangedError(false);
-            const [answer] = await Promise.allSettled([runWithInstance(instance, async () => request())]);
-            if (!here()) throw workspaceChangedError(answer.status === 'fulfilled', answer.value);
-            if (answer.status === 'rejected') throw answer.reason;
-            return answer.value;
-        };
-        return Object.assign(ask, { here });
-    }
-
-    // sent: the server has done it, only this window no longer needs the answer.
-    function workspaceChangedError(sent, answer) {
-        const error = new Error(tr('codeStudio.workspaceChanged', 'The workspace was changed in the meantime, so this was not carried out.'));
-        error.code = 'workspace_changed';
-        error.sent = sent;
-        error.answer = answer;
-        return error;
-    }
-
     // Every Git request goes through here. The server takes "repo" as a query parameter on every Git route, also with POST;
     // without it the request means the workspace root. repository: a path below the root for a request that does not mean
     // the active one, such as the diff of a tab that stayed open.
@@ -1575,6 +1675,7 @@
             method: 'PUT',
             body: JSON.stringify({ path, content, create_only: !!createOnly, expected_sha: expectedSha })
         }),
+        // These change files. Whoever says afterwards what has happened takes them through SURELY, see file-lost.js.
         // Refused with file_exists when something else has the new name. replace: a file takes the place of a file, and the
         // answer names the old one in "kept" or "not_kept".
         renamePath: (oldPath, newPath, replace) => api('/api/code-studio/file', {
@@ -1616,11 +1717,12 @@
         gitStashes: () => gitApi('/api/code-studio/git/stash'),
         gitStashDiff: (hash, repository) => gitApi('/api/code-studio/git/stash', { hash }, undefined, repository),
         gitStash: options => gitApi('/api/code-studio/git/stash', null, options),
-        // Commits the index as it is; addAll stages every change first, after the user confirmed it.
+        // Commits the index as it is. paths are staged before, addAll stages every change there is by then.
         // amend replaces the last commit, which has to be head. asIs: also files with the marks of a conflict.
-        gitCommit: (message, { addAll, amend, head, asIs } = {}) => gitApi('/api/code-studio/git/commit', null,
-            { message, add_all: !!addAll, staged_only: !addAll, paths: [], ...(amend && { amend: true, head }), ...(asIs && { as_is: true }) }),
-        gitUndoCommit: head => gitApi('/api/code-studio/git/undo-commit', null, { head }),
+        // branch, here and below: the one the user sees, '' for none. Refused with git_branch_changed when it is another one.
+        gitCommit: (message, { paths = [], addAll, amend, head, branch, asIs } = {}) => gitApi('/api/code-studio/git/commit', null,
+            { message, add_all: !!addAll, staged_only: !addAll && !paths.length, paths, branch, ...(amend && { amend: true, head }), ...(asIs && { as_is: true }) }),
+        gitUndoCommit: (head, branch) => gitApi('/api/code-studio/git/undo-commit', null, { head, branch }),
         gitRemotes: () => gitApi('/api/code-studio/git/remote'),
         gitRemote: change => gitApi('/api/code-studio/git/remote', null, change),
         gitTags: () => gitApi('/api/code-studio/git/tag'),
@@ -1635,7 +1737,7 @@
         gitFetch: options => gitApi('/api/code-studio/git/fetch', null, options),
         // A merge, rebase, cherry-pick or revert that waits. ref: what one with this commit or branch would mean.
         gitOperation: ref => gitApi('/api/code-studio/git/operation', ref ? { ref } : null),
-        // { kind, action, head } and, to start one, { ref, hash, parent }. See git-operations.js.
+        // { kind, action, head } and, to start one, { branch, ref, hash, parent }. See git-operations.js.
         gitOperate: request => gitApi('/api/code-studio/git/operation', null, request),
         // What the user says about the programs that a repository names, see git-programs.js.
         gitPrograms: (id, allow) => gitApi('/api/code-studio/git/programs', null, { programs_id: id, allow }),
@@ -2180,16 +2282,6 @@
         return !!command && !(command.writes && !canWrite()) && !!callExtension(`when() of command "${id}"`, command.when, true);
     }
 
-    // The commands that make sense right now, in the order of registration.
-    function availableCommands(category) {
-        return Array.from(commandTable.values())
-            .filter(command => (!category || command.category === category) && commandAvailable(command.id))
-            .map(command => ({
-                id: command.id, category: command.category, shortcut: command.shortcut, icon: command.icon,
-                label: String(callExtension(`label() of command "${command.id}"`, command.label, command.id))
-            }));
-    }
-
     // Tooltip of a control that runs the command: its label with the shortcut.
     function commandTitle(id) {
         const command = commandTable.get(id);
@@ -2294,7 +2386,7 @@
         const line = (className, text) => {
             const element = document.createElement('div');
             element.className = className;
-            element.textContent = text;
+            setText(element, text);
             return element;
         };
         const button = document.createElement('button');
@@ -3206,15 +3298,32 @@
         if (element.tabIndex !== place || !element.hasAttribute('tabindex')) element.tabIndex = place;
     }
 
+    const SAID_ATTRIBUTES = new Set(['title', 'aria-label', 'aria-description']);
+
     function setAttribute(element, name, value) {
         if (value === null || value === undefined || value === false) {
             if (element.hasAttribute(name)) element.removeAttribute(name);
-        } else if (element.getAttribute(name) !== String(value)) {
-            element.setAttribute(name, String(value));
+        } else {
+            const text = SAID_ATTRIBUTES.has(name) ? signName(value) : String(value);
+            if (element.getAttribute(name) !== text) element.setAttribute(name, text);
         }
     }
 
+    // What a text says is what the user sees: a sign that nobody sees in a name gets its point here, see hidden-signs-view.js.
     function setText(element, text) {
+        if (HIDDEN_SIGNS.ordinary(text) || !HIDDEN_SIGNS.has(text, { pairs: true })) {
+            if (element.csSigned) element.csSigned = '';
+            writeText(element, text);
+        } else if (element.nodeType === Node.TEXT_NODE) {
+            writeText(element, signName(text));
+        } else if (element.csSigned !== text) {
+            element.csSigned = text;
+            element.replaceChildren(...nameNodes(text));
+        }
+    }
+
+    // For code, for a copy of what is being typed, and for all else that has to stand there sign for sign.
+    function writeText(element, text) {
         if (element.textContent === text) return;
         // Changing the text that is there costs a third of what a new text node does.
         const { firstChild } = element;
@@ -3237,7 +3346,7 @@
 
     // The same for a view that keeps its own .cs-empty element.
     function emptyPageParts(icon, title, hint, actions = '') {
-        const line = (name, text) => (text ? `<div class="cs-empty-${name}">${esc(text)}</div>` : '');
+        const line = (name, text) => (text ? `<div class="cs-empty-${name}">${signHTML(text)}</div>` : '');
         return `${csIcon(icon, 28)}${line('title', title)}${line('hint', hint)}${actions ? `<div class="cs-empty-actions">${actions}</div>` : ''}`;
     }
 
@@ -3719,20 +3828,6 @@
                 scroller.removeEventListener('scroll', onScroll);
             }
         };
-    }
-
-    // A long name is cut in the middle: its end tells the files apart. Drawn by .cs-cut-name.
-    function fileNameHTML(name) {
-        const chars = Array.from(name);
-        const tail = 12;
-        if (chars.length <= tail + 10) return esc(name);
-        return `<span class="cs-cut-name"><span>${esc(chars.slice(0, -tail).join(''))}</span><span>${esc(chars.slice(-tail).join(''))}</span></span>`;
-    }
-
-    function drawFileName(element, name) {
-        if (element.csName === name) return;
-        element.csName = name;
-        element.innerHTML = fileNameHTML(name);
     }
 
 ;
@@ -4315,7 +4410,7 @@
         };
         const name = options.label || options.title || (anchor.point || !anchor.source ? '' : anchor.source.getAttribute('aria-label') || anchor.source.textContent.trim());
         overlay.body.setAttribute('role', kind === 'menu' ? 'menu' : 'dialog');
-        if (name) overlay.body.setAttribute('aria-label', name);
+        if (name) setAttribute(overlay.body, 'aria-label', name);
         // Dialogs lie above popovers, so a popover that belongs to a dialog has to go one layer up.
         if (anchor.source && anchor.source.closest('[aria-modal="true"]')) element.dataset.layer = 'dialog';
         fillSheetHead(overlay, options.title || (anchor.point ? options.label : name));
@@ -4339,7 +4434,7 @@
         const back = overlay.parent && overlay.options.parent;
         if (!title && !back) { head.remove(); return; }
         const button = (kind, icon, label) => `<button type="button" class="cs-iconbtn" data-sheet="${kind}" aria-label="${esc(label)}">${csIcon(icon, 18)}</button>`;
-        head.innerHTML = (back ? button('back', 'back', tr('desktop.back', 'Back')) : '') + `<span class="cs-sheet-title">${esc(title || '')}</span>` + button('close', 'close', tr('desktop.close', 'Close'));
+        head.innerHTML = (back ? button('back', 'back', tr('desktop.back', 'Back')) : '') + `<span class="cs-sheet-title">${signHTML(title)}</span>` + button('close', 'close', tr('desktop.close', 'Close'));
         head.addEventListener('click', event => {
             const action = event.target.closest('[data-sheet]');
             if (action) closeOverlay(action.dataset.sheet === 'back' ? overlay : menuRoot(overlay), 'closed');
@@ -4597,7 +4692,7 @@
         const lead = entries.some(entry => entry.icon || entry.badge || entry.type === 'checkbox' || entry.type === 'radio');
         overlay.body.innerHTML = entries.map((entry, index) => {
             if (entry.type === 'separator') return '<div class="cs-menu-separator" role="separator"></div>';
-            if (entry.type === 'header') return `<div class="cs-menu-header" role="presentation">${esc(entry.label)}</div>`;
+            if (entry.type === 'header') return `<div class="cs-menu-header" role="presentation">${signHTML(entry.label)}</div>`;
             const checkable = entry.type !== 'item';
             const picture = entry.badge ? fileBadge(entry.badge) : entry.icon ? csIcon(entry.icon, 16) : '';
             const check = checkable && entry.checked ? csIcon('check', 16) : '';
@@ -4607,10 +4702,10 @@
                 + (entry.items ? ' aria-haspopup="menu" aria-expanded="false"' : '') + (entry.tone ? ` data-tone="${esc(entry.tone)}"` : '')
                 + (reasonId ? ` aria-describedby="${reasonId}"` : '') + (entry.item.id ? ` data-menu-id="${esc(entry.item.id)}"` : '') + '>'
                 + (lead ? `<span class="cs-menu-lead">${picture || check}</span>` : '')
-                + `<span class="cs-menu-text"><span class="cs-menu-label">${esc(entry.label)}</span>`
-                + (entry.hint ? `<span class="cs-menu-hint">${esc(entry.hint)}</span>` : '')
-                + (reasonId ? `<span class="cs-menu-reason" id="${reasonId}">${esc(entry.reason)}</span>` : '') + '</span>'
-                + (entry.detail ? `<span class="cs-menu-detail">${esc(entry.detail)}</span>` : '')
+                + `<span class="cs-menu-text"><span class="cs-menu-label">${signHTML(entry.label)}</span>`
+                + (entry.hint ? `<span class="cs-menu-hint">${signHTML(entry.hint)}</span>` : '')
+                + (reasonId ? `<span class="cs-menu-reason" id="${reasonId}">${signHTML(entry.reason)}</span>` : '') + '</span>'
+                + (entry.detail ? `<span class="cs-menu-detail">${signHTML(entry.detail)}</span>` : '')
                 + (entry.shortcut ? `<kbd class="cs-menu-keys">${esc(entry.shortcut)}</kbd>` : '')
                 + (picture && checkable ? `<span class="cs-menu-check">${check}</span>` : '')
                 + (entry.items ? `<span class="cs-menu-more">${csIcon('chevron-right', 14)}</span>` : '') + '</div>';
@@ -6831,8 +6926,13 @@
         } };
     }
 
-    function cancelQuestions(instance) {
-        [...(instance.questions || [])].reverse().forEach(cancel => cancel());
+    // Gives up the questions of a window, with about only those that were asked about it, see askForGit(). Returns how many
+    // still waited for an answer: a dialog that shows a result by now has answered false to asks().
+    function cancelQuestions(instance, about = null) {
+        const open = [...(instance.questions || [])].reverse().filter(cancel => !about || cancel.about === about);
+        const asked = open.filter(cancel => !cancel.asks || cancel.asks()).length;
+        open.forEach(cancel => cancel());
+        return asked;
     }
 
 ;
@@ -6901,7 +7001,7 @@
     function promptValue(title, value) {
         return openStudioDialog({
             tag: 'form', label: title, cancelValue: '',
-            markup: `<label>${esc(title)}<input name="value" value="${esc(value || '')}" autocomplete="off" spellcheck="false"></label>
+            markup: `<label>${signHTML(title)}<input name="value" value="${esc(value || '')}" autocomplete="off" spellcheck="false"></label>
                 <div class="cs-modal-actions">
                     <button type="button" class="cs-btn" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
                     <button type="submit" class="cs-btn is-primary">${esc(tr('desktop.ok', 'OK'))}</button>
@@ -6926,10 +7026,10 @@
         const danger = typeof settings.danger === 'boolean' ? settings.danger : icon !== 'check';
         return openStudioDialog({
             role: 'alertdialog', cancelValue: false,
-            markup: `<p data-dialog-text>${esc(message)}</p>
+            markup: `<p data-dialog-text>${signHTML(message)}</p>
                 <div class="cs-modal-actions">
                     <button type="button" class="cs-btn" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
-                    <button type="button" class="cs-btn ${danger ? 'is-danger' : 'is-primary'}" data-confirm>${csIcon(icon, 15)}<span>${esc(settings.confirmLabel || tr('desktop.delete', 'Delete'))}</span></button>
+                    <button type="button" class="cs-btn ${danger ? 'is-danger' : 'is-primary'}" data-confirm>${csIcon(icon, 15)}<span>${signHTML(settings.confirmLabel || tr('desktop.delete', 'Delete'))}</span></button>
                 </div>`,
             wire(box, close) {
                 const confirm = box.querySelector('[data-confirm]');
@@ -6956,14 +7056,14 @@
         const list = (texts, wraps) => `<ul class="cs-ask-list${wraps ? ' is-prose' : ''}"${texts.length > 7 ? ' tabindex="0"' : ''}>${texts.map(askLineHTML).join('')}</ul>`;
         return openStudioDialog({
             role: 'alertdialog', className: 'cs-ask', cancelValue: 'cancel',
-            markup: `<h2 class="cs-ask-title" data-dialog-title>${esc(title)}</h2>
-                ${message ? `<p data-dialog-text>${esc(message)}</p>` : ''}
+            markup: `<h2 class="cs-ask-title" data-dialog-title>${signHTML(title)}</h2>
+                ${message ? `<p data-dialog-text>${signHTML(message)}</p>` : ''}
                 ${details.length ? list(details, prose) : ''}
-                ${also ? `<p>${esc(also.text)}</p>${list(also.details, true)}` : ''}
+                ${also ? `<p>${signHTML(also.text)}</p>${list(also.details, true)}` : ''}
                 <div class="cs-modal-actions"><button type="button" class="cs-btn" data-choice="cancel" data-cancel>${esc(cancelLabel)}</button>${choices.slice().reverse().map(choice => {
                     const { icon = '' } = choice;
                     const tone = { primary: ' is-primary', danger: ' is-danger' }[choice.kind] || '';
-                    return `<button type="button" class="cs-btn${tone}" data-choice="${esc(choice.id)}"${choice.disabled ? ' disabled' : ''}${choice.disabled && choice.reason ? ` title="${esc(choice.reason)}"` : ''}>${icon ? csIcon(icon, 15) : ''}<span>${esc(choice.label)}</span></button>`;
+                    return `<button type="button" class="cs-btn${tone}" data-choice="${esc(choice.id)}"${choice.disabled ? ' disabled' : ''}${choice.disabled && choice.reason ? ` title="${esc(choice.reason)}"` : ''}>${icon ? csIcon(icon, 15) : ''}<span>${signHTML(choice.label)}</span></button>`;
                 }).join('')}</div>`,
             wire(box, close) {
                 box.querySelectorAll('[data-choice]').forEach(button => button.addEventListener('click', () => close(button.dataset.choice)));
@@ -6978,7 +7078,7 @@
     // A line of the details: a text, or [mark, text] for one that begins with the hash of a commit.
     function askLineHTML(line) {
         const [mark, text] = Array.isArray(line) ? line : ['', line];
-        return `<li title="${esc([mark, text].filter(Boolean).join(' '))}">${mark ? `<code>${esc(mark)}</code> ` : ''}${esc(text)}</li>`;
+        return `<li title="${esc(signName([mark, text].filter(Boolean).join(' ')))}">${mark ? `<code>${esc(mark)}</code> ` : ''}${signHTML(text)}</li>`;
     }
 
     // What should happen with the unsaved text of these tabs? options: title, message (both have a text of their own), also.
@@ -7128,6 +7228,7 @@
         history_unavailable: () => tr('codeStudio.errorHistory', 'The local history does not answer.'),
         // Git
         git_target_changed: () => tr('codeStudio.gitTargetChanged', 'The branch or stash changed. Check the refreshed list.'),
+        git_branch_changed: () => tr('codeStudio.errorGitBranchMoved', 'Another branch is checked out now. Nothing was changed.'),
         git_head_changed: () => tr('codeStudio.errorGitHead', 'There are new commits in the meantime. Check the refreshed list.'),
         git_would_overwrite: () => tr('codeStudio.errorGitOverwrite', 'Your changes would be overwritten. Commit or stash them first.'),
         git_branch_name_invalid: () => tr('codeStudio.errorGitName', 'Git does not allow this name.'),
@@ -7626,7 +7727,7 @@
         const notice = document.createElement('div');
         notice.className = 'cs-notice cs-card';
         notice.innerHTML = `${tone ? `<span class="cs-notice-icon" data-cs-tone="${esc(tone)}">${csIcon(tone === 'danger' ? 'error' : tone === 'warning' ? 'warning' : 'check', 16)}</span>` : ''}
-            <span class="cs-notice-text"><span>${esc(text)}</span>${detail ? `<small>${esc(detail)}</small>` : ''}</span>`;
+            <span class="cs-notice-text"><span>${signHTML(text)}</span>${detail ? `<small>${signHTML(detail)}</small>` : ''}</span>`;
         const row = document.createElement('span');
         row.className = 'cs-notice-actions';
         const buttons = actions || [];
@@ -7639,7 +7740,7 @@
                 if (state.workspaceId === workspaceId) action.run();
             });
             button.dataset.noticeAction = action.id || '';
-            button.innerHTML = (action.icon ? csIcon(action.icon, 14) : '') + `<span>${esc(action.label)}</span>`;
+            button.innerHTML = (action.icon ? csIcon(action.icon, 14) : '') + `<span>${signHTML(action.label)}</span>`;
             row.append(button);
         });
         if (buttons.length) notice.append(row);
@@ -7681,14 +7782,14 @@
     }
 
     function fileNames(paths, most = 3) {
-        const names = paths.slice(0, most).map(path => baseName(typeof path === 'string' ? path : path.path)).join(', ');
-        return paths.length > most ? tr('codeStudio.namesAndMore', '{{names}} and {{count}} more', { names, count: paths.length - most }) : names;
+        const names = signNames(paths.slice(0, most).map(path => baseName(typeof path === 'string' ? path : path.path)));
+        return paths.length > most ? tr('codeStudio.namesAndMore', '{{names}} and {{count}} more', { names, count: formatNumber(paths.length - most) }) : names;
     }
 
     // The same for an answer that counts paths and names the first of them: { count, paths }.
     function countedNames({ count, paths }, most = 3) {
         const shown = Math.min(most, paths.length);
-        const names = paths.slice(0, shown).map(path => baseName(path)).join(', ');
+        const names = signNames(paths.slice(0, shown).map(path => baseName(path)));
         return count > shown ? tr('codeStudio.namesAndMore', '{{names}} and {{count}} more', { names, count: formatNumber(count - shown) }) : names;
     }
 
@@ -7715,7 +7816,7 @@
         const { kept, lost } = model.readKept(...(answers || []));
         return {
             workspaceId: state.workspaceId, restored, gone: keptText(lost), items, count: count || kept.length,
-            bringBack: bringBack || ((ask, some = kept) => model.bringBack(some, item => ask(() => apiClient.restoreVersion(item))))
+            bringBack: bringBack || ((ask, some = kept) => model.bringBack(some, item => SURELY.restore(ask, item)))
         };
     }
 
@@ -7760,11 +7861,9 @@
         }
         target.removals = target.removals.filter(item => item !== entry);
         // A window keeps its name while it changes to another workspace. The files belong to the workspace, not to the window.
-        const here = () => isLiveInstance(target) && target.workspaceId === entry.workspaceId;
-        const ask = async request => {
-            if (!here()) throw Object.assign(new Error('workspace_changed'), { code: 'workspace_changed' });
-            return runWithInstance(target, request);
-        };
+        // What came back is counted, whatever the window shows by then.
+        const here = sameWorkspace(target);
+        const ask = askingFrom(target, here, true);
         const { restored, changed, failed, left = [], changedText } = await entry.bringBack(ask, entry.items);
         const paths = restored.map(item => item.path);
         // A file that went back to its old place (was: where it lay) has given its new one free, or back to the file that it
@@ -7794,8 +7893,8 @@
     function showUndoResult({ restored, changed, failed, changedText = names => tr('codeStudio.undoChanged', 'Changed since then and left alone: {{names}}.', { names }) }) {
         const lines = [];
         if (changed.length) lines.push(changedText(fileNames(changed)));
-        if (failed.length) lines.push(tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: failed[0].error ? errorText(failed[0].error) : '' }));
-        const text = !restored.length ? tr('codeStudio.undoNothing', 'Nothing was undone')
+        if (failed.length) lines.push(failedFilesText(failed));
+        const text = !restored.length ? nothingDoneText(tr('codeStudio.undoNothing', 'Nothing was undone'), failed)
             : restored.length === 1 ? tr('codeStudio.undoDoneOne', 'Undone: {{name}}', { name: baseName(restored[0].path) })
             : tr('codeStudio.undoDone', 'Undone: {{count}} files', { count: restored.length });
         showNotice({ text, detail: lines.join(' '), tone: lines.length ? 'warning' : 'success', stays: !!failed.length });
@@ -7948,14 +8047,6 @@
         return chars.slice(0, room - tail).join('') + ELLIPSIS + chars.slice(chars.length - tail).join('');
     }
 
-    // The two halves of a name for a flexible row: the first may shrink, the second stays.
-    function splitName(value, tailLength) {
-        const chars = Array.from(String(value == null ? '' : value));
-        const tail = Math.max(1, Number(tailLength) || 12);
-        if (chars.length <= tail + 6) return { head: chars.join(''), tail: '' };
-        return { head: chars.slice(0, chars.length - tail).join(''), tail: chars.slice(chars.length - tail).join('') };
-    }
-
     /* ---- Crumbs ---- */
 
     // The symbols around a line, from the outside in. Every symbol has { name, kind, line, level } and reaches to the next
@@ -7998,7 +8089,7 @@
 
     return {
         splitDiskText, joinDiskText, plainText, readErrorKind, saveErrorKind, canRetry, fileIsGone, fileStamp, sameText,
-        cutMiddle, splitName, symbolPath, detectIndent
+        cutMiddle, symbolPath, detectIndent
     };
 });
 
@@ -8016,7 +8107,8 @@
     //   eol       the line end on disk, mixed for a file with several,
     //   problem   { kind, size, limit } instead of a text: this tab shows a page and is never saved. The kind 'unread' is a
     //             file of last time whose tab was not opened yet, see tab-restore.js,
-    //   conflict  { kind: 'changed' | 'deleted', sha, kept } while the user has to decide; no save happens until then,
+    //   conflict  { kind: 'changed' | 'deleted', sha, kept } while the user has to decide; no save happens until then. The file
+    //             of a tab can also be gone while nobody has typed in it: such a tab is not unsaved, see tabIsLeftOver(),
     //   saveError the kind of the last failed save,
     //   draft     the copy of the unsaved text in this browser, restored { at } when the text came from it, see drafts.js,
     //   preview   true for a tab that the next preview replaces.
@@ -8052,6 +8144,7 @@
         const was = tab.modified;
         updateTabModified(tab);
         if (tab.modified) tab.preview = false;
+        if (was !== tab.modified && tab.conflict) renderTabNotice(tab); // It matters now whether there is a file.
         if (tab.restored) {
             tab.restored = null; // Whoever goes on typing has taken the text back.
             renderTabNotice(tab);
@@ -8088,12 +8181,6 @@
 
     function tabHasLocalState(tab) {
         return !tab || isVirtualTab(tab) || tab.modified || tabWork(tab).length > 0;
-    }
-
-    // Paths are the same in every workspace. What began in one must not go on in another: ask here() again after every await.
-    function sameWorkspace(target) {
-        const workspaceId = target.workspaceId;
-        return () => isLiveInstance(target) && target.workspaceId === workspaceId;
     }
 
     /* ---- Reading ---- */
@@ -8271,8 +8358,9 @@
     function setTabConflict(tab, conflict) {
         tab.conflict = conflict;
         tab.saveError = tab.sent = null; // The answer is known: the disk has something else.
-        // Without a file on disk every text is unsaved, also the one that was never touched here.
-        if (conflict && conflict.kind === 'deleted') tab.saved = null;
+        // What somebody has typed is only here now. A text that nobody has touched stays the one that was on disk: it goes without
+        // a question and comes back to no disk by itself, or switching a branch would bring files of the other one along.
+        if (conflict && conflict.kind === 'deleted' && tab.modified) tab.saved = null;
         updateTabModified(tab);
         if (tab.modified) tab.preview = false;
         renderTabs();
@@ -8280,6 +8368,9 @@
         renderStatus();
         emit('file-disk', { tab, path: tab.path, ends: false });
     }
+
+    // The file is gone and the tab holds nothing but its last text.
+    function tabIsLeftOver(tab) { return !!tab.conflict && tab.conflict.kind === 'deleted' && !tab.modified; }
 
     // Looks whether the files on screen were written by something else: a command in the terminal, Git, another window. One
     // listing per folder is enough, the text is only read when the file is another one.
@@ -8603,8 +8694,8 @@
             const focused = page.contains(document.activeElement);
             page.setAttribute('aria-label', title);
             page.innerHTML = `${csIcon(icon, 28)}
-                <div class="cs-empty-title">${esc(title)}</div>
-                ${hint ? `<div class="cs-empty-hint">${esc(hint)}</div>` : ''}
+                <div class="cs-empty-title">${signHTML(title)}</div>
+                ${hint ? `<div class="cs-empty-hint">${signHTML(hint)}</div>` : ''}
                 <div class="cs-empty-actions">${actions.join('')}</div>`;
             const wire = (hook, run) => { const button = page.querySelector(hook); if (button) button.addEventListener('click', bind(run)); };
             wire('[data-problem-retry]', () => { attempt = 0; retry(true); });
@@ -8647,6 +8738,7 @@
     // One line for places without room for the notice.
     function saveFailureLine(tab) {
         const name = baseName(tab.path);
+        if (tabIsLeftOver(tab)) return tr('codeStudio.fileLeft', '{{name}} is no longer there', { name });
         if (tab.conflict) return tab.conflict.kind === 'deleted' ? tr('codeStudio.conflictDeleted', '{{name}} was deleted', { name }) : tr('codeStudio.conflictChanged', '{{name}} was changed by something else', { name });
         return tr('codeStudio.notSaved', '{{name}} is not saved', { name }) + '. ' + saveFailureReason(tab);
     }
@@ -8655,6 +8747,16 @@
         const name = baseName(tab.path);
         const locked = !canWrite();
         const reason = tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        if (tabIsLeftOver(tab)) {
+            return {
+                key: 'gone', icon: 'file', tone: 'quiet', title: tr('codeStudio.fileLeft', '{{name}} is no longer there', { name }),
+                text: tr('codeStudio.fileLeftText', 'It was deleted or renamed, or a branch without it is checked out. This is its last text.'),
+                actions: [
+                    { id: 'close', label: tr('codeStudio.closeTab', 'Close tab'), primary: true, run: () => closeTab(state.openTabs.indexOf(tab)) },
+                    { id: 'create', label: tr('codeStudio.createAgain', 'Create again'), disabled: locked, reason, run: () => overwriteConflictedTab(tab) }
+                ]
+            };
+        }
         if (tab.conflict && tab.conflict.kind === 'deleted') {
             return {
                 key: 'deleted', icon: 'warning', title: tr('codeStudio.conflictDeleted', '{{name}} was deleted', { name }), text: tr('codeStudio.conflictDeletedText', 'Your text is only here in the tab now.'),
@@ -8753,8 +8855,8 @@
         element.dataset.csTone = notice.tone || 'warning';
         element.setAttribute('role', notice.tone === 'quiet' ? 'status' : 'alert');
         element.innerHTML = `<span class="cs-doc-notice-icon">${csIcon(icon, 16)}</span>
-            <div class="cs-doc-notice-text"><strong>${esc(notice.title)}</strong><span>${esc(notice.text)}</span></div>
-            <div class="cs-doc-notice-actions">${notice.actions.map(action => `<button type="button" class="cs-btn is-small${action.primary ? ' is-primary' : action.danger ? ' is-danger' : ''}" data-notice="${action.id}"${action.disabled ? ` disabled title="${esc(action.reason)}"` : ''}>${esc(action.label)}</button>`).join('')}${notice.close ? `<button type="button" class="cs-iconbtn is-small" data-notice="hide" title="${esc(tr('codeStudio.closeNotice', 'Close message'))}" aria-label="${esc(tr('codeStudio.closeNotice', 'Close message'))}">${csIcon('close', 14)}</button>` : ''}</div>`;
+            <div class="cs-doc-notice-text"><strong>${signHTML(notice.title)}</strong><span>${signHTML(notice.text)}</span></div>
+            <div class="cs-doc-notice-actions">${notice.actions.map(action => `<button type="button" class="cs-btn is-small${action.primary ? ' is-primary' : action.danger ? ' is-danger' : ''}" data-notice="${action.id}"${action.disabled ? ` disabled title="${esc(action.reason)}"` : ''}>${signHTML(action.label)}</button>`).join('')}${notice.close ? `<button type="button" class="cs-iconbtn is-small" data-notice="hide" title="${esc(tr('codeStudio.closeNotice', 'Close message'))}" aria-label="${esc(tr('codeStudio.closeNotice', 'Close message'))}">${csIcon('close', 14)}</button>` : ''}</div>`;
         if (notice.close) element.querySelector('[data-notice="hide"]').addEventListener('click', bind(notice.close));
         notice.actions.forEach(action => element.querySelector(`[data-notice="${action.id}"]`).addEventListener('click', bind(async event => {
             const button = event.currentTarget;
@@ -9515,10 +9617,12 @@
     /* ---- The message of a commit ---- */
 
     // The message belongs to the repository that is shown; the owner of its copy is gitReview.messageDraft. While the last
-    // commit is corrected (git-amend.js) the copy also has the message that waits behind the correction.
-    function hasCommitText(instance) { return !!(instance.gitCommitMessage || (instance.gitReview.amend && instance.gitReview.amend.draft)); }
+    // commit is corrected (git-amend.js) the copy also has the message that waits behind the correction, and while a merge waits
+    // (git-message.js) the one that waits for its end.
+    function hasCommitText({ gitCommitMessage, gitReview: { amend, laidMessage } }) { return !!(gitCommitMessage || laidMessage || (amend && amend.draft)); }
 
     function followCommitDraft() {
+        state.gitReview.typedFor = state.gitReview.operation;
         const owner = state.gitReview.messageDraft = state.gitReview.messageDraft || {};
         if (!hasCommitText(state)) dropDraft(owner);
         else if (draftsWanted()) scheduleDraft(owner, writeCommitDraft);
@@ -9528,8 +9632,8 @@
         const owner = state.gitReview.messageDraft;
         clearTimeout(owner.draftTimer);
         owner.draftSince = 0;
-        const { amend } = state.gitReview;
-        if (hasCommitText(state) && draftsWanted()) writeDraft(owner, 'commit', state.gitRepository, state.gitCommitMessage || '', amend ? { amend: { ...amend } } : {});
+        const { amend, laidMessage: laid, typedFor } = state.gitReview;
+        if (hasCommitText(state) && draftsWanted()) writeDraft(owner, 'commit', state.gitRepository, state.gitCommitMessage || '', { typedFor, laid, ...(amend && { amend: { ...amend } }) });
     }
 
     // Before the window shows another repository or workspace: the copy stays and waits there.
@@ -9544,11 +9648,13 @@
         const found = (await draftsFor(target, 'commit', [repository])).get(repository);
         if (!found || !here() || target.gitRepository !== repository) return;
         runWithInstance(target, () => {
+            const review = state.gitReview;
             // The message Git prepared for a merge is no text of the user.
-            if (state.gitCommitMessage && state.gitCommitMessage !== state.gitReview.prepared) return;
+            if (state.gitCommitMessage && state.gitCommitMessage !== review.prepared) return;
+            const { amend = null, typedFor = '', laid = '', key, id } = found.draft;
             state.gitCommitMessage = found.text;
-            state.gitReview.amend = found.draft.amend || null;
-            state.gitReview.messageDraft = { draft: { key: found.draft.key, id: found.draft.id } };
+            Object.assign(review, { amend, typedFor, laidMessage: laid, messageDraft: { draft: { key, id } } });
+            if (review.loaded) takeGitMessage(review.running); // Else the first look at the repository does it.
             renderGitCommit();
         });
     }
@@ -9677,8 +9783,10 @@
         return result && isLiveInstance(target);
     }
 
-    // A save the user asked for. A deleted file is written again, which auto save never does.
+    // A save the user asked for. A deleted file is written again with the text that somebody has typed, which auto save never
+    // does. For a text that nobody has touched there is a button in the notice.
     function saveForGood(target, tab) {
+        if (tabIsLeftOver(tab)) return Promise.resolve(false);
         if (tab.conflict && tab.conflict.kind === 'deleted') return overwriteConflictedTab(tab);
         return saveTabWithActions(target, tab);
     }
@@ -10133,7 +10241,7 @@
     function sayTabsGone(found) {
         if (!found.length) return;
         const paths = state.tabsGone = [...(state.tabsGone || []), ...found];
-        const names = paths.slice(0, GONE_NAMES_SHOWN).map(codeStudioDesktopPath).join(', ') + (paths.length > GONE_NAMES_SHOWN ? ', \u2026' : '');
+        const names = signNames(paths.slice(0, GONE_NAMES_SHOWN).map(codeStudioDesktopPath)) + (paths.length > GONE_NAMES_SHOWN ? ', \u2026' : '');
         flashStatus(paths.length === 1 ? tr('codeStudio.tabGone', '{{name}} does not exist any more, its tab is closed.', { name: names })
             : tr('codeStudio.tabsGone', 'These files do not exist any more, their tabs are closed: {{names}}', { names }), 10000);
     }
@@ -10481,11 +10589,11 @@
                 const folder = item.path ? codeStudioDesktopPath(parentPath(item.path)) : '';
                 if (!terms.every(term => (item.path + ' ' + name).toLowerCase().includes(term))) continue;
                 const index = entries.push({ item, closed }) - 1;
-                const pin = !closed && isSourceTab(item) ? `<button type="button" class="cs-iconbtn is-small cs-pin-action" data-pin aria-pressed="${!!item.pinned}" title="${esc(pinTabLabel(item))}" aria-label="${esc(pinTabLabel(item) + ': ' + name)}">${csIcon('tab-pin', 15)}</button>` : '';
+                const pin = !closed && isSourceTab(item) ? `<button type="button" class="cs-iconbtn is-small cs-pin-action" data-pin aria-pressed="${!!item.pinned}" title="${esc(pinTabLabel(item))}" aria-label="${esc(pinTabLabel(item) + ': ' + signName(name))}">${csIcon('tab-pin', 15)}</button>` : '';
                 const mark = item.conflict || item.saveError ? csIcon('warning', 14) : item.modified ? `<span class="cs-tab-modified cs-dot" role="img" aria-label="${esc(tr('codeStudio.unsavedChanges', 'Unsaved changes'))}"></span>` : '';
                 rows.push(`<div class="cs-tab-row" data-row="${index}">
-                    <button type="button" data-pick aria-current="${item === activeTab()}" title="${esc(item.path || name)}">
-                        ${closed ? csIcon('tab-reopen', 16) : tabSign(item)}<span class="cs-tab-row-text"><strong>${cutNameHtml(name)}</strong>${folder ? `<small>${cutNameHtml(folder)}</small>` : ''}</span>${mark}
+                    <button type="button" data-pick aria-current="${item === activeTab()}" title="${esc(signName(item.path || name))}">
+                        ${closed ? csIcon('tab-reopen', 16) : tabSign(item)}<span class="cs-tab-row-text"><strong>${fileNameHTML(name)}</strong>${folder ? `<small>${fileNameHTML(folder)}</small>` : ''}</span>${mark}
                     </button>${pin}
                 </div>`);
             }
@@ -10616,13 +10724,6 @@
     const TAB_SCROLL_EDGE = 26;
 
     /* ---- Names ---- */
-
-    // A name for a row of any width. When it does not fit it loses its middle: the first part shrinks, the end with the file
-    // type stays. The full name belongs into the tooltip of the element around it.
-    function cutNameHtml(name, tail = 12) {
-        const parts = DOC.splitName(name, tail);
-        return `<span class="cs-cut"><span class="cs-cut-head">${esc(parts.head)}</span>${parts.tail ? `<span class="cs-cut-tail">${esc(parts.tail)}</span>` : ''}</span>`;
-    }
 
     // Add just enough parent components to distinguish e.g. client/src/index.js and server/src/index.js.
     function tabContexts() {
@@ -10809,7 +10910,7 @@
         const active = index === state.activeTabIndex;
         const label = studioTabLabel(tab);
         const note = tabStateText(tab);
-        const alert = !!(tab.conflict || tab.saveError);
+        const alert = !!(tab.conflict || tab.saveError) && !tabIsLeftOver(tab);
         const names = ['cs-tab', active && 'active', tab.modified && 'modified', tab.pinned && 'pinned', tab.preview && 'is-preview', alert && 'is-alert',
             tab.conflict && tab.conflict.kind === 'deleted' && 'is-gone', tabProblem(tab) && 'is-problem', inlineTabText(tab) && 'has-inline'].filter(Boolean).join(' ');
         // The classes of a running drag are not part of the state and stay.
@@ -11376,6 +11477,7 @@
         bar.hidden = !file;
         if (!file) {
             bar.replaceChildren();
+            bar.csLook = '';
             return;
         }
         const names = codeStudioDesktopPath(file.path).split('/').filter(Boolean);
@@ -11388,6 +11490,10 @@
         items.forEach((item, index) => { item.last = index === items.length - 1; });
         syncChildren(bar, items, createCrumb, updateCrumb);
         keepOneTabStop(bar, '.cs-crumb', '.is-current');
+        // Measuring lays the whole studio out, and this runs with every key. The observer of the bar sees its width.
+        const look = JSON.stringify([document.body.dataset.theme, ...items.map(item => item.key + ' ' + (item.name || ''))]);
+        if (bar.csLook === look) return;
+        bar.csLook = look;
         fitBreadcrumbs(bar);
     }
 
@@ -11413,7 +11519,7 @@
         if (item.kind === 'more') return;
         if (part.dataset.name !== item.name) {
             part.dataset.name = item.name;
-            button.innerHTML = item.kind === 'symbol' ? esc(item.name) : cutNameHtml(item.name, 10);
+            button.innerHTML = item.kind === 'symbol' ? signHTML(item.name) : fileNameHTML(item.name, { tail: 10, most: 16 });
         }
         setAttribute(button, 'data-bc-path', item.path || null);
         setAttribute(button, 'data-symbol-kind', item.symbol || null);
@@ -11506,7 +11612,7 @@
         let input = null;
         let list = null;
         const row = (symbol, index) => `<button type="button" class="cs-row" id="cs-symbol-${index}" role="option" tabindex="-1" aria-posinset="${index + 1}" aria-setsize="${shown.length}" data-symbol="${index}" style="--cs-depth:${input.value ? 0 : Math.min(symbol.level, 6)}">
-                    <span class="cs-outline-sign" data-kind="${esc(symbol.kind)}" aria-hidden="true">${esc(symbol.sign || outlineSymbolSign(symbol.kind))}</span><span class="cs-row-label">${esc(symbol.name)}</span>${symbol.container && (input.value || !symbol.level) ? `<span class="cs-symbol-holder">${esc(symbol.container)}</span>` : ''}<span class="cs-symbol-line">${symbol.line}</span></button>`;
+                    <span class="cs-outline-sign" data-kind="${esc(symbol.kind)}" aria-hidden="true">${esc(symbol.sign || outlineSymbolSign(symbol.kind))}</span><span class="cs-row-label">${signHTML(symbol.name)}</span>${symbol.container && (input.value || !symbol.level) ? `<span class="cs-symbol-holder">${signHTML(symbol.container)}</span>` : ''}<span class="cs-symbol-line">${symbol.line}</span></button>`;
         // Draws the rows around one of them, with room for the others above and below.
         const draw = middle => {
             first = Math.max(0, Math.min(Math.round(middle - SYMBOL_ROWS / 2), shown.length - SYMBOL_ROWS));
@@ -12970,7 +13076,7 @@
             // Mixed line ends stay in the text, see splitDiskText. Everything else is one line end for the editor.
             tab.mixed ? cm.EditorState.lineSeparator.of('\n') : null,
             cm.EditorState.phrases && cm.EditorState.phrases.of(editorPhrases()),
-            cm.EditorView.contentAttributes && cm.EditorView.contentAttributes.of(() => ({ 'aria-label': baseName(tab.path) })),
+            cm.EditorView.contentAttributes && cm.EditorView.contentAttributes.of(() => ({ 'aria-label': signName(baseName(tab.path)) })),
             cm.lintGutter && cm.lintGutter(),
             gutterLane(cm, tab, 'signs'),
             cm.lineNumbers && cm.lineNumbers(),
@@ -14208,25 +14314,20 @@
         renderStatus();
     }
 
-    function createFileView(tab, name, second) {
-        const target = state;
-        const stop = new AbortController();
+    // The frame of a view: a bar with facts(...texts) and tools(...buttons), and the body below it. The bar shows once it has something.
+    function viewerFrame(name, label) {
         const element = document.createElement('div');
-        element.className = 'cs-viewer cs-kind';
+        element.className = 'cs-viewer';
         element.dataset.viewer = name;
         element.tabIndex = -1;
         element.setAttribute('role', 'group');
+        element.setAttribute('aria-label', label);
         element.innerHTML = '<div class="cs-viewer-head" hidden><div class="cs-viewer-facts"></div><div class="cs-viewer-tools" role="toolbar"></div></div><div class="cs-viewer-body"></div>';
         const [head, body] = element.children;
         const [facts, tools] = head.children;
         tools.setAttribute('aria-label', tr('codeStudio.viewerTools', 'View'));
-        const view = {
-            name, tab, element, body, target, signal: stop.signal, scrolled: [],
-            // Zoom and place, kept for the next version of the file. Each half of a split editor has its own.
-            place: second ? { ...tab.viewPlace } : tab.viewPlace || (tab.viewPlace = {}),
-            focus: () => (body.querySelector('[data-view-focus], button') || element).focus({ preventScroll: true }),
-            alive: () => !stop.signal.aborted && isLiveInstance(target) && target.openTabs.includes(tab),
-            ends: release => keepForTab(tab, release),
+        return {
+            element, head, body,
             facts(...texts) {
                 facts.replaceChildren(...texts.filter(Boolean).map(text => Object.assign(document.createElement('span'), { textContent: text })));
                 head.hidden = false;
@@ -14238,7 +14339,23 @@
                 head.hidden = false;
                 const again = focused && tools.querySelector(`[data-tool="${focused}"]`);
                 if (again) again.focus({ preventScroll: true });
-            },
+            }
+        };
+    }
+
+    function createFileView(tab, name, second) {
+        const target = state;
+        const stop = new AbortController();
+        const { element, body, facts, tools } = viewerFrame(name, baseName(tab.path));
+        element.classList.add('cs-kind');
+        const view = {
+            name, tab, element, body, target, signal: stop.signal, scrolled: [],
+            // Zoom and place, kept for the next version of the file. Each half of a split editor has its own.
+            place: second ? { ...tab.viewPlace } : tab.viewPlace || (tab.viewPlace = {}),
+            focus: () => (body.querySelector('[data-view-focus], button') || element).focus({ preventScroll: true }),
+            alive: () => !stop.signal.aborted && isLiveInstance(target) && target.openTabs.includes(tab),
+            ends: release => keepForTab(tab, release),
+            facts, tools,
             tell(page) { tellInView(view, page); },
             broken(title, hint = '') {
                 view.tell({ icon: 'warning', role: 'alert', title, hint: hint || tr('codeStudio.viewerBrokenHint', 'The file is damaged, or this browser does not know the format.'),
@@ -14247,7 +14364,6 @@
             blob: () => loadViewedFile(view),
             fail: err => viewFailed(view, err)
         };
-        element.setAttribute('aria-label', baseName(tab.path));
         element.addEventListener('contextmenu', bind(event => {
             event.preventDefault();
             event.stopPropagation();
@@ -14717,7 +14833,7 @@
             view.body.className = `cs-viewer-body is-media${tag === 'audio' ? ' is-sound' : ''}`;
             const box = document.createElement('div');
             box.className = 'cs-media';
-            if (tag === 'audio') box.innerHTML = `<span class="cs-media-sign">${csIcon('sound', 34)}</span><strong>${esc(name)}</strong>`;
+            if (tag === 'audio') box.innerHTML = `<span class="cs-media-sign">${csIcon('sound', 34)}</span><strong>${signHTML(name)}</strong>`;
             box.append(player);
             view.body.replaceChildren(box);
             player.src = tabBlobURL(tab, blob);
@@ -15169,7 +15285,7 @@
             parent: box, doc: text, extensions: [
                 cm.lineNumbers(), specialCharMarks(cm), cm.drawSelection(),
                 cm.EditorState.readOnly.of(true), cm.EditorView.editable.of(false),
-                cm.EditorView.contentAttributes.of({ tabindex: '0', 'data-view-focus': '', 'aria-label': name }),
+                cm.EditorView.contentAttributes.of({ tabindex: '0', 'data-view-focus': '', 'aria-label': signName(name) }),
                 colours.of(looks()), languageExtension(cm, tab.language), cm.keymap.of(cm.defaultKeymap)
             ]
         });
@@ -15279,14 +15395,7 @@
 
     function createBesidePage(tab) {
         const target = state;
-        const element = document.createElement('div');
-        element.className = 'cs-viewer';
-        element.dataset.viewer = VIEWER.besideOf(tab.path);
-        element.tabIndex = -1;
-        element.setAttribute('role', 'group');
-        element.innerHTML = '<div class="cs-viewer-head" hidden><div class="cs-viewer-facts"></div><div class="cs-viewer-tools" role="toolbar"></div></div><div class="cs-viewer-body"></div>';
-        const [head, body] = element.children;
-        head.lastChild.setAttribute('aria-label', tr('codeStudio.viewerTools', 'View'));
+        const { element, head, body, facts, tools } = viewerFrame(VIEWER.besideOf(tab.path), besideTitle(tab.path));
         let timer = 0, waitsSince = 0, request = null, gone = false;
         const page = {
             tab, element, body, target, view: null, scrolled: [], shownText: null,
@@ -15296,18 +15405,7 @@
                 return text && !text.problem ? text : null;
             },
             focus: () => (page.view && page.view.focus ? page.view.focus() : (body.querySelector('[data-view-focus], button') || element).focus({ preventScroll: true })),
-            facts(...texts) {
-                head.firstChild.replaceChildren(...texts.filter(Boolean).map(text => Object.assign(document.createElement('span'), { textContent: text })));
-                head.hidden = false;
-            },
-            tools(...buttons) {
-                const bar = head.lastChild;
-                const focused = bar.contains(document.activeElement) && document.activeElement.dataset.tool;
-                bar.replaceChildren(...buttons.filter(Boolean));
-                head.hidden = false;
-                const again = focused && bar.querySelector(`[data-tool="${focused}"]`);
-                if (again) again.focus({ preventScroll: true });
-            },
+            facts, tools,
             shownNow() {
                 page.refresh();
                 if (page.view && page.view.shown) page.view.shown();
@@ -15353,7 +15451,6 @@
             },
             request: next => (next === undefined ? request : (request = next))
         };
-        element.setAttribute('aria-label', besideTitle(tab.path));
         keepForTab(tab, () => {
             gone = true;
             clearTimeout(timer);
@@ -16795,7 +16892,10 @@
         box.setAttribute('aria-label', name || tr('codeStudio.markdownTask', 'Task'));
         // In front of the words, inside of a paragraph when there is one.
         const start = Array.from(item.childNodes).find(node => node.nodeType === Node.ELEMENT_NODE || node.textContent.trim());
-        (start && start.localName === 'p' ? start : item).prepend(box);
+        const tick = document.createElement('label'); // A finger hits this, see the style sheet.
+        tick.className = 'cs-markdown-tick';
+        tick.append(box);
+        (start && start.localName === 'p' ? start : item).prepend(tick);
     }
 
     const MARKDOWN_NOTES = {
@@ -16842,7 +16942,7 @@
     // after a click, which then counts for all of the file: the other server learns by it who looks at the page. page has
     //   pictures      Map: path of a project file -> { url, waiting: [holder, ...], problem }
     //   sizes         Map: source -> its size, so that a block that is drawn anew keeps its height
-    //   hosts         Set of the servers that wait for the click, remote: true after it
+    //   waiting       Map: holder -> its place, for those that wait for the click. remote: true after it
     //   signal, path(), target, picturesChanged()
 
     const MARKDOWN_PICTURES_AT_ONCE = 4;
@@ -16858,11 +16958,14 @@
         else if (target.kind === 'file') loadMarkdownPicture(page, holder, place);
         else if (page.remote) showMarkdownPicture(page, holder, place, target.url);
         else {
-            page.hosts.add(target.host);
             page.waiting.set(holder, place);
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.dataset.markdownRemote = '';
+            // Inside of a link the link stays the only thing to click: the strip above the page and its menu load the picture.
+            const button = document.createElement(holder.closest('a') ? 'span' : 'button');
+            button.className = 'cs-markdown-offer';
+            if (button.localName === 'button') {
+                button.type = 'button';
+                button.dataset.markdownRemote = '';
+            }
             button.title = tr('codeStudio.markdownRemoteOne', 'Load pictures from the Internet: {{address}}', { address: target.url.slice(0, 300) });
             button.innerHTML = `${csIcon('image', 14)}<span>${esc(slot.alt || target.host)}</span>`;
             holder.classList.add('is-waiting');
@@ -16967,7 +17070,6 @@
     // After the click: all that wait, also those that come with the next text.
     function loadRemoteMarkdownPictures(page) {
         page.remote = true;
-        page.hosts.clear();
         const waiting = [...page.waiting];
         page.waiting.clear();
         waiting.filter(([holder]) => holder.isConnected).forEach(([holder, place]) => showMarkdownPicture(page, holder, place, place.target.url));
@@ -17179,7 +17281,7 @@
             page, scroller, sheet, target, signal: stop.signal, document: null, units: [], references: {},
             places: new WeakMap(), links: new WeakMap(), anchors: new WeakMap(),
             pictures: new Map(), sizes: new Map(), addresses: [], queue: [], running: 0,
-            hosts: new Set(), waiting: new Map(), remote: allowed.has(allowedKey()),
+            waiting: new Map(), remote: allowed.has(allowedKey()),
             path: () => tab.path,
             picturesChanged: () => sync.moved()
         };
@@ -20246,9 +20348,9 @@
     // What is searched. A comparison answers for itself (diff-find.js): there matches have a second place, the one in their text.
     function findTarget() {
         const tab = activeTab();
-        if (tab && tab.diff) return diffFindTarget(tab.diff);
+        if (tab && tab.diff && !tab.patchView) return diffFindTarget(tab.diff);
         const part = isSourceTab(tab) && tabView(tab) && viewPageOf(tab); // The first part of a file that is too long.
-        const view = part ? part.editor || null : isSourceTab(tab) ? focusedEditorView(tab) : tab && tab.textView || null; // the output of a run
+        const view = part ? part.editor || null : isSourceTab(tab) ? focusedEditorView(tab) : tab && tab.textView || null; // the output of a run, a patch
         if (!view) return null;
         if (view.state && state.cmModule) {
             return {
@@ -21241,7 +21343,7 @@
         const row = {
             id: 'draftsStored', label: tr('codeStudio.settingsDraftsStored', 'Kept texts'), hint: '\u2026', words: ['draft', 'drafts', 'delete', 'entwürfe', 'löschen', 'privacy', 'datenschutz'],
             control() {
-                button = studioButton('cs-btn is-small', askToDeleteDrafts);
+                button = studioButton('cs-btn is-small', () => askToDeleteDrafts());
                 button.dataset.setting = 'draftsStored';
                 button.innerHTML = `${csIcon('trash', 14)}<span>${esc(tr('codeStudio.draftsDeleteAll', 'Delete all drafts'))}</span>`;
                 return button;
@@ -21260,13 +21362,16 @@
         return row;
     }
 
-    // Text that is on screen stays there. What is nowhere else is named before it goes.
-    async function askToDeleteDrafts() {
+    // Text that is on screen stays there. What is nowhere else is named before it goes. When another window has left more of it
+    // since, the question comes again with all of them. agreed: the keys of those that the user has read.
+    async function askToDeleteDrafts(agreed = null) {
         const target = state;
         const drafts = await listDrafts();
         const shown = await shownDrafts(drafts.map(draft => draft.key));
         if (!isLiveInstance(target) || (!drafts.length && !draftStore.closed.length)) return;
         const only = drafts.filter(draft => !shown.has(draft.key));
+        const names = only.map(draft => draft.key);
+        if (agreed && !PLACE.listSince(agreed, names).fresh.length) return void await deleteAllDrafts();
         const answer = await runWithInstance(target, () => askChoice({
             title: tr('codeStudio.draftsDeleteTitle', 'Delete all drafts?'),
             message: !drafts.length ? tr('codeStudio.draftsDeleteClosed', 'Nobody can read these texts any more.') : only.length ? tr('codeStudio.draftsDeleteOnly', 'These texts are not open anywhere and are gone for good then. What is open in a tab stays there.')
@@ -21274,7 +21379,7 @@
             details: only.map(draftLabel),
             choices: [{ id: 'delete', kind: 'danger', icon: 'trash', label: tr('desktop.delete', 'Delete') }]
         }));
-        if (answer === 'delete') await deleteAllDrafts();
+        if (answer === 'delete') await runAsyncStep(target, () => askToDeleteDrafts(names));
     }
 
     on('drafts', () => {
@@ -21987,18 +22092,20 @@
         return view.sections.flatMap(section => section.rows).filter(row => row.reset && !row.shared && !row.isStandard());
     }
 
-    async function resetAllSettings(view) {
+    // agreed: the settings that the user has read about in the question. Another window can have changed more since.
+    async function resetAllSettings(view, agreed = null) {
         const target = state;
         const rows = settingsToReset(view);
         if (!rows.length) return;
-        const names = rows.map(row => row.label).join(', ');
-        if (!await confirmValue(tr('codeStudio.settingsResetAllConfirm', 'Reset these settings to their defaults: {{names}}?', { names }), { confirmLabel: tr('desktop.default_apps_reset', 'Reset'), confirmIcon: 'undo' })) return;
-        if (!isLiveInstance(target)) return;
-        runWithInstance(target, () => {
-            const font = rows.some(row => row.id === 'fontSize');
+        const ids = rows.map(row => row.id);
+        if (agreed && !PLACE.listSince(agreed, ids).fresh.length) {
             updateEditorSettings(normalizeEditorSettings(null));
-            if (font) setEditorFontSize(DEFAULT_EDITOR_FONT_SIZE);
-        });
+            if (ids.includes('fontSize')) setEditorFontSize(DEFAULT_EDITOR_FONT_SIZE);
+            return;
+        }
+        const names = rows.map(row => row.label).join(', ');
+        const yes = await confirmValue(tr('codeStudio.settingsResetAllConfirm', 'Reset these settings to their defaults: {{names}}?', { names }), { confirmLabel: tr('desktop.default_apps_reset', 'Reset'), confirmIcon: 'undo' });
+        if (yes && isLiveInstance(target)) await runWithInstance(target, () => resetAllSettings(view, ids));
     }
 
     /* ---- Search and sections ---- */
@@ -22971,7 +23078,10 @@
             target.treeCache[path] = entries;
             tree.failed.delete(path);
             tree.readAt.set(path, Date.now());
-            tree.withGit[(result.files || []).some(entry => entry.name === '.git') ? 'add' : 'delete'](path);
+            const git = (result.files || []).some(entry => entry.name === '.git');
+            // Once for each change: not every .git is a repository.
+            if (git !== tree.withGit.has(path) && gitIsNews(target, path, git)) lookForGitRepositories(target);
+            tree.withGit[git ? 'add' : 'delete'](path);
             if (path === target.currentPath) {
                 target.files = entries.slice();
                 target.filesLoaded = true;
@@ -23631,25 +23741,11 @@
         return row;
     }
 
-    // The name with the found letters marked, cut in the middle when it is long: its end tells the files apart.
-    function treeNameHTML(name, hit) {
-        if (!hit) return fileNameHTML(name);
-        const chars = Array.from(name);
-        const from = Array.from(name.slice(0, hit[0])).length;
-        const to = from + Array.from(name.slice(hit[0], hit[1])).length;
-        const mark = (start, end) => {
-            const piece = (a, b) => esc(chars.slice(Math.max(start, a), Math.min(end, b)).join(''));
-            const found = piece(from, to);
-            return piece(start, from) + (found && `<mark>${found}</mark>`) + piece(to, end);
-        };
-        const cut = chars.length <= 22 ? chars.length : chars.length - 12;
-        return cut === chars.length ? mark(0, cut) : `<span class="cs-cut-name"><span>${mark(0, cut)}</span><span>${mark(cut, chars.length)}</span></span>`;
-    }
-
     // Folders in one row: each name can be pointed at with the menu and with files that are dragged. The last one stays readable.
     function treeLabelHTML(parts) {
-        if (parts.length === 1) return treeNameHTML(parts[0].name, parts[0].hit);
-        const pieces = parts.map((part, index) => `<span data-tree-part="${esc(part.path)}">${parts.length - 1 === index ? treeNameHTML(part.name, part.hit) : (part.hit ? treeNameHTML(part.name, part.hit) : esc(part.name))}</span>`);
+        const nameOf = ({ name, hit }, options) => fileNameHTML(name, { marks: hit ? [hit] : [], ...options });
+        if (parts.length === 1) return nameOf(parts[0]);
+        const pieces = parts.map((part, index) => `<span data-tree-part="${esc(part.path)}">${nameOf(part, index < parts.length - 1 && { most: Infinity })}</span>`);
         const slash = '<i>/</i>';
         return `<span class="cs-cut-name cs-tree-chain"><span>${pieces.slice(0, -1).join(slash)}${slash}</span>${pieces[pieces.length - 1]}</span>`;
     }
@@ -24157,18 +24253,23 @@
         return tr('codeStudio.pasteElsewhere', '{{names}} belongs to another workspace ({{workspace}}). Download it there and upload it here.', { names: fileNames(treeClipboard.entries, 1), workspace: treeClipboard.workspace });
     }
 
-    function pasteTreeFiles(folder) {
+    async function pasteTreeFiles(folder) {
         const reason = pasteReason();
         if (reason) {
             flashStatus(reason, 6000);
             return undefined;
         }
-        const { cut, entries } = treeClipboard;
+        const clipboard = treeClipboard;
+        const { cut, entries } = clipboard;
         flashStatus(''); // It still says that a folder has to be chosen.
         if (!cut) return copyPaths(entries, folder);
         if (!mayChangeFiles()) return undefined;
-        giveUpCut();
-        return movePaths(entries, folder);
+        // Without a move it stays cut: another job is still running, or the user did not want to replace what is there.
+        const moved = await movePaths(entries, folder);
+        if (!moved || treeClipboard !== clipboard) return undefined;
+        treeClipboard = null;
+        drawAllTrees();
+        return undefined;
     }
 
     // What was cut or copied got another path, or is gone.
@@ -24410,7 +24511,7 @@
             event.dataTransfer.setData(TREE_DRAG_TYPE, JSON.stringify(entries.map(entry => entry.path)));
             const image = document.createElement('div');
             image.className = 'cs-tree-drag';
-            image.innerHTML = `${entries.length === 1 && entries[0].type === 'file' ? fileBadge(entries[0].path) : csIcon(entries.length === 1 ? 'folder' : 'files', 14)}<span>${esc(entries.length === 1 ? entries[0].name : tr('codeStudio.chosenCount', '{{count}} chosen', { count: formatNumber(entries.length) }))}</span>`;
+            image.innerHTML = `${entries.length === 1 && entries[0].type === 'file' ? fileBadge(entries[0].path) : csIcon(entries.length === 1 ? 'folder' : 'files', 14)}<span>${signHTML(entries.length === 1 ? entries[0].name : tr('codeStudio.chosenCount', '{{count}} chosen', { count: formatNumber(entries.length) }))}</span>`;
             studioRoot().append(image);
             event.dataTransfer.setDragImage(image, -12, 10);
             setTimeout(() => image.remove());
@@ -24631,6 +24732,182 @@
     }
 
 ;
+/* ui/js/desktop/apps/code-studio/file-lost.js */
+    // Changes of files whose answer may get lost. A timeout or a broken connection says nothing about the file: the server can
+    // have done it all the same, or still be at it. So the folder is read before anything is said, and the answer is made up
+    // from what is there now. With it the tabs follow and the undo stays possible.
+    //
+    //   await SURELY.remove(ask, entry)                     each resolves like the request of apiClient, also when only the
+    //   await SURELY.move(ask, from, to, replaces)          folder says that it was done, and throws a sentence that is true
+    //   await SURELY.copy(ask, from, to, replaces, signal)  otherwise. ask: from requestsOf()
+    //   await SURELY.makeFolder(ask, path)
+    //   await SURELY.write(ask, path, content, options)     options: { createOnly, sha }, for a file that no tab shows
+    //   await SURELY.upload(ask, path, size, replaces, send)
+    //   await SURELY.restore(ask, item)                     item: { path, id, sha }, an entry of "kept"
+    //   await keptSince(ask, files, at)                     what a lost answer would have named in "kept", from the local
+    //                                                       history. files: from knownFile() before the request
+
+    const LOST_PAUSES = [0, 700, 1500, 3000]; // It can still be at work.
+    const KEPT_LOOKS = 4; // so many at a time
+
+    // landed: resolves with what the lost answer would have said, or with null when nothing of it has happened.
+    async function askSurely(ask, request, landed) {
+        try {
+            return await ask(request);
+        } catch (err) {
+            if (!LOST.isLost(err)) throw err;
+            let looked = false;
+            for (const pause of LOST_PAUSES) {
+                if (pause) await new Promise(resolve => setTimeout(resolve, pause));
+                try {
+                    const answer = await landed();
+                    if (answer) return answer;
+                    looked = true;
+                } catch (trouble) {
+                    if (trouble.code === 'workspace_changed') throw trouble;
+                    looked = false;
+                }
+            }
+            throw Object.assign(new Error(looked ? tr('codeStudio.lostNothing', 'The answer got lost. Looking again shows that nothing has changed.')
+                : tr('codeStudio.lostUnknown', 'The answer got lost, and nobody answers now. So it is not known whether it was done.')), { code: 'answer_lost', looked });
+        }
+    }
+
+    // What the window of ask knows, whoever is the current one by now.
+    const knownTo = (ask, read, what) => runWithInstance(ask.window, () => read(what));
+
+    const SURELY = {
+        remove(ask, { path, type }) {
+            const at = runsNow();
+            const { files, all } = knownTo(ask, knownFilesOf, { path, type });
+            return askSurely(ask, () => apiClient.deletePath(path), async () => {
+                if (await listedNow(ask, path)) return null;
+                return { ...await keptSince(ask, files, at), partly: !all };
+            });
+        },
+        move(ask, from, to, replaces) {
+            const at = runsNow();
+            const old = knownTo(ask, knownFile, to);
+            return askSurely(ask, () => apiClient.renamePath(from, to, replaces), async () => {
+                const [before, after] = await Promise.all([listedNow(ask, from), listedNow(ask, to)]);
+                return before || !after ? null : replaces ? keptSince(ask, [old], at) : {};
+            });
+        },
+        copy(ask, from, to, replaces, signal) {
+            const at = runsNow();
+            const old = knownTo(ask, knownFile, to);
+            return askSurely(ask, () => apiClient.copyPath(from, to, replaces, signal), async () => {
+                if (!await listedNow(ask, to)) return null;
+                if (!replaces) return {}; // The server shows a copy only when all of it is there.
+                const [one, other] = await Promise.all([from, to].map(path => ask(() => apiClient.file(path))));
+                return one.sha === other.sha ? keptSince(ask, [old], at) : null;
+            });
+        },
+        makeFolder: (ask, path) => askSurely(ask, () => apiClient.createDirectory(path), async () => (await listedNow(ask, path) ? {} : null)),
+        write: (ask, path, content, { createOnly = false, sha } = {}) => askSurely(ask, () => apiClient.writeFile(path, content, createOnly, sha), async () => {
+            const now = await fileNow(ask, path);
+            return now && now.content === content ? { sha: now.sha } : null;
+        }),
+        upload(ask, path, size, replaces, send) {
+            const at = runsNow();
+            const old = knownTo(ask, knownFile, path);
+            const stamp = DOC.fileStamp(knownTo(ask, knownEntry, path));
+            return askSurely(ask, send, async () => {
+                const entry = await listedNow(ask, path);
+                if (!entry || entry.size !== size) return null;
+                return !replaces ? {} : DOC.fileStamp(entry) === stamp ? null : keptSince(ask, [old], at);
+            });
+        },
+        restore: (ask, item) => askSurely(ask, () => apiClient.restoreVersion(item), async () => {
+            const [now, { versions = [] }] = await Promise.all([fileNow(ask, item.path), ask(() => apiClient.fileHistory(item.path))]);
+            const version = versions.find(({ id }) => id === item.id);
+            return now && version && version.sha === now.sha ? { sha: now.sha } : null;
+        })
+    };
+
+    // Those that did not work, as [{ path, error }]. Of a file that nobody can look at now it is not said that nothing happened.
+    const isUnsure = ({ error }) => !!error && error.code === 'answer_lost' && !error.looked;
+
+    function failedFilesText(failed) {
+        const unsure = failed.filter(isUnsure);
+        const refused = failed.filter(item => !isUnsure(item));
+        return [
+            refused.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(refused), error: refused[0].error ? errorText(refused[0].error) : '' }) : '',
+            unsure.length ? tr('codeStudio.filesUnsure', 'The answer about {{names}} got lost, and nobody answers now. Look at the folder before you try again.', { names: fileNames(unsure) }) : ''
+        ].filter(Boolean).join(' ');
+    }
+
+    // text: what is said when nothing was done, "Nothing was moved".
+    function nothingDoneText(text, failed) { return failed.some(isUnsure) ? tr('codeStudio.filesNobodyKnows', 'It is not known whether this was done') : text; }
+
+    const fileIsMissing = err => ['gone', 'missing'].includes(DOC.readErrorKind(err));
+
+    // The entry of a folder that is read now, null when there is none. Without its folder there is no file either.
+    async function listedNow(ask, path) {
+        try {
+            return ((await ask(() => apiClient.files(parentPath(path)))).files || []).find(entry => entry.path === path) || null;
+        } catch (err) {
+            if (fileIsMissing(err)) return null;
+            throw err;
+        }
+    }
+
+    async function fileNow(ask, path) {
+        try {
+            return await ask(() => apiClient.file(path));
+        } catch (err) {
+            if (fileIsMissing(err)) return null;
+            throw err;
+        }
+    }
+
+    function knownEntry(path) { return (state.treeCache[parentPath(path)] || []).find(entry => entry.path === path); }
+
+    // A file as this window knows it.
+    function knownFile(path) {
+        const tab = state.openTabs.find(item => item.path === path && !isVirtualTab(item));
+        const entry = knownEntry(path);
+        return { path, sha: tab && tab.sha || '', size: entry && entry.type !== 'directory' ? entry.size : undefined };
+    }
+
+    // all: false when there can be more in a folder than the tree has shown.
+    function knownFilesOf({ path, type }) {
+        if (type !== 'directory') return { files: [knownFile(path)], all: true };
+        const inside = [path, ...Object.keys(state.treeCache).filter(folder => TREE_MODEL.isInside(folder, path))];
+        const entries = inside.flatMap(folder => state.treeCache[folder] || []);
+        const tabs = state.openTabs.filter(tab => isSourceTab(tab) && FILE_MOVES.isWithin(tab.path, path)).map(tab => tab.path);
+        const files = new Set([...entries.filter(entry => entry.type !== 'directory').map(entry => entry.path), ...tabs]);
+        return { files: Array.from(files, knownFile), all: !!state.treeCache[path] && entries.every(entry => entry.type !== 'directory' || !!state.treeCache[entry.path]) };
+    }
+
+    // at: when it began, in the time of the server. A version counts when it was made since, or when it is the known content.
+    // Everything else could be older than what was lost.
+    async function keptSince(ask, files, at) {
+        const kept = [];
+        const lost = [];
+        const waiting = files.slice(0, window.CodeStudioUndoModel.MAX_FILES);
+        const look = async () => {
+            for (let file = waiting.shift(); file; file = waiting.shift()) {
+                const { path, sha, size } = file;
+                try {
+                    const { versions = [], enabled } = await ask(() => apiClient.fileHistory(path));
+                    const [version] = versions;
+                    const isIt = enabled !== false && version && (Date.parse(version.created_at) >= at - 2000 || (sha ? version.sha === sha : size !== undefined && version.size === size));
+                    if (!isIt) throw new Error('not kept');
+                    const now = await fileNow(ask, path);
+                    kept.push({ path, id: version.id, sha: now ? now.sha || '' : '' });
+                } catch (err) {
+                    if (err.code === 'workspace_changed') throw err;
+                    lost.push(path);
+                }
+            }
+        };
+        await Promise.all(Array.from({ length: KEPT_LOOKS }, look));
+        lost.push(...files.slice(window.CodeStudioUndoModel.MAX_FILES).map(file => file.path));
+        return { kept, not_kept: { count: lost.length, paths: lost, reasons: {} } };
+    }
+
+;
 /* ui/js/desktop/apps/code-studio/file-actions.js */
     // Making, renaming, deleting and downloading files. The names are typed in the tree, see tree-edit.js. Moving files is in
     // file-moves.js, bringing files from the computer in file-uploads.js.
@@ -24689,7 +24966,7 @@
             async save(name, edit) {
                 const path = joinPath(directory, name);
                 try {
-                    await ask(() => (type === 'directory' ? apiClient.createDirectory(path) : apiClient.writeFile(path, '', true)));
+                    await (type === 'directory' ? SURELY.makeFolder(ask, path) : SURELY.write(ask, path, '', { createOnly: true }));
                 } catch (err) {
                     sayDoneBefore(target, err, tr('codeStudio.createdThenChanged', '{{name}} was made, then the workspace was changed.', { name: baseName(path) }));
                     throw nameError(err, path);
@@ -24721,7 +24998,7 @@
             async save(name, edit) {
                 const to = joinPath(folder, name);
                 try {
-                    await changePath(target, entry, () => ask(() => apiClient.renamePath(entry.path, to)), { follow: () => {
+                    await changePath(target, entry, () => SURELY.move(ask, entry.path, to), { follow: () => {
                         pathHasMoved(workspaceId, entry, to);
                         filesChangedOnDisk([to], { gone: [entry.path], followed: [to], workspaceId });
                     } });
@@ -24826,7 +25103,14 @@
         for (const entry of entries) {
             if (job.stopped || !ask.here() || !canWrite(target)) break;
             try {
-                await changePath(target, entry, () => ask(() => apiClient.deletePath(entry.path).then(result => { answers.push(result); })), { follow: () => filesHaveGone(workspaceId, [entry], given, target) });
+                await changePath(target, entry, async () => {
+                    try {
+                        answers.push(await SURELY.remove(ask, entry));
+                    } catch (err) {
+                        if (err.sent && err.answer) answers.push(err.answer);
+                        throw err;
+                    }
+                }, { follow: () => filesHaveGone(workspaceId, [entry], given, target) });
                 gone.push(entry);
             } catch (err) {
                 if (err.code === 'workspace_changed') {
@@ -24852,11 +25136,13 @@
             }
             const left = entries.length - count - failed.length;
             const detail = [
-                failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: errorText(failed[0].error) }) : '',
-                left ? tr('codeStudio.leftAlone', 'Left alone: {{count}}.', { count: formatNumber(left) }) : ''
+                failedFilesText(failed),
+                left ? tr('codeStudio.leftAlone', 'Left alone: {{count}}.', { count: formatNumber(left) }) : '',
+                // The answer that would have named all of them got lost.
+                answers.some(answer => answer && answer.partly) ? tr('codeStudio.deletePartly', 'Undo only knows the files that the tree had shown.') : ''
             ].filter(Boolean).join(' ');
             if (count) offerUndo({ text, detail, tone: failed.length ? 'warning' : '', answers, restored: filesAreBack(shown && gone.some(entry => FILE_MOVES.isWithin(shown.path, entry.path)) ? shown.path : null) });
-            else if (detail) showNotice({ text: tr('codeStudio.nothingDeleted', 'Nothing was deleted'), detail, tone: 'danger', stays: true });
+            else if (detail) showNotice({ text: nothingDoneText(tr('codeStudio.nothingDeleted', 'Nothing was deleted'), failed), detail, tone: 'danger', stays: true });
         });
         await runAsyncStep(target, treeIsRead);
     }
@@ -25023,14 +25309,15 @@
     // Moving and copying files and folders into another folder. Names that are taken there are in file-arrivals.js, the rules
     // in file-move-model.js, the way back of a copy in file-copies.js.
 
+    // Resolves with the number of those that were moved.
     async function movePaths(entries, folder) {
-        if (!mayChangeFiles()) return;
+        if (!mayChangeFiles()) return 0;
         const { entries: moving, reason } = FILE_MOVES.movable(entries, folder);
         if (!moving.length) {
             flashStatus(reason === 'inside' ? tr('codeStudio.moveInside', 'A folder cannot be moved into itself.') : tr('codeStudio.moveSame', 'It is in this folder already.'), 5000);
-            return;
+            return 0;
         }
-        await transferEntries(moving.map(item => ({ ...item, folder })), MOVING);
+        return transferEntries(moving.map(item => ({ ...item, folder })), MOVING);
     }
 
     // What is in the folder already gets a copy beside it.
@@ -25057,14 +25344,15 @@
     //   landed(done)   once the tree shows them
     //   bringBack      for undo
     //   detail         more to say, from the answers and the errors
+    // Resolves with the number of those that are done.
     async function transferEntries(items, way) {
         const target = state;
         const { workspaceId } = target;
         const ask = requestsOf(target);
         const { words } = way;
-        const nothing = detail => { if (isLiveInstance(target)) runWithInstance(target, () => showNotice({ text: words.nothing(), detail, tone: 'danger' })); };
+        const nothing = (detail, unsure = []) => { if (isLiveInstance(target)) runWithInstance(target, () => showNotice({ text: nothingDoneText(words.nothing(), unsure), detail, tone: 'danger' })); };
         const job = startTreeJob((at, count) => (count === 1 ? words.doingOne(items[0].name) : words.doingMany(formatNumber(at), formatNumber(count))), items.length, { stops: way.stops || items.length > 1 });
-        if (!job) return;
+        if (!job) return 0;
         const done = [];
         const answers = [];
         const failed = [];
@@ -25082,28 +25370,28 @@
         if (isLiveInstance(target) && ask.here()) done.map(record => parentPath(record.path)).filter(folder => folder !== target.currentPath).forEach(folder => target.expandedDirs.add(folder));
         const { paths, ...news } = way.news(done);
         filesChangedOnDisk(paths, { ...news, workspaceId });
-        if (!isLiveInstance(target)) return;
         const count = done.length;
+        if (!isLiveInstance(target)) return count;
         const undo = { count, items: done.slice().reverse(), answers, bringBack: way.bringBack };
         if (!ask.here()) {
             const wanted = items.length - skipped;
             if (!count) nothing(tr('codeStudio.workspaceChangedNotice', 'The workspace was changed in the meantime.'));
             else runWithInstance(target, () => keepUndo(workspaceId, { ...undo, text: count === wanted ? words.done(done, items) : words.stopped(formatNumber(count), formatNumber(wanted)) }));
-            return;
+            return count;
         }
         // What was stopped in the middle is taken away again by the server. Whether it was in time shows the folder.
         if (job.stopped) await runAsyncStep(target, () => reloadTreeFolders(Array.from(new Set(items.map(item => item.folder)))));
         await runAsyncStep(target, treeIsRead);
-        if (!ask.here()) return;
+        if (!ask.here()) return count;
         runWithInstance(target, () => {
             const left = items.length - skipped - count - failed.length;
             const detail = [
-                failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: errorText(failed[0].error) }) : '',
+                failedFilesText(failed),
                 left && (count || job.stopped) ? tr('codeStudio.leftAlone', 'Left alone: {{count}}.', { count: formatNumber(left) }) : '',
                 way.detail ? way.detail(done, answers, failed) : ''
             ].filter(Boolean).join(' ');
             if (!count) {
-                if (failed.length) nothing(detail); // Otherwise the user wanted none of it.
+                if (failed.length) nothing(detail, failed); // Otherwise the user wanted none of it.
                 else if (job.stopped) flashStatus(words.nothing(), 4000);
                 return;
             }
@@ -25111,6 +25399,7 @@
             landOnTreeRow(done[0].path);
             offerUndo({ ...undo, text: words.done(done, items), detail, tone: failed.length || (way.warns && way.warns(answers)) ? 'warning' : '' });
         });
+        return count;
     }
 
     const MOVING = {
@@ -25131,7 +25420,7 @@
             try {
                 await changePath(target, item, async () => {
                     try {
-                        answer = await ask(() => apiClient.renamePath(item.path, path, replaces));
+                        answer = await SURELY.move(ask, item.path, path, replaces);
                     } catch (err) {
                         answer = err.answer;
                         throw err;
@@ -25157,13 +25446,13 @@
             let isBack = false;
             try {
                 const entry = { path: item.path, name: item.name, type: item.type };
-                await changePath(target, entry, () => ask(() => apiClient.renamePath(item.path, item.from)), { follow: () => {
+                await changePath(target, entry, () => SURELY.move(ask, item.path, item.from), { follow: () => {
                     pathHasMoved(workspaceId, entry, item.from);
                     result.restored.push({ path: item.from, was: item.path });
                     isBack = true;
                 } });
                 if (item.replaced) {
-                    await ask(() => apiClient.restoreVersion({ id: item.replaced, sha: '' }));
+                    await SURELY.restore(ask, { path: item.path, id: item.replaced, sha: '' });
                     result.restored.at(-1).again = true;
                 }
             } catch (error) {
@@ -25209,7 +25498,7 @@
                 done({ path, from: item.path, name: baseName(path), type: item.type, replaces, replaced, unsaved }, answer);
             };
             try {
-                made(await ask(() => apiClient.copyPath(item.path, path, replaces, job.signal)));
+                made(await SURELY.copy(ask, item.path, path, replaces, job.signal));
             } catch (err) {
                 if (err.code === 'workspace_changed' && err.sent) made(err.answer);
                 throw err;
@@ -25253,7 +25542,7 @@
             try {
                 if (item.replaces) {
                     if (!item.replaced) continue; // The history did not take it, and that was said.
-                    await ask(() => apiClient.restoreVersion(item.replaced));
+                    await SURELY.restore(ask, item.replaced);
                     result.restored.push({ path });
                     continue;
                 }
@@ -25262,7 +25551,7 @@
                     result.changed.push({ path });
                     continue;
                 }
-                await changePath(target, item, () => ask(() => apiClient.deletePath(path)), { follow: () => {
+                await changePath(target, item, () => SURELY.remove(ask, item), { follow: () => {
                     isBack = true;
                     filesHaveGone(workspaceId, [item], new Map(), target);
                     result.restored.push({ path, removed: true });
@@ -25430,8 +25719,8 @@
         else runWithInstance(target, () => nothingUploaded(tr('codeStudio.workspaceChangedNotice', 'The workspace was changed in the meantime.')));
     }
 
-    function nothingUploaded(detail) {
-        showNotice({ text: tr('codeStudio.nothingUploaded', 'Nothing was uploaded'), detail, tone: 'danger', stays: true });
+    function nothingUploaded(detail, failed = []) {
+        showNotice({ text: nothingDoneText(tr('codeStudio.nothingUploaded', 'Nothing was uploaded'), failed), detail, tone: 'danger', stays: true });
     }
 
     function pickFilesOfComputer() {
@@ -25473,7 +25762,7 @@
                     if ((kept && kept.length) || (not_kept && not_kept.count)) result.answers.push({ kept, not_kept });
                 };
                 try {
-                    arrived(await ask(() => sendFile(item, to, !replaces, job.signal)));
+                    arrived(await SURELY.upload(ask, joinPath(item.folder, to), item.file.size, replaces, () => sendFile(item, to, !replaces, job.signal)));
                 } catch (err) {
                     if (err.code === 'workspace_changed' && err.sent) arrived(err.answer);
                     throw err;
@@ -25490,7 +25779,7 @@
             // Empty folders. One that is there already is what was wanted.
             for (const path of found.folders) {
                 if (left || !ask.here() || !canWrite(target) || job.stopped) break;
-                await ask(() => apiClient.createDirectory(joinPath(directory, path)));
+                await SURELY.makeFolder(ask, joinPath(directory, path));
                 result.folders.push(path);
             }
         } catch (err) {
@@ -25527,7 +25816,7 @@
             const replaced = answers.flatMap(answer => (answer.kept || []).map(item => item.path));
             const detail = [
                 replaced.length ? tr('codeStudio.uploadReplaced', 'Undo brings back what was replaced: {{names}}.', { names: fileNames(replaced) }) : '',
-                failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: errorText(failed[0].error) }) : '',
+                failedFilesText(failed),
                 refused ? errorText(refused) : '',
                 stopped ? tr('codeStudio.uploadLeft', 'Stopped after {{done}} of {{count}}.', { done: formatNumber(count), count: formatNumber(total) })
                     : left && count ? tr('codeStudio.leftAlone', 'Left alone: {{count}}.', { count: formatNumber(left) }) : ''
@@ -25535,7 +25824,7 @@
             const first = done[0] || (folders.length ? joinPath(directory, folders[0].split('/')[0]) : '');
             if (first) showTreeRow(FILE_MOVES.isWithin(first, directory) ? joinPath(directory, first.slice(directory.length + 1).split('/')[0]) : first);
             if (!count && !folders.length) {
-                if (detail) nothingUploaded(detail);
+                if (detail) nothingUploaded(detail, failed);
             } else if (answers.length) offerUndo({ text, detail, tone: failed.length ? 'warning' : '', answers });
             else if (detail) showNotice({ text, detail, tone: 'warning', stays: !!failed.length });
             else flashStatus(count ? text : tr('codeStudio.uploadedFolders', 'The folders are there now.'), 4000);
@@ -25600,7 +25889,7 @@
             return;
         }
         const label = tr('codeStudio.showAllFiles', 'Show all files');
-        bar.innerHTML = `<span class="cs-chip" title="${esc(scope)}">${csIcon('folder', 13)}<span class="cs-row-label">${fileNameHTML(codeStudioDesktopPath(scope))}</span>
+        bar.innerHTML = `<span class="cs-chip" title="${esc(signName(scope))}">${csIcon('folder', 13)}<span class="cs-row-label">${fileNameHTML(codeStudioDesktopPath(scope))}</span>
             <button type="button" class="cs-iconbtn is-small" data-sidebar-nav="${esc(WORKSPACE_ROOT)}" title="${esc(label)}" aria-label="${esc(label)}">${csIcon('close', 12)}</button></span>`;
         bar.querySelector('button').addEventListener('click', bind(showWholeTree));
     }
@@ -26687,7 +26976,7 @@
             if (!['gone', 'missing'].includes(DOC.readErrorKind(err))) throw err;
         }
         // The server writes only while the file is still this one, or still not there.
-        const done = await ask(() => apiClient.restoreVersion({ id: version.id, sha: before }));
+        const done = await SURELY.restore(ask, { path, id: version.id, sha: before });
         const answer = before ? await ask(() => apiClient.fileHistory(path)).catch(() => null) : null;
         const old = answer && (answer.versions || []).find(item => item.sha === before);
         if (!ask.here()) return;
@@ -26705,6 +26994,7 @@
     // path: '' for all files of the workspace.
     async function deleteHistory(path = '') {
         const target = state;
+        const ask = requestsOf(target);
         const { versions } = fileTimeline();
         const count = path && versions.path === path && versions.list ? versions.list.length : 0;
         const name = baseName(path);
@@ -26715,10 +27005,13 @@
             message: path ? for1 : tr('codeStudio.historyDeleteAllText', 'All versions of this workspace are deleted, and with them the way back for files you have deleted. The files themselves and the commits stay. This cannot be undone.'),
             choices: [{ id: 'delete', label: tr('codeStudio.historyDelete', 'Delete history'), kind: 'danger', icon: 'trash' }]
         });
-        if (answer !== 'delete' || !isLiveInstance(target)) return;
-        const ask = requestsOf(target);
+        if (answer !== 'delete' || !ask.here()) return;
         try {
-            const { deleted = 0 } = await ask(() => apiClient.deleteHistory(path)) || {};
+            // Of all files nobody can look whether it was done. Asking for it once more does no harm.
+            const { deleted = 0 } = await (path ? askSurely(ask, () => apiClient.deleteHistory(path), async () => {
+                const { versions: left = [] } = await ask(() => apiClient.fileHistory(path));
+                return left.length ? null : { deleted: count };
+            }) : ask(() => apiClient.deleteHistory(path))) || {};
             runWithInstance(target, () => {
                 const { saves } = fileTimeline();
                 if (path) saves.delete(path);
@@ -27525,7 +27818,7 @@
         bar.hidden = path === WORKSPACE_ROOT;
         if (bar.dataset.path === path) return;
         bar.dataset.path = path;
-        bar.innerHTML = bar.hidden ? '' : `<span class="cs-chip" title="${esc(searchResultLabel(path))}">${csIcon('folder', 13)}<span class="cs-row-label">${esc(searchResultLabel(path))}</span>
+        bar.innerHTML = bar.hidden ? '' : `<span class="cs-chip" title="${esc(signName(searchResultLabel(path)))}">${csIcon('folder', 13)}<span class="cs-row-label">${signHTML(searchResultLabel(path))}</span>
             <button type="button" class="cs-iconbtn is-small" data-search-everywhere title="${esc(label)}" aria-label="${esc(label)}">${csIcon('close', 12)}</button></span>`;
         if (!bar.hidden) bar.querySelector('button').addEventListener('click', bind(() => {
             setSearchScope(WORKSPACE_ROOT);
@@ -27846,14 +28139,14 @@
     function searchLineHtml(preview) {
         const model = window.CodeStudioSearchModel;
         const ranges = model.hitRanges(preview, buildReplaceRegExp(state.searchQuery, state.searchOptions || {}));
-        return model.snippet(preview, ranges, state.searchRoom).map(part => (part.hit ? `<mark>${esc(part.text)}</mark>` : esc(part.text))).join('');
+        return model.snippet(preview, ranges, state.searchRoom).map(part => (part.hit ? `<mark>${markedHTML(part.text)}</mark>` : markedHTML(part.text))).join('');
     }
 
     function replaceRowHtml(item) {
-        if (!item.parts) return esc(String(item.preview || '').trim()) + (item.nomatch ? `<span class="cs-replace-nomatch">${esc(tr('codeStudio.replaceNoMatchLine', 'no match'))}</span>` : '');
+        if (!item.parts) return markedHTML(String(item.preview || '').trim()) + (item.nomatch ? `<span class="cs-replace-nomatch">${esc(tr('codeStudio.replaceNoMatchLine', 'no match'))}</span>` : '');
         const { before, old, next, after } = item.parts;
         const lead = window.CodeStudioSearchModel.shortLead(before, old.length + next.length, after.length, state.searchRoom);
-        return `${esc(lead)}<del class="cs-replace-old">${esc(old)}</del><ins class="cs-replace-new">${esc(next)}</ins>${esc(after.slice(0, 200))}`;
+        return `${markedHTML(lead)}<del class="cs-replace-old">${markedHTML(old)}</del><ins class="cs-replace-new">${markedHTML(next)}</ins>${markedHTML(after.slice(0, 200))}`;
     }
 
     /* ---- The view around the rows ---- */
@@ -27875,9 +28168,9 @@
         let text = '';
         if (running) text = running;
         else if (state.searchPerformed && count) {
-            text = count === 1 ? tr('codeStudio.searchCountOne', '1 result') : files === 1 ? tr('codeStudio.searchCountFile', '{{count}} results in 1 file', { count: count.toLocaleString() })
-                : tr('codeStudio.searchCount', '{{count}} results in {{files}} files', { count: count.toLocaleString(), files: files.toLocaleString() });
-            if (state.searchTruncated) text = tr('codeStudio.searchLimit', 'The first {{count}} results. Narrow the search to see the rest.', { count: count.toLocaleString() });
+            text = count === 1 ? tr('codeStudio.searchCountOne', '1 result') : files === 1 ? tr('codeStudio.searchCountFile', '{{count}} results in 1 file', { count: formatNumber(count) })
+                : tr('codeStudio.searchCount', '{{count}} results in {{files}} files', { count: formatNumber(count), files: formatNumber(files) });
+            if (state.searchTruncated) text = tr('codeStudio.searchLimit', 'The first {{count}} results. Narrow the search to see the rest.', { count: formatNumber(count) });
         }
         setText(element, text);
         element.title = text;
@@ -28404,13 +28697,14 @@
         const groups = projectReplaceGroups(job);
         const totals = projectReplaceTotals(groups);
         if (!totals.count) return;
+        const ask = requestsOf(target);
         const confirmed = await confirmValue(
             countedText('codeStudio.replaceAllConfirm', ['Replace 1 occurrence in 1 file?', 'Replace {{count}} occurrences in 1 file?', 'Replace {{count}} occurrences in {{files}} files?'], totals.count, totals.files)
                 + ' ' + tr('codeStudio.undoPossible', 'You can undo this afterwards.'),
             { confirmLabel: tr('codeStudio.replaceAll', 'Replace All'), confirmIcon: 'replace-all' }
         );
-        if (!confirmed || !isLiveInstance(target)) return;
-        await runProjectReplace(target, job, groups.filter(group => group.count > 0).map(projectReplaceJobFile), groups.filter(group => !group.count), 'all');
+        if (!confirmed || !ask.here()) return;
+        await runProjectReplace(target, ask, job, groups.filter(group => group.count > 0).map(projectReplaceJobFile), groups.filter(group => !group.count), 'all');
     }
 
     async function projectReplaceFile(path) {
@@ -28419,7 +28713,7 @@
         if (!job) return;
         const group = projectReplaceGroups(job).find(item => item.path === normalizeCodeStudioPath(path));
         if (!group || !group.count) return;
-        await runProjectReplace(target, job, [projectReplaceJobFile(group)], [], 'file');
+        await runProjectReplace(target, requestsOf(target), job, [projectReplaceJobFile(group)], [], 'file');
     }
 
     // One match: the exact line and the occurrence index on that line, re-checked before anything changes.
@@ -28430,16 +28724,16 @@
         const group = projectReplaceGroups(job).find(item => item.path === normalizeCodeStudioPath(path));
         const row = group && group.rows.find(item => item.line === line);
         if (!row || !Number.isInteger(occurrence) || occurrence < 0 || occurrence >= row.matches) return;
-        await runProjectReplace(target, job, [{ path: group.path, label: group.label, targets: [{ line, preview: row.preview, occurrence }] }], [], 'one');
+        await runProjectReplace(target, requestsOf(target), job, [{ path: group.path, label: group.label, targets: [{ line, preview: row.preview, occurrence }] }], [], 'one');
     }
 
     // Files one after the other; a failing file is reported and the loop goes on. It ends when the window shows another
-    // workspace: the same path may be another file there.
-    async function runProjectReplace(target, job, files, noMatchGroups, mode) {
+    // workspace: the same path may be another file there. ask: from before the user has agreed.
+    async function runProjectReplace(target, ask, job, files, noMatchGroups, mode) {
         if (!canWrite(target) || target.projectReplaceBusy) return null;
         target.projectReplaceBusy = true;
         const { workspaceId } = target;
-        const here = () => isLiveInstance(target) && target.workspaceId === workspaceId;
+        const { here } = ask;
         const report = { mode, count: 0, files: 0, left: files.length, buffers: 0, stale: 0, skipped: [], undo: [], names: [] };
         const written = [];
         (noMatchGroups || []).forEach(group => report.skipped.push(projectReplacePlanSkip({ status: 'nomatch' }, group).message));
@@ -28452,7 +28746,7 @@
                 if (!here()) break;
                 let outcome;
                 try {
-                    outcome = await runAsyncStep(target, () => projectReplaceInFile(target, file, job, here));
+                    outcome = await runAsyncStep(target, () => projectReplaceInFile(target, ask, file, job));
                 } catch (err) {
                     outcome = projectReplaceFailure(file, err, target);
                 }
@@ -28486,19 +28780,19 @@
     }
 
     // Resolves with undefined when the window left the workspace before anything was written.
-    async function projectReplaceInFile(target, file, job, here) {
+    async function projectReplaceInFile(target, ask, file, job) {
         const open = runWithInstance(target, () => projectReplaceTab(file.path));
         if (open) return runWithInstance(target, () => projectReplaceInTab(open, file, job));
         let content;
         let sha;
         try {
-            const result = await apiClient.file(file.path);
+            const result = await runWithInstance(target, () => apiClient.file(file.path));
             content = result && typeof result.content === 'string' ? result.content : '';
             sha = result && result.sha;
         } catch (err) {
             return projectReplaceFailure(file, err, target);
         }
-        if (!here()) return undefined;
+        if (!ask.here()) return undefined;
         // A tab opened while the file was read takes the change in its buffer instead.
         const opened = runWithInstance(target, () => projectReplaceTab(file.path));
         if (opened) return runWithInstance(target, () => projectReplaceInTab(opened, file, job));
@@ -28511,9 +28805,11 @@
         let saved;
         try {
             // The server refuses when somebody has written the file since it was read here.
-            saved = await runAsyncStep(target, () => apiClient.writeFile(file.path, plan.content, false, sha));
+            saved = await SURELY.write(ask, file.path, plan.content, { sha });
         } catch (err) {
-            return err && err.code === 'file_changed' ? projectReplacePlanSkip({ status: 'stale' }, file) : projectReplaceFailure(file, err, target);
+            if (err.code !== 'workspace_changed') return err.code === 'file_changed' ? projectReplacePlanSkip({ status: 'stale' }, file) : projectReplaceFailure(file, err, target);
+            if (!err.sent) return undefined;
+            saved = err.answer; // It was written before the window went.
         }
         return { status: 'written', count: plan.count, undo: { path: file.path, content, sha: saved && saved.sha } };
     }
@@ -28554,8 +28850,7 @@
     // Takes a replace back: a closed file while nobody has written it since, an open one while its text is the same.
     function undoProjectReplace(ask, records) {
         const changed = () => Object.assign(new Error(tr('codeStudio.fileChangedSince', 'The file has changed since.')), { code: 'file_changed' });
-        return window.CodeStudioUndoModel.bringBack(records, record => ask(() => {
-            if (!record.tab) return apiClient.writeFile(record.path, record.content, false, record.sha);
+        return window.CodeStudioUndoModel.bringBack(records, record => !record.tab ? SURELY.write(ask, record.path, record.content, { sha: record.sha }) : ask(() => {
             if (!state.openTabs.includes(record.tab) || editorValue(record.tab) !== record.after) throw changed();
             return applyTabChanges(record.tab, record.changes, 'input.replace');
         }));
@@ -29096,6 +29391,31 @@
         return [...labels, ...rest('remote'), ...rest('tag')];
     }
 
+    // Pixels of a label as .cs-git-ref in the style sheet draws it: a sign, a wide one counts twice, the sides, a picture, the gap to
+    // the next one, the number behind them. least: what a long name is cut to when there is little room, its beginning.
+    const LABEL = { sign: 6.2, sides: 12, picture: 15, gap: 5, number: 26, least: 84 };
+
+    // The room that a label needs, and whether its name is short: that one is never cut.
+    function labelRoom({ kind, name, remotes }) {
+        const signs = [...name].reduce((sum, sign) => sum + (sign.codePointAt(0) < 0x1100 ? 1 : 2), 0);
+        const icons = (kind === 'tag' || kind === 'remote' ? 1 : 0) + (remotes.length ? 1 : 0);
+        const whole = Math.ceil(signs * LABEL.sign + LABEL.sides + icons * LABEL.picture);
+        return whole <= LABEL.least ? { least: whole, short: true } : { least: LABEL.least, short: false };
+    }
+
+    // How many of the labels can be read in so many pixels, with the number that stands for the others. The first is always drawn.
+    function labelsThatFit(labels, room, most) {
+        let used = 0;
+        let count = 0;
+        for (const label of labels.slice(0, most)) {
+            used += labelRoom(label).least;
+            if (count && used + (count + 1 < labels.length ? LABEL.gap + LABEL.number : 0) > room) break;
+            used += LABEL.gap;
+            count += 1;
+        }
+        return count;
+    }
+
     /* ---- Who has a commit ---- */
 
     // The remote branch that already has the commit and is nearest to it, '' when none has it, null when these commits do not
@@ -29148,7 +29468,7 @@
         return { lines, dots, current, pending };
     }
 
-    return { layoutGraph, startCarry, pendingLine, pendingSegment, segmentPath, visibleSegments, graphPaths, refLabels, remoteWith, flowMessage };
+    return { layoutGraph, startCarry, pendingLine, pendingSegment, segmentPath, visibleSegments, graphPaths, refLabels, labelRoom, labelsThatFit, remoteWith, flowMessage };
 });
 
 ;
@@ -29268,7 +29588,7 @@
     // The state of source control: which repository is shown, what Git says about it, and the one way to change something.
     //
     // state.gitReview belongs to one repository of one workspace. Whoever waits for an answer keeps it and asks gitOwnerLive()
-    // afterwards, so a late answer never lands in another repository. state.gitRepository is the path below the workspace
+    // afterwards (see place.js), so a late answer never lands in another repository. state.gitRepository is the path below the workspace
     // root, '' for the root itself; api.js adds it to every request.
     //
     // review.shut: Git shows nothing of this repository: 'programs' has to be allowed first (git-programs.js), 'bare' has no files
@@ -29277,6 +29597,8 @@
 
     const GIT_MODEL = window.CodeStudioGitModel;
     const GIT_REPOSITORIES_AGE = 60000;  // the list is read again when the view is opened after that time
+    const GIT_LIST_REST = 5000;          // after a look that has failed
+    const GIT_ACTED_STAYS = 14000;       // so long the view stays with what was done, as long as a notice with buttons
     const GIT_COUNTED_NEW_FILES = 10;    // for so many new files the lines are counted; each costs a request
     const GIT_SHUT = { git_bare_repository: 'bare', git_files_elsewhere: 'elsewhere' };
 
@@ -29285,27 +29607,14 @@
         return {
             tracking: null, remote: '', busy: '', syncing: '', error: '', missing: false, shut: '', files: new Map(), filter: '', filterOpen: false,
             numbers: { staged: new Map(), changes: new Map() }, loaded: false, note: null,
-            operation: '', running: null, course: null, prepared: '', // git-operations.js
+            operation: '', running: null, course: null, courses: [], prepared: '', // git-operations.js
             read: 0, missed: false, // somebody wanted a look while a change was running
             moves: [], moving: null, // paths on their way into or out of the index, see moveGitPaths()
+            questions: 0, acted: 0, aside: null, // what keeps the view here, see gitKeepsView()
+            typedFor: '', laidMessage: '', // git-message.js
             stashes: null, stashError: false, stashesOld: true, headFacts: null, headAsked: '', amend: null, // git-amend.js
             programs: { list: [], id: '', count: 0, answer: '', changed: false, open: false }, // git-programs.js
-            history: newGitHistory(), found: found || { list: [], loaded: 0, shots: new Map() }
-        };
-    }
-
-    function gitOwnerLive(target, review) {
-        return isLiveInstance(target) && target.gitReview === review;
-    }
-
-    // For an action of several requests: const ask = gitSteps(); await ask(() => apiClient.gitStash(...)). Each of them only
-    // goes to the workspace and the repository the action began in; otherwise it ends with the error workspace_changed.
-    function gitSteps() {
-        const target = state;
-        const review = target.gitReview;
-        return async request => {
-            if (!gitOwnerLive(target, review)) throw Object.assign(new Error('workspace_changed'), { code: 'workspace_changed' });
-            return runWithInstance(target, request);
+            history: newGitHistory(), found: found || { list: [], loaded: 0, known: false, error: null, tried: 0, followed: '', shots: new Map() }
         };
     }
 
@@ -29324,7 +29633,12 @@
     // The reason of a grey Git command: first what is missing at all, then its own.
     function gitWhy(own) {
         return () => (state.gitReview.missing ? tr('codeStudio.gitMissing', 'Git is not installed here')
-            : state.gitReview.shut ? state.gitReview.error : state.gitIsRepo === false ? tr('codeStudio.gitNone', 'This folder has no repository yet') : own ? own() : '');
+            : state.gitReview.shut ? state.gitReview.error : state.gitIsRepo === false ? gitNoneText() : own ? own() : '');
+    }
+
+    // No repository is shown. That there is none is only true when the list of them could be read.
+    function gitNoneText() {
+        return state.gitReview.found.error ? tr('codeStudio.gitListFailed', 'The repositories could not be looked up') : tr('codeStudio.gitNone', 'This folder has no repository yet');
     }
 
     // Without the moment in which a change runs.
@@ -29373,7 +29687,7 @@
         let operation = null;
         if (available) {
             try {
-                if (!target.gitReview.found.loaded) await loadGitRepositories(target);
+                if (gitListIsDue(target.gitReview.found)) await loadGitRepositories(target);
                 if (!current()) return;
                 result = await runAsyncStep(target, () => apiClient.gitStatus(target.gitRepository));
                 if (current()) operation = await runAsyncStep(target, () => readGitOperation(target, result));
@@ -29383,6 +29697,7 @@
             if (current() && target.gitRepository && GIT_MODEL.errorCode(error) === 'git_not_repository') {
                 // Its folder is gone: the list is read again, and another one shown.
                 const before = target.gitRepository;
+                target.gitReview.found.known = false;
                 await runAsyncStep(target, () => loadGitRepositories(target)).catch(() => {});
                 if (current() && target.gitRepository !== before) {
                     runWithInstance(target, renderGitHistory);
@@ -29424,6 +29739,9 @@
             state.gitLog = result && Array.isArray(result.log) ? result.log : [];
             review.tracking = result && result.tracking || null;
             takeGitOperation(operation);
+            const { note } = review;
+            if (review.busy && note) note.branch = state.gitBranch; // The change itself has switched.
+            else if (note && note.branch !== state.gitBranch) review.note = null;
         }
         refreshGitMarkers();
         renderGitPanel();
@@ -29474,21 +29792,47 @@
 
     /* ---- Several repositories ---- */
 
+    // found.known: a list was read, and one of it was chosen. found.error: the last look has failed. What was known stays then,
+    // the root is tried without a list, and every refresh looks again.
     async function loadGitRepositories(target) {
         const { found } = target.gitReview;
+        found.tried = Date.now();
         try {
-            const list = GIT_MODEL.normalizeRepositories(await apiClient.gitRepositories());
+            const list = GIT_MODEL.normalizeRepositories(await runWithInstance(target, () => apiClient.gitRepositories()));
             if (!isLiveInstance(target) || target.gitReview.found !== found) return;
-            found.list = list;
+            Object.assign(found, { list, loaded: Date.now(), error: null });
         } catch (err) {
-            // Without the list the root is tried; its answer says what is wrong.
             if (GIT_MODEL.errorCode(err) === 'git_not_installed') throw err;
+            if (isLiveInstance(target) && target.gitReview.found === found) found.error = err;
+            return;
         }
-        found.loaded = Date.now();
         runWithInstance(target, () => {
-            const chosen = GIT_MODEL.chooseRepository(found.list, state.gitRepository, gitActivePath());
-            if (chosen !== state.gitRepository) switchGitRepository(chosen);
+            // The file in front decides only once. Later the view stays where it is as long as there is something.
+            const chosen = GIT_MODEL.chooseRepository(found.list, state.gitRepository, found.known ? '' : gitActivePath());
+            found.known = found.list.length > 0;
+            if (chosen === state.gitRepository) return;
+            switchGitRepository(chosen);
+            renderGitHistory();
         });
+    }
+
+    function gitListIsDue(found) { return !found.loaded && Date.now() - found.tried > GIT_LIST_REST; }
+
+    // Something can have made or removed a repository: a program that has ended, a new project, a listing that has another .git
+    // than before (tree-folders.js). Nobody looks for them otherwise, and "no repository yet" would stay on screen.
+    function lookForGitRepositories(instance = state) {
+        const { found } = instance.gitReview;
+        found.loaded = found.tried = 0;
+        runWithInstance(instance, scheduleGitRefresh);
+    }
+
+    // For a program in a terminal as well, as far as its end is known. Runs of the workspace come into each of its windows.
+    on('run-exit', () => lookForGitRepositories());
+
+    // path: a folder that was read, there: whether it has a .git. Without a list there is nothing to compare: it is read anyway.
+    function gitIsNews(instance, path, there) {
+        const { found } = instance.gitReview;
+        return found.loaded > 0 && there !== found.list.some(repository => GIT_MODEL.workspacePath(repository.path, '') === path);
     }
 
     function gitActivePath() {
@@ -29500,6 +29844,7 @@
     // the one before waits there.
     function switchGitRepository(path) {
         const { found } = state.gitReview;
+        cancelQuestions(state, state.gitReview);
         leaveCommitDraft();
         found.shots.set(state.gitRepository, {
             review: state.gitReview, isRepo: state.gitIsRepo, branch: state.gitBranch, changes: state.gitChanges, log: state.gitLog, message: state.gitCommitMessage || ''
@@ -29531,7 +29876,9 @@
 
     // For the button of a notice that is still there after another repository was chosen.
     function withGitRepository(path, fn) {
-        return state.gitRepository === path || selectGitRepository(path) ? fn() : undefined;
+        if (state.gitRepository === path || selectGitRepository(path)) return fn();
+        flashStatus(gitBlockedReason() || tr('codeStudio.placeRepository', 'Another repository is shown now.'), 5000);
+        return undefined;
     }
 
     // The repository of a file: the one that Git commands for this file mean.
@@ -29540,10 +29887,20 @@
         return own ? own.path : state.gitRepository;
     }
 
-    // The panel follows the active file. A file outside of all repositories changes nothing.
+    // The panel follows the file that the user opens or turns to, never the end of an action: what somebody has begun in a
+    // repository, what waits there and what was done there a moment ago stays in sight. A file outside of all repositories
+    // changes nothing, and neither does a click into the text that was in front already.
     function followGitRepository() {
         const path = gitActivePath();
-        if (path && state.gitReview.found.list.length > 1) selectGitRepository(gitRepositoryFor(path));
+        const { found } = state.gitReview;
+        if (!path || path === found.followed || gitKeepsView()) return;
+        found.followed = path;
+        if (found.list.length > 1) selectGitRepository(gitRepositoryFor(path));
+    }
+
+    function gitKeepsView() {
+        const { busy, syncing, moving, questions, aside, operation, course, amend, acted } = state.gitReview;
+        return !!(busy || syncing || moving || questions || aside || operation || amend || state.gitIdentityPrompt || (course && course.rest.length)) || Date.now() - acted < GIT_ACTED_STAYS;
     }
 
     on('file-open', followGitRepository);
@@ -29554,27 +29911,49 @@
     // Runs one change after the other and brings everything up to date afterwards. Resolves with true when it worked.
     //   files: the change writes files, so tree and tabs are read again
     //   step: it is part of a longer action that has announced itself in review.syncing
+    //   place: what the user has agreed to, from gitPlace(). The request names it too, and the server may refuse
+    //   landed: what became of it when its answer was lost, see git-lost.js
+    //   moved: its own words for that refusal, instead of tellGitMoved()
     //   again: the same action once more, for the message about what was in its way
     //   asIs: the same, but files with the marks of a conflict are taken as they are
     //   givesUp: it ends an operation that waits
     //   stashes: it puts the changes aside itself
-    async function gitMutation(label, execute, success, { files, step, ...ways } = {}) {
+    async function gitMutation(label, execute, success, { files, step, place = null, landed = null, ...ways } = {}) {
         const target = state;
         const { gitReview: review, workspaceId } = target;
         if (!canWrite(target) || review.busy || (review.syncing && !step)) return false;
+        const before = placeOf(target, ['branch', 'commit']);
         review.busy = label + '…';
         review.note = null;
         target.gitRequest = Symbol();
         dropGitRefresh(target);
         renderGitNotes();
         updateGitControls();
+        const live = () => gitOwnerLive(target, review);
+        let read = false; // the state after the change
+        let tell = null;  // what can only be said when that is known
         try {
-            const result = await execute();
-            if (!gitOwnerLive(target, review)) return false;
+            let result;
+            try {
+                result = await execute();
+            } catch (err) {
+                if (!live() || !LOST.isLost(err)) throw err;
+                const found = err.looked || await lookAfterLostAnswer(target, review, landed && (() => landed(before)));
+                if (!live()) throw workspaceChangedError(false);
+                read = true;
+                if (!found.answer) {
+                    runWithInstance(target, () => showGitLost(label, err, { ...found, again: ways.again }));
+                    return false;
+                }
+                result = found.answer;
+            }
+            if (!live()) return false;
             if (success) runWithInstance(target, () => success(result));
             return true;
         } catch (err) {
-            if (gitOwnerLive(target, review)) runWithInstance(target, () => showGitError(err, ways));
+            const moved = ['git_branch_changed', 'git_head_changed'].includes(GIT_MODEL.errorCode(err));
+            if (live() && moved) tell = () => (ways.moved || tellGitMoved)(place || { ...before, root: state.gitRepository }, ways.again, err);
+            else if (live()) runWithInstance(target, () => showGitError(err, ways));
             else if (err.code === 'workspace_changed' && isLiveInstance(target)) runWithInstance(target, () => showGitStopped(label));
             return false;
         } finally {
@@ -29583,18 +29962,19 @@
             else windowsOnWorkspace(workspaceId).filter(instance => instance !== target).forEach(instance => runWithInstance(instance, scheduleGitRefresh));
             // Until the new index arrives, a second click could act on the previous list (for example, commit after unstaging
             // a file).
-            if (gitOwnerLive(target, review)) {
+            if (live()) {
                 try {
                     review.stashesOld = review.historyOld = true;
                     review.missed = false;
-                    await runAsyncStep(target, () => refreshGitStatus(review));
+                    if (!read) await runAsyncStep(target, () => refreshGitStatus(review));
                 } finally {
-                    if (gitOwnerLive(target, review)) {
+                    if (live()) {
                         review.busy = '';
+                        review.acted = Date.now();
                         runWithInstance(target, () => {
                             updateGitControls();
-                            followGitRepository();
-                            if (review.missed && state.gitReview === review) refreshGitStatus();
+                            if (tell) tell();
+                            if (review.missed) refreshGitStatus();
                         });
                     }
                 }
@@ -29629,6 +30009,144 @@
             }]
         });
         return true;
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/git-question.js */
+    // A question about a repository belongs to what it names: the branch that is checked out, its last commit, the repository and
+    // the workspace. When one of them is another one by the time of the answer, nothing happens and the user reads why.
+    //
+    //   const place = gitPlace();                          before anything is waited for. parts: what counts besides the
+    //                                                      repository, 'branch' and 'commit' without it
+    //   if (!await askForGit(place, () => confirmValue(…), { again })) return;
+    //       The answer, or false when it is a no or counts no longer. again() asks the same anew, about what is there now.
+    //       within: the question is a step of an action that has announced itself in review.syncing
+    //   gitMutation(…, { place, again })                   the server looks once more, at the moment it begins. When it refuses,
+    //                                                      the message is the same one: tellGitMoved()
+
+    const GIT_ONLY_REPOSITORY = [];
+
+    function gitPlace(parts = ['branch', 'commit']) {
+        return { ...placeOf(state, ['repository', ...parts]), root: state.gitRepository };
+    }
+
+    async function askForGit(place, ask, { again, within = false } = {}) {
+        const { window: target, repository: review } = place;
+        const here = () => {
+            if (stillAt(target, place)) return true;
+            if (isLiveInstance(target)) runWithInstance(target, () => tellGitMoved(place, again));
+            return false;
+        };
+        if (!here()) return false;
+        const others = new Set(target.questions);
+        review.questions += 1; // The view stays with it, see followGitRepository().
+        let answer;
+        try {
+            const asked = runWithInstance(target, ask);
+            target.questions.forEach(cancel => { if (!others.has(cancel)) cancel.about = review; });
+            answer = await asked;
+        } finally {
+            review.questions -= 1;
+        }
+        if (!answer || answer === 'cancel' || !here()) return false;
+        const reason = within ? '' : runWithInstance(target, gitBlockedReason);
+        if (reason) runWithInstance(target, () => sayNothingChanged(reason, again));
+        return reason ? false : answer;
+    }
+
+    // Files belong to the question as well. Reads the status once more and says whether each of them still has the change that
+    // was named, for what cannot simply be done again. When it has not, nothing happens and the user reads why.
+    async function gitChangesStay(place, changes, again) {
+        const { window: target, repository: review } = place;
+        let now;
+        try {
+            now = await requestsOf(target)(() => apiClient.gitStatus(target.gitRepository));
+        } catch (err) {
+            if (gitOwnerLive(target, review)) runWithInstance(target, () => sayNothingChanged(errorText(err), () => again(changes)));
+            return false;
+        }
+        if (!gitOwnerLive(target, review)) return false;
+        const look = change => [change.path, change.index, change.worktree].join('\n');
+        const there = new Set((now.changes || []).map(change => look(GIT_MODEL.normalizeChange(change))));
+        const still = changes.filter(change => there.has(look(change)));
+        const moved = (now.branch || '') !== place.branch;
+        if (!moved && still.length === changes.length) return true;
+        runWithInstance(target, () => {
+            showGitStatus(now, null, review.running);
+            if (moved) tellGitMoved(place, null);
+            else sayNothingChanged(tr('codeStudio.gitListMoved', 'The list of changes is another one now than at the time of the question.'), still.length ? () => again(still) : null);
+        });
+        return false;
+    }
+
+    // For a button that takes something back, or does it once more, and that may be pressed much later. place: where it was done.
+    function whileGitStays(place, run) {
+        return () => withGitRepository(place.root, () => (stillAt(state, place) ? run() : tellGitMoved(place, null)));
+    }
+
+    // What is checked out, by the name of the branch or the short number of the commit.
+    function gitPlaceName({ branch, commit }) { return branch || (commit || '').slice(0, 7); }
+
+    // err: how the server has refused it. The window has looked again since, but it can still show what it showed before.
+    function tellGitMoved(place, again, err = null, title = '') {
+        const now = placeNow(place.window);
+        const names = { branch: gitPlaceName(now), asked: gitPlaceName(place) };
+        const moved = PLACE.movedOn(place, now);
+        const text = {
+            window: '', workspace: tr('codeStudio.placeWorkspace', 'Another workspace is open now.'),
+            repository: tr('codeStudio.placeRepository', 'Another repository is shown now.'),
+            branch: names.branch ? tr('codeStudio.placeBranch', '{{branch}} is checked out now, and this was about {{asked}}.', names) : tr('codeStudio.placeNoBranch', 'This was about {{asked}}, which is no longer checked out.', names),
+            commit: tr('codeStudio.placeCommit', 'There are other commits on {{branch}} now than at the time of the question.', names)
+        }[moved] || (err ? errorText(err) : '');
+        sayNothingChanged(text, again && moved !== 'workspace' ? () => withGitRepository(place.root, again) : null, title);
+    }
+
+    function sayNothingChanged(detail, again, title = '') {
+        showNotice({
+            tone: 'warning', stays: true, text: title || tr('codeStudio.nothingChanged', 'Nothing was changed'), detail,
+            actions: again ? [{ id: 'ask-again', icon: 'refresh', label: tr('codeStudio.askAgain', 'Ask again'), run: again }] : []
+        });
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/git-lost.js */
+    // After an answer that was lost. The request was sent, and Git may have done all of it: a merge even goes on to its end
+    // without anybody who waits. So the repository is read again before anything is said.
+    //
+    //   gitMutation(…, { landed })   landed(before) => what the lost answer would have said, as far as the repository shows it
+    //                                now, or null when nothing of it has happened. before: the place at the start. An action
+    //                                of several requests may look by itself; its error then has the result in "looked".
+    // What was kept of the files then says keptSince() in file-lost.js.
+
+    // Resolves with { answer } when it was done after all, else with { known, checked }: whether the repository has said
+    // anything, and whether somebody could look for the very thing, which is not there.
+    async function lookAfterLostAnswer(target, review, landed) {
+        let known = false;
+        for (const pause of LOST_PAUSES) {
+            if (pause) await new Promise(resolve => setTimeout(resolve, pause));
+            if (!gitOwnerLive(target, review)) return { known: false };
+            await runAsyncStep(target, () => refreshGitStatus(review));
+            if (!gitOwnerLive(target, review)) return { known: false };
+            known = !review.error;
+            if (!known) continue;
+            if (!landed) return { known, checked: false };
+            const answer = await runWithInstance(target, landed);
+            if (answer) return { known, answer };
+        }
+        return { known, checked: true };
+    }
+
+    // What is known then.
+    function showGitLost(label, err, { known, checked, again }) {
+        const text = tr('codeStudio.gitLost', '{{action}}: the answer was lost', { action: label });
+        appendOutput(`${text}. ${errorReason(err)}`, 'git');
+        showGitNote({
+            tone: 'warning', text,
+            detail: !known ? tr('codeStudio.gitLostUnknown', 'Git does not answer, so nobody knows yet whether it was done.')
+                : checked ? tr('codeStudio.gitLostNothing', 'The list was read again: nothing has changed.')
+                : tr('codeStudio.gitLostLook', 'The list was read again and shows what is there now. Look at it before you try again.'),
+            actions: known && checked && again ? [{ id: 'retry', icon: 'refresh', label: tr('codeStudio.tryAgain', 'Try again'), write: true, run: again }] : []
+        });
     }
 
 ;
@@ -29684,7 +30202,7 @@
         host.dataset.gitPanel = '';
         host.innerHTML = `<div class="cs-git-progress" aria-hidden="true" data-git-bar hidden></div><span class="cs-sr" role="status" data-git-progress></span>
             <div data-git-repository-place></div>
-            <div class="cs-git-main" data-git-main hidden>
+            <div class="cs-git-main cs-scroll" data-git-main hidden>
                 <div class="cs-git-top">
                     <div class="cs-git-notes" data-git-notes></div>
                     ${gitCommitMarkup()}
@@ -29694,6 +30212,7 @@
             </div>
             <div class="cs-git-page" data-git-page></div>`;
         wireGitCommit(host);
+        watchGitPrograms(host);
         wireGitFilter(host);
         buildGitLists(host.querySelector('[data-git-lists]'));
         buildPullRequestSection(host.querySelector('[data-git-lists]'));
@@ -29712,7 +30231,7 @@
     }
 
     function refreshGitView() {
-        state.gitReview.found.loaded = 0;
+        Object.assign(state.gitReview.found, { loaded: 0, tried: 0 });
         state.gitReview.stashesOld = true;
         return refreshGitStatus();
     }
@@ -29779,6 +30298,7 @@
             renderGitLists();
         }
         updateGitControls();
+        noteGitPrograms();
         if (lost) focusGitView();
     }
 
@@ -29800,7 +30320,7 @@
                 actions: [terminal, { ...retry, primary: true }]
             };
         }
-        if (review.shut === 'programs') return { ...gitProgramsNote(true), card: true };
+        if (review.shut === 'programs') return gitProgramsNote(true);
         if (review.shut) {
             // Cloning is only offered where it can be done.
             const clone = review.shut === 'bare' && commandAvailable('project-clone') && { id: 'clone', icon: 'clone', label: commandLabel('project-clone'), primary: true, write: true, run: () => runCommand('project-clone') };
@@ -29812,8 +30332,13 @@
         if (state.gitIsRepo) return null;
         if (review.error) return { icon: 'error', title: tr('codeStudio.gitFailed', 'Git could not be read'), hint: review.error, alert: true, actions: [terminal, { ...retry, primary: true }] };
         if (state.gitIsRepo === null) return { waiting: tr('codeStudio.gitReading', 'Reading the repository…') };
+        const { found } = review;
+        if (found.error) return {
+            icon: 'error', attribute: 'data-git-list-failed', title: gitNoneText(), alert: true, actions: [terminal, { ...retry, primary: true }],
+            hint: `${errorText(found.error)} ${tr('codeStudio.gitListFailedHint', 'So it is not known whether there is one in a folder below.')}`
+        };
         return {
-            icon: 'git', title: tr('codeStudio.gitNone', 'This folder has no repository yet'),
+            icon: 'git', title: gitNoneText(),
             hint: tr('codeStudio.gitNoneHint', 'With Git you can go back to every version you commit.'),
             actions: [{ id: 'init', icon: 'plus', label: tr('codeStudio.gitCreate', 'Create repository'), primary: true, write: true, attribute: 'data-git-init', run: initGitRepository }]
         };
@@ -29827,7 +30352,7 @@
 
     function initGitRepository() {
         return gitMutation(tr('codeStudio.gitCreate', 'Create repository'), () => apiClient.gitInit(), () => {
-            state.gitReview.found.loaded = 0;
+            Object.assign(state.gitReview.found, { loaded: 0, tried: 0 });
             flashStatus(tr('codeStudio.gitCreated', 'Repository created'), 4000);
         });
     }
@@ -29837,15 +30362,17 @@
     // note: { tone, text, detail, output, files, actions: [{ id, label, icon, write, run }] }, files as in git-note-files.js,
     // write as data-git-write in updateGitControls(). One at a time; the next change or the close button takes it away. While the
     // view is out of sight the same words come as a notice, which leads to the files.
+    // branch: it was written for this one. When the terminal checks out another one, its buttons would mean that one.
     // Others have place: which repository, programs and after: text below them, quiet: only a line with title, closes and close().
     function showGitNote(note) {
-        state.gitReview.note = note;
+        state.gitReview.note = { ...note, branch: state.gitBranch };
         if (gitViewIsVisible() && state.gitIsRepo) {
             renderGitNotes();
             return;
         }
+        const place = gitPlace(['branch']);
         const files = note.files && { id: 'files', icon: 'files', label: tr('codeStudio.gitShowFiles', 'Show the files'), run: () => showView('git', { focus: true }) };
-        showNotice({ text: note.text, detail: note.detail || note.output, tone: note.tone, actions: [files, ...(note.actions || [])].filter(Boolean), stays: note.tone === 'danger' || !!files });
+        showNotice({ text: note.text, detail: note.detail || note.output, tone: note.tone, actions: [files, ...(note.actions || []).map(action => ({ ...action, run: whileGitStays(place, action.run) }))].filter(Boolean), stays: note.tone === 'danger' || !!files });
     }
 
     function hideGitNote() {
@@ -29863,6 +30390,11 @@
                 id: 'old', tone: 'warning', text: tr('codeStudio.gitOld', 'This list may be out of date'), detail: review.error,
                 actions: [{ id: 'retry', icon: 'refresh', label: tr('codeStudio.tryAgain', 'Try again'), run: refreshGitView }]
             },
+            // Without the list the repository that is shown is fine, but nobody knows of the others.
+            !review.error && review.found.error && {
+                id: 'list', tone: 'warning', text: gitNoneText(), detail: errorText(review.found.error),
+                actions: [{ id: 'retry-list', icon: 'refresh', label: tr('codeStudio.tryAgain', 'Try again'), run: refreshGitView }]
+            },
             gitOperationNote(),
             review.note && { ...review.note, id: 'note', closes: true },
             gitProgramsNote()
@@ -29875,7 +30407,9 @@
             card.setAttribute('role', note.tone === 'danger' ? 'alert' : 'status');
             return card;
         }, (card, { note }) => drawGitPart(card, note));
+        place.closest('[data-git-main]').classList.toggle('has-notes', notes.length > 0);
         updateGitControls();
+        noteGitPrograms();
         if (focused && !place.contains(document.activeElement)) focusGitView();
     }
 
@@ -29892,19 +30426,19 @@
             return;
         }
         if (part.waiting) {
-            host.innerHTML = `<div class="cs-git-waiting" role="status"><span class="cs-loader" aria-hidden="true"></span><span>${esc(part.waiting)}</span></div>`;
+            host.innerHTML = `<div class="cs-git-waiting" role="status"><span class="cs-loader" aria-hidden="true"></span><span>${signHTML(part.waiting)}</span></div>`;
             return;
         }
         const page = host.hasAttribute('data-git-page') && !part.card;
         const actions = (part.actions || []).map((action, index) =>
-            `<button type="button" class="cs-btn${page ? '' : ' is-small'}${action.primary ? ' is-primary' : ''}" data-git-step="${index}" ${action.attribute || `data-git-do="${esc(action.id)}"`}${action.write ? ` data-git-write="${action.write === true ? '' : action.write}"` : ''}${part.quiet ? ` aria-label="${esc(`${part.title} ${action.label}`)}"` : ''}>${action.icon ? csIcon(action.icon, 14) : ''}<span>${esc(action.label)}</span></button>`).join('');
-        const after = (part.after || []).map(text => `<p class="cs-git-note-detail">${esc(text)}</p>`).join('');
+            `<button type="button" class="cs-btn${page ? '' : ' is-small'}${action.primary ? ' is-primary' : ''}" data-git-step="${index}" ${action.attribute || `data-git-do="${esc(action.id)}"`}${action.write ? ` data-git-write="${action.write === true ? '' : action.write}"` : ''}${part.quiet ? ` aria-label="${esc(`${part.title} ${action.label}`)}"` : ''}>${action.icon ? csIcon(action.icon, 14) : ''}<span>${signHTML(action.label)}</span></button>`).join('');
+        const after = (part.after || []).map(text => `<p class="cs-git-note-detail">${signHTML(text)}</p>`).join('');
         const close = tr('codeStudio.closeNotice', 'Close message');
         host.innerHTML = page
             ? `<div class="cs-empty"${part.alert ? ' role="alert"' : ''} ${part.attribute || ''}>${emptyPageParts(part.icon, part.title, part.hint, actions)}</div>`
-            : `${part.card ? `<div class="cs-git-notes"><div class="cs-git-note cs-card" role="status" ${part.attribute}>` : ''}<div class="cs-git-note-head">${csIcon(part.icon || (part.tone === 'danger' ? 'error' : part.tone === 'warning' ? 'warning' : 'info'), 15)}<span class="cs-git-note-text"${part.title ? ` title="${esc(part.title)}"` : ''}>${esc(part.text)}${part.place ? `<small class="cs-git-note-place">${csIcon('folder', 12)}<bdi>${esc(part.place)}</bdi></small>` : ''}</span>
+            : `${part.card ? `<div class="cs-git-notes"><div class="cs-git-note cs-card" role="status" ${part.attribute}>` : ''}<div class="cs-git-note-head">${csIcon(part.icon || (part.tone === 'danger' ? 'error' : part.tone === 'warning' ? 'warning' : 'info'), 15)}<span class="cs-git-note-text"${part.title ? ` title="${esc(signName(part.title))}"` : ''}>${signHTML(part.text)}${part.place ? `<small class="cs-git-note-place">${csIcon('folder', 12)}<bdi>${signHTML(part.place)}</bdi></small>` : ''}</span>
                 ${part.quiet ? actions : ''}${part.closes ? `<button type="button" class="cs-iconbtn is-small" data-git-note-close title="${esc(close)}" aria-label="${esc(close)}">${csIcon('close', 12)}</button>` : ''}</div>
-                ${part.detail ? `<div class="cs-git-note-detail">${esc(part.detail)}</div>` : ''}${part.programs ? gitProgramsHTML(part.programs) : ''}${after}${part.files ? gitNoteFilesHTML(part.files) : ''}${part.output ? `<pre class="cs-git-note-output cs-scroll" tabindex="0">${esc(part.output)}</pre>` : ''}
+                ${part.detail ? `<div class="cs-git-note-detail">${signHTML(part.detail)}</div>` : ''}${part.programs ? gitProgramsHTML(part.programs) : ''}${after}${part.files ? gitNoteFilesHTML(part.files) : ''}${part.output ? `<pre class="cs-git-note-output cs-scroll" tabindex="0">${markedHTML(part.output)}</pre>` : ''}
                 ${actions && !part.quiet ? `<div class="cs-git-note-actions">${actions}</div>` : ''}${part.card ? '</div></div>' : ''}`;
         const head = host.querySelector('.cs-git-note-head > svg');
         if (head) setAttribute(head, 'data-cs-tone', part.tone || 'info');
@@ -30083,6 +30617,7 @@
     // files when nothing is staged, or end a merge. After the last file it goes on with what is next: push, pull or both.
 
     const GIT_PREFERENCES = 'aurago.codeStudio.git.v1';
+    const GIT_PATHS_AT_ONCE = 50; // so many files go along with the request for the commit
 
     // { push: also push after every commit, all: commit all files without asking }
     function gitPreferences() {
@@ -30198,9 +30733,9 @@
     function drawGitMessage(box) {
         const [subject, rest] = box.parentElement.querySelectorAll('.cs-git-mirror > span');
         const end = box.value.indexOf('\n');
-        setText(subject, end < 0 ? box.value : box.value.slice(0, end));
+        writeText(subject, end < 0 ? box.value : box.value.slice(0, end));
         // A line break at the end needs something behind it to take up a line.
-        setText(rest, end < 0 ? '\u200b' : box.value.slice(end) + '\u200b');
+        writeText(rest, end < 0 ? '\u200b' : box.value.slice(end) + '\u200b');
     }
 
     function gitFinishLabel(operation) {
@@ -30230,10 +30765,10 @@
         case 'finish': return { label: gitFinishLabel(state.gitReview.operation) };
         case 'staged':
             if (push) return { label: one ? tr('codeStudio.gitCommitPushOne', 'Commit 1 file and push') : tr('codeStudio.gitCommitPushMany', 'Commit {{count}} files and push', count), short: tr('codeStudio.gitCommitPushShort', 'Commit and push') };
-            return { label: one ? tr('codeStudio.gitCommitOne', 'Commit 1 file') : tr('codeStudio.gitCommitMany', 'Commit {{count}} files', count) };
+            return { label: one ? tr('codeStudio.gitCommitOne', 'Commit 1 file') : tr('codeStudio.gitCommitMany', 'Commit {{count}} files', count), short: plan.count > 999 ? tr('codeStudio.gitCommitManyShort', 'Commit {{count}}', count) : '' };
         default:
-            if (push) return { label: one ? tr('codeStudio.gitCommitPushOne', 'Commit 1 file and push') : tr('codeStudio.gitCommitPushAll', 'Commit all {{count}} files and push', count), short: one ? tr('codeStudio.gitCommitPushShort', 'Commit and push') : tr('codeStudio.gitCommitPushAllShort', 'All {{count}}: commit and push', count) };
-            return { label: one ? tr('codeStudio.gitCommitOne', 'Commit 1 file') : tr('codeStudio.gitCommitAll', 'Commit all {{count}} files', count) };
+            if (push) return { label: one ? tr('codeStudio.gitCommitPushOne', 'Commit 1 file and push') : tr('codeStudio.gitCommitPushAll', 'Commit all {{count}} files and push', count), short: tr('codeStudio.gitCommitPushShort', 'Commit and push') };
+            return { label: one ? tr('codeStudio.gitCommitOne', 'Commit 1 file') : tr('codeStudio.gitCommitAll', 'Commit all {{count}} files', count), short: one ? '' : tr('codeStudio.gitCommitAllShort', 'Commit all {{count}}', count) };
         }
     }
 
@@ -30331,22 +30866,38 @@
             askGitMessage();
             return undefined;
         }
-        const addAll = plan.what === 'all';
-        if (addAll) {
-            if (gitNeedsSave(null, () => commitGitChanges({ push, asIs }))) return undefined;
-            if (!gitPreferences().all && !await confirmAllFiles(plan)) return undefined;
-            if (!gitOwnerLive(target, review) || target.gitCommitMessage !== draft) return undefined;
+        const again = () => commitGitChanges({ push, asIs });
+        const place = gitPlace(['branch']);
+        const course = plan.what === 'finish' ? gitCourseHere() : null;
+        const { hash: head = '' } = target.gitLog[0] || {};
+        let files = null; // which ones go into it, when they are not staged yet
+        if (plan.what === 'all') {
+            if (gitNeedsSave(null, again)) return undefined;
+            files = await agreeOnGitFiles(plan, place, again);
+            if (!files || !gitOwnerLive(target, review)) return undefined;
+            if (target.gitCommitMessage !== draft) {
+                runWithInstance(target, () => sayNothingChanged(tr('codeStudio.gitMessageMoved', 'The message is another one now than at the time of the question.'), again));
+                return undefined;
+            }
         }
         // Only one accepted commit is pushed, never what was there before a failure.
-        const done = await runWithInstance(target, () => gitMutation(tr('codeStudio.gitCommitting', 'Committing'), () => apiClient.gitCommit(draft.trim(), { addAll, asIs }), result => {
+        const done = await runWithInstance(target, () => gitMutation(tr('codeStudio.gitCommitting', 'Committing'), () => sendGitCommit(draft.trim(), files, { branch: place.branch, asIs }), result => {
             flashStatus(tr('codeStudio.committed', 'Committed') + ' · ' + String(result.hash || '').slice(0, 7), 4000);
+            if (files && files.fresh.length + files.gone.length) sayGitFilesLeft(files);
             // What was typed while Git worked belongs to the next commit.
             if (state.gitCommitMessage === draft) state.gitCommitMessage = '';
             followCommitDraft();
             state.gitIdentityPrompt = false;
-        }, { again: () => commitGitChanges({ push }), asIs: () => commitGitChanges({ push, asIs: true }) }));
+        }, {
+            place, again: () => commitGitChanges({ push }), asIs: () => commitGitChanges({ push, asIs: true }),
+            // A new commit on top of the one from before.
+            landed: () => {
+                const [last, below] = state.gitLog;
+                return last && last.hash !== head && state.gitBranch === place.branch && (plan.what === 'finish' || (below ? below.hash : '') === head) ? { hash: last.hash } : null;
+            }
+        }));
         if (!gitOwnerLive(target, review)) return done;
-        if (done && plan.what === 'finish') await runWithInstance(target, goOnAfterGitCommit);
+        if (done && plan.what === 'finish') await runWithInstance(target, () => goOnAfterGitCommit(course));
         else if (done && push) await runWithInstance(target, () => (gitCanPush() ? synchronizeGit({ only: 'push' }) : undefined));
         else if (!done && target.gitIdentityPrompt) {
             review.identityThen = null;
@@ -30357,6 +30908,68 @@
             });
         }
         return done;
+    }
+
+    // Nothing is staged, so all changed files are meant: those that the button has counted and the question names. Resolves with
+    // { paths, fresh, gone } after one more look, or with null. fresh came since and stays as it is, gone has no changes any more.
+    async function agreeOnGitFiles(plan, place, again) {
+        const { window: target, repository: review } = place;
+        const asked = gitCommitPaths(target.gitChanges);
+        if (!gitPreferences().all && !await askForGit(place, () => confirmAllFiles(plan), { again })) return null;
+        if (!gitOwnerLive(target, review)) return null;
+        let now;
+        try {
+            now = await requestsOf(target)(() => apiClient.gitStatus(target.gitRepository));
+        } catch (err) {
+            if (gitOwnerLive(target, review)) runWithInstance(target, () => showGitError(err, { again }));
+            return null;
+        }
+        if (!gitOwnerLive(target, review)) return null;
+        return runWithInstance(target, () => {
+            if ((now.branch || '') !== place.branch) {
+                showGitStatus(now, null, review.running);
+                tellGitMoved(place, again);
+                return null;
+            }
+            const { staged, conflicts } = GIT_MODEL.changeGroups(now.changes || []);
+            const { still: paths, fresh, gone } = PLACE.listSince(asked, gitCommitPaths(now.changes || []));
+            // Somebody has begun to stage meanwhile, or nothing is left: that is another commit than the one that was meant.
+            if (paths.length && !conflicts.length && !staged.some(change => !asked.includes(change.path))) return { paths, fresh, gone };
+            showGitStatus(now, null, review.running);
+            sayNothingChanged(tr('codeStudio.gitListMoved', 'The list of changes is another one now than at the time of the question.'), paths.length ? again : null);
+            return null;
+        });
+    }
+
+    // A rename is only whole with both names.
+    function gitCommitPaths(changes) {
+        return changes.flatMap(change => {
+            const { path, original } = GIT_MODEL.normalizeChange(change);
+            return original ? [path, original] : [path];
+        });
+    }
+
+    // The server checks the branch before it stages a file. It stages them one by one, which takes long for many: those go into
+    // the index beforehand in one step, and out of it again when the commit is refused for its branch.
+    async function sendGitCommit(message, files, options) {
+        if (!files || files.paths.length <= GIT_PATHS_AT_ONCE) return apiClient.gitCommit(message, { ...options, paths: files ? files.paths : [] });
+        const ask = gitSteps();
+        await ask(() => gitPathRequests(files.paths, apiClient.gitStage));
+        try {
+            return await ask(() => apiClient.gitCommit(message, options));
+        } catch (err) {
+            if (err.code === 'git_branch_changed') await ask(() => gitPathRequests(files.paths, apiClient.gitUnstage));
+            throw err;
+        }
+    }
+
+    function sayGitFilesLeft({ fresh, gone }) {
+        showNotice({
+            tone: 'success', text: tr('codeStudio.committed', 'Committed'), detail: [
+                fresh.length && countedText('codeStudio.gitFilesFresh', ['1 file has changed since the question. It is not in the commit: {{names}}.', '', '{{count}} files have changed since the question. They are not in the commit: {{names}}.'], fresh.length, 0, { names: fileNames(fresh) }),
+                gone.length && countedText('codeStudio.gitFilesGone', ['1 file had no changes any more: {{names}}.', '', '{{count}} files had no changes any more: {{names}}.'], gone.length, 0, { names: fileNames(gone) })
+            ].filter(Boolean).join(' ')
+        });
     }
 
     function confirmAllFiles(plan) {
@@ -30559,10 +31172,18 @@
             return false;
         }
         if (addAll && gitNeedsSave(null, () => commitGitAmend({ addAll }))) return false;
-        return gitMutation(tr('codeStudio.gitAmending', 'Amending the commit'), () => apiClient.gitCommit(draft.trim(), { addAll, amend: true, head: amend.head }), result => {
+        const under = target.gitLog[1] ? target.gitLog[1].hash : '';
+        return gitMutation(tr('codeStudio.gitAmending', 'Amending the commit'), () => apiClient.gitCommit(draft.trim(), { addAll, amend: true, head: amend.head, branch: target.gitBranch }), result => {
             leaveGitAmend(state.gitCommitMessage === draft ? '' : state.gitCommitMessage);
             state.gitIdentityPrompt = false;
             flashStatus(tr('codeStudio.gitAmended', 'Commit amended') + ' · ' + String(result.hash || '').slice(0, 7), 4000);
+        }, {
+            place: { ...gitPlace(['branch']), commit: amend.head },
+            // Another commit in the place of the old one.
+            landed: ({ branch }) => {
+                const [last, below] = state.gitLog;
+                return last && last.hash !== amend.head && state.gitBranch === branch && (below ? below.hash : '') === under ? { hash: last.hash } : null;
+            }
         });
     }
 
@@ -30573,8 +31194,10 @@
     async function undoGitCommit() {
         const reason = gitUndoReason();
         if (reason || gitBlockedReason() || !state.gitLog[0]) return false;
-        const { hash } = state.gitLog[0];
-        return gitMutation(tr('codeStudio.gitUndoing', 'Undoing the commit'), () => apiClient.gitUndoCommit(hash), result => {
+        const [{ hash }, below] = state.gitLog;
+        const place = gitPlace();
+        const target = state;
+        return gitMutation(tr('codeStudio.gitUndoing', 'Undoing the commit'), () => apiClient.gitUndoCommit(hash, place.branch), result => {
             const { amend } = state.gitReview;
             const box = (state.gitCommitMessage || '').trim();
             const message = String(result.message || '').trim();
@@ -30584,6 +31207,15 @@
                 tone: 'info', text: tr('codeStudio.gitUndone', 'Commit undone'),
                 detail: tr('codeStudio.gitUndoneHint', 'Its files are staged and its message is back in the box.')
             });
+        }, {
+            place,
+            // The commit is no longer on the branch, but Git still knows it, and with it the message.
+            async landed() {
+                const last = state.gitLog[0] ? state.gitLog[0].hash : '';
+                if (last !== (below ? below.hash : '') || state.gitBranch !== place.branch) return null;
+                const { subject = '', body = '' } = await requestsOf(target)(() => apiClient.gitShow(hash)).catch(() => ({}));
+                return { message: [subject, body].filter(Boolean).join('\n\n') };
+            }
         });
     }
 
@@ -30763,7 +31395,7 @@
         if (!clean) return;
         const [last] = state.gitLog;
         const html = `${csIcon(last ? 'success' : 'git', 28)}<div class="cs-empty-title">${esc(last ? tr('codeStudio.gitCleanTitle', 'Everything is committed') : tr('codeStudio.gitEmpty', 'No commits yet'))}</div>`
-            + (last ? `<button type="button" class="cs-btn is-ghost cs-git-last" title="${esc(tr('codeStudio.gitShowCommit', 'Show commit'))}"><span>${esc(last.message || '')}</span><small>${esc(gitRelativeDate(last.date))}</small></button>`
+            + (last ? `<button type="button" class="cs-btn is-ghost cs-git-last" title="${esc(tr('codeStudio.gitShowCommit', 'Show commit'))}"><span>${signHTML(last.message)}</span><small>${esc(gitRelativeDate(last.date))}</small></button>`
                 : `<div class="cs-empty-hint">${esc(tr('codeStudio.gitEmptyHint', 'Create a file, it will appear here.'))}</div>`);
         if (host.csHtml === html) return;
         host.csHtml = html;
@@ -30820,8 +31452,8 @@
         setAttribute(row, 'data-git-file', change.path);
         setAttribute(row, 'data-git-staged', staged ? 'true' : 'false');
         setAttribute(row, 'data-git-kind', GIT_MODEL.statusKind(code));
-        setAttribute(row, 'title', `${renamed ? renamed + ' → ' : ''}${change.path}\n${text}`);
-        setAttribute(row, 'aria-label', [change.path, text, numbers && !numbers.binary ? `+${numbers.added} −${numbers.removed}` : ''].filter(Boolean).join(', '));
+        setAttribute(row, 'title', `${renamed ? signName(renamed) + ' → ' : ''}${signName(change.path)}\n${text}`);
+        setAttribute(row, 'aria-label', [change.path, text, numbers && !numbers.binary ? lineNumbersText(numbers.added, numbers.removed) : ''].filter(Boolean).join(', '));
         const badge = row.querySelector('.cs-git-badge');
         if (badge.dataset.path !== name) {
             badge.dataset.path = name;
@@ -30839,8 +31471,7 @@
         const text = !numbers ? '' : numbers.binary ? 'binary' : `${numbers.added}/${numbers.removed}`;
         if (host.dataset.numbers === text) return;
         host.dataset.numbers = text;
-        host.innerHTML = !numbers ? '' : numbers.binary ? esc(tr('codeStudio.gitBinaryShort', 'binary'))
-            : (numbers.added ? `<b>+${numbers.added}</b>` : '') + (numbers.removed ? `<i>−${numbers.removed}</i>` : '');
+        host.innerHTML = !numbers ? '' : numbers.binary ? esc(tr('codeStudio.gitBinaryShort', 'binary')) : lineNumbersHTML(numbers.added, numbers.removed);
     }
 
     // [data attribute, icon, title, run] of the buttons of a row, in the order in which they stand.
@@ -31025,7 +31656,7 @@
                 review.moves = [];
                 refreshGitStatus();
             }
-            followGitRepository();
+            review.acted = Date.now();
         });
         return done;
     }
@@ -31052,6 +31683,7 @@
         const review = target.gitReview;
         if (!changes.length || gitBlockedReason() || gitNeedsSave(changes.map(change => change.path), () => discardGitChanges(changes))) return false;
         const root = target.gitRepository;
+        const place = gitPlace();
         const fresh = changes.filter(GIT_MODEL.isUntracked).length;
         // Bringing back a deleted file takes nothing away.
         const taken = changes.filter(change => change.worktree !== 'D');
@@ -31059,28 +31691,44 @@
         const outlook = taken.length ? await runAsyncStep(target, () => removalOutlook(taken.map(change => ({ path: GIT_MODEL.workspacePath(root, change.path.replace(/\/$/, '')), folder: change.path.endsWith('/') })))) : '';
         if (!gitOwnerLive(target, review)) return false;
         const only = fresh === changes.length;
-        const confirmed = await runWithInstance(target, () => confirmValue([question, outlook].filter(Boolean).join(' '), taken.length
+        const confirmed = await askForGit(place, () => confirmValue([question, outlook].filter(Boolean).join(' '), taken.length
             ? { confirmLabel: only ? tr('desktop.delete', 'Delete') : tr('codeStudio.discard', 'Discard'), confirmIcon: only ? 'trash' : 'discard' }
             : { confirmLabel: tr('codeStudio.gitBringBack', 'Bring back'), confirmIcon: 'check' }));
-        if (!confirmed || !gitOwnerLive(target, review)) return false;
+        if (!confirmed || !await gitChangesStay(place, changes, discardGitChanges)) return false;
         const { workspaceId } = target;
         const names = fileNames(changes);
         const finished = only ? tr('codeStudio.gitDeleted', 'Deleted: {{names}}', { names }) : tr('codeStudio.gitDiscarded', 'Discarded: {{names}}', { names });
         const sent = { answers: [], count: 0 };
-        const discarded = some => {
-            const paths = some.map(change => [GIT_MODEL.workspacePath(root, change.path.replace(/\/$/, '')), GIT_MODEL.isUntracked(change)]);
+        const file = change => GIT_MODEL.workspacePath(root, change.path.replace(/\/$/, ''));
+        const begun = runsNow();
+        const known = runWithInstance(target, () => new Map(taken.map(change => [change, knownFile(file(change))])));
+        const some = count => tr('codeStudio.gitDiscardedSome', 'Discarded: {{done}} of {{count}} files', { done: count, count: changes.length });
+        const discarded = list => {
+            const paths = list.map(change => [file(change), GIT_MODEL.isUntracked(change)]);
             filesChangedOnDisk(paths.map(([path]) => path), { gone: paths.filter(([, fresh]) => fresh).map(([path]) => path), workspaceId });
         };
-        const done = await runWithInstance(target, () => gitMutation(tr('codeStudio.gitDiscarding', 'Discarding'), () => gitPathRequests(changes.map(change => change.path), apiClient.gitDiscard, sent), () => {
-            discarded(changes);
+        const done = await runWithInstance(target, () => gitMutation(tr('codeStudio.gitDiscarding', 'Discarding'), () => gitPathRequests(changes.map(change => change.path), apiClient.gitDiscard, sent), ({ gone = changes } = {}) => {
+            discarded(gone);
             if (!taken.length) flashStatus(tr('codeStudio.gitBroughtBack', 'Back again: {{names}}', { names }), 5000);
-            else offerUndo({ text: finished, answers: sent.answers });
-        }, { again: () => discardGitChanges(changes.slice(sent.count)) }));
+            else offerUndo({ text: gone.length < changes.length ? some(gone.length) : finished, answers: sent.answers });
+        }, {
+            again: () => discardGitChanges(changes.slice(sent.count)),
+            // Those that are no longer in the list. What they had is in the local history.
+            async landed() {
+                const there = new Set(gitChangeGroups().changes.map(change => change.path));
+                const gone = changes.filter(change => !there.has(change.path));
+                if (gone.length <= sent.count) return null;
+                const kept = new Set(sent.answers.flatMap(answer => (answer.kept || []).map(item => item.path)));
+                const missing = gone.slice(sent.count).filter(change => known.has(change) && !change.path.endsWith('/') && !kept.has(file(change)));
+                sent.answers.push(await keptSince(requestsOf(target), missing.map(change => known.get(change)), begun));
+                return { gone };
+            }
+        }));
         // An error or another workspace in the middle: what was discarded until then can come back all the same.
         if (!done && sent.count && taken.length && isLiveInstance(target)) runWithInstance(target, () => {
             discarded(changes.slice(0, sent.count));
             keepUndo(workspaceId, {
-                answers: sent.answers, text: sent.count < changes.length ? tr('codeStudio.gitDiscardedSome', 'Discarded: {{done}} of {{count}} files', { done: sent.count, count: changes.length }) : finished
+                answers: sent.answers, text: sent.count < changes.length ? some(sent.count) : finished
             });
         });
         return done;
@@ -31126,6 +31774,7 @@
         const target = state;
         const review = target.gitReview;
         const { path } = change;
+        const place = gitPlace();
         if (gitBlockedReason()) return false;
         if (action === 'mark') {
             // The server checks the saved file and refuses while it still holds conflict marks.
@@ -31137,10 +31786,13 @@
             if (!gitOwnerLive(target, review)) return false;
             const question = action === 'delete' ? tr('codeStudio.gitResolveDeleteAsk', 'Delete {{name}} and end the conflict?', { name: path })
                 : tr('codeStudio.gitResolveSideAsk', 'Replace all of {{name}} with one version? Changes that are only in the other one get lost.', { name: path });
-            const confirmed = await runWithInstance(target, () => confirmValue(`${question} ${outlook}`, { confirmLabel: label, confirmIcon: action === 'delete' ? 'trash' : action }));
-            if (!confirmed || !gitOwnerLive(target, review)) return false;
+            const confirmed = await askForGit(place, () => confirmValue(`${question} ${outlook}`, { confirmLabel: label, confirmIcon: action === 'delete' ? 'trash' : action }));
+            if (!confirmed || !await gitChangesStay(place, [change], () => resolveGitConflict(change, action))) return false;
         }
         const { workspaceId } = target;
+        const file = GIT_MODEL.workspacePath(target.gitRepository, path);
+        const begun = runsNow();
+        const known = runWithInstance(target, () => knownFile(file));
         const text = tr('codeStudio.gitResolvedDone', 'Resolved: {{name}}', { name: baseName(path) });
         let answer = null;
         const done = await runWithInstance(target, () => gitMutation(tr('codeStudio.gitResolving', 'Resolving'), async () => { answer = await apiClient.gitResolve(path, action); }, () => {
@@ -31151,20 +31803,141 @@
             // The old text is what an open tab still holds.
             const tab = state.openTabs.find(item => !isVirtualTab(item) && item.path === GIT_MODEL.workspacePath(state.gitRepository, path));
             if (tab && tabHasLocalState(tab)) flashStatus(tr('codeStudio.gitTabDiffers', 'The open tab still has your unsaved text.'), 6000);
-            const file = GIT_MODEL.workspacePath(state.gitRepository, path);
             filesChangedOnDisk([file], { gone: action === 'delete' ? [file] : [] });
             offerUndo({ text, answers: [answer] });
-        }, { again: () => resolveGitConflict(change, action) }));
+        }, {
+            again: () => resolveGitConflict(change, action),
+            async landed() {
+                if (gitChangeGroups().conflicts.some(item => item.path === path)) return null;
+                answer = action === 'mark' ? {} : await keptSince(requestsOf(target), [known], begun);
+                return answer;
+            }
+        }));
         if (!done && answer && action !== 'mark' && isLiveInstance(target)) runWithInstance(target, () => keepUndo(workspaceId, { text, answers: [answer] }));
         return done;
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/git-aside.js */
+    // Open changes that a pull has put aside for a moment. They have to come back whatever becomes of the window, so these steps
+    // belong to the page: each request names the workspace and the repository itself, and a window that is closed or shows
+    // something else by then only no longer hears of them. As long as changes are aside, the browser asks before the page goes.
+    //
+    //   const aside = await putChangesAside();   the changes of the shown repository, or null when Git had nothing to put aside
+    //   await bringChangesBack(aside);           throws when they could not come back; they are in the stash then
+    //   aside.back                               they are back where they were
+    //   tellAsideStays(aside)                    says where they are, on the desktop when the window is gone
+
+    const GIT_SYNC_STASH = 'Code Studio sync';
+    const GIT_ASIDE_PAUSES = [0, 700, 1500, 3000, 6000];
+    const GIT_ASIDE_NEWS_MS = 60000;
+
+    const gitAsides = new Set();
+
+    window.addEventListener('beforeunload', event => {
+        if (!gitAsides.size) return;
+        event.preventDefault();
+        event.returnValue = '';
+    });
+
+    async function putChangesAside() {
+        const { workspaceId, gitRepository, context } = state;
+        const aside = {
+            workspaceId, context, stash: null, back: false, error: null, saved: false,
+            name: [workspaceDisplayLabel(), gitRepository && gitRepositoryName(gitRepository)].filter(Boolean).join(', '),
+            send(name, body) {
+                const path = `/api/code-studio/git/${name}${gitRepository ? '?' + new URLSearchParams({ repo: gitRepository }) : ''}`;
+                return sendRequest(path, body && { method: 'POST', body: JSON.stringify(body) }, workspaceId);
+            }
+        };
+        const newest = async () => ((await aside.send('stash')).stashes || [])[0] || null;
+        const before = await newest();
+        gitAsides.add(aside);
+        try {
+            await aside.send('stash', { action: 'save', message: GIT_SYNC_STASH });
+            aside.saved = true;
+        } catch (err) {
+            if (!LOST.isLost(err)) {
+                gitAsides.delete(aside);
+                throw err;
+            }
+            aside.error = err;
+        }
+        // The list tells which one it is, also when the answer was lost.
+        const after = await insist(newest).catch(err => { aside.error = err; });
+        if (after && (!before || after.hash !== before.hash)) {
+            Object.assign(aside, { stash: after, error: null });
+            return aside;
+        }
+        if (after === undefined) {
+            // They are away, and nobody can say under which number. Nothing else may happen to this repository now.
+            tellAsideStays(aside);
+            throw aside.error;
+        }
+        gitAsides.delete(aside);
+        if (!aside.saved) throw aside.error;
+        return null;
+    }
+
+    // Tries again while nobody answers.
+    async function insist(request) {
+        for (const [turn, pause] of GIT_ASIDE_PAUSES.entries()) {
+            if (pause) await new Promise(resolve => setTimeout(resolve, pause));
+            try {
+                return await request();
+            } catch (err) {
+                if (turn === GIT_ASIDE_PAUSES.length - 1 || !(LOST.isLost(err) || err.code === 'git_locked')) throw err;
+            }
+        }
+        return undefined;
+    }
+
+    // The stash goes only after the changes are there.
+    async function bringChangesBack(aside) {
+        const { hash } = aside.stash;
+        try {
+            await insist(async () => {
+                try {
+                    await aside.send('stash', { action: 'apply', hash });
+                } catch (err) {
+                    if (!LOST.isLost(err)) throw err;
+                    // The folder was clean, so changes in it are the ones that came back.
+                    const { changes = [] } = await insist(() => aside.send('status'));
+                    if (!changes.length) throw err;
+                }
+            });
+        } catch (err) {
+            aside.error = err;
+            throw err;
+        }
+        aside.back = true;
+        gitAsides.delete(aside);
+        // Left in the list it does no harm.
+        await aside.send('stash', { action: 'drop', hash }).catch(() => {});
+    }
+
+    // After the window has gone or shows another repository.
+    async function bringChangesBackLater(aside, target) {
+        await bringChangesBack(aside).catch(() => {});
+        if (!aside.back) tellAsideStays(aside, target);
+    }
+
+    // target: a window that is still open, which then says it itself.
+    function tellAsideStays(aside, target = null) {
+        gitAsides.delete(aside); // From here on the user knows.
+        if (isLiveInstance(target)) return;
+        const { context, name, error } = aside;
+        if (!context || typeof context.notify !== 'function') return;
+        context.notify({
+            appId: 'code-studio', type: 'warning', duration: GIT_ASIDE_NEWS_MS, title: tr('codeStudio.gitAsideLeft', 'Your changes are still put aside'),
+            message: `${tr('codeStudio.gitAsideWaitsIn', 'The pull could not bring them back. Nothing is lost: they are in the stash "{{stash}}" of {{name}}.', { stash: GIT_SYNC_STASH, name })} ${error ? errorText(error) : ''}`.trim()
+        });
     }
 
 ;
 /* ui/js/desktop/apps/code-studio/git-sync.js */
     // Fetch, pull, push and publish. Sync does all of it in one go: it fetches, takes in what is new and pushes what is ready.
     // It asks before the first push to a branch in this window, before publishing, and whenever both sides have moved on.
-
-    const GIT_SYNC_STASH = 'Code Studio sync';
 
     registerStudioCommands('git', [
         ['git-sync', () => tr('codeStudio.gitSyncCommand', 'Git: Sync'), { icon: 'sync', writes: true, why: gitWhy(gitPushReason), when: () => ['sync', 'publish'].includes(gitSyncPlan().kind), run: () => synchronizeGit() }],
@@ -31237,12 +32010,13 @@
     }
 
     // Which branch goes where was confirmed once in this window. Publishing creates something on a server and always asks.
-    async function confirmGitPush(plan) {
+    // within: it is asked in the middle of a sync.
+    async function confirmGitPush(plan, { within = false, again = null } = {}) {
         const target = state;
         if (plan.kind !== 'publish' && gitPushIsConfirmed(plan)) return true;
         const text = plan.kind === 'publish' ? tr('codeStudio.gitPublishAsk', 'Push the branch {{branch}} to {{target}}? It does not exist there yet.', { branch: plan.branch, target: plan.target })
             : tr('codeStudio.gitPushAsk', 'Push {{branch}} to {{target}}? You are only asked once for this branch.', { branch: plan.branch, target: plan.target });
-        const answer = await confirmValue(text, { confirmLabel: plan.kind === 'publish' ? tr('codeStudio.gitPublishShort', 'Publish') : tr('codeStudio.gitPush', 'Push'), confirmIcon: 'check' });
+        const answer = await askForGit(gitPlace(), () => confirmValue(text, { confirmLabel: plan.kind === 'publish' ? tr('codeStudio.gitPublishShort', 'Publish') : tr('codeStudio.gitPush', 'Push'), confirmIcon: 'check' }), { within, again });
         if (answer) runWithInstance(target, () => gitPushIsConfirmed(plan, true));
         return answer;
     }
@@ -31265,21 +32039,30 @@
         const pushes = only !== 'fetch' && only !== 'pull';
         // Where both sides have new commits, the question about the merge names the push as well.
         const asked = pushes && start.push && !start.behind;
-        if (asked && (!await confirmGitPush(start) || !live())) return false;
+        const again = () => synchronizeGit({ only });
+        const place = gitPlace(['branch']);
+        if (asked && (!await confirmGitPush(start, { again }) || !live())) return false;
         const before = { ahead: start.ahead, behind: 0 };
         let finished = false;
-        review.aside = '';
+        review.aside = null;
         // Every step is a change of its own: afterwards the status is fresh, and the next step goes by it.
         const step = async (label, execute, options) => {
             if (!live() || !canWrite(target)) return false;
             review.syncing = label + '…';
-            return inside(() => gitMutation(label, execute, null, { ...options, step: true, again: () => synchronizeGit({ only }) }));
+            return inside(() => gitMutation(label, execute, null, { ...options, step: true, again }));
         };
+        // Between two steps the terminal can check out something else. What comes next was not meant for that.
+        const branchStays = () => {
+            if (stillAt(target, place)) return true;
+            if (live()) inside(() => tellGitMoved(place, again, null, tr('codeStudio.gitSyncStopped', 'Sync has stopped')));
+            return false;
+        };
+        const pushed = () => { const now = gitSyncPlan(); return now.kind === 'sync' && !now.push ? {} : null; };
         const request = (action, plan) => () => ask(() => apiClient.gitSync({ action, remote: plan.remote, branch: plan.branch, head: plan.head, upstream: plan.upstream }));
         try {
             // A push alone needs no fetch: the server says when it has something newer.
             if (only !== 'push' && !await step(tr('codeStudio.gitFetching', 'Fetching'), request('fetch', start))) return false;
-            if (!live()) return false;
+            if (!branchStays()) return false;
             let plan = inside(gitSyncPlan);
             if (only === 'fetch' || plan.kind === 'fetch') {
                 inside(() => flashStatus(plan.behind ? tr('codeStudio.gitFetchedNew', 'New commits on {{target}}: {{count}}', { target: plan.target, count: plan.behind }) : tr('codeStudio.gitFetchedNothing', 'Nothing new'), 5000));
@@ -31289,23 +32072,25 @@
             if (plan.behind && only !== 'push') {
                 before.behind = plan.behind;
                 if (inside(() => gitNeedsSave(null, () => synchronizeGit({ only })))) return false;
-                const taken = plan.ahead ? await mergeGitUpstream(target, plan, step, pushes) : await pullGitCommits(target, plan, step, request('pull', plan));
-                if (!taken || !live()) return false;
+                const taken = plan.ahead ? await mergeGitUpstream(target, plan, step, { pushes, again }) : await pullGitCommits(target, plan, step, request('pull', plan), again);
+                if (!taken || !branchStays()) return false;
                 plan = inside(gitSyncPlan);
             }
             if (pushes && plan.push) {
                 before.ahead = plan.ahead;
-                if (!asked && (!await inside(() => confirmGitPush(plan)) || !live())) return false;
-                if (!await step(tr('codeStudio.gitPushing', 'Pushing'), request(plan.kind === 'publish' && !plan.gone ? 'publish' : 'push', plan)) || !live()) return false;
+                if (!asked && (!await inside(() => confirmGitPush(plan, { within: true, again })) || !live())) return false;
+                if (!await step(tr('codeStudio.gitPushing', 'Pushing'), request(plan.kind === 'publish' && !plan.gone ? 'publish' : 'push', plan), { landed: pushed }) || !live()) return false;
             } else if (pushes) before.ahead = 0;
             inside(() => flashStatus(gitSyncResult(plan, before, pushes), 5000));
             finished = true;
             return true;
         } finally {
             review.syncing = '';
+            const { aside } = review;
+            review.aside = null;
             if (isLiveInstance(target)) inside(() => {
-                if (!live() && !finished) showGitStopped(tr('codeStudio.gitSync', 'Sync'), review.aside
-                    ? tr('codeStudio.gitAsideWaits', 'Your open changes are still put aside there, in the stash "{{name}}".', { name: review.aside }) : '');
+                if (!live() && !finished) showGitStopped(tr('codeStudio.gitSync', 'Sync'), !aside ? '' : aside.back ? tr('codeStudio.gitAsideBack', 'Your open changes are back there.')
+                    : tr('codeStudio.gitAsideWaits', 'Your open changes are still put aside there, in the stash "{{name}}".', { name: GIT_SYNC_STASH }));
                 updateGitControls();
                 renderGitLists();
             });
@@ -31318,53 +32103,49 @@
         return parts.length ? `${plan.target}: ${parts.join(', ')}` : tr('codeStudio.gitUpToDate', 'Up to date with {{target}}', { target: plan.target });
     }
 
-    // Git takes new commits only into a clean folder. Open changes step aside for that moment and come back afterwards.
-    async function pullGitCommits(target, plan, step, pull) {
+    // Git takes new commits only into a clean folder. Open changes step aside for that moment and come back afterwards, whether
+    // pulling worked or not, and also when the window has gone meanwhile.
+    async function pullGitCommits(target, plan, step, pull, again) {
         const review = target.gitReview;
         const inside = fn => runWithInstance(target, fn);
         const pulling = tr('codeStudio.gitPulling', 'Pulling');
-        if (!target.gitChanges.length) return step(pulling, pull, { files: true });
+        const pulls = { files: true, landed: () => { const now = gitSyncPlan(); return now.kind === 'sync' && !now.behind ? {} : null; } };
+        if (!target.gitChanges.length) return step(pulling, pull, pulls);
         if (gitChangeGroupsOf(target).conflicts.length) {
             inside(() => showGitNote({ tone: 'warning', text: tr('codeStudio.gitConflictsFirst', 'Resolve the conflicts first') }));
             return false;
         }
         const count = plan.behind === 1 ? tr('codeStudio.gitPullAsideOne', 'One new commit from {{target}}. Your open changes are put aside for a moment and come back after it.', { target: plan.target })
             : tr('codeStudio.gitPullAside', '{{count}} new commits from {{target}}. Your open changes are put aside for a moment and come back after them.', { count: plan.behind, target: plan.target });
-        const agreed = await inside(() => confirmValue(count, { confirmLabel: tr('codeStudio.gitPull', 'Pull'), confirmIcon: 'check' }));
-        if (!agreed || !gitOwnerLive(target, review)) return false;
-        let stash = null;
-        const ask = inside(gitSteps);
-        if (!await step(tr('codeStudio.gitStashing', 'Putting changes aside'), async () => {
-            review.aside = GIT_SYNC_STASH; // until they are back
-            stash = await putGitAside(GIT_SYNC_STASH);
-            if (stash === undefined) throw new Error(tr('codeStudio.gitStashFailed', 'The stashes could not be read.'));
-            if (!stash) review.aside = '';
-        }, { files: true })) return false;
-        const pulled = await step(pulling, pull, { files: true });
+        if (!await askForGit(inside(gitPlace), () => confirmValue(count, { confirmLabel: tr('codeStudio.gitPull', 'Pull'), confirmIcon: 'check' }), { within: true, again })) return false;
+        let aside = null;
+        const put = await step(tr('codeStudio.gitStashing', 'Putting changes aside'), async () => { aside = review.aside = await putChangesAside(); }, { files: true });
+        const pulled = put && await step(pulling, pull, pulls);
+        if (!aside) return pulled;
         const failure = review.note;
-        if (!stash || !gitOwnerLive(target, review)) return pulled;
-        // The changes come back whether pulling worked or not. The stash goes only after they are there.
-        const back = await step(tr('codeStudio.gitUnstashing', 'Bringing changes back'), async () => {
-            await ask(() => apiClient.gitStash({ action: 'apply', hash: stash.hash }));
-            review.aside = '';
-            await ask(() => apiClient.gitStash({ action: 'drop', hash: stash.hash }));
-        }, { files: true });
+        if (gitOwnerLive(target, review)) await step(tr('codeStudio.gitUnstashing', 'Bringing changes back'), () => bringChangesBack(aside), { files: true });
+        // The window has left before that, or it may not write any more.
+        if (!aside.back && !aside.error) {
+            await bringChangesBackLater(aside, target);
+            filesChangedOnDisk(null, { head: true, workspaceId: aside.workspaceId });
+        } else if (!aside.back) tellAsideStays(aside, target);
         if (!gitOwnerLive(target, review)) return false;
-        if (!back) {
+        if (!aside.back) {
+            const fits = ['git_stash_conflict', 'git_would_overwrite'].includes(aside.error.code);
             inside(() => {
                 setSectionOpen('git-stash', true);
                 renderGitLists();
                 showGitNote({
-                    tone: 'warning', text: tr('codeStudio.gitAsideStays', 'Your changes do not fit the new commits'),
-                    detail: tr('codeStudio.gitAsideStaysHint', 'Nothing is lost: they are in the stash "{{name}}".', { name: GIT_MODEL.stashName(stash.message) })
+                    tone: 'warning', text: fits ? tr('codeStudio.gitAsideStays', 'Your changes do not fit the new commits') : tr('codeStudio.gitAsideLeft', 'Your changes are still put aside'),
+                    detail: [!fits && errorText(aside.error), tr('codeStudio.gitAsideStaysHint', 'Nothing is lost: they are in the stash "{{name}}".', { name: GIT_SYNC_STASH })].filter(Boolean).join(' ')
                 });
             });
         } else if (!pulled && failure) inside(() => showGitNote(failure));
-        return pulled && back;
+        return pulled && aside.back;
     }
 
     // Both sides have commits of their own. A merge keeps all of them.
-    async function mergeGitUpstream(target, plan, step, pushes) {
+    async function mergeGitUpstream(target, plan, step, { pushes, again }) {
         const review = target.gitReview;
         const inside = fn => runWithInstance(target, fn);
         const ask = inside(gitSteps);
@@ -31377,20 +32158,23 @@
             return false;
         }
         const values = { branch: plan.branch, target: plan.target, ahead: plan.ahead, behind: plan.behind };
-        const agreed = await inside(() => confirmValue(pushes
+        const place = inside(gitPlace);
+        const agreed = await askForGit(place, () => confirmValue(pushes
             ? tr('codeStudio.gitMergePushAsk', '{{branch}} has new commits here ({{ahead}}) and on {{target}} ({{behind}}). Merge both and push the result?', values)
             : tr('codeStudio.gitMergeAsk', '{{branch}} has new commits here ({{ahead}}) and on {{target}} ({{behind}}). Merge both?', values),
-        { confirmLabel: pushes ? tr('codeStudio.gitMergePush', 'Merge and push') : tr('codeStudio.gitMerge', 'Merge'), confirmIcon: 'check' }));
-        if (!agreed || !gitOwnerLive(target, review)) return false;
+        { confirmLabel: pushes ? tr('codeStudio.gitMergePush', 'Merge and push') : tr('codeStudio.gitMerge', 'Merge'), confirmIcon: 'check' }), { within: true, again });
+        if (!agreed) return false;
         if (pushes) inside(() => gitPushIsConfirmed(plan, true));
-        const course = OPERATION.newCourse({ kind: 'merge', name: plan.target, head: plan.head });
+        const course = OPERATION.newCourse({ kind: 'merge', name: plan.target, branch: plan.branch, head: plan.head });
         const request = { action: 'start', ref: plan.upstream };
         let answer = null;
         const merged = await step(tr('codeStudio.gitMerging', 'Merging'), async () => {
-            answer = await ask(() => apiClient.gitOperate({ kind: 'merge', head: plan.head, ...request }));
+            answer = await gitCourseStep(target, review, course, request, ask);
             OPERATION.noteStep(course, request, answer);
-            review.course = answer.operation ? course : null;
-        }, { files: true });
+            if (!answer.operation) return;
+            if (review.course) review.courses.unshift(review.course);
+            review.course = course;
+        }, { files: true, place });
         if (!merged || !answer.operation) return merged;
         if (gitOwnerLive(target, review)) inside(() => showGitCourseEnd(course, answer, 'start'));
         return false;
@@ -31457,13 +32241,42 @@
 
     // What was begun in this window, until it has ended. A cherry-pick or a revert of several commits is one request for each.
     //   name    what is merged, or what the branch is moved to
+    //   branch  the one it was begun on. The commits still to come are for this one, whatever is checked out later
     //   start   the commit before all of it, '' when it was begun elsewhere
     //   head    the commit after the last step
     //   rest    the commits that are still to come: { hash, subject, parent }; the first one is the next
     //   made, empty, left   how many became a commit, had nothing to add and were left out
     //   alone   nobody else has made a commit in between, so everything after start belongs to it
-    function newCourse({ kind, name = '', head, rest = [], started = true }) {
-        return { kind, name, start: started ? head : '', head, rest, total: rest.length, made: 0, empty: 0, left: 0, alone: true };
+    //   waits   one of its steps has stopped and waits
+    function newCourse({ kind, name = '', branch = '', head, rest = [], started = true }) {
+        return { kind, name, branch, start: started ? head : '', head, rest, total: rest.length, made: 0, empty: 0, left: 0, alone: true, waits: false };
+    }
+
+    // Does what waits belong to this course? Somebody can have ended its step in the terminal and begun another one of the same
+    // kind. While a merge, a cherry-pick or a revert waits, the last commit is still the one from before it.
+    function isOf(course, running, branch) {
+        if (!course || !course.waits || !running || course.kind !== running.kind) return false;
+        return course.kind === 'rebase' || (running.head === course.head && branch === course.branch);
+    }
+
+    // Is what waits now still what somebody was asked about? Two merges can begin at the same commit.
+    function sameOperation(a, b) { return !!a && !!b && ['kind', 'message', 'head', 'branch', 'step', 'steps'].every(part => a[part] === b[part]); }
+
+    // The answer to a request got lost, and this is what the repository shows since: { running, branch, log }, before: the last
+    // commit and what waited at the time of the request. Resolves to an answer for noteStep(), or null when nothing has happened.
+    function answerAfterLoss(course, { action }, before, { running, branch, log }) {
+        const head = log[0] ? log[0].hash : '';
+        const moved = head !== before.head;
+        if (running && running.kind === course.kind) {
+            const goesOn = action === 'start' || (action !== 'abort' && !sameOperation(running, before.running));
+            return goesOn ? { result: 'conflicts', operation: running.kind, head: running.head || head, conflicts: running.conflicts } : null;
+        }
+        if (running || (course.kind !== 'rebase' && branch !== course.branch)) return null;
+        if (action === 'abort') return { result: 'done', operation: '', head };
+        // A commit that was made has the one from before right below it.
+        const isChain = course.kind === 'cherry-pick' || course.kind === 'revert';
+        if (moved) return isChain && !(log[1] && log[1].hash === before.head) ? null : { result: 'done', operation: '', head };
+        return action === 'start' ? null : { result: action === 'skip' ? 'done' : 'nothing', operation: '', head };
     }
 
     function nextStep({ rest }) {
@@ -31485,6 +32298,7 @@
         course.head = head;
         if (action === 'start') course.rest = course.rest.slice(1);
         if (action === 'abort') course.rest = [];
+        course.waits = !!operation;
         if (operation) return;
         if (result === 'nothing') course.empty += 1;
         else if (action === 'skip' && !moved) course.left += 1;
@@ -31500,8 +32314,60 @@
         return !!text && text !== String(prepared || '').trim();
     }
 
-    return { KINDS, MOST, operationState, endsHere, canSkip, commitsBetween, chainOrder, newCourse, nextStep, atHead, noteStep, wayBack, ownMessage };
+    return { KINDS, MOST, operationState, endsHere, canSkip, commitsBetween, chainOrder, newCourse, isOf, sameOperation, answerAfterLoss, nextStep, atHead, noteStep, wayBack, ownMessage };
 });
+
+;
+/* ui/js/desktop/apps/code-studio/git-message.js */
+    // The message box while a merge, a cherry-pick or a revert waits. Git has prepared a message for the commit that ends it, and
+    // that one stands in the box. What was typed there before belongs to the next commit: it is laid aside and comes back when
+    // the operation is over, like the text behind an amended commit.
+    //
+    //   review.prepared      the message of Git while it is on offer, '' otherwise
+    //   review.typedFor      the operation that waited when the text in the box was typed, '' for an ordinary commit
+    //   review.laidMessage   the text that waits. The copy of the draft has it too, see drafts.js
+
+    function takeGitMessage(running) {
+        const review = state.gitReview;
+        const kind = running ? running.kind : '';
+        const prepared = running && kind !== 'rebase' ? running.message : '';
+        const box = (state.gitCommitMessage || '').trim();
+        if (prepared) {
+            const own = !!box && box !== review.prepared;
+            const older = own && review.typedFor !== kind;
+            if (older) layGitMessageAside();
+            if (older || !own) state.gitCommitMessage = prepared;
+        } else if (review.prepared && box === review.prepared) {
+            state.gitCommitMessage = '';
+            followCommitDraft();
+        }
+        review.prepared = prepared;
+        if (!kind) bringGitMessageBack();
+    }
+
+    function layGitMessageAside() {
+        const review = state.gitReview;
+        const { amend } = review;
+        // A correction of the last commit ends with it: its text stands in the box again and waits like any other.
+        if (amend) leaveGitAmend(state.gitCommitMessage === amend.message ? '' : state.gitCommitMessage);
+        review.laidMessage = [state.gitCommitMessage || '', review.laidMessage].filter(text => text.trim()).join('\n\n');
+        state.gitCommitMessage = '';
+        followCommitDraft();
+    }
+
+    function bringGitMessageBack() {
+        const review = state.gitReview;
+        review.typedFor = '';
+        if (!review.laidMessage) return;
+        state.gitCommitMessage = [state.gitCommitMessage || '', review.laidMessage].filter(text => text.trim()).join('\n\n');
+        review.laidMessage = '';
+        followCommitDraft();
+    }
+
+    // For the banner above the lists.
+    function gitMessageWaits() {
+        return state.gitReview.laidMessage ? tr('codeStudio.gitMessageWaits', 'The message you had typed before comes back after it.') : '';
+    }
 
 ;
 /* ui/js/desktop/apps/code-studio/git-operations.js */
@@ -31511,6 +32377,7 @@
     //   review.operation   its kind, '' when nothing waits. 'am' and 'bisect' can only be ended in the terminal
     //   review.running     what the server says about it: OPERATION.operationState()
     //   review.course      what was begun in this window, with the commits that are still to come: OPERATION.newCourse()
+    //   review.courses     others whose commits are still to come: for another branch, or behind something begun elsewhere
 
     const OPERATION = window.CodeStudioOperationModel;
 
@@ -31531,6 +32398,8 @@
     }
 
     function gitContinueReason() {
+        const { operation, course } = state.gitReview;
+        if (!operation && course && course.rest.length && course.branch !== state.gitBranch) return gitRestElsewhere(course);
         if (!gitOperationWaits()) return tr('codeStudio.gitNoOperation', 'No merge, rebase, cherry-pick or revert is waiting.');
         return gitChangeGroups().conflicts.length ? tr('codeStudio.gitConflictsFirst', 'Resolve the conflicts first') : '';
     }
@@ -31543,27 +32412,28 @@
         const review = target.gitReview;
         if (!result || result.is_repo === false || result.status_failed || result.programs_blocked) return null;
         if (review.loaded && result.branch && !review.operation && !GIT_MODEL.changeGroups(result.changes).conflicts.length) return null;
-        return apiClient.gitOperation().then(OPERATION.operationState, () => review.running);
+        return runWithInstance(target, () => apiClient.gitOperation()).then(OPERATION.operationState, () => review.running);
     }
 
     function takeGitOperation(running) {
         const review = state.gitReview;
-        const kind = running ? running.kind : '';
-        const typed = (state.gitCommitMessage || '').trim();
-        const prepared = running && kind !== 'rebase' ? running.message : '';
-        // The message Git prepared stands in the field while nobody wrote another one, and goes with the operation.
-        if (prepared && (!typed || typed === review.prepared)) state.gitCommitMessage = review.prepared = prepared;
-        else if (!prepared && review.prepared && typed === review.prepared) {
-            state.gitCommitMessage = '';
-            followCommitDraft();
-        }
-        if (!prepared) review.prepared = '';
-        review.operation = kind;
-        review.running = kind ? running : null;
+        review.operation = running ? running.kind : '';
+        review.running = review.operation ? running : null;
+        takeGitMessage(review.running);
         review.loaded = true;
-        // The terminal has ended it, or has begun another one.
         const { course } = review;
-        if (course && !review.busy && (kind ? kind !== course.kind : !course.rest.length)) review.course = null;
+        if (review.busy) return;
+        // The terminal has ended it, or has begun another one. The commits that are still to come stay on offer.
+        if (course && !OPERATION.isOf(course, review.running, state.gitBranch)) course.waits = false;
+        chooseGitCourse();
+    }
+
+    // The course that the view speaks of: the one that waits, else the one for this branch.
+    function chooseGitCourse() {
+        const review = state.gitReview;
+        const open = [review.course, ...review.courses].filter(course => course && (course.waits || course.rest.length));
+        review.course = open.find(course => course.waits) || open.find(course => course.branch === state.gitBranch) || open[0] || null;
+        review.courses = open.filter(course => course !== review.course);
     }
 
     // The words for each kind of operation. The commands are those of Git.
@@ -31593,9 +32463,10 @@
     // The banner above the lists.
     function gitOperationNote() {
         const { operation: kind, running, course } = state.gitReview;
-        const after = course && course.rest.length ? countedText('codeStudio.gitStepsFollow', ['After it 1 more commit follows.', '', 'After it {{count}} more commits follow.'], course.rest.length) : '';
         const giveUp = { id: 'abort', icon: 'close', write: true, run: () => abortGitOperation() };
-        if (!kind) return after ? gitCourseNote(course, giveUp) : gitDetachedNote();
+        if (!kind) return course && course.rest.length ? gitCourseNote(course, giveUp) : gitDetachedNote();
+        const own = OPERATION.isOf(course, running, state.gitBranch);
+        const after = own && course.rest.length ? countedText('codeStudio.gitStepsFollow', ['After it 1 more commit follows.', '', 'After it {{count}} more commits follow.'], course.rest.length) : '';
         const texts = gitOperationTexts(kind);
         if (!OPERATION.endsHere(kind)) {
             return { id: 'operation', icon: 'merge', tone: 'info', text: texts.waits, detail: tr('codeStudio.gitEndInTerminal', 'It can only be ended in the terminal.'), actions: [gitTerminalAction()] };
@@ -31607,10 +32478,10 @@
             left === 1 ? tr('codeStudio.gitOneConflict', 'One file still has a conflict.') : left ? tr('codeStudio.gitManyConflicts', '{{count}} files still have conflicts.', { count: formatNumber(left) })
                 : tr('codeStudio.gitNoConflict', 'There are no conflicts left.'),
             running && running.steps > 1 && tr('codeStudio.gitStepOf', 'This is commit {{step}} of {{steps}}.', { step: formatNumber(running.step), steps: formatNumber(running.steps) }),
-            after
+            after, gitMessageWaits()
         ].filter(Boolean).join(' ');
         // Leaving out the only commit is the same as giving up.
-        const more = kind === 'rebase' || !course || !!after;
+        const more = kind === 'rebase' || !own || !!after;
         return {
             id: 'operation', icon: 'merge', tone: left ? 'warning' : 'info', text: texts.waits, detail,
             actions: [
@@ -31624,19 +32495,26 @@
     }
 
     // Git waits for nothing, but some of the chosen commits have not been done yet: one was refused, or the terminal has ended
-    // the one that waited.
+    // the one that waited. They go on where they were begun and nowhere else.
     function gitCourseNote(course, giveUp) {
         const count = course.rest.length;
+        const elsewhere = course.branch !== state.gitBranch;
         return {
             id: 'operation', icon: course.kind, tone: 'info',
             text: course.kind === 'revert' ? countedText('codeStudio.gitRevertRest', ['1 commit is not taken back yet', '', '{{count}} commits are not taken back yet'], count)
                 : countedText('codeStudio.gitPickRest', ['1 commit is not taken over yet', '', '{{count}} commits are not taken over yet'], count),
-            detail: tr('codeStudio.gitNextCommit', 'The next one is {{name}}.', { name: gitCommitName(course.rest[0]) }),
+            detail: [elsewhere && gitRestElsewhere(course), tr('codeStudio.gitNextCommit', 'The next one is {{name}}.', { name: gitCommitName(course.rest[0]) })].filter(Boolean).join(' '),
             actions: [
-                { id: 'continue', icon: 'continue', label: tr('codeStudio.gitContinue', 'Continue'), write: true, primary: true, run: () => continueGitOperation() },
+                !elsewhere && { id: 'continue', icon: 'continue', label: tr('codeStudio.gitContinue', 'Continue'), write: true, primary: true, run: () => continueGitOperation() },
+                elsewhere && course.branch && { id: 'switch', icon: 'branch', label: tr('codeStudio.gitSwitchTo', 'Switch to {{name}}', { name: course.branch }), write: true, primary: true, run: () => changeGitBranch(course.branch, 'switch') },
                 { ...giveUp, label: tr('codeStudio.gitRestLeave', 'Leave them out') }
-            ]
+            ].filter(Boolean)
         };
+    }
+
+    function gitRestElsewhere({ branch }) {
+        return branch ? tr('codeStudio.gitRestFor', 'The commits still to come are for {{branch}}.', { branch })
+            : tr('codeStudio.gitRestForNone', 'The commits still to come were begun without a branch.');
     }
 
     function gitDetachedNote() {
@@ -31662,37 +32540,46 @@
 
     // step: { action, … } of the next request; without it the next commit of the course. Goes on with the commits that follow
     // until Git stops or all of them are done. Resolves with true when nothing was refused.
-    async function runGitCourse(course, step) {
+    //   place, again   for a course that begins now: what the user has agreed to, and the question once more
+    async function runGitCourse(course, step, { place = null, again = null } = {}) {
         const target = state;
         const review = target.gitReview;
         if (gitBlockedReason()) return false;
         const ask = gitSteps();
         const known = review.running ? review.running.head : state.gitLog[0] && state.gitLog[0].hash;
-        if (known) OPERATION.atHead(course, known);
-        review.course = course;
+        // Whoever goes on means the commit that is shown now. What was just agreed to keeps the one that the question was about.
+        if (known && !place) OPERATION.atHead(course, known);
+        if (review.course !== course) {
+            if (review.course) review.courses.unshift(review.course);
+            review.course = course;
+        }
         let next = step || OPERATION.nextStep(course);
         const answers = [];
+        const begun = () => course.made + course.empty + course.left > 0;
         const done = await gitMutation(gitCourseLabel(course, next), async () => {
             while (next) {
                 if (gitOwnerLive(target, review)) runWithInstance(target, () => showGitProgress(gitCourseLabel(course, next)));
-                const answer = await ask(() => apiClient.gitOperate({ kind: course.kind, head: course.head, ...next }));
+                const answer = await gitCourseStep(target, review, course, next, ask);
                 answers.push(answer);
                 OPERATION.noteStep(course, next, answer);
                 next = answer.operation ? null : OPERATION.nextStep(course);
             }
         }, null, {
-            files: true, givesUp: !!next && ['abort', 'skip'].includes(next.action),
+            files: true, givesUp: !!next && ['abort', 'skip'].includes(next.action), place,
             // The last step can have been refused for what only the user could change, so his own way is taken once more.
-            again: () => (next.action === 'continue' ? continueGitOperation() : runGitCourse(course, next)), asIs: () => continueGitOperation({ asIs: true })
+            again: () => (next.action === 'continue' ? continueGitOperation() : runGitCourse(course, next, { place, again })), asIs: () => continueGitOperation({ asIs: true }),
+            // The banner has the way on for the commits that are still to come.
+            moved: (asked, _again, err) => (begun() ? tellGitMoved(asked, null, err, tr('codeStudio.gitCourseStopped', 'The remaining commits were not taken')) : tellGitMoved(asked, again, err))
         });
         if (!gitOwnerLive(target, review)) return done;
         if (!done) {
             // Nothing has begun yet, so nothing waits either.
-            if (!review.operation && !course.made && !course.empty && !course.left) review.course = null;
+            if (!review.operation && !begun()) review.course = null;
             runWithInstance(target, () => {
+                chooseGitCourse();
                 renderGitNotes();
                 if (!state.gitIdentityPrompt) return;
-                review.identityThen = () => runGitCourse(course, next);
+                review.identityThen = () => runGitCourse(course, next, { place, again });
                 renderGitCommit();
                 focusGitIdentity();
             });
@@ -31702,6 +32589,19 @@
         if (answers.length) runWithInstance(target, () => showGitKeptFiles(answers, action === 'abort' ? gitOperationTexts(course.kind).aborted : tr('codeStudio.gitSkipped', 'The commit was left out')));
         if (done) runWithInstance(target, () => showGitCourseEnd(course, answers.at(-1), action));
         return done;
+    }
+
+    // One request. Its answer can get lost while Git goes on to the end: then the repository tells what became of the step.
+    async function gitCourseStep(target, review, course, step, ask) {
+        const before = { head: course.head, running: review.running };
+        try {
+            return await ask(() => apiClient.gitOperate({ kind: course.kind, head: course.head, ...step, ...(step.action === 'start' && { branch: course.branch }) }));
+        } catch (err) {
+            if (!LOST.isLost(err) || !gitOwnerLive(target, review)) throw err;
+            const looked = await lookAfterLostAnswer(target, review, () => OPERATION.answerAfterLoss(course, step, before, { running: state.gitReview.running, branch: state.gitBranch, log: state.gitLog }));
+            if (looked.answer) return looked.answer;
+            throw Object.assign(err, { looked });
+        }
     }
 
     // While several commits are done: which of them it is.
@@ -31716,14 +32616,13 @@
     }
 
     function showGitCourseEnd(course, answer, action) {
-        const review = state.gitReview;
         if (answer.operation) {
             // A rebase can also stop where it was told to; then the banner has it all.
             if (answer.result === 'stopped') showGitStopReason(answer);
             else leadToGitConflicts(gitOperationTexts(course.kind).conflicts);
             return;
         }
-        if (!course.rest.length) review.course = null;
+        chooseGitCourse();
         flashStatus(''); // It may still speak of the conflicts.
         renderGitNotes();
         tellGitCourse(course, action);
@@ -31750,7 +32649,8 @@
     // The course of what waits. One that was begun in the terminal has none yet.
     function gitCourseHere() {
         const { operation, course, running } = state.gitReview;
-        return course && (!operation || course.kind === operation) ? course : OPERATION.newCourse({ kind: operation, head: running ? running.head : '', started: false });
+        if (course && (!operation || OPERATION.isOf(course, running, state.gitBranch))) return course;
+        return OPERATION.newCourse({ kind: operation, branch: running ? running.branch : state.gitBranch, head: running ? running.head : '', started: false });
     }
 
     // asIs: also files that still have the marks of a conflict.
@@ -31769,10 +32669,13 @@
         return runGitCourse(gitCourseHere(), { action: 'continue', ...(asIs && { as_is: true }) });
     }
 
-    // After the commit box has ended what waited, with another message than the one of Git.
-    async function goOnAfterGitCommit() {
-        const { course } = state.gitReview;
-        if (!course || !state.gitLog[0]) return;
+    // After the commit box has ended what waited, with another message than the one of Git. course: whose step that was.
+    async function goOnAfterGitCommit(course) {
+        if (state.gitReview.course !== course || !state.gitLog[0]) {
+            chooseGitCourse();
+            renderGitNotes();
+            return;
+        }
         OPERATION.noteStep(course, { action: 'continue' }, { result: 'done', operation: '', head: state.gitLog[0].hash });
         if (course.rest.length) await runGitCourse(course);
         else showGitCourseEnd(course, { operation: '' }, 'continue');
@@ -31787,14 +32690,29 @@
             : tr('codeStudio.gitChangesLost', 'What you have changed in the files since then is lost.');
     }
 
-    async function askGitStep(question, options, still) {
+    // Resolves with true when the answer was yes and still counts. Another merge can begin at the same commit as the one before
+    // it, and only its message tells them apart, so there is one more look before anything is thrown away.
+    async function askGitStep(question, options) {
         const target = state;
         const review = target.gitReview;
-        const live = () => gitOwnerLive(target, review) && still();
-        const outlook = review.operation ? await gitLossOutlook() : '';
-        if (!live()) return false;
-        const confirmed = await runWithInstance(target, () => confirmValue([question, outlook].filter(Boolean).join(' '), options));
-        return confirmed && live();
+        const { running } = review;
+        const place = gitPlace();
+        const outlook = await gitLossOutlook();
+        if (!await askForGit(place, () => confirmValue([question, outlook].filter(Boolean).join(' '), options))) return false;
+        let now;
+        try {
+            now = OPERATION.operationState(await requestsOf(target)(() => apiClient.gitOperation()));
+        } catch (err) {
+            if (gitOwnerLive(target, review)) runWithInstance(target, () => showGitError(err));
+            return false;
+        }
+        if (!gitOwnerLive(target, review)) return false;
+        if (OPERATION.sameOperation(running, now)) return true;
+        runWithInstance(target, () => {
+            refreshGitStatus();
+            sayNothingChanged(now.kind ? tr('codeStudio.gitOtherOperation', 'By now something else waits here than what you were asked about.') : errorText({ code: 'git_operation_missing' }));
+        });
+        return false;
     }
 
     async function skipGitCommit() {
@@ -31804,7 +32722,7 @@
         if (!OPERATION.canSkip(kind) || gitBlockedReason()) return false;
         const question = kind === 'rebase' ? tr('codeStudio.gitSkipRebaseAsk', 'Leave this commit out? Its changes are not in the branch afterwards, and the rebase goes on with the next one.')
             : tr('codeStudio.gitSkipAsk', 'Leave this commit out? The files go back to where they were before it.');
-        if (!await askGitStep(question, { confirmLabel: tr('codeStudio.gitSkip', 'Leave out'), confirmIcon: 'skipped' }, () => review.operation === kind)) return false;
+        if (!await askGitStep(question, { confirmLabel: tr('codeStudio.gitSkip', 'Leave out'), confirmIcon: 'skipped' })) return false;
         return runWithInstance(target, () => runGitCourse(gitCourseHere(), { action: 'skip' }));
     }
 
@@ -31812,18 +32730,19 @@
         const target = state;
         const review = target.gitReview;
         const kind = review.operation;
-        const course = review.course;
+        const { course } = review;
         if (!gitOperationWaits() || gitBlockedReason()) return false;
         if (!kind) {
             // Nothing runs. The commits that were still to come are left out, nothing else changes.
-            review.course = null;
-            renderGitNotes();
             tellGitCourse(course, 'rest');
+            course.rest = [];
+            chooseGitCourse();
+            renderGitNotes();
             return true;
         }
         const texts = gitOperationTexts(kind);
-        const made = course && course.made ? countedText('codeStudio.gitMadeStay', ['The commit that was made before it stays.', '', 'The {{count}} commits that were made before it stay.'], course.made) : '';
-        if (!await askGitStep([texts.ask, made].filter(Boolean).join(' '), { confirmLabel: texts.abort, confirmIcon: 'close' }, () => review.operation === kind)) return false;
+        const made = OPERATION.isOf(course, review.running, state.gitBranch) && course.made ? countedText('codeStudio.gitMadeStay', ['The commit that was made before it stays.', '', 'The {{count}} commits that were made before it stay.'], course.made) : '';
+        if (!await askGitStep([texts.ask, made].filter(Boolean).join(' '), { confirmLabel: texts.abort, confirmIcon: 'close' })) return false;
         return runWithInstance(target, () => runGitCourse(gitCourseHere(), { action: 'abort' }));
     }
 
@@ -31855,7 +32774,8 @@
     function gitStartReason() {
         const { operation, course } = state.gitReview;
         if (operation) return gitOperationTexts(operation).waits;
-        if (course && course.rest.length) return tr('codeStudio.gitRestFirst', 'Some of the commits you chose are still to come.');
+        // Those for another branch wait there.
+        if (course && course.rest.length && course.branch === state.gitBranch) return tr('codeStudio.gitRestFirst', 'Some of the commits you chose are still to come.');
         return state.gitLog.length ? gitLastingReason() : tr('codeStudio.gitNoCommits', 'No commits yet');
     }
 
@@ -31919,7 +32839,8 @@
         const asked = review.asking = Symbol();
         const live = () => gitOwnerLive(target, review) && review.asking === asked;
         const ask = requestsOf(target);
-        const { hash: head } = target.gitLog[0];
+        const place = gitPlace(); // What is compared here is what the question is about.
+        const head = place.commit;
         flashStatus(tr('codeStudio.gitComparing', 'Comparing with {{name}}…', { name }), 8000);
         let found = null;
         let page = null;
@@ -31954,12 +32875,12 @@
             countedText('codeStudio.gitRebaseMakes', ['1 commit of {{branch}} is made anew on top of {{name}}.', '', '{{count}} commits of {{branch}} are made anew on top of {{name}}.'], ahead, 0, values),
             forced && tr('codeStudio.gitRebasePublished', 'Some of this is already on the server. There it stays as it was, so the next push is refused unless it is forced, and others get these commits twice.')
         ] : [countedText('codeStudio.gitRebaseForward', ['{{branch}} has no commits of its own and moves forward by 1 commit.', '', '{{branch}} has no commits of its own and moves forward by {{count}} commits.'], behind, 0, values)];
-        const agreed = await runWithInstance(target, () => askGitCommits({
+        const agreed = await askForGit(place, () => askGitCommits({
             title: kind === 'merge' ? tr('codeStudio.gitMergeTitle', 'Merge {{name}} into {{branch}}?', values) : tr('codeStudio.gitRebaseTitle', 'Rebase {{branch}} onto {{name}}?', values),
             text, commits, choice: { kind: forced ? 'danger' : 'primary', icon: kind, label: kind === 'merge' ? tr('codeStudio.gitMergeDo', 'Merge') : tr('codeStudio.gitRebase', 'Rebase') }
-        }));
+        }), { again });
         if (!agreed || !live()) return false;
-        return runWithInstance(target, () => runGitCourse(OPERATION.newCourse({ kind, name, head }), { action: 'start', ref, hash }));
+        return runWithInstance(target, () => runGitCourse(OPERATION.newCourse({ kind, name, branch: place.branch, head }), { action: 'start', ref, hash }, { place, again }));
     }
 
     // Resolves with true, or with false when the answer was no.
@@ -31988,11 +32909,11 @@
         }
         const asked = review.asking = Symbol();
         const live = () => gitOwnerLive(target, review) && review.asking === asked;
-        const { hash: head } = target.gitLog[0];
+        const place = gitPlace();
         const one = commits.length === 1;
         const rest = [];
         for (const commit of OPERATION.chainOrder(kind, commits)) {
-            const parent = (commit.parents || []).length > 1 ? await runWithInstance(target, () => askGitSide(kind, commit)) : 0;
+            const parent = (commit.parents || []).length > 1 ? await runWithInstance(target, () => askGitSide(kind, commit, place, again)) : 0;
             if (parent === null || !live()) return false;
             rest.push({ hash: commit.hash, subject: commit.subject, parent });
         }
@@ -32001,43 +32922,43 @@
             const count = commits.length;
             const values = { branch: runWithInstance(target, gitHereName) };
             const pick = kind === 'cherry-pick';
-            const agreed = await runWithInstance(target, () => askGitCommits({
+            const agreed = await askForGit(place, () => askGitCommits({
                 title: pick ? countedText('codeStudio.gitPickTitle', ['Cherry-pick this commit?', '', 'Cherry-pick {{count}} commits?'], count) : countedText('codeStudio.gitRevertTitle', ['Revert this commit?', '', 'Revert {{count}} commits?'], count),
                 text: [pick ? countedText('codeStudio.gitPickMakes', ['Its change is made once more, as a new commit on {{branch}}.', '', 'Their changes are made once more, as new commits on {{branch}}, in this order.'], count, 0, values)
                     : countedText('codeStudio.gitRevertMakes', ['A new commit on {{branch}} takes its change back. The commit itself stays in the history.', '', 'New commits on {{branch}} take their changes back, in this order. The commits themselves stay in the history.'], count, 0, values)],
                 commits: rest, choice: { kind: 'primary', icon: kind, label: pick ? tr('codeStudio.gitPick', 'Cherry-pick') : tr('codeStudio.gitRevert', 'Revert') }
-            }));
+            }), { again });
             if (!agreed || !live()) return false;
         }
         // They are on their way: a second click on the button for the chosen ones must not mean them again.
         if (!one && target.gitHistoryList) target.gitHistoryList.clearSelection();
-        return runWithInstance(target, () => runGitCourse(OPERATION.newCourse({ kind, head, rest })));
+        return runWithInstance(target, () => runGitCourse(OPERATION.newCourse({ kind, branch: place.branch, head: place.commit, rest }), null, { place, again }));
     }
 
     // A merge commit differs from each of its parents. Which of these differences is meant: the number of the parent that stays
     // as it is, or null when the question was given up.
-    async function askGitSide(kind, commit) {
+    async function askGitSide(kind, commit, place, again) {
         const target = state;
         const review = target.gitReview;
         const pick = kind === 'cherry-pick';
         const subjects = await Promise.all(commit.parents.map(hash => gitSubjectOf(target, hash)));
         if (!gitOwnerLive(target, review)) return null;
-        return runWithInstance(target, async () => {
+        const answer = await askForGit(place, () => {
             const names = commit.parents.map((hash, index) => gitCommitName({ hash, subject: subjects[index] }));
             const [here, ...brought] = names;
-            const answer = await askChoice({
+            return askChoice({
                 title: pick ? tr('codeStudio.gitPickMergeTitle', 'Cherry-pick a merge?') : tr('codeStudio.gitRevertMergeTitle', 'Revert a merge?'),
                 message: pick ? tr('codeStudio.gitPickSide', '"{{name}}" has joined two lines of commits. Which of them should a new commit on {{branch}} take over?', { name: gitCommitName(commit), branch: gitHereName() })
                     : tr('codeStudio.gitRevertSide', '"{{name}}" has joined two lines of commits. Which of them should a new commit on {{branch}} take back?', { name: gitCommitName(commit), branch: gitHereName() }),
-                details: [tr('codeStudio.gitSideBrought', 'Merged in: {{name}}', { name: brought.join(', ') }), tr('codeStudio.gitSideHere', 'There before: {{name}}', { name: here })],
+                details: [tr('codeStudio.gitSideBrought', 'Merged in: {{name}}', { name: signNames(brought) }), tr('codeStudio.gitSideHere', 'There before: {{name}}', { name: here })],
                 choices: [
                     { id: '1', kind: 'primary', icon: kind, label: tr('codeStudio.gitSideTakeBrought', 'What was merged in') },
                     // Of more than two lines only all but one can be taken together.
                     ...brought.map((name, index) => ({ id: String(index + 2), label: brought.length === 1 ? tr('codeStudio.gitSideTakeHere', 'What was there before') : tr('codeStudio.gitSideWithout', 'All but {{name}}', { name: name.slice(0, 7) }) }))
                 ]
             });
-            return answer === 'cancel' ? null : Number(answer);
-        });
+        }, { again });
+        return answer ? Number(answer) : null;
     }
 
     // '' when nobody knows it: then the hash has to do.
@@ -32081,14 +33002,19 @@
             action === 'abort' && made && `${picked()}.`, empty && countedText('codeStudio.gitCommitsEmpty', ['1 commit had nothing new.', '', '{{count}} commits had nothing new.'], empty), made && left && `${omitted}.`
         ].filter(Boolean).join(' ');
         const start = OPERATION.wayBack(course);
-        const back = start ? { id: 'way-back', icon: 'undo', label: tr('codeStudio.gitBackInTerminal', 'Undo in the terminal'), run: () => prepareGitReset(start, course.head) } : null;
+        const root = state.gitRepository;
+        const back = start ? { id: 'way-back', icon: 'undo', label: tr('codeStudio.gitBackInTerminal', 'Undo in the terminal'), run: () => withGitRepository(root, () => prepareGitReset(start, course)) } : null;
         const notice = showNotice({ tone: 'success', text, detail, actions: back ? [back] : [] });
-        if (back) state.gitBackNotice = { notice, head: course.head };
+        if (back) state.gitBackNotice = { notice, head: course.head, branch: course.branch };
     }
 
     // The server has no route for a branch that goes back over several commits or a merge. The command stands in the terminal, and
     // Enter runs it. --keep refuses to touch files with changes of their own.
-    async function prepareGitReset(start, head) {
+    async function prepareGitReset(start, { head, branch }) {
+        if (state.gitBranch !== branch) {
+            sayNothingChanged(tr('codeStudio.placeBranch', '{{branch}} is checked out now, and this was about {{asked}}.', { branch: gitHereName(), asked: branch || head.slice(0, 7) }));
+            return;
+        }
         if (!state.gitLog[0] || state.gitLog[0].hash !== head) {
             showNotice({ tone: 'warning', text: tr('codeStudio.gitBackTooLate', 'There are newer commits now, so this can no longer be undone in one step.') });
             return;
@@ -32102,7 +33028,7 @@
     // With the next commit the way back would lead too far.
     on('git-status', () => {
         const { gitBackNotice: back } = state;
-        if (!back || (state.gitLog[0] && state.gitLog[0].hash === back.head)) return;
+        if (!back || (state.gitLog[0] && state.gitLog[0].hash === back.head && state.gitBranch === back.branch)) return;
         state.gitBackNotice = null;
         if (back.notice && back.notice.isConnected) hideNotice();
     });
@@ -32127,7 +33053,7 @@
         const shown = list.slice(0, count > GIT_NOTE_FILES ? GIT_NOTE_FILES - 1 : GIT_NOTE_FILES);
         const rows = shown.map(({ path, title, isFolder }, index) => {
             const { name, folder } = GIT_MODEL.splitPath(path.slice(WORKSPACE_ROOT.length + 1));
-            return `<li><button type="button" class="cs-git-note-file" data-git-note-file="${index}" title="${esc(`${path.slice(WORKSPACE_ROOT.length + 1)}\n${title}`)}">${isFolder ? csIcon('folder', 14) : fileBadge(path)}<span class="cs-row-label">${fileNameHTML(name)}</span>${folder ? `<small dir="auto">${esc(folder)}</small>` : ''}</button></li>`;
+            return `<li><button type="button" class="cs-git-note-file" data-git-note-file="${index}" title="${esc(signName(`${path.slice(WORKSPACE_ROOT.length + 1)}\n${title}`))}">${isFolder ? csIcon('folder', 14) : fileBadge(path)}<span class="cs-row-label">${fileNameHTML(name)}</span>${folder ? `<small>${signHTML(folder)}</small>` : ''}</button></li>`;
         });
         const more = count - shown.length;
         if (more > 0) rows.push(`<li class="cs-git-note-more">${esc(countedText('codeStudio.gitFilesMore', ['and 1 more file', '', 'and {{count}} more files'], more))}</li>`);
@@ -32285,7 +33211,8 @@
     // for the file, whatever will be in it.
     //
     // state.gitReview.programs = { list: [{ name, kind, command, cut }], count, id, answer: 'ask' | 'allowed' | 'refused' | '',
-    //   changed: they are others than those that were on screen, open: the user wants to see the card }
+    //   changed: they are others than those that were on screen, open: the user wants to see the card }, and what
+    //   git-programs-seen.js needs to know what was in view
 
     registerStudioCommands('git', [
         ['git-programs', () => tr('codeStudio.gitProgramsCommand', 'Git: Programs of this repository'), {
@@ -32300,7 +33227,9 @@
         const list = Array.isArray(result.programs) ? result.programs : [];
         const count = Math.max(Number(result.programs_count) || 0, list.length);
         const id = String(result.programs_id || '');
-        review.programs = { ...before, list, count, id, answer: count ? result.programs_state || 'ask' : '', open: before.open && before.id === id };
+        const same = before.id === id;
+        if (!same && before.close) before.close();
+        review.programs = { ...before, list, count, id, answer: count ? result.programs_state || 'ask' : '', open: before.open && same, seen: same ? before.seen : [] };
         if (!count || review.programs.answer !== 'ask') review.programs.changed = false;
     }
 
@@ -32308,9 +33237,13 @@
         state.gitReview.programs.open = true;
         showView('git', { focus: true });
         renderGitPanel();
-        const part = selector => viewHost('git').querySelector(selector);
-        const first = part('[data-git-do="programs-no"]') || part('[data-git-do="programs-yes"]') || part('[data-git-programs] [data-git-note-close]');
+        if (state.gitReview.programs.low) {
+            openGitProgramsDialog();
+            return;
+        }
+        const first = firstOfGitPrograms(viewHost('git'));
         if (first) first.focus();
+        else focusGitView();
     }
 
     // Back to the line, and with the focus on it if that was in the card.
@@ -32340,15 +33273,22 @@
 
     // The card, or the line that leads to it. whole: the card in any case.
     function gitProgramsNote(whole) {
-        const { programs, shut } = state.gitReview;
+        const { programs } = state.gitReview;
         if (!programs.count) return null;
-        const { answer, open, list, count } = programs;
+        const { answer, open, low } = programs;
         const may = canWrite();
         const asks = answer === 'ask' && may;
-        if (!asks && !open && !whole) {
+        if (!asks && !(open && !low) && !whole) {
             const short = { allowed: tr('codeStudio.gitProgramsLineAllowed', 'Programs allowed'), refused: tr('codeStudio.gitProgramsLineRefused', 'Programs refused') }[answer];
             return { id: 'programs-line', icon: 'trust', quiet: true, text: short || tr('codeStudio.gitProgramsLine', 'Programs'), title: gitProgramsState(answer), actions: [{ id: 'programs', label: may ? tr('codeStudio.gitProgramsChange', 'Change') : tr('codeStudio.show', 'Show'), run: showGitPrograms }] };
         }
+        return low ? gitProgramsLowNote(whole) : { ...gitProgramsCard(), closes: !asks && !whole, card: !!whole };
+    }
+
+    function gitProgramsCard() {
+        const { programs, shut } = state.gitReview;
+        const { answer, list, count } = programs;
+        const may = canWrite();
         const allowed = answer === 'allowed';
         const hidden = allowed ? '' : gitProgramsHiddenReason(programs);
         const files = list.some(isGitSettingsFile);
@@ -32370,13 +33310,15 @@
                 allowed ? '' : !may ? readOnly : alone ? until : `${until} ${always}`,
                 may && !hidden && !alone && gitProgramsScope()
             ].filter(Boolean),
-            closes: !asks && !whole, close: closeGitPrograms,
+            close: closeGitPrograms,
             actions: !may ? [] : [
-                !allowed && !hidden && { id: 'programs-yes', icon: 'check', label: alone ? tr('codeStudio.gitProgramsFilesAllow', 'Allow these settings') : tr('codeStudio.gitProgramsAllow', 'Allow these programs'), write: 'old', run: () => answerGitPrograms(true) },
-                answer !== 'refused' && { id: 'programs-no', label: alone ? tr('codeStudio.gitProgramsFilesRefuse', 'Do not allow') : tr('codeStudio.gitProgramsRefuse', 'Do not run them'), write: 'old', run: () => answerGitPrograms(false) }
+                !allowed && !hidden && { id: 'programs-yes', icon: 'check', label: gitProgramsAllowText(), write: 'old', run: pressGitPrograms },
+                answer !== 'refused' && { id: 'programs-no', label: alone ? tr('codeStudio.gitProgramsFilesRefuse', 'Do not allow') : tr('codeStudio.gitProgramsRefuse', 'Do not run them'), write: 'old', run: refuseGitPrograms }
             ].filter(Boolean)
         };
     }
+
+    const gitProgramsAllowText = () => (gitProgramsAreFiles() ? tr('codeStudio.gitProgramsFilesAllow', 'Allow these settings') : tr('codeStudio.gitProgramsAllow', 'Allow these programs'));
 
     // The answer is for the commands and not for what is in a file that they start.
     const gitProgramsScope = () => tr('codeStudio.gitProgramsScope', 'Your permission is for these commands, not for what is in the scripts that they start.');
@@ -32397,6 +33339,12 @@
         return `<ul class="cs-git-programs" aria-label="${esc(tr('codeStudio.gitProgramsList', 'Programs of this repository'))}">${rows.join('')}</ul>`;
     }
 
+    function refuseGitPrograms() {
+        const { close } = state.gitReview.programs;
+        if (close) close();
+        return answerGitPrograms(false);
+    }
+
     // The answer is for exactly the commands that were on screen; with any other ones the server refuses it.
     function answerGitPrograms(allow) {
         const { id } = state.gitReview.programs;
@@ -32406,6 +33354,133 @@
             closeGitPrograms();
         });
     }
+
+;
+/* ui/js/desktop/apps/code-studio/git-programs-seen.js */
+    // Who allows the programs of a repository has seen them. The view can be lower than the card, so the button only allows after
+    // the whole list was in the open part of the view; until then it reads "See all of it" and goes on to what is missing. A held key and
+    // the second press of a double click allow nothing. Where the view has no room for the card, a line stands there and the same
+    // card opens as a dialog.
+    //
+    // state.gitReview.programs also has { seen: the rows that were there, see seen-model.js, pause: a press before this time does
+    // not count, low: there is no room, box and close(): of the open dialog }
+
+    const GIT_PROGRAMS_ROOM = 170; // pixels; with less there are hardly three lines of a command above the answers
+
+    // host: the view or the dialog.
+    function watchGitPrograms(host) {
+        host.addEventListener('scroll', bind(() => noteGitPrograms()), { capture: true, passive: true });
+        host.addEventListener('keydown', event => {
+            if (event.repeat && event.key === 'Enter' && event.target.closest('[data-git-do="programs-yes"]')) event.preventDefault();
+        });
+        const sizes = new ResizeObserver(bind(() => noteGitPrograms()));
+        [host, ...host.querySelectorAll('[data-git-main], [data-git-page]')].forEach(part => sizes.observe(part));
+        registerDisposer(() => sizes.disconnect());
+        return () => sizes.disconnect();
+    }
+
+    // The list on the screen, or null: { list, yes, scroller }.
+    function gitProgramsPlace() {
+        const host = state.gitReview.programs.box || viewHost('git');
+        const list = host && host.querySelector('.cs-git-programs');
+        const yes = host && host.querySelector('[data-git-do="programs-yes"]');
+        const scroller = list && list.closest('[data-git-main], [data-git-page], .cs-modal');
+        return yes && scroller && scroller.clientHeight && !document.hidden ? { list, yes, scroller } : null;
+    }
+
+    // Looks what is there now; after every drawing, every scroll and every change of the size.
+    function noteGitPrograms() {
+        const { programs } = state.gitReview;
+        const host = viewHost('git');
+        if (!programs.count || !host) return;
+        const room = Math.max(...Array.from(host.querySelectorAll('[data-git-main], [data-git-page]'), part => part.clientHeight));
+        if (room > 0 && !!programs.low !== room < GIT_PROGRAMS_ROOM) {
+            programs.low = room < GIT_PROGRAMS_ROOM;
+            renderGitPanel(); // comes back here
+            return;
+        }
+        const place = gitProgramsPlace();
+        if (!place) return;
+        const [from, to] = gitProgramsOpenPart(place);
+        const edges = Array.from(place.list.children, row => row.getBoundingClientRect()).map(({ top, bottom }) => [top, bottom]);
+        programs.seen = SEEN.addRows(programs.seen || [], to > from ? SEEN.openRows(edges, from, to) : null);
+        drawGitProgramsAnswer(place.yes, gitProgramsLeft());
+    }
+
+    const gitProgramsLeft = () => SEEN.unseenRows(state.gitReview.programs.seen || [], state.gitReview.programs.list.length);
+
+    // From where to where nothing covers the list: the answers lie over the end of it.
+    function gitProgramsOpenPart({ yes, scroller }) {
+        const { top, bottom } = scroller.getBoundingClientRect();
+        return [Math.max(0, top), Math.min(innerHeight, bottom, yes.parentElement.getBoundingClientRect().top)];
+    }
+
+    // One button all the time, so the focus stays where it is.
+    function drawGitProgramsAnswer(button, left) {
+        if (button.csLeft === left) return;
+        const isNew = button.csLeft === undefined;
+        button.csLeft = left;
+        if (!left) state.gitReview.programs.pause = performance.now() + SEEN.PAUSE_MS;
+        if (isNew && !left) return;
+        const label = left ? tr('codeStudio.gitProgramsSeeAll', 'See all of it') : gitProgramsAllowText();
+        button.innerHTML = `${csIcon(left ? 'chevron-down' : 'check', 14)}<span>${esc(label)}</span>`;
+        setAttribute(button, 'data-git-unseen', left ? '' : null);
+        if (!isNew) sayInStudio(left ? countedText('codeStudio.gitProgramsRest', ['1 entry was not in view yet', '', '{{count}} entries were not in view yet'], left) : label);
+    }
+
+    function pressGitPrograms() {
+        const { programs } = state.gitReview;
+        noteGitPrograms();
+        if (performance.now() < (programs.pause || 0)) return;
+        if (!gitProgramsLeft()) {
+            if (programs.close) programs.close();
+            answerGitPrograms(true);
+            return;
+        }
+        programs.pause = performance.now() + SEEN.PAUSE_MS;
+        showGitProgramsRest();
+    }
+
+    // On to the first row that was not there, or to the rest of a long one. A piece of what was there stays in sight.
+    function showGitProgramsRest() {
+        const place = gitProgramsPlace();
+        if (!place) return;
+        const { programs } = state.gitReview;
+        const at = SEEN.firstUnseen(programs.seen, programs.list.length);
+        const row = place.list.children[Math.floor(at)].getBoundingClientRect();
+        const [from, to] = gitProgramsOpenPart(place);
+        place.scroller.scrollTop += row.top + (at % 1) * row.height - from - Math.min(20, (to - from) / 4);
+        noteGitPrograms();
+    }
+
+    /* ---- Without room for the card ---- */
+
+    function gitProgramsLowNote(whole) {
+        const show = { id: 'programs', label: tr('codeStudio.show', 'Show'), run: openGitProgramsDialog };
+        return whole ? { icon: 'trust', title: gitProgramsTitle(), actions: [show] } : { id: 'programs-line', icon: 'trust', quiet: true, text: gitProgramsTitle(), title: gitProgramsTitle(), actions: [show] };
+    }
+
+    function openGitProgramsDialog() {
+        const { programs } = state.gitReview;
+        if (programs.box) return;
+        let unwatch = () => {};
+        openStudioDialog({
+            className: 'cs-ask cs-git-programs-dialog', label: gitProgramsTitle(), markup: '<div class="cs-git-note" data-git-programs></div>',
+            wire(box, close) {
+                Object.assign(programs, { box, close: () => close() });
+                drawGitPart(box.firstElementChild, { ...gitProgramsCard(), closes: true, close: () => close() });
+                unwatch = watchGitPrograms(box);
+                requestAnimationFrame(bind(() => noteGitPrograms()));
+                return firstOfGitPrograms(box);
+            }
+        }).then(() => {
+            unwatch();
+            Object.assign(programs, { box: null, close: null });
+        });
+    }
+
+    // Where the keyboard begins: never on the button that allows them.
+    function firstOfGitPrograms(host) { return host.querySelector('[data-git-do="programs-no"]') || host.querySelector('[data-git-programs] [data-git-note-close]'); }
 
 ;
 /* ui/js/desktop/apps/code-studio/git-branches.js */
@@ -32492,16 +33567,23 @@
             flashStatus(action === 'delete' ? tr('codeStudio.gitBranchDeleted', 'Deleted branch {{name}}', { name })
                 : tr('codeStudio.gitSwitchedBranch', 'Switched to {{name}}', { name: result && result.current || name }), 4000);
             if (action !== 'delete') state.gitReview.remote = '';
-        }, { files: action !== 'delete', again: () => changeGitBranch(name, action) });
+        }, {
+            files: action !== 'delete', again: () => changeGitBranch(name, action),
+            async landed() {
+                if (action !== 'delete') return state.gitBranch === name ? { current: name } : null;
+                return gitBranchNames(await apiClient.gitBranch()).local.includes(name) ? null : {};
+            }
+        });
     }
 
     // startPoint is for the history: a branch at an older commit.
     async function createGitBranch(startPoint) {
         const target = state;
-        const review = target.gitReview;
         if (gitBlockedReason()) return;
-        const name = String(await promptValue(tr('codeStudio.gitNewBranchName', 'New branch name'), '') || '').trim().replace(/\s+/g, '-');
-        if (!name || !gitOwnerLive(target, review)) return;
+        // Without a commit of its own it begins at what is checked out now.
+        const answer = await askForGit(gitPlace(startPoint ? GIT_ONLY_REPOSITORY : undefined), () => promptValue(tr('codeStudio.gitNewBranchName', 'New branch name'), ''), { again: () => createGitBranch(startPoint) });
+        const name = String(answer || '').trim().replace(/\s+/g, '-');
+        if (!name) return;
         await runWithInstance(target, () => (startPoint && target.gitLog[0] && startPoint !== target.gitLog[0].hash ? branchFromGitCommit(name, startPoint) : changeGitBranch(name, 'create')));
     }
 
@@ -32530,10 +33612,9 @@
 
     async function deleteGitBranch(name) {
         const target = state;
-        const review = target.gitReview;
         if (gitBlockedReason() || !name || name === target.gitBranch) return;
-        const confirmed = await confirmValue(tr('codeStudio.gitDeleteBranchConfirm', 'Delete branch {{name}}? Git refuses to delete branches that are not merged.', { name }));
-        if (!confirmed || !gitOwnerLive(target, review)) return;
+        const confirmed = await askForGit(gitPlace(GIT_ONLY_REPOSITORY), () => confirmValue(tr('codeStudio.gitDeleteBranchConfirm', 'Delete branch {{name}}? Git refuses to delete branches that are not merged.', { name })));
+        if (!confirmed) return;
         await runWithInstance(target, () => changeGitBranch(name, 'delete'));
     }
 
@@ -32654,9 +33735,8 @@
 
     async function nameGitStash() {
         const target = state;
-        const review = target.gitReview;
-        const name = String(await promptValue(tr('codeStudio.gitStashName', 'Name of the stash'), '') || '').trim();
-        if (name && gitOwnerLive(target, review)) await runWithInstance(target, () => saveGitStash(name));
+        const name = String(await askForGit(gitPlace(['branch']), () => promptValue(tr('codeStudio.gitStashName', 'Name of the stash'), ''), { again: nameGitStash }) || '').trim();
+        if (name) await runWithInstance(target, () => saveGitStash(name));
     }
 
     async function newestGitStash() {
@@ -32666,10 +33746,10 @@
 
     // Puts the open changes aside. Resolves with their stash, with null when Git had nothing to put aside, as with changes
     // inside a submodule: the newest stash is then an older one that nobody may apply or drop. undefined: put aside, but the
-    // list could not be read.
-    async function putGitAside(message) {
+    // list could not be read. known: gets the stash that was the newest one before.
+    async function putGitAside(message, known = {}) {
         const ask = gitSteps();
-        const before = await ask(newestGitStash);
+        const before = known.before = await ask(newestGitStash);
         await ask(() => apiClient.gitStash({ action: 'save', message }));
         const stash = await ask(newestGitStash).catch(err => {
             if (err && err.code === 'workspace_changed') throw err;
@@ -32684,11 +33764,18 @@
         const review = target.gitReview;
         if (gitBlockedReason() || !gitCanStash() || gitNeedsSave(null, () => saveGitStash(name))) return false;
         const files = state.gitChanges.length;
-        const root = state.gitRepository;
+        const known = { before: undefined };
         let saved = null;
         const done = await gitMutation(tr('codeStudio.gitStashing', 'Putting changes aside'), async () => {
-            saved = await putGitAside(name);
-        }, null, { files: true, again: () => saveGitStash(name), stashes: true });
+            saved = await putGitAside(name, known);
+        }, null, {
+            files: true, again: () => saveGitStash(name), stashes: true,
+            async landed() {
+                const newest = known.before === undefined ? null : await requestsOf(target)(newestGitStash).catch(() => null);
+                if (!newest || (known.before && newest.hash === known.before.hash)) return null;
+                return { saved: saved = newest };
+            }
+        });
         if (!done || !gitOwnerLive(target, review)) return done;
         if (saved === null) {
             runWithInstance(target, () => showNotice({
@@ -32696,9 +33783,10 @@
             }));
             return false;
         }
+        const place = runWithInstance(target, () => gitPlace(['branch']));
         runWithInstance(target, () => showNotice({
             tone: 'success', text: files === 1 ? tr('codeStudio.gitStashedOne', 'Put aside: the changes of one file') : tr('codeStudio.gitStashed', 'Put aside: the changes of {{count}} files', { count: files }),
-            actions: saved ? [{ id: 'undo', icon: 'undo', label: tr('codeStudio.undo', 'Undo'), run: () => withGitRepository(root, () => applyGitStash(saved, true)) }] : []
+            actions: saved ? [{ id: 'undo', icon: 'undo', label: tr('codeStudio.undo', 'Undo'), run: whileGitStays(place, () => applyGitStash(saved, true)) }] : []
         }));
         return done;
     }
@@ -32714,14 +33802,21 @@
             return false;
         }
         const ask = gitSteps();
+        let dropped = false;
         const done = await gitMutation(tr('codeStudio.gitUnstashing', 'Bringing changes back'), async () => {
             await ask(() => apiClient.gitStash({ action: 'apply', hash: entry.hash }));
-            if (drop) await ask(() => apiClient.gitStash({ action: 'drop', hash: entry.hash }));
-        }, null, { files: true, again: () => applyGitStash(entry, drop) });
+            if (!drop) return;
+            await ask(() => apiClient.gitStash({ action: 'drop', hash: entry.hash }));
+            dropped = true;
+        }, null, {
+            files: true, again: () => applyGitStash(entry, drop),
+            // Nothing was open before, so changes are the ones that came back. The stash is only gone when that was said.
+            landed: () => (state.gitChanges.length ? {} : null)
+        });
         if (!done || !gitOwnerLive(target, review)) return done;
         runWithInstance(target, () => showNotice({
-            tone: 'success', text: tr('codeStudio.gitStashApplied', 'The changes are back'), detail: drop ? '' : tr('codeStudio.gitStashKept', 'The stash is still in the list.'),
-            actions: drop ? [] : [{ id: 'drop', icon: 'trash', label: tr('codeStudio.gitStashDrop', 'Delete stash'), run: () => withGitRepository(root, () => deleteGitStash(entry)) }]
+            tone: 'success', text: tr('codeStudio.gitStashApplied', 'The changes are back'), detail: dropped ? '' : tr('codeStudio.gitStashKept', 'The stash is still in the list.'),
+            actions: dropped ? [] : [{ id: 'drop', icon: 'trash', label: tr('codeStudio.gitStashDrop', 'Delete stash'), run: () => withGitRepository(root, () => deleteGitStash(entry)) }]
         }));
         return done;
     }
@@ -32731,7 +33826,12 @@
         const review = target.gitReview;
         const root = target.gitRepository;
         if (gitBlockedReason()) return false;
-        const done = await gitMutation(tr('codeStudio.gitStashDrop', 'Delete stash'), () => apiClient.gitStash({ action: 'drop', hash: entry.hash }));
+        const done = await gitMutation(tr('codeStudio.gitStashDrop', 'Delete stash'), () => apiClient.gitStash({ action: 'drop', hash: entry.hash }), null, {
+            async landed() {
+                const { stashes = [] } = await requestsOf(target)(() => apiClient.gitStashes());
+                return stashes.some(stash => stash.hash === entry.hash) ? null : {};
+            }
+        });
         if (!done || !gitOwnerLive(target, review)) return done;
         // Git keeps the commit of a deleted stash for a while, so it can be put on the list again.
         runWithInstance(target, () => showNotice({
@@ -32759,7 +33859,7 @@
         const live = () => gitOwnerLive(target, review);
         return openStudioDialog({
             className: 'cs-ask cs-git-dialog',
-            markup: `<h2 class="cs-ask-title" data-dialog-title>${esc(options.title)}</h2><p data-dialog-text>${esc(options.hint)}</p>
+            markup: `<h2 class="cs-ask-title" data-dialog-title>${signHTML(options.title)}</h2><p data-dialog-text>${signHTML(options.hint)}</p>
                 <div class="cs-git-dialog-tools" data-git-dialog-tools hidden></div>
                 <div class="cs-git-dialog-list cs-scroll" data-git-dialog-scroll><div role="grid" aria-label="${esc(options.label)}" data-git-dialog-list></div><div data-git-dialog-note></div></div>
                 ${options.below || ''}
@@ -32807,7 +33907,12 @@
                     await runWithInstance(target, () => gitMutation(label, () => execute().then(result => { answer = result || {}; }, err => { failure = err; })));
                     view.busy = false;
                     box.removeAttribute('aria-busy');
-                    if (failure && box.isConnected) view.say(runWithInstance(target, () => errorText(failure)));
+                    if (failure && box.isConnected) {
+                        // Without an answer nobody knows what became of it, but the list does.
+                        const lost = LOST.isLost(failure);
+                        if (lost) await view.load();
+                        view.say(runWithInstance(target, () => (lost ? tr('codeStudio.gitLostLook', 'The list was read again and shows what is there now. Look at it before you try again.') : errorText(failure))));
+                    }
                     return failure ? null : answer;
                 };
                 runWithInstance(target, () => {
@@ -33039,7 +34144,7 @@
         const about = `${commit.hash.slice(0, 7)} ${commit.subject || ''}`.trim();
         const created = await openStudioDialog({
             tag: 'form', className: 'cs-ask cs-git-dialog is-small', cancelValue: '',
-            markup: `<h2 class="cs-ask-title" data-dialog-title>${esc(tr('codeStudio.gitTagCreate', 'Create a tag'))}</h2><p data-dialog-text dir="auto">${esc(about)}</p>
+            markup: `<h2 class="cs-ask-title" data-dialog-title>${esc(tr('codeStudio.gitTagCreate', 'Create a tag'))}</h2><p data-dialog-text dir="auto">${signHTML(about)}</p>
                 <label>${esc(tr('codeStudio.gitTagName', 'Name'))}<input name="tag" placeholder="v1.0.0" maxlength="200" autocomplete="off" spellcheck="false" required></label>
                 <label>${esc(tr('codeStudio.gitTagMessage', 'Message (optional)'))}<input name="message" maxlength="1000" autocomplete="off"></label>
                 <div class="cs-git-dialog-error" role="alert" hidden></div>
@@ -33093,9 +34198,8 @@
 
     async function deleteGitTag(name, view) {
         const target = state;
-        const review = target.gitReview;
         const text = tr('codeStudio.gitTagDeleteAsk', 'Delete the tag {{name}} here? On the server it stays, if it was pushed.', { name });
-        if (!await confirmValue(text, { confirmLabel: tr('codeStudio.gitTagDelete', 'Delete tag') }) || !gitOwnerLive(target, review)) return false;
+        if (!await askForGit(gitPlace(GIT_ONLY_REPOSITORY), () => confirmValue(text, { confirmLabel: tr('codeStudio.gitTagDelete', 'Delete tag') }))) return false;
         const done = await runWithInstance(target, () => changeGitTag(tr('codeStudio.gitTagDeleting', 'Deleting the tag'), { action: 'delete', name }, view));
         if (done) runWithInstance(target, () => flashStatus(tr('codeStudio.gitTagDeleted', 'Tag {{name}} deleted', { name }), 4000));
         return done;
@@ -33104,7 +34208,6 @@
     // To the remote the other commands mean as well.
     async function pushGitTag(name, view) {
         const target = state;
-        const review = target.gitReview;
         const plan = gitSyncPlan();
         const remote = plan.remote || gitRemoteNames()[0];
         const reason = !remote ? tr('codeStudio.gitNoRemote', 'This repository has no remote.') : plan.blocked ? gitPushReason() : '';
@@ -33114,7 +34217,7 @@
             return false;
         }
         const text = tr('codeStudio.gitTagPushAsk', 'Push the tag {{name}} to {{remote}}?', { name, remote });
-        if (!await confirmValue(text, { confirmLabel: tr('codeStudio.gitTagPush', 'Push'), confirmIcon: 'check' }) || !gitOwnerLive(target, review)) return false;
+        if (!await askForGit(gitPlace(GIT_ONLY_REPOSITORY), () => confirmValue(text, { confirmLabel: tr('codeStudio.gitTagPush', 'Push'), confirmIcon: 'check' }))) return false;
         const done = await runWithInstance(target, () => changeGitTag(tr('codeStudio.gitTagPushing', 'Pushing the tag'), { action: 'push', name, remote }, view));
         if (!done) return false;
         const said = tr('codeStudio.gitTagPushed', 'Tag {{name}} is on {{remote}} now', { name, remote });
@@ -33176,12 +34279,602 @@
     }
 
 ;
-/* ui/js/desktop/apps/code-studio/git-patch.js */
-    // Patches as Git writes them, for what is more than one file: a stash, and a commit (git-commit-tab.js). The versions of one
-    // file are compared in diff-editor.js. A tab belongs to the repository it was opened from and stays with it when another
-    // one is chosen.
+/* ui/js/desktop/apps/code-studio/patch-model.js */
+// A patch as Git writes it, read into the rows that are shown. Pure functions, see patch-model.test.cjs. The drawing is in
+// patch-view.js.
+//
+//   readPatch(text, { truncated })    { files, rows, most, added, removed }, most: the highest line number
+//     file    { path, from, status: 'added' | 'deleted' | 'renamed' | 'copied' | '', modes: [old, new] | null, binary,
+//               added, removed, cut, row: the row of its name, end: the row after its last one }
+//     row     { kind: 'file' | 'skip' | 'note' | 'line', file: index, text, … }
+//       line    tone: 'add' | 'del' | '', a, b: its number on both sides or 0, change, part
+//       skip    count: how many lines are left out here, text: the function or the section that Git names for the next ones
+//       note    note: 'mode' | 'binary' | 'renamed' | 'empty' | 'no-end' | 'cut'
+//     change  { from, middle, to }: the rows of lines that are gone and of the new ones in their place
+//     part    { from, to }: the rows that stand together in the file, for the colours
+//   fileOfRow(patch, row)             the file a row belongs to
+//   marksOf(patch)                    the changes for the strip at the edge: { tone, a0, a1, b0, b1 }, b counts rows
+(function (root, factory) {
+    'use strict';
+    const api = factory(root && root.CodeStudioGitModel);
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioPatchModel = api;
+})(typeof window !== 'undefined' ? window : null, GIT => {
+    'use strict';
 
-    const PATCH_LINES = 12000; // longer patches are shown without marks
+    const HUNK = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@ ?(.*)$/;
+    const HEADS = [
+        [/^new file mode (\d+)/, (file, mode) => { file.status = 'added'; file.modes = [null, mode]; }],
+        [/^deleted file mode/, file => { file.status = 'deleted'; }],
+        [/^old mode (\d+)/, (file, mode) => { file.modes = [mode, mode]; }],
+        [/^new mode (\d+)/, (file, mode) => { file.modes = [file.modes ? file.modes[0] : mode, mode]; }],
+        [/^(rename|copy) from (.+)$/, (file, how, path) => Object.assign(file, { status: how === 'copy' ? 'copied' : 'renamed', from: GIT.unquotePath(path) })],
+        [/^(?:rename|copy) to (.+)$/, (file, path) => { file.path = GIT.unquotePath(path); }],
+        [/^(?:Binary files |GIT binary patch)/, file => { file.binary = true; }],
+        [/^--- (.+)$/, (file, name) => sideOf(file, name, 'a/')],
+        [/^\+\+\+ (.+)$/, (file, name) => sideOf(file, name, 'b/')]
+    ];
+
+    // Git ends a name with spaces in it with a tab.
+    function sideOf(file, name, prefix) {
+        const path = GIT.unquotePath(name.replace(/\t$/, ''));
+        if (path !== '/dev/null') file.path = path.startsWith(prefix) ? path.slice(2) : path;
+    }
+
+    // "diff --git a/name b/name": enough for a file without anything below it.
+    function pathOf(line) {
+        const names = line.slice(11);
+        const half = GIT.unquotePath(names.slice(0, (names.length - 1) / 2));
+        return half.startsWith('a/') ? half.slice(2) : GIT.patchFile(line);
+    }
+
+    function readPatch(text, { truncated = false } = {}) {
+        const files = [];
+        const rows = [];
+        const all = { files, rows, most: 0, added: 0, removed: 0 };
+        let file = null;
+        let hunk = null; // { a, b: the next numbers, part, change }
+        const put = (kind, row) => rows.push({ kind, file: files.length - 1, text: '', ...row });
+
+        function close(cut) {
+            if (!file) return;
+            if (file.modes && !hunk && file.modes[0] && file.modes[0] !== file.modes[1]) put('note', { note: 'mode' });
+            if (cut) put('note', { note: 'cut' });
+            else if (file.binary) put('note', { note: 'binary' });
+            else if (!hunk && file.from) put('note', { note: 'renamed' });
+            else if (!hunk && file.status) put('note', { note: 'empty' });
+            Object.assign(file, { cut: !!cut, end: rows.length });
+            all.added += file.added;
+            all.removed += file.removed;
+        }
+
+        function open(line, head) {
+            const [a, , b, , heading] = head;
+            if (!hunk && file.modes && file.modes[0] && file.modes[0] !== file.modes[1]) put('note', { note: 'mode' });
+            const [first, second] = [Number(a), Number(b)];
+            // On the side of the old text, or on the new one when there is no old one.
+            const count = first ? first - (hunk ? hunk.a : 1) : second - (hunk ? hunk.b : 1);
+            if (count > 0) put('skip', { count, text: heading });
+            hunk = { a: first, b: second, part: { from: rows.length, to: rows.length }, change: null };
+        }
+
+        function add(line) {
+            const tone = { '+': 'add', '-': 'del', ' ': '', '': '' }[line.slice(0, 1)];
+            if (tone === undefined) {
+                if (line[0] === '\\') put('note', { note: 'no-end' });
+                return;
+            }
+            let { change } = hunk;
+            if (!tone) change = null;
+            else {
+                // Lines that are gone after new ones belong to the next change.
+                if (!change || (tone === 'del' && change.to > change.middle)) change = { from: rows.length, middle: rows.length, to: rows.length };
+                change.to = rows.length + 1;
+                if (tone === 'del') change.middle = change.to;
+                file[tone === 'add' ? 'added' : 'removed'] += 1;
+            }
+            hunk.change = change;
+            put('line', { text: line.slice(1), tone, a: tone === 'add' ? 0 : hunk.a++, b: tone === 'del' ? 0 : hunk.b++, change, part: hunk.part });
+            hunk.part.to = rows.length;
+            all.most = Math.max(all.most, hunk.a - 1, hunk.b - 1);
+        }
+
+        String(text || '').replace(/\n$/, '').split('\n').forEach(line => {
+            if (line.startsWith('diff --')) {
+                close(false);
+                hunk = null;
+                file = { path: pathOf(line), from: '', status: '', modes: null, binary: false, added: 0, removed: 0, cut: false, row: rows.length, end: rows.length };
+                files.push(file);
+                put('file');
+                return;
+            }
+            if (!file) return;
+            const head = HUNK.exec(line);
+            if (head) open(line, head.slice(1));
+            else if (hunk) add(line);
+            else for (const [look, take] of HEADS) {
+                const found = look.exec(line);
+                if (!found) continue;
+                take(file, ...found.slice(1));
+                break;
+            }
+        });
+        close(truncated);
+        files.forEach(({ row, path, from }) => { rows[row].text = from && from !== path ? `${from} \u2192 ${path}` : path; });
+        return all;
+    }
+
+    function fileOfRow(patch, row) {
+        const { rows, files } = patch;
+        return rows.length ? files[rows[Math.min(rows.length - 1, Math.max(0, row))].file] : null;
+    }
+
+    function marksOf({ rows }) {
+        const marks = [];
+        rows.forEach(({ change }, index) => {
+            if (!change || change.from !== index) return;
+            const { from, middle, to } = change;
+            if (middle > from) marks.push({ tone: 'del', a0: 0, a1: middle - from, b0: from, b1: middle });
+            if (to > middle) marks.push({ tone: 'add', a0: 0, a1: 0, b0: middle, b1: to });
+        });
+        return marks;
+    }
+
+    return { readPatch, fileOfRow, marksOf };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/patch-rows.js */
+    // What the rows of a patch look like: the colours of the code, the words that differ, the head of a file, the row for lines
+    // that are left out and the sentences for what has no lines. They look like those of a comparison (diff-rows.js).
+
+    const PATCH = window.CodeStudioPatchModel;
+    const PATCH_PORTION = 120;      // rows that get their colours together
+    const PATCH_CONTEXT = 160;      // rows above them that are read along: a comment can have begun there
+    const PATCH_COLOUR_WIDTH = 2000; // signs; a longer line is written by a program
+
+    // { spans(row), parts(row) }: [{ from, to, role }] and [[from, to]] inside of a line. Worked out when it comes into sight.
+    function createPatchColours(cm, patch) {
+        const { rows, files } = patch;
+        const portions = new Set();
+        const spans = new Map();
+        const parts = new Map();
+        const readable = ({ kind, text }) => kind === 'line' && text.length <= PATCH_COLOUR_WIDTH;
+
+        // Both texts of a part are read, each with its own lines. A line that is in both takes the colours of the new one.
+        function colour({ part, file }, portion) {
+            const language = languageForPath(files[file].path);
+            const first = part.from + portion * PATCH_PORTION;
+            const last = Math.min(part.to, first + PATCH_PORTION);
+            ['del', 'add'].forEach(own => {
+                const other = own === 'del' ? 'add' : 'del';
+                const wanted = index => (own === 'del' ? rows[index].tone === 'del' : rows[index].tone !== 'del');
+                const lines = [];
+                let some = false;
+                for (let index = Math.max(part.from, first - PATCH_CONTEXT); index < last; index += 1) {
+                    if (rows[index].kind !== 'line' || rows[index].tone === other) continue;
+                    lines.push(index);
+                    some = some || (index >= first && wanted(index));
+                }
+                if (!some) return;
+                const found = highlightText(cm, lines.map(index => (readable(rows[index]) ? rows[index].text : '')).join('\n'), language);
+                let place = 0;
+                let start = 0;
+                lines.forEach(index => {
+                    const { length } = readable(rows[index]) ? rows[index].text : '';
+                    const end = start + length;
+                    while (place < found.length && found[place].to <= start) place += 1;
+                    if (index >= first && wanted(index)) {
+                        const list = [];
+                        for (let at = place; at < found.length && found[at].from < end; at += 1) {
+                            const { from, to, role } = found[at];
+                            if (role !== 'plain') list.push({ from: Math.max(from, start) - start, to: Math.min(to, end) - start, role });
+                        }
+                        spans.set(index, list);
+                    }
+                    start = end + 1;
+                });
+            });
+        }
+
+        function compare({ from, middle, to }) {
+            const [before, after] = [[from, middle], [middle, to]].map(([start, end]) => rows.slice(start, end).filter(({ kind }) => kind === 'line').map(({ text }) => text));
+            const found = before.length && after.length ? peekEmphasis(before.join('\n'), after.join('\n')) : [[], []];
+            [[from, before], [middle, after]].forEach(([start, lines], side) => {
+                let [place, row] = [0, start];
+                lines.forEach(text => {
+                    while (rows[row].kind !== 'line') row += 1;
+                    const [begin, end] = [place, place + text.length];
+                    parts.set(row, found[side].filter(([left, right]) => left < end && right > begin).map(([left, right]) => [Math.max(left, begin) - begin, Math.min(right, end) - begin]));
+                    place = end + 1;
+                    row += 1;
+                });
+            });
+        }
+
+        return {
+            spans(index) {
+                const row = rows[index];
+                if (row.kind !== 'line') return [];
+                const portion = Math.floor((index - row.part.from) / PATCH_PORTION);
+                const name = `${row.part.from}/${portion}`;
+                if (!portions.has(name)) {
+                    portions.add(name);
+                    colour(row, portion);
+                }
+                return spans.get(index) || [];
+            },
+            parts(index) {
+                const { change } = rows[index];
+                if (!change) return [];
+                if (!parts.has(index)) compare(change);
+                return parts.get(index) || [];
+            }
+        };
+    }
+
+    /* ---- Rows that are no code ---- */
+
+    // The sentence of a row of the kind "note".
+    function patchNoteText({ note }, { modes, status }) {
+        return {
+            mode: () => diffModeText(...modes),
+            binary: () => `${tr('codeStudio.diffBinarySame', 'A binary file')}. ${tr('codeStudio.diffBinaryHint', 'It has no lines that could be compared.')}`,
+            renamed: () => (status === 'copied' ? tr('codeStudio.patchCopied', 'A copy without any change') : tr('codeStudio.diffRenamed', 'Only the name has changed')),
+            empty: () => (status === 'deleted' ? tr('codeStudio.diffGoneEmpty', 'An empty file was deleted') : tr('codeStudio.diffNewEmpty', 'A new file without any text')),
+            'no-end': () => tr('codeStudio.patchNoEnd', 'No line break at the end of the file'),
+            cut: () => tr('codeStudio.patchCut', 'The changes are too large and end here.')
+        }[note]();
+    }
+
+    // "12 lines left out" with the function that Git names for the lines below it. Where they can be seen it is a button.
+    function drawPatchSkip({ count, text }, canShow) {
+        const row = document.createElement('div');
+        row.className = 'cs-diff-fold';
+        const says = countedText('codeStudio.patchSkipped', ['1 line left out', '1 line left out', '{{count}} lines left out'], count);
+        const inside = `<span class="cs-diff-fold-count">${esc(says)}</span>${text ? `<code>${markedHTML(text)}</code>` : ''}`;
+        const show = tr('codeStudio.patchShowSkipped', 'Show them in the comparison');
+        row.innerHTML = `<div class="cs-diff-fold-room"><span class="cs-diff-fold-ways"></span>${canShow
+            ? `<button type="button" class="cs-diff-fold-all" data-patch-skip title="${esc(show)}" aria-label="${esc(`${says}. ${show}`)}">${inside}</button>` : `<span class="cs-diff-fold-all">${inside}</span>`}</div>`;
+        return row;
+    }
+
+    const PATCH_LETTERS = { added: 'A', deleted: 'D', renamed: 'R', copied: 'C' };
+
+    // The head of a file: its name folds the lines below it. acts: [{ id, icon, title }], the buttons at its end.
+    function drawPatchFile(file, index, open, acts) {
+        const head = document.createElement('div');
+        head.className = 'cs-patch-file';
+        head.dataset.patchFile = index;
+        const letter = PATCH_LETTERS[file.status];
+        head.dataset.gitKind = letter ? GIT_MODEL.statusKind(letter) : '';
+        const { name, folder } = GIT_MODEL.splitPath(file.path);
+        const from = file.from && GIT_MODEL.splitPath(file.from);
+        const before = !from ? '' : `<span class="cs-patch-from">${signHTML(from.folder === folder ? from.name : file.from)}</span>${csIcon('arrow-right', 12)}`;
+        head.innerHTML = `<div class="cs-patch-file-room"><button type="button" class="cs-patch-fold" data-patch-fold title="${esc(signName(file.from ? `${file.from} \u2192 ${file.path}` : file.path))}">
+                <span class="cs-patch-chevron">${csIcon('chevron-down', 14)}</span><span class="cs-git-badge">${fileBadge(name)}</span>${before}<b class="cs-patch-name">${fileNameHTML(name)}</b><span class="cs-git-folder">${signHTML(folder)}</span></button>
+            ${letter ? `<span class="cs-patch-state">${esc(gitStatusText({}, letter))}</span>` : ''}<span class="cs-git-numbers" dir="ltr"></span>
+            <span class="cs-patch-acts">${acts.map(({ id, icon, title }) => `<button type="button" class="cs-iconbtn is-small" data-patch-act="${id}" title="${esc(title)}" aria-label="${esc(`${title}: ${signName(file.path)}`)}">${csIcon(icon, 14)}</button>`).join('')}</span></div>`;
+        if (!file.cut) drawLineNumbers(head.querySelector('.cs-git-numbers'), { added: file.added, deleted: file.removed });
+        return foldPatchFile(head, open);
+    }
+
+    function foldPatchFile(head, open) {
+        setAttribute(head.querySelector('[data-patch-fold]'), 'aria-expanded', String(open));
+        head.classList.toggle('is-shut', !open);
+        return head;
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/patch-view.js */
+    // Patches of more than one file, and of a file that is too large for a comparison: one editor to read with all of it, drawn
+    // like a comparison in one column. Only the lines on the screen exist, however long the patch is.
+    //
+    //   const view = mountPatchView(body, tab, { patch, label, above, names, acts, act, kept });
+    //     patch   from patch-model.js
+    //     above   an element that stands over the text and goes away with it when it is scrolled
+    //     names   false where the tab says already which file this is
+    //     acts    [{ id, icon, title }] at the head of every file, act(id, file, { line }) does one of them. 'skip' is asked for when
+    //             the lines that are left out are to be shown
+    //     kept    what keep() answered before the tab went into the background
+    //     onFold  after a file was folded or unfolded, or all of them
+    //   view.changes, view.showFile(index), view.step(1), view.stepFile(1), view.foldAll(true), view.focus(), view.keep(), view.dispose()
+
+    const PATCH_FILE_HEIGHT = 36; // the same in code-studio-diff.css
+
+    const activePatch = () => { const tab = activeTab(); return tab && tab.patchView || null; };
+
+    function mountPatchView(body, tab, { patch, label, above = null, names = true, acts = [], act = null, kept = null, onFold = () => {} }) {
+        const target = state;
+        const cm = target.cmModule;
+        const { rows, files } = patch;
+        const colours = createPatchColours(cm, patch);
+        const shut = new Set(kept ? kept.shut : []);
+        const { Decoration, EditorView, StateEffect, StateField, ViewPlugin, WidgetType } = cm;
+        const fold = StateEffect.define();
+        const paintCode = StateEffect.define();
+
+        /* ---- The building, the one of a comparison ---- */
+
+        const scroll = diffElement('cs-diff-scroll');
+        const pane = diffElement('cs-diff-side');
+        const now = diffElement('cs-patch-now');
+        const bars = diffElement('cs-diff-bars is-one', diffElement('cs-diff-bar', diffElement('')));
+        pane.dataset.side = 'ab';
+        bars.hidden = true;
+        bars.setAttribute('aria-hidden', 'true');
+        scroll.append(...[above, now, diffElement('cs-diff-panes', pane)].filter(Boolean));
+        body.dataset.diffMode = 'patch';
+        body.replaceChildren(scroll, bars);
+
+        /* ---- Rows between the lines ---- */
+
+        class FileRow extends WidgetType {
+            constructor(index, open) { super(); Object.assign(this, { index, open }); }
+
+            eq(other) { return other.index === this.index && other.open === this.open; }
+
+            get estimatedHeight() { return PATCH_FILE_HEIGHT; }
+
+            toDOM() { return runWithInstance(target, () => drawPatchFile(files[this.index], this.index, this.open, acts)); }
+
+            // The button that was pressed keeps the focus.
+            updateDOM(element) { return Number(element.dataset.patchFile) === this.index && !!foldPatchFile(element, this.open); }
+
+            cell() { return null; }
+
+            ignoreEvent() { return true; }
+        }
+
+        class SkipRow extends WidgetType {
+            constructor(row) { super(); this.row = row; }
+
+            eq(other) { return other.row === this.row; }
+
+            get estimatedHeight() { return DIFF_FOLD_HEIGHT; }
+
+            toDOM() {
+                const element = runWithInstance(target, () => drawPatchSkip(rows[this.row], !!act));
+                element.csRow = this.row;
+                return element;
+            }
+
+            cell() { return { tone: 'is-fold' }; }
+
+            ignoreEvent() { return true; }
+        }
+
+        function drawBlocks(doc) {
+            const blocks = [];
+            const put = (from, to, widget) => blocks.push(Decoration.replace({ widget, block: true }).range(doc.line(from + 1).from, doc.line(to).to));
+            files.forEach(({ row, end }, index) => {
+                put(row, row + 1, names ? new FileRow(index, !shut.has(index)) : undefined);
+                if (!shut.has(index)) rows.slice(row, end).forEach(({ kind }, at) => { if (kind === 'skip') put(row + at, row + at + 1, new SkipRow(row + at)); });
+                else if (end > row + 1) put(row + 1, end);
+            });
+            return Decoration.set(blocks);
+        }
+
+        const field = StateField.define({
+            create: ({ doc }) => drawBlocks(doc),
+            update: (value, transaction) => (transaction.effects.some(effect => effect.is(fold)) ? drawBlocks(transaction.newDoc) : value),
+            provide: own => [EditorView.decorations.from(own), EditorView.atomicRanges.of(({ state: editorState }) => editorState.field(own))]
+        });
+
+        /* ---- The lines ---- */
+
+        const looks = { add: Decoration.line({ class: 'cs-diff-add' }), del: Decoration.line({ class: 'cs-diff-del' }), note: Decoration.line({ class: 'cs-patch-note' }) };
+        const part = Decoration.mark({ class: 'cs-diff-part' });
+        const roles = new Map();
+        const roleMark = role => {
+            if (!roles.has(role)) roles.set(role, Decoration.mark({ class: 'cs-syn-' + role }));
+            return roles.get(role);
+        };
+        let inColour = false;
+        const isMarked = ({ transactions }) => transactions.some(({ effects }) => effects.some(effect => effect.is(fold) || effect.is(paintCode)));
+        const paint = ViewPlugin.fromClass(class {
+            constructor(view) { this.read(view); }
+
+            update(update) { if (update.viewportChanged || editorMoved(update) || isMarked(update)) this.read(update.view); }
+
+            read({ state: { doc }, visibleRanges }) {
+                const ranges = [];
+                let next = 0;
+                runWithInstance(target, () => visibleRanges.forEach(({ from, to }) => {
+                    for (let index = Math.max(next, doc.lineAt(from).number - 1), last = doc.lineAt(to).number; index < last; index += 1) {
+                        next = index + 1;
+                        const { kind, tone, file } = rows[index];
+                        if (shut.has(file) || kind === 'file' || kind === 'skip') continue;
+                        const start = doc.line(index + 1).from;
+                        const look = looks[kind === 'note' ? 'note' : tone];
+                        if (look) ranges.push(look.range(start));
+                        if (inColour) colours.spans(index).forEach(span => { if (span.to > span.from) ranges.push(roleMark(span.role).range(start + span.from, start + span.to)); });
+                        colours.parts(index).forEach(([left, right]) => ranges.push(part.range(start + left, start + right)));
+                    }
+                }));
+                this.decorations = Decoration.set(ranges, true);
+            }
+        }, { decorations: plugin => plugin.decorations });
+
+        const digits = Math.max(2, String(patch.most).length);
+        const numbers = cellGutter(cm, {
+            changed: isMarked,
+            read: () => ({
+                digits, both: true, acts: null, here: null,
+                ofLine(index) {
+                    const { kind, tone, a, b, file } = rows[index];
+                    return (kind === 'line' || kind === 'note') && !shut.has(file) ? { tone: tone ? 'is-' + tone : '', old: a || '', own: b || '' } : null;
+                },
+                ofRow: widget => widget.cell()
+            })
+        });
+
+        /* ---- The editor ---- */
+
+        const [settings, scheme] = [new cm.Compartment(), new cm.Compartment()];
+        const texts = rows.map(row => (row.kind === 'note' ? patchNoteText(row, files[row.file]) : row.kind === 'skip' ? '' : row.text));
+        const view = new EditorView({
+            parent: pane, doc: cm.Text.of(texts.length ? texts : ['']), extensions: [
+                field, paint, numbers, cm.EditorState.readOnly.of(true), EditorView.editable.of(false),
+                EditorView.contentAttributes.of({ tabindex: '0', role: 'document', 'aria-label': label }),
+                mountEditorExtensions(cm, tab, ['find-marks']).extensions, editorMarkExtensions(cm), specialCharMarks(cm), edgeMarks(cm, ({ contentDOM }) => contentDOM.querySelectorAll('.cs-diff-add, .cs-diff-del')),
+                cm.drawSelection(), wrapIndentExtension(cm), EditorView.scrollMargins.of(() => ({ top: names ? PATCH_FILE_HEIGHT : 0 })),
+                settings.of(editorSettingsExtensions(cm)), scheme.of(codeMirrorSchemeExtensions(cm)),
+                // The other keys scroll the page: there is no caret to move.
+                cm.keymap.of([{ key: 'Mod-a', preventDefault: true, run: () => { view.dispatch({ selection: { anchor: 0, head: view.state.doc.length }, userEvent: 'select' }); return true; } }]),
+                EditorView.theme({ '.cm-selectionBackground': { background: 'var(--cs-selection) !important' }, '&.cm-focused .cm-selectionBackground': { background: 'var(--cs-selection-strong) !important' } }),
+                EditorView.updateListener.of(bind(update => {
+                    if (wraps !== view.lineWrapping) {
+                        wraps = view.lineWrapping;
+                        align.forgetWidth();
+                    }
+                    if (!update.geometryChanged && !update.heightChanged && !editorMoved(update)) return;
+                    align.schedule();
+                    overview.draw();
+                    view.requestMeasure(look);
+                }))
+            ]
+        });
+        Object.assign(view, { csSettings: settings, csScheme: scheme, csLight: usesLightEditorTheme(), csScroller: scroll });
+        let wraps = view.lineWrapping;
+        const marks = PATCH.marksOf(patch);
+        const align = createDiffAlign({ b: view, room: body.parentElement, bars, shown: () => ({ rowHeight: view.defaultLineHeight }), change() {} });
+        const overview = mountDiffOverview(body, { view, scroller: scroll, shown: () => ({ list: marks, rowHeight: view.defaultLineHeight }), go: mark => showRow(mark.b0), above: () => pane.offsetTop });
+        Object.assign(tab, { views: [view], textView: view });
+
+        /* ---- Places ---- */
+
+        // Where a row begins, from the top of everything in the scroller.
+        const topOf = row => pane.offsetTop + view.documentPadding.top + view.lineBlockAt(view.state.doc.line(row + 1).from).top;
+        const rowAt = height => view.state.doc.lineAt(view.lineBlockAtHeight(height - pane.offsetTop - view.documentPadding.top).from).number - 1;
+
+        // Twice, because the heights of what was never on the screen are only estimated when long lines are wrapped.
+        function scrollToRow(row, off) {
+            const go = () => { scroll.scrollTop = topOf(row) - off; };
+            go();
+            requestAnimationFrame(() => { if (view.dom.isConnected) go(); });
+        }
+
+        function showRow(row) {
+            const { file } = rows[row];
+            if (shut.has(file)) setFold(file, false);
+            scrollToRow(row, scroll.clientHeight / 3);
+        }
+
+        function showFile(index) {
+            if (shut.has(index)) setFold(index, false);
+            scrollToRow(files[index].row, 0);
+        }
+
+        // To the next change or file from the first one in sight. The place that was asked for last counts while it is there.
+        let asked = null;
+        function stepTo(places, step, off) {
+            const from = asked && asked.top === Math.round(scroll.scrollTop) ? asked.row : rowAt(scroll.scrollTop + off + 2) - (step > 0 ? 1 : 0);
+            const next = step > 0 ? places.find(row => row > from) : places.findLast(row => row < from);
+            if (next === undefined) return false;
+            if (off) showRow(next);
+            else showFile(rows[next].file);
+            requestAnimationFrame(() => { asked = { row: next, top: Math.round(scroll.scrollTop) }; });
+            return true;
+        }
+        const starts = [...new Set(rows.map(({ change }) => change).filter(Boolean))].map(({ from }) => from);
+
+        /* ---- The file whose lines are in sight ---- */
+
+        // Measured with the editor, so that nothing is laid out twice.
+        let shownFile = '';
+        const look = {
+            read() {
+                const top = scroll.scrollTop;
+                if (!names || !files.length || top <= pane.offsetTop) return null;
+                const { file } = rows[rowAt(top)];
+                const next = files[file + 1] ? topOf(files[file + 1].row) - top : Infinity;
+                return topOf(files[file].row) < top - 1 && next > 0 ? { file, next } : null;
+            },
+            write: bind(found => {
+                const name = found ? `${found.file}/${shut.has(found.file)}` : '';
+                if (name !== shownFile) {
+                    shownFile = name;
+                    if (found) now.replaceChildren(drawPatchFile(files[found.file], found.file, !shut.has(found.file), acts));
+                    now.hidden = !found;
+                }
+                if (found) now.style.translate = `0 ${Math.min(0, Math.round(found.next - PATCH_FILE_HEIGHT))}px`; // The next head moves it out.
+            })
+        };
+        now.hidden = true;
+        const follow = () => look.write(look.read());
+        scroll.addEventListener('scroll', follow, { passive: true });
+
+        function setFold(index, closed) {
+            if (closed) shut.add(index);
+            else shut.delete(index);
+            view.dispatch({ effects: fold.of(null) });
+        }
+
+        function foldAll(closed) {
+            files.forEach((_file, index) => { if (closed) shut.add(index); else shut.delete(index); });
+            view.dispatch({ effects: fold.of(null) });
+            onFold();
+        }
+
+        scroll.addEventListener('mousedown', event => { if (event.target.closest('.cs-patch-file, .cs-diff-fold')) event.preventDefault(); });
+        scroll.addEventListener('click', bind(event => {
+            const head = event.target.closest('.cs-patch-file');
+            const button = event.target.closest('button');
+            if (head) {
+                const index = Number(head.dataset.patchFile);
+                if (button && button.dataset.patchAct) act(button.dataset.patchAct, files[index], {});
+                else if (event.target.closest('[data-patch-fold]') || !button) {
+                    const sticks = now.contains(head);
+                    setFold(index, !shut.has(index));
+                    if (sticks) scrollToRow(files[index].row, 0);
+                    onFold();
+                }
+            } else if (button && button.hasAttribute('data-patch-skip')) {
+                const { csRow: row } = button.closest('.cs-diff-fold');
+                const next = rows[row + 1];
+                act('skip', files[rows[row].file], { line: Math.max(0, next.b - 2) });
+            }
+        }));
+
+        if (kept) scrollToRow(kept.row, kept.off);
+        view.requestMeasure(look);
+        // The colours of the code come right after the first picture, as in the editors.
+        const colouring = setTimeout(() => {
+            inColour = true;
+            view.dispatch({ effects: paintCode.of(null) });
+        });
+
+        const handle = {
+            view, scroller: scroll, showFile, foldAll,
+            changes: starts.length,
+            get folded() { return shut.size === files.length; },
+            step: way => stepTo(starts, way, scroll.clientHeight / 3),
+            stepFile: way => stepTo(files.map(({ row }) => row), way, 0),
+            focus: () => view.contentDOM.focus({ preventScroll: true }),
+            keep() {
+                const row = scroll.scrollTop > pane.offsetTop ? rowAt(scroll.scrollTop) : 0;
+                return { shut: [...shut], row, off: topOf(row) - scroll.scrollTop };
+            },
+            dispose() {
+                clearTimeout(colouring);
+                scroll.removeEventListener('scroll', follow);
+                align.dispose();
+                overview.dispose();
+                view.destroy();
+                Object.assign(tab, { views: [], textView: null, patchView: null });
+                body.replaceChildren();
+            }
+        };
+        tab.patchView = handle;
+        return handle;
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/git-patch.js */
+    // The tabs for what is more than one file: a stash, and a commit (git-commit-tab.js). The patch in them is drawn by
+    // patch-view.js, the versions of one file are compared in diff-editor.js. A tab belongs to the repository it was opened from
+    // and stays with it when another one is chosen.
 
     // path is relative to the repository.
     function openGitSource(path, line, repository = state.gitRepository) {
@@ -33199,34 +34892,99 @@
         return `<button type="button" class="cs-git-back cs-iconbtn is-small" data-git-back title="${esc(label)}" aria-label="${esc(label)}">${csIcon('back', 14)}</button>`;
     }
 
-    registerEditorKind('stash', { title: tab => GIT_MODEL.stashName(tab.path), icon: () => 'stash', mount: (host, tab) => mountGitPatch(host, tab, renderGitStash) });
+    registerEditorKind('stash', { title: tab => GIT_MODEL.stashName(tab.path), icon: () => 'stash', mount: (host, tab) => mountPatchTab(host, tab, gitStashPart) });
 
-    // Both kinds of tabs draw into their host again when something changed. The place in the patch stays.
-    function mountGitPatch(host, tab, render) {
-        const place = () => host.querySelector('.cs-diff-view');
+    // Both kinds of tabs. partOf(tab) says what is in it at this moment:
+    //   { key, title: HTML of the row above, tooltip, waiting: a sentence, page: HTML in place of the patch,
+    //     text, truncated: the patch, label, above: an element over it, acts, act: see patch-view.js }
+    // The place in it and what is folded stay with the tab, as long as key is the same.
+    function mountPatchTab(host, tab, partOf) {
+        const page = diffElement('cs-diff');
+        page.tabIndex = -1;
+        page.dataset.patchTab = tab.kind;
+        const top = diffElement('cs-diff-top');
+        const body = diffElement('cs-diff-body');
+        page.append(top, body);
+        host.append(page);
+        let view = null;
+
+        function close() {
+            if (!view) return;
+            tab.patchKept = { key: tab.patchKept.key, ...view.keep() };
+            view.dispose();
+            view = null;
+        }
+
         tab.redraw = () => {
-            const view = place();
-            const top = view ? view.scrollTop : tab.scrollTop || 0;
-            const inside = view && view.contains(document.activeElement);
-            render(host, tab);
-            place().scrollTop = top;
-            if (inside) focusGitPatch(host);
+            const part = partOf(tab);
+            const inside = page.contains(document.activeElement);
+            close();
+            const patch = part.text ? patchOf(tab, part) : null;
+            const { added, removed, files } = patch || { added: 0, removed: 0, files: [] };
+            const step = (id, icon) => `<button type="button" class="cs-iconbtn is-small" data-patch-do="${id}" title="${esc(commandTitle(id))}" aria-label="${esc(commandTitle(id))}">${csIcon(icon, 14)}</button>`;
+            top.innerHTML = `<div class="cs-diff-head">${gitBackButton()}${part.title}<span class="cs-diff-stats cs-git-numbers" dir="ltr"></span><span class="cs-diff-space"></span>
+                ${files.length ? `<span class="cs-diff-nav">${step('previous-change', 'change-previous')}${step('next-change', 'change-next')}</span>` : ''}${files.length > 1 ? '<button type="button" class="cs-iconbtn is-small" data-patch-do="fold"></button>' : ''}</div>`;
+            if (!part.truncated) drawLineNumbers(top.querySelector('.cs-diff-stats'), { added, deleted: removed });
+            body.replaceChildren();
+            if (patch) {
+                const kept = tab.patchKept && tab.patchKept.key === part.key ? tab.patchKept : null;
+                view = mountPatchView(body, tab, { patch, label: part.label, above: part.above, acts: part.acts, act: part.act, kept: kept && kept.shut ? kept : null, onFold: drawFold });
+                tab.patchKept = { key: part.key };
+                if (part.ready) part.ready(view);
+                if (activeTab() === tab) syncFindWidget();
+            } else {
+                const scroll = diffElement('cs-diff-scroll');
+                if (part.above) scroll.append(part.above);
+                const words = diffElement('cs-patch-page');
+                words.innerHTML = part.waiting ? `<div class="cs-diff-waiting" role="status"><span class="cs-loader" aria-hidden="true"></span><span>${esc(part.waiting)}</span></div>` : part.page || '';
+                scroll.append(words);
+                body.append(scroll);
+                if (part.ready) part.ready({ scroller: scroll, showFile: () => false });
+            }
+            drawFold();
+            if (inside) focus();
         };
+
+        function drawFold() {
+            const button = top.querySelector('[data-patch-do="fold"]');
+            if (!button || !view) return;
+            const label = view.folded ? tr('codeStudio.patchUnfoldAll', 'Unfold all files') : tr('codeStudio.patchFoldAll', 'Fold all files');
+            setAttribute(button, 'title', label);
+            setAttribute(button, 'aria-label', label);
+            setIcon(button, view.folded ? 'expand-all' : 'collapse-all', 14);
+        }
+
+        function focus() {
+            if (view) view.focus();
+            else page.focus({ preventScroll: true });
+        }
+
+        top.addEventListener('click', bind(event => {
+            const button = event.target.closest('button');
+            if (!button) return;
+            const { patchDo: act } = button.dataset;
+            if (button.hasAttribute('data-git-back')) showView('git', { focus: true });
+            else if (act === 'fold') view.foldAll(!view.folded);
+            else if (act) runCommand(act);
+            else if (button.hasAttribute('data-commit-copy')) copyTextToClipboard(tab.commit.hash);
+        }));
+        const sizes = new ResizeObserver(() => page.classList.toggle('is-tight', page.clientWidth > 0 && page.clientWidth < DIFF_TIGHT));
+        sizes.observe(page);
         tab.redraw();
         return {
-            focus: () => focusGitPatch(host),
+            focus, find: () => (view ? openFindWidget(false) : false), step: way => (view ? view.step(way) : false),
             dispose() {
-                tab.scrollTop = place() ? place().scrollTop : 0;
+                sizes.disconnect();
+                close();
                 tab.redraw = null;
             }
         };
     }
 
-    function focusGitPatch(host) {
-        const view = host.querySelector('.cs-diff-content');
-        if (!view) return;
-        view.tabIndex = -1;
-        view.focus({ preventScroll: true });
+    // Read once: a commit and a stash never change.
+    function patchOf(tab, { key, text, truncated }) {
+        if (!tab.patchRead || tab.patchRead.key !== key) tab.patchRead = { key, patch: PATCH.readPatch(text, { truncated }) };
+        return tab.patchRead.patch;
     }
 
     async function openGitStash(entry) {
@@ -33251,78 +35009,14 @@
         if (tab.redraw) runWithInstance(target, tab.redraw);
     }
 
-    /* ---- Drawing a patch ---- */
-
-    function gitPatchStats(text) {
-        let added = 0, removed = 0, hunks = 0, body = false;
-        for (const line of text.split('\n')) {
-            if (line.startsWith('diff --')) body = false;
-            else if (line.startsWith('@@ ')) { body = true; hunks++; }
-            else if (body && line.startsWith('+')) added++;
-            else if (body && line.startsWith('-')) removed++;
-        }
-        return { added, removed, hunks };
-    }
-
-    function gitDiffStatsHtml(stats) {
-        const numbers = (stats.added ? `<b>+${stats.added}</b>` : '') + (stats.removed ? `<i>−${stats.removed}</i>` : '');
-        return numbers && `<span class="cs-diff-stats cs-git-numbers" dir="ltr">${numbers}</span>`;
-    }
-
-    // Keep patch bytes out of attributes. Count the two columns of line numbers independently, including additions that begin
-    // with "++" and removals with "--".
-    function diffLinesHtml(text) {
-        const lines = String(text || '').split('\n');
-        if (lines.length > PATCH_LINES) return `<pre class="cs-diff-plain">${esc(text)}</pre>`;
-        let oldLine = 0, newLine = 0, file = 0, inHunk = false;
-        const words = { new: tr('codeStudio.gitStateNew', 'new'), deleted: tr('codeStudio.gitStateDeleted', 'deleted') };
-        return lines.map((line, index) => {
-            if (line.startsWith('diff --')) {
-                inHunk = false;
-                const word = words[(/^(new|deleted) file mode/.exec(lines[index + 1]) || [])[1]];
-                return `<span class="cs-diff-line cs-diff-file" data-diff-file="${file++}">${esc(GIT_MODEL.patchFile(line))}${word ? `<em>${esc(word)}</em>` : ''}</span>`;
-            }
-            // The line above and the title say all of this in words. A changed mode and a binary file are news.
-            if (!inHunk && /^(index |--- |\+\+\+ |new file|deleted file|similarity|dissimilarity|rename |copy |$)/.test(line)) return '';
-            const header = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line);
-            if (header) {
-                inHunk = true;
-                oldLine = Number(header[1]);
-                newLine = Number(header[2]);
-                return `<div class="cs-diff-line context"><span>${esc(line)}</span></div>`;
-            }
-            const normal = inHunk && ['+', '-', ' '].includes(line.charAt(0));
-            const style = !normal ? 'meta' : line[0] === '+' ? 'added' : line[0] === '-' ? 'removed' : '';
-            const left = normal && style !== 'added' ? oldLine++ : '';
-            const right = normal && style !== 'removed' ? newLine++ : '';
-            const gutter = normal ? `<i aria-hidden="true">${left}</i><i aria-hidden="true">${right}</i>` : '';
-            return `<span class="cs-diff-line ${style}">${gutter}${esc(line)}</span>`;
-        }).join('');
-    }
-
-    // Head of both kinds of tabs. title: what is shown, facts: HTML behind it, tools: HTML at the end.
-    function gitPatchHead(title, tooltip, facts, tools) {
-        const close = tr('desktop.close', 'Close');
-        return `<div class="cs-diff-view-head">
-                <span class="cs-diff-view-title" title="${esc(tooltip)}">${gitBackButton()}<strong>${esc(title)}</strong>${facts}</span>
-                <span class="cs-diff-view-spacer"></span>${tools}
-                <button type="button" class="cs-iconbtn is-small" data-diff-close title="${esc(close)}" aria-label="${esc(close)}">${csIcon('close', 14)}</button>
-            </div>`;
-    }
-
-    function wireGitPatchHead(host, tab) {
-        host.querySelector('[data-diff-close]').addEventListener('click', bind(() => closeTab(state.openTabs.indexOf(tab))));
-        host.querySelector('[data-git-back]').addEventListener('click', bind(() => showView('git', { focus: true })));
-    }
-
-    function renderGitStash(host, tab) {
-        const text = tab.content || '';
+    function gitStashPart(tab) {
+        const name = GIT_MODEL.stashName(tab.path);
         const quiet = message => emptyPage('git', '', message);
-        const content = tab.loading ? '<span class="cs-git-waiting" role="status"><span class="cs-loader" aria-hidden="true"></span></span>'
-            : tab.error ? emptyPage('error', '', tab.error, { role: 'alert' }) : text ? diffLinesHtml(text) : tab.binary ? quiet(tr('codeStudio.gitBinary', 'Binary file')) : quiet(tr('codeStudio.noChanges', 'No changes'));
-        const cut = tab.truncated ? `<div class="cs-git-truncated">${esc(tr('codeStudio.gitDiffTruncated', 'The diff is too large and was cut off.'))}</div>` : '';
-        host.innerHTML = `<div class="cs-diff-view">${gitPatchHead(GIT_MODEL.stashName(tab.path), tab.path, gitDiffStatsHtml(gitPatchStats(text)), '')}<div class="cs-diff-content" dir="ltr">${content}${cut}</div></div>`;
-        wireGitPatchHead(host, tab);
+        return {
+            key: tab.key, label: name, text: tab.content, truncated: tab.truncated, waiting: tab.loading && tr('codeStudio.gitLoadingStash', 'Loading stash…'),
+            title: `<span class="cs-diff-path" title="${esc(signName(tab.path))}"><b>${signHTML(name)}</b></span>`,
+            page: tab.error ? emptyPage('error', '', tab.error, { role: 'alert' }) : quiet(tab.binary ? tr('codeStudio.gitBinary', 'Binary file') : tr('codeStudio.noChanges', 'No changes'))
+        };
     }
 
 ;
@@ -33365,7 +35059,7 @@
                     renderGitHistory();
                     refreshGitHistory();
                 },
-                focus: focusGitHistory,
+                focus: () => (gitListIsCovered() ? focusGitCommitDetails({ head: true }) : focusGitHistory()),
                 actions: gitHistoryActions,
                 dispose() {
                     stop();
@@ -33430,7 +35124,7 @@
             key: event => {
                 if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') toggleGitHistoryBar(true);
                 else if (event.key === 'Escape') leaveGitHistory();
-                else if (event.key === 'ArrowRight' && !event.altKey && state.gitReview.history.detailsOpen) focusGitCommitDetails();
+                else if (event.key === 'ArrowRight' && !event.altKey && state.gitReview.history.detailsOpen && !event.target.querySelector('.cs-git-ref.is-rest')) focusGitCommitDetails();
                 else return false;
                 return true;
             }
@@ -33442,6 +35136,7 @@
         }));
         host.addEventListener('dblclick', bind(event => { if (event.target.closest('[data-git-commit-hash]')) keepGitCommit(); }));
         wireGitCommitTitles(rows);
+        const closeLabels = wireGitLabels(rows);
         wireGitCommitDetails(host);
         // What the parts did not take: from the view itself and from the sash.
         host.addEventListener('keydown', bind(event => {
@@ -33455,11 +35150,13 @@
         host.addEventListener('focusin', event => { if (!host.contains(event.relatedTarget)) look(); });
         const clock = setInterval(bind(() => { if (!document.hidden && document.hasFocus()) lookForGitCommits(); }), GIT_HISTORY_LOOK);
         const sizes = new ResizeObserver(bind(() => {
-            if (state.gitReview.history.detailsOpen) setGitDetailsWidth(host);
+            if (host.classList.contains('has-details')) fitGitDetails(host);
             if (measureGitGraph()) state.gitHistoryList.refresh();
         }));
         sizes.observe(host);
+        sizes.observe(scroller);
         return () => {
+            closeLabels();
             clearInterval(clock);
             sizes.disconnect();
             clearTimeout(state.gitHistoryTimer);
@@ -33477,6 +35174,7 @@
     on('run-exit', () => lookForGitCommits());
 
     function focusGitHistory() {
+        uncoverGitHistory();
         const list = state.gitHistoryList;
         state.gitReview.history.focusWaits = !list.items.length;
         if (list.items.length) list.focus(list.active);
@@ -33666,6 +35364,7 @@
     function gitHistoryDrawn(from, to) {
         const { history } = state.gitReview;
         const { pages } = history;
+        if (state.gitGraphLook && state.gitGraphLook.rough && to > from && measureGitGraph()) redrawGitRows();
         drawGitGraph(from, to);
         fitGitGraph();
         if (!pages) return;
@@ -33743,8 +35442,9 @@
             const list = state.gitHistoryList;
             const found = list ? list.items.indexOf(hash) : -1;
             if (found < 0) return false;
-            if (focus) list.focus(found);
-            else list.reveal(hash);
+            if (!focus || gitListIsCovered()) list.reveal(hash);
+            else list.focus(found);
+            if (focus && gitListIsCovered()) focusGitCommitDetails({ head: true });
             return true;
         });
     }
@@ -33811,8 +35511,8 @@
             return;
         }
         const { action } = part;
-        const button = action ? `<button type="button" class="cs-btn${part.kind === 'page' ? '' : ' is-small'}"${action.write ? ' data-git-write' : ''}>${csIcon(action.icon, 14)}<span>${esc(action.label)}</span></button>` : '';
-        note.innerHTML = part.waiting ? `<div class="cs-git-waiting" role="status"><span class="cs-loader" aria-hidden="true"></span><span>${esc(part.waiting)}</span></div>`
+        const button = action ? `<button type="button" class="cs-btn${part.kind === 'page' ? '' : ' is-small'}"${action.write ? ' data-git-write' : ''}>${csIcon(action.icon, 14)}<span>${signHTML(action.label)}</span></button>` : '';
+        note.innerHTML = part.waiting ? `<div class="cs-git-waiting" role="status"><span class="cs-loader" aria-hidden="true"></span><span>${signHTML(part.waiting)}</span></div>`
             : emptyPage(part.failed ? 'error' : part.kind === 'end' ? 'info' : 'git-history', part.title, part.text, { actions: button, role: part.failed ? 'alert' : '' });
         if (action) note.querySelector('button').addEventListener('click', bind(() => note.csPart.action.run()));
         updateGitControls();
@@ -33830,8 +35530,10 @@
             }
             if (state.gitReview.error) return { kind: 'page', failed: true, title: tr('codeStudio.gitFailed', 'Git could not be read'), text: state.gitReview.error, action: { ...again, run: refreshGitView } };
             if (state.gitIsRepo === null) return { kind: 'page', waiting: tr('codeStudio.gitReading', 'Reading the repository…') };
+            const { error } = state.gitReview.found;
+            if (error) return { kind: 'page', failed: true, title: gitNoneText(), text: errorText(error), action: { ...again, run: refreshGitView } };
             return {
-                kind: 'page', title: tr('codeStudio.gitNone', 'This folder has no repository yet'), text: tr('codeStudio.gitNoneHint', 'With Git you can go back to every version you commit.'),
+                kind: 'page', title: gitNoneText(), text: tr('codeStudio.gitNoneHint', 'With Git you can go back to every version you commit.'),
                 action: { icon: 'plus', label: tr('codeStudio.gitCreate', 'Create repository'), write: true, run: initGitRepository }
             };
         }
@@ -33886,27 +35588,52 @@
 
     const GIT_HISTORY_NARROW = 620;   // pixels; below it a row only has the graph, the subject and the date, as in the style sheet
     const GIT_GRAPH_GAP = 14;         // pixels from the graph to the text
+    const GIT_LABELS = { most: 3, share: 0.55, least: 122 }; // of a row, and of its subject; least in pixels: as .cs-git-refs in the style sheet
+    const GIT_LABEL_MS = 250;         // milliseconds of resting before the list of all labels opens
     const GIT_GRAPH_REST = 400;       // milliseconds without scrolling before the graph gives room back
     const gitDateFormats = new Map(); // building one takes longer than drawing a row
 
     /* ---- The size of the graph ---- */
 
-    // height of a row, pitch of the lanes, first: the middle of the left one, limit: so many are drawn, labels: so many of them.
-    // Returns whether something is different from before.
+    // height of a row, pitch of the lanes, first: the middle of the left one, limit: so many are drawn, rough: there was no row to
+    // measure yet. Returns whether something is different from before.
     function measureGitGraph() {
         const host = viewHost('git-history');
         if (!host || !host.clientWidth) return false;
-        const row = host.querySelector('[data-git-history] > [data-row]');
-        const narrow = host.clientWidth < GIT_HISTORY_NARROW;
+        const rows = Array.from(host.querySelectorAll('[data-git-history] > [data-row]'));
+        const [row] = rows;
+        // The details beside the list take their room from it.
+        const width = host.querySelector('[data-git-history-scroll]').clientWidth;
+        const narrow = width < GIT_HISTORY_NARROW;
+        // subject: pixels that the graph leaves to the labels and the subject, if it can.
+        const [pitch, first, most, subject] = narrow ? [12, 8, 4, 190] : [16, 10, 12, 250];
+        // A date takes as much as it needs in a narrow list: the row with the longest one counts.
+        const room = row ? Math.min(...rows.map(one => one.firstChild.offsetWidth + (parseFloat(one.style.paddingLeft) || 0))) : width - (narrow ? 100 : 320);
         const look = {
             height: row ? row.offsetHeight : parseFloat(getComputedStyle(host).getPropertyValue('--cs-row')) + 4 || 28,
-            pitch: narrow ? 12 : 16, first: narrow ? 8 : 10, limit: narrow ? 4 : 12, labels: narrow ? 1 : 3, lanes: editorSettings().gitGraph !== false
+            pitch, first, limit: Math.max(2, Math.min(most, Math.floor((room - subject - first - 12 - GIT_GRAPH_GAP) / pitch))),
+            lanes: editorSettings().gitGraph !== false, rough: !row
         };
         const changed = JSON.stringify(look) !== JSON.stringify(state.gitGraphLook);
-        if (!changed) return false;
-        state.gitGraphLook = look;
-        state.gitGraphLanes = 0;
-        return true;
+        state.gitGraphRoom = room;
+        if (changed) {
+            state.gitGraphLook = look;
+            state.gitGraphLanes = 0;
+        }
+        return fitGitLabels() || changed;
+    }
+
+    // The room of the labels beside the graph. Returns whether it is another one than before.
+    function fitGitLabels() {
+        const room = Math.round(Math.max(GIT_LABELS.least, (state.gitGraphRoom - gitGraphWidth() - GIT_GRAPH_GAP) * GIT_LABELS.share));
+        const changed = room !== state.gitLabelRoom;
+        state.gitLabelRoom = room;
+        return changed;
+    }
+
+    // For something that is only known once the rows are there. Nobody sees them in between.
+    function redrawGitRows() {
+        queueMicrotask(bindInstance(state, () => { if (state.gitHistoryList) state.gitHistoryList.refresh(); }));
     }
 
     // The column is as wide as the rows in sight need. It grows at once, but gives room back only when scrolling has come to
@@ -33941,6 +35668,7 @@
         if (!rows) return;
         shellPart('[data-git-graph]').style.width = gitGraphWidth() + 'px';
         Array.from(rows.children).forEach(indentGitRow);
+        if (fitGitLabels()) redrawGitRows();
     }
 
     function gitGraphWidth() {
@@ -33986,8 +35714,8 @@
         setAttribute(row, 'data-git-waiting', waiting ? '' : null);
         setAttribute(row, 'aria-current', hash && hash === history.head ? 'true' : null);
         setAttribute(row, 'aria-label', waiting ? tr('codeStudio.gitHistoryReading', 'Reading the commits…') : null);
-        if (row.title) row.title = gitCommitRowTitle(item);
-        drawGitHtml(row.csRefs, gitLabelsHtml(refs, item.row ? item.row.color : '', state.gitGraphLook ? state.gitGraphLook.labels : 3));
+        if (row.title) row.title = signName(gitCommitRowTitle(item));
+        drawGitHtml(row.csRefs, gitLabelsHtml(refs, item.row ? item.row.color : '', state.gitLabelRoom || 0, GIT_LABELS.most));
         row.csSubject.classList.toggle('cs-skeleton', !!waiting);
         drawGitText(row.csSubject, pending ? gitPendingText() : subject, history.filter.query);
         drawGitText(row.csAuthor, author, history.filter.author);
@@ -34017,13 +35745,14 @@
             if (row === named) return;
             if (named) named.removeAttribute('title');
             named = row;
-            if (row && row.csItem) row.title = gitCommitRowTitle(row.csItem);
+            if (row && row.csItem) row.title = signName(gitCommitRowTitle(row.csItem));
         }));
     }
 
     function drawGitText(host, text, wanted) {
         if (wanted) drawGitHtml(host, gitMarkedHtml(text, wanted));
         else {
+            if (host.csHtml) host.csSigned = '';
             host.csHtml = null;
             setText(host, text);
         }
@@ -34074,18 +35803,56 @@
         return tracking && tracking.remotes || [];
     }
 
-    // The labels of a commit as chips in the colour of its lane, or without one ('') in a list without lanes. The rest of them is a number that names them in its tooltip.
-    function gitLabelsHtml(refs, color, most) {
+    // The labels of a commit as chips in the colour of its lane, or without one ('') in a list without lanes. The rest of them is a
+    // number that lists them (wireGitLabels). A short name is never cut.
+    function gitLabelsHtml(refs, color, room = Infinity, most = Infinity) {
         if (!refs || !refs.length) return '';
         const labels = GIT_GRAPH.refLabels(refs, gitRemoteNames());
-        const chips = labels.slice(0, most).map(label => {
+        const chips = labels.slice(0, GIT_GRAPH.labelsThatFit(labels, room, most)).map(label => {
             const { kind, name, current, remotes } = label;
             const icon = kind === 'tag' ? csIcon('tag', 11) : kind === 'remote' ? csIcon('remote', 11) : '';
-            return `<span class="cs-git-ref" data-git-ref="${kind}" data-lane="${color}"${current ? ' data-git-current' : ''} title="${esc(gitLabelText(label))}">${icon}<span dir="auto">${esc(name)}</span>${remotes.length ? csIcon('remote', 11) : ''}</span>`;
+            return `<span class="cs-git-ref${GIT_GRAPH.labelRoom(label).short ? ' is-short' : ''}" data-git-ref="${kind}" data-lane="${color}"${current ? ' data-git-current' : ''} title="${esc(gitLabelText(label))}">${icon}<span dir="auto">${markedHTML(name)}</span>${remotes.length ? csIcon('remote', 11) : ''}</span>`;
         });
-        const rest = labels.slice(most);
-        if (rest.length) chips.push(`<span class="cs-git-ref is-rest" title="${esc(rest.map(gitLabelText).join('\n'))}"><span>+${rest.length}</span></span>`);
+        const rest = labels.length - chips.length;
+        if (rest > 0) chips.push(`<button type="button" class="cs-git-ref is-rest" tabindex="-1" aria-label="${esc(rest === 1 ? tr('codeStudio.gitLabelsMoreOne', '1 more branch or tag') : tr('codeStudio.gitLabelsMore', '{{count}} more branches and tags', { count: rest }))}">+${rest}</button>`);
         return chips.join('');
+    }
+
+    // All labels of a commit, while the pointer or the keyboard is on the number that stands for the last of them.
+    function wireGitLabels(rows) {
+        let card = null;
+        let timer = 0;
+        const close = () => {
+            clearTimeout(timer);
+            if (card && card.open) card.close();
+            card = null;
+        };
+        const open = button => {
+            const { commit } = (button.closest('[data-row]') || {}).csItem || {};
+            if (!commit || (card && card.open)) return;
+            const list = document.createElement('ul');
+            list.className = 'cs-git-labels-list';
+            list.innerHTML = GIT_GRAPH.refLabels(commit.refs, gitRemoteNames()).map(label => `<li>${signHTML(gitLabelText(label))}</li>`).join('');
+            card = openPopover(button, list, { placement: 'bottom-start', label: tr('codeStudio.gitLabels', 'Branches and tags of this commit'), className: 'cs-git-labels', focus: false });
+            if (card) leaveWithPointer(card, button);
+        };
+        const rest = event => event.target.closest('.cs-git-ref.is-rest');
+        rows.addEventListener('pointerover', bind(event => {
+            const button = rest(event);
+            clearTimeout(timer);
+            if (button && event.pointerType === 'mouse' && !event.buttons) timer = setTimeout(bind(open), GIT_LABEL_MS, button);
+        }));
+        rows.addEventListener('focusin', bind(event => (rest(event) ? open(rest(event)) : close())));
+        rows.addEventListener('focusout', event => { if (rest(event)) close(); });
+        rows.addEventListener('click', bind(event => { if (rest(event)) open(rest(event)); }));
+        // Beyond the number the keyboard goes on to the details, as from a row without one.
+        rows.addEventListener('keydown', bind(event => {
+            if (!rest(event) || event.key !== 'ArrowRight' || !state.gitReview.history.detailsOpen) return;
+            event.preventDefault();
+            event.stopPropagation();
+            focusGitCommitDetails();
+        }), true);
+        return close;
     }
 
     function gitLabelText({ kind, name, current, remotes }) {
@@ -34093,7 +35860,7 @@
         if (kind === 'tag') return tr('codeStudio.gitLabelTag', 'Tag {{name}}', { name });
         if (kind === 'remote') return tr('codeStudio.gitLabelRemote', '{{name}} on the server', { name });
         const text = current ? tr('codeStudio.gitLabelCurrent', 'Current branch {{name}}', { name }) : tr('codeStudio.gitLabelBranch', 'Branch {{name}}', { name });
-        return remotes.length ? `${text}, ${tr('codeStudio.gitLabelAlso', 'also on {{remotes}}', { remotes: remotes.join(', ') })}` : text;
+        return remotes.length ? `${text}, ${tr('codeStudio.gitLabelAlso', 'also on {{remotes}}', { remotes: signNames(remotes) })}` : text;
     }
 
     // The text with every place marked that the filter looks for. Text of commits is never markup.
@@ -34101,14 +35868,10 @@
         const low = text.toLowerCase();
         const find = wanted.toLowerCase();
         // A few letters are longer in lower case. Then the places would not fit.
-        if (!find || low.length !== text.length) return esc(text);
-        let html = '';
-        let from = 0;
-        for (let at = low.indexOf(find); at >= 0; at = low.indexOf(find, from)) {
-            html += `${esc(text.slice(from, at))}<mark>${esc(text.slice(at, at + find.length))}</mark>`;
-            from = at + find.length;
-        }
-        return html + esc(text.slice(from));
+        if (!find || low.length !== text.length) return markedHTML(text);
+        const marks = [];
+        for (let at = low.indexOf(find); at >= 0; at = low.indexOf(find, at + find.length)) marks.push([at, at + find.length]);
+        return markedHTML(text, marks);
     }
 
     /* ---- What can be done with a commit ---- */
@@ -34206,14 +35969,21 @@
         if (gitBlockedReason() || gitNeedsSave(null, again)) return false;
         const target = state;
         const review = target.gitReview;
+        const { root, branch: from, commit: head } = gitPlace();
         let before = null;
-        const done = await gitMutation(tr('codeStudio.gitSwitching', 'Switching'), async () => { before = await apiClient.gitCheckout(commit.hash); }, null, { files: true, again });
+        const done = await gitMutation(tr('codeStudio.gitSwitching', 'Switching'), async () => { before = await apiClient.gitCheckout(commit.hash); }, null, {
+            files: true, again, landed: () => {
+                const last = state.gitLog[0] ? state.gitLog[0].hash : '';
+                if (state.gitBranch || last === head && !from || !last.startsWith(commit.hash)) return null;
+                return before = { previous: head, previous_branch: from };
+            }
+        });
         if (!done || !gitOwnerLive(target, review)) return done;
         const { previous, previous_branch: branch } = before;
         const back = { label: tr('codeStudio.gitBackTo', 'Back to {{name}}', { name: branch || String(previous || '').slice(0, 7) }), icon: 'branch-switch' };
         runWithInstance(target, () => showNotice({
             tone: 'success', text: tr('codeStudio.gitCheckedOut', 'The files are those of {{hash}} now', { hash: commit.hash.slice(0, 7) }), detail: tr('codeStudio.gitDetachedNote', 'No branch is checked out'),
-            actions: branch ? [{ id: 'back', ...back, run: () => changeGitBranch(branch, 'switch') }] : previous && previous !== commit.hash ? [{ id: 'back', ...back, run: () => checkoutGitCommit({ hash: previous }) }] : []
+            actions: branch ? [{ id: 'back', ...back, run: () => withGitRepository(root, () => changeGitBranch(branch, 'switch')) }] : previous && previous !== commit.hash ? [{ id: 'back', ...back, run: () => withGitRepository(root, () => checkoutGitCommit({ hash: previous })) }] : []
         }));
         return true;
     }
@@ -34377,7 +36147,7 @@
         chip.hidden = !path;
         if (chip.dataset.path === path) return;
         chip.dataset.path = path;
-        chip.title = path;
+        chip.title = signName(path);
         const all = tr('codeStudio.gitHistoryAllFiles', 'All files');
         chip.innerHTML = path ? `${csIcon('file', 13)}<span class="cs-row-label">${fileNameHTML(baseName(path))}</span><button type="button" class="cs-iconbtn is-small" title="${esc(all)}" aria-label="${esc(all)}">${csIcon('close', 12)}</button>` : '';
         if (path) chip.querySelector('button').addEventListener('click', bind(() => {
@@ -34393,6 +36163,7 @@
             return;
         }
         state.gitReview.history.barOpen = true;
+        uncoverGitHistory();
         renderGitHistoryBar();
         refreshHeads();
         const input = shellPart('[data-git-history-filter]');
@@ -34419,6 +36190,7 @@
         const next = { ...history.filter, ...change };
         if (JSON.stringify(next) === JSON.stringify(history.filter)) return;
         const back = !gitHistoryFiltered(next);
+        uncoverGitHistory();
         history.filter = next;
         if (change.path) history.barOpen = false;
         const scroller = shellPart('[data-git-history-scroll]');
@@ -34447,9 +36219,10 @@
 
     async function askGitHistoryAuthor() {
         const target = state;
-        const review = target.gitReview;
-        const name = String(await promptValue(tr('codeStudio.gitHistoryAuthorAsk', 'Name or e-mail address of the author'), review.history.filter.author) || '').trim().slice(0, 200);
-        if (name && gitOwnerLive(target, review)) runWithInstance(target, () => setGitHistoryFilter({ author: name }));
+        const { author } = target.gitReview.history.filter;
+        const typed = await askForGit(gitPlace(GIT_ONLY_REPOSITORY), () => promptValue(tr('codeStudio.gitHistoryAuthorAsk', 'Name or e-mail address of the author'), author), { within: true });
+        const name = String(typed || '').trim().slice(0, 200);
+        if (name) runWithInstance(target, () => setGitHistoryFilter({ author: name }));
     }
 
     // Counts the authors of the commits that arrive, each page once.
@@ -34517,7 +36290,7 @@
 
     const GIT_COMMITS_KEPT = 20;     // answers with a patch can be large
     const GIT_FOLLOW_REST = 140;     // milliseconds on a row before the details follow the keyboard
-    const GIT_DETAILS_SIZE = { least: 240, usual: 380, list: 280 }; // pixels; list: what is left for the commits
+    const GIT_DETAILS_SIZE = { least: 240, usual: 380, list: 280, both: 150 }; // pixels; list: what is left for the commits, both: the height for some commits with the details below them
 
     /* ---- The pane ---- */
 
@@ -34596,6 +36369,27 @@
         setAttribute(sash, 'aria-valuemax', Math.max(GIT_DETAILS_SIZE.least, host.clientWidth - GIT_DETAILS_SIZE.list));
         if (keep) setGitPreference('details', width);
         return width;
+    }
+
+    // Below each other both need some height. With less the details lie over the list, and leaving them leads back to it.
+    function fitGitDetails(host) {
+        setGitDetailsWidth(host);
+        const covers = host.clientWidth < GIT_HISTORY_NARROW && host.clientHeight < GIT_DETAILS_SIZE.both;
+        if (covers === host.classList.contains('is-covered')) return;
+        const inList = host.querySelector('[data-git-history]').contains(document.activeElement);
+        host.classList.toggle('is-covered', covers);
+        if (covers && inList) focusGitCommitDetails({ head: true });
+    }
+
+    const gitListIsCovered = () => !!viewHost('git-history') && viewHost('git-history').classList.contains('is-covered');
+
+    // Whoever looks for something in the list or goes back to it has to see it.
+    function uncoverGitHistory() {
+        if (!gitListIsCovered()) return;
+        clearTimeout(state.gitFollowTimer);
+        state.gitReview.history.detailsOpen = false;
+        renderGitCommitDetails();
+        if (state.gitHistoryList) state.gitHistoryList.refresh();
     }
 
     function wireGitDetailsSash(host, sash) {
@@ -34698,7 +36492,8 @@
         const row = at < 0 ? null : history.pages.at(at);
         const entry = history.commits.get(selected);
         const refs = row ? row.commit.refs : [];
-        if (entry && entry.commit) return { ...entry.commit, refs };
+        // The answer does not have to name the parents.
+        if (entry && entry.commit) return { ...entry.commit, parents: entry.commit.parents || (row ? row.commit.parents : []), refs };
         return row ? { ...row.commit, waiting: true } : null;
     }
 
@@ -34714,10 +36509,10 @@
         host.classList.toggle('has-details', open);
         pane.hidden = sash.hidden = !open;
         if (!open) {
+            host.classList.remove('is-covered');
             state.gitCommitFiles.set([]);
             return;
         }
-        setGitDetailsWidth(host);
         const entry = history.commits.get(history.selected) || {};
         const commit = gitShownCommit();
         const at = history.pages ? history.pages.indexOf(history.selected) : -1;
@@ -34728,6 +36523,7 @@
         drawGitDetails(pane.querySelector('[data-git-details-count]'), entry.commit ? gitDetailsCountHtml(entry, files) : '');
         state.gitCommitFiles.set(files.map(file => ({ key: file.path, file, numbers: entry.numbers.get(file.path) })));
         drawGitDetails(pane.querySelector('[data-git-details-note]'), gitDetailsNoteHtml(entry, files));
+        fitGitDetails(host);
         updateGitControls();
     }
 
@@ -34752,19 +36548,19 @@
 
     function gitDetailsTextHtml(commit, row) {
         const { subject, body, author, email, date, refs, parents = [] } = commit;
-        const labels = gitLabelsHtml(refs, row ? row.color : '', 40);
+        const labels = gitLabelsHtml(refs, row ? row.color : '');
         const { history } = state.gitReview;
         const links = parents.map(parent => {
             const at = history.pages ? history.pages.indexOf(parent) : -1;
             const known = at < 0 ? '' : history.pages.at(at).commit.subject;
-            return `<button type="button" class="cs-git-parent" data-git-detail="parent" data-git-parent="${esc(parent)}" title="${esc(known || parent)}">${esc(parent.slice(0, 7))}</button>`;
+            return `<button type="button" class="cs-git-parent" data-git-detail="parent" data-git-parent="${esc(parent)}" title="${esc(signName(known || parent))}">${esc(parent.slice(0, 7))}</button>`;
         }).join('');
         const name = parents.length > 1 ? tr('codeStudio.gitDetailsMerge', 'Merge of') : tr('codeStudio.gitDetailsParent', 'Parent');
         return `${labels ? `<div class="cs-git-refs">${labels}</div>` : ''}
-            <h3 class="cs-git-details-subject" dir="auto">${esc(subject || '')}</h3>
-            ${body ? `<div class="cs-git-details-body" dir="auto">${esc(GIT_GRAPH.flowMessage(body))}</div>` : ''}
+            <h3 class="cs-git-details-subject" dir="auto">${markedHTML(subject)}</h3>
+            ${body ? `<div class="cs-git-details-body" dir="auto">${markedHTML(GIT_GRAPH.flowMessage(body))}</div>` : ''}
             <dl class="cs-git-facts">
-                <dt>${esc(tr('codeStudio.gitHistoryAuthor', 'Author'))}</dt><dd dir="auto">${esc(author || '')}${email ? ` <span>${esc(email)}</span>` : ''}</dd>
+                <dt>${esc(tr('codeStudio.gitHistoryAuthor', 'Author'))}</dt><dd dir="auto">${signHTML(author)}${email ? ` <span>${signHTML(email)}</span>` : ''}</dd>
                 <dt>${esc(tr('codeStudio.gitDetailsDate', 'Date'))}</dt><dd>${esc(gitAbsoluteDate(date))} <span>${esc(gitRelativeDate(date))}</span></dd>
                 <dt>${esc(name)}</dt><dd>${links || `<span>${esc(tr('codeStudio.gitDetailsFirst', 'None, the first commit'))}</span>`}</dd>
             </dl>`;
@@ -34777,7 +36573,7 @@
             added += count.added || 0;
             removed += count.removed || 0;
         });
-        const numbers = entry.commit.truncated ? '' : (added ? `<b>+${formatNumber(added)}</b>` : '') + (removed ? `<i>−${formatNumber(removed)}</i>` : '');
+        const numbers = entry.commit.truncated ? '' : lineNumbersHTML(added, removed);
         const text = files.length === 1 ? tr('codeStudio.gitDetailsOneFile', '1 file changed') : tr('codeStudio.gitDetailsManyFiles', '{{count}} files changed', { count: formatNumber(files.length) });
         const against = (entry.commit.parents || []).length > 1 ? `<small>${esc(tr('codeStudio.gitDetailsAgainst', 'compared with the first parent'))}</small>` : '';
         return `<span>${esc(text)}</span>${numbers ? `<span class="cs-git-numbers">${numbers}</span>` : ''}${against}`;
@@ -34804,16 +36600,21 @@
         return row;
     }
 
-    function updateGitCommitFileRow(row, { file, numbers }) {
+    function updateGitCommitFileRow(row, item) {
+        const { selected } = state.gitReview.history;
+        row.classList.toggle('is-active', gitRowIsOpen(tab => tab.commitHash === selected && tab.gitPath === item.file.path));
+        drawGitCommitFileRow(row, item);
+    }
+
+    // Also for the list in the tab of a commit.
+    function drawGitCommitFileRow(row, { file, numbers }) {
         const code = String(file.status || '').charAt(0);
         const { name, folder } = GIT_MODEL.splitPath(file.path);
         const text = gitStatusText({}, code);
-        const { selected } = state.gitReview.history;
-        row.classList.toggle('is-active', gitRowIsOpen(tab => tab.commitHash === selected && tab.gitPath === file.path));
         setAttribute(row, 'data-git-commit-file', file.path);
         setAttribute(row, 'data-git-kind', GIT_MODEL.statusKind(code));
-        setAttribute(row, 'title', `${file.old_path ? file.old_path + ' → ' : ''}${file.path}\n${text}`);
-        setAttribute(row, 'aria-label', [file.path, text, numbers && !numbers.binary ? `+${numbers.added} −${numbers.removed}` : ''].filter(Boolean).join(', '));
+        setAttribute(row, 'title', `${file.old_path ? signName(file.old_path) + ' → ' : ''}${signName(file.path)}\n${text}`);
+        setAttribute(row, 'aria-label', [file.path, text, numbers && !numbers.binary ? lineNumbersText(numbers.added, numbers.removed) : ''].filter(Boolean).join(', '));
         const badge = row.querySelector('.cs-git-badge');
         if (badge.dataset.path !== name) {
             badge.dataset.path = name;
@@ -34848,12 +36649,14 @@
 
 ;
 /* ui/js/desktop/apps/code-studio/git-commit-tab.js */
-    // The tab of a commit: who, when, why, the changed files and the patch below them.
+    // The tab of a commit: who, when, why, the changed files and the patch below them (git-patch.js).
+
+    const COMMIT_FILES = 12; // more are shown on request
 
     registerEditorKind('commit', {
         title: tab => tr('codeStudio.gitCommitTab', 'Commit {{hash}}', { hash: tab.short || String(tab.hash || '').slice(0, 7) }),
         icon: () => 'commit',
-        mount: (host, tab) => mountGitPatch(host, tab, renderGitCommitTab)
+        mount: (host, tab) => mountPatchTab(host, tab, gitCommitPart)
     });
 
     // path: the file whose changes are looked for. preview: the next commit that is only looked at takes the same tab.
@@ -34872,7 +36675,7 @@
                 tab = { kind: 'commit', content: '', modified: false };
                 target.openTabs.push(tab);
             }
-            Object.assign(tab, { hash: id, short: id.slice(0, 7), path: 'commit ' + id.slice(0, 7), repository, preview, commit: null, error: '', scrollTop: 0 });
+            Object.assign(tab, { hash: id, short: id.slice(0, 7), path: 'commit ' + id.slice(0, 7), repository, preview, commit: null, error: '', allFiles: false });
         }
         tab.reveal = path;
         activateTab(target.openTabs.indexOf(tab));
@@ -34884,7 +36687,8 @@
         tab.error = '';
         const request = tab.commitRequest = Symbol();
         try {
-            const result = await apiClient.gitShow(id, repository);
+            const known = target.gitRepository === repository && target.gitReview.history.commits.get(id);
+            const result = known && known.commit || await apiClient.gitShow(id, repository);
             if (tab.commitRequest === request) Object.assign(tab, { commit: result, short: result.short || tab.short });
         } catch (err) {
             if (tab.commitRequest === request) tab.error = runWithInstance(target, () => errorText(err));
@@ -34904,55 +36708,85 @@
         renderTabs();
     }
 
+    // One changed file needs no scrolling, and its commit message stays in sight.
     function revealGitCommitFile(tab) {
-        if (!tab.reveal || !tab.commit) return;
-        const index = (tab.commit.files || []).findIndex(file => file.path === tab.reveal);
-        const section = index >= 0 && shellPart(`[data-git-commit-view="${tab.hash}"] [data-diff-file="${index}"]`);
+        const { reveal, patchView, patchRead } = tab;
+        if (!reveal || !tab.commit) return;
         tab.reveal = '';
-        // One changed file needs no scrolling, and its commit message stays in sight.
-        if (section && tab.commit.files.length > 1) section.scrollIntoView({ block: 'start', inline: 'nearest' });
+        const at = patchView && patchRead ? patchRead.patch.files.findIndex(file => file.path === reveal) : -1;
+        if (at >= 0 && patchRead.patch.files.length > 1) patchView.showFile(at);
     }
 
-    function gitCommitFilesHtml(files, numbers) {
-        const rows = files.map((file, index) => {
-            const path = String(file.path || '');
-            const { name, folder } = GIT_MODEL.splitPath(path);
-            const count = numbers.get(path);
-            const code = String(file.status || '').charAt(0);
-            const lines = !count ? '' : count.binary ? esc(tr('codeStudio.gitBinaryShort', 'binary')) : (count.added ? `<b>+${count.added}</b>` : '') + (count.removed ? `<i>−${count.removed}</i>` : '');
-            return `<button type="button" class="cs-row cs-git-row" data-commit-jump="${index}" data-git-kind="${GIT_MODEL.statusKind(code)}" title="${esc(path)}"><span class="cs-git-file"><span class="cs-git-badge">${fileBadge(name)}</span><span class="cs-git-name">${fileNameHTML(name)}</span><span class="cs-git-folder">${esc(folder)}</span></span>
-                <span class="cs-git-numbers">${lines}</span><span class="cs-git-status">${esc(code === 'M' && count ? '' : code)}</span></button>`;
-        }).join('');
-        return `<div class="cs-git-commit-files"><div class="cs-git-commit-files-head">${esc(tr('codeStudio.gitChangedFiles', 'Changed files ({{count}})', { count: files.length }))}</div>${rows}</div>`;
-    }
-
-    function renderGitCommitTab(host, tab) {
+    function gitCommitPart(tab) {
         const { commit } = tab;
-        const short = commit && commit.short || tab.short;
-        let body;
-        if (!commit) {
-            body = `<div class="cs-diff-content">${tab.error ? emptyPage('error', '', tab.error, { role: 'alert' })
-                : `<span class="cs-git-waiting" role="status"><span class="cs-loader" aria-hidden="true"></span><span>${esc(tr('codeStudio.gitLoadingCommit', 'Loading commit…'))}</span></span>`}</div>`;
-        } else {
-            const files = Array.isArray(commit.files) ? commit.files : [];
-            body = `<div class="cs-git-commit-meta">
-                    <div class="cs-git-commit-subject">${esc(commit.subject || '')}</div>${commit.body ? `<pre class="cs-git-commit-body">${esc(commit.body)}</pre>` : ''}
-                    <div class="cs-git-commit-facts"><span title="${esc(commit.email || '')}">${csIcon('user', 13)}${esc(commit.author || '')}</span><span title="${esc(gitAbsoluteDate(commit.date))}">${esc(gitRelativeDate(commit.date))}</span></div>
-                    ${gitCommitFilesHtml(files, GIT_MODEL.patchNumbers(commit.diff, commit.truncated))}
-                </div>
-                <div class="cs-diff-content" dir="ltr">${commit.diff ? diffLinesHtml(commit.diff) : emptyPage('git', '', tr('codeStudio.noChanges', 'No changes'))}${commit.truncated ? `<div class="cs-git-truncated">${esc(tr('codeStudio.gitDiffTruncated', 'The diff is too large and was cut off.'))}</div>` : ''}</div>`;
-        }
-        const label = tr('codeStudio.gitCopyHash', 'Copy hash');
-        const facts = commit ? `<button type="button" class="cs-iconbtn is-small" data-commit-copy title="${esc(label)}" aria-label="${esc(label)}">${csIcon('copy', 13)}</button>${gitDiffStatsHtml(gitPatchStats(commit.diff || ''))}` : '';
-        host.innerHTML = `<div class="cs-diff-view" data-git-commit-view="${esc(tab.hash)}">${gitPatchHead(short, tab.hash, facts, '')}${body}</div>`;
-        wireGitPatchHead(host, tab);
-        const copy = host.querySelector('[data-commit-copy]');
-        if (copy) copy.addEventListener('click', bind(() => copyTextToClipboard(commit.hash)));
-        host.querySelectorAll('[data-commit-jump]').forEach(button => {
-            const section = host.querySelector(`[data-diff-file="${button.dataset.commitJump}"]`);
-            button.disabled = !section;
-            if (section) button.addEventListener('click', () => section.scrollIntoView({ block: 'start', inline: 'nearest' }));
+        const copy = tr('codeStudio.gitCopyHash', 'Copy hash');
+        const part = {
+            key: tab.hash, label: tr('codeStudio.gitCommitTab', 'Commit {{hash}}', { hash: tab.short }),
+            title: `<button type="button" class="cs-btn is-small is-ghost cs-git-details-hash" data-commit-copy title="${esc(`${copy}\n${tab.hash}`)}" aria-label="${esc(`${copy} ${tab.short}`)}"${commit ? '' : ' disabled'}>${csIcon('commit', 13)}${esc(tab.short)}${csIcon('copy', 12)}</button>`
+        };
+        if (tab.error) return { ...part, page: emptyPage('error', '', tab.error, { role: 'alert' }) };
+        if (!commit) return { ...part, waiting: tr('codeStudio.gitLoadingCommit', 'Loading commit…') };
+        const files = Array.isArray(commit.files) ? commit.files : [];
+        const above = drawGitCommitAbout(commit, files);
+        const compare = (path, reveal = null) => openGitCommitFile({ parents: gitCommitParents(tab), hash: commit.hash }, files.find(file => file.path === path) || { path }, { preview: true, reveal, repository: tab.repository });
+        return {
+            ...part, above, text: commit.diff, truncated: commit.truncated,
+            page: files.length ? '' : emptyPage('commit', '', tr('codeStudio.gitDetailsNoFiles', 'This commit changes no file.')),
+            acts: [{ id: 'compare', icon: 'diff', title: tr('codeStudio.patchCompare', 'Show in the comparison') }],
+            act: (id, file, { line } = {}) => compare(file.path, id === 'skip' ? { line, side: 'b' } : null),
+            ready: view => listGitCommitFiles(tab, above, files, view, compare)
+        };
+    }
+
+    // The answer of the server does not name them, the list of the history does.
+    function gitCommitParents({ commit, repository }) {
+        if (commit.parents) return commit.parents;
+        const { history } = state.gitReview;
+        const at = repository === state.gitRepository && history.pages ? history.pages.indexOf(commit.hash) : -1;
+        return at < 0 ? [commit.hash + '^'] : history.pages.at(at).commit.parents || [];
+    }
+
+    function drawGitCommitAbout({ subject, body, author, email, date }, files) {
+        const about = diffElement('cs-git-commit-about');
+        about.innerHTML = `<h3 class="cs-git-details-subject" dir="auto">${markedHTML(subject || '')}</h3>
+            ${body ? `<div class="cs-git-details-body" dir="auto">${markedHTML(GIT_GRAPH.flowMessage(body))}</div>` : ''}
+            <div class="cs-git-commit-facts"><span title="${esc(signName(email || ''))}">${csIcon('user', 13)}<bdi>${signHTML(author || '')}</bdi></span><span>${csIcon('clock', 13)}${esc(gitAbsoluteDate(date))} <small>${esc(gitRelativeDate(date))}</small></span></div>
+            ${files.length ? `<div class="cs-git-commit-files-head">${esc(files.length === 1 ? tr('codeStudio.gitDetailsOneFile', '1 file changed') : tr('codeStudio.gitDetailsManyFiles', '{{count}} files changed', { count: formatNumber(files.length) }))}</div>
+            <div class="cs-git-commit-files" role="grid" aria-label="${esc(tr('codeStudio.gitDetailsFiles', 'Changed files'))}"></div><button type="button" class="cs-btn is-small is-ghost cs-git-commit-more" hidden></button>` : ''}`;
+        return about;
+    }
+
+    // A file goes to its lines below. One whose lines are not here any more, because all of them were too many, opens as a
+    // comparison.
+    function listGitCommitFiles(tab, about, files, view, compare) {
+        if (!files.length) return;
+        const patch = tab.commit.diff ? tab.patchRead.patch.files : [];
+        const places = new Map(patch.map((file, index) => [file.path, { file, index }]));
+        const list = createRowList(about.querySelector('.cs-git-commit-files'), {
+            scroller: view.scroller, create: createGitCommitFileRow, update: drawGitCommitFileRow,
+            activate({ file }) {
+                const place = places.get(file.path);
+                if (place) view.showFile(place.index);
+                else compare(file.path);
+            }
         });
+        const more = about.querySelector('.cs-git-commit-more');
+        const draw = () => {
+            // Two more fit as well as the button for them.
+            const some = tab.allFiles || files.length <= COMMIT_FILES + 2 ? files : files.slice(0, COMMIT_FILES);
+            list.set(some.map(file => {
+                const { file: found } = places.get(file.path) || {};
+                return { key: file.path, file, numbers: found && !found.cut ? found : undefined };
+            }));
+            more.hidden = some === files;
+            setText(more, tr('codeStudio.patchAllFiles', 'Show all {{count}} files', { count: formatNumber(files.length) }));
+        };
+        more.addEventListener('click', bind(() => {
+            tab.allFiles = true;
+            draw();
+            list.focus(COMMIT_FILES);
+        }));
+        draw();
     }
 
 ;
@@ -35650,6 +37484,7 @@
     }
 
     function tabChanges(tab) {
+        if (!tab) return NO_CHANGES;
         const base = tab.gitBase;
         const cm = state.cmModule;
         const doc = base && base.state === 'ready' ? tabDoc(tab) : null;
@@ -35915,7 +37750,7 @@
         const text = document.createElement('span');
         text.className = 'cs-peek-title';
         const numbers = document.createElement('span');
-        numbers.className = 'cs-peek-numbers';
+        numbers.className = 'cs-peek-numbers cs-git-numbers';
         const note = document.createElement('span');
         note.className = 'cs-peek-note';
         const actions = document.createElement('span');
@@ -35944,7 +37779,7 @@
         setAttribute(card, 'aria-label', label);
         const [text, numbers, remark, actions] = card.children;
         setText(text, title);
-        numbers.innerHTML = (plus ? `<b data-cs-tone="add">+${esc(plus)}</b>` : '') + (minus ? `<b data-cs-tone="del">\u2212${esc(minus)}</b>` : '');
+        numbers.innerHTML = lineNumbersHTML(plus, minus);
         setText(remark, note);
         remark.title = note;
         remark.hidden = !note;
@@ -36104,7 +37939,7 @@
         const several = list.length > 1;
         const button = (label, why, hint) => ({ label, reason: why, title: why || hint });
         return {
-            title, plus: plus ? formatNumber(plus) : '', minus: minus ? formatNumber(minus) : '', note,
+            title, plus, minus, note,
             label: [title, plus ? countedText('codeStudio.changeAdded', ['1 new line', '1 new line', '{{count}} new lines'], plus) : '',
                 minus ? countedText('codeStudio.changeOldLines', ['1 old line', '1 old line', '{{count}} old lines'], minus) : '', note].filter(Boolean).join(', '),
             buttons: {
@@ -36603,7 +38438,7 @@
         const part = (className, text) => {
             const span = document.createElement('span');
             span.className = className;
-            span.textContent = text;
+            setText(span, text);
             element.append(span);
         };
         if (!entry) part('cs-blame-who', tr('codeStudio.gitNotCommitted', 'Not committed yet'));
@@ -36872,7 +38707,7 @@
                 const end = view.coordsAtPos(view.state.doc.line(line).to, -1);
                 const { left } = view.scrollDOM.getBoundingClientRect();
                 const gap = view.defaultCharacterWidth * 4 + 16;
-                return end ? Math.floor(left + view.scrollDOM.clientWidth - end.right - gap) : 0;
+                return end ? Math.floor(left + view.scrollDOM.clientWidth - minimapWidth(view) - end.right - gap) : 0;
             },
             write: bind(room => {
                 const next = room >= BLAME_LEAST_ROOM ? { line, text, fresh: !!found.fresh, room } : null;
@@ -36919,8 +38754,8 @@
         const { repository, file } = tab.blame || {};
         const card = document.createElement('div');
         card.className = 'cs-blame-card';
-        card.innerHTML = `<div class="cs-blame-card-title">${esc(entry.summary || entry.short)}</div>
-            <div class="cs-blame-card-by"><b>${esc(entry.author)}</b><span title="${esc(gitAbsoluteDate(entry.date))}">${esc(gitRelativeDate(entry.date))}, ${esc(gitAbsoluteDate(entry.date))}</span></div>
+        card.innerHTML = `<div class="cs-blame-card-title">${signHTML(entry.summary || entry.short)}</div>
+            <div class="cs-blame-card-by"><b>${signHTML(entry.author)}</b><span title="${esc(gitAbsoluteDate(entry.date))}">${esc(gitRelativeDate(entry.date))}, ${esc(gitAbsoluteDate(entry.date))}</span></div>
             <div class="cs-blame-card-actions"></div>`;
         let handle = null;
         const action = (icon, label, run, className = 'cs-btn is-small is-ghost') => {
@@ -37275,7 +39110,7 @@
     function drawConflictRow(row, { ours, theirs, index, total, writable }) {
         row.dataset.conflict = index;
         const title = total > 1 ? tr('codeStudio.conflictNumber', 'Conflict {{number}} of {{total}}', { number: formatNumber(index + 1), total: formatNumber(total) }) : tr('codeStudio.conflictOne', 'Conflict');
-        row.firstChild.innerHTML = `${csIcon('conflict', 14)}<span>${esc(title)}</span>`;
+        row.firstChild.innerHTML = `${csIcon('conflict', 14)}<span>${signHTML(title)}</span>`;
         setAttribute(row, 'aria-label', title);
         setText(row.children[1], writable ? tr('codeStudio.conflictKeep', 'Keep:') : '');
         const looks = {
@@ -37408,13 +39243,13 @@
         const look = JSON.stringify([kind, left, writable, tab.gitBase.file]);
         if (bar && bar.dataset.look === look) return;
         const focused = bar && bar.contains(document.activeElement) && document.activeElement.dataset.conflictBar;
-        const button = (action, icon, label, { primary, reason } = {}) => `<button type="button" class="cs-btn is-small${primary ? ' is-primary' : ''}" data-conflict-bar="${action}" aria-label="${esc(label)}" title="${esc(reason || label)}"${reason ? ' aria-disabled="true"' : ''}>${csIcon(icon, 14)}<span>${esc(label)}</span></button>`;
+        const button = (action, icon, label, { primary, reason } = {}) => `<button type="button" class="cs-btn is-small${primary ? ' is-primary' : ''}" data-conflict-bar="${action}" aria-label="${esc(signName(label))}" title="${esc(signName(reason || label))}"${reason ? ' aria-disabled="true"' : ''}>${csIcon(icon, 14)}<span>${signHTML(label)}</span></button>`;
         const fresh = document.createElement('div');
         fresh.className = 'cs-conflict-bar';
         fresh.dataset.look = look;
         fresh.setAttribute('role', 'group');
         fresh.setAttribute('aria-label', tr('codeStudio.gitConflicts', 'Merge conflicts'));
-        fresh.innerHTML = `<span class="cs-conflict-state" role="status" data-cs-tone="${left || deleted ? 'warning' : 'success'}">${csIcon(left || deleted ? 'conflict' : 'check', 15)}<span>${esc(text)}</span></span>
+        fresh.innerHTML = `<span class="cs-conflict-state" role="status" data-cs-tone="${left || deleted ? 'warning' : 'success'}">${csIcon(left || deleted ? 'conflict' : 'check', 15)}<span>${signHTML(text)}</span></span>
             <span class="cs-conflict-ways">${[
                 left > 0 && button('previous', 'change-previous', tr('codeStudio.conflictPreviousShort', 'Previous')),
                 left > 0 && button('next', 'change-next', tr('codeStudio.conflictNextShort', 'Next')),
@@ -38281,8 +40116,8 @@
 
 ;
 /* ui/js/desktop/apps/code-studio/diff-gutter.js */
-    // The numbers beside a comparison, the signs of the changed lines and the buttons of a change: one cell for every line and
-    // for every row between the lines that has something to say here.
+    // The numbers beside a comparison or a patch (patch-view.js), the signs of the changed lines and the buttons of a change: one
+    // cell for every line and for every row between the lines that has something to say here.
     //
     // CodeMirror's own gutter gives its cells away by their place on the screen and leaves the page while it does so. With three
     // of them on two sides every step of scrolling worked out the look of some hundred cells again. Here a cell belongs to its
@@ -38294,7 +40129,6 @@
     // Rows between the lines are widgets with a method cell(value, side), see diff-rows.js.
 
     function diffGutter(cm, { field, sideOf }) {
-        const { EditorView, ViewPlugin } = cm;
         const digitsOf = doc => Math.max(2, String(doc.lines).length);
 
         // The cell of a line of the editor.
@@ -38311,6 +40145,25 @@
             };
         }
 
+        return cellGutter(cm, {
+            changed: update => update.startState.field(field) !== update.state.field(field) || editorMarks(update.startState, 'review') !== editorMarks(update.state, 'review'),
+            read({ state: editorState }) {
+                const value = editorState.field(field);
+                if (!value.shown) return null;
+                const side = editorState.facet(sideOf);
+                const marks = editorMarks(editorState, 'review');
+                return {
+                    digits: Math.max(digitsOf(value.shown.a), digitsOf(value.shown.b)), both: side === 'ab', acts: value.shown.acts || null, here: value.here,
+                    ofLine: line => lineCell(value, side, line, marks), ofRow: widget => widget.cell(value, side)
+                };
+            }
+        });
+    }
+
+    // source: { changed(update): something else than the place of the lines is different now, read(view): { digits, both: two
+    // numbers, acts, here: the key of the change of the caret, ofLine(line) and ofRow(widget): their cells } or null }
+    function cellGutter(cm, source) {
+        const { EditorView, ViewPlugin } = cm;
         return ViewPlugin.fromClass(class {
             constructor(view) {
                 this.cells = new Map();
@@ -38322,23 +40175,17 @@
             }
 
             update(update) {
-                const [was, now] = [update.startState.field(field), update.state.field(field)];
-                const marked = editorMarks(update.startState, 'review') !== editorMarks(update.state, 'review');
-                if (was !== now || marked || update.selectionSet || update.geometryChanged || editorMoved(update)) this.draw(update.view);
+                if (update.selectionSet || update.geometryChanged || editorMoved(update) || source.changed(update)) this.draw(update.view);
             }
 
             draw(view) {
                 const { doc, selection } = view.state;
-                const value = view.state.field(field);
-                const side = view.state.facet(sideOf);
-                if (!value.shown) return;
-                const digits = Math.max(digitsOf(value.shown.a), digitsOf(value.shown.b));
-                const now = { digits, both: side === 'ab', acts: value.shown.acts || null, here: value.here };
-                const marks = editorMarks(view.state, 'review');
+                const now = source.read(view);
+                if (!now) return;
                 const active = new Set(selection.ranges.map(range => doc.lineAt(range.head).number - 1));
                 const { scaleY } = view;
                 const top = view.documentPadding.top;
-                this.size(digits, view.contentHeight / scaleY);
+                this.size(now.digits, view.contentHeight / scaleY);
                 const before = this.cells;
                 this.cells = new Map();
                 const put = (key, block, cell, isActive) => {
@@ -38352,11 +40199,12 @@
                     let text = false;
                     (Array.isArray(block.type) ? block.type : [block]).forEach((part, index) => {
                         if (part.widget) {
-                            const cell = part.widget.cell && part.widget.cell(value, side);
+                            const cell = part.widget.cell && now.ofRow(part.widget);
                             if (cell) put(line + '/' + index, part, cell, false);
                         } else if (!text) {
                             text = true;
-                            put(line, part, lineCell(value, side, line, marks), active.has(line));
+                            const cell = now.ofLine(line);
+                            if (cell) put(line, part, cell, active.has(line));
                         }
                     });
                 });
@@ -38700,13 +40548,6 @@
         return { show, field, sideOf, extensions: side => [sideOf.of(side), field, paint, gutter] };
     });
 
-    // The comparison an editor shows at this moment.
-    function shownDiff(editorState) {
-        const parts = diffParts();
-        const value = parts && editorState.field(parts.field, false);
-        return value ? value.shown : null;
-    }
-
     /* ---- What the rows look like ---- */
 
     // "42 unchanged lines" with the ways to see them. In two columns the new side says in which part of the file it goes on.
@@ -38980,12 +40821,13 @@
 ;
 /* ui/js/desktop/apps/code-studio/diff-overview.js */
     // The scroll bar of a comparison, with the changes of both sides in it: on the left the lines that are gone, on the right the
-    // new ones. A press on a mark goes to the change.
+    // new ones. A press on a mark goes to the change. A patch has both kinds of lines in its text: there every item of the list has
+    // a tone, and above() is the height of what stands over the text in the same scroller.
 
     const DIFF_OVERVIEW_MS = 120;
     const DIFF_OVERVIEW_NEAR = 2; // pixels
 
-    function mountDiffOverview(body, { view, scroller, shown, go }) {
+    function mountDiffOverview(body, { view, scroller, shown, go, above = () => 0 }) {
         const strip = diffElement('cs-diff-overview');
         strip.setAttribute('aria-hidden', 'true');
         const marks = ['del', 'add'].map(tone => {
@@ -39014,7 +40856,8 @@
             strip.classList.toggle('is-still', total <= scroller.clientHeight + 1);
             const scale = Math.min(1, height / Math.max(1, total));
             const { doc } = view.state;
-            const topOf = line => view.documentPadding.top + (line >= doc.lines ? view.lineBlockAt(doc.length).bottom : view.lineBlockAt(doc.line(line + 1).from).top);
+            const start = above() + view.documentPadding.top;
+            const topOf = line => start + (line >= doc.lines ? view.lineBlockAt(doc.length).bottom : view.lineBlockAt(doc.line(line + 1).from).top);
             places = [];
             const paths = [[], []];
             let last = [null, null];
@@ -39023,7 +40866,7 @@
                 const top = topOf(change.b0) * scale;
                 const bottom = Math.max(top + 2, topOf(change.b1) * scale, top + (change.b0 === change.b1 ? rows * now.rowHeight * scale : 0));
                 places.push([top, bottom, change]);
-                [change.a1 > change.a0, change.b1 > change.b0].forEach((has, side) => {
+                (change.tone ? [change.tone === 'del', change.tone === 'add'] : [change.a1 > change.a0, change.b1 > change.b0]).forEach((has, side) => {
                     if (!has) return;
                     const [from, to] = [Math.round(top), Math.max(Math.round(top) + 2, Math.round(bottom))];
                     if (last[side] && from <= last[side][1] + 1) last[side][1] = Math.max(last[side][1], to);
@@ -39181,7 +41024,7 @@
                 options.ends ? cm.EditorState.lineSeparator.of('\n') : [],
                 parts.extensions(side),
                 cm.EditorState.phrases.of(editorPhrases()),
-                cm.EditorView.contentAttributes.of(() => ({ 'aria-label': isNew ? names.b : names.a, tabindex: '0' })),
+                cm.EditorView.contentAttributes.of(() => ({ 'aria-label': signName(isNew ? names.b : names.a), tabindex: '0' })),
                 mounted.extensions,
                 isNew ? editorMarkExtensions(cm) : [],
                 specialCharMarks(cm), edgeMarks(cm, ({ contentDOM }) => contentDOM.querySelectorAll('.cs-diff-add, .cs-diff-del, .cs-peek-row')),
@@ -39791,7 +41634,7 @@
         const mode = (id, label) => `<button type="button" data-diff-mode="${id}">${esc(label)}</button>`;
         element.innerHTML = `<div class="cs-diff-head">
                 ${inGit ? gitBackButton() : ''}
-                <span class="cs-diff-path" title="${esc(searchResultLabel(tab.path))}">${folder ? `<span>${esc(folder)}/</span>` : ''}<b>${esc(name)}</b></span>
+                <span class="cs-diff-path" title="${esc(signName(searchResultLabel(tab.path)))}">${folder ? `<span>${signHTML(folder)}/</span>` : ''}<b>${signHTML(name)}</b></span>
                 <span class="cs-diff-unsaved" role="img" title="${esc(tr('codeStudio.diffUnsaved', 'Not saved yet'))}" aria-label="${esc(tr('codeStudio.diffUnsaved', 'Not saved yet'))}" hidden></span>
                 <span class="cs-diff-stats cs-git-numbers" dir="ltr"></span>
                 ${inGit ? `<button type="button" class="cs-btn is-small is-ghost cs-diff-pair" data-diff-do="pair" aria-haspopup="menu" title="${esc(tr('codeStudio.gitDiffWhich', 'Which changes'))}"><span>${esc(diffPairName(kind))}</span>${csIcon('chevron-down', 12)}</button>` : ''}
@@ -39812,7 +41655,7 @@
             const target = event.target.closest('button');
             if (!target || target.getAttribute('aria-disabled') === 'true') return;
             if (target.dataset.diffMode) setDiffMode(target.dataset.diffMode);
-            else if (target.dataset.diffDo === 'next' || target.dataset.diffDo === 'previous') stepInDiff(diff, target.dataset.diffDo === 'next' ? 1 : -1, { focus: false });
+            else if (target.dataset.diffDo === 'next' || target.dataset.diffDo === 'previous') goInDiff(diff, target.dataset.diffDo === 'next' ? 1 : -1, { focus: false });
             else if (target.dataset.diffDo === 'pair') openMenu(target, () => diffPairMenu(diff), { label: target.title });
             else if (target.dataset.diffDo === 'commit') showDiffCommit(tab);
             else if (target.dataset.diffDo === 'restore') restoreFileVersion(version.path, version.version, version.time || undefined);
@@ -39822,7 +41665,10 @@
         // Where the caret is among the changes. Called with every move of it.
         function drawPlace() {
             const { surface, list } = diff;
-            if (!surface) return;
+            if (!surface) {
+                setText(place, tab.patchView ? formatNumber(tab.patchView.changes) : '');
+                return;
+            }
             const here = surface.changeAt();
             setText(place, here < 0 ? formatNumber(list.length) : `${formatNumber(here + 1)}/${formatNumber(list.length)}`);
         }
@@ -39830,14 +41676,9 @@
         function draw() {
             const { surface, patch, left, right, live } = diff;
             const { added, removed } = surface ? surface.counts() : patch ? patch.counts : { added: 0, removed: 0 };
-            const numbers = `${added}/${removed}`;
-            if (stats.dataset.numbers !== numbers) {
-                stats.dataset.numbers = numbers;
-                stats.innerHTML = (added ? `<b>+${formatNumber(added)}</b>` : '') + (removed ? `<i>−${formatNumber(removed)}</i>` : '');
-                setAttribute(stats, 'aria-label', added || removed ? tr('codeStudio.diffCounts', '{{added}} lines added, {{removed}} removed', { added: formatNumber(added), removed: formatNumber(removed) }) : null);
-            }
+            drawLineNumbers(stats, { added, deleted: removed });
             dot.hidden = !(live && live.tab && live.open && live.tab.modified);
-            const some = !!surface && surface.list.length > 0;
+            const some = surface ? surface.list.length > 0 : !!tab.patchView;
             nav.hidden = !some;
             modes.hidden = !surface || diff.single || diff.narrow;
             modes.querySelectorAll('button').forEach(item => setAttribute(item, 'aria-pressed', String((item.dataset.diffMode === 'unified') === diff.unified)));
@@ -40356,8 +42197,7 @@
 
 ;
 /* ui/js/desktop/apps/code-studio/diff-patch.js */
-    // A comparison that is too large for two editors: the patch that Git writes, in one read-only editor. Only the lines on the
-    // screen are drawn, however long it is.
+    // A comparison that is too large for two editors: the patch that Git writes, as in the tab of a commit (patch-view.js).
 
     // Answers { dispose, counts } at once and fills body when the patch is here.
     function mountDiffPatch(body, diff) {
@@ -40366,7 +42206,7 @@
         const { tab, kind, left, right } = diff;
         const stop = new AbortController();
         const counts = { added: 0, removed: 0 };
-        const patch = { counts, dispose() { stop.abort(); if (view) view.destroy(); view = null; tab.views = []; } };
+        const patch = { counts, dispose() { stop.abort(); if (view) view.dispose(); view = null; } };
         let view = null;
         const read = async () => {
             if (kind === 'unstaged' || kind === 'staged') {
@@ -40376,8 +42216,8 @@
             if (tab.commitHash) {
                 const known = target.gitRepository === tab.repository && target.gitReview.history.commits.get(tab.commitHash);
                 const commit = known && known.commit || await ask(() => apiClient.gitShow(tab.commitHash, tab.repository));
-                const text = gitPatchOfFile(commit.diff, tab.gitPath);
-                return { text, cut: !!commit.truncated };
+                const { text, last } = gitPatchOfFile(commit.diff, tab.gitPath);
+                return { text, cut: !!commit.truncated && last };
             }
             return { text: '' };
         };
@@ -40388,18 +42228,18 @@
         body.innerHTML = `<div class="cs-diff-waiting" role="status"><span class="cs-loader" aria-hidden="true"></span></div>`;
         runAsyncStep(target, read).then(bindInstance(target, ({ text, cut, binary }) => {
             if (stop.signal.aborted) return;
-            const lines = patchLines(text);
-            if (!lines.length || binary) {
+            const read = PATCH.readPatch(text, { truncated: cut });
+            if (binary || !read.rows.some(({ kind }) => kind === 'line')) {
                 large();
                 return;
             }
-            lines.forEach(({ tone }) => { if (tone === 'add') counts.added += 1; else if (tone === 'del') counts.removed += 1; });
+            Object.assign(counts, { added: read.added, removed: read.removed });
             const note = cut ? tr('codeStudio.diffPatchCut', 'Too much for a comparison. This is the beginning of the changes as Git writes them, only to read.') : tr('codeStudio.diffPatch', 'Too much for a comparison. These are the changes as Git writes them, only to read.');
-            const host = diffElement('cs-diff-patch');
+            const host = diffElement('cs-diff-body');
             body.innerHTML = `<div class="cs-diff-note">${csIcon('info', 14)}<span>${esc(note)}</span></div>`;
             body.append(host);
-            view = patchEditor(host, tab, lines);
-            tab.views = [view];
+            view = mountPatchView(host, tab, { patch: read, label: signName(baseName(tab.path)), names: false });
+            if (activeTab() === tab) syncFindWidget();
             diff.redraw();
         }), bindInstance(target, err => {
             if (stop.signal.aborted) return;
@@ -40409,85 +42249,17 @@
         return patch;
     }
 
-    // The part of a patch that belongs to one file. An empty text when it is not in it.
+    function goInDiff(diff, step, options) {
+        return diff.tab.patchView ? diff.tab.patchView.step(step) : stepInDiff(diff, step, options);
+    }
+
+    // The part of a patch that belongs to one file, and whether it is the last one, which is not whole when the patch was cut. An
+    // empty text when it is not in it.
     function gitPatchOfFile(text, path) {
         const lines = String(text || '').split('\n');
         const heads = lines.reduce((found, line, index) => (line.startsWith('diff --') ? [...found, index] : found), []);
         const at = heads.findIndex(index => GIT_MODEL.patchFile(lines[index]) === path);
-        return at < 0 ? '' : lines.slice(heads[at], heads[at + 1]).join('\n').replace(/\n$/, '');
-    }
-
-    // { text, tone: 'add' | 'del' | 'head' | '', a, b }: a and b are the numbers of the line on both sides.
-    function patchLines(text) {
-        let [a, b, inside] = [0, 0, false];
-        return text.replace(/\n$/, '').split('\n').flatMap(line => {
-            const head = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line);
-            if (head) {
-                [a, b, inside] = [Number(head[1]), Number(head[2]), true];
-                return [{ text: line, tone: 'head', a: 0, b: 0 }];
-            }
-            if (line.startsWith('diff --')) inside = false;
-            if (!inside) return [];
-            const tone = { '+': 'add', '-': 'del', ' ': '' }[line[0]];
-            if (tone === undefined) return [{ text: line, tone: 'head', a: 0, b: 0 }];
-            return [{ text: line.slice(1), tone, a: tone === 'add' ? 0 : a++, b: tone === 'del' ? 0 : b++ }];
-        });
-    }
-
-    function patchEditor(host, tab, lines) {
-        const cm = state.cmModule;
-        const at = (view, block) => lines[view.state.doc.lineAt(block.from).number - 1];
-        const cells = new Map();
-        class Cell extends cm.GutterMarker {
-            constructor(tone, text) {
-                super();
-                Object.assign(this, { text, elementClass: tone });
-            }
-
-            eq(other) { return other === this; }
-
-            toDOM() { return document.createTextNode(this.text); }
-        }
-        const cell = (tone, text) => {
-            const name = `${tone}/${text}`;
-            if (cells.size > 20000) cells.clear();
-            if (!cells.has(name)) cells.set(name, new Cell(tone ? 'is-' + tone : '', text));
-            return cells.get(name);
-        };
-        const widest = side => cell('', '9'.repeat(Math.max(2, String(lines.reduce((most, line) => Math.max(most, line[side]), 0)).length)));
-        const numbers = side => cm.gutter({
-            class: 'cs-diff-gutter cs-diff-numbers', renderEmptyElements: false, initialSpacer: () => widest(side),
-            lineMarker(view, block) { const line = at(view, block); return cell(line.tone, line[side] ? String(line[side]) : ''); }
-        });
-        const signs = cm.gutter({ class: 'cs-diff-gutter cs-diff-signs', renderEmptyElements: false, initialSpacer: () => cell('', '+'), lineMarker(view, block) { const { tone } = at(view, block); return cell(tone, { add: '+', del: '\u2212' }[tone] || ''); } });
-        const looks = { add: cm.Decoration.line({ class: 'cs-diff-add' }), del: cm.Decoration.line({ class: 'cs-diff-del' }), head: cm.Decoration.line({ class: 'cs-diff-hunk' }) };
-        const paint = cm.ViewPlugin.fromClass(class {
-            constructor(view) { this.read(view); }
-
-            update(update) { if (update.viewportChanged) this.read(update.view); }
-
-            read(view) {
-                const ranges = [];
-                for (const { from, to } of view.visibleRanges) {
-                    for (let pos = from; pos <= to;) {
-                        const line = view.state.doc.lineAt(pos);
-                        const look = looks[lines[line.number - 1].tone];
-                        if (look) ranges.push(look.range(line.from));
-                        pos = line.to + 1;
-                    }
-                }
-                this.decorations = cm.Decoration.set(ranges, true);
-            }
-        }, { decorations: plugin => plugin.decorations });
-        const [settings, scheme] = [new cm.Compartment(), new cm.Compartment()];
-        const view = new cm.EditorView({
-            parent: host, doc: cm.Text.of(lines.map(line => line.text)), extensions: [
-                numbers('a'), numbers('b'), signs, paint, cm.EditorState.readOnly.of(true), cm.EditorView.editable.of(false), cm.EditorView.contentAttributes.of({ tabindex: '0', 'aria-label': baseName(tab.path) }),
-                specialCharMarks(cm), cm.drawSelection(), wrapIndentExtension(cm), settings.of(editorSettingsExtensions(cm)), scheme.of(codeMirrorSchemeExtensions(cm)), cm.keymap.of(cm.defaultKeymap)
-            ]
-        });
-        Object.assign(view, { csSettings: settings, csScheme: scheme, csLight: usesLightEditorTheme() });
-        return view;
+        return { text: at < 0 ? '' : lines.slice(heads[at], heads[at + 1]).join('\n').replace(/\n$/, ''), last: at === heads.length - 1 };
     }
 
 ;
@@ -40914,7 +42686,7 @@
         }
 
         return {
-            focus, find: () => (diff.surface ? openFindWidget(false) : false), replace: () => (diff.surface ? openFindWidget(true) : false), editor: name => runDiffCommand(diff, name), step: step => stepInDiff(diff, step),
+            focus, find: () => (diff.surface || tab.patchView ? openFindWidget(false) : false), replace: () => (diff.surface ? openFindWidget(true) : false), editor: name => runDiffCommand(diff, name), step: step => goInDiff(diff, step),
             dispose() {
                 keep();
                 stop.abort();
@@ -41006,9 +42778,8 @@
 
     // One file of a commit: what it was before, and after it. A merge has several commits before it; the first one counts unless
     // parent names another.
-    function openGitCommitFile(commit, file, { preview = false, reveal = null, parent = '', reuse = null } = {}) {
+    function openGitCommitFile(commit, file, { preview = false, reveal = null, parent = '', reuse = null, repository = state.gitRepository } = {}) {
         const { hash, parents = [] } = commit;
-        const repository = state.gitRepository;
         const old = file.old_path || file.path;
         const before = parent && parent !== parents[0] ? parent : hash + '^';
         const left = gitSide(before, repository, old, { ...(old !== file.path ? { renamed: true } : {}), ...(parents.length ? {} : { first: true }) });
@@ -41932,8 +43703,15 @@
                      text, 'narrow' without a width, 'letter' a letter that is hidden, 'control', or 'empty' for the others
      has(text)       whether there is one. Line ends and tabs are none
      without(text)   the text without them
+     named(text)     a name for a sentence or a title: points, and pieces written from right to left kept apart from the words
+                     around them by a pair of signs. A pair that is there already stays, so a name can pass here twice
+     pieces(text)    [{ text, way }] in turn, the same for markup: way is 'ltr' or 'auto' for a piece to be kept apart, else ''
+     ordinary(text)  whether it has nothing that needs a look, as nearly every text. leftwards(text): whether a letter of it is
+                     written from right to left
      pattern         a regular expression for one of them, for editors that mark them in a text that is changed. Not for line ends
    An emoji may be made of several signs with an invisible one between them. That one is no hidden sign there.
+   With { pairs: true } mark() and has() leave the pairs of named() alone. Only for texts of the page itself: in a command, in code
+   and in what a model wrote each sign is shown. Such a pair does nothing but keep a right-to-left name to itself.
    Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioHiddenSigns) and under node
    (hidden-signs.test.cjs). */
 (function (root, factory) {
@@ -41951,6 +43729,13 @@
     const EVERY = '[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}\\p{DI}' + String.fromCodePoint(0x2800, 0xfffc) + ']';
     const PICTURE = '[\\p{ExtPict}\\p{EMod}' + COLOURED + ']';
     const HIDDEN = new RegExp(EVERY, 'gu');
+    // Most texts have none of all this, and a list asks for thousands: printable signs of the usual European texts.
+    const ORDINARY = new RegExp('^[\\t\\n -~' + [[0xa0, 0xac], [0xae, 0x24f], [0x2010, 0x2027], [0x2030, 0x205e], [0x20a0, 0x23ff]].map(range => String.fromCodePoint(...range).split('').join('-')).join('') + ']*$');
+    // Letters that are written from right to left, and the pairs that keep them apart: one gives the direction of a file name, one
+    // takes that of the first letter.
+    const LEFTWARDS = new RegExp('[' + [[0x590, 0x8ff], [0xfb1d, 0xfdff], [0xfe70, 0xfefc], [0x10800, 0x10fff], [0x1e800, 0x1efff]].map(range => Array.from(String.fromCodePoint(...range)).join('-')).join('') + ']', 'u');
+    const [LTR, AUTO, END] = [0x2066, 0x2068, 0x2069].map(code => String.fromCodePoint(code));
+    const PAIR = new RegExp(`([${LTR}${AUTO}])([^\\p{Cc}\\p{Cf}]*)${END}`, 'gu');
     const PICTURE_BEFORE = new RegExp(PICTURE + '$', 'u');
     const PICTURE_AFTER = /^\p{ExtPict}/u;
     const EMOJI_BEFORE = /\p{Emoji}$/u;
@@ -41967,10 +43752,22 @@
         return all.replace(HIDDEN, (sign, at) => (sign === '\t' || inEmoji(sign, at, all) ? sign : change(sign, at, all)));
     }
 
-    function mark(text, { lines = false } = {}) {
+    const ordinary = text => ORDINARY.test(text);
+    const leftwards = text => LEFTWARDS.test(text);
+
+    // The places of the signs that belong to such a pair.
+    function pairedIn(text) {
+        const places = new Set();
+        for (const found of text.matchAll(PAIR)) if (LEFTWARDS.test(found[2])) places.add(found.index).add(found.index + found[0].length - 1);
+        return places;
+    }
+
+    function mark(text, { lines = false, pairs = false } = {}) {
         const hidden = [];
+        const kept = pairs ? pairedIn(String(text)) : null;
         const shown = replace(text, (sign, at, all) => {
             if (lines && (sign === '\n' || (sign === '\r' && all[at + 1] === '\n'))) return sign;
+            if (kept && kept.has(at)) return sign;
             hidden.push([at, at + sign.length]);
             return POINT.repeat(sign.length);
         });
@@ -42013,18 +43810,58 @@
         return found;
     }
 
-    function has(text) {
+    function has(text, { pairs = false } = {}) {
         let found = false;
-        replace(String(text === undefined || text === null ? '' : text).replace(/\r\n?/g, '\n'), sign => {
-            found = found || sign !== '\n';
+        const all = String(text === undefined || text === null ? '' : text).replace(/\r\n?/g, '\n');
+        const kept = pairs ? pairedIn(all) : null;
+        replace(all, (sign, at) => {
+            found = found || (sign !== '\n' && !(kept && kept.has(at)));
             return sign;
         });
         return found;
     }
 
+    // A sentence begins with such a letter and has several words, most of them of that kind. Everything else is a name, often a
+    // path: each folder of it stands for itself, and the ending stays behind the name, as with every other file.
+    function readsLeftwards(line) {
+        const letters = line.match(/\p{L}/gu) || [];
+        return letters.length > 0 && LEFTWARDS.test(letters[0]) && letters.filter(letter => LEFTWARDS.test(letter)).length * 2 > letters.length
+            && /\s/.test(line.trim()) && !/\.\w{1,12}$/.test(line);
+    }
+
+    function pieces(text) {
+        const all = String(text === undefined || text === null ? '' : text);
+        if (ordinary(all) || !LEFTWARDS.test(all)) return [{ text: all, way: '' }];
+        const found = [];
+        const add = (part, way) => {
+            const last = found[found.length - 1];
+            if (!way && last && !last.way) last.text += part;
+            else if (part) found.push({ text: part, way });
+        };
+        const plain = part => part.split(/(\n)/).forEach(line => {
+            if (LEFTWARDS.test(line) && readsLeftwards(line)) add(line, 'auto');
+            else line.split(/([\/\\])/).forEach(step => add(step, LEFTWARDS.test(step) ? 'ltr' : ''));
+        });
+        let at = 0;
+        for (const pair of all.matchAll(PAIR)) {
+            if (!LEFTWARDS.test(pair[2])) continue;
+            plain(all.slice(at, pair.index));
+            add(pair[2], pair[1] === LTR ? 'ltr' : 'auto');
+            at = pair.index + pair[0].length;
+        }
+        plain(all.slice(at));
+        return found;
+    }
+
+    function named(text) {
+        const all = String(text === undefined || text === null ? '' : text);
+        if (ordinary(all)) return all;
+        return pieces(all).map(({ text: part, way }) => (way === 'ltr' ? LTR : way && AUTO) + mark(part, { lines: true }).text + (way && END)).join('');
+    }
+
     const without = text => replace(text, sign => (sign === '\n' || sign === '\r' ? sign : ''));
 
-    return { mark, parts, about, has, without, pattern };
+    return { mark, parts, about, has, without, named, pieces, ordinary, leftwards, pattern };
 });
 
 ;
@@ -42122,21 +43959,25 @@
     // Signs that nobody sees, on the page: a point in the place of each, and the point says what it is. The rule for what they are
     // is in hidden-signs.js. For every text of a model, a project or a server that is shown for what it says.
     //
-    //   setSignText(element, text)       setText() with the points
-    //   signText(text)                   for a place that takes only text, such as a title: the points without their names
-    //   signNodes(text)                  the text as nodes, to be put into something
+    // Names are in name-view.js, and so is what sentences, titles and markup do with them. Other texts:
+    //   setSignText(element, text)       setText() for code and for what a model wrote, where every sign is shown
+    //   signNodes(text)                  the same as nodes, to be put into something
+    //   signCode(text)                   the same for a place that takes only text: the points without their names, as long as before
+    //   signText(text)                   the same for a text of the page
     //   askAboutSigns(anchor, text, options)   before such a text is taken: with them, without them, or not at all
 
     const HIDDEN_SIGNS = window.CodeStudioHiddenSigns;
     const SIGN_POINTS = 500;
 
-    function signText(text) { return HIDDEN_SIGNS.mark(text, { lines: true }).text; }
+    function signText(text) { return HIDDEN_SIGNS.mark(text, { lines: true, pairs: true }).text; }
+
+    function signCode(text) { return HIDDEN_SIGNS.mark(text, { lines: true }).text; }
 
     function setSignText(element, text) {
         const words = text === undefined || text === null ? '' : String(text);
         if (!HIDDEN_SIGNS.has(words)) {
             element.csSigned = '';
-            setText(element, words);
+            writeText(element, words);
         } else if (element.csSigned !== words) {
             element.csSigned = words;
             element.replaceChildren(...signNodes(words));
@@ -42220,6 +44061,80 @@
             });
             body.append(...[sum + '.', tr('codeStudio.signWhy', 'With them a text can do something else than what it shows.')].map(line => Object.assign(document.createElement('p'), { textContent: line })), foot);
         }, { label: title, title, className: 'cs-sign-popover', sheet: true });
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/name-view.js */
+    // Names on the page: files, folders, branches, tags, people, runs and the like. They come from a project or a server, so a name
+    // can hold signs that nobody sees, or be written from right to left. It shows a point for each such sign (hidden-signs.js), and
+    // it never moves the words around it.
+    //
+    // Most places have nothing to do. tr() treats every value of a sentence as a name, setText() draws the points, setAttribute()
+    // does both for titles and labels, and so do menus, dialogs, notices and empty pages. What is left:
+    //   signHTML(name)                   for markup, in the place of esc(); nameNodes(name): the same as nodes
+    //   signName(name)                   for a place that takes only text: element.title, a title="" in markup
+    //   signNames(names)                 several of them with commas between
+    //   markedHTML(text, marks)          with some of its letters marked, [[from, to]]. Its element keeps the name to itself
+    //   fileNameHTML(name, options)      the same for a row of any width: a long one loses its middle, its end tells the files
+    //                                    apart. { marks, tail: letters that stay, most: so many are never cut }
+    //   drawFileName(element, name)      the same for an element that is drawn again and again
+    // Where a name is data (a request, a field, the clipboard, data-*) it stays as it is: esc(), or tr(..., { exact: true }).
+
+    function signName(name) { return HIDDEN_SIGNS.named(name); }
+
+    function signNames(names) { return names.map(signName).join(', '); }
+
+    function nameNodes(name) {
+        return HIDDEN_SIGNS.pieces(name).flatMap(({ text, way }) => {
+            if (!way) return signNodes(text);
+            const place = Object.assign(document.createElement('bdi'), { dir: way });
+            place.append(...signNodes(text));
+            return [place];
+        });
+    }
+
+    function markupOf(nodes) {
+        const box = document.createElement('div');
+        box.append(...nodes);
+        return box.innerHTML;
+    }
+
+    const textOf = value => (value === undefined || value === null ? '' : String(value));
+
+    function signHTML(name) {
+        const text = textOf(name);
+        return HIDDEN_SIGNS.ordinary(text) ? esc(text) : markupOf(nameNodes(text));
+    }
+
+    function markedHTML(value, marks) {
+        const text = textOf(value);
+        const plain = HIDDEN_SIGNS.ordinary(text);
+        const piece = (from, to) => (plain ? esc(text.slice(from, to)) : markupOf(signNodes(text.slice(from, to))));
+        let at = 0;
+        const html = (marks || []).map(([from, to]) => {
+            const part = `${piece(at, from)}<mark>${piece(from, to)}</mark>`;
+            at = to;
+            return part;
+        });
+        return html.join('') + piece(at, text.length);
+    }
+
+    function fileNameHTML(name, { marks = [], tail = 12, most = tail + 10 } = {}) {
+        const text = textOf(name);
+        const letters = Array.from(text);
+        if (letters.length <= most) return markedHTML(text, marks);
+        // The dots stand where such a name ends, on the left, and its type stays behind it.
+        const leftwards = HIDDEN_SIGNS.leftwards(text);
+        const kept = leftwards ? (/\.\w{1,12}$/.exec(text) || [''])[0] : letters.slice(-tail).join('');
+        const at = text.length - kept.length;
+        const part = (from, to) => markedHTML(text.slice(from, to), marks.map(([start, end]) => [Math.max(start, from) - from, Math.min(end, to) - from]).filter(([start, end]) => start < end));
+        return `<span class="cs-cut-name"><span${leftwards ? ' dir="auto"' : ''}>${part(0, at)}</span><span>${part(at, text.length)}</span></span>`;
+    }
+
+    function drawFileName(element, name) {
+        if (element.csName === name) return;
+        element.csName = name;
+        element.innerHTML = fileNameHTML(name);
     }
 
 ;
@@ -43756,9 +45671,9 @@
         figure.dataset.name = info.name;
         figure.querySelector('.cs-code-badge').innerHTML = fileBadge(info.name || 'x.txt');
         const label = info.path || (language ? languageName(language) : info.word);
-        setSignText(figure.querySelector('.cs-row-label'), label);
-        setAttribute(figure.querySelector('.cs-row-label'), 'title', info.path ? signText(info.path) : null);
-        setAttribute(figure.querySelector('pre'), 'aria-label', label ? signText(label) : tr('codeStudio.auraCode', 'Code'));
+        setText(figure.querySelector('.cs-row-label'), label);
+        setAttribute(figure.querySelector('.cs-row-label'), 'title', info.path || null);
+        setAttribute(figure.querySelector('pre'), 'aria-label', label || tr('codeStudio.auraCode', 'Code'));
         return language;
     }
 
@@ -43772,8 +45687,8 @@
         const known = figure.auraSource || '';
         figure.auraSource = code;
         if (isLongCode(code)) drawAuraLong(element, code);
-        else if (firstChild && firstChild === element.lastChild && firstChild.nodeType === Node.TEXT_NODE && code.startsWith(known) && firstChild.length === known.length) firstChild.appendData(signText(code.slice(known.length)));
-        else setText(element, signText(code));
+        else if (firstChild && firstChild === element.lastChild && firstChild.nodeType === Node.TEXT_NODE && code.startsWith(known) && firstChild.length === known.length) firstChild.appendData(signCode(code.slice(known.length)));
+        else writeText(element, signCode(code));
     }
 
     function isLongCode(code) { return code.length > AURA_MODEL.LIMITS.code || AURA_MODEL.longestLine(code) > AURA_MODEL.LIMITS.line; }
@@ -43793,7 +45708,7 @@
         signs.hidden = !sum;
         setText(signs.lastElementChild, sum);
         if (isLongCode(source)) drawAuraLong(code, source);
-        else if (growing || bare) setText(code, signText(source));
+        else if (growing || bare) writeText(code, signCode(source));
         else if (info.word === 'diff' || info.word === 'patch') colourAuraDiff(code, source);
         else colourAuraCode(code, source, language);
         return figure;
@@ -44099,7 +46014,7 @@
         const link = document.createElement('a');
         if (target.kind === 'file') {
             link.href = '#';
-            link.title = signText(target.path);
+            link.title = signName(target.path);
             link.addEventListener('click', bind(event => {
                 event.preventDefault();
                 openAuraFile(target);
@@ -44343,7 +46258,7 @@
         card.querySelectorAll('.cs-aura-option').forEach(option => { option.hidden = !open && !(part.state === 'answered' && option.auraValue === part.value && option.children.length > 1); });
         const note = card.querySelector('.cs-aura-question-note');
         note.classList.toggle('is-error', !!part.failed && open);
-        setSignText(note, {
+        setText(note, {
             answered: tr('codeStudio.auraAnswered', 'Your answer: {{answer}}', { answer: part.answer }), expired: tr('codeStudio.auraQuestionExpired', 'No answer in time. Aura goes on without it.'),
             closed: tr('codeStudio.auraQuestionClosed', 'The question is not open any more.'), open: part.failed ? tr('codeStudio.auraAnswerFailed', 'Your answer did not arrive. Try again.') : ''
         }[part.state]);
@@ -44716,8 +46631,8 @@
             element.append(text);
             if (turn.user.chips.length) {
                 const along = document.createElement('small');
-                setSignText(along, turn.user.chips.join(', '));
-                along.title = signText(turn.user.chips.join('\n'));
+                setText(along, signNames(turn.user.chips));
+                along.title = signName(turn.user.chips.join('\n'));
                 element.append(along);
             }
         } else {
@@ -45050,7 +46965,7 @@
         setText(time, ms >= AURA_LONG_MS ? auraDuration(ms) : '');
         const details = AURA_MODEL.stepDetails(line);
         more.hidden = !details.length;
-        setAttribute(more, 'aria-label', tr('codeStudio.auraStepDetails', 'Details: {{step}}', { step: signText(words) }));
+        setAttribute(more, 'aria-label', tr('codeStudio.auraStepDetails', 'Details: {{step}}', { step: words }));
         setAttribute(more, 'aria-expanded', String(!!row.children[1]));
         if (row.children[1]) fillAuraStep(row, details);
     }
@@ -45058,14 +46973,14 @@
     // The sentence with the names of its files as links to them. The place of a name in it is a matter of the language.
     function auraStepWords({ verb, steps, label }) {
         const { key, text, vars = {} } = label;
-        if (!['read', 'write'].includes(verb)) return signNodes(key ? tr(key, text, vars) : text);
+        if (!['read', 'write'].includes(verb)) return nameNodes(key ? tr(key, text, vars) : text);
         const names = Object.keys(vars).filter(name => name !== 'count');
         const mark = String.fromCharCode(1);
-        const parts = tr(key, text, { ...vars, ...Object.fromEntries(names.map(name => [name, mark + name + mark])) }).split(mark);
+        const parts = tr(key, text, { ...vars, ...Object.fromEntries(names.map(name => [name, mark + name + mark])) }, { exact: true }).split(mark);
         return parts.flatMap((part, index) => {
             if (index % 2 === 0) return [part];
             const step = steps.find(item => baseName(item.subject) === vars[part]);
-            return step ? [auraFileLink(step.subject, vars[part])] : signNodes(vars[part]);
+            return step ? [auraFileLink(step.subject, vars[part])] : nameNodes(vars[part]);
         });
     }
 
@@ -45075,7 +46990,7 @@
         if (!target || target.kind !== 'file') return auraSigned('span', text);
         const link = auraLink(target);
         link.className = 'cs-md-file';
-        setSignText(link, text);
+        setText(link, text);
         return link;
     }
 
@@ -45300,13 +47215,13 @@
             badge.innerHTML = sign === 'loading' ? '<span class="cs-loader"></span>' : sign.startsWith('path:') ? fileBadge(item.badge) : csIcon(sign, 13);
         }
         const words = auraChipMark(state);
-        setSignText(label, item.text);
+        setText(label, item.text);
         setText(mark, ['cut', 'name', 'out'].includes(state) ? words : '');
         setAttribute(chip, 'data-cs-tone', state === 'out' ? 'warning' : item.tone || null);
-        setAttribute(show, 'title', signText([item.title || item.text, words].filter(Boolean).join('\n')));
-        setAttribute(show, 'aria-label', signText([item.text, words].filter(Boolean).join(', ')));
+        setAttribute(show, 'title', [item.title || item.text, words].filter(Boolean).join('\n'));
+        setAttribute(show, 'aria-label', [item.text, words].filter(Boolean).join(', '));
         show.disabled = !!item.loading;
-        const take = tr('codeStudio.auraLeaveOut', 'Leave {{name}} out', { name: signText(item.text) });
+        const take = tr('codeStudio.auraLeaveOut', 'Leave {{name}} out', { name: item.text });
         setAttribute(out, 'title', take);
         setAttribute(out, 'aria-label', take);
     }
@@ -45352,13 +47267,13 @@
         else if (sent.state === 'out') notes.push(tr('codeStudio.auraOutText', 'The message is full. Nothing of this goes along.'));
         else if (key === 'file' && !sent.text && editorValue(activeTab())) notes.push(tr('codeStudio.auraNameSelection', 'Only the name goes along, because you have selected something in it.'));
         else if (!sent.text) notes.push(item && item.kind === 'file' ? tr('codeStudio.auraReadsHerself', 'The path goes along. Aura reads the file herself.') : tr('codeStudio.auraNoText', 'Only the name goes along.'));
-        if (item && item.left && item.left.length) notes.push(tr('codeStudio.auraLeftOut', 'Not in it: {{files}}', { files: item.left.map(auraLeftName).join(', ') }));
+        if (item && item.left && item.left.length) notes.push(tr('codeStudio.auraLeftOut', 'Not in it: {{files}}', { files: signNames(item.left.map(auraLeftName)) }));
         if (key === 'names') notes.push(tr('codeStudio.auraNamesText', 'Only where they are, nothing of what is in them. Names of files with login data are not among them.'));
         openPopover(chip, body => {
             const head = document.createElement('div');
             head.className = 'cs-popover-head';
             head.innerHTML = `<span class="cs-chip-badge">${badge ? fileBadge(badge) : csIcon(AURA_CHIPS[item ? item.kind : key].icon, 15)}</span><span class="cs-row-label"></span>`;
-            setSignText(head.lastElementChild, sent.sent && sent.sent.path && !badge ? `${text} (${baseName(sent.sent.path)})` : text);
+            setText(head.lastElementChild, sent.sent && sent.sent.path && !badge ? `${text} (${baseName(sent.sent.path)})` : text);
             body.append(head);
             notes.forEach(note => body.append(Object.assign(document.createElement('p'), { className: 'cs-aura-chip-note', textContent: signText(note) })));
             if (sent.text) {
@@ -45372,7 +47287,7 @@
                 foot.textContent = formatBytes(AURA_CONTEXT.byteLength(sent.text));
                 body.append(pre, foot);
             }
-        }, { placement: 'top-start', label: tr('codeStudio.auraSends', 'This goes along: {{name}}', { name: signText(text) }), title: signText(text), className: 'cs-aura-chip-popover', sheet: true });
+        }, { placement: 'top-start', label: tr('codeStudio.auraSends', 'This goes along: {{name}}', { name: text }), title: text, className: 'cs-aura-chip-popover', sheet: true });
     }
 
     function auraLeftName(path) {
@@ -45434,11 +47349,12 @@
             }
         });
         const all = (state.problems || []).filter(problem => problem.severity === 'error' || problem.severity === 'warning');
+        const tasks = AURA_TASKS.filter(id => auraTaskFits(id));
         return [
             { header: tr('codeStudio.auraAdd', 'Send something along') },
             own('file', tr('codeStudio.auraOpenFile', 'The open file'), source ? baseName(tab.path) : '', source && tab.path, source),
             own('selection', tr('codeStudio.auraSelection', 'Selection'), selection && selection.line ? auraLines(selection.line, selection.last) : '', selection && selection.key, !!selection),
-            own('problems', tr('codeStudio.auraFileProblems', 'Problems of this file'), String(problems.length), source && tab.path, problems.length > 0),
+            own('problems', tr('codeStudio.auraFileProblems', 'Problems of this file'), formatNumber(problems.length), source && tab.path, problems.length > 0),
             {
                 type: 'checkbox', id: 'along-names', label: tr('codeStudio.auraNamesItem', 'Names of the open files'), checked: !leftOut.names, keepOpen: true, hidden: state.openTabs.filter(isSourceTab).length < 2,
                 run() {
@@ -45457,7 +47373,7 @@
                 id: 'add-output', label: tr('codeStudio.auraAddOutput', 'Last {{count}} lines of the terminal', { count: AURA_CONTEXT.OUTPUT_LINES }), icon: 'terminal', disabled: !session || !session.term, reason: tr('codeStudio.auraNoTerminal', 'No terminal is open'),
                 run: () => addAuraOutput(session, auraTerminalLines(session.term))
             },
-            { type: 'separator' }, { header: tr('codeStudio.auraTasks', 'Tasks') }, ...commandMenu(AURA_TASKS)
+            ...(tasks.length ? [{ type: 'separator' }, { header: tr('codeStudio.auraTasks', 'Tasks') }, ...commandMenu(tasks)] : [])
         ];
     }
 
@@ -45687,7 +47603,7 @@
         }
         if (running && running.conversation !== conversation) {
             return {
-                id: 'busy', works: true, text: tr('codeStudio.auraBusyIn', 'Aura is still working in “{{title}}”', { title: signText(TIMELINE_MODEL.shortTask(running.conversation.title, 36)) }),
+                id: 'busy', works: true, text: tr('codeStudio.auraBusyIn', 'Aura is still working in “{{title}}”', { title: TIMELINE_MODEL.shortTask(running.conversation.title, 36) }),
                 actions: [{ id: 'go', label: tr('codeStudio.auraGoThere', 'Go there'), run: () => showConversation(running.conversation) }, stopAction(running, () => stopAura())]
             };
         }
@@ -45798,13 +47714,25 @@
 
     AURA_TASKS.forEach(id => registerCommand({
         id, category: 'aura', writes: true, label: () => auraTaskLabel(id), icon: { explain: 'ai-explain', tests: 'ai-test', comments: 'ai-document', refactor: 'ai-edit' }[id],
-        when: () => !auraHold() && isSourceTab(activeTab()), run: () => runCodeAction(id)
+        when: () => !auraHold() && auraTaskFits(id), run: () => runCodeAction(id)
     }));
+
+    // What Aura can do with an open file, see fileUse() in ai-model.js. '' without one, for one that is no text (she gets nothing of a
+    // picture) and for one with login data, which is never sent.
+    function auraFileUse(tab) {
+        return isSourceTab(tab) && !tab.problem && !SENSITIVE_MODEL.isSensitivePath(tab.path) ? AI_MODEL.fileUse(tab.path) : '';
+    }
+
+    function auraTaskFits(id, tab = activeTab()) {
+        const use = auraFileUse(tab);
+        return id === 'explain' ? !!use : use === 'code' || use === 'page' && id !== 'tests';
+    }
 
     // An empty conversation offers up to three things that fit what is open.
     function auraStarters() {
         const tab = activeTab();
-        if (!isSourceTab(tab)) {
+        const use = auraFileUse(tab);
+        if (!use) {
             return [
                 { id: 'project', icon: 'ai-explain', label: tr('codeStudio.auraStartProject', 'Explain this project'), text: tr('codeStudio.auraStartProjectTask', 'Explain what this project does and how it is built.') },
                 { id: 'begin', icon: 'run', label: tr('codeStudio.auraStartRun', 'How do I start it?'), text: tr('codeStudio.auraStartRunTask', 'How is this project started and tested? Name the commands.') }
@@ -45813,12 +47741,26 @@
         const file = baseName(tab.path);
         const wrong = problemsForFile(tab.path).some(problem => problem.severity === 'error');
         const path = quotedPath(searchResultLabel(tab.path));
-        const fixThis = path ? tr('codeStudio.auraStartFixTask', 'Fix the errors in {{path}}.', { path }) : tr('codeStudio.auraStartFixOpen', 'Fix the errors in the open file.');
-        return [
-            ...(wrong ? [{ id: 'fix', icon: 'ai-fix', mode: 'agent', label: tr('codeStudio.auraStartFix', 'Fix the errors in {{file}}', { file }), text: fixThis }] : []),
-            { id: 'explain', icon: 'ai-explain', label: tr('codeStudio.auraStartExplain', 'Explain {{file}}', { file }) }, { id: 'tests', icon: 'ai-test', label: tr('codeStudio.auraStartTests', 'Write tests for {{file}}', { file }) },
-            ...(wrong ? [] : [{ id: 'refactor', icon: 'ai-edit', label: tr('codeStudio.auraStartRefactor', 'Tidy up {{file}}', { file }) }])
-        ];
+        const exact = { exact: true };
+        const offers = {
+            fix: () => ({
+                icon: 'ai-fix', mode: 'agent', label: tr('codeStudio.auraStartFix', 'Fix the errors in {{file}}', { file }),
+                text: path ? tr('codeStudio.auraStartFixTask', 'Fix the errors in {{path}}.', { path }, exact) : tr('codeStudio.auraStartFixOpen', 'Fix the errors in the open file.')
+            }),
+            explain: () => ({ icon: 'ai-explain', label: tr('codeStudio.auraStartExplain', 'Explain {{file}}', { file }) }),
+            tests: () => ({ icon: 'ai-test', label: tr('codeStudio.auraStartTests', 'Write tests for {{file}}', { file }) }),
+            refactor: () => ({ icon: 'ai-edit', label: tr('codeStudio.auraStartRefactor', 'Tidy up {{file}}', { file }) }),
+            improve: () => ({
+                icon: 'ai-edit', mode: 'agent', label: tr('codeStudio.auraStartImprove', 'Improve the wording of {{file}}', { file }),
+                text: path ? tr('codeStudio.auraStartImproveTask', 'Improve the wording of {{path}}. Keep what it says and how it is laid out.', { path }, exact) : tr('codeStudio.auraStartImproveOpen', 'Improve the wording of the open file. Keep what it says and how it is laid out.')
+            }),
+            check: () => ({
+                icon: 'check', label: tr('codeStudio.auraStartCheck', 'Check {{file}}', { file }),
+                text: path ? tr('codeStudio.auraStartCheckTask', 'Check {{path}}: is its form valid, and does anything in it look wrong, missing or doubled? Name the lines.', { path }, exact) : tr('codeStudio.auraStartCheckOpen', 'Check the open file: is its form valid, and does anything in it look wrong, missing or doubled? Name the lines.')
+            })
+        };
+        const fitting = { code: ['explain', 'tests', 'refactor'], page: ['explain', 'refactor'], text: ['explain', 'improve'], data: ['explain', 'check'] }[use];
+        return (wrong ? ['fix', ...fitting.filter(id => id !== 'refactor')] : fitting).map(id => ({ id, ...offers[id]() }));
     }
 
     function createAuraWelcome() {
@@ -46038,7 +47980,7 @@
         setText(button, takes ? tr('codeStudio.auraApply', 'Take over') : tr('codeStudio.auraDoIt', 'Let Aura do it'));
         setAttribute(button, 'title', !takes && !block && auraHold() || null);
         button.disabled = !canWrite() || (!takes && (!!block || !!auraHold()));
-        const file = takes ? signText(baseName(source.path)) : '';
+        const file = takes ? baseName(source.path) : '';
         setText(note, !takes ? (block ? block.text : '') : source.file ? tr('codeStudio.auraReplacesFile', 'Replaces the text of {{file}}', { file })
             : source.line ? tr('codeStudio.auraReplacesFrom', 'In {{file}} from line {{line}} on', { file, line: formatNumber(source.line) }) : tr('codeStudio.auraReplacesPart', 'Replaces the part in {{file}}', { file }));
     }
@@ -46210,8 +48152,8 @@
                 label.dataset.drawn = drawn;
                 label.replaceChildren(...auraMarked(row.name, query));
             }
-            setSignText(option.lastElementChild, row.detail);
-            setAttribute(option, 'title', signText(codeStudioDesktopPath(row.path)));
+            setText(option.lastElementChild, row.detail);
+            setAttribute(option, 'title', codeStudioDesktopPath(row.path));
             setAttribute(option, 'aria-selected', String(row.key === mentions.active));
             option.classList.toggle('is-active', row.key === mentions.active);
         });
@@ -46644,12 +48586,12 @@
         setAttribute(open, 'aria-current', active ? 'true' : null);
         icon.classList.toggle('is-running', works);
         setIcon(icon, works ? '' : item.unsent ? 'warning' : active ? 'check' : 'ask', 14);
-        setSignText(label, title);
-        setAttribute(open, 'title', signText(title));
+        setText(label, title);
+        setAttribute(open, 'title', title);
         const at = new Date(item.last_active_at || item.created_at);
         setText(time, item.unsent ? tr('codeStudio.auraMessageUnsent', 'not sent') : Number.isNaN(at.getTime()) ? '' : new Intl.DateTimeFormat(document.documentElement.lang || undefined, day ? { timeStyle: 'short' } : { day: 'numeric', month: 'short' }).format(at));
         setAttribute(remove, 'title', tr('desktop.delete', 'Delete'));
-        setAttribute(remove, 'aria-label', tr('codeStudio.auraDeleteConversation', 'Delete “{{title}}”', { title: signText(title) }));
+        setAttribute(remove, 'aria-label', tr('codeStudio.auraDeleteConversation', 'Delete “{{title}}”', { title }));
     }
 
     function moveInConversations(event, rows) {
@@ -46675,7 +48617,7 @@
         if (!item) return;
         const ask = requestsOf(target);
         const answer = await askChoice({
-            title: tr('codeStudio.auraDeleteTitle', 'Delete this conversation?'), details: [signText(item.title || tr('codeStudio.auraUntitled', 'Without a title'))], prose: true,
+            title: tr('codeStudio.auraDeleteTitle', 'Delete this conversation?'), details: [item.title || tr('codeStudio.auraUntitled', 'Without a title')], prose: true,
             message: tr('codeStudio.auraDeleteText', 'What was said is gone for good. Your files stay as they are.'), focus: 'cancel',
             choices: [{ id: 'delete', kind: 'danger', icon: 'trash', label: tr('desktop.delete', 'Delete') }]
         });
@@ -47124,18 +49066,19 @@
 
     function runCodeAction(action) {
         const tab = activeTab();
-        if (!isSourceTab(tab) || !canWrite()) return;
+        if (!auraTaskFits(action, tab) || !canWrite()) return;
         const selection = codeStudioSelection();
         const target = selection.text ? tr('codeStudio.promptSelection', 'selected code') : tr('codeStudio.promptFile', 'current file');
         const vars = { target, path: quotedPath(searchResultLabel(tab.path)) };
+        const exact = { exact: true };
         const works = action === 'tests' && !auraBlock('agent');
         // The code goes along by itself, so a name that may not stand in a task is not missing there.
         const prompts = vars.path ? {
-            explain: tr('codeStudio.promptExplain', 'Explain the {{target}} in {{path}}.', vars),
-            comments: tr('codeStudio.promptComments', 'Add clear comments to the {{target}} in {{path}}. Return only the modified code.', vars),
-            tests: works ? tr('codeStudio.auraTestsTask', 'Write useful tests for {{path}} and run them.', vars)
-                : tr('codeStudio.promptTests', 'Generate useful tests for {{path}}. Return code blocks for new or changed files.', vars),
-            refactor: tr('codeStudio.promptRefactor', 'Refactor the {{target}} in {{path}}. Return only the modified code.', vars)
+            explain: tr('codeStudio.promptExplain', 'Explain the {{target}} in {{path}}.', vars, exact),
+            comments: tr('codeStudio.promptComments', 'Add clear comments to the {{target}} in {{path}}. Return only the modified code.', vars, exact),
+            tests: works ? tr('codeStudio.auraTestsTask', 'Write useful tests for {{path}} and run them.', vars, exact)
+                : tr('codeStudio.promptTests', 'Generate useful tests for {{path}}. Return code blocks for new or changed files.', vars, exact),
+            refactor: tr('codeStudio.promptRefactor', 'Refactor the {{target}} in {{path}}. Return only the modified code.', vars, exact)
         } : {
             explain: tr('codeStudio.promptExplainThis', 'Explain this code.'),
             comments: tr('codeStudio.promptCommentsThis', 'Add clear comments to this code. Return only the modified code.'),
@@ -47161,7 +49104,7 @@
         }
         const own = selectionMenuItems();
         if (own.length) items.push(...own);
-        else AURA_TASKS.forEach(id => items.push({ id, label: auraTaskLabel(id), icon: commandTable.get(id).icon, disabled: !commandAvailable(id), action: bind(() => runCodeAction(id)) }));
+        else AURA_TASKS.filter(id => auraTaskFits(id, tab)).forEach(id => items.push({ id, label: auraTaskLabel(id), icon: commandTable.get(id).icon, disabled: !commandAvailable(id), action: bind(() => runCodeAction(id)) }));
         if (!own.length && codeStudioSelection().text) {
             items.push({ separator: true });
             items.push({ id: 'ask-agent', label: tr('codeStudio.askAura', 'Ask Aura'), icon: 'ask', action: bind(() => askAura()) });
@@ -48787,7 +50730,7 @@
     // the user is asked before.
     async function pasteIntoTerminal(session, raw) {
         const instance = state;
-        const { term } = session;
+        const { term, ws } = session;
         const { text, lines } = TERMINAL_MODEL.cleanPaste(raw);
         if (!text || !canWrite() || session.status !== 'open') return;
         if (lines > 1 && !term.modes.bracketedPasteMode) {
@@ -48798,7 +50741,15 @@
                 details: lines > shown.length ? [...shown, '…'] : shown,
                 choices: [{ id: 'paste', kind: 'primary', label: tr('codeStudio.paste', 'Paste') }]
             });
-            if (answer !== 'paste' || !isLiveInstance(instance) || !canWrite(instance)) return;
+            if (answer !== 'paste' || !isLiveInstance(instance)) return;
+            // The lines were meant for the shell that was there: a new one can stand in another folder.
+            if (session.ws !== ws || session.status !== 'open' || !canWrite(instance)) {
+                runWithInstance(instance, () => showNotice({
+                    tone: 'warning', text: tr('codeStudio.pasteNothing', 'Nothing was pasted'),
+                    detail: canWrite() ? tr('codeStudio.pasteEnded', 'This terminal has ended since.') : tr('codeStudio.readOnlyReason', 'The desktop is read-only.')
+                }));
+                return;
+            }
         }
         term.scrollToBottom();
         term.paste(text);
@@ -49243,7 +51194,8 @@
         const [time, from, words] = line.children;
         if (first) {
             time.textContent = new Intl.DateTimeFormat(document.documentElement.lang || undefined, { timeStyle: 'medium' }).format(at);
-            from.textContent = from.title = source;
+            setText(from, source);
+            setAttribute(from, 'title', source);
         }
         let done = 0;
         TERMINAL_MODEL.findLinks(text).forEach(link => {
@@ -49841,7 +51793,7 @@
                 from,
                 to,
                 severity: problem.severity === 'warning' ? 'warning' : (problem.severity === 'info' ? 'info' : 'error'),
-                message: problem.message,
+                message: signText(problem.message),
                 source: problem.source || undefined,
                 actions: hintFixActions(problem)
             };
@@ -50584,8 +52536,8 @@
         const ws = activeWorkspace();
         if (workspaceIsRemote()) subtitle.setAttribute('data-cs-subtitle', 'ssh');
         else subtitle.removeAttribute('data-cs-subtitle');
-        subtitle.textContent = workspaceIsRemote() ? workspaceHostLabel(ws) + ':' + WS_MODEL.displayRoot(ws) : '';
-        subtitle.title = workspaceIsRemote() ? workspaceHostLabel(ws) + ':' + ws.root : '';
+        setText(subtitle, workspaceIsRemote() ? workspaceHostLabel(ws) + ':' + WS_MODEL.displayRoot(ws) : '');
+        subtitle.title = workspaceIsRemote() ? signName(workspaceHostLabel(ws) + ':' + ws.root) : '';
     }
     // Commands name files by their place in the container. In an SSH workspace the shell runs on the server, where the
     // workspace has its own path.
@@ -50623,7 +52575,7 @@
         banner.dataset.signature = signature;
         banner.setAttribute('role', note.tone === 'danger' ? 'alert' : 'status');
         banner.innerHTML = `<span class="cs-ws-banner-icon">${note.busy ? '<span class="cs-loader" aria-hidden="true"></span>' : csIcon(note.icon || 'warning', 16)}</span>
-            <span class="cs-ws-banner-text"><strong>${esc(note.title)}</strong><span class="cs-ws-banner-detail" data-ws-banner-detail${note.counts ? ' aria-hidden="true"' : ''}>${esc(note.text)}</span></span>
+            <span class="cs-ws-banner-text"><strong>${signHTML(note.title)}</strong><span class="cs-ws-banner-detail" data-ws-banner-detail${note.counts ? ' aria-hidden="true"' : ''}>${signHTML(note.text)}</span></span>
             <span class="cs-ws-banner-actions">${note.actions.map(action => `<button type="button" class="cs-btn is-small${action.primary ? ' is-primary' : ''}" data-ws-banner-action="${action.id}">${esc(action.label)}</button>`).join('')}</span>`;
         banner.querySelectorAll('[data-ws-banner-action]').forEach(button => button.addEventListener('click', bind(() => note.actions.find(action => action.id === button.dataset.wsBannerAction).run())));
         if (focused) (banner.querySelector('button') || studioRoot().querySelector('[data-status-remote]') || document.body).focus();
@@ -50692,22 +52644,31 @@
         return target.workspaces;
     }
 
-    async function workspaceRemove(id) {
+    // agreed: the drafts that the user has read about in the question. When there are more of them by then, it comes again.
+    async function workspaceRemove(id, agreed = null) {
         const target = state;
         const ws = (target.workspaces || []).find(item => item.id === id);
         if (!ws) return;
         const drafts = await draftsOfWorkspace(id);
         if (!isLiveInstance(target)) return;
+        const named = drafts.map(draft => draft.key);
+        if (agreed && !PLACE.listSince(agreed, named).fresh.length) return void await runAsyncStep(target, () => workspaceTakeOut(id));
         const question = runWithInstance(target, () => tr('codeStudio.workspaceRemoveConfirm', 'Remove {{workspace}} from the list? The files on the host stay untouched.', { workspace: workspaceDisplayLabel(ws) })
             + (drafts.length ? ' ' + tr('codeStudio.workspaceRemoveDrafts', 'This browser still has unsaved text for it, which is lost: {{names}}.', { names: draftNames(drafts) }) : ''));
         const confirmed = await runWithInstance(target, () => confirmValue(question, { confirmLabel: tr('codeStudio.workspaceRemove', 'Remove'), confirmIcon: 'trash' }));
-        if (!confirmed || !isLiveInstance(target)) return;
+        if (confirmed) await runAsyncStep(target, () => workspaceRemove(id, named));
+    }
+
+    async function workspaceTakeOut(id) {
+        const target = state;
         if (target.workspaceId === id && !await runWithInstance(target, () => switchWorkspace(WS_MODEL.LOCAL_ID))) return;
         try {
             await apiClient.deleteWorkspace(id);
         } catch (err) {
+            const lost = LOST.isLost(err);
+            if (lost) await workspaceLoadList(target);
             if (!isLiveInstance(target)) return;
-            if (err.status !== 404) {
+            if (err.status !== 404 && !(lost && !(target.workspaces || []).some(item => item.id === id))) {
                 runWithInstance(target, () => showWorkspaceTrouble(workspaceErrorKind(err)));
                 return;
             }
@@ -51030,6 +52991,7 @@
     // Tears the old workspace down (explorer, search, git, problems, terminals, LSP, tabs) and applies the new session.
     function workspaceActivate(next) {
         const instance = state;
+        const questions = cancelQuestions(instance); // They are about the old one.
         saveState(); // the leaving workspace's session
         leaveCommitDraft();
         closeOverlays(instance.windowId);
@@ -51083,6 +53045,10 @@
         applyWorkspaceSession(next.id);
         setProblems([]);
         hideNotice(); // It is about the old workspace, and its buttons do nothing in the new one, which may take long to open.
+        if (questions) showNotice({
+            tone: 'warning', stays: true, text: tr('codeStudio.questionGivenUp', 'The question was closed, and nothing was changed'),
+            detail: tr('codeStudio.questionGivenUpHint', 'It was about the workspace that was open before. Now it is {{workspace}}.', { workspace: workspaceDisplayLabel(next) })
+        });
         renderTabs();
         renderBreadcrumbs();
         renderSearchPanel();
@@ -51410,6 +53376,7 @@
             return false;
         }
         noteContainerPhase('asking');
+        const here = sameWorkspace(target);
         const answer = await runWithInstance(target, () => askChoice({
             title: tr('codeStudio.containerReplaceTitle', 'Replace the container?'), message: containerNeedText(need),
             details: [
@@ -51420,7 +53387,7 @@
             // It comes unasked, maybe while somebody types: Enter must not end any programs.
             focus: 'cancel', prose: true, choices: [{ id: 'replace', kind: 'primary', label: tr('codeStudio.containerReplace', 'Replace container') }], cancelLabel: tr('codeStudio.notNow', 'Not now')
         }));
-        if (answer !== 'replace' && isLiveInstance(target)) box.keptFor = need;
+        if (answer !== 'replace' && here()) box.keptFor = need; // Otherwise nobody has said no.
         return answer === 'replace';
     }
 
@@ -52000,9 +53967,9 @@
         if (note.hidden) note.replaceChildren();
         else if (dialog.devicesLoading) note.innerHTML = '<div class="cs-wsd-skeleton cs-skeleton" aria-hidden="true"></div>'.repeat(3);
         else if (dialog.devicesError) {
-            note.innerHTML = `<strong>${esc(dialog.devicesError.title)}</strong><p>${esc(dialog.devicesError.text)}</p><button type="button" class="cs-btn is-small" data-wsd-retry>${esc(tr('codeStudio.previewRetry', 'Try again'))}</button>`;
+            note.innerHTML = `<strong>${signHTML(dialog.devicesError.title)}</strong><p>${signHTML(dialog.devicesError.text)}</p><button type="button" class="cs-btn is-small" data-wsd-retry>${esc(tr('codeStudio.previewRetry', 'Try again'))}</button>`;
         } else {
-            note.innerHTML = `<p>${esc(query ? tr('codeStudio.workspaceNoMatch', 'Nothing matches “{{query}}”.', { query }) : tr('codeStudio.workspaceNoComputers', 'No computer is saved yet. Add the first one below.'))}</p>`;
+            note.innerHTML = `<p>${signHTML(query ? tr('codeStudio.workspaceNoMatch', 'Nothing matches “{{query}}”.', { query }) : tr('codeStudio.workspaceNoComputers', 'No computer is saved yet. Add the first one below.'))}</p>`;
         }
     }
 
@@ -52518,8 +54485,8 @@
         const changed = error.kind === 'host_key_mismatch';
         const command = changed ? WS_MODEL.forgetKeyCommand(dialogDevice(dialog)) : '';
         return `<div class="cs-wsd-card" role="alert" data-wsd-trouble="${esc(error.kind)}">
-            <h3 class="cs-wsd-card-title is-danger">${csIcon('warning', 18)}<span>${esc(error.title)}</span></h3>
-            <p>${esc(error.text)}</p>
+            <h3 class="cs-wsd-card-title is-danger">${csIcon('warning', 18)}<span>${signHTML(error.title)}</span></h3>
+            <p>${signHTML(error.text)}</p>
             ${changed && error.fingerprint ? `<p>${text('codeStudio.workspaceKeyNow', 'It now shows this fingerprint:')}</p>${dialogFingerprintHTML(error.fingerprint)}` : ''}
             ${command ? `<p>${text('codeStudio.workspaceKeyForget', 'If you know the reason, forget the old key: enter this on the AuraGo server, then try again.')}</p>${dialogCommandHTML(command)}` : ''}
             <div class="cs-wsd-card-actions">
@@ -54501,12 +56468,6 @@
         return String(tab.content || '');
     }
 
-    function lspActSameDoc(before, now) {
-        if (before === now) return true;
-        if (before == null || now == null) return false;
-        return (typeof before === 'string' || typeof now === 'string') && String(before) === String(now);
-    }
-
     // What every open file looked like when a request went out; an edit for a buffer that changed since is stale.
     function lspActCaptureDocs() {
         return new Map(state.openTabs.filter(isSourceTab).map(tab => [tab, lspActDocKey(tab)]));
@@ -54741,15 +56702,108 @@
     }
 
 ;
+/* ui/js/desktop/apps/code-studio/lsp-versions.js */
+    // A language server works out a change for the files as they are at that moment, and names lines and columns. Applied to
+    // another version of a file, they hit something else. So every file keeps the version it was worked out for, and before the
+    // first one is written all of them are compared once more:
+    //
+    //   await lspActKeepVersions(target, files, settings, here)   when the change arrives; sets file.base
+    //   await lspActCompareVersions(target, files, here)          before anything is written
+    //       Both resolve with { moved, now }. moved: [{ file, why }], those that are something else now. Nothing is written then,
+    //       or half of a rename would be. now: Map(path -> version), what the changes are applied to
+    //
+    // A version is { text, tab } for an open file, { text, sha, eol } for one on disk, or { problem }, a sentence.
+
+    const LSP_ACT_READS = 6; // so many at a time
+
+    async function lspActKeepVersions(target, files, settings, here) {
+        const now = await lspActVersions(target, files, here);
+        files.forEach(file => {
+            const version = now.get(file.path);
+            // What was typed while the server was still thinking is not in its answer.
+            const before = version.tab && settings.docsBefore ? settings.docsBefore.get(version.tab) : undefined;
+            file.base = before === undefined ? version : { ...version, text: before };
+        });
+        return { moved: lspActMoved(files.filter(({ base }) => !base.problem), now), now };
+    }
+
+    async function lspActCompareVersions(target, files, here) {
+        const now = await lspActVersions(target, files, here);
+        return { moved: lspActMoved(files, now), now };
+    }
+
+    function lspActMoved(files, now) { return files.map(file => ({ file, why: lspActWhyMoved(file, now.get(file.path)) })).filter(({ why }) => why); }
+
+    // '' while the change still fits. 'unsaved': the server only knows the saved text of a tab that is not in front.
+    function lspActWhyMoved({ base }, version) {
+        if (version.problem || !DOC.sameText(base.text, version.text)) return 'changed';
+        const { tab } = version;
+        if (!tab) return '';
+        return tab.pathMutation ? 'changed' : tab.modified && !lspActLiveView(tab) ? 'unsaved' : '';
+    }
+
+    async function lspActVersions(target, files, here) {
+        const versions = new Map();
+        const waiting = files.slice();
+        const read = async () => {
+            for (let file = waiting.shift(); file && here(); file = waiting.shift()) versions.set(file.path, await lspActVersion(target, file.path));
+        };
+        await Promise.all(Array.from({ length: LSP_ACT_READS }, read));
+        if (!here()) throw workspaceChangedError(false);
+        return versions;
+    }
+
+    async function lspActVersion(target, path) {
+        const inTab = () => runWithInstance(target, () => {
+            const tab = lspActOpenTab(path);
+            return tab && { tab, text: lspActDocKey(tab) };
+        });
+        const label = searchResultLabel(path);
+        const open = inTab();
+        if (open) return open;
+        let file;
+        try {
+            file = await runAsyncStep(target, () => apiClient.file(path));
+        } catch (err) {
+            return { problem: lspActFailure(label, err) };
+        }
+        // It can have been opened meanwhile, or the window has gone.
+        const opened = file && inTab();
+        if (opened || !file) return opened || { problem: lspActMovedText(label) };
+        const { text, eol } = DOC.splitDiskText(file.content);
+        // Text with U+FFFD is not valid UTF-8; writing it back would corrupt the file.
+        if (file.binary === true || text.includes(LSP_ACT_INVALID_TEXT)) return { problem: tr('codeStudio.replaceSkippedEncoding', '{{path}}: not plain UTF-8 text, skipped', { path: label }) };
+        return { text, eol, sha: typeof file.sha === 'string' ? file.sha : undefined };
+    }
+
+    // The same action for the files as they are now. Unsaved text is saved first; without that the server does not know it.
+    async function lspActAgain(target, moved, again) {
+        const tabs = moved.filter(({ why }) => why === 'unsaved').map(({ file }) => runWithInstance(target, () => lspActOpenTab(file.path))).filter(Boolean);
+        const here = sameWorkspace(target);
+        const saved = await Promise.all(tabs.map(tab => saveForGood(target, tab)));
+        if (!here()) return;
+        runWithInstance(target, () => {
+            if (!saved.every(Boolean)) {
+                showUnsavedTabs(tabs.filter((tab, index) => !saved[index]));
+                return;
+            }
+            lspNotifyFilesChanged(moved.map(({ file }) => ({ path: file.path, type: 2 })));
+            again();
+        });
+    }
+
+;
 /* ui/js/desktop/apps/code-studio/lsp-apply.js */
     // Changes that a language server sends, for a rename or a quick fix: first a dialog that lists the files, then one applier.
     // Open tabs change in their editor as one step that can be undone and stay unsaved; closed files are read and written
-    // through the file API. The pure helpers are in lsp-edits.js.
+    // through the file API. All of them, or none when one is not the version any more that the change was worked out for, see
+    // lsp-versions.js. The pure helpers are in lsp-edits.js.
 
-    // Lists the files of an edit with their change counts before anything is applied, and after Apply the files that
-    // failed. It lies over its window like the other dialogs; Escape and the backdrop cancel the preview.
-    // options: { title, files, skipped } for the preview, or { title, result: { summary, note, failures } }.
-    // Returns { decision, showResult, close }; decision resolves to true on Apply.
+    // Lists the files of an edit with their change counts before anything is applied, those that have changed since, and after
+    // Apply the files that failed. It lies over its window like the other dialogs; Escape and the backdrop cancel the preview.
+    // options: { title, files, skipped, moved, again } for the preview, or { title, result: { summary, note, failures } }.
+    // Returns { decision, showMoved, showResult, close, isClosed }; decision resolves to true on Apply, to 'again' when the user wants
+    // the change worked out anew. showMoved(moved) shows the preview once more and returns the next decision.
     function lspActDialog(target, options) {
         const settings = options || {};
         const title = settings.title
@@ -54763,7 +56817,8 @@
         let closed = false;
         let unregister = () => {};
         let resolveDecision = () => {};
-        const decision = new Promise(resolve => { resolveDecision = resolve; });
+        const nextDecision = () => new Promise(resolve => { resolveDecision = resolve; });
+        const decision = nextDecision();
         const onKey = event => {
             if (event.key !== 'Escape' || mode === 'busy') return;
             event.preventDefault();
@@ -54775,6 +56830,7 @@
             closed = true;
             resolveDecision(false);
             unregister();
+            target.questions.delete(close);
             overlay.removeEventListener('keydown', onKey);
             layer.release();
         }
@@ -54782,41 +56838,59 @@
             if (!items.length) return '';
             const limit = max || items.length;
             const more = items.length > limit ? `<li class="cs-lsp-dialog-more">${esc(lspActMoreText(items.length - limit))}</li>` : '';
-            return `<ul class="${className}">${items.slice(0, limit).map(text => `<li>${esc(text)}</li>`).join('')}${more}</ul>`;
+            return `<ul class="${className}">${items.slice(0, limit).map(text => `<li>${signHTML(text)}</li>`).join('')}${more}</ul>`;
         };
-        const frame = (body, actions) => `<div class="cs-modal cs-lsp-dialog" role="dialog" aria-modal="true" aria-label="${esc(title)}">
-            <h3 class="cs-lsp-dialog-title" title="${esc(title)}">${esc(title)}</h3>
+        const frame = (body, actions) => `<div class="cs-modal cs-lsp-dialog" role="dialog" aria-modal="true" aria-label="${esc(signName(title))}">
+            <h3 class="cs-lsp-dialog-title" title="${esc(signName(title))}">${signHTML(title)}</h3>
             ${body}
             <div class="cs-modal-actions">${actions}</div>
         </div>`;
-        function showPreview() {
+        // moved: files that are something else now. Then there is nothing to apply, only to begin again.
+        function showPreview(moved) {
             const files = settings.files || [];
+            const unfit = new Map(moved.map(({ file, why }) => [file.path, why]));
             const skipped = settings.skipped || [];
             const total = files.reduce((sum, file) => sum + file.count, 0);
-            const rows = files.slice(0, LSP_ACT_MAX_DIALOG_FILES).map(file => {
+            const rows = files.slice().sort((a, b) => unfit.has(b.path) - unfit.has(a.path)).slice(0, LSP_ACT_MAX_DIALOG_FILES).map(file => {
                 const open = runWithInstance(target, () => !!lspActOpenTab(file.path));
-                const where = open
-                    ? tr('codeStudio.lspPreviewOpenTab', 'open tab, stays unsaved')
+                const where = unfit.has(file.path) ? (unfit.get(file.path) === 'unsaved' ? tr('codeStudio.lspMovedUnsaved', 'not saved yet') : tr('codeStudio.lspMovedFile', 'changed since'))
+                    : open ? tr('codeStudio.lspPreviewOpenTab', 'open tab, stays unsaved')
                     : tr('codeStudio.lspPreviewDisk', 'written to disk');
-                return `<li><span class="cs-lsp-dialog-path" title="${esc(file.path)}">${esc(searchResultLabel(file.path))}</span><em class="cs-replace-count">${esc(file.count)}</em><span class="cs-lsp-dialog-where${open ? ' is-open' : ''}">${esc(where)}</span></li>`;
+                return `<li${unfit.has(file.path) ? ' class="is-moved"' : ''}><span class="cs-lsp-dialog-path" title="${esc(signName(file.path))}">${signHTML(searchResultLabel(file.path))}</span><em class="cs-replace-count">${esc(file.count)}</em><span class="cs-lsp-dialog-where${open ? ' is-open' : ''}">${esc(where)}</span></li>`;
             }).join('') + (files.length > LSP_ACT_MAX_DIALOG_FILES
                 ? `<li class="cs-lsp-dialog-more">${esc(lspActMoreText(files.length - LSP_ACT_MAX_DIALOG_FILES))}</li>`
                 : '');
             const skippedPart = skipped.length
                 ? `<p class="cs-lsp-dialog-note">${esc(tr('codeStudio.lspPreviewSkipped', 'These parts are not applied:'))}</p>${list(skipped, 'cs-lsp-dialog-skipped', LSP_ACT_MAX_DIALOG_SKIPPED)}`
                 : '';
+            const movedPart = moved.length ? `<p class="cs-lsp-dialog-note is-moved" role="alert">${csIcon('warning', 14)}<span>${esc(lspActMovedNote(moved, !!settings.again))}</span></p>` : '';
+            const saves = moved.some(({ why }) => why === 'unsaved');
+            const go = !moved.length ? `<button type="button" class="cs-btn is-primary" data-lsp-apply><span>${esc(tr('codeStudio.lspPreviewApply', 'Apply'))}</span></button>`
+                : !settings.again ? ''
+                : `<button type="button" class="cs-btn is-primary" data-lsp-again>${csIcon('refresh', 14)}<span>${esc(saves ? tr('codeStudio.lspAgainSave', 'Save and work out again') : tr('codeStudio.lspAgain', 'Work out again'))}</span></button>`;
             overlay.innerHTML = frame(
-                `<p class="cs-lsp-dialog-summary">${esc(countedText('codeStudio.lspPreviewSummary', ['1 change in 1 file', '{{count}} changes in 1 file', '{{count}} changes in {{files}} files'], total, files.length))}</p><ul class="cs-lsp-dialog-files">${rows}</ul>${skippedPart}`,
-                `<button type="button" class="cs-btn" data-lsp-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button><button type="button" class="cs-btn is-primary" data-lsp-apply><span>${esc(tr('codeStudio.lspPreviewApply', 'Apply'))}</span></button>`
+                `${movedPart}<p class="cs-lsp-dialog-summary">${esc(countedText('codeStudio.lspPreviewSummary', ['1 change in 1 file', '{{count}} changes in 1 file', '{{count}} changes in {{files}} files'], total, files.length))}</p><ul class="cs-lsp-dialog-files">${rows}</ul>${skippedPart}`,
+                `<button type="button" class="cs-btn" data-lsp-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>${go}`
             );
             overlay.querySelector('[data-lsp-cancel]').addEventListener('click', close);
-            const apply = overlay.querySelector('[data-lsp-apply]');
-            apply.addEventListener('click', () => {
-                mode = 'busy';
-                overlay.querySelectorAll('button').forEach(button => { button.disabled = true; });
-                resolveDecision(true);
-            });
+            const agree = (hook, answer) => {
+                const button = overlay.querySelector(hook);
+                if (button) button.addEventListener('click', () => {
+                    mode = 'busy';
+                    overlay.querySelectorAll('button').forEach(item => { item.disabled = true; });
+                    resolveDecision(answer);
+                });
+            };
+            agree('[data-lsp-apply]', true);
+            agree('[data-lsp-again]', 'again');
             layer.focus();
+        }
+        function showMoved(moved) {
+            if (closed) return Promise.resolve(false);
+            mode = 'preview';
+            const next = nextDecision();
+            showPreview(moved);
+            return next;
         }
         function showResult(result) {
             if (closed) return;
@@ -54833,21 +56907,33 @@
             layer.focus();
         }
         runWithInstance(target, () => { unregister = registerDisposer(close); });
+        close.asks = () => mode === 'preview';
+        target.questions = target.questions || new Set();
+        target.questions.add(close); // It goes with the workspace, see cancelQuestions().
         overlay.addEventListener('keydown', onKey);
         overlay.addEventListener('mousedown', event => {
             if (event.target === overlay && mode !== 'busy') close();
         });
         if (settings.result) showResult(settings.result);
-        else showPreview();
-        return { decision, showResult, close };
+        else showPreview(settings.moved || []);
+        return { decision, showMoved, showResult, close, isClosed: () => closed };
+    }
+
+    // One sentence for all: the list below says which files it is.
+    function lspActMovedNote(moved, canRepeat) {
+        const text = moved.every(({ why }) => why === 'unsaved')
+            ? countedText('codeStudio.lspUnsavedNote', ['1 file has text that is not saved, and the language server does not know it. Nothing was written.', '', '{{count}} files have text that is not saved, and the language server does not know it. Nothing was written.'], moved.length, 0)
+            : countedText('codeStudio.lspMovedNote', ['1 file has changed since this was worked out, so the places do not fit any more. Nothing was written.', '', '{{count}} files have changed since this was worked out, so the places do not fit any more. Nothing was written.'], moved.length, 0);
+        return canRepeat ? text : `${text} ${tr('codeStudio.lspStartAgain', 'Start it once more.')}`;
     }
 
     // --- WorkspaceEdit applier ---
 
-    // Applies a WorkspaceEdit. options: { mode: 'rename' | 'fix' | 'server', title, originPath, docsBefore, focusView }.
+    // Applies a WorkspaceEdit. options: { mode: 'rename' | 'fix' | 'server', title, originPath, docsBefore, focusView, again }.
     // A rename always shows the preview. Other edits show it when they touch another file than originPath (the file
-    // the user is in) or carry parts that cannot be applied. A server edit applies directly only with allowDirect
-    // (a command the user started is in flight). Resolves to { applied, cancelled, reason }.
+    // the user is in), carry parts that cannot be applied, or do not fit any more. A server edit applies directly only with
+    // allowDirect (a command the user started is in flight). again() starts the same anew for the files as they are then.
+    // Resolves to { applied, cancelled, reason }.
     async function lspActApplyWorkspaceEdit(target, edit, options) {
         const settings = options || {};
         if (!canWrite(target)) {
@@ -54859,7 +56945,8 @@
             return { applied: false, reason: 'Another edit is being applied.' };
         }
         const { workspaceId } = target;
-        const here = sameWorkspace(target);
+        const ask = requestsOf(target);
+        const { here } = ask;
         const plan = CodeStudioLSPEdits.workspaceEditToFileChanges(edit);
         const skipped = plan.skipped.map(lspActSkipMessage);
         if (!plan.files.length) {
@@ -54873,22 +56960,41 @@
             runWithInstance(target, () => flashStatus(tr('codeStudio.lspNoChanges', 'Nothing to change.')));
             return { applied: true };
         }
-        const direct = settings.mode !== 'rename' && (settings.mode !== 'server' || settings.allowDirect === true) && !skipped.length && plan.files.length === 1
-            && !!settings.originPath && plan.files[0].path === settings.originPath;
         target.lspActBusy = true;
         let dialog = null;
         let report;
         try {
-            if (!direct) {
-                dialog = runWithInstance(target, () => lspActDialog(target, { title: settings.title, server: settings.mode === 'server', files: plan.files, skipped }));
-                const confirmed = await dialog.decision;
-                if (!confirmed || !canWrite(target)) {
+            let { moved, now } = await lspActKeepVersions(target, plan.files, settings, here);
+            // What cannot be read or written at all stands in the preview, not in the message after half of it.
+            const files = plan.files.filter(({ base }) => !base.problem);
+            skipped.push(...plan.files.filter(({ base }) => base.problem).map(({ base }) => base.problem));
+            const direct = settings.mode !== 'rename' && (settings.mode !== 'server' || settings.allowDirect === true) && !skipped.length && files.length === 1
+                && !!settings.originPath && files[0].path === settings.originPath;
+            if (!files.length) {
+                runWithInstance(target, () => lspActDialog(target, { title: settings.title, server: settings.mode === 'server', result: { summary: tr('codeStudio.lspResultNone', 'Nothing was changed.'), failures: skipped } }));
+                return { applied: false, reason: skipped.join('\n') };
+            }
+            if (!direct || moved.length) {
+                dialog = runWithInstance(target, () => lspActDialog(target, { title: settings.title, server: settings.mode === 'server', files, skipped, moved, again: settings.again }));
+                let decision = await dialog.decision;
+                // While the user reads, somebody else can write. Nothing goes to the disk before all files were looked at.
+                while (decision === true && canWrite(target)) {
+                    ({ moved, now } = await lspActCompareVersions(target, files, here));
+                    if (!moved.length) break;
+                    decision = await dialog.showMoved(moved);
+                }
+                if (decision !== true || !canWrite(target)) {
                     dialog.close();
-                    if (confirmed && isLiveInstance(target)) runWithInstance(target, () => flashStatus(lspActReadOnlyText()));
-                    return { applied: false, cancelled: true, reason: 'The user cancelled the edit.' };
+                    if (decision === 'again') setTimeout(() => lspActAgain(target, moved, settings.again), 0); // After this one has ended.
+                    else if (decision && isLiveInstance(target)) runWithInstance(target, () => flashStatus(lspActReadOnlyText()));
+                    return { applied: false, cancelled: true, reason: moved.length ? 'The files have changed since the edit was computed.' : 'The user cancelled the edit.' };
                 }
             }
-            report = await lspActApplyFiles(target, plan.files, settings, here);
+            report = await lspActApplyFiles(target, ask, files, now);
+        } catch (err) {
+            if (dialog) dialog.close();
+            if (err.code !== 'workspace_changed') throw err;
+            return { applied: false, reason: 'Another workspace is open now.' };
         } finally {
             target.lspActBusy = false;
         }
@@ -54901,18 +57007,18 @@
     }
 
     // Files one after the other: one file's failure never stops the others, and what was applied stays applied. Only a change
-    // of the workspace stops the rest.
-    async function lspActApplyFiles(target, files, settings, here) {
+    // of the workspace stops the rest. now: the versions that were just compared.
+    async function lspActApplyFiles(target, ask, files, now) {
         const report = { count: 0, files: 0, buffers: 0, written: [], failures: [] };
         for (const file of files) {
             const label = searchResultLabel(file.path);
-            if (!here()) {
+            if (!ask.here()) {
                 report.failures.push(lspActMovedText(label));
                 continue;
             }
             let outcome;
             try {
-                outcome = await lspActApplyFile(target, file, label, settings, here);
+                outcome = await lspActApplyFile(target, ask, file, label, now.get(file.path));
             } catch (err) {
                 outcome = { ok: false, message: lspActFailure(label, err) };
             }
@@ -54932,53 +57038,35 @@
         return label + ': ' + tr('codeStudio.workspaceChanged', 'The workspace was changed in the meantime, so this was not carried out.');
     }
 
-    // An open tab takes the change in its buffer. A closed file is read, changed and written back; the server refuses the
-    // write when something else changed the file in between.
-    async function lspActApplyFile(target, file, label, settings, here) {
+    // An open tab takes the change in its buffer, also one that was opened a moment ago. A closed file is written back; the
+    // server refuses that when something else has changed it since it was compared.
+    async function lspActApplyFile(target, ask, file, label, version) {
         const open = runWithInstance(target, () => lspActOpenTab(file.path));
-        if (open) return runWithInstance(target, () => lspActApplyToTab(open, file, label, settings));
-        let read;
-        try {
-            read = await runAsyncStep(target, () => apiClient.file(file.path));
-        } catch (err) {
-            return { ok: false, message: lspActFailure(label, err) };
-        }
-        if (!here()) return { ok: false, message: lspActMovedText(label) };
-        // A tab opened while the file was read takes the change in its buffer instead.
-        const opened = runWithInstance(target, () => lspActOpenTab(file.path));
-        if (opened) return runWithInstance(target, () => lspActApplyToTab(opened, file, label, settings));
-        // Text with U+FFFD is not valid UTF-8; writing it back would corrupt the file.
-        const disk = DOC.splitDiskText(read && read.content);
-        if (!read || read.binary === true || disk.text.includes(LSP_ACT_INVALID_TEXT)) {
-            return { ok: false, message: tr('codeStudio.replaceSkippedEncoding', '{{path}}: not plain UTF-8 text, skipped', { path: label }) };
-        }
+        if (open) return runWithInstance(target, () => lspActApplyToTab(open, file, label));
+        const stale = { ok: false, message: tr('codeStudio.lspFailStale', '{{path}}: changed while the language server was working', { path: label }) };
+        if (version.tab) return stale; // It was closed just now.
         let next;
         try {
-            next = DOC.joinDiskText(CodeStudioLSPEdits.planTextEdits(disk.text, file.batches).text, disk.eol);
+            next = DOC.joinDiskText(CodeStudioLSPEdits.planTextEdits(version.text, file.batches).text, version.eol);
         } catch (err) {
             return { ok: false, message: lspActFailure(label, err) };
         }
         if (!canWrite(target)) return { ok: false, message: label + ': ' + lspActReadOnlyText() };
         try {
-            await runAsyncStep(target, () => putFile(file.path, next, typeof read.sha === 'string' ? read.sha : undefined));
+            await SURELY.write(ask, file.path, next, { sha: version.sha });
         } catch (err) {
-            if (DOC.saveErrorKind(err) === 'file_changed') return { ok: false, message: tr('codeStudio.lspFailStale', '{{path}}: changed while the language server was working', { path: label }) };
-            return { ok: false, message: lspActFailure(label, err) };
+            if (err.code === 'workspace_changed') return err.sent ? { ok: true, buffer: false } : { ok: false, message: lspActMovedText(label) };
+            return DOC.saveErrorKind(err) === 'file_changed' ? stale : { ok: false, message: lspActFailure(label, err) };
         }
         return { ok: true, buffer: false };
     }
 
-    // Open files change in their buffer as one step of undo and stay unsaved, or are written by auto save. A tab that is not
-    // on screen is refused while it has unsaved changes: the server may have computed the edit on the saved file.
-    function lspActApplyToTab(tab, file, label, settings) {
+    // Open files change in their buffer as one step of undo and stay unsaved, or are written by auto save.
+    function lspActApplyToTab(tab, file, label) {
         if (!canWrite()) return { ok: false, message: label + ': ' + lspActReadOnlyText() };
-        const stale = { ok: false, message: tr('codeStudio.lspFailStale', '{{path}}: changed while the language server was working', { path: label }) };
-        if (tab.pathMutation) return stale;
-        if (settings.docsBefore && settings.docsBefore.has(tab) && !lspActSameDoc(settings.docsBefore.get(tab), lspActDocKey(tab))) return stale;
+        const text = lspActDocKey(tab);
+        if (lspActWhyMoved(file, { tab, text })) return { ok: false, message: tr('codeStudio.lspFailStale', '{{path}}: changed while the language server was working', { path: label }) };
         try {
-            if (tab.modified && !lspActLiveView(tab)) {
-                return { ok: false, message: tr('codeStudio.lspFailHiddenUnsaved', '{{path}}: unsaved changes in a hidden tab; save it and try again', { path: label }) };
-            }
             const plan = CodeStudioLSPEdits.planTextEdits(editorValue(tab), file.batches);
             if (plan.steps.length) applyTabChanges(tab, lspActChanges(tab, plan), 'input.lsp');
             return { ok: true, buffer: true };
@@ -55007,7 +57095,7 @@
             : '';
         if (report.failures.length) {
             const result = { summary, note, failures: report.failures };
-            if (dialog) dialog.showResult(result);
+            if (dialog && !dialog.isClosed()) dialog.showResult(result);
             else lspActDialog(target, { title: settings.title, server: settings.mode === 'server', result });
             return;
         }
@@ -55185,13 +57273,13 @@
             if (!group.collapsed) hidden += group.items.length - visible.length;
             const rows = visible.map((item, index) => {
                 const preview = item.preview;
-                const code = preview ? `${esc(preview.before)}<mark>${esc(preview.match)}</mark>${esc(preview.after)}` : '';
-                return `<button type="button" class="cs-reference" data-ref="${groupIndex}|${index}" title="${esc(group.label)}:${esc(item.line + 1)}"><em class="cs-search-line">${esc(item.line + 1)}</em><code>${code}</code></button>`;
+                const code = preview ? `${markedHTML(preview.before)}<mark>${markedHTML(preview.match)}</mark>${markedHTML(preview.after)}` : '';
+                return `<button type="button" class="cs-reference" data-ref="${groupIndex}|${index}" title="${esc(signName(group.label))}:${esc(item.line + 1)}"><em class="cs-search-line">${esc(item.line + 1)}</em><code>${code}</code></button>`;
             }).join('');
             return `<div class="cs-references-group${group.collapsed ? ' collapsed' : ''}">
-                <button type="button" class="cs-references-file" data-ref-group="${groupIndex}" aria-expanded="${group.collapsed ? 'false' : 'true'}" title="${esc(group.path)}">
+                <button type="button" class="cs-references-file" data-ref-group="${groupIndex}" aria-expanded="${group.collapsed ? 'false' : 'true'}" title="${esc(signName(group.path))}">
                     ${csIcon(group.collapsed ? 'chevron-right' : 'chevron-down', 12)}
-                    <strong>${esc(group.label)}</strong>
+                    <strong>${signHTML(group.label)}</strong>
                     <span class="cs-references-count">${esc(group.items.length)}</span>
                 </button>${rows}
             </div>`;
@@ -55273,9 +57361,12 @@
     // Rename a symbol (F2 in the editor; F2 in the file tree still renames files): a small box at the symbol, then the preview
     // of lsp-apply.js.
 
-    async function lspActRename(view) {
+    // again: { from, to } when a file has changed since the last answer. The cursor has moved along with the text, so the symbol
+    // is still there; the new name is known.
+    async function lspActRename(view, again = null) {
         const target = state;
         const ctx = lspActContext(view);
+        if (again && (!ctx || !view.dom.isConnected)) lspActSymbolMoved(again.from);
         if (!ctx) return;
         if (!canWrite(target)) {
             flashStatus(lspActReadOnlyText());
@@ -55319,7 +57410,11 @@
             runWithInstance(target, () => flashStatus(tr('codeStudio.lspNoSymbol', 'There is no symbol at the cursor.')));
             return;
         }
-        const newName = await runWithInstance(target, () => lspActRenameInput(target, view, range.from, current));
+        if (again && current !== again.from) {
+            runWithInstance(target, () => lspActSymbolMoved(again.from));
+            return;
+        }
+        const newName = again ? again.to : await runWithInstance(target, () => lspActRenameInput(target, view, range.from, current));
         if (!newName || newName === current || !isLiveInstance(target) || !view.dom.isConnected || view.state.doc !== doc) return;
         const docsBefore = runWithInstance(target, lspActCaptureDocs);
         runWithInstance(target, () => flashStatus(tr('codeStudio.lspWorking', 'Waiting for the language server…'), LSP_ACT_TIMEOUT_MS));
@@ -55341,8 +57436,13 @@
             title: tr('codeStudio.lspPreviewRename', 'Rename {{from}} to {{to}}', { from: current, to: newName }),
             originPath: ctx.path,
             docsBefore,
-            focusView: view
+            focusView: view,
+            again: () => lspActStart(view, () => lspActRename(view, { from: current, to: newName })) || lspActSymbolMoved(current)
         }));
+    }
+
+    function lspActSymbolMoved(name) {
+        showNotice({ tone: 'warning', text: tr('codeStudio.lspSymbolMoved', '{{name}} is no longer at the cursor', { name }), detail: tr('codeStudio.lspSymbolMovedHint', 'Nothing was changed. Go to the name and rename it there.') });
     }
 
     // The new name goes into a small box at the symbol: Enter renames, Escape or a click elsewhere cancels.
@@ -55470,7 +57570,8 @@
             return;
         }
         if (!view.dom.isConnected) return;
-        const run = Object.assign({}, ctx, { client, view, docsBefore });
+        const again = () => lspActStart(view, () => lspActQuickFixes(view, wholeLine ? pos : view.state.selection.main.head, wholeLine));
+        const run = Object.assign({}, ctx, { client, view, docsBefore, again });
         runWithInstance(target, () => lspActShowFixMenu(target, view, wholeLine ? line.from : selection.head, actions, line.number, action => {
             let pending;
             try {
@@ -55529,7 +57630,8 @@
                 title: item.title,
                 originPath: ctx.path,
                 docsBefore: ctx.docsBefore,
-                focusView: ctx.view
+                focusView: ctx.view,
+                again: ctx.again
             }));
             if (!outcome.applied) return;
         }
@@ -56889,8 +58991,20 @@
         return kind === 'review' ? Array.isArray(content) || content === null : typeof content === 'string';
     };
 
+    // What a file is good for by its name: 'code', 'page' (code that nobody writes tests for), 'text' or 'data'.
+    const FILE_USES = [
+        ['page', /\.(html?|xhtml|css|scss|sass|less|svg|dockerfile)$|^(dockerfile|containerfile|makefile)(\.|$)/],
+        ['text', /\.(md|markdown|mdown|mkd|mdx|txt|text|rst|adoc|asciidoc|org|tex)$|^(readme|license|licence|changelog|contributing|authors|notice|copying)$/],
+        ['data', /\.(csv|tsv|tab|json|jsonc|json5|jsonl|ndjson|geojson|ipynb|xml|ya?ml|toml|ini|cfg|conf|properties|log|lock|sum|mod|po|srt|vtt|ics|map)$|^\.[^.]+$/]
+    ];
+    function fileUse(path) {
+        const name = String(path || '').split('/').pop().toLowerCase();
+        const found = FILE_USES.find(([, names]) => names.test(name));
+        return found ? found[0] : name.includes('.') ? 'code' : 'data';
+    }
+
     return {
-        LIMITS, SPARE, WAYS, isAnswer, countCharacters, firstCharacters, lastCharacters, clipBefore, clipAfter, errorInfo, retryAfterSeconds, newConversationId
+        LIMITS, SPARE, WAYS, fileUse, isAnswer, countCharacters, firstCharacters, lastCharacters, clipBefore, clipAfter, errorInfo, retryAfterSeconds, newConversationId
     };
 });
 
@@ -57286,10 +59400,12 @@
 ;
 /* ui/js/desktop/apps/code-studio/seen-model.js */
 // What is taken has been seen: which rows of a proposal were in the open part of the pane, and which signs in its new lines nobody
-// sees. For the card of Ctrl+I (inline-edit-seen.js) and for suggestions (editor-ghost.js). Pure functions, see seen-model.test.cjs.
+// sees. For the card of Ctrl+I (inline-edit-seen.js), for suggestions (editor-ghost.js) and for the programs of a repository
+// (git-programs-seen.js). Pure functions, see seen-model.test.cjs.
 //
 // Places are counted in rows: 2.5 is the middle of the third one. So they stay right when the rows get another height.
 //
+//   PAUSE_MS                          so long after a look a press takes nothing
 //   openRows(edges, from, to)         [from, to] in rows, null when none of them is there. edges: [[top, bottom], ...] of the rows
 //                                     in turn; from and to: the edges of the open part
 //   addRows(seen, rows)               what was seen before and now: [[from, to], ...] in turn, without gaps between
@@ -57305,6 +59421,7 @@
 })(typeof window !== 'undefined' ? window : null, SIGNS => {
     'use strict';
 
+    const PAUSE_MS = 400; // The second press of a double click is no look at anything.
     const EDGE = 4; // So many pixels of a row may be cut off.
 
     function openRows(edges, from, to) {
@@ -57387,7 +59504,7 @@
         return lines.join('\n');
     }
 
-    return { openRows, addRows, firstUnseen, unseenRows, hiddenIn, withoutHidden };
+    return { PAUSE_MS, openRows, addRows, firstUnseen, unseenRows, hiddenIn, withoutHidden };
 });
 
 ;
@@ -57597,6 +59714,15 @@
         return { checkpoint: { ...checkpoint, state: answer.state === 'restored' ? 'restored' : checkpoint.state, files }, failed: codes };
     }
 
+    // The answer of a reset that got lost, made up from the checkpoint as it is now: null when nothing of it has happened. rows:
+    // the files that were meant, which were all open before.
+    function answerFromLook(rows, now) {
+        const back = new Set(now.files.filter(file => file.restored).map(file => file.path));
+        const restored = rows.filter(file => back.has(file.path)).map(file => file.path);
+        if (!restored.length && now.state !== 'restored') return null;
+        return { state: now.state, restored, failed: rows.filter(file => file.restorable && !back.has(file.path)).map(({ path }) => ({ path, code: 'timeout' })) };
+    }
+
     // The folder of a file when its name does not say which one it is: a hidden folder, and a name that others have as well.
     // paths: all that are shown with it, relative to the workspace like this one.
     function folderFor(path, paths = []) {
@@ -57619,7 +59745,7 @@
     }
 
     return {
-        nextLook, readCheckpoint, stateOf, totals, notesOf, openFiles, canReset, leavesNoCopy, concerns, readConflict, chosenPaths, afterReset, folderFor, isLost, touchedBy
+        nextLook, readCheckpoint, stateOf, totals, notesOf, openFiles, canReset, leavesNoCopy, concerns, readConflict, chosenPaths, afterReset, answerFromLook, folderFor, isLost, touchedBy
     };
 });
 
@@ -57696,9 +59822,9 @@
         for (let used = 0; from < lines.length && (used += lines[from].length + 1) <= OUTPUT_FIRST;) from += 1;
         let to = lines.length;
         for (let used = 0; to > from && (used += lines[to - 1].length + 1) <= OUTPUT_LAST;) to -= 1;
-        // A line that does not fit at all is cut in itself.
+        // A line that does not fit at all is cut in itself. Its end begins with a whole word: half a password looks like none.
         const head = from ? lines.slice(0, from).join('\n') : startOf(lines[0], OUTPUT_FIRST);
-        const tail = to < lines.length ? lines.slice(to).join('\n') : endOf(lines[lines.length - 1], OUTPUT_LAST);
+        const tail = to < lines.length ? lines.slice(to).join('\n') : endOf(lines[lines.length - 1], OUTPUT_LAST).replace(/^[^\s,;&]{1,500}[\s,;&]/, '');
         return [head, say(to - from), tail].join('\n');
     }
 
@@ -58082,8 +60208,8 @@
             generated: tr('codeStudio.aiSkipGenerated', 'generated'), binary: tr('codeStudio.aiSkipBinary', 'not text'), conflict: tr('codeStudio.aiSkipConflict', 'in conflict'),
             too_large: item.partial ? tr('codeStudio.aiSkipPartly', 'only the beginning') : tr('codeStudio.aiSkipLarge', 'too large')
         }[item.reason]);
-        const names = list.slice(0, AI_SKIP_NAMES).map(item => (reason(item) ? `${baseName(item.path)} (${reason(item)})` : baseName(item.path)));
-        const files = names.join(', ');
+        const names = list.slice(0, AI_SKIP_NAMES).map(item => (reason(item) ? `${signName(baseName(item.path))} (${reason(item)})` : baseName(item.path)));
+        const files = signNames(names);
         return list.length > AI_SKIP_NAMES ? tr('codeStudio.aiSkippedMore', 'Not sent along: {{files}} and {{count}} more', { files, count: list.length - AI_SKIP_NAMES })
             : tr('codeStudio.aiSkipped', 'Not sent along: {{files}}', { files });
     }
@@ -58179,8 +60305,8 @@
                 state.aiWorkList.handle.close();
                 work.show();
             }) : Object.assign(document.createElement('span'), { className: 'cs-ai-work-label' });
-            label.textContent = work.label;
-            label.title = work.label;
+            setText(label, work.label);
+            setAttribute(label, 'title', work.label);
             const time = Object.assign(document.createElement('span'), { className: 'cs-aura-time' });
             const stop = studioButton('cs-btn is-small', () => stopAIWork(work));
             row.append(label, time, stop);
@@ -59774,7 +61900,7 @@
             host: make('div', 'cs-inline'), box: make('div', 'cs-inline-card'), field, close,
             say: make('div', 'cs-inline-say', make('span', 'cs-inline-text'), button('cs-btn is-small', () => edit.way && edit.way.run())),
             range: make('span', 'cs-inline-lines'), choice: make('div', 'cs-seg cs-inline-choice'), time: make('span', 'cs-inline-time'),
-            numbers: button('cs-btn is-ghost is-small cs-inline-numbers', () => showNextInlineHunk(edit)),
+            numbers: button('cs-btn is-ghost is-small cs-inline-numbers cs-git-numbers', () => showNextInlineHunk(edit)),
             tries: make('span', 'cs-inline-tries', button('cs-iconbtn is-small', () => stepInlineEdit(edit, { type: 'show', step: -1 })), make('span', ''), button('cs-iconbtn is-small', () => stepInlineEdit(edit, { type: 'show', step: 1 }))),
             again: button('cs-btn is-small is-ghost cs-inline-again', () => sendInlineEdit(edit, true), make('span', '')), stop: button('cs-btn is-small', () => stopInlineEdit(edit)),
             send: button('cs-btn is-small is-ai', () => sendInlineEdit(edit)), clean: button('cs-btn is-small is-ai', () => pressInlineTake(edit, 'without')),
@@ -59845,7 +61971,7 @@
         card.numbers.hidden = !face.numbers;
         if (face.numbers) {
             const { plus, minus, text } = face.numbers;
-            card.numbers.innerHTML = `${plus ? `<b data-cs-tone="add">+${formatNumber(plus)}</b>` : ''}${minus ? `<b data-cs-tone="del">\u2212${formatNumber(minus)}</b>` : ''}`;
+            card.numbers.innerHTML = lineNumbersHTML(plus, minus);
             setAttribute(card.numbers, 'title', tr('codeStudio.inlineNextPart', 'Go to the next change'));
             setAttribute(card.numbers, 'aria-label', `${text}. ${tr('codeStudio.inlineNextPart', 'Go to the next change')}`);
         }
@@ -60077,7 +62203,6 @@
     // While the card is out of sight a small bar at the edge of the pane has the same button.
 
     const SEEN = window.CodeStudioSeenModel;
-    const INLINE_PAUSE_MS = 400; // The second press of a double click is no look at anything.
     const INLINE_BAR_GAP = 10;
 
     /* ---- What was there ---- */
@@ -60194,7 +62319,7 @@
         const now = performance.now();
         if (now < (edit.busyUntil || 0)) return false;
         const look = show => {
-            edit.busyUntil = now + INLINE_PAUSE_MS;
+            edit.busyUntil = now + SEEN.PAUSE_MS;
             show();
             return false;
         };
@@ -60842,12 +62967,12 @@
     // What a file is called where there is little room. Its folder comes along when the name alone could mean another file.
     function checkpointName(path, all = []) {
         const folder = CHECKPOINT_MODEL.folderFor(searchResultLabel(path), all.flatMap(item => [item.path || item, item.from]).filter(Boolean).map(path => searchResultLabel(path)));
-        return signText(folder ? `${folder}/${baseName(path)}` : baseName(path));
+        return folder ? `${folder}/${baseName(path)}` : baseName(path);
     }
 
     function checkpointNames(items, all = items, most = 3) {
-        const names = items.slice(0, most).map(item => checkpointName(item.path || item, all)).join(', ');
-        return items.length > most ? tr('codeStudio.namesAndMore', '{{names}} and {{count}} more', { names, count: items.length - most }) : names;
+        const names = signNames(items.slice(0, most).map(item => checkpointName(item.path || item, all)));
+        return items.length > most ? tr('codeStudio.namesAndMore', '{{names}} and {{count}} more', { names, count: formatNumber(items.length - most) }) : names;
     }
 
 ;
@@ -61092,6 +63217,8 @@
         const ask = requestsOf(target);
         const { workspaceId } = target;
         const body = { ...(all ? {} : { paths: rows.map(file => file.path) }), ...(force ? { force: true } : {}) };
+        const at = runsNow();
+        const replaced = force ? rows.filter(file => file.stale).map(file => knownFile(file.path)) : [];
         beginCheckpointWork(entry, 'reset');
         const end = beginReset(workspaceId); // From here on no turn begins, so one that is not there now does not come either.
         let answer = null;
@@ -61099,7 +63226,13 @@
         let working = null;
         try {
             working = await findAuraAtWork(workspaceId);
-            if (!working) answer = await ask(() => api(checkpointURL(entry.id, '/restore'), { method: 'POST', body: JSON.stringify(body) })) || {};
+            if (!working) {
+                answer = await askSurely(ask, () => api(checkpointURL(entry.id, '/restore'), { method: 'POST', body: JSON.stringify(body) }), async () => {
+                    const now = CHECKPOINT_MODEL.readCheckpoint(await ask(() => api(checkpointURL(entry.id))));
+                    const landed = now && CHECKPOINT_MODEL.answerFromLook(rows, now);
+                    return landed && { ...landed, ...await keptSince(ask, replaced.filter(({ path }) => landed.restored.includes(path)), at) };
+                }) || {};
+            }
         } catch (err) {
             failure = err;
             if (AURA_IN_THE_WAY.includes(err.code)) await findAuraAtWork(workspaceId); // Whoever it is can be stopped.
@@ -61191,7 +63324,7 @@
 
     /* ---- The questions ---- */
 
-    const checkpointPath = path => signText(searchResultLabel(path));
+    const checkpointPath = path => signName(searchResultLabel(path));
 
     const resetRow = (file, end = '') => `<li class="cs-reset-row" title="${esc(checkpointPath(file.path))}">${fileBadge(file.path)}<span class="cs-row-label">${esc(checkpointPath(file.path))}</span>${end ? `<span class="cs-row-end">${esc(end)}</span>` : ''}</li>`;
 
@@ -61381,7 +63514,7 @@
     function openCheckpointDiff(id, file, { after = false, preview = false, reuse = null } = {}) {
         const { path } = file;
         const right = after ? checkpointSide(id, path, 'after') : { type: 'file', path };
-        return openDiff(checkpointSide(id, path, 'before'), right, { path, preview, reuse, title: tr('codeStudio.checkpointTab', '{{name}} (Aura)', { name: signText(baseName(path)) }) });
+        return openDiff(checkpointSide(id, path, 'before'), right, { path, preview, reuse, title: tr('codeStudio.checkpointTab', '{{name}} (Aura)', { name: baseName(path) }) });
     }
 
     const isCheckpointDiff = ({ tab }) => !!tab.left && tab.left.type === 'checkpoint';
@@ -61634,8 +63767,8 @@
         element.hidden = !added && !deleted;
         if (element.dataset.numbers === drawn) return;
         element.dataset.numbers = drawn;
-        element.innerHTML = (added ? `<b>+${formatNumber(added)}</b>` : '') + (deleted ? `<i>−${formatNumber(deleted)}</i>` : '');
-        setAttribute(element, 'aria-label', added || deleted ? tr('codeStudio.diffCounts', '{{added}} lines added, {{removed}} removed', { added: formatNumber(added), removed: formatNumber(deleted) }) : null);
+        element.innerHTML = lineNumbersHTML(added, deleted);
+        setAttribute(element, 'aria-label', lineNumbersText(added, deleted) || null);
         setAttribute(element, 'role', added || deleted ? 'img' : null);
     }
 
@@ -61724,7 +63857,7 @@
         const add = (key, text, more) => lines.push({ key, text, ...more });
         const again = trouble && trouble.again && { label: tr('codeStudio.tryAgain', 'Try again'), run: trouble.again };
         if (trouble && trouble.error) {
-            const lost = CHECKPOINT_MODEL.isLost(trouble.error.code) || !trouble.error.status;
+            const lost = trouble.error.code !== 'answer_lost' && (CHECKPOINT_MODEL.isLost(trouble.error.code) || !trouble.error.status);
             const why = errorText(trouble.error);
             const says = why.includes(hostOrContainerText()); // "No connection to dev@host" needs nothing in front of it.
             add('trouble', [lost && !says ? tr('codeStudio.changesLost', 'The connection is lost.') : '', why].filter(Boolean).join(' '), { tone: 'warning', action: again });
@@ -61779,8 +63912,9 @@
     const fixText = () => tr('codeStudio.fixWithAura', 'Fix it with Aura');
     const linesLeftOut = count => (count === 1 ? tr('codeStudio.fixLineLeftOut', '[… 1 line left out …]') : tr('codeStudio.fixLinesLeftOut', '[… {{count}} lines left out …]', { count: formatNumber(count) }));
 
-    // As the user has seen it: without colours, and long ones shortened.
-    const outputExcerpt = output => FIX_MODEL.excerpt(window.CodeStudioProblemsModel.outputLines(output).join('\n'), linesLeftOut);
+    // As the user has seen it: without colours, long ones shortened, and with a cover over what looks like a password.
+    const outputExcerpt = output => DEBUG_VALUES.coverOutput(FIX_MODEL.excerpt(window.CodeStudioProblemsModel.outputLines(output).join('\n'), linesLeftOut));
+    const problemForAura = problem => FIX_MODEL.problemAttachment({ ...problem, message: DEBUG_VALUES.coverOutput(problem.message) }, WORKSPACE_ROOT);
 
     // Says why Aura cannot do it, with the way out of that. false: she can.
     function auraIsMissing(feature) {
@@ -61820,7 +63954,7 @@
             const view = isSourceTab(tab) && tab.path === first.file && !tab.problem ? focusedEditorView(tab) : null;
             if (view && view.state && startFix(view, found)) return true;
             // Nothing to change here: the problem belongs to the whole project, or the file has no editor. Nothing goes off by itself then.
-            return giveAuraTask(problemsTask(found), found.map(problem => FIX_MODEL.problemAttachment(problem, WORKSPACE_ROOT)), { send: false });
+            return giveAuraTask(problemsTask(found), found.map(problemForAura), { send: false });
         });
     }
 
@@ -61838,26 +63972,28 @@
         const [{ file }] = problems;
         const name = file && file !== WORKSPACE_ROOT ? quotedPath(searchResultLabel(file)) : '';
         const [count, all] = [formatNumber(problems.length), formatNumber(problems.length + left)];
-        const what = problems.length === 1 ? (name ? tr('codeStudio.fixTaskOne', 'Fix the problem in {{file}}.', { file: name }) : tr('codeStudio.fixTaskProject', 'Fix the attached problem.'))
-            : left ? (name ? tr('codeStudio.fixTaskFirst', 'Fix the {{count}} worst problems in {{file}}. There are {{all}} in all.', { count, all, file: name })
+        const what = problems.length === 1 ? (name ? tr('codeStudio.fixTaskOne', 'Fix the problem in {{file}}.', { file: name }, { exact: true }) : tr('codeStudio.fixTaskProject', 'Fix the attached problem.'))
+            : left ? (name ? tr('codeStudio.fixTaskFirst', 'Fix the {{count}} worst problems in {{file}}. There are {{all}} in all.', { count, all, file: name }, { exact: true })
                 : tr('codeStudio.fixTaskFirstAttached', 'Fix the {{count}} attached problems. They are the worst ones of {{all}}.', { count, all }))
-            : name ? tr('codeStudio.fixTaskMany', 'Fix the {{count}} problems in {{file}}.', { count, file: name }) : tr('codeStudio.fixTaskAttached', 'Fix the {{count}} attached problems.', { count });
+            : name ? tr('codeStudio.fixTaskMany', 'Fix the {{count}} problems in {{file}}.', { count, file: name }, { exact: true }) : tr('codeStudio.fixTaskAttached', 'Fix the {{count}} attached problems.', { count });
         return `${what} ${tr('codeStudio.fixTaskCare', 'Change only what this needs, and check afterwards that it is gone.')}`;
     }
 
     // All problems of a file, whatever the filter of the list hides.
     function fixFile(file) {
         const { problems, left } = FIX_MODEL.chooseProblems(problemsForFile(file));
-        return problems.length > 0 && giveAuraTask(problemsTask(problems, left), problems.map(problem => FIX_MODEL.problemAttachment(problem, WORKSPACE_ROOT)));
+        return problems.length > 0 && giveAuraTask(problemsTask(problems, left), problems.map(problemForAura));
     }
 
-    // A command that has failed: { command, cwd, exitCode, output }, output with its last lines. false: nothing was started.
-    function fixRun({ command = '', cwd = '', exitCode, output = '' } = {}) {
-        const name = FIX_MODEL.shorten(command.split('\n').find(line => line.trim()), 160);
+    // A command that has failed: { command, cwd, exitCode, output, secrets }, output with its last lines. secrets: values that are
+    // covered wherever they stand, because nothing in front of them says what they are. false: nothing was started.
+    function fixRun({ command = '', cwd = '', exitCode, output = '', secrets = [] } = {}) {
+        const cover = text => DEBUG_VALUES.coverOutput(text, secrets);
+        const name = FIX_MODEL.shorten(cover(command).split('\n').find(line => line.trim()), 160);
         if (!name) return false;
-        const place = cwd && cwd !== WORKSPACE_ROOT ? tr('codeStudio.fixRunFolder', 'Folder: {{folder}}', { folder: searchResultLabel(cwd) }) : '';
+        const place = cwd && cwd !== WORKSPACE_ROOT ? tr('codeStudio.fixRunFolder', 'Folder: {{folder}}', { folder: searchResultLabel(cwd) }, { exact: true }) : '';
         const end = Number.isInteger(exitCode) ? tr('codeStudio.fixRunExit', 'Exit code: {{code}}', { code: exitCode }) : '';
-        const text = ['$ ' + FIX_MODEL.shorten(command, 4000), place, end, '', outputExcerpt(output) || tr('codeStudio.fixRunSilent', 'It has printed nothing.')].filter((line, index) => line || index === 3).join('\n');
+        const text = ['$ ' + FIX_MODEL.shorten(cover(command), 4000), place, end, '', cover(outputExcerpt(output)) || tr('codeStudio.fixRunSilent', 'It has printed nothing.')].filter((line, index) => line || index === 3).join('\n');
         return giveAuraTask(tr('codeStudio.fixRunAttached', 'The attached command has failed. Find the reason, fix it, and run it again.'), [{ kind: 'output', label: name, text }]);
     }
 
@@ -61869,7 +64005,7 @@
         const printed = outputExcerpt(output);
         const place = path ? { path, ...(line > 0 ? { from: line, to: line } : {}) } : {};
         return giveAuraTask(tr('codeStudio.fixTestAttached', 'The attached test fails. Find the reason and fix it. Leave the test as it is, unless the test itself is wrong.'), [
-            { kind: 'problem', ...place, label, text: FIX_MODEL.shorten(message, 4000) || label },
+            { kind: 'problem', ...place, label, text: FIX_MODEL.shorten(DEBUG_VALUES.coverOutput(message), 4000) || label },
             ...(printed ? [{ kind: 'output', label, text: printed }] : [])
         ]);
     }
@@ -62911,7 +65047,7 @@
         const sign = document.createElement('span');
         sign.className = 'cs-diff-finding';
         sign.dataset.diffFinding = id;
-        sign.title = title;
+        sign.title = signName(title);
         if (edited) sign.dataset.edited = '';
         sign.innerHTML = csIcon('spark', 14);
         return sign;
@@ -63207,8 +65343,12 @@
             return;
         }
         const before = draft.text;
+        const place = placeOf(target, state.gitRepository === draft.repository ? ['repository', 'branch'] : []);
         if (pullIsOwn(draft) && !await confirmValue(tr('codeStudio.pullReplace', 'Aura writes title and text anew. What you have changed is replaced.'), { confirmLabel: tr('codeStudio.pullAgain', 'Write anew'), confirmIcon: 'spark', danger: false })) return;
-        if (!isLiveInstance(target) || draft.job) return;
+        // In another repository the draft keeps its own, and the answer names the branch that was read.
+        const moved = PLACE.movedOn(place, placeNow(target));
+        if (moved === 'branch') runWithInstance(target, () => showNotice({ text: pullOtherBranch(draft), tone: 'warning' }));
+        if ((moved && moved !== 'repository') || draft.job) return;
         const inside = fn => { if (isLiveInstance(target)) runWithInstance(target, fn); };
         // The answer names the branch as the server of the project does. That is no sign that Aura has read another one, but
         // somebody who has switched meanwhile is.
@@ -63260,6 +65400,11 @@
         showNotice({
             text: tr('codeStudio.pullReplaced', 'Aura has written title and text anew'), actions: [{
                 id: 'pull-back', label: tr('codeStudio.undo', 'Undo'), icon: 'undo', run() {
+                    if (draft.job || pullIsOwn(draft)) {
+                        const why = draft.job ? tr('codeStudio.pullWritesAgain', 'Aura is writing title and text once more.') : tr('codeStudio.pullTypedSince', 'You have changed the new text since.');
+                        showNotice({ text: tr('codeStudio.nothingChanged', 'Nothing was changed'), detail: why, tone: 'warning' });
+                        return;
+                    }
                     draft.text = before;
                     pullChanged(draft);
                 }
@@ -63951,7 +66096,7 @@
         const address = previewAddressText();
         const file = quotedPath(address);
         askAura({
-            text: file ? tr('codeStudio.previewAskFile', 'The preview of {{file}} reports the attached errors. Find the cause and fix it.', { file })
+            text: file ? tr('codeStudio.previewAskFile', 'The preview of {{file}} reports the attached errors. Find the cause and fix it.', { file }, { exact: true })
                 : tr('codeStudio.previewAskAttached', 'The preview reports the attached errors. Find the cause and fix it.'),
             attachments: [{ kind: 'output', label: address || tr('codeStudio.previewTitle', 'Preview'), text: lines.join('\n') }]
         });
@@ -64601,7 +66746,8 @@
             git_not_installed: 'Git is not installed in this workspace.',
             workspace_timeout: 'The workspace took too long. Look whether the folder is there before you try again.',
             workspace_unavailable: 'The workspace did not answer.',
-            app_permissions_new: 'The app asks for new permissions. Check them before you publish it.'
+            app_permissions_new: 'The app asks for new permissions. Check them before you publish it.',
+            app_manifest_changed: 'manifest.json has changed in the meantime. Try it again.'
         },
         // The reason that comes with app_invalid: what the author of a desktop app has to put right.
         app: {
@@ -65398,8 +67544,8 @@
         return /^[A-Za-z0-9_.][A-Za-z0-9_.:/@+-]*$/.test(name) ? name : shellQuote(name);
     }
 
-    // The same for a file, seen from the folder the command runs in.
-    function fileWord(name) { return word(name.startsWith('-') ? './' + name : name); }
+    // The same for a file, seen from the folder the command runs in. Compilers read "@name" as a file with options.
+    function fileWord(name) { return word(/^[-@]/.test(name) ? './' + name : name); }
 
     // isNameless: the name is there and nobody can see it.
     function entry(kind, name, command, label = name) { return { id: kind + ':' + name, kind, label: cleanLabel(label), command, ...(isNameless(label) ? { isNameless: true } : {}) }; }
@@ -66422,7 +68568,7 @@ chmod +x "$file"
 
     function projectBook(instance = state) {
         const id = instance.workspaceId;
-        if (!projectBooks.has(id)) projectBooks.set(id, { projects: null, configs: new Map(), texts: new Map(), folders: new Map(), drawn: '', loading: null, again: false, timer: 0, resting: null, look: 0, lookedAt: 0, fromTree: false, names: null });
+        if (!projectBooks.has(id)) projectBooks.set(id, { projects: null, configs: new Map(), written: new Map(), writes: 0, texts: new Map(), folders: new Map(), drawn: '', loading: null, again: false, timer: 0, resting: null, look: 0, lookedAt: 0, fromTree: false, names: null });
         return projectBooks.get(id);
     }
 
@@ -66553,18 +68699,25 @@ chmod +x "$file"
 
     async function loadProjects(instance, book) {
         const ask = requestsOf(instance);
+        const begun = book.writes;
         if (!book.projects) {
             const near = await readNearNames(ask);
             const first = await readTheirManifests(ask, book, { paths: namesAsPaths(near), repositories: [] }, near);
             if (!ask.here()) return;
-            showProjects(instance.workspaceId, book, first);
+            showProjects(instance.workspaceId, book, keepWritten(book, begun, first));
             await new Promise(done => { setTimeout(done, PROJECT_INDEX_MS); });
             if (!ask.here()) return;
         }
         const names = await readAllNames(instance, book, ask);
         if (!names || !ask.here()) return;
         const all = await readTheirManifests(ask, book, names);
-        if (ask.here()) showProjects(instance.workspaceId, book, all);
+        if (ask.here()) showProjects(instance.workspaceId, book, keepWritten(book, begun, all));
+    }
+
+    // A run.json that was written here while the files were read is newer than what has been read of it.
+    function keepWritten(book, begun, found) {
+        book.written.forEach((at, dir) => { if (at > begun) found.configs.set(dir, book.configs.get(dir)); });
+        return found;
     }
 
     // Every window of the workspace shows them. Nothing is drawn when nothing has changed.
@@ -67114,7 +69267,6 @@ chmod +x "$file"
     const RUNS_LOST_LOOKS_MS = [150, 900, 2500];  // after a start or a stop whose answer never came
     const RUNS_OURS_KEY = 'aurago.codeStudio.ourRuns';
     const RUNS_OURS_MAX = 64;
-    const LOST = window.CodeStudioLostAnswer;
     const runBooks = new Map();                  // The id of the workspace and its runs
     let runClock = 0;                            // How far the clock of the server is ahead
 
@@ -67419,6 +69571,9 @@ chmod +x "$file"
     //   runEntries()              CURRENT_FILE_ENTRY, then the entries of the projects as run-entries.js finds them
     //   selectedRunEntry()        the chosen one, CURRENT_FILE_ENTRY without a choice
     //   selectRunEntry(entry)     chooses it, in every window of the workspace
+    //   holdRunChoice(name, { waits })   a new project whose start entry is still being looked for, see below. pendingRunChoice()
+    //                             is that project or null
+    //   startChosenEntry()        what F5 does; whyNotStart() why it cannot, '' when it can
     //   runEntryLabel(entry)      its name for the user; with several projects "shop · dev"
     //   runEntrySign(entry)       a file name for fileBadge(), '' for the open file
     //   runEntryReason(entry)     why it cannot be started, '' when it can
@@ -67462,12 +69617,51 @@ chmod +x "$file"
     function selectRunEntry(entry) {
         const id = state.workspaceId;
         workspaceWindows(id).forEach(instance => runWithInstance(instance, () => {
+            state.runChoosing = null; // Whoever chooses something has the last word.
             if (entry === CURRENT_FILE_ENTRY) delete state.runEntries[id];
             else state.runEntries[id] = RUN_ENTRY_MODEL.entryKey(entry);
             renderDeckState();
             renderWindowMenus();
         }));
         saveState();
+    }
+
+    // The start entry of a project that was just made is known only when the projects are read, and that can take seconds. Until
+    // then its name stands in the deck, and F5 does not start what was chosen before.
+    //   waits    F5 is remembered and starts the project later. Not for a clone: nobody has seen its command yet
+    //   returns  a function to be called with the entry, or with null when there is none. Its answer: whether F5 was asked for
+    function holdRunChoice(name, { waits = false } = {}) {
+        const instance = state;
+        const held = { name, waits, asked: false, workspaceId: instance.workspaceId };
+        instance.runChoosing = held;
+        renderDeckState();
+        return entry => {
+            if (instance.runChoosing !== held) return false;
+            instance.runChoosing = null;
+            if (!isLiveInstance(instance) || instance.workspaceId !== held.workspaceId) return false;
+            runWithInstance(instance, () => (entry ? selectRunEntry(entry) : renderDeckState()));
+            return held.asked;
+        };
+    }
+
+    function pendingRunChoice() {
+        const { runChoosing: held } = state;
+        return held && held.workspaceId === state.workspaceId ? held : null;
+    }
+
+    function whyNotStart() {
+        const held = pendingRunChoice();
+        if (!held || !canWrite()) return runEntryReason(selectedRunEntry());
+        return held.waits && !held.asked ? '' : tr('codeStudio.runChoosing', 'Still looking for what starts {{name}}.', { name: held.name });
+    }
+
+    function startChosenEntry() {
+        const held = pendingRunChoice();
+        if (!held) return runEntry(selectedRunEntry());
+        held.asked = true;
+        renderDeckState();
+        flashStatus(tr('codeStudio.runChoosingStarts', '{{name}} starts as soon as the project has been read.', { name: held.name }), 6000);
+        return null;
     }
 
     function runEntryLabel(entry) {
@@ -67899,7 +70093,7 @@ chmod +x "$file"
 
     // Tests that run with every save were not asked for, so nobody means them.
     function meantRunsNow() {
-        return RUN_TARGET.meantRuns({ runs: studioRuns().filter(run => !runIsQuiet(run)), key: runKeyOf(selectedRunEntry()), seen: (shownRun() || {}).id });
+        return RUN_TARGET.meantRuns({ runs: studioRuns().filter(run => !runIsQuiet(run)), key: pendingRunChoice() ? '' : runKeyOf(selectedRunEntry()), seen: (shownRun() || {}).id });
     }
 
     async function stopStudioRun(run) {
@@ -68027,6 +70221,12 @@ chmod +x "$file"
         return viewOfRun(run).actions.filter(id => Object.hasOwn(RUN_ACTIONS, id) && (!Object.hasOwn(possible, id) || possible[id](run)));
     }
 
+    // The values of variables whose name says that they are secret. DB_PASS and SENTRY_DSN are too short for the rule of all texts.
+    function secretsOfEntry(entry) {
+        return Object.entries(entry && entry.env || {}).filter(([name, value]) => String(value).length >= 4 && (DEBUG_VALUES.isSecretName(name) || /(?:^|_)(?:PASS|PW|PIN|KEY|AUTH|DSN|SALT|CREDS?)$/i.test(name)))
+            .map(([, value]) => String(value)).sort((a, b) => b.length - a.length);
+    }
+
     // Aura gets the end of the output, never a guess: "it has printed nothing" would send her looking in the wrong place.
     async function fixFailedRun(run) {
         const instance = state;
@@ -68037,7 +70237,7 @@ chmod +x "$file"
         const output = await wholeRunOutput(run).finally(() => runsOnTheirWay.delete(lock));
         if (!here()) return false;
         return runWithInstance(instance, () => {
-            if (output !== null) return fixRun({ command: runCommandText(run), cwd: projectPath(codeStudioDesktopPath(run.cwd)), exitCode: run.exit_code, output });
+            if (output !== null) return fixRun({ command: runCommandText(run), cwd: projectPath(codeStudioDesktopPath(run.cwd)), exitCode: run.exit_code, output, secrets: secretsOfEntry(entryOfRun(run)) });
             flashStatus(tr('codeStudio.runOutputNotHere', 'The output could not be read completely, so Aura was not asked.'), 6000);
             return false;
         });
@@ -68107,6 +70307,8 @@ chmod +x "$file"
     }
 
     function runEntryTitle() {
+        const held = pendingRunChoice();
+        if (held) return tr('codeStudio.runNamed', 'Run: {{name}}', { name: held.name });
         const run = runThatStartsAgain();
         const label = runEntryLabel(selectedRunEntry());
         if (!run) return tr('codeStudio.runNamed', 'Run: {{name}}', { name: label });
@@ -68117,13 +70319,14 @@ chmod +x "$file"
     // Called after every step, so it writes only what is different.
     function renderDeckRun(group, ready) {
         const entry = selectedRunEntry();
-        const label = runEntryLabel(entry);
+        const held = pendingRunChoice();
+        const label = held ? shownName(held.name, 30) : runEntryLabel(entry);
         const { deck: run, isNamed } = meantRunsNow();
         const active = askedRuns();
         const running = RUNS.isActive(run);
         const button = group.querySelector('[data-run-entry]');
         const badge = button.querySelector('.cs-run-badge');
-        const sign = state.runStarting || (running && run.stopping) ? 'loading' : running ? (runsTrouble() ? 'unknown' : 'running') : run && runIsNews(run.id) ? 'failed' : runEntrySign(entry) || 'file';
+        const sign = held || state.runStarting || (running && run.stopping) ? 'loading' : running ? (runsTrouble() ? 'unknown' : 'running') : run && runIsNews(run.id) ? 'failed' : runEntrySign(entry) || 'file';
         if (badge.dataset.sign !== sign) {
             badge.dataset.sign = sign;
             badge.innerHTML = Object.hasOwn(RUN_DECK_SIGNS, sign) ? RUN_DECK_SIGNS[sign]() : fileBadge(sign);
@@ -68142,7 +70345,7 @@ chmod +x "$file"
         start.disabled = !ready || !!state.runStarting || !commandAvailable('run-entry');
         setIcon(start, again ? 'restart' : 'run', 14);
         const title = commandLabel('run-entry');
-        setAttribute(start, 'title', titleWithReason(`${title} (${shortcutText('F5')})`, 'run-entry'));
+        setAttribute(start, 'title', [`${title} (${shortcutText('F5')})`, knownReason('run-entry')].filter(Boolean).join('\n'));
         setAttribute(start, 'aria-label', title);
         const stop = group.querySelector('[data-action="stop"]');
         const target = whatStopMeans();
@@ -68231,7 +70434,7 @@ chmod +x "$file"
         const terms = filter.toLowerCase().split(/\s+/).filter(Boolean);
         const wanted = (...texts) => terms.every(term => texts.join(' ').toLowerCase().includes(term));
         const projects = studioProjects();
-        const selected = selectedRunEntry();
+        const selected = pendingRunChoice() ? null : selectedRunEntry();
         const active = activeRuns().filter(run => wanted(run.name, run.command));
         const current = wanted(runEntryLabel(CURRENT_FILE_ENTRY)) ? [runMenuEntry(CURRENT_FILE_ENTRY, selected)] : [];
         const groups = new Map();
@@ -68855,12 +71058,16 @@ chmod +x "$file"
         const words = document.createElement('span');
         words.className = 'cs-terminal-note-text';
         words.textContent = text;
-        host.replaceChildren(icon, words, ...actions.map(action => {
+        // The buttons stay together when they get a row of their own.
+        const acts = document.createElement('span');
+        acts.className = 'cs-terminal-note-acts';
+        acts.append(...actions.map(action => {
             const button = studioButton(`cs-btn is-small${action.id === 'fix' ? ' is-ai' : ''}`, action.run);
             button.dataset.runAction = action.id;
             button.textContent = action.label;
             return button;
         }));
+        host.replaceChildren(icon, words, ...(actions.length ? [acts] : []));
         if (focused) (host.querySelector('button') || screen.term.textarea).focus({ preventScroll: true });
         fitRunScreen(screen);
     }
@@ -69176,6 +71383,7 @@ chmod +x "$file"
     function takeRunConfig(dir, text, sha) {
         const book = projectBook();
         const path = projectPath(dir, RUN_CONFIG.CONFIG_NAME);
+        book.written.set(dir, book.writes += 1);
         if (book.projects) showProjects(state.workspaceId, book, { projects: book.projects, configs: new Map(book.configs).set(dir, { path, ...RUN_CONFIG.parseRunConfig(text), sha }) });
         filesChangedOnDisk([path]);
     }
@@ -72508,7 +74716,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     /* ---- Words of a command ---- */
 
-    const pathWord = path => shellQuote(path.startsWith('-') ? './' + path : path);
+    // "-name" would be an option, and "@name" a file with options.
+    const pathWord = path => shellQuote(/^[-@]/.test(path) ? './' + path : path);
     const escapeJS = text => text.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&').replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, sign => '\\u' + sign.charCodeAt(0).toString(16).padStart(4, '0'));
     const escapeGo = text => text.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
     // The name of test.each stands for those of its cases: "adds %i to $name".
@@ -76242,7 +78451,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     function resultPart(tag, className, text) {
         const element = document.createElement(tag);
         element.className = className;
-        if (text !== undefined) element.textContent = text;
+        if (text !== undefined) setSignText(element, text);
         return element;
     }
 
@@ -76309,8 +78518,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         if (!path) return part;
         const place = { path: projectPath('', path), line: line || 1 };
         const button = studioButton('cs-result-place', () => openTestPlace(place));
-        button.textContent = `${baseName(path)}${line ? ':' + line : ''}`;
-        button.title = testPlaceLabel(place);
+        setText(button, `${baseName(path)}${line ? ':' + line : ''}`);
+        setAttribute(button, 'title', testPlaceLabel(place));
         part.append(button);
         return part;
     }
@@ -76339,7 +78548,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             const side = resultPart('figure', 'cs-result-side');
             const value = resultPart('pre', 'cs-scroll');
             side.dataset.side = id;
-            pieces[at].forEach(piece => value.append(piece.isOther ? resultPart('mark', '', piece.text) : piece.text));
+            pieces[at].forEach(piece => value.append(...(piece.isOther ? [resultPart('mark', '', piece.text)] : signNodes(piece.text))));
             if (!text) value.append(resultPart('i', '', tr('codeStudio.testEmptyValue', 'empty')));
             value.tabIndex = 0;
             const name = resultPart('figcaption', '', label);
@@ -76718,7 +78927,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                 place.className = `cs-test-line${this.isOld ? ' is-old' : ''}`;
                 place.setAttribute('aria-hidden', 'true');    // The sign beside the number has the words.
                 const text = document.createElement('span');
-                text.textContent = this.text;
+                text.textContent = signText(this.text);
                 if (this.isOld) text.title = testOldText();
                 text.addEventListener('mousedown', event => event.preventDefault());
                 text.addEventListener('click', () => view.state.facet(open).forEach(run => run(this.key)));
@@ -78721,14 +80930,13 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 /* The rules of the dialog for a new project: templates, names, folders, and which field an error of the server belongs to.
    A sentence is a label { key, text, vars } for tr(), as in run-codes.js. The server has the last word: these are its rules
    (code_studio_templates/templates.go, codeStudioNewFolderPath), and ui/code_studio_templates_contract_test.go compares them.
-   Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioProjectDialog, behind lost-answer.js)
-   and under node. */
+   Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioProjectDialog) and under node. */
 (function (root, factory) {
     'use strict';
-    const api = factory(root && root.CodeStudioLostAnswer, root && root.CodeStudioLimits);
+    const api = factory(root && root.CodeStudioLimits);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioProjectDialog = api;
-})(typeof window !== 'undefined' ? window : null, (LOST, SERVER) => {
+})(typeof window !== 'undefined' ? window : null, SERVER => {
     'use strict';
 
     const NAME_MAX = 49;
@@ -78864,12 +81072,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return template && template.app ? 'name' : 'folder';
     }
 
-    // Nobody knows whether the project is there: the server gave up waiting, or its answer never came.
-    function isUnsure(err) {
-        return LOST.isLost(err) || !!(err && err.body && err.body.may_have_changed);
-    }
-
-    return { TEMPLATES, APP_PERMISSIONS, templateOf, tidyName, nameProblem, suggestedName, folderOf, folderProblem, appFolder, repositoryAround, missingFor, fieldOfError, isUnsure };
+    return { TEMPLATES, APP_PERMISSIONS, templateOf, tidyName, nameProblem, suggestedName, folderOf, folderProblem, appFolder, repositoryAround, missingFor, fieldOfError };
 });
 
 ;
@@ -78907,7 +81110,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             "print": "b9e062d9848f59b9"
         },
         "python": {
-            "print": "9e5a64e7549520f4",
+            "print": "e7c08c4563bf0676",
             "sample": [
                 {
                     "command": "python3 app/main.py"
@@ -79799,7 +82002,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                 if (err.sent && err.answer) showNotice({ text: tr('codeStudio.projectElsewhere', '{{name}} was created in the other workspace.', { name: project.name }), tone: 'success' });
                 return;
             }
-            if (PROJECT_DIALOG.isUnsure(err) && await lookForProject(err, project)) return;
+            if (LOST.isLost(err) && await lookForProject(err, project)) return;
             if (isLiveInstance(instance)) runWithInstance(instance, () => sayRefused(err, project));
         }
 
@@ -80474,39 +82677,53 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const instance = state;
         const here = sameWorkspace(instance);
         const folder = codeStudioDesktopPath(dir);
-        filesChangedOnDisk([projectPath(folder)]);
-        const files = open.length ? open : await projectReadme(folder);
-        if (here() && !quiet && files.length) await runWithInstance(instance, () => openProjectFiles(files));
-        if (!here()) return;
-        await runWithInstance(instance, () => refreshProjects({ wait: true }));
-        if (!here()) return;
-        runWithInstance(instance, () => {
-            const entries = entriesOfProject(folder);
-            const entry = run && run.kind === 'app' ? entries.find(other => other.kind === 'app') : (run && entries.find(other => other.command === run.command)) || entries[0];
-            if (entry && !quiet) selectRunEntry(entry);
-            showProjectNext({ dir: folder, name, run, test, missing, template, entry, files, waiting: quiet });
-        });
+        const choose = quiet ? () => false : holdRunChoice(name, { waits: true });
+        try {
+            filesChangedOnDisk([projectPath(folder)]);
+            windowsOnWorkspace(instance.workspaceId).forEach(lookForGitRepositories);
+            const files = open.length ? open : await projectReadme(folder);
+            if (here() && !quiet && files.length) await runWithInstance(instance, () => openProjectFiles(files));
+            if (!here()) return;
+            await runWithInstance(instance, () => refreshProjects({ wait: true }));
+            if (!here()) return;
+            runWithInstance(instance, () => {
+                const entries = entriesOfProject(folder);
+                const entry = run && run.kind === 'app' ? entries.find(other => other.kind === 'app') : (run && entries.find(other => other.command === run.command)) || entries[0];
+                const isAsked = choose(entry);
+                showProjectNext({ dir: folder, name, run, test, missing, template, entry, files, waiting: quiet });
+                if (!isAsked) return;
+                if (entry || run) startOnCard();
+                else flashStatus(tr('codeStudio.nextNoEntry', 'Nothing was found that could be started.'), 6000);
+            });
+        } finally {
+            choose(null);
+        }
     }
 
     async function openClonedProject(run, { quiet = false, address = '' } = {}) {
         const instance = state;
         const here = sameWorkspace(instance);
         const folder = codeStudioDesktopPath(run.dir || '');
-        const names = await projectFolderNames(folder);
-        const files = await projectReadme(folder, names);
-        if (here() && !quiet) await runWithInstance(instance, () => (files.length ? openProjectFiles(files) : revealInTree(projectPath(folder))));
-        if (!here()) return;
-        // The end of the run has asked for them already, this waits for the answer.
-        await runWithInstance(instance, () => refreshProjects({ wait: true }));
-        if (!here()) return;
-        runWithInstance(instance, () => {
-            const entry = entriesOfProject(folder)[0];
-            if (entry && !quiet) selectRunEntry(entry);
-            showProjectNext({
-                dir: folder, name: baseName(folder), entry, files, waiting: quiet,
-                clone: { host: CLONE.readAddress(address).host, empty: !!names && !names.some(item => item.name !== '.git'), submodules: run.reason_code === 'clone_has_submodules' }
+        const choose = quiet ? () => false : holdRunChoice(baseName(folder));
+        try {
+            const names = await projectFolderNames(folder);
+            const files = await projectReadme(folder, names);
+            if (here() && !quiet) await runWithInstance(instance, () => (files.length ? openProjectFiles(files) : revealInTree(projectPath(folder))));
+            if (!here()) return;
+            // The end of the run has asked for them already, this waits for the answer.
+            await runWithInstance(instance, () => refreshProjects({ wait: true }));
+            if (!here()) return;
+            runWithInstance(instance, () => {
+                const entry = entriesOfProject(folder)[0];
+                choose(entry);
+                showProjectNext({
+                    dir: folder, name: baseName(folder), entry, files, waiting: quiet,
+                    clone: { host: CLONE.readAddress(address).host, empty: !!names && !names.some(item => item.name !== '.git'), submodules: run.reason_code === 'clone_has_submodules' }
+                });
             });
-        });
+        } finally {
+            choose(null);
+        }
     }
 
     // What the project can be started with, the one in its own folder first. A repository can hold several projects.
@@ -80689,6 +82906,12 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         }
     }
 
+    // F5 was pressed while the card was on its way.
+    function startOnCard() {
+        const { projectNext: next } = state;
+        if (next) workOnCard(next, { id: 'start', run: () => startFromCard(next) });
+    }
+
     async function startFromCard(next) {
         const instance = state;
         const { dir, run, clone } = next;
@@ -80721,12 +82944,12 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const { dir, name, test } = next;
         const project = studioProjects().find(other => other.dir === dir);
         if (project && !isOnlyChecked(next)) return runTests({ project });
-        return launchRun({ name: tr('codeStudio.nextCheckRun', 'Check {{name}}', { name }), kind: 'task', command: test.command, dir });
+        return launchRun({ name: tr('codeStudio.nextCheckRun', 'Check {{name}}', { name }, { exact: true }), kind: 'task', command: test.command, dir });
     }
 
     // Their run is on the screen. When it fails, the card offers it again.
     async function submodulesFromCard(next) {
-        const run = await launchRun({ name: tr('codeStudio.nextSubmodulesRun', 'Submodules of {{name}}', { name: next.name }), kind: 'task', command: CLONE.SUBMODULES, dir: next.dir });
+        const run = await launchRun({ name: tr('codeStudio.nextSubmodulesRun', 'Submodules of {{name}}', { name: next.name }, { exact: true }), kind: 'task', command: CLONE.SUBMODULES, dir: next.dir });
         if (run) Object.assign(next, { submoduleRun: run.id, clone: { ...next.clone, submodules: false } });
     }
 
@@ -80948,11 +83171,12 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     //   publishApp(projectDir, { open })   saves, asks about the permissions, publishes Apps/<id> and with open: true shows it. It
     //                                      says what went wrong and resolves with true or false
     // The rows of the question and the permissions in the request come from one value, the plan of publish-model.js. The server
-    // compares once more. When the manifest asks for something else by then, the user is asked again.
+    // compares once more: when the manifest is another one by then, it publishes nothing, and whoever has seen a question is asked again.
 
     const PUBLISH = window.CodeStudioPublish;
     const PUBLISH_PATH = '/api/code-studio/projects/publish';
     const PUBLISH_REPEATS = 2;                          // how often a manifest may change while the user looks at the question
+    const PUBLISH_OTHER = ['app_permissions_new', 'app_manifest_changed'];
     const PUBLISH_LOOKS_MS = [1000, 2000, 4000, 8000];  // for a request whose answer was lost
     const PUBLISH_SAID_MS = 300;
     const PUBLISH_CALM_MS = 300;                        // the second press of a double click that opened the question
@@ -80985,13 +83209,17 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     // Resolves with what the server knew before, or with null when the user did not agree or has read why it stopped.
     async function publishAgreed(instance, ask, dir, open) {
         let asked = null;
+        let wasAsked = false;
         let failed = null;
         for (let turn = 0; turn <= PUBLISH_REPEATS; turn += 1) {
             const review = await publishStep(instance, () => ask(() => readAppReview(dir)));
             const plan = PUBLISH.publishPlan(review, asked);
             if (!plan) throw codedError('app_failed');
-            if (plan.ask) {
-                const answer = await ask(() => askToPublish(dir, review, plan, { again: !!asked, open }));
+            if (plan.ask || (wasAsked && failed.code === 'app_manifest_changed')) {
+                const again = !failed ? '' : failed.code === 'app_manifest_changed' ? tr('codeStudio.publishChangedFile', 'manifest.json has changed in the meantime.')
+                    : tr('codeStudio.publishChanged', 'The app has asked for new rights in the meantime.');
+                const answer = await ask(() => askToPublish(dir, review, plan, { again, open }));
+                wasAsked = true;
                 if (answer === 'manifest') await ask(() => openAppManifest(dir));
                 if (answer !== 'publish') return null;
             }
@@ -80999,18 +83227,18 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             asked = plan.agreed;
             const sentAt = runsNow();
             try {
-                await publishStep(instance, () => ask(() => api(PUBLISH_PATH, { method: 'POST', body: JSON.stringify({ dir, permissions: plan.agreed }) })));
+                await publishStep(instance, () => ask(() => api(PUBLISH_PATH, { method: 'POST', body: JSON.stringify({ dir, permissions: plan.agreed, revision: review.revision }) })));
                 return review;
             } catch (err) {
                 failed = err;
-                if (err.code === 'app_permissions_new') continue;
+                if (PUBLISH_OTHER.includes(err.code)) continue;
                 if (!LOST.isLost(err)) throw err;
                 const done = await publishStep(instance, () => lookWhetherPublished(ask, dir, review, sentAt));
                 if (done) return review;
                 if (done === null) throw Object.assign(new Error('unknown'), { code: 'publish_unknown' });
             }
         }
-        if (failed.code !== 'app_permissions_new') throw failed;
+        if (!PUBLISH_OTHER.includes(failed.code)) throw failed;
         runWithInstance(instance, () => showNotice({ text: tr('codeStudio.publishMoving', 'manifest.json is changing right now. Try again in a moment.'), tone: 'warning', actions: [publishAgain(dir, open), manifestAction(dir)] }));
         return null;
     }
@@ -81139,13 +83367,13 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const [NAME, FOLDER] = [0xE000, 0xE001].map(code => String.fromCodePoint(code));
         const names = { [NAME]: RUNS.cleanLabel(PUBLISH.appTitle(review), PUBLISH_NAME_MAX), [FOLDER]: RUNS.cleanLabel(dir, PUBLISH_NAME_MAX) };
         const what = esc(tr('codeStudio.publishWhat', '“{{name}}” from {{folder}}', { name: NAME, folder: FOLDER }))
-            .replace(/(\S*?)(\p{Co})(\S*)/gu, (all, left, mark, right) => `<bdi class="cs-publish-name">${left}${esc(names[mark] || '')}${right}</bdi>`);
+            .replace(/(\S*?)(\p{Co})(\S*)/gu, (all, left, mark, right) => `<bdi class="cs-publish-name">${left}${signHTML(names[mark])}${right}</bdi>`);
         const lead = !plan.rows.length ? tr('codeStudio.publishNoRights', 'It asks for no special rights.')
             : plan.isFirst ? tr('codeStudio.publishRights', 'After that it may do this on your desktop:') : tr('codeStudio.publishMoreRights', 'After that it may also do this on your desktop:');
         return `<h2 class="cs-ask-title" data-dialog-title>${esc(tr('codeStudio.publishTitle', 'Publish app?'))}</h2>
             <div class="cs-publish-body" data-dialog-text>
                 <p class="cs-publish-what">${what}</p>
-                ${again ? `<p class="cs-publish-again">${csIcon('warning', 14)}<span>${esc(tr('codeStudio.publishChanged', 'The app has asked for new rights in the meantime.'))}</span></p>` : ''}
+                ${again ? `<p class="cs-publish-again">${csIcon('warning', 14)}<span>${esc(again)}</span></p>` : ''}
                 <p>${esc(lead)}</p>
                 ${plan.rows.length ? publishRights(plan.rows) : ''}
             </div>
@@ -81160,7 +83388,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     // More rows than fit are scrolled, also with the keyboard.
     function publishRights(rows, hidden = false) {
         return `<ul class="cs-publish-rights"${rows.length > 5 ? ' tabindex="0"' : ''}${hidden ? ' hidden' : ''}>${rows.map(item => `<li data-rights="${esc(item.ids.join(' '))}"${item.label ? '' : ' class="is-unknown"'}>
-            ${csIcon(item.icon, 15)}<span class="cs-publish-right">${item.label ? esc(runText(item.label)) : `<bdi>${esc(item.name)}</bdi><small>${esc(tr('codeStudio.publishUnknownRight', 'Unknown right'))}</small>`}</span>
+            ${csIcon(item.icon, 15)}<span class="cs-publish-right">${item.label ? esc(runText(item.label)) : `<bdi>${signHTML(item.name)}</bdi><small>${esc(tr('codeStudio.publishUnknownRight', 'Unknown right'))}</small>`}</span>
             ${item.isNew ? `<span class="cs-publish-new">${esc(tr('codeStudio.publishNew', 'new'))}</span>` : ''}</li>`).join('')}</ul>`;
     }
 
@@ -84202,6 +86430,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
        isSecretName(name)           password, apiKey, "X-Auth-Token" …, also when one of these stands in an expression
        coverText(text)              the text with a cover over what stands behind such a name in it, over logins in addresses and keys
        coverValue(name, value)      the same for a value with a name; the whole of it when the name says so
+       coverOutput(text, secrets)   the same for the many lines a program has printed
        COVER                        what is shown instead
      toneOf(value)                  'string', 'number', 'keyword' or '', for the colours of the code
 
@@ -84275,6 +86504,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         + '|AKIA[0-9A-Z]{16}|eyJ[\\w-]{8,}\\.[\\w-]{8,}(?:\\.[\\w-]+)?)', 'g');
     const PRIVATE_KEY = /(-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----)[\s\S]*|AGE-SECRET-KEY-[\s\S]*/;
 
+    const KEY_LINES = /(-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----)[\s\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----|$)/g;
+
     function coverInside(text) {
         return text.replace(PRIVATE_KEY, (all, head = '') => `${head} ${COVER}`.trim()).replace(LOGIN, `$1${COVER}`).replace(LOOKS, (all, scheme) => (scheme ? `${scheme} ${COVER}` : COVER))
             .replace(INSIDE, (all, open = '', name, close = '', between, quote = '', scheme = '', value) => {
@@ -84315,7 +86546,14 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return at;
     }
 
-    function coverText(value) {
+    // Behind a value as a shell reads it: up to the next space that stands in no quotation marks.
+    function afterWord(text, from) {
+        const word = /^(?![`{[(])(?:"(?:\\.|[^"\\])*"?|'[^']*'?|[^\s"'])+/.exec(text.slice(from, from + LONG));
+        return word ? from + word[0].length : afterValue(text, from);
+    }
+
+    // words: in a command and in most messages "TOKEN=x ./start" goes on behind the word.
+    function coverText(value, { words = false } = {}) {
         const text = String(value === undefined || value === null ? '' : value);
         // Most values are short and have no name in them.
         if (!/[:=_-]|AKIA|eyJ|Bearer|Basic/.test(text)) return text;
@@ -84335,7 +86573,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             const between = name.length < 200 && BETWEEN.exec(text);
             if (between && isSecretWord(name)) {
                 const from = end + between[0].length;
-                const to = afterValue(text, from);
+                const to = words && between[0] === '=' ? afterWord(text, from) : afterValue(text, from);
                 const own = text.slice(from, to);
                 covered += text.slice(at, from) + (hidesNothing(name, own) ? own : COVER);
                 at = to;
@@ -84345,6 +86583,13 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             }
         }
         return coverInside(covered);
+    }
+
+    // The same for what a program has printed. Every line for itself: an apostrophe or "token:" at the end of a line says nothing about
+    // the next one. Only a key goes over many lines, and what stands behind it is wanted. secrets: values to cover wherever they stand.
+    function coverOutput(value, secrets = []) {
+        const text = secrets.reduce((rest, secret) => rest.replaceAll(secret, COVER), String(value === undefined || value === null ? '' : value));
+        return text.replace(KEY_LINES, `$1 ${COVER}`).split('\n').map(line => coverText(line, { words: true })).join('\n');
     }
 
     function coverValue(name, value) {
@@ -84635,7 +86880,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     }
 
     return {
-        GROUP, PAGE, DEEP, COVER, isSecretName, coverText, coverValue, toneOf, newTree, beginStop, useRoots, useRoot, arrangeRoots, toLoad, partsOf, beginLoad, useParts, failLoad, retryLoad, setOpen, showMore,
+        GROUP, PAGE, DEEP, COVER, isSecretName, coverText, coverOutput, coverValue, toneOf, newTree, beginStop, useRoots, useRoot, arrangeRoots, toLoad, partsOf, beginLoad, useParts, failLoad, retryLoad, setOpen, showMore,
         uncover, shownOf, rowsOf
     };
 });
@@ -87525,7 +89770,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     const DEBUG_TITLE = 1200;
     const DEBUG_TYPING_MS = 800;
 
-    const debugMark = text => DEBUG_SIGNS.mark(text).text;
+    // Names in our own sentences come out of tr() with a pair of signs around what is written from right to left: no points for those.
+    const debugMark = text => DEBUG_SIGNS.mark(text, { pairs: true }).text;
 
     function createDebugTree(host, options) {
         const tree = { host, options, model: DEBUG_VALUES.newTree(), rows: [], editing: null, frame: 0, off: false, typed: debugTyping() };
@@ -90730,7 +92976,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     registerStudioCommands('run', [
         ['run-entry', () => runEntryTitle(), {
-            icon: 'run', shortcut: 'F5', why: () => runEntryReason(selectedRunEntry()), when: () => !runEntryReason(selectedRunEntry()), run: () => runEntry(selectedRunEntry())
+            icon: 'run', shortcut: 'F5', why: () => whyNotStart(), when: () => !whyNotStart(), run: () => startChosenEntry()
         }],
         ['run-current', () => tr('codeStudio.runCurrent', 'Run current file'), { icon: 'run-file', run: () => runCurrentFile() }],
         ['stop-run', () => stopLabel(), {
@@ -90894,11 +93140,11 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     registerStudioCommands('git', [
         ['next-change', () => tr('codeStudio.nextChange', 'Next change'), {
             icon: 'change-next', shortcut: 'Alt+F5', needsFile: true, tabAction: 'step', repeats: true, words: ['next diff', 'next hunk', 'go to next change', 'nächste änderung', 'geänderte zeilen'],
-            why: () => tr('codeStudio.changeNone', 'Nothing differs from the last commit'), when: () => !!activeDiff() || tabChanges(activeSource()).length > 0, run: () => (activeDiff() ? stepInDiff(activeDiff(), 1) : goToChange(1))
+            why: () => tr('codeStudio.changeNone', 'Nothing differs from the last commit'), when: () => !!activePatch() || !!activeDiff() || tabChanges(activeSource()).length > 0, run: () => (activePatch() ? activePatch().step(1) : activeDiff() ? stepInDiff(activeDiff(), 1) : goToChange(1))
         }],
         ['previous-change', () => tr('codeStudio.previousChange', 'Previous change'), {
             icon: 'change-previous', shortcut: 'Shift+Alt+F5', needsFile: true, tabAction: 'step', repeats: true, words: ['previous diff', 'previous hunk', 'go to previous change', 'vorherige änderung', 'vorige änderung'],
-            why: () => tr('codeStudio.changeNone', 'Nothing differs from the last commit'), when: () => !!activeDiff() || tabChanges(activeSource()).length > 0, run: () => (activeDiff() ? stepInDiff(activeDiff(), -1) : goToChange(-1))
+            why: () => tr('codeStudio.changeNone', 'Nothing differs from the last commit'), when: () => !!activePatch() || !!activeDiff() || tabChanges(activeSource()).length > 0, run: () => (activePatch() ? activePatch().step(-1) : activeDiff() ? stepInDiff(activeDiff(), -1) : goToChange(-1))
         }],
         ['change-show', () => tr('codeStudio.changeShow', 'Show the old lines'), {
             icon: 'diff', needsFile: true, words: ['peek change', 'show diff here', 'inline diff', 'alte fassung', 'was stand hier'],
@@ -90969,17 +93215,17 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     // editor, see change-commands.js.
 
     const diffOpen = () => !!activeDiff();
-    const noDiffOpen = () => tr('codeStudio.diffNoneOpen', 'No comparison is open');
+    const patchOfFiles = () => { const tab = activeTab(); return !!activePatch() && !tab.diff; }; // the tab of a commit or a stash
     const openSource = () => (isSourceTab(activeTab()) && !activeTab().problem ? activeTab() : null);
 
     registerStudioCommands('git', [
         ['next-changed-file', () => tr('codeStudio.diffNextChanged', 'Next changed file'), {
             icon: 'change-next', shortcut: 'Alt+F6', words: ['next file in diff', 'review next file', 'nächste geänderte datei'], why: () => diffCommandReason('next-changed-file'),
-            when: () => diffOpen() && !diffCommandReason('next-changed-file'), run: () => openDiffNeighbour(1)
+            when: () => patchOfFiles() || (diffOpen() && !diffCommandReason('next-changed-file')), run: () => (patchOfFiles() ? activePatch().stepFile(1) : openDiffNeighbour(1))
         }],
         ['previous-changed-file', () => tr('codeStudio.diffPreviousChanged', 'Previous changed file'), {
             icon: 'change-previous', shortcut: 'Shift+Alt+F6', words: ['previous file in diff', 'vorherige geänderte datei'], why: () => diffCommandReason('previous-changed-file'),
-            when: () => diffOpen() && !diffCommandReason('previous-changed-file'), run: () => openDiffNeighbour(-1)
+            when: () => patchOfFiles() || (diffOpen() && !diffCommandReason('previous-changed-file')), run: () => (patchOfFiles() ? activePatch().stepFile(-1) : openDiffNeighbour(-1))
         }],
         ['diff-file', () => tr('codeStudio.diffWithCommit', 'Compare with the last commit'), {
             icon: 'diff', needsFile: true, words: ['git diff file', 'compare with head', 'open changes', 'änderungen der datei', 'mit head vergleichen'], why: () => tr('codeStudio.blameNothing', 'This file is not in Git'),
@@ -92203,7 +94449,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     // A sentence is asked as it stands, a name is explained. While Aura works, the question waits in her field.
     function auraGroup({ mode, text }) {
         const question = mode === 'commands' || PALETTE_QUERY.isQuestion(text);
-        const message = question ? text : tr('codeStudio.auraExplainTask', 'Explain what "{{name}}" is in this project, where it is defined and where it is used.', { name: text });
+        const message = question ? text : tr('codeStudio.auraExplainTask', 'Explain what "{{name}}" is in this project, where it is defined and where it is used.', { name: text }, { exact: true });
         return {
             id: 'aura', label: tr('codeStudio.auraView', 'Aura'), tail: true, rows: [{
                 key: 'aura', ai: true, sign: csIcon('spark', 16), shortcut: 'Shift+Enter', off: canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.'),
@@ -92322,7 +94568,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     // What the footer says when a list is not whole: { text, title }.
     function paletteNote(mode, groups) {
         const long = groups.find(group => group.rows.length === PALETTE_ROWS && group.total > PALETTE_ROWS);
-        if (long) return { text: tr('codeStudio.resultsLimited', 'The best {{count}} of {{total}}', { count: PALETTE_ROWS, total: long.total.toLocaleString() }) };
+        if (long) return { text: tr('codeStudio.resultsLimited', 'The best {{count}} of {{total}}', { count: formatNumber(PALETTE_ROWS), total: formatNumber(long.total) }) };
         if (mode === 'project' && !symbolServers().length) {
             return { text: tr('codeStudio.symbolsByText', 'Found in the text'), title: tr('codeStudio.symbolsByTextHint', 'The search looks for lines that define a function, a class or a type. With a language server it knows them exactly: open a file of the language and it starts.') };
         }
@@ -92349,33 +94595,17 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     /* ---- Drawing ---- */
 
-    function markedText(text, marks) {
-        let at = 0;
-        const html = (marks || []).map(([from, to]) => {
-            const part = `${esc(text.slice(at, from))}<mark>${esc(text.slice(from, to))}</mark>`;
-            at = to;
-            return part;
-        });
-        return html.join('') + esc(text.slice(at));
-    }
-
-    // A long name or folder is cut in the middle, because its ending says most. ending: how many characters always stay.
-    function cutText(text, marks, ending) {
-        if (!ending) return markedText(text, marks);
-        const at = text.length - ending;
-        const part = (from, to) => markedText(text.slice(from, to), (marks || []).map(([a, b]) => [Math.max(a, from) - from, Math.min(b, to) - from]).filter(([a, b]) => a < b));
-        return `<span class="cs-cp-start">${part(0, at)}</span><span class="cs-cp-ending">${part(at, text.length)}</span>`;
-    }
-
-    // Of a file name the last letters with the type, of a folder the last one.
-    const nameEnding = (row, text) => (row.cut && text.length > 36 ? 14 : 0);
-    const folderEnding = (row, text) => (row.cut && text.length > 36 ? Math.min(26, text.length - Math.max(0, text.lastIndexOf('/'))) : 0);
+    // What a long one keeps: of a file name the last letters with the type, of a folder the last one.
+    const PALETTE_LETTERS = 36;
+    const nameEnding = () => 14;
+    const folderEnding = text => Math.min(26, text.length - Math.max(0, text.lastIndexOf('/')));
+    const cutText = (row, text, marks, ending) => (row.cut ? fileNameHTML(text, { marks, tail: ending(text), most: PALETTE_LETTERS }) : markedHTML(text, marks));
 
     function paletteRowHtml(row, index) {
         const end = row.off || row.end;
-        return `<div class="cs-cp-item${row.ai ? ' is-ai' : ''}" id="cs-cp-${index}" data-index="${index}" role="option" aria-selected="false"${row.off ? ' aria-disabled="true"' : ''}${row.title ? ` title="${esc(row.title)}"` : ''}${row.indent ? ` style="--cs-depth:${Math.min(row.indent, 6)}"` : ''}>
-            <span class="cs-cp-item-icon" aria-hidden="true">${row.sign || ''}</span><span class="cs-cp-item-label">${cutText(row.label, row.marks, nameEnding(row, row.label))}</span>
-            ${row.detail ? `<span class="cs-cp-item-path">${cutText(row.detail, row.detailMarks, folderEnding(row, row.detail))}</span>` : ''}${row.off ? '' : row.shortcut ? shortcutKbd(row.shortcut) : `<kbd class="cs-kbd cs-cp-enter" aria-hidden="true">${esc(shortcutText('Enter'))}</kbd>`}${end ? `<span class="cs-cp-item-end">${esc(end)}</span>` : ''}
+        return `<div class="cs-cp-item${row.ai ? ' is-ai' : ''}" id="cs-cp-${index}" data-index="${index}" role="option" aria-selected="false"${row.off ? ' aria-disabled="true"' : ''}${row.title ? ` title="${esc(signName(row.title))}"` : ''}${row.indent ? ` style="--cs-depth:${Math.min(row.indent, 6)}"` : ''}>
+            <span class="cs-cp-item-icon" aria-hidden="true">${row.sign || ''}</span><span class="cs-cp-item-label">${cutText(row, row.label, row.marks, nameEnding)}</span>
+            ${row.detail ? `<span class="cs-cp-item-path">${cutText(row, row.detail, row.detailMarks, folderEnding)}</span>` : ''}${row.off ? '' : row.shortcut ? shortcutKbd(row.shortcut) : `<kbd class="cs-kbd cs-cp-enter" aria-hidden="true">${esc(shortcutText('Enter'))}</kbd>`}${end ? `<span class="cs-cp-item-end">${signHTML(end)}</span>` : ''}
         </div>`;
     }
 
@@ -92388,7 +94618,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             const items = shown.map(row => paletteRowHtml(row, rows.push(row) - 1)).join('');
             const text = group.pending && !group.rows.length ? (palette.slow ? group.pending : '') : shown.length && group.id !== 'none' ? '' : group.empty || '';
             const head = group.label && (shown.length || text) ? `<div class="cs-cp-section-label" aria-hidden="true">${esc(group.label)}</div>` : '';
-            return `<div role="group"${group.label ? ` aria-label="${esc(group.label)}"` : ''}>${head}${text ? `<div class="cs-cp-empty${group.label ? ' is-inline' : ''}">${esc(text)}</div>` : ''}${items}</div>`;
+            return `<div role="group"${group.label ? ` aria-label="${esc(group.label)}"` : ''}>${head}${text ? `<div class="cs-cp-empty${group.label ? ' is-inline' : ''}">${signHTML(text)}</div>` : ''}${items}</div>`;
         }).join('');
         palette.rows = rows;
         if (palette.html !== html) list.innerHTML = palette.html = html;
@@ -92993,7 +95223,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const name = label => {
             const text = PALETTE_MODEL.fold(label);
             const word = wanted.filter(item => item.length > 1 && text.includes(item)).sort((a, b) => b.length - a.length)[0];
-            return markedText(label, word ? [[text.indexOf(word), text.indexOf(word) + word.length]] : []);
+            return markedHTML(label, word ? [[text.indexOf(word), text.indexOf(word) + word.length]] : []);
         };
         const keyHits = (row, keys) => {
             const rest = wanted.filter(word => !has(PALETTE_MODEL.fold(row.label), word));

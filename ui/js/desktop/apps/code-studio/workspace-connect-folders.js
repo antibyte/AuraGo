@@ -245,8 +245,8 @@
         const changed = error.kind === 'host_key_mismatch';
         const command = changed ? WS_MODEL.forgetKeyCommand(dialogDevice(dialog)) : '';
         return `<div class="cs-wsd-card" role="alert" data-wsd-trouble="${esc(error.kind)}">
-            <h3 class="cs-wsd-card-title is-danger">${csIcon('warning', 18)}<span>${esc(error.title)}</span></h3>
-            <p>${esc(error.text)}</p>
+            <h3 class="cs-wsd-card-title is-danger">${csIcon('warning', 18)}<span>${signHTML(error.title)}</span></h3>
+            <p>${signHTML(error.text)}</p>
             ${changed && error.fingerprint ? `<p>${text('codeStudio.workspaceKeyNow', 'It now shows this fingerprint:')}</p>${dialogFingerprintHTML(error.fingerprint)}` : ''}
             ${command ? `<p>${text('codeStudio.workspaceKeyForget', 'If you know the reason, forget the old key: enter this on the AuraGo server, then try again.')}</p>${dialogCommandHTML(command)}` : ''}
             <div class="cs-wsd-card-actions">

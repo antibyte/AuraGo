@@ -133,7 +133,7 @@
 .cm-lsp-documentation :not(pre) > code { padding: 1px 4px; border-radius: min(4px, var(--cs-corner)); background: var(--cs-raise-2); }
 .cm-lsp-documentation pre { white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
 .cm-lsp-documentation hr { height: 1px; margin: 8px -11px; border: 0; background: var(--cs-line); }
-.cm-lsp-documentation a { color: var(--cs-info); text-underline-offset: 3px; }
+.cm-lsp-documentation a { color: var(--cs-info-ink); text-underline-offset: 3px; }
 /* The call at the caret: the parameter being written stands out, the others step back. */
 .cs-editor-tips .cm-tooltip.cm-lsp-signature-tooltip { max-width: min(560px, calc(100vw - 24px)); max-height: 220px; padding: 7px 11px; overflow: auto; border-radius: var(--cs-radius-card); scrollbar-width: thin; scrollbar-color: var(--cs-line-2) transparent; }
 .cs-editor-tips .cm-lsp-signature-tooltip .cm-lsp-signature { color: var(--cs-soft); font: 400 12.5px/1.55 var(--cs-code-font); }
@@ -210,8 +210,8 @@
 .code-studio :is(.hljs-type, .hljs-built_in, .hljs-title.class_, .hljs-variable.language_) { color: var(--cs-syn-type); }
 .code-studio :is(.hljs-string, .hljs-regexp, .hljs-code) { color: var(--cs-syn-string); }
 .code-studio :is(.hljs-number, .hljs-literal, .hljs-symbol, .hljs-bullet, .hljs-link) { color: var(--cs-syn-number); }
-.code-studio .hljs-addition { color: var(--cs-success); }
-.code-studio .hljs-deletion { color: var(--cs-danger); }
+.code-studio .hljs-addition { color: var(--cs-success-ink); }
+.code-studio .hljs-deletion { color: var(--cs-danger-ink); }
 .code-studio .hljs-emphasis { font-style: italic; }
 .code-studio .hljs-strong { font-weight: 600; }
 
@@ -278,7 +278,7 @@
 [data-find-replace-toggle][aria-expanded="true"] > svg { transform: rotate(90deg); }
 .cs-find-replace-row { display: grid; grid-column: 2 / -1; grid-template-columns: subgrid; align-items: center; }
 .cs-find-count { padding: 0 5px; color: var(--cs-soft); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cs-find-count.is-empty { color: var(--cs-danger); }
+.cs-find-count.is-empty { color: var(--cs-danger-ink); }
 
 /* In a narrow pane the count and the steps get a line of their own. */
 .cs-find-widget.is-narrow { right: 8px; left: 8px; grid-template-columns: auto minmax(0, 1fr) auto; width: auto; margin-left: auto; }
@@ -409,7 +409,10 @@
 .cs-modal.cs-lsp-dialog { display: flex; flex-direction: column; gap: 10px; width: min(560px, calc(100cqw - 32px)); max-height: calc(100cqh - 16px); }
 .cs-lsp-dialog-title { margin: 0; overflow: hidden; font: 600 14px/1.4 var(--cs-ui-font); text-overflow: ellipsis; white-space: nowrap; }
 .cs-modal :is(.cs-lsp-dialog-summary, .cs-lsp-dialog-note) { color: var(--cs-muted); }
-.cs-modal .cs-lsp-dialog-note.is-error { color: var(--cs-danger); }
+.cs-modal .cs-lsp-dialog-note.is-error { color: var(--cs-danger-ink); }
+.cs-modal .cs-lsp-dialog-note.is-moved { display: flex; align-items: flex-start; gap: 8px; margin: 0; color: var(--cs-text); }
+.cs-lsp-dialog-note.is-moved .cs-icon { flex: none; margin-top: 2px; color: var(--cs-warning); }
+.cs-lsp-dialog-files .is-moved .cs-lsp-dialog-where { color: var(--cs-warning-ink); }
 .cs-lsp-dialog-files,
 .cs-lsp-dialog-skipped { min-height: 0; max-height: 40vh; margin: 0; padding: 4px; overflow: auto; border-radius: min(8px, var(--cs-corner)); background: var(--cs-isle); list-style: none; scrollbar-width: thin; }
 .cs-lsp-dialog-files li { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 3px 7px; }

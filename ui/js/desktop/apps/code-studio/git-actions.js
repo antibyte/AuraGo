@@ -65,7 +65,7 @@
                 review.moves = [];
                 refreshGitStatus();
             }
-            followGitRepository();
+            review.acted = Date.now();
         });
         return done;
     }
@@ -92,6 +92,7 @@
         const review = target.gitReview;
         if (!changes.length || gitBlockedReason() || gitNeedsSave(changes.map(change => change.path), () => discardGitChanges(changes))) return false;
         const root = target.gitRepository;
+        const place = gitPlace();
         const fresh = changes.filter(GIT_MODEL.isUntracked).length;
         // Bringing back a deleted file takes nothing away.
         const taken = changes.filter(change => change.worktree !== 'D');
@@ -99,28 +100,44 @@
         const outlook = taken.length ? await runAsyncStep(target, () => removalOutlook(taken.map(change => ({ path: GIT_MODEL.workspacePath(root, change.path.replace(/\/$/, '')), folder: change.path.endsWith('/') })))) : '';
         if (!gitOwnerLive(target, review)) return false;
         const only = fresh === changes.length;
-        const confirmed = await runWithInstance(target, () => confirmValue([question, outlook].filter(Boolean).join(' '), taken.length
+        const confirmed = await askForGit(place, () => confirmValue([question, outlook].filter(Boolean).join(' '), taken.length
             ? { confirmLabel: only ? tr('desktop.delete', 'Delete') : tr('codeStudio.discard', 'Discard'), confirmIcon: only ? 'trash' : 'discard' }
             : { confirmLabel: tr('codeStudio.gitBringBack', 'Bring back'), confirmIcon: 'check' }));
-        if (!confirmed || !gitOwnerLive(target, review)) return false;
+        if (!confirmed || !await gitChangesStay(place, changes, discardGitChanges)) return false;
         const { workspaceId } = target;
         const names = fileNames(changes);
         const finished = only ? tr('codeStudio.gitDeleted', 'Deleted: {{names}}', { names }) : tr('codeStudio.gitDiscarded', 'Discarded: {{names}}', { names });
         const sent = { answers: [], count: 0 };
-        const discarded = some => {
-            const paths = some.map(change => [GIT_MODEL.workspacePath(root, change.path.replace(/\/$/, '')), GIT_MODEL.isUntracked(change)]);
+        const file = change => GIT_MODEL.workspacePath(root, change.path.replace(/\/$/, ''));
+        const begun = runsNow();
+        const known = runWithInstance(target, () => new Map(taken.map(change => [change, knownFile(file(change))])));
+        const some = count => tr('codeStudio.gitDiscardedSome', 'Discarded: {{done}} of {{count}} files', { done: count, count: changes.length });
+        const discarded = list => {
+            const paths = list.map(change => [file(change), GIT_MODEL.isUntracked(change)]);
             filesChangedOnDisk(paths.map(([path]) => path), { gone: paths.filter(([, fresh]) => fresh).map(([path]) => path), workspaceId });
         };
-        const done = await runWithInstance(target, () => gitMutation(tr('codeStudio.gitDiscarding', 'Discarding'), () => gitPathRequests(changes.map(change => change.path), apiClient.gitDiscard, sent), () => {
-            discarded(changes);
+        const done = await runWithInstance(target, () => gitMutation(tr('codeStudio.gitDiscarding', 'Discarding'), () => gitPathRequests(changes.map(change => change.path), apiClient.gitDiscard, sent), ({ gone = changes } = {}) => {
+            discarded(gone);
             if (!taken.length) flashStatus(tr('codeStudio.gitBroughtBack', 'Back again: {{names}}', { names }), 5000);
-            else offerUndo({ text: finished, answers: sent.answers });
-        }, { again: () => discardGitChanges(changes.slice(sent.count)) }));
+            else offerUndo({ text: gone.length < changes.length ? some(gone.length) : finished, answers: sent.answers });
+        }, {
+            again: () => discardGitChanges(changes.slice(sent.count)),
+            // Those that are no longer in the list. What they had is in the local history.
+            async landed() {
+                const there = new Set(gitChangeGroups().changes.map(change => change.path));
+                const gone = changes.filter(change => !there.has(change.path));
+                if (gone.length <= sent.count) return null;
+                const kept = new Set(sent.answers.flatMap(answer => (answer.kept || []).map(item => item.path)));
+                const missing = gone.slice(sent.count).filter(change => known.has(change) && !change.path.endsWith('/') && !kept.has(file(change)));
+                sent.answers.push(await keptSince(requestsOf(target), missing.map(change => known.get(change)), begun));
+                return { gone };
+            }
+        }));
         // An error or another workspace in the middle: what was discarded until then can come back all the same.
         if (!done && sent.count && taken.length && isLiveInstance(target)) runWithInstance(target, () => {
             discarded(changes.slice(0, sent.count));
             keepUndo(workspaceId, {
-                answers: sent.answers, text: sent.count < changes.length ? tr('codeStudio.gitDiscardedSome', 'Discarded: {{done}} of {{count}} files', { done: sent.count, count: changes.length }) : finished
+                answers: sent.answers, text: sent.count < changes.length ? some(sent.count) : finished
             });
         });
         return done;
@@ -166,6 +183,7 @@
         const target = state;
         const review = target.gitReview;
         const { path } = change;
+        const place = gitPlace();
         if (gitBlockedReason()) return false;
         if (action === 'mark') {
             // The server checks the saved file and refuses while it still holds conflict marks.
@@ -177,10 +195,13 @@
             if (!gitOwnerLive(target, review)) return false;
             const question = action === 'delete' ? tr('codeStudio.gitResolveDeleteAsk', 'Delete {{name}} and end the conflict?', { name: path })
                 : tr('codeStudio.gitResolveSideAsk', 'Replace all of {{name}} with one version? Changes that are only in the other one get lost.', { name: path });
-            const confirmed = await runWithInstance(target, () => confirmValue(`${question} ${outlook}`, { confirmLabel: label, confirmIcon: action === 'delete' ? 'trash' : action }));
-            if (!confirmed || !gitOwnerLive(target, review)) return false;
+            const confirmed = await askForGit(place, () => confirmValue(`${question} ${outlook}`, { confirmLabel: label, confirmIcon: action === 'delete' ? 'trash' : action }));
+            if (!confirmed || !await gitChangesStay(place, [change], () => resolveGitConflict(change, action))) return false;
         }
         const { workspaceId } = target;
+        const file = GIT_MODEL.workspacePath(target.gitRepository, path);
+        const begun = runsNow();
+        const known = runWithInstance(target, () => knownFile(file));
         const text = tr('codeStudio.gitResolvedDone', 'Resolved: {{name}}', { name: baseName(path) });
         let answer = null;
         const done = await runWithInstance(target, () => gitMutation(tr('codeStudio.gitResolving', 'Resolving'), async () => { answer = await apiClient.gitResolve(path, action); }, () => {
@@ -191,10 +212,16 @@
             // The old text is what an open tab still holds.
             const tab = state.openTabs.find(item => !isVirtualTab(item) && item.path === GIT_MODEL.workspacePath(state.gitRepository, path));
             if (tab && tabHasLocalState(tab)) flashStatus(tr('codeStudio.gitTabDiffers', 'The open tab still has your unsaved text.'), 6000);
-            const file = GIT_MODEL.workspacePath(state.gitRepository, path);
             filesChangedOnDisk([file], { gone: action === 'delete' ? [file] : [] });
             offerUndo({ text, answers: [answer] });
-        }, { again: () => resolveGitConflict(change, action) }));
+        }, {
+            again: () => resolveGitConflict(change, action),
+            async landed() {
+                if (gitChangeGroups().conflicts.some(item => item.path === path)) return null;
+                answer = action === 'mark' ? {} : await keptSince(requestsOf(target), [known], begun);
+                return answer;
+            }
+        }));
         if (!done && answer && action !== 'mark' && isLiveInstance(target)) runWithInstance(target, () => keepUndo(workspaceId, { text, answers: [answer] }));
         return done;
     }

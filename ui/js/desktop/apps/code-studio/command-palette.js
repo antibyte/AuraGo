@@ -9,33 +9,17 @@
 
     /* ---- Drawing ---- */
 
-    function markedText(text, marks) {
-        let at = 0;
-        const html = (marks || []).map(([from, to]) => {
-            const part = `${esc(text.slice(at, from))}<mark>${esc(text.slice(from, to))}</mark>`;
-            at = to;
-            return part;
-        });
-        return html.join('') + esc(text.slice(at));
-    }
-
-    // A long name or folder is cut in the middle, because its ending says most. ending: how many characters always stay.
-    function cutText(text, marks, ending) {
-        if (!ending) return markedText(text, marks);
-        const at = text.length - ending;
-        const part = (from, to) => markedText(text.slice(from, to), (marks || []).map(([a, b]) => [Math.max(a, from) - from, Math.min(b, to) - from]).filter(([a, b]) => a < b));
-        return `<span class="cs-cp-start">${part(0, at)}</span><span class="cs-cp-ending">${part(at, text.length)}</span>`;
-    }
-
-    // Of a file name the last letters with the type, of a folder the last one.
-    const nameEnding = (row, text) => (row.cut && text.length > 36 ? 14 : 0);
-    const folderEnding = (row, text) => (row.cut && text.length > 36 ? Math.min(26, text.length - Math.max(0, text.lastIndexOf('/'))) : 0);
+    // What a long one keeps: of a file name the last letters with the type, of a folder the last one.
+    const PALETTE_LETTERS = 36;
+    const nameEnding = () => 14;
+    const folderEnding = text => Math.min(26, text.length - Math.max(0, text.lastIndexOf('/')));
+    const cutText = (row, text, marks, ending) => (row.cut ? fileNameHTML(text, { marks, tail: ending(text), most: PALETTE_LETTERS }) : markedHTML(text, marks));
 
     function paletteRowHtml(row, index) {
         const end = row.off || row.end;
-        return `<div class="cs-cp-item${row.ai ? ' is-ai' : ''}" id="cs-cp-${index}" data-index="${index}" role="option" aria-selected="false"${row.off ? ' aria-disabled="true"' : ''}${row.title ? ` title="${esc(row.title)}"` : ''}${row.indent ? ` style="--cs-depth:${Math.min(row.indent, 6)}"` : ''}>
-            <span class="cs-cp-item-icon" aria-hidden="true">${row.sign || ''}</span><span class="cs-cp-item-label">${cutText(row.label, row.marks, nameEnding(row, row.label))}</span>
-            ${row.detail ? `<span class="cs-cp-item-path">${cutText(row.detail, row.detailMarks, folderEnding(row, row.detail))}</span>` : ''}${row.off ? '' : row.shortcut ? shortcutKbd(row.shortcut) : `<kbd class="cs-kbd cs-cp-enter" aria-hidden="true">${esc(shortcutText('Enter'))}</kbd>`}${end ? `<span class="cs-cp-item-end">${esc(end)}</span>` : ''}
+        return `<div class="cs-cp-item${row.ai ? ' is-ai' : ''}" id="cs-cp-${index}" data-index="${index}" role="option" aria-selected="false"${row.off ? ' aria-disabled="true"' : ''}${row.title ? ` title="${esc(signName(row.title))}"` : ''}${row.indent ? ` style="--cs-depth:${Math.min(row.indent, 6)}"` : ''}>
+            <span class="cs-cp-item-icon" aria-hidden="true">${row.sign || ''}</span><span class="cs-cp-item-label">${cutText(row, row.label, row.marks, nameEnding)}</span>
+            ${row.detail ? `<span class="cs-cp-item-path">${cutText(row, row.detail, row.detailMarks, folderEnding)}</span>` : ''}${row.off ? '' : row.shortcut ? shortcutKbd(row.shortcut) : `<kbd class="cs-kbd cs-cp-enter" aria-hidden="true">${esc(shortcutText('Enter'))}</kbd>`}${end ? `<span class="cs-cp-item-end">${signHTML(end)}</span>` : ''}
         </div>`;
     }
 
@@ -48,7 +32,7 @@
             const items = shown.map(row => paletteRowHtml(row, rows.push(row) - 1)).join('');
             const text = group.pending && !group.rows.length ? (palette.slow ? group.pending : '') : shown.length && group.id !== 'none' ? '' : group.empty || '';
             const head = group.label && (shown.length || text) ? `<div class="cs-cp-section-label" aria-hidden="true">${esc(group.label)}</div>` : '';
-            return `<div role="group"${group.label ? ` aria-label="${esc(group.label)}"` : ''}>${head}${text ? `<div class="cs-cp-empty${group.label ? ' is-inline' : ''}">${esc(text)}</div>` : ''}${items}</div>`;
+            return `<div role="group"${group.label ? ` aria-label="${esc(group.label)}"` : ''}>${head}${text ? `<div class="cs-cp-empty${group.label ? ' is-inline' : ''}">${signHTML(text)}</div>` : ''}${items}</div>`;
         }).join('');
         palette.rows = rows;
         if (palette.html !== html) list.innerHTML = palette.html = html;

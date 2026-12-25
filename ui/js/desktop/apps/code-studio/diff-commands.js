@@ -2,17 +2,17 @@
     // editor, see change-commands.js.
 
     const diffOpen = () => !!activeDiff();
-    const noDiffOpen = () => tr('codeStudio.diffNoneOpen', 'No comparison is open');
+    const patchOfFiles = () => { const tab = activeTab(); return !!activePatch() && !tab.diff; }; // the tab of a commit or a stash
     const openSource = () => (isSourceTab(activeTab()) && !activeTab().problem ? activeTab() : null);
 
     registerStudioCommands('git', [
         ['next-changed-file', () => tr('codeStudio.diffNextChanged', 'Next changed file'), {
             icon: 'change-next', shortcut: 'Alt+F6', words: ['next file in diff', 'review next file', 'nächste geänderte datei'], why: () => diffCommandReason('next-changed-file'),
-            when: () => diffOpen() && !diffCommandReason('next-changed-file'), run: () => openDiffNeighbour(1)
+            when: () => patchOfFiles() || (diffOpen() && !diffCommandReason('next-changed-file')), run: () => (patchOfFiles() ? activePatch().stepFile(1) : openDiffNeighbour(1))
         }],
         ['previous-changed-file', () => tr('codeStudio.diffPreviousChanged', 'Previous changed file'), {
             icon: 'change-previous', shortcut: 'Shift+Alt+F6', words: ['previous file in diff', 'vorherige geänderte datei'], why: () => diffCommandReason('previous-changed-file'),
-            when: () => diffOpen() && !diffCommandReason('previous-changed-file'), run: () => openDiffNeighbour(-1)
+            when: () => patchOfFiles() || (diffOpen() && !diffCommandReason('previous-changed-file')), run: () => (patchOfFiles() ? activePatch().stepFile(-1) : openDiffNeighbour(-1))
         }],
         ['diff-file', () => tr('codeStudio.diffWithCommit', 'Compare with the last commit'), {
             icon: 'diff', needsFile: true, words: ['git diff file', 'compare with head', 'open changes', 'änderungen der datei', 'mit head vergleichen'], why: () => tr('codeStudio.blameNothing', 'This file is not in Git'),

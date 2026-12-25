@@ -24,7 +24,8 @@
     function gitStartReason() {
         const { operation, course } = state.gitReview;
         if (operation) return gitOperationTexts(operation).waits;
-        if (course && course.rest.length) return tr('codeStudio.gitRestFirst', 'Some of the commits you chose are still to come.');
+        // Those for another branch wait there.
+        if (course && course.rest.length && course.branch === state.gitBranch) return tr('codeStudio.gitRestFirst', 'Some of the commits you chose are still to come.');
         return state.gitLog.length ? gitLastingReason() : tr('codeStudio.gitNoCommits', 'No commits yet');
     }
 
@@ -88,7 +89,8 @@
         const asked = review.asking = Symbol();
         const live = () => gitOwnerLive(target, review) && review.asking === asked;
         const ask = requestsOf(target);
-        const { hash: head } = target.gitLog[0];
+        const place = gitPlace(); // What is compared here is what the question is about.
+        const head = place.commit;
         flashStatus(tr('codeStudio.gitComparing', 'Comparing with {{name}}…', { name }), 8000);
         let found = null;
         let page = null;
@@ -123,12 +125,12 @@
             countedText('codeStudio.gitRebaseMakes', ['1 commit of {{branch}} is made anew on top of {{name}}.', '', '{{count}} commits of {{branch}} are made anew on top of {{name}}.'], ahead, 0, values),
             forced && tr('codeStudio.gitRebasePublished', 'Some of this is already on the server. There it stays as it was, so the next push is refused unless it is forced, and others get these commits twice.')
         ] : [countedText('codeStudio.gitRebaseForward', ['{{branch}} has no commits of its own and moves forward by 1 commit.', '', '{{branch}} has no commits of its own and moves forward by {{count}} commits.'], behind, 0, values)];
-        const agreed = await runWithInstance(target, () => askGitCommits({
+        const agreed = await askForGit(place, () => askGitCommits({
             title: kind === 'merge' ? tr('codeStudio.gitMergeTitle', 'Merge {{name}} into {{branch}}?', values) : tr('codeStudio.gitRebaseTitle', 'Rebase {{branch}} onto {{name}}?', values),
             text, commits, choice: { kind: forced ? 'danger' : 'primary', icon: kind, label: kind === 'merge' ? tr('codeStudio.gitMergeDo', 'Merge') : tr('codeStudio.gitRebase', 'Rebase') }
-        }));
+        }), { again });
         if (!agreed || !live()) return false;
-        return runWithInstance(target, () => runGitCourse(OPERATION.newCourse({ kind, name, head }), { action: 'start', ref, hash }));
+        return runWithInstance(target, () => runGitCourse(OPERATION.newCourse({ kind, name, branch: place.branch, head }), { action: 'start', ref, hash }, { place, again }));
     }
 
     // Resolves with true, or with false when the answer was no.
@@ -157,11 +159,11 @@
         }
         const asked = review.asking = Symbol();
         const live = () => gitOwnerLive(target, review) && review.asking === asked;
-        const { hash: head } = target.gitLog[0];
+        const place = gitPlace();
         const one = commits.length === 1;
         const rest = [];
         for (const commit of OPERATION.chainOrder(kind, commits)) {
-            const parent = (commit.parents || []).length > 1 ? await runWithInstance(target, () => askGitSide(kind, commit)) : 0;
+            const parent = (commit.parents || []).length > 1 ? await runWithInstance(target, () => askGitSide(kind, commit, place, again)) : 0;
             if (parent === null || !live()) return false;
             rest.push({ hash: commit.hash, subject: commit.subject, parent });
         }
@@ -170,43 +172,43 @@
             const count = commits.length;
             const values = { branch: runWithInstance(target, gitHereName) };
             const pick = kind === 'cherry-pick';
-            const agreed = await runWithInstance(target, () => askGitCommits({
+            const agreed = await askForGit(place, () => askGitCommits({
                 title: pick ? countedText('codeStudio.gitPickTitle', ['Cherry-pick this commit?', '', 'Cherry-pick {{count}} commits?'], count) : countedText('codeStudio.gitRevertTitle', ['Revert this commit?', '', 'Revert {{count}} commits?'], count),
                 text: [pick ? countedText('codeStudio.gitPickMakes', ['Its change is made once more, as a new commit on {{branch}}.', '', 'Their changes are made once more, as new commits on {{branch}}, in this order.'], count, 0, values)
                     : countedText('codeStudio.gitRevertMakes', ['A new commit on {{branch}} takes its change back. The commit itself stays in the history.', '', 'New commits on {{branch}} take their changes back, in this order. The commits themselves stay in the history.'], count, 0, values)],
                 commits: rest, choice: { kind: 'primary', icon: kind, label: pick ? tr('codeStudio.gitPick', 'Cherry-pick') : tr('codeStudio.gitRevert', 'Revert') }
-            }));
+            }), { again });
             if (!agreed || !live()) return false;
         }
         // They are on their way: a second click on the button for the chosen ones must not mean them again.
         if (!one && target.gitHistoryList) target.gitHistoryList.clearSelection();
-        return runWithInstance(target, () => runGitCourse(OPERATION.newCourse({ kind, head, rest })));
+        return runWithInstance(target, () => runGitCourse(OPERATION.newCourse({ kind, branch: place.branch, head: place.commit, rest }), null, { place, again }));
     }
 
     // A merge commit differs from each of its parents. Which of these differences is meant: the number of the parent that stays
     // as it is, or null when the question was given up.
-    async function askGitSide(kind, commit) {
+    async function askGitSide(kind, commit, place, again) {
         const target = state;
         const review = target.gitReview;
         const pick = kind === 'cherry-pick';
         const subjects = await Promise.all(commit.parents.map(hash => gitSubjectOf(target, hash)));
         if (!gitOwnerLive(target, review)) return null;
-        return runWithInstance(target, async () => {
+        const answer = await askForGit(place, () => {
             const names = commit.parents.map((hash, index) => gitCommitName({ hash, subject: subjects[index] }));
             const [here, ...brought] = names;
-            const answer = await askChoice({
+            return askChoice({
                 title: pick ? tr('codeStudio.gitPickMergeTitle', 'Cherry-pick a merge?') : tr('codeStudio.gitRevertMergeTitle', 'Revert a merge?'),
                 message: pick ? tr('codeStudio.gitPickSide', '"{{name}}" has joined two lines of commits. Which of them should a new commit on {{branch}} take over?', { name: gitCommitName(commit), branch: gitHereName() })
                     : tr('codeStudio.gitRevertSide', '"{{name}}" has joined two lines of commits. Which of them should a new commit on {{branch}} take back?', { name: gitCommitName(commit), branch: gitHereName() }),
-                details: [tr('codeStudio.gitSideBrought', 'Merged in: {{name}}', { name: brought.join(', ') }), tr('codeStudio.gitSideHere', 'There before: {{name}}', { name: here })],
+                details: [tr('codeStudio.gitSideBrought', 'Merged in: {{name}}', { name: signNames(brought) }), tr('codeStudio.gitSideHere', 'There before: {{name}}', { name: here })],
                 choices: [
                     { id: '1', kind: 'primary', icon: kind, label: tr('codeStudio.gitSideTakeBrought', 'What was merged in') },
                     // Of more than two lines only all but one can be taken together.
                     ...brought.map((name, index) => ({ id: String(index + 2), label: brought.length === 1 ? tr('codeStudio.gitSideTakeHere', 'What was there before') : tr('codeStudio.gitSideWithout', 'All but {{name}}', { name: name.slice(0, 7) }) }))
                 ]
             });
-            return answer === 'cancel' ? null : Number(answer);
-        });
+        }, { again });
+        return answer ? Number(answer) : null;
     }
 
     // '' when nobody knows it: then the hash has to do.
@@ -250,14 +252,19 @@
             action === 'abort' && made && `${picked()}.`, empty && countedText('codeStudio.gitCommitsEmpty', ['1 commit had nothing new.', '', '{{count}} commits had nothing new.'], empty), made && left && `${omitted}.`
         ].filter(Boolean).join(' ');
         const start = OPERATION.wayBack(course);
-        const back = start ? { id: 'way-back', icon: 'undo', label: tr('codeStudio.gitBackInTerminal', 'Undo in the terminal'), run: () => prepareGitReset(start, course.head) } : null;
+        const root = state.gitRepository;
+        const back = start ? { id: 'way-back', icon: 'undo', label: tr('codeStudio.gitBackInTerminal', 'Undo in the terminal'), run: () => withGitRepository(root, () => prepareGitReset(start, course)) } : null;
         const notice = showNotice({ tone: 'success', text, detail, actions: back ? [back] : [] });
-        if (back) state.gitBackNotice = { notice, head: course.head };
+        if (back) state.gitBackNotice = { notice, head: course.head, branch: course.branch };
     }
 
     // The server has no route for a branch that goes back over several commits or a merge. The command stands in the terminal, and
     // Enter runs it. --keep refuses to touch files with changes of their own.
-    async function prepareGitReset(start, head) {
+    async function prepareGitReset(start, { head, branch }) {
+        if (state.gitBranch !== branch) {
+            sayNothingChanged(tr('codeStudio.placeBranch', '{{branch}} is checked out now, and this was about {{asked}}.', { branch: gitHereName(), asked: branch || head.slice(0, 7) }));
+            return;
+        }
         if (!state.gitLog[0] || state.gitLog[0].hash !== head) {
             showNotice({ tone: 'warning', text: tr('codeStudio.gitBackTooLate', 'There are newer commits now, so this can no longer be undone in one step.') });
             return;
@@ -271,7 +278,7 @@
     // With the next commit the way back would lead too far.
     on('git-status', () => {
         const { gitBackNotice: back } = state;
-        if (!back || (state.gitLog[0] && state.gitLog[0].hash === back.head)) return;
+        if (!back || (state.gitLog[0] && state.gitLog[0].hash === back.head && state.gitBranch === back.branch)) return;
         state.gitBackNotice = null;
         if (back.notice && back.notice.isConnected) hideNotice();
     });

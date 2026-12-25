@@ -455,6 +455,9 @@
         border-color: Highlight;
         background: Highlight;
         color: HighlightText;
+        /* What lies over an active row and the words in it take their colours from these. */
+        --cs-isle: Highlight; --cs-raise: Highlight; --cs-raise-2: Highlight; --cs-raise-3: Highlight; --cs-hover: Highlight; --cs-active: Highlight;
+        --cs-text: HighlightText; --cs-soft: HighlightText; --cs-muted: HighlightText;
     }
 
     :is(.cs-rail-btn, .cs-dock-tab, .cs-tab, .cs-row, .cs-iconbtn, .cs-btn, .cs-chip, .cs-seg > button, .cs-theme-card, .cs-cp-mode, .cs-outline-item, .cs-problems-kind):is(.active, .is-active, [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="true"]) :is(*, svg) { border-color: currentcolor; background: none; color: inherit !important; }

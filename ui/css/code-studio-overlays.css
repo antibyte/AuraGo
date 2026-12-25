@@ -160,7 +160,7 @@
 
 .cs-menu-item.is-active,
 .cs-menu-item[aria-expanded="true"] { background: var(--cs-raise-2); color: var(--cs-text); }
-.cs-menu-item[data-tone="danger"] { color: var(--cs-danger); }
+.cs-menu-item[data-tone="danger"] { color: var(--cs-danger-ink); }
 .cs-menu-item[data-tone="danger"].is-active { background: var(--cs-danger-soft); }
 .cs-menu-item[data-tone="ai"] > .cs-menu-lead { color: var(--cs-ai); }
 /* The reason stays readable. */

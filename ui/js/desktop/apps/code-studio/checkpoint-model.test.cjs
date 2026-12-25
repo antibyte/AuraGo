@@ -117,3 +117,12 @@ test('a file says its folder when its name could be another one', () => {
     assert.equal(MODEL.folderFor('a/.cache/x.js'), 'a/.cache');
     assert.equal(MODEL.folderFor('a/x.js'), '');
 });
+
+test('an answer that got lost is made up from what the checkpoint says now', () => {
+    const rows = checkpoint([file('/workspace/a'), file('/workspace/b'), file('/workspace/c', { restorable: false })]).files;
+    const now = (state, ...back) => checkpoint(rows.map(row => ({ ...row, restored: back.includes(row.path) })), { state });
+    assert.equal(MODEL.answerFromLook(rows, now('sealed')), null);
+    assert.deepEqual(MODEL.answerFromLook(rows, now('sealed', '/workspace/a')), { state: 'sealed', restored: ['/workspace/a'], failed: [{ path: '/workspace/b', code: 'timeout' }] });
+    assert.deepEqual(MODEL.answerFromLook(rows, now('restored', '/workspace/a', '/workspace/b')), { state: 'restored', restored: ['/workspace/a', '/workspace/b'], failed: [] });
+    assert.deepEqual(MODEL.answerFromLook([], now('restored')), { state: 'restored', restored: [], failed: [] }); // Only folders.
+});

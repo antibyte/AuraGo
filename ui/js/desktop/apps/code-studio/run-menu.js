@@ -59,7 +59,7 @@
         const terms = filter.toLowerCase().split(/\s+/).filter(Boolean);
         const wanted = (...texts) => terms.every(term => texts.join(' ').toLowerCase().includes(term));
         const projects = studioProjects();
-        const selected = selectedRunEntry();
+        const selected = pendingRunChoice() ? null : selectedRunEntry();
         const active = activeRuns().filter(run => wanted(run.name, run.command));
         const current = wanted(runEntryLabel(CURRENT_FILE_ENTRY)) ? [runMenuEntry(CURRENT_FILE_ENTRY, selected)] : [];
         const groups = new Map();

@@ -192,7 +192,8 @@
 
     /* ---- Words of a command ---- */
 
-    const pathWord = path => shellQuote(path.startsWith('-') ? './' + path : path);
+    // "-name" would be an option, and "@name" a file with options.
+    const pathWord = path => shellQuote(/^[-@]/.test(path) ? './' + path : path);
     const escapeJS = text => text.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&').replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, sign => '\\u' + sign.charCodeAt(0).toString(16).padStart(4, '0'));
     const escapeGo = text => text.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
     // The name of test.each stands for those of its cases: "adds %i to $name".

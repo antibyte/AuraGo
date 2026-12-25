@@ -78,8 +78,8 @@
             const focused = page.contains(document.activeElement);
             page.setAttribute('aria-label', title);
             page.innerHTML = `${csIcon(icon, 28)}
-                <div class="cs-empty-title">${esc(title)}</div>
-                ${hint ? `<div class="cs-empty-hint">${esc(hint)}</div>` : ''}
+                <div class="cs-empty-title">${signHTML(title)}</div>
+                ${hint ? `<div class="cs-empty-hint">${signHTML(hint)}</div>` : ''}
                 <div class="cs-empty-actions">${actions.join('')}</div>`;
             const wire = (hook, run) => { const button = page.querySelector(hook); if (button) button.addEventListener('click', bind(run)); };
             wire('[data-problem-retry]', () => { attempt = 0; retry(true); });
@@ -122,6 +122,7 @@
     // One line for places without room for the notice.
     function saveFailureLine(tab) {
         const name = baseName(tab.path);
+        if (tabIsLeftOver(tab)) return tr('codeStudio.fileLeft', '{{name}} is no longer there', { name });
         if (tab.conflict) return tab.conflict.kind === 'deleted' ? tr('codeStudio.conflictDeleted', '{{name}} was deleted', { name }) : tr('codeStudio.conflictChanged', '{{name}} was changed by something else', { name });
         return tr('codeStudio.notSaved', '{{name}} is not saved', { name }) + '. ' + saveFailureReason(tab);
     }
@@ -130,6 +131,16 @@
         const name = baseName(tab.path);
         const locked = !canWrite();
         const reason = tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        if (tabIsLeftOver(tab)) {
+            return {
+                key: 'gone', icon: 'file', tone: 'quiet', title: tr('codeStudio.fileLeft', '{{name}} is no longer there', { name }),
+                text: tr('codeStudio.fileLeftText', 'It was deleted or renamed, or a branch without it is checked out. This is its last text.'),
+                actions: [
+                    { id: 'close', label: tr('codeStudio.closeTab', 'Close tab'), primary: true, run: () => closeTab(state.openTabs.indexOf(tab)) },
+                    { id: 'create', label: tr('codeStudio.createAgain', 'Create again'), disabled: locked, reason, run: () => overwriteConflictedTab(tab) }
+                ]
+            };
+        }
         if (tab.conflict && tab.conflict.kind === 'deleted') {
             return {
                 key: 'deleted', icon: 'warning', title: tr('codeStudio.conflictDeleted', '{{name}} was deleted', { name }), text: tr('codeStudio.conflictDeletedText', 'Your text is only here in the tab now.'),
@@ -228,8 +239,8 @@
         element.dataset.csTone = notice.tone || 'warning';
         element.setAttribute('role', notice.tone === 'quiet' ? 'status' : 'alert');
         element.innerHTML = `<span class="cs-doc-notice-icon">${csIcon(icon, 16)}</span>
-            <div class="cs-doc-notice-text"><strong>${esc(notice.title)}</strong><span>${esc(notice.text)}</span></div>
-            <div class="cs-doc-notice-actions">${notice.actions.map(action => `<button type="button" class="cs-btn is-small${action.primary ? ' is-primary' : action.danger ? ' is-danger' : ''}" data-notice="${action.id}"${action.disabled ? ` disabled title="${esc(action.reason)}"` : ''}>${esc(action.label)}</button>`).join('')}${notice.close ? `<button type="button" class="cs-iconbtn is-small" data-notice="hide" title="${esc(tr('codeStudio.closeNotice', 'Close message'))}" aria-label="${esc(tr('codeStudio.closeNotice', 'Close message'))}">${csIcon('close', 14)}</button>` : ''}</div>`;
+            <div class="cs-doc-notice-text"><strong>${signHTML(notice.title)}</strong><span>${signHTML(notice.text)}</span></div>
+            <div class="cs-doc-notice-actions">${notice.actions.map(action => `<button type="button" class="cs-btn is-small${action.primary ? ' is-primary' : action.danger ? ' is-danger' : ''}" data-notice="${action.id}"${action.disabled ? ` disabled title="${esc(action.reason)}"` : ''}>${signHTML(action.label)}</button>`).join('')}${notice.close ? `<button type="button" class="cs-iconbtn is-small" data-notice="hide" title="${esc(tr('codeStudio.closeNotice', 'Close message'))}" aria-label="${esc(tr('codeStudio.closeNotice', 'Close message'))}">${csIcon('close', 14)}</button>` : ''}</div>`;
         if (notice.close) element.querySelector('[data-notice="hide"]').addEventListener('click', bind(notice.close));
         notice.actions.forEach(action => element.querySelector(`[data-notice="${action.id}"]`).addEventListener('click', bind(async event => {
             const button = event.currentTarget;
