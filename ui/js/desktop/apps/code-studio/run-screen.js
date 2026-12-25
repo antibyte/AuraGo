@@ -433,6 +433,7 @@
         const focused = host.contains(document.activeElement);
         host.dataset.shown = shown;
         host.hidden = !text;
+        host.toggleAttribute('data-is-long', text.length > 60);
         const icon = document.createElement('span');
         icon.className = 'cs-terminal-note-icon';
         icon.dataset.csTone = tone || 'muted';

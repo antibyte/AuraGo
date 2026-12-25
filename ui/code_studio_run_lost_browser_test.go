@@ -106,6 +106,14 @@ func TestCodeStudioRunRestBrowser(t *testing.T) {
 	d.key(input.F5)
 	d.step("F5 alone does not start it either", held)
 	starts("held once more", 1)
+	d.page.MustSetViewport(390, 660, 1, false)
+	d.step("on a phone the way on can be seen whole", `async()=>{
+		await lab.pause(400);
+		const button=lab.act('anyway'),screen=button.closest('.cs-run-screen'),at=button.getBoundingClientRect(),room=screen.getBoundingClientRect();
+		return {ok:!csShown(screen.querySelector('.cs-run-head'))&&at.height>20&&at.top>=room.top&&at.bottom<=room.bottom,at:[at.top,at.bottom],room:[room.top,room.bottom]};
+	}`)
+	d.page.MustSetViewport(1440, 920, 1, false)
+	d.step("and back", `async()=>{await lab.pause(400);return {ok:!!lab.act('anyway')};}`)
 	d.step("a click does, and the row of the rest stays", `async()=>{
 		lab.act('anyway').click();
 		await lab.wait('the run',()=>lab.going()===1&&lab.shown()?.state==='running');

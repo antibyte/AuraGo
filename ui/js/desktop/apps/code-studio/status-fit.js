@@ -7,7 +7,9 @@
     function fitStatus(bar) {
         if (!bar.csFit) {
             bar.csFit = { drawn: '', width: 0 };
-            new ResizeObserver(() => requestAnimationFrame(() => fitStatus(bar))).observe(bar); // Within the callback a new size would be reported at once.
+            const observer = new ResizeObserver(() => requestAnimationFrame(() => fitStatus(bar))); // Within the callback a new size would be reported at once.
+            observer.observe(bar);
+            registerDisposer(() => observer.disconnect());
         }
         const width = bar.clientWidth;
         const drawn = Array.from(bar.querySelectorAll('.cs-status-item'), item => `${item.dataset.statusItem} ${item.lastChild.textContent.length} ${(item.dataset.short || '').length}`).join('|');

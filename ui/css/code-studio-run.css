@@ -83,12 +83,13 @@
 .desktop-body .cs-run-head > button:focus-visible { outline: 1px solid var(--cs-focus); outline-offset: -1px; }
 .cs-run-screen > .cs-terminal-host { margin-top: 2px; }
 .cs-run-screen > .cs-terminal-find { top: 32px; }
-/* Lies on the empty screen, where the sentences about a run stand. */
-.cs-run-wait { position: absolute; right: 14px; bottom: 8px; left: 14px; margin: 0; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.45; pointer-events: none; }
+/* Lies on the empty screen below its first row. At the lower edge the dock of the desktop can stand in front of it. */
+.cs-run-wait { position: absolute; top: min(68px, 100% - 44px); right: 14px; left: 14px; margin: 0; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.45; pointer-events: none; }
 .cs-run-wait:empty, .cs-terminal-note:not([hidden]) + .cs-run-wait { display: none; }
 .cs-run-offer { flex: 1; min-width: 0; }
 /* Where the sentence and what can be done do not fit beside each other, the buttons go below it. */
 .cs-run-screen > .cs-terminal-note > .cs-terminal-note-text { flex-basis: 170px; }
+.cs-run-screen > .cs-terminal-note { flex: 0 1 auto; overflow: hidden auto; scrollbar-width: thin; }
 .cs-terminal-note-text + [data-run-action] { margin-left: auto; }
 
 .cs-run-output { position: absolute; inset: 0; display: flex; flex-direction: column; min-height: 0; }
@@ -198,4 +199,9 @@
     .cs-run-field > .cs-seg { flex-wrap: wrap; align-self: stretch; }
     .cs-run-field > .cs-seg > button { flex: 1 1 auto; }
     .cs-run-form > .cs-modal-actions { flex-wrap: wrap; }
+}
+
+@container code-studio (width < 640px) {
+    /* A long sentence and its button need the room of the command, which stands in the row above too. */
+    .cs-run-screen:has(> .cs-terminal-note[data-is-long]:not([hidden])) > .cs-run-head { display: none; }
 }
