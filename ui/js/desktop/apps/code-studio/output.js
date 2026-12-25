@@ -115,6 +115,7 @@
                     else list.focus({ preventScroll: true });
                 },
                 actions: () => [
+                    ...outputFixActions(),
                     { id: 'copy', icon: 'copy', title: tr('codeStudio.copyAll', 'Copy everything'), disabled: !state.outputLines.length, run: () => copyTextToClipboard(state.outputLines.map(entry => entry.text).join('\n')) },
                     { id: 'clear', icon: 'trash', title: tr('codeStudio.clearPanel', 'Clear'), disabled: !state.outputLines.length, run: clearOutput }
                 ]

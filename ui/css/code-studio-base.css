@@ -542,8 +542,7 @@ textarea.cs-field { display: block; padding: 6px 9px; resize: vertical; }
     color: var(--cs-text);
 }
 
-.cs-card-head,
-.cs-card-head { min-height: 35px; font-weight: 500; }
+.cs-card-head { display: flex; align-items: center; gap: 8px; min-height: 35px; padding: 0 10px; font-weight: 500; }
 
 /* Segmented choice */
 .cs-seg {

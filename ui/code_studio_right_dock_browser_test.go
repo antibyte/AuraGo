@@ -94,7 +94,7 @@ func TestCodeStudioAuraBrowser(t *testing.T) {
 		if(csAura.last().querySelector('.cs-step')!==row||row.dataset.state!=='done'||row.querySelector('code')?.textContent!=='go test ./...')problems.push('step '+row.outerHTML.slice(0,200));
 		csAura.type('das Nächste');
 		csView('aura').querySelector('[data-agent-stop]').click();await csAura.settle();
-		if(!csTurn.aborted||csState().agentBusy)problems.push('the task still runs');
+		if(!csTurn.aborted||csState().aura.running)problems.push('the task still runs');
 		if(!csAura.last().querySelector('.cs-aura-end')||!csAura.last().textContent.includes('Absatz 95 '))problems.push('the answer so far is gone');
 		if(csAura.box().value!=='das Nächste'||document.activeElement!==csAura.box())problems.push('the text typed meanwhile is gone');
 		return problems.join('; ');
@@ -160,7 +160,7 @@ func TestCodeStudioPreviewDevicesBrowser(t *testing.T) {
 		view.querySelector('[data-hp-action="ask"]').click();
 		await csWait(()=>csShown(csView('aura')),3000);
 		const box=csView('aura').querySelector('[name="message"]');
-		return box.value.includes('boom')&&!csState().agentBusy?'':'draft '+box.value;
+		return box.value.includes('boom')&&!csState().aura.running?'':'draft '+box.value;
 	}`)
 	check("a file that is missing names its path and lets the reader choose another", `async()=>{
 		CodeStudioApp.command('openPreview',['/workspace/gibtsnicht.html']);

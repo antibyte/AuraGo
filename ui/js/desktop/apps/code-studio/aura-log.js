@@ -32,69 +32,69 @@
         setAttribute(status, 'role', 'status');
         frame.append(log, jump);
         host.append(frame, status);
-        Object.assign(state.aura, { log, list, jump, status, follow: true, top: 0, drawTimer: 0 });
-        watchAuraScroll(state.aura);
+        Object.assign(state.auraPanel, { log, list, jump, status, follow: true, top: 0, drawTimer: 0 });
+        watchAuraScroll(state.auraPanel);
     }
 
-    function watchAuraScroll(aura) {
-        const { log, list, jump } = aura;
+    function watchAuraScroll(panel) {
+        const { log, list, jump } = panel;
         const atEnd = () => log.scrollHeight - log.clientHeight - log.scrollTop <= AURA_FOLLOW_RANGE;
-        const showJump = () => { jump.hidden = aura.follow || atEnd(); };
+        const showJump = () => { jump.hidden = panel.follow || atEnd(); };
         log.addEventListener('scroll', () => {
             if (!log.clientHeight) return; // hidden: the browser reports 0
-            if (atEnd()) aura.follow = true;
-            else if (log.scrollTop < aura.top - 1) aura.follow = false; // only a reader scrolls up
-            aura.top = log.scrollTop;
+            if (atEnd()) panel.follow = true;
+            else if (log.scrollTop < panel.top - 1) panel.follow = false; // only a reader scrolls up
+            panel.top = log.scrollTop;
             showJump();
         }, { passive: true });
         // The answer grows, the field below gets a second line, the dock gets wider: the end stays the end.
         const observer = new ResizeObserver(() => {
             if (!log.clientHeight) return;
-            if (aura.follow) log.scrollTop = log.scrollHeight;
-            else if (Math.abs(log.scrollTop - aura.top) > 1 && aura.top <= log.scrollHeight - log.clientHeight) log.scrollTop = aura.top;
-            aura.top = log.scrollTop;
+            if (panel.follow) log.scrollTop = log.scrollHeight;
+            else if (Math.abs(log.scrollTop - panel.top) > 1 && panel.top <= log.scrollHeight - log.clientHeight) log.scrollTop = panel.top;
+            panel.top = log.scrollTop;
             showJump();
         });
         observer.observe(log);
         observer.observe(list);
         registerDisposer(() => {
             observer.disconnect();
-            clearTimeout(aura.drawTimer);
+            clearTimeout(panel.drawTimer);
         });
     }
 
     function followAura() {
-        const { log, jump } = state.aura;
-        state.aura.follow = true;
+        if (!state.auraPanel) return;
+        const { log, jump } = state.auraPanel;
+        state.auraPanel.follow = true;
         log.scrollTop = log.scrollHeight;
         jump.hidden = true;
     }
 
     function sayAura(text) {
-        if (state.aura) state.aura.status.textContent = text;
+        if (state.auraPanel) state.auraPanel.status.textContent = text;
     }
 
     /* ---- Drawing ---- */
 
     // During a stream events come faster than anybody reads.
     function scheduleAuraDraw() {
-        const aura = state.aura;
-        if (!aura || aura.drawTimer) return;
-        aura.drawTimer = setTimeout(bind(() => {
-            aura.drawTimer = 0;
+        const panel = state.auraPanel;
+        if (!panel || panel.drawTimer) return;
+        panel.drawTimer = setTimeout(bind(() => {
+            panel.drawTimer = 0;
             renderAuraLog();
         }), AURA_DRAW_MS);
     }
 
     function renderAuraLog() {
-        const aura = state.aura;
-        if (!aura) return;
-        const messages = state.agentMessages;
-        const items = messages.map(message => ({ key: 'm' + message.id, message }));
-        if (!messages.length) items.push({ key: 'welcome' });
-        const activity = messages.length && state.agentBusy ? AURA_MODEL.turnActivity(messages.at(-1).turn) : '';
+        if (!state.auraPanel) return;
+        const { turns, running } = state.aura;
+        const items = turns.flatMap(turn => [{ key: 'q' + turn.id, turn, asked: true }, { key: 'a' + turn.id, turn }]);
+        if (!turns.length) items.push({ key: 'welcome' });
+        const activity = turns.length && running ? AURA_MODEL.turnActivity(turns.at(-1)) : '';
         if (activity) items.push({ key: 'activity', activity });
-        syncChildren(aura.list, items, createAuraItem, updateAuraItem);
+        syncChildren(state.auraPanel.list, items, createAuraItem, updateAuraItem);
     }
 
     function createAuraItem(item) {
@@ -105,10 +105,10 @@
             element.innerHTML = '<span class="cs-loader" aria-hidden="true"></span><span data-activity-text></span><span class="cs-aura-time"></span>';
             return element;
         }
-        element.className = 'cs-agent-message ' + (item.message.role === 'user' ? 'user' : 'agent');
-        if (item.message.role === 'user') {
+        element.className = 'cs-agent-message ' + (item.asked ? 'user' : 'agent');
+        if (item.asked) {
             element.tabIndex = -1;
-            element.textContent = item.message.text;
+            element.textContent = item.turn.user.text;
         }
         return element;
     }
@@ -117,11 +117,11 @@
         if (item.key === 'activity') {
             setText(element.querySelector('[data-activity-text]'), item.activity === 'preparing'
                 ? tr('codeStudio.auraPreparing', 'Preparing the next step') : tr('codeStudio.auraThinking', 'Thinking'));
-            const seconds = Math.floor((Date.now() - state.aura.started) / 1000);
+            const seconds = Math.floor((Date.now() - state.aura.running.startedAt) / 1000);
             setText(element.querySelector('.cs-aura-time'), seconds >= 10 ? auraDuration(seconds * 1000) : '');
             return;
         }
-        if (item.message && item.message.role !== 'user') updateAuraTurn(element, item.message);
+        if (item.turn && !item.asked) updateAuraTurn(element, item.turn);
     }
 
     function auraDuration(ms) {
@@ -130,23 +130,22 @@
             : tr('codeStudio.auraMinutes', '{{minutes}} min {{seconds}} s', { minutes: Math.floor(seconds / 60), seconds: seconds % 60 });
     }
 
-    function updateAuraTurn(element, message) {
-        const { turn } = message;
-        const last = state.agentMessages.at(-1) === message;
+    function updateAuraTurn(element, turn) {
+        const last = state.aura.turns.at(-1) === turn;
         const items = turn.parts.map(part => ({ key: 'p' + part.id, part })).filter(({ part }) => part.kind !== 'text' || AURA_MODEL.visibleText(part.text));
-        const suggestion = state.pendingSuggestion;
-        if (suggestion && suggestion.messageId === message.id && suggestion.canReplace) items.push({ key: 'suggestion', suggestion });
+        const { suggestion } = state.aura;
+        if (suggestion && suggestion.turnId === turn.id && suggestion.canReplace) items.push({ key: 'suggestion', suggestion });
         if (turn.status === 'stopped' || turn.status === 'failed') items.push({ key: 'end' });
-        else if (turn.status === 'done' && last && message.text) items.push({ key: 'foot' });
-        syncChildren(element, items, item => createAuraPart(item, message), (part, item) => updateAuraPart(part, item, turn));
+        else if (turn.status === 'done' && last && AURA_MODEL.turnText(turn)) items.push({ key: 'foot' });
+        syncChildren(element, items, item => createAuraPart(item, turn), (part, item) => updateAuraPart(part, item, turn));
     }
 
-    function createAuraPart(item, message) {
+    function createAuraPart(item, turn) {
         if (item.key === 'suggestion') return createAuraSuggestion();
         const element = document.createElement(item.part && item.part.kind === 'steps' ? 'ul' : 'div');
         if (item.key === 'end') {
             element.className = 'cs-aura-end';
-            const again = studioButton('cs-btn is-small', () => sendAgentMessage(message.request.message, message.request.intent));
+            const again = studioButton('cs-btn is-small', () => askAura({ ...turn.request, send: true }));
             again.textContent = tr('codeStudio.auraAgain', 'Send again');
             again.dataset.agentAgain = '';
             const icon = document.createElement('span');
@@ -157,7 +156,7 @@
         }
         if (item.key === 'foot') {
             element.className = 'cs-aura-foot';
-            const copy = studioButton('cs-iconbtn is-small', () => copyTextToClipboard(message.text));
+            const copy = studioButton('cs-iconbtn is-small', () => copyTextToClipboard(AURA_MODEL.turnText(turn)));
             setIcon(copy, 'copy', 14);
             setAttribute(copy, 'title', tr('codeStudio.auraCopyAnswer', 'Copy the answer'));
             setAttribute(copy, 'aria-label', tr('codeStudio.auraCopyAnswer', 'Copy the answer'));
@@ -191,7 +190,7 @@
         setText(element.querySelector('p'), failure.text);
         const again = element.querySelector('[data-agent-again]');
         again.hidden = !failure.retry;
-        again.disabled = state.agentBusy || !canWrite();
+        again.disabled = !!state.aura.running || !canWrite();
     }
 
     /* ---- Steps ---- */
@@ -251,5 +250,5 @@
     }
 
     function focusAuraLog() {
-        state.aura.log.focus({ preventScroll: true });
+        state.auraPanel.log.focus({ preventScroll: true });
     }

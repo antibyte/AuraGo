@@ -39,8 +39,10 @@
         });
     }
 
-    function timelineRows(saves, commits, versions, now) {
+    // others: rows that other parts know, ready with their key, kind, time and text.
+    function timelineRows(saves, commits, versions, now, others = []) {
         const rows = [
+            ...others,
             ...(versions ? versionRows(versions, saves, now) : saves.map(save => ({ key: `${save.kind}/${save.time}`, kind: save.kind, time: save.time, text: save.text, count: save.count || 1 }))),
             ...commits.map((commit, index) => ({ key: 'commit/' + commit.hash, kind: 'commit', time: Date.parse(commit.date) || 0, text: commit.subject || '', commit, before: commits[index + 1] || null }))
         ];

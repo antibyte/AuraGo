@@ -157,9 +157,22 @@
         if (tab.modified && tab.sha === undefined) return; // Nothing tells whether the file on disk is another one.
         const path = tab.path;
         const request = tab.diskRequest = Symbol();
-        const read = await readTabFile(target, path);
+        const read = await readForAllWindows(target, path);
         if (!read || !isLiveInstance(target) || !target.openTabs.includes(tab) || tab.path !== path || tab.diskRequest !== request || tab.pathMutation || tab.pendingSave) return;
         runWithInstance(target, () => takeDiskState(tab, read));
+    }
+
+    // Windows that ask for the same file at the same moment get one answer. Whoever asks later may mean a later version.
+    const readsOfThisMoment = new Map();
+
+    async function readForAllWindows(target, path) {
+        const key = target.workspaceId + '\n' + path;
+        if (!readsOfThisMoment.has(key)) {
+            readsOfThisMoment.set(key, readTabFile(target, path));
+            queueMicrotask(() => readsOfThisMoment.delete(key));
+        }
+        // Without an answer the window that has asked was closed.
+        return await readsOfThisMoment.get(key) || (isLiveInstance(target) ? readTabFile(target, path) : null);
     }
 
     function takeDiskState(tab, read) {
@@ -268,9 +281,15 @@
         const target = state;
         if (!isLiveInstance(target) || !target.booted || document.hidden || target.workspaceSwitching) return;
         const now = Date.now();
-        const tabs = target.openTabs.filter(tab => isSourceTab(tab) && (tabIsShown(tab) || tabIsCompared(tab)) && tab.stamp && !tab.pendingSave && !tab.pathMutation && !(now - tab.checkedAt < DISK_CHECK_GAP_MS));
+        await checkListedTabs(target, target.openTabs.filter(tab => isSourceTab(tab) && tabIsSeen(tab) && !(now - tab.checkedAt < DISK_CHECK_GAP_MS)));
+    }
+
+    function tabIsSeen(tab) { return tabIsShown(tab) || tabIsCompared(tab); }
+
+    async function checkListedTabs(target, wanted) {
+        const tabs = wanted.filter(tab => tab.stamp && !tab.pendingSave && !tab.pathMutation);
         const folders = new Set(tabs.map(tab => parentPath(tab.path)));
-        tabs.forEach(tab => { tab.checkedAt = now; });
+        tabs.forEach(tab => { tab.checkedAt = Date.now(); });
         for (const folder of folders) {
             let entries;
             try {
@@ -290,15 +309,30 @@
 
     on('editor-focus', () => { checkShownTabs(); });
 
-    // Something else than a tab has written the file. Every window with the workspace shows it, or asks where text is unsaved.
-    function lookAgainEverywhere(workspaceId, path, except = null) {
-        windowsOnWorkspace(workspaceId).filter(instance => instance !== except).forEach(instance => {
-            instance.openTabs.filter(tab => isSourceTab(tab) && tab.path === path).forEach(tab => { reloadCleanTabFromDisk(instance, tab); });
-        });
+    // Something else than a tab has written files. The tabs of the window show it, or ask where text is unsaved. paths: files, or
+    // folders with everything in them. Without paths it may be any file: what is on screen is read, the others only when the
+    // listing has another version of them.
+    function lookAgain(paths) {
+        const target = state;
+        const tabs = target.openTabs.filter(isSourceTab);
+        const read = tab => { reloadCleanTabFromDisk(target, tab); };
+        if (paths) {
+            tabs.filter(tab => paths.some(path => tab.path === path || TREE_MODEL.isInside(tab.path, path))).forEach(read);
+            return;
+        }
+        tabs.filter(tabIsSeen).forEach(read);
+        checkListedTabs(target, tabs.filter(tab => !tabIsSeen(tab)));
     }
 
+    // In every window with the workspace.
+    function lookAgainEverywhere(workspaceId, paths, except = null) {
+        windowsOnWorkspace(workspaceId).filter(instance => instance !== except).forEach(instance => runWithInstance(instance, () => lookAgain(paths)));
+    }
+
+    on('files-changed', ({ paths }) => lookAgain(paths));
+
     // The other windows show the file that was just saved here.
-    on('file-save', ({ path }, instance) => lookAgainEverywhere(instance.workspaceId, path, instance));
+    on('file-save', ({ path }, instance) => lookAgainEverywhere(instance.workspaceId, [path], instance));
 
     on('workspace', (_detail, instance) => {
         if (instance.fileGuards) return;

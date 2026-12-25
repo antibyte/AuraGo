@@ -216,6 +216,9 @@
             if (page && !page.textTab()) page.changed(true);
         });
     });
+    on('files-changed', ({ paths }, instance) => {
+        instance.openTabs.filter(tab => isBesideTab(tab) && tab.viewPage && !tab.viewPage.textTab() && (!paths || paths.includes(tab.path))).forEach(tab => tab.viewPage.changed(true));
+    });
     on('settings', (_detail, instance) => {
         instance.openTabs.forEach(tab => {
             const page = tab.viewPage;

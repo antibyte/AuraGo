@@ -127,6 +127,7 @@
             { label: tr('desktop.copy', 'Copy'), icon: 'copy', shortcut: shortcutText('Ctrl+C'), disabled: !term.hasSelection(), run: () => copyTerminalSelection(session) },
             { label: tr('codeStudio.paste', 'Paste'), icon: 'paste', shortcut: shortcutText('Ctrl+V'), disabled: !open, run: () => pasteFromClipboard(session) },
             { label: tr('codeStudio.selectAll', 'Select All'), run: () => term.selectAll() },
+            ...terminalFixItems(session, term.getSelection()),
             { type: 'separator' },
             ...terminalCommandMenu(session.run ? ['terminal-find'] : ['terminal-find', 'terminal-clear', '-', 'terminal-split', 'terminal-close'])
         ];

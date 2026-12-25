@@ -21,7 +21,7 @@
     // [{ title, rows: [{ label, keys, words }] }]. A category that a package brings along gets a section of its own.
     function shortcutSections() {
         const extras = shortcutExtras();
-        const sections = new Map(['file', 'tabs', 'edit', 'view', 'go', 'run', 'git', 'aura'].map(category => [category, []]));
+        const sections = new Map(['file', 'tabs', 'edit', 'view', 'go', 'run', 'git', 'aura', 'ai'].map(category => [category, []]));
         commandTable.forEach(command => {
             const keys = [command.shortcut, ...(command.moreShortcuts || [])].filter(Boolean);
             if (!keys.length) return;

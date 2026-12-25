@@ -248,6 +248,11 @@
         refreshProjects({ wait: true });
     });
     on('file-save', ({ path }) => { if (PROJECTS.isProjectFile(path)) refreshProjects(); });
+    // Folders come without what is in them, so everything that can be one counts.
+    on('files-changed', ({ paths }) => {
+        if (!paths) lookAtProjectsSoon();
+        else if (paths.some(path => PROJECTS.isProjectFile(path) || !/\.[^/]*$/.test(path))) refreshProjects();
+    });
     on('agent-turn', ({ phase }) => { if (phase === 'end') refreshProjects(); });
     // Git names new files, also those a command has made in a folder nobody has open.
     on('git-status', () => {
@@ -257,20 +262,23 @@
         state.projectChanges = names;
         if (known) refreshProjects();
     });
-    // A clone or an installation has changed the files. Anything else that ends, a server or a command in a terminal, mostly
-    // has not: then two folders are looked at, and only a new folder or manifest in them means reading everything again.
+    // A program that has ended may have written files. What it was says how much there is to look at.
     on('run-exit', ({ run }) => {
+        if (!run) lookAtProjectsSoon();
+        if (!run || run.kind === 'test') return;
+        // Every window hears of the end, and one of them tells all.
+        if (windowsOnWorkspace(state.workspaceId)[0] === state) filesChangedOnDisk(run.kind === 'clone' && run.dir ? [run.dir] : null);
+        if (['clone', 'task'].includes(run.kind)) refreshProjects();
+    });
+
+    // Most programs have changed nothing about the projects. So two folders are looked at, and only a new folder or manifest in
+    // them means reading everything again.
+    function lookAtProjectsSoon() {
         const book = projectBook();
-        if (run && ['clone', 'task'].includes(run.kind)) {
-            refreshFiles(state.currentPath);
-            scheduleGitRefresh();
-            refreshProjects();
-            return;
-        }
         if (book.look || !book.projects) return;
         const pause = Math.max(PROJECT_REST_MS, book.lookedAt + PROJECT_PAUSE_MS - Date.now());
         book.look = setTimeout(bind(() => { lookAtProjectFolders(book); }), pause);
-    });
+    }
 
     async function lookAtProjectFolders(book) {
         const instance = state;

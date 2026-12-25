@@ -48,6 +48,8 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
 - A stream continues at the byte where it was (`from`). After 4401 and 4403 nothing connects by itself, after 1012 once; a refused
   upgrade ends in a look at the list. At most 8 streams are open; more than 4 MB waiting for the screen let the stream rest. What the
   server no longer has is said in the output.
+- What a program has written is told once for all windows with `filesChangedOnDisk()` when it ends (`projects.js`): the folder of a clone,
+  otherwise "many files". Only a test run tells nothing: it may start with every save.
 - `run.json` keeps what it does not know. It is written with the `sha` it was read with, and not at all when it cannot be read.
 - `preview-sources.js` keeps one stage for each source. A frame is hidden, never moved: moving loads its page again.
 - Verify `TestCodeStudioRunsBrowser`, `TestCodeStudioRunFloodBrowser`, `TestCodeStudioPreviewSourcesBrowser` and `node --test` for

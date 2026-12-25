@@ -6,6 +6,7 @@
     //   MARKS.marksAt(marks, line)                    those that cover a line
     //   on('editor-marks', ({ tab, source, marks, lost }) => ...)     an edit has moved, changed or deleted some of them
     //   on('editor-mount', ({ tab }) => setEditorMarks(tab, ...))     a tab that never had an editor cannot keep marks
+    //   setEditorMarks(tab, 'review', [{ line, toLine, tone: 'ai', id }])           the findings of a review, only these are teal
     //
     // A mark is { line, toLine, tone, ... }, from one, toLine included and the same as line when it is missing. More fields are
     // welcome and stay. edited: true appears when the text of its lines is not the one it was set for. Undo brings back the

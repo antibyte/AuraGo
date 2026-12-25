@@ -157,6 +157,8 @@ test('a pair says what it is and what can be done with it', () => {
     assert.equal(D.gitPlaceOf(git('HEAD'), file), null);
     assert.notEqual(D.pairKey(git(':0'), file), D.pairKey(git('HEAD'), git(':0')));
     assert.notEqual(D.pairKey({ ...git(':0'), repository: 'x' }, file), D.pairKey(git(':0'), file));
+    const turn = (id, side) => ({ type: 'checkpoint', id, side, path: file.path });
+    assert.equal(new Set([D.pairKey(turn('1', 'before'), file), D.pairKey(turn('2', 'before'), file), D.pairKey(turn('1', 'before'), turn('1', 'after')), D.pairKey(turn('1', 'after'), file)]).size, 4);
 });
 
 test('there is always a reason when nothing can be shown', () => {
@@ -165,6 +167,7 @@ test('there is always a reason when nothing can be shown', () => {
     assert.equal(why(side('a'), side('b')), null);
     assert.deepEqual(why(side('', { missing: true }), side('', { missing: true })), { why: 'gone' });
     assert.deepEqual(why(side('', { missing: true, gone: true }), side('b')), { why: 'no-version', side: 'left' });
+    assert.deepEqual(why(side('', { missing: true, reason: 'It can hold login data.' }), side('b')), { why: 'reason', side: 'left' });
     assert.deepEqual(why(side('', { submodule: true, missing: true }), side('', { submodule: true, missing: true })), { why: 'submodule', side: 'left' });
     assert.deepEqual(why(side('a'), side('', { binary: true })), { why: 'binary', side: 'right', changed: true });
     assert.deepEqual(why(side('', { truncated: true }), side('b')), { why: 'large', side: 'left' });
@@ -191,6 +194,9 @@ test('only comparisons that can be read again are remembered', () => {
     const theirs = { type: 'git', ref: ':3', path: '/workspace/a', repository: 'lib', name: 'main', first: 'yes' };
     const save = { type: 'history', id: 'h1', path: '/workspace/a', name: 'Before the save' };
     assert.deepEqual(D.cleanSource({ ...save, more: 1 }), save);
+    const turn = { type: 'checkpoint', id: 'c1', side: 'before', path: '/workspace/a', name: 'Before Aura' };
+    assert.deepEqual(D.cleanSource({ ...turn, reason: 'x' }), turn);
+    assert.equal(D.cleanSource({ ...turn, side: 'both' }), null);
     assert.deepEqual(D.cleanSource(theirs), { type: 'git', ref: ':3', path: '/workspace/a', repository: 'lib', name: 'main' });
     assert.deepEqual(D.cleanSource({ ...left, ref: 'abcdef1^', first: true, renamed: true }), { ...left, ref: 'abcdef1^', first: true, renamed: true });
     assert.equal(D.storedTab({ left: { type: 'text', text: 'a' }, right }), null);

@@ -1,39 +1,26 @@
 /* What can come back after a file was discarded, resolved or deleted. The server puts the old contents into the local history
    and answers with "kept" and "not_kept"; this part knows beforehand what the server will refuse, so that a question can say
    it, and brings kept files back afterwards. No DOM access and no texts. Runs in the code-studio bundle
-   (window.CodeStudioUndoModel) and under node (undo-model.test.cjs).
+   (window.CodeStudioUndoModel) and under node (undo-model.test.cjs), behind sensitive-model.js.
 
-   The rules repeat internal/codehistory/sensitive.go and the limits of internal/server/code_studio_keep.go. They only serve the
-   question; what really happened is what the server answers. */
+   The limits repeat internal/server/code_studio_keep.go. They only serve the question; what really happened is what the server
+   answers. */
 (function (root, factory) {
     'use strict';
-    const api = factory();
+    const api = factory(root.CodeStudioSensitiveModel);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
-    if (root) root.CodeStudioUndoModel = api;
-})(typeof window !== 'undefined' ? window : null, () => {
+    root.CodeStudioUndoModel = api;
+})(window, SENSITIVE => {
     'use strict';
 
     const MAX_FILES = 200;
     const MAX_FILE_BYTES = 1024 * 1024;
     const PARALLEL = 4;
-    const SECRET_FOLDERS = ['.ssh', '.aws', '.gnupg', '.kube', '.docker', '.git'];
-    const SECRET_NAMES = ['.npmrc', '.pypirc', '.netrc', '.pgpass', '.git-credentials', '.dockercfg'];
-    const ENV_TEMPLATES = ['.env.example', '.env.sample', '.env.template'];
-    const SECRET_NAME = /^id_(rsa|dsa|ecdsa|ed25519)|\.(pem|key|p12|pfx|jks|keystore|kdbx|ppk|gpg|asc|tfstate|tfstate\.backup)$/;
-    const SECRET_DATA = /^\.?[^.]*(secret|credential)[^.]*$|(secret|credential).*\.(json|ya?ml|toml|ini|conf|txt|env|properties)$/;
     const BINARY = /\.(png|jpe?g|gif|webp|avif|ico|bmp|tiff?|psd|pdf|zip|gz|tgz|bz2|xz|zst|7z|rar|tar|jar|war|whl|exe|dll|so|dylib|a|o|obj|class|pyc|wasm|bin|dat|db|sqlite3?|woff2?|ttf|otf|eot|mp[34]|m4[av]|ogg|opus|wav|flac|aac|mov|avi|mkv|webm|glb|blend|docx?|xlsx?|pptx?|odt|ods|odp)$/;
-
-    function isSecretPath(path) {
-        const parts = String(path || '').toLowerCase().split('/').filter(Boolean);
-        const name = parts[parts.length - 1] || '';
-        if (parts.some(part => SECRET_FOLDERS.includes(part)) || SECRET_NAMES.includes(name)) return true;
-        if (name.startsWith('.env') || name.endsWith('.env')) return !ENV_TEMPLATES.includes(name);
-        return SECRET_NAME.test(name) || SECRET_DATA.test(name);
-    }
 
     // Will the history take this file? item: { path, size?, binary? }.
     function canComeBack(item) {
-        return !item.binary && !(item.size > MAX_FILE_BYTES) && !BINARY.test(String(item.path || '').toLowerCase()) && !isSecretPath(item.path);
+        return !item.binary && !(item.size > MAX_FILE_BYTES) && !BINARY.test(String(item.path || '').toLowerCase()) && !SENSITIVE.isSensitivePath(item.path);
     }
 
     // What a question has to say. items: { path, size?, binary?, folder? }.
@@ -98,5 +85,5 @@
         return result;
     }
 
-    return { MAX_FILES, isSecretPath, canComeBack, outlook, readKept, REASONS, mainReason, bringBack };
+    return { MAX_FILES, canComeBack, outlook, readKept, REASONS, mainReason, bringBack };
 });

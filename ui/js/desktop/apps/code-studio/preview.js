@@ -279,8 +279,7 @@
     function askAuraAboutPreview() {
         const lines = previewState().console.slice(-5).map(entry => '- ' + entry.text.split('\n')[0].slice(0, 300));
         if (!lines.length) return;
-        showView('aura');
-        addAuraTask([tr('codeStudio.previewAskTask', 'The preview of {{file}} reports these errors. Find the cause and fix it:', { file: previewAddressText() }), ...lines].join('\n'));
+        askAura({ text: [tr('codeStudio.previewAskTask', 'The preview of {{file}} reports these errors. Find the cause and fix it:', { file: previewAddressText() }), ...lines].join('\n') });
     }
 
     /* ---- In the browser ---- */

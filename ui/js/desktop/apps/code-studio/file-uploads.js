@@ -109,7 +109,7 @@
         const text = count === 1 ? tr('codeStudio.uploadedOne', 'Uploaded: {{name}}', { name: baseName(done[0]) }) : tr('codeStudio.uploadedMany', 'Uploaded: {{count}} files', { count: formatNumber(count) });
         const restored = paths => {
             reloadTreeFolders(Array.from(new Set(paths.map(parentPath))));
-            filesWereReplaced(workspaceId, paths);
+            lookAgainEverywhere(workspaceId, paths);
         };
         if (target.workspaceId !== workspaceId) {
             if (count) keepUndo(workspaceId, { answers, restored, text: count === total ? text : tr('codeStudio.uploadStopped', 'Uploading stopped after {{done}} of {{count}} because the workspace was changed.', { done: formatNumber(count), count: formatNumber(total) }) });
@@ -121,7 +121,7 @@
             lspNotifyFilesChanged(done.map(path => ({ path, type: 1 })));
             codeTaskFilesChanged(workspaceId, done);
             if (directory !== state.currentPath) state.expandedDirs.add(directory);
-            filesWereReplaced(workspaceId, done);
+            lookAgainEverywhere(workspaceId, done);
             const here = sameWorkspace(target);
             await reloadTreeFolders(Array.from(new Set([directory, ...done.map(parentPath)])));
             if (!here()) return;

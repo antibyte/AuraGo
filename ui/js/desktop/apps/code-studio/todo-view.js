@@ -345,8 +345,7 @@
 
     // Only written into the field of Aura: the user looks at it and sends it.
     function giveTaskToAura(task) {
-        showView('aura');
-        addAuraTask(tr('codeStudio.taskAuraText', 'Do this task and take the comment out afterwards: {{task}} ({{place}})', { task: taskSentence(task), place: taskPlaceLabel(task) }));
+        askAura({ text: tr('codeStudio.taskAuraText', 'Do this task and take the comment out afterwards: {{task}} ({{place}})', { task: taskSentence(task), place: taskPlaceLabel(task) }) });
     }
 
     /* ---- The view around the rows ---- */

@@ -253,6 +253,8 @@ func TestCodeStudioTerminalInputBrowser(t *testing.T) {
 		return {ok:!lab.shell().sent.length&&!lab.session().term.hasSelection(),sent:lab.shell().sent};
 	}`)
 	d.step("Stop waits for something to stop", `async()=>{
+		// The end of a command shows when the screen has been still for a moment.
+		await lab.wait('the end of the echo',()=>!csInner('commandAvailable')('stop-run'));
 		const before=lab.stop(),command=csInner('commandAvailable')('stop-run');
 		lab.say('serve');
 		await lab.wait('Stop',lab.stop);

@@ -169,7 +169,8 @@ func TestCodeStudioEditorFoundationBrowser(t *testing.T) {
 		await csFrame();
 		const sources={change:some(2000,i=>({line:i*10+1,toLine:i*10+3,tone:'mod'})),search:some(5000,i=>({line:i*4+1})),breakpoint:some(50,i=>({line:i*300+7,id:i,tone:'danger'}))};
 		const paint=()=>new Promise(done=>requestAnimationFrame(()=>setTimeout(done)));
-		const middle=list=>list.sort((a,b)=>a-b)[list.length>>1];
+		// The faster ones of many: whatever else the computer does only makes a key slower.
+		const usual=list=>list.sort((a,b)=>a-b)[list.length>>2];
 		// Every reading of the whole text by a key or in the frame after it, and every change of the tabs and the status bar.
 		// What waits for a pause may read the text.
 		let drawn=0, watching=false, busy=false;const reads=new Map(), later=new Map(), frame=window.requestAnimationFrame;
@@ -190,11 +191,11 @@ func TestCodeStudioEditorFoundationBrowser(t *testing.T) {
 			watching=false;
 			for(let i=0;i<4;i++){cost[on?'enterOn':'enterOff'].push(key('\n'));await paint();}
 		}
-		const extra=middle(cost.on)-middle(cost.off), extraLine=middle(cost.enterOn)-middle(cost.enterOff);
+		const extra=usual(cost.on)-usual(cost.off), extraLine=usual(cost.enterOn)-usual(cost.enterOff);
 		drawn=0;watching=true;key();await paint();await paint();
 		const once=drawn;drawn=0;for(let i=0;i<5;i++)key();await paint();await paint();
 		const five=drawn;watching=false;observer.disconnect();window.requestAnimationFrame=frame;
-		window.typingCost={key:middle(cost.off),extra,extraLine,once,five,later:[...later]};
+		window.typingCost={key:usual(cost.off),extra,extraLine,once,five,later:[...later]};
 		if(editor.dom.querySelectorAll('.cs-lens').length<3)return 'no rows in the long file';
 		if(getComputedStyle(editor.dom).contain!=='size layout')return 'the editor is laid out with the page: '+getComputedStyle(editor.dom).contain;
 		if(reads.size)return 'the whole text was read while typing: '+JSON.stringify([...reads]);
