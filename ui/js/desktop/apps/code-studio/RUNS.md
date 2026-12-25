@@ -52,7 +52,7 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
   otherwise "many files". Only a test run tells nothing: it may start with every save.
 - `run.json` keeps what it does not know. It is written with the `sha` it was read with, and not at all when it cannot be read.
 - `preview-sources.js` keeps one stage for each source. A frame is hidden, never moved: moving loads its page again.
-- Verify `TestCodeStudioRunsBrowser`, `TestCodeStudioRunFloodBrowser`, `TestCodeStudioPreviewSourcesBrowser` and `node --test` for
+- Verify `TestCodeStudio{Runs,RunFlood,Projects,PreviewSources}Browser` and `node --test` for
   `run-*`, `project-model`, `tools-model`. The fixture is `ui/code_studio_{runs,run_stream,projects}_fixture_test.go`: `program()` says
   what a command does, `fail()` refuses the next request. Its answers have to stay those of the server.
 

@@ -2,7 +2,7 @@
      { id, dir, kind, label, command }
    id is kind + ':' + name, dir the folder of its project ('' is the root of the workspace), command a line for a shell that
    stands in dir, so it never holds a path of the computer. label is what the user reads, '' for the kinds 'app' and 'file',
-   which projects.js names. Own entries (kind 'own', see run-config.js) also have cwd, env, again and preview.
+   which run-choice.js names. Own entries (kind 'own', see run-config.js) also have cwd, env, again and preview.
    Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioRunEntries, behind run-model.js) and
    under node (run-entries.test.cjs). */
 (function (root, factory) {

@@ -143,7 +143,9 @@ func TestCodeStudioRunFloodBrowser(t *testing.T) {
 func TestCodeStudioPreviewSourcesBrowser(t *testing.T) {
 	d := newCodeStudioDock(t)
 	d.step("two pages, one of the workspace and one of another source", `async()=>{
+		// The page can be "ready" before its frame has loaded everything, so the loads are counted from the start.
 		window.csLoads={page:0,other:0};
+		document.addEventListener('load',event=>{if(event.target.matches?.('[data-hp-frame][src]'))csLoads.page++;},true);
 		csInner('registerPreviewSource')({
 			id:'other',label:()=>'Other page',
 			mount(host,bar){const frame=document.createElement('iframe');frame.srcdoc='<h1>Other</h1>';frame.onload=()=>csLoads.other++;host.append(frame);bar.append('address');}
@@ -151,11 +153,10 @@ func TestCodeStudioPreviewSourcesBrowser(t *testing.T) {
 		await csInner('api')('/api/code-studio/file',{method:'PUT',body:JSON.stringify({path:'/workspace/index.html',content:'<!doctype html><h1>Page</h1>'})});
 		await CodeStudioApp.openFile('/workspace/index.html',true);
 		lab.get('[data-hp-eye]').click();
-		const frame=await lab.wait('the page',()=>csState().htmlPreview?.status==='ready'&&lab.get('[data-hp-frame]'));
-		frame.addEventListener('load',()=>csLoads.page++);
+		const frame=await lab.wait('the page',()=>csState().htmlPreview?.status==='ready'&&csLoads.page&&lab.get('[data-hp-frame]'));
 		csInner('showPreviewSource')('other');
 		await lab.wait('the other page',()=>csLoads.other);
-		return {ok:csShown(lab.get('[data-preview-source="other"] iframe'))&&!csShown(frame)&&csLoads.other===1};
+		return {ok:csShown(lab.get('[data-preview-source="other"] iframe'))&&!csShown(frame)&&csLoads.other===1&&csLoads.page===1,...csLoads};
 	}`)
 	d.step("no change of source, dock, layout or view loads a page again", `async()=>{
 		const frames=lab.all('[data-hp-frame], [data-preview-source] iframe');
@@ -165,14 +166,14 @@ func TestCodeStudioPreviewSourcesBrowser(t *testing.T) {
 		CodeStudioApp.command('showView',['aura']);await lab.pause(60);
 		CodeStudioApp.command('showView',['preview']);await lab.pause(60);
 		await show('page');
-		return {ok:frames.length===2&&frames.every(frame=>frame.isConnected)&&csLoads.page===0&&csLoads.other===1&&csShown(frames[0]),...csLoads,frames:frames.length};
+		return {ok:frames.length===2&&frames.every(frame=>frame.isConnected)&&csLoads.page===1&&csLoads.other===1&&csShown(frames[0]),...csLoads,frames:frames.length};
 	}`)
 	d.step("the menu of the address row chooses", `async()=>{
 		lab.all('.cs-preview-choose').find(csShown).click();
 		const items=await lab.wait('the menu',()=>{const list=[...document.querySelectorAll('.cs-menu-item[role="menuitemradio"]')];return list.length===2&&list;});
 		items[1].click();
 		await lab.wait('the other page',()=>csShown(lab.get('[data-preview-source="other"] iframe')));
-		return {ok:csLoads.other===1&&csLoads.page===0};
+		return {ok:csLoads.other===1&&csLoads.page===1,...csLoads};
 	}`)
 	d.step("no browser errors", `()=>({ok:window.fixtureErrors.length===0,errors:window.fixtureErrors})`)
 }
