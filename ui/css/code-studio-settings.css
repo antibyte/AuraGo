@@ -26,13 +26,14 @@
 
 /* Head and list stand in one column in the middle; the list scrolls at the edge of the page. */
 .cs-settings {
-    container: cs-settings / inline-size;
-    display: flex;
-    flex-direction: column;
+    container: cs-settings / size;
     height: 100%;
     color: var(--cs-soft);
     font: 400 var(--cs-ui-size)/1.45 var(--cs-ui-font);
 }
+
+/* Both that scroll are positioned: what lies hidden for screen readers in their rows would otherwise stretch the editor. */
+.cs-settings-frame { position: relative; display: flex; flex-direction: column; height: 100%; }
 
 .cs-settings-head { display: flex; flex: none; align-items: center; gap: 12px; padding: 22px max(28px, (100cqw - 1032px) / 2) 16px; }
 .cs-settings-head > h2 { flex: none; width: 172px; margin: 0; color: var(--cs-text); font: 600 20px/1.3 var(--cs-ui-font); letter-spacing: -0.01em; }
@@ -47,7 +48,7 @@
 .cs-settings-nav > .cs-row.is-active > svg { color: var(--cs-accent-ink); }
 .cs-settings-nav.is-off { visibility: hidden; }
 
-.cs-settings-list { flex: 1; min-width: 0; padding: 0 max(28px, (100cqw - 1032px) / 2) 48px 22px; outline: 0; }
+.cs-settings-list { position: relative; flex: 1; min-width: 0; padding: 0 max(28px, (100cqw - 1032px) / 2) 48px 22px; outline: 0; }
 .cs-settings-section { margin-bottom: 34px; }
 .cs-settings-section > h3 { margin: 0 0 4px; color: var(--cs-text); font: 600 15px/1.5 var(--cs-ui-font); }
 
@@ -203,8 +204,28 @@
     .cs-settings-control > select.cs-field { width: 100%; }
 }
 
+/* In a low window head and list are one page that scrolls. Only the sections stay in sight. */
+@container cs-settings (max-height: 420px) {
+    .cs-settings-frame { display: block; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--cs-line-2) transparent; }
+    .cs-settings-list { overflow: visible; }
+    .cs-settings-nav { position: sticky; z-index: 2; top: 0; align-self: flex-start; }
+}
+
+@container cs-settings (max-height: 420px) and (max-width: 640px) {
+    .cs-settings-nav { box-sizing: border-box; width: 100%; padding-top: 6px; background: var(--cs-code-bg, var(--cs-isle)); mask-image: none; }
+}
+
 @media (pointer: coarse) {
     .cs-settings-switch { width: 46px; height: 28px; }
     .cs-settings-switch::before { top: 4px; left: 4px; width: 18px; height: 18px; }
     .cs-settings-switch[aria-checked="true"]::before { transform: translateX(18px); }
+}
+
+@media (forced-colors: active) {
+    .cs-settings-switch { forced-color-adjust: none; border-color: ButtonText; background: ButtonFace; }
+    .cs-settings-switch::before { background: ButtonText; }
+    .cs-settings-switch[aria-checked="true"] { border-color: Highlight; background: Highlight; }
+    .cs-settings-switch[aria-checked="true"]::before { background: HighlightText; }
+    .cs-settings-switch:disabled { border-color: GrayText; }
+    .cs-settings-switch:disabled::before { background: GrayText; }
 }

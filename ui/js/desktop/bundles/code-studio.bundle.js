@@ -18,9 +18,11 @@
             root: container,
             windowId,
             context: context || {},
+            launchPaths: context && context.path ? [context.path] : [], // see desktop-files.js
             readOnly: !!(context && context.readonly),
             policyRevision: 0,
             phase: 'loading', // 'loading', 'ready' or 'error'
+            tabsKnown: false, // the strip has the tabs of last time, their files are still on the way
             booted: false,    // the workspace, its files and the tabs of last time are there
             saveWaits: false, // the tabs were not stored yet, see saveState()
             disposers: [],
@@ -145,7 +147,7 @@
     }
 
     function sessionDirty(instance) {
-        return instance.openTabs.some(tab => tab.modified || !!tab.pendingSave);
+        return instance.openTabs.some(tab => tab.modified || tabWork(tab).length);
     }
 
     function registerSessionAction(instance) {
@@ -160,7 +162,7 @@
             decide: snapshot => context.decideSessionAction?.({ title: snapshot.title, label: snapshot.label, dirty: snapshot.dirty }),
             save: async expectedRevision => {
                 if (!isLiveInstance(instance) || !canWrite(instance) || sessionRevision(instance) !== expectedRevision) return false;
-                const pending = instance.openTabs.map(tab => tab.pendingSave).filter(Boolean);
+                const pending = instance.openTabs.flatMap(tabWork);
                 if (pending.length) await Promise.all(pending);
                 if (!isLiveInstance(instance) || sessionRevision(instance) !== expectedRevision) return false;
                 // Save actions would change the text and break the revision handshake, so this save writes the buffers as they are.
@@ -316,7 +318,8 @@
             }
             // The workspace of last time: the container or an SSH folder, which connects first.
             await runAsyncStep(instance, workspaceBoot);
-            await runAsyncStep(instance, () => workspaceOpen({ container, path: context && context.path }));
+            // Whoever did not want to wait for another computer has turned to a workspace already, and may be typing in it.
+            if (isLiveInstance(instance) && !instance.workspaceVisit) await runAsyncStep(instance, () => workspaceOpen({ container }));
         } catch (err) {
             if (isLiveInstance(instance)) runWithInstance(instance, () => renderError(errorText(err)));
         }
@@ -330,6 +333,7 @@
         startTerminal();
         scheduleGitRefresh();
         emit('workspace', { id: state.workspaceId, workspace: activeWorkspace() });
+        openLaunchPaths();
     }
 
     // Text measured with a fallback font would move when the real one arrives.
@@ -856,8 +860,8 @@
         workspaces: () => api('/api/code-studio/workspaces'),
         createWorkspace: body => api('/api/code-studio/workspaces', { method: 'POST', body: JSON.stringify(body) }),
         deleteWorkspace: id => api('/api/code-studio/workspaces/' + encodeURIComponent(id), { method: 'DELETE' }),
-        connectWorkspace: (id, trust) => api('/api/code-studio/workspaces/' + encodeURIComponent(id) + '/connect', {
-            method: 'POST',
+        connectWorkspace: (id, trust, signal) => api('/api/code-studio/workspaces/' + encodeURIComponent(id) + '/connect', {
+            method: 'POST', signal,
             body: JSON.stringify(trust ? { trust_host_key: trust } : {})
         }),
         // Contract: POST /remote/trust stores the fingerprint; the caller then repeats the original call.
@@ -1252,7 +1256,7 @@
     // before the first window opens. A part that fails is reported once in the console and left out; it never takes the
     // window down with it.
     const STUDIO_EVENTS = new Set(['file-open', 'file-save', 'file-change', 'editor-mount', 'editor-marks', 'editor-focus', 'selection', 'git-status', 'problems', 'workspace',
-        'layout', 'run-start', 'run-exit', 'tests', 'ports', 'debug-state', 'agent-turn', 'settings', 'lsp', 'symbols']);
+        'layout', 'run-start', 'run-exit', 'tests', 'ports', 'debug-state', 'agent-turn', 'settings', 'drafts', 'lsp', 'symbols']);
     const STUDIO_DOCKS = ['left', 'right', 'bottom'];
     // These fields of an editor tab belong to the studio; the data of openEditorKind cannot replace them.
     const EDITOR_KIND_FIELDS = new Set(['kind', 'key', 'view', 'views', 'secondaryView', 'kindHandle', 'modified']);
@@ -2834,7 +2838,7 @@
     const LIMITS = {
         left: { min: 200, max: 520 },
         right: { min: 280, max: 640 },
-        bottom: { min: 120, maxShare: 0.7 },
+        bottom: { min: 120, least: 76, maxShare: 0.7 }, // least: its head and two lines, in a very low window
         editor: { min: 320 }
     };
     const FRAME = { rail: 44, gap: 6 };
@@ -2869,6 +2873,15 @@
     function maxSize(dock, height) {
         if (dock !== 'bottom') return LIMITS[dock].max;
         return finite(height) && Number(height) > 0 ? Math.floor(Number(height) * LIMITS.bottom.maxShare) : Infinity;
+    }
+
+    // bounds.editorHeight: what the code needs to be readable. The dock gives way to it, below its usual minimum too.
+    function bottomRange(bounds) {
+        const { min, least } = LIMITS.bottom;
+        const own = maxSize('bottom', bounds.height);
+        const beside = Number.isFinite(own) && finite(bounds.editorHeight) ? Number(bounds.height) - Number(bounds.editorHeight) - frameOf(bounds).gap : own;
+        const max = Math.max(least, Math.floor(Math.min(own, beside)));
+        return { min: Math.min(min, max), max };
     }
 
     function defaultDock(layout, dock, width) {
@@ -3010,8 +3023,9 @@
     // its minimum. Used by the resizers (aria-valuemin, aria-valuemax) and by setSize().
     function sizeRange(model, dock, bounds = {}) {
         const min = LIMITS[dock].min;
-        const own = maxSize(dock, bounds.height);
-        if (dock === 'bottom' || !(Number(bounds.width) > 0)) return { min, max: own };
+        if (dock === 'bottom') return bottomRange(bounds);
+        const own = maxSize(dock);
+        if (!(Number(bounds.width) > 0)) return { min, max: own };
         const windowMode = mode(bounds.width);
         const frame = frameOf(bounds);
         if (overlays(windowMode, dock)) {
@@ -3090,11 +3104,12 @@
         return withDock(model, dock, { open: visible });
     }
 
-    // Opens a dock with this view. Without a view the dock comes back with the last one.
+    // Opens a dock with this view. Without a view the dock comes back with the last one. In a narrow window a dock that lies
+    // over the others closes when the one that opens is below it: who asks for a view sees it.
     function show(model, dock, view, windowMode) {
         if (!DOCKS.includes(dock)) return model;
         const next = typeof view === 'string' && VIEW_ID.test(view) ? withDock(model, dock, { view }) : model;
-        return setVisible(next, dock, true, windowMode);
+        return setVisible(overlays(windowMode, dock) ? next : closeOverlays(next), dock, true, windowMode);
     }
 
     function hide(model, dock, windowMode) {
@@ -3109,7 +3124,7 @@
         return model.overlay.left || model.overlay.right ? { ...model, overlay: { left: false, right: false } } : model;
     }
 
-    // bounds: { width, height, rail, gap } of the app; without them only the fixed limits apply.
+    // bounds: { width, height, rail, gap, editorHeight } of the app; without them only the fixed limits apply.
     function setSize(model, dock, size, bounds = {}) {
         if (!DOCKS.includes(dock) || !finite(size)) return model;
         const range = sizeRange(model, dock, bounds);
@@ -4097,9 +4112,19 @@
         return {
             width: parseFloat(style.width) || 0,
             height: parseFloat(body.height) || 0,
+            editorHeight: codeHeight(body, instance),
             gap: Number.isFinite(gap) ? gap : LAYOUT_MODEL.FRAME.gap,
             rail: rail && rail.offsetWidth || LAYOUT_MODEL.FRAME.rail
         };
+    }
+
+    // With fewer lines nobody can read code. The strip and the path above them take their own height.
+    const CODE_LINES = 10;
+    const CRUMBS_HEIGHT = 34; // with the padding of the code
+
+    function codeHeight(style, instance) {
+        const token = name => parseFloat(style.getPropertyValue(name)) || 0;
+        return token('--cs-strip') + CRUMBS_HEIGHT + CODE_LINES * Math.round(instance.editorFontSize * token('--cs-code-line'));
     }
 
     function layoutMode(instance = state) {
@@ -4333,107 +4358,6 @@
         return state.domId;
     }
 
-    // Left: the name of the view. Right and bottom: one tab for each view. Then the actions of the view, then close.
-    function renderDockHead(dock) {
-        const head = dockPart(dock).querySelector('.cs-dock-head');
-        const id = activeView(dock);
-        const overlay = LAYOUT_MODEL.overlays(layoutMode(), dock);
-        if (!head.firstChild) buildDockHead(head, dock);
-        if (dock === 'left') {
-            const view = viewDefinition(id);
-            const heading = view ? String(callExtension(`heading() of view "${id}"`, view.heading, viewTitle(id))) : '';
-            const title = head.querySelector('.cs-dock-title');
-            setText(title, heading);
-            setAttribute(title, 'title', heading);
-        } else {
-            const tabs = head.querySelector('[role="tablist"]');
-            syncChildren(tabs, viewDefinitions(dock).map(view => ({ key: view.id, view, active: view.id === id })), createDockTab, updateDockTab);
-        }
-        const mounted = id && state.views.get(id);
-        const actions = mounted && mounted.handle && state.phase === 'ready' ? mounted.handle.actions() : [];
-        syncChildren(head.querySelector('.cs-dock-actions'), actions.map(action => ({ key: `${id}:${action.id}`, action, view: id })), createDockAction, updateDockAction);
-        head.querySelector('[data-dock-close]').hidden = dock !== 'bottom' && !overlay;
-        if (dock !== 'left') showActiveDockTab(head.querySelector('[role="tablist"]'), id); // The buttons beside the tabs take their room first.
-    }
-
-    // In a narrow window not all tabs fit. Once for each choice, so that scrolling by hand stays.
-    function showActiveDockTab(tabs, id) {
-        const tab = tabs.querySelector('.is-active');
-        const now = `${id} ${tabs.clientWidth} ${tabs.scrollWidth}`; // A tab that got a number is wider.
-        if (!tab || !tabs.clientWidth || tabs.dataset.shown === now) return;
-        tabs.dataset.shown = now;
-        const view = tabs.getBoundingClientRect();
-        const box = tab.getBoundingClientRect();
-        if (box.left < view.left || box.width > view.width) tabs.scrollLeft += box.left - view.left;
-        else if (box.right > view.right) tabs.scrollLeft += box.right - view.right;
-    }
-
-    function buildDockHead(head, dock) {
-        const label = tr('codeStudio.closeDock', 'Close');
-        head.innerHTML = dock === 'left' ? '<h2 class="cs-dock-title"></h2>' : '<div class="cs-dock-tabs" role="tablist"></div>';
-        const actions = document.createElement('div');
-        actions.className = 'cs-dock-actions';
-        const close = studioButton('cs-iconbtn is-small', () => hideDock(dock));
-        close.dataset.dockClose = dock;
-        close.innerHTML = csIcon('close', 14);
-        close.setAttribute('aria-label', label);
-        close.title = `${label} (${shortcutText(commandTable.get(DOCK_COMMANDS[dock]).shortcut)})`;
-        head.append(actions, close);
-        const tabs = head.querySelector('[role="tablist"]');
-        if (tabs) tabs.addEventListener('keydown', bind(event => moveInToolbar(event, tabs, '[role="tab"]', true)));
-    }
-
-    const DOCK_COMMANDS = { left: 'sidebar', right: 'right-dock', bottom: 'bottom-dock' };
-
-    function createDockTab({ view }) {
-        const tab = studioButton('cs-dock-tab', () => showView(view.id));
-        tab.dataset.dockTab = view.id;
-        tab.setAttribute('role', 'tab');
-        tab.innerHTML = '<span class="cs-dock-tab-label"></span><span class="cs-count" hidden></span>';
-        if (view.tabIcon) tab.insertAdjacentHTML('afterbegin', csIcon(view.icon, 14));
-        return tab;
-    }
-
-    function updateDockTab(tab, { view, active }) {
-        const badge = viewBadge(view.id);
-        const count = tab.querySelector('.cs-count');
-        tab.classList.toggle('is-active', active);
-        setAttribute(tab, 'aria-selected', active ? 'true' : 'false');
-        setAttribute(tab, 'aria-controls', state.views.has(view.id) ? state.views.get(view.id).host.id : null);
-        tab.tabIndex = active ? 0 : -1;
-        setAttribute(tab, 'title', viewTooltip(view));
-        setText(tab.querySelector('.cs-dock-tab-label'), viewTitle(view.id));
-        setText(count, badge);
-        count.hidden = !badge;
-    }
-
-    function viewTooltip(view) {
-        const title = viewTitle(view.id);
-        return view.shortcut ? `${title} (${shortcutText(view.shortcut)})` : title;
-    }
-
-    function createDockAction({ view, action }) {
-        const button = studioButton(action.text ? 'cs-btn is-ghost is-small' : 'cs-iconbtn is-small');
-        button.dataset.viewAction = action.id;
-        button.innerHTML = '<span class="cs-action-icon"></span>' + (action.text ? '<span class="cs-action-text"></span>' : '');
-        button.addEventListener('click', bind(() => {
-            const mounted = state.views.get(view);
-            const current = mounted && mounted.handle.actions().find(item => item.id === action.id);
-            if (current && !current.disabled && typeof current.run === 'function') current.run(button);
-        }));
-        return button;
-    }
-
-    function updateDockAction(button, { action }) {
-        setIcon(button.querySelector('.cs-action-icon'), action.icon || '', 14);
-        if (action.text) setText(button.querySelector('.cs-action-text'), action.text);
-        setAttribute(button, 'title', action.title || '');
-        setAttribute(button, 'aria-label', action.title || '');
-        setAttribute(button, 'aria-pressed', action.active === undefined ? null : String(!!action.active));
-        button.classList.toggle('is-active', !!action.active);
-        button.disabled = !!action.disabled;
-    }
-
     /* ---- Rail ---- */
 
     function renderRail() {
@@ -4617,6 +4541,136 @@
     function disposeViews(instance) {
         runWithInstance(instance, () => instance.views.forEach(view => view.handle && view.handle.dispose()));
         instance.views.clear();
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/dock-head.js */
+    // The head of a dock: the name of its view or a tab for each view, then what the view can do. layout.js draws it.
+    //
+    // actions() of a view: { id, icon, title, run(button), active, disabled, text, more }. With a text the button shows it
+    // instead of the icon. more stands behind it and stays when there is no room for the text.
+
+    // Left: the name of the view. Right and bottom: one tab for each view. Then the actions of the view, then close.
+    function renderDockHead(dock) {
+        const head = dockPart(dock).querySelector('.cs-dock-head');
+        const id = activeView(dock);
+        const overlay = LAYOUT_MODEL.overlays(layoutMode(), dock);
+        if (!head.firstChild) buildDockHead(head, dock);
+        if (dock === 'left') {
+            const view = viewDefinition(id);
+            const heading = view ? String(callExtension(`heading() of view "${id}"`, view.heading, viewTitle(id))) : '';
+            const title = head.querySelector('.cs-dock-title');
+            setText(title, heading);
+            setAttribute(title, 'title', heading);
+        } else {
+            const tabs = head.querySelector('[role="tablist"]');
+            syncChildren(tabs, viewDefinitions(dock).map(view => ({ key: view.id, view, active: view.id === id })), createDockTab, updateDockTab);
+        }
+        const mounted = id && state.views.get(id);
+        const actions = mounted && mounted.handle && state.phase === 'ready' ? mounted.handle.actions() : [];
+        syncChildren(head.querySelector('.cs-dock-actions'), actions.map(action => ({ key: `${id}:${action.id}`, action, view: id })), createDockAction, updateDockAction);
+        head.querySelector('[data-dock-close]').hidden = dock !== 'bottom' && !overlay;
+        if (dock === 'left') fitDockHead(head);
+        else showActiveDockTab(head.querySelector('[role="tablist"]'), id); // The buttons beside the tabs take their room first.
+    }
+
+    // The name of the view comes first: when it does not fit beside a button with text, the button shows its icon and what
+    // stands behind the word. Measured only when something has changed.
+    function fitDockHead(head) {
+        const title = head.querySelector('.cs-dock-title');
+        const content = [title.textContent, head.clientWidth, ...Array.from(head.querySelectorAll('.cs-action-text, .cs-action-more'), item => item.textContent)].join('|');
+        if (!head.clientWidth || head.dataset.fitted === content) return;
+        head.dataset.fitted = content;
+        head.removeAttribute('data-tight');
+        if (title.scrollWidth > title.clientWidth) head.setAttribute('data-tight', '');
+    }
+
+    // In a narrow window not all tabs fit. Once for each choice, so that scrolling by hand stays.
+    function showActiveDockTab(tabs, id) {
+        const tab = tabs.querySelector('.is-active');
+        const now = `${id} ${tabs.clientWidth} ${tabs.scrollWidth}`; // A tab that got a number is wider.
+        if (!tab || !tabs.clientWidth || tabs.dataset.shown === now) return;
+        tabs.dataset.shown = now;
+        const view = tabs.getBoundingClientRect();
+        const box = tab.getBoundingClientRect();
+        if (box.left < view.left || box.width > view.width) tabs.scrollLeft += box.left - view.left;
+        else if (box.right > view.right) tabs.scrollLeft += box.right - view.right;
+    }
+
+    function buildDockHead(head, dock) {
+        const label = tr('codeStudio.closeDock', 'Close');
+        head.innerHTML = dock === 'left' ? '<h2 class="cs-dock-title"></h2>' : '<div class="cs-dock-tabs" role="tablist"></div>';
+        const actions = document.createElement('div');
+        actions.className = 'cs-dock-actions';
+        const close = studioButton('cs-iconbtn is-small', () => hideDock(dock));
+        close.dataset.dockClose = dock;
+        close.innerHTML = csIcon('close', 14);
+        close.setAttribute('aria-label', label);
+        close.title = `${label} (${shortcutText(commandTable.get(DOCK_COMMANDS[dock]).shortcut)})`;
+        head.append(actions, close);
+        const tabs = head.querySelector('[role="tablist"]');
+        if (!tabs) return;
+        tabs.setAttribute('aria-label', DOCK_LABELS[dock]());
+        tabs.addEventListener('keydown', bind(event => moveInToolbar(event, tabs, '[role="tab"]', true)));
+    }
+
+    const DOCK_LABELS = {
+        right: () => tr('codeStudio.dockRightViews', 'Views on the right'),
+        bottom: () => tr('codeStudio.dockBottomViews', 'Views at the bottom')
+    };
+
+    const DOCK_COMMANDS = { left: 'sidebar', right: 'right-dock', bottom: 'bottom-dock' };
+
+    function createDockTab({ view }) {
+        const tab = studioButton('cs-dock-tab', () => showView(view.id));
+        tab.dataset.dockTab = view.id;
+        tab.setAttribute('role', 'tab');
+        tab.innerHTML = '<span class="cs-dock-tab-label"></span><span class="cs-count" hidden></span>';
+        if (view.tabIcon) tab.insertAdjacentHTML('afterbegin', csIcon(view.icon, 14));
+        return tab;
+    }
+
+    function updateDockTab(tab, { view, active }) {
+        const badge = viewBadge(view.id);
+        const count = tab.querySelector('.cs-count');
+        tab.classList.toggle('is-active', active);
+        setAttribute(tab, 'aria-selected', active ? 'true' : 'false');
+        setAttribute(tab, 'aria-controls', state.views.has(view.id) ? state.views.get(view.id).host.id : null);
+        tab.tabIndex = active ? 0 : -1;
+        setAttribute(tab, 'title', viewTooltip(view));
+        setText(tab.querySelector('.cs-dock-tab-label'), viewTitle(view.id));
+        setText(count, badge);
+        count.hidden = !badge;
+    }
+
+    function viewTooltip(view) {
+        const title = viewTitle(view.id);
+        return view.shortcut ? `${title} (${shortcutText(view.shortcut)})` : title;
+    }
+
+    function createDockAction({ view, action }) {
+        const button = studioButton(action.text ? 'cs-btn is-ghost is-small' : 'cs-iconbtn is-small');
+        button.dataset.viewAction = action.id;
+        button.innerHTML = '<span class="cs-action-icon"></span>' + (action.text ? '<span class="cs-action-text"></span><span class="cs-action-more"></span>' : '');
+        button.addEventListener('click', bind(() => {
+            const mounted = state.views.get(view);
+            const current = mounted && mounted.handle.actions().find(item => item.id === action.id);
+            if (current && !current.disabled && typeof current.run === 'function') current.run(button);
+        }));
+        return button;
+    }
+
+    function updateDockAction(button, { action }) {
+        setIcon(button.querySelector('.cs-action-icon'), action.icon || '', 14);
+        if (action.text) {
+            setText(button.querySelector('.cs-action-text'), action.text);
+            setText(button.querySelector('.cs-action-more'), action.more || '');
+        }
+        setAttribute(button, 'title', action.title || '');
+        setAttribute(button, 'aria-label', action.title || '');
+        setAttribute(button, 'aria-pressed', action.active === undefined ? null : String(!!action.active));
+        button.classList.toggle('is-active', !!action.active);
+        button.disabled = !!action.disabled;
     }
 
 ;
@@ -4850,6 +4904,56 @@
     const SESSION_MODEL = window.CodeStudioSessionModel;
     const SESSION_REST_MS = 400; // Opening folders comes in bursts.
 
+    /* ---- This tab of the browser ---- */
+
+    // Two tabs of the browser can show the same workspace. Each keeps its own docks, tabs and folders while it lives. What was
+    // written last by any of them is what a new one starts with.
+    const WINDOWS_KEY = 'aurago.codeStudio.windows'; // The workspaces of the open windows, those in front last.
+    let windowsOfLastTime = null;
+
+    function pageStorage() {
+        try { return window.sessionStorage; } catch (_) { return null; }
+    }
+
+    function readSession(id, place) { return SESSION_MODEL.read(pageStorage(), id, place) || SESSION_MODEL.read(localStorage, id, place); }
+
+    // An own copy that cannot be written any more goes: it would hide the newer shared one. Tells whether that one is kept.
+    function writeSession(id, place, session) {
+        const own = pageStorage();
+        if (!SESSION_MODEL.write(own, id, place, session)) SESSION_MODEL.forget(own, id);
+        return SESSION_MODEL.write(localStorage, id, place, session);
+    }
+
+    function forgetSessions(id) { [pageStorage(), localStorage].forEach(storage => SESSION_MODEL.forget(storage, id)); }
+
+    function lastWorkspace() { return WS_MODEL.knowsActive(pageStorage()) ? WS_MODEL.readActive(pageStorage()) : WS_MODEL.readActive(localStorage); }
+
+    function rememberWorkspace(id) { [pageStorage(), localStorage].forEach(storage => WS_MODEL.writeActive(storage, id)); }
+
+    // After a reload the desktop opens its windows again, those in front last. Each gets a workspace of last time. A window that
+    // is opened for a file of the desktop shows this computer.
+    function workspaceToStartWith() {
+        if (!windowsOfLastTime) {
+            try { windowsOfLastTime = JSON.parse(pageStorage().getItem(WINDOWS_KEY)); } catch (_) { /* no storage, or damaged */ }
+            if (!Array.isArray(windowsOfLastTime)) windowsOfLastTime = [];
+        }
+        const known = windowsOfLastTime;
+        if (!state.launchPaths.length) return known.length ? WS_MODEL.normalizeId(known.shift()) : lastWorkspace();
+        if (known.includes(WS_MODEL.LOCAL_ID)) known.splice(known.indexOf(WS_MODEL.LOCAL_ID), 1);
+        return WS_MODEL.LOCAL_ID;
+    }
+
+    function rememberWindows() {
+        const depth = instance => Number((instance.root.closest('.vd-window') || instance.root).style.zIndex) || 0;
+        const open = Array.from(instances.values()).filter(instance => instance.sessionWorkspace).sort((a, b) => depth(a) - depth(b));
+        try { pageStorage().setItem(WINDOWS_KEY, JSON.stringify(open.map(instance => instance.sessionWorkspace))); } catch (_) { /* no storage, or full */ }
+    }
+
+    on('workspace', () => {
+        if (Array.from(instances.values()).every(instance => instance.booted)) windowsOfLastTime = [];
+        rememberWindows();
+    });
+
     /* ---- Windows and their places ---- */
 
     // The windows of this page that show the workspace, or are on their way to it.
@@ -4871,13 +4975,13 @@
         state.sessionPlace = 0;
         if (!free) return;
         workspaceWindows(id).filter(instance => instance.sessionPlace > free).sort((a, b) => a.sessionPlace - b.sessionPlace).forEach(instance => {
-            SESSION_MODEL.swapPlaces(localStorage, id, free, instance.sessionPlace);
+            [pageStorage(), localStorage].forEach(storage => SESSION_MODEL.swapPlaces(storage, id, free, instance.sessionPlace));
             [free, instance.sessionPlace] = [instance.sessionPlace, free];
         });
     }
 
     function storedSession() {
-        return state.sessionPlace ? SESSION_MODEL.read(localStorage, state.sessionWorkspace, state.sessionPlace) : null;
+        return state.sessionPlace ? readSession(state.sessionWorkspace, state.sessionPlace) : null;
     }
 
     /* ---- Reading ---- */
@@ -4896,11 +5000,11 @@
         }
         saved = saved || {};
         takeOldTabs(saved);
-        takeSessionPlace(WS_MODEL.readActive(localStorage));
+        takeSessionPlace(workspaceToStartWith());
         const session = storedSession();
         state.layout = LAYOUT_MODEL.sanitize((session && session.layout) || saved, width);
         state.layoutMode = LAYOUT_MODEL.mode(width);
-        if (startsWithPage(session) && !(state.context && state.context.path)) state.layout = LAYOUT_MODEL.setScene(state.layout, 'start');
+        if (startsWithPage(session) && !state.launchPaths.length) state.layout = LAYOUT_MODEL.setScene(state.layout, 'start');
         takeRecentFiles(state, SESSION_MODEL.readRecent(localStorage, state.sessionWorkspace));
         state.expandedDirs = new FolderSet(bind(scheduleSessionSave));
         // Only a size the user chose is stored; the standard follows the updates of the app.
@@ -4912,13 +5016,14 @@
         registerDisposer(() => runWithInstance(instance, () => {
             if (state.sessionTimer) saveState();
             leaveSessionPlace();
+            setTimeout(rememberWindows); // Without this window.
         }));
     }
 
     // The start page has the window for itself when it had it last time, and in a new window of a known workspace. The first
     // visit shows everything there is.
     function startsWithPage(session) {
-        return session ? !!session.start : !!SESSION_MODEL.read(localStorage, state.sessionWorkspace);
+        return session ? !!session.start : !!readSession(state.sessionWorkspace);
     }
 
     function valuesByWorkspace(values) {
@@ -4944,7 +5049,7 @@
             takeSessionPlace(id);
         }
         const session = storedSession();
-        state.firstVisit = !SESSION_MODEL.read(localStorage, id);
+        state.firstVisit = !readSession(id);
         state.tabNavigation = createTabNavigation();
         state.openTabs = (session ? session.openTabs : []).map(path => Object.assign(newUnreadTab(path), { pinned: session.pinnedTabs.includes(path) }));
         state.activeTabIndex = session ? session.activeTabIndex : -1;
@@ -4981,9 +5086,20 @@
         }
         try {
             localStorage.setItem(LAYOUT_MODEL.STATE_KEY, JSON.stringify(payload));
-        } catch (err) {
-            console.warn('Failed to save Code Studio state', err); // private mode, or the storage is full
+        } catch (_) {
+            sayNothingIsKept();
         }
+    }
+
+    // The storage of the browser is full or switched off. Said once, because every change would say it again.
+    let nothingIsKept = false;
+    function sayNothingIsKept() {
+        if (nothingIsKept) return;
+        nothingIsKept = true;
+        showNotice({
+            text: tr('codeStudio.layoutNotKept', 'This browser does not keep the arrangement of the window'),
+            detail: tr('codeStudio.layoutNotKeptHint', 'Its storage is full or switched off. Your files are not affected.')
+        });
     }
 
     // Writes only what changed in this window since its last write: another page of the desktop may show the workspace too.
@@ -4998,7 +5114,8 @@
         };
         const written = JSON.stringify(session);
         if (written === state.sessionWritten) return;
-        if (SESSION_MODEL.write(localStorage, state.sessionWorkspace, state.sessionPlace, session)) state.sessionWritten = written;
+        if (writeSession(state.sessionWorkspace, state.sessionPlace, session)) state.sessionWritten = written;
+        else sayNothingIsKept();
     }
 
     function scheduleSessionSave() {
@@ -5099,7 +5216,10 @@
     on('file-change', ({ tab }) => { if (isSourceTab(tab) && tab.modified && state.recentFiles[0] !== tab.path) rememberRecentFile(tab.path); });
 
     // A page that reloads does not wait for the pause.
-    window.addEventListener('pagehide', () => instances.forEach(instance => { if (instance.sessionTimer) runWithInstance(instance, saveState); }));
+    window.addEventListener('pagehide', () => {
+        instances.forEach(instance => { if (instance.sessionTimer) runWithInstance(instance, saveState); });
+        rememberWindows();
+    });
 
     // Another page of the desktop used a file.
     window.addEventListener('storage', event => {
@@ -5111,8 +5231,100 @@
     });
 
 ;
+/* ui/js/desktop/apps/code-studio/dialog-layer.js */
+    // Where a dialog lies and when it gets the keyboard. It covers its own window and no other one, so somebody who works
+    // elsewhere is not disturbed: a question that comes late, after a save or a connection, waits in its window and takes the
+    // keyboard when that window comes to the front. Whoever is typing in this very window at the moment it appears does not
+    // answer it with the next letters either: keys count again after a short pause.
+    //
+    //   const layer = mountDialogLayer(overlay, () => element);   the element with the first focus
+    //   layer.focus();                                            after the contents were drawn again
+    //   layer.release();                                          takes it away; the keyboard goes back to where it was
+    //   cancelQuestions(instance);                                gives up the open questions of a window
+
+    const TYPING_MS = 700;      // A key so long ago still means: somebody is typing.
+    const TYPING_PAUSE_MS = 500;
+
+    let typedAt = -Infinity;
+    // Letters in a text count as typing. A shortcut, a click or a field with one line that ends with Enter is a request.
+    document.addEventListener('keydown', event => {
+        const { target } = event;
+        const inText = target && (target.isContentEditable || target.tagName === 'TEXTAREA');
+        typedAt = inText && !event.ctrlKey && !event.metaKey && !event.altKey && !/^F\d+$/.test(event.key) ? performance.now() : -Infinity;
+    }, true);
+    document.addEventListener('pointerdown', () => { typedAt = -Infinity; }, true);
+
+    function studioWindowElement(instance) {
+        return instance && instance.root && instance.root.closest ? instance.root.closest('.vd-window') : null;
+    }
+
+    // Is this the window the user works in?
+    function windowIsActive(instance = state) {
+        const element = studioWindowElement(instance);
+        return !element || element.classList.contains('active');
+    }
+
+    function mountDialogLayer(overlay, firstFocus) {
+        const instance = state;
+        const { root } = instance;
+        const element = studioWindowElement(instance);
+        const typing = performance.now() - typedAt < TYPING_MS;
+        // What had the keyboard in this window. In another window it is none of our business.
+        const { activeElement } = document;
+        const previous = activeElement !== document.body && (!element || element.contains(activeElement)) ? activeElement : null;
+        overlay.classList.add('is-in-window');
+        const behind = [...root.children, instance.deck && instance.deck.element].filter(part => part && part !== overlay && !part.inert);
+        root.append(overlay);
+        const releaseKeys = trapDialogFocus(overlay);
+        behind.forEach(part => { part.inert = true; });
+
+        let quietUntil = typing ? performance.now() + TYPING_PAUSE_MS : 0;
+        const swallow = event => {
+            if (performance.now() >= quietUntil || event.key === 'Escape') return;
+            quietUntil = performance.now() + TYPING_PAUSE_MS;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        };
+        overlay.addEventListener('keydown', swallow, true);
+        overlay.addEventListener('pointerdown', () => { quietUntil = 0; }, true);
+
+        let last = null;
+        overlay.addEventListener('focusin', event => { last = event.target; });
+        const focus = () => {
+            if (!overlay.isConnected || !windowIsActive(instance) || overlay.contains(document.activeElement)) return;
+            const next = last && last.isConnected && !last.disabled ? last : firstFocus();
+            if (next) next.focus({ preventScroll: true });
+        };
+        let watcher = null;
+        focus();
+        if (element) {
+            let active = windowIsActive(instance);
+            watcher = new MutationObserver(() => {
+                const now = windowIsActive(instance);
+                if (now && !active) setTimeout(focus, 0); // after the click that brought it to the front
+                active = now;
+            });
+            watcher.observe(element, { attributes: true, attributeFilter: ['class'] });
+        }
+        return { focus, release: () => {
+            const focused = overlay.contains(document.activeElement) || (document.activeElement === document.body && windowIsActive(instance));
+            if (watcher) watcher.disconnect();
+            overlay.remove();
+            behind.forEach(part => { part.inert = false; });
+            releaseKeys();
+            if (!focused || !isLiveInstance(instance)) return;
+            if (previous && previous.isConnected) previous.focus({ preventScroll: true });
+            else runWithInstance(instance, focusEditor);
+        } };
+    }
+
+    function cancelQuestions(instance) {
+        [...(instance.questions || [])].reverse().forEach(cancel => cancel());
+    }
+
+;
 /* ui/js/desktop/apps/code-studio/dialogs.js */
-    // Small shared dialogs and the focus trap they use. They are mounted on document.body and close with their window.
+    // Small shared dialogs and the focus trap they use. They lie over their window and close with it, see dialog-layer.js.
     //
     //   promptValue(title, value)      => the text, '' when given up
     //   confirmValue(message, options) => true or false
@@ -5123,7 +5335,8 @@
 
     let dialogSerial = 0;
 
-    // markup: the inside of the box. wire(box, close) connects it. Everything that is no answer closes with cancelValue.
+    // markup: the inside of the box. wire(box, close) connects it and returns the element that gets the first focus.
+    // Everything that is no answer closes with cancelValue.
     function openStudioDialog({ tag = 'div', role = 'dialog', className = '', label = '', markup, wire, cancelValue }) {
         return new Promise(resolve => {
             const instance = state;
@@ -5141,30 +5354,34 @@
             else if (label) box.setAttribute('aria-label', label);
             if (text) { text.id = id + '-text'; box.setAttribute(title || label ? 'aria-describedby' : 'aria-labelledby', text.id); }
             overlay.append(box);
-            document.body.appendChild(overlay);
-            const releaseFocus = trapDialogFocus(overlay);
             let settled = false;
+            let layer = null;
             let unregister = () => {};
             const close = result => {
                 if (settled) return;
                 settled = true;
                 unregister();
-                overlay.remove();
-                releaseFocus();
+                instance.questions.delete(cancel);
+                layer.release();
                 resolve(result);
             };
-            runWithInstance(instance, () => { unregister = registerDisposer(() => close(cancelValue)); });
+            const cancel = () => close(cancelValue);
+            instance.questions = instance.questions || new Set();
+            instance.questions.add(cancel);
+            unregister = registerDisposer(cancel);
             // A press that starts on the text and ends beside the box is no click beside it.
             let pressedBeside = false;
             overlay.addEventListener('pointerdown', event => { pressedBeside = event.target === overlay; });
-            overlay.addEventListener('click', event => { if (event.target === overlay && pressedBeside) close(cancelValue); });
+            overlay.addEventListener('click', event => { if (event.target === overlay && pressedBeside) cancel(); });
             overlay.addEventListener('keydown', event => {
                 if (event.key !== 'Escape' || event.isComposing) return;
                 event.preventDefault();
                 event.stopPropagation();
-                close(cancelValue);
+                cancel();
             });
-            wire(box, close);
+            const first = wire(box, close) || box.querySelector('input, [data-cancel], button');
+            layer = mountDialogLayer(overlay, () => first);
+            if (first && first.select) first.select();
         });
     }
 
@@ -5183,8 +5400,7 @@
                     close(input.value);
                 });
                 form.querySelector('[data-cancel]').addEventListener('click', () => close(''));
-                input.focus();
-                input.select();
+                return input;
             }
         });
     }
@@ -5207,7 +5423,7 @@
                 const cancel = box.querySelector('[data-cancel]');
                 confirm.addEventListener('click', () => close(true));
                 cancel.addEventListener('click', () => close(false));
-                (danger ? cancel : confirm).focus();
+                return danger ? cancel : confirm;
             }
         });
     }
@@ -5238,7 +5454,7 @@
                 const usable = choices.filter(choice => !choice.disabled);
                 const first = focus !== 'cancel' && (usable.find(choice => choice.id === focus && choice.kind !== 'danger') || usable.find(choice => choice.kind !== 'danger'));
                 const buttons = Array.from(box.querySelectorAll('[data-choice]'));
-                (buttons.find(button => button.dataset.choice === (first ? first.id : 'cancel')) || buttons[buttons.length - 1]).focus();
+                return buttons.find(button => button.dataset.choice === (first ? first.id : 'cancel')) || buttons[buttons.length - 1];
             }
         });
     }
@@ -5803,6 +6019,7 @@
         runWithInstance(target, () => {
             if (paths.length && here()) {
                 lspNotifyFilesChanged(paths.map(path => ({ path, type: 1 })));
+                filesWereReplaced(entry.workspaceId, paths); // Unsaved text of a deleted file has its file again.
                 codeTaskFilesChanged(entry.workspaceId, paths);
                 if (entry.restored) entry.restored(paths);
                 refreshGitWorkspaceView();
@@ -6042,18 +6259,19 @@
     // document-notice.js.
     //
     // A file tab has: path, content (the text, always with "\n"), text (the same, as string or as document of CodeMirror),
-    //   saved     the text that is on disk, null when there is none,
+    //   saved     the text that is on disk, null when there is none or nobody knows,
+    //   sent      a text that is on its way to the disk, or that may have arrived although no answer came,
     //   sha       the version on disk that this text comes from; undefined when the server did not say,
     //   eol       the line end on disk, mixed for a file with several,
     //   problem   { kind, size, limit } instead of a text: this tab shows a page and is never saved. The kind 'unread' is a
     //             file of last time whose tab was not opened yet, see tab-restore.js,
     //   conflict  { kind: 'changed' | 'deleted', sha, kept } while the user has to decide; no save happens until then,
     //   saveError the kind of the last failed save,
+    //   draft     the copy of the unsaved text in this browser, restored { at } when the text came from it, see drafts.js,
     //   preview   true for a tab that the next preview replaces.
 
     const DOC = window.CodeStudioDocumentModel;
     const DISK_CHECK_GAP_MS = 2500;
-    const CLOSE_SAVE_WAIT_MS = 2000;
 
     /* ---- The text of a tab ---- */
 
@@ -6082,7 +6300,11 @@
         const was = tab.modified;
         updateTabModified(tab);
         if (tab.modified) tab.preview = false;
-        else if (was && tab.conflict) setTimeout(bind(() => { reloadCleanTabFromDisk(state, tab); }), 0); // Nothing of the user is left to protect.
+        if (tab.restored) {
+            tab.restored = null; // Whoever goes on typing has taken the text back.
+            renderTabNotice(tab);
+        }
+        if (was && !tab.modified && tab.conflict) setTimeout(bind(() => { reloadCleanTabFromDisk(state, tab); }), 0); // Nothing of the user is left to protect.
         if (!tab.secondaryView) tab.secondaryEditorSnapshot = null;
         updateSuggestionStatus();
         scheduleDocumentCheck();
@@ -6093,9 +6315,18 @@
         if (tab.content !== content) noteTabText(tab, content);
     }
 
+    // While a save is on its way, or may have arrived without an answer, the disk has one of two texts. The tab is only
+    // saved when it holds both.
     function updateTabModified(tab) {
-        tab.modified = !DOC.sameText(tab.text, tab.saved);
+        const uncertain = tab.sent !== undefined && tab.sent !== null && !DOC.sameText(tab.text, tab.sent);
+        tab.modified = uncertain || !DOC.sameText(tab.text, tab.saved);
         if (!tab.modified) tab.saved = tab.text; // From now on both share their parts, which makes the next comparison cheap.
+        followDraft(tab);
+    }
+
+    // Everything that writes the file of a tab, renames it or takes it away just now: promises that end without an error.
+    function tabWork(tab) {
+        return [tab.saving, tab.savingLater, tab.pendingSave, tab.pathMutation].filter(Boolean);
     }
 
     // The document of an open editor, else the text of the tab.
@@ -6104,7 +6335,7 @@
     }
 
     function tabHasLocalState(tab) {
-        return !tab || isVirtualTab(tab) || tab.modified || !!tab.pathMutation || !!tab.pendingSave;
+        return !tab || isVirtualTab(tab) || tab.modified || tabWork(tab).length > 0;
     }
 
     // Paths are the same in every workspace. What began in one must not go on in another: ask here() again after every await.
@@ -6213,8 +6444,15 @@
         if (DOC.joinDiskText(tab.content, tab.eol) === disk) {
             applyDiskText(tab, read.file);
         } else if (read.file.sha === tab.sha) {
-            tab.stamp = DOC.fileStamp(read.file.entry);
+            tab.sent = tab.unconfirmed = null; // It did not arrive.
+            const saved = takeFileVersion(tab, read.file);
+            if (tab.saved === null) tab.saved = typeof tab.text === 'string' ? saved : state.cmModule.Text.of(saved.split('\n'));
+            updateTabModified(tab);
             if (tab.conflict) setTabConflict(tab, null); // Somebody put the old version back.
+            else {
+                renderTabs();
+                renderTabNotice(tab);
+            }
         } else if (!tab.conflict || tab.conflict.sha !== read.file.sha) {
             setTabConflict(tab, { kind: 'changed', sha: read.file.sha, kept: null });
         }
@@ -6225,7 +6463,7 @@
         const mixed = tab.mixed;
         const text = takeFileVersion(tab, file);
         const waited = !!(tab.conflict || tab.saveError);
-        tab.conflict = tab.saveError = tab.unconfirmed = null;
+        tab.conflict = tab.saveError = tab.unconfirmed = tab.sent = null;
         tab.saved = text;
         if (tab.mixed !== mixed) {
             // How the editor splits lines is fixed when it is built.
@@ -6263,7 +6501,7 @@
 
     function setTabConflict(tab, conflict) {
         tab.conflict = conflict;
-        tab.saveError = null;
+        tab.saveError = tab.sent = null; // The answer is known: the disk has something else.
         // Without a file on disk every text is unsaved, also the one that was never touched here.
         if (conflict && conflict.kind === 'deleted') tab.saved = null;
         updateTabModified(tab);
@@ -6301,13 +6539,15 @@
 
     on('editor-focus', () => { checkShownTabs(); });
 
-    // The other windows show the file that was just saved here.
-    on('file-save', ({ path }, instance) => {
-        Array.from(instances.values()).forEach(other => {
-            if (other === instance || other.workspaceId !== instance.workspaceId) return;
-            other.openTabs.filter(tab => isSourceTab(tab) && tab.path === path).forEach(tab => { reloadCleanTabFromDisk(other, tab); });
+    // Something else than a tab has written the file. Every window with the workspace shows it, or asks where text is unsaved.
+    function lookAgainEverywhere(workspaceId, path, except = null) {
+        windowsOnWorkspace(workspaceId).filter(instance => instance !== except).forEach(instance => {
+            instance.openTabs.filter(tab => isSourceTab(tab) && tab.path === path).forEach(tab => { reloadCleanTabFromDisk(instance, tab); });
         });
-    });
+    }
+
+    // The other windows show the file that was just saved here.
+    on('file-save', ({ path }, instance) => lookAgainEverywhere(instance.workspaceId, path, instance));
 
     on('workspace', (_detail, instance) => {
         if (instance.fileGuards) return;
@@ -6322,6 +6562,7 @@
         window.addEventListener('focus', look);
         window.addEventListener('beforeunload', leave);
         addDisposer(instance, () => {
+            runWithInstance(instance, settleDraftsOfWindow);
             window.removeEventListener('focus', look);
             window.removeEventListener('beforeunload', leave);
         });
@@ -6333,13 +6574,16 @@
     // { overwrite: true } replaces the version the user was asked about.
     function saveTab(target, tab, options) {
         const overwrite = !!(options && options.overwrite);
-        if (!canWrite(target) || !tab || isVirtualTab(tab) || !target.openTabs.includes(tab) || tab.pathMutation || tab.problem) return Promise.resolve(false);
+        if (!canWrite(target) || !tab || isVirtualTab(tab) || !target.openTabs.includes(tab) || tab.problem) return Promise.resolve(false);
         if (tab.conflict && !overwrite) return Promise.resolve(false);
+        if (tab.pathMutation) return saveAfterMove(target, tab, options);
         const text = tabDocument(tab);
         const path = tab.path;
         const mine = () => canWrite(target) && target.openTabs.includes(tab) && tab.path === path;
         const pending = (tab.pendingSave || Promise.resolve()).then(async () => {
             if (!mine() || (tab.conflict && !overwrite)) return false;
+            tab.sent = text;
+            runWithInstance(target, () => updateTabModified(tab));
             const outcome = await writeTabFile(target, tab, path, text, overwrite && tab.conflict ? tab.conflict.sha : tab.sha);
             if (!mine()) return false;
             return runWithInstance(target, () => {
@@ -6351,6 +6595,17 @@
         tab.pendingSave = pending;
         pending.finally(() => { if (tab.pendingSave === pending) tab.pendingSave = null; }).catch(() => {});
         return pending;
+    }
+
+    // The file gets another name or goes just now. What is in the tab afterwards is saved then, under the name it has by then.
+    function saveAfterMove(target, tab, options) {
+        const here = sameWorkspace(target);
+        if (!tab.savingLater) {
+            runWithInstance(target, () => flashStatus(tr('codeStudio.savesAfterMove', '{{name}} is saved as soon as it has its new place.', { name: baseName(tab.path) }), 4000));
+            tab.savingLater = tab.pathMutation.then(() => (here() ? runWithInstance(target, () => saveTab(target, tab, options)) : false))
+                .finally(() => { tab.savingLater = null; });
+        }
+        return tab.savingLater;
     }
 
     // Writes one version of the text: { file } with the new marks, { conflict } or { error, limit }.
@@ -6393,7 +6648,7 @@
         tab.size = Number(file.size) || 0;
         tab.stamp = DOC.fileStamp(file.entry) || (tab.sha ? 'saved' : ''); // The next look at the folder learns the time.
         tab.saved = text;
-        tab.conflict = tab.saveError = tab.unconfirmed = null;
+        tab.conflict = tab.saveError = tab.unconfirmed = tab.sent = null;
         updateTabModified(tab);
         tab.preview = false;
         scheduleGitRefresh();
@@ -6412,6 +6667,8 @@
         if (outcome.conflict) setTabConflict(tab, outcome.conflict);
         else {
             tab.saveError = outcome.error;
+            if (!tab.unconfirmed) tab.sent = null;
+            updateTabModified(tab);
             renderTabs();
             renderTabNotice(tab);
             renderStatus();
@@ -6470,12 +6727,6 @@
         return runWithInstance(target, () => saveTab(target, tab, { overwrite: true }));
     }
 
-    // Waits a moment for a save that is on its way, so that closing does not ask about text that is just being saved.
-    function settleSave(tab) {
-        if (!tab.pendingSave) return Promise.resolve();
-        return Promise.race([tab.pendingSave, new Promise(resolve => setTimeout(resolve, CLOSE_SAVE_WAIT_MS))]).catch(() => {});
-    }
-
 ;
 /* ui/js/desktop/apps/code-studio/document-notice.js */
     // What the user sees of the trouble between a tab and its file: the page of a file that cannot be shown, and the notice
@@ -6501,6 +6752,7 @@
                 hint: size && problem.limit ? tr('codeStudio.problemLargeHint', '{{size}}. The editor opens files up to {{limit}}.', { size, limit: formatBytes(problem.limit) }) : size
             };
             case 'gone': return { icon: 'file', title: tr('codeStudio.problemGone', '{{name}} does not exist any more', { name }), hint: tr('codeStudio.problemGoneHint', 'It was deleted, moved or renamed.') };
+            case 'not-here': return { icon: 'file', title: tr('codeStudio.problemNotHere', 'There is no {{name}} here', { name }), hint: codeStudioDesktopPath(parentPath(tab.path)) };
             case 'no-file': return { icon: 'folder', title: tr('codeStudio.problemNoFile', '{{name}} is not a file', { name }), hint: tr('codeStudio.problemNoFileHint', 'Folders and devices cannot be opened in the editor.') };
             case 'connection': return { icon: 'offline', title: hostOrContainerText(), hint: tr('codeStudio.problemWaiting', '{{name}} opens as soon as the connection is back.', { name }) };
             case 'offline': return { icon: 'offline', title: tr('codeStudio.auragoSilent', 'AuraGo does not answer'), hint: tr('codeStudio.problemWaiting', '{{name}} opens as soon as the connection is back.', { name }) };
@@ -6618,14 +6870,17 @@
                 ]
             };
         }
+        // Text of last time says from when it is.
+        const typed = tab.restored ? ' ' + tr('codeStudio.draftTyped', 'Last typed {{time}}.', { time: gitRelativeDate(new Date(tab.restored.at).toISOString()) }) : '';
         if (tab.conflict) {
             const lost = tab.conflict.kept === false;
             return {
                 key: 'changed-' + tab.conflict.kept, icon: 'warning', title: tr('codeStudio.conflictChanged', '{{name}} was changed by something else', { name }),
-                text: lost ? tr('codeStudio.conflictLost', 'Your changes are not saved. There is no copy of the version on disk: overwriting deletes it for good.')
+                text: (lost ? tr('codeStudio.conflictLost', 'Your changes are not saved. There is no copy of the version on disk: overwriting deletes it for good.')
                     : tab.conflict.kept ? tr('codeStudio.conflictKept', 'Your changes are not saved. If you overwrite, the other version stays in the timeline.')
-                        : tr('codeStudio.conflictText', 'Your changes are not saved.'),
+                        : tr('codeStudio.conflictText', 'Your changes are not saved.')) + typed,
                 actions: [
+                    { id: 'compare', label: tr('codeStudio.compare', 'Compare'), run: () => compareWithDisk(tab) },
                     { id: 'reload', label: tr('codeStudio.reloadFromDisk', 'Load from disk'), run: () => reloadConflictedTab(tab) },
                     { id: 'overwrite', label: tr('codeStudio.overwrite', 'Overwrite'), danger: lost, disabled: locked, reason, run: () => overwriteConflictedTab(tab) }
                 ]
@@ -6638,7 +6893,29 @@
             if (signedOut) actions.push({ id: 'login', label: tr('codeStudio.signIn', 'Sign in'), primary: true, run: openSignInPage });
             return { key: 'error-' + tab.saveError, icon: 'error', tone: 'danger', title: tr('codeStudio.notSaved', '{{name}} is not saved', { name }), text: saveFailureReason(tab), actions };
         }
+        if (tab.restored && tab.modified) {
+            return {
+                key: 'restored', icon: 'history', tone: 'quiet', title: tr('codeStudio.draftBack', 'Your unsaved text is back'), text: typed.trim(),
+                actions: [
+                    ...(tab.saved === null ? [] : [{ id: 'compare', label: tr('codeStudio.compare', 'Compare'), run: () => compareWithDisk(tab) }]),
+                    { id: 'discard', label: tr('codeStudio.discard', 'Discard'), run: () => discardDraft(tab) }
+                ],
+                close: () => {
+                    tab.restored = null;
+                    renderTabNotice(tab);
+                }
+            };
+        }
         return null;
+    }
+
+    // The file on disk beside the text in the tab, as both are now.
+    function compareWithDisk(tab) {
+        const label = tr('codeStudio.compareMine', 'Your text');
+        openEditorKind('conflict-compare', {
+            key: 'disk:' + tab.path, path: tab.path, language: tab.language, find: '',
+            left: { type: 'disk', path: tab.path, name: tr('codeStudio.compareDisk', 'On disk') }, right: { type: 'text', text: tab.content, label, name: label }
+        });
     }
 
     const activeConflict = () => activeTab() && activeTab().conflict;
@@ -6666,12 +6943,11 @@
             if (focused) focusEditor();
             return;
         }
-        const drawn = notice.key + '/' + baseName(tab.path) + '/' + canWrite() + '/' + (tab.saveLimit || 0);
+        const drawn = notice.key + '/' + (tab.restored ? tab.restored.at : '') + '/' + (tab.saved === null) + '/' + baseName(tab.path) + '/' + canWrite() + '/' + (tab.saveLimit || 0);
         if (element && element.dataset.drawn === drawn) return;
         if (!element) {
             element = document.createElement('div');
             element.className = 'cs-doc-notice';
-            element.setAttribute('role', 'alert');
             element.addEventListener('keydown', bind(event => {
                 if (event.key !== 'Escape') return;
                 event.preventDefault();
@@ -6684,9 +6960,11 @@
         const focused = element.contains(document.activeElement) && document.activeElement.dataset.notice;
         element.dataset.drawn = drawn;
         element.dataset.csTone = notice.tone || 'warning';
+        element.setAttribute('role', notice.tone === 'quiet' ? 'status' : 'alert');
         element.innerHTML = `<span class="cs-doc-notice-icon">${csIcon(icon, 16)}</span>
             <div class="cs-doc-notice-text"><strong>${esc(notice.title)}</strong><span>${esc(notice.text)}</span></div>
-            <div class="cs-doc-notice-actions">${notice.actions.map(action => `<button type="button" class="cs-btn is-small${action.primary ? ' is-primary' : action.danger ? ' is-danger' : ''}" data-notice="${action.id}"${action.disabled ? ` disabled title="${esc(action.reason)}"` : ''}>${esc(action.label)}</button>`).join('')}</div>`;
+            <div class="cs-doc-notice-actions">${notice.actions.map(action => `<button type="button" class="cs-btn is-small${action.primary ? ' is-primary' : action.danger ? ' is-danger' : ''}" data-notice="${action.id}"${action.disabled ? ` disabled title="${esc(action.reason)}"` : ''}>${esc(action.label)}</button>`).join('')}${notice.close ? `<button type="button" class="cs-iconbtn is-small" data-notice="hide" title="${esc(tr('codeStudio.closeNotice', 'Close message'))}" aria-label="${esc(tr('codeStudio.closeNotice', 'Close message'))}">${csIcon('close', 14)}</button>` : ''}</div>`;
+        if (notice.close) element.querySelector('[data-notice="hide"]').addEventListener('click', bind(notice.close));
         notice.actions.forEach(action => element.querySelector(`[data-notice="${action.id}"]`).addEventListener('click', bind(async event => {
             const button = event.currentTarget;
             if (button.getAttribute('aria-busy') === 'true') return;
@@ -6707,9 +6985,801 @@
     }
 
 ;
+/* ui/js/desktop/apps/code-studio/drafts-model.js */
+/* The rules for drafts: when an unsaved text is written, which drafts have to go, and which ones nobody has on screen. Pure functions, without storage and without DOM. Runs in the code-studio bundle (window.CodeStudioDraftsModel)
+   and under node (drafts-model.test.cjs). The storage and the tabs are in drafts.js.
+
+   A draft: { key, kind: 'file' | 'commit', workspace, path, page, sha, eol, mixed, at, size, id }. page is the tab of the
+   browser, so that two of them with the same file do not write over each other. sha, eol and mixed belong to the version on
+   disk that the text comes from. id is another one for every write: who wants to delete a draft has to name the one he has
+   written or read, so that no window deletes what another one wrote later. The text is stored beside it. */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioDraftsModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const MAX_TOTAL = 50 * 1024 * 1024;
+    const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+    const REST_MS = 1000; // A pause in typing.
+    const BUSY_MS = 5000; // Somebody who never pauses.
+
+    // Ids of workspaces and pages have no "|"; a path may have one, so it stands last.
+    function keyOf(kind, workspace, page, path) { return [kind, workspace, page, path].join('|'); }
+
+    // How long the next write waits. since: the time of the first change that is in no draft yet.
+    function delay(since, now) { return Math.max(0, Math.min(REST_MS, since + BUSY_MS - now)); }
+
+    // The keys that go: what is too old, then the oldest ones until the rest fits. held: what others take of the room.
+    function leaving(drafts, now, held = 0, limit = MAX_TOTAL) {
+        const old = drafts.filter(draft => !(now - draft.at < MAX_AGE_MS));
+        const rest = drafts.filter(draft => !old.includes(draft)).sort((a, b) => b.at - a.at);
+        let sum = held;
+        return [...old, ...rest.filter(draft => (sum += draft.size) > limit)].map(draft => draft.key);
+    }
+
+    // Which draft is the text of which path, when nobody has them on screen any more: { chosen, older }. The one of this page
+    // comes first, because this page showed it before it was loaded again. Among the others the text typed last wins. older are
+    // those that it replaces; one that was typed after the chosen one stays for later.
+    function choose(drafts, page) {
+        const byPath = new Map();
+        for (const draft of [...drafts].sort((a, b) => (b.page === page) - (a.page === page) || b.at - a.at)) {
+            if (!byPath.has(draft.path)) byPath.set(draft.path, draft);
+        }
+        const chosen = [...byPath.values()];
+        return { chosen, older: drafts.filter(draft => draft.at < byPath.get(draft.path).at) };
+    }
+
+    return { MAX_TOTAL, MAX_AGE_MS, REST_MS, BUSY_MS, keyOf, delay, leaving, choose };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/drafts.js */
+    // Drafts: what somebody typed outlives a crash, a reload and a closed browser. Every tab with unsaved text, and every
+    // commit message, has a copy in the IndexedDB of this browser: about a second after the last key, every five seconds
+    // while somebody goes on typing, and at once when the page is hidden or left. The copy goes when the text is on disk, taken
+    // back or given up. The rules are in drafts-model.js.
+    //
+    //   followDraft(tab)             the text, the version on disk or the name of a tab is another one: write or delete
+    //   dropDraft(tab)               the text was given up
+    //   draftsFor(target, kind, paths)   Map of path to { draft, text }, for text that no window has on screen
+    //   takeDraft(tab, found)        the tab gets the text back; the caller then compares it with the disk
+    //
+    // Each page (tab of the browser) writes copies of its own and asks the others over a channel whether they still show one,
+    // so nobody takes or deletes text that is on screen somewhere else. Files that hold secrets get no copy. Without
+    // IndexedDB, or when it is full, everything works as before; the settings say it.
+
+    const DRAFTS = window.CodeStudioDraftsModel;
+    const DRAFTS_NAME = 'aurago.codeStudio.drafts';
+    const DRAFTS_PAGE_KEY = 'aurago.codeStudio.page';
+    const DRAFTS_ASK_MS = 120;
+    const DRAFTS_ADOPT_MS = 1500;
+    const DRAFTS_RETRY_MS = 60000;
+
+    // trouble: '', 'unavailable' or 'full'.
+    const draftStore = { db: null, opening: null, failedAt: 0, trouble: '', page: '', channel: null, questions: new Map(), load: '', trimmedAt: 0 };
+
+    function newDraftId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
+
+    // The same after a reload, another one in every tab of the browser.
+    function draftPage() {
+        if (draftStore.page) return draftStore.page;
+        try { draftStore.page = sessionStorage.getItem(DRAFTS_PAGE_KEY) || ''; } catch (_) { /* no storage */ }
+        return draftStore.page || renewDraftPage();
+    }
+
+    function renewDraftPage() {
+        draftStore.page = newDraftId();
+        try { sessionStorage.setItem(DRAFTS_PAGE_KEY, draftStore.page); } catch (_) { /* then for this page only */ }
+        return draftStore.page;
+    }
+
+    /* ---- The storage ---- */
+
+    function setDraftTrouble(trouble) {
+        if (draftStore.trouble === trouble) return;
+        draftStore.trouble = trouble;
+        emitToAll('drafts', {});
+    }
+
+    function openDraftStore() {
+        if (draftStore.db) return Promise.resolve(draftStore.db);
+        if (draftStore.opening) return draftStore.opening;
+        if (draftStore.failedAt && Date.now() - draftStore.failedAt < DRAFTS_RETRY_MS) return Promise.resolve(null);
+        listenToDraftPages();
+        draftStore.opening = new Promise(resolve => {
+            const request = indexedDB.open(DRAFTS_NAME, 1);
+            request.onupgradeneeded = () => {
+                request.result.createObjectStore('drafts', { keyPath: 'key' });
+                request.result.createObjectStore('texts');
+            };
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = event => {
+                event.preventDefault();
+                resolve(null);
+            };
+        }).catch(() => null).then(db => {
+            draftStore.opening = null;
+            draftStore.failedAt = db ? 0 : Date.now();
+            setDraftTrouble(db ? '' : 'unavailable');
+            if (!db) return null;
+            draftStore.db = db;
+            const forget = () => { if (draftStore.db === db) draftStore.db = null; };
+            db.onclose = forget; // Somebody cleared the data of the browser.
+            db.onversionchange = () => { db.close(); forget(); };
+            return db;
+        });
+        return draftStore.opening;
+    }
+
+    // One transaction. work(drafts, texts) may return a request, whose result is the answer; null without a storage. With an
+    // open storage the requests are sent before this returns: a page that is being left has no time after it.
+    async function inDraftStore(mode, work) {
+        const db = draftStore.db || await openDraftStore();
+        if (!db) return null;
+        let transaction;
+        try {
+            transaction = db.transaction(['drafts', 'texts'], mode);
+        } catch (_) {
+            if (draftStore.db === db) draftStore.db = null; // It was closed; the next one opens it again.
+            return null;
+        }
+        return new Promise((resolve, reject) => {
+            const request = work(transaction.objectStore('drafts'), transaction.objectStore('texts'), transaction);
+            transaction.oncomplete = () => resolve(request ? request.result : undefined);
+            transaction.onabort = event => {
+                event.preventDefault();
+                reject(transaction.error || new Error('drafts'));
+            };
+            transaction.onerror = event => event.preventDefault();
+        });
+    }
+
+    // When the storage is full, this text gets no copy. An older one that nobody has seen again yet is worth as much.
+    async function putDraft(draft, text) {
+        try {
+            if (await writeRecord(draft, text) === null) return;
+        } catch (_) {
+            setDraftTrouble('full');
+            return;
+        }
+        setDraftTrouble('');
+        emitToAll('drafts', {});
+        if (Date.now() - draftStore.trimmedAt > DRAFTS_RETRY_MS) trimDrafts();
+    }
+
+    function writeRecord(draft, text) {
+        return inDraftStore('readwrite', (drafts, texts, transaction) => {
+            drafts.put(draft);
+            texts.put(text, draft.key);
+            if (transaction.commit) transaction.commit();
+        });
+    }
+
+    // Deletes a draft that nobody has written over since. Whoever has unsaved text of the same file writes it again.
+    async function removeDraft({ key, id }) {
+        let removed = false;
+        await inDraftStore('readwrite', (drafts, texts) => {
+            drafts.get(key).onsuccess = event => {
+                const draft = event.target.result;
+                if (!draft || draft.id !== id) return;
+                removed = true;
+                drafts.delete(key);
+                texts.delete(key);
+            };
+        }).catch(() => {});
+        if (!removed) return;
+        rewriteDraft(key);
+        if (draftStore.channel) draftStore.channel.postMessage({ gone: key });
+        emitToAll('drafts', {});
+    }
+
+    async function listDrafts() {
+        return await inDraftStore('readonly', drafts => drafts.getAll()).catch(() => null) || [];
+    }
+
+    // Too old or too much. What somebody still has on screen stays.
+    async function trimDrafts() {
+        draftStore.trimmedAt = Date.now();
+        const all = await listDrafts();
+        const shown = await shownDrafts(all.map(draft => draft.key));
+        const held = all.filter(draft => shown.has(draft.key)).reduce((sum, draft) => sum + draft.size, 0);
+        const keys = DRAFTS.leaving(all.filter(draft => !shown.has(draft.key)), Date.now(), held);
+        if (!keys.length) return;
+        await inDraftStore('readwrite', (drafts, texts) => {
+            keys.forEach(key => { drafts.delete(key); texts.delete(key); });
+        }).catch(() => {});
+    }
+
+    // Unsaved text of a workspace that leaves the list. Nobody would find it again.
+    async function draftsOfWorkspace(workspaceId) { return (await listDrafts()).filter(draft => draft.workspace === workspaceId); }
+
+    async function deleteDraftsOfWorkspace(workspaceId) {
+        const drafts = await draftsOfWorkspace(workspaceId);
+        const shown = await shownDrafts(drafts.map(draft => draft.key));
+        await Promise.all(drafts.filter(draft => !shown.has(draft.key)).map(removeDraft));
+    }
+
+    // For the settings. Text in open tabs stays there and gets a new copy with the next change.
+    async function deleteAllDrafts() {
+        await inDraftStore('readwrite', (drafts, texts) => { drafts.clear(); texts.clear(); }).catch(() => {});
+        forgetWrittenDrafts();
+        if (draftStore.channel) draftStore.channel.postMessage({ cleared: true });
+    }
+
+    function forgetWrittenDrafts() {
+        instances.forEach(instance => {
+            [...instance.openTabs, instance.gitReview.messageDraft].forEach(owner => {
+                if (!owner) return;
+                clearTimeout(owner.draftTimer);
+                owner.draftSince = 0;
+                owner.draft = null;
+            });
+        });
+        emitToAll('drafts', {});
+    }
+
+    /* ---- Who shows which text ---- */
+
+    // The unsaved texts of this page by their key: { key: [{ instance, owner }] }. Text that came back from the copy of another
+    // page also has the key of that page, until it is written here.
+    function draftOwners() {
+        const owners = new Map();
+        const add = (own, instance, owner) => new Set([own, owner.draft ? owner.draft.key : own]).forEach(key => {
+            owners.set(key, [...(owners.get(key) || []), { instance, owner }]);
+        });
+        instances.forEach(instance => {
+            instance.openTabs.forEach(tab => { if (tab.modified && mayHaveDraft(tab)) add(draftKey(instance, 'file', tab.path), instance, tab); });
+            const { messageDraft } = instance.gitReview;
+            if (messageDraft && hasCommitText(instance)) add(draftKey(instance, 'commit', instance.gitRepository), instance, messageDraft);
+        });
+        return owners;
+    }
+
+    function draftKey(instance, kind, path) { return DRAFTS.keyOf(kind, instance.workspaceId, draftPage(), path); }
+
+    // Those of the keys whose text is on screen in this page or in another one.
+    async function shownDrafts(keys) {
+        const owners = draftOwners();
+        const shown = new Set(keys.filter(key => owners.has(key)));
+        const { channel } = draftStore;
+        const open = keys.filter(key => !shown.has(key));
+        if (!channel || !open.length) return shown;
+        const question = newDraftId();
+        draftStore.questions.set(question, found => found.forEach(key => shown.add(key)));
+        channel.postMessage({ question, keys: open });
+        await new Promise(resolve => setTimeout(resolve, DRAFTS_ASK_MS));
+        draftStore.questions.delete(question);
+        return shown;
+    }
+
+    function listenToDraftPages() {
+        if (draftStore.channel || typeof BroadcastChannel !== 'function') return;
+        const channel = draftStore.channel = new BroadcastChannel(DRAFTS_NAME);
+        channel.onmessage = ({ data }) => {
+            if (!data || typeof data !== 'object') return;
+            if (data.question) {
+                const owners = draftOwners();
+                const found = data.keys.filter(key => owners.has(key));
+                if (found.length) channel.postMessage({ answer: data.question, keys: found });
+            } else if (data.answer && draftStore.questions.has(data.answer)) {
+                draftStore.questions.get(data.answer)(data.keys);
+            } else if (data.gone) {
+                rewriteDraft(data.gone);
+            } else if (data.cleared) {
+                forgetWrittenDrafts();
+            } else if (data.hello === draftPage()) {
+                channel.postMessage({ taken: data.hello, by: data.load });
+            } else if (data.taken && data.by === draftStore.load) {
+                renewDraftPage();
+            }
+        };
+        // Somebody duplicated a tab of the browser: both have the same id then, and the new one takes another.
+        draftStore.load = newDraftId();
+        channel.postMessage({ hello: draftPage(), load: draftStore.load });
+    }
+
+    // The copy with this key is gone. A window of this page that still has unsaved text under it writes it again, at once: that
+    // text may be old, and nothing has it but the page.
+    function rewriteDraft(key) {
+        (draftOwners().get(key) || []).slice(-1).forEach(({ instance, owner }) => {
+            owner.draft = null;
+            runWithInstance(instance, () => (owner === instance.gitReview.messageDraft ? writeCommitDraft() : writeTabDraft(owner)));
+        });
+    }
+
+    /* ---- The text of a tab ---- */
+
+    function draftsWanted() { return editorSettings().drafts; }
+
+    function mayHaveDraft(tab) {
+        return isSourceTab(tab) && !tab.problem && !window.CodeStudioUndoModel.isSecretPath(tab.path);
+    }
+
+    // Called with every key, so it only sets a timer.
+    function followDraft(tab) {
+        if (!tab.modified) {
+            dropDraft(tab);
+            return;
+        }
+        if (!draftsWanted() || !mayHaveDraft(tab) || !isLiveInstance(state)) return;
+        const { draft } = tab;
+        if (draft && draft.sha === tab.sha && draft.revision === (tab.revision || 0) && draft.key === draftKey(state, 'file', tab.path)) return;
+        scheduleDraft(tab, () => writeTabDraft(tab));
+    }
+
+    function scheduleDraft(owner, write) {
+        const now = performance.now();
+        owner.draftSince = owner.draftSince || now;
+        clearTimeout(owner.draftTimer);
+        owner.draftTimer = setTimeout(bind(() => {
+            // Making the string of a long file must not meet the next key.
+            if (typeof requestIdleCallback === 'function') requestIdleCallback(bind(write), { timeout: DRAFTS.REST_MS });
+            else write();
+        }), DRAFTS.delay(owner.draftSince, now));
+    }
+
+    function writeTabDraft(tab) {
+        clearTimeout(tab.draftTimer);
+        tab.draftSince = 0;
+        if (!tab.modified || !state.openTabs.includes(tab) || !draftsWanted() || !mayHaveDraft(tab)) return;
+        writeDraft(tab, 'file', tab.path, tab.content, { sha: tab.sha, eol: tab.eol, mixed: tab.mixed });
+    }
+
+    // One copy for each text: when it gets another key, because the file was renamed or the text came from another page, the
+    // old copy goes after the new one is written.
+    function writeDraft(owner, kind, path, content, version) {
+        const before = owner.draft;
+        const draft = {
+            key: draftKey(state, kind, path), kind, workspace: state.workspaceId, path, page: draftPage(), ...version, at: Date.now(), size: content.length, id: newDraftId()
+        };
+        owner.draft = { key: draft.key, id: draft.id, sha: draft.sha, revision: owner.revision || 0 };
+        putDraft(draft, content);
+        if (before && before.key !== draft.key) removeDraft(before);
+    }
+
+    function dropDraft(owner) {
+        clearTimeout(owner.draftTimer);
+        owner.draftSince = 0;
+        const { draft } = owner;
+        owner.draft = owner.restored = null;
+        if (draft) removeDraft(draft);
+    }
+
+    // The page is hidden, left or closed: what still waits for a pause is written now.
+    function flushDrafts() {
+        instances.forEach(instance => runWithInstance(instance, writeWaitingDrafts));
+    }
+
+    function writeWaitingDrafts() {
+        state.openTabs.forEach(tab => { if (tab.draftSince) writeTabDraft(tab); });
+        leaveCommitDraft();
+    }
+
+    document.addEventListener('visibilitychange', () => { if (document.hidden) flushDrafts(); });
+    window.addEventListener('beforeunload', flushDrafts);
+    window.addEventListener('pagehide', flushDrafts);
+
+    /* ---- Coming back ---- */
+
+    async function draftsFor(target, kind, paths) {
+        const { workspaceId } = target;
+        const wanted = (await listDrafts()).filter(draft => draft.kind === kind && draft.workspace === workspaceId && (!paths || paths.includes(draft.path)));
+        if (!wanted.length) return new Map();
+        const shown = await shownDrafts(wanted.map(draft => draft.key));
+        const { chosen, older } = DRAFTS.choose(wanted.filter(draft => !shown.has(draft.key)), draftPage());
+        const found = new Map();
+        for (const draft of chosen) {
+            const text = await inDraftStore('readonly', (_drafts, texts) => texts.get(draft.key)).catch(() => null);
+            if (typeof text === 'string') found.set(draft.path, { draft, text });
+        }
+        older.forEach(removeDraft);
+        return found;
+    }
+
+    // A file that is opened: { read, draft }, what is on disk and the unsaved text of last time. That one needs a text to be
+    // compared with, also when the file is usually seen as a picture.
+    async function readWithDraft(target, path) {
+        const [read, drafts] = await Promise.all([runWithInstance(target, () => readTabFile(target, path)), draftsFor(target, 'file', [path])]);
+        const draft = drafts.get(path);
+        const isView = !!draft && !!read && !!read.problem && read.problem.kind === 'view';
+        return { read: isView ? await readTabFile(target, path, true) : read, draft };
+    }
+
+    // The tab has its unsaved text again, with everything a save needs to know about the version it comes from.
+    function takeDraft(tab, { draft, text }) {
+        tab.problem = null;
+        if (VIEWER.hasSource(tab.path)) tab.asText = true;
+        tab.text = state.editorType === 'textarea' ? DOC.plainText(text).text : text;
+        tab.saved = null;
+        tab.sha = draft.sha;
+        tab.eol = draft.eol || '\n';
+        tab.mixed = !!draft.mixed;
+        tab.size = text.length;
+        tab.preview = false;
+        tab.restored = { at: draft.at };
+        tab.draft = { key: draft.key, id: draft.id, sha: draft.sha, revision: tab.revision || 0 };
+        updateTabModified(tab);
+    }
+
+    // read: what the disk has, see readTabFile(). It decides whether the tab asks.
+    function tabFromDraft(path, read, found) {
+        const tab = newFileTab(path, '');
+        takeDraft(tab, found);
+        takeDiskState(tab, read);
+        return tab;
+    }
+
+    // Text without a tab: the page ended before it had remembered the tab, or the window that had it did not come back. Every
+    // window that is still starting may want its own first.
+    async function adoptDrafts(target) {
+        const here = sameWorkspace(target);
+        do await new Promise(resolve => setTimeout(resolve, DRAFTS_ADOPT_MS));
+        while (here() && Array.from(instances.values()).some(instance => !instance.booted && instance.phase !== 'error'));
+        if (!here()) return;
+        const found = await draftsFor(target, 'file');
+        if (!here() || !target.booted) return;
+        const tabs = runWithInstance(target, () => Array.from(found.values()).filter(({ draft }) => !state.openTabs.some(tab => tab.path === draft.path && tab.modified)).map(item => {
+            let tab = state.openTabs.find(other => other.path === item.draft.path && !isVirtualTab(other));
+            if (tab && (tab.view || tab.viewPage)) return null; // It is on screen as it is on disk. The copy waits until it is opened again.
+            if (!tab) state.openTabs.push(tab = newFileTab(item.draft.path, ''));
+            takeDraft(tab, item);
+            return tab;
+        }).filter(Boolean));
+        if (!tabs.length) return;
+        runWithInstance(target, () => {
+            if (state.activeTabIndex < 0) activateTab(state.openTabs.indexOf(tabs[0]));
+            renderTabs();
+            saveState();
+            showNotice({
+                text: tr('codeStudio.draftsFound', 'Unsaved text from last time is back'), detail: fileNames(tabs), stays: true,
+                actions: [{ id: 'show', label: tr('codeStudio.show', 'Show'), run: () => { if (state.openTabs.includes(tabs[0])) activateTab(state.openTabs.indexOf(tabs[0])); } }]
+            });
+        });
+        tabs.forEach(tab => { reloadCleanTabFromDisk(target, tab); });
+    }
+
+    on('workspace', (_detail, instance) => {
+        adoptDrafts(instance).catch(err => reportExtensionError('looking for drafts', err));
+        takeCommitDraft(instance);
+    });
+
+    // The unsaved text goes away and the one on disk is shown. One undo brings it back. Nobody can tell what is on disk while
+    // the file cannot be read; then there is nothing to undo either, and it is asked first.
+    async function discardDraft(tab) {
+        const target = state;
+        if (tab.saved !== null) {
+            applyTabText(tab, String(tab.saved));
+            flashStatus(tr('codeStudio.draftDiscarded', 'This is the file on disk again. {{keys}} brings your text back.', { keys: shortcutText('Ctrl+Z') }), 6000);
+            focusEditor();
+            return;
+        }
+        const question = tr('codeStudio.draftDiscardAsk', 'Discard the unsaved text of {{name}}? This cannot be undone.', { name: baseName(tab.path) });
+        if (!await confirmValue(question, { confirmLabel: tr('codeStudio.discard', 'Discard') }) || !isLiveInstance(target) || !target.openTabs.includes(tab)) return;
+        runWithInstance(target, () => {
+            dropDraft(tab);
+            tab.text = tab.saved = '';
+            tab.modified = false;
+            tab.conflict = tab.saveError = null;
+            tab.problem = { kind: 'unread' };
+            showReplacedTab(tab);
+        });
+    }
+
+    /* ---- The message of a commit ---- */
+
+    // The message belongs to the repository that is shown; the owner of its copy is gitReview.messageDraft. While the last
+    // commit is corrected (git-amend.js) the copy also has the message that waits behind the correction.
+    function hasCommitText(instance) { return !!(instance.gitCommitMessage || (instance.gitReview.amend && instance.gitReview.amend.draft)); }
+
+    function followCommitDraft() {
+        const owner = state.gitReview.messageDraft = state.gitReview.messageDraft || {};
+        if (!hasCommitText(state)) dropDraft(owner);
+        else if (draftsWanted()) scheduleDraft(owner, writeCommitDraft);
+    }
+
+    function writeCommitDraft() {
+        const owner = state.gitReview.messageDraft;
+        clearTimeout(owner.draftTimer);
+        owner.draftSince = 0;
+        const { amend } = state.gitReview;
+        if (hasCommitText(state) && draftsWanted()) writeDraft(owner, 'commit', state.gitRepository, state.gitCommitMessage || '', amend ? { amend: { ...amend } } : {});
+    }
+
+    // Before the window shows another repository or workspace: the copy stays and waits there.
+    function leaveCommitDraft() {
+        const { messageDraft } = state.gitReview;
+        if (messageDraft && messageDraft.draftSince) writeCommitDraft();
+    }
+
+    async function takeCommitDraft(target) {
+        const repository = target.gitRepository;
+        const here = sameWorkspace(target);
+        const found = (await draftsFor(target, 'commit', [repository])).get(repository);
+        if (!found || !here() || target.gitRepository !== repository) return;
+        runWithInstance(target, () => {
+            // The message Git prepared for a merge is no text of the user.
+            if (state.gitCommitMessage && state.gitCommitMessage !== state.gitReview.prepared) return;
+            state.gitCommitMessage = found.text;
+            state.gitReview.amend = found.draft.amend || null;
+            state.gitReview.messageDraft = { draft: { key: found.draft.key, id: found.draft.id } };
+            renderGitCommit();
+        });
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/closing.js */
+    // Closing tabs and windows, and everything else that takes text off the screen. One rule holds for all of them: text goes
+    // only when it is on disk, or when the user has seen this very text named in a question and has given it up. Whoever waits
+    // for anything after the question, a save, a connection, another question, asks again afterwards for what is there then.
+    //
+    //   await textMayGo(target, () => tabs, { question, given, all, failed })
+    //       True when the text of the tabs may go at this moment; what follows without another await is safe. The tabs are
+    //       named again after every wait. question(dirty) returns the texts for askUnsaved(). given remembers what was given up:
+    //       hand in the same Map to ask only about newer text. all: the whole window goes, so older questions end. failed() is
+    //       called when the user wanted to save and it did not work.
+
+    const CLOSE_WAIT_NOTE_MS = 300;
+
+    function textWouldBeLost(tab, given) {
+        return isSourceTab(tab) && !!tab.modified && !(given && given.has(tab) && DOC.sameText(given.get(tab), tab.text));
+    }
+
+    async function textMayGo(target, which, { question = () => ({}), given = new Map(), all = false, failed = () => {} } = {}) {
+        const here = sameWorkspace(target);
+        if (all) target.leaving = {};
+        const { leaving } = target;
+        const stays = () => !here() || target.leaving !== leaving;
+        const tried = new Map();
+        while (!stays()) {
+            if (!await savesHaveEnded(target, which) || stays()) return false;
+            const dirty = which().filter(tab => textWouldBeLost(tab, given));
+            if (!dirty.length) return true;
+            const revisions = dirty.map(tab => tab.revision);
+            // With auto save on, the text would have been written a moment later anyway.
+            const ready = editorSettings().autoSave !== 'afterDelay' || !canWrite(target) ? [] : dirty.filter(tab => !tab.conflict && !tab.saveError && !(tried.has(tab) && tried.get(tab) === tab.revision));
+            if (ready.length) {
+                ready.forEach(tab => tried.set(tab, tab.revision));
+                await Promise.all(ready.map(tab => runWithInstance(target, () => saveTab(target, tab))));
+                continue;
+            }
+            const texts = dirty.map(tab => tab.text);
+            const choice = await runWithInstance(target, () => askUnsaved(dirty, question(dirty)));
+            if (choice === 'cancel' || stays()) return false;
+            if (choice === 'discard') {
+                dirty.forEach((tab, index) => given.set(tab, texts[index]));
+                continue;
+            }
+            await Promise.all(dirty.map(tab => runWithInstance(target, () => saveForGood(target, tab))));
+            if (stays()) return false;
+            // What was typed while it was saved is asked about again. What could not be saved shows the reason.
+            const left = dirty.filter((tab, index) => target.openTabs.includes(tab) && tab.modified && (tab.conflict || tab.saveError || tab.revision === revisions[index]));
+            if (left.length) {
+                runWithInstance(target, () => {
+                    showUnsavedTabs(left);
+                    failed();
+                });
+                return false;
+            }
+        }
+        return false;
+    }
+
+    // Saves and renames that are under way end first: only then is it known what the disk has. Somebody who waits longer than
+    // a moment sees for what, and may stay or stop waiting. False when the user stays.
+    async function savesHaveEnded(target, which) {
+        const running = () => which().flatMap(tabWork);
+        if (!running().length) return true;
+        let answer;
+        const answered = new Promise(resolve => { answer = resolve; });
+        const ended = (async () => {
+            while (isLiveInstance(target) && running().length) await Promise.allSettled(running());
+            return true;
+        })();
+        let notice = null;
+        const note = setTimeout(bindInstance(target, () => {
+            const waiting = which().filter(tab => tabWork(tab).length);
+            if (!waiting.length) return;
+            notice = showNotice({
+                text: waiting.length === 1 ? tr('codeStudio.closeWaits', '{{name}} is still being saved', { name: baseName(waiting[0].path) }) : tr('codeStudio.closeWaitsMany', '{{count}} files are still being saved', { count: formatNumber(waiting.length) }),
+                detail: tr('codeStudio.closeWaitsHint', 'It closes as soon as that is done.'), stays: true,
+                actions: [
+                    { id: 'stay', label: tr('codeStudio.keepOpen', 'Keep open'), run: () => answer(false) },
+                    { id: 'now', label: tr('codeStudio.doNotWait', 'Do not wait'), run: () => answer(true) }
+                ]
+            });
+        }), CLOSE_WAIT_NOTE_MS);
+        const leave = () => answer(false);
+        addDisposer(target, leave);
+        const result = await Promise.race([ended, answered]);
+        clearTimeout(note);
+        target.disposers = target.disposers.filter(item => item !== leave);
+        if (notice && notice.isConnected && isLiveInstance(target)) runWithInstance(target, hideNotice);
+        return result && isLiveInstance(target);
+    }
+
+    // A save the user asked for. A deleted file is written again, which auto save never does.
+    function saveForGood(target, tab) {
+        if (tab.conflict && tab.conflict.kind === 'deleted') return overwriteConflictedTab(tab);
+        return saveTabWithActions(target, tab);
+    }
+
+    // Brings the first of the tabs that could not be saved to the front, where its notice says why, and names them all.
+    function showUnsavedTabs(tabs) {
+        if (!tabs.includes(activeTab())) activateTab(state.openTabs.indexOf(tabs[0]));
+        pointAtNotice(activeTab());
+        flashStatus(tabs.length === 1 ? saveFailureLine(tabs[0])
+            : tr('codeStudio.notSavedMany', 'Not saved: {{names}}', { names: tabs.map(tab => baseName(tab.path)).join(', ') }), 8000);
+    }
+
+    /* ---- The window ---- */
+
+    async function confirmWindowClose(instance) {
+        if (!isLiveInstance(instance)) return true;
+        cancelQuestions(instance); // This one takes the place of any other.
+        const given = new Map();
+        const ok = await textMayGo(instance, () => instance.openTabs, {
+            given, all: true,
+            question: () => {
+                // The window may be closed from the taskbar while it is behind others or minimised.
+                if (!windowIsActive() && typeof state.context.focusWindow === 'function') state.context.focusWindow(state.windowId);
+                return { message: canWrite() ? tr('codeStudio.unsavedWindowText', 'Code Studio is about to close. Without saving, your changes are lost.') : '' };
+            }
+        });
+        if (ok) instance.givenUp = given;
+        return ok;
+    }
+
+    // For dispose(): text that nobody has given up keeps its copy, everything else is done with.
+    function settleDraftsOfWindow() {
+        state.openTabs.filter(tab => tab.modified).forEach(tab => {
+            if (textWouldBeLost(tab, state.givenUp)) {
+                if (tab.draftSince) writeTabDraft(tab);
+            } else {
+                dropDraft(tab);
+            }
+        });
+        leaveCommitDraft();
+    }
+
+    /* ---- Tabs ---- */
+
+    async function closeTab(index, force) {
+        const target = state;
+        if (!isLiveInstance(target)) return false;
+        const tab = target.openTabs[index];
+        if (!tab || tab.leaving) return false;
+        if (!force && tabHasLocalState(tab) && !isVirtualTab(tab)) {
+            tab.leaving = true;
+            const ok = await textMayGo(target, () => target.openTabs.filter(item => item === tab)).finally(() => { tab.leaving = false; });
+            index = target.openTabs.indexOf(tab);
+            if (!ok || index < 0) return false;
+        }
+        runWithInstance(target, () => {
+            const wasActive = state.activeTabIndex === index;
+            const restoreFocus = shellPart('[data-tabs]')?.contains(document.activeElement)
+                || shellPart('[data-editor]')?.contains(document.activeElement);
+            rememberClosedTabs([tab]);
+            // Closing the secondary pane's tab closes the split; the primary pane's tab stays active.
+            const splitKeep = closeSplitForTab(tab);
+            destroyTabView(tab, true);
+            dropDraft(tab);
+            state.openTabs.splice(index, 1);
+            if (splitKeep) state.activeTabIndex = state.openTabs.indexOf(splitKeep);
+            else if (wasActive) state.activeTabIndex = Math.min(index, state.openTabs.length - 1);
+            else if (state.activeTabIndex > index) state.activeTabIndex -= 1;
+            if (state.activeTabIndex >= state.openTabs.length) state.activeTabIndex = state.openTabs.length - 1;
+            renderTabs();
+            renderBreadcrumbs();
+            renderEditor();
+            renderStatus();
+            saveState();
+            if (restoreFocus) focusAfterTabClose();
+        });
+        return true;
+    }
+
+    async function closeTabs(predicate) {
+        const target = state;
+        if (!isLiveInstance(target)) return false;
+        const victims = target.openTabs.filter(predicate);
+        if (!victims.length || victims.some(tab => tab.leaving)) return false;
+        if (victims.some(tab => tabHasLocalState(tab) && !isVirtualTab(tab))) {
+            victims.forEach(tab => { tab.leaving = true; });
+            const ok = await textMayGo(target, () => victims.filter(tab => target.openTabs.includes(tab))).finally(() => { victims.forEach(tab => { tab.leaving = false; }); });
+            if (!ok || victims.some(tab => !target.openTabs.includes(tab) || !predicate(tab))) return false;
+        }
+        runWithInstance(target, () => {
+            const keep = activeTab();
+            rememberClosedTabs(victims);
+            victims.forEach(tab => {
+                destroyTabView(tab, true);
+                dropDraft(tab);
+            });
+            state.openTabs = state.openTabs.filter(tab => !victims.includes(tab));
+            const keepIndex = state.openTabs.indexOf(keep);
+            state.activeTabIndex = keepIndex >= 0 ? keepIndex : Math.min(Math.max(state.activeTabIndex, 0), state.openTabs.length - 1);
+            renderTabs();
+            renderBreadcrumbs();
+            renderEditor();
+            renderStatus();
+            saveState();
+        });
+        return true;
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/desktop-files.js */
+    // Files that come from the desktop: started there, dropped on the window, chosen in "Open file…". They are files of this
+    // computer, so only a window that shows this computer opens them.
+    //
+    //   showsThisComputer(windowId)            the desktop asks before it brings a window to the front for a file
+    //   passOnToThisComputer(windowId, path)   for a file that was given to a window: when that one shows another computer,
+    //                                          a window with the local workspace takes it. False: the window can have it
+    //   state.launchPaths   what a window opens as soon as its workspace is there, in the order in which it was asked for
+
+    // Not a window that shows an SSH folder or is on its way to one.
+    function showsThisComputer(windowId) {
+        const instance = instances.get(windowId);
+        return !instance || !(WS_MODEL.isRemote(instance.sessionWorkspace) || WS_MODEL.isRemote(instance.workspaceSwitchTarget));
+    }
+
+    function passOnToThisComputer(windowId, path) {
+        if (showsThisComputer(windowId)) return false;
+        instances.get(windowId).context.openApp('code-studio', { path });
+        return true;
+    }
+
+    // Called by the desktop. A slow tab of last time does not hold a file up, but before the tabs are known it has no place.
+    function openWhenReady(path, persist, open) {
+        if (state.tabsKnown && !state.launchPaths.length) return open(path, persist);
+        state.launchPaths.push(path);
+        return undefined;
+    }
+
+    async function openLaunchPaths() {
+        const target = state;
+        while (isLiveInstance(target) && target.booted && target.launchPaths.length && !workspaceIsRemote(target)) {
+            const path = target.launchPaths.shift();
+            await runAsyncStep(target, () => openPath(path, true));
+        }
+        // The tabs know it from now on. A file that somebody has closed does not come back with the next reload.
+        if (isLiveInstance(target)) forgetLaunchPath(target);
+    }
+
+    function forgetLaunchPath(target) {
+        const { context, windowId } = target;
+        target.launchPaths = [];
+        if (context.path && typeof context.updateWindowContext === 'function') context.updateWindowContext(windowId, { path: '' });
+        context.path = '';
+    }
+
+    async function openFileFromDialog() {
+        const target = state;
+        if (!isLiveInstance(target)) return;
+        const { context } = target;
+        if (typeof context.openFileDialog !== 'function') return;
+        const remote = workspaceIsRemote(target);
+        const result = await context.openFileDialog({
+            title: remote ? tr('codeStudio.openLocalFile', 'Open a file of this computer') : tr('desktop.file_dialog_open', 'Open'),
+            initialPath: remote ? '' : codeStudioDesktopPath(target.currentPath),
+            filters: [{
+                label: tr('codeStudio.files', 'Files'),
+                extensions: ['.c', '.h', '.go', '.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx', '.py', '.rs', '.json', '.html', '.css', '.md', '.txt', '.yaml', '.yml']
+            }]
+        });
+        if (!result || result.canceled || !result.path || !isLiveInstance(target)) return;
+        const path = desktopToCodeStudioPath(result.path);
+        if (!passOnToThisComputer(target.windowId, path)) await runAsyncStep(target, () => openFile(path));
+    }
+
+;
 /* ui/js/desktop/apps/code-studio/documents.js */
-    // The files in the tabs: opening, closing and renaming them. What a tab holds and how it is saved is in document-files.js,
-    // the tabs of last time come back in tab-restore.js, how a tab looks is in tabs.js, how its text is edited in editor.js.
+    // The files in the tabs: opening them, and what happens to them when their file gets another name or goes. What a tab holds
+    // and how it is saved is in document-files.js, closing in closing.js, the tabs of last time come back in tab-restore.js,
+    // unsaved text of last time from drafts.js. How a tab looks is in tabs.js, how its text is edited in editor.js.
     //
     //   openFile(path, persist, onReady, options)  opens a file for good, or brings its tab to the front
     //   openFilePreview(path, onReady)             opens it in the preview tab, which the next preview replaces
@@ -6748,20 +7818,21 @@
             renderStatus(tr('codeStudio.openingFile', 'Opening {{name}}…', { name: baseName(path) }));
             showOpening(true);
         }), OPEN_NOTE_DELAY_MS);
-        const read = await readTabFile(target, path);
+        const { read, draft } = await readWithDraft(target, path);
         clearTimeout(note);
         if (isLiveInstance(target) && target.openRequest === request) runWithInstance(target, () => showOpening(false));
         if (!read || !isLiveInstance(target) || target.openRequest !== request) return null;
         return runWithInstance(target, () => {
-            if (read.gone || (read.problem && read.problem.kind === 'no-file')) {
+            if (!draft && (read.gone || (read.problem && read.problem.kind === 'no-file'))) {
                 state.openRequest = null;
+                const kind = !read.gone ? 'no-file' : knownPath(path) ? 'gone' : 'not-here';
                 if (read.gone) updateTabPaths(path); // Neither "recently used" nor "recently closed" offers it again.
-                flashStatus(readProblemLine({ path }, read.gone ? { kind: 'gone' } : read.problem), 8000);
+                flashStatus(readProblemLine({ path }, { kind }), 8000);
                 return null;
             }
-            const tab = tabFromRead(path, read);
-            tab.preview = preview;
-            if (preview) takePreviewPlace(tab);
+            const tab = draft ? tabFromDraft(path, read, draft) : tabFromRead(path, read);
+            tab.preview = preview && !tab.modified;
+            if (tab.preview) takePreviewPlace(tab);
             else state.openTabs.push(tab);
             state.tabNavigation.closed = state.tabNavigation.closed.filter(item => item.path !== path);
             if (!tabProblem(tab)) rememberRecentFile(path);
@@ -6771,6 +7842,12 @@
             if (persist !== false) runAsyncStep(target, () => revealInTree(path));
             return tab;
         });
+    }
+
+    // Whether this window has seen the file. Nobody is told that a file was deleted that was never there.
+    function knownPath(path) {
+        const listed = [state.files, state.treeCache[parentPath(path)] || []].some(list => list.some(entry => entry.path === path));
+        return listed || state.recentFiles.includes(path) || state.tabNavigation.closed.some(item => item.path === path);
     }
 
     // The line above the text that runs while a file is on its way. Another tab takes it away, see renderEditor.
@@ -6835,111 +7912,6 @@
         if (persist !== false) saveState();
     }
 
-    /* ---- Closing: nothing goes away with unsaved text before the user has answered ---- */
-
-    // Resolves true when the tabs may close: they have no unsaved text, it is saved now, or the user gives it up. A save that
-    // fails closes nothing and shows the tab with the reason.
-    async function mayCloseTabs(target, tabs, question) {
-        await Promise.all(tabs.map(settleSave));
-        let dirty = tabs.filter(tab => tab.modified && target.openTabs.includes(tab));
-        if (!dirty.length || !isLiveInstance(target)) return isLiveInstance(target);
-        if (editorSettings().autoSave === 'afterDelay' && canWrite(target)) {
-            // With auto save on, the text would have been written a moment later anyway.
-            await Promise.all(dirty.filter(tab => !tab.conflict && !tab.saveError).map(tab => saveTab(target, tab)));
-            dirty = dirty.filter(tab => tab.modified && target.openTabs.includes(tab));
-            if (!dirty.length || !isLiveInstance(target)) return isLiveInstance(target);
-        }
-        const choice = await runWithInstance(target, () => askUnsaved(dirty, question));
-        if (choice === 'cancel' || !isLiveInstance(target)) return false;
-        if (choice === 'discard') return true;
-        await Promise.all(dirty.map(tab => runWithInstance(target, () => saveForGood(target, tab))));
-        if (!isLiveInstance(target)) return false;
-        const left = dirty.filter(tab => tab.modified && target.openTabs.includes(tab));
-        if (left.length) runWithInstance(target, () => showUnsavedTabs(left));
-        return !left.length;
-    }
-
-    // A save the user asked for. A deleted file is written again, which auto save never does.
-    function saveForGood(target, tab) {
-        if (tab.conflict && tab.conflict.kind === 'deleted') return overwriteConflictedTab(tab);
-        return saveTabWithActions(target, tab);
-    }
-
-    // Brings the first of the tabs that could not be saved to the front, where its notice says why, and names them all.
-    function showUnsavedTabs(tabs) {
-        if (!tabs.includes(activeTab())) activateTab(state.openTabs.indexOf(tabs[0]));
-        pointAtNotice(activeTab());
-        flashStatus(tabs.length === 1 ? saveFailureLine(tabs[0])
-            : tr('codeStudio.notSavedMany', 'Not saved: {{names}}', { names: tabs.map(tab => baseName(tab.path)).join(', ') }), 8000);
-    }
-
-    async function confirmWindowClose(instance) {
-        if (!isLiveInstance(instance)) return true;
-        const dirty = instance.openTabs.filter(tab => tab.modified);
-        if (!dirty.length) return true;
-        return runWithInstance(instance, () => mayCloseTabs(instance, instance.openTabs.filter(isSourceTab), {
-            message: canWrite(instance) ? tr('codeStudio.unsavedWindowText', 'Code Studio is about to close. Without saving, your changes are lost.') : ''
-        }));
-    }
-
-    async function closeTab(index, force) {
-        const target = state;
-        if (!isLiveInstance(target)) return false;
-        const tab = target.openTabs[index];
-        if (!tab) return false;
-        if (tab.modified && !force) {
-            if (!await mayCloseTabs(target, [tab])) return false;
-            index = target.openTabs.indexOf(tab);
-            if (index < 0) return false;
-        }
-        runWithInstance(target, () => {
-            const wasActive = state.activeTabIndex === index;
-            const restoreFocus = shellPart('[data-tabs]')?.contains(document.activeElement)
-                || shellPart('[data-editor]')?.contains(document.activeElement);
-            rememberClosedTabs([tab]);
-            // Closing the secondary pane's tab closes the split; the primary pane's tab stays active.
-            const splitKeep = closeSplitForTab(tab);
-            destroyTabView(tab, true);
-            state.openTabs.splice(index, 1);
-            if (splitKeep) state.activeTabIndex = state.openTabs.indexOf(splitKeep);
-            else if (wasActive) state.activeTabIndex = Math.min(index, state.openTabs.length - 1);
-            else if (state.activeTabIndex > index) state.activeTabIndex -= 1;
-            if (state.activeTabIndex >= state.openTabs.length) state.activeTabIndex = state.openTabs.length - 1;
-            renderTabs();
-            renderBreadcrumbs();
-            renderEditor();
-            renderStatus();
-            saveState();
-            if (restoreFocus) focusAfterTabClose();
-        });
-        return true;
-    }
-
-    async function closeTabs(predicate) {
-        const target = state;
-        if (!isLiveInstance(target)) return false;
-        const victims = target.openTabs.filter(predicate);
-        if (!victims.length) return false;
-        if (victims.some(tab => tab.modified)) {
-            if (!await mayCloseTabs(target, victims)) return false;
-            if (victims.some(tab => !target.openTabs.includes(tab) || !predicate(tab))) return false;
-        }
-        runWithInstance(target, () => {
-            const keep = activeTab();
-            rememberClosedTabs(victims);
-            victims.forEach(tab => destroyTabView(tab, true));
-            state.openTabs = state.openTabs.filter(tab => !victims.includes(tab));
-            const keepIndex = state.openTabs.indexOf(keep);
-            state.activeTabIndex = keepIndex >= 0 ? keepIndex : Math.min(Math.max(state.activeTabIndex, 0), state.openTabs.length - 1);
-            renderTabs();
-            renderBreadcrumbs();
-            renderEditor();
-            renderStatus();
-            saveState();
-        });
-        return true;
-    }
-
     /* ---- Saving on request ---- */
 
     async function saveCurrentFile() {
@@ -6969,43 +7941,39 @@
         return results.every(Boolean);
     }
 
-    async function mutatePath(target, file, operation) {
+    // The one way to give a file or folder another name, or to delete it. In every window that shows the workspace, saves of
+    // the files in it end first and later ones wait until it is over. replaces: a path whose file goes by this.
+    // follow() brings the tabs up to date. It runs as soon as the server has done it, before a save that waits, and also
+    // when the window has another workspace by then: the files have moved all the same. False when an earlier action on the
+    // same file has not ended.
+    async function mutatePath(target, file, operation, { follow = () => {}, replaces = '' } = {}) {
         if (!canWrite(target) || isVirtualTab(file)) return false;
-        const tabs = target.openTabs.filter(tab => tab.path === file.path || tab.path.startsWith(file.path + '/'));
+        const { workspaceId } = target;
+        const windows = windowsOnWorkspace(workspaceId);
+        const tabs = windows.flatMap(instance => instance.openTabs.filter(tab => isSourceTab(tab) && (tab.path === replaces || FILE_MOVES.isWithin(tab.path, file.path))));
         if (tabs.some(tab => tab.pathMutation)) return false;
         const here = sameWorkspace(target);
         let end;
         const running = new Promise(resolve => { end = resolve; }); // Whoever has to wait for it can.
         tabs.forEach(tab => { tab.pathMutation = running; });
-        target.openRequest = null;
+        windows.forEach(instance => { instance.openRequest = null; });
         try {
             await Promise.all(tabs.map(tab => tab.pendingSave));
             if (!canWrite(target)) return false;
             if (!here()) throw workspaceChangedError(false); // The user waits for this one; they have to know it was not done.
-            await runAsyncStep(target, operation);
+            try {
+                await runAsyncStep(target, operation);
+            } catch (err) {
+                if (err.code === 'workspace_changed' && err.sent) follow();
+                throw err;
+            }
+            follow();
             if (here()) runWithInstance(target, scheduleGitRefresh);
             return here();
         } finally {
             tabs.forEach(tab => { tab.pathMutation = null; });
             end();
         }
-    }
-
-    async function openFileFromDialog() {
-        const target = state;
-        if (!isLiveInstance(target)) return;
-        const ctx = target.context || {};
-        if (typeof ctx.openFileDialog !== 'function') return;
-        const result = await ctx.openFileDialog({
-            title: tr('desktop.file_dialog_open', 'Open'),
-            initialPath: codeStudioDesktopPath(target.currentPath),
-            filters: [{
-                label: tr('codeStudio.files', 'Files'),
-                extensions: ['.c', '.h', '.go', '.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx', '.py', '.rs', '.json', '.html', '.css', '.md', '.txt', '.yaml', '.yml']
-            }]
-        });
-        if (!result || result.canceled || !result.path || !isLiveInstance(target)) return;
-        await runAsyncStep(target, () => openFile(desktopToCodeStudioPath(result.path)));
     }
 
 ;
@@ -7032,16 +8000,25 @@
         if (!target) return;
         const navigation = target.tabNavigation;
         const here = () => isLiveInstance(target) && target.tabNavigation === navigation;
-        if (target.firstVisit && !target.openTabs.length && !(target.context && target.context.path) && !workspaceIsRemote(target)) {
+        if (target.firstVisit && !target.openTabs.length && !target.launchPaths.length && !workspaceIsRemote(target)) {
             const examples = START_EXAMPLES.map(name => WORKSPACE_ROOT + '/' + name).filter(path => target.files.some(file => file.path === path && file.type !== 'directory'));
             target.openTabs = examples.map(newUnreadTab);
             target.activeTabIndex = examples.length ? 0 : -1;
         }
         if (target.firstVisit) target.saveWaits = true; // The next one is no first visit, even when nothing is opened now.
         restoreSplitTabs();
+        target.tabsKnown = true;
         target.tabsGone = [];
         const gone = [];
-        let shown = target.openTabs.filter(tab => tabIsUnread(tab) && tabIsShown(tab));
+        // Unsaved text of last time comes first: it is there also when the file is gone or cannot be read now.
+        const drafts = await draftsFor(target, 'file', target.openTabs.map(tab => tab.path));
+        if (!here()) return;
+        const back = runWithInstance(target, () => state.openTabs.filter(tab => tabIsUnread(tab) && drafts.has(tab.path)));
+        runWithInstance(target, () => back.forEach(tab => takeDraft(tab, drafts.get(tab.path))));
+        const compared = back.map(tab => ({ tab, done: reloadCleanTabFromDisk(target, tab) }));
+        await Promise.all(compared.filter(({ tab }) => runWithInstance(target, () => tabIsShown(tab))).map(({ done }) => done));
+        if (!here()) return;
+        let shown = runWithInstance(target, () => state.openTabs.filter(tab => tabIsUnread(tab) && tabIsShown(tab)));
         // A file that does not exist any more loses its tab, and the next one takes its place. Every other trouble stays visible.
         while (shown.length) {
             const reads = await Promise.all(shown.map(tab => readTabFile(target, tab.path)));
@@ -7095,16 +8072,22 @@
 
     async function readTabNow(target, tab) {
         const here = sameWorkspace(target);
-        let read, path;
+        let read, path, draft;
         do {
             path = tab.path;
-            read = await runWithInstance(target, () => readTabFile(target, path));
+            ({ read, draft } = await readWithDraft(target, path));
             if (tab.pathMutation) await new Promise(resolve => setTimeout(resolve, 80));
         } while (here() && (tab.pathMutation || tab.path !== path)); // It gets another name just now.
         if (!read || !here() || !target.openTabs.includes(tab) || !tabIsUnread(tab)) return;
         runWithInstance(target, () => {
             const focused = !!tab.waitPage && tab.waitPage === document.activeElement;
-            takeDiskState(tab, read);
+            if (draft) {
+                takeDraft(tab, draft);
+                takeDiskState(tab, read);
+                showReplacedTab(tab);
+            } else {
+                takeDiskState(tab, read);
+            }
             if (focused && tab === activeTab()) focusEditor();
         });
     }
@@ -9045,10 +10028,13 @@
     //
     //   tabDoc(tab)                                               the document (Text of CodeMirror), null without one
     //   applyTabChanges(tab, changes, 'input.ai')                 one step of undo; false when nothing changed
-    //   applyTabChanges(tab, textChanges(tab, next), 'input.sync')   takes over another text, the caret and the marks stay
+    //   applyTabText(tab, next)                                   takes over another text, the caret and the marks stay
     //   undoTab(tab), redoTab(tab)                                also for a tab in the background
     //   updateEditorStates(tab, editorState => spec or null)      effects for every editor of the tab, shown or resting
     //
+    // applyTabChanges() is the only way a part of the studio changes the text of a tab: formatting, replacing in files, language
+    // servers, conflicts, Aura and the version on disk all go through it. So everything that follows from a change happens for
+    // each of them, whether the tab is on screen or not: the marks move, the tab is unsaved, its draft is written, auto save runs.
     // changes are those of CodeMirror: { from, to, insert }, an array of them, or a ChangeSet. Nothing here asks whether the
     // desktop is read-only: whoever changes a text in the name of the user asks canWrite() first. The tab counts as modified
     // afterwards; who knows that the text is the one on disk sets tab.saved = tab.text and calls updateTabModified(tab).
@@ -9075,6 +10061,11 @@
         if (!transaction.docChanged) return false;
         dispatchTab(tab, transaction);
         return true;
+    }
+
+    // Only the lines that differ change, so the folds and everything drawn at a line stay where they belong.
+    function applyTabText(tab, next, userEvent = 'input.sync') {
+        return next !== editorValue(tab) && applyTabChanges(tab, textChanges(tab, next), userEvent);
     }
 
     function undoTab(tab) {
@@ -9576,7 +10567,7 @@
     // The answer always has all fields; text has "\n" between its lines. missing: there is no such version, as for a new file.
     // readOnly is true unless the source says otherwise. A source that fails rejects, and whoever asked shows the reason.
     // Behind an await a source is outside of its window: what it needs of state, canWrite() and the like it asks before.
-    // 'file' and 'text' are here; the answer for 'file' has its tab when the file is open: that text is the one to change.
+    // 'file', 'disk' and 'text' are here; the answer for 'file' has its tab when the file is open: that text is the one to change.
 
     const docSourceTable = new Map();
 
@@ -9610,6 +10601,17 @@
         if (!read.problem) return { text: read.file.content, label, readOnly };
         if (read.problem.kind === 'binary') return { label, binary: true };
         if (read.problem.kind === 'too-large') return { label, truncated: true };
+        throw new Error(runWithInstance(target, () => readProblemLine({ path }, read.problem)));
+    });
+
+    // What is on disk, also while the file is open here with another text.
+    registerDocSource('disk', async ({ path }) => {
+        const label = tr('codeStudio.compareDisk', 'On disk');
+        const target = state;
+        const read = await readTabFile(target, path, true);
+        if (!read || read.gone) return { label, missing: true };
+        if (!read.problem) return { text: read.file.content, label };
+        if (read.problem.kind === 'binary') return { label, binary: true };
         throw new Error(runWithInstance(target, () => readProblemLine({ path }, read.problem)));
     });
 
@@ -10843,7 +11845,7 @@
         } else {
             if (!tab.asText) {
                 tab.asText = true;
-                if (!tabIsUnread(tab)) showTabAnew(tab);
+                if (tab.problem && !tabIsUnread(tab)) showTabAnew(tab); // A tab with its text keeps it: it may be saved nowhere.
             }
             activateTab(target.openTabs.indexOf(tab));
             if (tabIsUnread(tab)) await readUnreadTab(target, tab);
@@ -10852,12 +11854,15 @@
         return tab;
     }
 
-    // Back from the source to the picture. Text that is saved nowhere has to be saved or given up first.
+    // Back from the source to the picture. Text that is saved nowhere has to be saved or given up first, as in closing.js.
     async function openAsPicture(tab) {
         const target = state;
-        if (tab.modified && !await mayCloseTabs(target, [tab])) return;
-        if (!isLiveInstance(target) || !target.openTabs.includes(tab)) return;
+        if (tab.leaving) return;
+        tab.leaving = true;
+        const ok = await textMayGo(target, () => target.openTabs.filter(item => item === tab)).finally(() => { tab.leaving = false; });
+        if (!ok || !isLiveInstance(target) || !target.openTabs.includes(tab) || tab.problem) return;
         runWithInstance(target, () => {
+            dropDraft(tab);
             tab.asText = false;
             showTabAnew(tab);
             if (activeTab() !== tab) activateTab(state.openTabs.indexOf(tab));
@@ -12252,6 +13257,10 @@
         state.openTabs.filter(isBesideTab).forEach(tab => {
             const path = remap(tab.path);
             if (!path || path === tab.path) return;
+            // The file takes the place of another one that has a page, too. One of the two goes, not the one in front.
+            const old = besideTabOf(path);
+            if (old) takeTabsOut([tab === activeTab() ? old : tab]);
+            if (!state.openTabs.includes(tab)) return;
             const mode = VIEWER.besideOf(tab.path);
             tab.path = tab.key = path;
             if (VIEWER.besideOf(path) === mode && tab.viewPage) tab.viewPage.element.setAttribute('aria-label', besideTitle(path));
@@ -17845,6 +18854,7 @@
             insertSpaces: value.insertSpaces !== false,
             wordWrap: value.wordWrap !== false,
             autoSave: value.autoSave === 'afterDelay' ? 'afterDelay' : 'off',
+            drafts: value.drafts !== false,
             trimTrailingWhitespace: value.trimTrailingWhitespace === true,
             insertFinalNewline: value.insertFinalNewline === true,
             formatOnSave: value.formatOnSave === true,
@@ -17996,6 +19006,93 @@
             if (!tab.modified || !state.openTabs.includes(tab) || editorSettings().autoSave !== 'afterDelay') return;
             saveTab(state, tab);
         }), AUTO_SAVE_DELAY_MS);
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/drafts-settings.js */
+    // Drafts in the settings: the switch, what this browser keeps at the moment, and the way to delete all of it. See drafts.js.
+
+    function draftSettingRows() {
+        return [
+            settingRow('drafts', {
+                label: tr('codeStudio.settingsDrafts', 'Keep unsaved text'),
+                hint: tr('codeStudio.settingsDraftsHint', 'This browser keeps a copy of what you type and brings it back after a crash or a reload. Files that hold secrets, such as .env, get no copy.'),
+                words: ['draft', 'drafts', 'recover', 'crash', 'hot exit', 'entwurf', 'entwürfe', 'wiederherstellen', 'absturz']
+            }, switchSetting()),
+            storedDraftsRow()
+        ];
+    }
+
+    function draftLabel(draft) {
+        return draft.kind === 'commit' ? tr('codeStudio.gitMessage', 'Commit message') + (draft.path ? ': ' + draft.path : '') : codeStudioDesktopPath(draft.path);
+    }
+
+    function draftNames(drafts) { return fileNames(drafts.map(draft => (draft.kind === 'commit' ? draftLabel({ kind: 'commit' }) : draft.path))); }
+
+    // It counts again whenever a copy is written or deleted.
+    function storedDraftsRow() {
+        let button = null;
+        const row = {
+            id: 'draftsStored', label: tr('codeStudio.settingsDraftsStored', 'Kept texts'), hint: '\u2026', words: ['draft', 'drafts', 'delete', 'entwürfe', 'löschen', 'privacy', 'datenschutz'],
+            control() {
+                button = studioButton('cs-btn is-small', askToDeleteDrafts);
+                button.dataset.setting = 'draftsStored';
+                button.innerHTML = `${csIcon('trash', 14)}<span>${esc(tr('codeStudio.draftsDeleteAll', 'Delete all drafts'))}</span>`;
+                return button;
+            },
+            async update() {
+                const drafts = await listDrafts();
+                if (!button || !button.isConnected) return;
+                const { trouble } = draftStore;
+                const size = drafts.reduce((sum, draft) => sum + (draft.size || 0), 0);
+                button.disabled = !drafts.length;
+                const hint = row.element.querySelector('.cs-settings-hint');
+                setAttribute(hint, 'data-draft-trouble', trouble || null);
+                setText(hint, trouble === 'unavailable' ? tr('codeStudio.draftsUnavailable', 'This browser keeps nothing here, for example in a private window. Everything else works, but unsaved text is lost with the page.')
+                    : trouble === 'full' ? tr('codeStudio.draftsFull', 'The storage of this browser is full, so new texts are not kept.')
+                        : !drafts.length ? tr('codeStudio.draftsNone', 'There are none.')
+                            : countedText('codeStudio.draftsKept', ['1 text, {{size}}. It stays in this browser for up to 30 days, also when you sign out.', '', '{{count}} texts, {{size}}. They stay in this browser for up to 30 days, also when you sign out.'], drafts.length, drafts.length, { size: formatBytes(size) }));
+            }
+        };
+        return row;
+    }
+
+    // Text that is on screen stays there. What is nowhere else is named before it goes.
+    async function askToDeleteDrafts() {
+        const target = state;
+        const drafts = await listDrafts();
+        const shown = await shownDrafts(drafts.map(draft => draft.key));
+        if (!isLiveInstance(target) || !drafts.length) return;
+        const only = drafts.filter(draft => !shown.has(draft.key));
+        const answer = await runWithInstance(target, () => askChoice({
+            title: tr('codeStudio.draftsDeleteTitle', 'Delete all drafts?'),
+            message: only.length ? tr('codeStudio.draftsDeleteOnly', 'These texts are not open anywhere and are gone for good then. What is open in a tab stays there.')
+                : tr('codeStudio.draftsDeleteOpen', 'The text in your open tabs stays there. Until you go on typing there is no copy of it.'),
+            details: only.map(draftLabel),
+            choices: [{ id: 'delete', kind: 'danger', icon: 'trash', label: tr('desktop.delete', 'Delete') }]
+        }));
+        if (answer === 'delete') await deleteAllDrafts();
+    }
+
+    on('drafts', () => {
+        const row = state.settingsPage && state.settingsPage.sections.flatMap(section => section.rows).find(item => item.id === 'draftsStored');
+        if (row) row.update();
+    });
+
+    // Switched off: the copies of what is on screen go, and nothing new is kept. What is not open anywhere stays until it is
+    // opened or deleted, because nobody would find it again. Switched on: everything unsaved gets its copy now.
+    on('settings', () => {
+        const wanted = draftsWanted();
+        state.openTabs.filter(tab => tab.modified).forEach(tab => { if (wanted) followDraft(tab); else forgetCopy(tab); });
+        const { messageDraft } = state.gitReview;
+        if (wanted && state.gitCommitMessage && !(messageDraft && messageDraft.draft)) followCommitDraft();
+        else if (!wanted && messageDraft) forgetCopy(messageDraft);
+    });
+
+    function forgetCopy(owner) {
+        const { restored } = owner;
+        dropDraft(owner);
+        owner.restored = restored; // The notice stays, only the copy goes.
     }
 
 ;
@@ -18443,6 +19540,7 @@
             {
                 id: 'files', icon: 'save', title: tr('codeStudio.files', 'Files'), rows: [
                     settingRow('autoSave', { label: tr('codeStudio.settingsAutoSave', 'Auto save'), hint: tr('codeStudio.settingsAutoSaveHint', 'Writes a changed file one second after the last key.') }, switchSetting('afterDelay', 'off')),
+                    ...draftSettingRows(),
                     settingRow('formatOnSave', { label: tr('codeStudio.settingsFormatOnSave', 'Format on save'), hint: tr('codeStudio.settingsFormatOnSaveHint', 'Runs the formatter of the language when you save. Auto save leaves the text as it is.') }, switchSetting()),
                     settingRow('trimTrailingWhitespace', { label: tr('codeStudio.settingsTrimWhitespace', 'Trim trailing whitespace on save'), hint: tr('codeStudio.settingsTrimWhitespaceHint', 'Removes spaces and tabs at the end of every line.') }, switchSetting()),
                     settingRow('insertFinalNewline', { label: tr('codeStudio.settingsFinalNewline', 'Insert final newline on save'), hint: tr('codeStudio.settingsFinalNewlineHint', 'The last line ends with a line break, as many tools expect it.') }, switchSetting()),
@@ -18471,7 +19569,7 @@
         page.dataset.csSettings = '';
         const search = tr('codeStudio.settingsSearch', 'Search settings');
         const sections = settingsSections();
-        page.innerHTML = `<header class="cs-settings-head">
+        page.innerHTML = `<div class="cs-settings-frame"><header class="cs-settings-head">
                 <h2>${esc(tr('desktop.app_settings', 'Settings'))}</h2>
                 <div class="cs-field">${csIcon('search', 14)}<input type="text" data-settings-search placeholder="${esc(search)}" aria-label="${esc(search)}" autocomplete="off" spellcheck="false" inputmode="search" enterkeyhint="search">
                     <button type="button" class="cs-iconbtn is-small" data-settings-clear title="${esc(tr('desktop.gallery_search_clear', 'Clear search'))}" aria-label="${esc(tr('desktop.gallery_search_clear', 'Clear search'))}" hidden>${csIcon('close', 13)}</button></div>
@@ -18480,10 +19578,10 @@
             <div class="cs-settings-body">
                 <nav class="cs-settings-nav" aria-label="${esc(tr('codeStudio.settingsSections', 'Sections'))}"></nav>
                 <div class="cs-settings-list cs-scroll" tabindex="-1"></div>
-            </div>
+            </div></div>
             <div class="cs-sr" role="status" data-settings-count></div>`;
         const view = {
-            page, sections, tab, input: page.querySelector('input'), list: page.querySelector('.cs-settings-list'), nav: page.querySelector('nav'),
+            page, sections, tab, frame: page.firstChild, input: page.querySelector('input'), list: page.querySelector('.cs-settings-list'), nav: page.querySelector('nav'),
             remembered: tab.settingsPage || { query: '', top: 0 }
         };
         sections.forEach(section => buildSettingsSection(view, section));
@@ -18499,7 +19597,7 @@
         state.settingsPage = view;
         view.input.value = view.remembered.query;
         refreshSettingsPage();
-        view.list.scrollTop = view.remembered.top;
+        settingsScroller(view).scrollTop = view.remembered.top;
         markSettingsSection(view);
         return {
             focus: () => view.input.focus({ preventScroll: true }),
@@ -18508,7 +19606,7 @@
                 view.input.select();
             },
             dispose: () => {
-                tab.settingsPage = { query: view.input.value, top: view.list.scrollTop };
+                tab.settingsPage = { query: view.input.value, top: settingsScroller(view).scrollTop };
                 sections.forEach(section => { if (section.content && section.content.dispose) section.content.dispose(); });
                 restoreAppearance(); // A preview of a colour theme ends with its page.
                 if (state.settingsPage === view) state.settingsPage = null;
@@ -18530,12 +19628,21 @@
         if (section.content) element.append(section.content.element);
         view.list.append(element);
         const link = section.link = studioButton('cs-row', () => {
-            const { list } = view; // scrollIntoView() would also move the parts around the list.
-            list.scrollTop += element.getBoundingClientRect().top - list.getBoundingClientRect().top;
+            const scroller = settingsScroller(view); // scrollIntoView() would also move the parts around it.
+            scroller.scrollTop += element.getBoundingClientRect().top - settingsTop(view, scroller);
             markSettingsSection(view, section);
         });
         link.innerHTML = `${csIcon(section.icon, 15)}<span class="cs-row-label">${esc(section.title)}</span>`;
         view.nav.append(link);
+    }
+
+    // In a low window the head scrolls away with the list, see code-studio-settings.css.
+    function settingsScroller(view) { return getComputedStyle(view.frame).overflowY === 'auto' ? view.frame : view.list; }
+
+    // Where a section begins to be read: below the strip of the sections when that stays at the top.
+    function settingsTop(view, scroller) {
+        const strip = scroller === view.frame && getComputedStyle(view.nav).display === 'flex' ? view.nav.offsetHeight : 0;
+        return scroller.getBoundingClientRect().top + strip;
     }
 
     function buildSettingRow(row) {
@@ -18648,7 +19755,8 @@
     // reach the top.
     function markSettingsSection(view, chosen) {
         const shown = view.sections.filter(section => !section.element.hidden);
-        const edge = view.list.getBoundingClientRect().top + 48;
+        const scroller = settingsScroller(view);
+        const edge = settingsTop(view, scroller) + 48;
         const passed = shown.filter(section => section.element.getBoundingClientRect().top <= edge);
         const current = chosen || passed[passed.length - 1] || shown[0];
         view.sections.forEach(section => {
@@ -18661,20 +19769,22 @@
             const [strip, link] = [nav, current.link].map(element => element.getBoundingClientRect());
             nav.scrollLeft += link.left + link.width / 2 - strip.left - strip.width / 2;
         }
-        view.chosenAt = chosen ? view.list.scrollTop : null;
+        view.chosenAt = chosen ? scroller.scrollTop : null;
         keepOneTabStop(view.nav, '.cs-row', '[aria-current="true"]');
     }
 
     function wireSettings(view) {
-        const { page, input, list, nav } = view;
+        const { page, input, list, frame, nav } = view;
         input.addEventListener('input', bind(() => {
             filterSettings(view);
-            list.scrollTop = 0;
+            settingsScroller(view).scrollTop = 0;
             markSettingsSection(view);
         }));
         page.querySelector('[data-settings-clear]').addEventListener('click', bind(() => clearSettingsSearch(view)));
         page.querySelector('[data-settings-reset]').addEventListener('click', bind(() => resetAllSettings(view)));
-        list.addEventListener('scroll', bind(() => { if (view.chosenAt !== Math.round(list.scrollTop) && view.chosenAt !== list.scrollTop) markSettingsSection(view); }), { passive: true });
+        [list, frame].forEach(scroller => scroller.addEventListener('scroll', bind(() => {
+            if (![scroller.scrollTop, Math.round(scroller.scrollTop)].includes(view.chosenAt)) markSettingsSection(view);
+        }), { passive: true }));
         nav.addEventListener('keydown', bind(event => moveInToolbar(event, nav, '.cs-row')));
         page.addEventListener('keydown', bind(event => {
             if (event.key !== 'Escape' || event.defaultPrevented || !input.value) return;
@@ -18860,35 +19970,6 @@
         return { text: output };
     }
 
-    // Replaces the text of a tab as one transaction with its own undo step. A mounted CodeMirror view gets the lines that
-    // differ, so that the caret, the folds and everything drawn at a line stay where they belong; the textarea fallback gets
-    // its new value; a tab without a live view updates its text and its saved editor state. Returns false when the text is
-    // already equal.
-    function applyTabText(tab, next) {
-        const current = editorValue(tab);
-        if (next === current) return false;
-        const changes = textChanges(tab, next);
-        const cm = state.cmModule;
-        const annotations = cm && cm.isolateHistory ? [cm.isolateHistory.of('full')] : [];
-        if (tab.view && tab.view.state && typeof tab.view.dispatch === 'function') {
-            tab.view.dispatch({ changes, annotations });
-            return true;
-        }
-        if (tab.view && typeof tab.view.setValue === 'function') {
-            tab.view.setValue(next);
-            return true;
-        }
-        const snapshot = tab.editorSnapshot;
-        if (snapshot && snapshot.state && snapshot.state.doc && snapshot.state.doc.toString() === current) {
-            tab.editorSnapshot = Object.assign({}, snapshot, { state: snapshot.state.update({ changes, annotations }).state });
-        } else {
-            tab.editorSnapshot = null;
-        }
-        tab.secondaryEditorSnapshot = null;
-        updateTabContent(tab, next);
-        return true;
-    }
-
     // Formats one tab. quiet (format on save) skips the notices except failures; errors always go to the Output panel.
     async function formatTab(target, tab, options) {
         const quiet = !!(options && options.quiet);
@@ -18961,7 +20042,9 @@
     // saveTab directly and write the buffer as it is.
     function saveTabWithActions(target, tab) {
         if (!tabNeedsSaveActions(target, tab)) return saveTab(target, tab);
-        return runSaveActions(target, tab).catch(() => {}).then(() => saveTab(target, tab));
+        const saving = tab.saving = runSaveActions(target, tab).catch(() => {}).then(() => (isLiveInstance(target) ? runWithInstance(target, () => saveTab(target, tab)) : false))
+            .finally(() => { if (tab.saving === saving) tab.saving = null; });
+        return saving;
     }
 
 ;
@@ -20973,8 +22056,8 @@
     }
 
     // mutatePath() answers false when an earlier action on the same file has not ended.
-    async function changePath(target, entry, request) {
-        if (await mutatePath(target, entry, request)) return;
+    async function changePath(target, entry, request, options) {
+        if (await mutatePath(target, entry, request, options)) return;
         if (!canWrite(target)) throw new Error(tr('codeStudio.readOnlyReason', 'The desktop is read-only.'));
         throw new Error(tr('codeStudio.fileBusy', '{{name}} is being changed right now. Try again in a moment.', { name: entry.name }));
     }
@@ -21030,14 +22113,12 @@
             async save(name, edit) {
                 const to = joinPath(folder, name);
                 try {
-                    await changePath(target, entry, () => ask(() => apiClient.renamePath(entry.path, to)));
+                    await changePath(target, entry, () => ask(() => apiClient.renamePath(entry.path, to)), { follow: () => pathHasMoved(workspaceId, entry, to) });
                 } catch (err) {
-                    if (err.code === 'workspace_changed' && err.sent) pathHasMoved(workspaceId, entry, to);
                     sayDoneBefore(target, err, tr('codeStudio.renamedThenChanged', '{{name}} was renamed, then the workspace was changed.', { name: entry.name }));
                     throw nameError(err, to);
                 }
                 edit.saved = true;
-                pathHasMoved(workspaceId, entry, to);
                 await runAsyncStep(target, () => reloadTreeFolders([folder, parentPath(to)]));
                 return { path: to };
             }
@@ -21053,10 +22134,13 @@
         codeTaskPathMoved(workspaceId, from, to);
         windowsOnWorkspace(workspaceId).forEach(instance => runWithInstance(instance, () => {
             updateTabPaths(from, to);
-            const tabs = state.openTabs.filter(tab => !isVirtualTab(tab) && FILE_MOVES.isWithin(tab.path, from));
+            const inside = state.openTabs.filter(tab => !isVirtualTab(tab) && FILE_MOVES.isWithin(tab.path, from));
+            makeRoomForTabs(inside.map(tab => ({ tab, path: moved(tab.path) })));
+            const tabs = inside.filter(tab => state.openTabs.includes(tab));
             tabs.forEach(tab => {
                 tab.path = moved(tab.path);
                 tab.language = languageForPath(tab.path);
+                followDraft(tab);
             });
             moveTimeline(from, to);
             Object.keys(state.treeCache).filter(path => FILE_MOVES.isWithin(path, from)).forEach(path => {
@@ -21088,19 +22172,26 @@
         if (!entries.length || !mayChangeFiles()) return;
         const { workspaceId } = target;
         const ask = requestsOf(target);
-        const unsaved = target.openTabs.filter(tab => isSourceTab(tab) && tab.modified && entries.some(entry => FILE_MOVES.isWithin(tab.path, entry.path)));
-        let outlook;
+        let outlook, unsaved;
         try {
             outlook = await ask(() => removalOutlook(entries.map(entry => ({ path: entry.path, size: entry.size, folder: entry.type === 'directory' }))));
+            unsaved = await ask(() => unsavedTexts(target, entries));
         } catch (_) {
             return; // The window shows another workspace, and with it other files.
         }
         const one = entries.length === 1 ? entries[0] : null;
+        // What is named here goes. Text of other windows stays there, and so does what is typed after the question.
+        const given = new Map(unsaved.tabs.map(tab => [tab, tab.text]));
         const answer = await runWithInstance(target, () => askChoice({
             title: !one ? tr('codeStudio.deleteManyTitle', 'Delete these {{count}} items?', { count: formatNumber(entries.length) })
                 : one.type === 'directory' ? tr('codeStudio.deleteFolderTitle', 'Delete the folder {{name}} and everything in it?', { name: one.name })
                 : tr('codeStudio.deleteFileTitle', 'Delete {{name}}?', { name: one.name }),
-            message: [unsaved.length ? tr('codeStudio.deleteUnsaved', 'Changes that are not saved are lost: {{names}}.', { names: fileNames(unsaved) }) : '', outlook].filter(Boolean).join(' '),
+            message: [
+                unsaved.tabs.length ? tr('codeStudio.deleteUnsaved', 'Changes that are not saved are lost: {{names}}.', { names: fileNames(unsaved.tabs) }) : '',
+                !unsaved.windows ? '' : unsaved.windows === 1 ? tr('codeStudio.deleteUnsavedWindow', 'The other window has unsaved text of {{names}}. It stays there in its tab.', { names: fileNames(unsaved.names) })
+                    : tr('codeStudio.deleteUnsavedWindows', '{{count}} other windows have unsaved text of {{names}}. It stays there in its tab.', { count: formatNumber(unsaved.windows), names: fileNames(unsaved.names) }),
+                outlook
+            ].filter(Boolean).join(' '),
             details: one ? [] : entries.map(entry => codeStudioDesktopPath(entry.path)),
             choices: [{ id: 'delete', kind: 'danger', icon: 'trash', label: tr('desktop.delete', 'Delete') }]
         }));
@@ -21121,7 +22212,7 @@
         for (const entry of entries) {
             if (job.stopped || !ask.here() || !canWrite(target)) break;
             try {
-                await changePath(target, entry, () => ask(() => apiClient.deletePath(entry.path).then(result => { answers.push(result); })));
+                await changePath(target, entry, () => ask(() => apiClient.deletePath(entry.path).then(result => { answers.push(result); })), { follow: () => filesHaveGone(workspaceId, [entry], given, target) });
                 gone.push(entry);
             } catch (err) {
                 if (err.code === 'workspace_changed') {
@@ -21144,7 +22235,6 @@
                 });
                 return;
             }
-            closeTabsOf(gone);
             const left = entries.length - count - failed.length;
             const detail = [
                 failed.length ? tr('codeStudio.undoFailed', 'This did not work for {{names}}: {{error}}', { names: fileNames(failed), error: errorText(failed[0].error) }) : '',
@@ -21166,9 +22256,10 @@
         };
     }
 
-    // The tabs of deleted files go with everything that remembers them.
-    function closeTabsOf(entries) {
-        const removed = state.openTabs.filter(tab => (!isVirtualTab(tab) || isBesideTab(tab)) && entries.some(entry => FILE_MOVES.isWithin(tab.path, entry.path)));
+    // The tabs of deleted files go with everything that remembers them, except those in kept. The page beside a text stays with it.
+    function closeTabsOf(entries, kept) {
+        const removed = state.openTabs.filter(tab => (!isVirtualTab(tab) || isBesideTab(tab)) && !kept.some(item => item === tab || item.path === tab.path)
+            && entries.some(entry => FILE_MOVES.isWithin(tab.path, entry.path)));
         forgetTabLocations(removed);
         entries.forEach(entry => {
             updateTabPaths(entry.path);
@@ -21176,17 +22267,7 @@
         });
         lspNotifyFilesChanged(entries.map(entry => ({ path: entry.path, type: 3 })));
         entries.forEach(entry => codeTaskPathMoved(state.workspaceId, entry.path));
-        if (removed.length) {
-            const keep = activeTab();
-            removed.forEach(tab => destroyTabView(tab, true));
-            state.openTabs = state.openTabs.filter(tab => !removed.includes(tab));
-            if (state.openTabs.includes(keep)) state.activeTabIndex = state.openTabs.indexOf(keep);
-            else state.activeTabIndex = Math.min(state.activeTabIndex, state.openTabs.length - 1);
-            renderTabs();
-            renderBreadcrumbs();
-            renderEditor();
-            renderStatus();
-        }
+        if (removed.length) takeTabsOut(removed);
         saveState();
     }
 
@@ -21274,8 +22355,10 @@
         for (const [index, conflict] of conflicts.entries()) {
             if (!ask.here()) return false;
             const replaceable = files.includes(conflict);
+            const unsaved = replaceable ? unsavedSentence(await unsavedTexts(target, [conflict.old])) : '';
+            if (!ask.here()) return false;
             if (!rule || (rule === 'replace' && !replaceable)) {
-                const { id, all } = await runWithInstance(target, () => askTakenName(conflict, { outlook: replaceable ? outlook : '', replaceable, left: conflicts.length - index - 1 }));
+                const { id, all } = await runWithInstance(target, () => askTakenName(conflict, { outlook: replaceable ? outlook : '', unsaved, replaceable, left: conflicts.length - index - 1 }));
                 if (id === 'cancel') return false;
                 conflict.answer = id;
                 if (all) rule = id;
@@ -21286,15 +22369,14 @@
         return true;
     }
 
-    function askTakenName({ item, old }, { outlook, replaceable, left }) {
+    function askTakenName({ item, old }, { outlook, unsaved, replaceable, left }) {
         const folder = parentPath(old.path);
         const vars = { name: old.name, folder: folder === WORKSPACE_ROOT ? projectName() : baseName(folder) };
         const facts = entry => [entry.type === 'directory' ? tr('codeStudio.folder', 'Folder') : Number.isFinite(entry.size) ? formatBytes(entry.size) : tr('codeStudio.file', 'File'),
             entry.modified ? gitRelativeDate(entry.modified) : ''].filter(Boolean).join(', ');
-        const unsaved = replaceable && state.openTabs.some(tab => tab.path === old.path && tab.modified);
         const text = [
             !replaceable && item.type === 'directory' ? tr('codeStudio.takenFolder', 'Folders are not merged.') : '',
-            unsaved ? tr('codeStudio.takenUnsaved', 'It is open and has changes that are not saved.') : '',
+            unsaved,
             outlook ? tr('codeStudio.takenOutlook', 'If you replace it: {{outlook}}', { outlook }) : ''
         ].filter(Boolean).join(' ');
         const button = (id, tone, label) => `<button type="button" class="cs-btn${tone}" data-choice="${id}"><span>${esc(label)}</span></button>`;
@@ -21308,7 +22390,7 @@
             wire(box, close) {
                 const all = box.querySelector('input');
                 box.querySelectorAll('[data-choice]').forEach(element => element.addEventListener('click', () => close({ id: element.dataset.choice, all: !!all && all.checked })));
-                box.querySelector('[data-choice="keep"]').focus(); // Enter on a dialog nobody has read does no harm.
+                return box.querySelector('[data-choice="keep"]'); // Enter on a dialog nobody has read does no harm.
             }
         });
     }
@@ -21349,21 +22431,25 @@
             async send({ item, to, replaces }) {
                 const path = joinPath(folder, to);
                 const move = { from: item.path, to: path, name: item.name, type: item.type, path: item.path, replaced: '' };
-                const arrived = ({ kept = [], not_kept } = {}) => {
-                    done.push(move);
-                    if (kept.length) move.replaced = kept[0].id;
-                    lost.push({ not_kept });
-                    if (replaces) dropReplacedTabs(workspaceId, item.path, path);
-                    pathHasMoved(workspaceId, item, path);
-                    if (replaces) filesWereReplaced(workspaceId, [path]);
-                };
+                let answer = null;
+                let moved = false;
                 try {
-                    let answer;
-                    await changePath(target, item, async () => { answer = await ask(() => apiClient.renamePath(item.path, path, !!replaces)); });
-                    arrived(answer);
-                } catch (err) {
-                    if (err.code === 'workspace_changed' && err.sent) arrived(err.answer);
-                    throw err;
+                    await changePath(target, item, async () => {
+                        try {
+                            answer = await ask(() => apiClient.renamePath(item.path, path, !!replaces));
+                        } catch (err) {
+                            answer = err.answer;
+                            throw err;
+                        }
+                    }, { replaces: replaces ? path : '', follow: () => { moved = true; pathHasMoved(workspaceId, item, path); } });
+                } finally {
+                    if (moved) {
+                        const { kept = [], not_kept } = answer || {};
+                        if (kept.length) move.replaced = kept[0].id;
+                        lost.push({ not_kept });
+                        done.push(move);
+                        if (replaces) filesWereReplaced(workspaceId, [path]);
+                    }
                 }
             },
             failed({ item }, error) { failed.push({ path: item.path, error }); }
@@ -21400,13 +22486,6 @@
         });
     }
 
-    // Two tabs cannot show the same file. When the moved one is open, the tab of the one it replaced goes.
-    function dropReplacedTabs(workspaceId, from, to) {
-        windowsOnWorkspace(workspaceId).forEach(instance => {
-            if (instance.openTabs.some(tab => tab.path === from)) runWithInstance(instance, () => closeTabsOf([{ path: to, type: 'file' }]));
-        });
-    }
-
     // The way back: the file returns to its old place, and what it had replaced to its own. A place that is taken by now stays.
     async function bringMovedBack(ask, items) {
         const target = state;
@@ -21415,10 +22494,12 @@
         for (const [index, item] of items.entries()) {
             let isBack = false;
             try {
-                await changePath(target, { path: item.to, name: item.name, type: item.type }, () => ask(() => apiClient.renamePath(item.to, item.from)));
-                pathHasMoved(workspaceId, { path: item.to, type: item.type }, item.from);
-                result.restored.push({ path: item.from });
-                isBack = true;
+                const entry = { path: item.to, name: item.name, type: item.type };
+                await changePath(target, entry, () => ask(() => apiClient.renamePath(item.to, item.from)), { follow: () => {
+                    pathHasMoved(workspaceId, entry, item.from);
+                    result.restored.push({ path: item.from });
+                    isBack = true;
+                } });
                 if (item.replaced) {
                     await ask(() => apiClient.restoreVersion({ id: item.replaced, sha: '' }));
                     filesWereReplaced(workspaceId, [item.to]);
@@ -21432,6 +22513,108 @@
             }
         }
         return result;
+    }
+
+;
+/* ui/js/desktop/apps/code-studio/tab-follow.js */
+    // The tabs of files that are moved, replaced or deleted, in every window that shows the workspace. What somebody typed
+    // stays on screen whatever happens to its file: only a text that is on disk goes with its tab, or one the user has given
+    // up in the question before. Called through follow of mutatePath(), so no save runs in between.
+    //
+    //   const unsaved = await unsavedTexts(target, entries)      for the question: { tabs, names, windows }
+    //   makeRoomForTabs(moved)                                   two tabs of one window cannot show the same file
+    //   filesHaveGone(workspaceId, [entry], given)               the tabs of deleted files
+
+    // The unsaved text of these files and folders. tabs: in this window. windows: how many others have some, also in another
+    // tab of the browser. names: the files that are unsaved there.
+    async function unsavedTexts(target, entries) {
+        const { workspaceId } = target;
+        const concerned = path => entries.some(entry => FILE_MOVES.isWithin(path, entry.path));
+        const unsavedIn = instance => instance.openTabs.filter(tab => isSourceTab(tab) && tab.modified && concerned(tab.path));
+        const drafts = (await listDrafts()).filter(draft => draft.kind === 'file' && draft.workspace === workspaceId && draft.page !== draftPage() && concerned(draft.path));
+        const shown = drafts.length ? await shownDrafts(drafts.map(draft => draft.key)) : new Set();
+        const pages = drafts.filter(draft => shown.has(draft.key));
+        const others = windowsOnWorkspace(workspaceId).filter(instance => instance !== target && unsavedIn(instance).length);
+        return {
+            tabs: unsavedIn(target), windows: others.length + new Set(pages.map(draft => draft.page)).size,
+            names: Array.from(new Set([...others.flatMap(unsavedIn), ...pages].map(item => item.path)))
+        };
+    }
+
+    // For one file that something else takes the place of.
+    function unsavedSentence({ tabs, windows }) {
+        if (!tabs.length && !windows) return '';
+        const where = tabs.length ? tr('codeStudio.takenUnsaved', 'It is open and has changes that are not saved.')
+            : windows === 1 ? tr('codeStudio.takenUnsavedWindow', 'It is open in the other window and has changes there that are not saved.')
+                : tr('codeStudio.takenUnsavedWindows', 'It is open in {{count}} other windows and has changes there that are not saved.', { count: formatNumber(windows) });
+        return where + ' ' + tr('codeStudio.takenUnsavedStays', 'That text stays in its tab.');
+    }
+
+    // moved: { tab, path }, the tabs of this window that get another path. A tab that has this path already shows the file
+    // that was there before. Without unsaved text one of the two goes, with unsaved text in both the old one gets a free name.
+    function makeRoomForTabs(moved) {
+        moved.forEach(({ tab, path }) => {
+            const old = state.openTabs.find(other => other !== tab && isSourceTab(other) && other.path === path && !moved.some(item => item.tab === other));
+            if (!old) return;
+            if (!old.modified) {
+                takeTabsOut([old]);
+            } else if (!tab.modified) {
+                takeTabsOut([tab]);
+                lookAgainAfterMove(old);
+            } else {
+                keepUnderFreeName(old);
+            }
+        });
+    }
+
+    function lookAgainAfterMove(tab) {
+        const target = state;
+        Promise.resolve(tab.pathMutation).then(() => reloadCleanTabFromDisk(target, tab));
+    }
+
+    function keepUnderFreeName(tab) {
+        const name = baseName(tab.path);
+        const folder = parentPath(tab.path);
+        const taken = { has: other => nameIsTaken(folder, other) || state.openTabs.some(item => item.path === joinPath(folder, other)) };
+        const free = FILE_MOVES.freeName(name, taken, false);
+        tab.path = joinPath(folder, free);
+        tab.sha = ''; // There must be no such file yet.
+        tab.saved = null;
+        tab.conflict = tab.saveError = tab.sent = tab.unconfirmed = null;
+        updateTabModified(tab);
+        showNotice({
+            tone: 'warning', stays: true, text: tr('codeStudio.textKeptAs', 'Your unsaved text of {{name}} is in {{copy}} now', { name, copy: free }),
+            detail: tr('codeStudio.textKeptHint', 'It is not saved yet.'), actions: [{ id: 'show', label: tr('codeStudio.show', 'Show'), run: () => { if (state.openTabs.includes(tab)) activateTab(state.openTabs.indexOf(tab)); } }]
+        });
+    }
+
+    // given: Map of tab to the text the user gave up when he was asked about the deletion.
+    function filesHaveGone(workspaceId, entries, given, asked) {
+        windowsOnWorkspace(workspaceId).forEach(instance => runWithInstance(instance, () => {
+            const tabs = state.openTabs.filter(tab => !isVirtualTab(tab) && entries.some(entry => FILE_MOVES.isWithin(tab.path, entry.path)));
+            const kept = tabs.filter(tab => textWouldBeLost(tab, given));
+            closeTabsOf(entries, kept);
+            kept.forEach(tab => setTabConflict(tab, { kind: 'deleted', sha: '', kept: true }));
+            if (instance !== asked) sayTabsGone(tabs.filter(tab => !kept.includes(tab)).map(tab => tab.path));
+        }));
+    }
+
+    // Takes tabs out of the strip; the one in front stays there or the next one takes its place.
+    function takeTabsOut(tabs) {
+        const front = activeTab();
+        const index = state.activeTabIndex;
+        if ([state.splitPrimaryTab, state.splitSecondaryTab].some(tab => tab && tabs.includes(tab))) resetSplitState();
+        forgetTabLocations(tabs);
+        tabs.forEach(tab => {
+            destroyTabView(tab, true);
+            dropDraft(tab);
+        });
+        state.openTabs = state.openTabs.filter(tab => !tabs.includes(tab));
+        state.activeTabIndex = state.openTabs.includes(front) ? state.openTabs.indexOf(front) : Math.min(index, state.openTabs.length - 1);
+        renderTabs();
+        renderBreadcrumbs();
+        renderEditor();
+        renderStatus();
     }
 
 ;
@@ -22578,8 +23761,7 @@
             const show = filesAreBack(path);
             if (old && before !== done.sha) offerUndo({ text, answers: [{ kept: [{ path, id: old.id, sha: done.sha }] }], restored: show });
             else showNotice({ text, tone: 'success' });
-            const tab = textTabOf(path);
-            if (tab) reloadCleanTabFromDisk(target, tab);
+            lookAgainEverywhere(target.workspaceId, path);
             show([path]);
             lspNotifyFilesChanged([{ path, type: before ? 2 : 1 }]);
             scheduleGitRefresh();
@@ -23509,23 +24691,23 @@
             leave: step => { if (step < 0) focusSearch(); },
             emptied: focusSearch
         });
-        // The cut of the lines follows the width of the panel.
-        let room = 0;
-        const width = new ResizeObserver(() => {
+        // The cut of the lines follows the width of the panel. It is measured when that changes, never while rows are written:
+        // the browser would have to lay out the page again for every row.
+        const width = new ResizeObserver(entries => {
             if (!isLiveInstance(instance)) return;
-            const next = runWithInstance(instance, searchCodeRoom);
-            if (next !== room) list.refresh();
-            room = next;
+            const next = searchRoomFor(entries[entries.length - 1].contentRect.width);
+            if (next === instance.searchRoom) return;
+            instance.searchRoom = next;
+            runWithInstance(instance, () => list.refresh());
         });
+        instance.searchRoom = searchRoomFor(host.clientWidth);
         width.observe(host);
         registerDisposer(() => width.disconnect());
         return list;
     }
 
-    function searchCodeRoom() {
-        const host = shellPart('[data-search-results]');
-        return host ? Math.max(12, Math.floor((host.clientWidth - SEARCH_ROW_SPACE) / SEARCH_CODE_CHAR)) : 30;
-    }
+    // So many characters of the code fit into a row.
+    function searchRoomFor(width) { return Math.max(12, Math.floor((width - SEARCH_ROW_SPACE) / SEARCH_CODE_CHAR)); }
 
     // How often the search was found in the line. The server also lists lines its own expressions find and those of the
     // browser do not; they count once.
@@ -23633,13 +24815,13 @@
     function searchLineHtml(preview) {
         const model = window.CodeStudioSearchModel;
         const ranges = model.hitRanges(preview, buildReplaceRegExp(state.searchQuery, state.searchOptions || {}));
-        return model.snippet(preview, ranges, searchCodeRoom()).map(part => (part.hit ? `<mark>${esc(part.text)}</mark>` : esc(part.text))).join('');
+        return model.snippet(preview, ranges, state.searchRoom).map(part => (part.hit ? `<mark>${esc(part.text)}</mark>` : esc(part.text))).join('');
     }
 
     function replaceRowHtml(item) {
         if (!item.parts) return esc(String(item.preview || '').trim()) + (item.nomatch ? `<span class="cs-replace-nomatch">${esc(tr('codeStudio.replaceNoMatchLine', 'no match'))}</span>` : '');
         const { before, old, next, after } = item.parts;
-        const lead = window.CodeStudioSearchModel.shortLead(before, old.length + next.length, after.length, searchCodeRoom());
+        const lead = window.CodeStudioSearchModel.shortLead(before, old.length + next.length, after.length, state.searchRoom);
         return `${esc(lead)}<del class="cs-replace-old">${esc(old)}</del><ins class="cs-replace-new">${esc(next)}</ins>${esc(after.slice(0, 200))}`;
     }
 
@@ -24036,29 +25218,6 @@
         return state.openTabs.find(tab => tab && tab.path === wanted && !projectReplaceIsVirtual(tab) && !tab.problem) || null; // Without a text the file on disk counts.
     }
 
-    function projectReplaceViews(tab) {
-        const views = [tab.view, tab.secondaryView, ...(Array.isArray(tab.views) ? tab.views : [])].filter(Boolean);
-        return views.filter((view, index) => views.indexOf(view) === index);
-    }
-
-    function projectReplaceView(tab) {
-        const views = projectReplaceViews(tab);
-        return views.find(view => view.state && view.state.doc) || views.find(view => typeof view.setValue === 'function') || null;
-    }
-
-    // A tab without a live view keeps its CodeMirror state (with the undo history) in the snapshot
-    // that renderEditor restores when the tab is shown again.
-    function projectReplaceSnapshot(tab) {
-        if (projectReplaceView(tab)) return null;
-        const snapshot = tab.editorSnapshot;
-        return snapshot && snapshot.state && snapshot.state.doc ? snapshot : null;
-    }
-
-    function projectReplaceTabText(tab) {
-        const snapshot = projectReplaceSnapshot(tab);
-        return snapshot ? snapshot.state.doc.toString() : editorValue(tab);
-    }
-
     // Results for open files come from their buffers: the server only sees the files on disk, and a replace needs the line
     // numbers of the buffer it changes. covers(path) says whether an unsaved file the server did not list belongs to the
     // search too.
@@ -24073,7 +25232,7 @@
         const done = new Set();
         const listBuffer = tab => {
             done.add(tab.path);
-            out.push(...bufferSearchResults(tab.path, projectReplaceTabText(tab), regex, SEARCH_LIMIT));
+            out.push(...bufferSearchResults(tab.path, editorValue(tab), regex, SEARCH_LIMIT));
         };
         results.forEach(result => {
             const path = normalizeCodeStudioPath(result.path);
@@ -24334,38 +25493,11 @@
     function projectReplaceInTab(tab, file, job) {
         if (!canWrite()) return { status: 'error', message: file.label + ': ' + tr('codeStudio.readOnlyReason', 'The desktop is read-only.') };
         if (tab.pathMutation) return projectReplacePlanSkip({ status: 'stale' }, file);
-        const snapshot = projectReplaceSnapshot(tab);
-        const before = projectReplaceTabText(tab);
+        const before = editorValue(tab);
         const plan = planFileReplace(before, file.targets, job);
         if (plan.status !== 'ok') return projectReplacePlanSkip(plan, file);
-        applyProjectReplaceToTab(tab, plan, snapshot);
+        applyTabChanges(tab, plan.changes, 'input.replace');
         return { status: 'buffer', count: plan.count, undo: { path: file.path, tab, before, after: plan.content, changes: invertReplace(before, plan.changes) } };
-    }
-
-    // One transaction is one undo step; the editor's update listener marks the tab modified. In a split
-    // the two views of one file are linked (syncLinkedView), so one dispatch reaches both; any view that
-    // still differs afterwards gets the same changes, so every live view ends with the new text.
-    function applyProjectReplaceToTab(tab, plan, snapshot) {
-        const view = projectReplaceView(tab);
-        if (view && view.state && view.state.doc) {
-            view.dispatch({ changes: plan.changes, userEvent: 'input.replace' });
-            projectReplaceViews(tab).forEach(other => {
-                if (other === view) return;
-                if (other.state && other.state.doc && other.state.doc.toString() !== plan.content) {
-                    other.dispatch({ changes: plan.changes, userEvent: 'input.replace' });
-                } else if (!other.state && typeof other.setValue === 'function') {
-                    other.setValue(plan.content);
-                }
-            });
-            return;
-        }
-        if (view && typeof view.setValue === 'function') {
-            view.setValue(plan.content);
-            return;
-        }
-        if (snapshot) snapshot.state = snapshot.state.update({ changes: plan.changes, userEvent: 'input.replace' }).state;
-        tab.secondaryEditorSnapshot = null;
-        updateTabContent(tab, plan.content);
     }
 
     function projectReplaceSkip(status, key, fallback, label) {
@@ -24396,8 +25528,8 @@
         const changed = () => Object.assign(new Error(tr('codeStudio.fileChangedSince', 'The file has changed since.')), { code: 'file_changed' });
         return window.CodeStudioUndoModel.bringBack(records, record => ask(() => {
             if (!record.tab) return apiClient.writeFile(record.path, record.content, false, record.sha);
-            if (!state.openTabs.includes(record.tab) || projectReplaceTabText(record.tab) !== record.after) throw changed();
-            return applyProjectReplaceToTab(record.tab, { changes: record.changes, content: record.before }, projectReplaceSnapshot(record.tab));
+            if (!state.openTabs.includes(record.tab) || editorValue(record.tab) !== record.after) throw changed();
+            return applyTabChanges(record.tab, record.changes, 'input.replace');
         }));
     }
 
@@ -24420,7 +25552,7 @@
     function finishProjectReplace(report) {
         state.projectReplaceReport = report;
         const summary = replaceSummary(report);
-        const unsaved = report.buffers ? countedText('codeStudio.replaceUnsavedNote', ['1 open file was changed in the editor and is not saved yet.', '{{count}} open files were changed in the editor and are not saved yet.', '{{count}} open files were changed in the editor and are not saved yet.'], report.buffers, 0) : '';
+        const unsaved = report.buffers && editorSettings().autoSave !== 'afterDelay' ? countedText('codeStudio.replaceUnsavedNote', ['1 open file was changed in the editor and is not saved yet.', '{{count}} open files were changed in the editor and are not saved yet.', '{{count}} open files were changed in the editor and are not saved yet.'], report.buffers, 0) : '';
         const skipped = report.skipped.length ? tr('codeStudio.replaceSkipped', 'Files left out: {{count}}.', { count: report.skipped.length }) : '';
         if (report.mode !== 'one' || report.skipped.length) {
             appendOutput([summary, unsaved, ...report.skipped].filter(Boolean).join('\n'), tr('codeStudio.replaceOne', 'Replace'));
@@ -25345,6 +26477,7 @@
     // the one before waits there.
     function switchGitRepository(path) {
         const { found } = state.gitReview;
+        leaveCommitDraft();
         found.shots.set(state.gitRepository, {
             review: state.gitReview, isRepo: state.gitIsRepo, branch: state.gitBranch, changes: state.gitChanges, log: state.gitLog, message: state.gitCommitMessage || ''
         });
@@ -25357,6 +26490,7 @@
         state.gitLog = shot ? shot.log : [];
         state.gitCommitMessage = shot ? shot.message : '';
         state.gitIdentityPrompt = false;
+        if (!state.gitCommitMessage) takeCommitDraft(state);
     }
 
     function selectGitRepository(path) {
@@ -25507,8 +26641,8 @@
 
     registerView({
         id: 'git', dock: 'left', order: 30, icon: 'git', shortcut: 'Ctrl+Shift+G',
-        title: () => tr('codeStudio.gitPanel', 'Source Control'),
-        heading: () => tr('codeStudio.gitHeading', 'Source control'),
+        title: () => tr('codeStudio.gitPanel', 'Source control'),
+        heading: () => tr('codeStudio.gitPanel', 'Source control'),
         badge: () => (state.gitIsRepo ? state.gitChanges.length : 0),
         mount(host) {
             buildGitView(host);
@@ -25927,6 +27061,7 @@
         const box = host.querySelector('[data-git-commit-msg]');
         box.addEventListener('input', bind(() => {
             state.gitCommitMessage = box.value;
+            followCommitDraft();
             box.removeAttribute('aria-invalid');
             drawGitMessage(box);
         }));
@@ -26120,6 +27255,7 @@
             flashStatus(tr('codeStudio.committed', 'Committed') + ' · ' + String(result.hash || '').slice(0, 7), 4000);
             // What was typed while Git worked belongs to the next commit.
             if (state.gitCommitMessage === draft) state.gitCommitMessage = '';
+            followCommitDraft();
             state.gitIdentityPrompt = false;
         }));
         if (!gitOwnerLive(target, review)) return done;
@@ -26275,12 +27411,18 @@
         });
     }
 
+    // Ends the correction. What was typed before it stands in the box again, behind text of the box that nobody has given up.
+    function leaveGitAmend(kept = '') {
+        const { amend } = state.gitReview;
+        state.gitReview.amend = null;
+        state.gitCommitMessage = [kept, amend ? amend.draft : ''].filter(text => text.trim()).join('\n\n');
+        followCommitDraft();
+    }
+
     // Back to an ordinary commit, with what was typed before.
     function cancelGitAmend() {
-        const { amend } = state.gitReview;
-        if (!amend) return;
-        state.gitReview.amend = null;
-        state.gitCommitMessage = amend.draft;
+        if (!state.gitReview.amend) return;
+        leaveGitAmend();
         renderGitCommit();
         const box = shellPart('[data-git-commit-msg]');
         if (box) box.focus();
@@ -26290,8 +27432,8 @@
     function endOldGitAmend() {
         const { amend, error } = state.gitReview;
         if (!amend || error || state.gitReview.busy || (state.gitLog[0] && state.gitLog[0].hash === amend.head)) return;
-        state.gitReview.amend = null;
-        if ((state.gitCommitMessage || '') === amend.message) state.gitCommitMessage = amend.draft;
+        const box = state.gitCommitMessage || '';
+        leaveGitAmend(box === amend.message ? '' : box);
         renderGitCommit();
         showGitNote({ tone: 'warning', text: tr('codeStudio.gitAmendEnded', 'The last commit is another one now'), detail: tr('codeStudio.gitAmendEndedHint', 'Nothing was changed. Look at it, then amend again.') });
     }
@@ -26322,8 +27464,7 @@
         }
         if (addAll && gitNeedsSave(null, () => commitGitAmend({ addAll }))) return false;
         return gitMutation(tr('codeStudio.gitAmending', 'Amending the commit'), () => apiClient.gitCommit(draft.trim(), { addAll, amend: true, head: amend.head }), result => {
-            state.gitReview.amend = null;
-            state.gitCommitMessage = state.gitCommitMessage === draft ? amend.draft : state.gitCommitMessage;
+            leaveGitAmend(state.gitCommitMessage === draft ? '' : state.gitCommitMessage);
             state.gitIdentityPrompt = false;
             flashStatus(tr('codeStudio.gitAmended', 'Commit amended') + ' · ' + String(result.hash || '').slice(0, 7), 4000);
         });
@@ -26339,9 +27480,10 @@
         const { hash } = state.gitLog[0];
         return gitMutation(tr('codeStudio.gitUndoing', 'Undoing the commit'), () => apiClient.gitUndoCommit(hash), result => {
             const { amend } = state.gitReview;
-            const typed = (amend ? amend.draft : state.gitCommitMessage || '').trim();
-            state.gitReview.amend = null;
-            state.gitCommitMessage = [String(result.message || '').trim(), typed].filter(Boolean).join('\n\n');
+            const box = (state.gitCommitMessage || '').trim();
+            const message = String(result.message || '').trim();
+            // Somebody who had begun to correct the message gets it back as he left it.
+            leaveGitAmend(amend ? (box === amend.message.trim() ? message : box) : [message, box].filter(Boolean).join('\n\n'));
             showGitNote({
                 tone: 'info', text: tr('codeStudio.gitUndone', 'Commit undone'),
                 detail: tr('codeStudio.gitUndoneHint', 'Its files are staged and its message is back in the box.')
@@ -26965,14 +28107,14 @@
         const running = state.gitReview.syncing;
         const waiting = `${plan.ahead ? ' ↑' + plan.ahead : ''}${plan.behind ? ' ↓' + plan.behind : ''}`;
         const { kind, target, remote } = plan;
-        const text = kind === 'publish' ? tr('codeStudio.gitPublishShort', 'Publish') : kind === 'fetch' ? tr('codeStudio.gitFetch', 'Fetch') : tr('codeStudio.gitSync', 'Sync') + waiting;
+        const text = kind === 'publish' ? tr('codeStudio.gitPublishShort', 'Publish') : kind === 'fetch' ? tr('codeStudio.gitFetch', 'Fetch') : tr('codeStudio.gitSync', 'Sync');
         const title = kind === 'publish' ? (plan.gone ? tr('codeStudio.gitPublishAgain', '{{target}} is gone on the server. Push to create it again.', { target }) : tr('codeStudio.gitPublishTitle', 'Push this branch as {{target}} for the first time', { target }))
             : kind === 'fetch' ? tr('codeStudio.gitFetchTitle', 'Look for new commits on {{remote}}', { remote })
             : waiting ? tr('codeStudio.gitSyncTitle', 'Sync with {{target}}: {{ahead}} to push, {{behind}} to pull', { target, ahead: plan.ahead, behind: plan.behind })
             : tr('codeStudio.gitSyncEven', 'Sync with {{target}}', { target });
         const reason = plan.blocked ? gitPushReason() : gitLastingReason();
         return {
-            id: 'git-sync', text: running || text, title: running || [title, reason].filter(Boolean).join('\n'),
+            id: 'git-sync', icon: 'sync', text: running || text, more: running ? '' : waiting.trim(), title: running || [title, reason].filter(Boolean).join('\n'),
             disabled: !running && !!reason, run: () => synchronizeGit()
         };
     }
@@ -27182,7 +28324,10 @@
         const typed = (state.gitCommitMessage || '').trim();
         // The message Git prepared stands in the field while nobody wrote another one, and goes with the operation.
         if (kind && operation.message && !typed) state.gitCommitMessage = review.prepared = operation.message;
-        else if (!kind && review.operation && typed === review.prepared) state.gitCommitMessage = '';
+        else if (!kind && review.operation && typed === review.prepared) {
+            state.gitCommitMessage = '';
+            followCommitDraft();
+        }
         review.operation = kind;
         review.loaded = true;
     }
@@ -27657,7 +28802,7 @@
                 });
                 const cancel = box.querySelector('[data-cancel]');
                 cancel.addEventListener('click', () => close());
-                (box.querySelector('[data-git-dialog-first]') || cancel).focus();
+                return box.querySelector('[data-git-dialog-first]') || cancel;
             }
         });
     }
@@ -27906,7 +29051,7 @@
                     }
                 });
                 form.querySelector('[data-cancel]').addEventListener('click', () => close(''));
-                name.focus();
+                return name;
             }
         });
         if (!created || !gitOwnerLive(target, review)) return false;
@@ -28031,7 +29176,7 @@
 
     // Below 640 pixels the list and the tab do not fit side by side. The button leads back to the list.
     function gitBackButton() {
-        const label = tr('codeStudio.gitPanel', 'Source Control');
+        const label = tr('codeStudio.gitPanel', 'Source control');
         return `<button type="button" class="cs-git-back cs-iconbtn is-small" data-git-back title="${esc(label)}" aria-label="${esc(label)}">${csIcon('back', 14)}</button>`;
     }
 
@@ -34768,11 +35913,7 @@
         }
         const tab = suggestion.tab;
         if (activeTab() !== tab) activateTab(state.openTabs.indexOf(tab));
-        if (tab.view && tab.view.state && tab.view.state.doc) {
-            tab.view.dispatch({ changes: { from: suggestion.from, to: suggestion.to, insert: suggestion.text }, userEvent: 'input' });
-        } else if (tab.view && tab.view.textarea) {
-            tab.view.setValue(tab.content.slice(0, suggestion.from) + suggestion.text + tab.content.slice(suggestion.to));
-        }
+        applyTabChanges(tab, { from: suggestion.from, to: suggestion.to, insert: suggestion.text }, 'input.ai');
         suggestion.applied = true;
         renderTabs();
         renderStatus();
@@ -36782,16 +37923,20 @@
     }
 
     // The window is about to leave its workspace and with it the shells. True when nothing runs in them or the user agrees.
-    async function terminalSettle(target, next) {
-        const busy = target.terminalSessions.filter(terminalIsBusy);
+    // given: Map of what the user has given up already; only what has started since is asked about.
+    async function terminalSettle(target, next, given = new Map()) {
+        const busy = target.terminalSessions.filter(session => terminalIsBusy(session) && given.get(session) !== session.activity.command);
         if (!busy.length) return true;
+        const running = busy.map(session => session.activity.command);
         const answer = await runWithInstance(target, () => askChoice({
             title: busy.length === 1 ? tr('codeStudio.terminalEndOne', 'End the running program?') : tr('codeStudio.terminalEndMany', 'End {{count}} running programs?', { count: formatNumber(busy.length) }),
             message: tr('codeStudio.terminalEndText', '{{workspace}} is opened next. What runs in the terminal of this workspace ends with it.', { workspace: workspaceDisplayLabel(next) }),
             details: busy.map(session => [terminalName(session), session.activity.command].filter(Boolean).join(': ')),
             choices: [{ id: 'end', kind: 'danger', label: tr('codeStudio.terminalEnd', 'End and open') }]
         }));
-        return answer === 'end' && isLiveInstance(target);
+        if (answer !== 'end' || !isLiveInstance(target)) return false;
+        busy.forEach((session, index) => given.set(session, running[index]));
+        return true;
     }
 
 ;
@@ -38024,6 +39169,7 @@
             return null;
         }
     }
+    function knowsActive(storage) { return readJSON(storage, ACTIVE_KEY) !== null; }
     function readActive(storage) {
         const data = readJSON(storage, ACTIVE_KEY);
         return normalizeId(data && typeof data === 'object' ? data.id : data);
@@ -38170,7 +39316,7 @@
         localWorkspace, normalizeWorkspace, mergeWorkspace, normalizeWorkspaceList,
         displayRoot, tildePath, userAtHost, workspaceLabel,
         normalizeRemotePath, expandHome, remoteParent, remoteBreadcrumbs, normalizeBrowse,
-        readActive, writeActive,
+        knowsActive, readActive, writeActive,
         classifyError, backoffDelay, validateHostForm, splitAddress,
         fingerprintParts, compareFingerprint, showKeyCommand, forgetKeyCommand,
         normalizeDevice, normalizeDeviceList, deviceAddress, deviceLastUsed, sortDevices, filterDevices, filterSaved, folderName, relativeTime
@@ -38239,7 +39385,7 @@
         }
     }
 
-    // Called by api() for a failed scoped request of the given workspace.
+    // Called by api() in api.js for a failed scoped request of the given workspace.
     function workspaceNoteRequestError(instance, workspaceId, err) {
         if (!isLiveInstance(instance) || !WS_MODEL.isRemote(workspaceId) || instance.workspaceId !== workspaceId) return;
         const kind = WS_MODEL.classifyError(err);
@@ -38271,7 +39417,8 @@
     function workspaceRenderBanner() {
         const banner = shellPart('[data-ws-banner]');
         if (!banner) return;
-        const note = workspaceIsRemote() ? workspaceBannerNote() : state.booted ? containerNote() : null;
+        const note = state.workspaceSwitchNext && state.workspaceSwitchShown ? workspaceGoingNote()
+            : workspaceIsRemote() ? workspaceBannerNote() : state.booted ? containerNote() : null;
         if (!note || note.early) {
             if (!banner.hidden) {
                 banner.hidden = true;
@@ -38299,11 +39446,20 @@
         if (focused) (banner.querySelector('button') || studioRoot().querySelector('[data-status-remote]') || document.body).focus();
     }
 
+    // On the way to another computer, while the window goes on working.
+    function workspaceGoingNote() {
+        return {
+            state: 'connecting', tone: 'info', busy: true, title: tr('codeStudio.workspaceGoingTo', 'Connecting to {{workspace}}', { workspace: workspaceDisplayLabel(state.workspaceSwitchNext) }),
+            text: tr('codeStudio.workspaceGoingHint', 'You can go on working here until it is connected.'),
+            actions: [{ id: 'cancel', label: tr('desktop.cancel', 'Cancel'), run: () => { if (state.workspaceSwitchStop) state.workspaceSwitchStop.abort(); } }]
+        };
+    }
+
     // What the banner says about the connection to another computer: the same fields as containerNote(). counts: the text is a
     // clock and is not read out.
     function workspaceBannerNote() {
         const status = state.workspaceStatus;
-        if (state.workspaceSwitching || !(['lost', 'hostkey', 'error'].includes(status) || (status === 'connecting' && state.workspaceWasLost))) return null;
+        if (state.workspaceSwitching || !(['lost', 'hostkey', 'error'].includes(status) || (status === 'connecting' && (state.workspaceWasLost || state.workspaceBootSlow)))) return null;
         const host = workspaceHostLabel();
         const error = state.workspaceError || {};
         const act = (id, label, run) => ({ id, label, primary: id !== 'local', run });
@@ -38313,7 +39469,7 @@
             const ws = activeWorkspace();
             openConnectDialog({ deviceId: ws.deviceId, path: ws.root });
         });
-        if (status === 'connecting') return { state: status, tone: 'info', busy: true, title: tr('codeStudio.workspaceStatusConnecting', 'Connecting…') + ' ' + host, text: '', actions: [] };
+        if (status === 'connecting') return { state: status, tone: 'info', busy: true, title: tr('codeStudio.workspaceStatusConnecting', 'Connecting…') + ' ' + host, text: '', actions: state.booted ? [] : [local] };
         if (status === 'lost') {
             const seconds = state.workspaceRetryAt ? Math.max(0, Math.ceil((state.workspaceRetryAt - Date.now()) / 1000)) : -1;
             return {
@@ -38357,7 +39513,11 @@
         const target = state;
         const ws = (target.workspaces || []).find(item => item.id === id);
         if (!ws) return;
-        const confirmed = await confirmValue(tr('codeStudio.workspaceRemoveConfirm', 'Remove {{workspace}} from the list? The files on the host stay untouched.', { workspace: workspaceDisplayLabel(ws) }), { confirmLabel: tr('codeStudio.workspaceRemove', 'Remove'), confirmIcon: 'trash' });
+        const drafts = await draftsOfWorkspace(id);
+        if (!isLiveInstance(target)) return;
+        const question = runWithInstance(target, () => tr('codeStudio.workspaceRemoveConfirm', 'Remove {{workspace}} from the list? The files on the host stay untouched.', { workspace: workspaceDisplayLabel(ws) })
+            + (drafts.length ? ' ' + tr('codeStudio.workspaceRemoveDrafts', 'This browser still has unsaved text for it, which is lost: {{names}}.', { names: draftNames(drafts) }) : ''));
+        const confirmed = await runWithInstance(target, () => confirmValue(question, { confirmLabel: tr('codeStudio.workspaceRemove', 'Remove'), confirmIcon: 'trash' }));
         if (!confirmed || !isLiveInstance(target)) return;
         if (target.workspaceId === id && !await runWithInstance(target, () => switchWorkspace(WS_MODEL.LOCAL_ID))) return;
         try {
@@ -38370,7 +39530,8 @@
             }
         }
         if (!isLiveInstance(target)) return;
-        SESSION_MODEL.forget(localStorage, id);
+        forgetSessions(id);
+        deleteDraftsOfWorkspace(id);
         target.workspaces = (target.workspaces || []).filter(item => item.id !== id);
         runWithInstance(target, workspaceRenderChrome);
     }
@@ -38381,7 +39542,7 @@
         const target = instance || state;
         if (!isLiveInstance(target)) return;
         addDisposer(target, () => workspaceClearRetry(target));
-        const wanted = WS_MODEL.readActive(localStorage);
+        const wanted = target.sessionWorkspace;
         await workspaceLoadList(target);
         if (!isLiveInstance(target)) return;
         const saved = wanted !== WS_MODEL.LOCAL_ID ? (target.workspaces || []).find(ws => ws.id === wanted) : null;
@@ -38391,13 +39552,23 @@
                 target.workspace = saved;
                 target.workspaceStatus = 'connecting';
             } else if (wanted !== WS_MODEL.LOCAL_ID) {
-                WS_MODEL.writeActive(localStorage, WS_MODEL.LOCAL_ID);
+                rememberWorkspace(WS_MODEL.LOCAL_ID);
             }
             applyWorkspaceSession(target.workspaceId);
             renderTabs();
+            if (saved) coverEditor(tr('codeStudio.workspaceGoingTo', 'Connecting to {{workspace}}', { workspace: workspaceDisplayLabel(saved) }));
             workspaceRenderChrome();
         });
-        if (saved) await workspaceConnectActive(target);
+        if (saved) {
+            // Nobody waits for a computer that is switched off without a way out.
+            const note = setTimeout(bindInstance(target, () => {
+                target.workspaceBootSlow = true;
+                workspaceRenderBanner();
+            }), OPEN_NOTE_DELAY_MS * 5);
+            await workspaceConnectActive(target);
+            clearTimeout(note);
+            target.workspaceBootSlow = false;
+        }
     }
 
     async function workspaceConnectActive(target, options = {}) {
@@ -38539,7 +39710,7 @@
         const id = instance.workspaceId;
         instance.workspaces = (instance.workspaces || []).filter(ws => ws.id !== id);
         switchWorkspace(WS_MODEL.LOCAL_ID).then(ok => {
-            if (ok) SESSION_MODEL.forget(localStorage, id);
+            if (ok) forgetSessions(id);
             if (!isLiveInstance(instance)) return;
             runWithInstance(instance, () => showWorkspaceTrouble('workspace_not_found', ok ? tr('codeStudio.workspaceMissingHint', 'Code Studio shows the container instead.') : ''));
         }).finally(() => { instance.workspaceForgetting = false; });
@@ -38547,22 +39718,64 @@
 
     // --- Switching -----------------------------------------------------------------------------
 
-    // Dirty tabs ask Save all / Discard / Cancel; pending saves finish before the workspace id changes.
-    async function workspaceSettleTabs(target, next) {
-        const dirty = target.openTabs.filter(tab => tab.modified && !isVirtualTab(tab));
-        if (dirty.length) {
-            const choice = await runWithInstance(target, () => askUnsaved(dirty, canWrite() ? {
-                message: tr('codeStudio.workspaceUnsaved', '{{workspace}} is opened next. Without saving, your changes are lost.', { workspace: workspaceDisplayLabel(next) })
-            } : {}));
-            if (choice === 'cancel' || !isLiveInstance(target)) return false;
-            if (choice === 'save' && !await runWithInstance(target, () => saveAllFiles())) {
-                if (isLiveInstance(target)) runWithInstance(target, () => showNotice({ tone: 'warning', text: tr('codeStudio.workspaceStays', '{{workspace}} was not opened', { workspace: workspaceDisplayLabel(next) }), detail: tr('codeStudio.workspaceStaysHint', 'Some files could not be saved.') }));
-                return false;
-            }
-        }
-        // A file that gets another name or goes just now belongs to the workspace that is still open.
-        await Promise.all(target.openTabs.flatMap(tab => [tab.pendingSave, tab.pathMutation]).filter(Boolean));
+    // Everything the window has to let go of: saves and renames end first, unsaved text and running programs are asked about.
+    // Called again after the connection, it only asks about what has come since; given knows what was given up already.
+    async function workspaceSettle(target, next, given) {
+        const workspace = runWithInstance(target, () => workspaceDisplayLabel(next));
+        do {
+            if (!await textMayGo(target, () => target.openTabs, {
+                given,
+                question: () => (canWrite() ? { message: tr('codeStudio.workspaceUnsaved', '{{workspace}} is opened next. Without saving, your changes are lost.', { workspace }) } : {}),
+                failed: () => showNotice({ tone: 'warning', text: tr('codeStudio.workspaceStays', '{{workspace}} was not opened', { workspace }), detail: tr('codeStudio.workspaceStaysHint', 'Some files could not be saved.') })
+            })) return false;
+            if (!await terminalSettle(target, next, given)) return false;
+        } while (target.openTabs.some(tab => textWouldBeLost(tab, given) || tabWork(tab).length));
         return isLiveInstance(target);
+    }
+
+    // The connection to another computer can take long. The window goes on working meanwhile, says where it is going, and the
+    // user can call it off. Null when it did not come about.
+    async function workspaceConnectNext(target, next, trust) {
+        const stop = target.workspaceSwitchStop = new AbortController();
+        const giveUp = () => stop.abort();
+        addDisposer(target, giveUp);
+        runWithInstance(target, () => {
+            Object.assign(target, { workspaceSwitchTarget: next.id, workspaceSwitchNext: next, workspaceSwitchShown: false });
+            workspaceRenderChrome();
+        });
+        // A fast answer needs no word about it.
+        const note = setTimeout(bindInstance(target, () => {
+            target.workspaceSwitchShown = true;
+            workspaceRenderBanner();
+        }), OPEN_NOTE_DELAY_MS);
+        try {
+            return WS_MODEL.mergeWorkspace(next, await apiClient.connectWorkspace(next.id, trust, stop.signal));
+        } catch (err) {
+            if (!isLiveInstance(target)) return null;
+            runWithInstance(target, () => {
+                if (stop.signal.aborted) {
+                    flashStatus(tr('codeStudio.workspaceStays', '{{workspace}} was not opened', { workspace: workspaceDisplayLabel(next) }), 4000);
+                    return;
+                }
+                const kind = workspaceErrorKind(err);
+                logWorkspaceError('switch', err);
+                if (kind === 'workspace_not_found') {
+                    target.workspaces = target.workspaces.filter(ws => ws.id !== next.id);
+                    showWorkspaceTrouble(kind);
+                    return;
+                }
+                // The dialog has the room for the cause, the remedy and another try.
+                openConnectDialog({ deviceId: next.deviceId, path: next.root });
+            });
+            return null;
+        } finally {
+            clearTimeout(note);
+            target.disposers = target.disposers.filter(item => item !== giveUp);
+            if (isLiveInstance(target)) runWithInstance(target, () => {
+                Object.assign(target, { workspaceSwitchTarget: '', workspaceSwitchNext: null, workspaceSwitchStop: null });
+                workspaceRenderChrome();
+            });
+        }
     }
 
     async function switchWorkspace(id, options = {}) {
@@ -38583,31 +39796,13 @@
         let next = nextId === WS_MODEL.LOCAL_ID ? WS_MODEL.localWorkspace() : (options.workspace || (target.workspaces || []).find(ws => ws.id === nextId));
         if (!next) return false;
         target.workspaceSwitching = true;
+        const given = new Map();
         try {
-            if (!await workspaceSettleTabs(target, next)) return false;
-            if (!await terminalSettle(target, next)) return false;
+            if (!await workspaceSettle(target, next, given)) return false;
             if (next.kind === 'ssh' && !options.connected) {
-                runWithInstance(target, () => { target.workspaceSwitchTarget = next.id; workspaceRenderChrome(); });
-                try {
-                    next = WS_MODEL.mergeWorkspace(next, await apiClient.connectWorkspace(next.id, options.trust || ''));
-                } catch (err) {
-                    if (!isLiveInstance(target)) return false;
-                    const kind = workspaceErrorKind(err);
-                    const failed = next;
-                    runWithInstance(target, () => {
-                        logWorkspaceError('switch', err);
-                        if (kind === 'workspace_not_found') {
-                            target.workspaces = target.workspaces.filter(ws => ws.id !== failed.id);
-                            showWorkspaceTrouble(kind);
-                            return;
-                        }
-                        // The dialog has the room for the cause, the remedy and another try.
-                        openConnectDialog({ deviceId: failed.deviceId, path: failed.root });
-                    });
-                    return false;
-                } finally {
-                    if (isLiveInstance(target)) runWithInstance(target, () => { target.workspaceSwitchTarget = ''; workspaceRenderChrome(); });
-                }
+                next = await workspaceConnectNext(target, next, options.trust || '');
+                // Somebody may have gone on typing for a minute.
+                if (!next || !await workspaceSettle(target, next, given)) return false;
             }
             if (!isLiveInstance(target)) return false;
             runWithInstance(target, () => workspaceActivate(next));
@@ -38624,13 +39819,13 @@
 
     // The files and the tabs of the workspace that the window has just turned to. Everything stops when the window closes or
     // turns to another one meanwhile, also when it comes back to this one later. container: what the server has just said
-    // about it. path: opened in addition.
-    async function workspaceOpen({ container, path } = {}) {
+    // about it.
+    async function workspaceOpen({ container } = {}) {
         const target = state;
         const visit = target.workspaceVisit = Symbol('workspace');
         const here = () => isLiveInstance(target) && target.workspaceVisit === visit;
         if (!workspaceIsRemote(target) && !await openContainer(target, here, container)) return false;
-        const steps = [() => { restoreFolders(); return refreshFiles(WORKSPACE_ROOT); }, restoreTabs, () => path && openPath(path), workspaceReady];
+        const steps = [() => { restoreFolders(); return refreshFiles(WORKSPACE_ROOT); }, restoreTabs, workspaceReady];
         for (const step of steps) {
             if (!here()) return false;
             await runAsyncStep(target, step);
@@ -38642,8 +39837,9 @@
     function workspaceActivate(next) {
         const instance = state;
         saveState(); // the leaving workspace's session
+        leaveCommitDraft();
         closeOverlays(instance.windowId);
-        instance.booted = instance.containerWait = false;
+        instance.booted = instance.tabsKnown = instance.containerWait = false;
         instance.workspaceVisit = null; // Whoever still opened the old one stops, see workspaceOpen().
         coverEditor(tr('codeStudio.openingWorkspace', 'Opening {{name}}…', { name: workspaceDisplayLabel(next) }));
         // Requests of the old workspace that are still in flight must not land in the new one.
@@ -38652,7 +39848,10 @@
         closeTerminalSessionSockets(instance);
         lspShutdownInstance(instance);
         if (instance.findOpen) closeFindWidget();
-        instance.openTabs.forEach(tab => destroyTabView(tab, true));
+        instance.openTabs.forEach(tab => {
+            dropDraft(tab); // What is unsaved now was given up.
+            destroyTabView(tab, true);
+        });
         instance.openTabs = [];
         instance.activeTabIndex = -1;
         resetSplitState();
@@ -38685,7 +39884,8 @@
         instance.workspaceWasLost = false;
         workspaceClearRetry(instance);
         wakeContainerWaiters();
-        WS_MODEL.writeActive(localStorage, next.id);
+        rememberWorkspace(next.id);
+        forgetLaunchPath(instance);
         applyWorkspaceSession(next.id);
         setProblems([]);
         renderTabs();
@@ -39379,8 +40579,6 @@
                 <p class="cs-wsd-open-error" role="alert" data-wsd-open-error hidden></p>
             </footer>
         </div>`;
-        document.body.appendChild(overlay);
-        const release = trapDialogFocus(overlay);
         let settled = false;
         let unregister = () => {};
         let resolvePromise = () => {};
@@ -39392,8 +40590,7 @@
             settled = true;
             unregister();
             dialogDestroyEmbed(dialog);
-            overlay.remove(); // and with it whatever was typed into the form
-            release();
+            layer.release(); // and with it whatever was typed into the form
             if (instance.workspaceDialog === dialog) instance.workspaceDialog = null;
             resolvePromise(result);
         };
@@ -39408,7 +40605,7 @@
         renderDialogHosts(dialog);
         renderDialogBrowser(dialog);
         renderDialogFooter(dialog);
-        dialog.focusFirst();
+        const layer = mountDialogLayer(overlay, () => dialog.part('[data-wsd-search]'));
         dialogLoadDevices(dialog);
         return dialog.promise;
     }
@@ -39436,7 +40633,7 @@
     function keepDialogFocus(dialog) {
         const active = document.activeElement;
         const lost = !active || active === document.body || (dialog.overlay.contains(active) && (active.disabled || !active.getClientRects().length));
-        if (lost) dialog.part('.cs-wsd').focus({ preventScroll: true });
+        if (lost && windowIsActive(dialog.instance)) dialog.part('.cs-wsd').focus({ preventScroll: true });
     }
 
     function wireConnectDialog(dialog) {
@@ -42320,7 +43517,7 @@
     // through the file API. The pure helpers are in lsp-edits.js.
 
     // Lists the files of an edit with their change counts before anything is applied, and after Apply the files that
-    // failed. Mounted on the body like the other Code Studio dialogs; Escape and the backdrop cancel the preview.
+    // failed. It lies over its window like the other dialogs; Escape and the backdrop cancel the preview.
     // options: { title, files, skipped } for the preview, or { title, result: { summary, note, failures } }.
     // Returns { decision, showResult, close }; decision resolves to true on Apply.
     function lspActDialog(target, options) {
@@ -42330,8 +43527,8 @@
             : tr('codeStudio.lspPreviewTitle', 'Apply these changes?');
         const overlay = document.createElement('div');
         overlay.className = 'cs-modal-backdrop';
-        document.body.appendChild(overlay);
-        const releaseFocus = trapDialogFocus(overlay);
+        // Cancel is the default: a dialog that appears while the user types must not apply on a stray Enter.
+        const layer = runWithInstance(target, () => mountDialogLayer(overlay, () => overlay.querySelector('[data-lsp-cancel], [data-lsp-close]')));
         let mode = 'preview';
         let closed = false;
         let unregister = () => {};
@@ -42349,8 +43546,7 @@
             resolveDecision(false);
             unregister();
             overlay.removeEventListener('keydown', onKey);
-            overlay.remove();
-            releaseFocus();
+            layer.release();
         }
         const list = (items, className, max) => {
             if (!items.length) return '';
@@ -42390,8 +43586,7 @@
                 overlay.querySelectorAll('button').forEach(button => { button.disabled = true; });
                 resolveDecision(true);
             });
-            // Cancel is the default: a dialog that appears while the user types must not apply on a stray Enter.
-            overlay.querySelector('[data-lsp-cancel]').focus();
+            layer.focus();
         }
         function showResult(result) {
             if (closed) return;
@@ -42404,9 +43599,8 @@
                 `<p class="cs-lsp-dialog-summary">${esc(result.summary || '')}</p>${result.note ? `<p class="cs-lsp-dialog-note">${esc(result.note)}</p>` : ''}${failedPart}`,
                 `<button type="button" class="cs-btn is-primary" data-lsp-close><span>${esc(tr('desktop.close', 'Close'))}</span></button>`
             );
-            const button = overlay.querySelector('[data-lsp-close]');
-            button.addEventListener('click', close);
-            button.focus();
+            overlay.querySelector('[data-lsp-close]').addEventListener('click', close);
+            layer.focus();
         }
         runWithInstance(target, () => { unregister = registerDisposer(close); });
         overlay.addEventListener('keydown', onKey);
@@ -42545,50 +43739,33 @@
         return { ok: true, buffer: false };
     }
 
-    // Open files change in their buffer and stay unsaved.
-    // - A live editor gets one transaction: one undo step that never joins typing. A split of the same file follows
-    //   through its linked view, so the change is dispatched once, on tab.view.
-    // - The textarea fallback takes the new text.
-    // - A tab without a live editor changes its saved editor state, which the next render restores together with the
-    //   undo history. With unsaved changes it is refused: the server may have computed the edit on the saved file.
+    // Open files change in their buffer as one step of undo and stay unsaved, or are written by auto save. A tab that is not
+    // on screen is refused while it has unsaved changes: the server may have computed the edit on the saved file.
     function lspActApplyToTab(tab, file, label, settings) {
         if (!canWrite()) return { ok: false, message: label + ': ' + lspActReadOnlyText() };
         const stale = { ok: false, message: tr('codeStudio.lspFailStale', '{{path}}: changed while the language server was working', { path: label }) };
         if (tab.pathMutation) return stale;
         if (settings.docsBefore && settings.docsBefore.has(tab) && !lspActSameDoc(settings.docsBefore.get(tab), lspActDocKey(tab))) return stale;
         try {
-            const view = lspActLiveView(tab);
-            if (view && view.state && view.state.doc) {
-                const plan = CodeStudioLSPEdits.planTextEdits(view.state.doc.toString(), file.batches);
-                if (plan.steps.length) view.dispatch(...lspActSpecs(plan.steps));
-                return { ok: true, buffer: true };
-            }
-            if (view && typeof view.setValue === 'function') {
-                view.setValue(CodeStudioLSPEdits.planTextEdits(view.getValue(), file.batches).text);
-                return { ok: true, buffer: true };
-            }
-            if (tab.modified) {
+            if (tab.modified && !lspActLiveView(tab)) {
                 return { ok: false, message: tr('codeStudio.lspFailHiddenUnsaved', '{{path}}: unsaved changes in a hidden tab; save it and try again', { path: label }) };
             }
-            const snapshot = tab.editorSnapshot && tab.editorSnapshot.state && tab.editorSnapshot.state.doc ? tab.editorSnapshot : null;
-            const plan = CodeStudioLSPEdits.planTextEdits(snapshot ? snapshot.state.doc.toString() : String(tab.content || ''), file.batches);
-            if (snapshot && plan.steps.length) snapshot.state = snapshot.state.update(...lspActSpecs(plan.steps)).state;
-            updateTabContent(tab, plan.text);
+            const plan = CodeStudioLSPEdits.planTextEdits(editorValue(tab), file.batches);
+            if (plan.steps.length) applyTabChanges(tab, lspActChanges(tab, plan), 'input.lsp');
             return { ok: true, buffer: true };
         } catch (err) {
             return { ok: false, message: lspActFailure(label, err) };
         }
     }
 
-    // Transaction specs for the steps of planTextEdits: later steps refer to the text the earlier ones produced.
-    function lspActSpecs(steps) {
+    // The steps of planTextEdits as one change: later steps refer to the text the earlier ones produced.
+    function lspActChanges(tab, { steps, text }) {
         const cm = state.cmModule;
-        return steps.map((changes, index) => {
-            const spec = { changes, userEvent: 'input.lsp' };
-            if (index > 0) spec.sequential = true;
-            else if (cm && cm.isolateHistory) spec.annotations = cm.isolateHistory.of('full');
-            return spec;
-        });
+        if (!cm) return textChanges(tab, text);
+        return steps.reduce((all, changes) => {
+            const next = cm.ChangeSet.of(changes, all ? all.newLength : editorValue(tab).length);
+            return all ? all.compose(next) : next;
+        }, null);
     }
 
     function lspActFinish(target, report, settings, dialog) {
@@ -46813,7 +47990,7 @@
         ['bottom-dock', () => tr('codeStudio.dockBottom', 'Bottom panel'), { icon: 'panel-bottom', shortcut: 'Ctrl+J', checked: () => dockIsVisible('bottom'), run: () => toggleBottomDock() }],
         ['right-dock', () => tr('codeStudio.dockRight', 'Right sidebar'), { icon: 'panel-right', shortcut: 'Ctrl+Alt+B', checked: () => dockIsVisible('right'), run: () => toggleDock('right') }],
         ['outline', () => tr('codeStudio.outline', 'Outline'), { icon: 'outline', checked: () => viewIsVisible('files') && sectionIsOpen('outline'), run: () => toggleOutline() }],
-        ['git-panel', () => tr('codeStudio.gitPanel', 'Source Control'), { icon: 'git', shortcut: 'Ctrl+Shift+G', checked: () => viewIsVisible('git'), run: () => toggleGitPanel() }],
+        ['git-panel', () => tr('codeStudio.gitPanel', 'Source control'), { icon: 'git', shortcut: 'Ctrl+Shift+G', checked: () => viewIsVisible('git'), run: () => toggleGitPanel() }],
         ['agent-panel', () => tr('codeStudio.auraView', 'Aura'), { icon: 'spark', shortcut: 'Ctrl+Shift+A', checked: () => viewIsVisible('aura'), run: () => showView('aura', { focus: true }) }],
         ['html-preview', () => tr('codeStudio.previewToggleAny', 'Show or hide the preview'), {
             icon: 'preview', shortcut: 'Ctrl+Shift+V', scope: 'text', checked: () => viewIsVisible('preview'), run: () => togglePreviewPane()
@@ -49153,8 +50330,10 @@ END
         loadState: windowId => runOnWindow(windowId, loadState),
         saveState: windowId => runOnWindow(windowId, saveState),
         refreshFiles: (path, windowId) => runOnWindow(windowId, () => refreshFiles(path || state.currentPath)),
-        openFile: (path, persist, windowId) => runOnWindow(windowId, () => openFile(path, persist)),
-        openPath: (path, persist, windowId) => runOnWindow(windowId, () => openPath(path, persist)),
+        showsThisComputer,
+        passOnToThisComputer,
+        openFile: (path, persist, windowId) => runOnWindow(windowId, () => openWhenReady(path, persist, openFile)),
+        openPath: (path, persist, windowId) => runOnWindow(windowId, () => openWhenReady(path, persist, openPath)),
         openFileFromDialog: windowId => runOnWindow(windowId, openFileFromDialog),
         saveCurrentFile: windowId => runOnWindow(windowId, saveCurrentFile),
         uploadFile: windowId => runOnWindow(windowId, uploadFile),

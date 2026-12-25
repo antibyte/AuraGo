@@ -107,12 +107,18 @@
         });
     }
 
+    // Ends the correction. What was typed before it stands in the box again, behind text of the box that nobody has given up.
+    function leaveGitAmend(kept = '') {
+        const { amend } = state.gitReview;
+        state.gitReview.amend = null;
+        state.gitCommitMessage = [kept, amend ? amend.draft : ''].filter(text => text.trim()).join('\n\n');
+        followCommitDraft();
+    }
+
     // Back to an ordinary commit, with what was typed before.
     function cancelGitAmend() {
-        const { amend } = state.gitReview;
-        if (!amend) return;
-        state.gitReview.amend = null;
-        state.gitCommitMessage = amend.draft;
+        if (!state.gitReview.amend) return;
+        leaveGitAmend();
         renderGitCommit();
         const box = shellPart('[data-git-commit-msg]');
         if (box) box.focus();
@@ -122,8 +128,8 @@
     function endOldGitAmend() {
         const { amend, error } = state.gitReview;
         if (!amend || error || state.gitReview.busy || (state.gitLog[0] && state.gitLog[0].hash === amend.head)) return;
-        state.gitReview.amend = null;
-        if ((state.gitCommitMessage || '') === amend.message) state.gitCommitMessage = amend.draft;
+        const box = state.gitCommitMessage || '';
+        leaveGitAmend(box === amend.message ? '' : box);
         renderGitCommit();
         showGitNote({ tone: 'warning', text: tr('codeStudio.gitAmendEnded', 'The last commit is another one now'), detail: tr('codeStudio.gitAmendEndedHint', 'Nothing was changed. Look at it, then amend again.') });
     }
@@ -154,8 +160,7 @@
         }
         if (addAll && gitNeedsSave(null, () => commitGitAmend({ addAll }))) return false;
         return gitMutation(tr('codeStudio.gitAmending', 'Amending the commit'), () => apiClient.gitCommit(draft.trim(), { addAll, amend: true, head: amend.head }), result => {
-            state.gitReview.amend = null;
-            state.gitCommitMessage = state.gitCommitMessage === draft ? amend.draft : state.gitCommitMessage;
+            leaveGitAmend(state.gitCommitMessage === draft ? '' : state.gitCommitMessage);
             state.gitIdentityPrompt = false;
             flashStatus(tr('codeStudio.gitAmended', 'Commit amended') + ' · ' + String(result.hash || '').slice(0, 7), 4000);
         });
@@ -171,9 +176,10 @@
         const { hash } = state.gitLog[0];
         return gitMutation(tr('codeStudio.gitUndoing', 'Undoing the commit'), () => apiClient.gitUndoCommit(hash), result => {
             const { amend } = state.gitReview;
-            const typed = (amend ? amend.draft : state.gitCommitMessage || '').trim();
-            state.gitReview.amend = null;
-            state.gitCommitMessage = [String(result.message || '').trim(), typed].filter(Boolean).join('\n\n');
+            const box = (state.gitCommitMessage || '').trim();
+            const message = String(result.message || '').trim();
+            // Somebody who had begun to correct the message gets it back as he left it.
+            leaveGitAmend(amend ? (box === amend.message.trim() ? message : box) : [message, box].filter(Boolean).join('\n\n'));
             showGitNote({
                 tone: 'info', text: tr('codeStudio.gitUndone', 'Commit undone'),
                 detail: tr('codeStudio.gitUndoneHint', 'Its files are staged and its message is back in the box.')

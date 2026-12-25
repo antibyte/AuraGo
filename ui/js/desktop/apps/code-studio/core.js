@@ -13,9 +13,11 @@
             root: container,
             windowId,
             context: context || {},
+            launchPaths: context && context.path ? [context.path] : [], // see desktop-files.js
             readOnly: !!(context && context.readonly),
             policyRevision: 0,
             phase: 'loading', // 'loading', 'ready' or 'error'
+            tabsKnown: false, // the strip has the tabs of last time, their files are still on the way
             booted: false,    // the workspace, its files and the tabs of last time are there
             saveWaits: false, // the tabs were not stored yet, see saveState()
             disposers: [],
@@ -140,7 +142,7 @@
     }
 
     function sessionDirty(instance) {
-        return instance.openTabs.some(tab => tab.modified || !!tab.pendingSave);
+        return instance.openTabs.some(tab => tab.modified || tabWork(tab).length);
     }
 
     function registerSessionAction(instance) {
@@ -155,7 +157,7 @@
             decide: snapshot => context.decideSessionAction?.({ title: snapshot.title, label: snapshot.label, dirty: snapshot.dirty }),
             save: async expectedRevision => {
                 if (!isLiveInstance(instance) || !canWrite(instance) || sessionRevision(instance) !== expectedRevision) return false;
-                const pending = instance.openTabs.map(tab => tab.pendingSave).filter(Boolean);
+                const pending = instance.openTabs.flatMap(tabWork);
                 if (pending.length) await Promise.all(pending);
                 if (!isLiveInstance(instance) || sessionRevision(instance) !== expectedRevision) return false;
                 // Save actions would change the text and break the revision handshake, so this save writes the buffers as they are.
@@ -311,7 +313,8 @@
             }
             // The workspace of last time: the container or an SSH folder, which connects first.
             await runAsyncStep(instance, workspaceBoot);
-            await runAsyncStep(instance, () => workspaceOpen({ container, path: context && context.path }));
+            // Whoever did not want to wait for another computer has turned to a workspace already, and may be typing in it.
+            if (isLiveInstance(instance) && !instance.workspaceVisit) await runAsyncStep(instance, () => workspaceOpen({ container }));
         } catch (err) {
             if (isLiveInstance(instance)) runWithInstance(instance, () => renderError(errorText(err)));
         }
@@ -325,6 +328,7 @@
         startTerminal();
         scheduleGitRefresh();
         emit('workspace', { id: state.workspaceId, workspace: activeWorkspace() });
+        openLaunchPaths();
     }
 
     // Text measured with a fallback font would move when the real one arrives.

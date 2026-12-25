@@ -65,6 +65,8 @@ var recordedLSPKeys = map[string]string{
 	// The recording asks for the type of "best", which is where the word Satellite is defined.
 	"textDocument/definition":     "typeDefinition",
 	"callHierarchy/incomingCalls": "incomingCalls", "callHierarchy/outgoingCalls": "outgoingCalls",
+	// Not in the recordings: what code_studio_foreign_text_browser_test.go makes up.
+	"textDocument/hover": "hover", "textDocument/completion": "completion",
 }
 
 func (s *recordedLSP) serve(conn *websocket.Conn, r *http.Request) {
@@ -104,6 +106,11 @@ func (s *recordedLSP) serve(conn *websocket.Conn, r *http.Request) {
 		trouble := s.troubles[message.Method]
 		s.mu.Unlock()
 		if len(message.ID) == 0 {
+			if problems := recording["problems"]; message.Method == "textDocument/didOpen" && len(problems) > 0 {
+				writing.Lock()
+				_ = conn.WriteMessage(websocket.TextMessage, []byte(`{"jsonrpc":"2.0","method":"textDocument/publishDiagnostics","params":`+string(problems)+`}`))
+				writing.Unlock()
+			}
 			continue
 		}
 		if message.Method == "initialize" {

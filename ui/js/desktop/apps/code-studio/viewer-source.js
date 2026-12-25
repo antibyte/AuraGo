@@ -52,7 +52,7 @@
         } else {
             if (!tab.asText) {
                 tab.asText = true;
-                if (!tabIsUnread(tab)) showTabAnew(tab);
+                if (tab.problem && !tabIsUnread(tab)) showTabAnew(tab); // A tab with its text keeps it: it may be saved nowhere.
             }
             activateTab(target.openTabs.indexOf(tab));
             if (tabIsUnread(tab)) await readUnreadTab(target, tab);
@@ -61,12 +61,15 @@
         return tab;
     }
 
-    // Back from the source to the picture. Text that is saved nowhere has to be saved or given up first.
+    // Back from the source to the picture. Text that is saved nowhere has to be saved or given up first, as in closing.js.
     async function openAsPicture(tab) {
         const target = state;
-        if (tab.modified && !await mayCloseTabs(target, [tab])) return;
-        if (!isLiveInstance(target) || !target.openTabs.includes(tab)) return;
+        if (tab.leaving) return;
+        tab.leaving = true;
+        const ok = await textMayGo(target, () => target.openTabs.filter(item => item === tab)).finally(() => { tab.leaving = false; });
+        if (!ok || !isLiveInstance(target) || !target.openTabs.includes(tab) || tab.problem) return;
         runWithInstance(target, () => {
+            dropDraft(tab);
             tab.asText = false;
             showTabAnew(tab);
             if (activeTab() !== tab) activateTab(state.openTabs.indexOf(tab));

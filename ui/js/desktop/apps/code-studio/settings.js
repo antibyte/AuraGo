@@ -24,6 +24,7 @@
             insertSpaces: value.insertSpaces !== false,
             wordWrap: value.wordWrap !== false,
             autoSave: value.autoSave === 'afterDelay' ? 'afterDelay' : 'off',
+            drafts: value.drafts !== false,
             trimTrailingWhitespace: value.trimTrailingWhitespace === true,
             insertFinalNewline: value.insertFinalNewline === true,
             formatOnSave: value.formatOnSave === true,

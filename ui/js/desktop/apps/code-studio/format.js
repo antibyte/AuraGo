@@ -144,35 +144,6 @@
         return { text: output };
     }
 
-    // Replaces the text of a tab as one transaction with its own undo step. A mounted CodeMirror view gets the lines that
-    // differ, so that the caret, the folds and everything drawn at a line stay where they belong; the textarea fallback gets
-    // its new value; a tab without a live view updates its text and its saved editor state. Returns false when the text is
-    // already equal.
-    function applyTabText(tab, next) {
-        const current = editorValue(tab);
-        if (next === current) return false;
-        const changes = textChanges(tab, next);
-        const cm = state.cmModule;
-        const annotations = cm && cm.isolateHistory ? [cm.isolateHistory.of('full')] : [];
-        if (tab.view && tab.view.state && typeof tab.view.dispatch === 'function') {
-            tab.view.dispatch({ changes, annotations });
-            return true;
-        }
-        if (tab.view && typeof tab.view.setValue === 'function') {
-            tab.view.setValue(next);
-            return true;
-        }
-        const snapshot = tab.editorSnapshot;
-        if (snapshot && snapshot.state && snapshot.state.doc && snapshot.state.doc.toString() === current) {
-            tab.editorSnapshot = Object.assign({}, snapshot, { state: snapshot.state.update({ changes, annotations }).state });
-        } else {
-            tab.editorSnapshot = null;
-        }
-        tab.secondaryEditorSnapshot = null;
-        updateTabContent(tab, next);
-        return true;
-    }
-
     // Formats one tab. quiet (format on save) skips the notices except failures; errors always go to the Output panel.
     async function formatTab(target, tab, options) {
         const quiet = !!(options && options.quiet);
@@ -245,5 +216,7 @@
     // saveTab directly and write the buffer as it is.
     function saveTabWithActions(target, tab) {
         if (!tabNeedsSaveActions(target, tab)) return saveTab(target, tab);
-        return runSaveActions(target, tab).catch(() => {}).then(() => saveTab(target, tab));
+        const saving = tab.saving = runSaveActions(target, tab).catch(() => {}).then(() => (isLiveInstance(target) ? runWithInstance(target, () => saveTab(target, tab)) : false))
+            .finally(() => { if (tab.saving === saving) tab.saving = null; });
+        return saving;
     }

@@ -139,9 +139,11 @@ func TestCodeStudioSessionTabsBrowser(t *testing.T) {
 	}
 	// Which files of the folder were asked for since the page was loaded.
 	const reads = `const reads=()=>performance.getEntriesByType('resource').map(entry=>new URL(entry.name)).filter(url=>url.pathname==='/api/code-studio/file').map(url=>url.searchParams.get('path')).filter(path=>path.includes('/many/')&&!path.endsWith('/many/'));`
-	check("store 45 tabs and one of a file that is gone", `count=>{
+	// A new tab of the browser has no copy of its own yet and starts with the shared one. This one would keep its own tabs.
+	check("store 45 tabs and one of a file that is gone, for a new tab of the browser", `count=>{
 		const openTabs=Array.from({length:count},(_,i)=>'/workspace/many/f'+String(i).padStart(2,'0')+'.go');openTabs.splice(3,0,'/workspace/many/gone.go');
-		addEventListener('pagehide',()=>localStorage.setItem('aurago.codeStudio.workspaceSessions.v1',JSON.stringify({local:{openTabs,pinnedTabs:[openTabs[0]],activeTabIndex:31,updatedAt:Date.now()}})));
+		const key='aurago.codeStudio.workspaceSessions.v1',stored=JSON.stringify({local:{openTabs,pinnedTabs:[openTabs[0]],activeTabIndex:31,updatedAt:Date.now()}});
+		addEventListener('pagehide',()=>{sessionStorage.removeItem(key);localStorage.setItem(key,stored);});
 		return '';
 	}`, files)
 	open()

@@ -77,6 +77,9 @@
     box-shadow: none !important;
 }
 
+/* In a text the caret shows the focus. The ring of this theme would lie under the gutters and come out in pieces. */
+.desktop-body .cm-content:focus-visible { --vd-theme-amiga-ring: transparent; }
+
 /* ---- Body and rail -------------------------------------------------------------------------------------------------- */
 
 .cs-body {
@@ -217,7 +220,13 @@
 .cs-dock-tab.is-active { background: var(--cs-active); color: var(--cs-text); }
 .cs-dock-actions { display: flex; flex: none; align-items: center; gap: 2px; margin-left: 4px; }
 .cs-action-icon { display: grid; }
-.cs-dock-body { position: relative; flex: 1; min-height: 0; }
+.cs-dock-body { container: cs-dock-body / size; position: relative; flex: 1; min-height: 0; }
+/* In a dock that has given its height to the editor, the sentence and the way out of it stand on one line, without a picture. */
+@container cs-dock-body (max-height: 120px) {
+    .cs-dock-body .cs-empty { flex-flow: row wrap; place-content: safe center; gap: 0 12px; padding: 1px 8px; overflow-y: auto; scrollbar-width: thin; }
+    .cs-dock-body .cs-empty > svg { display: none; }
+    .cs-dock-body .cs-empty-actions { margin-top: 0; }
+}
 
 .cs-view {
     position: absolute;
@@ -359,10 +368,12 @@
 
 /* ---- Dialogs -------------------------------------------------------------------------------------------------------- */
 
+/* A dialog covers its own window. It measures the room it has with cqw and cqh. */
 .cs-modal-backdrop {
-    position: fixed;
+    position: absolute;
     z-index: var(--vd-z-modal);
     inset: 0;
+    container: cs-modal / size;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -372,8 +383,10 @@
 
 .cs-modal {
     box-sizing: border-box;
-    width: min(380px, calc(100vw - 32px));
+    width: min(380px, calc(100cqw - 32px));
+    max-height: calc(100cqh - 16px);
     padding: 18px;
+    overflow: auto;
     border: 1px solid var(--cs-line-2);
     border-radius: min(14px, var(--cs-corner));
     background: var(--cs-raise);
@@ -417,7 +430,13 @@
 .cs-dock[data-dock="right"] { --cs-from-x: 10px; }
 .cs-dock[data-dock="bottom"] { --cs-from-y: 10px; }
 
-.desktop-body[data-animations="false"] :is(.cs-dock, .cs-modal, .cs-cover-wait) { animation: none; }
+/* The switch of the desktop does the same as the one of the system: everything stands still. */
+.desktop-body[data-animations="false"] :is(.code-studio, .cs-deck, .cs-modal-backdrop, .cs-shortcut-overlay, .cs-command-palette-backdrop) *,
+.desktop-body[data-animations="false"] .cs-center::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+}
 
 @media (prefers-reduced-motion: reduce) {
     :is(.code-studio, .cs-deck, .cs-modal-backdrop, .cs-shortcut-overlay, .cs-command-palette-backdrop) *,
@@ -426,4 +445,21 @@
         transition: none !important;
         scroll-behavior: auto !important;
     }
+}
+
+/* With forced colours the system takes the backgrounds away that show what is active, selected, pressed, on or unsaved. These
+   get the colours it has for that. */
+@media (forced-colors: active) {
+    :is(.cs-rail-btn, .cs-dock-tab, .cs-tab, .cs-row, .cs-iconbtn, .cs-btn, .cs-chip, .cs-seg > button, .cs-theme-card, .cs-cp-mode, .cs-outline-item, .cs-problems-kind):is(.active, .is-active, [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="true"]) {
+        forced-color-adjust: none;
+        border-color: Highlight;
+        background: Highlight;
+        color: HighlightText;
+    }
+
+    :is(.cs-rail-btn, .cs-dock-tab, .cs-tab, .cs-row, .cs-iconbtn, .cs-btn, .cs-chip, .cs-seg > button, .cs-theme-card, .cs-cp-mode, .cs-outline-item, .cs-problems-kind):is(.active, .is-active, [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="true"]) :is(*, svg) { border-color: currentcolor; background: none; color: inherit !important; }
+
+    .cs-dot,
+    .cs-status-dot { background: CanvasText; }
+    .cs-tab.active .cs-dot { background: HighlightText !important; }
 }

@@ -62,6 +62,7 @@
         const box = host.querySelector('[data-git-commit-msg]');
         box.addEventListener('input', bind(() => {
             state.gitCommitMessage = box.value;
+            followCommitDraft();
             box.removeAttribute('aria-invalid');
             drawGitMessage(box);
         }));
@@ -255,6 +256,7 @@
             flashStatus(tr('codeStudio.committed', 'Committed') + ' · ' + String(result.hash || '').slice(0, 7), 4000);
             // What was typed while Git worked belongs to the next commit.
             if (state.gitCommitMessage === draft) state.gitCommitMessage = '';
+            followCommitDraft();
             state.gitIdentityPrompt = false;
         }));
         if (!gitOwnerLive(target, review)) return done;

@@ -72,13 +72,14 @@
             if (open && tabIsUnread(open)) await readUnreadTab(target, open);
             else if (!open) {
                 const from = live.path;
-                const answer = await readTabFile(target, from, true);
+                const { read: answer, draft } = await readWithDraft(target, from, true);
                 if (!alive() || !answer) throw new DOMException('The comparison is gone', 'AbortError');
                 if (from !== live.path) return load(); // The file was renamed meanwhile.
                 return runWithInstance(target, () => {
                     // It was opened in the meantime, or somebody has typed in the text of before.
                     const now = comparableTab(from);
                     if (now) live.tab = now;
+                    else if (draft) takeUnsaved(from, answer, draft);
                     else takeRead(from, answer.gone ? { gone: true } : answer);
                     return tabIsUnread(live.tab) ? load() : answerOf(live.tab);
                 });
@@ -93,6 +94,21 @@
         function takeRead(from, answer) {
             read = answer;
             live.tab = tabFromRead(from, answer);
+        }
+
+        // Text of last time that was never saved is the one of the file, and it gets its tab at once: nobody shall find it by
+        // accident, and nothing that is typed here may take the place of its copy.
+        function takeUnsaved(from, answer, draft) {
+            const picture = openFileTab(from);
+            if (!picture) {
+                live.tab = tabFromDraft(from, answer, draft);
+                putInStrip();
+                return;
+            }
+            takeDraft(picture, draft);
+            takeDiskState(picture, answer);
+            showReplacedTab(picture);
+            live.tab = picture;
         }
 
         // Whoever has this comparison open in another window or pane, and the strip itself, learn about the tab.
@@ -242,7 +258,7 @@
             if (!doc.eq(before)) take(doc, null, false);
         }));
         // The same lines, and other bytes on the disk.
-        offs.push(on('file-ends', ({ tab }) => { if (tab === live.tab) reload(); }));
+        offs.push(on('file-disk', ({ tab, ends }) => { if (ends && tab === live.tab) reload(); }));
         offs.push(on('git-status', () => { lookAgain(); }));
 
         const live = {

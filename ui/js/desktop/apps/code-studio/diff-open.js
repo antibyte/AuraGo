@@ -19,7 +19,7 @@
         const tab = openEditorKind('diff', {
             key, title, path, left: open ? open.left : left, right: open ? open.right : right, reveal,
             preview: open ? !!open.preview && preview : slot && reuse ? !!slot.preview : preview,
-            repository: undefined, gitPath: '', staged: null, commitHash: '', parents: null, restored: false, ...fields
+            repository: undefined, gitPath: '', staged: null, commitHash: '', parents: null, fromLastTime: false, ...fields
         });
         refreshGitRows();
         return tab;
@@ -168,7 +168,7 @@
         return {
             kind: 'diff', key: DIFF.pairKey(left, right), title: typeof item.title === 'string' ? item.title.slice(0, 400) : '', path: right.path || left.path, language: '', content: '', modified: false, view: null, views: [],
             left, right, pinned, preview: item.preview === true, repository, commitHash: DIFF.isHash(item.commit) ? item.commit : '', staged: inGit ? kind === 'staged' : null,
-            gitPath: typeof repository === 'string' ? gitFileIn(repository, right.path || left.path) : '', parents: hashes, reveal: null, restored: true
+            gitPath: typeof repository === 'string' ? gitFileIn(repository, right.path || left.path) : '', parents: hashes, reveal: null, fromLastTime: true
         };
     }
 

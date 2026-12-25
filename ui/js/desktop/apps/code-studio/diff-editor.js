@@ -5,7 +5,7 @@
     //                   | { type: 'text', text, label }. A file on the right is the file itself and can be edited (diff-live.js).
     //     reveal        { line, side: 'a' | 'b' } | 'first' | 'last': where it opens, once
     //
-    //     restored      it comes from the memory of the window: without its version the tab goes away again
+    //     fromLastTime  it comes from the memory of the window: without its version the tab goes away again
     //
     // tab.diff is what is mounted: { live, surface, sides, … }. The parts are: diff-model.js (rules), diff-compare.js (what
     // differs), diff-view.js, diff-rows.js, diff-align.js and diff-overview.js (what one sees), diff-sides.js and diff-live.js
@@ -105,11 +105,11 @@
                 if (broken && answers[0] && answers[0].submodule) answers[1] = { missing: true, doc: cm.Text.empty };
                 else if (broken) throw broken;
                 clearTimeout(waiting);
-                if (tab.restored && answers.some(answer => answer.gone)) {
+                if (tab.fromLastTime && answers.some(answer => answer.gone)) {
                     runWithInstance(target, () => dropLostVersion(tab));
                     return;
                 }
-                tab.restored = false;
+                tab.fromLastTime = false;
                 runWithInstance(target, () => {
                     failed = false;
                     [left, right] = answers;
@@ -156,7 +156,8 @@
             if (diff.surface && left.missing === diff.surface.leftMissing && right.missing === diff.surface.rightMissing && !unreadable()) {
                 const [a, b] = texts();
                 diff.surface.takeOld(a);
-                if (!live || right.missing) diff.surface.takeNew(b, null, false);
+                // The file may have got another tab: one that was opened with text of last time, or after a file was replaced.
+                if (!live || right.missing || !diff.surface.editors.b.state.doc.eq(b)) diff.surface.takeNew(b, null, false);
                 diff.surface.allowEdits(diff.writable);
                 if (!diff.surface.changesNow().length && !page.contains(document.activeElement)) showEmpty();
                 redraw();
@@ -388,6 +389,9 @@
             if ([sides.a, sides.b].some(side => side.stale === 'git')) load({ quiet: true });
         }));
         offs.push(on('file-save', ({ path }) => {
+            if ([sides.a, sides.b].some(side => side.stale === 'disk' && side.source.path === path)) load({ quiet: true });
+        }));
+        offs.push(on('file-disk', ({ path }) => {
             if ([sides.a, sides.b].some(side => side.stale === 'disk' && side.source.path === path)) load({ quiet: true });
         }));
         offs.push(on('settings', applySettings));

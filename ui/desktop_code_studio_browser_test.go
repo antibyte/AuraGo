@@ -344,6 +344,12 @@ window.csEntry=label=>[...document.querySelectorAll('.cs-menu-item')].find(el=>e
 
 func newCodeStudioBrowser(t *testing.T) (*rod.Page, *codeStudioFixtureBackend) {
 	t.Helper()
+	return newCodeStudioBrowserOver(t, func(next http.Handler) http.Handler { return next })
+}
+
+// newCodeStudioBrowserOver lets a test put a server of its own in front of the fixture.
+func newCodeStudioBrowserOver(t *testing.T, over func(http.Handler) http.Handler) (*rod.Page, *codeStudioFixtureBackend) {
+	t.Helper()
 	requirePrecisionBrowserSmoke(t)
 	bin, ok := browserExecutable()
 	if !ok {
@@ -374,7 +380,7 @@ func newCodeStudioBrowser(t *testing.T) (*rod.Page, *codeStudioFixtureBackend) {
 			fmt.Fprint(w, source)
 		})
 	}
-	srv := httptest.NewServer(mux)
+	srv := httptest.NewServer(over(mux))
 	t.Cleanup(srv.Close)
 	launch := launcher.New().Bin(bin).Headless(true).NoSandbox(true).Set("disable-gpu").Set("enable-unsafe-swiftshader") // see launchSmokeBrowser
 	browser := rod.New().ControlURL(launch.MustLaunch()).MustConnect()

@@ -68,12 +68,12 @@ func TestCodeStudioSanitizesPersistedStateAndSocketAliases(t *testing.T) {
 	for part, wanted := range map[string][]string{
 		// Sizes, dock names and view names of a stored arrangement are checked field by field.
 		"layout-model.js": {
-			"left: { min: 200, max: 520 }", "right: { min: 280, max: 640 }", "bottom: { min: 120, maxShare: 0.7 }",
+			"left: { min: 200, max: 520 }", "right: { min: 280, max: 640 }", "bottom: { min: 120, least: 76, maxShare: 0.7 }",
 			"if (LAYOUTS.includes(raw.layout)) model.layout = raw.layout;", "VIEW_ID.test(saved.view)", "clamp(Number(saved.size), LIMITS[dock].min",
 		},
 		"session.js": {
 			"state.layout = LAYOUT_MODEL.sanitize((session && session.layout) || saved, width);", "clampEditorFontSize(saved.editorFontSize)",
-			"SESSION_MODEL.read(localStorage, state.sessionWorkspace)",
+			"SESSION_MODEL.read(pageStorage(), id, place) || SESSION_MODEL.read(localStorage, id, place)",
 		},
 		// Every stored path is checked when it is read, and every list has an end. What the rules do: session-model.test.cjs.
 		"session-model.js": {

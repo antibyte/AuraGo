@@ -6,7 +6,7 @@
     // The answer always has all fields; text has "\n" between its lines. missing: there is no such version, as for a new file.
     // readOnly is true unless the source says otherwise. A source that fails rejects, and whoever asked shows the reason.
     // Behind an await a source is outside of its window: what it needs of state, canWrite() and the like it asks before.
-    // 'file' and 'text' are here; the answer for 'file' has its tab when the file is open: that text is the one to change.
+    // 'file', 'disk' and 'text' are here; the answer for 'file' has its tab when the file is open: that text is the one to change.
 
     const docSourceTable = new Map();
 
@@ -40,6 +40,24 @@
         const read = await readTabFile(target, path, true);
         if (!read || read.gone) return { label, missing: true };
         if (!read.problem) return { text: read.file.content, label, readOnly };
+        if (read.problem.kind === 'binary') return { label, binary: true };
+        if (read.problem.kind === 'too-large') return { label, truncated: true };
+        throw new Error(runWithInstance(target, () => readProblemLine({ path }, read.problem)));
+    });
+
+    // What is on disk, also while the file is open here with another text. Its tab knows that text, unless somebody else has
+    // written the file, a save has not been answered or nobody has looked yet.
+    registerDocSource('disk', async ({ path }) => {
+        const label = tr('codeStudio.compareDisk', 'On disk');
+        const target = state;
+        const tab = openFileTab(path);
+        if (tab && !tab.problem && !tab.conflict && [undefined, null].includes(tab.sent) && tab.saved !== null) {
+            const text = String(tab.saved);
+            return { label, text, raw: DOC.joinDiskText(text, tab.eol) };
+        }
+        const read = await readTabFile(target, path, true);
+        if (!read || read.gone) return { label, missing: true };
+        if (!read.problem) return { label, text: read.file.content, raw: read.file.content };
         if (read.problem.kind === 'binary') return { label, binary: true };
         if (read.problem.kind === 'too-large') return { label, truncated: true };
         throw new Error(runWithInstance(target, () => readProblemLine({ path }, read.problem)));

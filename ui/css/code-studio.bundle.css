@@ -1309,7 +1309,13 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-dock-tab.is-active { background: var(--cs-active); color: var(--cs-text); }
 .cs-dock-actions { display: flex; flex: none; align-items: center; gap: 2px; margin-left: 4px; }
 .cs-action-icon { display: grid; }
-.cs-dock-body { position: relative; flex: 1; min-height: 0; }
+.cs-dock-body { container: cs-dock-body / size; position: relative; flex: 1; min-height: 0; }
+/* In a dock that has given its height to the editor, the sentence and the way out of it stand on one line, without a picture. */
+@container cs-dock-body (max-height: 120px) {
+    .cs-dock-body .cs-empty { flex-flow: row wrap; place-content: safe center; gap: 0 12px; padding: 1px 8px; overflow-y: auto; scrollbar-width: thin; }
+    .cs-dock-body .cs-empty > svg { display: none; }
+    .cs-dock-body .cs-empty-actions { margin-top: 0; }
+}
 
 .cs-view {
     position: absolute;
@@ -1454,10 +1460,12 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 
 /* ---- Dialogs -------------------------------------------------------------------------------------------------------- */
 
+/* A dialog covers its own window. It measures the room it has with cqw and cqh. */
 .cs-modal-backdrop {
-    position: fixed;
+    position: absolute;
     z-index: var(--vd-z-modal);
     inset: 0;
+    container: cs-modal / size;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1467,8 +1475,10 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 
 .cs-modal {
     box-sizing: border-box;
-    width: min(380px, calc(100vw - 32px));
+    width: min(380px, calc(100cqw - 32px));
+    max-height: calc(100cqh - 16px);
     padding: 18px;
+    overflow: auto;
     border: 1px solid var(--cs-line-2);
     border-radius: min(14px, var(--cs-corner));
     background: var(--cs-raise);
@@ -1514,9 +1524,17 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 .cs-dock[data-dock="right"] { --cs-from-x: 10px; }
 .cs-dock[data-dock="bottom"] { --cs-from-y: 10px; }
 
-.desktop-body[data-animations="false"] .cs-dock,
-.desktop-body[data-animations="false"] .cs-modal,
-.desktop-body[data-animations="false"] .cs-cover-wait { animation: none; }
+/* The switch of the desktop does the same as the one of the system: everything stands still. */
+.desktop-body[data-animations="false"] .code-studio *,
+.desktop-body[data-animations="false"] .cs-deck *,
+.desktop-body[data-animations="false"] .cs-modal-backdrop *,
+.desktop-body[data-animations="false"] .cs-shortcut-overlay *,
+.desktop-body[data-animations="false"] .cs-command-palette-backdrop *,
+.desktop-body[data-animations="false"] .cs-center::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+}
 
 @media (prefers-reduced-motion: reduce) {
     .code-studio *,
@@ -1529,6 +1547,46 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
         transition: none !important;
         scroll-behavior: auto !important;
     }
+}
+
+/* With forced colours the system takes the backgrounds away that show what is active, selected, pressed, on or unsaved. These
+   get the colours it has for that. */
+@media (forced-colors: active) {
+    :where(.cs-rail-btn):is(.active, .is-active, [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="true"]):not(._):not(_),
+:where(.cs-dock-tab):is(.active, .is-active, [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="true"]):not(._):not(_),
+:where(.cs-tab):is(.active, .is-active, [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="true"]):not(._):not(_),
+:where(.cs-row):is(.active, .is-active, [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="true"]):not(._):not(_),
+:where(.cs-iconbtn):is(.active, .is-active, [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="true"]):not(._):not(_),
+:where(.cs-btn):is(.active, .is-active, [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="true"]):not(._):not(_),
+:where(.cs-chip):is(.active, .is-active, [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="true"]):not(._):not(_),
+:is(.cs-seg > button):is(.active, .is-active, [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="true"]),
+:where(.cs-theme-card):is(.active, .is-active, [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="true"]):not(._):not(_),
+:where(.cs-cp-mode):is(.active, .is-active, [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="true"]):not(._):not(_),
+:where(.cs-outline-item):is(.active, .is-active, [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="true"]):not(._):not(_),
+:where(.cs-problems-kind):is(.active, .is-active, [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="true"]):not(._):not(_) {
+        forced-color-adjust: none;
+        border-color: Highlight;
+        background: Highlight;
+        color: HighlightText;
+    }
+
+    :is(.cs-rail-btn, .cs-dock-tab, .cs-tab, .cs-row, .cs-iconbtn, .cs-btn, .cs-chip, .cs-seg > button, .cs-theme-card, .cs-cp-mode, .cs-outline-item, .cs-problems-kind):is(.active, .is-active, [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="true"]) :where(*):not(_),
+:where(.cs-rail-btn):is(.active, .is-active, [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="true"]):not(._):not(_) svg,
+:where(.cs-dock-tab):is(.active, .is-active, [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="true"]):not(._):not(_) svg,
+:where(.cs-tab):is(.active, .is-active, [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="true"]):not(._):not(_) svg,
+:where(.cs-row):is(.active, .is-active, [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="true"]):not(._):not(_) svg,
+:where(.cs-iconbtn):is(.active, .is-active, [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="true"]):not(._):not(_) svg,
+:where(.cs-btn):is(.active, .is-active, [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="true"]):not(._):not(_) svg,
+:where(.cs-chip):is(.active, .is-active, [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="true"]):not(._):not(_) svg,
+:is(.cs-seg > button):is(.active, .is-active, [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="true"]) svg,
+:where(.cs-theme-card):is(.active, .is-active, [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="true"]):not(._):not(_) svg,
+:where(.cs-cp-mode):is(.active, .is-active, [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="true"]):not(._):not(_) svg,
+:where(.cs-outline-item):is(.active, .is-active, [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="true"]):not(._):not(_) svg,
+:where(.cs-problems-kind):is(.active, .is-active, [aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="true"]):not(._):not(_) svg { border-color: currentcolor; background: none; color: inherit !important; }
+
+    .cs-dot,
+    .cs-status-dot { background: CanvasText; }
+    .cs-tab.active .cs-dot { background: HighlightText !important; }
 }
 
 /* ui/css/code-studio-deck.css */
@@ -1918,7 +1976,7 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 
 /* ---- A name that is taken ------------------------------------------------------------------------------------------- */
 
-.cs-modal.cs-ask.cs-taken { width: min(500px, calc(100vw - 32px)); }
+.cs-modal.cs-ask.cs-taken { width: min(500px, calc(100cqw - 32px)); }
 .cs-taken-facts { display: grid; gap: 4px; margin: 4px 0 0; padding: 9px 12px; border-radius: min(8px, var(--cs-corner)); background: var(--cs-isle); color: var(--cs-soft); }
 .cs-taken-facts > div { display: flex; gap: 12px; }
 .cs-taken-facts dt { flex: none; min-width: 84px; color: var(--cs-muted); }
@@ -2217,7 +2275,11 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 
 /* Sync is the one action of the head that carries words. */
 .cs-dock-actions > [data-view-action="git-sync"].cs-btn { padding: 0 9px; background: var(--cs-raise-2); color: var(--cs-text); font-variant-numeric: tabular-nums; }
-.cs-dock-actions > [data-view-action="git-sync"] > .cs-action-icon:empty { display: none; }
+/* When the name of the view needs the room, its icon stands for them. */
+.cs-dock-head:not([data-tight]) [data-view-action="git-sync"] > .cs-action-icon,
+.cs-dock-head[data-tight] [data-view-action="git-sync"] > .cs-action-text,
+[data-view-action="git-sync"] > .cs-action-more:empty { display: none; }
+[data-view-action="git-sync"].cs-btn { gap: 4px; }
 .cs-dock-actions > [data-view-action="git-sync"].cs-btn:hover:not(:disabled) { background: var(--cs-raise-3); }
 
 /* ---- Repository, messages, commit ----------------------------------------------------------------------------------- */
@@ -2646,6 +2708,7 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
     pointer-events: none;
 }
 @keyframes cs-opening { to { background-position: 170% 0; } }
+.desktop-body[data-animations="false"] .cs-editor[data-opening]::before { background: var(--cs-accent); animation: none; opacity: 0.6; }
 @media (prefers-reduced-motion: reduce) {
     .cs-editor[data-opening]::before { background: var(--cs-accent); animation: none; opacity: 0.6; }
 }
@@ -2816,6 +2879,7 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 @keyframes cs-doc-notice-ask { 25% { translate: -5px 0; } 60% { translate: 4px 0; } }
 .cs-doc-notice-icon { display: grid; flex: none; color: var(--cs-warning); }
 .cs-doc-notice[data-cs-tone="danger"] .cs-doc-notice-icon { color: var(--cs-danger); }
+.cs-doc-notice[data-cs-tone="quiet"] .cs-doc-notice-icon { color: var(--cs-soft); }
 .cs-doc-notice-text { display: grid; flex: 1 1 240px; min-width: 0; }
 .cs-doc-notice-text > strong { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .cs-doc-notice-text > span { color: var(--cs-soft); }
@@ -3067,7 +3131,7 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 
 /* ---- Rename, and the list before a change in several files ---- */
 .cs-lsp-rename-box .cs-field { width: 240px; font-family: var(--cs-code-font); }
-.cs-modal.cs-lsp-dialog { display: flex; flex-direction: column; gap: 10px; width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 64px); }
+.cs-modal.cs-lsp-dialog { display: flex; flex-direction: column; gap: 10px; width: min(560px, calc(100cqw - 32px)); max-height: calc(100cqh - 16px); }
 .cs-lsp-dialog-title { margin: 0; overflow: hidden; font: 600 14px/1.4 var(--cs-ui-font); text-overflow: ellipsis; white-space: nowrap; }
 .cs-modal .cs-lsp-dialog-summary,
 .cs-modal .cs-lsp-dialog-note { color: var(--cs-muted); }
@@ -3915,7 +3979,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 
 /* ---- Questions with several answers ---------------------------------------------------------------------------------- */
 
-.cs-modal.cs-ask { display: flex; flex-direction: column; gap: 6px; width: min(420px, calc(100vw - 32px)); max-height: calc(100vh - 48px); }
+.cs-modal.cs-ask { display: flex; flex-direction: column; gap: 6px; width: min(420px, calc(100cqw - 32px)); max-height: calc(100cqh - 16px); }
 .cs-ask-title { flex: none; margin: 0; color: var(--cs-text); font: 600 15px/1.4 var(--cs-ui-font); overflow-wrap: anywhere; }
 .cs-modal.cs-ask p { flex: none; color: var(--cs-soft); }
 
@@ -4781,13 +4845,14 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 
 /* Head and list stand in one column in the middle; the list scrolls at the edge of the page. */
 .cs-settings {
-    container: cs-settings / inline-size;
-    display: flex;
-    flex-direction: column;
+    container: cs-settings / size;
     height: 100%;
     color: var(--cs-soft);
     font: 400 var(--cs-ui-size)/1.45 var(--cs-ui-font);
 }
+
+/* Both that scroll are positioned: what lies hidden for screen readers in their rows would otherwise stretch the editor. */
+.cs-settings-frame { position: relative; display: flex; flex-direction: column; height: 100%; }
 
 .cs-settings-head { display: flex; flex: none; align-items: center; gap: 12px; padding: 22px max(28px, (100cqw - 1032px) / 2) 16px; }
 .cs-settings-head > h2 { flex: none; width: 172px; margin: 0; color: var(--cs-text); font: 600 20px/1.3 var(--cs-ui-font); letter-spacing: -0.01em; }
@@ -4802,7 +4867,7 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-settings-nav > .cs-row.is-active > svg { color: var(--cs-accent-ink); }
 .cs-settings-nav.is-off { visibility: hidden; }
 
-.cs-settings-list { flex: 1; min-width: 0; padding: 0 max(28px, (100cqw - 1032px) / 2) 48px 22px; outline: 0; }
+.cs-settings-list { position: relative; flex: 1; min-width: 0; padding: 0 max(28px, (100cqw - 1032px) / 2) 48px 22px; outline: 0; }
 .cs-settings-section { margin-bottom: 34px; }
 .cs-settings-section > h3 { margin: 0 0 4px; color: var(--cs-text); font: 600 15px/1.5 var(--cs-ui-font); }
 
@@ -4960,10 +5025,30 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
     .cs-settings-control > select.cs-field { width: 100%; }
 }
 
+/* In a low window head and list are one page that scrolls. Only the sections stay in sight. */
+@container cs-settings (max-height: 420px) {
+    .cs-settings-frame { display: block; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--cs-line-2) transparent; }
+    .cs-settings-list { overflow: visible; }
+    .cs-settings-nav { position: sticky; z-index: 2; top: 0; align-self: flex-start; }
+}
+
+@container cs-settings (max-height: 420px) and (max-width: 640px) {
+    .cs-settings-nav { box-sizing: border-box; width: 100%; padding-top: 6px; background: var(--cs-code-bg, var(--cs-isle)); mask-image: none; }
+}
+
 @media (pointer: coarse) {
     .cs-settings-switch { width: 46px; height: 28px; }
     .cs-settings-switch::before { top: 4px; left: 4px; width: 18px; height: 18px; }
     .cs-settings-switch[aria-checked="true"]::before { transform: translateX(18px); }
+}
+
+@media (forced-colors: active) {
+    .cs-settings-switch { forced-color-adjust: none; border-color: ButtonText; background: ButtonFace; }
+    .cs-settings-switch::before { background: ButtonText; }
+    .cs-settings-switch[aria-checked="true"] { border-color: Highlight; background: Highlight; }
+    .cs-settings-switch[aria-checked="true"]::before { background: HighlightText; }
+    .cs-settings-switch:disabled { border-color: GrayText; }
+    .cs-settings-switch:disabled::before { background: GrayText; }
 }
 
 /* ui/css/code-studio-workspace.css */
@@ -5005,8 +5090,8 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-modal.cs-wsd {
     display: grid;
     grid-template-rows: auto minmax(0, 1fr) auto;
-    width: min(900px, calc(100vw - 32px));
-    height: min(620px, calc(100vh - 48px));
+    width: min(900px, calc(100cqw - 32px));
+    height: min(620px, calc(100cqh - 24px));
     padding: 0;
     overflow: hidden;
 }
@@ -5141,8 +5226,8 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 .cs-wsd-form-trouble > strong { font-weight: 600; }
 
 /* No room for two columns: one step after the other. */
-@media (max-width: 720px) {
-    .cs-modal.cs-wsd { width: calc(100vw - 16px); height: calc(100dvh - 24px); }
+@container cs-modal (max-width: 720px) {
+    .cs-modal.cs-wsd { width: calc(100cqw - 16px); height: calc(100cqh - 16px); }
     .cs-wsd-body { grid-template-columns: minmax(0, 1fr); }
     .cs-wsd[data-step="list"] .cs-wsd-browser,
     .cs-wsd[data-step="folder"] .cs-wsd-hosts { display: none; }

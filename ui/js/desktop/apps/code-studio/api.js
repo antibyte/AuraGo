@@ -189,8 +189,8 @@
         workspaces: () => api('/api/code-studio/workspaces'),
         createWorkspace: body => api('/api/code-studio/workspaces', { method: 'POST', body: JSON.stringify(body) }),
         deleteWorkspace: id => api('/api/code-studio/workspaces/' + encodeURIComponent(id), { method: 'DELETE' }),
-        connectWorkspace: (id, trust) => api('/api/code-studio/workspaces/' + encodeURIComponent(id) + '/connect', {
-            method: 'POST',
+        connectWorkspace: (id, trust, signal) => api('/api/code-studio/workspaces/' + encodeURIComponent(id) + '/connect', {
+            method: 'POST', signal,
             body: JSON.stringify(trust ? { trust_host_key: trust } : {})
         }),
         // Contract: POST /remote/trust stores the fingerprint; the caller then repeats the original call.

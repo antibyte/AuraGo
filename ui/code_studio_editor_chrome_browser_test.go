@@ -319,6 +319,13 @@ func TestCodeStudioEditorFindAndStatusBrowser(t *testing.T) {
 			code, reason = 4401, "The login has ended."
 		}
 		_ = conn.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(code, reason), time.Now().Add(time.Second))
+		// Until the browser has answered: a connection that breaks before looks like a lost one, and that is tried again.
+		_ = conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+		for {
+			if _, _, err := conn.ReadMessage(); err != nil {
+				return
+			}
+		}
 	}
 	backend.mu.Unlock()
 	check("a language server that is not allowed says why and is left alone", `

@@ -54,8 +54,10 @@
         for (const [index, conflict] of conflicts.entries()) {
             if (!ask.here()) return false;
             const replaceable = files.includes(conflict);
+            const unsaved = replaceable ? unsavedSentence(await unsavedTexts(target, [conflict.old])) : '';
+            if (!ask.here()) return false;
             if (!rule || (rule === 'replace' && !replaceable)) {
-                const { id, all } = await runWithInstance(target, () => askTakenName(conflict, { outlook: replaceable ? outlook : '', replaceable, left: conflicts.length - index - 1 }));
+                const { id, all } = await runWithInstance(target, () => askTakenName(conflict, { outlook: replaceable ? outlook : '', unsaved, replaceable, left: conflicts.length - index - 1 }));
                 if (id === 'cancel') return false;
                 conflict.answer = id;
                 if (all) rule = id;
@@ -66,15 +68,14 @@
         return true;
     }
 
-    function askTakenName({ item, old }, { outlook, replaceable, left }) {
+    function askTakenName({ item, old }, { outlook, unsaved, replaceable, left }) {
         const folder = parentPath(old.path);
         const vars = { name: old.name, folder: folder === WORKSPACE_ROOT ? projectName() : baseName(folder) };
         const facts = entry => [entry.type === 'directory' ? tr('codeStudio.folder', 'Folder') : Number.isFinite(entry.size) ? formatBytes(entry.size) : tr('codeStudio.file', 'File'),
             entry.modified ? gitRelativeDate(entry.modified) : ''].filter(Boolean).join(', ');
-        const unsaved = replaceable && state.openTabs.some(tab => tab.path === old.path && tab.modified);
         const text = [
             !replaceable && item.type === 'directory' ? tr('codeStudio.takenFolder', 'Folders are not merged.') : '',
-            unsaved ? tr('codeStudio.takenUnsaved', 'It is open and has changes that are not saved.') : '',
+            unsaved,
             outlook ? tr('codeStudio.takenOutlook', 'If you replace it: {{outlook}}', { outlook }) : ''
         ].filter(Boolean).join(' ');
         const button = (id, tone, label) => `<button type="button" class="cs-btn${tone}" data-choice="${id}"><span>${esc(label)}</span></button>`;
@@ -88,7 +89,7 @@
             wire(box, close) {
                 const all = box.querySelector('input');
                 box.querySelectorAll('[data-choice]').forEach(element => element.addEventListener('click', () => close({ id: element.dataset.choice, all: !!all && all.checked })));
-                box.querySelector('[data-choice="keep"]').focus(); // Enter on a dialog nobody has read does no harm.
+                return box.querySelector('[data-choice="keep"]'); // Enter on a dialog nobody has read does no harm.
             }
         });
     }

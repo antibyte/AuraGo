@@ -176,6 +176,7 @@
             return null;
         }
     }
+    function knowsActive(storage) { return readJSON(storage, ACTIVE_KEY) !== null; }
     function readActive(storage) {
         const data = readJSON(storage, ACTIVE_KEY);
         return normalizeId(data && typeof data === 'object' ? data.id : data);
@@ -322,7 +323,7 @@
         localWorkspace, normalizeWorkspace, mergeWorkspace, normalizeWorkspaceList,
         displayRoot, tildePath, userAtHost, workspaceLabel,
         normalizeRemotePath, expandHome, remoteParent, remoteBreadcrumbs, normalizeBrowse,
-        readActive, writeActive,
+        knowsActive, readActive, writeActive,
         classifyError, backoffDelay, validateHostForm, splitAddress,
         fingerprintParts, compareFingerprint, showKeyCommand, forgetKeyCommand,
         normalizeDevice, normalizeDeviceList, deviceAddress, deviceLastUsed, sortDevices, filterDevices, filterSaved, folderName, relativeTime

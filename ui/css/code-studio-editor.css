@@ -14,6 +14,7 @@
     pointer-events: none;
 }
 @keyframes cs-opening { to { background-position: 170% 0; } }
+.desktop-body[data-animations="false"] .cs-editor[data-opening]::before { background: var(--cs-accent); animation: none; opacity: 0.6; }
 @media (prefers-reduced-motion: reduce) {
     .cs-editor[data-opening]::before { background: var(--cs-accent); animation: none; opacity: 0.6; }
 }
@@ -173,6 +174,7 @@
 @keyframes cs-doc-notice-ask { 25% { translate: -5px 0; } 60% { translate: 4px 0; } }
 .cs-doc-notice-icon { display: grid; flex: none; color: var(--cs-warning); }
 .cs-doc-notice[data-cs-tone="danger"] .cs-doc-notice-icon { color: var(--cs-danger); }
+.cs-doc-notice[data-cs-tone="quiet"] .cs-doc-notice-icon { color: var(--cs-soft); }
 .cs-doc-notice-text { display: grid; flex: 1 1 240px; min-width: 0; }
 .cs-doc-notice-text > strong { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .cs-doc-notice-text > span { color: var(--cs-soft); }
@@ -404,7 +406,7 @@
 
 /* ---- Rename, and the list before a change in several files ---- */
 .cs-lsp-rename-box .cs-field { width: 240px; font-family: var(--cs-code-font); }
-.cs-modal.cs-lsp-dialog { display: flex; flex-direction: column; gap: 10px; width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 64px); }
+.cs-modal.cs-lsp-dialog { display: flex; flex-direction: column; gap: 10px; width: min(560px, calc(100cqw - 32px)); max-height: calc(100cqh - 16px); }
 .cs-lsp-dialog-title { margin: 0; overflow: hidden; font: 600 14px/1.4 var(--cs-ui-font); text-overflow: ellipsis; white-space: nowrap; }
 .cs-modal :is(.cs-lsp-dialog-summary, .cs-lsp-dialog-note) { color: var(--cs-muted); }
 .cs-modal .cs-lsp-dialog-note.is-error { color: var(--cs-danger); }

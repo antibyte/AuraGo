@@ -21,6 +21,7 @@
                 hint: size && problem.limit ? tr('codeStudio.problemLargeHint', '{{size}}. The editor opens files up to {{limit}}.', { size, limit: formatBytes(problem.limit) }) : size
             };
             case 'gone': return { icon: 'file', title: tr('codeStudio.problemGone', '{{name}} does not exist any more', { name }), hint: tr('codeStudio.problemGoneHint', 'It was deleted, moved or renamed.') };
+            case 'not-here': return { icon: 'file', title: tr('codeStudio.problemNotHere', 'There is no {{name}} here', { name }), hint: codeStudioDesktopPath(parentPath(tab.path)) };
             case 'no-file': return { icon: 'folder', title: tr('codeStudio.problemNoFile', '{{name}} is not a file', { name }), hint: tr('codeStudio.problemNoFileHint', 'Folders and devices cannot be opened in the editor.') };
             case 'connection': return { icon: 'offline', title: hostOrContainerText(), hint: tr('codeStudio.problemWaiting', '{{name}} opens as soon as the connection is back.', { name }) };
             case 'offline': return { icon: 'offline', title: tr('codeStudio.auragoSilent', 'AuraGo does not answer'), hint: tr('codeStudio.problemWaiting', '{{name}} opens as soon as the connection is back.', { name }) };
@@ -138,14 +139,17 @@
                 ]
             };
         }
+        // Text of last time says from when it is.
+        const typed = tab.restored ? ' ' + tr('codeStudio.draftTyped', 'Last typed {{time}}.', { time: gitRelativeDate(new Date(tab.restored.at).toISOString()) }) : '';
         if (tab.conflict) {
             const lost = tab.conflict.kept === false;
             return {
                 key: 'changed-' + tab.conflict.kept, icon: 'warning', title: tr('codeStudio.conflictChanged', '{{name}} was changed by something else', { name }),
-                text: lost ? tr('codeStudio.conflictLost', 'Your changes are not saved. There is no copy of the version on disk: overwriting deletes it for good.')
+                text: (lost ? tr('codeStudio.conflictLost', 'Your changes are not saved. There is no copy of the version on disk: overwriting deletes it for good.')
                     : tab.conflict.kept ? tr('codeStudio.conflictKept', 'Your changes are not saved. If you overwrite, the other version stays in the timeline.')
-                        : tr('codeStudio.conflictText', 'Your changes are not saved.'),
+                        : tr('codeStudio.conflictText', 'Your changes are not saved.')) + typed,
                 actions: [
+                    ...(diskIsCompared(tab) ? [] : [{ id: 'compare', label: tr('codeStudio.compare', 'Compare'), run: () => compareWithSaved(tab) }]),
                     { id: 'reload', label: tr('codeStudio.reloadFromDisk', 'Load from disk'), run: () => reloadConflictedTab(tab) },
                     { id: 'overwrite', label: tr('codeStudio.overwrite', 'Overwrite'), danger: lost, disabled: locked, reason, run: () => overwriteConflictedTab(tab) }
                 ]
@@ -158,7 +162,26 @@
             if (signedOut) actions.push({ id: 'login', label: tr('codeStudio.signIn', 'Sign in'), primary: true, run: openSignInPage });
             return { key: 'error-' + tab.saveError, icon: 'error', tone: 'danger', title: tr('codeStudio.notSaved', '{{name}} is not saved', { name }), text: saveFailureReason(tab), actions };
         }
+        if (tab.restored && tab.modified) {
+            return {
+                key: 'restored', icon: 'history', tone: 'quiet', title: tr('codeStudio.draftBack', 'Your unsaved text is back'), text: typed.trim(),
+                actions: [
+                    ...(tab.saved === null || diskIsCompared(tab) ? [] : [{ id: 'compare', label: tr('codeStudio.compare', 'Compare'), run: () => compareWithSaved(tab) }]),
+                    { id: 'discard', label: tr('codeStudio.discard', 'Discard'), run: () => discardDraft(tab) }
+                ],
+                close: () => {
+                    tab.restored = null;
+                    renderTabNotice(tab);
+                }
+            };
+        }
         return null;
+    }
+
+    // The comparison of a file with the disk shows this notice too. It does not lead to itself.
+    function diskIsCompared(tab) {
+        const front = activeTab();
+        return !!front && front.kind === 'diff' && front.left.type === 'disk' && front.left.path === tab.path;
     }
 
     const activeConflict = () => activeTab() && activeTab().conflict;
@@ -186,12 +209,11 @@
             if (focused) focusEditor();
             return;
         }
-        const drawn = notice.key + '/' + baseName(tab.path) + '/' + canWrite() + '/' + (tab.saveLimit || 0);
+        const drawn = notice.key + '/' + (tab.restored ? tab.restored.at : '') + '/' + (tab.saved === null) + '/' + diskIsCompared(tab) + '/' + baseName(tab.path) + '/' + canWrite() + '/' + (tab.saveLimit || 0);
         if (element && element.dataset.drawn === drawn) return;
         if (!element) {
             element = document.createElement('div');
             element.className = 'cs-doc-notice';
-            element.setAttribute('role', 'alert');
             element.addEventListener('keydown', bind(event => {
                 if (event.key !== 'Escape') return;
                 event.preventDefault();
@@ -204,9 +226,11 @@
         const focused = element.contains(document.activeElement) && document.activeElement.dataset.notice;
         element.dataset.drawn = drawn;
         element.dataset.csTone = notice.tone || 'warning';
+        element.setAttribute('role', notice.tone === 'quiet' ? 'status' : 'alert');
         element.innerHTML = `<span class="cs-doc-notice-icon">${csIcon(icon, 16)}</span>
             <div class="cs-doc-notice-text"><strong>${esc(notice.title)}</strong><span>${esc(notice.text)}</span></div>
-            <div class="cs-doc-notice-actions">${notice.actions.map(action => `<button type="button" class="cs-btn is-small${action.primary ? ' is-primary' : action.danger ? ' is-danger' : ''}" data-notice="${action.id}"${action.disabled ? ` disabled title="${esc(action.reason)}"` : ''}>${esc(action.label)}</button>`).join('')}</div>`;
+            <div class="cs-doc-notice-actions">${notice.actions.map(action => `<button type="button" class="cs-btn is-small${action.primary ? ' is-primary' : action.danger ? ' is-danger' : ''}" data-notice="${action.id}"${action.disabled ? ` disabled title="${esc(action.reason)}"` : ''}>${esc(action.label)}</button>`).join('')}${notice.close ? `<button type="button" class="cs-iconbtn is-small" data-notice="hide" title="${esc(tr('codeStudio.closeNotice', 'Close message'))}" aria-label="${esc(tr('codeStudio.closeNotice', 'Close message'))}">${csIcon('close', 14)}</button>` : ''}</div>`;
+        if (notice.close) element.querySelector('[data-notice="hide"]').addEventListener('click', bind(notice.close));
         notice.actions.forEach(action => element.querySelector(`[data-notice="${action.id}"]`).addEventListener('click', bind(async event => {
             const button = event.currentTarget;
             if (button.getAttribute('aria-busy') === 'true') return;

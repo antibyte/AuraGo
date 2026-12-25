@@ -6,25 +6,7 @@
     //   side.live             for a file: createDiffLive()
     //   side.stale            what has to happen for the text to be another one: 'git', 'disk', 'file' or '' (never)
     //
-    // Sources are those of doc-sources.js, and { type: 'disk', path }: the text of a file as it was saved.
-
-    registerDocSource('disk', async ({ path }) => {
-        const label = tr('codeStudio.diffSaved', 'Saved');
-        const target = state;
-        const open = openFileTab(path);
-        if (open && !open.problem && !tabIsUnread(open)) {
-            // Somebody has deleted the file, and its text is only in the tab.
-            if (open.saved === null) return { label, missing: true };
-            const text = String(open.saved);
-            return { label, text, raw: DOC.joinDiskText(text, open.eol) };
-        }
-        const read = await readTabFile(target, path, true);
-        if (!read || read.gone) return { label, missing: true };
-        if (!read.problem) return { label, text: read.file.content, raw: read.file.content };
-        if (read.problem.kind === 'binary') return { label, binary: true };
-        if (read.problem.kind === 'too-large') return { label, truncated: true };
-        throw new Error(runWithInstance(target, () => readProblemLine({ path }, read.problem)));
-    });
+    // Sources are those of doc-sources.js.
 
     // The text of a tab with the line ends of the disk, undefined while it is not what lies there.
     function savedBytes(tab) {
@@ -67,7 +49,7 @@
         if (source.label) return source.label;
         if (source.type === 'git') return gitVersionLabel(source.ref);
         if (source.type === 'file') return tr('codeStudio.fileNow', 'File now');
-        if (source.type === 'disk') return tr('codeStudio.diffSaved', 'Saved');
+        if (source.type === 'disk') return tr('codeStudio.compareDisk', 'On disk');
         return answer && answer.label || '';
     }
 
@@ -75,7 +57,7 @@
     function diffNames(tab, left, right) {
         const kind = DIFF.pairKind(tab.left, tab.right);
         if (kind === 'files') return { a: searchResultLabel(tab.left.path), b: searchResultLabel(tab.right.path) };
-        if (kind === 'saved') return { a: tr('codeStudio.diffSaved', 'Saved'), b: tr('codeStudio.diffInEditor', 'In the editor') };
+        if (kind === 'saved') return { a: tr('codeStudio.compareDisk', 'On disk'), b: tr('codeStudio.compareMine', 'Your text') };
         return { a: diffSideName(tab.left, left), b: diffSideName(tab.right, right) };
     }
 

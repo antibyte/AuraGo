@@ -58,7 +58,7 @@
         }
     }
 
-    // Called by api() for a failed scoped request of the given workspace.
+    // Called by api() in api.js for a failed scoped request of the given workspace.
     function workspaceNoteRequestError(instance, workspaceId, err) {
         if (!isLiveInstance(instance) || !WS_MODEL.isRemote(workspaceId) || instance.workspaceId !== workspaceId) return;
         const kind = WS_MODEL.classifyError(err);
@@ -90,7 +90,8 @@
     function workspaceRenderBanner() {
         const banner = shellPart('[data-ws-banner]');
         if (!banner) return;
-        const note = workspaceIsRemote() ? workspaceBannerNote() : state.booted ? containerNote() : null;
+        const note = state.workspaceSwitchNext && state.workspaceSwitchShown ? workspaceGoingNote()
+            : workspaceIsRemote() ? workspaceBannerNote() : state.booted ? containerNote() : null;
         if (!note || note.early) {
             if (!banner.hidden) {
                 banner.hidden = true;
@@ -118,11 +119,20 @@
         if (focused) (banner.querySelector('button') || studioRoot().querySelector('[data-status-remote]') || document.body).focus();
     }
 
+    // On the way to another computer, while the window goes on working.
+    function workspaceGoingNote() {
+        return {
+            state: 'connecting', tone: 'info', busy: true, title: tr('codeStudio.workspaceGoingTo', 'Connecting to {{workspace}}', { workspace: workspaceDisplayLabel(state.workspaceSwitchNext) }),
+            text: tr('codeStudio.workspaceGoingHint', 'You can go on working here until it is connected.'),
+            actions: [{ id: 'cancel', label: tr('desktop.cancel', 'Cancel'), run: () => { if (state.workspaceSwitchStop) state.workspaceSwitchStop.abort(); } }]
+        };
+    }
+
     // What the banner says about the connection to another computer: the same fields as containerNote(). counts: the text is a
     // clock and is not read out.
     function workspaceBannerNote() {
         const status = state.workspaceStatus;
-        if (state.workspaceSwitching || !(['lost', 'hostkey', 'error'].includes(status) || (status === 'connecting' && state.workspaceWasLost))) return null;
+        if (state.workspaceSwitching || !(['lost', 'hostkey', 'error'].includes(status) || (status === 'connecting' && (state.workspaceWasLost || state.workspaceBootSlow)))) return null;
         const host = workspaceHostLabel();
         const error = state.workspaceError || {};
         const act = (id, label, run) => ({ id, label, primary: id !== 'local', run });
@@ -132,7 +142,7 @@
             const ws = activeWorkspace();
             openConnectDialog({ deviceId: ws.deviceId, path: ws.root });
         });
-        if (status === 'connecting') return { state: status, tone: 'info', busy: true, title: tr('codeStudio.workspaceStatusConnecting', 'Connecting…') + ' ' + host, text: '', actions: [] };
+        if (status === 'connecting') return { state: status, tone: 'info', busy: true, title: tr('codeStudio.workspaceStatusConnecting', 'Connecting…') + ' ' + host, text: '', actions: state.booted ? [] : [local] };
         if (status === 'lost') {
             const seconds = state.workspaceRetryAt ? Math.max(0, Math.ceil((state.workspaceRetryAt - Date.now()) / 1000)) : -1;
             return {
@@ -176,7 +186,11 @@
         const target = state;
         const ws = (target.workspaces || []).find(item => item.id === id);
         if (!ws) return;
-        const confirmed = await confirmValue(tr('codeStudio.workspaceRemoveConfirm', 'Remove {{workspace}} from the list? The files on the host stay untouched.', { workspace: workspaceDisplayLabel(ws) }), { confirmLabel: tr('codeStudio.workspaceRemove', 'Remove'), confirmIcon: 'trash' });
+        const drafts = await draftsOfWorkspace(id);
+        if (!isLiveInstance(target)) return;
+        const question = runWithInstance(target, () => tr('codeStudio.workspaceRemoveConfirm', 'Remove {{workspace}} from the list? The files on the host stay untouched.', { workspace: workspaceDisplayLabel(ws) })
+            + (drafts.length ? ' ' + tr('codeStudio.workspaceRemoveDrafts', 'This browser still has unsaved text for it, which is lost: {{names}}.', { names: draftNames(drafts) }) : ''));
+        const confirmed = await runWithInstance(target, () => confirmValue(question, { confirmLabel: tr('codeStudio.workspaceRemove', 'Remove'), confirmIcon: 'trash' }));
         if (!confirmed || !isLiveInstance(target)) return;
         if (target.workspaceId === id && !await runWithInstance(target, () => switchWorkspace(WS_MODEL.LOCAL_ID))) return;
         try {
@@ -189,7 +203,8 @@
             }
         }
         if (!isLiveInstance(target)) return;
-        SESSION_MODEL.forget(localStorage, id);
+        forgetSessions(id);
+        deleteDraftsOfWorkspace(id);
         target.workspaces = (target.workspaces || []).filter(item => item.id !== id);
         runWithInstance(target, workspaceRenderChrome);
     }
@@ -200,7 +215,7 @@
         const target = instance || state;
         if (!isLiveInstance(target)) return;
         addDisposer(target, () => workspaceClearRetry(target));
-        const wanted = WS_MODEL.readActive(localStorage);
+        const wanted = target.sessionWorkspace;
         await workspaceLoadList(target);
         if (!isLiveInstance(target)) return;
         const saved = wanted !== WS_MODEL.LOCAL_ID ? (target.workspaces || []).find(ws => ws.id === wanted) : null;
@@ -210,13 +225,23 @@
                 target.workspace = saved;
                 target.workspaceStatus = 'connecting';
             } else if (wanted !== WS_MODEL.LOCAL_ID) {
-                WS_MODEL.writeActive(localStorage, WS_MODEL.LOCAL_ID);
+                rememberWorkspace(WS_MODEL.LOCAL_ID);
             }
             applyWorkspaceSession(target.workspaceId);
             renderTabs();
+            if (saved) coverEditor(tr('codeStudio.workspaceGoingTo', 'Connecting to {{workspace}}', { workspace: workspaceDisplayLabel(saved) }));
             workspaceRenderChrome();
         });
-        if (saved) await workspaceConnectActive(target);
+        if (saved) {
+            // Nobody waits for a computer that is switched off without a way out.
+            const note = setTimeout(bindInstance(target, () => {
+                target.workspaceBootSlow = true;
+                workspaceRenderBanner();
+            }), OPEN_NOTE_DELAY_MS * 5);
+            await workspaceConnectActive(target);
+            clearTimeout(note);
+            target.workspaceBootSlow = false;
+        }
     }
 
     async function workspaceConnectActive(target, options = {}) {
@@ -358,7 +383,7 @@
         const id = instance.workspaceId;
         instance.workspaces = (instance.workspaces || []).filter(ws => ws.id !== id);
         switchWorkspace(WS_MODEL.LOCAL_ID).then(ok => {
-            if (ok) SESSION_MODEL.forget(localStorage, id);
+            if (ok) forgetSessions(id);
             if (!isLiveInstance(instance)) return;
             runWithInstance(instance, () => showWorkspaceTrouble('workspace_not_found', ok ? tr('codeStudio.workspaceMissingHint', 'Code Studio shows the container instead.') : ''));
         }).finally(() => { instance.workspaceForgetting = false; });
@@ -366,22 +391,64 @@
 
     // --- Switching -----------------------------------------------------------------------------
 
-    // Dirty tabs ask Save all / Discard / Cancel; pending saves finish before the workspace id changes.
-    async function workspaceSettleTabs(target, next) {
-        const dirty = target.openTabs.filter(tab => tab.modified && !isVirtualTab(tab));
-        if (dirty.length) {
-            const choice = await runWithInstance(target, () => askUnsaved(dirty, canWrite() ? {
-                message: tr('codeStudio.workspaceUnsaved', '{{workspace}} is opened next. Without saving, your changes are lost.', { workspace: workspaceDisplayLabel(next) })
-            } : {}));
-            if (choice === 'cancel' || !isLiveInstance(target)) return false;
-            if (choice === 'save' && !await runWithInstance(target, () => saveAllFiles())) {
-                if (isLiveInstance(target)) runWithInstance(target, () => showNotice({ tone: 'warning', text: tr('codeStudio.workspaceStays', '{{workspace}} was not opened', { workspace: workspaceDisplayLabel(next) }), detail: tr('codeStudio.workspaceStaysHint', 'Some files could not be saved.') }));
-                return false;
-            }
-        }
-        // A file that gets another name or goes just now belongs to the workspace that is still open.
-        await Promise.all(target.openTabs.flatMap(tab => [tab.pendingSave, tab.pathMutation]).filter(Boolean));
+    // Everything the window has to let go of: saves and renames end first, unsaved text and running programs are asked about.
+    // Called again after the connection, it only asks about what has come since; given knows what was given up already.
+    async function workspaceSettle(target, next, given) {
+        const workspace = runWithInstance(target, () => workspaceDisplayLabel(next));
+        do {
+            if (!await textMayGo(target, () => target.openTabs, {
+                given,
+                question: () => (canWrite() ? { message: tr('codeStudio.workspaceUnsaved', '{{workspace}} is opened next. Without saving, your changes are lost.', { workspace }) } : {}),
+                failed: () => showNotice({ tone: 'warning', text: tr('codeStudio.workspaceStays', '{{workspace}} was not opened', { workspace }), detail: tr('codeStudio.workspaceStaysHint', 'Some files could not be saved.') })
+            })) return false;
+            if (!await terminalSettle(target, next, given)) return false;
+        } while (target.openTabs.some(tab => textWouldBeLost(tab, given) || tabWork(tab).length));
         return isLiveInstance(target);
+    }
+
+    // The connection to another computer can take long. The window goes on working meanwhile, says where it is going, and the
+    // user can call it off. Null when it did not come about.
+    async function workspaceConnectNext(target, next, trust) {
+        const stop = target.workspaceSwitchStop = new AbortController();
+        const giveUp = () => stop.abort();
+        addDisposer(target, giveUp);
+        runWithInstance(target, () => {
+            Object.assign(target, { workspaceSwitchTarget: next.id, workspaceSwitchNext: next, workspaceSwitchShown: false });
+            workspaceRenderChrome();
+        });
+        // A fast answer needs no word about it.
+        const note = setTimeout(bindInstance(target, () => {
+            target.workspaceSwitchShown = true;
+            workspaceRenderBanner();
+        }), OPEN_NOTE_DELAY_MS);
+        try {
+            return WS_MODEL.mergeWorkspace(next, await apiClient.connectWorkspace(next.id, trust, stop.signal));
+        } catch (err) {
+            if (!isLiveInstance(target)) return null;
+            runWithInstance(target, () => {
+                if (stop.signal.aborted) {
+                    flashStatus(tr('codeStudio.workspaceStays', '{{workspace}} was not opened', { workspace: workspaceDisplayLabel(next) }), 4000);
+                    return;
+                }
+                const kind = workspaceErrorKind(err);
+                logWorkspaceError('switch', err);
+                if (kind === 'workspace_not_found') {
+                    target.workspaces = target.workspaces.filter(ws => ws.id !== next.id);
+                    showWorkspaceTrouble(kind);
+                    return;
+                }
+                // The dialog has the room for the cause, the remedy and another try.
+                openConnectDialog({ deviceId: next.deviceId, path: next.root });
+            });
+            return null;
+        } finally {
+            clearTimeout(note);
+            target.disposers = target.disposers.filter(item => item !== giveUp);
+            if (isLiveInstance(target)) runWithInstance(target, () => {
+                Object.assign(target, { workspaceSwitchTarget: '', workspaceSwitchNext: null, workspaceSwitchStop: null });
+                workspaceRenderChrome();
+            });
+        }
     }
 
     async function switchWorkspace(id, options = {}) {
@@ -402,31 +469,13 @@
         let next = nextId === WS_MODEL.LOCAL_ID ? WS_MODEL.localWorkspace() : (options.workspace || (target.workspaces || []).find(ws => ws.id === nextId));
         if (!next) return false;
         target.workspaceSwitching = true;
+        const given = new Map();
         try {
-            if (!await workspaceSettleTabs(target, next)) return false;
-            if (!await terminalSettle(target, next)) return false;
+            if (!await workspaceSettle(target, next, given)) return false;
             if (next.kind === 'ssh' && !options.connected) {
-                runWithInstance(target, () => { target.workspaceSwitchTarget = next.id; workspaceRenderChrome(); });
-                try {
-                    next = WS_MODEL.mergeWorkspace(next, await apiClient.connectWorkspace(next.id, options.trust || ''));
-                } catch (err) {
-                    if (!isLiveInstance(target)) return false;
-                    const kind = workspaceErrorKind(err);
-                    const failed = next;
-                    runWithInstance(target, () => {
-                        logWorkspaceError('switch', err);
-                        if (kind === 'workspace_not_found') {
-                            target.workspaces = target.workspaces.filter(ws => ws.id !== failed.id);
-                            showWorkspaceTrouble(kind);
-                            return;
-                        }
-                        // The dialog has the room for the cause, the remedy and another try.
-                        openConnectDialog({ deviceId: failed.deviceId, path: failed.root });
-                    });
-                    return false;
-                } finally {
-                    if (isLiveInstance(target)) runWithInstance(target, () => { target.workspaceSwitchTarget = ''; workspaceRenderChrome(); });
-                }
+                next = await workspaceConnectNext(target, next, options.trust || '');
+                // Somebody may have gone on typing for a minute.
+                if (!next || !await workspaceSettle(target, next, given)) return false;
             }
             if (!isLiveInstance(target)) return false;
             runWithInstance(target, () => workspaceActivate(next));
@@ -443,13 +492,13 @@
 
     // The files and the tabs of the workspace that the window has just turned to. Everything stops when the window closes or
     // turns to another one meanwhile, also when it comes back to this one later. container: what the server has just said
-    // about it. path: opened in addition.
-    async function workspaceOpen({ container, path } = {}) {
+    // about it.
+    async function workspaceOpen({ container } = {}) {
         const target = state;
         const visit = target.workspaceVisit = Symbol('workspace');
         const here = () => isLiveInstance(target) && target.workspaceVisit === visit;
         if (!workspaceIsRemote(target) && !await openContainer(target, here, container)) return false;
-        const steps = [() => { restoreFolders(); return refreshFiles(WORKSPACE_ROOT); }, restoreTabs, () => path && openPath(path), workspaceReady];
+        const steps = [() => { restoreFolders(); return refreshFiles(WORKSPACE_ROOT); }, restoreTabs, workspaceReady];
         for (const step of steps) {
             if (!here()) return false;
             await runAsyncStep(target, step);
@@ -461,8 +510,9 @@
     function workspaceActivate(next) {
         const instance = state;
         saveState(); // the leaving workspace's session
+        leaveCommitDraft();
         closeOverlays(instance.windowId);
-        instance.booted = instance.containerWait = false;
+        instance.booted = instance.tabsKnown = instance.containerWait = false;
         instance.workspaceVisit = null; // Whoever still opened the old one stops, see workspaceOpen().
         coverEditor(tr('codeStudio.openingWorkspace', 'Opening {{name}}…', { name: workspaceDisplayLabel(next) }));
         // Requests of the old workspace that are still in flight must not land in the new one.
@@ -471,7 +521,10 @@
         closeTerminalSessionSockets(instance);
         lspShutdownInstance(instance);
         if (instance.findOpen) closeFindWidget();
-        instance.openTabs.forEach(tab => destroyTabView(tab, true));
+        instance.openTabs.forEach(tab => {
+            dropDraft(tab); // What is unsaved now was given up.
+            destroyTabView(tab, true);
+        });
         instance.openTabs = [];
         instance.activeTabIndex = -1;
         resetSplitState();
@@ -504,7 +557,8 @@
         instance.workspaceWasLost = false;
         workspaceClearRetry(instance);
         wakeContainerWaiters();
-        WS_MODEL.writeActive(localStorage, next.id);
+        rememberWorkspace(next.id);
+        forgetLaunchPath(instance);
         applyWorkspaceSession(next.id);
         setProblems([]);
         renderTabs();

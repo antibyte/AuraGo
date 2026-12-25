@@ -76,7 +76,7 @@
                 });
                 const cancel = box.querySelector('[data-cancel]');
                 cancel.addEventListener('click', () => close());
-                (box.querySelector('[data-git-dialog-first]') || cancel).focus();
+                return box.querySelector('[data-git-dialog-first]') || cancel;
             }
         });
     }

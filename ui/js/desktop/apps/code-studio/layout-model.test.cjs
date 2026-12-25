@@ -189,6 +189,24 @@ test('bottom dock and overlays stay inside the window', () => {
     assert.equal(M.dockState(files, 'left').size, 264);
 });
 
+test('the bottom dock gives way to ten lines of code, and the user keeps the size', () => {
+    const model = M.defaults(800);
+    const room = height => M.fit(model, 800, height, { gap: 6, editorHeight: 270 }).bottom;
+    deepEq([room(900).size, room(420).size, room(359).size, room(300).size], [214, 144, 83, 76]);
+    assert.ok(room(359).min <= room(359).size && room(359).max === 83, 'its handle cannot go further');
+    assert.equal(M.dockState(model, 'bottom').size, 214);
+});
+
+test('who asks for a view sees it: what lies over it closes', () => {
+    const narrow = M.mode(390);
+    const preview = M.show(M.defaults(390), 'right', 'preview', narrow);
+    const problems = M.show(preview, 'bottom', 'problems', narrow);
+    deepEq([problems.overlay, M.isVisible(problems, 'bottom', narrow)], [{ left: false, right: false }, true]);
+    assert.equal(M.dockState(problems, 'right').view, 'preview');
+    const wide = M.show(M.defaults(1600), 'bottom', 'problems', M.mode(1600));
+    assert.equal(M.isVisible(wide, 'right', M.mode(1600)), true);
+});
+
 test('a drag stops where the other dock and the editor need their space', () => {
     const model = M.defaults(1200);
     const bounds = { width: 1200, height: 800 };

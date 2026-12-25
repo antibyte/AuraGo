@@ -158,6 +158,7 @@
             applyChatLaunchContext(windowId, { chat_files: [{ path: entry.path, name: entry.name }], chat_source_app: 'desktop-drop' });
             return true;
         }
+        if (appId === 'code-studio' && window.CodeStudio?.passOnToThisComputer?.(windowId, path)) return true;
         updateWindowContext(windowId, { path });
         if (appId === 'code-studio' && window.CodeStudio && typeof window.CodeStudio.openFile === 'function') {
             await window.CodeStudio.openFile(path, true, windowId);
