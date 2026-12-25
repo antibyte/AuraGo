@@ -1176,6 +1176,13 @@
         'command-palette': ['command palette', 'commands', 'befehlspalette', 'befehle'],
         'layout-code': ['code layout', 'default layout', 'layout code', 'standardansicht'],
         'layout-debug': ['debug layout', 'layout debug', 'debugansicht'],
+        'checkpoint-review': ['review changes', 'what did aura change', 'diff of the task', 'änderungen ansehen', 'was hat aura geändert', 'vergleichen'],
+        'checkpoint-keep': ['accept changes', 'accept all', 'keep all', 'änderungen übernehmen', 'änderungen behalten', 'alles behalten'],
+        'checkpoint-reset': ['undo ai changes', 'reject changes', 'restore checkpoint', 'änderungen zurücksetzen', 'ki-änderungen verwerfen', 'stand wiederherstellen'],
+        'ai-commit-message': ['generate commit message', 'write commit message', 'commit text', 'nachricht vorschlagen', 'commit-nachricht schreiben', 'commit-text'],
+        'ai-review': ['code review', 'review my changes', 'check changes', 'find bugs', 'änderungen prüfen', 'fehler suchen', 'gegenlesen'],
+        'ai-review-branch': ['review branch', 'code review branch', 'branch prüfen', 'alles seit main prüfen'],
+        'ai-pull-request': ['pull request', 'merge request', 'create pr', 'open pull request', 'pull request erstellen', 'pull request vorbereiten', 'merge request erstellen'],
         'layout-review': ['review layout', 'layout review', 'changes', 'prüfansicht', 'änderungen prüfen'],
         sidebar: ['toggle sidebar', 'explorer', 'left panel', 'seitenleiste', 'linke leiste', 'dateibaum'],
         'bottom-dock': ['toggle panel', 'bottom panel', 'unteres panel', 'unterer bereich'],
@@ -20909,6 +20916,7 @@
 
     const SAVES_KEPT = 50;          // per file
     const ONE_SAVE_MS = 60 * 1000;  // saves that follow each other this fast are one row
+    const TURN_SLACK_MS = 3000;     // the clocks of a turn and of the version she has left need not be the same
 
     // Adds a save. Who saves after every word gets one row for it and not twenty.
     function addSave(saves, save) {
@@ -20932,11 +20940,22 @@
         });
     }
 
-    // others: rows that other parts know, ready with their key, kind, time and text.
+    // A turn of Aura with a span, from when to when she worked, and the version that she has left are one row. rows: newest first.
+    function joinTurns(turns, rows) {
+        const taken = new Set();
+        const joined = turns.map(turn => {
+            const left = turn.span && rows.find(({ kind, time, key }) => kind === 'aura' && !taken.has(key) && time >= turn.span[0] - TURN_SLACK_MS && time <= turn.span[1] + TURN_SLACK_MS);
+            if (!left) return turn;
+            taken.add(left.key);
+            return { ...left, ...turn, text: turn.text || left.text };
+        });
+        return [...joined, ...rows.filter(row => !taken.has(row.key))];
+    }
+
+    // others: rows that other parts know, ready with their key, kind, time and text, see joinTurns().
     function timelineRows(saves, commits, versions, now, others = []) {
         const rows = [
-            ...others,
-            ...(versions ? versionRows(versions, saves, now) : saves.map(save => ({ key: `${save.kind}/${save.time}`, kind: save.kind, time: save.time, text: save.text, count: save.count || 1 }))),
+            ...joinTurns(others, versions ? versionRows(versions, saves, now) : saves.map(save => ({ key: `${save.kind}/${save.time}`, kind: save.kind, time: save.time, text: save.text, count: save.count || 1 })).reverse()),
             ...commits.map((commit, index) => ({ key: 'commit/' + commit.hash, kind: 'commit', time: Date.parse(commit.date) || 0, text: commit.subject || '', commit, before: commits[index + 1] || null }))
         ];
         // A commit of the same minute was made from what was saved before it.
@@ -24465,8 +24484,7 @@
             activate: openTimelineRow,
             menu: (event, item) => {
                 if (item.commit) openMenu(event, gitTimelineItems(item.commit, fileTimeline().git.path));
-                else if (item.version) openMenu(event, versionMenuItems(timelinePath(), item));
-                else if (item.menu) openMenu(event, item.menu());
+                else if (item.version || item.menu) openMenu(event, [...(item.menu ? [...item.menu(), { type: 'separator' }] : []), ...(item.version ? versionMenuItems(timelinePath(), item) : [])]);
             },
             key: (event, item) => event.key === ' ' && (openTimelineRow(item), true),
             leave: direction => leaveFilesSection(section, direction),
@@ -24513,8 +24531,8 @@
 
     function openTimelineRow(item) {
         const path = timelinePath();
-        if (item.version) openTimelineVersion(path, item);
         if (item.open) item.open();
+        else if (item.version) openTimelineVersion(path, item);
         if (!item.commit) return;
         const { commit, before } = item;
         const repository = gitRepositoryFor(path);
@@ -32183,6 +32201,7 @@
         state.openTabs.forEach(tab => {
             if (!editorViewsOf(tab).length) return;
             showTabChanges(tab);
+            editorViewsOf(tab).forEach(view => { if (view.csCodeRoom) keepCodeRoom(view); }); // The minimap came or went.
         });
     });
 
@@ -32197,7 +32216,7 @@
             read: () => {
                 const { scrollDOM, contentDOM } = view;
                 const left = Math.round(contentDOM.getBoundingClientRect().left - scrollDOM.getBoundingClientRect().left + scrollDOM.scrollLeft);
-                return [left + 'px', Math.max(0, scrollDOM.clientWidth - left) + 'px'];
+                return [left + 'px', Math.max(0, scrollDOM.clientWidth - left - minimapWidth(view)) + 'px'];
             },
             write: ([left, room]) => {
                 const { style, dataset } = view.scrollDOM;
@@ -34724,7 +34743,7 @@
     // line: it stays while the line is there, and only new lines get new ones. The place of a cell and the width of the gutter
     // are known without measuring anything.
     //
-    //   cell = { tone, old, own, change }    look, the two numbers, and the change whose buttons stand here
+    //   cell = { tone, old, own, change, finding }    look, the two numbers, the change whose buttons stand here, and the mark of a review
     //
     // Rows between the lines are widgets with a method cell(value, side), see diff-rows.js.
 
@@ -34733,7 +34752,7 @@
         const digitsOf = doc => Math.max(2, String(doc.lines).length);
 
         // The cell of a line of the editor.
-        function lineCell(value, side, line) {
+        function lineCell(value, side, line, marks) {
             const { shown } = value;
             const own = side === 'a' ? 'a' : 'b';
             const change = shown.list[DIFF.firstFrom(shown.list, line, own)];
@@ -34741,7 +34760,8 @@
             const first = changed && side !== 'a' && line === change.b0 && (side === 'b' || change.a0 === change.a1);
             return {
                 tone: !changed ? '' : own === 'a' || shown.gone ? 'is-del' : 'is-add',
-                old: side === 'ab' && !changed ? DIFF.lineAcross(shown.list, line, 'b') + 1 : '', own: line + 1, change: first ? change : null
+                old: side === 'ab' && !changed ? DIFF.lineAcross(shown.list, line, 'b') + 1 : '', own: line + 1, change: first ? change : null,
+                finding: MARKS.marksAt(marks, line + 1)[0] || null
             };
         }
 
@@ -34757,7 +34777,8 @@
 
             update(update) {
                 const [was, now] = [update.startState.field(field), update.state.field(field)];
-                if (was !== now || update.selectionSet || update.geometryChanged || editorMoved(update)) this.draw(update.view);
+                const marked = editorMarks(update.startState, 'review') !== editorMarks(update.state, 'review');
+                if (was !== now || marked || update.selectionSet || update.geometryChanged || editorMoved(update)) this.draw(update.view);
             }
 
             draw(view) {
@@ -34767,6 +34788,7 @@
                 if (!value.shown) return;
                 const digits = Math.max(digitsOf(value.shown.a), digitsOf(value.shown.b));
                 const now = { digits, both: side === 'ab', acts: value.shown.acts || null, here: value.here };
+                const marks = editorMarks(view.state, 'review');
                 const active = new Set(selection.ranges.map(range => doc.lineAt(range.head).number - 1));
                 const { scaleY } = view;
                 const top = view.documentPadding.top;
@@ -34788,7 +34810,7 @@
                             if (cell) put(line + '/' + index, part, cell, false);
                         } else if (!text) {
                             text = true;
-                            put(line, part, lineCell(value, side, line), active.has(line));
+                            put(line, part, lineCell(value, side, line, marks), active.has(line));
                         }
                     });
                 });
@@ -34805,19 +34827,26 @@
                 const text = document.createTextNode('');
                 dom.append(text);
                 this.dom.append(dom);
-                return { dom, text, top: -1, height: -1, look: '', acts: null, key: null, room: null };
+                return { dom, text, top: -1, height: -1, look: '', acts: null, key: null, room: null, sign: null, finding: '' };
             }
 
             // Only what is different is written: most cells of a step stay as they are. The second number begins at a tab stop.
-            fill(item, { tone = '', old = '', own = '', change = null }, top, height, { digits, both, acts, here }, isActive) {
+            fill(item, { tone = '', old = '', own = '', change = null, finding = null }, top, height, { digits, both, acts, here }, isActive) {
                 const { dom } = item;
                 const wanted = change && acts;
-                const look = 'cs-diff-cell' + (tone && ' ' + tone) + (isActive ? ' is-active' : '') + (wanted && here === change.key ? ' is-here' : '');
+                const look = 'cs-diff-cell' + (tone && ' ' + tone) + (isActive ? ' is-active' : '') + (wanted && here === change.key ? ' is-here' : '') + (finding ? ' has-finding' : '');
                 const number = !old && !own ? '' : (both ? String(old).padStart(digits) + '\t' : '') + String(own).padStart(digits);
                 if (item.look !== look) dom.className = item.look = look;
                 if (item.top !== top) dom.style.top = (item.top = top) + 'px';
                 if (item.height !== height) dom.style.height = (item.height = height) + 'px';
                 if (item.text.data !== number) item.text.data = number;
+                const found = finding ? `${finding.id} ${finding.edited}` : '';
+                if (item.finding !== found) {
+                    if (item.sign) item.sign.remove();
+                    item.finding = found;
+                    item.sign = finding && drawDiffFinding(finding);
+                    if (item.sign) dom.append(item.sign);
+                }
                 if (item.acts === wanted && (!wanted || item.key === change.key)) return;
                 if (item.room) item.room.remove();
                 Object.assign(item, { acts: wanted, key: wanted && change.key, room: wanted && drawDiffActs(wanted, change.key) });
@@ -35951,7 +35980,7 @@
         }
 
         // Clicks on the rows between the lines and in the gutter. The caret stays where it is.
-        scroll.addEventListener('mousedown', event => { if (event.target.closest('.cs-diff-fold, .cs-diff-act-room')) event.preventDefault(); });
+        scroll.addEventListener('mousedown', event => { if (event.target.closest('.cs-diff-fold, .cs-diff-act-room, .cs-diff-finding')) event.preventDefault(); });
         scroll.addEventListener('click', bind(clicked));
 
         function clicked(event) {
@@ -35967,6 +35996,11 @@
                 const all = new Map(shown.more);
                 all.set(key, (all.get(key) || DIFF_OLD_ROWS) + 5 * DIFF_OLD_ROWS);
                 showNow({ more: all });
+                return;
+            }
+            const finding = event.target.closest('[data-diff-finding]');
+            if (finding) {
+                openDiffFinding(editors.b, finding.dataset.diffFinding, finding);
                 return;
             }
             const act = event.target.closest('[data-diff-act]');
@@ -42576,6 +42610,8 @@
                 clearTimeout(waiting);
                 state.diagnosticsRunning = false;
                 state.failedCheck = failed && !parsed.length ? plan.source : '';
+                // What outputFixActions() has to offer: the whole answer, not only the lines that are still listed.
+                state.failedRun = failed ? { command: plan.command, cwd: WORKSPACE_ROOT, exitCode: Number(result.exit_code), output } : null;
                 setProblems([...others, ...parsed]);
                 refreshHeads();
                 // What was found stands in the list and in the status bar already.
@@ -42600,6 +42636,7 @@
         state.diagnosticsRequest = null;
         state.diagnosticsRunning = false;
         state.failedCheck = '';
+        state.failedRun = null;
         state.problemsChoice = null;
         renderProblemsPanel();
     });
@@ -42758,7 +42795,7 @@
         row.setAttribute('role', 'row');
         if (item.kind === 'file') {
             row.className = 'cs-row cs-search-file';
-            row.innerHTML = `<span class="cs-search-main" role="gridcell"><span class="cs-search-fold">${csIcon('chevron-down', 12)}</span>${item.path ? fileBadge(item.path) : ''}<strong></strong><span class="cs-row-label"></span></span><span class="cs-count" role="gridcell"></span>`;
+            row.innerHTML = `<span class="cs-search-main" role="gridcell"><span class="cs-search-fold">${csIcon('chevron-down', 12)}</span>${item.path ? fileBadge(item.path) : ''}<strong></strong><span class="cs-row-label"></span></span><span class="cs-problem-actions" role="gridcell"></span><span class="cs-count" role="gridcell"></span>`;
             return row;
         }
         row.className = 'cs-row cs-problem';
@@ -42788,6 +42825,7 @@
             setText(row.querySelector('.cs-row-label'), folder);
             setText(row.querySelector('.cs-count'), formatNumber(item.count));
             setAttribute(row.querySelector('.cs-count'), 'title', problemKindsText(item.counts));
+            if (item.path) drawFileFix(row.querySelector('.cs-problem-actions'));
             return;
         }
         const { problem } = item;
@@ -42855,6 +42893,7 @@
         if (item.kind === 'file') {
             return [
                 { label: item.open ? tr('codeStudio.collapse', 'Collapse') : tr('codeStudio.expand', 'Expand'), run: () => foldProblems(item) },
+                ...(item.path ? fileFixItems(item.path) : []),
                 { label: tr('codeStudio.copyPath', 'Copy path'), icon: 'copy-path', disabled: !item.name, run: () => copyTextToClipboard(item.name) }
             ];
         }
@@ -49691,6 +49730,9 @@
 ;
 /* ui/js/desktop/apps/code-studio/checkpoint-model.js */
 // What Aura has changed in a turn, and what can be taken back. Pure functions, see checkpoint-model.test.cjs.
+//
+// A checkpoint is what GET /api/code-studio/checkpoints/{id} says: the files as they were before the turn against what the turn
+// has left. A moved file is one row, at its new path.
 (function (root, factory) {
     'use strict';
     const api = factory();
@@ -49699,12 +49741,163 @@
 })(typeof window !== 'undefined' ? window : null, () => {
     'use strict';
 
-    return {};
+    const LOOKS_MS = [1000, 2000, 4000, 8000]; // after the end of a turn, until the server has compared the files
+    const LOOK_MS = 10000;
+    const HISTORY_BYTES = 1024 * 1024;         // the local history takes no larger file, see code_studio_keep.go
+    const KINDS = ['created', 'changed', 'deleted', 'moved'];
+    // Codes that say nothing about a file, but about the way to it.
+    const LOST = /^ssh_|^(timeout|network|workspace_unavailable|container_not_running|container_stopped)$/;
+
+    function nextLook(tries) { return LOOKS_MS[tries] || LOOK_MS; }
+
+    /* ---- What the server says ---- */
+
+    const lines = value => (Number.isFinite(value) && value >= 0 ? value : null);
+
+    function readFile(raw) {
+        if (!raw || typeof raw.path !== 'string' || !raw.path) return null;
+        return {
+            path: raw.path, kind: KINDS.includes(raw.kind) ? raw.kind : 'changed', from: raw.kind === 'moved' && typeof raw.from === 'string' ? raw.from : '',
+            restorable: raw.restorable !== false, restored: !!raw.restored, sensitive: !!raw.sensitive, binary: !!raw.binary,
+            before: Number(raw.size_before) || 0, after: Number(raw.size_after) || 0, added: lines(raw.added), deleted: lines(raw.deleted), stale: !!raw.stale, mixed: !!raw.mixed
+        };
+    }
+
+    // null for an answer that is none.
+    function readCheckpoint(raw) {
+        if (!raw || typeof raw.id !== 'string' || !raw.id) return null;
+        const files = (Array.isArray(raw.files) ? raw.files : []).map(readFile).filter(Boolean);
+        const named = path => files.some(file => file.path.startsWith(path + '/') || file.from.startsWith(path + '/'));
+        return {
+            id: raw.id, state: ['open', 'sealed', 'restored'].includes(raw.state) ? raw.state : 'sealed', label: String(raw.label || ''),
+            created: Date.parse(raw.created_at) || 0, sealed: Date.parse(raw.sealed_at) || 0,
+            commands: !!raw.commands, truncated: !!raw.truncated, interrupted: !!raw.interrupted, unlisted: Number(raw.unlisted) || 0, compared: raw.compared !== false,
+            files,
+            // A folder that came or went with files in it is no news of its own.
+            folders: (Array.isArray(raw.folders) ? raw.folders : []).filter(folder => folder && folder.path && !named(folder.path))
+                .map(({ path, kind }) => ({ path, kind: kind === 'deleted' ? 'deleted' : 'created' }))
+        };
+    }
+
+    // 'waiting'  the server still compares the files
+    // 'changed'  there is something to keep or to take back
+    // 'reset'    all of it is as it was before
+    // 'empty'    no file is another one, but there is something to say about it
+    // 'nothing'  no file is another one, and that is all
+    function stateOf(checkpoint) {
+        if (!checkpoint || checkpoint.state === 'open') return 'waiting';
+        const { files, folders, commands, truncated, unlisted, interrupted } = checkpoint;
+        if (!files.length && !folders.length) return commands || truncated || unlisted || interrupted ? 'empty' : 'nothing';
+        return checkpoint.state === 'restored' || (files.length > 0 && files.every(file => file.restored)) ? 'reset' : 'changed';
+    }
+
+    // Lines that came and went, over the files whose lines were counted.
+    function totals(files) {
+        const known = files.filter(file => file.added !== null && file.deleted !== null);
+        return { added: known.reduce((sum, file) => sum + file.added, 0), deleted: known.reduce((sum, file) => sum + file.deleted, 0), known: known.length };
+    }
+
+    // What the user has to know about the list:
+    //   'unlisted'     so many files were changed that the last ones have no name here
+    //   'truncated'    something could not be recorded
+    //   'interrupted'  the turn broke off: what it did last may be missing
+    //   'uncompared'   the workspace did not answer: nobody knows whether files were changed since
+    function notesOf(checkpoint) {
+        const { unlisted, truncated, interrupted, compared } = checkpoint;
+        const now = stateOf(checkpoint);
+        if (now === 'reset' || now === 'waiting') return [];
+        return [unlisted ? 'unlisted' : truncated && 'truncated', interrupted && 'interrupted', !compared && checkpoint.files.length > 0 && 'uncompared'].filter(Boolean);
+    }
+
+    /* ---- Taking back ---- */
+
+    const openFiles = checkpoint => (checkpoint ? checkpoint.files.filter(file => !file.restored) : []);
+
+    // Is there anything the server could bring back?
+    function canReset(checkpoint) {
+        return stateOf(checkpoint) === 'changed' && (openFiles(checkpoint).some(file => file.restorable) || (!checkpoint.files.length && checkpoint.folders.length > 0));
+    }
+
+    // What Aura has left there is in no history: nobody can bring it back after the reset. A file that was only moved goes back
+    // to its place as it is.
+    function leavesNoCopy(file) {
+        return !file.restored && file.restorable && (file.kind === 'created' || file.kind === 'changed') && (file.binary || file.sensitive || file.after > HISTORY_BYTES);
+    }
+
+    const isAbove = (folder, path) => !!path && path.startsWith(folder + '/');
+
+    // Has a path of a conflict to do with this row? The server also names the old place of a moved file, folders, and what
+    // others have put into a folder that has to make room.
+    function concerns(path, file) {
+        return [file.path, file.from].some(own => own && (own === path || isAbove(own, path) || isAbove(path, own)));
+    }
+
+    // The answer "checkpoint_stale": nothing was written, because files are others than Aura has left them.
+    //   files               the rows that were to be reset
+    //   conflicts, notKept  of the answer
+    // Returns
+    //   changed   rows that somebody has changed since
+    //   others    paths that are no row: files somebody has put where a folder would have to go. They stay in any case.
+    //   lost      [{ path, reason, changed, row }]: their content would be in no history after a reset. changed: somebody has
+    //             changed it since. row: the path of its row
+    //   more      how many more there are that the server has not named
+    //   safe      rows that nobody has touched
+    function readConflict(files, conflicts, notKept) {
+        const paths = (Array.isArray(conflicts) ? conflicts : []).filter(path => typeof path === 'string' && path);
+        const rowOf = path => files.find(file => file.path === path) || files.find(file => file.from === path);
+        const meant = files.filter(file => paths.some(path => concerns(path, file)));
+        const changed = meant.length || !paths.length ? meant : files; // Nobody knows which of them needs what is named there.
+        const lost = notKept && Array.isArray(notKept.paths) ? notKept.paths : [];
+        const reasons = notKept && notKept.reasons || {};
+        return {
+            changed, others: paths.filter(path => !rowOf(path) && !files.some(file => isAbove(path, file.path))),
+            lost: lost.map(path => {
+                const row = rowOf(path);
+                return { path, reason: reasons[path] || '', changed: changed.includes(row), row: row ? row.path : path };
+            }),
+            more: Math.max(0, (Number(notKept && notKept.count) || 0) - lost.length),
+            safe: files.filter(file => !changed.includes(file))
+        };
+    }
+
+    // The paths for a button of that question. force: also those that were changed since. ticked: a Set of the rows without a
+    // copy that the user has agreed to, one by one. Those nobody has agreed to stay out of it.
+    function chosenPaths(conflict, { force = false, ticked = new Set() } = {}) {
+        const agreed = file => ticked.has(file.path) || !conflict.lost.some(item => item.row === file.path);
+        return [...conflict.safe, ...(force ? conflict.changed : [])].filter(agreed).map(file => file.path);
+    }
+
+    // The rows after a reset. answer: { state, restored, failed: [{ path, code }] }. failed: a Map of path to code, what is known
+    // from before; a row that works now loses its reason.
+    function afterReset(checkpoint, answer, failed) {
+        const restored = new Set(Array.isArray(answer.restored) ? answer.restored : []);
+        const codes = new Map(failed);
+        restored.forEach(path => codes.delete(path));
+        (Array.isArray(answer.failed) ? answer.failed : []).forEach(({ path, code }) => codes.set(path, code || 'write_failed'));
+        const files = checkpoint.files.map(file => (restored.has(file.path) ? { ...file, restored: true, stale: false } : file));
+        return { checkpoint: { ...checkpoint, state: answer.state === 'restored' ? 'restored' : checkpoint.state, files }, failed: codes };
+    }
+
+    // Is the connection to blame, and not the files?
+    function isLost(code) { return LOST.test(String(code || '')); }
+
+    // The files that are others now, for everybody who shows them. gone: those of them that are not there any more.
+    function touchedBy(checkpoint, restored) {
+        const rows = checkpoint.files.filter(file => restored.includes(file.path));
+        const back = new Set(rows.flatMap(file => (file.kind === 'moved' ? [file.from] : file.kind === 'created' ? [] : [file.path])));
+        const paths = Array.from(new Set(rows.flatMap(file => (file.from ? [file.from, file.path] : [file.path]))));
+        return { paths, gone: paths.filter(path => !back.has(path)) };
+    }
+
+    return {
+        nextLook, readCheckpoint, stateOf, totals, notesOf, openFiles, canReset, leavesNoCopy, concerns, readConflict, chosenPaths, afterReset, isLost, touchedBy
+    };
 });
 
 ;
 /* ui/js/desktop/apps/code-studio/fix-model.js */
-// "Fix it with Aura": what is said about a problem, a failed run or a failed test. Pure functions, see fix-model.test.cjs.
+// "Fix it with Aura": which lines a problem is solved in, which problems go along, and what is left of a long output. Pure
+// functions, see fix-model.test.cjs. The words are in fix-actions.js.
 (function (root, factory) {
     'use strict';
     const api = factory();
@@ -49713,13 +49906,109 @@
 })(typeof window !== 'undefined' ? window : null, () => {
     'use strict';
 
-    return {};
+    const OUTPUT_FIRST = 2000;      // characters of a long output: how it began
+    const OUTPUT_LAST = 10000;      // and how it ended, where the reason usually stands
+    const RANGE_LINES = 60;         // a function up to this length is changed as a whole
+    const PROBLEMS_MOST = 20;       // as many attachments as the server takes
+    const MESSAGE_MOST = 700;       // characters of each of them: 20 have to fit into the 64 KiB of the server
+    const SEVERITIES = ['error', 'warning', 'info'];
+
+    // Half of a character that needs two places is none.
+    const startOf = (text, most) => text.slice(0, most).replace(/[\ud800-\udbff]$/, '');
+    const endOf = (text, most) => text.slice(-most).replace(/^[\udc00-\udfff]/, '');
+
+    function shorten(text, most) {
+        const value = String(text || '').trim();
+        return value.length <= most ? value : startOf(value, most - 1) + '\u2026';
+    }
+
+    // The beginning and the end of a long text in whole lines. say(count) is what stands for the lines that are missing.
+    function excerpt(text, say) {
+        const value = String(text || '');
+        if (value.length <= OUTPUT_FIRST + OUTPUT_LAST) return value;
+        const lines = value.split('\n');
+        let from = 0;
+        for (let used = 0; from < lines.length && (used += lines[from].length + 1) <= OUTPUT_FIRST;) from += 1;
+        let to = lines.length;
+        for (let used = 0; to > from && (used += lines[to - 1].length + 1) <= OUTPUT_LAST;) to -= 1;
+        // A line that does not fit at all is cut in itself.
+        const head = from ? lines.slice(0, from).join('\n') : startOf(lines[0], OUTPUT_FIRST);
+        const tail = to < lines.length ? lines.slice(to).join('\n') : endOf(lines[lines.length - 1], OUTPUT_LAST);
+        return [head, say(to - from), tail].join('\n');
+    }
+
+    const indentOf = text => /^[ \t]*/.exec(text)[0].replace(/\t/g, '    ').length;
+
+    // The last line of the block that begins at a line, by its indentation: up to the line that closes it, or the last one that
+    // stands deeper.
+    function blockEnd(lineText, line, lines) {
+        const base = indentOf(lineText(line));
+        let last = line;
+        for (let next = line + 1; next <= lines; next += 1) {
+            const text = lineText(next);
+            if (!text.trim()) continue;
+            if (indentOf(text) > base) {
+                last = next;
+                continue;
+            }
+            if (indentOf(text) < base) break;
+            if (/^\s*(?:[)\]}]|end\b)/i.test(text)) {
+                last = next;
+                if (/^\s*[)\]}]+[^({[]*$|^\s*end\b/i.test(text)) break; // not "} else {" and not ") {"
+            } else if (last > line || !/^\s*\{/.test(text)) break;
+            else last = next; // the bracket has a line of its own
+        }
+        return last;
+    }
+
+    // The lines that are changed for the problems, { from, to }: the function around them when it is short enough, else their own.
+    // problems: of one file. symbols: as symbolsOfTab() has them, in the order of their lines.
+    function fixRange(problems, symbols, { lineText, lines }) {
+        const inside = line => Math.min(Math.max(1, line), lines);
+        const from = Math.min(...problems.map(({ line }) => inside(line)));
+        const to = Math.max(from, ...problems.map(({ line, endLine, endColumn }) => inside(endLine ? (endColumn === 1 && endLine > line ? endLine - 1 : endLine) : line)));
+        const around = (symbols || []).filter(({ kind, line }) => ['function', 'class', 'type'].includes(kind) && line <= from)
+            .map(({ line, endLine }) => ({ from: line, to: inside(endLine && endLine >= line ? endLine : blockEnd(lineText, line, lines)) }))
+            .filter(range => range.to >= to && range.to - range.from < RANGE_LINES);
+        // The widest one that is short enough: a callback in a function knows less than the function.
+        return around.sort((a, b) => (b.to - b.from) - (a.to - a.from))[0] || { from, to };
+    }
+
+    // { problems, left }: the worst ones first, each one once, and how many had no place.
+    function chooseProblems(problems) {
+        const seen = new Set();
+        const list = (problems || []).filter(({ file, line, message }) => {
+            const key = JSON.stringify([file, line, message]);
+            return !seen.has(key) && seen.add(key);
+        });
+        const serious = list.filter(({ severity }) => severity !== 'info');
+        const wanted = (serious.length ? serious : list).map((problem, index) => [problem, index])
+            .sort(([a, i], [b, j]) => SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity) || i - j).map(([problem]) => problem);
+        const chosen = wanted.slice(0, PROBLEMS_MOST).sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line));
+        return { problems: chosen, left: wanted.length - chosen.length };
+    }
+
+    // One problem as askAura() sends it. root: the folder that stands for the whole workspace.
+    function problemAttachment({ file, line, endLine, message, source }, root) {
+        const place = file && file !== root ? { path: file, from: line, to: Math.max(line, endLine || line) } : {};
+        const name = file ? file.slice(file.lastIndexOf('/') + 1) : '';
+        return { kind: 'problem', ...place, label: place.path ? `${name}:${line}` : source || name, text: [shorten(message, MESSAGE_MOST), source && `(${source})`].filter(Boolean).join(' ') };
+    }
+
+    return { RANGE_LINES, PROBLEMS_MOST, shorten, excerpt, blockEnd, fixRange, chooseProblems, problemAttachment };
 });
 
 ;
 /* ui/js/desktop/apps/code-studio/review-model.js */
-// The findings of a review: at which lines they stand after an edit, and how they are listed. Pure functions, see
-// review-model.test.cjs.
+// The findings of a review: how they are read, at which lines they stand after an edit, and how they are listed. Below them what
+// a pull request needs: the branches to compare with, and the page that opens it. Pure functions, see review-model.test.cjs.
+//
+// A finding is { id, path, line, severity, title, detail, lineText, savedText, where, hidden }. line counts from one and is the
+// one where it stands now. where says what is known about its place:
+//   'here'     the line has the text that Aura has read
+//   'edited'   the line is still there, with another text
+//   'gone'     the line was deleted
+//   'lost'     the file has changed while nobody had it open, and the line is not to be found again
 (function (root, factory) {
     'use strict';
     const api = factory();
@@ -49728,7 +50017,98 @@
 })(typeof window !== 'undefined' ? window : null, () => {
     'use strict';
 
-    return {};
+    const SEVERITIES = ['high', 'medium', 'low'];
+    const SEARCHED = 50;     // so many lines above and below its place a line is looked for
+    const LINE_TEXT = 200;   // so many characters of a line come from the server
+    const MAIN_BRANCHES = ['main', 'master', 'develop'];
+
+    // Signs that turn the direction of a text or show nothing could make a finding look like something else.
+    const plain = text => String(text === undefined || text === null ? '' : text).replace(/\r\n?/g, '\n').replace(/[\0-\x08\x0b-\x1f\x7f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim();
+
+    // A finding is about a file of the repository. No name leads out of it, whatever the model writes.
+    const isInside = path => path !== '' && !path.startsWith('/') && !/^[a-z]:[\\/]/i.test(path) && !path.split(/[\\/]/).includes('..');
+
+    // The answer of the server as findings, without what points nowhere. pathOf makes a path of the workspace.
+    function readFindings(list, pathOf = path => path) {
+        const read = [];
+        (Array.isArray(list) ? list : []).forEach(item => {
+            const line = Math.floor(Number(item && item.line));
+            const path = item && typeof item.path === 'string' ? item.path : '';
+            const detail = plain(item && item.detail);
+            const title = plain(item && item.title).replace(/\s+/g, ' ') || detail.split('\n')[0];
+            if (!isInside(path) || !(line >= 1) || !title) return;
+            read.push({
+                id: 'f' + (read.length + 1), path: pathOf(path), line, severity: SEVERITIES.includes(item.severity) ? item.severity : 'low', title,
+                detail: detail === title ? '' : detail, lineText: typeof item.line_text === 'string' ? item.line_text.replace(/\r$/, '') : '', savedText: null, where: 'here', hidden: false
+            });
+        });
+        return read;
+    }
+
+    // The start of a line as the server counts it, in whole characters.
+    function startOfLine(text) {
+        const line = String(text).replace(/\r$/, '');
+        return line.length <= LINE_TEXT ? line : Array.from(line.slice(0, 2 * LINE_TEXT)).slice(0, LINE_TEXT).join('');
+    }
+
+    // Where a finding stands in a text that nobody has followed: { line, where }. textOf(line) is the text of a line. At its own
+    // line first, then at the only equal one near it. Two equal lines could both be meant, so none of them is.
+    function relocate(finding, { lines, textOf }) {
+        const { line, lineText, savedText } = finding;
+        // What was saved after an edit is newer than what Aura has read.
+        const known = [...new Set([savedText, lineText])].filter(text => text !== null && text !== '');
+        if (!known.length) return line <= lines ? { line, where: finding.where === 'edited' ? 'edited' : 'here' } : { line, where: 'lost' };
+        const place = Math.min(line, lines);
+        for (const text of known) {
+            const where = text === lineText ? 'here' : 'edited';
+            if (line <= lines && startOfLine(textOf(line)) === text) return { line, where };
+            const found = [];
+            for (let at = Math.max(1, place - SEARCHED); at <= Math.min(lines, place + SEARCHED) && found.length < 2; at += 1) if (startOfLine(textOf(at)) === text) found.push(at);
+            if (found.length === 1) return { line: found[0], where };
+        }
+        return { line, where: 'lost' };
+    }
+
+    const stands = ({ where }) => where === 'here' || where === 'edited';
+
+    // [{ path, worst, findings }]: files with the worst findings first, in a file from top to bottom. Those that stand nowhere
+    // come last.
+    function groupFindings(findings) {
+        const files = new Map();
+        findings.filter(finding => !finding.hidden).forEach(finding => {
+            if (!files.has(finding.path)) files.set(finding.path, []);
+            files.get(finding.path).push(finding);
+        });
+        const rank = ({ severity }) => SEVERITIES.indexOf(severity);
+        return [...files].map(([path, list]) => ({
+            path, worst: SEVERITIES[Math.min(...list.map(rank))], findings: list.sort((a, b) => stands(b) - stands(a) || a.line - b.line || rank(a) - rank(b))
+        })).sort((a, b) => SEVERITIES.indexOf(a.worst) - SEVERITIES.indexOf(b.worst) || (a.path < b.path ? -1 : 1));
+    }
+
+    // The names of "git branch --all" that something can be compared with: without the current one and its copy on the server.
+    function baseBranches(names, current = '') {
+        const all = (Array.isArray(names) ? names : []).map(name => String(name || '').trim()).filter(name => name && !name.startsWith('(') && !name.includes(' -> '))
+            .map(name => name.replace(/^[+*] /, '')).map(name => (name.startsWith('remotes/') ? name.split('/').slice(2).join('/') : name));
+        const found = [...new Set(all)].filter(name => name && name !== current && name !== 'HEAD');
+        return [...MAIN_BRANCHES.filter(name => found.includes(name)), ...found.filter(name => !MAIN_BRANCHES.includes(name))];
+    }
+
+    // The page on which a pull request is opened: { url, host }, null for an address that is none. The title goes along where the
+    // host has a field in the address for it.
+    function comparePage(link, provider, title = '') {
+        let url;
+        try {
+            url = new URL(String(link || ''));
+        } catch (_) {
+            return null;
+        }
+        if (!['http:', 'https:'].includes(url.protocol) || !url.host || url.username || url.password) return null;
+        const field = { github: 'title', gitea: 'title', gitlab: 'merge_request[title]' }[provider];
+        if (field && title.trim()) url.searchParams.set(field, title.trim().slice(0, 300));
+        return { url: url.href, host: url.host };
+    }
+
+    return { SEVERITIES, SEARCHED, LINE_TEXT, plain, readFindings, relocate, startOfLine, stands, groupFindings, baseBranches, comparePage };
 });
 
 ;
@@ -50082,131 +50462,2551 @@
 
 ;
 /* ui/js/desktop/apps/code-studio/checkpoint-actions.js */
-    // The state of the files before a turn of Aura: keeping it, going back to it, forgetting it.
+    // The state of the files before a turn of Aura: keeping it, going back to it, forgetting it. What the server knows about a
+    // turn is kept once in every window, for the card (change-card.js), the timeline and the comparisons (checkpoint-source.js).
+    //
+    //   createCheckpoint()                      before a turn
+    //   checkpointEntry(id)                     what the window knows about one, see newCheckpointEntry()
+    //   watchCheckpoint(entry, draw)            reads it, asks again until the turn is compared, and follows the files on disk
+    //   keepChanges(entry)                      forgets the state before: the files stay as they are
+    //   resetChanges(entry, path = '')          asks, and brings all files or one of them back
+    //   reviewChanges(entry, path = '')         opens the comparisons
+    //
+    // Nothing that somebody else than Aura has written goes away without a question that names the file: the server refuses the
+    // reset until then. Text that is not saved stays in its tab in any case, because only files on disk are written.
 
-    // Keeps how the files are now, before Aura begins: resolves with { id }. label: the first words of the task. Rejects when it fails;
-    // the task has not begun then, and the user decides whether it goes on without a way back.
-    function createCheckpoint(_label) {
-        return Promise.reject(aiError('checkpoint_unavailable', 503));
+    const CHECKPOINT_MODEL = window.CodeStudioCheckpointModel;
+    const CHECKPOINT_AGAIN_MS = 400;     // files that change together are looked at once
+    const CHECKPOINT_TABS_MOST = 12;     // so many comparisons open with one click
+    const checkpointURL = (id, more = '') => '/api/code-studio/checkpoints/' + encodeURIComponent(id) + more;
+
+    // Keeps how the files are now, before Aura begins: resolves with { id }. label: the first words of the task; the server takes
+    // them from the task itself. Rejects when it fails; the task has not begun then, and the user decides whether it goes on
+    // without a way back.
+    async function createCheckpoint(_label) {
+        const answer = await requestsOf()(() => api('/api/code-studio/checkpoints', { method: 'POST', body: '{}' }));
+        if (!answer || !answer.id) throw aiError('checkpoint_unavailable', 503);
+        return { id: String(answer.id) };
     }
+
+    /* ---- What the window knows ---- */
+
+    // checkpoint  what readCheckpoint() of the model says, null before the first answer
+    // over        '' | 'kept' | 'gone' (the server has forgotten it) | 'nothing' (Aura has changed nothing)
+    // busy        '' | 'keep' | 'reset'
+    // trouble     null | { error, again, look }: what went wrong, and what a button "Try again" does. look: it was only a look at the
+    //             server, so that the next one that works settles it. Without error some files could not be reset, see failed
+    // failed      Map of path to the code of a file that could not be reset
+    // draws       who shows it; looks, timer, look: asking the server
+    function newCheckpointEntry(id) {
+        return { id, checkpoint: null, over: '', busy: '', trouble: null, failed: new Map(), draws: new Set(), looks: 0, timer: 0, look: null };
+    }
+
+    function checkpointStore() {
+        const { workspaceId } = state;
+        if (!state.checkpointStore || state.checkpointStore.workspaceId !== workspaceId) state.checkpointStore = { workspaceId, entries: new Map(), rows: new Map() };
+        return state.checkpointStore;
+    }
+
+    function checkpointEntry(id) {
+        const { entries } = checkpointStore();
+        if (!entries.has(id)) entries.set(id, newCheckpointEntry(id));
+        return entries.get(id);
+    }
+
+    function entryChanged(entry) { entry.draws.forEach(draw => draw()); }
+
+    // draw is called whenever something about the entry is another one now. Returns the end of it.
+    function watchCheckpoint(entry, draw) {
+        entry.draws.add(draw);
+        if (!entry.over && !entry.busy) lookAtCheckpoint(entry);
+        return () => {
+            entry.draws.delete(draw);
+            if (!entry.draws.size) clearTimeout(entry.timer);
+        };
+    }
+
+    // A later look replaces one that has not been answered. Nobody watches: nothing is asked again.
+    function lookLater(entry, wait) {
+        clearTimeout(entry.timer);
+        if (entry.draws.size) entry.timer = setTimeout(bind(() => { lookAtCheckpoint(entry); }), wait);
+    }
+
+    async function lookAtCheckpoint(entry) {
+        const target = state;
+        const ask = requestsOf(target);
+        const look = entry.look = Symbol();
+        clearTimeout(entry.timer);
+        let answer = null;
+        let failure = null;
+        try {
+            answer = CHECKPOINT_MODEL.readCheckpoint(await ask(() => api(checkpointURL(entry.id))));
+            if (!answer) failure = aiError('checkpoint_failed', 500);
+        } catch (err) {
+            failure = err;
+        }
+        if (entry.look !== look || !ask.here()) return;
+        runWithInstance(target, () => {
+            if (failure) checkpointFailed(entry, { error: failure, again: () => lookAtCheckpoint(entry), look: true });
+            else takeCheckpoint(entry, answer);
+        });
+    }
+
+    function takeCheckpoint(entry, checkpoint) {
+        if (entry.trouble && entry.trouble.look) entry.trouble = null;
+        entry.checkpoint = checkpoint;
+        checkpoint.files.forEach(file => { if (file.restored) entry.failed.delete(file.path); });
+        const now = CHECKPOINT_MODEL.stateOf(checkpoint);
+        if (now === 'waiting') lookLater(entry, CHECKPOINT_MODEL.nextLook(entry.looks++));
+        if (now === 'nothing') forgetUnused(entry);
+        entryChanged(entry);
+    }
+
+    function checkpointFailed(entry, trouble) {
+        const gone = trouble.error.code === 'checkpoint_not_found';
+        entry.trouble = gone ? null : trouble;
+        if (gone) {
+            entry.over = 'gone';
+            tellCheckpoint(entry);
+        }
+        entryChanged(entry);
+    }
+
+    // A look that is still on its way tells about the time before.
+    function beginCheckpointWork(entry, busy) {
+        clearTimeout(entry.timer);
+        Object.assign(entry, { busy, trouble: null, look: null });
+        entryChanged(entry);
+    }
+
+    // A turn that has changed nothing leaves nothing behind.
+    function forgetUnused(entry) {
+        entry.over = 'nothing';
+        if (canWrite()) requestsOf()(() => api(checkpointURL(entry.id), { method: 'DELETE' })).catch(() => {});
+    }
+
+    // The timeline, and the cards of the other windows.
+    function tellCheckpoint(entry) {
+        const from = state;
+        const { id } = entry;
+        const known = entry.checkpoint ? entry.checkpoint.state : '';
+        windowsOnWorkspace(from.workspaceId).forEach(instance => runWithInstance(instance, () => emit('checkpoint', { id, state: known, over: entry.over, from: from.windowId })));
+    }
+
+    on('checkpoint', ({ id, over, from }) => {
+        const { entries } = checkpointStore();
+        turnsOfFilesAreOld();
+        const entry = entries.get(id);
+        if (!entry || from === state.windowId) return;
+        if (over === 'kept' && !entry.over) {
+            entry.over = 'kept';
+            entryChanged(entry);
+        } else if (!entry.over && entry.draws.size) {
+            entry.looks = 0;
+            lookAtCheckpoint(entry);
+        }
+    });
+
+    // For the timeline, see checkpointRows().
+    function turnsOfFilesAreOld() {
+        checkpointStore().rows.forEach(known => { known.old = true; });
+        renderTimeline();
+    }
+
+    // After a turn that was stopped nobody says that its files are compared: the card asks.
+    on('agent-turn', ({ phase }) => {
+        if (phase === 'end') turnsOfFilesAreOld();
+        checkpointStore().entries.forEach(entryChanged);
+    });
+
+    // A card stays true while its files are changed by others.
+    function filesOfTurnsChanged(paths) {
+        checkpointStore().entries.forEach(entry => {
+            if (entry.over || entry.busy || !entry.draws.size || CHECKPOINT_MODEL.stateOf(entry.checkpoint) !== 'changed') return;
+            if (!paths || CHECKPOINT_MODEL.openFiles(entry.checkpoint).some(file => paths.some(path => CHECKPOINT_MODEL.concerns(path, file)))) lookLater(entry, CHECKPOINT_AGAIN_MS);
+        });
+    }
+
+    on('files-changed', ({ paths }) => filesOfTurnsChanged(paths));
+    on('file-save', ({ path }) => filesOfTurnsChanged([path]));
+
+    /* ---- Keeping ---- */
+
+    async function keepChanges(entry) {
+        const target = state;
+        if (!mayActOnCheckpoint(entry)) return;
+        const ask = requestsOf(target);
+        beginCheckpointWork(entry, 'keep');
+        let failure = null;
+        try {
+            await ask(() => api(checkpointURL(entry.id), { method: 'DELETE' }));
+        } catch (err) {
+            // Forgotten already is what was wanted.
+            if (err.code !== 'checkpoint_not_found' && !(err.code === 'workspace_changed' && err.sent)) failure = err;
+        }
+        entry.busy = '';
+        if (!ask.here()) return;
+        runWithInstance(target, () => {
+            if (failure) {
+                checkpointFailed(entry, { error: failure, again: () => keepChanges(entry) });
+                return;
+            }
+            entry.over = 'kept';
+            entry.failed.clear();
+            entryChanged(entry);
+            tellCheckpoint(entry);
+            sayInStudio(keptChangesText());
+        });
+    }
+
+    function keptChangesText() { return tr('codeStudio.changesKept', 'Kept. Single files are in the timeline.'); }
+
+    // Aura writes files in one of the windows: another state of them would take her by surprise, and she the user.
+    function auraWritesHere() { return windowsOnWorkspace(state.workspaceId).find(instance => instance.aura.running) || null; }
+
+    function auraBusyText() { return tr('codeStudio.auraStillWorks', 'Aura is still working.'); }
+
+    // Says why not, when something is in the way.
+    function mayActOnCheckpoint(entry) {
+        if (entry.busy || entry.over) return false;
+        if (canWrite()) return true;
+        flashStatus(tr('codeStudio.readOnlyReason', 'The desktop is read-only.'), 5000);
+        return false;
+    }
+
+    /* ---- Taking back ---- */
+
+    async function resetChanges(entry, path = '') {
+        const target = state;
+        const here = sameWorkspace(target);
+        const rows = CHECKPOINT_MODEL.openFiles(entry.checkpoint).filter(file => !path || file.path === path);
+        if (!mayActOnCheckpoint(entry) || (!rows.length && !CHECKPOINT_MODEL.canReset(entry.checkpoint))) return;
+        if (auraWritesHere()) {
+            tellAuraBusy();
+            return;
+        }
+        const { tabs, names } = await unsavedTexts(target, rows.flatMap(file => [file.path, file.from]).filter(Boolean).map(name => ({ path: name })));
+        if (!here() || entry.busy || entry.over) return;
+        const unsaved = Array.from(new Set([...tabs.map(tab => tab.path), ...names]));
+        const wanted = await runWithInstance(target, () => askReset(entry, rows, unsaved));
+        if (!wanted || !here() || entry.busy || entry.over) return;
+        runWithInstance(target, () => runReset(entry, rows, { all: !path }));
+    }
+
+    function tellAuraBusy() {
+        showNotice({
+            text: auraBusyText(), detail: tr('codeStudio.resetWaits', 'Nothing can be reset until she is done.'),
+            actions: [{ id: 'stop', label: tr('codeStudio.stop', 'Stop'), icon: 'stop', run: () => {
+                const working = auraWritesHere();
+                if (working) runWithInstance(working, stopAura);
+            } }]
+        });
+    }
+
+    // rows: what the user has agreed to. all: those are all there are, and folders without files go along. unchangedOnly: what
+    // others have changed since is left out without another question.
+    async function runReset(entry, rows, { all = false, force = false, unchangedOnly = false } = {}) {
+        const target = state;
+        const ask = requestsOf(target);
+        const { workspaceId } = target;
+        const body = { ...(all ? {} : { paths: rows.map(file => file.path) }), ...(force ? { force: true } : {}) };
+        beginCheckpointWork(entry, 'reset');
+        let answer = null;
+        let failure = null;
+        try {
+            answer = await ask(() => api(checkpointURL(entry.id, '/restore'), { method: 'POST', body: JSON.stringify(body) })) || {};
+        } catch (err) {
+            failure = err;
+        }
+        entry.busy = '';
+        if (!isLiveInstance(target)) return;
+        if (failure && failure.code === 'workspace_changed') {
+            // The server has done it all the same: what it kept can be brought back once the workspace shows again.
+            if (failure.answer) runWithInstance(target, () => keepUndo(workspaceId, resetNotice(entry, rows, failure.answer)));
+            return;
+        }
+        runWithInstance(target, () => {
+            if (answer) takeReset(entry, rows, answer);
+            else if (failure.code === 'checkpoint_stale') answerConflict(entry, rows, failure.body || {}, { all, unchangedOnly });
+            // Not with force: what has been written since then is asked for again.
+            else checkpointFailed(entry, { error: failure, again: () => runReset(entry, rows, { all }) });
+        });
+    }
+
+    async function answerConflict(entry, rows, { conflicts, not_kept: notKept }, { all, unchangedOnly }) {
+        const target = state;
+        const here = sameWorkspace(target);
+        const conflict = CHECKPOINT_MODEL.readConflict(rows, conflicts, notKept);
+        entryChanged(entry);
+        lookLater(entry, 0); // The rows tell which files are meant.
+        let answer = { force: false, ticked: new Set() };
+        if (!unchangedOnly) {
+            answer = await askResetConflict(conflict);
+            if (!answer || !here() || entry.busy || entry.over) return;
+        }
+        runWithInstance(target, () => {
+            const paths = CHECKPOINT_MODEL.chosenPaths(conflict, answer);
+            if (!paths.length) {
+                showNotice({ text: tr('codeStudio.resetNothing', 'Nothing was reset'), detail: tr('codeStudio.resetAllChanged', 'Every one of these files was changed since then.') });
+                return;
+            }
+            runReset(entry, rows.filter(file => paths.includes(file.path)), { all: all && paths.length === rows.length, force: answer.force, unchangedOnly: !answer.force });
+        });
+    }
+
+    // What is said after a reset, as offerUndo() and keepUndo() take it. Undo brings back what others had written.
+    function resetNotice(entry, rows, answer) {
+        const restored = Array.isArray(answer.restored) ? answer.restored : [];
+        const failed = Array.isArray(answer.failed) ? answer.failed : [];
+        const kept = Array.isArray(answer.kept) ? answer.kept.map(item => item.path) : [];
+        const folders = Array.isArray(answer.kept_folders) ? answer.kept_folders : [];
+        const done = formatNumber(restored.length);
+        const text = !restored.length && failed.length ? tr('codeStudio.resetNothing', 'Nothing was reset')
+            : failed.length ? tr('codeStudio.resetSome', '{{done}} of {{count}} files reset', { done, count: formatNumber(restored.length + failed.length) })
+            : restored.length === 1 ? tr('codeStudio.resetDoneOne', '{{name}} is as it was before the task', { name: baseName(restored[0]) })
+            : !restored.length ? tr('codeStudio.resetDoneAll', 'Reset') : tr('codeStudio.resetDone', '{{count}} files are as they were before the task', { count: done });
+        const detail = [
+            failed.length ? tr('codeStudio.resetSeeCard', 'The card says why.') : '',
+            kept.length ? tr('codeStudio.resetUndoes', 'Undo brings back what was changed after Aura: {{names}}.', { names: fileNames(kept) }) : '',
+            folders.length ? tr('codeStudio.resetFolderStays', 'This folder stays, because something else is in it: {{names}}.', { names: fileNames(folders) }) : ''
+        ].filter(Boolean).join(' ');
+        return { text, detail, tone: failed.length ? 'warning' : 'success', answers: [answer] };
+    }
+
+    function takeReset(entry, rows, answer) {
+        const { workspaceId } = state;
+        const before = entry.checkpoint;
+        Object.assign(entry, CHECKPOINT_MODEL.afterReset(before, answer, entry.failed));
+        const lost = Array.from(entry.failed.values()).find(CHECKPOINT_MODEL.isLost);
+        const open = CHECKPOINT_MODEL.openFiles(entry.checkpoint).filter(file => entry.failed.has(file.path) && file.restorable);
+        entry.trouble = open.length ? { error: lost ? aiError(lost, 502) : null, again: () => runReset(entry, open) } : null;
+        // Of a file that could not be reset nobody knows what is left of it.
+        const { paths } = CHECKPOINT_MODEL.touchedBy(before, [...(answer.restored || []), ...entry.failed.keys()]);
+        const { gone } = CHECKPOINT_MODEL.touchedBy(before, answer.restored || []);
+        if (paths.length) filesChangedOnDisk(paths, { gone, workspaceId });
+        const notice = resetNotice(entry, rows, answer);
+        if (lost) notice.detail = [tr('codeStudio.resetLost', 'The connection broke in the middle of it.'), notice.detail].filter(Boolean).join(' ');
+        offerUndo(notice);
+        entryChanged(entry);
+        tellCheckpoint(entry);
+        if (!lost) lookLater(entry, 0);
+    }
+
+    /* ---- The questions ---- */
+
+    const resetRow = (file, end = '') => `<li class="cs-reset-row" title="${esc(searchResultLabel(file.path))}">${fileBadge(file.path)}<span class="cs-row-label">${esc(searchResultLabel(file.path))}</span>${end ? `<span class="cs-row-end">${esc(end)}</span>` : ''}</li>`;
+
+    function resetList(rows, ends) {
+        return `<ul class="cs-ask-list cs-reset-list"${rows.length > 7 ? ' tabindex="0"' : ''}>${rows.map(file => resetRow(file, ends(file))).join('')}</ul>`;
+    }
+
+    // What happens to a file of the question.
+    function resetEffect(file) {
+        if (!file.restorable) return tr('codeStudio.resetNotPossible', 'stays');
+        switch (file.kind) {
+            case 'created': return tr('codeStudio.resetDeletes', 'is deleted');
+            case 'deleted': return tr('codeStudio.resetBringsBack', 'comes back');
+            case 'moved': return tr('codeStudio.resetMovesBack', 'back to {{path}}', { path: searchResultLabel(file.from) });
+            default: return '';
+        }
+    }
+
+    function askReset(entry, rows, unsaved) {
+        const one = rows.length === 1 ? rows[0] : null;
+        const stays = rows.filter(file => !file.restorable);
+        const noCopy = rows.filter(CHECKPOINT_MODEL.leavesNoCopy);
+        const stale = rows.filter(file => file.stale && file.restorable);
+        const effect = one && {
+            created: tr('codeStudio.resetCreatedHint', 'Aura has made this file. It is deleted.'), deleted: tr('codeStudio.resetDeletedHint', 'Aura has deleted this file. It comes back.'),
+            moved: tr('codeStudio.resetMovedHint', 'Afterwards it is called {{path}} again.', { path: searchResultLabel(one.from) })
+        }[one.kind];
+        const lines = [
+            !rows.length ? tr('codeStudio.resetFoldersHint', 'Aura has made or deleted folders. They are as before afterwards.')
+                : one ? effect || tr('codeStudio.resetHintOne', 'Afterwards it is as it was before the task.') : tr('codeStudio.resetHint', 'Afterwards they are as they were before the task.'),
+            unsaved.length ? tr('codeStudio.resetUnsaved', 'What is not saved stays in its tab: {{names}}.', { names: fileNames(unsaved) }) : '',
+            stale.length ? tr('codeStudio.resetStale', 'Changed since then: {{names}}. You are asked again before that is lost.', { names: fileNames(stale) }) : '',
+            noCopy.length ? tr('codeStudio.resetNoCopy', 'Of what Aura has made there is no copy afterwards: {{names}}.', { names: fileNames(noCopy) }) : '',
+            stays.length ? tr('codeStudio.resetStays', 'The old content was never kept, so this stays as it is: {{names}}.', { names: fileNames(stays) }) : ''
+        ].filter(Boolean);
+        return openStudioDialog({
+            role: 'alertdialog', className: 'cs-ask cs-reset', cancelValue: false,
+            markup: `<h2 class="cs-ask-title" data-dialog-title>${esc(!rows.length ? tr('codeStudio.resetFoldersTitle', 'Reset the folders?')
+                    : one ? tr('codeStudio.resetTitleOne', 'Reset {{name}}?', { name: baseName(one.path) }) : tr('codeStudio.resetTitle', 'Reset {{count}} files?', { count: formatNumber(rows.length) }))}</h2>
+                <div data-dialog-text>${lines.map(line => `<p>${esc(line)}</p>`).join('')}</div>
+                ${rows.length > 1 ? resetList(rows, resetEffect) : ''}
+                <div class="cs-modal-actions"><button type="button" class="cs-btn is-danger" data-choice="reset">${csIcon('checkpoint-reset', 15)}<span>${esc(tr('codeStudio.changesReset', 'Reset'))}</span></button>
+                    <button type="button" class="cs-btn" data-choice="cancel" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button></div>`,
+            wire(box, close) {
+                box.querySelector('[data-choice="reset"]').addEventListener('click', () => close(true));
+                box.querySelector('[data-cancel]').addEventListener('click', () => close(false));
+                return box.querySelector('[data-cancel]');
+            }
+        });
+    }
+
+    // Resolves with { force, ticked } for chosenPaths() of the model, or null.
+    function askResetConflict(conflict) {
+        const { changed, others, lost, more, safe } = conflict;
+        const count = changed.length;
+        const goesToHistory = changed.some(file => !lost.some(item => item.row === file.path));
+        const lines = [
+            count === 1 ? tr('codeStudio.resetConflictHintOne', 'A reset also takes back what came after Aura.') : tr('codeStudio.resetConflictHint', 'A reset also takes back what came after Aura in them.'),
+            goesToHistory ? tr('codeStudio.resetConflictKept', 'How they are now goes into their local history first.') : '',
+            others.length ? tr('codeStudio.resetConflictOthers', 'This is not from Aura and stays where it is, and with it the folder: {{names}}.', { names: fileNames(others) }) : ''
+        ].filter(Boolean);
+        const tick = item => `<li><label class="cs-reset-tick"><input type="checkbox" data-tick="${esc(item.row)}">${fileBadge(item.path)}<span class="cs-reset-lost"><span>${esc(searchResultLabel(item.path))}</span><small>${esc([
+            item.changed ? tr('codeStudio.resetLostChanged', 'changed since then') : tr('codeStudio.resetLostMade', 'made by Aura'), keptReasonText(item.reason)].filter(Boolean).join('. '))}</small></span></label></li>`;
+        return openStudioDialog({
+            role: 'alertdialog', className: 'cs-ask cs-reset', cancelValue: null,
+            markup: `<h2 class="cs-ask-title" data-dialog-title>${esc(count === 1 ? tr('codeStudio.resetConflictTitleOne', '{{name}} was changed since then', { name: baseName(changed[0].path) })
+                    : tr('codeStudio.resetConflictTitle', '{{count}} files were changed since then', { count: formatNumber(count) }))}</h2>
+                <div data-dialog-text>${lines.map(line => `<p>${esc(line)}</p>`).join('')}</div>
+                ${count > 1 ? resetList(changed, () => '') : ''}
+                ${lost.length || more ? `<div class="cs-reset-gone" data-cs-tone="warning"><p>${csIcon('warning', 15)}<span><b>${esc(tr('codeStudio.resetLostTitle', 'Of these there is no copy afterwards.'))}</b> ${esc(tr('codeStudio.resetLostHint', 'Without a tick the file stays as it is.'))}</span></p>
+                    <ul${lost.length > 4 ? ' tabindex="0"' : ''}>${lost.map(tick).join('')}${more ? `<li><label class="cs-reset-tick"><input type="checkbox" data-tick-more><span>${esc(tr('codeStudio.resetLostMore', 'And {{count}} more that have no name here', { count: formatNumber(more) }))}</span></label></li>` : ''}</ul></div>` : ''}
+                <div class="cs-modal-actions">${safe.length ? `<button type="button" class="cs-btn is-primary" data-choice="unchanged">${esc(tr('codeStudio.resetUnchanged', 'Only the unchanged'))}</button>` : ''}
+                    <button type="button" class="cs-btn is-danger" data-choice="all">${esc(safe.length ? tr('codeStudio.resetThese', 'These as well') : tr('codeStudio.resetAnyway', 'Reset anyway'))}</button>
+                    <button type="button" class="cs-btn" data-choice="cancel" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button></div>`,
+            wire(box, close) {
+                const answer = force => ({ force, ticked: new Set(Array.from(box.querySelectorAll('[data-tick]:checked'), input => input.dataset.tick)) });
+                const agreed = () => !more || box.querySelector('[data-tick-more]').checked;
+                const buttons = [['unchanged', false], ['all', true]].map(([id, force]) => [box.querySelector(`[data-choice="${id}"]`), force]).filter(([button]) => button);
+                // A button that would do nothing cannot be pressed.
+                const draw = () => buttons.forEach(([button, force]) => { button.disabled = !agreed() || !CHECKPOINT_MODEL.chosenPaths(conflict, answer(force)).length; });
+                buttons.forEach(([button, force]) => button.addEventListener('click', () => close(answer(force))));
+                box.addEventListener('change', draw);
+                box.querySelector('[data-cancel]').addEventListener('click', () => close(null));
+                draw();
+                return box.querySelector('[data-cancel]');
+            }
+        });
+    }
+
+    /* ---- Looking ---- */
+
+    function reviewChanges(entry, path = '') {
+        const { checkpoint } = entry;
+        const open = checkpoint ? CHECKPOINT_MODEL.openFiles(checkpoint) : [];
+        const files = path ? checkpoint.files.filter(file => file.path === path) : open.length ? open : checkpoint ? checkpoint.files : [];
+        const shown = files.slice(0, CHECKPOINT_TABS_MOST);
+        shown.forEach(file => openCheckpointDiff(entry.id, file, { preview: !!path }));
+        if (shown.length > 1) openCheckpointDiff(entry.id, shown[0]);
+        if (shown.length < files.length) {
+            showNotice({ text: tr('codeStudio.reviewFirst', 'The first {{count}} of {{all}} files are open', { count: formatNumber(shown.length), all: formatNumber(files.length) }), detail: tr('codeStudio.reviewRest', 'The others open with a click on their row.') });
+        }
+    }
+
+    /* ---- Commands ---- */
+
+    // The last turn whose card is there and still open.
+    function lastChanges() {
+        const open = Array.from(checkpointStore().entries.values()).filter(entry => !entry.over && CHECKPOINT_MODEL.stateOf(entry.checkpoint) === 'changed');
+        return open.sort((a, b) => b.checkpoint.created - a.checkpoint.created)[0] || null;
+    }
+
+    const noChangesOfAura = () => tr('codeStudio.noChangesOfAura', 'There are no changes by Aura to decide on');
+
+    registerStudioCommands('ai', [
+        ['checkpoint-review', () => tr('codeStudio.changesReviewCommand', "Look at Aura's changes"), { icon: 'compare', why: () => noChangesOfAura(), when: () => !!lastChanges(), run: () => reviewChanges(lastChanges()) }],
+        ['checkpoint-keep', () => tr('codeStudio.changesKeepCommand', "Keep Aura's changes"), { icon: 'check', writes: true, why: () => noChangesOfAura(), when: () => !!lastChanges(), run: () => keepChanges(lastChanges()) }],
+        ['checkpoint-reset', () => tr('codeStudio.changesResetCommand', "Reset Aura's changes…"), {
+            icon: 'checkpoint-reset', writes: true, why: () => (lastChanges() ? auraBusyText() : noChangesOfAura()), when: () => !!lastChanges() && !auraWritesHere(), run: () => resetChanges(lastChanges())
+        }]
+    ]);
 
 ;
 /* ui/js/desktop/apps/code-studio/checkpoint-source.js */
-    // A file as it was before or after a turn of Aura, for the comparison and for the timeline.
+    // A file as it was before and after a turn of Aura, for the comparison and for the timeline.
+    //
+    //   openCheckpointDiff(id, file, { after, preview, reuse })   before the turn beside the file as it is now, which can be
+    //                                                             changed there; after: beside what Aura has left
+    //   drawCheckpointNote(place, diff)                           in the head of such a comparison
+    //   checkpointRows(path)                                      for the timeline
 
-    // { type: 'checkpoint', id, path, side: 'before' | 'after', name } for openDiff(). The answer is that of every source, and
-    // reason, a sentence, when the text cannot be shown.
-    registerDocSource('checkpoint', async () => { throw aiError('checkpoint_unavailable', 503); });
+    const CHECKPOINT_TEXTS_KEPT = 24;  // files of a window whose two texts stay at hand
+    const CHECKPOINT_ROWS_KEPT = 40;
+    const CHECKPOINT_NOT_SHOWN = ['checkpoint_file_sensitive', 'checkpoint_file_binary', 'checkpoint_file_too_large', 'checkpoint_file_not_found', 'checkpoint_content_missing', 'checkpoint_content_lost'];
 
-    // Rows of the timeline for the turns that have changed the file: [{ key, kind: 'aura', time, text, open(), menu() }], time in
-    // milliseconds, menu() returns menu items. renderTimeline() asks each time it draws, so this answers at once with what is
-    // known and calls renderTimeline() when there is more.
-    function checkpointRows(_path) {
-        return [];
+    function checkpointSide(id, path, side) {
+        return { type: 'checkpoint', id, path, side, name: side === 'before' ? tr('codeStudio.checkpointBefore', 'Before the task') : tr('codeStudio.checkpointAfter', 'After the task') };
+    }
+
+    // Both texts of a file: { kind, before, after, afterKnown }. They never change, and one answer has both of them.
+    function checkpointTexts(id, path) {
+        const texts = state.checkpointTexts = state.checkpointTexts || new Map();
+        const key = JSON.stringify([state.workspaceId, id, path]);
+        const known = texts.get(key);
+        if (known) return known.promise;
+        const entry = { promise: null, value: null };
+        const forget = () => { if (texts.get(key) === entry) texts.delete(key); };
+        entry.promise = api(checkpointURL(id, '?path=' + encodeURIComponent(path))).then(answer => {
+            entry.value = { kind: String(answer.kind || ''), before: String(answer.before || ''), after: String(answer.after || ''), afterKnown: answer.after_known !== false };
+            return entry.value;
+        }).catch(err => {
+            forget();
+            throw err;
+        });
+        texts.set(key, entry);
+        if (texts.size > CHECKPOINT_TEXTS_KEPT) texts.delete(texts.keys().next().value);
+        return entry.promise;
+    }
+
+    // What is known without asking, null when it is not here.
+    function knownCheckpointTexts(id, path) {
+        const entry = state.checkpointTexts && state.checkpointTexts.get(JSON.stringify([state.workspaceId, id, path]));
+        return entry ? entry.value : null;
+    }
+
+    // gone: the server has forgotten the turn, or the user has kept its changes. reason: why the text is not shown.
+    registerDocSource('checkpoint', async ({ id, path, side, name }, { known }) => {
+        if (known && !known.gone) return known;
+        const target = state;
+        const label = name || checkpointSide(id, path, side).name;
+        try {
+            const { kind, before, after, afterKnown } = await checkpointTexts(id, path);
+            if (side === 'after' && !afterKnown) return { label, missing: true, reason: runWithInstance(target, () => tr('codeStudio.checkpointAfterUnknown', 'Nobody knows what Aura has left there, because the task broke off.')) };
+            const missing = side === 'before' ? kind === 'created' : kind === 'deleted';
+            const text = side === 'before' ? before : after;
+            return missing ? { label, missing } : { label, text, raw: text };
+        } catch (err) {
+            if (err.code === 'checkpoint_not_found') return { label, missing: true, gone: true };
+            if (CHECKPOINT_NOT_SHOWN.includes(err.code)) return { label, missing: true, reason: runWithInstance(target, () => errorText(err)) };
+            throw err;
+        }
+    });
+
+    /* ---- Comparing ---- */
+
+    function openCheckpointDiff(id, file, { after = false, preview = false, reuse = null } = {}) {
+        const { path } = file;
+        const right = after ? checkpointSide(id, path, 'after') : { type: 'file', path };
+        return openDiff(checkpointSide(id, path, 'before'), right, { path, preview, reuse, title: tr('codeStudio.checkpointTab', '{{name}} (Aura)', { name: baseName(path) }) });
+    }
+
+    const isCheckpointDiff = ({ tab }) => !!tab.left && tab.left.type === 'checkpoint';
+
+    // Does the comparison show more than what Aura has done? By the texts themselves, so that it is also true while somebody
+    // types in it.
+    function showsOwnChanges({ tab, right }) {
+        if (tab.right.type !== 'file' || !right) return false;
+        const texts = knownCheckpointTexts(tab.left.id, tab.path);
+        if (!texts || !texts.afterKnown) return false;
+        if (right.missing) return texts.kind !== 'deleted';
+        if (texts.kind === 'deleted') return true;
+        if (!texts.doc) texts.doc = state.cmModule.Text.of(DOC.plainText(texts.after).text.split('\n'));
+        return !right.doc.eq(texts.doc);
+    }
+
+    function switchCheckpointDiff(diff, after) {
+        openCheckpointDiff(diff.tab.left.id, { path: diff.tab.path }, { after, reuse: diff.tab, preview: !!diff.tab.preview });
+    }
+
+    // Hidden while there is nothing but the work of Aura.
+    function drawCheckpointNote(place, diff) {
+        const onlyAura = diff.tab.right.type === 'checkpoint';
+        const own = !onlyAura && showsOwnChanges(diff);
+        if (!place.firstChild) {
+            const button = studioButton('cs-btn is-small is-ghost', () => switchCheckpointDiff(diff, button.dataset.after === 'true'));
+            button.append(document.createElement('span'));
+            place.append(Object.assign(document.createElement('span'), { className: 'cs-diff-own' }), button);
+        }
+        const [text, button] = place.children;
+        const words = own ? tr('codeStudio.diffOwnChanges', 'Also holds your changes') : onlyAura ? tr('codeStudio.diffOnlyAura', 'Only the changes by Aura') : '';
+        setText(text, words);
+        setAttribute(text, 'title', words || null);
+        button.dataset.after = String(own);
+        setText(button.firstChild, own ? tr('codeStudio.diffShowOnlyAura', 'Only the changes by Aura') : tr('codeStudio.diffShowNow', 'Compare with the file now'));
+        place.hidden = !own && !onlyAura;
+    }
+
+    // For the menu of the comparison.
+    function checkpointDiffItems(diff) {
+        const { tab } = diff;
+        const entry = checkpointStore().entries.get(tab.left.id);
+        const file = entry && entry.checkpoint && entry.checkpoint.files.find(item => item.path === tab.path);
+        const onlyAura = tab.right.type === 'checkpoint';
+        return [
+            { label: onlyAura ? tr('codeStudio.diffShowNow', 'Compare with the file now') : tr('codeStudio.diffShowOnlyAura', 'Only the changes by Aura'), icon: onlyAura ? 'compare' : 'spark', run: () => switchCheckpointDiff(diff, !onlyAura) },
+            ...(file ? [checkpointResetItem(entry, file)] : [])
+        ];
+    }
+
+    function checkpointResetItem(entry, file) {
+        const reason = !canWrite() ? tr('codeStudio.readOnlyReason', 'The desktop is read-only.') : file.restored ? tr('codeStudio.resetIsDone', 'It is reset already.')
+            : !file.restorable ? errorText(aiError('checkpoint_content_missing', 409)) : auraWritesHere() ? auraBusyText() : '';
+        return { label: tr('codeStudio.resetFile', 'Reset this file…'), icon: 'checkpoint-reset', disabled: !!reason || !!entry.over || !!entry.busy, reason, run: () => resetChanges(entry, file.path) };
+    }
+
+    /* ---- In the timeline ---- */
+
+    // Rows for the turns that have changed the file: [{ key, kind: 'aura', time, text, span, open(), menu() }], time in
+    // milliseconds, menu() returns menu items. span: from when to when Aura worked, so that the timeline can put the version she
+    // has left into the same row. renderTimeline() asks each time it draws: this answers at once with what is known and calls it
+    // again when there is more.
+    function checkpointRows(path) {
+        const { rows } = checkpointStore();
+        if (!rows.has(path)) {
+            rows.set(path, { list: [], old: true });
+            if (rows.size > CHECKPOINT_ROWS_KEPT) rows.delete(rows.keys().next().value);
+        }
+        const known = rows.get(path);
+        if (known.old) {
+            known.old = false;
+            readCheckpointRows(path, known);
+        }
+        return known.list.map(({ id, label, created, sealed, state: was }) => ({
+            key: 'checkpoint/' + id, kind: 'aura', time: sealed || created, text: TIMELINE_MODEL.shortTask(label), span: [created, sealed || created],
+            // What was reset is no difference to the file any more.
+            open: () => openCheckpointDiff(id, { path }, { after: was === 'restored', preview: true }), menu: () => checkpointRowItems(id, path)
+        }));
+    }
+
+    // The rows of before stay until the new ones are there. A list that cannot be read is left out: the timeline is as useful
+    // without it, and it says itself when the server does not answer.
+    async function readCheckpointRows(path, known) {
+        const target = state;
+        const ask = requestsOf(target);
+        let list = [];
+        try {
+            const answer = await ask(() => api('/api/code-studio/checkpoints?path=' + encodeURIComponent(path)));
+            list = (answer && Array.isArray(answer.checkpoints) ? answer.checkpoints : []).map(CHECKPOINT_MODEL.readCheckpoint).filter(checkpoint => checkpoint && checkpoint.state !== 'open');
+        } catch (_) {
+            return;
+        }
+        if (!ask.here() || (!list.length && !known.list.length)) return;
+        known.list = list;
+        runWithInstance(target, renderTimeline);
+    }
+
+    function checkpointRowItems(id, path) {
+        return [
+            { id: 'aura-changes', label: tr('codeStudio.timelineAuraChanges', 'Show the changes by Aura'), icon: 'diff', run: () => openCheckpointDiff(id, { path }, { after: true, preview: true }) },
+            { id: 'aura-now', label: tr('codeStudio.timelineAuraNow', 'Compare the file before the task with now'), icon: 'compare', run: () => openCheckpointDiff(id, { path }, { preview: true }) },
+            { id: 'aura-reset', label: tr('codeStudio.resetFile', 'Reset this file…'), icon: 'checkpoint-reset', disabled: !canWrite() || !!auraWritesHere(), reason: canWrite() ? auraBusyText() : tr('codeStudio.readOnlyReason', 'The desktop is read-only.'), run: () => resetFromTimeline(id, path) }
+        ];
+    }
+
+    // The row knows the turn, but not what is left of it.
+    async function resetFromTimeline(id, path) {
+        const target = state;
+        const here = sameWorkspace(target);
+        const entry = checkpointEntry(id);
+        await lookAtCheckpoint(entry);
+        if (!here()) return;
+        runWithInstance(target, () => {
+            const file = entry.checkpoint && entry.checkpoint.files.find(item => item.path === path);
+            const reason = entry.over || !file ? errorText(aiError('checkpoint_not_found', 404)) : entry.trouble && entry.trouble.error ? errorText(entry.trouble.error) : checkpointResetItem(entry, file).reason;
+            if (reason) showNotice({ text: tr('codeStudio.resetNothing', 'Nothing was reset'), detail: reason });
+            else resetChanges(entry, path);
+        });
     }
 
 ;
 /* ui/js/desktop/apps/code-studio/change-card.js */
-    // The card at the end of a turn: the files that Aura has changed, to look at, to keep and to take back.
+    // The card at the end of a turn: the files that Aura has changed, to look at, to keep and to take back. What it shows is in
+    // the entry of checkpoint-actions.js, so that a card that is built again, or a second one, says the same.
+
+    const CARD_FILES = 6;       // the others come with "more"
 
     // turn: { checkpointId }. Builds the card in the element. Returns { update(), dispose() }, or null when there is nothing to
-    // show.
-    function mountChangeCard(_host, _turn) {
-        return null;
+    // show. A turn that has changed nothing leaves the element empty and hidden.
+    function mountChangeCard(host, { checkpointId } = {}) {
+        if (!checkpointId) return null;
+        const entry = checkpointEntry(String(checkpointId));
+        const card = document.createElement('section');
+        card.className = 'cs-card cs-changes';
+        card.tabIndex = -1;
+        card.setAttribute('aria-label', tr('codeStudio.changesByAura', 'Changes by Aura'));
+        card.innerHTML = `<div class="cs-card-head cs-changes-head"><span class="cs-changes-sign" aria-hidden="true"></span><span class="cs-row-label" role="status"></span><span class="cs-git-numbers" dir="ltr"></span><button type="button" class="cs-btn is-small" data-changes-stop hidden></button></div>
+            <ul class="cs-changes-files"></ul>
+            <button type="button" class="cs-row cs-changes-more" hidden></button>
+            <div class="cs-changes-notes"></div>
+            <div class="cs-changes-actions"></div>`;
+        const [head, files, more, notes, actions] = card.children;
+        const [sign, title, numbers, stop] = head.children;
+        let all = false;
+        more.addEventListener('click', bind(() => {
+            all = !all;
+            draw();
+        }));
+        stop.append(tr('codeStudio.stop', 'Stop'));
+        stop.addEventListener('click', bind(stopAura));
+        const button = (id, className, label, run) => {
+            const element = studioButton('cs-btn is-small ' + className, () => { if (element.getAttribute('aria-disabled') !== 'true') run(); });
+            element.dataset.changes = id;
+            element.append(label);
+            return element;
+        };
+        const reset = button('reset', 'is-ghost', tr('codeStudio.changesReset', 'Reset'), () => resetChanges(entry));
+        // It is grey while Aura works, and a click says what can be done about it.
+        reset.addEventListener('click', bind(() => { if (reset.getAttribute('aria-disabled') === 'true' && canWrite() && auraWritesHere()) tellAuraBusy(); }));
+        actions.append(
+            button('keep', 'is-ai', tr('codeStudio.changesKeep', 'Keep'), () => keepChanges(entry)),
+            button('review', '', tr('codeStudio.changesReview', 'Review'), () => reviewChanges(entry)),
+            reset
+        );
+        host.replaceChildren(card);
+
+        function draw() {
+            const now = entry.over || CHECKPOINT_MODEL.stateOf(entry.checkpoint);
+            const focused = card.contains(document.activeElement);
+            host.hidden = now === 'nothing';
+            card.dataset.changes = entry.busy || now;
+            drawHead(now);
+            const rows = now === 'changed' ? entry.checkpoint.files : [];
+            const shown = all || rows.length <= CARD_FILES + 1 ? rows : rows.slice(0, CARD_FILES);
+            syncChildren(files, shown.map(file => ({ key: file.path, file })), () => changedFileRow(entry), (row, item) => drawChangedFile(entry, row, item.file));
+            files.hidden = !shown.length;
+            more.hidden = rows.length <= CARD_FILES + 1;
+            if (!more.hidden) setText(more, all ? tr('codeStudio.changesFewer', 'Show fewer') : tr('codeStudio.changesMore', 'Show all {{count}} files', { count: formatNumber(rows.length) }));
+            const lines = changeNotes(entry, now);
+            syncChildren(notes, lines, createChangeNote, drawChangeNote);
+            notes.hidden = !lines.length;
+            actions.hidden = now !== 'changed';
+            if (!actions.hidden) drawActions();
+            // The button that had the keyboard is gone with what it was for.
+            if (focused && (!card.contains(document.activeElement) || !document.activeElement.offsetParent)) card.focus();
+        }
+
+        function drawHead(now) {
+            const { checkpoint, busy } = entry;
+            const waits = now === 'waiting' && !(entry.trouble && entry.trouble.error);
+            const running = state.aura.running;
+            const own = now === 'waiting' && !!running && running.checkpointId === entry.id;
+            const icon = { reset: 'checkpoint-reset', kept: 'check', gone: 'clock', empty: 'info', waiting: 'warning' }[now] || '';
+            setIcon(sign, busy || waits ? '' : icon, 15);
+            sign.classList.toggle('cs-loader', !!busy || waits);
+            sign.hidden = !busy && !waits && !icon;
+            setText(title, busy === 'reset' ? tr('codeStudio.changesResetting', 'Resetting\u2026') : changesTitle(now, checkpoint, own));
+            stop.hidden = !own;
+            const counted = now === 'changed' ? CHECKPOINT_MODEL.totals(CHECKPOINT_MODEL.openFiles(checkpoint)) : { known: 0 };
+            drawLineNumbers(numbers, counted.known ? counted : null);
+        }
+
+        function drawActions() {
+            const readOnly = canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+            const reasons = {
+                keep: readOnly, review: '',
+                reset: readOnly || (auraWritesHere() ? auraBusyText() : '') || (CHECKPOINT_MODEL.canReset(entry.checkpoint) ? '' : tr('codeStudio.resetNoneKept', 'The old contents of these files were never kept.'))
+            };
+            actions.querySelectorAll('[data-changes]').forEach(element => {
+                const reason = reasons[element.dataset.changes];
+                setAttribute(element, 'aria-disabled', reason || entry.busy ? 'true' : null);
+                setAttribute(element, 'title', reason || null);
+            });
+        }
+
+        const unwatch = watchCheckpoint(entry, bind(draw));
+        draw();
+        return {
+            update: bind(draw),
+            dispose() {
+                unwatch();
+                card.remove();
+            }
+        };
+    }
+
+    function changesTitle(now, checkpoint, own) {
+        switch (now) {
+            case 'waiting': return own ? auraBusyText() : tr('codeStudio.changesWaiting', 'Putting the changes together');
+            case 'kept': return keptChangesText();
+            case 'gone': return errorText(aiError('checkpoint_not_found', 404));
+            case 'reset': return tr('codeStudio.changesAreReset', 'Reset. The files are as they were before the task.');
+            case 'empty': return tr('codeStudio.changesNone', 'No files changed');
+            case 'changed': {
+                const { files, folders } = checkpoint;
+                if (!files.length) return folders.length === 1 ? tr('codeStudio.changesFoldersOne', '1 folder made or deleted') : tr('codeStudio.changesFolders', '{{count}} folders made or deleted', { count: formatNumber(folders.length) });
+                return files.length === 1 ? tr('codeStudio.changesFilesOne', '1 file changed') : tr('codeStudio.changesFiles', '{{count}} files changed', { count: formatNumber(files.length) });
+            }
+            default: return '';
+        }
+    }
+
+    // counted: { added, deleted }, null for nothing. A number that is zero is no news.
+    function drawLineNumbers(element, counted) {
+        const { added = 0, deleted = 0 } = counted || {};
+        const drawn = `${added}/${deleted}`;
+        element.hidden = !added && !deleted;
+        if (element.dataset.numbers === drawn) return;
+        element.dataset.numbers = drawn;
+        element.innerHTML = (added ? `<b>+${formatNumber(added)}</b>` : '') + (deleted ? `<i>−${formatNumber(deleted)}</i>` : '');
+        setAttribute(element, 'aria-label', added || deleted ? tr('codeStudio.diffCounts', '{{added}} lines added, {{removed}} removed', { added: formatNumber(added), removed: formatNumber(deleted) }) : null);
+        setAttribute(element, 'role', added || deleted ? 'img' : null);
+    }
+
+    /* ---- One file ---- */
+
+    function changedFileRow(entry) {
+        const row = document.createElement('li');
+        row.className = 'cs-changes-file';
+        const open = studioButton('cs-row', () => reviewChanges(entry, row.dataset.key));
+        open.innerHTML = '<span class="cs-changes-badge"></span><span class="cs-changes-name"></span><span class="cs-changes-state"></span><span class="cs-git-numbers" dir="ltr"></span>';
+        const back = studioButton('cs-iconbtn is-small', () => { if (back.getAttribute('aria-disabled') !== 'true') resetChanges(entry, row.dataset.key); });
+        back.innerHTML = csIcon('checkpoint-reset', 14);
+        row.append(open, back, document.createElement('small'));
+        row.addEventListener('contextmenu', bind(event => {
+            const file = entry.checkpoint.files.find(item => item.path === row.dataset.key);
+            if (!file) return;
+            event.preventDefault();
+            openMenu(event, changedFileItems(entry, file));
+        }));
+        return row;
+    }
+
+    function changedFileState(file) {
+        if (file.restored) return tr('codeStudio.changedReset', 'reset');
+        const kind = { created: tr('codeStudio.changedNew', 'new'), deleted: tr('codeStudio.changedDeleted', 'deleted'), moved: tr('codeStudio.changedMoved', 'was {{path}}', { path: searchResultLabel(file.from) }) }[file.kind] || '';
+        const since = file.mixed ? tr('codeStudio.changedMixed', 'also changed by others') : file.stale ? tr('codeStudio.changedSince', 'changed since then') : '';
+        return [kind, since].filter(Boolean).join(', ');
+    }
+
+    // Why the file could not be reset.
+    function changedFileReason(entry, file) {
+        const code = entry.failed.get(file.path);
+        if (file.restored) return '';
+        if (!file.restorable) return errorText(aiError('checkpoint_content_missing', 409));
+        if (!code) return '';
+        if (code === 'skipped' && Array.from(entry.failed.values()).some(CHECKPOINT_MODEL.isLost)) return tr('codeStudio.resetNotReached', 'Not reset: the connection broke before it was its turn.');
+        return errorText(aiError(code, 409));
+    }
+
+    function drawChangedFile(entry, row, file) {
+        const [open, back, why] = row.children;
+        const [badge, name, what, numbers] = open.children;
+        const label = searchResultLabel(file.path);
+        if (badge.dataset.path !== file.path) {
+            badge.dataset.path = file.path;
+            badge.innerHTML = fileBadge(file.path);
+        }
+        drawFileName(name, baseName(file.path));
+        row.dataset.state = file.restored ? 'reset' : file.kind;
+        const words = changedFileState(file);
+        setText(what, words);
+        what.dataset.csTone = file.stale || file.mixed ? 'warning' : 'muted';
+        setAttribute(open, 'title', [label, words].filter(Boolean).join('\n'));
+        drawLineNumbers(numbers, file.restored || file.added === null ? null : file);
+        const { reason } = checkpointResetItem(entry, file);
+        const action = tr('codeStudio.resetFile', 'Reset this file…');
+        back.hidden = file.restored || !file.restorable;
+        setAttribute(back, 'aria-disabled', reason || entry.busy ? 'true' : null);
+        setAttribute(back, 'title', reason || action);
+        setAttribute(back, 'aria-label', `${action} ${label}`);
+        const text = changedFileReason(entry, file);
+        setText(why, text);
+        why.hidden = !text;
+    }
+
+    function changedFileItems(entry, file) {
+        const gone = (file.kind === 'deleted') !== file.restored && file.kind !== 'changed';
+        return [
+            { id: 'compare', label: tr('codeStudio.timelineAuraNow', 'Compare the file before the task with now'), icon: 'compare', run: () => reviewChanges(entry, file.path) },
+            { id: 'aura', label: tr('codeStudio.timelineAuraChanges', 'Show the changes by Aura'), icon: 'diff', run: () => openCheckpointDiff(entry.id, file, { after: true, preview: true }) },
+            { id: 'open', label: tr('codeStudio.gitOpenFile', 'Open file'), icon: 'file', disabled: gone, reason: tr('codeStudio.diffFileGone', 'The file is deleted'), run: () => openFile(file.path, true) },
+            { type: 'separator' },
+            checkpointResetItem(entry, file)
+        ];
+    }
+
+    /* ---- What there is to say about it ---- */
+
+    // [{ key, text, tone, action }] below the files.
+    function changeNotes(entry, now) {
+        const { checkpoint, trouble, failed } = entry;
+        const lines = [];
+        const add = (key, text, more) => lines.push({ key, text, ...more });
+        const again = trouble && trouble.again && { label: tr('codeStudio.tryAgain', 'Try again'), run: trouble.again };
+        if (trouble && trouble.error) {
+            const lost = CHECKPOINT_MODEL.isLost(trouble.error.code) || !trouble.error.status;
+            const why = errorText(trouble.error);
+            const says = why.includes(hostOrContainerText()); // "No connection to dev@host" needs nothing in front of it.
+            add('trouble', [lost && !says ? tr('codeStudio.changesLost', 'The connection is lost.') : '', why].filter(Boolean).join(' '), { tone: 'warning', action: again });
+        } else if (trouble && now === 'changed') {
+            const count = CHECKPOINT_MODEL.openFiles(checkpoint).filter(file => failed.has(file.path)).length;
+            add('trouble', count === 1 ? tr('codeStudio.resetLeftOne', 'One file could not be reset.') : tr('codeStudio.resetLeft', '{{count}} files could not be reset.', { count: formatNumber(count) }), { tone: 'warning', action: again });
+        }
+        if (!checkpoint || entry.over) return lines;
+        const { unlisted } = checkpoint;
+        const texts = {
+            unlisted: () => (unlisted === 1 ? tr('codeStudio.changesUnlistedOne', 'One more file was changed than fits here. It cannot be reset.')
+                : tr('codeStudio.changesUnlisted', '{{count}} more files were changed than fit here. They cannot be reset.', { count: formatNumber(unlisted) })),
+            truncated: () => tr('codeStudio.changesTruncated', 'Not everything could be recorded. What is missing here cannot be reset.'),
+            interrupted: () => tr('codeStudio.changesInterrupted', 'The task broke off. What Aura did last may be missing here.'),
+            uncompared: () => tr('codeStudio.changesUncompared', 'The workspace does not answer. Nobody knows whether these files were changed since then.')
+        };
+        CHECKPOINT_MODEL.notesOf(checkpoint).forEach(name => add(name, texts[name]()));
+        if (now === 'empty' && checkpoint.commands) add('commands', tr('codeStudio.changesCommands', 'Commands ran. What they do outside the project, Aura does not see.'));
+        return lines;
+    }
+
+    function createChangeNote() {
+        const line = document.createElement('p');
+        line.append(document.createElement('span'), studioButton('cs-btn is-small', () => { if (line.csRun) line.csRun(); }));
+        return line;
+    }
+
+    function drawChangeNote(line, { text, tone, action }) {
+        const [words, button] = line.children;
+        setText(words, text);
+        setAttribute(line, 'data-tone', tone || null);
+        setAttribute(line, 'role', tone ? 'alert' : null);
+        button.hidden = !action;
+        line.csRun = action ? action.run : null;
+        if (action) setText(button, action.label);
     }
 
 ;
 /* ui/js/desktop/apps/code-studio/fix-actions.js */
     // "Fix it with Aura" at a problem, at a failed run and at a failed test. The places that offer it ask the functions in the
     // second part, each time they draw or open. What returns nothing is not shown there.
+    //
+    // A problem is solved in the lines around it, as a change that the user takes or not. What has failed as a whole is a task for
+    // the panel, because the reason is often in another file.
 
-    // A problem of state.problems. false: nothing was started.
-    function fixProblem(_problem) {
-        return false;
+    const FIX_MODEL = window.CodeStudioFixModel;
+
+    const fixText = () => tr('codeStudio.fixWithAura', 'Fix it with Aura');
+    const linesLeftOut = count => (count === 1 ? tr('codeStudio.fixLineLeftOut', '[… 1 line left out …]') : tr('codeStudio.fixLinesLeftOut', '[… {{count}} lines left out …]', { count: formatNumber(count) }));
+
+    // As the user has seen it: without colours, and long ones shortened.
+    const outputExcerpt = output => FIX_MODEL.excerpt(window.CodeStudioProblemsModel.outputLines(output).join('\n'), linesLeftOut);
+
+    // Says why Aura cannot do it, with the way out of that. false: she can.
+    function auraIsMissing(feature) {
+        const { available, reason, action } = aiState(feature);
+        if (available) return false;
+        showNotice({ text: reason, tone: 'warning', actions: action ? [action] : [] });
+        return true;
+    }
+
+    // A task for the panel. While Aura works it waits in the field there.
+    function giveAuraTask(text, attachments, { send = true } = {}) {
+        if (auraIsMissing('agent')) return false;
+        askAura({ text, mode: send ? 'agent' : '', attachments, send });
+        return true;
+    }
+
+    /* ---- What is fixed ---- */
+
+    // A problem of state.problems. Resolves with false when nothing was started.
+    function fixProblem(problem) { return fixProblems([problem]); }
+
+    // Problems of one place: the file opens there, and what Aura writes stands in it as a change to take.
+    async function fixProblems(problems) {
+        const [first] = problems;
+        if (!first || auraIsMissing('edit')) return false;
+        const target = state;
+        const here = sameWorkspace(target);
+        if (first.file && first.file !== WORKSPACE_ROOT) {
+            await jumpToProblem(first);
+            if (!here()) return false;
+            const started = runWithInstance(target, () => {
+                const tab = activeTab();
+                const view = isSourceTab(tab) && tab.path === first.file && !tab.problem ? focusedEditorView(tab) : null;
+                return !!view && !!view.state && startFix(view, problems);
+            });
+            if (started) return true;
+        }
+        // Nothing to change here: the problem belongs to the whole project, or the file has no editor. Nothing goes off by itself then.
+        return runWithInstance(target, () => giveAuraTask(problemsTask(problems), problems.map(problem => FIX_MODEL.problemAttachment(problem, WORKSPACE_ROOT)), { send: false }));
+    }
+
+    function startFix(view, problems) {
+        const { doc } = view.state;
+        const { from, to } = FIX_MODEL.fixRange(problems, symbolsOfTab(activeTab()), { lines: doc.lines, lineText: line => doc.line(line).text });
+        const message = problems.map(problem => FIX_MODEL.shorten(problem.message, 2000 / problems.length)).join('\n');
+        return startInlineEdit(view, {
+            from: doc.line(from).from, to: doc.line(to).to, send: true, diagnostics: problems.map(({ line, message: text, source }) => ({ line, message: text, source })),
+            instruction: problems.length === 1 ? tr('codeStudio.fixInstruction', 'Fix this problem: {{message}}', { message }) : tr('codeStudio.fixInstructionMany', 'Fix these problems:\n{{message}}', { message })
+        });
+    }
+
+    function problemsTask(problems, left = 0) {
+        const [{ file }] = problems;
+        const name = file && file !== WORKSPACE_ROOT ? searchResultLabel(file) : '';
+        const what = problems.length === 1 ? (name ? tr('codeStudio.fixTaskOne', 'Fix the problem in {{file}}.', { file: name }) : tr('codeStudio.fixTaskProject', 'Fix the attached problem.'))
+            : left ? tr('codeStudio.fixTaskFirst', 'Fix the {{count}} worst problems in {{file}}. There are {{all}} in all.', { count: formatNumber(problems.length), all: formatNumber(problems.length + left), file: name })
+            : tr('codeStudio.fixTaskMany', 'Fix the {{count}} problems in {{file}}.', { count: formatNumber(problems.length), file: name });
+        return `${what} ${tr('codeStudio.fixTaskCare', 'Change only what this needs, and check afterwards that it is gone.')}`;
+    }
+
+    // All problems of a file, whatever the filter of the list hides.
+    function fixFile(file) {
+        const { problems, left } = FIX_MODEL.chooseProblems(problemsForFile(file));
+        return problems.length > 0 && giveAuraTask(problemsTask(problems, left), problems.map(problem => FIX_MODEL.problemAttachment(problem, WORKSPACE_ROOT)));
     }
 
     // A command that has failed: { command, cwd, exitCode, output }, output with its last lines. false: nothing was started.
-    function fixRun(_run) {
-        return false;
+    function fixRun({ command = '', cwd = '', exitCode, output = '' } = {}) {
+        const name = FIX_MODEL.shorten(command.split('\n').find(line => line.trim()), 160);
+        if (!name) return false;
+        const place = cwd && cwd !== WORKSPACE_ROOT ? tr('codeStudio.fixRunFolder', 'Folder: {{folder}}', { folder: searchResultLabel(cwd) }) : '';
+        const end = Number.isInteger(exitCode) ? tr('codeStudio.fixRunExit', 'Exit code: {{code}}', { code: exitCode }) : '';
+        const text = ['$ ' + FIX_MODEL.shorten(command, 4000), place, end, '', outputExcerpt(output) || tr('codeStudio.fixRunSilent', 'It has printed nothing.')].filter((line, index) => line || index === 3).join('\n');
+        return giveAuraTask(tr('codeStudio.fixRunTask', 'This command has failed: {{command}}\nFind the reason, fix it, and run it again.', { command: name }), [{ kind: 'output', label: name, text }]);
     }
 
     // A test that has failed: { name, path, line, message, output }. path is '' and line is 0 where they are not known. false:
     // nothing was started.
-    function fixTest(_test) {
-        return false;
+    function fixTest({ name = '', path = '', line = 0, message = '', output = '' } = {}) {
+        const label = FIX_MODEL.shorten(name, 160) || (path ? baseName(path) : '');
+        if (!label) return false;
+        const printed = outputExcerpt(output);
+        const place = path ? { path, ...(line > 0 ? { from: line, to: line } : {}) } : {};
+        return giveAuraTask(tr('codeStudio.fixTestTask', 'This test fails: {{name}}\nFind the reason and fix it. Leave the test as it is, unless the test itself is wrong.', { name: label }), [
+            { kind: 'problem', ...place, label, text: FIX_MODEL.shorten(message, 4000) || label },
+            ...(printed ? [{ kind: 'output', label, text: printed }] : [])
+        ]);
     }
 
     /* ---- Where it is offered ---- */
 
+    // A button that is always in its place: what it does is found when it is pressed, because rows are used again for another
+    // problem. drawAuraFix() keeps it right.
+    function auraFixButton(label, run) {
+        const button = studioButton('cs-iconbtn is-small cs-aura-fix', event => {
+            event.stopPropagation();
+            if (button.getAttribute('aria-disabled') === 'true') return;
+            const item = state.problemsList.items.find(entry => entry.key === button.closest('[data-row]').dataset.key);
+            if (item) run(item);
+        });
+        button.innerHTML = csIcon('ai-fix', 14);
+        button.dataset.problemAura = '';
+        button.tabIndex = -1;
+        button.setAttribute('aria-label', label);
+        return button;
+    }
+
+    function drawAuraFix(cell, feature, label, run) {
+        let button = cell.querySelector('[data-problem-aura]');
+        if (!button) cell.append(button = auraFixButton(label, run));
+        const { reason } = aiState(feature);
+        setAttribute(button, 'aria-disabled', reason ? 'true' : null);
+        setAttribute(button, 'title', [label, reason].filter(Boolean).join('\n'));
+    }
+
     // The buttons at the end of a row of the problems. Called for every row that is drawn, also again for the same one.
-    function drawProblemFix(_cell, _problem) {}
+    function drawProblemFix(cell) { drawAuraFix(cell, 'edit', fixText(), ({ problem }) => fixProblem(problem)); }
+
+    // The same for the row of a file.
+    function drawFileFix(cell) { drawAuraFix(cell, 'agent', fixFileText(), ({ path }) => fixFile(path)); }
+
+    function fixFileText() { return tr('codeStudio.fixAllWithAura', 'Fix all with Aura'); }
+
+    function auraFixItem(label, feature, run) {
+        const { available, reason } = aiState(feature);
+        return { id: 'aura-fix', label, icon: 'ai-fix', disabled: !available, reason, run };
+    }
 
     // Entries for the menu of such a row: [{ label, icon, disabled, reason, run }].
-    function problemFixItems(_problem) {
-        return [];
-    }
+    function problemFixItems(problem) { return [auraFixItem(fixText(), 'edit', () => fixProblem(problem))]; }
+
+    function fileFixItems(file) { return [auraFixItem(fixFileText(), 'agent', () => fixFile(file))]; }
 
     // The last entries of Ctrl+. at a line, also where the language server has nothing to offer.
-    function lineFixItems(_view, _line) {
-        return [];
+    function lineFixItems(view, line) {
+        const tab = state.openTabs.find(item => isSourceTab(item) && [item.view, item.secondaryView, item.focusedView].includes(view));
+        const problems = tab ? problemsForFile(tab.path).filter(problem => problem.line <= line && line <= Math.max(problem.line, problem.endLine || 0)) : [];
+        return problems.length ? [auraFixItem(fixText(), 'edit', () => fixProblems(problems.slice(0, FIX_MODEL.PROBLEMS_MOST)))] : [];
     }
+
+    // Ctrl+. in a file without a language server. Where there is one it answers first, and its menu ends with the same entries.
+    registerEditorExtension('fix-key', {
+        order: 120,
+        create: (_tab, cm) => cm.keymap.of([{
+            key: 'Mod-.', run: bind(view => {
+                const { head } = view.state.selection.main;
+                const line = view.state.doc.lineAt(head).number;
+                if (!lineFixItems(view, line).length) return false;
+                lspActShowFixMenu(state, view, head, [], line);
+                return true;
+            })
+        }])
+    });
 
     // What the hint at an underlined place offers: the actions of a CodeMirror diagnostic, [{ name, apply(view, from, to) }].
-    function hintFixActions(_problem) {
-        return [];
+    function hintFixActions(problem) {
+        return aiState('edit').available ? [{ name: fixText(), markClass: 'cs-aura-hint', apply: bind(() => { fixProblem(problem); }) }] : [];
     }
 
-    // Buttons in the head of the output: [{ id, icon, title, disabled, run }].
+    // The hints are made with the problems, so they are made anew when Aura comes or goes.
+    on('ai', ({ kind }) => {
+        if (kind !== 'state') return;
+        const { available } = aiState('edit');
+        if (state.fixOffered === available) return;
+        state.fixOffered = available;
+        applyDiagnosticsToOpenTabs();
+        renderProblemsPanel();
+        refreshHeads();
+    });
+
+    // Buttons in the head of the output: [{ id, icon, title, disabled, run }]. There is something to fix after a check that failed.
     function outputFixActions() {
-        return [];
+        const { failedRun } = state;
+        if (!failedRun || !state.outputLines.length) return [];
+        const { available, reason } = aiState('agent');
+        return [{ id: 'aura-fix', icon: 'ai-fix', text: fixText(), title: [fixText(), FIX_MODEL.shorten(failedRun.command, 160), reason].filter(Boolean).join('\n'), disabled: !available, run: () => fixRun(failedRun) }];
     }
 
-    // Entries for the menu on the text of a terminal. selected is '' without a selection.
-    function terminalFixItems(_session, _selected) {
-        return [];
+    // Entries for the menu on the text of a terminal. selected is '' without a selection. The user writes what to do with it.
+    function terminalFixItems(session, selected) {
+        const { available, reason } = aiState('agent');
+        return [{
+            id: 'aura-output', label: tr('codeStudio.giveToAura', 'Give it to Aura'), icon: 'spark', disabled: !available || !selected.trim(), reason: reason || tr('codeStudio.giveToAuraNothing', 'Nothing is selected.'),
+            run: () => giveAuraTask('', [{ kind: 'output', label: session.title || tr('codeStudio.panelTerminal', 'Terminal'), text: outputExcerpt(selected) }], { send: false })
+        }];
     }
 
 ;
 /* ui/js/desktop/apps/code-studio/git-ai.js */
-    // Aura and Git: a message for the commit, and a look at the changes before it.
+    // Aura and Git: a message for the commit, and a look at the changes before it. Both only read. Nothing is committed here.
+    //
+    //   suggestCommitMessage()                      writes into the empty message field, or beside what stands there
+    //   startReview(scope, { repository, base })    'staged', 'worktree' or 'branch'; what comes back is kept in review-marks.js
+    //
+    // What all three questions about a repository share, also the one of pull-request.js:
+    //   askAboutGit(kind, body, options)            the request, from its first moment to its end
+    //   drawAIWait(place, job)                      what happens and how long already, with "Stop"
+    //   aiTrouble(error, draw), drawAITrouble(...)  what went wrong, with the way out of it
 
-    // Below the button that commits: button gets what asks for a message, proposal what came when the field has a text already.
-    // Called each time renderGitCommit() draws. Both are hidden until they get something.
-    function drawCommitProposal(_button, _proposal) {}
+    const AI_GATHERING_MS = 3000;
+
+    /* ---- A question about a repository ---- */
+
+    // draw is called every second, because the time is shown. job.answer is the answer of aiRequest().
+    function askAboutGit(kind, body, { label, repository, show, draw }) {
+        const target = state;
+        const control = new AbortController();
+        const job = { startedAt: Date.now(), stop: () => control.abort(), answer: null };
+        const work = beginAIWork({ kind, label, stop: job.stop, show });
+        const clock = setInterval(bindInstance(target, draw), 1000);
+        job.answer = aiRequest(kind, body, { signal: control.signal, repo: repository }).finally(() => {
+            clearInterval(clock);
+            work.done();
+        });
+        return job;
+    }
+
+    // The server first lets Git collect the changes and then asks the model, but it answers only once. So it is the time that
+    // decides about the words.
+    function drawAIWait(place, job) {
+        let row = place.firstElementChild;
+        if (!row || row.csJob !== job) {
+            row = document.createElement('div');
+            row.className = 'cs-ai-wait';
+            row.csJob = job;
+            row.innerHTML = '<span class="cs-loader" aria-hidden="true"></span><span role="status"></span><span class="cs-aura-time"></span>';
+            const stop = studioButton('cs-btn is-small', job.stop);
+            stop.textContent = tr('codeStudio.stop', 'Stop');
+            stop.dataset.aiStop = '';
+            row.append(stop);
+            place.replaceChildren(row);
+        }
+        const waited = Date.now() - job.startedAt;
+        setText(row.children[1], waited < AI_GATHERING_MS ? tr('codeStudio.aiGathering', 'Collecting the changes…') : tr('codeStudio.aiReading', 'Aura is reading…'));
+        setText(row.children[2], auraDuration(waited));
+    }
+
+    // What a failed request leaves: the error, and until when the server does not want to hear of this window.
+    function aiTrouble(error, draw) {
+        const wait = Number(error.retryAfter) > 0 ? error.retryAfter * 1000 : 0;
+        const trouble = { error, until: wait && Date.now() + wait };
+        if (wait) {
+            const clock = setInterval(bind(draw), 1000);
+            setTimeout(() => clearInterval(clock), wait + 1500);
+        }
+        return trouble;
+    }
+
+    // ways: see aiErrorInfo(). A way gets the button, for a menu that opens at it.
+    function drawAITrouble(place, trouble, feature, ways, close) {
+        const { name, message, status, code, body } = trouble.error;
+        const left = Math.max(0, Math.ceil((trouble.until - Date.now()) / 1000));
+        const { text, action } = aiErrorInfo({ name, message, status, code, body, retryAfter: left }, feature, ways);
+        let row = place.firstElementChild;
+        if (!row || row.csTrouble !== trouble) {
+            row = document.createElement('div');
+            row.className = 'cs-ai-trouble';
+            row.csTrouble = trouble;
+            row.innerHTML = `${csIcon('warning', 15)}<span role="status"></span>`;
+            if (action) {
+                const button = studioButton('cs-btn is-small', () => { if (button.getAttribute('aria-disabled') !== 'true') action.run(button); });
+                button.dataset.aiWay = action.id;
+                button.textContent = action.label;
+                row.append(button);
+            }
+            const shut = studioButton('cs-iconbtn is-small', close);
+            shut.innerHTML = csIcon('close', 14);
+            shut.title = tr('codeStudio.closeNotice', 'Close message');
+            shut.setAttribute('aria-label', shut.title);
+            row.append(shut);
+            place.replaceChildren(row);
+        }
+        setText(row.querySelector('[role="status"]'), text);
+        const button = row.querySelector('[data-ai-way]');
+        if (button) setAttribute(button, 'aria-disabled', left ? 'true' : null);
+    }
+
+    // What the model has not seen, as sentences: [] when it has seen everything.
+    function aiReadNotes({ truncated, skipped }) {
+        return [truncated ? tr('codeStudio.aiReadPart', 'There was too much for one look, so Aura has only read a part.') : '', aiSkippedText(skipped)].filter(Boolean);
+    }
+
+    // The branches that changes can be compared with: the local ones, and those of the server without its name.
+    async function chooseGitBase(anchor, repository, current, pick) {
+        const target = state;
+        const ask = requestsOf(target);
+        let names;
+        try {
+            const answer = await ask(() => gitApi('/api/code-studio/git/branch', null, undefined, repository));
+            names = REVIEW_MODEL.baseBranches(answer && answer.branches, answer && answer.current);
+        } catch (err) {
+            if (ask.here()) runWithInstance(target, () => showNotice({ text: tr('codeStudio.baseUnread', 'The branches could not be read'), detail: errorText(err), tone: 'warning' }));
+            return;
+        }
+        if (!ask.here()) return;
+        runWithInstance(target, () => {
+            const label = tr('codeStudio.baseChoose', 'Compare with');
+            if (!names.length) showNotice({ text: tr('codeStudio.baseNone', 'There is no other branch here.'), tone: 'warning' });
+            else openMenu(anchor.isConnected ? anchor : studioRoot(), names.map(name => ({ type: 'radio', label: name, checked: name === current, run: () => pick(name) })), { label });
+        });
+    }
+
+    /* ---- A message for the commit ---- */
+
+    // review.suggested  null, or what the row below the commit button shows:
+    //   job, trouble    see above
+    //   text, notes     a proposal that waits beside the message of the user, and what Aura has not seen
+    //   fresh           it came while another repository was shown, and is looked at when this one is back
+    //   head            the last commit when it was asked for: after the next one it describes nothing any more
+
+    const gitHead = () => (state.gitLog[0] && state.gitLog[0].hash) || '';
+
+    // Why there is nothing to propose at the moment, '' when there is.
+    function suggestReason() {
+        const { what } = gitCommitPlan();
+        return aiState('commit-message').reason || (gitAmending() ? tr('codeStudio.suggestNotAmend', 'Aura only sees what is staged, not the commit that you amend.')
+            : ['nothing', 'conflicts'].includes(what) ? gitCommitReason() : what === 'continue' ? tr('codeStudio.suggestNotRebase', 'A rebase keeps the messages of its commits.') : '');
+    }
+
+    const suggestText = () => tr('codeStudio.suggestMessage', 'Suggest a message');
+
+    async function suggestCommitMessage() {
+        const target = state;
+        const review = target.gitReview;
+        const repository = target.gitRepository;
+        if (review.suggested && review.suggested.job) return;
+        if (auraIsMissing('commit-message') || suggestReason()) return;
+        const draw = () => { if (state.gitReview === review) renderGitCommit(); };
+        const own = review.suggested = { head: gitHead() };
+        const fail = err => {
+            own.job = null;
+            if (aiErrorInfo(err, 'commit-message').silent) review.suggested = null;
+            else own.trouble = aiTrouble(err, draw);
+        };
+        if (!gitChangeGroups().staged.length) fail(aiError('ai_nothing_to_do', 422));
+        else {
+            own.job = askAboutGit('commit-message', {}, {
+                label: tr('codeStudio.suggestWork', 'Commit message'), repository, draw, show: () => withGitRepository(repository, () => showView('git', { focus: true }))
+            });
+            draw();
+            try {
+                const answer = await own.job.answer;
+                own.job = null;
+                own.text = [answer.subject, answer.body].map(REVIEW_MODEL.plain).filter(Boolean).join('\n\n');
+                own.notes = aiReadNotes(answer);
+                own.fresh = !!own.text;
+                if (!own.text) fail(aiError('ai_unreadable', 502));
+            } catch (err) {
+                fail(err);
+            }
+        }
+        if (gitOwnerLive(target, review)) runWithInstance(target, draw);
+    }
+
+    // The text goes into the field when the field is empty. What somebody has written is never touched: the proposal waits
+    // below it then. After a commit it is about something that is done.
+    function takeFreshProposal(own) {
+        own.fresh = false;
+        if (own.head !== gitHead()) {
+            state.gitReview.suggested = null;
+            return;
+        }
+        if ((state.gitCommitMessage || '').trim() || gitAmending()) return;
+        state.gitCommitMessage = own.text;
+        followCommitDraft();
+        own.text = '';
+        if (!own.notes.length) state.gitReview.suggested = null;
+        sayInStudio(tr('codeStudio.suggestIsIn', 'The proposal stands in the message field.'));
+        renderGitCommit();
+    }
+
+    // Only a click gets here. The message of before comes back with the notice, or with Ctrl+Z in the field.
+    function useProposal(own) {
+        const box = shellPart('[data-git-commit-msg]');
+        const before = state.gitCommitMessage || '';
+        const { text } = own;
+        if (own.notes.length) own.text = '';
+        else state.gitReview.suggested = null;
+        box.focus();
+        box.select();
+        // Typed by the browser, so that the field can undo it. It answers with an event "input".
+        if (!document.execCommand('insertText', false, text) || box.value !== text) {
+            state.gitCommitMessage = text;
+            followCommitDraft();
+        }
+        renderGitCommit();
+        if (!before.trim()) return;
+        const review = state.gitReview;
+        showNotice({
+            text: tr('codeStudio.suggestReplaced', 'The proposal has replaced your message'), actions: [{
+                id: 'message-back', label: tr('codeStudio.undo', 'Undo'), icon: 'undo', run() {
+                    if (state.gitReview !== review) return;
+                    const now = state.gitCommitMessage || '';
+                    state.gitCommitMessage = now === text || !now.trim() ? before : `${before}\n\n${now}`;
+                    followCommitDraft();
+                    renderGitCommit();
+                }
+            }]
+        });
+    }
+
+    async function stageAndSuggest() {
+        const target = state;
+        const review = target.gitReview;
+        review.suggested = null;
+        renderGitCommit();
+        if (await stageGitPaths(gitChangeGroups().changes.map(change => change.path)) && gitOwnerLive(target, review)) runWithInstance(target, () => suggestCommitMessage());
+    }
+
+    // Beside the button that commits: place gets what asks for a message, below what came of it. Called each time
+    // renderGitCommit() draws, so both only change where something is different.
+    function drawCommitProposal(place, below) {
+        const review = state.gitReview;
+        const own = review.suggested;
+        if (own && own.fresh) {
+            takeFreshProposal(own);
+            return drawCommitProposal(place, below);
+        }
+        if (own && proposalIsOver(own)) review.suggested = null;
+        drawSuggestButton(place);
+        drawReviewButtons();
+        const had = below.contains(document.activeElement);
+        drawSuggested(below, review.suggested);
+        if (had && !below.contains(document.activeElement)) shellPart('[data-git-commit-msg]').focus();
+        return undefined;
+    }
+
+    // The commit it was meant for is made, or what it says is no longer so.
+    function proposalIsOver(own) {
+        if (own.job) return false;
+        if (own.head !== gitHead()) return true;
+        if (own.trouble) return own.trouble.error.code === 'ai_nothing_to_do' && gitChangeGroups().staged.length > 0;
+        return !own.text && !(state.gitCommitMessage || '').trim();
+    }
+
+    function drawSuggestButton(place) {
+        if (!place.firstChild) {
+            const button = studioButton('cs-btn cs-git-suggest', () => {
+                if (!auraIsMissing('commit-message')) suggestCommitMessage();
+            });
+            button.dataset.gitSuggest = '';
+            button.innerHTML = csIcon('spark', 15);
+            place.append(button);
+            place.hidden = false;
+        }
+        const [button] = place.children;
+        const label = suggestText();
+        const reason = state.gitReview.suggested && state.gitReview.suggested.job ? tr('codeStudio.aiReading', 'Aura is reading…') : suggestReason();
+        setAttribute(button, 'aria-label', label);
+        setAttribute(button, 'title', [label, reason].filter(Boolean).join('\n'));
+        setAttribute(button, 'aria-disabled', reason ? 'true' : null);
+    }
+
+    function drawSuggested(place, own) {
+        place.hidden = !own;
+        if (!own) place.replaceChildren();
+        else if (own.job) drawAIWait(place, own.job);
+        else if (own.trouble) {
+            drawAITrouble(place, own.trouble, 'commit-message', {
+                'again': () => suggestCommitMessage(), 'stage-all': { label: tr('codeStudio.suggestStageAll', 'Stage everything and suggest'), run: () => stageAndSuggest() }
+            }, forgetProposal);
+        } else if (place.csProposal !== own.text + own.notes.join('\n') || !place.firstChild || place.querySelector('.cs-ai-wait, .cs-ai-trouble')) {
+            place.csProposal = own.text + own.notes.join('\n');
+            place.replaceChildren(...(own.text ? [proposalCard(own)] : []), ...own.notes.map(note => Object.assign(document.createElement('p'), { className: 'cs-ai-note', textContent: note })));
+        }
+    }
+
+    function forgetProposal() {
+        state.gitReview.suggested = null;
+        renderGitCommit();
+    }
+
+    // Plain text, whatever the model wrote.
+    function proposalCard(own) {
+        const card = document.createElement('div');
+        const text = document.createElement('div');
+        const actions = document.createElement('div');
+        const end = own.text.indexOf('\n');
+        const label = tr('codeStudio.suggestProposal', 'Proposal by Aura');
+        card.className = 'cs-card cs-git-suggested';
+        card.setAttribute('role', 'group');
+        card.setAttribute('aria-label', label);
+        text.className = 'cs-git-suggested-text cs-scroll';
+        text.append(Object.assign(document.createElement('b'), { textContent: end < 0 ? own.text : own.text.slice(0, end) }));
+        if (end >= 0) text.append(Object.assign(document.createElement('span'), { textContent: own.text.slice(end).trim() }));
+        actions.className = 'cs-git-suggested-actions';
+        const use = studioButton('cs-btn is-small is-ai', () => useProposal(own));
+        use.dataset.gitUse = '';
+        use.textContent = tr('codeStudio.suggestUse', 'Use it');
+        const drop = studioButton('cs-btn is-small is-ghost', forgetProposal);
+        drop.textContent = tr('codeStudio.suggestDrop', 'Discard');
+        actions.append(use, drop);
+        card.append(text, actions);
+        return card;
+    }
+
+    /* ---- A look at the changes ---- */
+
+    const reviewText = () => tr('codeStudio.reviewAsk', 'Review');
+
+    function reviewScopeText(scope, base) {
+        return scope === 'staged' ? tr('codeStudio.reviewStaged', 'What is staged') : scope === 'worktree' ? tr('codeStudio.reviewWorktree', 'All changes since the last commit')
+            : base ? tr('codeStudio.reviewBranchBase', 'The branch compared with {{base}}', { base }) : tr('codeStudio.reviewBranch', 'The whole branch');
+    }
+
+    // One at a time in a window. The result of the one before stays until the next one is there, and also when it fails.
+    async function startReview(scope, { repository = state.gitRepository, base = '' } = {}) {
+        const target = state;
+        const review = auraReview();
+        if (review.job) {
+            showView('review');
+            return;
+        }
+        if (auraIsMissing('review')) return;
+        // Git reads the disk, and what is only in a tab is not there.
+        const unsaved = scope === 'worktree' ? state.openTabs.filter(tab => !isVirtualTab(tab) && tabHasLocalState(tab) && gitRepositoryFor(tab.path) === repository) : [];
+        const asked = review.asked = { scope, repository, base, unsaved: fileNames(unsaved) };
+        const live = () => isLiveInstance(target) && runWithInstance(target, auraReview) === review;
+        review.trouble = null;
+        review.job = askAboutGit('review', base ? { scope, base } : { scope }, {
+            label: tr('codeStudio.reviewWork', 'Review: {{what}}', { what: reviewScopeText(scope, base) }), repository, draw: renderReview, show: () => showView('review', { focus: true })
+        });
+        reviewChanged();
+        showView('review');
+        try {
+            const answer = await review.job.answer;
+            review.job = null;
+            if (live()) runWithInstance(target, () => takeReview(answer, asked));
+        } catch (err) {
+            review.job = null;
+            if (!live()) return;
+            runWithInstance(target, () => {
+                review.trouble = aiErrorInfo(err, 'review').silent ? null : aiTrouble(err, renderReview);
+                reviewChanged();
+            });
+        }
+    }
+
+    // What the user means who has not said more: what is staged when something is, because that is what goes into the commit.
+    function startReviewHere() { return startReview(gitChangeGroups().staged.length ? 'staged' : 'worktree'); }
+
+    function reviewReason() {
+        return aiState('review').reason || (auraReview().job ? tr('codeStudio.reviewRuns', 'Aura is already reviewing.') : '');
+    }
+
+    function changesToReview() {
+        const { staged, changes, conflicts } = gitChangeGroups();
+        return state.gitIsRepo === true && staged.length + changes.length + conflicts.length > 0;
+    }
+
+    registerStudioCommands('ai', [
+        ['ai-commit-message', () => tr('codeStudio.suggestCommand', 'Suggest a commit message'), {
+            icon: 'ai-commit', writes: true, why: gitWhy(() => suggestReason()), when: () => state.gitIsRepo === true && !suggestReason(), run: () => { showView('git'); suggestCommitMessage(); }
+        }],
+        ['ai-review', () => tr('codeStudio.reviewCommand', 'Have Aura review the changes'), {
+            icon: 'ai-review', writes: true, why: gitWhy(() => reviewReason() || gitCommitReason()), when: () => changesToReview() && !reviewReason(), run: () => startReviewHere()
+        }],
+        ['ai-review-branch', () => tr('codeStudio.reviewBranchCommand', 'Have Aura review the whole branch'), {
+            icon: 'ai-review', writes: true, why: gitWhy(() => reviewReason()), when: () => state.gitIsRepo === true && !reviewReason(), run: () => startReview('branch')
+        }]
+    ]);
 
     // Entries for the menu in the head of the Git view: [{ label, icon, disabled, reason, run }].
     function gitReviewItems() {
-        return [];
+        return [{ type: 'separator' }, ...commandMenu(['ai-review', 'ai-review-branch'])];
     }
+
+    // In the heads of the two lists, at the right edge: what is staged, or everything since the last commit.
+    function drawReviewButtons() {
+        const lists = state.gitLists;
+        if (!lists) return;
+        const reason = reviewReason();
+        [['staged', 'staged'], ['changes', 'worktree']].forEach(([kind, scope]) => {
+            const bar = lists[kind].element.querySelector('.cs-git-section-bar');
+            let button = bar.querySelector('[data-git-review]');
+            if (!button) {
+                button = studioButton('cs-iconbtn is-small cs-git-review', () => startReview(scope));
+                button.dataset.gitReview = scope;
+                button.innerHTML = csIcon('ai-review', 14);
+                bar.append(button);
+            }
+            const label = `${reviewText()}: ${reviewScopeText(scope)}`;
+            setAttribute(button, 'aria-label', label);
+            setAttribute(button, 'title', [label, reason].filter(Boolean).join('\n'));
+            setAttribute(button, 'aria-disabled', reason ? 'true' : null);
+        });
+    }
+
+    // Which review a comparison stands for, '' for one that has nothing to do with what is not committed yet.
+    function diffReviewScope({ kind }) { return kind === 'staged' ? 'staged' : kind === 'unstaged' || kind === 'head' ? 'worktree' : ''; }
+
+    const reviewOfDiff = diff => startReview(diffReviewScope(diff), { repository: diff.tab.repository || '' });
 
     // In the head of a comparison (diff-head.js), at every drawing. place is hidden until it gets something. diff.tab.repository
     // names the repository and diff.kind the two versions, see pairKind() in diff-model.js.
-    function drawDiffReview(_place, _diff) {}
+    function drawDiffReview(place, diff) {
+        if (isCheckpointDiff(diff)) {
+            drawCheckpointNote(place, diff);
+            return;
+        }
+        const scope = diffReviewScope(diff);
+        place.hidden = !scope;
+        if (!scope) return;
+        if (!place.firstChild) {
+            place.dataset.ai = 'review';
+            const button = studioButton('cs-btn is-small cs-diff-review', () => reviewOfDiff(diff));
+            button.innerHTML = `${csIcon('spark', 14)}<span></span>`;
+            place.append(button);
+        }
+        const [button] = place.children;
+        const reason = reviewReason();
+        setText(button.lastElementChild, reviewText());
+        setAttribute(button, 'aria-label', reviewText());
+        setAttribute(button, 'title', [`${reviewText()}: ${reviewScopeText(scope)}`, reason].filter(Boolean).join('\n'));
+        setAttribute(button, 'aria-disabled', reason ? 'true' : null);
+    }
 
     // The same for the menu of a comparison: [{ label, icon, disabled, reason, run }].
-    function diffReviewItems(_diff) {
-        return [];
+    function diffReviewItems(diff) {
+        if (isCheckpointDiff(diff)) return checkpointDiffItems(diff);
+        if (!diffReviewScope(diff)) return [];
+        const reason = reviewReason();
+        const item = (label, run) => ({ label, icon: 'ai-review', disabled: !!reason, reason, run });
+        return [item(tr('codeStudio.reviewCommand', 'Have Aura review the changes'), () => reviewOfDiff(diff)),
+            item(tr('codeStudio.reviewBranchCommand', 'Have Aura review the whole branch'), () => startReview('branch', { repository: diff.tab.repository || '' }))];
     }
+
+    // All of these buttons say whether Aura can do it now.
+    on('ai', ({ kind }) => {
+        if (kind !== 'state') return;
+        renderGitCommit();
+        drawPullRequestSection(shellPart('[data-git-pull-request]'));
+        reviewChanged();
+    });
 
 ;
 /* ui/js/desktop/apps/code-studio/review-marks.js */
-    // The findings of a review at their lines: setEditorMarks(tab, 'review', [{ line, toLine, tone: 'ai', id }]).
+    // The findings of a review: where they are kept, how they stand at their lines, and the card that opens below such a line.
+    // What Aura has found is an opinion in plain text. Nothing happens because of it until somebody presses a button.
+    //
+    //   auraReview()                     what the window knows about reviews of this workspace, see newAuraReview()
+    //   takeReview(answer, asked)        a new result in place of the one before
+    //   reviewChanged()                  something about it is another one now: draws the view, the heads and the buttons
+    //   findingActions(finding)          "Fix", "Ask", "Hide", for the card, the rows and the menus
+    //   openFinding(finding)             goes to its line and opens the card
+    //
+    // At the lines they are marks of the source "review" (editor-marks.js), which follow every edit. A file that nobody has open
+    // may change without that: when it opens, review-model.js looks for the line again.
+
+    const REVIEW_MODEL = window.CodeStudioReviewModel;
+
+    // job      the request that runs, see askAboutGit(), or null
+    // asked    { scope, repository, base, unsaved } of the last request
+    // trouble  what it has failed with, see aiTrouble(), or null
+    // result   null | { asked, time, findings, notes }: it stays until the next one is there
+    function newAuraReview() { return { job: null, asked: null, trouble: null, result: null }; }
+
+    function auraReview() {
+        const { workspaceId } = state;
+        const reviews = state.auraReviews = state.auraReviews || new Map();
+        if (!reviews.has(workspaceId)) reviews.set(workspaceId, newAuraReview());
+        return reviews.get(workspaceId);
+    }
+
+    const shownFindings = path => (auraReview().result ? auraReview().result.findings : []).filter(finding => !finding.hidden && (path === undefined || finding.path === path));
+
+    let reviewCount = 0;
+
+    function takeReview(answer, asked) {
+        const unsaved = asked.unsaved ? tr('codeStudio.reviewUnsaved', 'Not saved yet, so Aura has read the text of before: {{names}}', { names: asked.unsaved }) : '';
+        const findings = REVIEW_MODEL.readFindings(answer.findings, path => GIT_MODEL.workspacePath(asked.repository, path));
+        reviewCount += 1;
+        // A mark of the review before never stands for one of this.
+        findings.forEach(finding => { finding.id = `${reviewCount}/${finding.id}`; });
+        auraReview().result = { asked, time: Date.now(), notes: [...aiReadNotes(answer), unsaved].filter(Boolean), findings };
+        closeFindingCard();
+        placeAllFindings();
+        reviewChanged();
+    }
+
+    function clearReview() {
+        Object.assign(auraReview(), { result: null, trouble: null });
+        closeFindingCard();
+        placeAllFindings();
+        reviewChanged();
+    }
+
+    function reviewChanged() {
+        const offered = viewAvailable('review');
+        if (state.reviewOffered !== offered) {
+            state.reviewOffered = offered;
+            renderLayout(); // The view comes or goes.
+        }
+        renderReview();
+        drawReviewButtons();
+        refreshHeads();
+        state.openTabs.forEach(({ diff }) => { if (diff) diff.redraw(); });
+    }
+
+    on('workspace', () => reviewChanged());
+
+    /* ---- At the lines ---- */
+
+    const findingMark = ({ id, title }, { line, where }) => ({ line, tone: 'ai', id, title, edited: where === 'edited' });
+
+    function placeAllFindings() {
+        state.openTabs.forEach(tab => {
+            if (tab.diff) showReviewInDiff(tab.diff);
+            else placeFindings(tab);
+        });
+    }
+
+    // Looks up where the findings of a file stand in its text. known: marks that have followed the text already, they are right.
+    function placeFindings(tab, known = []) {
+        const doc = tabDoc(tab);
+        if (!doc) return;
+        const findings = shownFindings(tab.path);
+        const text = { lines: doc.lines, textOf: line => doc.line(line).text };
+        findings.forEach(finding => {
+            if (known.some(mark => mark.id === finding.id)) return;
+            const place = REVIEW_MODEL.relocate(finding, text);
+            // "Deleted" says more than "not found".
+            if (place.where !== 'lost' || finding.where !== 'gone') Object.assign(finding, place);
+        });
+        setEditorMarks(tab, 'review', findings.filter(REVIEW_MODEL.stands).map(finding => findingMark(finding, finding)));
+    }
+
+    on('editor-mount', ({ tab }) => {
+        const [view] = editorViewsOf(tab);
+        const marks = editorMarks(view.state, 'review');
+        if (marks.length || shownFindings(tab.path).length) {
+            placeFindings(tab, marks);
+            renderReview();
+        }
+        forgetFindingCard(tab);
+    });
+
+    on('editor-marks', ({ tab, source, marks }) => {
+        if (source !== 'review') return;
+        const places = new Map(marks.map(mark => [mark.id, mark]));
+        shownFindings(tab.path).forEach(finding => {
+            const mark = places.get(finding.id);
+            if (mark) Object.assign(finding, { line: mark.line, where: mark.edited ? 'edited' : 'here' });
+            else if (REVIEW_MODEL.stands(finding)) finding.where = 'gone';
+        });
+        renderReview();
+        Promise.resolve().then(bind(syncFindingCard)); // The editor is in the middle of its update.
+    });
+
+    // How the lines look on disk now: that is what the file has when it opens again.
+    function rememberFindingLines({ tab }) {
+        const doc = tab && !tab.modified ? tabDoc(tab) : null;
+        if (doc) shownFindings(tab.path).forEach(finding => { if (REVIEW_MODEL.stands(finding) && finding.line <= doc.lines) finding.savedText = REVIEW_MODEL.startOfLine(doc.line(finding.line).text); });
+    }
+
+    on('file-save', rememberFindingLines);
+    on('file-disk', rememberFindingLines);
 
     // A comparison has got its editors (diff-editor.js). The one with the new text is diff.surface.editors.b, also in one column:
-    // it keeps marks like the editor of a file, setEditorMarks(diff.surface.editors.b, 'review', marks). Its signs come from
-    // lineCell() in diff-gutter.js.
-    function showReviewInDiff(_diff) {}
+    // it keeps marks like the editor of a file. Its signs come from lineCell() in diff-gutter.js, a click on them from diff-view.js.
+    function showReviewInDiff(diff) {
+        const { surface, tab, kind, right } = diff;
+        if (!surface) return;
+        const view = surface.editors.b;
+        const { doc } = view.state;
+        const isFile = !['commit', 'versions'].includes(kind) && right && !right.missing && !(tab.right.type === 'checkpoint');
+        const text = { lines: doc.lines, textOf: line => doc.line(line).text };
+        const marks = (isFile ? shownFindings(tab.path) : []).map(finding => [finding, REVIEW_MODEL.relocate(finding, text)]).filter(([, place]) => REVIEW_MODEL.stands(place));
+        setEditorMarks(view, 'review', marks.map(([finding, place]) => findingMark(finding, place)));
+        // Nobody else knows yet where they stand in the file.
+        if (tab.right.type !== 'file' || state.openTabs.some(other => !other.diff && other.path === tab.path && tabDoc(other))) return;
+        marks.forEach(([finding, place]) => Object.assign(finding, place));
+        renderReview();
+    }
+
+    registerGutterSign('review', {
+        lane: 'signs', order: 60,
+        sign: mark => ({ icon: 'spark', title: mark.edited ? `${mark.title}\n${findingWhere({ where: 'edited' })}` : mark.title }),
+        press: ({ tab, view, line }) => {
+            const { findingCard } = state;
+            const open = findingCard && findingCard.view === view && findingCard.ids.some(id => MARKS.marksAt(editorMarks(view.state, 'review'), line).some(mark => mark.id === id));
+            if (open) closeFindingCard();
+            else showFindingCard(tab, view, line);
+        },
+        menu: ({ mark, event }) => {
+            const finding = shownFindings().find(({ id }) => id === mark.id);
+            if (finding) openMenu(event, () => findingItems(finding));
+        }
+    });
+
+    /* ---- What can be done with a finding ---- */
+
+    function findingSeverity(severity) {
+        return { high: tr('codeStudio.reviewHigh', 'High'), medium: tr('codeStudio.reviewMedium', 'Medium'), low: tr('codeStudio.reviewLow', 'Low') }[severity];
+    }
+
+    // What the reader has to know about the place, '' while the line is as Aura has read it.
+    function findingWhere({ where }) {
+        return { edited: tr('codeStudio.reviewEdited', 'The line has changed since then'), gone: tr('codeStudio.reviewGone', 'The line was deleted'), lost: tr('codeStudio.reviewLost', 'The place is not to be found any more') }[where] || '';
+    }
+
+    const findingText = ({ title, detail }) => [title, detail].filter(Boolean).join('\n');
+
+    function fixFinding(finding) {
+        closeFindingCard();
+        return fixProblem({ file: finding.path, line: finding.line, endLine: finding.line, column: 1, severity: 'warning', source: 'Aura', message: findingText(finding) });
+    }
+
+    // Aura gets the finding and the user writes the question.
+    function askAboutFinding(finding) {
+        if (auraIsMissing('ask')) return;
+        const lines = REVIEW_MODEL.stands(finding) ? { from: finding.line, to: finding.line } : {};
+        askAura({ text: '', mode: 'ask', attachments: [{ kind: 'problem', path: finding.path, ...lines, label: FIX_MODEL.shorten(finding.title, 160), text: findingText(finding) }], send: false });
+    }
+
+    function hideFinding(finding) {
+        finding.hidden = true;
+        state.openTabs.forEach(tab => {
+            if (tab.diff) showReviewInDiff(tab.diff);
+            else if (tab.path === finding.path) editorViewsOf(tab).slice(0, 1).forEach(view => setEditorMarks(tab, 'review', editorMarks(view.state, 'review').filter(mark => mark.id !== finding.id)));
+        });
+        syncFindingCard();
+        reviewChanged();
+    }
+
+    function showHiddenFindings() {
+        const { result } = auraReview();
+        const hidden = result.findings.filter(finding => finding.hidden);
+        hidden.forEach(finding => { finding.hidden = false; });
+        state.openTabs.forEach(tab => {
+            if (tab.diff) showReviewInDiff(tab.diff);
+            else if (hidden.some(finding => finding.path === tab.path)) placeFindings(tab, editorViewsOf(tab).slice(0, 1).flatMap(view => editorMarks(view.state, 'review')));
+        });
+        reviewChanged();
+    }
+
+    function findingActions(finding) {
+        const fix = aiState('edit').reason || (REVIEW_MODEL.stands(finding) ? '' : findingWhere(finding));
+        const ask = aiState('ask').reason;
+        return [
+            { id: 'fix', label: tr('codeStudio.reviewFix', 'Fix'), icon: 'ai-fix', disabled: !!fix, reason: fix, run: () => fixFinding(finding) },
+            { id: 'ask', label: tr('codeStudio.reviewAskAura', 'Ask'), icon: 'ask', disabled: !!ask, reason: ask, run: () => askAboutFinding(finding) },
+            { id: 'hide', label: tr('codeStudio.reviewHide', 'Hide'), icon: 'eye-off', disabled: false, reason: '', run: () => hideFinding(finding) }
+        ];
+    }
+
+    function findingItems(finding) {
+        return [...findingActions(finding), { type: 'separator' }, { label: tr('codeStudio.copyText', 'Copy text'), icon: 'copy', run: () => copyTextToClipboard(`${searchResultLabel(finding.path)}:${finding.line}: ${findingText(finding)}`) }];
+    }
+
+    // The file opens, and only then it is known whether the line is still there.
+    async function openFinding(finding) {
+        const target = state;
+        const here = sameWorkspace(target);
+        await openSearchResult(finding.path, finding.line, 1);
+        if (!here()) return;
+        runWithInstance(target, () => {
+            const tab = activeTab();
+            const view = isSourceTab(tab) && tab.path === finding.path ? focusedEditorView(tab) : null;
+            if (!view || !view.state || !view.state.doc) return;
+            if (!REVIEW_MODEL.stands(finding)) {
+                flashStatus(findingWhere(finding), 5000);
+                return;
+            }
+            if (view.state.doc.lineAt(view.state.selection.main.head).number !== finding.line) jumpToLine(finding.line, 1, false);
+            showFindingCard(tab, view, finding.line);
+        });
+    }
+
+    /* ---- The card ---- */
+
+    // One element for all findings of a line. It stays the same while its texts change, and so does the focus in it.
+    function drawFindingCard(card, findings, close) {
+        syncChildren(card, findings.map(finding => ({ key: finding.id, finding })), ({ finding: { id } }) => {
+            const section = document.createElement('section');
+            const text = document.createElement('div');
+            const actions = document.createElement('div');
+            section.className = 'cs-finding';
+            text.className = 'cs-finding-text';
+            text.innerHTML = `<p class="cs-finding-title"><span class="cs-finding-severity"></span><strong></strong></p><p class="cs-finding-detail"></p><p class="cs-finding-where"></p>`;
+            actions.className = 'cs-finding-actions';
+            ['fix', 'ask', 'hide'].forEach(name => {
+                const button = studioButton(`cs-btn is-small ${name === 'fix' ? 'is-ai' : name === 'hide' ? 'is-ghost' : ''}`.trim(), () => {
+                    const finding = shownFindings().find(item => item.id === id);
+                    const action = finding && findingActions(finding).find(item => item.id === name);
+                    if (action && !action.disabled) action.run();
+                });
+                button.dataset.findingAction = name;
+                actions.append(button);
+            });
+            const shut = studioButton('cs-iconbtn is-small cs-finding-close', close);
+            shut.innerHTML = csIcon('close', 14);
+            shut.title = tr('desktop.close', 'Close');
+            shut.setAttribute('aria-label', shut.title);
+            section.append(text, shut, actions);
+            return section;
+        }, (section, { finding }) => {
+            const severity = findingSeverity(finding.severity);
+            setAttribute(section, 'data-severity', finding.severity);
+            setAttribute(section, 'aria-label', `${severity}: ${finding.title}`);
+            setText(section.querySelector('.cs-finding-severity'), severity);
+            setText(section.querySelector('strong'), finding.title);
+            [['.cs-finding-detail', finding.detail], ['.cs-finding-where', findingWhere(finding)]].forEach(([selector, words]) => {
+                const element = section.querySelector(selector);
+                setText(element, words);
+                element.hidden = !words;
+            });
+            findingActions(finding).forEach(({ id, label, disabled, reason }) => {
+                const button = section.querySelector(`[data-finding-action="${id}"]`);
+                setText(button, label);
+                setAttribute(button, 'aria-disabled', disabled ? 'true' : null);
+                setAttribute(button, 'title', reason || null);
+            });
+        });
+        return card;
+    }
+
+    function newFindingCard(close) {
+        const card = document.createElement('div');
+        card.className = 'cs-finding-card';
+        card.setAttribute('role', 'group');
+        card.setAttribute('aria-label', tr('codeStudio.reviewTitle', 'Review'));
+        card.addEventListener('keydown', event => {
+            if (event.key !== 'Escape') return;
+            event.preventDefault();
+            event.stopPropagation();
+            close();
+        });
+        return card;
+    }
+
+    const findingParts = onceForEditor(cm => {
+        const { Decoration, EditorView, Facet, StateEffect, StateField, WidgetType } = cm;
+        const set = StateEffect.define();
+        const face = Facet.define(); // (element or null) => the card, made or drawn again inside the window of its tab
+        class FindingWidget extends WidgetType {
+            constructor(look) {
+                super();
+                this.look = look;
+            }
+
+            eq(other) {
+                return other.look === this.look;
+            }
+
+            get estimatedHeight() {
+                return 96;
+            }
+
+            toDOM(view) {
+                return view.state.facet(face)[0](null);
+            }
+
+            updateDOM(element, view) {
+                view.state.facet(face)[0](element);
+                return true;
+            }
+
+            ignoreEvent() {
+                return true;
+            }
+        }
+        const none = { place: -1, look: '', drawn: Decoration.none };
+        const draw = (place, look, doc) => ({ place, look, drawn: Decoration.set([Decoration.widget({ widget: new FindingWidget(look), block: true, side: 10 }).range(doc.lineAt(place).to)]) });
+        const field = StateField.define({
+            create: () => none,
+            update(value, transaction) {
+                let next = value;
+                if (transaction.docChanged && value !== none) next = draw(Math.min(transaction.changes.mapPos(value.place, -1), transaction.newDoc.length), value.look, transaction.newDoc);
+                transaction.effects.forEach(effect => {
+                    if (effect.is(set)) next = effect.value ? draw(Math.min(effect.value.place, transaction.newDoc.length), effect.value.look, transaction.newDoc) : none;
+                });
+                return next;
+            },
+            provide: own => EditorView.decorations.from(own, value => value.drawn)
+        });
+        return { set, face, field, none };
+    });
+
+    registerEditorExtension('finding-card', {
+        order: 6,
+        create: (_tab, cm) => [
+            findingParts(cm).field,
+            findingParts(cm).face.of(bind(element => {
+                const room = element || document.createElement('div');
+                if (!element) {
+                    room.className = 'cs-finding-room';
+                    room.append(newFindingCard(bind(closeFindingCard)));
+                    // The caret stays where it is, and the text in the card can be selected.
+                    room.addEventListener('mousedown', event => event.stopPropagation());
+                }
+                drawFindingCard(room.firstChild, cardFindings(), closeFindingCard);
+                return room;
+            })),
+            cm.keymap.of([{ key: 'Escape', run: bind(view => (cm.completionStatus(view.state) || !state.findingCard || state.findingCard.view !== view ? false : closeFindingCard())) }])
+        ]
+    });
+
+    // state.findingCard: null | { tab, view, ids }. One is open at a time in a window.
+    const cardFindings = () => (state.findingCard ? shownFindings().filter(({ id }) => state.findingCard.ids.includes(id)) : []);
+
+    // Everything the card shows, so that it is drawn again exactly when something is different.
+    const cardLook = () => JSON.stringify(cardFindings().map(finding => [finding.id, finding.where, findingActions(finding).map(action => action.reason)]));
+
+    function showFindingCard(tab, view, line) {
+        const parts = findingParts();
+        const ids = MARKS.marksAt(editorMarks(view.state, 'review'), line).map(mark => mark.id);
+        if (!parts || !ids.length || !view.state.field(parts.field, false)) return false;
+        closeFindingCard();
+        state.findingCard = { tab, view, ids };
+        keepCodeRoom(view);
+        const { from } = view.state.doc.line(line);
+        view.dispatch({ effects: parts.set.of({ place: from, look: cardLook() }) });
+        view.requestMeasure({
+            key: 'finding-card',
+            read: () => ({ block: view.lineBlockAt(Math.min(from, view.state.doc.length)), top: view.scrollDOM.scrollTop, height: view.scrollDOM.clientHeight, pad: view.documentPadding.top }),
+            write: ({ block, top, height, pad }) => {
+                const next = Math.min(block.bottom + pad + 12 - height, block.top + pad - 8);
+                if (next > top) view.scrollDOM.scrollTop = next;
+            }
+        });
+        view.focus();
+        sayInStudio(cardFindings().map(finding => `${findingSeverity(finding.severity)}: ${findingText(finding)}`).join('\n'));
+        return true;
+    }
+
+    function closeFindingCard() {
+        const { findingCard } = state;
+        const parts = findingParts();
+        state.findingCard = null;
+        if (!findingCard || !parts) return false;
+        const { view } = findingCard;
+        const inside = view.dom.contains(document.activeElement);
+        if (view.state.field(parts.field, false) !== parts.none) view.dispatch({ effects: parts.set.of(null) });
+        if (inside) view.focus();
+        return true;
+    }
+
+    // Something about its findings may be another one now.
+    function syncFindingCard() {
+        const { findingCard } = state;
+        const parts = findingParts();
+        if (!findingCard || !parts || !editorViewsOf(findingCard.tab).includes(findingCard.view)) return;
+        const { view } = findingCard;
+        const value = view.state.field(parts.field, false);
+        if (!value || value === parts.none) return;
+        const left = cardFindings().filter(REVIEW_MODEL.stands);
+        if (!left.length) {
+            closeFindingCard();
+            return;
+        }
+        findingCard.ids = left.map(({ id }) => id);
+        const look = cardLook();
+        // It stands below its line, wherever an edit has moved that.
+        const place = view.state.doc.line(Math.min(left[0].line, view.state.doc.lines)).from;
+        if (look !== value.look || view.state.doc.lineAt(value.place).from !== place) view.dispatch({ effects: parts.set.of({ place, look }) });
+    }
+
+    on('ai', ({ kind }) => { if (kind === 'state') syncFindingCard(); });
+
+    // An editor that comes back keeps its state, but nobody waits for the card of last time.
+    function forgetFindingCard(tab) {
+        const parts = findingParts();
+        if (!parts) return;
+        if (state.findingCard && state.findingCard.tab === tab && !editorViewsOf(tab).includes(state.findingCard.view)) state.findingCard = null;
+        editorViewsOf(tab).forEach(view => {
+            const value = view.state.field(parts.field, false);
+            if (value && value !== parts.none && !(state.findingCard && state.findingCard.view === view)) view.dispatch({ effects: parts.set.of(null) });
+        });
+    }
+
+    /* ---- In a comparison ---- */
+
+    // The sign beside a line, for diff-gutter.js. It is a part of the numbers, which are there for the pointer only: from the
+    // keyboard the findings are reached in their list.
+    function drawDiffFinding({ id, title, edited }) {
+        const sign = document.createElement('span');
+        sign.className = 'cs-diff-finding';
+        sign.dataset.diffFinding = id;
+        sign.title = title;
+        if (edited) sign.dataset.edited = '';
+        sign.innerHTML = csIcon('spark', 14);
+        return sign;
+    }
+
+    // The rows of both sides stand beside each other there, so the card lies over them. It shows all findings of the line. sign: what
+    // was clicked.
+    function openDiffFinding(view, id, sign) {
+        const marks = editorMarks(view.state, 'review');
+        const pressed = marks.find(mark => mark.id === id);
+        const ids = pressed ? MARKS.marksAt(marks, pressed.line).map(mark => mark.id) : [];
+        const findings = shownFindings().filter(({ id }) => ids.includes(id));
+        if (!findings.length) return;
+        let handle = null;
+        const close = () => { if (handle) handle.close(); };
+        const card = drawFindingCard(newFindingCard(close), findings, close);
+        // Whatever is chosen goes on somewhere else.
+        card.addEventListener('click', event => { if (event.target.closest('[data-finding-action]:not([aria-disabled="true"])')) close(); });
+        card.tabIndex = -1;
+        handle = openPopover(sign, card, { placement: 'bottom-start', focus: card, label: tr('codeStudio.reviewTitle', 'Review'), className: 'cs-finding-popover' });
+    }
 
 ;
 /* ui/js/desktop/apps/code-studio/review-view.js */
-    // The findings of a review as a view of the bottom dock.
+    // The findings of a review as a view of the bottom dock: by file, the worst first. It comes with the first review and stands
+    // beside the problems, not among them: a problem is what a tool knows, a finding is what a language model thinks.
+
+    registerView({
+        id: 'review', dock: 'bottom', order: 25, icon: 'ai-review',
+        title: () => tr('codeStudio.reviewTitle', 'Review'),
+        badge: () => { const { length } = shownFindings(); return length ? formatNumber(length) : ''; },
+        when: () => { const { job, trouble, result } = auraReview(); return !!(job || trouble || result); },
+        mount: mountReviewView
+    });
+
+    function mountReviewView(host) {
+        host.classList.add('cs-review');
+        host.innerHTML = `<div class="cs-review-top" data-review-top hidden></div>
+            <div class="cs-review-about" data-review-about hidden><span role="status"></span></div>
+            <div class="cs-review-scroll cs-scroll" data-review-scroll hidden>
+                <div class="cs-search-list cs-review-list" role="treegrid" aria-label="${esc(tr('codeStudio.reviewTitle', 'Review'))}"></div>
+            </div>
+            <div class="cs-empty" data-review-empty hidden></div>
+            <div class="cs-review-notes" data-review-notes hidden></div>`;
+        const more = studioButton('cs-btn is-small is-ghost', showHiddenFindings);
+        more.dataset.reviewHidden = '';
+        host.querySelector('[data-review-about]').append(more);
+        const list = state.reviewList = createRowList(host.querySelector('.cs-review-list'), {
+            scroller: host.querySelector('[data-review-scroll]'),
+            sticky: item => item.kind === 'file',
+            create: createReviewRow,
+            update: updateReviewRow,
+            activate: item => (item.kind === 'file' ? openFile(item.path, true) : openFinding(item.finding)),
+            menu: (event, item) => openMenu(event, () => reviewRowMenu(item)),
+            key: onReviewKey,
+            emptied: () => host.focus({ preventScroll: true })
+        });
+        host.tabIndex = -1;
+        renderReview();
+        return {
+            update: renderReview,
+            focus() {
+                if (list.items.length) list.focus(list.active);
+                else (host.querySelector('[data-review-top] button') || host).focus({ preventScroll: true });
+            },
+            actions: reviewActions,
+            dispose() {
+                list.dispose();
+                state.reviewList = null;
+            }
+        };
+    }
+
+    function reviewAgain() {
+        const { asked } = auraReview();
+        startReview(asked.scope, { repository: asked.repository, base: asked.base });
+    }
+
+    function reviewActions() {
+        const { job, asked, result, trouble } = auraReview();
+        const reason = reviewReason();
+        const again = tr('codeStudio.reviewAgain', 'Review again');
+        return [
+            { id: 'review-again', icon: job ? 'loading' : 'refresh', title: [again, asked && reviewScopeText(asked.scope, asked.base), reason].filter(Boolean).join('\n'), disabled: !!reason || !asked, run: reviewAgain },
+            { id: 'review-clear', icon: 'trash', title: tr('codeStudio.reviewClear', 'Forget this review'), disabled: !result && !trouble, run: clearReview }
+        ];
+    }
+
+    /* ---- Rows ---- */
+
+    function reviewRows() {
+        return REVIEW_MODEL.groupFindings(shownFindings()).flatMap(({ path, worst, findings }) => [
+            { key: 'file ' + path, kind: 'file', path, worst, count: findings.length }, ...findings.map(finding => ({ key: finding.id, kind: 'finding', finding }))
+        ]);
+    }
+
+    function createReviewRow(item) {
+        const row = document.createElement('div');
+        row.setAttribute('role', 'row');
+        if (item.kind === 'file') {
+            row.className = 'cs-row cs-search-file';
+            row.innerHTML = `<span class="cs-search-main" role="gridcell">${fileBadge(item.path)}<strong></strong><span class="cs-row-label"></span></span><span class="cs-count" role="gridcell"></span>`;
+            return row;
+        }
+        row.className = 'cs-row cs-review-row';
+        row.innerHTML = `<span class="cs-finding-severity" role="gridcell"></span><span class="cs-review-text" role="gridcell"><span class="cs-review-title"></span><span class="cs-finding-detail"></span><span class="cs-finding-where"></span></span><span class="cs-review-actions" role="gridcell"></span><span class="cs-review-line" role="gridcell"></span>`;
+        const { id } = item.finding;
+        findingActions(item.finding).forEach(({ id: name, icon }) => {
+            const button = studioButton('cs-iconbtn is-small', event => {
+                event.stopPropagation();
+                const finding = shownFindings().find(entry => entry.id === id);
+                const action = finding && findingActions(finding).find(entry => entry.id === name);
+                if (action && !action.disabled) action.run();
+            });
+            button.innerHTML = csIcon(icon, 14);
+            button.dataset.findingAction = name;
+            button.tabIndex = -1;
+            row.querySelector('.cs-review-actions').append(button);
+        });
+        return row;
+    }
+
+    function updateReviewRow(row, item) {
+        setAttribute(row, 'aria-level', item.kind === 'file' ? 1 : 2);
+        if (item.kind === 'file') {
+            const { name, folder } = GIT_MODEL.splitPath(searchResultLabel(item.path));
+            setAttribute(row, 'title', searchResultLabel(item.path));
+            drawFileName(row.querySelector('strong'), name);
+            setText(row.querySelector('.cs-row-label'), folder);
+            setText(row.querySelector('.cs-count'), formatNumber(item.count));
+            return;
+        }
+        const { finding } = item;
+        const stands = REVIEW_MODEL.stands(finding);
+        const where = findingWhere(finding);
+        setAttribute(row, 'data-severity', finding.severity);
+        setAttribute(row, 'data-where', finding.where);
+        setText(row.querySelector('.cs-finding-severity'), findingSeverity(finding.severity));
+        [['.cs-review-title', finding.title], ['.cs-finding-detail', finding.detail], ['.cs-finding-where', where]].forEach(([selector, words]) => {
+            const element = row.querySelector(selector);
+            setText(element, words);
+            element.hidden = !words;
+        });
+        const line = row.querySelector('.cs-review-line');
+        setText(line, formatNumber(finding.line));
+        line.hidden = !stands;
+        setAttribute(line, 'aria-label', tr('codeStudio.reviewLine', 'Line {{line}}', { line: formatNumber(finding.line) }));
+        findingActions(finding).forEach(({ id, label, disabled, reason }) => {
+            const button = row.querySelector(`[data-finding-action="${id}"]`);
+            setAttribute(button, 'aria-label', label);
+            setAttribute(button, 'aria-disabled', disabled ? 'true' : null);
+            setAttribute(button, 'title', [label, reason].filter(Boolean).join('\n'));
+        });
+    }
+
+    function reviewRowMenu(item) {
+        if (item.kind === 'file') return [{ label: tr('codeStudio.gitOpenFile', 'Open file'), icon: 'file', run: () => openFile(item.path, true) }];
+        const { finding } = item;
+        return [{ label: tr('codeStudio.openPlace', 'Open the place'), icon: 'file', run: () => openFinding(finding) }, ...findingItems(finding)];
+    }
+
+    function onReviewKey(event, item) {
+        if (event.altKey || event.shiftKey || !item.finding) return false;
+        const { finding } = item;
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'c' && !String(document.getSelection())) copyTextToClipboard(findingText(finding));
+        else if (event.key === 'Delete' && !event.ctrlKey && !event.metaKey) hideFinding(finding);
+        else return false;
+        return true;
+    }
+
+    /* ---- What stands around the rows ---- */
+
+    function reviewAboutText({ asked, time, findings }) {
+        const shown = findings.filter(finding => !finding.hidden);
+        const files = new Set(shown.map(finding => finding.path)).size;
+        const count = countedText('codeStudio.reviewCount', ['1 finding', '{{count}} findings in one file', '{{count}} findings in {{files}} files'], shown.length, files);
+        const at = new Intl.DateTimeFormat(document.documentElement.lang || undefined, { timeStyle: 'short' }).format(time);
+        return [shown.length ? count : '', reviewScopeText(asked.scope, asked.base), at].filter(Boolean).join(' · ');
+    }
+
+    function renderReview() {
+        const host = viewHost('review');
+        const list = state.reviewList;
+        if (!host || !list) return;
+        const { job, trouble, asked, result } = auraReview();
+        const part = name => host.querySelector(`[data-review-${name}]`);
+        const top = part('top');
+        const had = top.contains(document.activeElement);
+        top.hidden = !job && !trouble;
+        if (job) drawAIWait(top, job);
+        else if (trouble) {
+            drawAITrouble(top, trouble, 'review', {
+                'again': reviewAgain,
+                'choose-base': button => chooseGitBase(button, asked.repository, asked.base, base => startReview('branch', { repository: asked.repository, base }))
+            }, () => {
+                auraReview().trouble = null;
+                reviewChanged();
+            });
+        } else top.replaceChildren();
+        const rows = reviewRows();
+        const hidden = result ? result.findings.filter(finding => finding.hidden).length : 0;
+        part('about').hidden = !result;
+        if (result) setText(part('about').firstElementChild, reviewAboutText(result));
+        const more = part('hidden');
+        more.hidden = !hidden;
+        setText(more, hidden === 1 ? tr('codeStudio.reviewHiddenOne', 'Show 1 hidden') : tr('codeStudio.reviewHidden', 'Show {{count}} hidden', { count: formatNumber(hidden) }));
+        part('scroll').hidden = !rows.length;
+        list.set(rows);
+        const notes = part('notes');
+        notes.hidden = !result || !result.notes.length;
+        syncChildren(notes, (notes.hidden ? [] : result.notes).map(text => ({ key: text, text })), () => document.createElement('p'), (element, { text }) => setText(element, text));
+        renderReviewEmpty(part('empty'), { shown: !rows.length, job, result });
+        if (had && !top.contains(document.activeElement)) host.focus({ preventScroll: true });
+    }
+
+    function renderReviewEmpty(empty, { shown, job, result }) {
+        const why = !shown ? '' : result ? (result.findings.length ? 'hidden' : 'none') : job ? 'reading' : '';
+        empty.hidden = !why;
+        if (empty.dataset.shown === why) return;
+        empty.dataset.shown = why;
+        if (why === 'none') empty.innerHTML = emptyPageParts('check', tr('codeStudio.reviewNone', 'Nothing conspicuous was found'), tr('codeStudio.reviewNoneHint', 'That does not replace a look of your own.'));
+        else if (why === 'hidden') empty.innerHTML = emptyPageParts('eye-off', '', tr('codeStudio.reviewAllHidden', 'All findings are hidden.'));
+        else if (why === 'reading') empty.innerHTML = emptyPageParts('ai-review', tr('codeStudio.reviewReading', 'Aura is looking at your changes'), tr('codeStudio.reviewReadingHint', 'Go on working as you like. She only reads and changes nothing.'));
+        else empty.replaceChildren();
+    }
 
 ;
 /* ui/js/desktop/apps/code-studio/pull-request.js */
-    // A pull request from the branch: its title and text, and the way to the page that opens it.
+    // A pull request from the branch: its title and its text, written by Aura and changed by the user, and the way to the page
+    // on which it is opened. AuraGo creates nothing there. The draft of a branch stays as long as the window is open.
+    //
+    //   preparePullRequest({ base })    opens the tab of the current branch and lets Aura write, if there is no draft yet
 
-    // The section of the Git view below the message. Called each time the view draws; the place is hidden until it gets something.
-    function drawPullRequestSection(_place) {}
+    const TRUNKS = ['main', 'master', 'trunk'];   // nobody asks to take one of these into itself
+    const HOST_NAMES = { github: 'GitHub', gitlab: 'GitLab', gitea: 'Gitea' };
+
+    // key, repository, branch   whose draft it is
+    // base            the branch that it goes into: '' until the server has found one
+    // job, trouble    see askAboutGit() and aiTrouble()
+    // text            null, or { title, body } as they stand in the fields
+    // written         the same as Aura has written them, to know whether somebody has worked on them
+    // links           by provider, '' for the only one; provider: the one that counts, '' while the user has to choose; chosen: what
+    //                 the user has said, for the next time
+    // pushed, head, notes
+    function pullDraft(repository, branch) {
+        const drafts = state.pullDrafts = state.pullDrafts || new Map();
+        const key = JSON.stringify([state.workspaceId, repository, branch]);
+        if (!drafts.has(key)) {
+            drafts.set(key, { key, repository, branch, base: '', job: null, trouble: null, text: null, written: null, links: {}, provider: '', pushed: true, head: '', notes: [], chosen: '' });
+        }
+        return drafts.get(key);
+    }
+
+    const pullIsOwn = ({ text, written }) => !!text && (text.title !== written.title || text.body !== written.body);
+    const pullIsHere = ({ repository, branch }) => state.gitRepository === repository && state.gitBranch === branch;
+
+    // Why there can be no pull request at the moment, '' when there can.
+    function pullReason() {
+        return aiState('pull-request').reason || (!state.gitBranch ? errorText(aiError('ai_no_branch', 409)) : !state.gitLog.length ? tr('codeStudio.pullNoCommit', 'This branch has no commit yet.') : '');
+    }
+
+    registerStudioCommands('ai', [
+        ['ai-pull-request', () => tr('codeStudio.pullCommand', 'Prepare a pull request'), {
+            icon: 'pull-request', writes: true, why: gitWhy(() => pullReason()), when: () => state.gitIsRepo === true && !pullReason(), run: () => preparePullRequest()
+        }]
+    ]);
+
+    function preparePullRequest({ base = '' } = {}) {
+        if (auraIsMissing('pull-request') || pullReason()) return;
+        const draft = pullDraft(state.gitRepository, state.gitBranch);
+        openPullRequest(draft);
+        if (!draft.job && (!draft.text || base)) writePullRequest(draft, base);
+    }
+
+    const openPullRequest = draft => openEditorKind('pull-request', { key: draft.key, repository: draft.repository, branch: draft.branch });
+
+    function pullChanged(draft) {
+        state.openTabs.forEach(tab => { if (tab.kind === 'pull-request' && tab.key === draft.key && tab.redraw) tab.redraw(); });
+        drawPullRequestSection(shellPart('[data-git-pull-request]'));
+    }
+
+    // Aura reads the branch that is checked out. Another one than that of the draft would give it a text about other work.
+    async function writePullRequest(draft, base = draft.base) {
+        const target = state;
+        if (draft.job || auraIsMissing('pull-request')) return;
+        if (state.gitRepository === draft.repository && state.gitBranch !== draft.branch) {
+            showNotice({ text: pullOtherBranch(draft), tone: 'warning' });
+            return;
+        }
+        const before = draft.text;
+        if (pullIsOwn(draft) && !await confirmValue(tr('codeStudio.pullReplace', 'Aura writes title and text anew. What you have changed is replaced.'), { confirmLabel: tr('codeStudio.pullAgain', 'Write anew'), confirmIcon: 'spark', danger: false })) return;
+        if (!isLiveInstance(target) || draft.job) return;
+        const inside = fn => { if (isLiveInstance(target)) runWithInstance(target, fn); };
+        const fail = err => inside(() => { draft.trouble = aiErrorInfo(err, 'pull-request').silent ? null : aiTrouble(err, () => pullChanged(draft)); });
+        inside(() => {
+            draft.trouble = null;
+            draft.wanted = base;
+            draft.job = askAboutGit('pull-request', base ? { base } : {}, {
+                label: tr('codeStudio.pullWork', 'Pull request for {{branch}}', { branch: draft.branch }), repository: draft.repository, draw: () => pullChanged(draft), show: () => openPullRequest(draft)
+            });
+            pullChanged(draft);
+        });
+        try {
+            const answer = await draft.job.answer;
+            if (answer.head !== draft.branch) throw Object.assign(new Error('branch'), { code: 'pull_other_branch' });
+            inside(() => {
+                takePullRequest(draft, answer);
+                if (before && pullIsOwn({ text: before, written: draft.written })) offerOldPullText(draft, before);
+            });
+        } catch (err) {
+            if (err.code === 'pull_other_branch') inside(() => { draft.trouble = { error: err, until: 0 }; });
+            else fail(err);
+        }
+        draft.job = null;
+        inside(() => pullChanged(draft));
+    }
+
+    function takePullRequest(draft, answer) {
+        const text = { title: REVIEW_MODEL.plain(answer.title).replace(/\s+/g, ' '), body: REVIEW_MODEL.plain(answer.body) };
+        const links = answer.compare_url ? { [answer.provider || '']: answer.compare_url } : answer.compare_urls || {};
+        const known = Object.keys(links);
+        Object.assign(draft, {
+            text, written: { ...text }, base: String(answer.base || ''), links, pushed: answer.pushed !== false, head: pullIsHere(draft) ? gitHead() : '', notes: aiReadNotes(answer),
+            provider: known.length === 1 ? known[0] : known.includes(draft.chosen) ? draft.chosen : ''
+        });
+    }
+
+    function offerOldPullText(draft, before) {
+        showNotice({
+            text: tr('codeStudio.pullReplaced', 'Aura has written title and text anew'), actions: [{
+                id: 'pull-back', label: tr('codeStudio.undo', 'Undo'), icon: 'undo', run() {
+                    draft.text = before;
+                    pullChanged(draft);
+                }
+            }]
+        });
+    }
+
+    const pullOtherBranch = ({ branch }) => tr('codeStudio.pullOtherBranch', 'Another branch is checked out now. Switch back to {{branch}} for this.', { branch });
+
+    /* ---- In the Git view ---- */
+
+    // The last section of the Git view. Called each time the view draws; the place is hidden until it gets something.
+    function drawPullRequestSection(place) {
+        if (!place) return;
+        const draft = state.gitBranch ? pullDraft(state.gitRepository, state.gitBranch) : null;
+        const { tracking } = state.gitReview;
+        const remotes = tracking && tracking.remotes || [];
+        const wanted = !!draft && (!!draft.text || !!draft.job || !!draft.trouble || (state.gitLog.length > 0 && remotes.length > 0 && !TRUNKS.includes(state.gitBranch)));
+        if (!place.firstChild) {
+            if (!wanted) return;
+            const button = studioButton('cs-btn', () => { if (!auraIsMissing('pull-request')) preparePullRequest(); });
+            button.dataset.pullPrepare = '';
+            button.append(document.createElement('span'));
+            place.className = 'cs-git-pull';
+            place.append(button);
+            // Below the lists, with a head that folds it like theirs.
+            const { element, body } = gitSection(shellPart('[data-git-lists]'), 'pull', tr('codeStudio.pullTitle', 'Pull request'), []);
+            element.querySelector('.cs-count').remove();
+            body.append(place);
+            place.hidden = false;
+        }
+        place.closest('[data-git-section]').hidden = !wanted;
+        if (!wanted) return;
+        const button = place.firstElementChild;
+        const reason = pullReason();
+        const label = draft.job ? tr('codeStudio.aiReading', 'Aura is reading…') : draft.text ? tr('codeStudio.pullOpen', 'Open the draft') : tr('codeStudio.pullPrepare', 'Prepare from this branch');
+        setText(button.firstChild, label);
+        setAttribute(button, 'aria-disabled', reason && !draft.text ? 'true' : null);
+        setAttribute(button, 'title', reason && !draft.text ? reason : null);
+    }
+
+    /* ---- The tab ---- */
+
+    registerEditorKind('pull-request', {
+        title: tab => tr('codeStudio.pullTab', 'Pull request: {{branch}}', { branch: tab.branch || '' }),
+        icon: () => 'pull-request',
+        mount: mountPullRequest
+    });
+
+    function mountPullRequest(host, tab) {
+        const draft = pullDraft(tab.repository || '', tab.branch || '');
+        host.innerHTML = `<div class="cs-pull cs-scroll" tabindex="-1"><div class="cs-pull-page">
+                <header><h2>${esc(tr('codeStudio.pullTitle', 'Pull request'))}</h2>
+                    <p class="cs-pull-way"><span class="cs-pull-branch"></span><span aria-hidden="true">→</span><button type="button" class="cs-btn is-small" data-pull-base aria-haspopup="menu"><span></span>${csIcon('chevron-down', 12)}</button></p>
+                    <button type="button" class="cs-btn is-small cs-pull-again" data-pull-again>${csIcon('spark', 14)}<span>${esc(tr('codeStudio.pullAgain', 'Write anew'))}</span></button></header>
+                <div data-pull-wait hidden></div>
+                <div class="cs-empty" data-pull-empty hidden></div>
+                <form data-pull-form hidden>
+                    <label><span>${esc(tr('codeStudio.pullSubject', 'Title'))}</span><input class="cs-field" name="title" maxlength="300" spellcheck="true" autocomplete="off"></label>
+                    <label><span>${esc(tr('codeStudio.pullBody', 'Text'))}</span><textarea class="cs-field" name="body" rows="8" spellcheck="true"></textarea></label>
+                    <div class="cs-pull-notes" data-pull-notes hidden></div>
+                    <div class="cs-pull-push" data-pull-push hidden>${csIcon('info', 15)}<span></span><button type="button" class="cs-btn is-small" data-pull-upload>${csIcon('push', 14)}<span>${esc(tr('codeStudio.pullUpload', 'Push now'))}</span></button></div>
+                    <div class="cs-pull-host" data-pull-host hidden><span aria-hidden="true">${esc(tr('codeStudio.pullWhich', 'What does this server run?'))}</span><span class="cs-seg" role="group" aria-label="${esc(tr('codeStudio.pullWhich', 'What does this server run?'))}">${Object.entries(HOST_NAMES).map(([id, name]) =>
+                        `<button type="button" data-pull-provider="${id}">${name}</button>`).join('')}</span></div>
+                    <div class="cs-pull-actions"><button type="button" class="cs-btn is-primary" data-pull-go>${csIcon('external', 14)}<span></span></button><button type="button" class="cs-btn" data-pull-copy>${csIcon('copy', 14)}<span>${esc(tr('codeStudio.pullCopy', 'Copy the text'))}</span></button></div>
+                    <p class="cs-pull-hint" data-pull-hint></p>
+                </form>
+            </div></div>`;
+        const part = name => host.querySelector(`[data-pull-${name}]`);
+        const form = part('form');
+        const { title, body } = form.elements;
+        const grow = growingField(body, 560);
+        const page = host.querySelector('.cs-pull');
+        const press = (name, run) => part(name).addEventListener('click', bind(event => {
+            if (event.currentTarget.getAttribute('aria-disabled') !== 'true') run(event.currentTarget);
+        }));
+        const write = bind(() => {
+            draft.text = { title: title.value, body: body.value };
+            grow();
+        });
+        form.addEventListener('submit', event => event.preventDefault());
+        title.addEventListener('input', write);
+        title.addEventListener('keydown', event => { if (event.key === 'Enter') event.preventDefault(); });
+        body.addEventListener('input', write);
+        press('base', button => chooseGitBase(button, draft.repository, draft.base, base => { if (base !== draft.base) writePullRequest(draft, base); }));
+        press('again', () => writePullRequest(draft));
+        press('upload', () => uploadPullBranch(draft));
+        press('copy', () => copyTextToClipboard(draft.text.body));
+        press('go', () => openPullPage(draft));
+        host.querySelectorAll('[data-pull-provider]').forEach(button => button.addEventListener('click', bind(() => {
+            draft.provider = draft.chosen = button.dataset.pullProvider;
+            pullChanged(draft);
+        })));
+        const redraw = bind(() => {
+            const had = page.contains(document.activeElement);
+            drawPullRequest(host, draft, part);
+            grow();
+            if (had && !page.contains(document.activeElement)) page.focus({ preventScroll: true });
+        });
+        tab.redraw = redraw;
+        redraw();
+        const off = on('git-status', redraw);
+        const again = on('ai', ({ kind }) => { if (kind === 'state') redraw(); });
+        return {
+            focus: () => (form.hidden ? page.querySelector('button:not([hidden])') || page : title).focus({ preventScroll: true }),
+            dispose() {
+                off();
+                again();
+                if (tab.redraw === redraw) tab.redraw = null;
+            }
+        };
+    }
+
+    function drawPullRequest(host, draft, part) {
+        const { job, trouble, text, base } = draft;
+        const reason = aiState('pull-request').reason;
+        const form = part('form');
+        const wait = part('wait');
+        setText(host.querySelector('.cs-pull-branch'), draft.branch);
+        host.querySelector('.cs-pull-way').hidden = !base;
+        setText(part('base').firstElementChild, base);
+        setAttribute(part('base'), 'aria-label', tr('codeStudio.pullBase', 'Goes into: {{base}}', { base }));
+        [part('base'), part('again')].forEach(button => {
+            setAttribute(button, 'aria-disabled', job || reason ? 'true' : null);
+            setAttribute(button, 'title', reason || null);
+        });
+        part('again').hidden = !text;
+        wait.hidden = !job && !trouble;
+        if (job) drawAIWait(wait, job);
+        else if (trouble && trouble.error.code === 'pull_other_branch') drawPullStray(wait, draft);
+        else if (trouble) {
+            drawAITrouble(wait, trouble, 'pull-request', {
+                'again': () => writePullRequest(draft, draft.wanted), 'choose-base': button => chooseGitBase(button, draft.repository, base, name => writePullRequest(draft, name))
+            }, () => {
+                draft.trouble = null;
+                pullChanged(draft);
+            });
+        } else wait.replaceChildren();
+        drawPullEmpty(part('empty'), draft, reason);
+        form.hidden = !text;
+        if (!text) return;
+        const { title, body } = form.elements;
+        if (title.value !== text.title) title.value = text.title;
+        if (body.value !== text.body) body.value = text.body;
+        // What is typed now would be gone with the answer.
+        title.readOnly = body.readOnly = !!job;
+        const moved = draft.head && pullIsHere(draft) && draft.head !== gitHead() ? tr('codeStudio.pullMoved', 'The branch has got new commits since then. The text does not know them.') : '';
+        const notes = [...draft.notes, moved].filter(Boolean);
+        part('notes').hidden = !notes.length;
+        syncChildren(part('notes'), notes.map(words => ({ key: words, words })), () => document.createElement('p'), (element, { words }) => setText(element, words));
+        const pushed = pullIsPushed(draft);
+        const several = Object.keys(draft.links).length > 1;
+        const target = REVIEW_MODEL.comparePage(draft.links[draft.provider], draft.provider, text.title);
+        part('push').hidden = pushed;
+        setText(part('push').querySelector('span'), tr('codeStudio.pullNotPushed', 'The branch is not on the server yet.'));
+        const upload = part('upload');
+        const blocked = !pullIsHere(draft) ? pullOtherBranch(draft) : gitPushReason() || gitBlockedReason();
+        setAttribute(upload, 'aria-disabled', blocked ? 'true' : null);
+        setAttribute(upload, 'title', blocked || null);
+        part('host').hidden = !several;
+        host.querySelectorAll('[data-pull-provider]').forEach(button => {
+            button.hidden = !draft.links[button.dataset.pullProvider];
+            setAttribute(button, 'aria-pressed', String(button.dataset.pullProvider === draft.provider));
+        });
+        const go = part('go');
+        const why = !pushed ? tr('codeStudio.pullPushFirst', 'Push the branch first. Without it the page has nothing to show.') : several && !draft.provider ? tr('codeStudio.pullWhichFirst', 'Choose first what the server runs.') : '';
+        go.hidden = !target && !several;
+        setText(go.lastElementChild, target ? tr('codeStudio.pullGo', 'Copy the text and open {{host}}', { host: target.host }) : tr('codeStudio.pullGoAny', 'Copy the text and open the page'));
+        setAttribute(go, 'aria-disabled', why ? 'true' : null);
+        setAttribute(go, 'title', why || (target ? target.url : null));
+        setText(part('hint'), go.hidden ? tr('codeStudio.pullNoHost', 'This repository has no address on the Internet, so there is no page to open.')
+            : tr('codeStudio.pullHint', 'The page opens with the title. Paste the text there and look at it once more: only you create the pull request.'));
+    }
+
+    // The branch was changed while Aura was reading, so what she wrote is about another one.
+    function drawPullStray(place, draft) {
+        const row = document.createElement('div');
+        row.className = 'cs-ai-trouble';
+        row.innerHTML = `${csIcon('warning', 15)}<span role="status"></span>`;
+        setText(row.lastElementChild, pullOtherBranch(draft));
+        place.replaceChildren(row);
+    }
+
+    function drawPullEmpty(empty, draft, reason) {
+        const why = draft.text ? '' : draft.job ? 'reading' : draft.trouble ? 'trouble' : `start ${reason}`;
+        empty.hidden = !why;
+        if (empty.dataset.shown === why) return;
+        empty.dataset.shown = why;
+        if (!why) empty.replaceChildren();
+        else if (why === 'reading') empty.innerHTML = emptyPageParts('pull-request', tr('codeStudio.pullReading', 'Aura is reading your branch'), tr('codeStudio.pullReadingHint', 'Title and text stand here in a moment. You can change both.'));
+        else {
+            empty.innerHTML = emptyPageParts('pull-request', tr('codeStudio.pullStart', 'Title and text for a pull request'), (why !== 'trouble' && reason) || tr('codeStudio.pullStartHint', 'Aura reads what this branch changes and writes both. Nothing is sent to the server of the project.'), why === 'trouble' ? '' : ' ');
+            if (why === 'trouble') return; // The way out stands above.
+            const start = studioButton('cs-btn is-ai', () => { if (!auraIsMissing('pull-request')) writePullRequest(draft); });
+            start.innerHTML = `${csIcon('spark', 14)}<span>${esc(tr('codeStudio.pullWrite', 'Let Aura write'))}</span>`;
+            setAttribute(start, 'aria-disabled', reason ? 'true' : null);
+            empty.querySelector('.cs-empty-actions').replaceChildren(start);
+        }
+    }
+
+    /* ---- On the way to the page ---- */
+
+    // It may have been pushed by any other way since the draft was written.
+    function pullIsPushed(draft) {
+        if (draft.pushed || !pullIsHere(draft)) return draft.pushed;
+        const { tracking } = state.gitReview;
+        const plan = gitSyncPlan();
+        return !!tracking && plan.kind === 'sync' && !plan.ahead && String(tracking.upstream || '').endsWith('/' + draft.branch);
+    }
+
+    // The push of the Git view, which asks itself where to.
+    async function uploadPullBranch(draft) {
+        const target = state;
+        if (!pullIsHere(draft) || !await synchronizeGit({ only: 'push' })) return;
+        draft.pushed = true;
+        if (isLiveInstance(target)) runWithInstance(target, () => pullChanged(draft));
+    }
+
+    async function openPullPage(draft) {
+        const target = state;
+        const page = REVIEW_MODEL.comparePage(draft.links[draft.provider], draft.provider, draft.text.title);
+        if (!page) return;
+        const copied = await writeClipboardText(draft.text.body, document.activeElement);
+        window.open(page.url, '_blank', 'noopener,noreferrer');
+        if (isLiveInstance(target)) runWithInstance(target, () => flashStatus(copied ? tr('codeStudio.pullCopied', 'The text is in the clipboard. Paste it on the page.') : tr('codeStudio.copyFailed', 'The browser does not allow copying here'), 8000));
+    }
 
 ;
 /* ui/js/desktop/apps/code-studio/preview-model.js */

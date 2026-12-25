@@ -61,6 +61,23 @@ test('the versions of the server stand in the place of what this window has seen
     assert.equal(M.timelineRows([], [], [{ id: 9, source: 'of a later server', created_at: at(0) }], '')[0].kind, 'save');
 });
 
+test('a turn of Aura and the version she has left are one row that has both', () => {
+    const at = minutes => new Date(T + minutes * 60000).toISOString();
+    const versions = [
+        { id: 5, sha: 'e', source: 'agent', label: '', created_at: at(30) }, { id: 4, sha: 'd', source: 'save', label: '', created_at: at(20) },
+        { id: 3, sha: 'c', source: 'agent', label: '', created_at: at(6) }, { id: 2, sha: 'b', source: 'agent', label: '', created_at: at(5) }, { id: 1, sha: 'a', source: 'baseline', label: '', created_at: at(4.9) }
+    ];
+    const turn = { key: 'checkpoint/one', kind: 'aura', time: T + 6.01 * 60000, text: 'Set Seen', span: [T + 4 * 60000, T + 6.01 * 60000], open() {} };
+    const rows = M.timelineRows([], [], versions, 'c', [turn]);
+    assert.deepEqual(json(rows.map(row => [row.key, row.version ? row.version.id : 0])), [['version/5', 5], ['version/4', 4], ['checkpoint/one', 3], ['version/2', 2], ['version/1', 1]]);
+    assert.equal(rows[2].open, turn.open);
+    assert.equal(rows[2].now, true);
+    assert.equal(rows[2].before.id, 2);
+    // Without a history, what the window has seen is the same turn too. Outside of the span nothing belongs together.
+    assert.deepEqual(json(M.timelineRows([save(5, 'aura', 'Set Seen')], [], null, '', [{ ...turn, text: '' }]).map(row => [row.key, row.text])), [['checkpoint/one', 'Set Seen']]);
+    assert.equal(M.timelineRows([save(9, 'aura', 'Another task')], [], null, '', [turn]).length, 2);
+});
+
 test('only the newest version with the text of the file is the file', () => {
     const versions = ['a', 'b', 'a'].map((sha, index) => ({ id: 3 - index, sha, source: 'save', created_at: new Date(T - index * 60000).toISOString() }));
     assert.deepEqual(json(M.timelineRows([], [], versions, 'a').map(row => row.now)), [true, false, false]);

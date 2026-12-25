@@ -398,7 +398,7 @@ func (lab *codeStudioTextLab) shot(name string) {
 	}
 	if picture, err := lab.page.Screenshot(false, nil); err == nil {
 		_ = os.MkdirAll(dir, 0o755)
-		_ = os.WriteFile(filepath.Join(dir, lab.t.Name()+"-"+name+".png"), picture, 0o644)
+		_ = os.WriteFile(filepath.Join(dir, strings.ReplaceAll(lab.t.Name(), "/", "-")+"-"+name+".png"), picture, 0o644)
 	}
 }
 

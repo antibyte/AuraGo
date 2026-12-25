@@ -7277,7 +7277,7 @@ Verification (System World):
 
 - `voxel-territory/AGENTS.md` — Voxel Territory runtime and match contracts.
 
-- `code-studio/AGENTS.md` — Code Studio, the IDE: parts and their order, one shared closure, windows and requests, views and commands, look and overlays, files, Git, Aura and verification. Terminals, runs, tests, ports and projects: `code-studio/RUNS.md`.
+- `code-studio/AGENTS.md` — Code Studio, the IDE: parts and their order, one shared closure, windows and requests, views and commands, look and overlays, files, Git, Aura and verification. Terminals, runs, tests, ports and projects: `code-studio/RUNS.md`. Aura's changes, fixes, reviews, commit messages and pull requests: `code-studio/REVIEW.md`.
 
 <!-- pinball:start -->
 - `pinball/AGENTS.md` — Three-table pinball runtime, scene/physics/rules separation, input, local persistence and verification.

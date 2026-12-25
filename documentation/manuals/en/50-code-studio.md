@@ -254,8 +254,14 @@ among them, and the view tells you so. You choose the tags in the settings under
   a small wedge where lines were deleted. Staged changes are drawn hollow. A click on the mark or **Alt+F5** shows the old lines in place. From there you
   stage or discard exactly this change. **Ctrl+Z** brings back what you discarded. Code Studio saves the file before it stages a change.
 - **Committing:** Write a message and press the button below it. It always says what it does, for example **Commit 2 files**. When nothing is staged, it
-  asks whether all changes belong in the commit.
+  asks whether all changes belong in the commit. The button with the spark beside it lets Aura suggest the message. If you have written something
+  already, the suggestion stands below it, and only **Use it** puts it in.
 - **After that** the same button offers the next step: push, pull, sync or publish the branch. Code Studio asks before the first push to a branch.
+- **Review:** The magnifier with the spark beside **Staged** and **Changes** lets Aura read these changes. What she notices stands in the **Review** area
+  and as a spark beside the line. A click on it shows the finding with **Fix**, **Ask** and **Hide**. The findings move with their line and say when you have
+  changed it since then. Aura changes nothing while she reads.
+- **Pull request:** **Prepare from this branch** lets Aura write a title and a text. Change both as you like. The button below copies the text and opens the
+  page of GitHub, GitLab or Gitea. You create the pull request there yourself.
 - **Branches:** A click on the branch in the status bar switches it or creates a new one.
 - **Stashes:** **Stash changes** puts your changes aside. The list below the files brings them back.
 - **Conflicts:** After a merge or rebase with conflicts, the view shows the files concerned and the buttons to continue or abort. A click on a file opens
@@ -287,7 +293,8 @@ with Rust if the computer has `rustc`.
   the file. Code Studio shows text of several lines before pasting it if the shell would run it at once. When the connection ends, the reason stands in the
   terminal.
 - **Problems** (**Ctrl+Shift+M**) collects what language servers and checks report, grouped by file. **Run Checks** starts the tools of the language, for example
-  `go vet` or `tsc`. **F8** goes to the next problem.
+  `go vet` or `tsc`. **F8** goes to the next problem. **Fix it with Aura** is there at every problem, in the menu at the line (**Ctrl+.**) and for the output of
+  a check that has failed.
 - **Output** (**Ctrl+Shift+U**) shows what checks and formatters have written.
 
 ## Aura
@@ -299,6 +306,21 @@ with Rust if the computer has `rustc`.
 - You can copy the code of an answer or insert it at the cursor. With **Refactor** and **Generate Comments**, **Apply** replaces the place in the editor.
   **Ctrl+Z** takes it back.
 - **Stop** ends the answer. What has already happened stays.
+
+### What Aura Has Changed
+
+When Aura has changed files, a card in the conversation shows which ones.
+
+- **Review** opens each file as a comparison with the state before the task. You can take back single changes there.
+- **Keep** settles it.
+- **Reset** brings the files back to the state before the task. Files that were created are deleted, deleted ones come back. The menu of a row does that for
+  one file alone.
+
+What you have written yourself does not get lost. Text that is not saved stays in its tab. If you have changed a file after the task, Code Studio asks, and puts
+your version into the timeline first. If there can be no copy of a file, for example because it is too large, it stays as it is until you tick it. When a file
+cannot be reset, the reason stands in its row.
+
+### The Language Model
 
 You choose the language model of Aura in the settings. The choice applies to the assistant on the whole desktop.
 
@@ -386,8 +408,9 @@ Alt still work there. On a Mac, use the Command key where Ctrl stands here.
 
 - **The container** has no access to Docker and no special rights. The network is off until you allow it.
 - **What Aura sees:** Your message, the open file and your selection go to the language model you chose. If it runs at a provider on the Internet, that provider
-  sees them too. The file tools do not hand out files with credentials, for example `.env` or private keys. A shell command that Aura runs can still print them.
-  What she must never see does not belong in the workspace.
+  sees them too. The file tools do not hand out files with credentials, for example `.env` or private keys. For a review, a commit message
+  or a pull request the changes in question go along, without such files. A shell command that Aura runs can still print them. What she must never see does not
+  belong in the workspace.
 - **Credentials** for SSH are in the vault of AuraGo, not in the browser.
 - **Unsaved text** is in your browser as a copy (see [Unsaved Text](#unsaved-text)). Whoever uses your browser can read it.
 - **Read-only:** In a read-only Virtual Desktop you can read and search. Saving, the terminal, running, Aura and everything that changes Git are locked.

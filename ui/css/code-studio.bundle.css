@@ -4756,8 +4756,239 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
 /* ui/css/code-studio-review.css */
 /* What Aura has changed and what she has found: the card at the end of a turn, "Fix it with Aura", the review and the pull request. */
 
-/* The places in the Git view that git-ai.js and pull-request.js fill. */
-[data-git-proposal] { margin-top: 8px; color: var(--cs-soft); }
+
+/* ---- The changes of a turn ---- */
+.cs-changes { flex: none; container-type: inline-size; font: 400 var(--cs-ui-size)/1.45 var(--cs-ui-font); user-select: none; }
+.desktop-body .cs-changes:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: 1px; }
+.cs-changes-head > .cs-row-label { padding: 7px 0; white-space: normal; }
+.cs-changes-head > .cs-btn { margin-right: -4px; }
+.cs-changes-sign { display: inline-grid; flex: none; place-items: center; box-sizing: border-box; width: 15px; height: 15px; color: var(--cs-muted); }
+.cs-changes-sign.cs-loader { width: 13px; height: 13px; margin: 0 1px; border-width: 1.5px; border-top-color: var(--cs-ai); }
+.cs-changes[data-changes="kept"] .cs-changes-sign { color: var(--cs-success); }
+.cs-changes:is([data-changes="kept"], [data-changes="reset"], [data-changes="gone"], [data-changes="empty"], [data-changes="waiting"]) .cs-changes-head > .cs-row-label { color: var(--cs-soft); font-weight: 400; }
+
+.cs-changes-files { margin: 0; padding: 0; list-style: none; }
+.cs-changes-file { position: relative; border-top: 1px solid var(--cs-line); }
+.cs-changes-file > .cs-row { height: max(28px, var(--cs-row)); padding: 0 10px; border-radius: 0; }
+.cs-changes-badge { display: inline-grid; flex: none; }
+.cs-changes-name { flex: 0 1 auto; min-width: 40px; overflow: hidden; color: var(--cs-text); line-height: 1.45; text-overflow: ellipsis; }
+.cs-changes-state { flex: 0 3 auto; min-width: 0; overflow: hidden; font-size: var(--cs-ui-small); line-height: 1.45; text-overflow: ellipsis; }
+.cs-changes-file .cs-git-numbers { margin-left: auto; }
+.cs-changes-file[data-state="deleted"] .cs-changes-name { color: var(--cs-soft); text-decoration: line-through; }
+.cs-changes-file[data-state="reset"] .cs-changes-name { color: var(--cs-muted); }
+.cs-changes-file > .cs-iconbtn { position: absolute; top: calc((max(28px, var(--cs-row)) - var(--cs-icon-control-small)) / 2); right: 6px; }
+.cs-changes-file > small { display: block; padding: 0 10px 7px 32px; color: var(--cs-warning); font-size: var(--cs-ui-small); }
+
+/* With a mouse the button takes the place of the numbers, a finger finds it beside them. */
+@media (hover: hover) {
+    .cs-changes-file:not(:hover, :focus-within) > .cs-iconbtn { opacity: 0; }
+    .cs-changes-file:is(:hover, :focus-within):has(> .cs-iconbtn:not([hidden])) .cs-git-numbers { visibility: hidden; }
+}
+
+@media (hover: none) {
+    .cs-changes-file:has(> .cs-iconbtn:not([hidden])) > .cs-row { padding-right: calc(var(--cs-icon-control-small) + 12px); }
+}
+
+.cs-changes-more { height: max(28px, var(--cs-row)); padding: 0 10px 0 32px; border-top: 1px solid var(--cs-line); border-radius: 0; color: var(--cs-soft); }
+.cs-changes-notes { padding: 8px 10px 0; border-top: 1px solid var(--cs-line); }
+.cs-changes-notes > p { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; color: var(--cs-soft); font-size: var(--cs-ui-small); }
+.cs-changes-notes > p > span { flex: 1 1 160px; min-width: 0; }
+.cs-changes-notes > p[data-tone="warning"] > span { color: var(--cs-warning); }
+.cs-changes-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--cs-line); }
+.cs-changes-notes + .cs-changes-actions:not([hidden]) { margin-top: 0; }
+.cs-changes :is(.cs-changes-files, .cs-changes-more, .cs-changes-notes, .cs-changes-actions, .cs-btn, .cs-iconbtn, small, .cs-git-numbers)[hidden] { display: none; }
+
+/* ---- The question before a reset ---- */
+.cs-modal.cs-reset { width: min(460px, calc(100cqw - 32px)); }
+.cs-reset [data-dialog-text] { display: grid; gap: 6px; }
+.cs-reset [data-dialog-text] > p { margin: 0; }
+.cs-reset-list > .cs-reset-row { display: flex; align-items: center; gap: 7px; }
+.cs-reset-row > .cs-row-end { font-size: var(--cs-ui-small); }
+.cs-reset-gone { flex: 0 1 auto; margin-top: 4px; padding: 9px 12px; overflow: auto; border-radius: min(8px, var(--cs-corner)); background: var(--cs-warning-soft); color: var(--cs-text); }
+.cs-reset-gone > p { display: flex; gap: 8px; margin: 0; }
+.cs-reset-gone > p > svg { flex: none; margin-top: 1px; color: var(--cs-warning); }
+.cs-reset-gone > ul { max-height: 176px; margin: 6px 0 0; padding: 0; overflow: auto; list-style: none; }
+.cs-reset-gone li + li { margin-top: 4px; }
+.cs-modal.cs-reset label.cs-reset-tick { display: flex; align-items: flex-start; gap: 8px; margin: 0; color: var(--cs-text); font-weight: 400; cursor: pointer; }
+.cs-reset-tick > input { flex: none; width: 15px; height: 15px; margin: 2px 0 0; accent-color: var(--cs-primary); }
+.cs-reset-tick > input:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: 1px; }
+.cs-reset-lost { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.cs-reset-lost > small { color: var(--cs-soft); font-size: var(--cs-ui-small); }
+
+/* ---- Fix it with Aura ---- */
+.cs-iconbtn.cs-aura-fix { color: var(--cs-ai); }
+.cs-iconbtn.cs-aura-fix:hover:not([aria-disabled="true"]) { background: var(--cs-ai-soft); color: var(--cs-ai); }
+.cs-search-file:is(:hover, :focus-within) > .cs-problem-actions { opacity: 1; }
+.cs-dock-actions > [data-view-action="aura-fix"]:not(:hover) { color: var(--cs-ai); }
+
+/* The hint at an underlined place: the message, where it comes from, then the button. */
+.cs-editor-tips .cm-diagnostic:has(> .cs-aura-hint) { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+.cs-editor-tips .cm-diagnostic:has(> .cs-aura-hint)::before { margin-top: 0.45em; }
+.cs-editor-tips .cm-diagnostic > .cs-aura-hint ~ .cm-diagnosticSource { grid-column: 2; order: 1; }
+
+.cs-editor-tips .cm-diagnosticAction.cs-aura-hint {
+    grid-column: 2;
+    order: 2;
+    width: max-content;
+    margin: 6px 0 1px;
+    padding: 3px 9px;
+    border-radius: var(--cs-radius-small);
+    background: var(--cs-ai-soft);
+    color: var(--cs-ai);
+    font: 500 var(--cs-ui-small)/1.5 var(--cs-ui-font);
+}
+
+.cs-editor-tips .cm-diagnosticAction.cs-aura-hint:hover { background: var(--cs-ai-fill); color: var(--cs-ai-contrast); }
+.cs-editor-tips .cm-diagnosticAction.cs-aura-hint:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: 1px; }
+
+/* ---- A question about a repository: it runs, or it failed ---- */
+.cs-ai-wait,
+.cs-ai-trouble { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--cs-soft); font: 400 var(--cs-ui-size)/1.45 var(--cs-ui-font); }
+.cs-ai-wait > .cs-loader { flex: none; width: 13px; height: 13px; border-width: 1.5px; border-top-color: var(--cs-ai); }
+.cs-ai-wait > [role="status"] { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-ai-wait > .cs-aura-time { flex: none; color: var(--cs-muted); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; }
+.cs-ai-wait > .cs-btn { flex: none; margin-left: auto; }
+.cs-ai-trouble { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 6px 8px; }
+.cs-ai-trouble > svg { margin-top: 2px; color: var(--cs-warning); }
+.cs-ai-trouble > [role="status"] { min-width: 0; color: var(--cs-text); overflow-wrap: anywhere; }
+.cs-ai-trouble > .cs-btn { grid-row: 2; grid-column: 2; justify-self: start; max-width: 100%; }
+.cs-ai-trouble > .cs-iconbtn { grid-row: 1; grid-column: 3; margin: -2px 0; }
+.cs-ai-note { margin: 0; color: var(--cs-soft); font-size: var(--cs-ui-small); line-height: 1.45; overflow-wrap: anywhere; }
+
+/* ---- A message for the commit ---- */
+.cs-git-commit-row > [data-git-propose] { flex: none; }
+.cs-btn.cs-git-suggest { width: 36px; height: 100%; padding: 0; color: var(--cs-ai); }
+.cs-btn.cs-git-suggest:hover:not([aria-disabled="true"]) { background: var(--cs-ai-soft); }
+.cs-btn.cs-git-suggest[aria-disabled="true"] { background: none; box-shadow: inset 0 0 0 1px var(--cs-line); color: var(--cs-muted); opacity: 1; }
+.cs-git-commit > [data-git-proposal]:not([hidden]) { display: grid; gap: 8px; min-width: 0; }
+.cs-git-commit > [data-git-proposal] > .cs-ai-trouble { padding: 8px 6px 9px 10px; border-radius: min(9px, var(--cs-corner)); background: var(--cs-raise); }
+.cs-git-suggested { overflow: hidden; }
+.cs-git-suggested-text { display: grid; gap: 6px; max-height: 190px; padding: 9px 11px; overflow: auto; color: var(--cs-soft); line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.cs-git-suggested-text > b { color: var(--cs-text); font-weight: 500; }
+.cs-git-suggested-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 8px 8px; }
+
+@container git-panel (width < 245px) {
+    .cs-btn.cs-git-suggest { width: 30px; }
+}
+
+.cs-iconbtn.cs-git-review { flex: none; margin-left: 1px; color: var(--cs-ai); }
+.cs-iconbtn.cs-git-review[aria-disabled="true"] { color: var(--cs-muted); }
+
+/* ---- The pull request in the Git view ---- */
+.cs-git-pull { display: grid; padding: 2px 4px 5px; }
+.cs-git-pull > .cs-btn { min-width: 0; }
+.cs-git-pull > .cs-btn > span { min-width: 0; overflow: hidden; line-height: 1.45; text-overflow: ellipsis; }
+
+/* ---- The review: a button in the head of a comparison ---- */
+.cs-diff-ai[data-ai="review"] { order: 1; flex: none; }
+.cs-diff-ai[data-ai="review"] ~ [data-diff-do="more"] { order: 2; }
+.cs-btn.cs-diff-review { color: var(--cs-ai); }
+.cs-btn.cs-diff-review[aria-disabled="true"] { color: var(--cs-muted); }
+@container cs-diff (width < 620px) {
+    .cs-diff-review > span { display: none; }
+    .cs-btn.cs-diff-review { padding: 0 6px; }
+}
+
+/* ---- A finding at its line ---- */
+.cs-gutter-sign[data-sign="review"] { color: var(--cs-ai); }
+.cs-gutter-sign[data-sign="review"][data-edited],
+.cs-diff-finding[data-edited] { opacity: 0.55; }
+.cs-diff-finding { position: absolute; top: 0; right: 0; z-index: 1; display: grid; place-items: center; width: var(--cs-diff-sign); height: 1lh; color: var(--cs-ai); cursor: pointer; }
+.code-studio .cs-editor .cs-diff-cell.has-finding::after { content: none; }
+
+.cs-finding-room { position: sticky; left: var(--cs-code-left, 0); box-sizing: border-box; width: min(640px, var(--cs-code-room, 100%)); max-width: 100%; padding: 4px 14px 8px 0; white-space: normal; cursor: default; }
+.cs-finding-card { color: var(--cs-soft); font: 400 var(--cs-ui-size)/1.45 var(--cs-ui-font); }
+.cs-finding-room > .cs-finding-card { border: 1px solid color-mix(in srgb, var(--cs-ai) 45%, var(--cs-line)); border-radius: min(9px, var(--cs-corner)); background: var(--cs-raise); box-shadow: var(--cs-shadow-sm); }
+.cs-finding { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 9px 8px 9px 12px; }
+.cs-finding + .cs-finding { border-top: 1px solid var(--cs-line); }
+.cs-finding + .cs-finding > .cs-finding-close { visibility: hidden; }
+.cs-finding-text { min-width: 0; overflow-wrap: anywhere; user-select: text; }
+.cs-finding-text > p { margin: 0; }
+.cs-finding-text > p + p { margin-top: 4px; }
+.cs-finding-title > strong { color: var(--cs-text); font-weight: 500; }
+.cs-finding-title > .cs-finding-severity { margin-right: 8px; }
+.cs-finding-severity { color: var(--cs-info); font-size: var(--cs-ui-small); font-weight: 600; }
+[data-severity="high"] > .cs-finding-severity, [data-severity="high"] .cs-finding-severity { color: var(--cs-danger); }
+[data-severity="medium"] > .cs-finding-severity, [data-severity="medium"] .cs-finding-severity { color: var(--cs-warning); }
+.cs-finding-detail { white-space: pre-wrap; }
+.cs-finding-where { color: var(--cs-muted); font-size: var(--cs-ui-small); }
+.cs-finding-close { align-self: start; margin: -3px 0 0; }
+.cs-finding-actions { display: flex; flex-wrap: wrap; grid-column: 1 / -1; gap: 6px; }
+.cs-finding-popover .cs-finding-card { width: min(420px, 78vw); outline: 0; }
+:is(.cs-finding, .cs-review) [hidden] { display: none; }
+
+/* ---- The list of the findings ---- */
+.cs-view.cs-review { display: flex; flex-direction: column; outline: 0; }
+.cs-review-top { flex: none; padding: 6px 12px; border-bottom: 1px solid var(--cs-line); }
+.cs-review-about { display: flex; flex: none; align-items: center; gap: 10px; min-height: 24px; padding: 4px 12px 5px; color: var(--cs-soft); font-size: var(--cs-ui-small); }
+.cs-review-about > span { min-width: 0; }
+.cs-review-scroll { flex: 1; min-height: 0; padding: 0 6px 8px; overflow: auto; scroll-padding: var(--cs-row) 0 8px; }
+.cs-review-list > .cs-review-row { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto 34px; align-items: baseline; gap: 0 8px; height: auto; min-height: var(--cs-row); padding: 4px 8px 5px 26px; }
+.cs-review-text { display: grid; min-width: 0; line-height: 1.45; white-space: normal; overflow-wrap: anywhere; }
+.cs-review-title { color: var(--cs-text); }
+.cs-review-text > .cs-finding-detail { max-width: 110ch; color: var(--cs-soft); font-size: var(--cs-ui-small); }
+.cs-review-row:is([data-where="gone"], [data-where="lost"]) .cs-review-title,
+.cs-review-row:is([data-where="gone"], [data-where="lost"]) .cs-finding-detail,
+.cs-review-row:is([data-where="gone"], [data-where="lost"]) .cs-finding-severity { color: var(--cs-muted); }
+.cs-review-row:is([data-where="gone"], [data-where="lost"]) .cs-review-title { text-decoration: line-through; }
+.cs-review-line { color: var(--cs-muted); font: 400 var(--cs-ui-small)/1.45 var(--cs-mono-font); font-variant-numeric: tabular-nums; text-align: right; }
+.cs-review-actions { display: flex; align-self: start; opacity: 0; }
+.cs-review-actions > .cs-iconbtn { width: 22px; height: calc(var(--cs-row) - 6px); }
+.cs-review-actions > [data-finding-action="fix"] { color: var(--cs-ai); }
+.cs-review-row:is(:hover, :focus-within) > .cs-review-actions { opacity: 1; }
+.cs-review-notes { flex: none; padding: 7px 12px 9px; border-top: 1px solid var(--cs-line); color: var(--cs-soft); font-size: var(--cs-ui-small); line-height: 1.45; }
+.cs-review-notes > p { margin: 0; overflow-wrap: anywhere; }
+
+@media (hover: none) {
+    .cs-review-actions { opacity: 1; }
+    .cs-review-actions > .cs-iconbtn { width: 32px; height: 32px; }
+}
+
+@container cs-dock-body (width >= 460px) {
+    .cs-review-top > .cs-ai-trouble { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+    .cs-review-top > .cs-ai-trouble > .cs-btn { grid-row: 1; grid-column: 3; margin: -2px 0; }
+    .cs-review-top > .cs-ai-trouble > .cs-iconbtn { grid-column: 4; }
+}
+
+/* Little room: the severity stands above the title, what can be done below it. */
+@container cs-dock-body (width < 460px) {
+    .cs-review-list > .cs-review-row { grid-template-columns: minmax(0, 1fr) auto; padding-left: 10px; }
+    .cs-review-text { grid-row: 2; grid-column: 1 / -1; }
+    .cs-review-row > .cs-review-line { grid-row: 1; grid-column: 2; }
+    .cs-review-row > .cs-review-actions { grid-row: 3; grid-column: 1 / -1; margin: 2px 0 0 -4px; }
+}
+
+/* ---- The tab of a pull request ---- */
+.cs-pull { height: 100%; overflow: auto; background: var(--cs-isle); color: var(--cs-text); font: 400 var(--cs-ui-size)/1.45 var(--cs-ui-font); outline: 0; }
+.cs-pull [hidden] { display: none !important; }
+.cs-pull-page { display: grid; gap: 16px; box-sizing: border-box; max-width: 780px; margin: 0 auto; padding: 26px 24px 40px; }
+.cs-pull header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.cs-pull h2 { margin: 0; font: 600 17px/1.35 var(--cs-ui-font); }
+.cs-pull-way { display: flex; align-items: center; gap: 7px; min-width: 0; margin: 0; color: var(--cs-soft); }
+.cs-pull-branch { min-width: 0; overflow: hidden; font-family: var(--cs-mono-font); font-size: var(--cs-ui-small); text-overflow: ellipsis; white-space: nowrap; }
+.cs-pull-way > .cs-btn > span { font-family: var(--cs-mono-font); }
+.cs-pull-again { margin-left: auto; }
+.cs-pull-again > svg { color: var(--cs-ai); }
+.cs-pull [data-pull-wait] { padding: 9px 12px; border-radius: min(9px, var(--cs-corner)); background: var(--cs-raise); }
+.cs-pull .cs-ai-trouble { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+.cs-pull .cs-ai-trouble > .cs-btn { grid-row: 1; grid-column: 3; margin: -2px 0; }
+.cs-pull .cs-ai-trouble > .cs-iconbtn { grid-column: 4; }
+.cs-pull form { display: grid; gap: 14px; }
+.cs-pull label { display: grid; gap: 5px; color: var(--cs-soft); }
+.cs-pull :is(input, textarea).cs-field { box-sizing: border-box; width: 100%; height: auto; padding: 8px 11px; color: var(--cs-text); font: 400 var(--cs-ui-size)/1.55 var(--cs-ui-font); }
+.cs-pull input.cs-field { font-size: calc(var(--cs-ui-size) + 1px); font-weight: 500; }
+.cs-pull textarea.cs-field { min-height: 150px; font-family: var(--cs-mono-font); resize: vertical; }
+.cs-pull :is(input, textarea).cs-field:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -1px; }
+.cs-pull input:read-only,
+.cs-pull textarea:read-only { color: var(--cs-soft); }
+.cs-pull-notes > p { margin: 0; color: var(--cs-soft); font-size: var(--cs-ui-small); }
+.cs-pull-push { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; border-radius: min(9px, var(--cs-corner)); background: var(--cs-raise); }
+.cs-pull-push > svg { flex: none; color: var(--cs-info); }
+.cs-pull-push > span { flex: 1 1 180px; min-width: 0; }
+.cs-pull-host { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; color: var(--cs-soft); }
+.cs-pull-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.cs-pull-actions > .cs-btn { min-width: 0; height: auto; min-height: var(--cs-control); padding-block: 5px; white-space: normal; }
+.cs-pull-hint { margin: -4px 0 0; color: var(--cs-muted); font-size: var(--cs-ui-small); }
 
 /* ui/css/code-studio-palette.css */
 /* Code Studio: command search and the overview of the shortcuts. Both lie on document.body; the tokens are there too. */

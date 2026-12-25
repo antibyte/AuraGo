@@ -115,6 +115,7 @@ shared parts, then each feature with its model before its consumers, and `app.js
 - `sensitive-model.js`, `ai-model.js`, `ai-api.js`, `ai-activity.js` - The AI in the editor: which files and keys never leave the page;
   limits, codes and ways out, without DOM; requests and state; what is running. `file-watch.js` hears what others write to the disk.
 - `terminal*.js`, `project*.js`, `run*.js`, `tools*.js`, `test*.js`, `port*.js`, `clone-*.js`, `publish*.js` - Read `RUNS.md`.
+- `checkpoint-*.js`, `change-card.js`, `fix-*.js`, `review-*.js`, `git-ai.js`, `pull-request.js` - Read `REVIEW.md`.
 - `problems-model.js`, `problems.js`, `problems-view.js`, `output.js` - Checks and their problems: grouping
   without DOM, collecting them with the marks in the editor, the list with filter and quick fix, and what tools printed.
 - `symbols-model.js`, `symbols.js` - The one list of symbols of a file: `symbolsOfTab(tab)`, from the server or from the scan.
@@ -577,16 +578,14 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
 ## Work Guidance
 
 - A new part goes into `scripts/build-ui-bundles.js`, after its model and before its consumers, and stays below 600 lines. What can
-  be calculated without the page goes into a model (`*-model.js`, UMD, tested with Node).
-- No `:has()` on the root of the studio or a selector that begins there: it makes every change in the window expensive. Set a
-  class or a data attribute where the state changes (`data-home` for the start page).
+  be calculated without the page goes into a model (`*-model.js`, UMD, tested with Node). Build with `node scripts/build-ui-bundles.js`.
+- No `:has()` on the root of the studio or a selector that begins there, and no `:nth-child()` and the like inside `:has()`: every change
+  in the page, also each key in the editor, is checked against it. Set a class or a data attribute where the state changes
+  (`data-home`, `TestCodeStudioStylesKeepTypingCheap`). Measure typing by the processor time of the page's thread, not by the clock.
 - Write only what differs: rows, tabs and buttons are drawn again and again (`syncChildren`, `setText`, `setAttribute`), and an element
   that survives keeps focus, hover and open menus.
 - Look at each change in Standard, in one light theme, in Amiga and Windows XP (they draw controls themselves) and at 390 px, with German
   texts. Compare with the neighbours: the same thing looks the same everywhere.
-- No `:nth-child()` and the like inside `:has()`: every element that comes or goes in the page is checked against it, also with each key
-  in the editor. Set a class (`TestCodeStudioStylesKeepTypingCheap`). Measure typing by the processor time of the page's thread, not by the clock.
-- After a change to a part or a style sheet run `node scripts/build-ui-bundles.js`.
 
 ## Verification
 
@@ -597,4 +596,5 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
 
 ## Child DOX Index
 
-- `RUNS.md` - Terminals, runs, tests, ports and projects. It lies here because its files do.
+- `RUNS.md` - Terminals, runs, tests, ports and projects. `REVIEW.md` - Aura's changes, fixes, reviews, messages and pull requests.
+  They lie here because their files do.
