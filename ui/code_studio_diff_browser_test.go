@@ -34,7 +34,7 @@ func TestCodeStudioDiffEditingBrowser(t *testing.T) {
 	`)
 	check("the first key opens the file behind it, and the text is the same in both", `
 		put(4,' // typed');
-		await csFrame();
+		await csWait(()=>csState().openTabs.length===2&&!csState().openTabs[0].preview,5000);
 		return same('tabs',csState().openTabs.map(item=>[item.kind||'file',!!item.preview,item.modified]),[['diff',false,false],['file',false,true]])
 			||same('in front',current().kind,'diff')||same('text',tabDoc(fileTab()).toString(),textOf(fresh()))||same('mark',el('.cs-diff-unsaved').hidden,false);
 	`)

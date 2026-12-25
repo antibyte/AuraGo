@@ -8,8 +8,8 @@
     //   sign, label, marks, detail, detailMarks, end, shortcut, title, indent      what is drawn
     //   off             why it cannot run now
     //   line            the line to show in the editor while the row is chosen
-    // A group has id, label, rows, total (when there are more than the rows), best (its score), pending, tail and empty: the
-    // sentence that is shown when it has no rows.
+    // A group has id, label, rows, total (when there are more than the rows), best (its score), pending (isAgain: there was a list,
+    // but nothing in it fits, so it is read once more), tail and empty: the sentence that is shown when it has no rows.
 
     const PALETTE_MODEL = window.CodeStudioPaletteModel;
     const RECENT_COMMANDS_KEY = 'aurago.codeStudio.recentCommands';
@@ -75,7 +75,8 @@
         const { rows, total } = findPaletteFiles(query.text, session.more ? PALETTE_ROWS : 12, session);
         return {
             id: 'files', label: tr('codeStudio.files', 'Files'), rows: rows.map(row => fileRow(row.path, query.text, query.line, query.column)), total,
-            best: rows.length ? rows[0].score : 0, pending: !!loading && !files && tr('codeStudio.indexLoading', 'Reading the list of files…')
+            best: rows.length ? rows[0].score : 0,
+            pending: !!loading && (!files || !rows.length) && tr('codeStudio.indexLoading', 'Reading the list of files…'), isAgain: !!files
         };
     }
 
