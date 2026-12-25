@@ -71,6 +71,13 @@
         }), 200);
     }
 
+    function gitRefreshIsDue() { return !!state.gitRefreshTimer; }
+
+    function dropGitRefresh(target) {
+        clearTimeout(target.gitRefreshTimer);
+        target.gitRefreshTimer = null;
+    }
+
     on('files-changed', scheduleGitRefresh);
 
     // owner: the review whose own change is running. Everybody else waits until it is done, which refreshes anyway.
@@ -78,6 +85,7 @@
         const target = state;
         if (!isLiveInstance(target) || (target.gitReview.busy && target.gitReview !== owner)) return;
         const { workspaceId } = target;
+        dropGitRefresh(target); // Whoever wanted a look gets this one.
         const request = target.gitRequest = Symbol();
         const current = () => isLiveInstance(target) && target.workspaceId === workspaceId && target.gitRequest === request;
         const available = workspaceHas('git', target);
@@ -261,12 +269,12 @@
     //   again: the same action once more, for the message about what was in its way
     async function gitMutation(label, execute, success, { files, step, again } = {}) {
         const target = state;
-        const review = target.gitReview;
+        const { gitReview: review, workspaceId } = target;
         if (!canWrite(target) || review.busy || (review.syncing && !step)) return false;
         review.busy = label + '…';
         review.note = null;
         target.gitRequest = Symbol();
-        clearTimeout(target.gitRefreshTimer);
+        dropGitRefresh(target);
         renderGitNotes();
         updateGitControls();
         try {
@@ -279,16 +287,14 @@
             else if (err.code === 'workspace_changed' && isLiveInstance(target)) runWithInstance(target, () => showGitStopped(label));
             return false;
         } finally {
+            // The other windows on this workspace show the same repository, also when this one has left it meanwhile.
+            if (files) filesChangedOnDisk(null, { head: true, workspaceId });
+            else windowsOnWorkspace(workspaceId).filter(instance => instance !== target).forEach(instance => runWithInstance(instance, scheduleGitRefresh));
             // Until the new index arrives, a second click could act on the previous list (for example, commit after unstaging
             // a file).
             if (gitOwnerLive(target, review)) {
-                refreshOtherWindows(target, files);
                 try {
                     review.stashesOld = review.historyOld = true;
-                    if (files) runWithInstance(target, () => {
-                        refreshGitWorkspaceView();
-                        lspNotifyBranchSwitch();
-                    });
                     await runAsyncStep(target, () => refreshGitStatus(review));
                 } finally {
                     if (gitOwnerLive(target, review)) {
@@ -301,17 +307,6 @@
                 }
             }
         }
-    }
-
-    // The other windows on this workspace show the same repository.
-    function refreshOtherWindows(target, files) {
-        instances.forEach(instance => {
-            if (instance === target || instance.workspaceId !== target.workspaceId) return;
-            runWithInstance(instance, () => {
-                if (files) refreshGitWorkspaceView();
-                scheduleGitRefresh();
-            });
-        });
     }
 
     // Who stages file after file, or stages and commits, is faster than Git. The next step waits for the list instead of
@@ -341,12 +336,4 @@
             }]
         });
         return true;
-    }
-
-    // Files on disk are others now: the tree and the tabs without local edits are read again. reloadCleanTabFromDisk skips
-    // pending saves, edits and virtual tabs.
-    async function refreshGitWorkspaceView() {
-        const target = state;
-        target.openTabs.forEach(tab => { reloadCleanTabFromDisk(target, tab); });
-        await runAsyncStep(target, () => refreshFiles(target.currentPath));
     }

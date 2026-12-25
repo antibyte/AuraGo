@@ -107,25 +107,23 @@
         const names = fileNames(changes);
         const finished = only ? tr('codeStudio.gitDeleted', 'Deleted: {{names}}', { names }) : tr('codeStudio.gitDiscarded', 'Discarded: {{names}}', { names });
         const sent = { answers: [], count: 0 };
+        const discarded = some => {
+            const paths = some.map(change => [GIT_MODEL.workspacePath(root, change.path.replace(/\/$/, '')), GIT_MODEL.isUntracked(change)]);
+            filesChangedOnDisk(paths.map(([path]) => path), { gone: paths.filter(([, fresh]) => fresh).map(([path]) => path), workspaceId });
+        };
         const done = await runWithInstance(target, () => gitMutation(tr('codeStudio.gitDiscarding', 'Discarding'), () => gitPathRequests(changes.map(change => change.path), apiClient.gitDiscard, sent), () => {
-            gitFilesChanged(changes.map(change => ({ path: change.path, type: GIT_MODEL.isUntracked(change) ? 3 : change.worktree === 'D' ? 1 : 2 })));
+            discarded(changes);
             if (!taken.length) flashStatus(tr('codeStudio.gitBroughtBack', 'Back again: {{names}}', { names }), 5000);
             else offerUndo({ text: finished, answers: sent.answers });
         }));
         // An error or another workspace in the middle: what was discarded until then can come back all the same.
         if (!done && sent.count && taken.length && isLiveInstance(target)) runWithInstance(target, () => {
-            if (gitOwnerLive(target, review)) refreshGitWorkspaceView();
+            discarded(changes.slice(0, sent.count));
             keepUndo(workspaceId, {
                 answers: sent.answers, text: sent.count < changes.length ? tr('codeStudio.gitDiscardedSome', 'Discarded: {{done}} of {{count}} files', { done: sent.count, count: changes.length }) : finished
             });
         });
         return done;
-    }
-
-    // Files of the active repository changed on disk: the language servers hear of it, tree and clean tabs are read again.
-    function gitFilesChanged(changes) {
-        lspNotifyFilesChanged(changes.map(change => ({ path: GIT_MODEL.workspacePath(state.gitRepository, change.path.replace(/\/$/, '')), type: change.type })));
-        refreshGitWorkspaceView();
     }
 
     /* ---- Conflicts ---- */
@@ -193,7 +191,8 @@
             // The old text is what an open tab still holds.
             const tab = state.openTabs.find(item => !isVirtualTab(item) && item.path === GIT_MODEL.workspacePath(state.gitRepository, path));
             if (tab && tabHasLocalState(tab)) flashStatus(tr('codeStudio.gitTabDiffers', 'The open tab still has your unsaved text.'), 6000);
-            gitFilesChanged([{ path, type: action === 'delete' ? 3 : 2 }]);
+            const file = GIT_MODEL.workspacePath(state.gitRepository, path);
+            filesChangedOnDisk([file], { gone: action === 'delete' ? [file] : [] });
             offerUndo({ text, answers: [answer] });
         }));
         if (!done && answer && action !== 'mark' && isLiveInstance(target)) runWithInstance(target, () => keepUndo(workspaceId, { text, answers: [answer] }));

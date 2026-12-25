@@ -218,7 +218,7 @@ func TestCodeStudioProjectIndexBrowser(t *testing.T) {
 		await reopen(true);
 		CodeStudioApp.command('go-to-file');cp.type('format');
 		await wait('question',()=>index.asked===1);
-		index.say(['src/util/format.py','src/format-old.py','docs/größe "neu".md']);
+		index.say(['src/util/formats.py','src/format-old.py','docs/größe "neu".md']);
 		await wait('format-old.py',()=>cp.rows().includes('format-old.py'));
 		if(cp.chosen())return 'something is chosen while a better name can still come: '+cp.chosen();
 		if(!/3/.test(note().textContent))return 'nobody says that the list is not whole: '+note().outerHTML;

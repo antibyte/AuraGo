@@ -16,7 +16,7 @@
     const tree = files => ({ files: new Map(Object.entries(files).map(([name, text]) => [W + '/' + name, text])), folders: new Set([W]), versions: [] });
     const lab = window.lab = {
         trees: { local: tree(project), 'ws-2': tree({ 'other.txt': 'the other computer\n', 'go.mod': 'module other\n' }) },
-        limit: 4 << 20, recording: true, skipped: {}, // of the local history: { path: reason }
+        committed: 'as it was committed\n', tracked: null, branch: 'main', differs: [], stashes: [], limit: 4 << 20, recording: true, skipped: {}, // of the local history: { path: reason }
         sent: [], hold: null, changes: [{ path: 'internal/store/store.go', index: ' ', worktree: 'M' }, { path: 'docs/guide.md', index: '?', worktree: '?' }],
         wait: (label, check, ms) => csWait(check, ms || 9000).catch(() => { throw Error('waited in vain for ' + label); }),
         get: selector => csRoot().querySelector(selector), all: selector => [...csRoot().querySelectorAll(selector)],
@@ -52,6 +52,15 @@
         return { path, id, sha: '' };
     };
     // What has the name: 'file', 'folder' or ''.
+    // What Git says: a file of lab.changes that is not there any more is deleted, a new one that is gone is nothing. With
+    // lab.tracked, the names Git knows, every other file is new.
+    const gitChanges = at => {
+        const there = name => at.files.has(W + '/' + name);
+        const listed = lab.changes.map(item => (there(item.path) || item.worktree === '?' ? item : { ...item, worktree: 'D' })).filter(item => there(item.path) || item.worktree !== '?');
+        const fresh = lab.tracked ? [...at.files.keys()].map(name => name.slice(W.length + 1)).filter(name => !lab.tracked.has(name) && !listed.some(item => item.path === name)) : [];
+        const gone = lab.tracked ? [...lab.tracked].filter(name => !there(name) && !listed.some(item => item.path === name)) : [];
+        return [...listed, ...gone.map(path => ({ path, index: ' ', worktree: 'D' })), ...fresh.map(path => ({ path, index: '?', worktree: '?' }))];
+    };
     const thing = (at, path) => (at.files.has(path) ? 'file' : foldersOf(at).has(path) ? 'folder' : '');
     const taken = (at, path) => refuse(409, 'file_exists', { type: thing(at, path) });
     // "kept" and "not_kept" of an answer. .env stands for everything that the history does not take.
@@ -69,7 +78,7 @@
         const workspace = (options.headers || {})['X-Code-Studio-Workspace'] || 'local';
         const at = lab.trees[workspace];
         const body = options.body instanceof FormData ? Object.fromEntries(options.body) : options.body ? JSON.parse(options.body) : {};
-        lab.sent.push({ method, route, workspace, body, path: target.searchParams.get('path') });
+        lab.sent.push({ method, route, workspace, body, path: target.searchParams.get('path'), query: target.search });
         const gate = lab.hold;
         if (gate && gate.method === method && gate.route === route) {
             lab.hold = null;
@@ -151,8 +160,46 @@
             const end = { status: 'ok', path: W, count: paths.length, complete: true, repositories: [''], unreadable: { count: 0, paths: [] }, invalid_names: 0 };
             return new Response([{ paths }, end].map(line => JSON.stringify(line) + '\n').join(''), { headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8' } });
         }
+        if (route === 'git/discard') {
+            const kept = body.paths.map(name => W + '/' + name).filter(name => at.files.has(name)).map(name => ({ ...keep(at, name, at.files.get(name)), sha: 'sha:' + lab.committed }));
+            body.paths.forEach(name => at.files.set(W + '/' + name, lab.committed));
+            lab.changes = lab.changes.filter(item => !body.paths.includes(item.path));
+            return json({ status: 'ok', kept, not_kept: { count: 0, paths: [] } });
+        }
+        // The other branch has another text in lab.differs and one file more.
+        if (route === 'git/branch') {
+            if (method === 'GET') return json({ status: 'ok', current: lab.branch, branches: ['main', 'feature'] });
+            lab.branch = body.name;
+            const extra = W + '/docs/feature.md';
+            if (lab.branch === 'feature') at.files.set(extra, '# Feature\n');
+            else at.files.delete(extra);
+            lab.differs.forEach(name => at.files.set(W + '/' + name, 'on ' + lab.branch + '\n'));
+            if (lab.tracked) lab.tracked[lab.branch === 'feature' ? 'add' : 'delete']('docs/feature.md');
+            return json({ status: 'ok', current: lab.branch, branches: ['main', 'feature'] });
+        }
+        if (route === 'git/stash') {
+            if (method === 'GET') return json({ status: 'ok', stashes: lab.stashes.map(({ texts, changes, ...entry }) => entry) });
+            const entry = lab.stashes.find(item => item.hash === body.hash);
+            if (body.action === 'save') {
+                const open = gitChanges(at);
+                const texts = open.map(({ path: name }) => [W + '/' + name, at.files.get(W + '/' + name)]);
+                lab.stashes.unshift({ hash: 'ab'.repeat(20), message: 'WIP on main: 1111111 Add the store', date: '2026-12-20T10:00:00Z', ref: 'stash@{0}', texts, changes: lab.changes });
+                open.forEach(item => { if (item.worktree === '?') at.files.delete(W + '/' + item.path); else at.files.set(W + '/' + item.path, lab.committed); });
+                lab.changes = [];
+            } else if (body.action === 'apply') {
+                entry.texts.forEach(([name, text]) => { if (text === undefined) at.files.delete(name); else at.files.set(name, text); });
+                lab.changes = entry.changes;
+            } else lab.stashes = lab.stashes.filter(item => item !== entry);
+            return json({ status: 'ok' });
+        }
+        if (route === 'git/file') {
+            const known = !lab.tracked || lab.tracked.has(path);
+            const blob = known ? '2'.repeat(40) : '';
+            return json({ status: 'ok', path, ref: target.searchParams.get('ref'), commit: hash, blob, index_blob: blob, mode: known ? '100644' : '', size: known ? lab.committed.length : 0, content: known ? lab.committed : '',
+                binary: false, truncated: false, missing: !known, unchanged: false, submodule: false, conflicted: false });
+        }
         if (route === 'git/repositories') return json({ status: 'ok', repositories: workspace === 'local' ? [{ path: '', branch: 'main', head: hash }] : [], truncated: false });
-        if (route === 'git/status') return json({ status: 'ok', is_repo: workspace === 'local', branch: 'main', changes: workspace === 'local' ? lab.changes : [], tracking: { remotes: [], upstream: '', ahead: 0, behind: 0 },
+        if (route === 'git/status') return json({ status: 'ok', is_repo: workspace === 'local', branch: lab.branch, changes: workspace === 'local' ? gitChanges(at) : [], tracking: { remotes: [], upstream: '', ahead: 0, behind: 0 },
             log: [{ hash, short: '1111111', author: 'Ada', date: '2026-12-01T10:00:00Z', message: 'Add the store' }] });
         if (route === 'git/graph') return json({ status: 'ok', more: false, commits: [{ hash, short: '1111111', author: 'Ada', date: '2026-12-01T10:00:00Z', subject: 'Add the store', parents: [], refs: [] }] });
         return before(url, options);

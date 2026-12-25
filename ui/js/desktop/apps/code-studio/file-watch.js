@@ -1,21 +1,33 @@
-    // Files on disk are newer than what the page knows: Aura, another app of the desktop or a command has written them. The way
-    // in is only here, and what follows is one event that goes to every window on the workspace:
+    // Files on disk are others than the page knows: an action of the studio, Aura, another app of the desktop or a command has
+    // written them. One event goes to every window on the workspace:
     //
-    //   on('files-changed', ({ paths, gone }) => …)   paths: files, or folders with everything in them. Without paths it is not
-    //                                                 known which: there may be many. gone: those of them that were deleted
-    //   filesChangedOnDisk(paths, { gone, workspaceId })
-    //                                                 for whoever has let the server write files. Without paths: many of them
+    //   on('files-changed', ({ paths, gone, followed, head }) => …)
+    //        paths      files, or folders with everything in them. Without paths it is not known which: there may be many
+    //        gone       those of them that are not there any more
+    //        followed   those that a rename or a move has brought there. What the page knows about them has moved along
+    //        head       a Git command was it, so other commits may be checked out
+    //   filesChangedOnDisk(paths, { gone, followed, head, workspaceId, only })
+    //        for whoever has let the server write files, once for the whole action. only: this window and no other
+    //   textsToRead(change)   the paths whose text may be another one, null for all
+    //   treeIsRead()          resolves when the tree shows what the last event was about
     //
-    // Whoever shows files or knows something about them listens, once. Nobody else listens to the server for it.
+    // Whoever shows files or knows something about them listens, once, and nobody tells the parts one by one. A file that is
+    // saved from its tab is the event file-save instead. Nobody else listens to the server for changes.
 
     const DISK_NEWS_MS = 150;     // what is written in one go is one event
     const diskNews = new Map();   // workspace -> { paths: Map(path -> gone), many }
     let diskNewsReaders = 0;
 
-    function filesChangedOnDisk(paths = null, { gone = [], workspaceId = state.workspaceId } = {}) {
-        const change = paths ? { paths: Array.from(new Set([...paths, ...gone].map(normalizeCodeStudioPath))).filter(path => path !== WORKSPACE_ROOT), gone: gone.map(normalizeCodeStudioPath) } : { gone: [] };
+    function filesChangedOnDisk(paths = null, { gone = [], followed = [], head = false, only = null, workspaceId = (only || state).workspaceId } = {}) {
+        const names = list => Array.from(new Set(list.map(normalizeCodeStudioPath))).filter(path => path !== WORKSPACE_ROOT);
+        const change = paths ? { paths: names([...paths, ...gone]), gone: names(gone), followed: names(followed), head } : { gone: [], followed: [], head };
         if (paths && !change.paths.length) return;
-        windowsOnWorkspace(workspaceId).forEach(instance => runWithInstance(instance, () => emit('files-changed', change)));
+        const windows = only ? [only].filter(isLiveInstance) : windowsOnWorkspace(workspaceId);
+        windows.forEach(instance => runWithInstance(instance, () => emit('files-changed', change)));
+    }
+
+    function textsToRead({ paths, followed }) {
+        return paths ? paths.filter(path => !followed.includes(path)) : null;
     }
 
     // changes: [[path, gone]] in the order in which it happened, null for many files.

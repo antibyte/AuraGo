@@ -178,17 +178,14 @@
             return runWithInstance(target, request);
         };
         const { restored, changed, failed, left = [] } = await entry.bringBack(ask, entry.items);
-        if (!isLiveInstance(target)) return;
         const paths = restored.map(item => item.path);
+        // A file that went back to its old place (was: where it lay) has given its new one free, or back to the file that it
+        // had replaced there (again).
+        const back = restored.filter(item => item.was);
+        filesChangedOnDisk([...restored.filter(item => !item.open).map(item => item.path), ...back.map(item => item.was)], { gone: back.filter(item => !item.again).map(item => item.was), followed: back.map(item => item.path), workspaceId: entry.workspaceId });
+        if (!isLiveInstance(target)) return;
         runWithInstance(target, () => {
-            if (paths.length && here()) {
-                lspNotifyFilesChanged(paths.map(path => ({ path, type: 1 })));
-                lookAgainEverywhere(entry.workspaceId, paths); // Unsaved text of a deleted file has its file again.
-                codeTaskFilesChanged(entry.workspaceId, paths);
-                if (entry.restored) entry.restored(paths);
-                refreshGitWorkspaceView();
-                scheduleGitRefresh();
-            }
+            if (paths.length && here() && entry.restored) entry.restored(paths);
             if (!left.length) {
                 showUndoResult({ restored, changed, failed });
                 return;

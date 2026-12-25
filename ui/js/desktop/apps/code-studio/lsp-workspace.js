@@ -256,7 +256,11 @@
             .map(match => ({ path: match[2], type: types[match[1]] }));
     }
 
-    on('files-changed', ({ paths, gone }, instance) => {
+    on('files-changed', ({ paths, gone, head }, instance) => {
+        if (head && !paths) {
+            lspNotifyBranchSwitch();
+            return;
+        }
         const { files, names } = projectIndex(instance);
         const typeOf = path => (gone.includes(path) ? 3 : files && !names.has(codeStudioDesktopPath(path)) ? 1 : 2);
         lspNotifyFilesChanged(paths ? paths.map(path => ({ path, type: typeOf(path) })) : instance.openTabs.filter(isSourceTab).map(tab => ({ path: tab.path, type: 2 })));

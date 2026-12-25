@@ -207,7 +207,12 @@
     /* ---- What makes it old ---- */
 
     on('file-save', ({ path }) => codeTaskFilesChanged(state.workspaceId, [path]));
-    on('files-changed', ({ paths }) => (paths ? codeTaskFilesChanged(state.workspaceId, paths) : codeTasksAreOld(state.workspaceId)));
+    on('files-changed', change => {
+        const { paths, gone } = change;
+        gone.forEach(path => codeTaskPathMoved(state.workspaceId, path));
+        if (paths) codeTaskFilesChanged(state.workspaceId, textsToRead(change).filter(path => !gone.includes(path)));
+        else codeTasksAreOld(state.workspaceId);
+    });
     on('agent-turn', event => { if (event && event.phase === 'end') codeTasksAreOld(state.workspaceId); });
     on('workspace', () => {
         const entry = codeTasks();

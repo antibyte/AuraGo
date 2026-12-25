@@ -62,12 +62,9 @@
                 }
                 edit.saved = true;
                 await runAsyncStep(target, () => {
-                    scheduleGitRefresh();
-                    lspNotifyFilesChanged([{ path, type: 1 }]);
-                    const way = [];
-                    for (let at = parentPath(path); TREE_MODEL.isInside(at, state.currentPath); at = parentPath(at)) way.push(at);
-                    way.forEach(at => state.expandedDirs.add(at));
-                    return reloadTreeFolders([directory, ...way]);
+                    for (let at = parentPath(path); TREE_MODEL.isInside(at, state.currentPath); at = parentPath(at)) state.expandedDirs.add(at);
+                    filesChangedOnDisk([path]);
+                    return treeIsRead();
                 });
                 return { path };
             }
@@ -90,21 +87,24 @@
             async save(name, edit) {
                 const to = joinPath(folder, name);
                 try {
-                    await changePath(target, entry, () => ask(() => apiClient.renamePath(entry.path, to)), { follow: () => pathHasMoved(workspaceId, entry, to) });
+                    await changePath(target, entry, () => ask(() => apiClient.renamePath(entry.path, to)), { follow: () => {
+                        pathHasMoved(workspaceId, entry, to);
+                        filesChangedOnDisk([to], { gone: [entry.path], followed: [to], workspaceId });
+                    } });
                 } catch (err) {
                     sayDoneBefore(target, err, tr('codeStudio.renamedThenChanged', '{{name}} was renamed, then the workspace was changed.', { name: entry.name }));
                     throw nameError(err, to);
                 }
                 edit.saved = true;
-                await runAsyncStep(target, () => reloadTreeFolders([folder, parentPath(to)]));
+                await runAsyncStep(target, treeIsRead);
                 return { path: to };
             }
         });
         return renamed && renamed.path;
     }
 
-    // The entry lies at another path now: tabs, history, unfolded folders and language servers follow, in every window that
-    // shows this workspace.
+    // The entry lies at another path now: tabs, history and unfolded folders follow, in every window that shows this workspace.
+    // The caller tells everybody else once for the whole action, with filesChangedOnDisk().
     function pathHasMoved(workspaceId, entry, to) {
         const from = entry.path;
         const moved = path => FILE_MOVES.movedPath(path, from, to);
@@ -139,7 +139,6 @@
             renderTabs();
             renderBreadcrumbs();
             renderStatus();
-            lspNotifyFilesChanged([{ path: from, type: 3 }, { path: to, type: 1 }]);
             saveState();
         }));
     }
@@ -203,6 +202,7 @@
             job.step();
         }
         job.end();
+        filesChangedOnDisk([], { gone: gone.map(entry => entry.path), workspaceId });
         if (!isLiveInstance(target)) return;
         runWithInstance(target, () => {
             const count = gone.length;
@@ -222,16 +222,15 @@
             if (count) offerUndo({ text, detail, tone: failed.length ? 'warning' : '', answers, restored: filesAreBack(shown && gone.some(entry => FILE_MOVES.isWithin(shown.path, entry.path)) ? shown.path : null) });
             else if (detail) showNotice({ text: tr('codeStudio.nothingDeleted', 'Nothing was deleted'), detail, tone: 'danger', stays: true });
         });
-        if (gone.length) await runAsyncStep(target, () => reloadTreeFolders(gone.map(entry => parentPath(entry.path))));
+        await runAsyncStep(target, treeIsRead);
     }
 
     // Called with the paths that an undo has brought back. shown: the file that was open in front, which opens again.
     function filesAreBack(shown) {
         return paths => {
             const target = state;
-            reloadTreeFolders(Array.from(new Set(paths.map(parentPath)))).then(() => {
-                if (shown && paths.includes(shown) && isLiveInstance(target)) runWithInstance(target, () => openFile(shown));
-            });
+            const here = sameWorkspace(target);
+            if (shown && paths.includes(shown)) treeIsRead().then(() => { if (here()) runWithInstance(target, () => openFile(shown)); });
         };
     }
 
@@ -244,8 +243,6 @@
             updateTabPaths(entry.path);
             if (entry.type === 'directory') forgetTreeFolder(state, entry.path);
         });
-        lspNotifyFilesChanged(entries.map(entry => ({ path: entry.path, type: 3 })));
-        entries.forEach(entry => codeTaskPathMoved(state.workspaceId, entry.path));
         if (removed.length) takeTabsOut(removed);
         diffsLookAgain(path => entries.some(entry => FILE_MOVES.isWithin(path, entry.path)));
         saveState();

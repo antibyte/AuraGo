@@ -22,7 +22,7 @@
         const skipped = await bringIntoFolders(target, job, moving.map(item => ({ ...item, folder })), {
             async send({ item, to, replaces }) {
                 const path = joinPath(folder, to);
-                const move = { from: item.path, to: path, name: item.name, type: item.type, path: item.path, replaced: '' };
+                const move = { from: item.path, to: path, name: item.name, type: item.type, path: item.path, replaces: !!replaces, replaced: '' };
                 let answer = null;
                 let moved = false;
                 try {
@@ -40,16 +40,17 @@
                         if (kept.length) move.replaced = kept[0].id;
                         lost.push({ not_kept });
                         done.push(move);
-                        if (replaces) lookAgainEverywhere(workspaceId, [path]);
                     }
                 }
             },
             failed({ item }, error) { failed.push({ path: item.path, error }); }
         });
         job.end();
+        if (isLiveInstance(target) && ask.here() && folder !== target.currentPath) target.expandedDirs.add(folder);
+        const moved = done.map(move => move.to);
+        filesChangedOnDisk(moved, { gone: done.map(move => move.from), followed: moved.filter((_, index) => !done[index].replaces), workspaceId });
         if (!isLiveInstance(target)) return;
-        const folders = Array.from(new Set([folder, ...done.map(move => parentPath(move.from))]));
-        const undo = { count: done.length, items: done.slice().reverse(), answers: lost, bringBack: bringMovedBack, restored: () => { reloadTreeFolders(folders); } };
+        const undo = { count: done.length, items: done.slice().reverse(), answers: lost, bringBack: bringMovedBack };
         const count = done.length;
         const text = count === 1 ? tr('codeStudio.movedOne', 'Moved: {{name}}', { name: done[0].name }) : tr('codeStudio.movedMany', 'Moved: {{count}} items', { count: formatNumber(count) });
         if (!ask.here()) {
@@ -58,10 +59,7 @@
                 : tr('codeStudio.moveStopped', 'Moving stopped after {{done}} of {{count}} because the workspace was changed.', { done: formatNumber(count), count: formatNumber(moving.length - skipped) }) }));
             return;
         }
-        await runAsyncStep(target, () => {
-            if (folder !== state.currentPath) state.expandedDirs.add(folder);
-            return reloadTreeFolders(folders);
-        });
+        await runAsyncStep(target, treeIsRead);
         if (!ask.here()) return;
         runWithInstance(target, () => {
             const left = moving.length - skipped - count - failed.length;
@@ -89,12 +87,12 @@
                 const entry = { path: item.to, name: item.name, type: item.type };
                 await changePath(target, entry, () => ask(() => apiClient.renamePath(item.to, item.from)), { follow: () => {
                     pathHasMoved(workspaceId, entry, item.from);
-                    result.restored.push({ path: item.from });
+                    result.restored.push({ path: item.from, was: item.to });
                     isBack = true;
                 } });
                 if (item.replaced) {
                     await ask(() => apiClient.restoreVersion({ id: item.replaced, sha: '' }));
-                    lookAgainEverywhere(workspaceId, [item.to]);
+                    result.restored.at(-1).again = true;
                 }
             } catch (error) {
                 if (error.code === 'workspace_changed') {
