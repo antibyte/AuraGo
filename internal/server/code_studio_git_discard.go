@@ -4,6 +4,8 @@ import (
 	"errors"
 	"net/http"
 	pathpkg "path"
+	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -11,11 +13,12 @@ import (
 // status, all untracked files in depth, and the files Git was told to take for unchanged,
 // which it replaces without showing them in the status. Each of the three lists ends with
 // an empty record; "/" in the second one means that Git could not make it.
-const codeStudioGitDiscardScript = `root=$3
-shift 4
-run() { git -C "$root" --literal-pathspecs "$@"; }
+var codeStudioGitDiscardScript = codeStudioGitLook + `root=$3
+shift ` + strconv.Itoa(len(codeStudioGitIn(""))) + `
+run() { ask_git -C "$root" --literal-pathspecs "$@"; }
+ask_programs "$root"
 exec 3>&1
-err=$(run status --porcelain=v2 -z -- "$@" 2>&1 >&3 3>&-) || { code=$?; printf '%s' "$err"; exit "$code"; }
+err=$(look_last ask_git -C "$root" --literal-pathspecs status --porcelain=v2 -z -- "$@" 2>&1 >&3 3>&-) || { code=$?; printf '%s' "$err"; exit "$code"; }
 printf 'prefix=%s\000\000' "$(run rev-parse --show-prefix 2>/dev/null)"
 run ls-files -o --exclude-standard -z -- "$@" 2>/dev/null || printf '/\000'
 printf '\000'
@@ -29,8 +32,7 @@ func (h codeStudioHandlers) handleGitDiscard(w http.ResponseWriter, r *http.Requ
 	if !ok {
 		return
 	}
-	listed, err := codeStudioGitScript(withCodeStudioExecLimit(r.Context(), codeStudioKeepNames), b, codeStudioGitDiscardScript,
-		nil, codeStudioGitTimeout, rels...)
+	listed, err := codeStudioGitLooking(withCodeStudioExecLimit(r.Context(), codeStudioKeepNames), b, codeStudioGitDiscardScript, rels...)
 	if err != nil {
 		writeCodeStudioOpError(w, err)
 		return
@@ -43,6 +45,19 @@ func (h codeStudioHandlers) handleGitDiscard(w http.ResponseWriter, r *http.Requ
 	if !complete {
 		h.reportNotKept(errors.New("git did not list all files of a discard"))
 	}
+	if gone, prefix := codeStudioGitGone(listed.Output); len(gone) > 0 {
+		// Something else can stand in the place of a file that comes back. What the request itself
+		// discards goes first.
+		found, _, err := codeStudioGitInTheWay(r.Context(), b, codeStudioGitWay{writes: []string{"names - -"}, names: gone})
+		found = slices.DeleteFunc(found, func(path string) bool { return slices.Contains(lost, strings.TrimPrefix(path, prefix)) })
+		if err == nil && len(found) > 0 {
+			err = errCodeStudioGitInTheWay(found)
+		}
+		if err != nil {
+			h.writeGitOperationError(w, r, err)
+			return
+		}
+	}
 	folder := strings.TrimSuffix(codeStudioGitVirtualPath(b, ""), "/")
 	removal := h.keepCodeStudioFiles(r.Context(), b, lost, folder, pathpkg.Dir(realCodeStudioPath(r.Context(), b, folder+"/.git")))
 	if !h.gitSteps(w, r, b, steps) {
@@ -54,6 +69,24 @@ func (h codeStudioHandlers) handleGitDiscard(w http.ResponseWriter, r *http.Requ
 	}
 	h.notifyWorkspaceChange(b.Info().ID, virtual...)
 	writeJSON(w, removal.answer(r.Context(), false).in(map[string]any{"status": "ok"}))
+}
+
+// codeStudioGitGone returns the files that Git misses, from the output of
+// codeStudioGitDiscardScript. They begin at the top of the repository, the workspace at prefix.
+func codeStudioGitGone(output string) (gone []string, prefix string) {
+	status, _, _ := cutCodeStudioRecords(output)
+	for i := 0; i < len(status); i++ {
+		prefix, _ = strings.CutPrefix(status[i], "prefix=")
+		count := map[byte]int{'1': 9, '2': 10}[status[i][0]]
+		fields := strings.SplitN(status[i], " ", max(count, 1))
+		if count > 0 && len(fields) == count && strings.HasSuffix(fields[1], "D") {
+			gone = append(gone, fields[count-1])
+		}
+		if count == 10 {
+			i++ // the name before the rename
+		}
+	}
+	return gone, prefix
 }
 
 // planCodeStudioGitDiscard reads the output of codeStudioGitDiscardScript. The server

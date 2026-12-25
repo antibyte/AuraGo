@@ -7,9 +7,9 @@ package server
 // write lies in a folder of its own among the temporary files.
 
 // codeStudioSnapshotNames is the common part. "$1" is the root of the workspace.
-const codeStudioSnapshotNames = `exec 2>/dev/null
+var codeStudioSnapshotNames = codeStudioGitShell + codeStudioGitRawShell + `exec 2>/dev/null
 cd "$1" || exit 3
-export LC_ALL=C GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_TERMINAL_PROMPT=0 COPYFILE_DISABLE=1
+export LC_ALL=C GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL= GIT_TERMINAL_PROMPT=0 COPYFILE_DISABLE=1
 umask 077
 
 # Lists have one name per line; a line break in a name becomes \001 meanwhile.
@@ -23,25 +23,13 @@ rank() {
   awk '{ path = $0; sub(/^[^|]*[|][^|]*[|]/, "", path); last = (path ~ ENVIRON["made"]) * 2 + (tolower(path) ~ ENVIRON["binary"]); print last $0 }' | sort | cut -c 2-
 }
 
-# repo runs Git without the filters and hooks of the repository.
-repo() (
-  set -f
-  command=$*
-  IFS='
-'
-  set -- -c core.fsmonitor=false -c core.hooksPath=/dev/null
-  for name in $drivers; do set -- "$@" -c "$name="; done
-  IFS=' '
-  exec git "$@" $command
-)
-
 # names lists the files and folders in $to.names and what Git ignores in $to.hidden. For
 # every repository, $to.index.<n> has the hash and name of each file, $to.changed.<n> the
 # names of those that differ from it.
 names() {
   : >"$to.names"
   : >"$to.hidden"
-  if git rev-parse --is-inside-work-tree >&2 && ! git -c core.fsmonitor=false check-ignore -q "$PWD"; then
+  if ask_git rev-parse --is-inside-work-tree >&2 && ! ask_git check-ignore -q "$PWD"; then
     echo . >"$to.repos"
   else
     set -- -name node_modules -o -name __pycache__ -o -name .venv -o -name .cache
@@ -60,20 +48,20 @@ names() {
     case $at in .) under=./ ;; *) under=$at/ ;; esac
     (
       cd "$at" || exit
-      drivers=$(git config --name-only --get-regexp '^filter\..*\.(clean|process|required)$')
-      repo ls-files -s -z | lines >"$to.stage"
+      ask_git ls-files -s -z | lines >"$to.stage"
       under=$under awk '{ tab = index($0, "\t"); split(substr($0, 1, tab), f, " ") }
         f[1] != "160000" && f[3] == 0 { print f[2] "\t" ENVIRON["under"] substr($0, tab + 1) }' "$to.stage" >"$to.index.$n"
       {
-        repo diff-files -z --name-only --relative --ignore-submodules=all | lines
-        repo ls-files -v -z | lines | sed -n 's/^[a-zS] //p'
+        # Without an answer every file counts as changed.
+        { raw_git diff-files -z --name-only --relative --ignore-submodules=all || ask_git ls-files -z; } | lines
+        ask_git ls-files -v -z | lines | sed -n 's/^[a-zS] //p'
       } | below "$under" >"$to.changed.$n"
       sed 's/^[^	]*	//' "$to.stage" | below "$under" >>"$to.names"
-      repo ls-files -o --exclude-standard -z | lines >"$to.others"
+      ask_git ls-files -o --exclude-standard -z | lines >"$to.others"
       sed '/\/$/d' "$to.others" | below "$under" >>"$to.names"
-      repo ls-files -o -i --exclude-standard --directory -z | lines | sed 's|/$||' | below "$under" >>"$to.hidden"
+      ask_git ls-files -o -i --exclude-standard --directory -z | lines | sed 's|/$||' | below "$under" >>"$to.hidden"
       # Folders without a file of the repository, for the empty ones among them.
-      repo ls-files -o --exclude-standard --directory -z | lines | sed -n 's|/$||p' | while IFS= read -r folder; do
+      ask_git ls-files -o --exclude-standard --directory -z | lines | sed -n 's|/$||p' | while IFS= read -r folder; do
         [ -e "$folder/.git" ] || printf '%s\n' "$folder"
       done | below ./ | zeros | xargs -0 sh -c '[ $# = 0 ] || exec find "$@" \( -name .git -o -name node_modules \) -prune -o -type d -print0' sh |
         lines | sed 's|^\./||' | below "$under" >>"$to.names"
@@ -99,7 +87,7 @@ state() {
 
 // codeStudioSnapshotBegin notes how the workspace is and secures the contents that Git does
 // not have. It prints the folder of the snapshot. Exit code 4: too many files.
-const codeStudioSnapshotBegin = codeStudioSnapshotNames + `
+var codeStudioSnapshotBegin = codeStudioProgram(codeStudioSnapshotNames, `
 # $2: most files, $3: most bytes of one content, $4 and $5: most copies and their bytes,
 # $6 and $7: patterns for rank
 most=$(($2 + 1)) made=$6 binary=$7
@@ -124,7 +112,7 @@ while IFS= read -r at; do
     FILENAME == ARGV[2] { path = $0; sub(/^[^|]*[|][^|]*[|]/, "", path); size[path] = $2; next }
     { tab = index($0, "\t"); path = substr($0, tab + 1) }
     (path in size) && !(path in changed) { print substr($0, 1, tab) size[path] "\t" path }' "$to.changed.$n" "$to.state" "$to.index.$n" >"$T/known"
-  cut -f 1 "$T/known" | (cd "$at" && git cat-file --batch-check='%(objectsize)') | paste - "$T/known" |
+  cut -f 1 "$T/known" | (cd "$at" && ask_git cat-file --batch-check='%(objectsize)') | paste - "$T/known" |
     awk -F '\t' -v n="$n" '$1 == $3 { hash = $2; sub(/^[^\t]*\t[^\t]*\t[^\t]*\t/, ""); print n "\t" hash "\t" $0 }' >>"$T/clean"
 done <"$to.repos"
 [ -e "$T/clean" ] || : >"$T/clean"
@@ -146,11 +134,11 @@ if { stat -c '8|%y' . || stat -f '8|%Fm' .; cat "$to.state"; } |
   awk -F '|' '/^8/ && $2 ~ /[.]0*[1-9]/ { exact = 1 } END { exit !exact }'; then sleep 0.02; else sleep 1; fi
 printf 'aurago-snapshot\n%s\n' "$T" || exit 3
 trap - EXIT
-`
+`)
 
 // codeStudioSnapshotEnd prints what has changed since, with contents, and removes the
 // folder of the snapshot. parseCodeStudioSnapshot reads it.
-const codeStudioSnapshotEnd = codeStudioSnapshotNames + `
+var codeStudioSnapshotEnd = codeStudioProgram(codeStudioSnapshotNames, `
 # $2: the folder of the snapshot, $3: most lines, $4: most bytes of one content,
 # $5: most contents, $6 and $7: most bytes of all contents before and after, $8 and $9:
 # patterns for rank, $10: most files
@@ -201,7 +189,7 @@ awk -v clean="$T/check.clean" -v kept="$T/check.kept" '
   inode[path] == m[3] && time[path] == t[1] t[2] t[3] { print path }
 ' "$T/clean" "$T/copies" "$T/gone.all" "$T/come.seen" >"$T/same"
 if [ -e "$T/check.clean" ]; then
-  cut -f 2- "$T/check.clean" | git hash-object --no-filters --stdin-paths | paste - "$T/check.clean" |
+  cut -f 2- "$T/check.clean" | ask_git hash-object --no-filters --stdin-paths | paste - "$T/check.clean" |
     awk -F '\t' '$1 == $2 { sub(/^[^\t]*\t[^\t]*\t/, ""); print }' >>"$T/same"
 fi
 if [ -e "$T/check.kept" ]; then
@@ -262,7 +250,7 @@ cat "$T/before.files" "$T/before.links" >"$T/before"
 awk 'FILENAME == ARGV[1] { wanted[$0]; next } { path = $0; sub(/^[^\t]*\t[^\t]*\t/, "", path) } path in wanted { print }' "$T/before" "$T/clean" >"$T/wanted"
 for n in $(cut -f 1 "$T/wanted" | sort -u); do
   awk -F '\t' -v n="$n" '$1 == n' "$T/wanted" >"$T/wanted.$n"
-  if (cd "$(sed -n "${n}p" "$T/a.repos")" && cut -f 2 "$T/wanted.$n" | git cat-file --batch) >"$T/objects"; then
+  if (cd "$(sed -n "${n}p" "$T/a.repos")" && cut -f 2 "$T/wanted.$n" | ask_git cat-file --batch) >"$T/objects"; then
     cat "$T/objects" >>"$T/blobs"
     cut -f 3- "$T/wanted.$n" >>"$T/blobs.names"
   fi
@@ -285,4 +273,4 @@ cat "$T/blobs.names"
 echo
 echo $(wc -c <"$T/blobs") $(wc -c <"$T/before.tar") $(wc -c <"$T/after.tar")
 cat "$T/blobs" "$T/before.tar" "$T/after.tar"
-`
+`)

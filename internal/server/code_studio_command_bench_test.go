@@ -159,7 +159,7 @@ func (b *studioCommandBench) agent() codeStudioAgentWorkspace {
 // command runs a command the way the tool of the agent does.
 func (b *studioCommandBench) command(ctx context.Context, script string) tools.CodeStudioWorkspaceExecResult {
 	b.t.Helper()
-	result, err := b.agent().Exec(ctx, script, codeStudioWorkspaceRoot, 10*time.Minute)
+	result, err := b.agent().Exec(ctx, studioGitTyped+script, codeStudioWorkspaceRoot, 10*time.Minute)
 	if err != nil {
 		b.t.Fatalf("%s: %v", script, err)
 	}

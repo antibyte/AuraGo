@@ -47,7 +47,7 @@ func (h codeStudioHandlers) handleGitResolve(w http.ResponseWriter, r *http.Requ
 		remaining, err = codeStudioGitConflicts(r.Context(), b)
 	}
 	if err != nil {
-		h.writeGitError(w, r, err)
+		h.writeGitOperationError(w, r, err)
 		return
 	}
 	writeJSON(w, removal.answer(r.Context(), false).in(map[string]any{"status": "ok", "path": rel, "remaining": remaining}))
@@ -92,6 +92,9 @@ func codeStudioGitResolve(ctx context.Context, b codeStudioBackend, rel, action 
 			return false, err
 		}
 		return false, run("add", "--", rel)
+	}
+	if _, err := checkCodeStudioGitWay(ctx, b, codeStudioGitWay{writes: []string{"here - -"}, names: []string{rel}}); err != nil {
+		return false, err
 	}
 	keep()
 	if err := run("checkout", "--"+action, "--", rel); err != nil {

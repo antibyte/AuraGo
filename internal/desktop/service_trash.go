@@ -225,7 +225,7 @@ func (s *Service) trashPaths(ctx context.Context, paths []string, restore bool, 
 		for index, move := range moves {
 			from := filepath.Join(root, filepath.FromSlash(move.From))
 			to := filepath.Join(root, filepath.FromSlash(move.Path))
-			observed, moveErr := s.observe(ctx, Mutation{Kind: MutationMove, Path: move.From, NewPath: move.Path})
+			observed, moveErr := s.observe(ctx, SourceUser, Mutation{Kind: MutationMove, Path: move.From, NewPath: move.Path})
 			if moveErr == nil {
 				if identities[index] != nil {
 					moveErr = moveDesktopPathRootNoReplace(ctx, root, from, to, identities[index])
@@ -281,7 +281,7 @@ func (s *Service) trashPaths(ctx context.Context, paths []string, restore bool, 
 	}
 	completed := make([]TrashMove, 0, len(moves))
 	for _, move := range moves {
-		observed, err := s.observe(ctx, Mutation{Kind: MutationMove, Path: move.From, NewPath: move.Path})
+		observed, err := s.observe(ctx, SourceUser, Mutation{Kind: MutationMove, Path: move.From, NewPath: move.Path})
 		if err != nil {
 			return completed, err
 		}
@@ -352,7 +352,7 @@ func (s *Service) undoTrashReceiptLocked(ctx context.Context, token string, rece
 		return FileUndoMove{}, err
 	}
 	from, currentPath := receipt.from, receipt.path
-	observed, err := s.observe(ctx, Mutation{Kind: MutationMove, Path: receipt.path, NewPath: receipt.from})
+	observed, err := s.observe(ctx, SourceUser, Mutation{Kind: MutationMove, Path: receipt.path, NewPath: receipt.from})
 	if err != nil {
 		return FileUndoMove{}, err
 	}

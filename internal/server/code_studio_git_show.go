@@ -104,8 +104,8 @@ func (h codeStudioHandlers) handleGitShow(w http.ResponseWriter, r *http.Request
 		h.writeGitError(w, r, codeStudioGitFailure(codeStudioExecResult{Output: err.Error()}))
 		return
 	}
-	command := append([]string{"git", "-C", b.Info().Root, "--literal-pathspecs"}, codeStudioGitShowArgs(hash, "--format=", "--patch")...)
-	patch, cut, err := codeStudioGitBounded(r.Context(), b, codeStudioGitShowDiffLimit, codeStudioGitTimeout, command...)
+	patch, cut, err := codeStudioGitBounded(r.Context(), b, codeStudioGitShowDiffLimit, codeStudioGitTimeout,
+		codeStudioGitArgv(b, codeStudioGitShowArgs(hash, "--format=", "--patch")...)...)
 	if err == nil && patch.ExitCode != 0 {
 		err = codeStudioGitFailure(patch)
 	}

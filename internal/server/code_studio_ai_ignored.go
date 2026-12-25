@@ -61,7 +61,7 @@ func codeStudioAIUnchecked(state codeStudioIgnoredState) *codeStudioRemoteError 
 // "$1" is the root of the workspace, the rest are paths below it. Every file is asked about
 // from its own folder, so that Git takes the repository that holds it. A new file can lie in
 // a folder that is not there yet. A link that leads out of the workspace is not followed.
-const codeStudioIgnoredScript = `cd -P "$1" 2>/dev/null || exit 1
+var codeStudioIgnoredScript = codeStudioGitShell + `cd -P "$1" 2>/dev/null || exit 1
 root=${PWD%/}
 shift
 git=
@@ -76,7 +76,7 @@ for file do
   said=$(
     cd -P "$dir/" 2>/dev/null || exit 2
     case $PWD/ in "$root"/*) ;; *) exit 2 ;; esac
-    exec git -c core.fsmonitor=false check-ignore -q -- "$name" 2>&1 </dev/null
+    ask_git check-ignore -q -- "$name" 2>&1 </dev/null
   )
   case $?:$said in
     0:*) printf 1 ;;
@@ -238,7 +238,7 @@ func (h codeStudioHandlers) askIgnored(ctx context.Context, workspace string, pa
 	if err != nil {
 		return "", err
 	}
-	result, err := codeStudioGitShell(ctx, b, codeStudioIgnoredScript, nil, codeStudioIgnoredTimeout, append([]string{b.Info().Root}, paths...)...)
+	result, err := codeStudioGitRunReading(ctx, b, codeStudioIgnoredScript, nil, codeStudioIgnoredTimeout, append([]string{b.Info().Root}, paths...)...)
 	if err != nil {
 		return "", err
 	}

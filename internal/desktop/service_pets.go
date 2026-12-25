@@ -129,7 +129,7 @@ func (s *Service) InstallPet(ctx context.Context, id string, files map[string][]
 			return err
 		}
 	}
-	observed, err := s.observe(ctx, Mutation{Kind: MutationReplace, Path: petsDirName + "/" + id})
+	observed, err := s.observe(ctx, SourceAgent, Mutation{Kind: MutationReplace, Path: petsDirName + "/" + id})
 	if err != nil {
 		return err
 	}
@@ -203,7 +203,7 @@ func (s *Service) DeletePet(ctx context.Context, id string) error {
 		}
 		return fmt.Errorf("stat pet directory: %w", err)
 	}
-	observed, err := s.observe(ctx, Mutation{Kind: MutationDelete, Path: petsDirName + "/" + id})
+	observed, err := s.observe(ctx, SourceAgent, Mutation{Kind: MutationDelete, Path: petsDirName + "/" + id})
 	if err != nil {
 		return err
 	}

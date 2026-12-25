@@ -20,23 +20,21 @@ import (
 //go:embed code_studio_folder_pack.sh
 var codeStudioFolderPackScript string
 
+// codeStudioPackTime is for what never ends, like a file that grows without end. In this time
+// a line with 10 Mbit/s carries 50 GB.
+const codeStudioPackTime = 12 * time.Hour
+
 var errCodeStudioPackBroken = &codeStudioRemoteError{Status: http.StatusBadGateway, Code: "download_failed", Message: "The folder could not be read."}
 
 // downloadCodeStudioFolder answers GET /api/code-studio/download for what is no file. If it
-// is no folder either, the answer is refusal.
-func (h codeStudioHandlers) downloadCodeStudioFolder(w http.ResponseWriter, r *http.Request, b codeStudioFileBackend, path string, refusal error) {
+// is no folder either, the answer is refusal. reading is that of beginCodeStudioReading.
+func (h codeStudioHandlers) downloadCodeStudioFolder(reading context.Context, w http.ResponseWriter, r *http.Request, b codeStudioFileBackend, path string, refusal error) {
 	streams, err := codeStudioStreamsOf(b)
 	if err != nil {
 		writeCodeStudioOpError(w, err)
 		return
 	}
-	reading, done, err := h.beginCodeStudioReading(r, b)
-	if err != nil {
-		writeCodeStudioOpError(w, err)
-		return
-	}
-	defer done()
-	ctx, cancel := context.WithCancel(reading)
+	ctx, cancel := context.WithTimeout(reading, codeStudioPackTime)
 	pack := newCodeStudioPack(ctx, b, path, r.URL.Query().Get("git") == "1")
 	source := openCodeStudioPack(ctx, streams, pack, refusal)
 	defer func() {
@@ -51,7 +49,7 @@ func (h codeStudioHandlers) downloadCodeStudioFolder(w http.ResponseWriter, r *h
 		case r.Context().Err() != nil:
 			return
 		case reading.Err() != nil:
-			err = h.server.codeStudioAccessOf(r, b.Info().ID).interruption()
+			err = codeStudioReadingEnded(reading)
 		}
 		writeCodeStudioOpError(w, err)
 		return
@@ -60,8 +58,9 @@ func (h codeStudioHandlers) downloadCodeStudioFolder(w http.ResponseWriter, r *h
 	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": pack.top + ".zip"}))
 	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(http.StatusOK)
-	out := &codeStudioPackWriter{w: w, controller: http.NewResponseController(w)}
-	_ = out.controller.Flush() // the browser shows a download that is slow to begin
+	out := newCodeStudioLongAnswer(ctx, w, codeStudioDownloadStall)
+	defer out.stop()
+	_ = out.Flush() // the browser shows a download that is slow to begin
 	if err = pack.write(out, entries, first); err == nil {
 		err = pack.finish(records)
 	}
@@ -71,18 +70,7 @@ func (h codeStudioHandlers) downloadCodeStudioFolder(w http.ResponseWriter, r *h
 		}
 		panic(http.ErrAbortHandler) // a part of the folder must not look like all of it
 	}
-	_ = out.controller.Flush()
-}
-
-// codeStudioPackWriter ends a download whose client takes nothing.
-type codeStudioPackWriter struct {
-	w          io.Writer
-	controller *http.ResponseController
-}
-
-func (d *codeStudioPackWriter) Write(p []byte) (int, error) {
-	_ = d.controller.SetWriteDeadline(time.Now().Add(codeStudioDownloadStall))
-	return d.w.Write(p)
+	_ = out.Flush()
 }
 
 // codeStudioPackSource is the output of code_studio_folder_pack.sh. Its last error is why the

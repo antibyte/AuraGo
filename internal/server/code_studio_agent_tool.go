@@ -8,6 +8,7 @@ import (
 
 	"aurago/internal/codehistory"
 	"aurago/internal/desktop"
+	"aurago/internal/fileutil"
 	"aurago/internal/tools"
 )
 
@@ -119,9 +120,13 @@ func (w codeStudioAgentWorkspace) Write(ctx context.Context, vpath string, conte
 	if desktop.IsReadOnly(ctx) {
 		return desktop.ErrReadOnlyContext
 	}
+	if fileutil.InGitFolder(clean) {
+		return desktop.ErrAgentGitFolder
+	}
 	if err := w.checkReplace(ctx, clean); err != nil {
 		return err
 	}
+	ctx = context.WithValue(ctx, codeStudioAgentWriteKey{}, true)
 	if turn := codeStudioTurnFrom(ctx); turn != nil {
 		return turn.write(ctx, w.backend, clean, content)
 	}
@@ -132,6 +137,13 @@ func (w codeStudioAgentWorkspace) Write(ctx context.Context, vpath string, conte
 	w.handlers.recordCodeStudioFile(ctx, w.info.ID, codehistory.NewVersion{Path: clean, Content: content, Source: codehistory.SourceAgent}, codeStudioHistorySaveWait)
 	return nil
 }
+
+// isCodeStudioAgentWrite reports whether the agent writes, and not the user in the editor.
+func isCodeStudioAgentWrite(ctx context.Context) bool {
+	return ctx.Value(codeStudioAgentWriteKey{}) != nil
+}
+
+type codeStudioAgentWriteKey struct{}
 
 func (w codeStudioAgentWorkspace) Search(ctx context.Context, opts tools.CodeStudioWorkspaceSearch) (tools.CodeStudioWorkspaceFound, error) {
 	var found tools.CodeStudioWorkspaceFound

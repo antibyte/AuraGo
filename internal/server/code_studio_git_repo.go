@@ -116,7 +116,7 @@ type codeStudioGitRepoBackend struct {
 // ceiling keeps Git from looking for a repository in the folders above, also when .git is
 // damaged. A colon separates ceilings, so below a folder with one in its name Git itself
 // has to say that this is the root.
-const codeStudioGitRepoScript = `refuse() { echo "aurago-repo: $1"; exit 97; }
+var codeStudioGitRepoScript = codeStudioGitShell + `refuse() { echo "aurago-repo: $1"; exit 97; }
 cd -P "$1" 2>/dev/null || refuse outside
 root=${PWD%/}
 if [ "$3" = create ]; then
@@ -133,9 +133,9 @@ fi
 GIT_CEILING_DIRECTORIES=${PWD%/*}/
 export GIT_CEILING_DIRECTORIES
 if [ "$3" = create ]; then
-  if [ -e .git ] && git rev-parse --git-dir >/dev/null 2>&1; then refuse exists; fi
+  if [ -e .git ] && ask_git rev-parse --git-dir >/dev/null 2>&1; then refuse exists; fi
 else
-  case $PWD in *:*) if [ -n "$(git rev-parse --show-prefix 2>/dev/null)" ]; then refuse none; fi ;; esac
+  case $PWD in *:*) if [ -n "$(ask_git rev-parse --show-prefix 2>/dev/null)" ]; then refuse none; fi ;; esac
 fi
 shift 3
 exec "$@"`
@@ -144,6 +144,10 @@ func (b codeStudioGitRepoBackend) Info() codeStudioWorkspaceInfo {
 	info := b.codeStudioBackend.Info()
 	info.Root = pathpkg.Join(info.Root, b.repo)
 	return info
+}
+
+func (b codeStudioGitRepoBackend) allowedPrograms(string) string {
+	return b.codeStudioBackend.allowedPrograms(b.repo)
 }
 
 // Exec runs argv in the repository. A folder that is not the root of one is an error and
@@ -184,5 +188,5 @@ func codeStudioGitRepoRefusal(result codeStudioExecResult) error {
 
 // Git pins English messages like the SSH backend does; they are parsed.
 func (b codeStudioGitRepoBackend) Git(ctx context.Context, timeout time.Duration, args ...string) (codeStudioExecResult, error) {
-	return b.Exec(ctx, codeStudioGitCommand(b.Info().Root, codeStudioGitEnglish, args...), "", nil, timeout)
+	return b.Exec(ctx, codeStudioGitCommand(b, codeStudioGitEnglish, args...), "", nil, timeout)
 }

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Publish prepared files with bounded, context-aware platform replacement retries, measure free disk space for download preflights, and report the real location of an existing path (`FinalPath`).
+Publish prepared files with bounded, context-aware platform replacement retries, measure free disk space for download preflights, report the real location of an existing path (`FinalPath`), and recognise the names that a file system takes for `.git` (`InGitFolder`).
 
 ## Ownership
 
@@ -21,6 +21,7 @@ acknowledgements and free-space thresholds. This package does not grant filesyst
 - Retry only Windows permission/sharing violations, at most eight attempts with
   15–105 ms delays. Context cancellation stops waiting and prevents later attempts.
 - `FinalPath(p)` returns the real location of an existing path with every symlink and, on Windows, every junction resolved. `filepath.EvalSymlinks` stops at junctions on Windows, and some Windows volumes cannot name a final path and return an error, so callers decide what a failure means. It grants no path permission. The server's root-bound file system (`internal/server/fileserver.go`) and the desktop integrity check (`internal/desktop/service_integrity.go`) use it.
+- `InGitFolder(path)` looks at names only and knows what Git refuses under `core.protectNTFS` and `core.protectHFS`. A caller that must keep somebody out of `.git` also asks it about the final path, because a link or a short name can lead there.
 - Vault, Config, native editors, and both MissionV2 state files share this primitive.
 - The Homepage writers share it too: proxy routes, webserver state, asset copies, `next.config` files, local project files, local templates and artifact manifests are published through `WriteFileContext`, so a failed write never leaves a half-written file behind. A file that a running container has bind-mounted is the exception the caller must handle, because a rename would leave the container on the old inode; the Homepage Caddyfile is therefore written in place by its caller.
 - Token storage and Desktop archive publication share the same retry behavior; rooted callers supply an authorized root rename callback, never an unchecked absolute-path fallback.
@@ -44,6 +45,7 @@ acknowledgements and free-space thresholds. This package does not grant filesyst
 - On Windows, `TestVaultAtomicReplaceHandlesWindowsReaders` verifies transient
   readers, successful retries, cancellation, and temporary file cleanup.
 - `go test ./internal/tools -run 'Hashline|FileEditor|WriteFileAtomic|NotesNativeFileGuards|MQTTMissionTriggers|MissionQueue'`
+- Names of `.git`: `go test ./internal/fileutil -run InGitFolder`
 - Free space: `go test ./internal/fileutil -run 'FreeDiskBytes|NearestExistingDir'` and
   `GOOS=darwin GOARCH=arm64 go build ./internal/fileutil`, `GOOS=linux GOARCH=arm go build ./internal/fileutil`
   and the unsupported-probe targets `GOOS=openbsd`, `GOOS=js GOARCH=wasm`, `GOOS=wasip1 GOARCH=wasm`.

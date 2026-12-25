@@ -23,7 +23,9 @@ import (
 // cannot leave half a folder.
 
 //go:embed code_studio_new_folder.sh
-var codeStudioNewFolderScript string
+var codeStudioNewFolderSteps string
+
+var codeStudioNewFolderScript = codeStudioProgram(codeStudioGitShell, `settings="`+strings.Join(codeStudioGitSettings, " ")+`"`, codeStudioNewFolderSteps)
 
 const (
 	// codeStudioNewFolderStage is the folder in which a new folder is prepared.

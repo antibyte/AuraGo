@@ -14,6 +14,7 @@ import (
 
 	"aurago/internal/codehistory"
 	"aurago/internal/desktop"
+	"aurago/internal/fileutil"
 	"aurago/internal/tools"
 )
 
@@ -168,6 +169,9 @@ func (w codeStudioAgentWorkspace) checkReplace(ctx context.Context, vpath string
 	}
 	if err != nil {
 		return err
+	}
+	if fileutil.InGitFolder(probe.Path) {
+		return desktop.ErrAgentGitFolder
 	}
 	content, err := w.backend.Read(ctx, vpath, codeStudioSecretFileBytes)
 	if err != nil { // too large, or not readable

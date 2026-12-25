@@ -609,6 +609,10 @@ func (f *recordingCodeStudioDockerAPI) Exec(ctx context.Context, containerID str
 	return result, nil
 }
 
+func (f *recordingCodeStudioDockerAPI) ExecWithStdin(ctx context.Context, containerID string, cmd []string, _ []byte, timeout time.Duration) (codeStudioExecResult, error) {
+	return f.Exec(ctx, containerID, cmd, timeout)
+}
+
 type fakeServerCodeContainerDocker struct {
 	containers    []desktop.CodeDockerContainer
 	inspectByName map[string]desktop.CodeDockerInspect

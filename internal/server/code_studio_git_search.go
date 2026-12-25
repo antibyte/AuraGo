@@ -17,7 +17,7 @@ const (
 
 func codeStudioGitSearchArgs(b codeStudioBackend, opts codeStudioSearchOptions) []string {
 	// These settings would add fields to a line or change what the pattern means.
-	args := []string{"git", "-C", b.Info().Root, "-c", "grep.column=false", "-c", "grep.fullName=false", "-c", "grep.patternType=default",
+	args := []string{"-c", "grep.column=false", "-c", "grep.fullName=false", "-c", "grep.patternType=default",
 		"grep", "-z", "-n", "-I", "--no-color", "--untracked", "--no-recurse-submodules"}
 	if opts.Regex {
 		args = append(args, "-E")
@@ -55,7 +55,7 @@ var codeStudioGitGlobEscaper = strings.NewReplacer(`\`, `\\`, `*`, `\*`, `?`, `\
 
 // codeStudioGitSearch is codeStudioBackend.Search with source=git, the same for every backend.
 func codeStudioGitSearch(ctx context.Context, b codeStudioBackend, opts codeStudioSearchOptions) ([]codeStudioSearchResult, bool, error) {
-	result, cut, err := codeStudioGitBounded(ctx, b, codeStudioGitSearchBytes, 60*time.Second, codeStudioGitSearchArgs(b, opts)...)
+	result, cut, err := codeStudioGitBounded(ctx, b, codeStudioGitSearchBytes, 60*time.Second, codeStudioGitWithPathspecs(b.Info().Root, codeStudioGitSearchArgs(b, opts)...)...)
 	if err != nil {
 		return nil, false, err
 	}

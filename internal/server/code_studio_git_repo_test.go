@@ -192,6 +192,7 @@ func TestCodeStudioGitRoutesTakeRepository(t *testing.T) {
 		body    any
 	}{
 		{h.handleGitStatus, "status?", nil},
+		{h.handleGitPrograms, "programs?", body{"programs_id": strings.Repeat("a", 64), "allow": true}},
 		{h.handleGitDiff, "diff?file=a", nil},
 		{h.handleGitDiff, "diff?", nil},
 		{h.handleGitHunk, "hunk?", body{"path": "a", "hunk": 1, "revision": strings.Repeat("a", 64)}},

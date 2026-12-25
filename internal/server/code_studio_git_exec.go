@@ -60,63 +60,24 @@ code=${err##*status=}
 printf "%s" "${err%status=*}"
 exit "$code"`
 
-// codeStudioGitReadEnv goes with every Git command that only reads: it takes no lock that a
-// commit in the terminal needs, and loads nothing from the remote of a partial clone. A
-// command that writes must be able to do both. Only git diff still notes the new time of a
-// file that was touched and not changed: Git would list such a file as changed otherwise.
-var codeStudioGitReadEnv = []string{"GIT_OPTIONAL_LOCKS=0", "GIT_NO_LAZY_FETCH=1"}
-
-// codeStudioGitEnglish: the answers are parsed, and nobody could answer a prompt.
-var codeStudioGitEnglish = []string{"LC_ALL=C", "GIT_TERMINAL_PROMPT=0"}
-
-// codeStudioGitReads reports whether a Git command only reads. One that is not listed here
-// may write.
-func codeStudioGitReads(args []string) bool {
-	for len(args) > 2 && args[0] == "-c" {
-		args = args[2:]
-	}
-	if len(args) == 0 {
-		return false
-	}
-	command, rest := args[0], args[1:]
-	switch command {
-	case "blame", "cat-file", "diff", "for-each-ref", "grep", "log", "ls-files", "ls-tree", "merge-base", "rev-list", "rev-parse", "show", "status":
-		return true
-	case "branch":
-		return slices.Equal(rest, []string{"-a"}) || slices.Equal(rest, []string{"--show-current"})
-	case "config":
-		return slices.ContainsFunc(rest, func(arg string) bool { return strings.HasPrefix(arg, "--get") })
-	case "hash-object":
-		return !slices.Contains(rest, "-w")
-	case "remote":
-		return len(rest) == 0 || rest[0] == "get-url"
-	case "stash":
-		return len(rest) > 0 && (rest[0] == "list" || rest[0] == "show")
-	}
-	return false
-}
-
-// codeStudioGitCommand is the Git command args in the folder root.
-func codeStudioGitCommand(root string, env []string, args ...string) []string {
-	if codeStudioGitReads(args) {
-		env = append(slices.Clone(env), codeStudioGitReadEnv...)
-	}
-	var command []string
-	if len(env) > 0 {
-		command = append([]string{"env"}, env...)
-	}
-	return append(append(command, "git", "-C", root, "--literal-pathspecs"), args...)
-}
-
 // codeStudioGitScript runs a constant script that only reads. Its arguments are the Git
 // command of the workspace followed by args; none of them is ever part of the script text.
 func codeStudioGitScript(ctx context.Context, b codeStudioBackend, script string, stdin []byte, timeout time.Duration, args ...string) (codeStudioExecResult, error) {
-	command := append([]string{"git", "-C", b.Info().Root, "--literal-pathspecs"}, args...)
-	return codeStudioGitShell(ctx, b, script, stdin, timeout, command...)
+	return codeStudioGitRunReading(ctx, b, script, stdin, timeout, codeStudioGitIn(b.Info().Root, args...)...)
 }
 
-// codeStudioGitShell runs a script that only reads.
-func codeStudioGitShell(ctx context.Context, b codeStudioBackend, script string, stdin []byte, timeout time.Duration, args ...string) (codeStudioExecResult, error) {
+// codeStudioGitLooking runs a script that begins with codeStudioGitLook. Its arguments are the
+// Git command of the workspace followed by args.
+func codeStudioGitLooking(ctx context.Context, b codeStudioBackend, script string, args ...string) (codeStudioExecResult, error) {
+	env := codeStudioGitReadEnv
+	if allowed := codeStudioGitAllowed(b); allowed != nil {
+		env = append(slices.Clone(env), allowed[1:]...)
+	}
+	return codeStudioGitRun(ctx, b, env, script, nil, codeStudioGitTimeout, codeStudioGitIn(b.Info().Root, args...)...)
+}
+
+// codeStudioGitRunReading runs a script that only reads.
+func codeStudioGitRunReading(ctx context.Context, b codeStudioBackend, script string, stdin []byte, timeout time.Duration, args ...string) (codeStudioExecResult, error) {
 	return codeStudioGitRun(ctx, b, codeStudioGitReadEnv, script, stdin, timeout, args...)
 }
 
@@ -136,7 +97,7 @@ func codeStudioGitOutput(ctx context.Context, b codeStudioBackend, stdin []byte,
 	if codeStudioGitReads(args) {
 		env = codeStudioGitReadEnv
 	}
-	return codeStudioGitRun(ctx, b, env, codeStudioGitStdoutScript, stdin, timeout, append([]string{"git", "-C", b.Info().Root, "--literal-pathspecs"}, args...)...)
+	return codeStudioGitRun(ctx, b, env, codeStudioGitStdoutScript, stdin, timeout, codeStudioGitArgv(b, args...)...)
 }
 
 // codeStudioGitRead returns the complete standard output of a Git command that must succeed.
@@ -158,7 +119,7 @@ func codeStudioGitRead(ctx context.Context, b codeStudioBackend, timeout time.Du
 // for a message. When ctx ends before that, Git is told to stop and can take its lock files
 // away.
 func codeStudioGitLong(ctx context.Context, b codeStudioBackend, limit time.Duration, long bool, args ...string) (codeStudioExecResult, error) {
-	argv := codeStudioGitCommand(b.Info().Root, append(slices.Clone(codeStudioGitEnglish), "GCM_INTERACTIVE=never", "GIT_EDITOR=:", "GIT_SEQUENCE_EDITOR=:"), args...)
+	argv := codeStudioGitCommand(b, append(slices.Clone(codeStudioGitEnglish), "GCM_INTERACTIVE=never", "GIT_EDITOR=:", "GIT_SEQUENCE_EDITOR=:"), args...)
 	repo, below := b.(codeStudioGitRepoBackend)
 	if below {
 		argv, b = repo.guarded(argv), repo.codeStudioBackend
@@ -181,7 +142,7 @@ func codeStudioGitLong(ctx context.Context, b codeStudioBackend, limit time.Dura
 // codeStudioGitBounded returns at most limit bytes of standard output and whether there was
 // more. A cut result says nothing about the exit code: Git was stopped.
 func codeStudioGitBounded(ctx context.Context, b codeStudioBackend, limit int, timeout time.Duration, command ...string) (codeStudioExecResult, bool, error) {
-	result, err := codeStudioGitShell(ctx, b, codeStudioGitBoundedScript, nil, timeout, append([]string{strconv.Itoa(limit + 1)}, command...)...)
+	result, err := codeStudioGitRunReading(ctx, b, codeStudioGitBoundedScript, nil, timeout, append([]string{strconv.Itoa(limit + 1)}, command...)...)
 	if err != nil || len(result.Output) <= limit {
 		return result, false, err
 	}
@@ -226,6 +187,10 @@ func codeStudioGitFailure(result codeStudioExecResult) error {
 		return codeStudioGitError(http.StatusConflict, "git_not_installed", "Git is not installed in this workspace.")
 	case codeStudioGitNotRepository(text):
 		return codeStudioGitError(http.StatusConflict, "git_not_repository", "This folder is not a Git repository.")
+	case result.ExitCode == 95 && has("aurago-programs: blocked"):
+		return errCodeStudioGitProgramsBlocked
+	case has("safe.barerepository"):
+		return codeStudioGitError(http.StatusConflict, "git_bare_repository", "This folder is a repository without files of its own. Code Studio does not open it.")
 	case has("lazy fetching disabled", "from promisor remote"):
 		return errCodeStudioGitObjectMissing
 	case has("dubious ownership"):
@@ -239,6 +204,8 @@ func codeStudioGitFailure(result codeStudioExecResult) error {
 		return codeStudioGitError(http.StatusConflict, "git_would_overwrite", "Local changes would be overwritten by checkout. Commit or stash them first.")
 	case has("you have unstaged changes", "index contains uncommitted changes"):
 		return errCodeStudioGitDirty
+	case has("mark them as resolved using git add"): // rebase --continue with changes
+		return errCodeStudioGitUnstaged
 	case has("not possible to fast-forward"):
 		return codeStudioGitError(http.StatusConflict, "git_diverged", "The settings of this repository allow only a fast-forward, and the branches have diverged.")
 	case has("refusing to merge unrelated histories"):

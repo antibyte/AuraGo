@@ -110,27 +110,32 @@ func (h codeStudioHandlers) handleGitSync(w http.ResponseWriter, r *http.Request
 		writeCodeStudioOpError(w, errCodeStudioGitTargetChanged)
 		return
 	}
-	args := []string{"fetch", "--no-recurse-submodules", "--", body.Remote}
+	args, source := []string{"fetch", "--no-recurse-submodules", "--", body.Remote}, ""
 	if body.Action != "fetch" {
-		args, err = body.branchCommand(r.Context(), b)
+		args, source, err = body.branchCommand(r.Context(), b)
 		if err != nil {
 			writeCodeStudioOpError(w, err)
 			return
 		}
 	}
-	if failure := codeStudioGitRemoteExec(r.Context(), b, body.Remote, args...); failure != "" {
-		writeCodeStudioOpError(w, codeStudioGitSyncError(failure))
-		return
-	}
+	commit, failure := "", ""
 	if body.Action == "pull" {
-		h.finishGitPull(w, r, b, body)
-		return
+		commit, failure = fetchCodeStudioGitPull(r.Context(), b, body.Remote, source)
+	} else {
+		failure = codeStudioGitRemoteExec(r.Context(), b, body.Remote, args...)
 	}
-	writeJSON(w, map[string]string{"status": "ok"})
+	switch {
+	case failure != "":
+		writeCodeStudioOpError(w, codeStudioGitSyncError(failure))
+	case body.Action == "pull":
+		h.finishGitPull(w, r, b, body, commit)
+	default:
+		writeJSON(w, map[string]string{"status": "ok"})
+	}
 }
 
-// finishGitPull takes over what a pull has fetched. The request may end from here on.
-func (h codeStudioHandlers) finishGitPull(w http.ResponseWriter, r *http.Request, b codeStudioBackend, req codeStudioGitSyncRequest) {
+// finishGitPull takes over the commit that a pull has fetched. The request may end from here on.
+func (h codeStudioHandlers) finishGitPull(w http.ResponseWriter, r *http.Request, b codeStudioBackend, req codeStudioGitSyncRequest, commit string) {
 	ctx, done, err := h.toTheEnd(r)
 	if err != nil {
 		writeCodeStudioOpError(w, err)
@@ -138,7 +143,7 @@ func (h codeStudioHandlers) finishGitPull(w http.ResponseWriter, r *http.Request
 	}
 	defer done()
 	defer keepCodeStudioAnswerOpen(w)()
-	begun, err := codeStudioGitForward(ctx, b, "refs/heads/"+req.Branch, req.Head)
+	begun, err := codeStudioGitForward(ctx, b, "refs/heads/"+req.Branch, req.Head, commit)
 	if begun {
 		h.notifyWorkspaceChange(b.Info().ID)
 	}
@@ -152,10 +157,10 @@ func (h codeStudioHandlers) finishGitPull(w http.ResponseWriter, r *http.Request
 	}
 }
 
-// codeStudioGitForward moves the branch that is checked out to the commit that Git has just
-// fetched. git pull does both in one step, but it replaces files that Git ignores without a
+// codeStudioGitForward moves the branch that is checked out from head to a newer commit. git
+// pull does this and the fetch in one step, but it replaces files that Git ignores without a
 // word. begun reports whether files can have changed.
-func codeStudioGitForward(ctx context.Context, b codeStudioBackend, branch, head string) (begun bool, err error) {
+func codeStudioGitForward(ctx context.Context, b codeStudioBackend, branch, head, hash string) (begun bool, err error) {
 	state, err := codeStudioGitState(ctx, b)
 	if err != nil {
 		return false, err
@@ -163,11 +168,6 @@ func codeStudioGitForward(ctx context.Context, b codeStudioBackend, branch, head
 	if state.Branch != branch || state.Head != head || state.Running { // it was free to move meanwhile
 		return false, errCodeStudioGitTargetChanged
 	}
-	fetched, err := codeStudioGitRead(ctx, b, codeStudioGitTimeout, "rev-parse", "--verify", "FETCH_HEAD^{commit}")
-	if err != nil {
-		return false, err
-	}
-	hash := strings.TrimSpace(fetched)
 	compared, err := compareCodeStudioGitTarget(ctx, b, head, hash)
 	switch {
 	case err != nil:
@@ -177,7 +177,7 @@ func codeStudioGitForward(ctx context.Context, b codeStudioBackend, branch, head
 	case compared.Ahead > 0:
 		return false, codeStudioGitSyncError("git_diverged")
 	}
-	if err := checkCodeStudioGitWay(ctx, b, head, hash, false); err != nil {
+	if _, err := checkCodeStudioGitWay(ctx, b, codeStudioGitWayTo(head, hash)); err != nil {
 		return false, err
 	}
 	result, err := codeStudioGitLong(ctx, b, codeStudioGitOperationTime, false, "-c", "merge.autoStash=false", "-c", "submodule.recurse=false",
@@ -196,13 +196,17 @@ func codeStudioGitForward(ctx context.Context, b codeStudioBackend, branch, head
 // refspec in args prevents push.default and configured push refspecs from publishing
 // other branches. Disable mirror and implicit tag pushes.
 func codeStudioGitRemoteExec(ctx context.Context, b codeStudioBackend, remote string, args ...string) string {
-	cmd := []string{"env", "LC_ALL=C", "GIT_TERMINAL_PROMPT=0", "GCM_INTERACTIVE=never", "git", "-C", b.Info().Root, "--literal-pathspecs"}
-	result, err := b.Exec(ctx, slices.Concat(cmd, codeStudioGitRemoteSettings(remote), args), "", nil, 90*time.Second)
+	command := codeStudioGitCommand(b, slices.Concat(codeStudioGitEnglish, codeStudioGitRemoteEnv), append(codeStudioGitRemoteSettings(remote), args...)...)
+	result, err := b.Exec(ctx, command, "", nil, codeStudioGitRemoteTime)
 	if err == nil && result.ExitCode == 0 {
 		return ""
 	}
 	return codeStudioGitRemoteFailure(result.Output)
 }
+
+const codeStudioGitRemoteTime = 90 * time.Second
+
+var codeStudioGitRemoteEnv = []string{"GCM_INTERACTIVE=never"} // besides codeStudioGitEnglish
 
 func codeStudioGitRemoteSettings(remote string) []string {
 	return []string{"-c", "remote." + remote + ".mirror=false", "-c", "protocol.ext.allow=never"}
@@ -235,6 +239,7 @@ func codeStudioGitSyncError(code string) error {
 var (
 	errCodeStudioGitTargetChanged = codeStudioGitError(http.StatusConflict, "git_target_changed", "The branch or stash changed in the meantime.")
 	errCodeStudioGitDirty         = codeStudioGitError(http.StatusConflict, "git_dirty", "Commit or stash your changes first.")
+	errCodeStudioGitUnstaged      = codeStudioGitError(http.StatusConflict, "git_dirty", "Stage your changes first. They become a part of this commit.")
 )
 
 // An SSH workspace may point at a subdirectory of a larger checkout.
@@ -251,11 +256,11 @@ func codeStudioGitCheckRoot(ctx context.Context, b codeStudioBackend) error {
 }
 
 func codeStudioGitClean(ctx context.Context, b codeStudioBackend) error {
-	status, err := b.Git(ctx, 15*time.Second, "status", "--porcelain=v1", "-z", "--untracked-files=all")
+	programs, status, err := readCodeStudioGitPrograms(ctx, b, "status", "--porcelain=v1", "-z", "--untracked-files=all")
 	if err != nil {
 		return err
 	}
-	if status.ExitCode != 0 || status.Output != "" {
+	if status.ExitCode != 0 || status.Output != "" && !codeStudioGitUnsure(programs, b.allowedPrograms(""), status.Output) {
 		return errCodeStudioGitDirty
 	}
 	return nil
@@ -263,45 +268,46 @@ func codeStudioGitClean(ctx context.Context, b codeStudioBackend) error {
 
 // Recheck the branch, tip and actual upstream ref after the confirmation
 // dialog. Never derive a push destination by interpreting a ref as a URL.
-func (req codeStudioGitSyncRequest) branchCommand(ctx context.Context, b codeStudioBackend) ([]string, error) {
+// A pull has no command here, but the branch of the remote that it fetches.
+func (req codeStudioGitSyncRequest) branchCommand(ctx context.Context, b codeStudioBackend) (command []string, source string, err error) {
 	branch, err := sanitizeGitRef(req.Branch)
 	if err != nil || branch != req.Branch || !codeStudioGitIsHex(req.Head) || (len(req.Head) != 40 && len(req.Head) != 64) {
-		return nil, errCodeStudioGitInvalidRef
+		return nil, "", errCodeStudioGitInvalidRef
 	}
 	local := "refs/heads/" + branch
 	const format = "--format=%(HEAD)%09%(refname)%09%(objectname)%09%(upstream:remotename)%09%(upstream:remoteref)"
 	result, err := b.Git(ctx, 10*time.Second, "for-each-ref", format, local)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 	fields := strings.Split(strings.TrimRight(result.Output, "\r\n"), "\t")
 	if result.ExitCode != 0 || len(fields) != 5 || fields[0] != "*" || fields[1] != local || fields[2] != req.Head {
-		return nil, errCodeStudioGitTargetChanged
+		return nil, "", errCodeStudioGitTargetChanged
 	}
 	destination := fields[4]
 	if req.Action == "publish" {
 		if req.Upstream != "" || fields[3] != "" || destination != "" {
-			return nil, errCodeStudioGitTargetChanged
+			return nil, "", errCodeStudioGitTargetChanged
 		}
 		destination = local
 	} else if fields[3] != req.Remote || !strings.HasPrefix(destination, "refs/heads/") ||
 		req.Upstream != req.Remote+"/"+strings.TrimPrefix(destination, "refs/heads/") {
-		return nil, errCodeStudioGitTargetChanged
+		return nil, "", errCodeStudioGitTargetChanged
 	}
 	if req.Action == "pull" {
 		if err := codeStudioGitClean(ctx, b); err != nil {
-			return nil, err
+			return nil, "", err
 		}
-		return []string{"fetch", "--no-recurse-submodules", "--", req.Remote, destination}, nil // the rest is finishGitPull
+		return nil, destination, nil
 	}
 	// Push the confirmed object even if the terminal advances the local
 	// branch while the remote transport is connecting. Setting upstream on a
 	// new branch requires its ref name, so recheck that branch above.
-	source := req.Head
+	object := req.Head
 	args := []string{"push", "--no-follow-tags", "--recurse-submodules=no"}
 	if req.Action == "publish" {
 		args = append(args, "--set-upstream")
-		source = local
+		object = local
 	}
-	return append(args, "--", req.Remote, fmt.Sprintf("%s:%s", source, destination)), nil
+	return append(args, "--", req.Remote, fmt.Sprintf("%s:%s", object, destination)), "", nil
 }

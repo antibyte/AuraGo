@@ -16,7 +16,8 @@
 #   new/   the prepared folder
 #   moved/ an empty folder for each name that is moved up; one that is still in new/ was not
 #
-# The exit codes from 90 are read by code_studio_new_folder.go, all others come from Git.
+# The exit codes from 90 are read by code_studio_new_folder.go, all others come from Git. It puts
+# ask_git and $settings, the options of every Git command, in front of this.
 
 LC_ALL=C
 export LC_ALL
@@ -172,8 +173,8 @@ case $action in
     if [ "$1" = git ]; then
       # The first commit is only prepared, so that Git needs no name and no email address.
       unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
-      branch=$(git config --get init.defaultBranch 2>/dev/null) || branch=main
-      if ! message=$(cd "$stage/new/$last" && git -c "init.defaultBranch=$branch" init -q . 2>&1 && git add -A 2>&1); then
+      branch=$(ask_git config --get init.defaultBranch 2>/dev/null) || branch=main
+      if ! message=$(cd "$stage/new/$last" && ask_git -c "init.defaultBranch=$branch" init -q . 2>&1 && ask_git add -A 2>&1); then
         printf '%s\n' "$message"
         exit 97
       fi
@@ -194,7 +195,7 @@ case $action in
     # the user, and it also holds for the address a server redirects to.
     GIT_ALLOW_PROTOCOL=https:ssh${http:+:http}
     # Nobody can answer a question here, and only known hosts are trusted.
-    ssh=${GIT_SSH_COMMAND:-$(git config --get core.sshCommand 2>/dev/null)}
+    ssh=${GIT_SSH_COMMAND:-$(ask_git config --get core.sshCommand 2>/dev/null)}
     GIT_SSH_COMMAND="${ssh:-ssh} -oBatchMode=yes -oStrictHostKeyChecking=yes -oConnectTimeout=20"
     GIT_TERMINAL_PROMPT=0 GIT_ASKPASS='' SSH_ASKPASS_REQUIRE=never GCM_INTERACTIVE=never
     export GIT_ALLOW_PROTOCOL GIT_SSH_COMMAND GIT_TERMINAL_PROMPT GIT_ASKPASS SSH_ASKPASS_REQUIRE GCM_INTERACTIVE
@@ -204,7 +205,7 @@ case $action in
     # http is allowed for private hosts only, so a redirect must not lead somewhere else.
     if [ -n "$http" ]; then set -- -c http.followRedirects=false "$@"; fi
     # In a shell of its own: a stop has to find this one in the new folder.
-    (cd "$stage/new" && exec git -c credential.interactive=false "$@" -- "$address" "$last") || exit
+    (cd "$stage/new" && exec git $settings -c credential.interactive=false "$@" -- "$address" "$last") || exit
     publish "$last"
     ;;
 

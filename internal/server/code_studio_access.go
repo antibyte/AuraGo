@@ -52,7 +52,7 @@ func (s *Server) codeStudioAccessOf(r *http.Request, workspace string) *codeStud
 	return a
 }
 
-// allowed reports whether a program may still be used in the workspace.
+// allowed reports whether the workspace may still be used.
 func (a *codeStudioAccess) allowed() bool { return a.refusal() == nil }
 
 // refusal returns why not.

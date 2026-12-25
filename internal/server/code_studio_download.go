@@ -51,12 +51,21 @@ func (h codeStudioHandlers) handleDownload(w http.ResponseWriter, r *http.Reques
 		writeCodeStudioOpError(w, err)
 		return
 	}
-	file, err := files.OpenDownload(r.Context(), path)
+	reading, done, err := h.beginCodeStudioReading(r, b)
+	if err != nil {
+		writeCodeStudioOpError(w, err)
+		return
+	}
+	defer done()
+	file, err := files.OpenDownload(reading, path)
 	if err != nil && codeStudioAnswerTo(err).Code == "not_a_file" {
-		h.downloadCodeStudioFolder(w, r, files, path, err)
+		h.downloadCodeStudioFolder(reading, w, r, files, path, err)
 		return
 	}
 	if err != nil {
+		if reading.Err() != nil {
+			err = codeStudioReadingEnded(reading)
+		}
 		writeCodeStudioOpError(w, err)
 		return
 	}
@@ -69,7 +78,9 @@ func (h codeStudioHandlers) handleDownload(w http.ResponseWriter, r *http.Reques
 	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": pathpkg.Base(file.Path)}))
 	w.Header().Set("Content-Length", strconv.FormatInt(file.Size, 10))
 	w.WriteHeader(http.StatusOK)
-	out := &codeStudioDownloadWriter{w: w, controller: http.NewResponseController(w), left: file.Size}
+	body := newCodeStudioLongAnswer(reading, w, codeStudioDownloadStall)
+	defer body.stop()
+	out := &codeStudioDownloadWriter{to: body, left: file.Size}
 	_, err = io.Copy(out, file.Content)
 	if out.left > 0 {
 		if r.Context().Err() == nil {
@@ -77,7 +88,7 @@ func (h codeStudioHandlers) handleDownload(w http.ResponseWriter, r *http.Reques
 		}
 		panic(http.ErrAbortHandler) // a part of the file must not look like all of it
 	}
-	_ = out.controller.Flush() // closing the file can take a moment
+	_ = body.Flush() // closing the file can take a moment
 }
 
 var errCodeStudioDownloadComplete = errors.New("the announced size has been sent")
@@ -85,9 +96,8 @@ var errCodeStudioDownloadComplete = errors.New("the announced size has been sent
 // codeStudioDownloadWriter passes on the announced size and not a byte more, because the
 // file can grow meanwhile.
 type codeStudioDownloadWriter struct {
-	w          io.Writer
-	controller *http.ResponseController
-	left       int64
+	to   io.Writer
+	left int64
 }
 
 func (d *codeStudioDownloadWriter) Write(p []byte) (int, error) {
@@ -102,8 +112,7 @@ func (d *codeStudioDownloadWriter) Write(p []byte) (int, error) {
 }
 
 func (d *codeStudioDownloadWriter) send(p []byte) (int, error) {
-	_ = d.controller.SetWriteDeadline(time.Now().Add(codeStudioDownloadStall))
-	n, err := d.w.Write(p)
+	n, err := d.to.Write(p)
 	d.left -= int64(n)
 	return n, err
 }

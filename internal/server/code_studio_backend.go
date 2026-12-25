@@ -48,11 +48,14 @@ type codeStudioBackend interface {
 	Search(ctx context.Context, opts codeStudioSearchOptions) ([]codeStudioSearchResult, bool, error)
 	// Exec runs argv. vcwd "" = backend default directory. stdin == nil = no stdin attached.
 	Exec(ctx context.Context, argv []string, vcwd string, stdin []byte, timeout time.Duration) (codeStudioExecResult, error)
-	// Git runs git -C <root> --literal-pathspecs args...
+	// Git runs codeStudioGitCommand with args.
 	Git(ctx context.Context, timeout time.Duration, args ...string) (codeStudioExecResult, error)
 	OpenTerminal(ctx context.Context, cols, rows int) (containerTerminalSession, error)
 	// StartProcess starts a non-TTY stdio process (language servers, Plan D).
 	StartProcess(ctx context.Context, argv []string, vcwd string) (codeStudioProcess, error)
+	// allowedPrograms returns the programs that the user has allowed for a repository of this
+	// workspace, as code_studio_git_look.sh takes them. repo is relative to the root.
+	allowedPrograms(repo string) string
 }
 
 // codeStudioProcess is a running stdio process. Callers must drain Stderr.

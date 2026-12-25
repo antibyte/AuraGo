@@ -747,8 +747,14 @@ Server-owned HTTP and cross-component integration contracts.
   copy appears under its name in one step, and only when `cp` ended with 0 and names, kinds
   and sizes agree with the source (`compare` in `code_studio_file_copy.sh`). Its hidden folder
   ignores itself with a `.gitignore` and is noted in `code_studio_copies`, so that the next use
-  of the workspace removes what a crash has left. Verify `TestCodeStudioCopy*`,
-  `TestCodeStudioFileList*`,
+  of the workspace removes what a crash has left. A request that reads for a long time runs behind
+  `beginCodeStudioReading` and writes through `codeStudioLongAnswer`
+  (`code_studio_long_reading.go`): it ends within a second with the login, the token or the
+  setting that has allowed it, also while the page takes nothing, and its program with it.
+  The archive of a folder ends after `codeStudioPackTime` at the latest. What tar prints
+  comes from the host: no name in the ZIP leads out of its folder, and nothing lies behind a
+  link of the archive.
+  Verify `TestCodeStudioCopy*`, `TestCodeStudioLongReading*`, `TestCodeStudioFileList*`,
   `TestCodeStudioFileCopy*` and `TestCodeStudioFolder*` on Linux, and after a change of
   `Stream` or of the image `TestCodeStudioFilesRealImage`.
 - Every error of these routes is `{error, code}` (`code_studio_errors.go`); only the login
@@ -803,12 +809,34 @@ Server-owned HTTP and cross-component integration contracts.
   An invalid line before that cap still fails the search. Verify
   `TestCodeStudioGitPorcelain*`, `TestCodeStudioSearchLeadingDash*` and
   `TestCodeStudioSearchCapsResults`.
+- What only shows a repository runs nothing that the project brings; what the user starts
+  runs as in the terminal, with its hooks and filters. Every GET, the checks before an
+  operation, the context of the AI and the look around a turn of the agent only show.
+  `code_studio_git_command.go` is the only place that begins a Git command: `codeStudioGitArgv`
+  or `codeStudioGitCommand` in Go, `ask_git` in a script behind `codeStudioGitShell`. Both
+  bring `codeStudioGitSettings`, which switch off settings that run a program without need. A
+  command that compares files (`status`, `diff`, `blame`) goes through
+  `code_studio_git_look.sh`: in the same call it asks for the filters, extensions of git-lfs and
+  hooks in the settings of the repository and of its submodules, and switches off what is
+  neither in the settings of the user, nor written by git-lfs or git-crypt, nor allowed.
+  Never keep that answer for a later command: a file that the settings include can change
+  meanwhile. `code_studio_git_programs.go` has the consent (`programs*` in the status,
+  `POST git/programs`), one for each repository of a workspace and for exactly these commands,
+  in the database of the desktop and not in the workspace. What is switched off can make a
+  file look changed that is not, so a check may not refuse for a ` M` alone
+  (`codeStudioGitUnsure`). Pass `--no-ext-diff` and `--no-textconv` where Git knows them. A
+  script goes to an SSH host as one command, for which Dropbear takes 9000 bytes. A new route
+  that shows something of Git belongs in `studioGitReads`, a new setting that runs a program in
+  `studioGitTraps`. Verify `TestCodeStudioShowingRunsNoProgramOfAProject`,
+  `TestCodeStudioWorkspaceThatIsAHiddenRepository`,
+  `TestCodeStudioGitCommandsComeFromOnePlace`, `TestCodeStudioGitScriptsFitIntoAnSSHCommand`
+  and `TestCodeStudioGit*Programs*` on Linux.
 - A Git command that only reads runs with `GIT_OPTIONAL_LOCKS=0` and `GIT_NO_LAZY_FETCH=1`,
   one that writes without them: a switch in a partial clone has to load objects.
-  `codeStudioGitReads` (`code_studio_git_exec.go`) decides by the command and takes an
-  unknown one for a writing one; add new reading commands there. Build a command with
-  `codeStudioGitCommand`; scripts for `codeStudioGitShell` and `codeStudioGitScript` only
-  read. Verify `TestCodeStudioGitReads*`.
+  `codeStudioGitReads` (`code_studio_git_command.go`) decides by the command and takes an
+  unknown one for a writing one; add new reading commands there. Scripts for
+  `codeStudioGitRunReading`, `codeStudioGitLooking` and `codeStudioGitScript` only read.
+  Verify `TestCodeStudioGitReads*`.
 - GET `/api/code-studio/status` omits `workspace_host_path`. `network` follows
   the configured mode until the container is running, then the inspected Docker
   mode. `read_only` mirrors the desktop grant. A failed inspect keeps the
@@ -832,7 +860,10 @@ Server-owned HTTP and cross-component integration contracts.
   remote names only. Check branch, HEAD and tracking target before pull or
   push. Pull requires a clean checkout and fast-forward; it fetches first and then moves
   the branch itself (`codeStudioGitForward`), because `git pull` replaces ignored files
-  without a word (`TestCodeStudioGitPullSparesWhatGitIgnores`). Push one branch,
+  without a word (`TestCodeStudioGitPullSparesWhatGitIgnores`). The fetched commit comes
+  from a ref that only this pull knows (`code_studio_git_pull.go`), never from `FETCH_HEAD`,
+  which a fetch in the terminal writes too; no such ref stays behind
+  (`TestCodeStudioGitPullTakesItsOwnCommit`). Push one branch,
   never force. Keep remote URLs and network command output out of responses.
   `code_studio_git_stash.go` lists and previews stashes by object ID. Saving
   includes untracked files. Run stash without path operands or the global
@@ -845,12 +876,23 @@ Server-owned HTTP and cross-component integration contracts.
   (`code_studio_git_operation.go`), never a command of the page. The answer describes the
   repository as it is afterwards (`code_studio_git_operation_state.go`), not what Git has
   printed. The request may end, the operation does not; a start that a setting or the time
-  limit interrupts is taken back. Before a change of the whole working tree
-  `checkCodeStudioGitWay` (`code_studio_git_risk.go`) looks for files that Git ignores and
-  would replace without a word, and before a reset `keepCodeStudioGitLosses` puts resolved
-  conflicts into the local history. `git switch` always gets `--no-overwrite-ignore`. A
+  limit interrupts is taken back. One place knows what is in the way of files that Git is
+  about to write: `code_studio_git_way.go` with its script. Everything counts that exists
+  there and is not this same file in the index, ignored or not. Every command that writes
+  files asks it first (`checkCodeStudioGitWay`), with all commits that it replays and not
+  only with their sum, and gets `--no-overwrite-ignore` where Git has it. A new one belongs
+  into the table of `TestCodeStudioGitReplacesNothing`. `abort` and `skip` always lead on:
+  `keepCodeStudioGitLosses` (`code_studio_git_risk.go`) puts what they remove into the local
+  history, `giveUp` stages it so that Git has no reason to refuse, and only what the history
+  cannot keep is a refusal, with the names. Files whose changes are hidden with
+  `--assume-unchanged` get `--skip-worktree` for the length of an operation and of a saved
+  stash (`code_studio_git_hidden.go`), because Git resets them without a word. `continue` and a commit that ends a merge look
+  for the marks of conflicts in what is staged (`code_studio_git_markers.go`). A commit
+  without parents in a shallow clone is `git_history_incomplete`, never the first one. A
   name of a request becomes a full ref or a hash first (`findCodeStudioGitCommit`). Drop a
   stash by its hash only, and let a drop that has begun come to its end. Verify
+  `TestCodeStudioGitReplacesNothing`, `TestCodeStudioGitWayOf*`, `TestCodeStudioGitGiveUp*`,
+  `TestCodeStudioGitNeverCommitsMarkers`, `TestCodeStudioGitSparesHiddenChanges`,
   `TestCodeStudioGitOperation*`, `TestCodeStudioGitCheckout`, `TestCodeStudioGitPageLeaves`,
   `TestCodeStudioGitStashByHash`, `TestCodeStudioGitFetchUnshallow` and
   `TestCodeStudioGitGraphOfBranch` on Linux.
@@ -886,6 +928,10 @@ Server-owned HTTP and cross-component integration contracts.
   (Linux), `TestCodeStudioTurnDoesNotGetCredentials`,
   `TestCodeStudioTurnDoesNotDeleteCredentials`,
   `TestCodeStudioTurnContextsKeepCredentials` and `go test ./internal/codehistory`.
+- The agent writes nothing into a folder `.git`, in no spelling and through no link: settings
+  and hooks are commands, and a tool for files asks nobody. The desktop service refuses it for
+  every change with `SourceAgent` (`internal/desktop/AGENTS.md`), `codeStudioAgentWorkspace.Write`
+  and `confineWrite` for an SSH workspace. Verify `TestCodeStudioAgentWritesNothingIntoGit*`.
 - During the same turns the folder of the desktop is closed to every tool that is not one
   of the desktop service (`withClosedWorkspace` in `code_studio_agent_folder.go`; contract of
   `tools.WithClosedFolder` in `internal/tools/AGENTS.md`). Only the desktop service keeps

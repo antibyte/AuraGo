@@ -10,7 +10,7 @@ import (
 )
 
 // Git workbench of Code Studio: staging, discard, repository init, commit view and blame.
-// Every command runs through execGit (an argument vector, never a shell string) and every
+// Every command runs through the backend (an argument vector, never a shell string) and every
 // path is workspace-relative and passed after "--".
 
 const (

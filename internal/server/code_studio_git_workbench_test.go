@@ -9,13 +9,9 @@ import (
 	"testing"
 )
 
-// codeStudioGitCmd is the docker exec command execGit builds for the given git arguments.
+// codeStudioGitCmd is the docker exec command for the given git arguments.
 func codeStudioGitCmd(args ...string) []string {
-	command := append([]string{"git", "-C", "/workspace", "--literal-pathspecs"}, args...)
-	if codeStudioGitReads(args) {
-		return append([]string{"env", "GIT_OPTIONAL_LOCKS=0", "GIT_NO_LAZY_FETCH=1"}, command...)
-	}
-	return command
+	return codeStudioGitCommand(&codeStudioLocalBackend{}, nil, args...)
 }
 
 func TestCodeStudioGitPorcelainKeepsIndexAndWorktree(t *testing.T) {
@@ -61,7 +57,7 @@ func TestCodeStudioGitStatusReportsRepositoryState(t *testing.T) {
 		t.Fatalf("other git failures must not offer init: code=%d body=%+v", code, body)
 	}
 
-	body, docker, code = run(codeStudioExecResult{Output: "MM both.go\x00"}, codeStudioExecResult{Output: "main\n"}, codeStudioExecResult{})
+	body, docker, code = run(codeStudioExecResult{Output: "\x00MM both.go\x00"}, codeStudioExecResult{Output: "main\n"}, codeStudioExecResult{})
 	wantChanges := []map[string]string{{"path": "both.go", "status": "M", "staged": "true", "index": "M", "worktree": "M"}}
 	if code != http.StatusOK || body.IsRepo == nil || !*body.IsRepo || body.Branch != "main" || !reflect.DeepEqual(body.Changes, wantChanges) {
 		t.Fatalf("repository status: code=%d body=%+v", code, body)
@@ -337,11 +333,11 @@ func TestCodeStudioGitBlameHandler(t *testing.T) {
 
 func TestCodeStudioGitCommitStagedOnlyAndBranchDelete(t *testing.T) {
 	s := testCodeStudioServerWithFakeCodeContainer(t, 1)
-	docker := &recordingCodeStudioDockerAPI{results: []codeStudioExecResult{{}, {Output: "abc1234\n"}}}
+	docker := &recordingCodeStudioDockerAPI{results: []codeStudioExecResult{{}, {}, {Output: "abc1234\n"}}}
 	h := codeStudioHandlers{server: s, docker: docker}
 	rec := httptest.NewRecorder()
 	h.handleGitCommit(rec, httptest.NewRequest(http.MethodPost, "/api/code-studio/git/commit", strings.NewReader(`{"message":"index only","staged_only":true,"paths":["main.go"]}`)))
-	if rec.Code != http.StatusOK || !reflect.DeepEqual(docker.commands, [][]string{
+	if rec.Code != http.StatusOK || !reflect.DeepEqual(studioGitWithoutLooks(docker.commands), [][]string{
 		codeStudioGitCmd("commit", "-m", "index only"),
 		codeStudioGitCmd("rev-parse", "--short", "HEAD"),
 	}) {

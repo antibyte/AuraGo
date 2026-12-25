@@ -51,9 +51,10 @@ func (f studioGitFixture) ExecWithStdin(ctx context.Context, _ string, argv []st
 		}
 	}
 	program, args := "git", append([]string{}, argv[1:]...)
-	if len(argv) > 5 && slices.Contains([]string{codeStudioGitRepoScript, codeStudioGitRepositoriesScript, codeStudioIgnoredScript}, argv[2]) {
+	if len(argv) > 5 && slices.Contains([]string{codeStudioGitRepoScript, codeStudioGitRepositoriesScript, codeStudioIgnoredScript, codeStudioGitPull}, argv[2]) ||
+		len(argv) > 8 && slices.Contains([]string{codeStudioGitWaySteps, codeStudioGitMarkers}, argv[6]) {
 		// These scripts look at the folder themselves. A Git command behind them names it too.
-		if at := slices.Index(argv, "git"); at > 0 && !slices.Equal(argv[at:at+3], []string{"git", "-C", argv[5]}) {
+		if at := slices.Index(argv, "git"); at > 0 && (argv[at+1] != "-C" || !slices.Contains(argv[4:6], argv[at+2])) {
 			return codeStudioExecResult{}, fmt.Errorf("unexpected folder in %q", argv)
 		}
 		for i, arg := range args {
@@ -68,13 +69,14 @@ func (f studioGitFixture) ExecWithStdin(ctx context.Context, _ string, argv []st
 		// The constant scripts of the Git routes run in a real shell.
 		program = studioGitShell()
 		at := slices.Index(argv, "git")
-		if at < 0 || !slices.Contains([]string{codeStudioGitStdoutScript, codeStudioGitStateScript, codeStudioGitBoundedScript}, argv[2]) {
+		if at < 0 || !strings.HasPrefix(argv[2], codeStudioGitLook) &&
+			!slices.Contains([]string{codeStudioGitStdoutScript, codeStudioGitStateScript, codeStudioGitBoundedScript}, argv[2]) {
 			return codeStudioExecResult{}, fmt.Errorf("unexpected script %q", argv)
 		}
 		command = argv[at:]
 	}
-	if len(command) < 4 || strings.Join(command[:3], " ") != "git -C /workspace" ||
-		(command[3] != "--literal-pathspecs" && command[3] != "stash" && !slices.Contains(command, "grep")) {
+	isGit := func(argv []string) bool { return len(command) >= len(argv) && slices.Equal(command[:len(argv)], argv) }
+	if !isGit(codeStudioGitIn("/workspace")) && !isGit(codeStudioGitWithPathspecs("/workspace")) {
 		return codeStudioExecResult{}, fmt.Errorf("unexpected command %q", argv)
 	}
 	args[len(args)-len(command)+2] = filepath.ToSlash(f.dir)
@@ -125,7 +127,7 @@ var studioGitWindowsScript = strings.NewReplacer(
 // studioGitRunCombined merges both output streams, as the Docker and SSH transports do.
 func studioGitRunCombined(ctx context.Context, cmd *exec.Cmd, env []string, input []byte) (codeStudioExecResult, error) {
 	// The Git shell on Windows would rewrite arguments that look like POSIX paths.
-	cmd.Env = append(append(os.Environ(), "MSYS_NO_PATHCONV=1", "MSYS2_ARG_CONV_EXCL=*"), env...)
+	cmd.Env = append(append(studioGitWatched(), "MSYS_NO_PATHCONV=1", "MSYS2_ARG_CONV_EXCL=*"), env...)
 	if runtime.GOOS == "windows" {
 		// The system has a find and a sort of its own.
 		cmd.Env = append(cmd.Env, "PATH="+studioGitTools()+";"+os.Getenv("PATH"))

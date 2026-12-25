@@ -1,4 +1,5 @@
-# Prints the names of all files below a folder, behind code_studio_enter.sh.
+# Prints the names of all files below a folder, behind code_studio_enter.sh and the functions
+# ask_git and raw_git (code_studio_git_command.go).
 #
 #   $1 the root of the workspace
 #   $2 the folder, relative to the root, empty for the root itself
@@ -35,16 +36,12 @@ for name in $deps; do is_dep="$is_dep -o -name $name"; done
 for name in $built; do is_built="$is_built -o -name $name"; done
 is_file='( -type f -o -type l ) ! -name .git'
 tab=$(printf '\t') bs=$(printf '\134')
-GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_TERMINAL_PROMPT=0
-export GIT_OPTIONAL_LOCKS GIT_NO_LAZY_FETCH GIT_TERMINAL_PROMPT
+GIT_OPTIONAL_LOCKS=0 GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL='' GIT_TERMINAL_PROMPT=0
+export GIT_OPTIONAL_LOCKS GIT_NO_LAZY_FETCH GIT_ALLOW_PROTOCOL GIT_TERMINAL_PROMPT
 
 mark() {
   printf '//%s\000' "$1"
   printf '//%s\n' "$1" >&2
-}
-
-ask_git() {
-  git -c core.fsmonitor=false -c core.quotePath=false "$@"
 }
 
 # Does Git say what belongs to this folder? Not if a repository above ignores it, such as the
@@ -63,13 +60,14 @@ swap() {
 
 names_of_git() {
   mark "gone $1"
-  ask_git diff-files --relative --name-only --diff-filter=D -z # several times as fast as ls-files -d
+  # Several times as fast as ls-files -d, but it compares a file that is as new as the index.
+  raw_git diff-files --relative --name-only --ignore-submodules --diff-filter=D -z || ask_git ls-files -d -z
   ask_git ls-files -z -u | swap | sed "s/^[^$tab]*$tab//" | swap | xargs -0 sh -c 'for name; do
       if [ ! -e "./$name" ] && [ ! -L "./$name" ]; then printf "%s\000" "$name"; fi
     done' sh
   ask_git ls-files -z -s | swap | sed -n "s/^160000 [0-9a-f]* [0-9]$tab//p" | swap
   if [ "$(ask_git config --bool core.sparseCheckout)" = true ]; then
-    ask_git ls-files -t | sed -n 's/^S //p' | while IFS= read -r name; do
+    ask_git -c core.quotePath=false ls-files -t | sed -n 's/^S //p' | while IFS= read -r name; do
       if [ ! -e "./$name" ] && [ ! -L "./$name" ]; then printf '%s\000' "$name"; fi
     done
   fi

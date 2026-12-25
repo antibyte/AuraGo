@@ -12,6 +12,10 @@ saving, and use If-None-Match: * for a new destination. On a conflict, ask the u
 to replace the observed version, keep a distinct copy, or cancel; never silently
 overwrite. These HTTP preconditions do not add arguments to this native tool.
 
+Nothing in a `.git` folder can be written, moved, copied or deleted with this tool, and a
+folder that contains one cannot be moved, copied or deleted. Run the `git` command for it in
+the terminal, for which the user is asked.
+
 During a chat turn of Code Studio, files that can hold credentials (`.env`, private
 keys, logins of tools) are not shown, searched or exported, and an existing one is not
 overwritten or patched. The answer names the variables of a `KEY=value` file without

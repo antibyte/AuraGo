@@ -57,9 +57,8 @@ func readCodeStudioAIDiff(ctx context.Context, b codeStudioBackend, contextLines
 	if wanted == len(files) || size > codeStudioAIPathBytes {
 		paths = nil
 	}
-	command := append([]string{"git", "-C", b.Info().Root, "--literal-pathspecs"}, diff...)
-	command = append(command, "--patch", "--unified="+strconv.Itoa(contextLines), "--")
-	patch, cut, err := codeStudioGitBounded(ctx, b, codeStudioAIPatchLimit, codeStudioGitTimeout, append(command, paths...)...)
+	command := append(diff, "--patch", "--unified="+strconv.Itoa(contextLines), "--")
+	patch, cut, err := codeStudioGitBounded(ctx, b, codeStudioAIPatchLimit, codeStudioGitTimeout, codeStudioGitArgv(b, append(command, paths...)...)...)
 	if err != nil {
 		return nil, err
 	}
@@ -133,9 +132,9 @@ func readCodeStudioAINewFile(ctx context.Context, b codeStudioBackend, path stri
 		file.Skip = codeStudioSkipBinary
 		return file, nil
 	}
-	patch, cut, err := codeStudioGitBounded(ctx, b, limit, codeStudioGitTimeout, "git", "-C", b.Info().Root, "--literal-pathspecs",
+	patch, cut, err := codeStudioGitBounded(ctx, b, limit, codeStudioGitTimeout, codeStudioGitArgv(b,
 		"-c", "core.bigFileThreshold="+strconv.Itoa(codeStudioAIBigFile), "diff", "--no-index", "--no-ext-diff", "--no-textconv",
-		"--no-color", "--src-prefix=a/", "--dst-prefix=b/", "--stat", "--patch", "--", "/dev/null", "./"+path)
+		"--no-color", "--src-prefix=a/", "--dst-prefix=b/", "--stat", "--patch", "--", "/dev/null", "./"+path)...)
 	if err != nil {
 		return file, err
 	}

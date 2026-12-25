@@ -108,8 +108,8 @@ func TestCodeStudioSSHBackendExecGitSearch(t *testing.T) {
 	if _, err := b.Git(ctx, time.Second, "status", "--porcelain=v1", "-z"); err != nil {
 		t.Fatal(err)
 	}
-	if got := unwrapShC(f.lastExec()); !strings.Contains(got, "'git' '-C' '/home/dev/proj' '--literal-pathspecs' 'status'") || !strings.Contains(got, "'LC_ALL=C'") ||
-		!strings.Contains(got, "'GIT_OPTIONAL_LOCKS=0' 'GIT_NO_LAZY_FETCH=1'") {
+	if got := unwrapShC(f.lastExec()); !strings.Contains(got, "'git' '-C' '/home/dev/proj' '--literal-pathspecs' '-c' 'core.fsmonitor=false' '-c' 'log.showSignature=false' '-c' 'diff.submodule=short' '-c' 'safe.bareRepository=explicit' 'status'") || !strings.Contains(got, "'LC_ALL=C'") ||
+		!strings.Contains(got, "'GIT_OPTIONAL_LOCKS=0' 'GIT_NO_LAZY_FETCH=1' 'GIT_ALLOW_PROTOCOL='") {
 		t.Fatalf("%q", got)
 	}
 	results, truncated, err := b.Search(ctx, codeStudioSearchOptions{Query: "main", Path: "/workspace"})

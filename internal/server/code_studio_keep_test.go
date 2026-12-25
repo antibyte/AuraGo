@@ -158,7 +158,8 @@ func TestCodeStudioDiscardKeepsContents(t *testing.T) {
 			}
 			began := b.used()
 			answer := b.discard(at.repo, append(tracked[:len(tracked):len(tracked)], "dir", "new.txt", "key.txt", "fresh")...)
-			if used := b.used() - began; used > 6 { // it was four before anything was kept
+			// It was four before anything was kept, and one looks at what stands in the place of deleted.txt.
+			if used := b.used() - began; used > 7 {
 				t.Errorf("the discard took %d commands", used)
 			}
 			kept := map[string]string{}
