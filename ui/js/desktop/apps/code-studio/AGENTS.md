@@ -459,7 +459,8 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   from the menu. A new element costs about 0.15 ms of style work on the whole
   desktop, so long lists use their elements again: `reuse` for rows that are all built alike (scrolling only changes their texts),
   `kind` for rows of different build (a row that leaves becomes the one of the same kind that comes in its place, as with every
-  key in a filter). Verify `TestCodeStudioSearchAndGitBrowser`, which limits the drawn rows.
+  key in a filter). `inFlow` is how many rows a list may have before it leaves out what nobody sees: small for rows that change often.
+  Verify `TestCodeStudioSearchAndGitBrowser`, which limits the drawn rows.
 - Search runs while typing after a short rest. A newer search aborts the older one, and a late answer is dropped. Results belong
   to `state.searchQuery` and `state.searchOptions`, not to what the form shows. Replacing asks with the numbers of hits and files,
   writes a closed file only while it is as it was read, and offers Undo.

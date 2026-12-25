@@ -155,7 +155,7 @@ func TestCodeStudioPortsBrowser(t *testing.T) {
 		const info=await lab.wait('the popover',()=>document.querySelector('.cs-port-info')),got={text:info.innerText,steps:[...info.querySelectorAll('button')].map(b=>b.innerText.trim())};
 		document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
 		await lab.wait('its end',()=>!document.querySelector('.cs-port-info'));csState().openTabs[0].view.focus();
-		return {ok:/alert\(\)/.test(got.text)&&got.steps.at(-1)==='Open in its own tab',...got};
+		return {ok:/alert\(\)/.test(got.text)&&got.steps.at(-1)===csInner('tr')('codeStudio.portOwnTab','Open in its own tab'),...got};
 	}`)
 	d.step("after a second start it is not offered again", `async()=>{
 		const kept=JSON.parse(sessionStorage.getItem('aurago.codeStudio.portsOffered'));
@@ -278,7 +278,7 @@ func TestCodeStudioPortLinksBrowser(t *testing.T) {
 		const notice=await lab.wait('the notice',()=>document.querySelector('.cs-notice'));window.open=portOpen;
 		const [tab,preview]=[...notice.querySelectorAll('[data-notice-action],button')].filter(b=>b.innerText.trim());
 		window.portTab=tab;
-		return {ok:/own tab/.test(tab.innerText)&&!!preview&&!/pop-?up/i.test(notice.innerText),text:notice.innerText};
+		return {ok:tab.innerText.trim()===csInner('tr')('codeStudio.portOwnTab','Open in its own tab')&&!!preview&&!/pop-?up/i.test(notice.innerText),text:notice.innerText};
 	}`)
 	d.click(`portTab`)
 	waitFor("the tab", func() bool { return tabs() == before+1 && pages.last("note") != "" })
@@ -440,7 +440,8 @@ func TestCodeStudioLateRunListBrowser(t *testing.T) {
 	d, _ := newCodeStudioPorts(t)
 	d.runs.program("go run", csProgram{Steps: []csStep{{Port: 8080}}})
 	d.step("a program runs", `async()=>{lab.start().click();await lab.wait('the port',()=>/8080/.test(lab.status()));return {ok:true};}`)
-	for _, name := range []string{"again", "with no other run"} {
+	// The end of a run that is started again comes with the list too, so the first round starts another one beside it.
+	for _, name := range []string{"beside another run", "with no other run"} {
 		d.step("a late answer ends nothing: "+name, `async()=>{
 			const real=window.fetch,seen=[];let release;const held=new Promise(done=>{release=done;});let holding=true,waiting=0;
 			window.fetch=async(url,options={})=>{
@@ -450,9 +451,10 @@ func TestCodeStudioLateRunListBrowser(t *testing.T) {
 			};
 			const before=new Set(csInner('studioRuns')().map(run=>run.id));
 			csInner('on')('runs',({runs})=>seen.push(...runs.filter(run=>!before.has(run.id)).map(run=>run.state)));
+			const others=csInner('activeRuns')().length;
 			csInner('refreshRuns')();
 			await lab.wait('the held answer',()=>waiting);
-			lab.start().click();
+			csInner('runCurrentFile')({fresh:true});
 			await lab.wait('the new run',()=>seen.includes('running'));
 			holding=false;release();
 			await lab.pause(600);
@@ -462,7 +464,7 @@ func TestCodeStudioLateRunListBrowser(t *testing.T) {
 			for(const run of csInner('activeRuns')())await csInner('stopRun')(run.id);
 			await lab.wait('the end',()=>!csInner('activeRuns')().length);
 			for(const run of csInner('studioRuns')())await csInner('forgetRun')(run.id);
-			return {ok:got.seen.join()==='running'&&got.active===1&&list.length>0,...got};
+			return {ok:got.seen.join()==='running'&&got.active===others+1&&list.length>0,others,...got};
 		}`)
 	}
 	d.step("no browser errors", `()=>({ok:window.fixtureErrors.length===0,errors:window.fixtureErrors})`)

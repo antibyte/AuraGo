@@ -194,9 +194,9 @@ test('a long run is read in portions, in order, and none of them is longer than 
     feed.gap();
     feed.push('b');
     feed.end({});
-    assert.deepEqual([planned.length, feed.waiting()], [1, true], 'one step is planned, however much came');
+    assert.deepEqual([planned.length, feed.waiting() > 40000], [1, true], 'one step is planned, however much came');
     while (planned.length) planned.shift()();
-    assert.equal(feed.waiting(), false);
+    assert.equal(feed.waiting(), 0);
     assert.deepEqual(results.flatMap(({ events }) => events), [...Array(9).fill(4096), 3136, 'gap', 1, 'end']);
     assert.deepEqual(results.map(({ isAtEnd }) => isAtEnd), results.map((_, at) => at === results.length - 1));
     assert.equal(results.map(({ text }) => text).join(''), 'a'.repeat(40000) + 'b');
@@ -231,7 +231,7 @@ test('one portion for each picture of the page, and at once in a tab that is hid
     assert.deepEqual([seen.length, waiting.messages.length, waiting.frames.length, waiting.timers.size], [2, 1, 0, 0]);
     port.onmessage();
     late();
-    assert.deepEqual([seen.join('').length, feed.waiting(), waiting.messages.length], [9000, false, 1]);
+    assert.deepEqual([seen.join('').length, feed.waiting(), waiting.messages.length], [9000, 0, 1]);
 });
 
 // 100,000 results at once, as after a reload of the page: no portion may take 8 ms. The numbers are printed. Only the usual
@@ -261,3 +261,56 @@ for (const [format, make] of [
         assert.ok(Number(half) < 8, `half of the portions took up to ${half} ms`);
     });
 }
+
+test('output that is made to be slow is read as fast as any other', () => {
+    // A test prints what it wants. Each of these once took a time that grew with the square of its length or more: minutes for
+    // 100 KB. Now it is some milliseconds, so the limit is far away also on a computer that is busy.
+    const fill = unit => unit.repeat(Math.floor(200 * 1024 / unit.length));
+    const cargo = said => `     Running unittests src/lib.rs (target/debug/deps/a-1)\n\nrunning 1 test\ntest a ... FAILED\n\nfailures:\n\n---- a stdout ----\n${said}x y\n\nfailures:\n    a\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n`;
+    const go = (Output, Test = 'TestA') => [{ Action: 'run' }, { Action: 'output', Output }, { Action: 'fail' }].map(event => JSON.stringify({ ...event, Package: 'a', Test }) + '\n').join('') + '{"Action":"fail","Package":"a"}\n';
+    const said = message => go('    a_test.go:3: ' + message);
+    const report = failure => line({ type: 'report', name: '/w/a.test.js', assertionResults: [{ ancestorTitles: [], title: 'a', status: 'failed', failureMessages: [failure] }] }) + line(finish);
+    const panic = "thread 'a' panicked at ";
+    const shapes = {
+        'rust-text': {
+            panics: cargo(fill(`${panic}'', \n`)), 'panics in a line': cargo(fill("thread '' panicked at '', a:1:1")), 'ends of a name': cargo("thread '" + fill("' panicked at '")), commas: cargo(`${panic}'` + fill("', ")),
+            'blank lines': cargo(`${panic}a:1:1:\nassertion \`left == right\` failed\n  left: 1${fill('\n')}`), programs: ' Running ' + fill(' (') + '\n', 'tests in comments': `   Doc-tests a\n\nrunning 1 test\ntest ${fill('.a - ')}(line 3) ... ok\n`
+        },
+        'go-json': {
+            got: said(fill('got ')), values: said('got "a" ' + fill('"a" ')), equals: said(fill(' = 1')), legend: said(fill('-want ') + '\n'), testify: said('\n\tError Trace:\ta_test.go:3\n\tError:      \tNot equal:\n' + fill('\t            \texpected: 1\n')),
+            examples: go(fill('got:\n'), 'ExampleA'), frames: go('=== a' + fill(' ') + '\nx'), slashes: go('a', 'TestA' + fill('/').slice(0, 20000))
+        },
+        'jest-json': { places: report('Error: a\n    at ' + fill('(') + '\n    at x'), 'blank lines': report('Error: a' + fill('\n') + 'x') },
+        lines: { signs: fill(SIGN), marks: fill(`${SIGN}aurago-test:${KEY} `), escapes: fill(`${ESC}[`) }
+    };
+    for (const [format, texts] of Object.entries(shapes)) {
+        for (const [name, text] of Object.entries(texts)) {
+            const begun = performance.now();
+            readRun(format, { key: KEY, cwd: '/w' }, text.match(/[^]{1,4096}/g), { state: 'exited', exit_code: 1 });
+            const took = performance.now() - begun;
+            assert.ok(took < 3000, `${format}, ${name}: ${Math.round(took)} ms`);
+        }
+    }
+});
+
+test('the names a table makes', () => {
+    const fits = (template, name) => E.fitsParts(E.nameParts(template), name);
+    for (const [template, name] of [['adds %i to %s', 'adds 1 to two'], ['%s', ''], ['100%% of $user.name', '100% of Ada'], ['${a}-${b}', '1-2-3'], ['%s and %s', 'a and b and c'], ['plain', 'plain']]) assert.ok(fits(template, name), `${template}: ${name}`);
+    for (const [template, name] of [['adds %i to %s', 'adds 1'], ['aa%saa', 'aaa'], ['100%%', '100%%'], ['%s and %s.', 'a. and b'], ['plain', 'plain '], ['a.c', 'abc']]) assert.ok(!fits(template, name), `${template}: ${name}`);
+    const begun = performance.now();
+    assert.ok(!fits('%s '.repeat(12) + 'x', 'a '.repeat(2000)));
+    assert.ok(performance.now() - begun < 1000);
+});
+
+test('a tool that the shell has not found is missing, whatever format it would have written', () => {
+    const missing = (format, tool, code) => readRun(format, { key: KEY, tool }, [`sh: 1: ${tool}: not found\n`], { state: 'exited', exit_code: code });
+    const said = ({ events }) => events.map(({ code, tool }) => [code, tool]);
+    assert.deepEqual(said(missing('go-json', 'go', 127)), [['tool_missing', 'go']]);
+    assert.deepEqual(said(missing('rust-text', 'cargo', 126)), [['tool_missing', 'cargo']]);
+    assert.deepEqual(said(missing('lines', 'python3', 127)), [['tool_missing', 'python3']]);
+    assert.equal(missing('go-json', 'go', 127).text, 'sh: 1: go: not found\n');
+    // Then something has run, and the code is that of a test or of a script behind it.
+    const ran = read(line(end('a')) + line(finish), { code: 127 });
+    assert.deepEqual(said(ran), [[undefined, undefined], ['run_error', undefined]].slice(0, ran.events.length));
+    assert.deepEqual(said(missing('go-json', 'go', 1)).map(([code]) => code).includes('tool_missing'), false);
+});

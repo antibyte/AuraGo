@@ -105,7 +105,7 @@ func TestCodeStudioPortKeyboardBrowser(t *testing.T) {
 	d.page.Keyboard.MustType(input.KeyX)
 	d.step("the next key arrives there", `()=>({ok:portPlace.value==='/axmin',value:portPlace.value})`)
 
-	held := `()=>({ok:document.activeElement===portPlace&&lab.stage()==='error'&&!lab.frames().length&&lab.steps().join()==='show,tab'&&/keyboard/.test(lab.card()),card:lab.card(),steps:lab.steps(),at:document.activeElement.className})`
+	held := `()=>({ok:document.activeElement===portPlace&&lab.stage()==='error'&&!lab.frames().length&&lab.steps().join()==='show,tab'&&lab.card().includes(csInner('tr')('codeStudio.portKeyboardTitle','The page tried to take the keyboard')),card:lab.card(),steps:lab.steps(),at:document.activeElement.className})`
 	grab("the second time the page goes", `csRoot().querySelector('.cm-content')`, held)
 	d.page.Keyboard.MustType(input.KeyC)
 	opened := pages.count("POST")

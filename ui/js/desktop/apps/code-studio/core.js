@@ -49,6 +49,7 @@
             containerWait: false, // the window waits for it and says so in the place of the editor
             projectNames: {}, // by workspace, from last time
             runEntries: {},   // by workspace: what Run runs, see run-choice.js
+            testsOnSave: {},  // by workspace: true when the tests run with every save, see tests-start.js
 
             // Files
             currentPath: WORKSPACE_ROOT,
