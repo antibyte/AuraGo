@@ -209,7 +209,7 @@
         note.id = `cs-start-note-${studioDomId()}`;
         const place = document.createElement('div');
         place.className = 'cs-start-ask';
-        place.append(form, note);
+        place.append(form, note, ghostHint());
         Object.assign(page, { box, send, mic, note, growField: growingField(box, START_FIELD_HEIGHT) });
         box.addEventListener('input', bind(drawStartField));
         box.addEventListener('keydown', bind(event => {

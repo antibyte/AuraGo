@@ -31,8 +31,7 @@ shared parts, then each feature with its model before its consumers, and `app.js
 - `palette-model.js`, `command-palette-sources.js`, `command-palette.js` - Ranking and prefixes without DOM, what the command
   search finds, and its window. `project-index-model.js` and `project-index.js` own the list of files and the search for symbols
   in the project.
-- `row-list.js`, `undo-notice.js`, `undo-model.js` - Shared parts: long
-  lists, notices, and the way back after discarding, deleting and replacing.
+- `row-list.js`, `undo-notice.js`, `undo-model.js` - Long lists, notices, the way back after discarding, deleting and replacing.
 - `documents.js` - Files in the tabs: open, restore, save queue, close, rename. `document-model.js` has the rules without DOM,
   `document-files.js` reads, saves and reloads with the server's `sha`, `document-notice.js` shows why a file cannot be read or
   saved. `session.js` stores what is remembered of a workspace, `session-model.js` has its rules, and `tab-restore.js` brings
@@ -55,13 +54,9 @@ shared parts, then each feature with its model before its consumers, and `app.js
 - `tab-doc.js`, `editor-static.js`, `doc-sources.js` - Text of a tab with or without an editor, coloured code
   outside of an editor, and the texts a comparison can show.
 - `find.js` - Find bar on `find-model.js` and `find-marks.js`.
-- `editor-features.js` - The switches of what an editor shows besides the text, with their commands and settings rows.
-- `minimap-model.js`, `minimap.js`, `scroll-marks.js` - The minimap and the marks on the scroll bar, both from `setEditorMarks`.
-- `sticky-model.js`, `editor-sticky.js` - Head lines of the blocks around the view.
-- `indent-model.js`, `editor-indent.js` - Guides of the indentation.
-- `editor-pairs.js` - Brackets in the colours of their depth and the partner of a JSX tag.
-- `color-model.js`, `editor-swatches.js` - Samples of colours and the colour picker.
-- `expand-model.js`, `editor-expand.js` - Selection that grows and shrinks with the structure of the code.
+- What an editor shows besides the text, most of it with a model: `editor-features.js` (switches, commands, settings rows), `minimap.js`,
+  `scroll-marks.js` (both from `setEditorMarks`), `editor-sticky.js` (head lines of the blocks around the view), `editor-indent.js`
+  (guides), `editor-pairs.js` (brackets, partner of a JSX tag), `editor-swatches.js` (colours), `editor-expand.js` (growing selection).
 - `snippets-data.js`, `snippets-model.js`, `editor-snippets.js` - Snippets, when they fit, and their place in the suggestions.
 - `long-lines.js` - Corrects the height CodeMirror gives a very long wrapped line.
 - `files-view.js`, `files-sections.js` - The files view: head, folder shown alone, the sections below the tree.
@@ -116,20 +111,20 @@ shared parts, then each feature with its model before its consumers, and `app.js
   limits, codes and ways out, without DOM; requests and state; what is running. `file-watch.js` hears what others write to the disk.
 - `terminal*.js`, `project*.js`, `run*.js`, `tools*.js`, `missing-bar.js`, `test*.js`, `port*.js`, `clone-*.js`, `publish*.js`,
   `container-update*.js` - Read `RUNS.md`.
+- `inline-edit-model.js`, `inline-edit.js`, `inline-edit-card.js` - Changing code in place: steps without DOM, the work, the card.
+- `ghost-model.js`, `editor-ghost.js`, `ghost-status.js` - Suggestions while typing: rules and pace without DOM, the grey text and its keys,
+  the status item and its popover. `floating-bar.js` is a bar in the code, `selection-bar.js` with its model what Aura does with a selection.
 - `checkpoint-*.js`, `change-card.js`, `fix-*.js`, `review-*.js`, `git-ai.js`, `pull-request.js` - Read `REVIEW.md`.
-- `problems-model.js`, `problems.js`, `problems-view.js`, `output.js` - Checks and their problems: grouping
-  without DOM, collecting them with the marks in the editor, the list with filter and quick fix, and what tools printed.
+- `problems-model.js`, `problems.js`, `problems-view.js`, `output.js` - Problems without DOM, with their marks, as a list; what tools printed.
 - `symbols-model.js`, `symbols.js` - The one list of symbols of a file: `symbolsOfTab(tab)`, from the server or from the scan.
 - `lsp.js` - Language server sessions: connect, restart, idle, `lspClientState`, `lspSupports`, `lspRequest`.
   - `lsp-protocol.js`, `lsp-config.js` - Languages, paths and addresses; what a server is told when it starts, and its settings.
   - `lsp-transport.js`, `lsp-workspace.js` - Messages and the requests of a server; the client for files and saves, changes on the disk.
   - `lsp-editor.js`, `lsp-status.js` - Completion, hover, Ctrl+Click and safe Markdown; close codes and the status item.
   - `lsp-actions.js`, `lsp-edits.js`, `lsp-apply.js` - Shared by all actions; edits without DOM; asking about and applying them.
-  - `lsp-references.js`, `lsp-rename.js`, `lsp-fixes.js` - The list of references, renaming, quick fixes.
-  - `lsp-hints-model.js`, `lsp-hints.js` - Parameter names and types between the letters.
-  - `lsp-counts-model.js`, `lsp-counts.js` - Numbers of references above functions and types.
-  - `lsp-places-model.js`, `lsp-targets.js` - Places from an answer; definition, implementation, type definition, list of places.
-  - `lsp-hierarchy.js` - The view "Calls", a tree in both directions.
+  - `lsp-references.js`, `lsp-rename.js`, `lsp-fixes.js` - References, renaming, quick fixes.
+  - `lsp-hints.js`, `lsp-counts.js` and their models - Parameter names and types between the letters; numbers of references above functions.
+  - `lsp-places-model.js`, `lsp-targets.js`, `lsp-hierarchy.js` - Places from an answer; definition and the like; the view "Calls".
   - `lsp-settings.js` - Settings, switches and rows for hints and numbers.
 - `workspace-model.js`, `workspace.js`, `workspace-errors.js`, `workspace-menu.js`, `workspace-connect.js`,
   `workspace-connect-form.js`, `workspace-connect-folders.js` - Container and SSH folders: calculations, connection with
@@ -152,13 +147,10 @@ shared parts, then each feature with its model before its consumers, and `app.js
 
 - One function scope: a second function of the same name replaces the first without a message, in every part.
   `names.test.cjs` finds pairs. `node --check core.js` alone always fails, because `app.js` closes the closure.
-- `app.js` exposes `window.CodeStudioApp = { render, dispose, state, instances, api, command, knownFiles, documentSymbols,
-  parseDiagnostics, trapDialogFocus, loadState, saveState, refreshFiles, openFile, openPath, openFileFromDialog, saveCurrentFile,
-  uploadFile, downloadFile }`. Function declarations are hoisted across the closure; a `const` or `let` belongs to the part that
-  uses it and is only read after the bundle has loaded, except by parts further down.
+- Function declarations are hoisted across the closure; a `const` or `let` belongs to the part that uses it and is only read after
+  the bundle has loaded, except by parts further down. What is needed from outside is exposed at the end of `app.js`.
 - `state` is the window at hand only during synchronous work (`runWithInstance`, `bind`, `bindInstance`, `runAsyncStep`). Async handlers
-  capture their instance, reject disposed/superseded requests, and explicitly
-  bind UI updates after awaits. Never leave `state` switched while awaiting.
+  capture their instance, reject disposed/superseded requests and bind UI updates after awaits, timers and `requestMeasure()`.
 - An action that waits belongs to the window and workspace it began in: take `requestsOf(target)` or `sameWorkspace(target)` at its
   start, because paths are the same in every workspace, send every request through it, and stop when the workspace is another one.
   `mutatePath()` binds rename and delete to their window. Verify `editor-requests.test.cjs` and `window-steps.test.cjs`.
@@ -407,12 +399,14 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   document and stops after a failed/superseded save or a removed/renamed document.
 - Keep editor rendering incremental. Textarea content updates synchronously; syntax highlighting coalesces at 100 ms and is
   cancelled on disposal. Zoom measures both split views. Responsive rules use the inline size of the window, and reduced motion
-  disables app/overlay animations. Preserve theme tokens and hidden-panel contracts.
+  disables app/overlay animations.
 - Split Right/Down can show two files or two synced CodeMirror views of one tab (`tab.view`, `tab.secondaryView`, `tab.views`).
   Focusing an already visible file from tab navigation preserves both panes. `renderEditor` re-applies the split on tab changes.
   `destroyTabView` retains editor state, selection and scroll while disposing view DOM/listeners; closing a tab releases
   snapshots. CodeMirror presentation is reconfigured through a compartment. Only the primary pane owns history; secondary
   undo/redo commands use that history. AI context uses the last focused pane's selection.
+- A block widget never stands behind a line (`side` > 0) that another one follows: the next key there would delete the line break. Use
+  `rowBelow()`. Only real keys show it, a `dispatch` does not: `TestCodeStudioRealKeysBesideDrawnRowsBrowser`.
 - What a feature shows or changes in an editor goes through the shared parts, never through its own gutter, field or
   copy of the text; the head comment of each part shows the calls. `setEditorMarks` keeps marks by line through typing, undo,
   split panes and tabs in the background; an owner sets them again on `editor-mount`. `registerGutterSign` draws them in the
@@ -436,8 +430,7 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
 - The find bar lies in the focused pane. `find-model.js` finds and replaces without DOM, bounded in time and number;
   `find-marks.js` marks the text. The file decides whether Tab writes a tab or spaces (`indent.js`), the settings only when it does not say.
   A status item says in `short` what stands there on a phone. Verify `TestCodeStudioEditorFindAndStatusBrowser`.
-- The code starts at `DEFAULT_EDITOR_FONT_SIZE` (13 px); only another size is stored (`editorFontSize` with
-  `editorZoomExplicit`), and Reset Zoom goes back to it.
+- The code starts at `DEFAULT_EDITOR_FONT_SIZE` (13 px); only another size is stored (`editorFontSize` with `editorZoomExplicit`).
 - The window receives the office app context (`officeAppContext` in `menus-and-routing.js`): it uses `setWindowBeforeClose`,
   `registerSessionAction` and `notify`; menus and questions are its own. Modified tabs block tab close, close-others/all, window
   close and leaving the page until the user has answered.
@@ -576,6 +569,18 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   there. Verify `TestCodeStudioRunningAIWorkBrowser`.
 - Text of a model changes a tab through `applyTabChanges()` as one undo step, and only where the text is still the one it was asked about
   (window, tab, path, revision, range). Else it stays copyable. A late reply cannot change messages, busy state or pending suggestions.
+- A change in place belongs to its tab (`tab.inlineEdit`), so it outlives tabs, splits and scrolling. `startInlineEdit(view, { from, to,
+  instruction, diagnostics, send })` begins one, `step()` in the model decides what follows. Typing in its range ends the attempt and keeps
+  the instruction. Nothing is in the file before it is taken. With `send` it returns `true` only when the task went off; `showInlineDiff()`
+  says in the status bar why it opened nothing. Words that were not sent wait in `tab.inlineDraft`. Verify `TestCodeStudioInlineEdit*Browser`.
+- A suggestion is drawn and never part of the text. `quiet()` says when nothing is asked, `createPacer()` owns every pause, trouble shows in
+  the status item only. An answer with signs that nobody sees (`hasHidden()`, the one list) is no suggestion; a proposal shows them as
+  points. `Tab`, `Escape` and Ctrl+Right belong to it while it is there and do what they did when it is not. Verify
+  `TestCodeStudioGhost*Browser`.
+- Problems, findings and answers become proposals through these two functions. The tests of the panel and of the reviews have stand-ins
+  for them; verify the real ones with `TestCodeStudioAura{Fixes,Answers}InEditorBrowser`.
+- `SELECTION_TASKS` is the one list for the bar, the menu on the text and the commands. The bar never covers the selection (`placeBar()`)
+  and never takes the keyboard. Verify `TestCodeStudioSelectionBar*Browser` and `TestCodeStudioFloatingBarsTouchBrowser`.
 - The preview shows a page in a frame with `sandbox` without `allow-same-origin` and takes messages only from that frame, with origin
   `null` and in the shape of `preview-model.js`. The frame is built once: device sizes, docks and layouts change its size, never its
   address. Console messages of the page are untrusted text and reach Aura only as a draft. Verify `TestCodeStudioPreviewDevicesBrowser`,
