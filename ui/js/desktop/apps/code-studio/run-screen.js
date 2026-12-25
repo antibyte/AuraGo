@@ -360,7 +360,7 @@
         if (!screen) return null;
         if (!screen.complete) showRun(run.id); // Only what is looked at is sure to be connected.
         const slow = setTimeout(bind(() => flashStatus(tr('codeStudio.runOutputReading', 'The output is still being read…'), 4000)), RUN_WAIT_SAID_MS);
-        const cut = () => !!screen.stream && ['signed-out', 'refused'].includes(screen.stream.model.phase);
+        const cut = () => !instance.runScreens.includes(screen) || !!screen.stream && ['signed-out', 'refused'].includes(screen.stream.model.phase);
         for (let left = RUN_OUTPUT_WAIT_MS; left > 0 && here() && !screen.complete && !cut(); left -= 40) await new Promise(resolve => setTimeout(resolve, 40));
         clearTimeout(slow);
         return here() && screen.complete ? runWithInstance(instance, () => runOutput(run.id)) : null;
