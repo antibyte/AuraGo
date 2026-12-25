@@ -33,6 +33,7 @@
 .cs-run-row:focus-within { background: var(--cs-raise-2); }
 .cs-run-pick { flex: 1; min-width: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
 .cs-run-row:is(:hover, :focus-within) > .cs-run-pick:not([aria-disabled="true"]) { color: var(--cs-text); }
+.cs-run-row:is(:hover, :focus-within) .cs-menu-detail { color: var(--cs-soft); }
 .desktop-body .cs-run-pick:focus-visible { outline: 1px solid var(--cs-focus); outline-offset: -1px; }
 .cs-run-pick > .cs-menu-label { flex: 0 0 auto; max-width: 62%; }
 .cs-run-pick:has(> .cs-menu-detail:empty) > .cs-menu-label { flex-shrink: 1; max-width: none; }
@@ -155,7 +156,7 @@
 .cs-run-trouble > span { flex: 1 1 0; min-width: 200px; overflow-wrap: anywhere; }
 .cs-modal p.cs-run-where { overflow-wrap: anywhere; }
 .cs-run-form > .cs-modal-actions { flex: none; margin-top: 4px; }
-.cs-run-form .cs-run-delete { margin-right: auto; color: var(--cs-danger); }
+.cs-run-form .cs-run-delete { margin-right: auto; }
 .cs-run-form [data-run-save] > .cs-loader { width: 13px; height: 13px; }
 
 @media (pointer: coarse) {

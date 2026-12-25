@@ -69,7 +69,7 @@
             </div>
             <div class="cs-run-trouble" role="alert" data-run-trouble hidden></div>
             <div class="cs-modal-actions">
-                ${own ? `<button type="button" class="cs-btn cs-run-delete" data-run-delete>${csIcon('trash', 15)}<span>${esc(tr('desktop.delete', 'Delete'))}</span></button>` : ''}
+                ${own ? `<button type="button" class="cs-btn is-danger cs-run-delete" data-run-delete>${csIcon('trash', 15)}<span>${esc(tr('desktop.delete', 'Delete'))}</span></button>` : ''}
                 <button type="button" class="cs-btn" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
                 <button type="submit" class="cs-btn is-primary" data-run-save><span>${esc(tr('codeStudio.save', 'Save'))}</span></button>
             </div>`;
