@@ -8,6 +8,8 @@
     //                      the same card without a question to a model: a proposal for the place of the text from `from` to `to`.
     //                      note: a sentence of the one who made it, source: who that is
     // Both return false when nothing was opened: the file cannot be changed, or a proposal in this file still waits for a decision.
+    // startInlineEdit() with send returns true only when the task went off. showInlineDiff() says in the status bar why it did not
+    // open; who starts an edit has to say it, or to do something else.
     //
     // tab.inlineEdit is the one edit of a file. It outlives the editor: the request goes on in a tab that is not in front, and the
     // card comes back with it. When the tab closes, the request ends.
@@ -24,13 +26,30 @@
         return feature ? aiState(feature).reason : '';
     }
 
-    function startInlineEdit(view, { from, to = from, instruction = '', diagnostics = [], send = false } = {}) {
+    function startInlineEdit(view, task = {}) {
+        return !(task.send && !inlineTaskFits(view, task)) && openInlineTask(view, task);
+    }
+
+    // Whether a task can go off without anybody looking at it first.
+    function inlineTaskFits(view, { from, to = from, instruction = '' }) {
+        const tab = view && tabOfEditor(view);
+        const { LIMITS, countCharacters } = AI_MODEL;
+        if (!instruction.trim() || countCharacters(instruction) > LIMITS.instruction || inlineReason(tab)) return false;
+        const doc = tabDoc(tab);
+        const lines = INLINE_MODEL.wholeLines(doc, from, to);
+        const selection = doc.sliceString(lines.from, lines.to);
+        return countCharacters(selection) <= LIMITS.selection
+            && !aiRefusal('edit', { path: tab.path, ...INLINE_MODEL.editContext(doc, lines.from, lines.to, AI_MODEL), selection, instruction });
+    }
+
+    // The card opens in any case. What keeps the task from going off stands in it, with the way out.
+    function openInlineTask(view, { from, to = from, instruction = '', diagnostics = [], send = false }) {
         const edit = openInlineEdit(view, from, to, inlineReason(view && tabOfEditor(view)));
         if (!edit) return false;
         const { tab, card: { field } } = edit;
-        const draft = instruction || tab.inlineDraft || '';
         Object.assign(edit, { diagnostics, choice: instruction ? null : inlineChoiceOf(edit) });
-        field.value = draft;
+        field.value = instruction || tab.inlineDraft || '';
+        if (!instruction) tab.inlineDraft = ''; // The card has it now.
         showInlineEdit(edit);
         if (!instruction) field.select();
         if (send && instruction) {
@@ -44,8 +63,9 @@
         const tab = view && tabOfEditor(view);
         const doc = tab && tabDoc(tab);
         const text = INLINE_MODEL.cleanAnswer(replacement, tab && tab.mixed);
-        if (!doc || doc.sliceString(from, to) === text) return false;
-        const edit = openInlineEdit(view, from, to, inlineReason(tab, ''));
+        const reason = inlineReason(tab, '') || (doc.sliceString(from, to) === text ? tr('codeStudio.inlineUnchanged', 'Aura would not change anything here.') : '');
+        if (reason) flashStatus(reason);
+        const edit = openInlineEdit(view, from, to, reason);
         if (!edit) return false;
         const original = doc.sliceString(edit.from, edit.to);
         edit.source = source;
@@ -89,9 +109,16 @@
         if (focus) (edit.model.phase === 'result' ? card.take : card.field).focus({ preventScroll: true });
     }
 
-    // Takes everything away. The text of the file stays as it is.
+    // Takes the card and the request away. The text of the file stays as it is.
     function endInlineEdit(edit) {
-        const { tab, card } = edit;
+        const { tab, card, model } = edit;
+        const words = card.field.value.trim();
+        const known = INLINE_MODEL.shownAttempt(model);
+        // Words that were not sent wait for the next time.
+        if (words && !(known && known.instruction === words) && !(state.inlineAsked || []).includes(words)) {
+            if (tab.inlineDraft) rememberInstruction(tab.inlineDraft); // ArrowUp brings it back.
+            tab.inlineDraft = words;
+        }
         if (edit.control) edit.control.abort();
         edit.control = null;
         clearInterval(edit.clock);
@@ -207,7 +234,6 @@
         const doc = tabDoc(tab);
         const { base, first } = INLINE_MODEL.nextAsk(model, instruction, again);
         const original = doc.sliceString(edit.from, edit.to);
-        if (tab.inlineDraft) tab.inlineDraft = '';
         rememberInstruction(instruction);
         Object.assign(edit, { choice: null, startedAt: Date.now(), retryAt: 0 });
         clearInterval(edit.clock);
@@ -303,15 +329,10 @@
 
     // Escape means the innermost thing: the request, the proposal, the card.
     function escapeInlineEdit(edit) {
-        const { tab, model, card } = edit;
-        if (model.phase === 'waiting') {
+        if (edit.model.phase === 'waiting') {
             stopInlineEdit(edit);
             return true;
         }
-        const words = card.field.value.trim();
-        const known = INLINE_MODEL.shownAttempt(model);
-        // Words that were not sent wait for the next time.
-        tab.inlineDraft = words && !(known && known.instruction === words) && !(state.inlineAsked || []).includes(words) ? words : '';
         const view = inlineViewOf(edit);
         endInlineEdit(edit);
         if (view) view.focus();
@@ -460,8 +481,10 @@
     }
 
     function askInlineInPanel(edit) {
-        const text = edit.card.field.value.trim();
+        const { field } = edit.card;
+        const text = field.value.trim();
         const attachment = inlineAttachment(edit.tab, edit);
+        field.value = ''; // The panel has it.
         endInlineEdit(edit);
         askAura({ text, mode: 'agent', attachments: [attachment] });
     }

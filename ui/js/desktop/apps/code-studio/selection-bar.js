@@ -21,7 +21,7 @@
         },
         {
             id: 'ai-explain', icon: 'ai-explain', feature: 'ask', name: () => tr('codeStudio.explain', 'Explain'), label: () => tr('codeStudio.barExplainLong', 'Explain the selection'),
-            words: ['what does this do', 'understand', 'erklären', 'verstehen'], run: selection => askAboutSelection(selection, 'ask', tr('codeStudio.barAskExplain', 'Explain this code to me'))
+            words: ['what does this do', 'understand', 'erklären', 'verstehen'], run: selection => askAboutSelection(selection, 'explain', tr('codeStudio.barAskExplain', 'Explain this code to me'))
         },
         {
             id: 'ai-fix', icon: 'ai-fix', feature: 'edit', name: () => tr('codeStudio.barFix', 'Fix'), label: () => tr('codeStudio.barFixLong', 'Fix the selection'),
@@ -29,12 +29,12 @@
         },
         {
             id: 'ai-test', icon: 'ai-test', feature: 'agent', name: () => tr('codeStudio.barTest', 'Test'), label: () => tr('codeStudio.barTestLong', 'Write tests for the selection'),
-            words: ['unit test', 'generate tests', 'testen', 'tests schreiben'], run: selection => askAboutSelection(selection, 'agent', tr('codeStudio.barAskTest', 'Write tests for this code and run them'))
+            words: ['unit test', 'generate tests', 'testen', 'tests schreiben'], run: selection => askAboutSelection(selection, 'tests', tr('codeStudio.barAskTest', 'Write tests for this code and run them'))
         },
         {
             id: 'ai-document', icon: 'ai-document', feature: 'edit', name: () => tr('codeStudio.barDocument', 'Document'), label: () => tr('codeStudio.barDocumentLong', 'Document the selection'),
             words: ['comment', 'doc comment', 'docstring', 'dokumentieren', 'kommentieren'],
-            run: ({ view, from, to }) => startInlineEdit(view, { from, to, send: true, instruction: tr('codeStudio.barAskDocument', 'Document this code and change nothing else') })
+            run: ({ view, from, to }) => openInlineTask(view, { from, to, send: true, instruction: tr('codeStudio.barAskDocument', 'Document this code and change nothing else') })
         }
     ];
 
@@ -61,9 +61,10 @@
         else task.run(selection);
     }
 
-    // The panel gets whole lines, because half a line tells nobody much.
-    function askAboutSelection({ tab, from, to }, mode, text) {
-        askAura({ text, mode, send: true, attachments: [inlineAttachment(tab, INLINE_MODEL.wholeLines(tabDoc(tab), from, to))] });
+    // The panel gets whole lines, because half a line tells nobody much. intent: the code of these answers does not take the place
+    // of the selection.
+    function askAboutSelection({ tab, from, to }, intent, text) {
+        askAura({ text, intent, mode: intent === 'tests' ? 'agent' : 'ask', send: true, attachments: [inlineAttachment(tab, INLINE_MODEL.wholeLines(tabDoc(tab), from, to))] });
     }
 
     function problemsOfSelection({ tab, from, to }) {
@@ -73,7 +74,7 @@
 
     function fixSelection({ tab, view, from, to }) {
         const diagnostics = problemsOfSelection({ tab, from, to }).map(({ line, message, source }) => ({ line, message, source }));
-        startInlineEdit(view, {
+        openInlineTask(view, {
             from, to, diagnostics, send: true,
             instruction: diagnostics.length ? tr('codeStudio.barAskFixProblems', 'Fix the reported problems') : tr('codeStudio.barAskFix', 'Find the mistake in this code and fix it')
         });

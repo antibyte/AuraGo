@@ -305,3 +305,62 @@ func TestCodeStudioInlineEditAnswersBrowser(t *testing.T) {
 		return same('no card',[!!box(),csAI.asked.length],[false,count])||same('errors',fixtureErrors,[]);
 	`)
 }
+
+// Others give Aura a task here, too: a problem that shall be fixed, and the code of an answer in the panel.
+func TestCodeStudioInlineEditTasksBrowser(t *testing.T) {
+	check, _, _ := newCodeStudioInline(t)
+	check("a task that cannot go off is not taken: no card, no question, and typed words stay", `
+		await open('main.go');
+		const {startInlineEdit}=CodeStudioApp.editor, view=main().view, task={from:0,to:0,instruction:'Fix this',send:true};
+		csLines(view,1);
+		command('ai-edit');
+		await csWait(()=>document.activeElement===field(),2000);
+		wish('my own words');
+		const card=box(), taken={};
+		taken.empty=startInlineEdit(view,{...task,instruction:' '});
+		taken.long=startInlineEdit(view,{...task,instruction:'x'.repeat(4001)});
+		const end=view.state.doc.length;
+		view.dispatch({changes:{from:end,insert:('// '+'x'.repeat(97)+'\n').repeat(410)},userEvent:'input.type'});
+		taken.large=startInlineEdit(view,{...task,to:view.state.doc.length});
+		view.dispatch({changes:{from:end,to:view.state.doc.length,insert:'const key = "-----BEGIN PRIVATE KEY-----"\n'},userEvent:'input.type'});
+		taken.secret=startInlineEdit(view,task);
+		view.dispatch({changes:{from:end,to:view.state.doc.length},userEvent:'delete.selection'});
+		return same('taken',taken,{empty:false,long:false,large:false,secret:false})||same('card',[box()===card,field().value,phase(),csAI.asked.length],[true,'my own words','input',0])||same('text',text(),START);
+	`)
+	check("a task that goes off takes the place of the open card, and the words in it wait for the next time", `
+		const {startInlineEdit}=CodeStudioApp.editor, view=main().view, line=view.state.doc.line(6);
+		const taken=startInlineEdit(view,{from:line.from,to:line.to,instruction:'Fix this',send:true,diagnostics:[{line:6,message:'undefined: fmt',source:'go'}]});
+		const ask=await csAI.next('edit',1), sent=same('question',[taken,ask.body.instruction,ask.body.diagnostics.length],[true,'Fix this',1]);
+		const second=same('a second one while it waits',[startInlineEdit(view,{from:0,to:0,instruction:'And this',send:true}),csAI.asked.length,phase()],[false,1,'waiting']);
+		ask.answer({replacement:line.text.replace('hello','servus'),note:''});
+		await csWait(()=>phase()==='result');
+		box().querySelector('.cs-inline-close').click();
+		await csFrame();
+		const closed=same('text',[!!box(),text()],[false,START]);
+		csLines(view,1);
+		command('ai-edit');
+		await csWait(()=>document.activeElement===field(),2000);
+		return sent||second||closed||same('words',field().value,'my own words');
+	`)
+	check("words that are deleted by hand do not come back", `
+		wish('');
+		csKey(field(),{key:'Escape',code:'Escape',keyCode:27});
+		command('ai-edit');
+		await csWait(()=>document.activeElement===field(),2000);
+		const again=same('field',field().value,'');
+		csKey(field(),{key:'Escape',code:'Escape',keyCode:27});
+		return again||same('card',!!box(),false);
+	`)
+	check("a proposal that cannot be shown says why", `
+		const {showInlineDiff}=CodeStudioApp.editor, said=()=>el('.cs-status').textContent, seen={};
+		const policy=readonly=>document.dispatchEvent(new CustomEvent('aurago:desktop-policy',{detail:{readonly}}));
+		seen.same=[showInlineDiff(main().view,{from:0,to:7,replacement:'package'}),said().includes('Aura would not change anything here.')];
+		policy(true);
+		seen.readonly=[showInlineDiff(main().view,{from:0,to:7,replacement:'module'}),said().includes('The desktop is read-only.')];
+		policy(false);
+		await editorDisk.write('/workspace/.env','TOKEN=abc\n');
+		await open('.env');
+		seen.secret=[showInlineDiff(tab('.env').view,{from:0,to:5,replacement:'KEY'}),said().includes('This looks like login data')];
+		return same('said',seen,{same:[false,true],readonly:[false,true],secret:[false,true]})||same('card',!!box(),false)||same('errors',fixtureErrors,[]);
+	`)
+}

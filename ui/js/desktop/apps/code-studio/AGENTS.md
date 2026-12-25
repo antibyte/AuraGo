@@ -564,7 +564,8 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   (window, tab, path, revision, range). Else it stays copyable. A late reply cannot change messages, busy state or pending suggestions.
 - A change in place belongs to its tab (`tab.inlineEdit`), so it outlives tabs, splits and scrolling. `startInlineEdit(view, { from, to,
   instruction, diagnostics, send })` begins one, `step()` in the model decides what follows. Typing in its range ends the attempt and keeps
-  the instruction. Nothing is in the file before it is taken. Verify `TestCodeStudioInlineEdit*Browser`.
+  the instruction. Nothing is in the file before it is taken. With `send` it returns `true` only when the task went off; `showInlineDiff()`
+  says in the status bar why it opened nothing. Words that were not sent wait in `tab.inlineDraft`. Verify `TestCodeStudioInlineEdit*Browser`.
 - A suggestion is drawn and never part of the text. `quiet()` says when nothing is asked, `createPacer()` owns every pause, trouble shows in
   the status item only. `Tab`, `Escape` and Ctrl+Right belong to it while it is there and do what they did when it is not. Verify
   `TestCodeStudioGhost*Browser`.

@@ -206,7 +206,7 @@ func TestCodeStudioSelectionBarPlacesBrowser(t *testing.T) {
 		csKey(el('[data-find-input]'),{key:'Escape',code:'Escape'});
 		return same('at a match',none,false)||over;
 	`)
-	check("everything, two carets and a comparison have none", `
+	check("everything and two carets have none", `
 		await csFrame();
 		command('select-all');
 		view().focus();
@@ -216,6 +216,26 @@ func TestCodeStudioSelectionBarPlacesBrowser(t *testing.T) {
 		view().dispatch({selection:EditorSelection.create([EditorSelection.range(0,20),EditorSelection.range(40,60)]),userEvent:'select'});
 		await pause(900);
 		return same('bar',[everything,!!bar()],[false,false]);
+	`)
+	check("a comparison has neither the bar nor the card, and says why", `
+		const {EditorView}=csState().cmModule, start=view().state.doc.length;
+		view().dispatch({changes:{from:start,insert:'// more'},userEvent:'input.type'});
+		command('compare-saved');
+		await csWait(()=>csState().openTabs[csState().activeTabIndex].diff&&all('.cm-editor').some(editor=>editor.getClientRects().length));
+		await pause(300);
+		const shown=all('.cm-editor').filter(editor=>editor.getClientRects().length).map(editor=>EditorView.findFromDOM(editor));
+		for(const one of shown){one.focus();one.dispatch({selection:{anchor:one.state.doc.line(5).from,head:one.state.doc.line(9).to},userEvent:'select'});}
+		await pause(900);
+		const none=same('bar',[shown.length>0,!!el('.cs-selection-bar')],[true,false]);
+		command('ai-edit');command('ai-explain');
+		await csFrame();
+		const card=same('card',[!!el('.cs-inline-card'),csAI.asked.length,csTurns.length],[false,0,0]);
+		csKey(document.activeElement,{key:'i',code:'KeyI',keyCode:73,ctrlKey:true});
+		await csFrame();
+		const said=same('status',el('.cs-status').textContent.includes('Not in a comparison. Open the file for it.'),true);
+		await open('long.go');
+		view().dispatch({changes:{from:start,to:view().state.doc.length},userEvent:'delete.selection'});
+		return none||card||said;
 	`)
 	check("switched off in the settings", `
 		mark(40,42);
