@@ -226,10 +226,11 @@
         const running = RUNS.isActive(run);
         const button = group.querySelector('[data-run-entry]');
         const badge = button.querySelector('.cs-run-badge');
-        const sign = state.runStarting ? 'loading' : running ? 'running' : runEntrySign(entry) || 'file';
+        const sign = state.runStarting ? 'loading' : running ? (runsTrouble() ? 'unknown' : 'running') : runEntrySign(entry) || 'file';
         if (badge.dataset.sign !== sign) {
             badge.dataset.sign = sign;
-            badge.innerHTML = sign === 'loading' ? '<span class="cs-loader"></span>' : sign === 'running' ? '<span class="cs-run-dot"></span>' : sign === 'file' ? csIcon('run-file', 14) : fileBadge(sign);
+            const signs = { loading: '<span class="cs-loader"></span>', running: '<span class="cs-run-dot"></span>', unknown: csIcon('warning', 14), file: csIcon('run-file', 14) };
+            badge.innerHTML = Object.hasOwn(signs, sign) ? signs[sign] : fileBadge(sign);
         }
         setText(button.querySelector('.cs-run-label'), label);
         const choose = [tr('codeStudio.runChoose', 'Choose what to run: {{name}}', { name: label }), run ? runText(viewOfRun(run).word) : ''].filter(Boolean).join('\n');
