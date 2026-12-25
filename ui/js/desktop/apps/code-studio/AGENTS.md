@@ -72,7 +72,7 @@ shared parts, then each feature with its model before its consumers, and `app.js
 - `kept-text.js` - The one place that says why the local history kept no copy (`keptReasonText(reason)` for
   one file, `keptText(lost)` for the sentence of a notice).
 - `viewer-model.js`, `viewer-source.js`, `viewers.js` - Files that open in a view instead of the editor: which one, by name
-  and by first bytes; reading bytes and giving them back; the shared bar, progress and failures. The views are
+  and by first bytes; reading bytes and giving them back; the shared frame with its bar (`viewerFrame`), progress and failures. The views are
   `viewer-picture.js`, `viewer-media.js`, `viewer-pdf.js` and `viewer-bytes.js` (hex, and the first part of a long text).
 - `beside.js` - The page beside a text (editor kind `beside`): one per file, for Markdown, tables and SVG.
   `markdown-model.js`, `markdown-render.js`, `markdown-pictures.js`, `markdown-scroll.js`, `markdown-view.js` make the Markdown
@@ -102,7 +102,9 @@ shared parts, then each feature with its model before its consumers, and `app.js
   - `diff-head.js`, `diff-actions.js`, `diff-commands.js`, `diff-find.js` - The row above it and the pages without lines; one
     change, whole files, the next file; commands; find and replace.
   - `diff-patch.js` - Files over the limit: the patch of Git, read-only.
-- `git-patch.js` - Patches of more than one file: a stash, a commit.
+- `patch-model.js`, `patch-rows.js`, `patch-view.js` - The one drawing of a patch, for the three places that show one: its files, rows
+  and folds without DOM; how a row looks; the read-only editor. `git-patch.js` is the page of a stash or a commit, `git-commit-tab.js`
+  what stands over the patch of a commit.
 - `change-commands.js` - The commands of these parts and their entries in the menu on the text.
 - `git-history.js` - The view with all commits: reading, following what others change, notes. `git-graph-model.js` has lanes, colours,
   paths and labels without DOM, `git-history-pages.js` the pages that come and go. `git-history-rows.js` draws rows and graph,
@@ -281,6 +283,10 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   only, no theme selectors. The page `learnings.css` reads `--cs-bg` and `--cs-border`; keep these two names.
 - Contrast is measured for all themes in `ui/code_studio_tokens_test.go`: text and `--cs-soft` 4.5:1, `--cs-muted` and signs
   3:1, `--cs-faint` only for line numbers and decoration. Grey words on a selected row or a changed diff line use `--cs-soft`.
+  Words and small numbers in a tone use its ink (`--cs-danger-ink`, `--cs-success-ink` ...), the tone itself is for signs and surfaces.
+  The test also measures that neighbouring lanes of the history are far apart, in OKLab.
+- With forced colours an active row gets the colours of the system through the tokens (`code-studio.css`), so what lies over its end
+  only needs a token as its background. Verify `TestCodeStudioForcedColorsBrowser`.
 - The focus ring lies inside the control (`outline-offset: -2px`) wherever a frame clips it: some themes draw theirs outside.
   A handle shows the focus with its bar.
 - One of each: menus and popovers from `openMenu` and `openPopover` (`overlays.js`, a bottom sheet on a phone), questions from
@@ -296,7 +302,8 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   save fails, nothing closes. `trapDialogFocus()` counts only controls that are visible. Verify
   `TestCodeStudioEditorDialogsKeepTheFocusBrowser`.
 - Texts are `codeStudio.*` keys in all sixteen `ui/lang/desktop/*.json` files, called as `tr(key, English, vars)`; numbers and counts
-  through `formatNumber` and `countedText`. "…" is one sign and follows the word without a space. The German text says "Du",
+  through `formatNumber` and `countedText`. `tr()` formats the values `count`, `files`, `total`, `done`, `added` and `removed`
+  itself; how many lines came and went is always `lineNumbersHTML()` or `drawLineNumbers()` (`number-text.js`). "…" is one sign and follows the word without a space. The German text says "Du",
   "Arbeitsbereich" and keeps Branch, Commit, Stash, Merge and Push. Shared words use `desktop.*` (`desktop.copy`, `desktop.copied`,
   `desktop.bytes` to `desktop.tib`).
 - Text of the server never reaches the page. `errorText(err)` has a sentence for every code; a new code of the server gets one
@@ -513,6 +520,9 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   step of their own before the editors are built.
 - Verify `node --test ui/js/desktop/apps/code-studio/diff-model.test.cjs`, `TestCodeStudioDiffEditingBrowser`,
   `TestCodeStudioDiffActionsBrowser` and `TestCodeStudioDiffHistoryBrowser`.
+- A patch looks like a comparison and is a CodeMirror text as well, so only the lines in sight are elements. `readPatch()` makes the rows
+  from the text of Git and never throws: what it does not know stays a line. The colours of the code follow in a task of their own.
+  Without the rest of a cut patch the page says so. Verify `patch-model.test.cjs` and `TestCodeStudioPatchBrowser`.
 - Git status refreshes after startup and changes, coalesced at 200 ms. A wish that comes while a change runs is kept
   (`review.missed`) and answered after it. Verify
   `TestDesktopCodeStudioDiffTabPreservesSource`, `TestDesktopCodeStudioLivePolicyAndDrafts`, `TestDesktopCodeStudioOverlaysKeepWindowOwnership` and
@@ -550,7 +560,9 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
 - The history keeps only the pages around the visible rows. `revision` of `GET /git/graph` tells that somebody else has changed something;
   then the list is read again behind the scenes and the row at the top edge stays where it is. Lanes only depend on the commits above,
   so a page that was let go comes back with the same ones (`carry`). The graph is one SVG with a path for each colour, never elements
-  for each row; no `:has()` over the list. Verify `git-graph-model.test.cjs` and
+  for each row; no `:has()` over the list. The room of a row is measured, not that of the window: the graph becomes narrower first, then
+  fewer labels are drawn, each with room for eight signs, and a number with a list (`wireGitLabels`) stands for the others. Verify
+  `git-graph-model.test.cjs` and
   `TestCodeStudioGitHistoryBrowser` (its repository is `ui/testdata/code-studio-history-lab.js`).
 - Amend and undo are locked with their reason as soon as a remote branch contains the commit (`gitHeadFacts`); the server checks again
   through `head`. An amend that waits in the commit box ends when the last commit is another one, and the typed text stays.
@@ -600,6 +612,9 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   on, because the changes come last. What the server refused can be sent again, also after a reload. Verify `TestCodeStudioAura*Browser`.
 - What goes along is what the chips show: `collectAura()` makes both from one list, cuts texts to the limits of the server and leaves out
   what `holdsCredentials()`. Text of files goes into its own fields, never into the message. Verify `aura-context-model.test.cjs`.
+- A ready-made task is offered only for a file it makes sense for: `fileUse()` in `ai-model.js` knows code, pages, texts and data by name,
+  `auraTaskFits()` asks it for the start of a conversation, the menus and the commands. Nothing of a picture, a PDF or a file with login
+  data reaches Aura, so nothing about them is offered.
 - The text of the model is untrusted: `aura-markdown.js` builds every element from a fixed list, never through `innerHTML`; pictures stay
   text, links go through `linkTarget`. What a button sends or takes is what it shows; who takes hidden signs is asked first.
 - A part is drawn in `tryAura()`: what cannot be drawn becomes its text and stops nothing beside it. No task draws longer than

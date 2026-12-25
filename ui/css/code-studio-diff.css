@@ -208,7 +208,8 @@ span.cs-diff-fold-all { align-items: center; height: 22px; padding: 0 5px; line-
     .cs-diff-pair.cs-btn { padding: 0 4px; }
 }
 @container cs-diff (width < 380px) {
-    .cs-diff-path > span { display: none; }
+    .cs-diff-path > span,
+    .cs-diff-head > .cs-diff-path ~ .cs-diff-stats { display: none; } /* The list of changes has the numbers. */
 }
 
 /* ---- Patches ------------------------------------------------------------------------------------------------------------- */
@@ -256,6 +257,14 @@ span.cs-diff-fold-all { align-items: center; height: 22px; padding: 0 5px; line-
 .cs-patch-page { padding: 20px 14px; }
 .cs-git-back.cs-iconbtn { display: none; }
 .cs-diff-nav { display: flex; flex: none; align-items: center; gap: 2px; color: var(--cs-muted); font: 500 var(--cs-ui-small)/1.4 var(--cs-mono-font); font-variant-numeric: tabular-nums; }
+
+/* A finger hits the buttons of this row also a little beside them. */
+@media (pointer: coarse) {
+    .cs-diff-head :is(.cs-iconbtn, .cs-btn) { position: relative; }
+    .cs-diff-head :is(.cs-iconbtn, .cs-btn)::after { position: absolute; inset: -5px; content: ""; }
+    .cs-diff-pair.cs-btn { min-width: 30px; }
+    .cs-diff-nav > .cs-iconbtn + .cs-iconbtn { margin-left: 7px; }
+}
 
 /* ---- Little room ---------------------------------------------------------------------------------------------------- */
 

@@ -410,7 +410,7 @@
 
     function runCodeAction(action) {
         const tab = activeTab();
-        if (!isSourceTab(tab) || !canWrite()) return;
+        if (!auraTaskFits(action, tab) || !canWrite()) return;
         const selection = codeStudioSelection();
         const target = selection.text ? tr('codeStudio.promptSelection', 'selected code') : tr('codeStudio.promptFile', 'current file');
         const vars = { target, path: quotedPath(searchResultLabel(tab.path)) };
@@ -448,7 +448,7 @@
         }
         const own = selectionMenuItems();
         if (own.length) items.push(...own);
-        else AURA_TASKS.forEach(id => items.push({ id, label: auraTaskLabel(id), icon: commandTable.get(id).icon, disabled: !commandAvailable(id), action: bind(() => runCodeAction(id)) }));
+        else AURA_TASKS.filter(id => auraTaskFits(id, tab)).forEach(id => items.push({ id, label: auraTaskLabel(id), icon: commandTable.get(id).icon, disabled: !commandAvailable(id), action: bind(() => runCodeAction(id)) }));
         if (!own.length && codeStudioSelection().text) {
             items.push({ separator: true });
             items.push({ id: 'ask-agent', label: tr('codeStudio.askAura', 'Ask Aura'), icon: 'ask', action: bind(() => askAura()) });

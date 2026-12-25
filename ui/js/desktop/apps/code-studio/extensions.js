@@ -69,16 +69,6 @@
         return !!command && !(command.writes && !canWrite()) && !!callExtension(`when() of command "${id}"`, command.when, true);
     }
 
-    // The commands that make sense right now, in the order of registration.
-    function availableCommands(category) {
-        return Array.from(commandTable.values())
-            .filter(command => (!category || command.category === category) && commandAvailable(command.id))
-            .map(command => ({
-                id: command.id, category: command.category, shortcut: command.shortcut, icon: command.icon,
-                label: String(callExtension(`label() of command "${command.id}"`, command.label, command.id))
-            }));
-    }
-
     // Tooltip of a control that runs the command: its label with the shortcut.
     function commandTitle(id) {
         const command = commandTable.get(id);

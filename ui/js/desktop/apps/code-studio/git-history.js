@@ -101,7 +101,7 @@
             key: event => {
                 if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') toggleGitHistoryBar(true);
                 else if (event.key === 'Escape') leaveGitHistory();
-                else if (event.key === 'ArrowRight' && !event.altKey && state.gitReview.history.detailsOpen) focusGitCommitDetails();
+                else if (event.key === 'ArrowRight' && !event.altKey && state.gitReview.history.detailsOpen && !event.target.querySelector('.cs-git-ref.is-rest')) focusGitCommitDetails();
                 else return false;
                 return true;
             }
@@ -113,6 +113,7 @@
         }));
         host.addEventListener('dblclick', bind(event => { if (event.target.closest('[data-git-commit-hash]')) keepGitCommit(); }));
         wireGitCommitTitles(rows);
+        const closeLabels = wireGitLabels(rows);
         wireGitCommitDetails(host);
         // What the parts did not take: from the view itself and from the sash.
         host.addEventListener('keydown', bind(event => {
@@ -130,7 +131,9 @@
             if (measureGitGraph()) state.gitHistoryList.refresh();
         }));
         sizes.observe(host);
+        sizes.observe(scroller);
         return () => {
+            closeLabels();
             clearInterval(clock);
             sizes.disconnect();
             clearTimeout(state.gitHistoryTimer);
@@ -337,6 +340,7 @@
     function gitHistoryDrawn(from, to) {
         const { history } = state.gitReview;
         const { pages } = history;
+        if (state.gitGraphLook && state.gitGraphLook.rough && to > from && measureGitGraph()) redrawGitRows();
         drawGitGraph(from, to);
         fitGitGraph();
         if (!pages) return;

@@ -321,11 +321,12 @@
             }
         });
         const all = (state.problems || []).filter(problem => problem.severity === 'error' || problem.severity === 'warning');
+        const tasks = AURA_TASKS.filter(id => auraTaskFits(id));
         return [
             { header: tr('codeStudio.auraAdd', 'Send something along') },
             own('file', tr('codeStudio.auraOpenFile', 'The open file'), source ? baseName(tab.path) : '', source && tab.path, source),
             own('selection', tr('codeStudio.auraSelection', 'Selection'), selection && selection.line ? auraLines(selection.line, selection.last) : '', selection && selection.key, !!selection),
-            own('problems', tr('codeStudio.auraFileProblems', 'Problems of this file'), String(problems.length), source && tab.path, problems.length > 0),
+            own('problems', tr('codeStudio.auraFileProblems', 'Problems of this file'), formatNumber(problems.length), source && tab.path, problems.length > 0),
             {
                 type: 'checkbox', id: 'along-names', label: tr('codeStudio.auraNamesItem', 'Names of the open files'), checked: !leftOut.names, keepOpen: true, hidden: state.openTabs.filter(isSourceTab).length < 2,
                 run() {
@@ -344,7 +345,7 @@
                 id: 'add-output', label: tr('codeStudio.auraAddOutput', 'Last {{count}} lines of the terminal', { count: AURA_CONTEXT.OUTPUT_LINES }), icon: 'terminal', disabled: !session || !session.term, reason: tr('codeStudio.auraNoTerminal', 'No terminal is open'),
                 run: () => addAuraOutput(session, auraTerminalLines(session.term))
             },
-            { type: 'separator' }, { header: tr('codeStudio.auraTasks', 'Tasks') }, ...commandMenu(AURA_TASKS)
+            ...(tasks.length ? [{ type: 'separator' }, { header: tr('codeStudio.auraTasks', 'Tasks') }, ...commandMenu(tasks)] : [])
         ];
     }
 

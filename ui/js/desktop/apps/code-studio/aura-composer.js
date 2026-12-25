@@ -265,13 +265,25 @@
 
     AURA_TASKS.forEach(id => registerCommand({
         id, category: 'aura', writes: true, label: () => auraTaskLabel(id), icon: { explain: 'ai-explain', tests: 'ai-test', comments: 'ai-document', refactor: 'ai-edit' }[id],
-        when: () => !auraHold() && isSourceTab(activeTab()), run: () => runCodeAction(id)
+        when: () => !auraHold() && auraTaskFits(id), run: () => runCodeAction(id)
     }));
+
+    // What Aura can do with an open file, see fileUse() in ai-model.js. '' without one, for one that is no text (she gets nothing of a
+    // picture) and for one with login data, which is never sent.
+    function auraFileUse(tab) {
+        return isSourceTab(tab) && !tab.problem && !SENSITIVE_MODEL.isSensitivePath(tab.path) ? AI_MODEL.fileUse(tab.path) : '';
+    }
+
+    function auraTaskFits(id, tab = activeTab()) {
+        const use = auraFileUse(tab);
+        return id === 'explain' ? !!use : use === 'code' || use === 'page' && id !== 'tests';
+    }
 
     // An empty conversation offers up to three things that fit what is open.
     function auraStarters() {
         const tab = activeTab();
-        if (!isSourceTab(tab)) {
+        const use = auraFileUse(tab);
+        if (!use) {
             return [
                 { id: 'project', icon: 'ai-explain', label: tr('codeStudio.auraStartProject', 'Explain this project'), text: tr('codeStudio.auraStartProjectTask', 'Explain what this project does and how it is built.') },
                 { id: 'begin', icon: 'run', label: tr('codeStudio.auraStartRun', 'How do I start it?'), text: tr('codeStudio.auraStartRunTask', 'How is this project started and tested? Name the commands.') }
@@ -280,12 +292,26 @@
         const file = baseName(tab.path);
         const wrong = problemsForFile(tab.path).some(problem => problem.severity === 'error');
         const path = quotedPath(searchResultLabel(tab.path));
-        const fixThis = path ? tr('codeStudio.auraStartFixTask', 'Fix the errors in {{path}}.', { path }, { exact: true }) : tr('codeStudio.auraStartFixOpen', 'Fix the errors in the open file.');
-        return [
-            ...(wrong ? [{ id: 'fix', icon: 'ai-fix', mode: 'agent', label: tr('codeStudio.auraStartFix', 'Fix the errors in {{file}}', { file }), text: fixThis }] : []),
-            { id: 'explain', icon: 'ai-explain', label: tr('codeStudio.auraStartExplain', 'Explain {{file}}', { file }) }, { id: 'tests', icon: 'ai-test', label: tr('codeStudio.auraStartTests', 'Write tests for {{file}}', { file }) },
-            ...(wrong ? [] : [{ id: 'refactor', icon: 'ai-edit', label: tr('codeStudio.auraStartRefactor', 'Tidy up {{file}}', { file }) }])
-        ];
+        const exact = { exact: true };
+        const offers = {
+            fix: () => ({
+                icon: 'ai-fix', mode: 'agent', label: tr('codeStudio.auraStartFix', 'Fix the errors in {{file}}', { file }),
+                text: path ? tr('codeStudio.auraStartFixTask', 'Fix the errors in {{path}}.', { path }, exact) : tr('codeStudio.auraStartFixOpen', 'Fix the errors in the open file.')
+            }),
+            explain: () => ({ icon: 'ai-explain', label: tr('codeStudio.auraStartExplain', 'Explain {{file}}', { file }) }),
+            tests: () => ({ icon: 'ai-test', label: tr('codeStudio.auraStartTests', 'Write tests for {{file}}', { file }) }),
+            refactor: () => ({ icon: 'ai-edit', label: tr('codeStudio.auraStartRefactor', 'Tidy up {{file}}', { file }) }),
+            improve: () => ({
+                icon: 'ai-edit', mode: 'agent', label: tr('codeStudio.auraStartImprove', 'Improve the wording of {{file}}', { file }),
+                text: path ? tr('codeStudio.auraStartImproveTask', 'Improve the wording of {{path}}. Keep what it says and how it is laid out.', { path }, exact) : tr('codeStudio.auraStartImproveOpen', 'Improve the wording of the open file. Keep what it says and how it is laid out.')
+            }),
+            check: () => ({
+                icon: 'check', label: tr('codeStudio.auraStartCheck', 'Check {{file}}', { file }),
+                text: path ? tr('codeStudio.auraStartCheckTask', 'Check {{path}}: is its form valid, and does anything in it look wrong, missing or doubled? Name the lines.', { path }, exact) : tr('codeStudio.auraStartCheckOpen', 'Check the open file: is its form valid, and does anything in it look wrong, missing or doubled? Name the lines.')
+            })
+        };
+        const fitting = { code: ['explain', 'tests', 'refactor'], page: ['explain', 'refactor'], text: ['explain', 'improve'], data: ['explain', 'check'] }[use];
+        return (wrong ? ['fix', ...fitting.filter(id => id !== 'refactor')] : fitting).map(id => ({ id, ...offers[id]() }));
     }
 
     function createAuraWelcome() {

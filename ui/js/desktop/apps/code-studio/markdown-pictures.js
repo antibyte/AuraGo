@@ -2,7 +2,7 @@
     // after a click, which then counts for all of the file: the other server learns by it who looks at the page. page has
     //   pictures      Map: path of a project file -> { url, waiting: [holder, ...], problem }
     //   sizes         Map: source -> its size, so that a block that is drawn anew keeps its height
-    //   hosts         Set of the servers that wait for the click, remote: true after it
+    //   waiting       Map: holder -> its place, for those that wait for the click. remote: true after it
     //   signal, path(), target, picturesChanged()
 
     const MARKDOWN_PICTURES_AT_ONCE = 4;
@@ -18,11 +18,14 @@
         else if (target.kind === 'file') loadMarkdownPicture(page, holder, place);
         else if (page.remote) showMarkdownPicture(page, holder, place, target.url);
         else {
-            page.hosts.add(target.host);
             page.waiting.set(holder, place);
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.dataset.markdownRemote = '';
+            // Inside of a link the link stays the only thing to click: the strip above the page and its menu load the picture.
+            const button = document.createElement(holder.closest('a') ? 'span' : 'button');
+            button.className = 'cs-markdown-offer';
+            if (button.localName === 'button') {
+                button.type = 'button';
+                button.dataset.markdownRemote = '';
+            }
             button.title = tr('codeStudio.markdownRemoteOne', 'Load pictures from the Internet: {{address}}', { address: target.url.slice(0, 300) });
             button.innerHTML = `${csIcon('image', 14)}<span>${esc(slot.alt || target.host)}</span>`;
             holder.classList.add('is-waiting');
@@ -127,7 +130,6 @@
     // After the click: all that wait, also those that come with the next text.
     function loadRemoteMarkdownPictures(page) {
         page.remote = true;
-        page.hosts.clear();
         const waiting = [...page.waiting];
         page.waiting.clear();
         waiting.filter(([holder]) => holder.isConnected).forEach(([holder, place]) => showMarkdownPicture(page, holder, place, place.target.url));

@@ -123,7 +123,10 @@
         box.setAttribute('aria-label', name || tr('codeStudio.markdownTask', 'Task'));
         // In front of the words, inside of a paragraph when there is one.
         const start = Array.from(item.childNodes).find(node => node.nodeType === Node.ELEMENT_NODE || node.textContent.trim());
-        (start && start.localName === 'p' ? start : item).prepend(box);
+        const tick = document.createElement('label'); // A finger hits this, see the style sheet.
+        tick.className = 'cs-markdown-tick';
+        tick.append(box);
+        (start && start.localName === 'p' ? start : item).prepend(tick);
     }
 
     const MARKDOWN_NOTES = {

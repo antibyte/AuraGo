@@ -19,6 +19,7 @@
         bar.hidden = !file;
         if (!file) {
             bar.replaceChildren();
+            bar.csLook = '';
             return;
         }
         const names = codeStudioDesktopPath(file.path).split('/').filter(Boolean);
@@ -31,6 +32,10 @@
         items.forEach((item, index) => { item.last = index === items.length - 1; });
         syncChildren(bar, items, createCrumb, updateCrumb);
         keepOneTabStop(bar, '.cs-crumb', '.is-current');
+        // Measuring lays the whole studio out, and this runs with every key. The observer of the bar sees its width.
+        const look = JSON.stringify([document.body.dataset.theme, ...items.map(item => item.key + ' ' + (item.name || ''))]);
+        if (bar.csLook === look) return;
+        bar.csLook = look;
         fitBreadcrumbs(bar);
     }
 

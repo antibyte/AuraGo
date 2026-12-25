@@ -139,7 +139,7 @@
                 const end = view.coordsAtPos(view.state.doc.line(line).to, -1);
                 const { left } = view.scrollDOM.getBoundingClientRect();
                 const gap = view.defaultCharacterWidth * 4 + 16;
-                return end ? Math.floor(left + view.scrollDOM.clientWidth - end.right - gap) : 0;
+                return end ? Math.floor(left + view.scrollDOM.clientWidth - minimapWidth(view) - end.right - gap) : 0;
             },
             write: bind(room => {
                 const next = room >= BLAME_LEAST_ROOM ? { line, text, fresh: !!found.fresh, room } : null;
