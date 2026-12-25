@@ -332,9 +332,8 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   and nothing connects while `containerIsAway()`. A container that must be replaced asks once with "Not now" in focus; a failure
   stays as a banner with its reason and another try. Tests use a fixture and never a real Docker engine. Verify
   `TestCodeStudioContainerStartBrowser` and `container-start.test.cjs`.
-- The status bar shows `codeStudio.readOnly` when the desktop is read-only, `codeStudio.networkOff` when `network` is `none`,
-  and `codeStudio.idleUntil` once a running container has `last_activity`, `auto_stop_minutes` above zero and no active terminal
-  sessions. Search shows `codeStudio.searchLimit` when the response sets `truncated`; the number of hits stands in the view
+- The status bar shows `codeStudio.readOnly` when the desktop is read-only and `codeStudio.networkOff` when `network` is `none`.
+  It names no time at which the container goes to sleep: an open terminal or language server keeps it awake. Search shows `codeStudio.searchLimit` when the response sets `truncated`; the number of hits stands in the view
   only, never in the status bar.
 - Initial and reused launches use `openPath`, resolving directories before reading files. `openFile` remains the file-specific
   API. Launch errors use the existing status and error surface.

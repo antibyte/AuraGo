@@ -1313,7 +1313,6 @@
   "codeStudio.saveIdentity": "Gem identitet",
   "codeStudio.readOnly": "Skrivebeskyttet",
   "codeStudio.networkOff": "Netværk fra",
-  "codeStudio.idleUntil": "Inaktiv indtil {{time}}",
   "codeStudio.committed": "Committet",
   "codeStudio.containerFailed": "Containerfejl",
   "codeStudio.containerRunning": "Container kører",

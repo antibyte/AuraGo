@@ -1293,7 +1293,7 @@
     // window down with it.
     const STUDIO_EVENTS = new Set(['file-open', 'file-save', 'file-change', 'file-disk', 'editor-mount', 'editor-marks', 'editor-focus', 'selection', 'git-status', 'problems', 'workspace',
         'layout', 'projects', 'runs', 'run-start', 'run-exit', 'tests', 'ports', 'tools', 'debug-state', 'agent-turn', 'settings', 'drafts', 'lsp', 'symbols',
-        'files-changed', 'ai', 'checkpoint', 'container']);
+        'files-changed', 'ai', 'checkpoint', 'container', 'command']);
     const STUDIO_DOCKS = ['left', 'right', 'bottom'];
     // These fields of an editor tab belong to the studio; the data of openEditorKind cannot replace them.
     const EDITOR_KIND_FIELDS = new Set(['kind', 'key', 'view', 'views', 'secondaryView', 'kindHandle', 'modified']);
@@ -1386,6 +1386,7 @@
         };
         return runWithInstance(instance, () => {
             if (!commandAvailable(id)) return false;
+            emit('command', { id });
             try {
                 const result = commandTable.get(id).run(...args);
                 if (result && typeof result.then === 'function') return Promise.resolve(result).then(value => (value === undefined ? true : value), failed);
@@ -10872,6 +10873,7 @@
         const { rows } = view.state.field(lensParts().field);
         const row = rows.find(entry => entry.line === line && entry.items[index]);
         if (!row || typeof row.items[index].run !== 'function') return;
+        closeSuggestions();
         try {
             await row.items[index].run({ tab, view, line });
         } catch (err) {
@@ -11048,6 +11050,13 @@
     function focusedEditorView(tab) {
         return tab && (tab.focusedView || tab.view);
     }
+
+    // The open list of suggestions belongs to typing: whatever else somebody does ends it.
+    function closeSuggestions() {
+        const view = state.cmModule && focusedEditorView(activeTab());
+        if (view && view.dom && state.cmModule.completionStatus(view.state)) state.cmModule.closeCompletion(view);
+    }
+    on('command', closeSuggestions);
 
     // A tab that holds a workspace file. The others (Git diff, commit, settings ...) carry a kind.
     function isSourceTab(tab) {
@@ -64213,7 +64222,15 @@ chmod +x "$file"
             const next = second.exec(message);
             return next && second.lastIndex < message.length ? { at: next.index, to: endOfValue(message, from, next.index, needsComma), rest: second.lastIndex } : null;
         };
-        const found = ({ to, rest }) => [message.slice(from, to).trim(), message.slice(rest).trim()];
+        const found = ({ to, rest }) => {
+            let [value, last] = [message.slice(from, to).trim(), message.slice(rest).trim()];
+            // "got status 201, want 200 (the body)": a number has its name in front of it and an explanation behind it.
+            const plain = /^(-?\d[^\s()]*)\s+\([^]*\)$/.exec(last);
+            if (plain) last = plain[1];
+            const named = /^-?\d\S*$/.test(last) && /^[A-Za-z][\w-]*\s+(-?\d\S*)$/.exec(value);
+            if (named) value = named[1];
+            return [value, last];
+        };
         // The words can stand inside of a value in quotes.
         QUOTED.lastIndex = from;
         const quoted = QUOTED.test(message) ? QUOTED.lastIndex : 0;
@@ -76161,14 +76178,6 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     });
 
     registerStatusItem({
-        id: 'idle', side: 'left', order: 60,
-        render() {
-            const text = workspaceIsRemote() ? '' : containerIdleLabel(state.containerInfo);
-            return text ? { icon: 'clock', text, className: 'cs-status-idle' } : null;
-        }
-    });
-
-    registerStatusItem({
         id: 'unsaved', side: 'left', order: 70,
         render() {
             const count = state.openTabs.filter(tab => tab.modified).length;
@@ -76254,16 +76263,6 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const note = containerNote();
         if (state.phase === 'error' || (note && !note.busy)) return 'error';
         return note || !state.containerInfo || state.containerWait ? 'starting' : 'running';
-    }
-
-    function containerIdleLabel(info) {
-        if (!info || !info.running || info.active_terminal_sessions > 0) return '';
-        const minutes = Number(info.auto_stop_minutes);
-        if (!Number.isFinite(minutes) || minutes <= 0) return '';
-        const started = Date.parse(info.last_activity);
-        if (!Number.isFinite(started)) return '';
-        const until = new Date(started + minutes * 60000);
-        return tr('codeStudio.idleUntil', 'Idle until {{time}}', { time: until.toLocaleString() });
     }
 
     function cursorPositionText(tab) {
