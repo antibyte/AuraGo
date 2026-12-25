@@ -287,8 +287,10 @@ SessionDrawer.init();initTheme();initChatThemePicker();
 	check(`() => __pending.size===1`, "visible tab did not resume")
 	// The governor: slow pictures lower the level step by step, a single hitch does not.
 	check(`() => {
-        const r=__cyberwar.runtime,feed=(frame,n)=>{for(let i=0;i<n;i++)__cyberwar.regulate(r,frame)};
-        r.level=__cyberwar.levels-2;Object.assign(r.stats,{time:0,frames:0});
+        const r=__cyberwar.runtime,feed=(frame,n,gpu=null)=>{for(let i=0;i<n;i++)__cyberwar.regulate(r,gpu,frame)},calm=()=>Object.assign(r.stats,{time:0,frames:0,gpu:0,gpuFrames:0});
+        // A remote session at 32 pictures a second with an idle graphics card keeps the full sharpness.
+        r.level=0;calm();feed(31,300,2);if(r.level!==0)return false;
+        r.level=__cyberwar.levels-2;calm();
         feed(400,20);if(r.level!==__cyberwar.levels-2)return false;
         feed(33,120);if(r.level!==__cyberwar.levels-2)return false;
         feed(70,120);

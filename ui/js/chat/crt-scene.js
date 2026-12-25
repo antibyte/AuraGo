@@ -337,16 +337,38 @@
         picture(rt);
     }
 
+    /* GPU time of a picture, where the browser tells it. */
+    function timer(gl) {
+        const ext = gl.getExtension('EXT_disjoint_timer_query_webgl2');
+        const free = ext ? [0, 1, 2, 3].map(() => gl.createQuery()) : [], waiting = [];
+        let active = null;
+        return {
+            begin() { if (free.length) { active = free.pop(); gl.beginQuery(ext.TIME_ELAPSED_EXT, active); } },
+            end() { if (active) { gl.endQuery(ext.TIME_ELAPSED_EXT); waiting.push(active); active = null; } },
+            read() {
+                let ms = null;
+                while (waiting.length && gl.getQueryParameter(waiting[0], gl.QUERY_RESULT_AVAILABLE)) {
+                    const query = waiting.shift();
+                    if (!gl.getParameter(ext.GPU_DISJOINT_EXT)) ms = gl.getQueryParameter(query, gl.QUERY_RESULT) / 1e6;
+                    free.push(query);
+                }
+                return ms;
+            }
+        };
+    }
+
     /* One step down after a slow stretch. */
-    function regulate(rt, frame) {
+    function regulate(rt, gpu, frame) {
         const s = rt.stats;
         if (frame > 250) return;
         s.time += frame;
         if (s.time < 0) return;
         s.frames++;
+        if (gpu !== null) { s.gpu += gpu; s.gpuFrames++; }
         if (s.time < 3000) return;
-        const late = s.time / s.frames > 1000 / LADDER[rt.level].fps * 1.4;
-        s.time = 0; s.frames = 0;
+        // A remote session or a slow display limits the frame rate as well. Only a busy graphics card is a reason to step down.
+        const budget = 1000 / LADDER[rt.level].fps, late = s.gpuFrames > s.frames / 4 ? s.gpu / s.gpuFrames > budget * 0.85 : s.time / s.frames > budget * 1.4;
+        Object.assign(s, { time: 0, frames: 0, gpu: 0, gpuFrames: 0 });
         if (!late || rt.level >= LADDER.length - 1) return;
         const dpr = Math.min(window.devicePixelRatio || 1, LADDER[rt.level].dpr);
         do rt.level++; while (rt.level < LADDER.length - 1 && LADDER[rt.level].fps === 60 && LADDER[rt.level].dpr >= dpr);
@@ -363,8 +385,8 @@
         rt.last = time;
         rt.dt = Math.min(0.05, since / 1000);
         step(rt, rt.dt);
-        picture(rt);
-        regulate(rt, since);
+        rt.timer.begin(); picture(rt); rt.timer.end();
+        regulate(rt, rt.timer.read(), since);
     }
     function pause() {
         if (!runtime || !runtime.raf) return;
@@ -417,7 +439,7 @@
             canvas, gl, still: motion.matches, level: 0, ready: false, lost: false, raf: 0, last: 0, now: 0, dt: 0.016, typedAt: -9, laneAt: 0, veil: 0.3,
             busy: !!(bus && bus.snapshot && bus.snapshot().busy), quiet: 0, nextGuest: between(14, 30), guest: null, row: 0, cam: 0, speed: 0.55, turn: 0.6, signal: 0, scan: 1, scanIn: 0, glow: 0,
             tear: 0, wobble: 0, flash: 0, trouble: 0, on: 0, effect: EFFECT[1], room: [0, 0, 0], roomAt: 0, waves: [], things: [], sparks: [], stars: [], valley: 0,
-            values: new Float32Array(AuraCrtTube.COLS), stats: { time: -1500, frames: 0 }
+            values: new Float32Array(AuraCrtTube.COLS), stats: { time: -1500, frames: 0, gpu: 0, gpuFrames: 0 }, timer: timer(gl)
         };
         runtime = rt;
         rt.onLost = event => { event.preventDefault(); pause(); canvas.classList.remove('is-ready'); rt.lost = true; };
