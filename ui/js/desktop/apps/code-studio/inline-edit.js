@@ -12,7 +12,7 @@
     // open; who starts an edit has to say it, or to do something else.
     //
     // tab.inlineEdit is the one edit of a file. It outlives the editor: the request goes on in a tab that is not in front, and the
-    // card comes back with it. When the tab closes, the request ends.
+    // card comes back with it. When the tab closes, the request ends, and an open proposal waits in inline-edit-closed.js.
 
     const INLINE_MODEL = window.CodeStudioInlineEditModel;
     const INLINE_REMEMBERED = 20;
@@ -94,7 +94,10 @@
             diagnostics: [], choice: null, source: '', control: null, startedAt: 0, retryAt: 0, height: 0, held: null, told: ''
         };
         buildInlineCard(edit);
-        keepForTab(tab, () => { if (tab.inlineEdit === edit) endInlineEdit(edit); });
+        keepTab(tab); // The next preview does not take the place of a file in which something is open.
+        // Once for each tab: a tab in which a hundred fields were open holds none of them.
+        if (!tab.inlineKept) keepForTab(tab, () => { tab.inlineKept = false; if (tab.inlineEdit) endInlineEdit(tab.inlineEdit); });
+        tab.inlineKept = true;
         return edit;
     }
 

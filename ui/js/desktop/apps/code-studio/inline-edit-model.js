@@ -8,6 +8,8 @@
 //   newEdit(), step(edit, event)     the states of the card, see below
 //   nextAsk(edit, text, again)       { base, first } of the next request
 //   numbersOf(hunks, original)       { plus, minus } for the card
+//   placeOf(doc, from, to)           { from, text, before, after }: these lines and their neighbours
+//   findPlace(doc, place)            where the same lines begin in a document that was opened later, or -1
 (function (root, factory) {
     'use strict';
     const api = factory();
@@ -115,5 +117,32 @@
         return { plus, minus: original.trim() || !plus ? hunks.reduce((sum, hunk) => sum + hunk.a1 - hunk.a0, 0) : 0 };
     }
 
-    return { wholeLines, functionAround, editContext, cleanAnswer, newEdit, step, shownAttempt, nextAsk, numbersOf };
+    // before and after are null at the ends of the file.
+    function placeOf(doc, from, to) {
+        const [first, last] = [doc.lineAt(from).number, doc.lineAt(to).number];
+        const textOf = line => (line >= 1 && line <= doc.lines ? doc.line(line).text : null);
+        return { from, text: doc.sliceString(from, to), before: textOf(first - 1), after: textOf(last + 1) };
+    }
+
+    // The same lines between the same neighbours: where they were, else in the only place. Without the neighbours only lines that
+    // stand there once, and an empty line is nothing to look for.
+    function findPlace(doc, { from, text, before, after }) {
+        const whole = doc.toString();
+        if (!text && before === null && after === null) return whole ? -1 : 0;
+        const places = (head, tail) => {
+            const [wanted, found] = [head + text + tail, []];
+            for (let at = whole.indexOf(wanted); at >= 0; at = whole.indexOf(wanted, at + 1)) {
+                const [start, end] = [at + head.length, at + head.length + text.length];
+                if ((!start || whole[start - 1] === '\n') && (end === whole.length || whole[end] === '\n')) found.push(start);
+            }
+            return found;
+        };
+        const between = places(before === null ? '' : before + '\n', after === null ? '' : '\n' + after)
+            .filter(at => (before !== null || at === 0) && (after !== null || at + text.length === whole.length));
+        if (between.includes(from)) return from;
+        const found = between.length || !text.trim() ? between : places('', '');
+        return found.length === 1 ? found[0] : -1;
+    }
+
+    return { wholeLines, functionAround, editContext, cleanAnswer, newEdit, step, shownAttempt, nextAsk, numbersOf, placeOf, findPlace };
 });

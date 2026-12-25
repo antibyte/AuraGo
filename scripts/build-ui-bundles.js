@@ -537,6 +537,7 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/inline-edit.js',
       'ui/js/desktop/apps/code-studio/inline-edit-card.js',
       'ui/js/desktop/apps/code-studio/inline-edit-seen.js',
+      'ui/js/desktop/apps/code-studio/inline-edit-closed.js',
       'ui/js/desktop/apps/code-studio/floating-bar.js',
       'ui/js/desktop/apps/code-studio/selection-bar.js',
       'ui/js/desktop/apps/code-studio/checkpoint-actions.js',

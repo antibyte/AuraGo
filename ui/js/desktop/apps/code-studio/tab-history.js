@@ -112,12 +112,13 @@
         const current = activeTab();
         const ordered = tabs.filter(tab => tab !== current);
         if (tabs.includes(current)) ordered.push(current);
-        for (const tab of ordered) {
-            if (!isSourceTab(tab)) continue;
+        const added = ordered.filter(isSourceTab).map(tab => {
             const { anchor, head } = tabLocation(tab);
-            closed.unshift({ path: tab.path, anchor, head });
-            if (closed.length > CLOSED_TABS_KEPT) closed.pop();
-        }
+            return { path: tab.path, anchor, head, inline: inlineOfClosedTab(tab) };
+        }).reverse();
+        closed.unshift(...added);
+        closed.length = Math.min(closed.length, CLOSED_TABS_KEPT);
+        return added;
     }
 
     function updateTabPaths(oldPath, newPath) {
@@ -137,7 +138,10 @@
     // The file opens at the place where it was left. Without a file openFile says so and forgets the entry.
     async function reopenClosedTab(entry = state.tabNavigation.closed[0]) {
         if (!entry || !state.tabNavigation.closed.includes(entry)) return;
-        await openFile(entry.path, true, tab => restoreTabLocation(tab, entry));
+        await openFile(entry.path, true, tab => {
+            restoreTabLocation(tab, entry);
+            restoreInlineEdit(tab, entry.inline);
+        });
     }
 
     function toggleTabPin(tab = activeTab()) {
