@@ -52,6 +52,11 @@
     function drawStack(stack) {
         const { sheet } = stack;
         const { program } = sheet;
+        if (!program) {
+            stack.rows = [];
+            stack.list.set(stack.rows);
+            return;
+        }
         // What is there belongs to the last stop, until the callers of the next one are known.
         if (program.focus.frame) {
             sheet.focus = program.focus;

@@ -123,7 +123,7 @@
     // A name that is not known here is nothing to be worried about: at the next stop it can be.
     function watchWords({ sheet }, { key, node }) {
         const refusal = sheet.refusals.get(key);
-        if (node.item || !refusal || !node.fresh) return null;
+        if (node.item || !refusal) return null;
         return { text: DEBUG_UNKNOWN.test(refusal) ? tr('codeStudio.debugUnknownHere', 'not known here') : refusal, tone: 'muted', title: refusal };
     }
 

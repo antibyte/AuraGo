@@ -300,6 +300,11 @@
         clearTimeout(sheet.lateTimer);
         sheet.lateTimer = setTimeout(bind(() => {
             Object.assign(sheet, { late: true, ready: true });
+            // The status bar still names the last place, as it does during a step that nobody can see.
+            if (sheet.program.stepping) {
+                state.debugStatusItem = null;
+                renderStatus();
+            }
             if (debugViewIsShown()) drawDebugView(state.debugView);
         }), DEBUG_LATE_MS);
     }
@@ -307,9 +312,14 @@
     /* ---- What happens to a program ---- */
 
     on('debug-state', ({ program, change }) => {
+        if (program) {
+            turnToDebug(program);
+            noteDebugChange(program, debugSheet(program), change);
+        }
+        // Only now: a start may just have brought the view here, and an end may have taken it away.
+        if (!debugViewIsShown()) return;
         const { debugView: view } = state;
         if (!program) {
-            if (!debugViewIsShown()) return;
             drawDebugView(view);
             view.watch.draw();
             view.watch.load();
@@ -317,9 +327,6 @@
             return;
         }
         const sheet = debugSheet(program);
-        turnToDebug(program);
-        noteDebugChange(program, sheet, change);
-        if (!debugViewIsShown()) return;
         if (change === 'breakpoints') view.breakpoints.update();
         else if (change === 'threads') {
             if (sheet.ready && view.sheet === sheet && program.state === 'paused' && sheet.done.has('threads')) view.stack.draw();

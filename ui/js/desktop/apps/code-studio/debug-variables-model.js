@@ -174,14 +174,27 @@
     /* ---- The tree ---- */
 
     function newTree() {
-        return { nodes: new Map(), roots: [], wish: new Map(), uncovered: new Set(), seen: new Map(), memory: { stop: -1, now: new Map(), before: null }, stop: -1, round: 0 };
+        return { nodes: new Map(), roots: [], wish: new Map(), uncovered: new Set(), seen: new Map(), memory: { stop: -1, now: new Map(), before: null }, place: '', stop: -1, round: 0 };
+    }
+
+    // Whoever holds a key goes on before every value is known. A row that still shows the one of an earlier stop is compared with
+    // that, otherwise its mark would come and go with the speed of the answers.
+    function keepSkipped(tree) {
+        const { memory, place, nodes } = tree;
+        const visit = path => {
+            const node = nodes.get(path);
+            if (!node.fresh && node.text && node.place === place && !memory.now.has(path)) memory.now.set(path, node.text);
+            if (isOpen(tree, node)) (node.kids || []).forEach(visit);
+        };
+        tree.roots.forEach(visit);
     }
 
     function beginStop(tree, place, stop) {
+        keepSkipped(tree);
         tree.round++;
         tree.nodes.forEach(node => { node.fresh = node.done = node.busy = node.asked = false; });
         if (tree.stop !== stop) tree.uncovered.clear();
-        tree.stop = stop;
+        Object.assign(tree, { stop, place });
         const known = tree.seen.get(place);
         tree.seen.delete(place);
         // Once more at the same stop: somebody has changed a value, or comes back to this function.
@@ -215,12 +228,14 @@
     function remember(tree, node) {
         node.changed = false;
         node.shown = null;
+        node.text = '';
         if (node.kind !== 'value' || !node.item) return;
         const { value, type } = node.item;
         const text = [type, value.length, value.slice(0, LONG)].join(STEP);
         const { now, before } = tree.memory;
         node.changed = !!before && before.has(node.path) && before.get(node.path) !== text;
         now.set(node.path, text);
+        Object.assign(node, { text, place: tree.place });
     }
 
     function dropKids(tree, node) {

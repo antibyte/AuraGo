@@ -102,6 +102,27 @@ test('a value is marked when it was another one at the last stop in the same fun
     assert.deepEqual(changed(), []);
 });
 
+test('a stop that was over before its values came is no reason for a row to lose its mark', () => {
+    const tree = MODEL.newTree();
+    const sat = altitude => variable('sat', '{…}', { ref: 2, altitude });
+    const at = (number, i, altitude) => {
+        stop(tree, number, [variable('i', i), sat()]);
+        if (altitude) MODEL.useParts(tree, node(tree, 'sat'), [variable('Altitude', altitude)]);
+    };
+    at(1, '1');
+    MODEL.setOpen(tree, node(tree, 'sat'), true);
+    MODEL.useParts(tree, node(tree, 'sat'), [variable('Altitude', '535')]);
+    const marked = () => MODEL.rowsOf(tree).filter(({ node: { changed } }) => changed).map(({ node: { name } }) => name);
+    MODEL.beginStop(tree, 'main', 2); // gone on before anything is known
+    at(3, '3');                          // and here before the parts of sat are
+    assert.deepEqual(marked(), ['i']);
+    at(4, '4', '540');
+    assert.deepEqual(marked(), ['i', 'Altitude'], 'compared with what the row has shown');
+    MODEL.beginStop(tree, 'other', 5);
+    stop(tree, 6, [variable('i', '9')], 'other');
+    assert.deepEqual(marked(), [], 'what is still there of another function is no value of this one');
+});
+
 test('a list of Delve with 10,000 elements opens in groups', () => {
     const [{ items: locals }] = answers('go-values', 'variables');
     const pages = answers('go-values', 'variables').filter(({ asked }) => asked.count);

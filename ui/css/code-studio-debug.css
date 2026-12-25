@@ -114,6 +114,9 @@
     color: var(--cs-text);
     font: 400 12px/1.4 var(--cs-mono-font);
 }
+/* Its frame is the ring. One around it would lie on the name. */
+.desktop-body .cs-debug-field:focus-visible { outline: 0 !important; box-shadow: none !important; }
+.cs-debug-field:not([aria-invalid="true"]):focus { border-color: var(--cs-focus); }
 .cs-debug-field::placeholder { color: var(--cs-muted); opacity: 1; }
 .cs-debug-field[aria-invalid="true"] { border-color: var(--cs-danger); }
 .cs-debug-field:read-only { opacity: 0.6; }
@@ -170,7 +173,7 @@
 .cs-debug-stack > [aria-expanded="true"] > .cs-debug-fold > svg { transform: rotate(90deg); }
 .cs-debug-stack .cs-row-label { flex: 0 1 auto; }
 /* The place says more than the end of a long name. */
-.cs-debug-stack .cs-row-end { flex: 0 0 auto; max-width: 60%; margin-left: auto; overflow: hidden; color: var(--cs-muted); font-size: inherit; text-overflow: ellipsis; }
+.cs-debug-stack .cs-row-end { line-height: 1.5; flex: 0 0 auto; max-width: 60%; margin-left: auto; overflow: hidden; color: var(--cs-muted); font-size: inherit; text-overflow: ellipsis; }
 .cs-debug-stack > .is-foreign,
 .cs-debug-stack > :is([data-kind="fold"], [data-kind="note"]) { color: var(--cs-muted); }
 .cs-debug-stack > [data-kind="more"] { color: var(--cs-accent-ink); }
@@ -214,7 +217,10 @@
 
 .cs-debug-programs { padding: 0 6px 8px; }
 
+/* A finger moves the whole view. Only a list that would fill the screen scrolls for itself, and there is always a way past it. */
 @media (pointer: coarse) {
+    .cs-debug-section.is-open,
+    .cs-debug-section.is-open[data-debug-section="variables"] { flex: none; min-height: calc(var(--cs-row) + 4px); max-height: 75%; }
     .cs-debug-filter > input { font-size: 16px; }
 }
 
