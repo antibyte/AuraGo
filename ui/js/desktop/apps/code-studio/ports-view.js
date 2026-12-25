@@ -110,7 +110,7 @@
         const { mode } = portBook();
         const shown = runText(PORTS.modeText(mode));
         return [
-            ...(shown ? [{ id: 'mode', icon: 'info', text: shown, title: tr('codeStudio.portInfo', 'How this page is shown'), run: button => openPortInfo(button, null) }] : []),
+            ...(shown ? [{ id: 'mode', icon: 'info', text: shown, title: `${tr('codeStudio.portInfo', 'How this page is shown')}: ${shown}`, run: button => openPortInfo(button, null) }] : []),
             { id: 'open', icon: 'external', title: titleWithReason(commandTitle('port-open'), 'port-open'), disabled: !commandAvailable('port-open'), run: () => runCommand('port-open') }
         ];
     }

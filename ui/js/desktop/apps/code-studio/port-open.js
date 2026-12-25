@@ -14,7 +14,7 @@
 
     async function openPort(port, { path, target = 'preview', focus = false } = {}) {
         const start = path === undefined ? undefined : PORTS.pagePath(path);
-        const refused = !canWrite() ? tr('codeStudio.readOnlyReason', 'The desktop is read-only.') : !PORTS.isPort(port) ? codeText('port', 'invalid_port') : start === null ? codeText('port', 'invalid_path') : '';
+        const refused = !canWrite() ? tr('codeStudio.readOnlyReason', 'The desktop is read-only.') : !PORTS.isPort(port) ? codeText('port', 'invalid_port') : start === null ? portPathText() : '';
         if (refused) {
             flashStatus(refused, 4000);
             return false;
@@ -132,7 +132,8 @@
             output: known ? { id: 'output', icon: 'terminal', label: tr('codeStudio.portOutput', 'View output'), run: () => showRun(known.id, { focus: true }) } : null,
             'sign-in': { id: 'sign-in', icon: 'user', label: tr('codeStudio.signIn', 'Sign in'), run: openSignInPage }
         };
-        const found = wanted.map(id => steps[id]).filter(Boolean);
+        // Once the program has started again, the page comes by itself.
+        const found = wanted.filter(id => id !== 'retry' || !steps.start || !wanted.includes('start')).map(id => steps[id]).filter(Boolean);
         return found.length || !wanted.length ? found : [again];
     }
 

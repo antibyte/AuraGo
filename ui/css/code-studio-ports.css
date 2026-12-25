@@ -25,6 +25,26 @@
 .cs-port-row:is(:hover, :focus-within) > .cs-port-row-actions { opacity: 1; }
 .cs-ports.is-old .cs-ports-list { opacity: 0.55; }
 
+/* The tabs of the dock are worth more than the words beside the sign. */
+.cs-dock[data-dock="bottom"] > .cs-dock-head { container: cs-bottom-head / inline-size; }
+@container cs-bottom-head (width < 660px) {
+    .cs-dock-actions > [data-view-action="mode"] > :not(.cs-action-icon) { display: none; }
+}
+
+@container cs-dock-body (width < 520px) {
+    .cs-port-row { grid-template: "number program actions" 1fr "number audience actions" 1fr / 44px minmax(0, 1fr) auto; gap: 0 10px; height: 46px; padding-block: 4px; }
+    .cs-port-row-number { grid-area: number; align-self: center; }
+    .cs-port-row-program { grid-area: program; align-self: end; }
+    .cs-port-row-audience { grid-area: audience; align-self: start; font-size: var(--cs-ui-small); }
+    .cs-port-row-actions { grid-area: actions; align-self: center; }
+    .cs-port-row-pid { display: none; }
+}
+
+/* Copying is in the menu of the row as well. */
+@container cs-dock-body (width < 340px) {
+    .cs-port-row-actions > [data-port-row="copy"] { display: none; }
+}
+
 .cs-ports-note { display: flex; flex: none; align-items: center; gap: 8px; padding: 2px 12px 6px; color: var(--cs-soft); }
 .cs-ports-note-icon { display: grid; flex: none; color: var(--cs-warning); }
 .cs-ports-note-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -122,5 +142,5 @@
 
 @media (hover: none) {
     .cs-port-row-actions { opacity: 1; }
-    .cs-port-row-actions > .cs-iconbtn { width: 36px; }
+    .cs-port-row-actions > .cs-iconbtn { width: 34px; height: 36px; }
 }

@@ -173,7 +173,7 @@ test('who can reach a port', () => {
 });
 
 test('each code of the server has a way on or says enough by itself', () => {
-    const steps = { port_not_listening: 'start', port_refused: 'start', port_expired: 'reopen', port_timeout: 'retry', port_connection_lost: 'retry', ports_unavailable: 'retry', tunnel_unavailable: 'retry', container_changed: 'retry', ports_busy: 'retry', ports_too_many: 'retry',
+    const steps = { port_not_listening: 'start output retry', port_refused: 'start output retry', port_expired: 'reopen', port_timeout: 'retry', port_connection_lost: 'retry', ports_unavailable: 'retry', tunnel_unavailable: 'retry', container_changed: 'retry', ports_busy: 'retry', ports_too_many: 'retry',
         port_https: 'output', port_not_http: 'output', port_headers_too_large: 'output', port_redirect_invalid: 'output', port_redirect_blocked: 'output', port_not_loopback: 'output retry', unauthorized: 'sign-in retry', port_forwarding_disabled: 'retry' };
     const silent = ['ports_unsupported', 'invalid_port', 'invalid_path', 'forbidden_origin', 'no_service_worker', 'desktop_readonly'];
     for (const code of CODES.codesOf('port')) {

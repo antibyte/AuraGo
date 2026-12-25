@@ -218,7 +218,7 @@
 
     const OUTPUT = { steps: ['output'], waits: true };
     const AGAIN = { steps: ['retry'], waits: true };
-    const START = { steps: ['start'], waits: true, late: true };
+    const START = { steps: ['start', 'output', 'retry'], waits: true, late: true }; // the last only while it runs
     const ERRORS = {
         port_not_listening: START,
         port_refused: START,

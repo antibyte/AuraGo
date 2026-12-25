@@ -12,19 +12,23 @@
     // two. When its program ends it stays under a cover until the program answers again.
 
     const PORT_RELOAD_MS = 2000;         // between two loads nobody has asked for
-    const PORT_RELOADS_MAX = 5;          // in a row without success
+    const PORT_RELOADS_MAX = 5;          // in a row, until a page has stayed for PORT_STEADY_MS
+    const PORT_STEADY_MS = 10000;
+    const PORT_FOCUS_MS = 5000;          // after a load the page may not take the keyboard from somebody
+    const PORT_TYPING_MS = 2000;         // who has pressed a key within this time
     const PORT_SHOW_MS = 600;            // a page that has not finished by then is shown as far as it is,
     const PORT_SWAP_MS = 1500;           // or takes the place of the one before
     const PORT_SETTLE_MS = 80;           // the error page of AuraGo says so right after it has loaded
 
     // phase: empty, loading, ready or error. program: who listened when the page was loaded, { entry, owner, name }.
     // cover: null, 'starting', 'silent', 'ended' or 'other'. trouble: what portTrouble() says. gone: nobody listened after it.
-    // alone: loaded without anybody asking. tries: such loads that failed. late: the program is not there yet, and that was said.
+    // alone: loaded without anybody asking. tries: such loads that failed. steadyAt: when the page had finished loading.
+    // late: the program is not there yet, and that was said.
     // path: as it was asked for; the page may have gone elsewhere since. line: see port-info.js.
     function newPortPage(port = 0) {
         return {
             port, path: '/', mode: '', limits: [], expiresAt: 0, phase: 'empty', busy: false, program: null, cover: null, trouble: null, gone: false, line: null,
-            frame: null, next: null, turn: 0, alone: false, tries: 0, late: false, reused: false, loadedAt: 0, lastLoad: 0, timer: 0
+            frame: null, next: null, turn: 0, alone: false, tries: 0, late: false, reused: false, loadedAt: 0, lastLoad: 0, steadyAt: 0, timer: 0, watch: null
         };
     }
 
@@ -104,7 +108,11 @@
         frame.csOrigin = origin;
         frame.src = url;
         Object.assign(page, { mode, limits, expiresAt, next: frame });
-        frame.addEventListener('load', bind(() => setTimeout(bind(() => portFrameArrived(page, frame, true)), PORT_SETTLE_MS)));
+        // It also comes when the page has loaded itself anew.
+        frame.addEventListener('load', bind(() => {
+            watchPortFocus(page, frame);
+            setTimeout(bind(() => portFrameArrived(page, frame, true)), PORT_SETTLE_MS);
+        }));
         waitForPort(page, page.frame ? PORT_SWAP_MS : PORT_SHOW_MS, () => portFrameArrived(page, frame, false));
         device.append(frame);
         watchPortFocus(page, frame);
@@ -125,7 +133,7 @@
             if (focused) frame.focus();
             followPorts(state.workspaceId, true); // Who is it that answers?
         }
-        if (loaded) Object.assign(page, { busy: false, tries: 0, late: false });
+        if (loaded) Object.assign(page, { busy: false, late: false, steadyAt: Date.now() });
         drawPortPage();
     }
 
@@ -139,6 +147,7 @@
         if (!page) return;
         page.turn += 1;
         stopPortWait(page);
+        if (page.watch) page.watch();
         dropPortFrame(page, 'next');
         dropPortFrame(page, 'frame');
     }
@@ -149,11 +158,13 @@
         if (page.port) loadPortPage({ reuse: page.phase === 'ready' && !page.cover });
     }
 
+    function portPathText() { return tr('codeStudio.portPathWrong', 'Only a path on this port. It begins with a single slash and has no ".." in it.'); }
+
     function openPortPath(text) {
         const page = portPage();
         const path = PORTS.pagePath(text);
         if (path === null) {
-            sayPortLine('path', codeText('port', 'invalid_path'));
+            sayPortLine('path', portPathText());
             return;
         }
         Object.assign(page, { path, line: null });
@@ -185,6 +196,9 @@
         stopPortWait(page);
         dropPortFrame(page, 'next');
         page.busy = false;
+        // A page that says so each time right after it has loaded must not be loaded for ever.
+        if (page.steadyAt && Date.now() - page.steadyAt > PORT_STEADY_MS) page.tries = 0;
+        page.steadyAt = 0;
         // A program that is just starting answers late, or resets the first connections. That is no news.
         if (late && (page.alone || page.late || portIsYoung(page.port)) && page.tries < PORT_RELOADS_MAX) {
             Object.assign(page, { alone: true, tries: page.tries + 1, late: true, phase: page.frame ? 'ready' : 'loading', cover: page.frame ? page.cover || 'starting' : null });
@@ -276,24 +290,31 @@
 
     /* ---- Keyboard ---- */
 
-    // A page that loads by itself must not take the keyboard away from where somebody is typing. It got it without a click into
-    // it when the pointer is elsewhere and nobody has walked into the frame with Tab.
+    // A page that loads must not take the keyboard away from where somebody is typing. To throw out somebody who has clicked
+    // into the page would be worse: so it acts only right after a key other than Tab, and with the pointer elsewhere.
     function watchPortFocus(page, frame) {
-        const before = document.activeElement;
-        if (!before || before === document.body || before.tagName === 'IFRAME') return;
-        let walked = false;
-        const onKey = event => { walked = event.key === 'Tab'; };
-        const onBlur = bind(() => setTimeout(bind(() => {
-            if (document.activeElement !== frame || walked || frame.matches(':hover') || !before.isConnected) return;
-            before.focus({ preventScroll: true });
-        })));
-        const end = () => {
+        if (page.watch) page.watch();
+        const usable = element => (element && element !== document.body && element.tagName !== 'IFRAME' ? element : null);
+        let last = usable(document.activeElement);
+        if (document.activeElement === frame || window.matchMedia('(hover: none)').matches) return;
+        let typedAt = -Infinity;
+        const onKey = event => { typedAt = event.key === 'Tab' ? -Infinity : performance.now(); };
+        const onFocus = event => { last = usable(event.target) || last; };
+        const onBlur = () => setTimeout(() => {
+            if (document.activeElement !== frame || performance.now() - typedAt > PORT_TYPING_MS || frame.matches(':hover') || !last || !last.isConnected) return;
+            last.focus({ preventScroll: true });
+        });
+        const end = page.watch = () => {
+            clearTimeout(timer);
             window.removeEventListener('blur', onBlur);
             document.removeEventListener('keydown', onKey, true);
+            document.removeEventListener('focusin', onFocus, true);
+            if (page.watch === end) page.watch = null;
         };
+        const timer = setTimeout(end, PORT_FOCUS_MS);
         window.addEventListener('blur', onBlur);
         document.addEventListener('keydown', onKey, true);
-        setTimeout(end, 5000);
+        document.addEventListener('focusin', onFocus, true);
     }
 
     /* ---- What is on screen ---- */
