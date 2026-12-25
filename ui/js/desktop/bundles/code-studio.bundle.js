@@ -60059,6 +60059,7 @@
 
     const PREVIEW_DEVICE_INSET = 34; // stage padding 24 px + device rim 10 px
     const PREVIEW_CONSOLE_DRAW_MS = 100;
+    const PREVIEW_PORTS_MOST = 3;    // buttons for programs that answer, in the empty preview
     const PREVIEW_DEVICES = {
         responsive: { icon: 'fit', label: () => tr('codeStudio.previewFit', 'As wide as the panel') },
         mobile: { icon: 'phone', label: () => tr('codeStudio.previewPhone', 'Phone') },
@@ -60299,11 +60300,13 @@
         applyPreviewViewport();
     }
 
-    // Nothing to show yet, or no page: what is missing and the way on.
+    // Nothing to show yet, or no page: what is missing and the way on. A program that answers comes before a file to look for.
     function renderPreviewCard() {
         const preview = previewState();
         const card = previewPart('[data-hp-card]');
         const failed = preview.status === 'error';
+        const ports = failed || !canWrite() ? [] : offeredPorts().slice(0, PREVIEW_PORTS_MOST);
+        card.dataset.ports = ports.map(entry => entry.port).join(' ');
         card.hidden = !failed && preview.status !== 'empty';
         setAttribute(card, 'role', failed ? 'alert' : null);
         if (card.hidden) {
@@ -60311,7 +60314,7 @@
             return;
         }
         card.innerHTML = `${csIcon(failed ? 'warning' : 'preview', 28)}<div class="cs-empty-title" data-hp-card-title></div><div class="cs-empty-hint" data-hp-card-text></div><div class="cs-empty-actions"></div>`;
-        setText(card.querySelector('[data-hp-card-title]'), failed ? preview.errorTitle : tr('codeStudio.previewEmptyTitle', 'Open an HTML file to preview it'));
+        setText(card.querySelector('[data-hp-card-title]'), failed ? preview.errorTitle : ports.length ? portOfferText(ports[0]) : tr('codeStudio.previewEmptyTitle', 'Open an HTML file to preview it'));
         setText(card.querySelector('[data-hp-card-text]'), failed ? preview.errorDetail : tr('codeStudio.previewEmptyHint', 'HTML, HTM and SVG files open here and reload when you save.'));
         const actions = card.querySelector('.cs-empty-actions');
         const add = (label, run, primary) => {
@@ -60323,9 +60326,17 @@
         if (failed && preview.failure === 'disconnected') add(tr('codeStudio.workspaceReconnect', 'Reconnect'), () => workspaceReconnect(), true);
         else if (failed && preview.failure === 'workspace') add(tr('codeStudio.switchWorkspace', 'Switch Workspace…'), () => runCommand('workspace-switch'), true);
         else if (failed) add(tr('codeStudio.previewRetry', 'Try again'), () => navigatePreview(), true);
-        if (active && active !== preview.path) add(tr('codeStudio.previewEmptyAction', 'Preview active file'), () => openPreview(active), !failed);
-        else if (!failed) add(tr('codeStudio.previewFindFile', 'Find a file'), () => runCommand('go-to-file'), true);
+        ports.forEach(({ port }, index) => add(tr('codeStudio.previewShowPort', 'Show port {{port}}', { port }), () => openPort(port, { focus: true }), !index));
+        if (active && active !== preview.path) add(tr('codeStudio.previewEmptyAction', 'Preview active file'), () => openPreview(active), !failed && !ports.length);
+        else if (!failed) add(tr('codeStudio.previewFindFile', 'Find a file'), () => runCommand('go-to-file'), !ports.length);
     }
+
+    on('ports', () => {
+        const card = previewPart('[data-hp-card]');
+        if (!card || card.hidden || previewState().status !== 'empty') return;
+        const ports = canWrite() ? offeredPorts().slice(0, PREVIEW_PORTS_MOST).map(entry => entry.port).join(' ') : '';
+        if (ports !== card.dataset.ports && !card.contains(document.activeElement)) renderPreviewCard();
+    });
 
     function applyPreviewViewport() {
         if (!previewIsOpen()) return; // A hidden view has no size; it catches up when it is shown.
@@ -64515,8 +64526,10 @@ chmod +x "$file"
         };
         head.addEventListener('click', bind(event => {
             const button = event.target.closest('[data-run-head]');
-            // Letters that are being marked are no click.
-            if (button && !button.disabled && String(document.getSelection()) === '') actions[button.dataset.runHead](button);
+            // Letters of the command that are being marked are no click. What is marked elsewhere, as in the editor, is none of this.
+            const marked = document.getSelection();
+            if (!button || button.disabled || (String(marked) && button.contains(marked.anchorNode))) return;
+            actions[button.dataset.runHead](button);
         }));
         head.addEventListener('keydown', bind(event => moveInToolbar(event, head, '[data-run-head]')));
     }

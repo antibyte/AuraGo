@@ -4280,6 +4280,7 @@
   "codeStudio.settingsDraftsLockedHint": "Dieser Browser hebt eine verschlüsselte Kopie von dem auf, was du tippst, und bringt sie nach einem Absturz oder Neuladen zurück. Lesbar ist sie nur, solange du angemeldet bist. Dateien mit Geheimnissen wie .env bekommen keine Kopie.",
   "codeStudio.suggestMoved": "Inzwischen ist etwas anderes vorgemerkt, als Aura gelesen hat.",
   "codeStudio.taskAuraAttached": "Erledige die angehängte Aufgabe und nimm danach den Kommentar heraus.",
+  "codeStudio.previewShowPort": "Port {{port}} zeigen",
   "config.section.virtual_desktop.desc": "Stellt einen Browser-Desktop bereit, in dem der Agent Apps, Dateien und Widgets steuert.",
   "config.section.virtual_desktop.label": "Virtueller Desktop",
   "config.virtual_desktop.agent_control_label": "Agentensteuerung erlauben",
