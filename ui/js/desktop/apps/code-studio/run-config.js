@@ -65,9 +65,12 @@
         return { entries, problems, config: newer ? null : { ...raw, entries: items } };
     }
 
+    // Where the entry with this id stands, -1 when nobody has it.
+    function indexOfEntry(config, id) { return config.entries.findIndex((item, index) => idOf(item, index) === id); }
+
     // The same configuration with one entry changed or, when nobody has its id, with one more at the end.
     function withEntry(config, entry) {
-        const at = config.entries.findIndex((item, index) => idOf(item, index) === entry.id);
+        const at = indexOfEntry(config, entry.id);
         const entries = config.entries.slice();
         if (at < 0) entries.push(entry);
         else entries[at] = { ...entries[at], ...entry };
@@ -89,5 +92,5 @@
 
     function newEntryId(random = Math.random) { return 'r_' + Array.from({ length: 6 }, () => Math.floor(random() * 36).toString(36)).join(''); }
 
-    return { CONFIG_NAME, parseRunConfig, withEntry, withoutEntry, serializeRunConfig, ownEntries, newEntryId };
+    return { CONFIG_NAME, parseRunConfig, indexOfEntry, withEntry, withoutEntry, serializeRunConfig, ownEntries, newEntryId };
 });
