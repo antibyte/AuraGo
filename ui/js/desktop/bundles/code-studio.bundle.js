@@ -43963,8 +43963,7 @@
         if (turn.status === 'stopped') return { text: tr('codeStudio.auraStopped', 'Stopped'), tone: 'muted', icon: 'stop', actions: [resend] };
         if (doubt && !turn.closed && turn.status === 'interrupted') return { ...doubt, tone: 'plain', icon: 'info', actions: [auraLookAction(), resend] };
         if (turn.status === 'interrupted') {
-            const text = !turn.closed ? tr('codeStudio.auraNoAnswer', 'No answer was kept for this.') : turn.checkpointId
-                ? tr('codeStudio.auraClosedChanges', 'Broken off, because the window was closed. The changes are below.') : tr('codeStudio.auraClosed', 'Broken off, because the window was closed.');
+            const text = turn.closed ? tr('codeStudio.auraClosed', 'Broken off, because the window was closed.') : tr('codeStudio.auraNoAnswer', 'No answer was kept for this.');
             return { text, tone: 'muted', icon: 'warning', actions: [resend] };
         }
         // The words of a message that Aura never heard of are the user's to take away.
@@ -60052,7 +60051,8 @@
         const gone = trouble.error.code === 'checkpoint_not_found';
         entry.trouble = gone ? null : trouble;
         if (gone) {
-            entry.over = 'gone';
+            // A turn that has changed nothing: another tab of the browser was quicker to forget it, see forgetUnused().
+            entry.over = entry.checkpoint && CHECKPOINT_MODEL.stateOf(entry.checkpoint) === 'waiting' ? 'nothing' : 'gone';
             tellCheckpoint(entry);
         }
         entryChanged(entry);
@@ -60647,7 +60647,8 @@
         function draw() {
             const now = entry.over || CHECKPOINT_MODEL.stateOf(entry.checkpoint);
             const focused = card.contains(document.activeElement);
-            host.hidden = now === 'nothing';
+            // As long as Aura works on it in another place there is nothing to put together, and the panel says who works.
+            host.hidden = now === 'nothing' || (now === 'waiting' && !!auraElsewhere() && !(entry.trouble && entry.trouble.error));
             card.dataset.changes = entry.busy || now;
             drawHead(now);
             const rows = now === 'changed' ? entry.checkpoint.files : [];

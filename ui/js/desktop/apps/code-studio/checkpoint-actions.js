@@ -101,7 +101,8 @@
         const gone = trouble.error.code === 'checkpoint_not_found';
         entry.trouble = gone ? null : trouble;
         if (gone) {
-            entry.over = 'gone';
+            // A turn that has changed nothing: another tab of the browser was quicker to forget it, see forgetUnused().
+            entry.over = entry.checkpoint && CHECKPOINT_MODEL.stateOf(entry.checkpoint) === 'waiting' ? 'nothing' : 'gone';
             tellCheckpoint(entry);
         }
         entryChanged(entry);

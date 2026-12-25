@@ -3358,7 +3358,6 @@
   "codeStudio.auraCloseAnyway": "Beenden und schließen",
   "codeStudio.auraCloseText": "Schließt du das Fenster jetzt, endet ihr Auftrag. Was sie bis dahin geändert hat, bleibt.",
   "codeStudio.auraClosed": "Abgebrochen, weil das Fenster geschlossen wurde.",
-  "codeStudio.auraClosedChanges": "Abgebrochen, weil das Fenster geschlossen wurde. Die Änderungen stehen unten.",
   "codeStudio.auraConversations": "Gespräche",
   "codeStudio.auraCut": "gekürzt",
   "codeStudio.auraCutText": "Für den Teil unten ist Platz. Den Rest kann Aura selbst lesen.",

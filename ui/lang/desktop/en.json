@@ -3358,7 +3358,6 @@
   "codeStudio.auraCloseAnyway": "End and close",
   "codeStudio.auraCloseText": "If you close the window now, her task ends. What she has changed until then stays.",
   "codeStudio.auraClosed": "Broken off, because the window was closed.",
-  "codeStudio.auraClosedChanges": "Broken off, because the window was closed. The changes are below.",
   "codeStudio.auraConversations": "Conversations",
   "codeStudio.auraCut": "shortened",
   "codeStudio.auraCutText": "There is room for the part below. Aura can read the rest herself.",

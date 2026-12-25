@@ -131,7 +131,7 @@ func TestCodeStudioAuraReloadBrowser(t *testing.T) {
 	lab.again()
 	lab.until("both turns", `au.asked().join()==='Eins,Zwei'`)
 	lab.is("the first answer, without invented steps, with its card", `au.$$('.cs-agent-message.agent')[0].querySelector('strong').textContent==='eins'&&!au.$('.cs-step')&&au.$$('.cs-agent-message.agent')[0].querySelector('[data-lab-card="cp1"]')`)
-	lab.is("the second one says why it ended", `au.turn().status==='interrupted'&&au.end().includes(au.words('codeStudio.auraClosedChanges','Broken off, because the window was closed. The changes are below.'))&&au.last().querySelector('[data-lab-card="cp2"]')`)
+	lab.is("the second one says why it ended", `au.turn().status==='interrupted'&&au.end().includes(au.words('codeStudio.auraClosed','Broken off, because the window was closed.'))&&au.last().querySelector('[data-lab-card="cp2"]')`)
 	lab.until("the text in the field", `au.box().value==='halb getippt'`)
 
 	lab.click(`au.last().querySelector('[data-agent-again]')`)
