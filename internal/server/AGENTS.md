@@ -1061,10 +1061,7 @@ Server-owned HTTP and cross-component integration contracts.
   take equal size and time for equal content: when an undo could not tell two
   such files apart, `codehistory.Checkpoint` reports them as not restorable.
   Verify `TestCodeStudioUndoOfLookalikes`.
-- `Seal` counts `added` and `deleted` lines once, so that a list of checkpoints reads no
-  contents. They are null for a file that is binary, sensitive or over 1 MiB, and for the
-  rest of a turn after one second. Verify `TestSealCountsLines*` and
-  `TestCountingLinesHasALimit`.
+- The store of the local history has its own guide: `../codehistory/AGENTS.md`.
 - "Kept" is a promise (`code_studio_keep.go`, `secureCodeStudioFile`): the content can be
   read back for the whole time of the history, whatever is saved, deleted or cleaned up
   afterwards. Record content that is about to go with `NewVersion.Keep`, and call it kept
@@ -1081,18 +1078,6 @@ Server-owned HTTP and cross-component integration contracts.
   without linked folders, because both names are checked for secrets. Verify
   `TestCodeStudioLinksAreNotKept`, `TestCodeStudioSecretsBehindALinkedFolder` and
   `TestCodeStudio*SaysWhyNothingIsKept`.
-- A damaged `history.db` moves together with `blobs/` into `history.db.corrupt-*`, and the
-  history starts empty (`dbutil.WithOwnedRecovery`). Nothing deletes that folder: it can
-  hold the only copy of somebody's work. Verify
-  `TestDamagedDatabaseIsSetAsideWithItsContents`.
-- `internal/codehistory` keeps contents up to 256 KiB (compressed) in `history.db`,
-  because one sync brings many of them to the disk; larger ones are files, each
-  synced before its row. Rows survive a crash at once, a power failure after a
-  sync: `Seal` syncs a turn, the end of a history job its versions (`Sync`), and a
-  row is gone on the disk before its file goes. An unfinished turn stays
-  `interrupted`. `Prune` gives freed space back. Verify
-  `TestPowerFailureLeavesNothingHalf` (sees the syncs only on Linux),
-  `TestKilledProcessLeavesNothingHalf` and `TestDatabaseShrinks`.
 - Code Studio language servers are `gopls`, `typescript-language-server`,
   `pyright-langserver`, `clangd` and `wasbas-lsp` (`codeStudioLSPServerFor`,
   language `wasbas` for `.bas`). The SSH capability probe reports
