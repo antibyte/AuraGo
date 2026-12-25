@@ -1,0 +1,89 @@
+# Code Studio: terminals, runs, tests, ports and projects
+
+Part of `AGENTS.md` in this folder; its rules hold here too. The server's side: `internal/server/AGENTS.md` (Code Studio).
+
+## Parts
+
+Each head comment names what the part offers to others. Models have no DOM and are tested with Node.
+
+- `terminal.js`, `terminal-connection.js`, `terminal-view.js`, `terminal-list.js`, `terminal-commands.js`, `terminal-input.js`,
+  `terminal-links.js`, `terminal-find.js`, `terminal-model.js` - Shells: sessions with xterm.js, socket and how it ends, panes,
+  split and size, the list with names and rows of other parts, commands, copy, paste and menus, links, search, rules without DOM.
+- `project-model.js`, `projects.js` - What a project is, read from names and manifests; the list of each workspace, when it is
+  read again, and the name of the whole.
+- `run-entries.js`, `run-config.js`, `run-choice.js` - What a project or an open file can be started with; own entries in
+  `.code-studio/run.json`; the choice in the deck.
+- `run-codes.js`, `run-model.js`, `run-words.js` - Sentences for every code of the server; what a run is and what can be done
+  about it (`runView`), names and quoting; the same as text.
+- `run-stream-model.js`, `run-stream.js` - Offsets, close codes and pauses without a socket; the connections.
+- `runs.js` - The list of runs and the only caller of `/api/code-studio/runs`. `run-control.js` starts, stops and restarts and draws
+  the group in the deck. `run-screen.js` has the rows and screens. `run-dialog.js`, `run-notice.js` - Own entries; the end of a run.
+- `tools-model.js`, `tools.js`, `tools-view.js`, `missing-bar.js` - Which programs are there and what helps when one is not.
+- `test-*.js`, `tests-*.js` - Finding, starting and reading tests; view, results and signs in the editor.
+- `port-model.js`, `ports.js`, `ports-view.js`, `port-preview.js` - Ports of the programs and their pages in the preview.
+- `project-dialog*.js`, `template-samples.js`, `clone-model.js`, `clone-form.js`, `project-next.js`, `publish-model.js`,
+  `publish.js` - New projects, clones, publishing as an app.
+
+A part that is not finished answers with `sayNotAvailable()`, and its commands are grey with "Not available yet".
+
+## Contracts
+
+### Runs
+
+- Everything a run button, F5 or a task starts is a run of the server (`startRun`), never a text in a shell and never
+  `POST /api/code-studio/exec`. It belongs to the workspace: closing, reloading, signing out, another workspace or a read-only
+  desktop end nothing, and every window of the workspace shows the same list.
+- `studioRuns()` holds what the server said last. It is asked again after the desktop event `code_studio_run` (`aurago:code-studio-run`),
+  when a workspace opens, when the page comes back and after own actions; nothing polls. When the server does not answer,
+  `viewOfRun` says that nobody knows, not that it runs. A run missing from a list that knows none of the old ones has ended
+  with AuraGo.
+- `runView` decides words, tone and actions for every state and code. A code nobody knows gets an honest general sentence.
+  Add a code to `run-codes.js` and its test, and never build such a sentence elsewhere.
+- Text of programs, projects and servers is untrusted: `RUNS.cleanLabel` for names, `textContent` for everything, and
+  `RUNS.shellQuote` for each word in a command. Reading a manifest never throws and never runs anything.
+- The run saves through the tab queue first and stops after a failed save. A restart waits for the end of the old run; a run that cannot
+  be stopped is not started twice. The new run takes the row of the last ended one of its entry.
+- The row, the screen and the sign in the deck are there before the server answers, so that the program starts in the final
+  size. The size is sent only by the window that has the focus. The deck lies in the title bar, outside of `studioRoot()`.
+- A stream continues at the byte where it was (`from`). After 4401 and 4403 nothing connects by itself, after 1012 once; a refused
+  upgrade ends in a look at the list. At most 8 streams are open; more than 4 MB waiting for the screen let the stream rest. What the
+  server no longer has is said in the output.
+- `run.json` keeps what it does not know. It is written with the `sha` it was read with, and not at all when it cannot be read.
+- `preview-sources.js` keeps one stage for each source. A frame is hidden, never moved: moving loads its page again.
+- Verify `TestCodeStudioRunsBrowser`, `TestCodeStudioRunFloodBrowser`, `TestCodeStudioPreviewSourcesBrowser` and `node --test` for
+  `run-*`, `project-model`, `tools-model`. The fixture is `ui/code_studio_{runs,run_stream,projects}_fixture_test.go`: `program()` says
+  what a command does, `fail()` refuses the next request. Its answers have to stay those of the server.
+
+### Shells
+
+- The terminal sends keys as binary UTF-8 frames of at most 16,000 characters and `{"type":"resize","cols","rows"}` as a text
+  frame, only for a new size and never for a hidden or tiny screen. Closing a shell or the window sends `{"type":"end"}` before
+  `close()`. A server text frame `{"type":"line"}` marks a shell without a screen (`session.lineMode`): nothing can be stopped
+  there.
+- Each terminal keeps its own DOM pane; xterm opens exactly once. Choosing, splitting and closing the dock only show and
+  hide panes, so the screen stays. Session disposal removes the pane, socket handlers, data subscription and window
+  disposer. Closing the last terminal leaves no session. Verify
+  `TestDesktopCodeStudioPersistentTerminalDOMAndCleanup` and `TestCodeStudioTerminalSessionsBrowser`.
+- No program tells the terminal that it runs. `terminal-model.js` knows it from Enter and from the prompt that
+  returns; `terminalIsBusy(session)` is the one question for leaving a workspace (`terminalSettle`), which ends the shells. Stop
+  means a run first; only without one it sends byte `0x03` to the shell where a program runs.
+- What ended a terminal connection stands in its pane (`terminalClosed`, `renderTerminalNote`). It never comes back by
+  itself after 4401 (signed out) and 4403 (forbidden), once after 1012 (new settings), otherwise with "Connect" or
+  Enter. A new shell writes below the old text. Verify `TestCodeStudioTerminalEndsBrowser`.
+- Output is untrusted: it writes nothing into the clipboard (no OSC 52), only `http` and `https` addresses open, with Ctrl or Cmd
+  held (a tap on a touch screen) and without an opener; `localhost` is the workspace and goes to `openPort`. A printed file opens
+  only when the project has it. Pasted text loses control characters and a line break at its end; several lines are shown first
+  unless the shell knows pasted text. Verify `TestCodeStudioTerminalInputBrowser` and `terminal-model.test.cjs`.
+- Other parts put a row above the shells with `addTerminalItem({ id, order, label, … })`, bring it forward with
+  `showTerminalItem(id, { focus })` and give a screen of their own `terminalOptions()`; `term()` and `fit()` of the item let size,
+  colours and search reach it. `prepareInTerminal(command)` types a command that the user starts with Enter: one line without
+  control characters, never behind text somebody has typed.
+
+### What a file is started with
+
+- `runCommandFor` in `run-entries.js` knows the runners. A file without one says so (`codeStudio.noRunner`) and starts nothing.
+- `.c` is compiled as C17 with GCC into a private `mktemp` directory, runs only after a successful build and is cleaned up
+  afterward; Rust uses the same directory and `"$cs_run_dir/program"`. Headers do not run. Verify `TestDesktopCodeStudioC`.
+- `.js`, `.mjs` and `.cjs` run with `node`; `.jsx`, `.ts` and `.tsx` with `tsx`. Verify `TestDesktopCodeStudioNode`.
+- `.bas` runs as `wasbas-dev run <project>` when the project has an entry file (`wasbas.json`, `src/main.bas` or `main.bas`), so that
+  its modules resolve, otherwise with the path. Verify `run-entries.test.cjs`.
