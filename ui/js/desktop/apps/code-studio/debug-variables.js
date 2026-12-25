@@ -11,9 +11,14 @@
     //     leave(-1 | 1)   the arrow keys went beyond the first or the last row
     //     When the program goes on, what is there stays, and what was not opened before cannot be opened any more: a row says that.
     //   createDebugTree(host, options) -> tree     the same for a list of the view, see debugVariablesSection() and debug-watch.js
-    //     program(), label, scroller, edit: values may be changed, own: { key(event, row), activate(row, event), menu(row), title(row) }
-    //     for the rows at the top, leave, changed; note(row) -> text for a row that has nothing to show
-    //     tree.model, .draw(), .drawSoon(), .load(), .rows, .list, .edit(path)
+    //     program(), label, scroller, leave, changed
+    //     edit       values may be changed
+    //     own        for the rows at the top, where they are more than a value: { key(event, row) -> bool, edit(row), menu(row) ->
+    //                items, shown(row) -> { text, tone, title }, retry(row) }
+    //     tree.model, .draw(), .drawSoon(), .load(), .rows, .list, .editing
+    //   openDebugField(tree, { path, text, hint, label, whole, send(text), left(text) })    a field in the place of a value, or of the
+    //     whole row. left: it lost the keyboard. failDebugField(tree, editing, text) says below it what is wrong
+    //   foldWithKeys(), debugTyping(), keepDebugFieldKeys()    the keys of a tree and of a field in it, for debug-stack.js too
 
     const DEBUG_VALUES = window.CodeStudioDebugVariablesModel;
     const DEBUG_SIGNS = window.CodeStudioHiddenSigns;
@@ -35,13 +40,12 @@
         });
         host.addEventListener('dblclick', bind(event => {
             const row = debugRowOf(tree, event.target);
-            if (row && !event.target.closest('button, input') && editDebugRow(tree, row)) event.preventDefault();
+            if (row && !event.target.closest('button, input') && startDebugEdit(tree, row)) event.preventDefault();
         }));
         tree.draw = () => { cancelAnimationFrame(tree.frame); tree.frame = 0; if (!tree.off) drawDebugTree(tree); };
         // Answers come one by one, and nobody sees more than one picture for each frame.
         tree.drawSoon = () => { if (!tree.frame && !tree.off) tree.frame = requestAnimationFrame(bind(tree.draw)); };
         tree.load = () => loadDebugParts(tree);
-        tree.edit = path => { const row = tree.rows.find(({ key }) => key === path); return !!row && editDebugRow(tree, row); };
         tree.dispose = () => { tree.off = true; cancelAnimationFrame(tree.frame); tree.list.dispose(); };
         return tree;
     }
@@ -61,9 +65,11 @@
                 }
                 DEBUG_VALUES.beginLoad(model, node);
                 program.variables(asked.item, asked.options).then(bind(answer => {
-                    if (tree.off || tree.model !== model || model.round !== round || model.nodes.get(node.path) !== node) return;
+                    if (tree.off || model.round !== round || model.nodes.get(node.path) !== node) return;
                     if (answer.ok) DEBUG_VALUES.useParts(model, node, answer.value);
                     else DEBUG_VALUES.failLoad(model, node, { ...answer, why: ['old', 'over', 'closed'].includes(answer.why) ? options.gone || 'old' : answer.why });
+                    // While another program is in front its rows wait until it is chosen again.
+                    if (tree.model !== model) return;
                     loadDebugParts(tree);
                     tree.drawSoon();
                 }));
@@ -137,7 +143,7 @@
                 const now = debugRowOf(tree, event.target);
                 if (!now) return;
                 DEBUG_VALUES.retryLoad(tree.model, now.node);
-                if (!now.node.item) tree.options.retry(now); // Not its parts are missing, but the value itself.
+                if (isOwnRow(tree, now) && !now.node.item) tree.options.own.retry(now); // Not its parts are missing, but the value itself.
                 tree.load();
                 tree.draw();
             });
@@ -166,7 +172,7 @@
         const { node, kind, open, parts } = row;
         const [, name, type, text] = element.children;
         const shown = DEBUG_VALUES.shownOf(tree.model, node);
-        const own = row.level === 1 && !row.parent && tree.options.own && tree.options.own.shown ? tree.options.own.shown(row) : null;
+        const own = isOwnRow(tree, row) ? tree.options.own.shown(row) : null;
         const editing = tree.editing && tree.editing.path === row.key ? tree.editing : null;
         // An open one shows its parts. Their summary beside it would only say it twice.
         const value = own && own.text !== undefined ? own.text : open ? '' : shown.text;
@@ -177,7 +183,7 @@
         setAttribute(element, 'aria-setsize', row.size);
         setAttribute(element, 'aria-posinset', row.place);
         setAttribute(element, 'data-value', kind);
-        const label = kind === 'scope' ? debugScopeName(node.name) : own && own.name !== undefined ? own.name : shown.name;
+        const label = kind === 'scope' ? debugScopeName(node.name) : shown.name;
         setText(name, debugMark(label));
         setText(type, kind === 'value' ? debugMark(open && node.item ? shown.fullType : shown.type) : '');
         setText(text, debugMark(value.slice(0, 600)));
@@ -221,6 +227,8 @@
 
     /* ---- Mouse, keyboard and menu ---- */
 
+    const isOwnRow = (tree, row) => !!tree.options.own && row.kind === 'value' && !row.parent;
+
     function toggleDebugRow(tree, row, open = !row.open) {
         DEBUG_VALUES.setOpen(tree.model, row.node, open);
         tree.load();
@@ -238,28 +246,33 @@
         } else if (row.parts) {
             toggleDebugRow(tree, row);
         } else if (typed) {
-            editDebugRow(tree, row);
+            startDebugEdit(tree, row);
         }
     }
 
-    function keyInDebugTree(tree, event, row, index) {
-        const { options, list, rows } = tree;
-        if (row.level === 1 && !row.parent && options.own && options.own.key && options.own.key(event, row)) return true;
-        const plain = !event.ctrlKey && !event.metaKey && !event.altKey;
-        if (event.key === 'ArrowRight' && plain) {
-            if (row.parts && !row.open) toggleDebugRow(tree, row, true);
+    // Right opens and goes in, left closes and goes out. True when it was one of them.
+    function foldWithKeys(list, rows, event, row, index, toggle) {
+        if (event.ctrlKey || event.metaKey || event.altKey) return false;
+        if (event.key === 'ArrowRight') {
+            if (row.parts && !row.open) toggle(row);
             else if (row.open && rows[index + 1] && rows[index + 1].level > row.level) list.focus(index + 1);
             else return false; // The buttons in the row.
             return true;
         }
-        if (event.key === 'ArrowLeft' && plain) {
-            const above = rows.findIndex(({ key }) => key === row.parent);
-            if (row.open) toggleDebugRow(tree, row, false);
-            else if (above >= 0) list.focus(above);
-            return true;
-        }
+        if (event.key !== 'ArrowLeft') return false;
+        const above = rows.findIndex(({ key }) => key === row.parent);
+        if (row.parts && row.open) toggle(row);
+        else if (above >= 0) list.focus(above);
+        return true;
+    }
+
+    function keyInDebugTree(tree, event, row, index) {
+        const { options, list, rows } = tree;
+        if (isOwnRow(tree, row) && options.own.key(event, row)) return true;
+        if (foldWithKeys(list, rows, event, row, index, other => toggleDebugRow(tree, other))) return true;
+        const plain = !event.ctrlKey && !event.metaKey && !event.altKey;
         if (event.key === 'F2' && plain) {
-            if (!editDebugRow(tree, row)) flashStatus(debugEditReason(tree, row), 4000);
+            if (!startDebugEdit(tree, row)) flashStatus(debugEditReason(tree, row), 4000);
             return true;
         }
         if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'c' && row.kind === 'value' && row.node.item) {
@@ -301,7 +314,7 @@
         const { options } = tree;
         const { node } = row;
         if (['more', 'note', 'mistake'].includes(row.kind) || tree.editing) return;
-        const own = row.level === 1 && !row.parent && options.own && options.own.menu ? options.own.menu(row) : null;
+        const own = isOwnRow(tree, row) ? options.own.menu(row) : null;
         const { item } = node;
         const reason = debugEditReason(tree, row);
         openMenu(event, [
@@ -309,7 +322,7 @@
             { type: 'separator' },
             { id: 'copy', label: tr('codeStudio.debugCopyValue', 'Copy value'), icon: 'copy', shortcut: shortcutText('Ctrl+C'), hidden: !item, run: () => copyDebugValue(tree, row) },
             { id: 'copy-name', label: tr('codeStudio.debugCopyName', 'Copy name'), hidden: node.kind !== 'value' || !!own, run: () => copyDebugText(node.name) },
-            { id: 'edit', label: tr('codeStudio.debugSetValue', 'Change value'), icon: 'edit', shortcut: shortcutText('F2'), hidden: !item || !options.edit, disabled: !!reason, reason, run: () => editDebugRow(tree, row) },
+            { id: 'edit', label: tr('codeStudio.debugSetValue', 'Change value'), icon: 'edit', shortcut: shortcutText('F2'), hidden: !item || !options.edit || !!own, disabled: !!reason, reason, run: () => startDebugEdit(tree, row) },
             { type: 'separator' },
             { id: 'watch', label: tr('codeStudio.debugWatch', 'Watch'), icon: 'eye', hidden: !item || !item.path || !!own, run: () => addWatch(item.path) },
             {
@@ -350,24 +363,39 @@
         return '';
     }
 
-    function editDebugRow(tree, row) {
+    function startDebugEdit(tree, row) {
+        if (isOwnRow(tree, row)) {
+            tree.options.own.edit(row);
+            return true;
+        }
         if (debugEditReason(tree, row)) return false;
         const { item } = row.node;
         // Something that is cut off must not be written back, and what is covered is not opened by the way.
         const whole = !DEBUG_VALUES.shownOf(tree.model, row.node).covered && item.value.length <= 1000 && !/…|\.\.\./.test(item.value);
-        tree.editing = { path: row.key, text: whole ? item.value : '', hint: whole ? '' : tr('codeStudio.debugNewValue', 'New value'), before: whole ? item.value : null, note: '', busy: false };
+        const before = whole ? item.value : null;
+        openDebugField(tree, {
+            path: row.key, text: before || '', hint: whole ? '' : tr('codeStudio.debugNewValue', 'New value'), label: tr('codeStudio.debugNewValueOf', 'New value of {{name}}', { name: debugMark(row.node.name) }),
+            send: text => (text.trim() === before ? endDebugEdit(tree, true) : sendDebugValue(tree, text.trim())), left: text => { if (text === (before || '')) endDebugEdit(tree, false); }
+        });
+        return true;
+    }
+
+    /* ---- A field in a row ---- */
+
+    function openDebugField(tree, editing) {
+        tree.editing = { note: '', busy: false, ...editing };
         tree.draw();
         const field = tree.host.querySelector('.cs-debug-field');
-        if (field) {
-            field.focus({ preventScroll: true });
-            field.select();
-        }
-        return true;
+        if (!field) return;
+        field.focus({ preventScroll: true });
+        field.select();
+        field.closest('[data-row]').scrollIntoView({ block: 'nearest' });
     }
 
     function drawDebugField(tree, element, editing) {
         let field = element.querySelector('.cs-debug-field');
         element.classList.toggle('is-editing', !!editing);
+        element.classList.toggle('is-whole', !!editing && !!editing.whole);
         if (!editing) {
             if (field) field.remove();
             return;
@@ -380,30 +408,35 @@
             field.setAttribute('autocapitalize', 'off');
             field.value = editing.text;
             field.addEventListener('input', bind(() => { if (tree.editing) tree.editing.text = field.value; }));
-            field.addEventListener('keydown', bind(event => keyInDebugField(tree, event)));
+            field.addEventListener('keydown', bind(event => {
+                keepDebugFieldKeys(event);
+                if (event.isComposing || !tree.editing || !['Enter', 'Escape'].includes(event.key)) return;
+                event.preventDefault();
+                if (event.key === 'Escape') endDebugEdit(tree, true);
+                else if (!tree.editing.busy) tree.editing.send(field.value);
+            }));
+            // Also when the row is drawn anew or the window closes: then there is nothing to decide.
             field.addEventListener('blur', bind(() => {
-                const { editing: now } = tree;
-                if (now && !now.busy && !now.note && now.text === (now.before || '')) endDebugEdit(tree, false);
+                const now = tree.editing;
+                if (now && !now.busy && !now.note && field.isConnected && document.hasFocus()) now.left(field.value);
             }));
             element.append(field);
         }
         setAttribute(field, 'placeholder', editing.hint || null);
-        setAttribute(field, 'aria-label', tr('codeStudio.debugNewValueOf', 'New value of {{name}}', { name: debugMark(element.querySelector('.cs-debug-name').textContent) }));
+        setAttribute(field, 'aria-label', editing.label);
         setAttribute(field, 'aria-invalid', editing.note ? 'true' : null);
         field.readOnly = editing.busy;
     }
 
     // The keys of the debugger go on, everything else is for the text: the list would take the arrows.
-    function keyInDebugField(tree, event) {
+    function keepDebugFieldKeys(event) {
         if (!/^F\d+$/.test(event.key) && !((event.ctrlKey || event.metaKey) && event.key.length === 1)) event.stopPropagation();
-        if (event.isComposing) return;
-        if (event.key === 'Enter') {
-            event.preventDefault();
-            sendDebugValue(tree);
-        } else if (event.key === 'Escape') {
-            event.preventDefault();
-            endDebugEdit(tree, true);
-        }
+    }
+
+    function failDebugField(tree, editing, text) {
+        if (tree.editing !== editing) return;
+        Object.assign(editing, { busy: false, note: text });
+        tree.draw();
     }
 
     function endDebugEdit(tree, focus) {
@@ -415,22 +448,12 @@
 
     // The mistake stands below the row, and what was typed stays. A value that was taken over changes others, so the program says
     // `values` then and everything is read anew.
-    function sendDebugValue(tree) {
+    function sendDebugValue(tree, text) {
         const { editing, model } = tree;
         const program = tree.options.program();
         const node = model.nodes.get(editing.path);
-        if (editing.busy || !node || !program) return;
-        const fail = text => {
-            if (tree.editing !== editing) return;
-            Object.assign(editing, { busy: false, note: text });
-            tree.draw();
-        };
-        const text = editing.text.trim();
-        if (text === editing.before) {
-            endDebugEdit(tree, true);
-            return;
-        }
-        if (!node.fresh) {
+        const fail = why => failDebugField(tree, editing, why);
+        if (!node || !program || !node.fresh) {
             fail(debugWaitText() || tr('codeStudio.debugOldValue', 'This value is from the last stop'));
             return;
         }

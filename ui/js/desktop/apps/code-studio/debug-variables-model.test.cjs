@@ -54,6 +54,8 @@ test('one scope has no heading, several have one, and an empty one goes', () => 
     MODEL.useRoots(tree, [{ name: 'Locals', scope: true }, { name: 'Globals', scope: true, closed: true }]);
     assert.deepEqual(names(tree), ['-Locals', ' a', '+Globals'], 'the old rows stay until the new ones come');
     assert.deepEqual(MODEL.toLoad(tree).map(({ name }) => name), ['Locals'], 'a closed one is not asked for');
+    MODEL.useRoots(tree, [{ name: 'Locals', scope: true, item: { ref: 1 } }, { name: 'Globals', scope: true, closed: true, item: { ref: 2 } }]);
+    assert.equal(MODEL.shownOf(tree, node(tree, 'Globals')).text, '');
     MODEL.useParts(tree, node(tree, 'Locals'), []);
     assert.deepEqual(names(tree), ['+Globals']);
 
@@ -213,7 +215,24 @@ test('an answer that does not come leaves a row that says so', () => {
     assert.deepEqual(MODEL.toLoad(tree), [a]);
     MODEL.beginLoad(tree, a);
     MODEL.failLoad(tree, a, { why: 'old' });
+    assert.deepEqual(MODEL.toLoad(tree), [], 'the program has gone on: asking again and again would hold up the window');
     assert.deepEqual(names(tree), ['-a'], 'the program has gone on: not a word');
+});
+
+test('watch expressions come one by one, and keep what is known of them in another order', () => {
+    const tree = MODEL.newTree();
+    const both = [{ key: '1', name: 'sat' }, { key: '2', name: 'cfg.password' }];
+    MODEL.arrangeRoots(tree, both);
+    assert.deepEqual([names(tree), MODEL.toLoad(tree)], [['sat', 'cfg.password'], []]);
+    MODEL.beginStop(tree, 'main', 1);
+    MODEL.useRoot(tree, { ...both[0], item: variable('sat', '{…}', { ref: 3 }) });
+    answer(tree, 'sat', [variable('ID', '"a"')]);
+    MODEL.useRoot(tree, { ...both[1], item: variable('cfg.password', '"hunter2"') });
+    MODEL.arrangeRoots(tree, [both[1], both[0]]);
+    assert.deepEqual([names(tree), MODEL.shownOf(tree, node(tree, 'cfg.password')).text], [['cfg.password', '-sat', ' ID'], COVER]);
+    MODEL.useRoot(tree, { key: '9', name: 'gone', item: variable('gone', 1) });
+    MODEL.arrangeRoots(tree, [both[1]]);
+    assert.deepEqual([names(tree), tree.nodes.size], [['cfg.password'], 1]);
 });
 
 test('names that say that something is secret', () => {

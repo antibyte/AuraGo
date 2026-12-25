@@ -132,3 +132,92 @@
     .cs-debug-tree > .is-changed { outline: 1px solid; outline-offset: -1px; }
     .cs-debug-tree > .cs-row::before { background: none; }
 }
+
+/* ---- The view -------------------------------------------------------------------------------------------------------- */
+
+.cs-debug { display: flex; flex-direction: column; min-height: 0; overflow: hidden auto; color: var(--cs-text); }
+.cs-debug-top { flex: none; }
+
+/* Every section scrolls for itself, so the callers and the breakpoints stay in sight below a hundred variables. The variables
+   take what the others leave. */
+.cs-debug-section { position: relative; display: flex; flex: none; flex-direction: column; min-height: calc(var(--cs-row) + 4px); }
+.cs-debug-section[hidden] { display: none; }
+.cs-debug-top + .cs-debug-section,
+.cs-debug-section[hidden] + .cs-debug-section { border-top: 0; }
+.cs-debug-section.is-open { max-height: 36%; }
+.cs-debug-section.is-open[data-debug-section="variables"] { flex: 0 1 auto; min-height: 150px; max-height: none; }
+.cs-debug-section.is-open.is-short[data-debug-section="variables"] { min-height: calc(var(--cs-row) + 4px); flex-shrink: 0; }
+.cs-debug-section:not(.is-open) > .cs-section-body { display: none; }
+.cs-debug-section-head { display: flex; flex: none; align-items: center; }
+.cs-debug-section-head > .cs-section-head { flex: 1; min-width: 0; }
+.cs-debug-section > .cs-section-body { position: relative; flex: 1 1 auto; min-height: 0; }
+.cs-debug-section:is([data-debug-section="variables"], [data-debug-section="watch"]) > .cs-section-body { padding: 0 10px 8px; }
+.cs-debug.cs-view :is(.cs-btn, .cs-iconbtn, .cs-row, .cs-section-head):focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px !important; }
+
+/* The program runs, and what stands here is of its last stop. */
+.cs-debug-section:not([data-debug-section="breakpoints"]) > .cs-section-body > div { transition: opacity var(--cs-transition-normal); }
+.cs-debug.is-late > .cs-debug-section:not([data-debug-section="breakpoints"]) > .cs-section-body > div { opacity: 0.55; }
+.cs-debug-run { flex: none; color: var(--cs-muted); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; }
+.cs-debug-section-head > .cs-iconbtn { flex: none; margin: 0 8px 0 4px; }
+.cs-debug-section-head > [hidden] { display: none; }
+
+/* ---- Callers ---- */
+
+.cs-debug-stack { position: relative; }
+.cs-debug-stack > [data-outside="focus"] { position: absolute; right: 0; left: 0; }
+.cs-debug-stack > .cs-row { --cs-depth: 0; gap: 10px; padding-left: calc(8px + var(--cs-depth) * 14px); }
+.cs-debug-stack > .cs-row:has(> .cs-debug-fold) { gap: 4px; padding-left: calc(4px + var(--cs-depth) * 14px); }
+.cs-debug-stack > [aria-expanded="true"] > .cs-debug-fold > svg { transform: rotate(90deg); }
+.cs-debug-stack .cs-row-label { flex: 0 1 auto; }
+/* The place says more than the end of a long name. */
+.cs-debug-stack .cs-row-end { flex: 0 0 auto; max-width: 60%; margin-left: auto; overflow: hidden; color: var(--cs-muted); font-size: inherit; text-overflow: ellipsis; }
+.cs-debug-stack > .is-foreign,
+.cs-debug-stack > :is([data-kind="fold"], [data-kind="note"]) { color: var(--cs-muted); }
+.cs-debug-stack > [data-kind="more"] { color: var(--cs-accent-ink); }
+.cs-debug-stack > [data-kind="fold"] { padding-left: calc(18px + var(--cs-depth) * 14px); }
+.cs-debug-stack > .is-late { animation: cs-fade-in 1ms 200ms backwards; }
+.cs-debug-stack > [data-kind="filter"],
+.cs-debug-stack > [data-kind="filter"]:hover { background: none; }
+.cs-debug-filter { flex: 1; min-width: 0; height: calc(var(--cs-row) - 2px); }
+
+/* ---- Watch ---- */
+
+.cs-debug-watch-none { padding: 0 8px 0 18px; color: var(--cs-muted); }
+.cs-debug-watch-none[hidden] { display: none; }
+
+.cs-debug-drop { position: absolute; z-index: 2; right: 10px; left: 10px; height: 2px; border-radius: 1px; background: var(--cs-accent); pointer-events: none; }
+.cs-debug-drop[hidden] { display: none; }
+.cs-debug-tree > .is-dragged { opacity: 0.5; }
+.cs-debug-section[data-debug-section="watch"] [aria-level="1"] > .cs-debug-name { color: var(--cs-soft); }
+
+/* ---- Card ---- */
+
+.cs-debug-card { display: flex; flex-direction: column; gap: 6px; margin: 2px 10px 12px; }
+.cs-debug-card [hidden],
+.cs-debug-card[hidden],
+.cs-debug-programs[hidden] { display: none; }
+.cs-debug-card > p { margin: 0; color: var(--cs-soft); font-size: var(--cs-ui-size); line-height: 1.5; overflow-wrap: anywhere; }
+.cs-debug-card > :is(.cs-debug-card-note, .cs-debug-card-hint) { color: var(--cs-muted); font-size: var(--cs-ui-small); }
+.cs-debug-card-head { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 20px; }
+.cs-debug-card-head > strong { min-width: 0; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.cs-debug-card-head > time { margin-left: auto; color: var(--cs-muted); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; }
+.cs-debug-card-head > .cs-loader { flex: none; box-sizing: border-box; width: 12px; height: 12px; border-width: 1.5px; }
+.cs-debug-card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.cs-debug-card-actions > .cs-btn { min-width: 0; max-width: 100%; }
+.cs-debug-card-actions > .cs-btn:only-child.is-primary { flex: 1; }
+.cs-debug-card-icon { display: grid; flex: none; place-items: center; }
+.cs-debug-card-icon:empty { display: none; }
+.cs-debug-card-label { overflow: hidden; text-overflow: ellipsis; }
+.cs-debug-card > .cs-debug-card-hint { overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.cs-debug-card-rows { margin: 2px -4px 0; }
+.cs-debug-card-rows .cs-debug-card-icon { color: var(--cs-muted); }
+
+.cs-debug-programs { padding: 0 6px 8px; }
+
+@media (pointer: coarse) {
+    .cs-debug-filter > input { font-size: 16px; }
+}
+
+@media (forced-colors: active) {
+    .cs-debug.is-late > .cs-debug-section > .cs-section-body > div { opacity: 1; font-style: italic; }
+}

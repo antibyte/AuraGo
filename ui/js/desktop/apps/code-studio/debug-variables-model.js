@@ -11,6 +11,8 @@
      beginStop(tree, place, stop)   everything in it is old now, and stays until something new comes. place: which function at which
                                     depth, for the comparison with the last stop there. stop: the same for the same stop
      useRoots(tree, roots)          [{ key, name, item, scope, closed, note }]. scope: a heading, which goes when it is the only one
+     useRoot(tree, root)            only this one, for a list whose values come one by one
+     arrangeRoots(tree, roots)      which there are, and their order; what is known of them stays
      toLoad(tree) -> [node]         what is open and has not been read since
      partsOf(tree, node) -> { item, options } or null    what to ask for it; null when that is known without a question
      beginLoad(tree, node)          useParts(tree, node, items)     failLoad(tree, node, { why, text })     retryLoad(tree, node)
@@ -242,6 +244,19 @@
         tree.roots = paths;
     }
 
+    function useRoot(tree, { key, name, item = null, note = null }) {
+        if (tree.roots.includes(key)) put(tree, key, { parent: '', name, item, note, closed: false, kind: 'value' });
+    }
+
+    function arrangeRoots(tree, roots) {
+        const keys = roots.map(({ key }) => key);
+        tree.roots.filter(path => !keys.includes(path)).forEach(path => dropNode(tree, path));
+        roots.filter(({ key }) => !tree.nodes.has(key)).forEach(({ key, name }) => {
+            tree.nodes.set(key, { path: key, parent: '', name, kind: 'value', item: null, kids: null, items: null, most: PAGE, level: 0, note: null, fresh: false, secret: isSecretName(name) });
+        });
+        tree.roots = keys;
+    }
+
     const isGrouped = node => node.kind !== 'group' && !!node.item && node.item.indexed >= GROUP;
     const hasParts = node => node.kind !== 'value' || (!!node.item && node.item.ref > 0);
 
@@ -341,7 +356,10 @@
 
     function failLoad(tree, node, { why = '', text = '' }) {
         node.busy = node.asked = false;
-        if (why === 'old') return;
+        if (why === 'old') {
+            node.fresh = false; // Its number means nothing any more, so nobody asks with it again until the next stop.
+            return;
+        }
         node.done = true;
         node.note = { why, text };
     }
@@ -367,7 +385,7 @@
     function shownOf(tree, node) {
         const plain = tree.uncovered.has(node.path);
         if (node.shown && node.shown.plain === plain) return node.shown;
-        const { item } = node;
+        const item = node.kind === 'value' ? node.item : null; // That of a scope is only a number to ask with.
         const all = item ? item.shown.value : '';
         const value = inOneLine(all.slice(0, LONG)) + (all.length > LONG ? '…' : '');
         const cover = node.secret && !hidesNothing(node.name, value) ? COVER : coverText(value);
@@ -404,7 +422,7 @@
     }
 
     return {
-        GROUP, PAGE, DEEP, COVER, isSecretName, coverText, coverValue, toneOf, newTree, beginStop, useRoots, toLoad, partsOf, beginLoad, useParts, failLoad, retryLoad, setOpen, showMore,
+        GROUP, PAGE, DEEP, COVER, isSecretName, coverText, coverValue, toneOf, newTree, beginStop, useRoots, useRoot, arrangeRoots, toLoad, partsOf, beginLoad, useParts, failLoad, retryLoad, setOpen, showMore,
         uncover, shownOf, rowsOf
     };
 });
