@@ -209,6 +209,35 @@ The shipped values, read from `manifest.json`:
 - Scene events: `scene:whistle`, `scene:train`, `scene:arrive`, `scene:sprinkles`, `scene:plop`, `scene:giggle`, `scene:boing` and `scene:yawn`, each with its own name in the status line. The first five set `priority`.
 - Size: the `files` entries add up to about 8.2 MB of the 9,500,000 byte budget.
 
+### Cyberwar pack
+
+The Cyberwar pack (`ui/img/soundscapes/cyberwar/`, registry key `cyberwar`) is the fifth shipped pack, for the situation room theme. It uses the same schema and file set. Its `LICENSE.txt` names one origin for all files: ElevenLabs generations made by the account holder, with no third-party recordings. The masters are not part of the repository.
+
+The shipped values, read from `manifest.json`:
+
+- Pack `gainDb` 8, `sceneGapS` 0.18, `space` decay 2.6 s, low pass 3400 Hz, wet 0.24.
+- Beds: `room` (the hum of the room) at -9 dB, `gear` (relays) at -13 dB and `work` at -14 dB, silent unless the chat is busy (`busy.bed` is `work`).
+- `bed-work.ogg` and `start-*.ogg` are composed offline from single tones and relay strokes of the other generations.
+- Music: two tracks of 180 s at -13 dB, shuffled, with a 10 s fade and 20 to 60 s of silence between tracks.
+- Random: `radar` (every 38 to 95 s), `relay` (every 55 to 140 s) and `radio` (every 110 to 260 s).
+- Chat events: `enter`, `sent`, `start`, `received`, `done`, `error`, levels -13 to -16 dB.
+- Scene events: `scene:uplink`, `scene:link`, `scene:impact` and `scene:probe` (named `scan` in the status line, because `probe` is the Galaxy probe). `scene:uplink` and `scene:impact` set `priority`.
+- Size: the `files` entries add up to about 6.5 MB of the 9,500,000 byte budget.
+
+### Retro CRT pack
+
+The Retro CRT pack (`ui/img/soundscapes/retro-crt/`, registry key `retro-crt`) is the sixth shipped pack, for the picture tube theme. It uses the same schema and file set. Its `LICENSE.txt` names two origins: ElevenLabs generations made by the account holder, and sounds computed by `assets/chat-crt/build_sounds.py`. It has no third-party recordings. The masters are not part of the repository.
+
+The shipped values, read from `manifest.json`:
+
+- Pack `gainDb` 8, `sceneGapS` 0.15, `space` decay 1.5 s, low pass 3600 Hz, wet 0.2.
+- Beds: `room` at -11 dB, `tube` (the hum of the tube) at -14 dB and `drive` (the disk drive) at -12 dB, silent unless the chat is busy (`busy.bed` is `drive`).
+- Music: a synthesizer piece of 180 s and a computed chip piece of 185 s at -13 dB, shuffled, with an 8 s fade and 20 to 60 s of silence between tracks.
+- Random: `tube` (the glass ticks, every 35 to 100 s) and `modem` (every 180 to 420 s, far away).
+- Chat events: `enter` (switch and tube), `sent` (keyboard), `start`, `received` (bell), `done` (printer), `error`, levels -10 to -17 dB.
+- Scene events: `scene:pulse`, `scene:object`, `scene:spark`, `scene:glitch`, `scene:degauss`, `scene:saucer`, `scene:disk` and `scene:knob`. The first four are named `beam`, `model`, `sparks` and `static` in the status line. `scene:power` has no file, because `enter` already plays the switch.
+- Size: the `files` entries add up to about 6.6 MB of the 9,500,000 byte budget.
+
 ### Size and hash rule
 
 Enforced by `TestChatSoundscapeManifestsAndRegistry`:
