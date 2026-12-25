@@ -223,6 +223,17 @@ func TestCodeStudioGhostQuietBrowser(t *testing.T) {
 	check("nothing to suggest", `await csWait(()=>csAI.asked.at(-1)&&asked()>window.csCount);await pause(200);return same('ghost',ghost(),'');`)
 	press(input.Tab)
 	check("one step", `return same('text',text(),'//\n'+START.replace('\n}','\n\t\t\n}'));`)
+	check("a suggestion with signs that nobody sees is none", `
+		csAI.auto=()=>({text:'first()'+String.fromCharCode(0x202e)+'\n\t\tsecond()'});
+		fresh();
+		set(0,0,'// 2\n',START.indexOf('\n}')+5);
+		window.csCount=asked();
+		return '';
+	`)
+	press(input.Enter)
+	check("nothing is shown", `await csWait(()=>asked()>window.csCount);await pause(200);return same('ghost',ghost(),'');`)
+	press(input.Tab)
+	check("and Tab indents", `return same('text',text(),'// 2\n'+START.replace('\n}','\n\t\t\n}'));`)
 	check("in the middle of a word nothing is asked", `
 		fresh();
 		view().dispatch({selection:{anchor:START.indexOf('hello')+2}});

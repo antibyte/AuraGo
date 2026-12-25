@@ -13,6 +13,7 @@ const load = name => {
 };
 const ai = load('ai-model.js');
 const M = load('ghost-model.js');
+const { hasHidden } = load('inline-edit-model.js');
 const docOf = text => Text.of(text.split('\n'));
 
 test('the question has the text around the caret and no broken line at its edges', () => {
@@ -113,6 +114,18 @@ test('several lines only where the line ends', () => {
     assert.equal(M.fitsLine('a, b\nc', ') {'), 'a, b');
     assert.equal(M.fitsLine('\nc', ') {'), '');
     assert.deepEqual([null, undefined, ' \n '].map(text => M.fitsLine(text, '')), ['', '', '']);
+});
+
+test('an answer with a sign that nobody sees is no suggestion, not even its first word', () => {
+    const clean = 'if a {\r\n\treturn "\u00fc \ud83d\ude80"\r\n}\r\n';
+    assert.equal(M.readAnswer(clean, hasHidden), 'if a {\n\treturn "\u00fc \ud83d\ude80"\n}');
+    const signs = { bidi: 0x202e, isolate: 0x2066, 'zero width': 0x200b, joiner: 0x200d, mark: 0xfeff, 'soft hyphen': 0xad, control: 0x1b, nul: 0, filler: 0x3164, tag: 0xe0041 };
+    Object.entries(signs).forEach(([name, code]) => {
+        const text = M.readAnswer(`return first(second${String.fromCodePoint(code)})\n\tlast()`, hasHidden);
+        assert.deepEqual([text, M.nextWord(text)], ['', 0], name);
+        assert.equal(M.readAnswer('return first()\n' + String.fromCodePoint(code) + 'last()', hasHidden), '', name + ' in a line further down');
+    });
+    assert.deepEqual([null, undefined, '', '\n'].map(text => M.readAnswer(text, hasHidden)), ['', '', '', '']);
 });
 
 test('when it is quiet', () => {

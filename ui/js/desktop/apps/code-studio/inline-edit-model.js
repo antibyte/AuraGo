@@ -9,6 +9,7 @@
 //   nextAsk(edit, text, again)       { base, first } of the next request
 //   numbersOf(hunks, original)       { plus, minus } for the card
 //   showHidden(text)                 { text, hidden }: signs that nobody sees become points
+//   hasHidden(text)                  whether there is one in any of its lines
 (function (root, factory) {
     'use strict';
     const api = factory();
@@ -117,19 +118,23 @@
     }
 
     // Signs that cannot be seen, and those that turn the direction of the text around, so that code reads differently from what
-    // it is. The text keeps its length, tabs stay.
-    const HIDDEN_CODES = [[0x00, 0x08], [0x0a, 0x1f], [0x7f, 0x9f], [0xad, 0xad], [0x61c, 0x61c], [0x180e, 0x180e], [0x200b, 0x200f], [0x2028, 0x202e], [0x2060, 0x2069], [0xfeff, 0xfeff], [0xfff9, 0xfffc]];
-    const HIDDEN = new RegExp('[' + HIDDEN_CODES.map(codes => codes.map(code => String.fromCharCode(code)).join('-')).join('') + ']', 'g');
+    // it is. Also letters that look like a blank, and tags, which have two units each. The text keeps its length, tabs stay.
+    const HIDDEN_CODES = [[0x00, 0x08], [0x0a, 0x1f], [0x7f, 0x9f], [0xad, 0xad], [0x61c, 0x61c], [0x115f, 0x1160], [0x180e, 0x180e], [0x200b, 0x200f], [0x2028, 0x202e], [0x2060, 0x2069],
+        [0x3164, 0x3164], [0xfeff, 0xfeff], [0xffa0, 0xffa0], [0xfff9, 0xfffc]];
+    const HIDDEN = new RegExp('[' + HIDDEN_CODES.map(codes => codes.map(code => String.fromCharCode(code)).join('-')).join('') + ']|'
+        + String.fromCharCode(0xdb40) + '[' + String.fromCharCode(0xdc00) + '-' + String.fromCharCode(0xdc7f) + ']', 'g');
     const POINT = String.fromCharCode(0x2022);
 
     function showHidden(text) {
         const hidden = [];
-        const shown = String(text).replace(HIDDEN, (_sign, at) => {
-            hidden.push([at, at + 1]);
-            return POINT;
+        const shown = String(text).replace(HIDDEN, (sign, at) => {
+            hidden.push([at, at + sign.length]);
+            return POINT.repeat(sign.length);
         });
         return { text: shown, hidden };
     }
 
-    return { wholeLines, functionAround, editContext, cleanAnswer, newEdit, step, shownAttempt, nextAsk, numbersOf, showHidden };
+    const hasHidden = text => String(text || '').split(/\r\n?|\n/).some(line => line.search(HIDDEN) >= 0);
+
+    return { wholeLines, functionAround, editContext, cleanAnswer, newEdit, step, shownAttempt, nextAsk, numbersOf, showHidden, hasHidden };
 });

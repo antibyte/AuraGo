@@ -128,4 +128,6 @@ test('signs that nobody sees become points, and nothing else moves', () => {
     assert.deepEqual(hidden, [[1, 2], [3, 4], [6, 7]]);
     const umlauts = 'Größe \u4e2d\ud83d\ude80';
     assert.deepEqual(M.showHidden(umlauts), { text: umlauts, hidden: [] });
+    assert.deepEqual(M.showHidden(`x${sign(0x3164)}${String.fromCodePoint(0xe0041)}y`), { text: `x${sign(0x2022).repeat(3)}y`, hidden: [[1, 2], [2, 4]] });
+    assert.deepEqual([umlauts + '\r\n\tx', 'a\nb' + sign(0x200b), sign(0x2028), ''].map(M.hasHidden), [false, true, true, false]);
 });

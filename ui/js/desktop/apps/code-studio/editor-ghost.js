@@ -265,7 +265,7 @@
                 memory.error = null;
                 memory.refused.delete(tab.path);
                 memory.skipped = aiSkippedText(answer.skipped);
-                const text = GHOST_MODEL.fitsLine(answer.text, '');
+                const text = GHOST_MODEL.readAnswer(answer.text, INLINE_MODEL.hasHidden);
                 cache.put(...place, text);
                 const shown = here && !GHOST_MODEL.quiet(ghostFacts(tab, view, asked)) ? GHOST_MODEL.fitsLine(text, rest) : '';
                 showGhost(view, shown);

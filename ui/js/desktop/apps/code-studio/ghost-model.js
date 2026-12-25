@@ -8,7 +8,8 @@
 //   placesOf(ghost)                        [{ at, text }]: where its parts stand, around brackets that the editor has closed itself
 //   changesFor(ghost, length)              { changes, caret } that take all of it, or the first characters of it
 //   nextWord(text)                         how many characters one word further is
-//   fitsLine(text, rest)                   what of an answer can be shown in front of the rest of a line
+//   readAnswer(text, hasHidden)            the suggestion in an answer, or ''. hasHidden: of CodeStudioInlineEditModel
+//   fitsLine(text, rest)                   what of a suggestion can be shown in front of the rest of a line
 //   quiet(facts)                           why nothing is asked, or ''
 //   createPacer()                          when the next question may go out, and how long it is quiet after trouble
 (function (root, factory) {
@@ -146,6 +147,12 @@
         return found.length || Math.min(1, text.length);
     }
 
+    // A suggestion is taken with one key, so one with signs that nobody sees is none, not even its first word. What a model writes can
+    // be steered by a file that goes along.
+    function readAnswer(text, hasHidden) {
+        return hasHidden(text) ? '' : fitsLine(text, '');
+    }
+
     // More than one line only goes where the line ends.
     function fitsLine(text, rest) {
         const value = String(text || '').replace(/\r\n?/g, '\n');
@@ -224,5 +231,5 @@
         return pacer;
     }
 
-    return { buildRequest, createCache, follow, placesOf, changesFor, nextWord, fitsLine, quiet, createPacer };
+    return { buildRequest, createCache, follow, placesOf, changesFor, nextWord, readAnswer, fitsLine, quiet, createPacer };
 });
