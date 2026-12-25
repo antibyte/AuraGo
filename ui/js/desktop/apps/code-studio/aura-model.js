@@ -1,6 +1,6 @@
 /* Code Studio, Aura: what a turn of the chat is, without DOM access - the events of the stream folded into parts (text, steps,
-   questions, notes), the wording of the steps, the split of an answer into finished blocks and its growing end, and where a
-   link of the answer may lead. Runs in the code-studio bundle (window.CodeStudioAuraModel) and under node
+   questions, notes), a stored conversation as turns, the wording of the steps, the split of an answer into finished blocks and
+   its growing end, and where a link of the answer may lead. Runs in the code-studio bundle (window.CodeStudioAuraModel) and under node
    (aura-model.test.cjs). Labels are { key, text, vars } for tr(). */
 (function (root, factory) {
     'use strict';
@@ -11,6 +11,9 @@
     'use strict';
 
     const MAX_SUBJECT = 160;
+    const MAX_DETAIL = 4000;
+    const SHORT_SUBJECT = 40; // is to be read whole in the line of its step
+    const LABEL_CHARACTERS = 160; // The server names a checkpoint after the first characters of the message.
     const RUNNING_STATES = ['proposed', 'accepted', 'started'];
     const FAILED_STATES = ['failed', 'blocked', 'unknown', 'needs_setup'];
     const FILE_TOOLS = ['virtual_desktop_files', 'code_studio_workspace', 'filesystem', 'file_editor', 'file_reader_advanced'];
@@ -18,9 +21,11 @@
 
     /* ---- A turn ---- */
 
-    // status: running, done, stopped, failed. parts: { id, kind: 'text' | 'steps' | 'question' | 'note', ... } in their order.
+    // status: running, done, stopped, failed, interrupted. interrupted is for a stored turn without an answer; closed then says
+    // that the window went away during it. parts: { id, kind: 'text' | 'steps' | 'question' | 'note' | 'file', ... } in their
+    // order. heard: the server has answered with anything at all, so the turn has begun there. tokens: null | { count, estimated }.
     function newTurn() {
-        return { status: 'running', parts: [], error: null, preparing: '', subjects: [], nextId: 1 };
+        return { status: 'running', parts: [], error: null, preparing: '', thinking: false, heard: false, tokens: null, subjects: [], nextId: 1 };
     }
 
     function lastPart(turn) { return turn.parts[turn.parts.length - 1] || null; }
@@ -43,6 +48,7 @@
 
     // One event of the stream changes the turn. Returns the part it changed, null when there is nothing new to see.
     function reduceTurn(turn, event) {
+        turn.heard = true;
         switch (event && (event.event || event.type)) {
             case 'llm_stream_delta': return addText(turn, event);
             case 'llm_stream_done': return closeText(turn, event);
@@ -52,6 +58,11 @@
             case 'budget_warning':
             case 'budget_blocked': return addNote(turn, detailOf(event));
             case 'final_response': return finalText(turn, detailOf(event));
+            case 'token_update': return countTokens(turn, payloadOf(event));
+            // That Aura thinks is worth a line, what she thinks is not.
+            case 'thinking_block':
+            case 'model_progress': turn.thinking = true; return null;
+            case 'image': case 'audio': case 'video': case 'document': case 'stl': return addFile(turn, event);
             default: return null;
         }
     }
@@ -66,8 +77,24 @@
             part = addPart(turn, { kind: 'text', text: '', closed: false });
         }
         turn.preparing = '';
+        turn.thinking = false;
         part.text += content;
         return part;
+    }
+
+    // Every answer of the model brings one, with the sum of the turn so far.
+    function countTokens(turn, { is_final: final, session_total: sum, total_tokens: last, is_estimated: estimated }) {
+        const count = Number(sum) || Number(last) || 0;
+        if (final && count > 0) turn.tokens = { count, estimated: !!estimated || !!(turn.tokens && turn.tokens.estimated) };
+        return null;
+    }
+
+    // Something Aura would show or play in the chat of the desktop. Here it is its name: nothing is loaded because of an answer.
+    function addFile(turn, event) {
+        let data = payloadOf(event);
+        if (data === event) data = payloadOf({ payload: detailOf(event) || '{}' });
+        const name = [data.title, data.filename, data.name, fileName(data.path || data.web_path || data.url)].find(value => typeof value === 'string' && value.trim());
+        return name ? addPart(turn, { kind: 'file', text: name.trim().slice(0, MAX_SUBJECT) }) : null;
     }
 
     function closeText(turn, event) {
@@ -86,10 +113,10 @@
     function finalText(turn, text) {
         const answer = visibleText(text);
         if (!answer) return null;
-        const same = value => visibleText(value).replace(/\s+/g, ' ') === answer.replace(/\s+/g, ' ');
-        const known = turn.parts.find(part => part.kind === 'text' && same(part.text));
-        if (known) return known;
+        const bare = value => value.replace(/\s+/g, '');
         const part = lastPart(turn);
+        const known = turn.parts.find(item => item.kind === 'text' && bare(visibleText(item.text)) === bare(answer));
+        if (known || bare(turnText(turn)) === bare(answer)) return known || part;
         if (!part || part.kind !== 'text') return addPart(turn, { kind: 'text', text: answer, closed: true });
         part.text = answer;
         part.closed = true;
@@ -97,9 +124,12 @@
     }
 
     // The end of the stream. complete says whether the server finished it; without that the connection broke.
+    // A turn that was stopped ends on the server as a failed one; here it is what the user wanted.
     function endTurn(turn, { complete = true, stopped = false, error = null } = {}) {
         turn.preparing = '';
-        if (error) turn.error = error;
+        turn.thinking = false;
+        if (stopped) turn.error = null;
+        else if (error) turn.error = error;
         if (!turn.error && !stopped && !complete) turn.error = { code: 'connection_lost', text: '' };
         turn.status = stopped ? 'stopped' : turn.error ? 'failed' : 'done';
         turn.parts.forEach(part => {
@@ -113,6 +143,75 @@
     // The words of the turn, without steps: for copying and for what comes after the turn.
     function turnText(turn) {
         return turn.parts.filter(part => part.kind === 'text').map(part => visibleText(part.text)).filter(Boolean).join('\n\n');
+    }
+
+    /* ---- A stored conversation ---- */
+
+    // The server takes a message that begins with a slash for a command. In backticks the first word reaches the model.
+    function sentText(text) {
+        return String(text || '').replace(/^\s*(\/\S+)/, (_, word) => (word.includes('`') ? `"${word}"` : '`' + word + '`'));
+    }
+
+    function shownText(text) { return String(text || '').replace(/^`(\/[^`\s]+)`/, '$1'); }
+
+    function checkpointLabel(text) { return Array.from(sentText(text).trim().split(/\s+/).join(' ')).slice(0, LABEL_CHARACTERS).join(''); }
+
+    const STOP_NOTE = /^\s*\u23f9\ufe0f?\s*Stopped\.\s*$/;
+
+    // messages: [{ role, content }] as the server keeps them. Steps are not kept, so none are shown. checkpoints: the states before
+    // the turns, in any order. cuts: the numbers of the turns whose window was closed or loaded again while they ran, from 1.
+    function storedTurns(messages, checkpoints = [], cuts = []) {
+        const turns = [];
+        (Array.isArray(messages) ? messages : []).forEach(({ role, content, timestamp }) => {
+            if (role === 'user') {
+                turns.push(Object.assign(newTurn(), { heard: true, status: 'interrupted', text: shownText(content), at: Date.parse(timestamp) || 0, checkpointId: '' }));
+                return;
+            }
+            const turn = turns[turns.length - 1];
+            if (role !== 'assistant' || !turn) return;
+            if (STOP_NOTE.test(content)) turn.status = 'stopped';
+            else if (visibleText(content)) {
+                addPart(turn, { kind: 'text', text: String(content), closed: true });
+                turn.status = 'done';
+            }
+        });
+        cuts.map(number => turns[number - 1]).filter(Boolean).forEach(turn => Object.assign(turn, { status: 'interrupted', closed: true })); // The words of a half answer are kept.
+        // Both lists run in the order of time; a turn can lack its checkpoint, and an old checkpoint its turn.
+        let next = 0;
+        const time = checkpoint => Date.parse(checkpoint.created_at) || 0;
+        [...checkpoints].sort((a, b) => time(a) - time(b)).forEach(checkpoint => {
+            const at = turns.findIndex((turn, index) => index >= next && checkpointLabel(turn.text) === String(checkpoint.label || '').trim());
+            if (at < 0) return;
+            turns[at].checkpointId = checkpoint.id;
+            next = at + 1;
+        });
+        return turns;
+    }
+
+    // What this page has seen of a conversation knows more than what is stored: the steps, how it ended. The stored list knows
+    // what other windows have added. known, stored and began are lists of turns, the text of one of this page is in user.text.
+    // began: those that were sent while the stored list was read. It may have them already.
+    function mergeTurns(known, stored, began = []) {
+        const same = (turn, other) => sentText(turn.user.text).trim() === sentText(other.text).trim();
+        const others = stored.slice();
+        began.slice().reverse().forEach(turn => { if (others.length && same(turn, others[others.length - 1])) others.pop(); });
+        const kept = known.filter(turn => turn.heard);
+        let shared = 0;
+        while (shared < kept.length && shared < others.length && same(kept[shared], others[shared])) shared += 1;
+        const whole = shared === kept.length || shared === others.length;
+        return [...(whole ? [...known, ...others.slice(kept.length)] : others), ...began];
+    }
+
+    // The conversations by day: [{ id: 'today' | 'yesterday' | 'older', items }], without empty groups.
+    function conversationGroups(list, now = new Date()) {
+        const day = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const before = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+        const groups = { today: [], yesterday: [], older: [] };
+        list.forEach(item => {
+            const at = Date.parse(item.last_active_at || item.created_at) || 0;
+            groups[at >= day.getTime() ? 'today' : at >= before.getTime() ? 'yesterday' : 'older'].push(item);
+        });
+        return Object.keys(groups).filter(id => groups[id].length).map(id => ({ id, items: groups[id] }));
     }
 
     /* ---- Text of the model ---- */
@@ -135,16 +234,23 @@
     }
 
     // Finished blocks never change again, so each is drawn once; only the end is drawn anew while it grows. A block ends at an
-    // empty line outside of a code block, unless the next line continues a list.
-    function splitMarkdown(source) {
-        const lines = String(source || '').replace(/\r\n?/g, '\n').split('\n');
-        const closed = [];
+    // empty line, unless the next line continues a list, and code is a block of its own. known: the last result for the same
+    // text when it was shorter; then only what came after its finished blocks is read.
+    function splitMarkdown(source, known = null) {
+        const text = String(source || '').replace(/\r\n?/g, '\n');
+        const goesOn = !!known && text.startsWith(known.text);
+        const closed = goesOn ? known.closed.slice() : [];
+        let start = goesOn ? known.start : 0; // where the block at hand begins
+        const lines = text.slice(start).split('\n');
+        let at = start;
         let block = [];
         let fence = '';
         let gap = false;
         let list = false;
         for (const [index, line] of lines.entries()) {
             const mark = /^\s*(`{3,}|~{3,})(.*)$/.exec(line);
+            const from = at;
+            at += line.length + 1;
             if (!fence && !line.trim()) {
                 gap = block.length > 0;
                 if (gap) block.push(line);
@@ -160,12 +266,36 @@
                 }
             }
             gap = false;
-            if (!block.length) list = /^\s*(?:[-*+]|\d{1,9}[.)])\s/.test(line);
+            if (mark && !fence && block.length && !list) {
+                closed.push(block.join('\n').trimEnd());
+                block = [];
+            }
+            if (!block.length) {
+                start = from;
+                list = /^\s*(?:[-*+]|\d{1,9}[.)])\s/.test(line);
+            }
             block.push(line);
             if (mark && !fence) fence = mark[1];
-            else if (mark && fence && mark[1][0] === fence[0] && mark[1].length >= fence.length && !mark[2].trim()) fence = '';
+            else if (mark && mark[1][0] === fence[0] && mark[1].length >= fence.length && !mark[2].trim()) {
+                fence = '';
+                if (list || index === lines.length - 1) continue; // The last line may still get more signs.
+                closed.push(block.join('\n'));
+                block = [];
+                start = at;
+            }
         }
-        return { closed, tail: block.join('\n').trimEnd() };
+        return { closed, tail: block.join('\n').trimEnd(), text, start };
+    }
+
+    // The code of a block that is still being written, { info, code }, or null when the text ends with something else. What may
+    // become the closing mark is not shown yet.
+    function growingCode(tail) {
+        const open = /^ {0,3}(`{3,}|~{3,})([^\n`]*)(?:\n|$)/.exec(tail);
+        if (!open) return null;
+        const code = tail.slice(open[0].length);
+        const last = code.lastIndexOf('\n') + 1;
+        const closing = new RegExp(`^ {0,3}${open[1][0]}+\\s*$`).test(code.slice(last));
+        return { info: open[2].trim(), code: closing ? code.slice(0, Math.max(0, last - 1)) : code };
     }
 
     // The growing end without half a mark: a word becomes bold with its first letter, not with the closing stars.
@@ -280,6 +410,8 @@
         return { tool, operation: first(['operation']), subject: first(names).trim().slice(0, MAX_SUBJECT) };
     }
 
+    // target: what the step works on, { kind: 'path' | 'command' | 'query', text }, already without credentials. An older server
+    // says it in subject, or only in the event with the arguments.
     function addStep(turn, action) {
         const id = String(action.id || '');
         if (!id) return null;
@@ -298,14 +430,24 @@
             const tool = String(action.tool_name || '');
             const waiting = turn.subjects.findIndex(call => call.tool === tool);
             const call = waiting >= 0 ? turn.subjects.splice(waiting, 1)[0] : null;
-            part.steps.push({ id, tool, operation: String(action.operation || (call && call.operation) || ''), subject: String(action.subject || (call && call.subject) || ''), named: !!call, state, error: '', ms: 0 });
+            part.steps.push({
+                id, tool, operation: String(action.operation || (call && call.operation) || ''), kind: '', subject: String(action.subject || (call && call.subject) || ''),
+                named: !!call, state, error: '', result: '', ms: 0
+            });
         }
         turn.preparing = '';
+        turn.thinking = false;
         const step = part.steps.find(item => item.id === id);
         step.state = state;
+        const { target } = action;
+        if (target && typeof target.text === 'string' && target.text.trim()) Object.assign(step, { kind: String(target.kind || ''), subject: target.text.trim(), named: true });
         if (action.operation) step.operation = String(action.operation);
         if (action.duration_ms) step.ms = Number(action.duration_ms) || 0;
-        if (state === 'failed') step.error = firstLine(action.error || action.result);
+        if (action.result) step.result = String(action.result).replace(/^Tool Output:\s*/i, '');
+        if (state === 'failed') {
+            step.error = firstLine(action.error || action.result);
+            step.result = String(action.error || action.result || '').replace(/^Tool Output:\s*/i, '');
+        }
         return part;
     }
 
@@ -320,6 +462,7 @@
     // What a step does, as one word for the wording and for what belongs together.
     function stepVerb(step) {
         const operation = step.operation;
+        if (step.kind === 'command') return 'run';
         if (SHELL_TOOLS.includes(step.tool) || operation === 'run_command') return 'run';
         if (FILE_TOOLS.includes(step.tool)) {
             if (/^(read|get|head|tail|excerpt)/.test(operation) || step.tool === 'file_reader_advanced') return 'read';
@@ -331,6 +474,7 @@
         if (step.tool === 'activate_agent_skill') return 'skill';
         if (/search|scrape|web/.test(step.tool)) return 'web';
         if (/memory|remember/.test(step.tool)) return 'memory';
+        if (step.kind === 'query') return 'search';
         return 'other';
     }
 
@@ -377,8 +521,36 @@
             case 'web': return { key: 'codeStudio.auraStepWeb', text: 'Looked it up on the web' };
             case 'memory': return { key: 'codeStudio.auraStepMemory', text: 'Looked into the memory' };
             case 'skill': return { key: 'codeStudio.auraStepSkill', text: 'Skill {{name}} loaded', vars: { name: subject || '' } };
-            default: return { key: 'codeStudio.auraStepTool', text: 'Tool {{name}} used', vars: { name: steps[0].tool.replace(/_/g, ' ') } };
+            default: {
+                const name = steps[0].tool.replace(/_/g, ' ');
+                return subject ? { key: 'codeStudio.auraStepToolAt', text: 'Tool {{name}}: {{target}}', vars: { name, target: subject } } : { key: 'codeStudio.auraStepTool', text: 'Tool {{name}} used', vars: { name } };
+            }
         }
+    }
+
+    // What stands behind a line of the steps, to be opened: [{ path, text }]. path is a file that can be opened, text what the step
+    // was about and what it brought, unless the line says it already. All of it is text from outside.
+    function stepDetails(line) {
+        let room = MAX_DETAIL;
+        const take = value => {
+            const text = Array.from(String(value || '').trim()).slice(0, room).join('');
+            room -= Array.from(text).length;
+            return text;
+        };
+        return line.steps.map(step => {
+            const isFile = (step.kind === 'path' && !['delete', 'list'].includes(line.verb)) || (!step.kind && ['read', 'write'].includes(line.verb));
+            const path = isFile ? step.subject : '';
+            const inLine = ['run', 'search'].includes(line.verb) && step.subject.length <= SHORT_SUBJECT && !step.subject.includes('\n');
+            const about = isFile || inLine ? '' : take(step.subject);
+            const result = step.result.trim() === step.error || /^\s*\{\s*"status"\s*:\s*"\w+"\s*\}\s*$/.test(step.result) ? '' : take(step.result);
+            return { path, text: [about, result].filter(Boolean).join('\n') };
+        }).filter(item => item.path || item.text);
+    }
+
+    // All steps of the turn in one line: how many, and how many of them failed.
+    function stepSum(turn) {
+        const steps = turn.parts.filter(part => part.kind === 'steps').flatMap(part => part.steps);
+        return { count: steps.length, failed: steps.filter(step => step.state === 'failed').length };
     }
 
     // What the turn does right now, for the line at its end: '' when a step, the text or a question shows it already.
@@ -387,11 +559,12 @@
         const part = lastPart(turn);
         if (part && part.kind === 'question' && part.state === 'open') return '';
         if (part && part.kind === 'steps' && part.steps.some(step => step.state === 'running' || step.state === 'waiting')) return '';
-        if (part && part.kind === 'text' && !part.closed && !turn.preparing) return '';
+        if (part && part.kind === 'text' && !part.closed && !turn.preparing && !turn.thinking) return '';
         return turn.preparing ? 'preparing' : 'thinking';
     }
 
     return {
-        newTurn, reduceTurn, endTurn, turnText, visibleText, splitMarkdown, healTail, codeBlocks, codeInfo, linkTarget, subjectOfCall, stepLines, turnActivity
+        newTurn, reduceTurn, endTurn, turnText, sentText, shownText, checkpointLabel, storedTurns, mergeTurns, conversationGroups, visibleText, splitMarkdown, growingCode, healTail,
+        codeBlocks, codeInfo, linkTarget, subjectOfCall, stepLines, stepDetails, stepSum, turnActivity
     };
 });

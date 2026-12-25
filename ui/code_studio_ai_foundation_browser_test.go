@@ -121,7 +121,7 @@ func TestCodeStudioRunningAIWorkBrowser(t *testing.T) {
 	}`)
 	check("Stop there ends the request and closes the list", `async()=>{
 		csWork.list()[0].querySelector('.cs-btn').click();
-		await csWait(()=>csAura.turns.at(-1).aborted&&!csWork.item()&&!csWork.list().length,3000);
+		await csWait(()=>csAura.turns.at(-1).stopped&&!csWork.item()&&!csWork.list().length,3000);
 		return csState().aura.running?'the task still runs':csAura.last().querySelector('.cs-aura-end')?'':'the panel does not say that it was stopped';
 	}`)
 	check("the list closes by itself when the work is done, and the editor has the keyboard", `async()=>{
@@ -132,7 +132,8 @@ func TestCodeStudioRunningAIWorkBrowser(t *testing.T) {
 	}`)
 	check("a window that closes ends what it has started", `async()=>{
 		const turn=await csAura.ask('Bau weiter');
-		await codeStudioTest.closeWindow(csState().windowId);await csWait(()=>!CodeStudioApp.instances.size,5000);
+		codeStudioTest.closeWindow(csState().windowId);
+		(await csWait(()=>document.querySelector('.cs-modal [data-choice="go"]'),3000)).click();await csWait(()=>!CodeStudioApp.instances.size,5000);
 		return turn.aborted?'':'the task goes on without its window';
 	}`)
 	if errors := page.MustEval(`()=>fixtureErrors.join('; ')`).Str(); errors != "" {

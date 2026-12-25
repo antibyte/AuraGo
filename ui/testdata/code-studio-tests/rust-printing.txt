@@ -1,0 +1,27 @@
+   Compiling prints v0.1.0 (C:\work\rust-prints)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.17s
+     Running unittests src\lib.rs (target\debug\deps\prints-92f6e9e202e70ab4.exe)
+
+running 5 tests
+test a_prints_a_line ... a line of the test
+ok
+test b_prints_half_a_line ... half a line ok
+test c_is_quiet ... ok
+test d_fails ... test c_is_quiet ... FAILED
+
+thread 'd_fails' (26232) panicked at src\lib.rs:17:5:
+assertion `left == right` failed
+  left: 1
+ right: 2
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test e_after ... okok
+
+failures:
+
+failures:
+    d_fails
+
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `--lib`

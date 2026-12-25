@@ -452,6 +452,8 @@
                 clearTimeout(waiting);
                 state.diagnosticsRunning = false;
                 state.failedCheck = failed && !parsed.length ? plan.source : '';
+                // What outputFixActions() has to offer: the whole answer, not only the lines that are still listed.
+                state.failedRun = failed ? { command: plan.command, cwd: WORKSPACE_ROOT, exitCode: Number(result.exit_code), output } : null;
                 setProblems([...others, ...parsed]);
                 refreshHeads();
                 // What was found stands in the list and in the status bar already.
@@ -476,6 +478,7 @@
         state.diagnosticsRequest = null;
         state.diagnosticsRunning = false;
         state.failedCheck = '';
+        state.failedRun = null;
         state.problemsChoice = null;
         renderProblemsPanel();
     });

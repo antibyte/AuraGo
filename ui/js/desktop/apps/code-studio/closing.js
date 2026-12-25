@@ -106,6 +106,7 @@
     async function confirmWindowClose(instance) {
         if (!isLiveInstance(instance)) return true;
         cancelQuestions(instance); // This one takes the place of any other.
+        if (!await auraMayGo(instance, { closing: true })) return false;
         const given = new Map();
         const ok = await textMayGo(instance, () => instance.openTabs, {
             given, all: true,
@@ -129,6 +130,7 @@
             }
         });
         leaveCommitDraft();
+        leaveAuraDraft();
     }
 
     /* ---- Tabs ---- */

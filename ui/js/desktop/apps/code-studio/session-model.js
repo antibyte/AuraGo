@@ -72,6 +72,7 @@
         if (diffs.length) session.diffs = diffs;
         if (raw.diffMode === 'split' || raw.diffMode === 'unified') session.diffMode = raw.diffMode;
         if (raw.start === true && !openTabs.length) session.start = true; // The start page without the docks.
+        if (typeof raw.conversation === 'string' && /^[a-z0-9]{8,32}$/.test(raw.conversation)) session.conversation = raw.conversation; // The one with Aura that is shown.
         return session;
     }
 

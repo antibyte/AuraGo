@@ -9,19 +9,22 @@ import (
 // The right dock of Code Studio in a real browser: the conversation with Aura while it streams, the device sizes of the
 // preview, and the dialog that connects folders on other computers.
 
-// auraStreamFixture answers the chat route from the page: each request waits in csAura.turns until the test sends its events.
+// auraStreamFixture answers the chat route from the page: each request waits in csAura.turns until the test sends its events, and
+// the end that the server gives after a stop comes from there as well. The conversation is in the mode Ask, which needs no state of the files.
 const auraStreamFixture = `()=>{
 	const real=window.fetch.bind(window),turns=[];
 	window.fetch=(url,options)=>{
+		if(String(url)==='/api/admin/stop'){const turn=turns.find(turn=>'code-studio:local:'+turn.body.context.conversation_id===JSON.parse(options.body).session_id&&!turn.over);if(turn){turn.stopped=true;turn.over=true;turn.send({event:'llm_stream_done',finish_reason:'error',error:'stopped',code:'turn_failed'});turn.finish();}return Promise.resolve(new Response('{}',{status:200,headers:{'Content-Type':'application/json'}}));}
 		if(String(url)!=='/api/desktop/chat/stream')return real(url,options);
 		const turn={body:JSON.parse(options.body),aborted:false},encoder=new TextEncoder();
 		turns.push(turn);
 		const stream=new ReadableStream({start(controller){
 			turn.send=event=>controller.enqueue(encoder.encode('data: '+JSON.stringify(event)+'\n\n'));
 			turn.say=text=>turn.send({event:'llm_stream_delta',content:text});
-			turn.end=text=>{turn.send({event:'final_response',detail:text});controller.enqueue(encoder.encode('data: [DONE]\n\n'));controller.close();};
-			turn.cut=()=>controller.close();
-			options.signal.addEventListener('abort',()=>{turn.aborted=true;controller.error(new DOMException('stopped','AbortError'));});
+			turn.finish=()=>{turn.over=true;controller.enqueue(encoder.encode('data: [DONE]\n\n'));controller.close();};
+			turn.end=text=>{turn.send({event:'final_response',detail:text});turn.finish();};
+			turn.cut=()=>{turn.over=true;controller.close();};
+			options.signal.addEventListener('abort',()=>{if(turn.over)return;turn.over=true;turn.aborted=true;controller.error(new DOMException('stopped','AbortError'));});
 		}});
 		return Promise.resolve(new Response(stream,{status:200,headers:{'Content-Type':'text/event-stream'}}));
 	};
@@ -32,7 +35,7 @@ const auraStreamFixture = `()=>{
 		settle:()=>new Promise(resolve=>setTimeout(resolve,160)),
 		last:()=>[...csView('aura').querySelectorAll('.cs-agent-message.agent')].at(-1)
 	};
-	CodeStudioApp.command('showView',['aura']);
+	CodeStudioApp.command('showView',['aura']);csState().aura.conversation.mode='ask';
 	return true;
 }`
 
@@ -94,7 +97,7 @@ func TestCodeStudioAuraBrowser(t *testing.T) {
 		if(csAura.last().querySelector('.cs-step')!==row||row.dataset.state!=='done'||row.querySelector('code')?.textContent!=='go test ./...')problems.push('step '+row.outerHTML.slice(0,200));
 		csAura.type('das Nächste');
 		csView('aura').querySelector('[data-agent-stop]').click();await csAura.settle();
-		if(!csTurn.aborted||csState().aura.running)problems.push('the task still runs');
+		if(!csTurn.stopped||csTurn.aborted||csState().aura.running)problems.push('the task still runs');
 		if(!csAura.last().querySelector('.cs-aura-end')||!csAura.last().textContent.includes('Absatz 95 '))problems.push('the answer so far is gone');
 		if(csAura.box().value!=='das Nächste'||document.activeElement!==csAura.box())problems.push('the text typed meanwhile is gone');
 		return problems.join('; ');
@@ -120,11 +123,11 @@ func TestCodeStudioAuraBrowser(t *testing.T) {
 	check("a read-only desktop names the reason", `async()=>{
 		document.dispatchEvent(new CustomEvent('aurago:desktop-policy',{detail:{readonly:true}}));await csSurface.frame();
 		csAura.type('Hallo');
-		const view=csView('aura'),send=view.querySelector('.cs-agent-send'),note=view.querySelector('.cs-agent-note'),kept=csAura.box().value,count=csAura.turns.length;
+		const view=csView('aura'),send=view.querySelector('.cs-agent-send'),note=view.querySelector('.cs-aura-gate'),kept=csAura.box().value,count=csAura.turns.length;
 		view.querySelector('[data-agent-form]').requestSubmit();
-		if(!csShown(note)||!note.textContent||!send.disabled||!send.title.includes(note.textContent)||csAura.turns.length!==count)return 'read-only: "'+note.textContent+'" '+send.disabled+' '+send.title;
+		if(!csShown(note)||!note.textContent||!send.disabled||csAura.turns.length!==count)return 'read-only: "'+note.textContent+'" '+send.disabled;
 		document.dispatchEvent(new CustomEvent('aurago:desktop-policy',{detail:{readonly:false}}));await csSurface.frame();
-		return kept==='Hallo'&&!note.textContent&&!send.disabled?'':'after the switch: '+note.textContent+' '+send.disabled+' '+kept;
+		return kept==='Hallo'&&!csShown(note)&&!send.disabled?'':'after the switch: '+note.textContent+' '+send.disabled+' '+kept;
 	}`)
 	check("no browser errors", `()=>fixtureErrors.join('\n')`)
 }

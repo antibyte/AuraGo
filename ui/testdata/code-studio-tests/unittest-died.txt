@@ -1,0 +1,4 @@
+aurago-test:recorded {"type": "run", "cwd": "/workspace"}
+aurago-test:recorded {"type": "start", "name": "test_a", "path": ["Ends"], "file": "test_exits.py", "line": 6}
+.aurago-test:recorded {"type": "end", "state": "passed", "ms": 0.1801269972929731, "reason": null, "failure": null, "name": "test_a", "path": ["Ends"], "file": "test_exits.py", "line": 6}
+aurago-test:recorded {"type": "start", "name": "test_b", "path": ["Ends"], "file": "test_exits.py", "line": 9}

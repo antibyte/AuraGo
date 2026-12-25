@@ -1,0 +1,181 @@
+   Compiling orbit-app v0.1.0 (C:\work\rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.95s
+     Running unittests src\lib.rs (target\debug\deps\orbit_app-2a3cffa917a55495.exe)
+
+running 15 tests
+test find::stands_alone ... ok
+test tests::is_ignored ... ignored
+test tests::deep::grüße ... ok
+test tests::needs_network ... ignored, no network
+test tests::adds ... ok
+test tests::gives_an_error ... FAILED
+test tests::adds_with_a_reason ... FAILED
+test tests::differs ... FAILED
+test tests::is_not_true ... FAILED
+test tests::panics_with_another_text - should panic ... FAILED
+test tests::adds_wrong ... FAILED
+test tests::prints_what_looks_like_a_result ... ok
+test tests::compares_long_texts ... FAILED
+test tests::should_panic_but_does_not - should panic ... FAILED
+test tests::unwraps_none ... FAILED
+
+failures:
+
+---- tests::gives_an_error stdout ----
+Error: "no satellite"
+
+---- tests::adds_with_a_reason stdout ----
+
+thread 'tests::adds_with_a_reason' (42728) panicked at src\lib.rs:37:9:
+assertion `left == right` failed: adding 1 and 2
+  left: 3
+ right: 4
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- tests::differs stdout ----
+
+thread 'tests::differs' (26276) panicked at src\lib.rs:52:9:
+assertion `left != right` failed
+  left: 3
+ right: 3
+
+---- tests::is_not_true stdout ----
+
+thread 'tests::is_not_true' (62708) panicked at src\lib.rs:47:9:
+too small
+
+---- tests::panics_with_another_text stdout ----
+
+thread 'tests::panics_with_another_text' (44444) panicked at src\lib.rs:70:9:
+something else
+note: panic did not contain expected string
+      panic message: "something else"
+ expected substring: "overflow"
+---- tests::adds_wrong stdout ----
+before it fails
+to the other stream
+
+thread 'tests::adds_wrong' (50892) panicked at src\lib.rs:32:9:
+assertion `left == right` failed
+  left: 3
+ right: 4
+
+---- tests::compares_long_texts stdout ----
+
+thread 'tests::compares_long_texts' (62024) panicked at src\lib.rs:42:9:
+assertion `left == right` failed
+  left: "a\nb\nc"
+ right: "a\nB\nc"
+
+---- tests::should_panic_but_does_not stdout ----
+note: test did not panic as expected at src\lib.rs:65:8
+---- tests::unwraps_none stdout ----
+
+thread 'tests::unwraps_none' (60308) panicked at src\lib.rs:87:17:
+called `Option::unwrap()` on a `None` value
+
+
+failures:
+    tests::adds_with_a_reason
+    tests::adds_wrong
+    tests::compares_long_texts
+    tests::differs
+    tests::gives_an_error
+    tests::is_not_true
+    tests::panics_with_another_text
+    tests::should_panic_but_does_not
+    tests::unwraps_none
+
+test result: FAILED. 4 passed; 9 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--lib`
+     Running unittests src\main.rs (target\debug\deps\orbit_app-a4e6a32760823a15.exe)
+
+running 1 test
+test of_the_program ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\bin\tool.rs (target\debug\deps\tool-edc5ec37f2d707a6.exe)
+
+running 1 test
+test of_the_tool ... FAILED
+
+failures:
+
+---- of_the_tool stdout ----
+
+thread 'of_the_tool' (62376) panicked at src\bin\tool.rs:4:20:
+assertion `left == right` failed
+  left: 1
+ right: 2
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    of_the_tool
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--bin tool`
+     Running tests\adding.rs (target\debug\deps\adding-01ead1effca45046.exe)
+
+running 2 tests
+test adds ... ok
+test adds_wrong ... FAILED
+
+failures:
+
+---- adds_wrong stdout ----
+
+thread 'adds_wrong' (12752) panicked at tests\adding.rs:10:5:
+assertion `left == right` failed
+  left: 4
+ right: 5
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    adds_wrong
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `--test adding`
+     Running tests\empty.rs (target\debug\deps\empty-556b36ab1bbfbd37.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests orbit_app
+
+running 2 tests
+test src\lib.rs - add (line 5) ... ok
+test src\lib.rs - add (line 9) ... FAILED
+
+failures:
+
+---- src\lib.rs - add (line 9) stdout ----
+Test executable failed (exit code: 101).
+
+stderr:
+
+thread 'main' (18536) panicked at src\lib.rs:5:1:
+assertion `left == right` failed
+  left: 3
+ right: 4
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+
+failures:
+    src\lib.rs - add (line 9)
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
+error: doctest failed, to rerun pass `--doc`
+error: 4 targets failed:
+    `--lib`
+    `--bin tool`
+    `--test adding`
+    `--doc`

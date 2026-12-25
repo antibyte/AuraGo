@@ -108,13 +108,14 @@ shared parts, then each feature with its model before its consumers, and `app.js
   paths and labels without DOM, `git-history-pages.js` the pages that come and go. `git-history-rows.js` draws rows and graph,
   `git-history-filter.js` search and filters, `git-history-details.js` the chosen commit.
 - `git-amend.js`, `git-tags.js`, `git-remotes.js` - Correcting or undoing the last commit; tags; servers, and the list dialog both use.
-- `aura-model.js`, `aura-stream.js`, `aura-markdown.js`, `aura-questions.js`, `aura-log.js`, `aura-context.js`,
-  `aura-composer.js`, `aura-suggestion.js`, `aura-session.js`, `aura-view.js` - The chat with Aura: events to a turn,
-  connection, safe text and code blocks, questions, the drawn conversation, chips and context, field with drafts and the
-  ready-made tasks (explain/tests/comments/refactor), code to take over, sending and stopping, and the view.
+- `aura-model.js`, `aura-context-model.js`, `aura-stream.js`, `aura-markdown.js`, `aura-questions.js`, `aura-log.js`, `aura-context.js`,
+  `aura-composer.js`, `aura-mention.js`, `aura-suggestion.js`, `aura-conversations.js`, `aura-session.js`, `aura-view.js` - The chat with
+  Aura: events to a turn, limits of what goes along, connection, safe text and code blocks, questions, the drawn conversation, chips,
+  field with drafts and ready-made tasks, the list behind "@", code to take over, conversations, sending and stopping, the view.
 - `sensitive-model.js`, `ai-model.js`, `ai-api.js`, `ai-activity.js` - The AI in the editor: which files and keys never leave the page;
   limits, codes and ways out, without DOM; requests and state; what is running. `file-watch.js` hears what others write to the disk.
 - `terminal*.js`, `project*.js`, `run*.js`, `tools*.js`, `test*.js`, `port*.js`, `clone-*.js`, `publish*.js` - Read `RUNS.md`.
+- `checkpoint-*.js`, `change-card.js`, `fix-*.js`, `review-*.js`, `git-ai.js`, `pull-request.js` - Read `REVIEW.md`.
 - `problems-model.js`, `problems.js`, `problems-view.js`, `output.js` - Checks and their problems: grouping
   without DOM, collecting them with the marks in the editor, the list with filter and quick fix, and what tools printed.
 - `symbols-model.js`, `symbols.js` - The one list of symbols of a file: `symbolsOfTab(tab)`, from the server or from the scan.
@@ -183,7 +184,7 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
 - A question before a file is replaced, deleted or moved takes `unsavedTexts()`: it also sees other windows and other tabs of
   the browser, and says where the text is. Text of another window stays there in its tab, as a conflict.
 - Only `applyTabChanges()` in `tab-doc.js` changes the text of a tab, so marks, draft and auto save follow, on screen or not.
-- Drafts (`drafts.js`): every unsaved tab and commit message, also the one that waits while a commit is corrected, has a copy in
+- Drafts (`drafts.js`): every unsaved tab, commit message and message to Aura, also the one that waits while a commit is corrected, has a copy in
   the IndexedDB `aurago.codeStudio.drafts`: one second after the last key, every five seconds while somebody types on, and when the
   page is hidden or left. The database can lose what it has not confirmed by then, so that also goes into `localStorage`, from where
   `listDrafts()` takes it. Key: workspace, page and path. Copy: text, time and the `sha` it is based on, no undo steps.
@@ -553,14 +554,19 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
 
 ### Aura, AI and the preview
 
-- The chat with Aura reads `POST /api/desktop/chat/stream` (`aura-stream.js`). `aura-model.js` (no DOM) turns the events into a turn of
-  parts: text, steps, questions, notes. The text of the model is untrusted: `aura-markdown.js` only takes tokens from markdown-it and
-  builds every element from a fixed list, never through `innerHTML`. Pictures stay text, links go through `linkTarget` (http, https,
-  mailto, files of the workspace). Finished blocks keep their elements while the rest streams in. The log follows the end only while the
-  reader is there. Conversation, running turn, draft and attachments are `state.aura`, the elements `state.auraPanel`; the draft also lies
-  in `sessionStorage` per workspace. Every part asks with `askAura({ text, mode, attachments, send })`: a draft goes below the one that is
-  there, nothing is sent while a turn runs. Stop aborts the request and keeps the answer so far. Verify `TestCodeStudioAuraBrowser` and
-  `aura-model.test.cjs`.
+- A conversation belongs to its workspace and is shared by the windows of the page (`aura-conversations.js`); the server keeps its words,
+  the session its id. It has one running turn: another window or page shows it, can stop it and starts none. Steps are not kept, so none
+  are shown after a reload. The number of a turn that a reload cut off lies in `aurago.codeStudio.aura.v1`, without words.
+- Every part asks with `askAura({ text, mode, attachments, send })`: a draft goes below the one that is there, and nothing is sent while a
+  turn runs. A turn in the mode `agent` needs a checkpoint first; it goes without one only when the user has said so (`unkept`). Unsaved
+  files are asked about before. Stop asks the server for the end and reads on, because the changes come last (`aura-stream.js`, which
+  alone knows the transport). A field that waits is a draft like the text of a tab (`drafts.js`, kind `aura`). Verify `TestCodeStudioAura*Browser`.
+- What goes along is what the chips show: `collectAura()` makes both from one list, cuts texts to the limits of the server and leaves out
+  what `holdsCredentials()`. Text of files goes into its own fields, never into the message. Verify `aura-context-model.test.cjs`.
+- The text of the model is untrusted: `aura-markdown.js` only takes tokens from markdown-it and builds every element from a fixed list,
+  never through `innerHTML`. Pictures stay text, links go through `linkTarget`, and a web link shows its address before it opens.
+  Finished blocks keep their elements while the rest streams in; the log follows the end only while the reader is there. A screen
+  reader hears `sayAura()` and nothing of the stream. Verify `aura-model.test.cjs` and `aura-markdown.test.cjs`.
 - Everything else goes through `aiRequest(kind, body, { signal, repo })`: the provider comes from the settings, and the request ends with
   its window or workspace. Text that `holdsCredentials()` never leaves the page, also not with a message to Aura. `aiState(feature)` says
   whether it can work and why not, `aiErrorInfo(error, feature, ways)` what to say (`silent`: nothing) and which button helps.
@@ -577,16 +583,14 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
 ## Work Guidance
 
 - A new part goes into `scripts/build-ui-bundles.js`, after its model and before its consumers, and stays below 600 lines. What can
-  be calculated without the page goes into a model (`*-model.js`, UMD, tested with Node).
-- No `:has()` on the root of the studio or a selector that begins there: it makes every change in the window expensive. Set a
-  class or a data attribute where the state changes (`data-home` for the start page).
+  be calculated without the page goes into a model (`*-model.js`, UMD, tested with Node). Build with `node scripts/build-ui-bundles.js`.
+- No `:has()` on the root of the studio or a selector that begins there, and no `:nth-child()` and the like inside `:has()`: every change
+  in the page, also each key in the editor, is checked against it. Set a class or a data attribute where the state changes
+  (`data-home`, `TestCodeStudioStylesKeepTypingCheap`). Measure typing by the processor time of the page's thread, not by the clock.
 - Write only what differs: rows, tabs and buttons are drawn again and again (`syncChildren`, `setText`, `setAttribute`), and an element
   that survives keeps focus, hover and open menus.
 - Look at each change in Standard, in one light theme, in Amiga and Windows XP (they draw controls themselves) and at 390 px, with German
   texts. Compare with the neighbours: the same thing looks the same everywhere.
-- No `:nth-child()` and the like inside `:has()`: every element that comes or goes in the page is checked against it, also with each key
-  in the editor. Set a class (`TestCodeStudioStylesKeepTypingCheap`). Measure typing by the processor time of the page's thread, not by the clock.
-- After a change to a part or a style sheet run `node scripts/build-ui-bundles.js`.
 
 ## Verification
 
@@ -597,4 +601,5 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
 
 ## Child DOX Index
 
-- `RUNS.md` - Terminals, runs, tests, ports and projects. It lies here because its files do.
+- `RUNS.md` - Terminals, runs, tests, ports and projects. `REVIEW.md` - Aura's changes, fixes, reviews, messages and pull requests.
+  They lie here because their files do.
