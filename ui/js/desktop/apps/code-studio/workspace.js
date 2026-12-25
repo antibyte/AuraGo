@@ -516,9 +516,10 @@
         instance.workspaceVisit = null; // Whoever still opened the old one stops, see workspaceOpen().
         coverEditor(tr('codeStudio.openingWorkspace', 'Opening {{name}}…', { name: workspaceDisplayLabel(next) }));
         // Requests of the old workspace that are still in flight must not land in the new one.
-        instance.treeRequest = instance.openRequest = instance.pathRequest = instance.gitRequest = instance.projectRequest = Symbol('workspace');
+        instance.treeRequest = instance.openRequest = instance.pathRequest = instance.gitRequest = Symbol('workspace');
         stopAura();
         closeTerminalSessionSockets(instance);
+        leaveRuns();
         lspShutdownInstance(instance);
         if (instance.findOpen) closeFindWidget();
         instance.openTabs.forEach(tab => {
@@ -532,7 +533,6 @@
         instance.files = [];
         instance.filesLoaded = false;
         instance.treeError = '';
-        instance.project = null;
         instance.gitRepository = '';
         instance.treeCache = {};
         instance.expandedDirs.clear();

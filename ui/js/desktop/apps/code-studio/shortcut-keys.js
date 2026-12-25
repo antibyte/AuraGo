@@ -41,7 +41,7 @@
     };
 
     // The terminal gives up these keys besides the combinations of Ctrl with Shift or Alt.
-    const TERMINAL_GIVES = new Set(['Ctrl+J', 'Ctrl+P', 'Ctrl+Shift+P', 'F5', 'Ctrl+=', 'Ctrl+-', 'Ctrl+0', 'Control+`']);
+    const TERMINAL_GIVES = new Set(['Ctrl+J', 'Ctrl+P', 'Ctrl+Shift+P', 'F5', 'Shift+F5', 'Ctrl+=', 'Ctrl+-', 'Ctrl+0', 'Control+`']);
     // Copy and paste of every terminal.
     const TERMINAL_KEEPS = new Set(['Ctrl+Shift+C', 'Ctrl+Shift+V']);
 

@@ -39,7 +39,7 @@
     function terminalNote() {
         const key = shortcut => shortcutText(shortcut);
         return tr('codeStudio.shortcutsTerminal', 'In the terminal the keys belong to the shell. These still work there: {{keys}} and everything with {{shift}} or {{alt}}.', {
-            keys: ['Control+`', 'Ctrl+J', 'Ctrl+P', 'F5', 'Ctrl+=', 'Ctrl+-'].map(key).join(', '), shift: key('Ctrl+Shift+A').replace(/\s?A$/, ''), alt: key('Ctrl+Alt+A').replace(/\s?A$/, '')
+            keys: ['Control+`', 'Ctrl+J', 'Ctrl+P', 'F5', 'Shift+F5', 'Ctrl+=', 'Ctrl+-'].map(key).join(', '), shift: key('Ctrl+Shift+A').replace(/\s?A$/, ''), alt: key('Ctrl+Alt+A').replace(/\s?A$/, '')
         });
     }
 

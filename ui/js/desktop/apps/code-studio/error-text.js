@@ -153,6 +153,9 @@
         if (kind === 'denied') return tr('codeStudio.fileDenied', 'There is no permission for this.');
         if (kind === 'connection') return sentence(silentWorkspaceText());
         if (ERROR_KINDS.includes(kind)) return sentence(saveFailureReason({ saveError: kind }));
+        // Codes of runs, projects, clones and ports that came through a general way.
+        const known = RUN_CODES.codeLabel(code);
+        if (known) return runText(known);
         if (!status || err.printed) return String(err && err.message || err || '').trim();
         console.warn('[code-studio]', status, code, String(err.message || '').slice(0, 300));
         return sentence(statusText(status));
