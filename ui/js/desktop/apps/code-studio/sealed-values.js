@@ -7,14 +7,18 @@
     //   sealedSessions(storage)                a storage for session-model.js that keeps the names of the files apart
     //   sealedValuesKnown()                    resolves when all of them are open, or cannot be opened
     //
-    // Without a key they are known as long as the page is there, and what is locked stays as it is. What an older build has
-    // stored readable is taken, and written locked instead.
+    // Where there can be no key, over http or without a vault, they are stored readable: names only, never text, and without
+    // them no tab would come back after a reload. They lie beside the locked note, which stays as it is. While a key may still
+    // come they are known as long as the page is there. With the key both are put together, and only the locked one stays.
     //
     // Two pages may write at the same time. Whoever writes over something it has not seen yet puts both together afterwards.
 
     const SESSION_NAMES = window.CodeStudioSessionNames;
     const SESSION_NAMES_KEY = 'aurago.codeStudio.workspaceSessions.names';
+    const NAMES_STAY_READABLE = ['insecure', 'no-vault'];
     const sealedValues = [];
+
+    function namesStayReadable() { return NAMES_STAY_READABLE.includes(sealTrouble()); }
 
     function storageOf(kind) {
         try { return kind === 'page' ? window.sessionStorage : window.localStorage; } catch (_) { return null; }
@@ -22,13 +26,15 @@
 
     function sealedValue(kind, name, { late = (own, stored) => ({ ...stored, ...own }) } = {}) {
         const about = ['value', kind, name];
-        const value = { kind, name, plain: null, raw: null, own: false, waits: false, get, set, load, write };
+        const readableName = name + '.readable';
+        const value = { kind, names: [name, readableName], plain: null, raw: null, own: false, waits: false, get, set, load, write };
 
-        function stored() {
-            try { return storageOf(kind).getItem(name); } catch (_) { return null; }
+        function stored(place = name) {
+            try { return storageOf(kind).getItem(place); } catch (_) { return null; }
         }
 
-        function get() { return value.plain; }
+        // Readable, it is read each time: another page may have written.
+        function get() { return namesStayReadable() ? readable(stored(readableName)) || value.plain : value.plain; }
 
         // false when the storage is full. Without a key there is nothing to be said: the settings do.
         function set(plain) {
@@ -46,6 +52,7 @@
             try {
                 const there = stored();
                 if (trouble) {
+                    if (namesStayReadable()) storageOf(kind).setItem(readableName, JSON.stringify(value.plain));
                     if (there && !SEAL.noteHead(there)) storageOf(kind).removeItem(name);
                     return true;
                 }
@@ -58,6 +65,7 @@
                     return true;
                 }
                 storageOf(kind).setItem(name, note);
+                storageOf(kind).removeItem(readableName);
                 if (there && there !== value.raw) putTogether(there, before);
                 value.raw = note;
                 return true;
@@ -76,7 +84,7 @@
             emitToAll('sealed-values', {});
         }
 
-        // What is stored may be readable, from an older build.
+        // Under its own name something readable is from an older build.
         function readable(raw) {
             if (!raw || SEAL.noteHead(raw)) return null;
             try {
@@ -98,7 +106,9 @@
                 await load();
                 return;
             }
-            const early = value.own && !value.loaded;
+            const beside = readable(stored(readableName));
+            const early = (value.own || beside) && !value.loaded;
+            if (beside && !value.waits) value.plain = beside;
             value.loaded = true;
             value.raw = raw;
             if (early) value.plain = plain ? late(value.plain, plain) : value.plain;
@@ -106,7 +116,7 @@
             if (early || old) write();
         }
 
-        value.plain = readable(stored());
+        value.plain = readable(stored(readableName)) || readable(stored());
         sealedValues.push(value);
         if (sealing.key) load();
         return value;
@@ -126,11 +136,15 @@
         return sealAsked().then(() => sealedValuesOpen);
     }
 
+    // What was set while a key could still come.
+    onSealTrouble(() => { if (namesStayReadable()) sealedValues.filter(value => value.waits).forEach(value => value.write()); });
+
     // Another page has written one of them.
     window.addEventListener('storage', event => {
-        if (!sealing.key || event.storageArea !== storageOf('browser')) return;
-        sealedValues.filter(value => value.kind === 'browser' && (event.key === null || event.key === value.name)).forEach(value => {
-            value.load().then(() => emitToAll('sealed-values', {}));
+        if (event.storageArea !== storageOf('browser')) return;
+        sealedValues.filter(value => value.kind === 'browser' && (event.key === null || value.names.includes(event.key))).forEach(value => {
+            if (sealing.key) value.load().then(() => emitToAll('sealed-values', {}));
+            else if (namesStayReadable()) emitToAll('sealed-values', {});
         });
     });
 

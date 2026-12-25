@@ -123,7 +123,10 @@ func TestCodeStudioDraftsWithoutKeyBrowser(t *testing.T) {
 			lab.commitMessage("tulip")
 			time.Sleep(1600 * time.Millisecond)
 			lab.is("nothing lies in the browser", `!(await ks.draftRecords()).length`)
-			lab.secret("without a key", "tulip", "README", "/workspace")
+			lab.secret("without a key", "tulip")
+			if one.name == "readonly" { // Here a key may still come.
+				lab.secret("while there may be a key", "README", "/workspace")
+			}
 			lab.do(`ks.command(0,'open-settings')`)
 			lab.until("the reason", codeStudioDraftsHint+`.dataset.draftTrouble==='`+one.trouble+`'`)
 			lab.do(codeStudioDraftsClear + `.scrollIntoView({block:'center'})`)
@@ -141,6 +144,11 @@ func TestCodeStudioDraftsWithoutKeyBrowser(t *testing.T) {
 			lab.until("the message", `ks.windows()[0].gitCommitMessage==='tulip'`)
 			lab.is("no error", `!window.fixtureErrors.length`)
 
+			if one.name != "readonly" {
+				lab.reload()
+				lab.until("the tab to come back after a reload", `!!ks.tab(0,'/workspace/README.md')`)
+				lab.commitMessage("tulip")
+			}
 			if one.name != "http" {
 				// The vault is there again, or the desktop may be changed.
 				lab.fixture.setDraftsKey("")
@@ -149,6 +157,11 @@ func TestCodeStudioDraftsWithoutKeyBrowser(t *testing.T) {
 				if lab.leaving() {
 					lab.fatal("the browser asks although everything is kept")
 				}
+				lab.do(`ks.command(0,'save-file');csInner('saveState')()`)
+				lab.until("no readable name any more", `!Object.keys({...localStorage,...sessionStorage}).some(key=>key.endsWith('.readable'))`)
+				lab.secret("with the key", "README", "/workspace")
+				lab.reload()
+				lab.until("the tab to come back with the key", `!!ks.tab(0,'/workspace/README.md')`)
 			}
 		})
 	}

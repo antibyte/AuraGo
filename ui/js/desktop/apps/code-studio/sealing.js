@@ -3,9 +3,10 @@
     // page and is written as soon as the key is there.
     //
     //   sealTrouble()                 '' with the key, 'waiting' while it may still come, and why there is none: 'insecure',
-    //                                 'no-vault', or 'readonly' for a desktop where nobody may write
+    //                                 'no-vault', or 'readonly' for a login that may only read
     //   sealAsked()                   asks for it, and resolves when it is known for the first time whether there is one
     //   onSealKey(fn)                 fn() as soon as the key is there, at once when it is
+    //   onSealTrouble(fn)             fn() each time when there is another reason why there is none
     //   sealText(about, text) / unsealText(about, sealed)     for the database
     //   sealNow(about, text)          a note without waiting, for localStorage; '' when that is not possible at the moment
     //   unsealNote(about, value)
@@ -16,7 +17,7 @@
     const PAD_LEAST = 128 * 1024;
     const PAD_MOST = 3 * 1024 * 1024;
 
-    const sealing = { key: null, trouble: 'waiting', asking: null, asked: null, tries: 0, timer: 0, waiting: [], names: new Map(), pad: null, padding: null };
+    const sealing = { key: null, trouble: 'waiting', asking: null, asked: null, tries: 0, timer: 0, waiting: [], troubled: [], names: new Map(), pad: null, padding: null };
 
     function sealTrouble() { return sealing.key ? '' : sealing.trouble; }
 
@@ -29,6 +30,8 @@
         if (sealing.key) fn();
         else sealing.waiting.push(fn);
     }
+
+    function onSealTrouble(fn) { sealing.troubled.push(fn); }
 
     // Over plain HTTP a browser has no WebCrypto, except for this computer itself.
     function askForSealKey() {
@@ -60,6 +63,7 @@
     function setSealTrouble(trouble) {
         if (sealing.trouble === trouble) return;
         sealing.trouble = trouble;
+        sealing.troubled.forEach(fn => fn());
         emitToAll('drafts', {});
     }
 

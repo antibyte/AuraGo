@@ -178,11 +178,12 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
 - A question before a file is replaced, deleted or moved takes `unsavedTexts()`: it also sees other windows and other tabs of
   the browser, and says where the text is. Text of another window stays there in its tab, as a conflict.
 - Only `applyTabChanges()` in `tab-doc.js` changes the text of a tab, so marks, draft and auto save follow, on screen or not.
-- Nothing that somebody typed and no name of a file, project or command lies readable in the browser. The key comes from
+- Nothing that somebody typed lies readable in the browser, and names of files, projects and commands only where there can be no key. The key comes from
   `GET /api/code-studio/drafts/key` after signing in and stays in the memory of the page. A new thing to remember goes through
   `sealedValue()`; ids, sizes and switches may stay readable. `TestCodeStudioKeptTextIsLockedBrowser` reads everything that lies there.
-  - No key (`sealTrouble()`: plain http, no vault, read-only desktop, signed out): it lives as long as the page, the settings say why,
-    and the browser asks before the page goes. It is never stored readable instead.
+  - No key (`sealTrouble()`: plain http, no vault, signed out): text lives as long as the page, the settings say why, and the browser asks
+    before the page goes. Over http and without a vault names are stored readable beside the locked note (`<name>.readable`), or no tab would come back
+    after a reload. With the key both are put together and the readable one goes.
   - WebCrypto answers too late for a page that is being left: `sealNow()` writes with bytes made beforehand, each used once.
 - Drafts (`drafts.js`): every unsaved tab, commit message and message to Aura, also the one that waits while a commit is corrected, has a
   locked copy in the IndexedDB `aurago.codeStudio.drafts`, one second after the last key, every five seconds while somebody types on, and

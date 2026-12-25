@@ -21,7 +21,7 @@
         return {
             insecure: () => tr('codeStudio.draftsInsecure', 'New texts are not kept but stay in this page only: it was opened over http, where the browser cannot encrypt them. Open AuraGo over https instead.'),
             'no-vault': () => tr('codeStudio.errorDraftsKey', 'AuraGo has no vault, so unsaved text is not kept in the browser. Save your files before you close the page.'),
-            readonly: () => tr('codeStudio.draftsReadonly', 'This desktop is read-only at the moment, so nothing new is kept here. What you type stays in this page only.'),
+            readonly: () => tr('codeStudio.draftsReadonly', 'Your login may only read here, so nothing new is kept. What you type stays in this page only.'),
             waiting: () => tr('codeStudio.draftsWaiting', 'New texts stay in this page only until AuraGo answers again: the key to encrypt them comes from there.'),
             unavailable: () => tr('codeStudio.draftsUnavailable', 'This browser keeps nothing here, for example in a private window. Everything else works, but unsaved text is lost with the page.'),
             full: () => tr('codeStudio.draftsFull', 'The storage of this browser is full, so new texts are not kept.')
