@@ -40,6 +40,9 @@ type codeStudioFixtureBackend struct {
 	execOutputs map[string]string
 	inputs      []string
 	chats       []map[string]interface{}
+
+	runs     *csRunsFixture // has a mu of its own, which is locked after this one
+	projects *csProjects    // guarded by the mu of the runs
 }
 
 // The first line of the script in project-index-model.js that lists the files.
@@ -58,6 +61,8 @@ func newCodeStudioFixtureBackend() *codeStudioFixtureBackend {
 		},
 		dirs:        map[string]bool{"/workspace": true, "/workspace/src": true, "/workspace/src/util": true, "/workspace/docs": true},
 		execOutputs: map[string]string{},
+		runs:        newCsRunsFixture(),
+		projects:    newCsProjects(),
 	}
 }
 
@@ -282,6 +287,8 @@ func (b *codeStudioFixtureBackend) register(mux *http.ServeMux) {
 		}
 	})
 	b.registerPreview(mux, writeJSON)
+	b.runs.register(mux)
+	b.registerProjects(mux)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, map[string]interface{}{}) })
 }
 
