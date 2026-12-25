@@ -413,6 +413,7 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/diff-live.js',
       'ui/js/desktop/apps/code-studio/diff-sides.js',
       'ui/js/desktop/apps/code-studio/diff-compare.js',
+      'ui/js/desktop/apps/code-studio/diff-gutter.js',
       'ui/js/desktop/apps/code-studio/diff-rows.js',
       'ui/js/desktop/apps/code-studio/diff-align.js',
       'ui/js/desktop/apps/code-studio/diff-overview.js',

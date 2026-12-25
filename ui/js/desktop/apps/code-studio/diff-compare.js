@@ -25,7 +25,7 @@
         const rule = diffLineRule({ blank, ends });
         const [na, nb] = rule ? [ruledDoc(cm, a, rule), ruledDoc(cm, b, rule)] : [a, b];
         const chunks = cm.Chunk.build(na, nb, changeDiffConfig(cm));
-        return comparedResult({ a, b, na, nb, rule, chunks, rows: DIFF.followRows(null, chunks, chunk => CHANGES.linesOfChunk(chunk, na, nb)) }, started);
+        return comparedResult({ a, b, na, nb, rule, blank, ends, chunks, rows: DIFF.followRows(null, chunks, chunk => CHANGES.linesOfChunk(chunk, na, nb)) }, started);
     }
 
     // An empty text is no line at all, although an editor shows one: everything on the other side has come or gone.
@@ -45,7 +45,7 @@
         const next = { a: old.na, b: old.nb, [side]: ruled ? ruled.apply(known) : doc };
         const chunks = cm.Chunk[side === 'a' ? 'updateA' : 'updateB'](old.chunks, next.a, next.b, ruled || edits, changeDiffConfig(cm));
         const rows = DIFF.followRows(old, chunks, chunk => CHANGES.linesOfChunk(chunk, next.a, next.b), doc.lines - before.lines, side);
-        return comparedResult({ a: old.a, b: old.b, [side]: doc, na: next.a, nb: next.b, rule: old.rule, chunks, rows }, started);
+        return comparedResult({ a: old.a, b: old.b, [side]: doc, na: next.a, nb: next.b, rule: old.rule, blank: old.blank, ends: old.ends, chunks, rows }, started);
     }
 
     // The same edits for the lines without their white space: whole lines, every one once.

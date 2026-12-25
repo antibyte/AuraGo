@@ -10,6 +10,8 @@
     // (the texts), diff-head.js (the row above and the pages without a text), diff-actions.js (staging, the way to the next one).
 
     const DIFF_NARROW = 900;      // pixels; below this there is no room for two columns
+    const DIFF_TIGHT = 560;       // pixels; below this the numbers move together
+    const DIFF_LONG = 200000;     // signs of both texts; from here on they are compared in a step of its own
     const DIFF_WAIT_MS = 180;     // a comparison that is there faster shows no waiting
     const DIFF_HINT_MS = 6000;
 
@@ -104,8 +106,9 @@
                 runWithInstance(target, () => {
                     failed = false;
                     [left, right] = answers;
-                    show();
                 });
+                const ahead = await compareAhead();
+                if (current()) runWithInstance(target, () => show(ahead));
             } catch (err) {
                 if (!current() || err.name === 'AbortError') return;
                 clearTimeout(waiting);
@@ -119,13 +122,24 @@
             }
         }
 
+        // Long texts are compared here, and the editors come in the next step: in between the desktop can answer a key or a click.
+        async function compareAhead() {
+            if (diff.surface || !left.doc || !right.doc || left.doc.length + right.doc.length < DIFF_LONG) return null;
+            const ahead = runWithInstance(target, () => compareDocs(cm, ...texts(), compareRule()));
+            await new Promise(resolve => setTimeout(resolve));
+            return ahead;
+        }
+
+        const compareRule = () => ({ blank: editorSettings().diffBlank, ends: !!right.mixed || !!left.mixed });
+
         function wait() {
             clear();
             body.innerHTML = `<div class="cs-diff-waiting" role="status"><span class="cs-loader" aria-hidden="true"></span><span>${esc(tr('codeStudio.diffLoading', 'Loading both versions…'))}</span></div>`;
         }
 
-        // Both texts are here: the editors, or a sentence that says why there is nothing to compare.
-        function show() {
+        // Both texts are here: the editors, or a sentence that says why there is nothing to compare. ahead: they were compared
+        // already, which counts as long as both are still the same.
+        function show(ahead = null) {
             const { live } = diff;
             if (live && live.tab && right.tab) right = { ...right, doc: tabDoc(live.tab) || right.doc, tab: live.tab, raw: savedBytes(live.tab) };
             if (kind === 'unstaged' && left.conflicted) {
@@ -145,9 +159,9 @@
                 showEmpty();
                 return;
             }
-            const { diffBlank: blank } = editorSettings();
-            const ends = !!right.mixed || !!left.mixed;
-            const compared = compareDocs(cm, ...texts(), { blank, ends });
+            const { blank, ends } = compareRule();
+            const [a, b] = texts();
+            const compared = ahead && ahead.a === a && ahead.b === b && ahead.blank === blank && ahead.ends === ends ? ahead : compareDocs(cm, a, b, { blank, ends });
             if (DIFF.isTooMuch(compared.list, left.doc.length, right.doc.length)) {
                 showPatch();
                 return;
@@ -183,6 +197,7 @@
             const kept = tab.diffKept;
             clear();
             narrow = page.clientWidth > 0 && page.clientWidth < DIFF_NARROW;
+            tighten();
             diff.surface = mountDiffViews(body, {
                 tab, live: right.missing ? null : diff.live, compared, blank, ends, hide: editorSettings().diffFold, unified: diff.unified, single: diff.single, gone: right.missing, acts: diffActs(diff),
                 names: diffLabels(), kept: kept && kept.keep, onAct: (id, key, button) => runDiffAct(diff, id, key, button), onChange: changed, onMove: head.place
@@ -252,6 +267,12 @@
         }
 
         /* ---- One column or two ---- */
+
+        // Not a container query: with one around them the editors would work out all of their styles anew inside of every layout,
+        // which costs a third of the time of scrolling.
+        function tighten() {
+            page.classList.toggle('is-tight', page.clientWidth > 0 && page.clientWidth < DIFF_TIGHT);
+        }
 
         function fit() {
             const width = page.clientWidth;
@@ -364,7 +385,10 @@
         }));
         offs.push(on('settings', applySettings));
         offs.push(on('file-open', ({ tab: file }) => { if (diff.live && diff.live.tab === file) showNotes(); }));
-        const sizes = new ResizeObserver(later(() => { if (alive() && (page.clientWidth < DIFF_NARROW) !== narrow) fit(); }));
+        const sizes = new ResizeObserver(later(() => {
+            tighten();
+            if (alive() && (page.clientWidth < DIFF_NARROW) !== narrow) fit();
+        }));
         sizes.observe(page);
 
         // What was here before stands there at once, and is looked at again behind it.

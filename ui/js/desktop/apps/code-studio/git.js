@@ -6,9 +6,9 @@
     //   git-sync.js        fetch, pull, push, publish git-branches.js    branch menu
     //   git-remotes.js     dialog of the remotes      git-tags.js        tags, their dialog
     //   git-stash.js       changes put aside          git-operations.js  merge and rebase that wait
-    //   git-review.js      tabs with changes          git-history.js     bottom view with the commits
+    //   git-patch.js       patches of several files   git-history.js     bottom view with the commits
     //   git-commit-tab.js  tab of a commit            git-tree.js        marks in the file tree
-    //   git-blame.js       authors beside the lines
+    //   git-blame.js       authors beside the lines   diff-open.js       the changes of a file, see diff-editor.js
 
     const GIT_STATUS_AGE = 3000;
 

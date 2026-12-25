@@ -94,8 +94,8 @@ shared parts, then each feature with its model before its consumers, and `app.js
   - `diff-model.js`, `diff-compare.js` - Its rules without DOM (pairs, what is offered, counts, the way on); which lines differ.
   - `diff-editor.js` - The editor kind `diff`; its head comment names the parts and what `tab.diff` holds.
   - `diff-sides.js`, `diff-live.js` - Where the texts come from; the side that is the file itself.
-  - `diff-view.js`, `diff-rows.js`, `diff-align.js`, `diff-overview.js` - Two columns or one, everything beside and between the
-    lines, equal heights, the scroll bar with the changes.
+  - `diff-view.js`, `diff-rows.js`, `diff-gutter.js`, `diff-align.js`, `diff-overview.js` - Two columns or one, what stands
+    between the lines, the numbers and buttons beside them, equal heights, the scroll bar with the changes.
   - `diff-head.js`, `diff-actions.js`, `diff-commands.js`, `diff-find.js` - The row above it and the pages without lines; one
     change, whole files, the next file; commands; find and replace.
   - `diff-patch.js` - Files over the limit: the patch of Git, read-only.
@@ -459,6 +459,10 @@ shared parts, then each feature with its model before its consumers, and `app.js
   possible the button is locked with its reason. Bringing old lines back is one edit of the file, nothing is written.
 - Nothing to compare (equal, only line ends or mode, binary, submodule, missing, failed) is a page with a sentence and a way on,
   see `diff-head.js`. A page never takes the place of a text one is typing in.
+- The diff scrolls and types as fast as the editor, and four things keep it so: a cell of `diff-gutter.js` belongs to its line
+  (the gutters of CodeMirror leave the page while scrolling), no container query stands around the editors (`is-tight` instead),
+  equal texts of tab and comparison are known and not compared again (`twins` in `diff-live.js`), long texts are compared in a
+  step of their own before the editors are built.
 - Verify `node --test ui/js/desktop/apps/code-studio/diff-model.test.cjs`, `TestCodeStudioDiffEditingBrowser` and
   `TestCodeStudioDiffActionsBrowser`.
 - Git status refreshes after startup and successful mutations, coalesced at 200 ms. Verify

@@ -1,5 +1,6 @@
     // What stands beside and between the lines of a comparison: colours of the lines, the empty room where the other side has
-    // more lines, the lines that are gone (in one column), the rows for unchanged lines that are out of sight, and the gutters.
+    // more lines, the lines that are gone (in one column) and the rows for unchanged lines that are out of sight. The numbers
+    // and the buttons beside them are in diff-gutter.js, which asks the rows between the lines for their cell.
     // All of it is drawn from one value, the comparison as it is at this moment, see diff-compare.js:
     //
     //   shown = { owner, a, b, list, folds, language, blank, wrap, rowHeight, gaps, lead, more, acts, gone, found }
@@ -17,7 +18,7 @@
     const DIFF_HEADING_LINES = 600;
 
     const diffParts = onceForEditor(cm => {
-        const { Decoration, EditorView, Facet, GutterMarker, StateEffect, StateField, ViewPlugin, WidgetType } = cm;
+        const { Decoration, EditorView, Facet, StateEffect, StateField, ViewPlugin, WidgetType } = cm;
         const show = StateEffect.define();
         const sideOf = Facet.define({ combine: values => values[0] || 'b' });
         const nothing = { shown: null, blocks: Decoration.none, folds: Decoration.none, here: null };
@@ -51,6 +52,12 @@
                 element.style.height = this.height + 'px';
                 return true;
             }
+
+            // The band goes on under the numbers. Only the buttons of lines that are gone stand there.
+            cell(_value, side) {
+                const { change } = this;
+                return change && side === 'b' && change.b0 === change.b1 ? { tone: 'is-gap', change } : null;
+            }
         }
 
         class FoldRow extends WidgetType {
@@ -71,6 +78,10 @@
             toDOM(view) {
                 const line = this.fold[this.side === 'a' ? 'a0' : 'b0'] + this.fold.size;
                 return drawDiffFold(this.fold, this.side, this.side === 'a' ? '' : diffHeading(view.state.doc, line));
+            }
+
+            cell() {
+                return { tone: 'is-fold' };
             }
 
             ignoreEvent() {
@@ -97,6 +108,10 @@
                 return runWithInstance(this.shown.owner, () => drawDiffOldLine(this.shown, this.change, this.index, view));
             }
 
+            cell() {
+                return { tone: 'is-del', old: this.change.a0 + this.index + 1, change: this.index ? null : this.change };
+            }
+
             ignoreEvent() {
                 return true;
             }
@@ -118,6 +133,10 @@
 
             toDOM() {
                 return drawDiffMore(this.change, this.hidden);
+            }
+
+            cell() {
+                return { tone: 'is-fold is-del' };
             }
 
             ignoreEvent() {
@@ -263,82 +282,8 @@
             }
         }, { decorations: plugin => plugin.decorations });
 
-        /* ---- Gutters ---- */
-
-        class Cell extends GutterMarker {
-            constructor(tone, text, acts, key) {
-                super();
-                Object.assign(this, { tone, text, acts, key });
-                this.elementClass = tone;
-            }
-
-            eq(other) {
-                return other.tone === this.tone && other.text === this.text && other.acts === this.acts && (!this.acts || other.key === this.key);
-            }
-
-            toDOM() {
-                return this.acts ? drawDiffActs(this.acts, this.key) : document.createTextNode(this.text);
-            }
-        }
-        const cells = new Map();
-        const cell = (tone, text = '') => {
-            const name = tone + '/' + text;
-            if (cells.size > 60000) cells.clear();
-            if (!cells.has(name)) cells.set(name, new Cell(tone, text, null, null));
-            return cells.get(name);
-        };
-
-        // text(shown, line, side) for a line of the editor, old(shown, change, index) for one that is gone.
-        function gutterOf(name, { text = () => '', old = () => '', acts = false, widest }) {
-            const read = view => [view.state.field(field), view.state.facet(sideOf)];
-            const actsOf = (value, change, tone) => (acts && value.shown.acts ? new Cell(value.here === change.key ? tone + ' is-here' : tone, '', value.shown.acts, change.key) : null);
-            return cm.gutter({
-                class: 'cs-diff-gutter cs-diff-' + name,
-                renderEmptyElements: false,
-                lineMarker(view, block) {
-                    const [value, side] = read(view);
-                    if (!value.shown) return null;
-                    const line = view.state.doc.lineAt(block.from).number - 1;
-                    const own = side === 'a' ? 'a' : 'b';
-                    const change = value.shown.list[DIFF.firstFrom(value.shown.list, line, own)];
-                    const changed = !!change && change[own + '0'] <= line && line < change[own + '1'];
-                    const tone = own === 'a' || value.shown.gone ? 'is-del' : 'is-add';
-                    const first = changed && line === change.b0 && (side === 'b' || change.a0 === change.a1);
-                    return (first && actsOf(value, change, tone)) || cell(changed ? tone : '', text(value.shown, line, side, changed));
-                },
-                widgetMarker(view, widget) {
-                    const [value, side] = read(view);
-                    if (widget instanceof FoldRow || widget instanceof OldMore) return cell(widget instanceof FoldRow ? 'is-fold' : 'is-fold is-del');
-                    if (widget instanceof Gap) {
-                        const { change } = widget;
-                        return (change && side === 'b' && change.b0 === change.b1 && actsOf(value, change, 'is-gap')) || cell('is-gap');
-                    }
-                    if (!(widget instanceof OldLine)) return null;
-                    return (!widget.index && actsOf(value, widget.change, 'is-del')) || cell('is-del', old(value.shown, widget.change, widget.index));
-                },
-                lineMarkerChange: update => {
-                    const [was, now] = [update.startState.field(field), update.state.field(field)];
-                    return was.shown !== now.shown || (acts && was.here !== now.here);
-                },
-                initialSpacer: widest ? view => cell('', widest(view)) : undefined,
-                updateSpacer: widest ? (spacer, update) => (spacer.text === widest(update.view) ? spacer : cell('', widest(update.view))) : undefined
-            });
-        }
-
-        const nines = lines => '9'.repeat(Math.max(2, String(lines).length));
-        const newLines = view => nines(view.state.doc.lines);
-        const oldLines = view => nines((view.state.field(field).shown || { a: view.state.doc }).a.lines);
-        const gutters = {
-            acts: gutterOf('acts', { acts: true }),
-            own: gutterOf('numbers', { text: (_shown, line) => String(line + 1), widest: newLines }),
-            old: gutterOf('numbers', {
-                text: (shown, line, _side, changed) => (changed ? '' : String(DIFF.lineAcross(shown.list, line, 'b') + 1)), old: (_shown, change, index) => String(change.a0 + index + 1), widest: oldLines
-            }),
-            sign: gutterOf('signs', { text: (shown, _line, side, changed) => (!changed ? '' : side === 'a' || shown.gone ? '\u2212' : '+'), old: () => '\u2212', widest: () => '+' })
-        };
-        const guttersFor = { a: [gutters.own, gutters.sign], b: [gutters.acts, gutters.own, gutters.sign], ab: [gutters.acts, gutters.old, gutters.own, gutters.sign] };
-
-        return { show, field, sideOf, extensions: side => [sideOf.of(side), field, paint, ...guttersFor[side]] };
+        const gutter = diffGutter(cm, { field, sideOf });
+        return { show, field, sideOf, extensions: side => [sideOf.of(side), field, paint, gutter] };
     });
 
     // The comparison an editor shows at this moment.

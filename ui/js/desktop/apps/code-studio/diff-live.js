@@ -30,6 +30,8 @@
         let gone = false;
         let own = false;     // The change that is on its way comes from the comparison.
         let undone = false;  // It is an undo or redo that was asked for there.
+        let passed = [];     // The changes that the tab has taken over from there.
+        let twins = [];      // Two documents with the same text, that of the comparison and that of the tab.
         let look = null;
         let later = 0;
         const alive = () => !gone && ask.here();
@@ -103,9 +105,11 @@
             if (!live.tab) return false;
             putInStrip();
             const { tab } = live;
+            const steps = transactions.filter(transaction => transaction.docChanged);
             own = true;
+            passed = [];
             try {
-                if (tabDoc(tab).eq(transactions[0].startState.doc)) transactions.filter(transaction => transaction.docChanged).forEach(transaction => {
+                if (isSame(transactions[0].startState.doc, tabDoc(tab))) steps.forEach(transaction => {
                     const annotations = [cm.isolateHistory, cm.Transaction.addToHistory].flatMap(type => {
                         const value = transaction.annotation(type);
                         return value === undefined ? [] : [type.of(value)];
@@ -115,7 +119,16 @@
             } finally {
                 own = false;
             }
-            keepSame(doc);
+            // The same changes in the same text: nothing has to be compared, which would take longer than the key itself.
+            if (passed.length === steps.length && steps.every((transaction, index) => transaction.changes === passed[index])) twins = [doc, tabDoc(tab)];
+            else keepSame(doc);
+            return true;
+        }
+
+        function isSame(doc, now) {
+            if (doc === now || (doc === twins[0] && now === twins[1])) return true;
+            if (!doc || !now || !doc.eq(now)) return false;
+            twins = [doc, now];
             return true;
         }
 
@@ -130,7 +143,7 @@
         // Both texts have to be the same after every step. Something in the tab that changes an edit on its way wins.
         function keepSame(doc) {
             const now = tabDoc(live.tab);
-            if (now && !now.eq(doc)) take(now, null, false);
+            if (now && !isSame(doc, now)) take(now, null, false);
         }
 
         function history(name) {
@@ -184,7 +197,11 @@
         }
 
         offs.push(on('file-change', ({ tab, changes }) => {
-            if (tab !== live.tab || own) return;
+            if (tab !== live.tab) return;
+            if (own) {
+                passed.push(changes);
+                return;
+            }
             if (tab.problem) {
                 reload();
                 return;

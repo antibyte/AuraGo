@@ -30,7 +30,7 @@
 
         // What the changes on the screen need.
         function measuredGaps() {
-            const { list, gaps } = shown();
+            const { list, gaps, rowHeight } = shown();
             const lineAt = pos => b.state.doc.lineAt(pos).number - 1;
             const { from, to } = b.viewport;
             const [first, last] = [Math.max(0, DIFF.firstFrom(list, lineAt(from), 'b') - 1), lineAt(to) + 1];
@@ -39,8 +39,9 @@
                 const item = list[index];
                 const [ha, hb] = [lineTop(a, item.a1) - lineTop(a, item.a0), lineTop(b, item.b1) - lineTop(b, item.b0)];
                 const [ga, gb] = [Math.max(0, hb - ha), Math.max(0, ha - hb)];
-                const known = gaps.get(item.key);
-                if (known && Math.abs(known.a - ga) < 0.5 && Math.abs(known.b - gb) < 0.5) continue;
+                const more = item.a1 - item.a0 - (item.b1 - item.b0);
+                const known = gaps.get(item.key) || { a: Math.max(0, -more) * rowHeight, b: Math.max(0, more) * rowHeight }; // As in rowsOf().
+                if (Math.abs(known.a - ga) < 0.5 && Math.abs(known.b - gb) < 0.5) continue;
                 if (!next) next = new Map(gaps);
                 next.set(item.key, { a: ga, b: gb });
             }
@@ -92,7 +93,7 @@
         // The room for the text: as wide on both sides, and as wide as the longest line that was on the screen.
         function widths() {
             const views = a ? [a, b] : [b];
-            const gutters = views.map(view => { const element = view.scrollDOM.querySelector('.cm-gutters'); return element ? element.offsetWidth : 0; });
+            const gutters = views.map(view => view.scrollDOM.querySelector('.cm-gutters').offsetWidth);
             const put = (element, name, value) => { if (element.style.getPropertyValue(name) !== value) element.style.setProperty(name, value); };
             put(room, '--cs-diff-shift', a ? (gutters[1] - gutters[0]) / 2 + 'px' : '0px');
             const spaces = views.map((view, index) => view.scrollDOM.clientWidth - gutters[index]);

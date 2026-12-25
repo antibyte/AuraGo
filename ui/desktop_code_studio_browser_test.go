@@ -32,6 +32,9 @@ type codeStudioFixtureBackend struct {
 	lspSocket func(conn *websocket.Conn, r *http.Request)
 	// previewVersion counts workspace writes for the preview long-poll (HTML preview smoke). Guarded by mu.
 	previewVersion int
+	// gitTexts are the committed and staged texts by path. Without an entry Git says nothing about a file, so no editor has
+	// change marks. Guarded by mu.
+	gitTexts map[string]string
 
 	mu          sync.Mutex
 	files       map[string]string
@@ -221,15 +224,16 @@ func (b *codeStudioFixtureBackend) register(mux *http.ServeMux) {
 		writeJSON(w, map[string]interface{}{"status": "ok", "diff": "diff --git a/main.go b/main.go\n--- a/main.go\n+++ b/main.go\n@@ -1,3 +1,4 @@\n package main\n+// changed\n-old line\n"})
 	})
 	mux.HandleFunc("/api/code-studio/git/file", func(w http.ResponseWriter, r *http.Request) {
-		path, ref := r.URL.Query().Get("path"), r.URL.Query().Get("ref")
-		answer := map[string]interface{}{"status": "ok", "path": path, "ref": ref, "commit": "", "blob": "", "index_blob": "", "mode": "", "size": 0, "content": "", "binary": false, "truncated": false, "missing": true, "unchanged": false, "submodule": false, "conflicted": false}
-		if path == "main.go" {
-			content := "package main\n\nold line\n"
-			for key, value := range map[string]interface{}{"blob": strings.Repeat("a", 40), "index_blob": strings.Repeat("a", 40), "mode": "100644", "size": len(content), "content": content, "missing": false} {
-				answer[key] = value
-			}
+		path, blob := r.URL.Query().Get("path"), strings.Repeat("a", 40)
+		b.mu.Lock()
+		content, known := b.gitTexts[path]
+		b.mu.Unlock()
+		if !known {
+			http.NotFound(w, r)
+			return
 		}
-		writeJSON(w, answer)
+		writeJSON(w, map[string]interface{}{"status": "ok", "path": path, "ref": r.URL.Query().Get("ref"), "commit": "", "blob": blob, "index_blob": blob, "mode": "100644", "size": len(content), "content": content,
+			"binary": false, "truncated": false, "missing": false, "unchanged": false, "submodule": false, "conflicted": false})
 	})
 	mux.HandleFunc("/api/code-studio/git/commit", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]interface{}{"status": "ok", "hash": "deadbeefcafe"})
@@ -376,6 +380,9 @@ func newCodeStudioBrowser(t *testing.T) (*rod.Page, *codeStudioFixtureBackend) {
 
 func TestDesktopCodeStudioBrowser(t *testing.T) {
 	page, backend := newCodeStudioBrowser(t)
+	backend.mu.Lock()
+	backend.gitTexts = map[string]string{"main.go": "package main\n\nold line\n"}
+	backend.mu.Unlock()
 	snapshot := func(name string) {
 		t.Helper()
 		if dir := os.Getenv("AURAGO_BROWSER_ARTIFACT_DIR"); dir != "" {

@@ -58,8 +58,9 @@
         // The gutter is as wide as what can be done.
         function showActs() {
             const count = (options.acts || []).length;
+            if (count) body.style.setProperty('--cs-diff-acts', count);
+            else body.style.removeProperty('--cs-diff-acts');
             body.dataset.diffActs = count;
-            body.style.setProperty('--cs-diff-acts', count);
         }
 
         function compareNow(a, b) {
@@ -88,7 +89,6 @@
                 cm.EditorState.phrases.of(editorPhrases()),
                 cm.EditorView.contentAttributes.of(() => ({ 'aria-label': isNew ? names.b : names.a, tabindex: '0' })),
                 mounted.extensions,
-                cm.highlightActiveLineGutter(),
                 cm.highlightSpecialChars({ render: specialCharMark }),
                 cm.tooltips({ parent: editorTooltipLayer(), position: 'fixed', tooltipSpace: editorTooltipSpace }),
                 wrapIndentExtension(cm),
@@ -167,15 +167,17 @@
 
         /* ---- One step for everything ---- */
 
-        // Both editors show the new values. transactions: a change of the new text that goes with it.
+        // Both editors show the new values. transactions: a change of the new text that goes with it. Typing inside of a change
+        // is of no interest for the old text.
         function showNow(patch, transactions, editor) {
+            const other = !transactions || patch.list !== shown.list || patch.folds !== shown.folds;
             shown = { ...shown, ...patch };
             const effects = parts.show.of(shown);
             if (transactions) {
                 const last = transactions[transactions.length - 1];
                 editor.update([...transactions, last.state.update({ effects })]);
             } else if (editors.b) editors.b.update([editors.b.state.update({ effects })]);
-            if (editors.a) editors.a.dispatch({ effects });
+            if (editors.a && other) editors.a.dispatch({ effects });
         }
 
         // Everything that happens in the new text comes through here.
