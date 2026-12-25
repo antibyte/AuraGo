@@ -50,6 +50,10 @@
         }
     ];
 
+    // Whoever creates the app agrees to what its template asks for, because the server publishes it at once. So this sentence has
+    // to name every permission of the manifest.
+    const APP_PERMISSIONS = label('projectAppPermissions', 'The app may read, create and change files on your desktop. It needs that for its list.');
+
     function templateOf(id) { return TEMPLATES.find(template => template.id === id) || null; }
 
     /* ---- Names ---- */
@@ -137,5 +141,5 @@
         return !!err && (err.code === 'workspace_timeout' || !!(err.body && err.body.may_have_changed) || (!err.status && !err.code));
     }
 
-    return { TEMPLATES, NAME_MAX, templateOf, tidyName, nameProblem, folderOf, folderProblem, appFolder, repositoryAround, missingFor, fieldOfError, isUnsure };
+    return { TEMPLATES, APP_PERMISSIONS, templateOf, tidyName, nameProblem, folderOf, folderProblem, appFolder, repositoryAround, missingFor, fieldOfError, isUnsure };
 });
