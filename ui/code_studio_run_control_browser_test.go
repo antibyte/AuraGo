@@ -562,7 +562,8 @@ func TestCodeStudioRunHelpBrowser(t *testing.T) {
 		await csInner('stopAllRuns')();
 		await lab.wait('the button',()=>!lab.start().disabled&&!csInner('activeRuns')().length);
 		lab.start().click();
-		const {packages,then}=await lab.wait('the offer',()=>help.bars[0]);
+		await lab.wait('the offer',()=>help.bars.length); // an offer has a "then" and must not be awaited
+		const {packages,then}=help.bars[0];
 		const waiting=!csInner('activeRuns')().length&&!!lab.names()[0];
 		then();
 		await lab.wait('the output',()=>csInner('activeRuns')().length===1&&lab.text()==='ready');
