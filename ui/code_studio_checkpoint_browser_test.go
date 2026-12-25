@@ -237,12 +237,12 @@ func TestCodeStudioResetKeepsOwnWorkBrowser(t *testing.T) {
 			}
 		}
 
-		// A request that fails as a whole has changed nothing, and says so.
+		// The answer to a request got lost. Nothing has changed, and the card says so after it has looked.
 		gate := lab.hold("POST", "/restore")
 		lab.reset("reset")
 		lab.arrived(gate)
 		gate.refuse(502)
-		lab.until("the reason", `kc.notes().includes('dev@10.0.0.5')&&kc.state()==='changed'&&!kc.button('reset').hasAttribute('aria-disabled')`)
+		lab.until("the reason", `kc.notes().includes(kc.word('lostNothing','The answer got lost. Looking again shows that nothing has changed.'))&&kc.state()==='changed'&&!kc.button('reset').hasAttribute('aria-disabled')`)
 		lab.wantDisk("after the refused request", map[string]string{"clock.go": "// mine\n"})
 		lab.is("the text that is not saved is still there", `ks.text(0,'/workspace/clock.go').startsWith('// not saved\n')&&ks.tab(0,'/workspace/clock.go').modified`)
 	})

@@ -267,7 +267,7 @@
         if (route === 'git/commit') {
             if (elsewhere(body)) return refuse(409, 'git_branch_changed');
             lab.operation = null;
-            lab.changes = lab.changes.filter(item => (body.paths ? !body.paths.includes(item.path) : item.index === ' ' && !body.add_all));
+            lab.changes = lab.changes.filter(item => (body.paths && body.paths.length ? !body.paths.includes(item.path) : item.index === ' ' && !body.add_all));
             const hash = lab.commitElsewhere(body.message);
             return json({ status: 'ok', hash: hash.slice(0, 7) });
         }
