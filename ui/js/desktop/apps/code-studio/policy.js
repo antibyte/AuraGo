@@ -37,12 +37,13 @@
             if (view.textarea) view.textarea.readOnly = readOnly;
         }));
         lspApplyAvailability(); // A read-only desktop turns LSP off; the bridge would refuse it anyway
+        // The shells end with their connection. Runs belong to the server: they go on, and what they have written stays here.
         if (readOnly) {
             state.terminalSessions.forEach(session => session.dispose && session.dispose());
             state.terminalSessions = [];
             state.runSession = null;
             syncTerminalAliases();
-        }
+        } else runStreamsReturn(state.workspaceId, true);
         // While the container starts only the rule is kept; renderShell() draws with it.
         if (state.phase !== 'ready') return;
         startTerminal();

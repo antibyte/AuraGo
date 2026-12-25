@@ -197,8 +197,8 @@
         // Zoom of the code writes its size on the root of the window.
         const zoom = new MutationObserver(bindInstance(instance, () => {
             const fontSize = terminalFontSize();
-            state.terminalSessions.forEach(({ term }) => {
-                if (!term || term.options.fontSize === fontSize) return;
+            terminalScreens().forEach(term => {
+                if (term.options.fontSize === fontSize) return;
                 term.options.fontSize = fontSize;
                 scheduleTerminalFit();
             });
@@ -224,7 +224,10 @@
     }
 
     function fitTerminals() {
-        if (viewIsVisible('terminal')) shownTerminals().forEach(fitTerminal);
+        if (!viewIsVisible('terminal')) return;
+        const item = activeTerminalItem();
+        if (item) callTerminalItem(item, 'fit');
+        else shownTerminals().forEach(fitTerminal);
     }
 
     // A hidden or tiny screen says nothing about the size the shell should have.

@@ -3,7 +3,7 @@
     // it is still being made.
     // An error carries status, code and body of the answer, and with retryAfter the seconds that the server asks to wait.
 
-    const api = (path, options) => requestInWindow(path, options, response => (response.status === 204 ? {} : response.json()));
+    const api = (path, options) => requestInWindow(path, options);
 
     // An answer with one JSON object in each line. take(object) may return a promise: the next line waits for it, and so
     // does the workspace. Resolves when the answer has ended; whether it was whole is for take() to see.
@@ -43,7 +43,7 @@
     }
 
     // One request for the named workspace, without a window. Everybody but container-start.js uses api().
-    async function sendRequest(path, options, workspaceId, read = response => response.json()) {
+    async function sendRequest(path, options, workspaceId, read = response => (response.status === 204 ? {} : response.json())) {
         // Two workspaces have the same address and another header. With its cache on, the browser would let the second request
         // wait for the first, so a slow computer would hold up the files of this one.
         const requestOptions = Object.assign({
@@ -71,6 +71,7 @@
                 && (!error.code || error.code === 'git_commit_failed');
             throw error;
         }
+        noteServerTime(response.headers.get('Date'));
         return read(response);
     }
 

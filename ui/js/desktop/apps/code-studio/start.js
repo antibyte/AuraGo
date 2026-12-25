@@ -134,7 +134,7 @@
         const { element } = state.startPage;
         if (!part || part === 'head') drawStartHead(element);
         if (!part || part === 'aura') drawStartField();
-        if (state.project || state.startPage.waited || workspaceIsLost()) element.querySelector('.cs-start-side').classList.remove('is-waiting');
+        if (projectsAreRead() || state.startPage.waited || workspaceIsLost()) element.querySelector('.cs-start-side').classList.remove('is-waiting');
         element.querySelectorAll('[data-start-section]').forEach(section => { if (!part || part === section.dataset.startSection) drawStartSection(section); });
     }
 
@@ -146,7 +146,7 @@
     /* ---- The headline and the sentence ---- */
 
     function drawStartHead(element) {
-        const known = state.project ? state.project.name : state.projectNames[state.workspaceId];
+        const known = knownProjectName();
         const name = known || (workspaceIsRemote() ? projectName() : '');
         const welcome = state.firstVisit && !state.recentFiles.length;
         setText(element.querySelector('.cs-start-title'), welcome ? tr('codeStudio.welcome', 'Welcome to Code Studio')
@@ -234,7 +234,7 @@
     function sendFromStart() {
         const { box } = state.startPage;
         const message = box.value.trim();
-        if (auraOutage()) return;
+        if (auraBlock('ask')) return;
         if (!message) {
             box.focus();
             return;
@@ -247,7 +247,7 @@
 
     function drawStartField() {
         const { box, send, mic, note, growField } = state.startPage;
-        const reason = auraOutage();
+        const { text: reason } = auraBlock('ask') || { text: '' }; // Without the right to work on the files she still answers.
         [box, send, mic].forEach(part => { if (part) part.disabled = !!reason; });
         setText(note, reason);
         note.hidden = !reason;

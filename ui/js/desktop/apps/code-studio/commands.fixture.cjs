@@ -6,10 +6,13 @@ const vm = require('node:vm');
 
 const read = name => fs.readFileSync(path.join(__dirname, name), 'utf8');
 
-function pureModel(name) {
-    const mod = { exports: {} };
-    vm.runInNewContext(read(name), { module: mod, window: {} });
-    return mod.exports;
+// needs: the models it finds in window when it loads, in the order of the bundle.
+function pureModel(name, ...needs) {
+    const context = vm.createContext({ window: {} });
+    needs.forEach(other => vm.runInContext(read(other), context));
+    context.module = { exports: {} };
+    vm.runInContext(read(name), context);
+    return context.module.exports;
 }
 
 const KEYS = pureModel('shortcut-keys.js');
@@ -43,6 +46,8 @@ function loadCommands(language, env) {
         closeAllLabel: () => texts['codeStudio.closeAll'] || 'Close all',
         runEntryLabel: () => 'orbit',
         selectedRunEntry: () => null,
+        stopLabel: () => 'Stop',
+        notAvailable: () => 'not yet',
         gitWhy: own => () => (own ? 'reason' : 'no repository'), gitPushReason: () => 'no remote', gitStashReason: () => 'nothing to stash', gitCommitReason: () => 'nothing',
         gitAmendReason: () => 'published', gitUndoReason: () => 'published', gitContinueReason: () => 'nothing waits', gitStartReason: () => 'a merge waits', gitChosenReason: () => 'choose one'
     };

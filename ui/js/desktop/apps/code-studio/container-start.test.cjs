@@ -75,7 +75,7 @@ function studio(server, { windows = [windowOf('a')], answers = [] } = {}) {
     const source = read('api.js');
     const api = source.slice(source.indexOf('    const api = '), source.indexOf('    // Every Git request goes through here.'));
     const context = {
-        window, console, document: { hidden: false }, FormData, DOMException, Map, Set, Promise, Date,
+        window, console, document: { hidden: false }, FormData, DOMException, Headers, Map, Set, Promise, Date,
         setTimeout: (fn, ms) => { const timer = setTimeout(fn, ms > 10000 ? ms : 0); timer.unref?.(); return timer; }, clearTimeout,
         instances: new Map(windows.map(item => [item.windowId, item])), sent, asked, answers: [...answers],
         fetch: async (path, options = {}) => {
@@ -99,7 +99,7 @@ function studio(server, { windows = [windowOf('a')], answers = [] } = {}) {
         const errorText = err => 'text of ' + (err.code || err.message);
         const askChoice = async question => { asked.push(question.message); return answers.shift() || 'cancel'; };
         const addDisposer = (instance, fn) => instance.disposers.push(fn);
-        const studioRoot = () => null, shellPart = () => null, applyStudioPolicy = () => {}, workspaceNoteRequestError = () => {};
+        const studioRoot = () => null, shellPart = () => null, applyStudioPolicy = () => {}, workspaceNoteRequestError = () => {}, noteServerTime = () => {};
         const flashStatus = () => {}, startTerminal = () => {}, canWrite = () => true, workspaceCatchUp = () => { state.caughtUp = (state.caughtUp || 0) + 1; };
         ${api}
         ${read('container-start.js')}
@@ -176,11 +176,13 @@ test('a start that fails names the reason once, and only the user starts it agai
 
 test('a window that has left its workspace repeats nothing, not even when the other one has the same path', async () => {
     const [a, b] = [windowOf('a'), windowOf('b')];
-    const s = studio(missingContainer(), { windows: [a, b] });
+    const server = missingContainer({ loads: Infinity }); // It is ready when the test says so, not after some time.
+    const s = studio(server, { windows: [a, b] });
     const moved = s.api(a, FILE, { method: 'DELETE' });
     const stays = s.api(b, FILE);
-    await soon();
+    while (!server.box.job) await soon();
     a.workspaceId = 'ssh-1';
+    server.box.left = 0;
     await assert.rejects(moved, error => error.code === 'workspace_changed' && error.sent === false);
     await stays;
     assert.equal(s.sent.filter(request => request.method === 'DELETE').length, 1);

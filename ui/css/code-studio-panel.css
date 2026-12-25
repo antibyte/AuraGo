@@ -12,7 +12,7 @@
 
 /* A screen: the sash to the one before it, the letters, and a note below them. The outer distance is around the letters, since
    their raster is measured from the box they lie in. */
-.cs-terminal-pane { position: relative; display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; }
+.cs-terminal-pane { position: relative; display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; min-height: 0; }
 .cs-terminal-host { flex: 1; min-height: 0; margin: 4px 4px 4px 14px; overflow: hidden; }
 .cs-terminal-host .xterm-viewport { background: transparent !important; }
 

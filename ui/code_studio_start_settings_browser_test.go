@@ -27,7 +27,7 @@ func TestCodeStudioStartPageBrowser(t *testing.T) {
 		const id=csState().windowId;
 		await CodeStudioApp.openFile('/workspace/main.go',true,id);await CodeStudioApp.openFile('/workspace/README.md',true,id);
 		// The sentence comes with the answer of Git, a moment after the lists.
-		csStart.run('home');await csWait(()=>csStart.page()&&csState().project&&!csRoot().querySelector('.cs-start-side.is-waiting')&&csStart.page().querySelector('.cs-start-line').textContent,8000);await csFrame();
+		csStart.run('home');await csWait(()=>csStart.page()&&!csRoot().querySelector('.cs-start-side.is-waiting')&&csStart.page().querySelector('.cs-start-line').textContent,8000);await csFrame();
 		const page=csStart.page(),problems=[];
 		if(!page.querySelector('.cs-start-title').textContent||!page.querySelector('.cs-start-line').textContent)problems.push('no headline or no sentence');
 		for(const section of page.querySelectorAll('[data-start-section]'))if(csShown(section)!==!!section.querySelector('.cs-start-row'))problems.push(section.dataset.startSection+' is '+(csShown(section)?'shown empty':'hidden with rows'));
@@ -58,6 +58,15 @@ func TestCodeStudioStartPageBrowser(t *testing.T) {
 		const off=box().disabled&&csShown(csStart.page().querySelector('.cs-start-note'));
 		policy(false);await csFrame();
 		return !off?'read-only can still be typed into':box().disabled||box().value!=='half a task'?'not usable again':'';
+	}`)
+	check("without the right to use the desktop Aura still answers, without a model she does not", `async()=>{
+		const info=csState().containerInfo||(csState().containerInfo={}),before=info.ai,note=csStart.page().querySelector('.cs-start-note'),box=csStart.page().querySelector('textarea');
+		const policy=readonly=>document.dispatchEvent(new CustomEvent('aurago:desktop-policy',{detail:{readonly}}));
+		// The page is drawn again when the desktop may be written to again.
+		const as=async ai=>{info.ai=ai;policy(true);policy(false);await csFrame();return box.disabled+' '+csShown(note);};
+		const asks=await as({available:true,agent_enabled:false}),off=await as({available:false,agent_enabled:true});
+		await as(before);
+		return asks==='false false'&&off==='true true'?'':'only questions: '+asks+', no model: '+off;
 	}`)
 	check("without a tab the page has the window for itself", `async()=>{
 		csStart.run('close-all');await csWait(()=>!csState().openTabs.length,8000);await csFrame();

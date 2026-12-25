@@ -50,12 +50,12 @@ func TestDesktopCodeStudioSaveOwnership(t *testing.T) {
             const running=app.command('runCurrentFile',[],id);await csWait(()=>releases.length===1);
             tab.view.dispatch({changes:{from:0,insert:'// later\n'}});
             releases.shift()();await running;
-            return execs===0 && tab.modified;`},
+            return runs===0 && tab.modified;`},
 		{"closed document cannot complete a run", `
             const running=app.command('runCurrentFile',[],id);await csWait(()=>releases.length===1);
             await app.command('closeTab',[0,true],id);
             releases.shift()();await running;
-            return execs===0 && target.openTabs.length===0;`},
+            return runs===0 && target.openTabs.length===0;`},
 		{"rename waits for pending saves", `
             const saving=app.saveCurrentFile(id);await csWait(()=>releases.length===1);
             csKey(csRoot().querySelector('[data-file-path="/workspace/main.go"]'),{key:'F2'});
@@ -80,10 +80,10 @@ func TestDesktopCodeStudioSaveOwnership(t *testing.T) {
                 const app=CodeStudioApp,target=csState(),id=target.windowId;
                 await app.openFile('/workspace/main.go',true,id);
                 const tab=target.openTabs[0];tab.view.dispatch({changes:{from:0,insert:'// snapshot\n'}});
-                const originalFetch=window.fetch,releases=[];let execs=0,mutations=0;
+                const originalFetch=window.fetch,releases=[];let runs=0,mutations=0;
                 window.fetch=async(url,opts)=>{
                     if(String(url)==='/api/code-studio/file'&&opts?.method==='PUT')await new Promise(r=>releases.push(r));
-                    if(String(url)==='/api/code-studio/exec')execs++;
+                    if(String(url)==='/api/code-studio/runs'&&opts?.method==='POST')runs++;
                     if(opts?.method==='PATCH'||opts?.method==='DELETE')mutations++;
                     return originalFetch(url,opts);
                 };
@@ -103,13 +103,13 @@ func TestDesktopCodeStudioFailedSaveStopsRun(t *testing.T) {
         const app=CodeStudioApp,id=csState().windowId;
         await app.openFile('/workspace/main.go',true,id);
         const tab=csState().openTabs[0];tab.view.dispatch({changes:{from:0,insert:'// unsaved\n'}});
-        const originalFetch=window.fetch;let execs=0;
+        const originalFetch=window.fetch;let runs=0;
         window.fetch=async(url,opts)=>{
             if(String(url)==='/api/code-studio/file'&&opts?.method==='PUT')return new Response(JSON.stringify({error:'disk full'}),{status:500});
-            if(String(url)==='/api/code-studio/exec')execs++;
+            if(String(url)==='/api/code-studio/runs'&&opts?.method==='POST')runs++;
             return originalFetch(url,opts);
         };
-        try {await app.command('runCurrentFile',[],id);return execs===0 && tab.modified;}
+        try {await app.command('runCurrentFile',[],id);return runs===0 && tab.modified;}
         finally {window.fetch=originalFetch;}
     }`).Bool() {
 		t.Fatal("Run executed after a failed save")
@@ -120,7 +120,7 @@ func TestDesktopCodeStudioAsyncWindows(t *testing.T) {
 	page, _ := newCodeStudioBrowser(t)
 	if !page.MustEval(`async()=>{
         // Reading the project asks for the same folder.
-        await csWait(()=>csState()?.terminalSessions.length&&csState().project);
+        await csWait(()=>csState()?.terminalSessions.length&&csInner('projectsAreRead')());
         const app=CodeStudioApp,first=csState(),originalFetch=window.fetch;
         let releaseList,releaseStatus,listWaiting=false,statusWaiting=false,second;
         window.fetch=async(url,opts)=>{
@@ -151,7 +151,7 @@ func TestDesktopCodeStudioIgnoresStaleRequests(t *testing.T) {
 	page, _ := newCodeStudioBrowser(t)
 	if !page.MustEval(`async()=>{
         // Reading the project asks for the same folder.
-        await csWait(()=>csState()?.terminalSessions.length&&csState().project);
+        await csWait(()=>csState()?.terminalSessions.length&&csInner('projectsAreRead')());
         const app=CodeStudioApp,target=csState(),id=target.windowId,originalFetch=window.fetch;
         let release;
         window.fetch=async(url,opts)=>{
@@ -174,75 +174,78 @@ func TestDesktopCodeStudioIgnoresStaleRequests(t *testing.T) {
 	}
 }
 
+// The code of an answer can take the place of what the question was about, and of nothing else. What the comparison in the editor
+// does with it is a test of its own.
 func TestDesktopCodeStudioSuggestions(t *testing.T) {
-	cases := []struct{ name, script string }{
-		{"selection replacement and undo", `
-            tab.view.dispatch({selection:{anchor:0,head:4}});await suggest('refactor');
-            const suggestion=target.aura.suggestion.text||target.aura.suggestion;
-            csRoot().querySelector('[data-agent-apply]').click();
-            const replaced=tab.content===suggestion+before.slice(4);
-            target.cmModule.undo(tab.view);
-            return replaced && tab.content===before;`},
-		{"selection in the second pane", `
-            app.command('splitEditor',['right'],id);
-            tab.secondaryView.focus();tab.secondaryView.dispatch({selection:{anchor:0,head:4}});
-            await suggest('comments');const suggestion=target.aura.suggestion.text;
-            csRoot().querySelector('[data-agent-apply]').click();
-            return tab.content===suggestion+before.slice(4);`},
-		{"apply uses original document", `
-            await suggest('refactor');const suggestion=target.aura.suggestion.text||target.aura.suggestion;
-            await app.openFile('/workspace/styles.css',true,id);
-            const other=target.openTabs[target.activeTabIndex],otherBefore=other.content;
-            csRoot().querySelector('[data-agent-apply]').click();
-            return tab.content===suggestion && other.content===otherBefore && !other.modified;`},
-		{"editing invalidates a suggestion", `
-            await suggest('refactor');tab.view.dispatch({changes:{from:0,insert:'changed '}});
-            const edited=tab.content;csRoot().querySelector('[data-agent-apply]').click();
-            return tab.content===edited && !!target.aura.suggestion && !!csRoot().querySelector('[data-agent-copy]');`},
-		{"tests are copy only", `
-            await suggest('tests');const button=csRoot().querySelector('[data-agent-apply]');
-            button?.click();return (!button||button.disabled) && tab.content===before;`},
-		{"explanations are copy only", `
-            await suggest('explain');const button=csRoot().querySelector('[data-agent-apply]');
-            button?.click();return (!button||button.disabled) && tab.content===before;`},
-		{"cancelled response cannot replace a newer suggestion", `
-            const originalFetch=window.fetch;let release;
-            window.fetch=async(url,opts)=>{
-                if(String(url)==='/api/desktop/chat/stream'){
-                    await new Promise(r=>{release=r;});
-                    return new Response('data: '+JSON.stringify({event:'final_response',detail:'old reply'})+'\n\ndata: [DONE]\n\n',{status:200});
-                }
-                return originalFetch(url,opts);
-            };
-            try {
-                app.command('refactor',[],id);await csWait(()=>release);
-                csRoot().querySelector('[data-agent-stop]').click();window.fetch=originalFetch;
-                await suggest('comments');const newer=target.aura.suggestion;
-                release();await csWait(()=>!target.aura.running);await new Promise(r=>requestAnimationFrame(r));
-                return target.aura.suggestion===newer && !csView('aura').textContent.includes('old reply');
-            } finally {window.fetch=originalFetch;release?.();}`},
+	const (
+		reply   = "So:\n\n```go\nfunc Put(a int) int { return a + 1 }\n```"
+		offered = `!!au.last().querySelector('[data-agent-apply]:not(:disabled)')`
+		pick    = `v.dispatch({selection:{anchor:v.state.doc.line(3).from,head:v.state.doc.line(5).to}});await csFrame();`
+	)
+	lab := newCodeStudioAuraLab(t)
+	lab.mode("ask")
+	lab.open(0, "/workspace/store/store.go")
+	begin := func(action string) *auraLabTurn {
+		t.Helper()
+		known := lab.count()
+		lab.do(`CodeStudioApp.command('` + action + `',[],au.window().windowId)`)
+		return lab.arrives(known)
 	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			page, _ := newCodeStudioBrowser(t)
-			result, err := page.Eval(`async()=>{
-                await csWait(()=>csState()?.terminalSessions.length);
-                const app=CodeStudioApp,target=csState(),id=target.windowId;
-                await app.openFile('/workspace/README.md',true,id);
-                const tab=target.openTabs[0],before=tab.content;
-                app.command('showView',['aura'],id);
-                const suggest=async(action)=>{
-                    target.aura.suggestion=null;
-                    app.command(action,[],id);
-                    await csWait(()=>target.aura.suggestion&&!target.aura.running);
-                };
-                ` + tc.script + `
-            }`)
-			if err != nil || !result.Value.Bool() {
-				t.Fatalf("suggestion ownership failed: %v", err)
-			}
-		})
+	ask := func(action string) {
+		t.Helper()
+		turn := begin(action)
+		turn.say(reply)
+		turn.done()
+		lab.idle()
 	}
+	take := func(what, condition string) {
+		t.Helper()
+		lab.do(`csLab.diffs=[]`)
+		lab.click(`au.last().querySelector('[data-agent-apply]')`)
+		lab.until(what, `csLab.diffs.length===1&&csLab.diffs[0].path==='/workspace/store/store.go'&&csLab.diffs[0].replacement.includes('a + 1')&&`+condition)
+	}
+
+	lab.do(`const v=ks.front(0).view;` + pick)
+	for _, action := range []string{"tests", "explain"} {
+		ask(action)
+		lab.is(action+" does not replace the selected lines", `!(`+offered+`)&&!!au.last().querySelector('[data-agent-copy]')`)
+	}
+	ask("refactor")
+	take("the selected lines", `csLab.diffs[0].old==='func Put(a int) int {\n\treturn a\n}'&&!csLab.diffs[0].second`)
+
+	lab.do(`const v=ks.front(0).view;v.dispatch({selection:{anchor:0}});await csFrame();`)
+	for _, action := range []string{"tests", "explain"} {
+		ask(action)
+		lab.is(action+" does not replace the file", `!(`+offered+`)&&!!au.last().querySelector('[data-agent-copy]')`)
+	}
+	ask("refactor")
+	lab.open(0, "/workspace/README.md")
+	take("the whole file of the question, not the one in front", `csLab.diffs[0].from===0&&csLab.diffs[0].old===ks.text(0,'/workspace/store/store.go')&&ks.front(0).path==='/workspace/store/store.go'`)
+	lab.is("the file that was in front stays as it is", `ks.text(0,'/workspace/README.md')==='# Orbit\n'&&!ks.tab(0,'/workspace/README.md').modified`)
+	lab.do(`const v=ks.front(0).view;v.dispatch({changes:{from:0,insert:'// changed\n'}});`)
+	lab.until("no offer for a text that is another one", `!(`+offered+`)&&!!au.last().querySelector('[data-agent-copy]')`)
+	lab.do(`ks.front(0).view.dispatch({changes:{from:0,to:11}});`)
+	lab.until("the offer comes back with the text", offered)
+
+	lab.do(`CodeStudioApp.command('splitEditor',['right'],au.window().windowId);await csWait(()=>ks.front(0).secondaryView,4000);const v=ks.front(0).secondaryView;v.focus();` + pick)
+	ask("comments")
+	lab.do(`ks.front(0).secondaryView.focus();`)
+	take("the selected lines of the second pane", `csLab.diffs[0].old.startsWith('func Put')&&csLab.diffs[0].second`)
+
+	turn := begin("refactor")
+	turn.say("```go\nold reply\n```")
+	lab.until("the text", `au.last().textContent.includes('old reply')`)
+	lab.click(`au.$('[data-agent-stop]')`)
+	turn.stopped()
+	lab.idle()
+	lab.is("half an answer is not offered", `au.turn().status==='stopped'&&!(`+offered+`)`)
+	ask("comments")
+	take("the newer one", `!csLab.diffs[0].replacement.includes('old reply')`)
+
+	lab.do(`CodeStudioApp.command('splitEditor',['right'],au.window().windowId);const v=ks.front(0).view;v.focus();v.dispatch({selection:{anchor:0},changes:{from:v.state.doc.length,insert:'// long\n'.repeat(12000)}});await csFrame();`)
+	ask("refactor")
+	lab.is("a file of which Aura has seen only a part is not replaced", `!(`+offered+`)&&au.turn().request.along.context.current_content.length<ks.text(0,'/workspace/store/store.go').length`)
+	lab.clean()
 }
 
 func TestDesktopCodeStudioEditorRetention(t *testing.T) {
@@ -352,14 +355,14 @@ func TestDesktopCodeStudioTerminalRouting(t *testing.T) {
                 await csWait(()=>target.terminalSessions[1]?.ws?.readyState===1);
                 const origin=target.terminalSessions[1],first=target.terminalSessions[0];
                 const aliases=target.terminal===origin.term&&target.ws===origin.ws&&target.fitAddon===origin.fitAddon;
-                // The dock is narrower than the command, so a wrapped line belongs to the one before it.
-                const text=term=>Array.from({length:term.buffer.active.length},(_,i)=>term.buffer.active.getLine(i)).reduce((out,line)=>out+(line.isWrapped?'':'\n')+line.translateToString(),'');
-                const marker="node '/workspace/src/app.js'";
+                const text=term=>Array.from({length:term.buffer.active.length},(_,i)=>term.buffer.active.getLine(i).translateToString()).join('');
+                const marker='hello from code studio';
                 await app.command('runCurrentFile',[],id);
+                await csWait(()=>csRunScreen()?.text.includes(marker));
+                const alone=![first,origin].some(session=>text(session.term).includes(marker))&&target.terminal===origin.term;
                 csRoot().querySelector(closeOrigin?'[data-terminal-tab="1"] [data-terminal-close]':'[data-terminal-tab="0"]').click();
                 await new Promise(r=>requestAnimationFrame(r));
-                if(!closeOrigin)await csWait(()=>text(origin.term).includes(marker));
-                return aliases && !text(first.term).includes(marker) && target.terminal===first.term && fixtureErrors.length===0;
+                return aliases && alone && target.terminal===first.term && target.runScreens.length===1 && fixtureErrors.length===0;
             }`, closeOrigin).Bool() {
 				t.Fatal("Run output or terminal aliases followed the wrong session")
 			}

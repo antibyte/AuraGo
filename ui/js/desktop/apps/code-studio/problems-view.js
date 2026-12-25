@@ -111,7 +111,7 @@
         row.setAttribute('role', 'row');
         if (item.kind === 'file') {
             row.className = 'cs-row cs-search-file';
-            row.innerHTML = `<span class="cs-search-main" role="gridcell"><span class="cs-search-fold">${csIcon('chevron-down', 12)}</span>${item.path ? fileBadge(item.path) : ''}<strong></strong><span class="cs-row-label"></span></span><span class="cs-count" role="gridcell"></span>`;
+            row.innerHTML = `<span class="cs-search-main" role="gridcell"><span class="cs-search-fold">${csIcon('chevron-down', 12)}</span>${item.path ? fileBadge(item.path) : ''}<strong></strong><span class="cs-row-label"></span></span><span class="cs-problem-actions" role="gridcell"></span><span class="cs-count" role="gridcell"></span>`;
             return row;
         }
         row.className = 'cs-row cs-problem';
@@ -141,6 +141,7 @@
             setText(row.querySelector('.cs-row-label'), folder);
             setText(row.querySelector('.cs-count'), formatNumber(item.count));
             setAttribute(row.querySelector('.cs-count'), 'title', problemKindsText(item.counts));
+            if (item.path) drawFileFix(row.querySelector('.cs-problem-actions'));
             return;
         }
         const { problem } = item;
@@ -208,6 +209,7 @@
         if (item.kind === 'file') {
             return [
                 { label: item.open ? tr('codeStudio.collapse', 'Collapse') : tr('codeStudio.expand', 'Expand'), run: () => foldProblems(item) },
+                ...(item.path ? fileFixItems(item.path) : []),
                 { label: tr('codeStudio.copyPath', 'Copy path'), icon: 'copy-path', disabled: !item.name, run: () => copyTextToClipboard(item.name) }
             ];
         }

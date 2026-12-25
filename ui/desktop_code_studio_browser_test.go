@@ -43,6 +43,9 @@ type codeStudioFixtureBackend struct {
 	execOutputs map[string]string
 	inputs      []string
 	chats       []map[string]interface{}
+
+	runs     *csRunsFixture // has a mu of its own, which is locked after this one
+	projects *csProjects    // guarded by the mu of the runs
 }
 
 func newCodeStudioFixtureBackend() *codeStudioFixtureBackend {
@@ -58,6 +61,8 @@ func newCodeStudioFixtureBackend() *codeStudioFixtureBackend {
 		},
 		dirs:        map[string]bool{"/workspace": true, "/workspace/src": true, "/workspace/src/util": true, "/workspace/docs": true},
 		execOutputs: map[string]string{},
+		runs:        newCsRunsFixture(),
+		projects:    newCsProjects(),
 	}
 }
 
@@ -319,6 +324,8 @@ func (b *codeStudioFixtureBackend) register(mux *http.ServeMux) {
 		}
 	})
 	b.registerPreview(mux, writeJSON)
+	b.runs.register(mux)
+	b.registerProjects(mux)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, map[string]interface{}{}) })
 }
 
@@ -334,6 +341,7 @@ window.fixtureReady=(async()=>{
  codeStudioTest.state.bootstrap={enabled:true,builtin_apps:[{id:'code-studio',name:'Code Studio',icon:'code-studio'}],apps:[],widgets:[],shortcuts:[],desktop_files:[],settings:{'appearance.theme':'standard','windows.restore_session':false,'windows.animations':false}};
  document.body.dataset.theme='standard';document.body.dataset.animations='false';
  document.getElementById('vd-disabled').hidden=true;
+ new EventSource('/code-studio-run-events').onmessage=e=>codeStudioTest.handleDesktopEvent(JSON.parse(e.data));
  await codeStudioTest.loadIconManifest();codeStudioTest.openApp('code-studio');
 })();
 window.csRoot=()=>document.querySelector('[data-code-studio]');
@@ -347,6 +355,8 @@ window.csMenuAction=(menuId,itemId)=>{const item=csMenuItem(menuId,itemId);if(it
 // The deck lies in the title bar of the window, outside the app root.
 window.csDeck=target=>(target||csState()).deck.element;
 window.csRunButton=target=>csDeck(target).querySelector('[data-action="run"]');
+// The run on the screen: its text, what is said below it, and the run itself.
+window.csRunScreen=target=>{const s=(target||csState()).runScreens?.find(x=>x.id===(target||csState()).activeTerminalItem);if(!s||!s.term)return null;const b=s.term.buffer.normal,out=[];for(let y=0;y<b.length;y++)out.push(b.getLine(y).translateToString(true));const n=s.pane.querySelector('[data-run-note]');return {text:out.join('\n').trimEnd(),note:n.hidden?'':n.innerText.replace(/\s*\n+\s*/g,' | '),run:s.run,screen:s};};
 window.csView=id=>csRoot().querySelector('.cs-view[data-view="'+id+'"]');
 window.csShown=element=>!!element&&element.checkVisibility({visibilityProperty:true});
 window.csTab=id=>csRoot().querySelector('[data-dock-tab="'+id+'"]');
@@ -376,12 +386,19 @@ func newCodeStudioBrowserOver(t *testing.T, over func(http.Handler) http.Handler
 	if cut < 0 {
 		t.Fatal("desktop startup seam missing")
 	}
-	shell = shell[:cut] + `window.codeStudioTest={state,openApp,loadIconManifest,closeWindow,applyDesktopSettings,renderTaskbar};})();`
+	shell = shell[:cut] + `window.codeStudioTest={state,openApp,loadIconManifest,closeWindow,applyDesktopSettings,renderTaskbar,handleDesktopEvent};})();`
+	// csInner(name) reaches a function inside the bundle, for the window in front.
+	studio := readDesktopAssetText(t, "js/desktop/bundles/code-studio.bundle.js")
+	end := strings.LastIndex(studio, "})();")
+	if end < 0 {
+		t.Fatal("the end of the studio's bundle was not found")
+	}
+	studio = studio[:end] + "window.csInner=name=>(...args)=>runOnWindow(null,()=>eval(name)(...args));" + studio[end:]
 	backend := newCodeStudioFixtureBackend()
 	mux := http.NewServeMux()
 	mux.Handle("/", http.FileServer(http.FS(Content)))
 	backend.register(mux)
-	for route, source := range map[string]string{"/fixture": html, "/code-studio-shell.js": shell, "/code-studio-fixture.js": codeStudioBrowserFixture} {
+	for route, source := range map[string]string{"/fixture": html, "/code-studio-shell.js": shell, "/code-studio-fixture.js": codeStudioBrowserFixture, "/js/desktop/bundles/code-studio.bundle.js": studio} {
 		route, source := route, source
 		mux.HandleFunc(route, func(w http.ResponseWriter, r *http.Request) {
 			if route == "/fixture" {
@@ -494,7 +511,7 @@ func TestDesktopCodeStudioBrowser(t *testing.T) {
 	check("a second press on the rail closes the left dock", `()=>csRoot().dataset.left==='closed' && !csShown(csView('git'))`)
 
 	// Agent chat renders code blocks without mangling them.
-	page.MustEval(`async()=>{CodeStudioApp.command('showView',['aura']);const form=csRoot().querySelector('[data-agent-form]');form.elements.message.value='Hilf mir';form.requestSubmit();await csWait(()=>csRoot().querySelector('.cs-agent-message.agent pre code'),10000);}`)
+	page.MustEval(`async()=>{CodeStudioApp.command('showView',['aura']);csState().aura.conversation.mode='ask';const form=csRoot().querySelector('[data-agent-form]');form.elements.message.value='Hilf mir';form.requestSubmit();await csWait(()=>csRoot().querySelector('.cs-agent-message.agent pre code'),10000);}`)
 	snapshot("cs-06-agent")
 	check("agent code block keeps its lines intact", `()=>{const code=csRoot().querySelector('.cs-agent-message.agent pre code');return !!code && code.textContent.includes('x := a * b * c') && code.textContent.includes('// # not a heading') && !code.querySelector('p,h1,em,strong');}`)
 	check("agent markdown lists render as lists", `()=>csRoot().querySelectorAll('.cs-agent-message.agent ul li').length===2 && csRoot().querySelectorAll('.cs-agent-message.agent ol li').length===2`)
@@ -532,15 +549,17 @@ func TestDesktopCodeStudioBrowser(t *testing.T) {
 	page.MustEval(`()=>{window.keptTerminal=csRoot().querySelector('.xterm');csDeck().querySelector('[data-command="bottom-dock"]').click();window.closedBottom=csRoot().dataset.bottom;csDeck().querySelector('[data-command="bottom-dock"]').click();}`)
 	check("terminal survives toggling", `()=>closedBottom==='closed' && csRoot().dataset.bottom==='open' && csShown(csView('terminal')) && csRoot().querySelector('.xterm')===keptTerminal && csState().ws.readyState===1`)
 
-	// Run sends the command through the active terminal session.
-	page.MustEval(`async()=>{csRunButton().click();await new Promise(r=>setTimeout(r,400));}`)
+	// Run starts the file as a program of the server, with its output beside the shells.
+	page.MustEval(`async()=>{csRunButton().click();await csWait(()=>csRunScreen()?.text.includes('hello from code studio')&&csRunScreen().note);}`)
+	snapshot("cs-10-run")
 	backend.mu.Lock()
 	inputs := strings.Join(backend.inputs, "")
 	execs := append([]string{}, backend.execs...)
 	backend.mu.Unlock()
-	if len(execs) != 0 || !strings.Contains(inputs, "go run") {
-		t.Errorf("run did not use the active terminal: inputs=%q execs=%v", inputs, execs)
+	if commands := backend.runs.commands(); len(execs) != 0 || inputs != "" || len(commands) != 1 || commands[0] != "go run main.go" {
+		t.Errorf("the run: commands=%q, typed into a shell=%q, execs=%v", commands, inputs, execs)
 	}
+	check("the shell is still there beside the run", `()=>csRoot().querySelectorAll('.cs-terminal-row').length===2 && csState().terminalSessions.length===1`)
 
 	// Unsaved changes guard the window close (Run saved the file, so dirty it again first).
 	page.MustEval(`async()=>{const tab=csState().openTabs[csState().activeTabIndex];tab.view.dispatch({changes:{from:0,insert:'// dirty\n'}});await csWait(()=>tab.modified,2000);}`)

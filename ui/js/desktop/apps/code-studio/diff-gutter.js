@@ -6,7 +6,7 @@
     // line: it stays while the line is there, and only new lines get new ones. The place of a cell and the width of the gutter
     // are known without measuring anything.
     //
-    //   cell = { tone, old, own, change }    look, the two numbers, and the change whose buttons stand here
+    //   cell = { tone, old, own, change, finding }    look, the two numbers, the change whose buttons stand here, and the mark of a review
     //
     // Rows between the lines are widgets with a method cell(value, side), see diff-rows.js.
 
@@ -15,7 +15,7 @@
         const digitsOf = doc => Math.max(2, String(doc.lines).length);
 
         // The cell of a line of the editor.
-        function lineCell(value, side, line) {
+        function lineCell(value, side, line, marks) {
             const { shown } = value;
             const own = side === 'a' ? 'a' : 'b';
             const change = shown.list[DIFF.firstFrom(shown.list, line, own)];
@@ -23,7 +23,8 @@
             const first = changed && side !== 'a' && line === change.b0 && (side === 'b' || change.a0 === change.a1);
             return {
                 tone: !changed ? '' : own === 'a' || shown.gone ? 'is-del' : 'is-add',
-                old: side === 'ab' && !changed ? DIFF.lineAcross(shown.list, line, 'b') + 1 : '', own: line + 1, change: first ? change : null
+                old: side === 'ab' && !changed ? DIFF.lineAcross(shown.list, line, 'b') + 1 : '', own: line + 1, change: first ? change : null,
+                finding: MARKS.marksAt(marks, line + 1)[0] || null
             };
         }
 
@@ -39,7 +40,8 @@
 
             update(update) {
                 const [was, now] = [update.startState.field(field), update.state.field(field)];
-                if (was !== now || update.selectionSet || update.geometryChanged || editorMoved(update)) this.draw(update.view);
+                const marked = editorMarks(update.startState, 'review') !== editorMarks(update.state, 'review');
+                if (was !== now || marked || update.selectionSet || update.geometryChanged || editorMoved(update)) this.draw(update.view);
             }
 
             draw(view) {
@@ -49,6 +51,7 @@
                 if (!value.shown) return;
                 const digits = Math.max(digitsOf(value.shown.a), digitsOf(value.shown.b));
                 const now = { digits, both: side === 'ab', acts: value.shown.acts || null, here: value.here };
+                const marks = editorMarks(view.state, 'review');
                 const active = new Set(selection.ranges.map(range => doc.lineAt(range.head).number - 1));
                 const { scaleY } = view;
                 const top = view.documentPadding.top;
@@ -70,7 +73,7 @@
                             if (cell) put(line + '/' + index, part, cell, false);
                         } else if (!text) {
                             text = true;
-                            put(line, part, lineCell(value, side, line), active.has(line));
+                            put(line, part, lineCell(value, side, line, marks), active.has(line));
                         }
                     });
                 });
@@ -87,19 +90,26 @@
                 const text = document.createTextNode('');
                 dom.append(text);
                 this.dom.append(dom);
-                return { dom, text, top: -1, height: -1, look: '', acts: null, key: null, room: null };
+                return { dom, text, top: -1, height: -1, look: '', acts: null, key: null, room: null, sign: null, finding: '' };
             }
 
             // Only what is different is written: most cells of a step stay as they are. The second number begins at a tab stop.
-            fill(item, { tone = '', old = '', own = '', change = null }, top, height, { digits, both, acts, here }, isActive) {
+            fill(item, { tone = '', old = '', own = '', change = null, finding = null }, top, height, { digits, both, acts, here }, isActive) {
                 const { dom } = item;
                 const wanted = change && acts;
-                const look = 'cs-diff-cell' + (tone && ' ' + tone) + (isActive ? ' is-active' : '') + (wanted && here === change.key ? ' is-here' : '');
+                const look = 'cs-diff-cell' + (tone && ' ' + tone) + (isActive ? ' is-active' : '') + (wanted && here === change.key ? ' is-here' : '') + (finding ? ' has-finding' : '');
                 const number = !old && !own ? '' : (both ? String(old).padStart(digits) + '\t' : '') + String(own).padStart(digits);
                 if (item.look !== look) dom.className = item.look = look;
                 if (item.top !== top) dom.style.top = (item.top = top) + 'px';
                 if (item.height !== height) dom.style.height = (item.height = height) + 'px';
                 if (item.text.data !== number) item.text.data = number;
+                const found = finding ? `${finding.id} ${finding.edited}` : '';
+                if (item.finding !== found) {
+                    if (item.sign) item.sign.remove();
+                    item.finding = found;
+                    item.sign = finding && drawDiffFinding(finding);
+                    if (item.sign) dom.append(item.sign);
+                }
                 if (item.acts === wanted && (!wanted || item.key === change.key)) return;
                 if (item.room) item.room.remove();
                 Object.assign(item, { acts: wanted, key: wanted && change.key, room: wanted && drawDiffActs(wanted, change.key) });

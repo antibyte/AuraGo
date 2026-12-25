@@ -47,32 +47,17 @@ func TestDesktopCodeStudioC(t *testing.T) {
 	if !result.Bool() {
 		t.Fatalf("C examples, highlighting or save/run failed: %s", page.MustEval(`()=>fixtureErrors`).JSON("", ""))
 	}
-	var execs, inputs, commands []string
-	// The second program is typed once the terminal has said that the first one has ended.
-	for deadline := time.Now().Add(10 * time.Second); len(commands) < 2 && time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
-		backend.mu.Lock()
-		execs = append([]string(nil), backend.execs...)
-		inputs = append([]string(nil), backend.inputs...)
-		backend.mu.Unlock()
-		commands = nil
-		for _, input := range inputs {
-			if strings.Contains(input, "gcc ") || strings.Contains(input, "node ") || strings.Contains(input, "cat ") {
-				commands = append(commands, input)
-			}
-		}
-	}
+	backend.mu.Lock()
+	execs := append([]string(nil), backend.execs...)
+	backend.mu.Unlock()
 	if len(execs) != 0 {
 		t.Fatalf("run posted /api/code-studio/exec: %q", execs)
 	}
-	if len(commands) != 2 || !strings.Contains(commands[0], "gcc -std=c17 -Wall -Wextra -x c '/workspace/hello.c'") ||
+	commands := backend.runs.commands()
+	if len(commands) != 2 || !strings.Contains(commands[0], "gcc -std=c17 -Wall -Wextra -x c hello.c") ||
 		!strings.Contains(commands[0], "mktemp -d") || !strings.Contains(commands[0], "trap '") ||
-		!strings.Contains(commands[1], "'/workspace/it'\"'\"'s a sample.c'") {
-		t.Fatalf("unexpected C commands: %q", inputs)
-	}
-	for _, input := range inputs {
-		if strings.Contains(input, "hello.h") || strings.Contains(input, "hello.ts") || strings.Contains(input, "hello.js") {
-			t.Fatalf("header, TypeScript or JavaScript ran: %q", inputs)
-		}
+		!strings.Contains(commands[1], "'it'\"'\"'s a sample.c'") {
+		t.Fatalf("unexpected C commands: %q", commands)
 	}
 	for _, theme := range []string{"standard", "fruity"} {
 		page.MustEval(`async theme=>{

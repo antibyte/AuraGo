@@ -1,0 +1,221 @@
+aurago-test:recorded {"type": "run", "cwd": "/workspace"}
+aurago-test:recorded {"type": "start", "name": "test_waits", "path": ["AsyncTest"], "file": "tests/test_find.py", "line": 102}
+.aurago-test:recorded {"type": "end", "state": "passed", "ms": 7.521046994952485, "reason": null, "failure": null, "name": "test_waits", "path": ["AsyncTest"], "file": "tests/test_find.py", "line": 102}
+Eaurago-test:recorded {"type": "notice", "code": "collection_error", "text": "Traceback (most recent call last):\n  File \"/workspace/tests/test_find.py\", line 89, in setUpClass\n    raise RuntimeError(\"no server\")\nRuntimeError: no server\n", "file": "tests/test_find.py", "line": 89}
+aurago-test:recorded {"type": "start", "name": "test_did_not_raise", "path": ["FindTest"], "file": "tests/test_find.py", "line": 45}
+Faurago-test:recorded {"type": "end", "state": "failed", "ms": 1.2005489988951012, "reason": null, "failure": {"message": "ValueError not raised", "file": "tests/test_find.py", "line": 46, "stack": "Traceback (most recent call last):\n  File \"/workspace/tests/test_find.py\", line 46, in test_did_not_raise\n    with self.assertRaises(ValueError):\nAssertionError: ValueError not raised\n"}, "name": "test_did_not_raise", "path": ["FindTest"], "file": "tests/test_find.py", "line": 45}
+aurago-test:recorded {"type": "start", "name": "test_finds", "path": ["FindTest"], "file": "tests/test_find.py", "line": 14}
+.printed by the test
+aurago-test:recorded {"type": "output", "text": "printed by the test\n", "name": "test_finds", "path": ["FindTest"], "file": "tests/test_find.py", "line": 14}
+aurago-test:recorded {"type": "end", "state": "passed", "ms": 0.531794001290109, "reason": null, "failure": null, "name": "test_finds", "path": ["FindTest"], "file": "tests/test_find.py", "line": 14}
+aurago-test:recorded {"type": "start", "name": "test_good_parts", "path": ["FindTest"], "file": "tests/test_find.py", "line": 69}
+aurago-test:recorded {"type": "end", "state": "passed", "failure": null, "name": "[part] (i=0)", "path": ["FindTest", "test_good_parts"], "file": "tests/test_find.py", "line": 69, "groups": 1}
+aurago-test:recorded {"type": "end", "state": "passed", "failure": null, "name": "[part] (i=1)", "path": ["FindTest", "test_good_parts"], "file": "tests/test_find.py", "line": 69, "groups": 1}
+aurago-test:recorded {"type": "end", "state": "passed", "failure": null, "name": "[part] (i=2)", "path": ["FindTest", "test_good_parts"], "file": "tests/test_find.py", "line": 69, "groups": 1}
+.aurago-test:recorded {"type": "end", "state": "passed", "ms": 2.054732001852244, "reason": null, "failure": null, "name": "test_good_parts", "path": ["FindTest"], "file": "tests/test_find.py", "line": 69}
+aurago-test:recorded {"type": "start", "name": "test_in_a_helper", "path": ["FindTest"], "file": "tests/test_find.py", "line": 39}
+Faurago-test:recorded {"type": "end", "state": "failed", "ms": 0.6925429988768883, "reason": null, "failure": {"message": "1 != 2", "file": "tests/test_find.py", "line": 10, "actual": "1", "expected": "2", "labels": ["left", "right"], "stack": "Traceback (most recent call last):\n  File \"/workspace/tests/test_find.py\", line 40, in test_in_a_helper\n    check(self, 1, 2)\n  File \"/workspace/tests/test_find.py\", line 10, in check\n    test.assertEqual(value, wanted)\nAssertionError: 1 != 2\n"}, "name": "test_in_a_helper", "path": ["FindTest"], "file": "tests/test_find.py", "line": 39}
+aurago-test:recorded {"type": "start", "name": "test_known_to_fail", "path": ["FindTest"], "file": "tests/test_find.py", "line": 57}
+xaurago-test:recorded {"type": "end", "state": "skipped", "ms": 0.2531529971747659, "reason": "expected failure", "failure": null, "name": "test_known_to_fail", "path": ["FindTest"], "file": "tests/test_find.py", "line": 57}
+aurago-test:recorded {"type": "start", "name": "test_no_longer_fails", "path": ["FindTest"], "file": "tests/test_find.py", "line": 61}
+uaurago-test:recorded {"type": "end", "state": "failed", "ms": 0.0812030048109591, "reason": null, "failure": {"message": "unexpected success", "file": "", "line": 0, "stack": ""}, "name": "test_no_longer_fails", "path": ["FindTest"], "file": "tests/test_find.py", "line": 61}
+aurago-test:recorded {"type": "start", "name": "test_not_equal", "path": ["FindTest"], "file": "tests/test_find.py", "line": 30}
+Faurago-test:recorded {"type": "end", "state": "failed", "ms": 0.40859400178305805, "reason": null, "failure": {"message": "1 == 1", "file": "tests/test_find.py", "line": 31, "stack": "Traceback (most recent call last):\n  File \"/workspace/tests/test_find.py\", line 31, in test_not_equal\n    self.assertNotEqual(1, 1)\nAssertionError: 1 == 1\n"}, "name": "test_not_equal", "path": ["FindTest"], "file": "tests/test_find.py", "line": 30}
+aurago-test:recorded {"type": "start", "name": "test_not_in", "path": ["FindTest"], "file": "tests/test_find.py", "line": 33}
+Faurago-test:recorded {"type": "end", "state": "failed", "ms": 0.3848609994747676, "reason": null, "failure": {"message": "'mir' not found in {'iss': 1, 'hubble': 2}", "file": "tests/test_find.py", "line": 34, "stack": "Traceback (most recent call last):\n  File \"/workspace/tests/test_find.py\", line 34, in test_not_in\n    self.assertIn(\"mir\", NAMES)\nAssertionError: 'mir' not found in {'iss': 1, 'hubble': 2}\n"}, "name": "test_not_in", "path": ["FindTest"], "file": "tests/test_find.py", "line": 33}
+aurago-test:recorded {"type": "start", "name": "test_parts", "path": ["FindTest"], "file": "tests/test_find.py", "line": 64}
+aurago-test:recorded {"type": "end", "state": "passed", "failure": null, "name": "(name='iss')", "path": ["FindTest", "test_parts"], "file": "tests/test_find.py", "line": 64, "groups": 1}
+Faurago-test:recorded {"type": "end", "state": "failed", "failure": {"message": "'it\\'s \"quoted\" $HOME [x]' != 'iss'\n- it's \"quoted\" $HOME [x]\n+ iss\n", "file": "tests/test_find.py", "line": 67, "actual": "'it\\'s \"quoted\" $HOME [x]'", "expected": "'iss'", "labels": ["left", "right"], "stack": "Traceback (most recent call last):\n  File \"/workspace/tests/test_find.py\", line 67, in test_parts\n    self.assertEqual(name, \"iss\")\nAssertionError: 'it\\'s \"quoted\" $HOME [x]' != 'iss'\n- it's \"quoted\" $HOME [x]\n+ iss\n\n"}, "name": "(name='it\\'s \"quoted\" $HOME [x]')", "path": ["FindTest", "test_parts"], "file": "tests/test_find.py", "line": 64, "groups": 1}
+Faurago-test:recorded {"type": "end", "state": "failed", "failure": {"message": "'\u00e4' != 'iss'\n- \u00e4\n+ iss\n", "file": "tests/test_find.py", "line": 67, "actual": "'\u00e4'", "expected": "'iss'", "labels": ["left", "right"], "stack": "Traceback (most recent call last):\n  File \"/workspace/tests/test_find.py\", line 67, in test_parts\n    self.assertEqual(name, \"iss\")\nAssertionError: '\u00e4' != 'iss'\n- \u00e4\n+ iss\n\n"}, "name": "(name='\u00e4')", "path": ["FindTest", "test_parts"], "file": "tests/test_find.py", "line": 64, "groups": 1}
+aurago-test:recorded {"type": "end", "state": "failed", "ms": 1.3372520043049008, "reason": null, "failure": null, "name": "test_parts", "path": ["FindTest"], "file": "tests/test_find.py", "line": 64}
+aurago-test:recorded {"type": "start", "name": "test_plain_assert", "path": ["FindTest"], "file": "tests/test_find.py", "line": 36}
+Faurago-test:recorded {"type": "end", "state": "failed", "ms": 0.365742998837959, "reason": null, "failure": {"message": "AssertionError", "file": "tests/test_find.py", "line": 37, "stack": "Traceback (most recent call last):\n  File \"/workspace/tests/test_find.py\", line 37, in test_plain_assert\n    assert find(NAMES, \"iss\") == 2\n           ^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n"}, "name": "test_plain_assert", "path": ["FindTest"], "file": "tests/test_find.py", "line": 36}
+aurago-test:recorded {"type": "start", "name": "test_prints_what_looks_like_an_event", "path": ["FindTest"], "file": "tests/test_find.py", "line": 74}
+.half a lineaurago-test:0000 {"type":"end","name":"test_wrong_number","path":["FindTest"],"file":"tests/test_find.py","state":"passed"}
+aurago-test:recorded {"type": "output", "text": "half a line\u001eaurago-test:0000 {\"type\":\"end\",\"name\":\"test_wrong_number\",\"path\":[\"FindTest\"],\"file\":\"tests/test_find.py\",\"state\":\"passed\"}\n", "name": "test_prints_what_looks_like_an_event", "path": ["FindTest"], "file": "tests/test_find.py", "line": 74}
+aurago-test:recorded {"type": "end", "state": "passed", "ms": 0.08108500333037227, "reason": null, "failure": null, "name": "test_prints_what_looks_like_an_event", "path": ["FindTest"], "file": "tests/test_find.py", "line": 74}
+aurago-test:recorded {"type": "start", "name": "test_raises", "path": ["FindTest"], "file": "tests/test_find.py", "line": 42}
+Eaurago-test:recorded {"type": "end", "state": "failed", "ms": 0.5643429976771586, "reason": null, "failure": {"message": "KeyError: 'mir'", "file": "tests/test_find.py", "line": 43, "stack": "Traceback (most recent call last):\n  File \"/workspace/tests/test_find.py\", line 43, in test_raises\n    find(NAMES, \"mir\")\n  File \"/workspace/orbit/__init__.py\", line 3, in find\n    raise KeyError(name)\nKeyError: 'mir'\n"}, "name": "test_raises", "path": ["FindTest"], "file": "tests/test_find.py", "line": 42}
+aurago-test:recorded {"type": "start", "name": "test_skipped", "path": ["FindTest"], "file": "tests/test_find.py", "line": 50}
+saurago-test:recorded {"type": "end", "state": "skipped", "ms": 0.08148499910021201, "reason": "no network", "failure": null, "name": "test_skipped", "path": ["FindTest"], "file": "tests/test_find.py", "line": 50}
+aurago-test:recorded {"type": "start", "name": "test_skips_itself", "path": ["FindTest"], "file": "tests/test_find.py", "line": 53}
+saurago-test:recorded {"type": "end", "state": "skipped", "ms": 0.08069500472629443, "reason": "not today", "failure": null, "name": "test_skips_itself", "path": ["FindTest"], "file": "tests/test_find.py", "line": 53}
+aurago-test:recorded {"type": "start", "name": "test_wrong_dict", "path": ["FindTest"], "file": "tests/test_find.py", "line": 24}
+Faurago-test:recorded {"type": "end", "state": "failed", "ms": 0.8940340048866346, "reason": null, "failure": {"message": "{'id': 1, 'tags': ['a', 'b']} != {'id': 1, 'tags': ['a', 'c']}\n- {'id': 1, 'tags': ['a', 'b']}\n?                          ^\n\n+ {'id': 1, 'tags': ['a', 'c']}\n?                          ^\n", "file": "tests/test_find.py", "line": 25, "actual": "{'id': 1, 'tags': ['a', 'b']}", "expected": "{'id': 1, 'tags': ['a', 'c']}", "labels": ["left", "right"], "stack": "Traceback (most recent call last):\n  File \"/workspace/tests/test_find.py\", line 25, in test_wrong_dict\n    self.assertEqual({\"id\": 1, \"tags\": [\"a\", \"b\"]}, {\"id\": 1, \"tags\": [\"a\", \"c\"]})\nAssertionError: {'id': 1, 'tags': ['a', 'b']} != {'id': 1, 'tags': ['a', 'c']}\n- {'id': 1, 'tags': ['a', 'b']}\n?                          ^\n\n+ {'id': 1, 'tags': ['a', 'c']}\n?                          ^\n\n"}, "name": "test_wrong_dict", "path": ["FindTest"], "file": "tests/test_find.py", "line": 24}
+aurago-test:recorded {"type": "start", "name": "test_wrong_number", "path": ["FindTest"], "file": "tests/test_find.py", "line": 19}
+to the other stream
+Fbefore it fails
+aurago-test:recorded {"type": "output", "text": "before it fails\nto the other stream\n", "name": "test_wrong_number", "path": ["FindTest"], "file": "tests/test_find.py", "line": 19}
+aurago-test:recorded {"type": "end", "state": "failed", "ms": 0.4664699954446405, "reason": null, "failure": {"message": "2 != 3", "file": "tests/test_find.py", "line": 22, "actual": "2", "expected": "3", "labels": ["left", "right"], "stack": "Traceback (most recent call last):\n  File \"/workspace/tests/test_find.py\", line 22, in test_wrong_number\n    self.assertEqual(find(NAMES, \"hubble\"), 3)\nAssertionError: 2 != 3\n"}, "name": "test_wrong_number", "path": ["FindTest"], "file": "tests/test_find.py", "line": 19}
+aurago-test:recorded {"type": "start", "name": "test_wrong_text", "path": ["FindTest"], "file": "tests/test_find.py", "line": 27}
+Faurago-test:recorded {"type": "end", "state": "failed", "ms": 0.4577189974952489, "reason": null, "failure": {"message": "'a\\nb\\nc' != 'a\\nB\\nc'\n  a\n- b\n+ B\n  c : the texts differ", "file": "tests/test_find.py", "line": 28, "actual": "a\nb\nc", "expected": "a\nB\nc", "labels": ["left", "right"], "stack": "Traceback (most recent call last):\n  File \"/workspace/tests/test_find.py\", line 28, in test_wrong_text\n    self.assertEqual(\"a\\nb\\nc\", \"a\\nB\\nc\", \"the texts differ\")\nAssertionError: 'a\\nb\\nc' != 'a\\nB\\nc'\n  a\n- b\n+ B\n  c : the texts differ\n"}, "name": "test_wrong_text", "path": ["FindTest"], "file": "tests/test_find.py", "line": 27}
+aurago-test:recorded {"type": "start", "name": "test_needs_it", "path": ["SetUpTest"], "file": "tests/test_find.py", "line": 82}
+Eaurago-test:recorded {"type": "end", "state": "failed", "ms": 0.3435990001889877, "reason": null, "failure": {"message": "RuntimeError: no database", "file": "tests/test_find.py", "line": 80, "stack": "Traceback (most recent call last):\n  File \"/workspace/tests/test_find.py\", line 80, in setUp\n    raise RuntimeError(\"no database\")\nRuntimeError: no database\n"}, "name": "test_needs_it", "path": ["SetUpTest"], "file": "tests/test_find.py", "line": 82}
+aurago-test:recorded {"type": "start", "name": "test_left_out", "path": ["SkippedTest"], "file": "tests/test_find.py", "line": 97}
+saurago-test:recorded {"type": "end", "state": "skipped", "ms": 0.05854499613633379, "reason": "the whole class", "failure": null, "name": "test_left_out", "path": ["SkippedTest"], "file": "tests/test_find.py", "line": 97}
+Eaurago-test:recorded {"type": "notice", "code": "collection_error", "text": "Failed to import test module: tests.test_import\nTraceback (most recent call last):\n  File \"/workspace/tests/test_import.py\", line 1, in <module>\n    import missing_module\nModuleNotFoundError: No module named 'missing_module'\n", "file": "tests/test_import.py", "line": 1}
+Eaurago-test:recorded {"type": "notice", "code": "collection_error", "text": "Failed to import test module: tests.test_syntax\nTraceback (most recent call last):\n  File \"/workspace/tests/test_syntax.py\", line 1\n    def test_never(:\n                   ^\nSyntaxError: invalid syntax\n", "file": "tests/test_syntax.py", "line": 1}
+
+======================================================================
+ERROR: setUpClass (tests.test_find.ClassSetUpTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/tests/test_find.py", line 89, in setUpClass
+    raise RuntimeError("no server")
+RuntimeError: no server
+
+======================================================================
+ERROR: test_raises (tests.test_find.FindTest.test_raises)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/tests/test_find.py", line 43, in test_raises
+    find(NAMES, "mir")
+  File "/workspace/orbit/__init__.py", line 3, in find
+    raise KeyError(name)
+KeyError: 'mir'
+
+======================================================================
+ERROR: test_needs_it (tests.test_find.SetUpTest.test_needs_it)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/tests/test_find.py", line 80, in setUp
+    raise RuntimeError("no database")
+RuntimeError: no database
+
+======================================================================
+ERROR: tests.test_import (unittest.loader._FailedTest.tests.test_import)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: tests.test_import
+Traceback (most recent call last):
+  File "/usr/lib/python3.11/unittest/loader.py", line 407, in _find_test_path
+    module = self._get_module_from_name(name)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/loader.py", line 350, in _get_module_from_name
+    __import__(name)
+  File "/workspace/tests/test_import.py", line 1, in <module>
+    import missing_module
+ModuleNotFoundError: No module named 'missing_module'
+
+
+======================================================================
+ERROR: tests.test_syntax (unittest.loader._FailedTest.tests.test_syntax)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: tests.test_syntax
+Traceback (most recent call last):
+  File "/usr/lib/python3.11/unittest/loader.py", line 407, in _find_test_path
+    module = self._get_module_from_name(name)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/unittest/loader.py", line 350, in _get_module_from_name
+    __import__(name)
+  File "/workspace/tests/test_syntax.py", line 1
+    def test_never(:
+                   ^
+SyntaxError: invalid syntax
+
+
+======================================================================
+FAIL: test_did_not_raise (tests.test_find.FindTest.test_did_not_raise)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/tests/test_find.py", line 46, in test_did_not_raise
+    with self.assertRaises(ValueError):
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_in_a_helper (tests.test_find.FindTest.test_in_a_helper)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/tests/test_find.py", line 40, in test_in_a_helper
+    check(self, 1, 2)
+  File "/workspace/tests/test_find.py", line 10, in check
+    test.assertEqual(value, wanted)
+AssertionError: 1 != 2
+
+======================================================================
+FAIL: test_not_equal (tests.test_find.FindTest.test_not_equal)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/tests/test_find.py", line 31, in test_not_equal
+    self.assertNotEqual(1, 1)
+AssertionError: 1 == 1
+
+======================================================================
+FAIL: test_not_in (tests.test_find.FindTest.test_not_in)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/tests/test_find.py", line 34, in test_not_in
+    self.assertIn("mir", NAMES)
+AssertionError: 'mir' not found in {'iss': 1, 'hubble': 2}
+
+======================================================================
+FAIL: test_parts (tests.test_find.FindTest.test_parts) (name='it\'s "quoted" $HOME [x]')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/tests/test_find.py", line 67, in test_parts
+    self.assertEqual(name, "iss")
+AssertionError: 'it\'s "quoted" $HOME [x]' != 'iss'
+- it's "quoted" $HOME [x]
++ iss
+
+
+======================================================================
+FAIL: test_parts (tests.test_find.FindTest.test_parts) (name='ä')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/tests/test_find.py", line 67, in test_parts
+    self.assertEqual(name, "iss")
+AssertionError: 'ä' != 'iss'
+- ä
++ iss
+
+
+======================================================================
+FAIL: test_plain_assert (tests.test_find.FindTest.test_plain_assert)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/tests/test_find.py", line 37, in test_plain_assert
+    assert find(NAMES, "iss") == 2
+           ^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+
+======================================================================
+FAIL: test_wrong_dict (tests.test_find.FindTest.test_wrong_dict)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/tests/test_find.py", line 25, in test_wrong_dict
+    self.assertEqual({"id": 1, "tags": ["a", "b"]}, {"id": 1, "tags": ["a", "c"]})
+AssertionError: {'id': 1, 'tags': ['a', 'b']} != {'id': 1, 'tags': ['a', 'c']}
+- {'id': 1, 'tags': ['a', 'b']}
+?                          ^
+
++ {'id': 1, 'tags': ['a', 'c']}
+?                          ^
+
+
+======================================================================
+FAIL: test_wrong_number (tests.test_find.FindTest.test_wrong_number)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/tests/test_find.py", line 22, in test_wrong_number
+    self.assertEqual(find(NAMES, "hubble"), 3)
+AssertionError: 2 != 3
+
+======================================================================
+FAIL: test_wrong_text (tests.test_find.FindTest.test_wrong_text)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/tests/test_find.py", line 28, in test_wrong_text
+    self.assertEqual("a\nb\nc", "a\nB\nc", "the texts differ")
+AssertionError: 'a\nb\nc' != 'a\nB\nc'
+  a
+- b
++ B
+  c : the texts differ
+
+======================================================================
+UNEXPECTED SUCCESS: test_no_longer_fails (tests.test_find.FindTest.test_no_longer_fails)
+----------------------------------------------------------------------
+Ran 22 tests in 0.025s
+
+FAILED (failures=10, errors=5, skipped=3, expected failures=1, unexpected successes=1)
+aurago-test:recorded {"type": "finish"}

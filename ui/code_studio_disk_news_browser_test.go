@@ -30,8 +30,6 @@ func TestCodeStudioOneRequestForAChangeBrowser(t *testing.T) {
 	step("the tree, an open file and the tasks are there", `async()=>{
         const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
         lab.name=item=>[item.method,item.route,item.query,item.body.action||'',item.body.path||'',item.body.new_path||'',item.body.file?.name||'',item.body.paths||'',item.body.id||''].join(' ').trim();
-        // What can be run is found out by a reader of its own.
-        lab.projectReads=name=>name==='GET files ?path=%2Fworkspace';
         // Quiet: nothing was asked for longer than the slowest listener waits.
         lab.asked=async action=>{
             lab.sent=[];await action();
@@ -133,7 +131,7 @@ func TestCodeStudioOneRequestForAChangeBrowser(t *testing.T) {
         const depot=csState().openTabs.find(tab=>tab.path.endsWith('/depot.go')), text=()=>depot.view.state.doc.toString();
         lab.changes=[{path:'internal/store/depot.go',index:' ',worktree:'M'}];
         CodeStudioApp.command('git-refresh',[],csState().windowId);await lab.asked(async()=>{});
-        const good=result=>result.count('GET git/status')===1&&!result.twice.some(([name])=>name!=='GET git/stash'&&!lab.projectReads(name));
+        const good=result=>result.count('GET git/status')===1&&!result.twice.some(([name])=>name!=='GET git/stash');
         const aside=await lab.asked(async()=>{CodeStudioApp.command('git-stash',[],csState().windowId);await lab.wait('the committed text',()=>text()===lab.committed);});
         const back=await lab.asked(async()=>{await lab.undo();await lab.wait('the text',()=>text().startsWith('package store'));});
         // To know its own stash the action itself reads the list before and after it. The view reads it once more.
@@ -149,7 +147,7 @@ func TestCodeStudioOneRequestForAChangeBrowser(t *testing.T) {
         const result=await lab.asked(async()=>{item.click();await lab.wait('the text of the branch',()=>depot.view.state.doc.toString()==='on feature\n'&&csState().gitBranch==='feature');});
         CodeStudioApp.command('toggleGitPanel',[],csState().windowId);
         await lab.wait('the new file',()=>lab.row('docs/feature.md'));
-        return {ok:!result.twice.some(([name])=>!lab.projectReads(name))&&result.count('GET git/status')===1,result};
+        return {ok:result.most===1&&result.count('GET git/status')===1,result};
     }`)
 
 	step("a second window on the same workspace follows, and asks once itself", `async()=>{

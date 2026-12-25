@@ -114,7 +114,7 @@ function load(windows) {
 function linesOf(pieces, { ok = true, body = '' } = {}) {
     const source = read('api.js');
     const context = {
-        WS_MODEL, TextDecoder, FormData, instances: new Map(), console, tr: (key, text) => text, window: { CodeStudioAIModel: { retryAfterSeconds: () => 0 } }, workspaceNoteRequestError() {}, CONTAINER_MODEL: { needOfError: () => '' },
+        WS_MODEL, TextDecoder, FormData, instances: new Map(), console, tr: (key, text) => text, window: { CodeStudioAIModel: { retryAfterSeconds: () => 0 } }, workspaceNoteRequestError() {}, noteServerTime() {}, CONTAINER_MODEL: { needOfError: () => '' },
         fetch: async () => ({
             ok, status: ok ? 200 : 403, statusText: '', text: async () => body, headers: new Headers(),
             body: new ReadableStream({ start(to) { pieces.forEach(piece => to.enqueue(piece)); to.close(); } })

@@ -5765,6 +5765,9 @@ buttons and menu popovers remain excluded from those gestures.
   templates; `sheets-panels.js` owns formatting, data, search, AI and print;
   `sheets-charts.js` renders five editable Chart.js chart types on the sheet.
 - `code-studio/*.js` implements Code Studio, the IDE. Its parts and contracts are in `code-studio/AGENTS.md`.
+- `openApp(appId, { reload: true })` draws the open window of an installed app anew, for the program that has just published it;
+  without the option, and for built-in apps, the window only comes to the front. `sdk-events-bootstrap.js` passes the desktop event
+  `code_studio_run` on as `aurago:code-studio-run`. Verify `TestDesktopOpenAppReloadBrowser`.
 - `sysworld*.js` implements System World, the island city desktop app. Module map and contracts:
   the System World section below. The isolated Three.js 0.187.0 ESM renderer does not replace the
   legacy global used by other apps.
@@ -7274,7 +7277,7 @@ Verification (System World):
 
 - `voxel-territory/AGENTS.md` — Voxel Territory runtime and match contracts.
 
-- `code-studio/AGENTS.md` — Code Studio, the IDE: parts and their order, one shared closure, windows and requests, views and commands, look and overlays, files, Git, terminal, Aura and verification.
+- `code-studio/AGENTS.md` — Code Studio, the IDE: parts and their order, one shared closure, windows and requests, views and commands, look and overlays, files, Git, Aura and verification. Terminals, runs, tests, ports and projects: `code-studio/RUNS.md`. Aura's changes, fixes, reviews, commit messages and pull requests: `code-studio/REVIEW.md`.
 
 <!-- pinball:start -->
 - `pinball/AGENTS.md` — Three-table pinball runtime, scene/physics/rules separation, input, local persistence and verification.
