@@ -1,7 +1,7 @@
 /* The rules for drafts: when an unsaved text is written, which drafts have to go, and which ones nobody has on screen. Pure functions, without storage and without DOM. Runs in the code-studio bundle (window.CodeStudioDraftsModel)
    and under node (drafts-model.test.cjs). The storage and the tabs are in drafts.js.
 
-   A draft: { key, kind: 'file' | 'commit', workspace, path, page, sha, eol, mixed, at, size, id }. page is the tab of the
+   A draft: { key, kind: 'file' | 'commit' | 'aura', workspace, path, page, sha, eol, mixed, at, size, id }. page is the tab of the
    browser, so that two of them with the same file do not write over each other. sha, eol and mixed belong to the version on
    disk that the text comes from. id is another one for every write: who wants to delete a draft has to name the one he has
    written or read, so that no window deletes what another one wrote later. The text is stored beside it. */

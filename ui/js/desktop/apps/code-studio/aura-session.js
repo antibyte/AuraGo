@@ -1,163 +1,390 @@
-    // Aura: the conversation of a window. Sending, stopping and starting over, and the ready-made tasks.
+    // Aura: sending, stopping and the end of a turn. What is said is in a conversation (aura-conversations.js), how it is sent in
+    // aura-stream.js.
     //
     //   askAura({ text, mode, attachments, send, intent })   the one way to her from everywhere, see below
-    //   stopAura(), clearAgentChat()
-
-    // state.aura, what is said and what runs. The elements of the panel are in state.auraPanel.
-    //   conversationId  '' is the chat that Code Studio shares with the desktop
-    //   mode            'agent' may change files, 'ask' only reads
-    //   turns           of AURA_MODEL.newTurn(), with id, user: { text, chips } and request, what askAura() got
-    //   running         null | { turn, controller, checkpointId, startedAt, stopping }
-    //   draft, attachments   what waits in the field; list: the other conversations
-    //   suggestion, leftOut  see aura-suggestion.js and aura-context.js
+    //   stopAura()                                           ends the turn of this window
+    //
+    // state.aura:
+    //   conversation     what is shown; conversationId, mode and turns are its own
+    //   running          null | { turn, conversation, instance, connection, checkpointId, startedAt, heardAt, stopping, work, clock }.
+    //                    There is one at a time for each window, also when it shows another conversation
+    //   waiting          null | { request, saving }: something is unsaved, and the user is asked about it first
+    //   draft, attachments   what waits in the field; an attachment with a mention goes when that word leaves the text. sends: it goes
+    //                    off as soon as everything that goes along is read
+    //   leftOut          what does not go along by itself, see aura-context.js; field: the owner of the draft, see aura-composer.js
+    //   leaving          when the page was last asked whether it may go
+    //
+    // A turn: that of AURA_MODEL.newTurn() with id, user: { text, chips }, request, checkpointId and took.
     function newAura() {
-        return { conversationId: '', mode: 'agent', turns: [], running: null, draft: '', attachments: [], list: [], suggestion: null, leftOut: '' };
+        return {
+            conversation: newConversation(WS_MODEL.LOCAL_ID), running: null, waiting: null, draft: '', attachments: [], leftOut: {}, field: {}, list: null, leaving: 0,
+            get conversationId() { return this.conversation.id; },
+            get mode() { return this.conversation.mode; },
+            get turns() { return this.conversation.turns; }
+        };
     }
 
+    const AURA_LEAVE_MS = 10000;
     let auraTurnIds = 0;
 
-    function clearAgentChat() {
-        state.aura.turns = [];
-        state.aura.suggestion = null;
-        renderAuraLog();
-        updateQuickActions();
-        refreshHeads();
-        focusAgentInput();
+    /* ---- Before a turn ---- */
+
+    // What keeps a message in this mode from being sent: { text, action } or null.
+    function auraBlock(mode) { return auraOutageOf(mode); }
+
+    // Without the right to work on the files she can still be asked.
+    function auraMode() { return state.aura.mode === 'agent' && auraBlock('agent') && !auraBlock('ask') ? 'ask' : state.aura.mode; }
+
+    // Somebody else works in this conversation: 'window' of this page, or another 'page'. '' for nobody.
+    function auraElsewhere() {
+        const { running, remote } = state.aura.conversation;
+        return running && running !== state.aura.running ? 'window' : remote ? 'page' : '';
     }
 
     // Opens the panel. Without send the text goes below what is already in the field, to be read before it is sent; with send
     // it goes off at once and leaves the field alone. While Aura works, it waits in the field.
     //   mode          'ask' | 'agent' | '' for the one of the panel
     //   attachments   [{ kind: 'file' | 'range' | 'symbol' | 'problem' | 'diff' | 'output', path, from, to, label, text }]
-    //   intent        'refactor' or 'comments' when the answer is a replacement for the selection
-    // Resolves as soon as it is decided: 'sent', 'draft', or 'refused' when Aura is off; then the reason stands in the status bar.
+    //   intent        'refactor' or 'comments' when the answer is a replacement for the selection or the whole file
+    // Resolves as soon as it is decided: 'sent', 'draft' while it waits in the panel, or 'refused' when Aura is off; then the reason
+    // stands in the status bar.
     async function askAura({ text = '', mode = '', attachments = [], send = false, intent = '' } = {}) {
-        if (!canWrite()) {
-            flashStatus(auraOutage());
+        const block = auraBlock('ask');
+        if (block) {
+            flashStatus(block.text);
             return 'refused';
         }
         showView('aura');
-        const { aura } = state;
-        if (send && !aura.running) {
-            startAuraTurn({ text, mode: mode || aura.mode, attachments, intent });
-            return 'sent';
-        }
-        if (mode) aura.mode = mode;
-        aura.attachments.push(...attachments);
-        addAuraTask(text);
-        renderAgentContext();
-        if (send) flashStatus(tr('codeStudio.auraStillBusy', 'Aura is still working. Your text stays here.'));
+        const request = { text, mode, attachments, intent };
+        if (send && text.trim()) return sendAuraRequest(request);
+        if (mode && mode !== state.aura.mode) setAuraMode(mode);
+        putAuraRequest(request);
         return 'draft';
     }
 
-    // What is in the field. It stays there while Aura works.
+    // What is in the field. It stays there until it goes off.
     function sendAuraDraft() {
         const { aura } = state;
-        const text = aura.draft.trim();
-        if (!text || !canWrite()) return;
-        if (aura.running) {
-            flashStatus(tr('codeStudio.auraStillBusy', 'Aura is still working. Your text stays here.'));
-            return;
-        }
-        const attachments = aura.attachments.splice(0);
-        setAuraDraft('');
-        askAura({ text, attachments, send: true });
+        aura.sends = false;
+        if (aura.waiting) focusAuraGate(); // The question above the field comes first.
+        else if (!aura.draft.trim()) return;
+        else if (aura.attachments.some(item => item.loading)) aura.sends = true;
+        else sendAuraRequest({ field: true });
     }
 
-    async function startAuraTurn(request) {
+    // Something that goes along was read.
+    function auraAttachmentCame() {
+        followAuraDraft();
+        renderAuraChips();
+        if (state.aura.sends && !state.aura.attachments.some(item => item.loading)) sendAuraDraft();
+    }
+
+    // A request that cannot go off now waits in the field. That of the field is there already.
+    function putAuraRequest({ field = false, text, attachments = [] }) {
+        if (field) return;
+        attachments.forEach(addAuraAttachment);
+        addAuraTask(text);
+        renderAgentContext();
+    }
+
+    // request: that of askAura(), or { field: true } for what the field holds when it goes off. instead: the turn that it takes the
+    // place of. saved: the files are dealt with. unkept: the user goes on without a way back.
+    function sendAuraRequest(request) {
+        const { aura } = state;
+        const mode = request.mode || auraMode();
+        const block = auraBlock(mode);
+        if (block || aura.running || auraElsewhere()) {
+            putAuraRequest(request);
+            flashStatus(block ? block.text : tr('codeStudio.auraStillBusy', 'Aura is still working. Your text stays here.'));
+            return 'draft';
+        }
+        const wish = editorSettings().aiSaveBeforeTurn;
+        if (mode === 'agent' && !request.saved && wish !== 'never' && auraUnsavedFiles().length) {
+            dropAuraWaiting();
+            aura.waiting = { request: { ...request, mode }, saving: false };
+            if (wish === 'always') saveForAura();
+            else sayAura(auraUnsavedText());
+            renderAura();
+            return 'draft';
+        }
+        const field = request.field ? takeAuraField() : null;
+        if (field && !field.text) return 'draft'; // It was emptied while the files were saved.
+        beginAuraTurn({ ...request, mode, ...field });
+        return 'sent';
+    }
+
+    // She works with the files on disk. Text that is unsaved in another window on this workspace is missing there as well.
+    function auraUnsavedFiles() {
+        const tabs = windowsOnWorkspace(state.workspaceId).flatMap(instance => instance.openTabs.filter(tab => isSourceTab(tab) && tab.modified));
+        return [...new Set(tabs.map(tab => tab.path))];
+    }
+
+    function auraUnsavedText() {
+        const files = auraUnsavedFiles();
+        return files.length === 1 ? tr('codeStudio.auraUnsavedOne', '{{file}} is not saved', { file: baseName(files[0]) })
+            : tr('codeStudio.auraUnsaved', '{{count}} files are not saved', { count: formatNumber(files.length) });
+    }
+
+    // answer: 'save', 'always', 'send' without saving, or 'cancel'.
+    function answerAuraWaiting(answer) {
+        const { waiting } = state.aura;
+        if (!waiting || waiting.saving) return;
+        if (answer === 'always') updateEditorSettings({ aiSaveBeforeTurn: 'always' });
+        if (answer === 'save' || answer === 'always') saveForAura();
+        else {
+            dropAuraWaiting(answer === 'send');
+            if (answer === 'send') sendAuraRequest({ ...waiting.request, saved: true });
+        }
+        renderAura();
+        focusAgentInput();
+    }
+
+    async function saveForAura() {
+        const target = state;
+        const { waiting } = target.aura;
+        waiting.saving = true;
+        const saved = await Promise.all(windowsOnWorkspace(target.workspaceId).map(instance => runWithInstance(instance, () => saveAllFiles())));
+        if (!isLiveInstance(target) || target.aura.waiting !== waiting) return;
+        runWithInstance(target, () => {
+            const ok = saved.every(Boolean);
+            dropAuraWaiting(ok);
+            if (ok) sendAuraRequest({ ...waiting.request, saved: true });
+            else sayAura(tr('codeStudio.auraNotSaved', 'Not sent: a file could not be saved.')); // The file stands in front and says why.
+            renderAura();
+        });
+    }
+
+    // sent: the request goes off right after this. Else it goes back into the field, so no word is lost.
+    function dropAuraWaiting(sent = false) {
+        const { waiting } = state.aura;
+        state.aura.waiting = null;
+        if (waiting && !sent) putAuraRequest(waiting.request);
+    }
+
+    /* ---- A turn ---- */
+
+    function beginAuraTurn(request, conversation = state.aura.conversation) {
         const target = state;
         const { aura } = target;
-        const { text, intent } = request;
-        const tab = activeTab();
-        const selection = codeStudioSelection();
-        const source = {
-            windowId: target.windowId, tab, path: tab && tab.path,
-            revision: tab && (tab.revision || 0), intent,
-            from: selection.text ? selection.from : 0,
-            to: selection.text ? selection.to : editorValue(tab).length
-        };
-        const controller = new AbortController();
-        const turn = Object.assign(AURA_MODEL.newTurn(), { id: ++auraTurnIds, user: { text, chips: [] }, request });
-        const context = codeStudioAgentContext(request);
-        const running = aura.running = { turn, controller, checkpointId: '', startedAt: Date.now(), stopping: false };
-        aura.turns.push(turn);
-        aura.suggestion = null;
-        const work = beginAIWork({
-            kind: 'turn', label: TIMELINE_MODEL.shortTask(text), stop: ({ closing } = {}) => (closing ? controller.abort() : stopAura()), show: () => showView('aura', { focus: true })
+        const { text, mode, instead } = request;
+        const along = request.along || collectAura(request);
+        const turn = Object.assign(AURA_MODEL.newTurn(), {
+            id: ++auraTurnIds, user: { text, chips: along.names }, request: { ...request, along, instead: null, saved: false, field: false }, checkpointId: '', took: 0
         });
-        renderAuraLog();
-        updateQuickActions();
+        if (instead) conversation.turns = conversation.turns.filter(item => item !== instead);
+        conversation.turns.push(turn);
+        conversation.title = conversation.title || TIMELINE_MODEL.shortTask(text);
+        const running = aura.running = conversation.running = {
+            turn, conversation, instance: target, connection: null, checkpointId: '', startedAt: Date.now(), heardAt: Date.now(), stopping: false,
+            work: beginAIWork({
+                kind: 'turn', label: TIMELINE_MODEL.shortTask(text), stop: ({ closing } = {}) => stopAura({ closing }),
+                show() {
+                    showConversation(conversation);
+                    showView('aura', { focus: true });
+                }
+            }),
+            clock: setInterval(bind(() => {
+                expireAuraQuestion(running);
+                auraWindows(conversation).forEach(instance => runWithInstance(instance, scheduleAuraDraw));
+            }), 1000)
+        };
+        drawAuraWindows(conversation);
         followAura();
+        followAuraDraft(); // Until the server has it, the copy of the field also holds what is on its way.
         refreshHeads();
         sayAura(tr('codeStudio.auraWorking', 'Aura is working'));
-        emit('agent-turn', { phase: 'start', message: text, intent });
-        const current = () => isLiveInstance(target) && aura.running === running && !controller.signal.aborted;
-        const clock = setInterval(() => { if (current()) runWithInstance(target, scheduleAuraDraw); }, 1000);
-        const end = {};
-        try {
-            const { complete } = await runAuraTurn({
-                message: text, context, signal: controller.signal,
-                onEvent: event => { if (current()) runWithInstance(target, () => receiveAuraEvent(turn, event)); }
-            });
-            end.complete = complete;
-        } catch (err) {
-            end.error = { code: err.code || (err.status ? '' : 'network'), status: err.status || 0, text: err.status ? runWithInstance(target, () => errorText(err)) : '' };
-        } finally {
-            clearInterval(clock);
-            work.done();
-        }
-        if (current()) runWithInstance(target, () => finishAuraTurn(end, source));
+        emit('agent-turn', { phase: 'start', message: text, intent: request.intent });
+        runAuraTurn(target, running, mode, along);
     }
 
-    function receiveAuraEvent(turn, event) {
+    // Keeps the state of the files, sends, and waits for the end. Before Aura may change anything there is a way back, unless the
+    // user has said that it goes without.
+    async function runAuraTurn(target, running, mode, along) {
+        const { turn, conversation } = running;
+        const { text, unkept } = turn.request;
+        const here = () => isLiveInstance(target) && target.aura.running === running;
+        if (mode === 'agent' && !unkept) {
+            let failure = null;
+            const checkpoint = await createCheckpoint(AURA_MODEL.checkpointLabel(text)).catch(err => { failure = err; });
+            if (!here()) {
+                if (checkpoint) forgetAuraCheckpoint(target, checkpoint.id); // Stopped meanwhile: nobody needs it.
+                return;
+            }
+            if (failure || !checkpoint) {
+                turn.lacksCheckpoint = !failure || !AURA_ALWAYS_FATAL.includes(AI_MODEL.errorInfo(failure, 'chat').code);
+                runWithInstance(target, () => finishAuraTurn(running, { error: failure ? auraTurnError(failure) : { code: 'checkpoint_failed', status: 0, text: '' } }));
+                return;
+            }
+            running.checkpointId = turn.checkpointId = checkpoint.id;
+        }
+        nameConversation(conversation);
+        const id = conversation.id;
+        const context = { ...along.context, conversation_id: id, mode, ...(running.checkpointId && { checkpoint_id: running.checkpointId }) };
+        running.connection = runWithInstance(target, () => openAuraTurn({
+            message: AURA_MODEL.sentText(text), context, sessionId: auraSessionId(conversation.workspaceId, id),
+            onEvent: event => { if (here()) runWithInstance(target, () => receiveAuraEvent(running, event)); }
+        }));
+        runWithInstance(target, scheduleSessionSave); // The conversation has a name now.
+        const end = await running.connection.ended;
+        if (!here()) return;
+        runWithInstance(target, () => {
+            const refused = turn.error || end.error || {};
+            if (refused.code === 'invalid_conversation' && !running.stopping && !turn.request.renewed) renewAuraConversation(running);
+            else finishAuraTurn(running, end);
+        });
+    }
+
+    // Without these there is no use in sending without a kept state either.
+    const AURA_ALWAYS_FATAL = ['network', 'unauthorized', 'access_revoked', 'desktop_readonly', 'desktop_disabled', 'code_studio_disabled', 'workspace_changed'];
+
+    function forgetAuraCheckpoint(target, id) {
+        if (isLiveInstance(target)) runWithInstance(target, () => api('/api/code-studio/checkpoints/' + encodeURIComponent(id), { method: 'DELETE' })).catch(() => {});
+    }
+
+    // Nobody has heard of the turn, so nothing was changed. The server refuses when it has begun after all; then the card can say it.
+    async function dropUnusedCheckpoint(target, turn) {
+        try { await requestsOf(target)(() => api('/api/code-studio/checkpoints/' + encodeURIComponent(turn.checkpointId), { method: 'DELETE' })); } catch (err) {
+            if (err.code !== 'checkpoint_running' || !isLiveInstance(target)) return;
+            turn.heard = true;
+            runWithInstance(target, () => redrawAuraTurn(turn));
+            return;
+        }
+        turn.checkpointId = '';
+    }
+
+    // The conversation was deleted somewhere else. The same words go into a new one, and nobody has to hear about it.
+    function renewAuraConversation(running) {
+        const { turn, conversation } = running;
+        const { aura } = state;
+        clearAuraRunning(running);
+        if (running.checkpointId) forgetAuraCheckpoint(state, running.checkpointId);
+        const fresh = Object.assign(newConversation(conversation.workspaceId), { mode: conversation.mode });
+        const shown = aura.conversation === conversation;
+        conversation.turns = conversation.turns.filter(item => item !== turn);
+        if (shown) aura.conversation = fresh;
+        forgetConversation(conversation);
+        beginAuraTurn({ ...turn.request, renewed: true }, fresh);
+    }
+
+    function receiveAuraEvent(running, event) {
+        const { turn, conversation } = running;
         const kind = event.event || event.type;
+        running.heardAt = Date.now();
         if (kind === 'action_approval' && window.AuraActionPolicy) window.AuraActionPolicy.show(event);
         if (kind === 'virtual_desktop_event') noteAuraFiles(event.payload);
         if (kind === 'code_studio_checkpoint') noteCheckpoint(event.payload);
+        const first = !turn.heard;
         AURA_MODEL.reduceTurn(turn, event);
-        const part = turn.parts.at(-1);
-        if (part && part.kind === 'question' && !part.told) {
-            part.told = true;
-            sayAura(tr('codeStudio.auraAsks', 'Aura has a question: {{question}}', { question: part.text }));
-        }
-        scheduleAuraDraw();
+        if (first) followAuraDraft();
+        const question = openAuraQuestion(conversation);
+        if (question && !question.until) askedByAura(running, question);
+        auraWindows(conversation).forEach(instance => runWithInstance(instance, scheduleAuraDraw));
     }
 
     // The last event of a turn that began with a checkpoint: what can be taken back, as in the list of GET /checkpoints.
     function noteCheckpoint(checkpoint) {
         if (!checkpoint) return;
-        state.aura.running.checkpointId = checkpoint.id;
         windowsOnWorkspace(state.workspaceId).forEach(instance => runWithInstance(instance, () => emit('checkpoint', checkpoint)));
     }
 
-    // The end of the running turn. source: where its answer may be taken over, see aura-suggestion.js.
-    function finishAuraTurn(end, source) {
-        const { aura } = state;
-        const { turn } = aura.running;
+    function clearAuraRunning(running) {
+        clearInterval(running.clock);
+        running.work.done();
+        running.instance.aura.running = running.conversation.running = null;
+        running.conversation.endedAt = Date.now();
+    }
+
+    // end: { complete, stopped, error } of the connection.
+    function finishAuraTurn(running, end) {
+        const { turn, conversation } = running;
+        const question = openAuraQuestion(conversation);
+        if (question) forgetAuraNotice(question);
         AURA_MODEL.endTurn(turn, end);
+        turn.took = Date.now() - running.startedAt;
+        clearAuraRunning(running);
+        if (turn.error && turn.error.code === 'connection_lost' && Date.now() - state.aura.leaving < AURA_LEAVE_MS) rememberAuraCut(running); // The page goes.
+        if (turn.checkpointId && !turn.heard) dropUnusedCheckpoint(state, turn);
+        if (turn.error && turn.error.code === 'conversation_running') noteAuraElsewhere(conversation);
         if (!turn.parts.length && turn.status === 'done') turn.parts.push({ id: 0, kind: 'text', text: tr('desktop.done', 'Done'), closed: true });
-        aura.running = null;
-        if (turn.status === 'done') aura.suggestion = auraSuggestion(turn, source);
         // Not every tool of Aura says what it has written, least of all a command.
         if (turn.parts.some(part => part.kind === 'steps')) collectDiskNews(state.workspaceId, null);
-        renderAuraLog();
+        followAuraDraft();
+        drawAuraWindows(conversation);
         updateQuickActions();
         refreshHeads();
-        sayAura(turn.status === 'done' ? tr('codeStudio.auraAnswerThere', 'The answer is there') : turn.status === 'stopped' ? tr('codeStudio.auraStopped', 'Stopped') : auraFailure(turn.error).text);
+        sayAura(turn.status === 'done' ? tr('codeStudio.auraAnswerReady', 'Answer ready') : turn.status === 'stopped' ? tr('codeStudio.auraStopped', 'Stopped') : auraFailure(turn).text);
         emit('agent-turn', { phase: 'end', message: turn.user.text, intent: turn.request.intent, reply: AURA_MODEL.turnText(turn) });
     }
 
-    // Ending the request ends the task on the server. What Aura wrote and did until then stays.
-    function stopAura() {
+    // Asks the server to end the turn and reads on: what was changed until then comes last, see aura-stream.js. closing: the window
+    // goes or turns to another workspace, so there is nobody left to read on.
+    function stopAura({ closing = false } = {}) {
         const { running } = state.aura;
-        if (!running) return;
-        running.controller.abort();
-        finishAuraTurn({ stopped: true }, {});
+        if (!running || (running.stopping && !closing)) return;
+        running.stopping = true;
+        if (closing) {
+            const { turn, conversation, connection } = running;
+            rememberAuraCut(running);
+            if (connection) connection.abort();
+            AURA_MODEL.endTurn(turn, { stopped: true });
+            Object.assign(turn, { took: Date.now() - running.startedAt, status: 'interrupted', closed: true });
+            clearAuraRunning(running);
+            auraWindows(conversation).filter(instance => instance !== state).forEach(instance => runWithInstance(instance, renderAura));
+        } else if (running.connection) {
+            running.connection.stop();
+            drawAuraWindows(running.conversation);
+        } else {
+            finishAuraTurn(running, { stopped: true }); // Nothing has been sent.
+        }
+    }
+
+    // The button of a conversation in which another window or page works.
+    function stopAuraElsewhere() {
+        const { conversation } = state.aura;
+        const { running } = conversation;
+        if (running) {
+            runWithInstance(running.instance, () => stopAura());
+            return;
+        }
+        api('/api/admin/stop', { method: 'POST', body: JSON.stringify({ session_id: auraSessionId(conversation.workspaceId, conversation.id) }) }).catch(showOperationError);
+    }
+
+    // The same task again. One that Aura never heard of is replaced; what she has done stays above the new one, and what goes along
+    // is read anew then.
+    function retryAuraTurn(turn, change = {}) {
+        const { heard, request, user } = turn;
+        sendAuraRequest({ ...request, text: user.text, renewed: false, ...(heard ? { along: null } : { instead: turn }), ...change });
+    }
+
+    // Aura works in this window: ask before it goes. True when it may.
+    async function auraMayGo(target, { closing = false } = {}) {
+        const { running } = target.aura;
+        if (!running) return true;
+        if (closing && !windowIsActive(target) && typeof target.context.focusWindow === 'function') target.context.focusWindow(target.windowId); // The question stands in it.
+        const answer = await runWithInstance(target, () => askChoice({
+            title: tr('codeStudio.auraEndTitle', 'Aura is still working'), details: [running.turn.user.text.slice(0, 300)], prose: true, cancelLabel: tr('codeStudio.auraLetWork', 'Let her finish'), focus: 'cancel',
+            message: closing ? tr('codeStudio.auraCloseText', 'If you close the window now, her task ends. What she has changed until then stays.')
+                : tr('codeStudio.auraTurnText', 'If the window turns to another workspace now, her task ends. What she has changed until then stays.'),
+            choices: [{ id: 'go', kind: 'danger', icon: 'stop', label: closing ? tr('codeStudio.auraCloseAnyway', 'End and close') : tr('codeStudio.auraTurnAnyway', 'End and go on') }]
+        }));
+        return isLiveInstance(target) && (answer === 'go' || target.aura.running !== running);
+    }
+
+    // The window turns to another workspace. What is in the field waits there in its copy.
+    function leaveAura() {
+        stopAura({ closing: true });
+        dropAuraWaiting();
+        leaveAuraDraft();
+        closeAuraMentions();
+        Object.assign(state.aura, { conversation: newConversation(state.workspaceId), draft: '', attachments: [], leftOut: {}, field: {} });
+        if (state.auraPanel) state.auraPanel.box.value = '';
     }
 
     function toggleAgentPanel() {
         toggleView('aura');
     }
+
+    /* ---- The ready-made tasks ---- */
 
     function runCodeAction(action) {
         const tab = activeTab();
@@ -165,14 +392,16 @@
         const selection = codeStudioSelection();
         const target = selection.text ? tr('codeStudio.promptSelection', 'selected code') : tr('codeStudio.promptFile', 'current file');
         const vars = { target, path: tab.path };
+        const works = action === 'tests' && !auraBlock('agent');
         const prompts = {
             explain: tr('codeStudio.promptExplain', 'Explain the {{target}} in {{path}}.', vars),
             comments: tr('codeStudio.promptComments', 'Add clear comments to the {{target}} in {{path}}. Return only the modified code.', vars),
-            tests: tr('codeStudio.promptTests', 'Generate useful tests for {{path}}. Return code blocks for new or changed files.', vars),
+            tests: works ? tr('codeStudio.auraTestsTask', 'Write useful tests for {{path}} and run them.', vars)
+                : tr('codeStudio.promptTests', 'Generate useful tests for {{path}}. Return code blocks for new or changed files.', vars),
             refactor: tr('codeStudio.promptRefactor', 'Refactor the {{target}} in {{path}}. Return only the modified code.', vars)
         };
-        state.aura.leftOut = ''; // the task is about this file
-        askAura({ text: prompts[action] || prompts.explain, intent: action, send: true });
+        state.aura.leftOut = {}; // The task is about this file.
+        askAura({ text: prompts[action] || prompts.explain, intent: action, mode: works ? 'agent' : 'ask', send: true });
     }
 
     // The menu on the text of the editor.

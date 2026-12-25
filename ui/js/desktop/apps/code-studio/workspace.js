@@ -401,7 +401,7 @@
                 question: () => (canWrite() ? { message: tr('codeStudio.workspaceUnsaved', '{{workspace}} is opened next. Without saving, your changes are lost.', { workspace }) } : {}),
                 failed: () => showNotice({ tone: 'warning', text: tr('codeStudio.workspaceStays', '{{workspace}} was not opened', { workspace }), detail: tr('codeStudio.workspaceStaysHint', 'Some files could not be saved.') })
             })) return false;
-            if (!await terminalSettle(target, next, given)) return false;
+            if (!await terminalSettle(target, next, given) || !await auraMayGo(target)) return false;
         } while (target.openTabs.some(tab => textWouldBeLost(tab, given) || tabWork(tab).length));
         return isLiveInstance(target);
     }
@@ -529,7 +529,7 @@
         coverEditor(tr('codeStudio.openingWorkspace', 'Opening {{name}}…', { name: workspaceDisplayLabel(next) }));
         // Requests of the old workspace that are still in flight must not land in the new one.
         instance.treeRequest = instance.openRequest = instance.pathRequest = instance.gitRequest = instance.projectRequest = Symbol('workspace');
-        stopAura();
+        leaveAura();
         closeTerminalSessionSockets(instance);
         lspShutdownInstance(instance);
         if (instance.findOpen) closeFindWidget();

@@ -1,70 +1,97 @@
-    // Aura: taking over the code of an answer. Only Refactor and Comments answer with a replacement for the text they were given,
-    // and only as long as that text was not changed since. Every other code is copied or inserted by hand.
+    // Aura: what can be done with the code of an answer. It takes the place of the text that went along with the question, for as
+    // long as that text stands in the file exactly once, and the comparison of the editor shows it before anything changes. Under
+    // other answers to a question Aura can be asked to do it herself. Every code block can be copied and inserted besides.
 
-    function auraSuggestion(turn, source) {
-        const blocks = AURA_MODEL.codeBlocks(AURA_MODEL.turnText(turn));
-        if (!blocks.length || !blocks[0]) return null;
-        return { ...source, turnId: turn.id, text: blocks[0], canReplace: ['refactor', 'comments'].includes(source.intent) && blocks.length === 1 };
+    const AURA_OFFER_REST_MS = 400;
+
+    // Under a turn: null | { kind: 'take', source } | { kind: 'do' }.
+    function auraOffer(turn, last) {
+        if (turn.status !== 'done') return null;
+        const blocks = AURA_MODEL.codeBlocks(AURA_MODEL.turnText(turn)).filter(Boolean);
+        const { along, intent, mode } = turn.request;
+        const source = along && along.source;
+        turn.hadPlace = !!source && !!auraPlaceOf(source); // what is drawn, see updateSuggestionStatus()
+        // A whole file is only replaced when the task was to rewrite it.
+        if (turn.hadPlace && blocks.length === 1 && (!source.file || ['refactor', 'comments'].includes(intent))) return { kind: 'take', source };
+        return last && blocks.length && mode === 'ask' ? { kind: 'do' } : null;
     }
 
-    function suggestionCanApply(suggestion) {
-        return canWrite() && !isVirtualTab(activeTab()) && suggestion && suggestion.canReplace && suggestion.tab && !isVirtualTab(suggestion.tab) && suggestion.windowId === state.windowId &&
-            state.openTabs.includes(suggestion.tab) && suggestion.tab.path === suggestion.path &&
-            !suggestion.tab.pathMutation && (suggestion.tab.revision || 0) === suggestion.revision;
+    // Where the text of the question stands now: { from, to }, or null. A file that is closed is looked at when it is needed.
+    function auraPlaceOf(source, sure = false) {
+        const tab = textTabOf(source.path);
+        if (!tab) return sure ? null : { from: 0, to: 0 };
+        const { place } = source;
+        if (!place || place.tab !== tab || place.revision !== (tab.revision || 0)) source.place = { tab, revision: tab.revision || 0, at: AURA_CONTEXT.onlyPlace(editorValue(tab), source.text) };
+        return source.place.at;
     }
 
-    function suggestionNote(suggestion) {
-        if (suggestion.applied) return tr('codeStudio.auraApplied', 'Taken over into {{file}}. Undo takes it back.', { file: baseName(suggestion.path) });
-        if (suggestionCanApply(suggestion)) return tr('codeStudio.auraReplaces', 'Replaces the text in {{file}}.', { file: baseName(suggestion.path) });
-        return canWrite() ? tr('codeStudio.suggestionStale') : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
-    }
-
-    function createAuraSuggestion() {
-        const card = document.createElement('div');
-        card.className = 'cs-agent-suggestion';
-        const apply = studioButton('cs-btn is-ai', applyAgentSuggestion);
-        apply.dataset.agentApply = '';
-        apply.textContent = tr('codeStudio.auraApply', 'Take over');
-        const discard = studioButton('cs-btn is-ghost', () => {
-            state.aura.suggestion = null;
-            renderAuraLog();
-            focusAgentInput();
+    function createAuraOffer(turn) {
+        const element = document.createElement('div');
+        element.className = 'cs-agent-suggestion';
+        const button = studioButton('cs-btn is-small', () => {
+            if (button.dataset.offer === 'take') takeAuraCode(turn);
+            else askAura({ text: tr('codeStudio.auraDoItTask', 'Carry out what you have suggested in your last answer.'), mode: 'agent', send: true });
         });
-        discard.dataset.agentDiscard = '';
-        discard.textContent = tr('codeStudio.discardChanges', 'Discard Changes');
-        const note = document.createElement('p');
+        const note = document.createElement('small');
         note.dataset.agentSuggestionNote = '';
-        setAttribute(note, 'role', 'status');
-        card.append(note, apply, discard);
-        return card;
+        element.append(button, note);
+        return element;
     }
 
-    function updateAuraSuggestion(card, suggestion) {
-        const apply = card.querySelector('[data-agent-apply]');
-        apply.disabled = !suggestionCanApply(suggestion);
-        apply.hidden = card.querySelector('[data-agent-discard]').hidden = !!suggestion.applied;
-        setText(card.querySelector('[data-agent-suggestion-note]'), suggestionNote(suggestion));
+    function updateAuraOffer(element, { kind, source }) {
+        const [button, note] = element.children;
+        const takes = kind === 'take';
+        const block = takes ? null : auraBlock('agent');
+        button.dataset.offer = kind;
+        setAttribute(button, 'data-agent-apply', takes ? '' : null);
+        setAttribute(button, 'data-agent-do', takes ? null : '');
+        button.classList.toggle('is-ai', takes);
+        setText(button, takes ? tr('codeStudio.auraApply', 'Take over') : tr('codeStudio.auraDoIt', 'Let Aura do it'));
+        button.disabled = !canWrite() || (!takes && (!!block || !!state.aura.running || !!auraElsewhere()));
+        const file = takes ? baseName(source.path) : '';
+        setText(note, !takes ? (block ? block.text : '') : source.file ? tr('codeStudio.auraReplacesFile', 'Replaces the text of {{file}}', { file })
+            : source.line ? tr('codeStudio.auraReplacesFrom', 'In {{file}} from line {{line}} on', { file, line: formatNumber(source.line) }) : tr('codeStudio.auraReplacesPart', 'Replaces the part in {{file}}', { file }));
     }
 
-    function updateSuggestionStatus() {
-        const { suggestion } = state.aura;
-        const card = suggestion && state.auraPanel && state.auraPanel.list.querySelector('.cs-agent-suggestion');
-        if (card) updateAuraSuggestion(card, suggestion);
-    }
-
-    function applyAgentSuggestion() {
-        const { suggestion } = state.aura;
-        if (!suggestion || suggestion.applied) return;
-        if (!suggestionCanApply(suggestion)) {
-            updateSuggestionStatus();
-            return;
+    async function takeAuraCode(turn) {
+        const target = state;
+        const { source } = turn.request.along;
+        const [code] = AURA_MODEL.codeBlocks(AURA_MODEL.turnText(turn)).filter(Boolean);
+        const ask = requestsOf(target);
+        if (activeTab() !== textTabOf(source.path) || !activeTab()) {
+            try { await ask(() => openFile(source.path, true)); } catch (err) {
+                if (ask.here()) runWithInstance(target, () => showOperationError(err));
+                return;
+            }
         }
-        const tab = suggestion.tab;
-        if (activeTab() !== tab) activateTab(state.openTabs.indexOf(tab));
-        applyTabChanges(tab, { from: suggestion.from, to: suggestion.to, insert: suggestion.text }, 'input.ai');
-        suggestion.applied = true;
-        renderTabs();
-        renderStatus();
-        renderAuraLog();
-        focusAgentInput();
+        if (!ask.here()) return;
+        runWithInstance(target, () => {
+            const tab = textTabOf(source.path);
+            const place = tab && !tab.problem && canWrite() && auraPlaceOf(source, true);
+            const replacement = AURA_CONTEXT.fitCode(code, source.text, source.lineStart);
+            if (!place || replacement === source.text) {
+                flashStatus(place ? tr('codeStudio.auraSameCode', 'It already stands like this in the file') : tr('codeStudio.auraTextGone', 'The text in {{file}} is another one by now', { file: baseName(source.path) }));
+                redrawAuraTurn(turn);
+                return;
+            }
+            const view = focusedEditorView(tab);
+            // Without the editor there is no comparison. One step back takes it out again.
+            if (view && view.state && view.state.doc) showInlineDiff(view, { ...place, replacement, note: turn.user.text.slice(0, 200), source: 'Aura' });
+            else applyTabChanges(tab, { ...place, insert: replacement }, 'input.ai');
+        });
+    }
+
+    // The text of a tab has changed, or another tab is in front: once the typing rests, the offers are looked at again.
+    function updateSuggestionStatus() {
+        const panel = state.auraPanel;
+        if (!panel) return;
+        clearTimeout(panel.offerTimer);
+        const offers = state.aura.turns.filter(turn => turn.status === 'done' && turn.request.along && turn.request.along.source);
+        if (!offers.length) return;
+        panel.offerTimer = setTimeout(bind(() => {
+            offers.forEach(turn => {
+                if (turn.hadPlace !== !!auraPlaceOf(turn.request.along.source)) turn.version = (turn.version || 0) + 1;
+            });
+            renderAuraLog();
+        }), AURA_OFFER_REST_MS);
     }

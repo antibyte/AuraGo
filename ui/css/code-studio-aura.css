@@ -1,4 +1,4 @@
-/* Code Studio: talking to Aura. Messages, steps, code blocks, questions and the field below them. */
+/* Code Studio: talking to Aura. Messages, steps, code blocks, questions, the field below them, and the conversations. */
 
 .cs-aura-frame { position: relative; display: flex; flex: 1; min-height: 0; }
 
@@ -12,6 +12,13 @@
 
 .cs-agent-log:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px; }
 .cs-aura-list { display: flex; flex-direction: column; gap: 13px; min-height: 100%; }
+.cs-aura-earlier { align-self: center; }
+
+/* Stands where the messages will be. */
+.cs-aura-loading { display: grid; gap: 9px; }
+.cs-aura-loading > .cs-skeleton { width: 88%; height: 11px; }
+.cs-aura-loading > .cs-skeleton:first-child { justify-self: end; width: 58%; height: 32px; margin-bottom: 5px; border-radius: min(10px, var(--cs-corner)); }
+.cs-aura-loading > .cs-skeleton:last-child { width: 64%; }
 
 /* The way back to the end, for a reader who scrolled up. */
 .cs-aura-jump {
@@ -34,8 +41,10 @@
 /* ---- Messages ---- */
 .cs-agent-message { flex: none; min-width: 0; max-width: 100%; overflow-wrap: anywhere; user-select: text; }
 
+.cs-aura-asked { display: flex; flex: none; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 0; }
+.cs-aura-asked > small { max-width: 90%; overflow: hidden; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+
 .cs-agent-message.user {
-    align-self: flex-end;
     max-width: 90%;
     max-height: 260px;
     box-sizing: border-box;
@@ -52,15 +61,65 @@
 .cs-aura-icon { display: inline-grid; flex: none; place-items: center; width: 14px; height: 1.5em; }
 
 /* ---- Steps ---- */
-.cs-steps { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; color: var(--cs-soft); font-size: var(--cs-ui-size); }
-.cs-step { display: flex; gap: 8px; min-width: 0; }
-.cs-step > .cs-aura-icon { color: var(--cs-success); }
-.cs-step[data-state="failed"] > .cs-aura-icon { color: var(--cs-danger); }
-.cs-step[data-state="waiting"] > .cs-aura-icon { color: var(--cs-warning); }
-.cs-step[data-state="cancelled"] > .cs-aura-icon { color: var(--cs-muted); }
+.cs-steps { display: grid; align-content: start; gap: 6px; min-height: 0; margin: 0; padding: 0; overflow: hidden; list-style: none; color: var(--cs-soft); font-size: var(--cs-ui-size); }
+
+/* When the turn is over its steps fold behind one line. The space to the next part folds with them. */
+.cs-steps-fold { display: grid; grid-template-rows: 1fr; transition: grid-template-rows 180ms ease-out, margin 180ms ease-out, visibility 180ms; }
+.cs-steps-fold.is-folded { grid-template-rows: 0fr; margin-top: -11px; visibility: hidden; }
+
+.cs-steps-head {
+    display: flex;
+    gap: 8px;
+    align-self: flex-start;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: none;
+    color: var(--cs-muted);
+    font: 400 var(--cs-ui-size)/1.5 var(--cs-ui-font);
+    text-align: left;
+    cursor: pointer;
+}
+
+.cs-steps-head:hover { color: var(--cs-text); }
+.cs-steps-head:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: 1px; }
+.cs-steps-head > .cs-aura-icon { transition: rotate 120ms ease-out; }
+.cs-steps-head[aria-expanded="true"] > .cs-aura-icon { rotate: 90deg; }
+
+.cs-step { min-width: 0; }
+.cs-step-line { display: flex; gap: 8px; min-width: 0; }
+.cs-step-line > .cs-aura-icon { color: var(--cs-success); }
+.cs-step[data-state="failed"] .cs-aura-icon { color: var(--cs-danger); }
+.cs-step[data-state="waiting"] .cs-aura-icon { color: var(--cs-warning); }
+.cs-step[data-state="cancelled"] .cs-aura-icon { color: var(--cs-muted); }
+
+/* Has its place all the time, so nothing moves when the pointer arrives. */
+.cs-step-more.cs-iconbtn { width: 18px; height: 18px; margin: 0 -3px 0 -4px; opacity: 0; transition: opacity var(--cs-transition-fast); }
+.cs-step-line:hover > .cs-step-more,
+.cs-step-more:is(:focus-visible, [aria-expanded="true"]) { opacity: 1; }
+.cs-step-more[aria-expanded="true"] > svg { rotate: 180deg; }
+
+.cs-step-details { margin: 4px 0 2px 22px; color: var(--cs-muted); }
+.cs-step-details > p { margin: 0 0 3px; overflow-wrap: anywhere; font: 11.5px/1.5 var(--cs-mono-font); }
+.cs-step-details > pre {
+    max-height: 220px;
+    margin: 0 0 4px;
+    padding: 6px 8px;
+    overflow: auto;
+    border-radius: min(6px, var(--cs-corner));
+    background: var(--cs-raise);
+    font: 11.5px/1.5 var(--cs-mono-font);
+    overflow-wrap: anywhere;
+    scrollbar-width: thin;
+    white-space: pre-wrap;
+}
+
+.cs-step-details > pre:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px; }
 .cs-aura-activity > .cs-loader { box-sizing: border-box; width: 12px; height: 12px; margin: 0 1px; border-width: 1.5px; }
 
-.cs-step > .cs-aura-icon.is-running::before {
+:is(.cs-step-line, .cs-aura-gate, .cs-aura-conversation, .cs-agent-stop) > .cs-aura-icon.is-running::before {
     box-sizing: border-box;
     width: 12px;
     height: 12px;
@@ -74,7 +133,7 @@
 .cs-step-text { flex: 1; min-width: 0; }
 .cs-step-text code { display: -webkit-box; overflow: hidden; font: 11.5px/1.62 var(--cs-mono-font); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .cs-step-text small { display: -webkit-box; overflow: hidden; color: var(--cs-muted); font-size: var(--cs-ui-small); -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
-.cs-steps .cs-btn { margin-left: 13px; }
+
 .cs-aura-time { flex: none; color: var(--cs-muted); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; line-height: 1.7; }
 
 /* Appears after a moment, so a quick answer does not flash it. */
@@ -98,8 +157,11 @@
 .cs-md a { color: var(--cs-info); text-underline-offset: 2px; }
 .cs-md a:focus-visible { border-radius: 2px; outline: 2px solid var(--cs-focus); outline-offset: 1px; }
 .cs-md :not(pre) > code { padding: 1px 4px; border-radius: min(4px, var(--cs-corner)); background: var(--cs-raise-2); font: 12px var(--cs-mono-font); }
-.cs-md .cs-md-file { text-decoration: none; }
-.cs-md .cs-md-file:hover { text-decoration: underline; }
+.cs-md-file { color: var(--cs-info); text-decoration: none; text-underline-offset: 2px; }
+.cs-md-file:hover { text-decoration: underline; }
+.cs-md-file:focus-visible { border-radius: 2px; outline: 2px solid var(--cs-focus); outline-offset: 1px; }
+.cs-step .cs-md-file { color: inherit; text-decoration: underline dotted; }
+.cs-step .cs-md-file:hover { color: var(--cs-info); text-decoration: underline; }
 .cs-md blockquote { margin: 0; padding: 1px 12px; border-left: 2px solid var(--cs-line-2); color: var(--cs-muted); }
 .cs-md blockquote > p { margin: 0; }
 .cs-md blockquote > * + * { margin-top: 6px; }
@@ -143,22 +205,32 @@
 .cs-code .is-place { color: var(--cs-muted); }
 
 /* Belongs to the code above it. */
-.cs-agent-suggestion { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.cs-agent-suggestion p { flex: 1 1 100%; margin: 0; color: var(--cs-muted); font-size: var(--cs-ui-size); }
+.cs-agent-suggestion { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px; }
+.cs-agent-suggestion > small { min-width: 0; color: var(--cs-muted); font-size: var(--cs-ui-small); }
 
 /* ---- The end of an answer ---- */
-.cs-aura-foot { display: flex; margin: -5px 0 0 -5px; }
+.cs-aura-foot { display: flex; align-items: center; gap: 4px; margin: -5px 0 0 -5px; }
+.cs-aura-foot.is-quiet { opacity: 0; transition: opacity var(--cs-transition-fast); }
+.cs-agent-message:is(:hover, :focus-within) > .cs-aura-foot.is-quiet { opacity: 1; }
+.cs-aura-tokens { color: var(--cs-muted); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; }
 
 .cs-aura-note,
+.cs-aura-file,
 .cs-aura-end { display: flex; flex-wrap: wrap; gap: 6px 8px; color: var(--cs-soft); font-size: var(--cs-ui-size); }
 
 .cs-aura-note p,
+.cs-aura-file p,
 .cs-aura-end p { flex: 1; min-width: 0; margin: 0; }
 .cs-aura-note > .cs-aura-icon { color: var(--cs-warning); }
+.cs-aura-file > .cs-aura-icon { color: var(--cs-muted); }
+.cs-aura-end small { display: block; color: var(--cs-muted); font-size: var(--cs-ui-small); }
+.cs-aura-end small:empty { display: none; }
+.cs-aura-end-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .cs-aura-end[data-cs-tone="danger"] > .cs-aura-icon { color: var(--cs-danger); }
 .cs-aura-end[data-cs-tone="danger"] p { flex-basis: calc(100% - 22px); }
-.cs-aura-end[data-cs-tone="danger"] > .cs-btn { margin-left: 22px; }
+.cs-aura-end[data-cs-tone="danger"] > :is(.cs-btn, .cs-aura-end-actions) { margin-left: 22px; }
 .cs-aura-end[data-cs-tone="muted"] { align-items: center; color: var(--cs-muted); }
+.cs-aura-end[data-cs-tone="muted"] p { flex-basis: 110px; }
 
 /* ---- A question ---- */
 .cs-aura-question { display: grid; gap: 4px; padding: 4px; }
@@ -174,9 +246,36 @@
 .cs-aura-question .cs-aura-question-note { padding: 0 8px 6px; color: var(--cs-muted); font-size: var(--cs-ui-size); }
 .cs-aura-question .cs-aura-question-note:empty { display: none; }
 .cs-aura-question .cs-aura-question-note.is-error { color: var(--cs-danger); }
+.cs-aura-question .cs-aura-question-time { padding: 0 8px 5px; color: var(--cs-muted); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; }
+.cs-aura-question .cs-aura-question-time:empty { display: none; }
+
+/* ---- What stands in the way of the next message ---- */
+.cs-aura-gate {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    margin: 0 8px 6px;
+    padding: 6px 6px 6px 10px;
+    border-radius: min(10px, var(--cs-corner));
+    background: var(--cs-raise-2);
+    color: var(--cs-soft);
+    font-size: var(--cs-ui-size);
+}
+
+.cs-aura-gate-text { flex: 1 1 120px; min-width: 0; }
+.cs-aura-gate-text p { margin: 0; overflow-wrap: anywhere; }
+.cs-aura-gate-text small { display: block; overflow: hidden; color: var(--cs-muted); font-size: var(--cs-ui-small); text-overflow: ellipsis; white-space: nowrap; }
+.cs-aura-gate-text small:empty { display: none; }
+.cs-aura-gate-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+.cs-aura-gate-actions > .cs-btn:not(.is-ai) { background: var(--cs-raise-3); }
+.cs-aura-gate[data-gate="unsaved"] > [data-gate-cancel] { order: 1; }
+.cs-aura-gate[data-gate="unsaved"] > .cs-aura-gate-actions { flex-basis: 100%; order: 2; }
 
 /* ---- The field for the next message ---- */
 .cs-agent-form {
+    position: relative;
     flex: none;
     margin: 0 8px 8px;
     padding: 8px;
@@ -188,12 +287,88 @@
 
 .cs-agent-form:focus-within { border-color: var(--cs-ai-fill); }
 .cs-agent-context { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 4px; }
-.cs-agent-context .cs-chip { min-width: 0; background: var(--cs-raise-2); }
-.cs-agent-context button.cs-chip { cursor: pointer; }
-.cs-agent-context button.cs-chip:hover { background: var(--cs-raise-3); color: var(--cs-text); }
-.cs-chip-badge:empty { display: none; }
-.cs-agent-context .cs-chip[aria-pressed="false"] { color: var(--cs-muted); text-decoration: line-through; }
-.cs-agent-context .cs-chip[aria-pressed="false"] > .cs-chip-badge { opacity: 0.5; }
+.cs-agent-context .cs-chip { gap: 0; min-width: 0; padding: 0; background: var(--cs-raise-2); }
+.cs-chip-badge { display: inline-grid; flex: none; place-items: center; }
+
+.cs-aura-chip-show,
+.cs-aura-chip-out {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: inherit;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.cs-aura-chip-show { gap: 5px; min-width: 0; padding-left: 7px; }
+.cs-aura-chip-show:disabled { cursor: default; }
+.cs-aura-chip-out { flex: none; justify-content: center; width: 19px; color: var(--cs-muted); }
+.cs-agent-context .cs-chip:hover { background: var(--cs-raise-3); color: var(--cs-text); }
+.cs-aura-chip-out:hover { color: var(--cs-text); }
+:is(.cs-aura-chip-show, .cs-aura-chip-out):focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px; }
+.cs-aura-chip-mark { color: var(--cs-muted); font-style: italic; }
+.cs-aura-chip-mark:empty { display: none; }
+.cs-chip[data-cs-tone="warning"] .cs-aura-chip-mark { color: inherit; }
+.cs-chip-badge > .cs-loader { box-sizing: border-box; width: 11px; height: 11px; border-width: 1.5px; }
+
+/* What a chip sends, word by word. */
+.cs-aura-chip-popover { width: min(520px, calc(100vw - 16px)); }
+.cs-aura-chip-note { margin: 0; padding: 8px 12px; color: var(--cs-soft); }
+.cs-aura-chip-note + .cs-aura-chip-note { padding-top: 0; }
+.cs-aura-chip-text { max-height: 340px; margin: 0; padding: 8px 12px; color: var(--cs-text); font: 11.5px/1.55 var(--cs-mono-font); tab-size: 4; white-space: pre; }
+.cs-aura-chip-text:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px; }
+
+/* ---- The list behind "@" ---- */
+.cs-aura-mentions {
+    position: absolute;
+    z-index: 2;
+    right: -1px;
+    bottom: calc(100% + 5px);
+    left: -1px;
+    box-sizing: border-box;
+    max-height: 300px;
+    padding: 5px;
+    overflow-y: auto;
+    border: 1px solid var(--cs-line-2);
+    border-radius: min(10px, var(--cs-corner));
+    background: var(--cs-raise);
+    box-shadow: var(--cs-shadow-md);
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+}
+
+.cs-aura-mention.cs-row { cursor: pointer; }
+.cs-aura-mention.is-active { background: var(--cs-active); color: var(--cs-text); }
+.cs-aura-mention > .cs-row-label { flex: 0 1 auto; }
+.cs-aura-mention b { color: var(--cs-accent-ink); font-weight: 600; }
+.cs-aura-mention-sign { display: grid; flex: none; place-items: center; width: 18px; }
+.cs-aura-mention-place { flex: 1 1 60px; min-width: 25%; overflow: hidden; color: var(--cs-muted); font-size: var(--cs-ui-small); text-overflow: ellipsis; white-space: nowrap; }
+.cs-aura-list-note { margin: 0; padding: 7px 9px; color: var(--cs-muted); font-size: var(--cs-ui-size); }
+
+/* ---- The conversations ---- */
+.cs-aura-conversations { width: min(330px, calc(100vw - 20px)); max-height: 420px; padding: 5px; box-sizing: border-box; }
+[data-sheet-open] .cs-aura-conversations { width: auto; }
+.cs-aura-conversations > .cs-menu-header { margin: 0; font-weight: 400; }
+.cs-aura-conversations > .cs-aura-list-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cs-aura-conversation-row { display: flex; align-items: center; border-radius: min(6px, var(--cs-corner)); }
+.cs-aura-conversation-row:hover { background: var(--cs-hover); }
+.cs-aura-conversation.cs-row { flex: 1; min-width: 0; background: none; }
+.cs-aura-conversation > .cs-aura-icon { color: var(--cs-muted); }
+.cs-aura-conversation.is-active { color: var(--cs-text); }
+.cs-aura-conversation.is-active > .cs-aura-icon { color: var(--cs-ai); }
+.cs-aura-conversation-row > .cs-iconbtn { flex: none; opacity: 0; }
+.cs-aura-conversation-row:is(:hover, :focus-within) > .cs-iconbtn { opacity: 1; }
+
+/* ---- Where a link leads ---- */
+.cs-aura-address-popover { width: min(400px, calc(100vw - 16px)); }
+.cs-aura-address-popover p { margin: 0; padding: 9px 12px 0; color: var(--cs-soft); }
+.cs-aura-address-popover .cs-aura-address { max-height: 160px; padding: 4px 12px 10px; color: var(--cs-muted); font: 12px/1.5 var(--cs-mono-font); overflow-wrap: anywhere; user-select: text; }
+.cs-aura-address > b { color: var(--cs-text); font-weight: 600; }
 
 .cs-agent-form textarea {
     display: block;
@@ -212,10 +387,10 @@
     scrollbar-width: thin;
 }
 
+.cs-agent-form textarea:focus-visible { --vd-theme-amiga-ring: transparent; } /* the frame around it has the ring */
 .cs-agent-form textarea::placeholder { color: var(--cs-muted); opacity: 1; }
-.cs-agent-note { margin: 0 3px 6px; color: var(--cs-muted); font-size: var(--cs-ui-small); }
 .cs-agent-tools { display: flex; align-items: center; gap: 4px; }
-.cs-agent-tools > [data-aura-tasks] { gap: 5px; padding: 0 5px; font-weight: 400; }
+.cs-agent-tools > [data-aura-mode] { gap: 5px; padding: 0 6px; font-weight: 400; }
 .cs-agent-space { flex: 1; }
 
 .cs-agent-stop,
@@ -243,6 +418,23 @@
 .cs-agent-form .vd-dictate[aria-pressed="true"] { background: var(--cs-danger-soft); color: var(--cs-danger); }
 .cs-agent-form .vd-dictate > svg { width: 16px; height: 16px; }
 
+@media (hover: none) {
+    .cs-step-more.cs-iconbtn,
+    .cs-aura-foot.is-quiet,
+    .cs-aura-conversation-row > .cs-iconbtn { opacity: 1; }
+}
+
+@media (pointer: coarse) {
+    .cs-agent-context .cs-chip { height: 32px; }
+    .cs-aura-chip-out { width: 30px; }
+    .cs-aura-gate-actions > .cs-btn { height: 34px; }
+    .cs-aura-conversation-row > .cs-iconbtn { width: 38px; height: 38px; }
+    .cs-aura-mention.cs-row { min-height: 38px; }
+    .cs-steps-head { padding: 6px 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .cs-aura-activity { animation: none; }
+    .cs-steps-fold,
+    .cs-steps-head > .cs-aura-icon { transition: none; }
 }

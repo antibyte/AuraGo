@@ -12,10 +12,11 @@
     }
 
     function draftLabel(draft) {
+        if (draft.kind === 'aura') return tr('codeStudio.auraMessage', 'Message to Aura');
         return draft.kind === 'commit' ? tr('codeStudio.gitMessage', 'Commit message') + (draft.path ? ': ' + draft.path : '') : codeStudioDesktopPath(draft.path);
     }
 
-    function draftNames(drafts) { return fileNames(drafts.map(draft => (draft.kind === 'commit' ? draftLabel({ kind: 'commit' }) : draft.path))); }
+    function draftNames(drafts) { return fileNames(drafts.map(draft => (draft.kind === 'file' ? draft.path : draftLabel({ kind: draft.kind })))); }
 
     // It counts again whenever a copy is written or deleted.
     function storedDraftsRow() {
@@ -75,6 +76,9 @@
         const { messageDraft } = state.gitReview;
         if (wanted && state.gitCommitMessage && !(messageDraft && messageDraft.draft)) followCommitDraft();
         else if (!wanted && messageDraft) forgetCopy(messageDraft);
+        const { field } = state.aura;
+        if (!wanted) forgetCopy(field);
+        else if (!field.draft) followAuraDraft();
     });
 
     function forgetCopy(owner) {

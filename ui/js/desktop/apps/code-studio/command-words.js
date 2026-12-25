@@ -75,6 +75,8 @@
         outline: ['outline', 'structure', 'gliederung', 'struktur'],
         'git-panel': ['source control', 'git', 'commit', 'changes', 'versionskontrolle', 'änderungen', 'quellcodeverwaltung'],
         'agent-panel': ['chat', 'ai', 'assistant', 'agent', 'ask', 'ki', 'assistent', 'fragen'],
+        'aura-new': ['new chat', 'clear chat', 'new conversation', 'neuer chat', 'neues gespräch', 'neue unterhaltung'],
+        'aura-conversations': ['chats', 'chat history', 'conversations', 'gespräche', 'unterhaltungen', 'chatverlauf'],
         'html-preview': ['html preview', 'preview', 'live preview', 'markdown preview', 'csv table', 'svg preview', 'vorschau', 'markdown-vorschau', 'tabelle'],
         'view-source': ['svg source', 'open as text', 'show text', 'quelltext', 'als text öffnen', 'text anzeigen'],
         'view-picture': ['open as image', 'svg picture', 'als bild öffnen', 'bild anzeigen'],
