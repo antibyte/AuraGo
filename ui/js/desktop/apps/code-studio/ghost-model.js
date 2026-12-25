@@ -8,7 +8,7 @@
 //   placesOf(ghost)                        [{ at, text }]: where its parts stand, around brackets that the editor has closed itself
 //   changesFor(ghost, length)              { changes, caret } that take all of it, or the first characters of it
 //   nextWord(text)                         how many characters one word further is
-//   readAnswer(text, hasHidden)            the suggestion in an answer, or ''. hasHidden: of CodeStudioInlineEditModel
+//   readAnswer(text, hasHidden)            the suggestion in an answer, or ''. hasHidden: has() of CodeStudioHiddenSigns
 //   fitsLine(text, rest)                   what of a suggestion can be shown in front of the rest of a line
 //   quiet(facts)                           why nothing is asked, or ''
 //   createPacer()                          when the next question may go out, and how long it is quiet after trouble

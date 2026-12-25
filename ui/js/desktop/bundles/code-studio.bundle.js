@@ -38381,6 +38381,83 @@
     }
 
 ;
+/* ui/js/desktop/apps/code-studio/hidden-signs.js */
+/* Signs that nobody sees, and those that turn the direction of a text around. Code, commands, names and messages from a model or
+   a project can say something else with them than what they show. This is the one rule for all of the Code Studio:
+     mark(text)      { text, hidden }: each of them becomes a point, the text keeps its length. hidden: their places [from, to]
+     parts(text)     [{ text }, { sign: 'U+202E' }, ...] in turn, for a text of several lines
+     has(text)       whether there is one. Line ends and tabs are none
+     without(text)   the text without them
+   An emoji may be made of several signs with an invisible one between them. That one is no hidden sign there.
+   Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioHiddenSigns) and under node
+   (hidden-signs.test.cjs). */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioHiddenSigns = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const POINT = String.fromCodePoint(0x2022);
+    const [JOINER, COLOURED] = [0x200d, 0xfe0f].map(code => String.fromCodePoint(code));
+    // Controls, formats, separators of lines and paragraphs, what Unicode wants to be ignored, the empty Braille sign, and the
+    // place of an object.
+    const HIDDEN = new RegExp('[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}\\p{DI}' + String.fromCodePoint(0x2800, 0xfffc) + ']', 'gu');
+    const PICTURE_BEFORE = new RegExp('[\\p{ExtPict}\\p{EMod}' + COLOURED + ']$', 'u');
+    const PICTURE_AFTER = /^\p{ExtPict}/u;
+    const EMOJI_BEFORE = /\p{Emoji}$/u;
+
+    function inEmoji(sign, at, text) {
+        if (sign === COLOURED) return EMOJI_BEFORE.test(text.slice(Math.max(0, at - 2), at));
+        return sign === JOINER && PICTURE_BEFORE.test(text.slice(Math.max(0, at - 2), at)) && PICTURE_AFTER.test(text.slice(at + 1, at + 3));
+    }
+
+    function replace(text, change) {
+        const all = String(text === undefined || text === null ? '' : text);
+        return all.replace(HIDDEN, (sign, at) => (sign === '\t' || inEmoji(sign, at, all) ? sign : change(sign, at)));
+    }
+
+    function mark(text) {
+        const hidden = [];
+        const shown = replace(text, (sign, at) => {
+            hidden.push([at, at + sign.length]);
+            return POINT.repeat(sign.length);
+        });
+        return { text: shown, hidden };
+    }
+
+    function parts(text) {
+        const found = [];
+        let done = 0;
+        const all = String(text === undefined || text === null ? '' : text);
+        const plain = to => { if (to > done) found.push({ text: all.slice(done, to) }); };
+        replace(all, (sign, at) => {
+            if (sign === '\n') return sign;
+            plain(at);
+            done = at + sign.length;
+            found.push({ sign: 'U+' + sign.codePointAt(0).toString(16).toUpperCase().padStart(4, '0') });
+            return '';
+        });
+        plain(all.length);
+        return found;
+    }
+
+    function has(text) {
+        let found = false;
+        replace(String(text === undefined || text === null ? '' : text).replace(/\r\n?/g, '\n'), sign => {
+            found = found || sign !== '\n';
+            return sign;
+        });
+        return found;
+    }
+
+    const without = text => replace(text, sign => (sign === '\n' || sign === '\r' ? sign : ''));
+
+    return { mark, parts, has, without };
+});
+
+;
 /* ui/js/desktop/apps/code-studio/aura-context-model.js */
 // What goes along with a message to Aura: the texts, their limits, what stays here because it holds credentials, the search
 // behind "@", and the place where code of an answer fits. Pure functions, see aura-context-model.test.cjs.
@@ -51943,7 +52020,7 @@
 //   placesOf(ghost)                        [{ at, text }]: where its parts stand, around brackets that the editor has closed itself
 //   changesFor(ghost, length)              { changes, caret } that take all of it, or the first characters of it
 //   nextWord(text)                         how many characters one word further is
-//   readAnswer(text, hasHidden)            the suggestion in an answer, or ''. hasHidden: of CodeStudioInlineEditModel
+//   readAnswer(text, hasHidden)            the suggestion in an answer, or ''. hasHidden: has() of CodeStudioHiddenSigns
 //   fitsLine(text, rest)                   what of a suggestion can be shown in front of the rest of a line
 //   quiet(facts)                           why nothing is asked, or ''
 //   createPacer()                          when the next question may go out, and how long it is quiet after trouble
@@ -52181,8 +52258,6 @@
 //   newEdit(), step(edit, event)     the states of the card, see below
 //   nextAsk(edit, text, again)       { base, first } of the next request
 //   numbersOf(hunks, original)       { plus, minus } for the card
-//   showHidden(text)                 { text, hidden }: signs that nobody sees become points
-//   hasHidden(text)                  whether there is one in any of its lines
 (function (root, factory) {
     'use strict';
     const api = factory();
@@ -52290,26 +52365,7 @@
         return { plus, minus: original.trim() || !plus ? hunks.reduce((sum, hunk) => sum + hunk.a1 - hunk.a0, 0) : 0 };
     }
 
-    // Signs that cannot be seen, and those that turn the direction of the text around, so that code reads differently from what
-    // it is. Also letters that look like a blank, and tags, which have two units each. The text keeps its length, tabs stay.
-    const HIDDEN_CODES = [[0x00, 0x08], [0x0a, 0x1f], [0x7f, 0x9f], [0xad, 0xad], [0x61c, 0x61c], [0x115f, 0x1160], [0x180e, 0x180e], [0x200b, 0x200f], [0x2028, 0x202e], [0x2060, 0x2069],
-        [0x3164, 0x3164], [0xfeff, 0xfeff], [0xffa0, 0xffa0], [0xfff9, 0xfffc]];
-    const HIDDEN = new RegExp('[' + HIDDEN_CODES.map(codes => codes.map(code => String.fromCharCode(code)).join('-')).join('') + ']|'
-        + String.fromCharCode(0xdb40) + '[' + String.fromCharCode(0xdc00) + '-' + String.fromCharCode(0xdc7f) + ']', 'g');
-    const POINT = String.fromCharCode(0x2022);
-
-    function showHidden(text) {
-        const hidden = [];
-        const shown = String(text).replace(HIDDEN, (sign, at) => {
-            hidden.push([at, at + sign.length]);
-            return POINT.repeat(sign.length);
-        });
-        return { text: shown, hidden };
-    }
-
-    const hasHidden = text => String(text || '').split(/\r\n?|\n/).some(line => line.search(HIDDEN) >= 0);
-
-    return { wholeLines, functionAround, editContext, cleanAnswer, newEdit, step, shownAttempt, nextAsk, numbersOf, showHidden, hasHidden };
+    return { wholeLines, functionAround, editContext, cleanAnswer, newEdit, step, shownAttempt, nextAsk, numbersOf };
 });
 
 ;
@@ -52652,10 +52708,10 @@
 //   'lost'     the file has changed while nobody had it open, and the line is not to be found again
 (function (root, factory) {
     'use strict';
-    const api = factory();
+    const api = factory(root && root.CodeStudioHiddenSigns);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioReviewModel = api;
-})(typeof window !== 'undefined' ? window : null, () => {
+})(typeof window !== 'undefined' ? window : null, SIGNS => {
     'use strict';
 
     const SEVERITIES = ['high', 'medium', 'low'];
@@ -52664,7 +52720,7 @@
     const MAIN_BRANCHES = ['main', 'master', 'develop'];
 
     // Signs that turn the direction of a text or show nothing could make a finding look like something else.
-    const plain = text => String(text === undefined || text === null ? '' : text).replace(/\r\n?/g, '\n').replace(/[\0-\x08\x0b-\x1f\x7f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim();
+    const plain = text => SIGNS.without(String(text === undefined || text === null ? '' : text).replace(/\r\n?/g, '\n')).trim();
 
     // A finding is about a file of the repository. No name leads out of it, whatever the model writes.
     const isInside = path => path !== '' && !path.startsWith('/') && !/^[a-z]:[\\/]/i.test(path) && !path.split(/[\\/]/).includes('..');
@@ -53326,7 +53382,7 @@
                 memory.error = null;
                 memory.refused.delete(tab.path);
                 memory.skipped = aiSkippedText(answer.skipped);
-                const text = GHOST_MODEL.readAnswer(answer.text, INLINE_MODEL.hasHidden);
+                const text = GHOST_MODEL.readAnswer(answer.text, window.CodeStudioHiddenSigns.has);
                 cache.put(...place, text);
                 const shown = here && !GHOST_MODEL.quiet(ghostFacts(tab, view, asked)) ? GHOST_MODEL.fitsLine(text, rest) : '';
                 showGhost(view, shown);
@@ -54463,7 +54519,7 @@
             row.textContent = more;
             return row;
         }
-        const { text: shown, hidden } = INLINE_MODEL.showHidden(text);
+        const { text: shown, hidden } = window.CodeStudioHiddenSigns.mark(text);
         const pieces = peekPieces(shown, spans, start, [...parts, ...hidden]);
         const code = renderStaticLine(shown, pieces);
         Array.from(code.children).forEach((element, index) => {
@@ -59658,7 +59714,6 @@
 /* ui/js/desktop/apps/code-studio/run-start-model.js */
 /* The rules before a program starts, and what the dialog for an own entry checks and writes:
      startPrint()                      the fingerprint a user has agreed to: command, folder and environment
-     showHidden()                      a command with every character nobody would see made visible
      looksLikeWork()                   whether starting again would throw a long calculation away
      missingProgram()                  which program a run did not find
      draftOf(), checkDraft(), itemOfDraft(), changeConfig()   the dialog and the file .code-studio/run.json
@@ -59733,23 +59788,6 @@
     // The key of an entry somebody has written into a project, see ownEntries() in run-config.js. The others are commands
     // this page has made itself. entryKey() cuts a long key, and what was cut off could have been the sign of an own one.
     function isOwnKey(key) { return /\|own:/.test(String(key || '')) || String(key || '').length >= 188; }
-
-    // => [{ text }] and [{ sign: 'U+202E' }] in turn. A line break and a tab stay what they are.
-    function showHidden(text) {
-        const parts = [];
-        let plain = '';
-        for (const char of String(text)) {
-            if (char === '\n' || char === '\t' || !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{DI}]/u.test(char)) {
-                plain += char;
-                continue;
-            }
-            if (plain) parts.push({ text: plain });
-            plain = '';
-            parts.push({ sign: 'U+' + char.codePointAt(0).toString(16).toUpperCase().padStart(4, '0') });
-        }
-        if (plain) parts.push({ text: plain });
-        return parts;
-    }
 
     /* ---- What runs already, and what is missing ---- */
 
@@ -59902,7 +59940,7 @@
         return found && found[1] !== '  ' ? JSON.stringify(JSON.parse(written), null, found[1].slice(0, 10)) + '\n' : written;
     }
 
-    return { LONG_MS, sha256, startPrint, isOwnKey, showHidden, looksLikeWork, missingProgram, draftOf, folderOf, homeOf, checkDraft, variablesOf, looksSecret, itemOfDraft, sameItem, changeConfig };
+    return { LONG_MS, sha256, startPrint, isOwnKey, looksLikeWork, missingProgram, draftOf, folderOf, homeOf, checkDraft, variablesOf, looksSecret, itemOfDraft, sameItem, changeConfig };
 });
 
 ;
@@ -61268,7 +61306,7 @@
             markup: `<h2 class="cs-ask-title" data-dialog-title>${esc(changed ? tr('codeStudio.runChangedTitle', 'Start the changed “{{name}}”?', { name }) : tr('codeStudio.runFirstTitle', 'Start “{{name}}” for the first time?', { name }))}</h2>
                 <div data-dialog-text>
                     <p>${esc(changed ? tr('codeStudio.runChangedText', 'This entry comes from the project and has changed since you last started it. Now it executes:') : tr('codeStudio.runFirstText', 'This entry comes from the project. It executes:'))}</p>
-                    <pre class="cs-run-line" data-run-line dir="ltr"${long ? ' tabindex="0"' : ''}>${RUN_START.showHidden(command).map(part => (part.sign ? `<mark>${esc(part.sign)}</mark>` : esc(part.text))).join('')}</pre>
+                    <pre class="cs-run-line" data-run-line dir="ltr"${long ? ' tabindex="0"' : ''}>${window.CodeStudioHiddenSigns.parts(command).map(part => (part.sign ? `<mark>${esc(part.sign)}</mark>` : esc(part.text))).join('')}</pre>
                     ${long ? `<small class="cs-run-size">${esc(countedText('codeStudio.runCommandSize', ['The command has {{signs}} characters. Look at all of it.', '', 'The command has {{count}} lines and {{signs}} characters. Look at all of it.'], lines, 0, { signs: formatNumber(signs) }))}</small>` : ''}
                     <dl class="cs-run-facts">${fact(tr('codeStudio.runFolder', 'Folder'), dir ? RUNS.cleanLabel(dir, 400) : tr('codeStudio.workspaceRoot', 'Workspace'))}
                         ${names.length ? fact(tr('codeStudio.runVariables', 'Variables'), names.join(', ')) : ''}</dl>
@@ -62959,7 +62997,7 @@
     // A sign that turns the direction of the text would show another command than the one that is started.
     function drawHiddenSigns(form, field) {
         const line = form.box.querySelector('[data-run-hidden]');
-        const parts = RUN_START.showHidden(field.value);
+        const parts = window.CodeStudioHiddenSigns.parts(field.value);
         const signs = Array.from(new Set(parts.filter(part => part.sign).map(part => part.sign))).slice(0, 6).join(', ');
         if (line.dataset.signs === signs) return;
         line.dataset.signs = signs;
@@ -62967,7 +63005,7 @@
         line.innerHTML = signs ? `${csIcon('warning', 14)}<span>${esc(tr('codeStudio.runHiddenSigns', 'There are characters in it that cannot be seen: {{signs}}.', { signs }))} </span>` : '';
         if (signs) line.lastChild.append(runFormButton({
             label: tr('codeStudio.runHiddenRemove', 'Remove them'), run: () => {
-                field.value = RUN_START.showHidden(field.value).map(part => part.text || '').join('');
+                field.value = window.CodeStudioHiddenSigns.without(field.value);
                 field.focus();
                 field.dispatchEvent(new Event('input', { bubbles: true }));
             }

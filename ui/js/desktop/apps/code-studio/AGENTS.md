@@ -109,6 +109,8 @@ shared parts, then each feature with its model before its consumers, and `app.js
   field with drafts and ready-made tasks, the list behind "@", code to take over, conversations, sending and stopping, the view.
 - `sensitive-model.js`, `ai-model.js`, `ai-api.js`, `ai-activity.js` - The AI in the editor: which files and keys never leave the page;
   limits, codes and ways out, without DOM; requests and state; what is running. `file-watch.js` hears what others write to the disk.
+- `hidden-signs.js` - The one rule for characters that nobody sees or that turn a text around. Whatever a model or a project wrote goes
+  through it before somebody agrees to it.
 - `inline-edit-model.js`, `inline-edit.js`, `inline-edit-card.js` - Changing code in place: steps without DOM, the work, the card.
 - `ghost-model.js`, `editor-ghost.js`, `ghost-status.js` - Suggestions while typing: rules and pace without DOM, the grey text and its keys,
   the status item and its popover. `floating-bar.js` is a bar in the code, `selection-bar.js` with its model what Aura does with a selection.

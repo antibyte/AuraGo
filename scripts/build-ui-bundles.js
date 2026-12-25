@@ -454,6 +454,7 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/diff-open.js',
       'ui/js/desktop/apps/code-studio/todo-store.js',
       'ui/js/desktop/apps/code-studio/todo-view.js',
+      'ui/js/desktop/apps/code-studio/hidden-signs.js',
       'ui/js/desktop/apps/code-studio/aura-context-model.js',
       'ui/js/desktop/apps/code-studio/aura-model.js',
       'ui/js/desktop/apps/code-studio/aura-stream.js',

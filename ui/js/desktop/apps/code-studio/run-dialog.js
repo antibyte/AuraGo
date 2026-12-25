@@ -222,7 +222,7 @@
     // A sign that turns the direction of the text would show another command than the one that is started.
     function drawHiddenSigns(form, field) {
         const line = form.box.querySelector('[data-run-hidden]');
-        const parts = RUN_START.showHidden(field.value);
+        const parts = window.CodeStudioHiddenSigns.parts(field.value);
         const signs = Array.from(new Set(parts.filter(part => part.sign).map(part => part.sign))).slice(0, 6).join(', ');
         if (line.dataset.signs === signs) return;
         line.dataset.signs = signs;
@@ -230,7 +230,7 @@
         line.innerHTML = signs ? `${csIcon('warning', 14)}<span>${esc(tr('codeStudio.runHiddenSigns', 'There are characters in it that cannot be seen: {{signs}}.', { signs }))} </span>` : '';
         if (signs) line.lastChild.append(runFormButton({
             label: tr('codeStudio.runHiddenRemove', 'Remove them'), run: () => {
-                field.value = RUN_START.showHidden(field.value).map(part => part.text || '').join('');
+                field.value = window.CodeStudioHiddenSigns.without(field.value);
                 field.focus();
                 field.dispatchEvent(new Event('input', { bubbles: true }));
             }

@@ -9,10 +9,10 @@
 //   'lost'     the file has changed while nobody had it open, and the line is not to be found again
 (function (root, factory) {
     'use strict';
-    const api = factory();
+    const api = factory(root && root.CodeStudioHiddenSigns);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioReviewModel = api;
-})(typeof window !== 'undefined' ? window : null, () => {
+})(typeof window !== 'undefined' ? window : null, SIGNS => {
     'use strict';
 
     const SEVERITIES = ['high', 'medium', 'low'];
@@ -21,7 +21,7 @@
     const MAIN_BRANCHES = ['main', 'master', 'develop'];
 
     // Signs that turn the direction of a text or show nothing could make a finding look like something else.
-    const plain = text => String(text === undefined || text === null ? '' : text).replace(/\r\n?/g, '\n').replace(/[\0-\x08\x0b-\x1f\x7f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim();
+    const plain = text => SIGNS.without(String(text === undefined || text === null ? '' : text).replace(/\r\n?/g, '\n')).trim();
 
     // A finding is about a file of the repository. No name leads out of it, whatever the model writes.
     const isInside = path => path !== '' && !path.startsWith('/') && !/^[a-z]:[\\/]/i.test(path) && !path.split(/[\\/]/).includes('..');
