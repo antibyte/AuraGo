@@ -59,14 +59,17 @@
 
     /* ---- A tab of the browser ---- */
 
+    function portTabStep(port, path) { return { id: 'tab', icon: 'external', label: tr('codeStudio.portOwnTab', 'Open in its own tab'), run: () => openPort(port, { path, target: 'tab' }) }; }
+
     // The tab has to come from the click itself, or the browser takes it for a pop-up. So it is there before its address is.
+    // Nobody is asked to allow pop-ups for AuraGo: the pages in its frames could then open windows too, without any click.
     async function openPortTab(port, path) {
         const instance = state;
         const tab = window.open('about:blank', '_blank');
         if (!tab) {
             showNotice({
-                text: tr('codeStudio.portTabBlocked', 'The browser has blocked the new tab'), detail: tr('codeStudio.portTabBlockedHint', 'Allow pop-ups for AuraGo, or look at the page in the preview.'), tone: 'warning',
-                actions: [{ id: 'preview', icon: 'preview', label: tr('codeStudio.portPreview', 'Preview'), run: () => openPort(port, { path }) }]
+                text: tr('codeStudio.portTabBlocked', 'The browser has blocked the new tab'), detail: tr('codeStudio.portTabByClick', 'With a click on the button it opens.'), tone: 'warning',
+                actions: [portTabStep(port, path), { id: 'preview', icon: 'preview', label: tr('codeStudio.portPreview', 'Preview'), run: () => openPort(port, { path }) }]
             });
             return false;
         }
@@ -74,14 +77,27 @@
         drawWaitingTab(tab, port);
         try {
             const page = await requestPortPage(port, path, { wanted: () => !tab.closed });
-            if (tab.closed) return false;
-            tab.location.replace(new URL(page.url, location.origin).href);
-            return true;
+            return !tab.closed && goWithoutReferrer(tab, new URL(page.url, location.origin).href);
         } catch (err) {
             tab.close();
             if (err.code !== 'workspace_changed' && isLiveInstance(instance)) runWithInstance(instance, () => sayPortClosed(port, path, err));
             return false;
         }
+    }
+
+    // The tab goes there by a link of its own, because that can keep to itself where it stands. With location.replace() the page
+    // would learn the address of AuraGo from document.referrer. The link takes the place of the empty page in the history.
+    function goWithoutReferrer(tab, address) {
+        let link;
+        try {
+            link = tab.document.createElement('a');
+        } catch (_) {
+            return false; // Somebody has gone elsewhere in this tab meanwhile.
+        }
+        link.rel = 'noreferrer';
+        link.href = address;
+        link.click();
+        return true;
     }
 
     function drawWaitingTab(tab, port) {

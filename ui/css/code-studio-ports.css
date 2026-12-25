@@ -96,6 +96,8 @@
 /* The next page loads in the same place below the one that is shown. */
 .cs-port-frame { position: absolute; inset: 0; visibility: hidden; }
 .cs-hp-stage:is([data-status="ready"], [data-status="reloading"]) .cs-port-frame.is-shown { visibility: visible; }
+/* Lies over the page while somebody types and the mouse rests there: port-keyboard.js */
+.cs-port-pane { position: absolute; z-index: 1; inset: 0; }
 .cs-preview-source .cs-hp-loading { align-content: center; justify-items: center; gap: 12px; color: var(--cs-soft); }
 .cs-preview-source .cs-hp-loading > [data-port-loading]:empty { display: none; }
 

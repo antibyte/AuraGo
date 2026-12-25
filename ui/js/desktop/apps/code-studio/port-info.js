@@ -4,19 +4,31 @@
     //   sayPortLine(kind, text)         one line above the page: 'path' for a path that is none, 'note' for something the page was
     //                                   refused, 'limits' for the limits of this kind of preview, once in each browser
     //   clearPortLine(kind)
+    //
+    // The page itself can cause a note, so a note draws this line and nothing else, once in each picture of the screen.
 
     const PORT_LIMITS_KEY = 'aurago.codeStudio.portLimitsSaid';
 
     function sayPortLine(kind, text) {
-        portPage().line = { kind, text };
-        drawPortPage();
+        const page = portPage();
+        if (page.line && page.line.kind === kind && page.line.text === text) return;
+        page.line = { kind, text };
+        drawPortLineSoon();
     }
 
     function clearPortLine(kind) {
         const page = portPage();
         if (!page.line || page.line.kind !== kind) return;
         page.line = null;
-        drawPortPage();
+        drawPortLineSoon();
+    }
+
+    function drawPortLineSoon() {
+        if (state.portLineTurn) return;
+        state.portLineTurn = requestAnimationFrame(bind(() => {
+            state.portLineTurn = 0;
+            drawPortLine();
+        }));
     }
 
     // Most people need this sentence once, and a page that needs none of it should not begin with a warning every day.
@@ -38,6 +50,7 @@
     function drawPortLine() {
         const { line } = portPage();
         const host = portPagePart('.cs-port-line');
+        if (!host) return;
         const input = portPagePart('[data-port-path]');
         const kind = line ? line.kind : '';
         setAttribute(input, 'aria-invalid', kind === 'path' ? 'true' : null);
@@ -116,7 +129,11 @@
             box.append(button);
         };
         if (way === 'domain') act('domain', 'settings', tr('codeStudio.portWayDomain', 'Set up the preview domain'), () => openConfigPage('server'));
-        // Only where that helps: a page inside AuraGo has the same limits in a tab of its own.
-        if (page && page.port && ['gateway', 'localhost'].includes(mode) && canWrite()) act('tab', 'external', tr('codeStudio.portOwnTab', 'Open in its own tab'), () => openPort(page.port, { path: page.path, target: 'tab' }));
+        // The frame may not open them: they would stop the whole desktop and could pass for one of its own.
+        add('p', 'cs-port-info-dialogs', tr('codeStudio.portDialogs', 'Windows such as alert() and print() only come up in a tab of its own.'));
+        if (page && page.port && canWrite()) {
+            const { id, icon, label, run } = portTabStep(page.port, page.path);
+            act(id, icon, label, run);
+        }
         return box;
     }

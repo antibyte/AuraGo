@@ -15,7 +15,7 @@ const plain = value => JSON.parse(JSON.stringify(value));
 const HOME = 'https://aurago.example.com';
 const TOKEN = '0123456789abcdef'.repeat(4);
 const LOCAL = 'cs-' + '0123456789abcdef'.repeat(2) + '.localhost';
-const BASE = ['allow-downloads', 'allow-forms', 'allow-modals', 'allow-popups', 'allow-scripts'];
+const BASE = ['allow-downloads', 'allow-forms', 'allow-popups', 'allow-scripts'];
 const rights = (mode, url, home = HOME) => {
     const sandbox = PORTS.frameSandbox(mode, url, home);
     return sandbox === null ? null : sandbox.split(' ').sort();
@@ -94,6 +94,36 @@ test('only the exact form of the error page is a message', () => {
     assert.equal(PORTS.messageCode({ type: 'aurago:port-error', code: 'port_refused' }), 'port_refused');
     for (const data of [null, 'port_refused', 7, [], {}, { type: 'aurago:port-error' }, { type: 'port-error', code: 'port_refused' }, { type: 'aurago:port-error', code: ['port_refused'] }, { type: 'aurago:port-error', code: '<b>x</b>' },
         { type: 'aurago:port-error', code: 'x'.repeat(41) }, { type: 'aurago:port-error', code: '' }]) assert.equal(PORTS.messageCode(data), '', JSON.stringify(data));
+});
+
+// The proxy itself, where its source lies in the same tree.
+const SERVER = path.join(__dirname, '../../../../../internal/server');
+test('a page can only say what the proxy of a port says', { skip: !fs.existsSync(path.join(SERVER, 'code_studio_port_proxy.go')) && 'the server is not in this tree' }, () => {
+    const source = name => fs.readFileSync(path.join(SERVER, name), 'utf8');
+    const said = new Set(['code_studio_port_proxy.go', 'code_studio_port_address.go', 'code_studio_port_dial.go', 'code_studio_ports_detect.go', 'code_studio_tunnel.go']
+        .flatMap(name => Array.from(source(name).matchAll(/(?:\bCode:|codeStudioCodeNoTunnel\s*=)\s*"([a-z_]+)"/g), match => match[1])));
+    if (/Code: "container_changed"/.test(source('code_studio_process_local.go'))) said.add('container_changed');
+    assert.deepEqual([...said].sort(), Array.from(PORTS.PAGE_CODES).sort());
+});
+
+test('the login and the rules are nothing a page can speak about', () => {
+    for (const code of ['unauthorized', 'access_revoked', 'desktop_readonly', 'desktop_disabled', 'code_studio_disabled', 'docker_disabled', 'docker_readonly', 'ports_too_many', 'invalid_path', 'invalid_port', 'invalid_json', 'constructor', '']) assert.equal(PORTS.isPageCode(code), false, code);
+    for (const code of PORTS.PAGE_CODES) assert.ok(PORTS.isPageCode(code) && CODES.codesOf('port').includes(code), code);
+});
+
+test('the keyboard goes into the page only with the user', () => {
+    const given = facts => PORTS.keyboardIsGiven(facts);
+    assert.equal(given({}), false, 'nobody was there');
+    assert.equal(given({ over: true }), true, 'a press after the mouse came');
+    assert.equal(given({ over: true, typed: true }), false, 'the mouse only rests there while somebody types');
+    assert.equal(given({ typed: true }), false);
+    assert.equal(given({ typed: true, tab: true }), true, 'Tab');
+    assert.equal(given({ over: true, typed: true, pressed: true }), true, 'a press without a move, long after the last key');
+    assert.deepEqual([given({ finger: true }), given({ finger: true, typed: true })], [true, false], 'a tap');
+});
+
+test('a page that takes the keyboard twice within a minute has to go', () => {
+    assert.deepEqual([[], [5], [5, 59000], [5, 60005], [5, 70000, 71000], [5, 6, 70000]].map(times => PORTS.takenTooOften(times)), [false, false, true, false, true, false]);
 });
 
 test('addresses of the workspace itself', () => {

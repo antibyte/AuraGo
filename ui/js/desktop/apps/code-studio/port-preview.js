@@ -1,5 +1,5 @@
     // The page of a port in the preview dock: a source of preview-sources.js. openPort() in port-open.js shows it, port-info.js
-    // says what it cannot do.
+    // says what it cannot do, port-keyboard.js keeps it from taking the keyboard.
     //   showPortPage(port, path, { focus })   resolves with true when the page is on its way into the frame
     //   checkPortPage()                       looks whether the program behind the page is still the same
     //
@@ -10,25 +10,30 @@
     //
     // The page goes with the workspace, with the login and with the right to write, and comes back by itself after the last
     // two. When its program ends it stays under a cover until the program answers again.
+    //
+    // Loads nobody has asked for are counted, whatever their cause. After PORT_RELOADS_MAX in a row no error, message or login
+    // brings the page back, only a button. A program the server sees starting again still does, but only every PORT_STEADY_MS.
 
     const PORT_RELOAD_MS = 2000;         // between two loads nobody has asked for
     const PORT_RELOADS_MAX = 5;          // in a row, until a page has stayed for PORT_STEADY_MS
     const PORT_STEADY_MS = 10000;
-    const PORT_FOCUS_MS = 5000;          // after a load the page may not take the keyboard from somebody
-    const PORT_TYPING_MS = 2000;         // who has pressed a key within this time
+    const PORT_MESSAGES_MAX = 20;        // of a page in a second. What comes after them is not looked at
+    const PORT_LOOK_MS = 10000;          // between two looks at the list because of a message
     const PORT_SHOW_MS = 600;            // a page that has not finished by then is shown as far as it is,
     const PORT_SWAP_MS = 1500;           // or takes the place of the one before
     const PORT_SETTLE_MS = 80;           // the error page of AuraGo says so right after it has loaded
 
     // phase: empty, loading, ready or error. program: who listened when the page was loaded, { entry, owner, name }.
-    // cover: null, 'starting', 'silent', 'ended' or 'other'. trouble: what portTrouble() says. gone: nobody listened after it.
-    // alone: loaded without anybody asking. tries: such loads that failed. steadyAt: when the page had finished loading.
-    // late: the program is not there yet, and that was said.
+    // cover: null, 'starting', 'silent', 'ended', 'other' or 'restarts'. trouble: what portTrouble() says. gone: nobody listened
+    // after it. alone: loaded without anybody asking. tries: such loads in a row. steadyAt: when the page had finished loading.
+    // late: the program is not there yet, and that was said. notes: what was said beside the page. lookedAt: when a message
+    // has led to a look at the list. guard: guardPortKeyboard().
     // path: as it was asked for; the page may have gone elsewhere since. line: see port-info.js.
     function newPortPage(port = 0) {
         return {
             port, path: '/', mode: '', limits: [], expiresAt: 0, phase: 'empty', busy: false, program: null, cover: null, trouble: null, gone: false, line: null,
-            frame: null, next: null, turn: 0, alone: false, tries: 0, late: false, reused: false, loadedAt: 0, lastLoad: 0, steadyAt: 0, timer: 0, watch: null
+            frame: null, next: null, guard: null, turn: 0, alone: false, tries: 0, late: false, reused: false, loadedAt: 0, lastLoad: 0, steadyAt: 0, timer: 0,
+            notes: new Set(), lookedAt: -Infinity
         };
     }
 
@@ -77,7 +82,8 @@
         const known = reuse && page.frame && page.mode !== 'gateway' && page.expiresAt > Date.now() ? { url: page.frame.getAttribute('src'), mode: page.mode, limits: page.limits, expires_at: new Date(page.expiresAt).toISOString() } : null;
         stopPortWait(page);
         dropPortFrame(page, 'next');
-        Object.assign(page, { turn, phase: 'loading', busy: true, late: alone && page.late, trouble: null, alone, tries: alone ? page.tries : 0, reused: !!known, loadedAt: performance.now(), lastLoad: Date.now() });
+        Object.assign(page, { turn, phase: 'loading', busy: true, late: alone && page.late, trouble: null, alone, tries: alone ? page.tries + 1 : 0, reused: !!known, loadedAt: performance.now(), lastLoad: Date.now(), steadyAt: 0 });
+        if (!alone) page.notes.clear();
         drawPortPage();
         try {
             const address = known ? readPortPage(known) : await requestPortPage(page.port, page.path, { wanted: here, waits: () => { if (here()) runWithInstance(instance, () => portPageIsLate(page)); } });
@@ -109,13 +115,10 @@
         frame.src = url;
         Object.assign(page, { mode, limits, expiresAt, next: frame });
         // It also comes when the page has loaded itself anew.
-        frame.addEventListener('load', bind(() => {
-            watchPortFocus(page, frame);
-            setTimeout(bind(() => portFrameArrived(page, frame, true)), PORT_SETTLE_MS);
-        }));
+        frame.addEventListener('load', bind(() => setTimeout(bind(() => portFrameArrived(page, frame, true)), PORT_SETTLE_MS)));
         waitForPort(page, page.frame ? PORT_SWAP_MS : PORT_SHOW_MS, () => portFrameArrived(page, frame, false));
+        if (!page.guard) page.guard = guardPortKeyboard(page);
         device.append(frame);
-        watchPortFocus(page, frame);
         return true;
     }
 
@@ -123,7 +126,7 @@
     function portFrameArrived(page, frame, loaded) {
         if (state.portPage !== page || ![page.next, page.frame].includes(frame)) return;
         if (page.next === frame) {
-            const focused = !!page.frame && document.activeElement === page.frame;
+            const focused = [page.frame, frame].includes(document.activeElement);
             stopPortWait(page);
             dropPortFrame(page, 'frame');
             frame.inert = false;
@@ -140,6 +143,9 @@
     function dropPortFrame(page, name) {
         if (page[name]) page[name].remove();
         page[name] = null;
+        if (page.frame || page.next || !page.guard) return;
+        page.guard.end();
+        page.guard = null;
     }
 
     function clearPortPage() {
@@ -147,7 +153,6 @@
         if (!page) return;
         page.turn += 1;
         stopPortWait(page);
-        if (page.watch) page.watch();
         dropPortFrame(page, 'next');
         dropPortFrame(page, 'frame');
     }
@@ -180,28 +185,29 @@
         const trouble = portTrouble(err);
         const { place, late } = PORTS.portErrorInfo(trouble.code);
         if (place === 'note') {
-            sayPortLine('note', trouble.text);
+            // Once is enough, also for somebody who has closed the line.
+            if (!page.notes.has(trouble.code)) sayPortLine('note', trouble.text);
+            page.notes.add(trouble.code);
             return;
         }
         if (place === 'path') {
             Object.assign(page, { phase: page.frame ? 'ready' : 'empty', busy: false });
             sayPortLine('path', trouble.text);
+            drawPortPage();
             return;
         }
+        const tired = portPageIsTired(page);
         // The address was old, and nobody can know that before.
-        if (trouble.code === 'port_expired' && page.reused) {
-            loadPortPage();
+        if (trouble.code === 'port_expired' && page.reused && !tired) {
+            loadPortPage({ alone: true });
             return;
         }
         stopPortWait(page);
         dropPortFrame(page, 'next');
-        page.busy = false;
-        // A page that says so each time right after it has loaded must not be loaded for ever.
-        if (page.steadyAt && Date.now() - page.steadyAt > PORT_STEADY_MS) page.tries = 0;
-        page.steadyAt = 0;
+        Object.assign(page, { busy: false, steadyAt: 0 });
         // A program that is just starting answers late, or resets the first connections. That is no news.
-        if (late && (page.alone || page.late || portIsYoung(page.port)) && page.tries < PORT_RELOADS_MAX) {
-            Object.assign(page, { alone: true, tries: page.tries + 1, late: true, phase: page.frame ? 'ready' : 'loading', cover: page.frame ? page.cover || 'starting' : null });
+        if (late && !tired && (page.alone || page.late || portIsYoung(page.port))) {
+            Object.assign(page, { alone: true, late: true, phase: page.frame ? 'ready' : 'loading', cover: page.frame ? page.cover || 'starting' : null });
             waitForPort(page, PORT_RELOAD_MS, () => loadPortPage({ alone: true }));
             drawPortPage();
             return;
@@ -212,15 +218,49 @@
         if (trouble.code !== 'unauthorized') followPorts(state.workspaceId, true);
     }
 
+    // Whether the page has been loaded too often without anybody asking. One that has stayed for a while starts the count anew,
+    // and its program is no longer one that is just starting.
+    function portPageIsTired(page) {
+        if (page.steadyAt && Date.now() - page.steadyAt > PORT_STEADY_MS) Object.assign(page, { tries: 0, alone: false, late: false });
+        return page.tries >= PORT_RELOADS_MAX;
+    }
+
     // The error page of AuraGo tells its code. Any page can send the same, so it counts only from the frame itself, and leads to
-    // a text of our own and one look at the list.
+    // a text of our own and a look at the list. Any other code of ours leads to that look alone: how it is with the login and
+    // the rules only the server knows, and checkPortPage() hears it.
     function onPortMessage(event) {
         const page = state.portPage;
         const frame = page && [page.next, page.frame].find(item => item && item.contentWindow && item.contentWindow === event.source);
-        if (!frame || event.origin !== frame.csOrigin) return;
+        if (!frame || frame.csFailed || event.origin !== frame.csOrigin) return;
+        const now = performance.now();
+        // The count belongs to the frame: the next one may have something real to say at once.
+        if (!frame.csHeard || now - frame.csHeard.since >= 1000) frame.csHeard = { since: now, count: 0 };
+        frame.csHeard.count += 1;
+        if (frame.csHeard.count > PORT_MESSAGES_MAX) return;
         const code = PORTS.messageCode(event.data);
-        if (RUN_CODES.codesOf('port').includes(code)) failPortPage(code);
+        if (PORTS.isPageCode(code)) {
+            // Beside a note this page is over: another frame takes its place, or none.
+            frame.csFailed = PORTS.portErrorInfo(code).place !== 'note';
+            failPortPage(code);
+        } else if (RUN_CODES.codesOf('port').includes(code) && now - page.lookedAt >= PORT_LOOK_MS) {
+            page.lookedAt = now;
+            followPorts(state.workspaceId, true);
+        }
     }
+
+    // The page has taken the keyboard twice. Without a frame it can do nothing any more, and only the user brings it back.
+    function holdPortPage(page) {
+        page.turn += 1;
+        stopPortWait(page);
+        dropPortFrame(page, 'next');
+        dropPortFrame(page, 'frame');
+        const title = tr('codeStudio.portKeyboardTitle', 'The page tried to take the keyboard');
+        const text = tr('codeStudio.portKeyboardText', 'It took it twice without a click from you, and could have read along what you type.');
+        Object.assign(page, { phase: 'error', busy: false, cover: null, line: null, trouble: { code: 'port_keyboard', title, text, at: performance.now() } });
+        drawPortPage();
+    }
+
+    function portPageIsHeld(page) { return page.phase === 'error' && page.trouble.code === 'port_keyboard'; }
 
     /* ---- The program behind it ---- */
 
@@ -236,7 +276,7 @@
 
     function checkPortPage() {
         const page = state.portPage;
-        if (!page || !page.port || !state.portParts) return;
+        if (!page || !page.port || !state.portParts || portPageIsHeld(page)) return;
         const book = portBook();
         const barred = !canWrite() ? 'desktop_readonly' : book.trouble && book.trouble.status === 401 ? 'unauthorized' : '';
         const waiting = page.phase === 'error' ? page.trouble.code : '';
@@ -250,10 +290,12 @@
         }
         if (!book.known || book.trouble || book.askedAt < page.loadedAt) return;
         if (['desktop_readonly', 'unauthorized'].includes(waiting)) {
-            if (book.askedAt > page.trouble.at) loadPortPageAgain(page);
+            if (book.askedAt > page.trouble.at && !portPageIsTired(page)) loadPortPageAgain(page);
             return;
         }
         const now = portProgramNow(page.port);
+        // Another run was started by somebody.
+        if (now && page.program && page.program.entry && now.entry.run_id !== page.program.entry.run_id) page.tries = 0;
         const what = PORTS.whatHappened(page.program || { entry: null }, now && now.entry, now ? now.owner : '');
         if (page.phase === 'error') {
             if (!PORTS.portErrorInfo(waiting).waits || book.askedAt < page.trouble.at) return;
@@ -281,40 +323,16 @@
         drawPortPage();
     }
 
-    // At most every two seconds, however often the program starts anew.
+    // At most every two seconds, however often the program starts anew, and less often when it does so all the time.
     function loadPortPageAgain(page) {
-        const rest = page.lastLoad + PORT_RELOAD_MS - Date.now();
-        if (rest > 0) waitForPort(page, rest, checkPortPage);
-        else loadPortPage({ alone: true });
-    }
-
-    /* ---- Keyboard ---- */
-
-    // A page that loads must not take the keyboard away from where somebody is typing. To throw out somebody who has clicked
-    // into the page would be worse: so it acts only right after a key other than Tab, and with the pointer elsewhere.
-    function watchPortFocus(page, frame) {
-        if (page.watch) page.watch();
-        const usable = element => (element && element !== document.body && element.tagName !== 'IFRAME' ? element : null);
-        let last = usable(document.activeElement);
-        if (document.activeElement === frame || window.matchMedia('(hover: none)').matches) return;
-        let typedAt = -Infinity;
-        const onKey = event => { typedAt = event.key === 'Tab' ? -Infinity : performance.now(); };
-        const onFocus = event => { last = usable(event.target) || last; };
-        const onBlur = () => setTimeout(() => {
-            if (document.activeElement !== frame || performance.now() - typedAt > PORT_TYPING_MS || frame.matches(':hover') || !last || !last.isConnected) return;
-            last.focus({ preventScroll: true });
-        });
-        const end = page.watch = () => {
-            clearTimeout(timer);
-            window.removeEventListener('blur', onBlur);
-            document.removeEventListener('keydown', onKey, true);
-            document.removeEventListener('focusin', onFocus, true);
-            if (page.watch === end) page.watch = null;
-        };
-        const timer = setTimeout(end, PORT_FOCUS_MS);
-        window.addEventListener('blur', onBlur);
-        document.addEventListener('keydown', onKey, true);
-        document.addEventListener('focusin', onFocus, true);
+        const tired = portPageIsTired(page);
+        const rest = page.lastLoad + (tired ? PORT_STEADY_MS : PORT_RELOAD_MS) - Date.now();
+        if (rest <= 0) {
+            loadPortPage({ alone: true });
+            return;
+        }
+        if (tired && page.phase === 'ready') coverPortPage('restarts');
+        waitForPort(page, rest, checkPortPage);
     }
 
     /* ---- What is on screen ---- */
@@ -342,7 +360,7 @@
             </div>`;
         wirePortPage(host, bar);
         // The view was built anew: the frame of before has gone with it.
-        if (page.port && page.phase !== 'loading') loadPortPage();
+        if (page.port && page.phase !== 'loading' && !portPageIsHeld(page)) loadPortPage();
         drawPortPage();
     }
 
@@ -449,15 +467,17 @@
             starting: tr('codeStudio.portCoverStarting', '{{name}} is starting. The preview reloads as soon as the server answers.', { name }),
             silent: tr('codeStudio.portCoverSilent', 'Nothing answers on port {{port}} at the moment. The preview reloads as soon as it does.', { port: page.port }),
             ended: tr('codeStudio.portCoverEnded', 'The server has ended. The preview reloads as soon as it answers again.'),
-            other: tr('codeStudio.portCoverOther', '{{name}} answers on port {{port}} now.', { name, port: page.port })
+            other: tr('codeStudio.portCoverOther', '{{name}} answers on port {{port}} now.', { name, port: page.port }),
+            restarts: tr('codeStudio.portCoverRestarts', '{{name}} keeps restarting. The preview waits a moment before it reloads.', { name })
         };
         const run = page.program && studioRuns().find(item => PORTS.ownerOf(null, item) === page.program.owner);
         const steps = {
             starting: [], silent: portSteps(['output'], page.port, reloadPortPage, run), ended: portSteps(['start'], page.port, reloadPortPage, run),
-            other: [{ id: 'open', icon: 'preview', label: tr('codeStudio.searchOpenResult', 'Open'), run: () => loadPortPage() }]
+            other: [{ id: 'open', icon: 'preview', label: tr('codeStudio.searchOpenResult', 'Open'), run: () => loadPortPage() }],
+            restarts: [{ id: 'reload', icon: 'refresh', label: tr('codeStudio.portReloadNow', 'Reload now'), run: () => loadPortPage() }]
         }[page.cover];
         const sign = portPagePart('.cs-port-cover-sign');
-        const busy = page.cover === 'starting' || page.phase === 'loading';
+        const busy = ['starting', 'restarts'].includes(page.cover) || page.phase === 'loading';
         sign.classList.toggle('cs-loader', busy);
         setIcon(sign, busy ? '' : page.cover === 'other' ? 'info' : 'offline', 16);
         setText(portPagePart('.cs-port-cover-text'), texts[page.cover]);
@@ -474,12 +494,19 @@
         const shown = card.hidden ? '' : JSON.stringify([page.phase, page.port, page.trouble && page.trouble.text]);
         if (card.dataset.shown !== shown) {
             card.dataset.shown = shown;
-            card.innerHTML = card.hidden ? '' : failed ? emptyPageParts('warning', tr('codeStudio.portCardTitle', 'Port {{port}} cannot be shown', { port: page.port }), page.trouble.text, ' ')
+            card.innerHTML = card.hidden ? '' : failed ? emptyPageParts('warning', page.trouble.title || tr('codeStudio.portCardTitle', 'Port {{port}} cannot be shown', { port: page.port }), page.trouble.text, ' ')
                 : emptyPageParts('ports', tr('codeStudio.portCardEmpty', 'No page is open'), tr('codeStudio.portCardEmptyHint', 'Choose a port to see its page here.'), ' ');
         }
         if (card.hidden) return;
-        drawPortSteps(card.querySelector('.cs-empty-actions'), failed ? portSteps(PORTS.portErrorInfo(page.trouble.code).steps, page.port, () => loadPortPage())
-            : [{ id: 'choose', icon: 'ports', label: tr('codeStudio.portChoose', 'Choose a port'), run: () => runCommand('port-open') }]);
+        drawPortSteps(card.querySelector('.cs-empty-actions'), failed ? portCardSteps(page) : [{ id: 'choose', icon: 'ports', label: tr('codeStudio.portChoose', 'Choose a port'), run: () => runCommand('port-open') }]);
+    }
+
+    function portCardSteps(page) {
+        const load = () => loadPortPage();
+        if (portPageIsHeld(page)) return [{ id: 'show', icon: 'preview', label: tr('codeStudio.portShowAgain', 'Show again'), run: load }, portTabStep(page.port, page.path)];
+        const { steps } = PORTS.portErrorInfo(page.trouble.code);
+        // What would come back by itself needs a button once it has tried too often.
+        return portSteps(steps.length || page.tries < PORT_RELOADS_MAX ? steps : ['retry'], page.port, load);
     }
 
     registerPreviewSource({

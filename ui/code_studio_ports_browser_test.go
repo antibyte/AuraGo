@@ -26,6 +26,9 @@ const codeStudioPortLab = `()=>{
 		steps:()=>[...csRoot().querySelectorAll('[data-port-stage] [data-port-step]')].filter(csShown).map(b=>b.dataset.portStep),
 		line:()=>{const l=lab.get('.cs-port-line');return l&&csShown(l)?l.innerText.trim():'';},
 		rows:()=>lab.all('.cs-port-row').map(r=>r.dataset.key),
+		grabs:()=>[...(csState().portKeyboard||new Map()).values()].flat().length,
+		// A mouse that is controlled from outside goes straight to the page. A real one is seen by the desktop first.
+		mouse:(over,x=0)=>{const f=lab.frame(),b=f.getBoundingClientRect(),to=lab.get('.cs-port-pane')||f;(over?to:document.body).dispatchEvent(new PointerEvent('pointerover',{bubbles:true,pointerType:'mouse',clientX:b.x+(over?20+x:-20),clientY:b.y+20}));},
 		// The page sends it back to the window around it.
 		page:message=>lab.frame().contentWindow.postMessage(message,'*'),
 		ready:()=>lab.wait('the page',()=>lab.stage()==='ready'&&!lab.cover()&&lab.get('[data-port-stage]').getAttribute('aria-busy')==='false'&&lab.frame()),
@@ -48,6 +51,26 @@ func newCodeStudioPorts(t *testing.T) (codeStudioDockTest, *csPortPages) {
 		return {ok:true};
 	}`)
 	return d, pages
+}
+
+// click is a real one in the middle of an element, or at a place in it.
+func (d codeStudioDockTest) click(element string, at ...float64) {
+	box := d.page.MustEval(`()=>{const b=(` + element + `).getBoundingClientRect();return [b.x,b.y,b.width/2,b.height/2]}`).Arr()
+	x, y := box[2].Num(), box[3].Num()
+	if len(at) == 2 {
+		x, y = at[0], at[1]
+	}
+	d.page.Mouse.MustMoveTo(box[0].Num()+x, box[1].Num()+y).MustClick(proto.InputMouseButtonLeft)
+}
+
+// arrives waits for something the server is told.
+func (d codeStudioDockTest) arrives(t *testing.T, name string, done func() bool, about func() string) {
+	t.Helper()
+	for until := time.Now().Add(8 * time.Second); !done(); time.Sleep(50 * time.Millisecond) {
+		if time.Now().After(until) {
+			t.Fatalf("waited in vain for %s: %s", name, about())
+		}
+	}
 }
 
 func (d codeStudioDockTest) count(t *testing.T, name string, got, want int) {
@@ -82,7 +105,7 @@ func TestCodeStudioPortsBrowser(t *testing.T) {
 		await lab.wait('a sign',()=>lab.stage()==='loading'||lab.stage()==='ready');
 		const took=performance.now()-at,frame=await lab.ready();
 		const got={sandbox:frame.getAttribute('sandbox'),referrer:frame.getAttribute('referrerpolicy'),allow:frame.getAttribute('allow'),status:lab.status(),line:!!lab.line(),took,grown:window.history.length-history};
-		return {ok:got.sandbox==='allow-scripts allow-forms allow-modals allow-popups allow-downloads'&&got.referrer==='no-referrer'&&got.allow===null&&got.status===':8080'&&got.line&&took<100&&got.grown===0
+		return {ok:got.sandbox==='allow-scripts allow-forms allow-popups allow-downloads'&&got.referrer==='no-referrer'&&got.allow===null&&got.status===':8080'&&got.line&&took<100&&got.grown===0
 			&&!!document.activeElement.closest('.cm-editor')&&!document.title.includes('code-studio-port'),...got};
 	}`)
 	d.step("no dock, view, source or layout loads it again", `async()=>{
@@ -123,6 +146,16 @@ func TestCodeStudioPortsBrowser(t *testing.T) {
 		window.portHost=got.host;
 		return {ok:got.seen.length>=1&&got.seen.every(text=>/main\.go/.test(text))&&got.frames===1&&got.sandbox.endsWith(' allow-same-origin')&&got.host!==location.host&&lab.status()!==''&&!lab.line()
 			&&!!document.activeElement.closest('.cm-editor'),...got};
+	}`)
+	d.step("a page asks for something in front of the desktop", `()=>{lab.page('ask');return {ok:!!lab.frame()};}`)
+	asked := func() string { return pages.last("note") }
+	d.arrives(t, "the answer it did not get", func() bool { return asked() == "note asked=null" }, asked)
+	d.step("the button beside it says where such windows work", `async()=>{
+		lab.get('[data-port-action="info"]').click();
+		const info=await lab.wait('the popover',()=>document.querySelector('.cs-port-info')),got={text:info.innerText,steps:[...info.querySelectorAll('button')].map(b=>b.innerText.trim())};
+		document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
+		await lab.wait('its end',()=>!document.querySelector('.cs-port-info'));csState().openTabs[0].view.focus();
+		return {ok:/alert\(\)/.test(got.text)&&got.steps.at(-1)==='Open in its own tab',...got};
 	}`)
 	d.step("after a second start it is not offered again", `async()=>{
 		const kept=JSON.parse(sessionStorage.getItem('aurago.codeStudio.portsOffered'));
@@ -193,6 +226,16 @@ func TestCodeStudioPortLinksBrowser(t *testing.T) {
 		await lab.wait('the line',()=>lab.screen().some(line=>line.startsWith('see http')));
 		return {ok:true};
 	}`)
+	d.step("an address that hides where it leads", `async()=>{
+		lab.say('echo or http://localhost:8080@elsewhere.example/x now');
+		await lab.wait('the line',()=>lab.screen().some(line=>line.startsWith('or http')));
+		return {ok:true};
+	}`)
+	d.pointAt("8080@else")
+	d.step("is said beside it", `async()=>{
+		const title=await lab.wait('the tooltip',()=>lab.session().pane.title);
+		return {ok:title.split('\n')[0]==='http://localhost:8080@elsewhere.example/x'&&/ elsewhere\.example$/.test(title.split('\n')[1]),title};
+	}`)
 	d.pointAt("8080/admin")
 	d.hold(true)
 	d.pointAt("8080/admin")
@@ -227,16 +270,20 @@ func TestCodeStudioPortLinksBrowser(t *testing.T) {
 	}
 	waitFor := func(name string, done func() bool) {
 		t.Helper()
-		for until := time.Now().Add(8 * time.Second); !done(); time.Sleep(50 * time.Millisecond) {
-			if time.Now().After(until) {
-				t.Fatalf("%s: %d tabs, before %d; %q", name, tabs(), before, pages.last("note"))
-			}
-		}
+		d.arrives(t, name, done, func() string { return fmt.Sprintf("%d tabs, before %d; %q", tabs(), before, pages.last("note")) })
 	}
+	d.step("the browser blocks the tab", `()=>{window.portOpen=window.open;window.open=()=>null;return {ok:true};}`)
 	outside()
+	d.step("the notice asks for a click and not for pop-ups", `async()=>{
+		const notice=await lab.wait('the notice',()=>document.querySelector('.cs-notice'));window.open=portOpen;
+		const [tab,preview]=[...notice.querySelectorAll('[data-notice-action],button')].filter(b=>b.innerText.trim());
+		window.portTab=tab;
+		return {ok:/own tab/.test(tab.innerText)&&!!preview&&!/pop-?up/i.test(notice.innerText),text:notice.innerText};
+	}`)
+	d.click(`portTab`)
 	waitFor("the tab", func() bool { return tabs() == before+1 && pages.last("note") != "" })
-	if got := pages.last("note"); got != "note opener=none&path=/kept" {
-		t.Fatalf("the page in its own tab says %q", got)
+	if got := pages.last("note"); got != "note opener=none&path=/kept&from=" || pages.count("from ") > 0 {
+		t.Fatalf("the page in its own tab says %q, and was told %q", got, pages.last("from "))
 	}
 	d.runs.fail("POST /ports", http.StatusBadGateway, "port_timeout")
 	outside()
@@ -284,6 +331,28 @@ func TestCodeStudioPortErrorsBrowser(t *testing.T) {
 		await lab.wait('the reason',lab.line);
 		return {ok:lab.line().includes(lab.said('invalid_path'))&&lab.stage()==='ready'&&!!lab.frame()&&!lab.card(),line:lab.line()};
 	}`)
+	opened := pages.count("POST")
+	d.step("a page says nothing about the login and the rules, whatever it sends", `async()=>{
+		const heads=[...csRoot().querySelectorAll('.cs-dock-head')],drawn=[];
+		csInner('openPort')(8080,{path:'/says/unauthorized'});const frame=await lab.ready();
+		const watch=new MutationObserver(list=>drawn.push(...list));
+		heads.forEach(head=>watch.observe(head,{subtree:true,childList:true,attributes:true}));
+		for(let i=0;i<400;i++)lab.page({type:'aurago:port-error',code:['unauthorized','desktop_readonly','docker_disabled'][i%3]});
+		await lab.pause(3000);watch.disconnect();
+		return {ok:lab.frame()===frame&&lab.stage()==='ready'&&!lab.card()&&!lab.line()&&!drawn.length,card:lab.card(),line:lab.line(),drawn:drawn.length};
+	}`)
+	d.count(t, "loads of a page that sends rules", pages.count("POST")-opened, 1)
+	d.step("a flood of notes is one line, and nothing else is drawn", `async()=>{
+		const heads=[...csRoot().querySelectorAll('.cs-dock-head')],drawn=[],lines=[];
+		csInner('openPort')(8080,{path:'/flood'});const frame=await lab.ready();
+		const watch=new MutationObserver(list=>drawn.push(...list)),lineWatch=new MutationObserver(list=>lines.push(list.length));
+		heads.forEach(head=>watch.observe(head,{subtree:true,childList:true,attributes:true}));
+		lineWatch.observe(lab.get('.cs-port-line'),{childList:true});
+		for(let i=0;i<400;i++)lab.page({type:'aurago:port-error',code:['forbidden_origin','no_service_worker'][i%2]});
+		lab.page({type:'aurago:port-error',code:'port_https'}); // too many in this second, so nobody looks at it
+		await lab.wait('the line',lab.line);await lab.pause(400);watch.disconnect();lineWatch.disconnect();
+		return {ok:lab.frame()===frame&&!lab.card()&&!drawn.length&&lines.length<=2,card:lab.card(),drawn:drawn.length,lines:lines.length};
+	}`)
 	d.step("codes the page brings with it", `async()=>{
 		const wrong=[];
 		for(const [code,steps] of [['port_https','output'],['port_timeout','retry'],['port_expired','reopen'],['port_connection_lost','retry']]){
@@ -299,6 +368,29 @@ func TestCodeStudioPortErrorsBrowser(t *testing.T) {
 			if(!lab.line().includes(lab.said(code))||lab.frame()!==frame||lab.card())wrong.push([code,lab.line(),lab.card()]);
 		}
 		return {ok:!wrong.length,wrong};
+	}`)
+
+	opened = pages.count("POST")
+	d.step("loads nobody has asked for end after five, then there is a button", `async()=>{
+		const real=Date.parse;Date.parse=text=>real(text)+(text===csState().runBookProbe.started_at?60000:0); // young again
+		csInner('openPort')(8080,{path:'/says/port_connection_lost'});
+		await csWait(()=>lab.stage()==='error',40000);
+		const steps=lab.steps();await lab.pause(2600);Date.parse=real;
+		return {ok:steps.join()==='retry'&&lab.stage()==='error'&&!lab.frames().length&&csState().portPage.tries===5,steps,tries:csState().portPage.tries};
+	}`)
+	d.count(t, "addresses for a page that is lost each time", pages.count("POST")-opened, 6)
+	d.step("a page that is there, loaded five times by itself", `async()=>{
+		csInner('openPort')(8080,{path:'/'});await lab.ready();
+		csState().portPage.tries=5;window.portBefore=lab.frame();return {ok:true};
+	}`)
+	pages.restart()
+	d.step("a program that keeps restarting does not take it along each time, but a click does", `async()=>{
+		csInner('followPorts')(undefined,true);
+		await lab.wait('the cover',()=>/main\.go/.test(lab.cover())&&lab.steps().length);
+		const got={cover:lab.cover(),steps:lab.steps(),same:lab.frame()===portBefore};
+		lab.get('[data-port-stage] [data-port-step="reload"]').click();
+		await lab.wait('another frame',()=>lab.frame()&&lab.frame()!==portBefore);await lab.ready();
+		return {ok:got.steps.join()==='reload'&&got.same&&csState().portPage.tries===0,...got};
 	}`)
 
 	// An address with the origin of AuraGo would give the page everything the user may do.

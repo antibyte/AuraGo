@@ -129,7 +129,7 @@
                 ${ports.length ? `<div class="cs-port-pick-list cs-scroll" role="group" aria-label="${esc(tr('codeStudio.portsShow', 'Ports'))}">${ports.map(entry => `<button type="button" class="cs-row" data-port="${entry.port}"><span class="cs-port-row-number">${entry.port}</span><span class="cs-row-label">${esc(portProgram(entry))}</span></button>`).join('')}</div>` : ''}
                 <div class="cs-modal-actions">
                     <button type="button" class="cs-btn" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
-                    <button type="button" class="cs-btn" data-own-tab>${esc(tr('codeStudio.portOwnTab', 'Open in its own tab'))}</button>
+                    <button type="button" class="cs-btn" data-own-tab>${esc(tr('codeStudio.portOwnTabShort', 'Own tab'))}</button>
                     <button type="submit" class="cs-btn is-primary">${esc(tr('codeStudio.portPreview', 'Preview'))}</button>
                 </div>`,
             wire(form, close) {

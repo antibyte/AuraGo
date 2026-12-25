@@ -577,6 +577,7 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/port-model.js',
       'ui/js/desktop/apps/code-studio/ports.js',
       'ui/js/desktop/apps/code-studio/ports-view.js',
+      'ui/js/desktop/apps/code-studio/port-keyboard.js',
       'ui/js/desktop/apps/code-studio/port-preview.js',
       'ui/js/desktop/apps/code-studio/port-open.js',
       'ui/js/desktop/apps/code-studio/port-info.js',

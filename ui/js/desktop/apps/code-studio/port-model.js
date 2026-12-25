@@ -2,10 +2,11 @@
    runText(). Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioPorts, behind run-model.js)
    and under node (port-model.test.cjs).
 
-   The page of a port is a foreign program. Three functions decide about it, and nobody else does:
-     frameSandbox()   whether an address may be shown in a frame, and with which rights
-     pagePath()       whether a typed path may go to the server
-     messageCode()    whether a message has the form of the error page of AuraGo */
+   The page of a port is a foreign program. These functions decide about it, and nobody else does:
+     frameSandbox()     whether an address may be shown in a frame, and with which rights
+     pagePath()         whether a typed path may go to the server
+     messageCode()      whether a message has the form of the error page of AuraGo, and isPageCode() whether that page can say it
+     keyboardIsGiven()  whether the user has put the keyboard into the page, and takenTooOften() when the page has to go */
 (function (root, factory) {
     'use strict';
     const api = factory(root && root.CodeStudioRuns);
@@ -59,7 +60,8 @@
 
     /* ---- The frame ---- */
 
-    const SANDBOX = 'allow-scripts allow-forms allow-modals allow-popups allow-downloads';
+    // Without allow-modals: alert() and prompt() would come up in front of the whole desktop, stop it and could ask for a password.
+    const SANDBOX = 'allow-scripts allow-forms allow-popups allow-downloads';
     const PAGE_OF_PATH = /^\/code-studio-port\/[0-9A-Za-z_-]{16,}(?:\/|$)/;
     const HOST_OF_LOCALHOST = /^cs-[0-9a-f]{32}\.localhost$/;
 
@@ -94,6 +96,31 @@
         if (!data || typeof data !== 'object' || data.type !== 'aurago:port-error' || typeof data.code !== 'string') return '';
         return /^[a-z_]{1,40}$/.test(data.code) ? data.code : '';
     }
+
+    // What the proxy of a port can say on its error page (writeCodeStudioPortError and what leads there). The login and the rules
+    // are not among it: only an answer to AuraGo itself says how those are.
+    const PAGE_CODES = [
+        'port_expired', 'forbidden_origin', 'no_service_worker', 'port_https', 'port_not_http', 'port_headers_too_large', 'port_redirect_blocked', 'port_redirect_invalid', 'port_timeout',
+        'port_connection_lost', 'port_not_listening', 'port_not_loopback', 'port_refused', 'port_forwarding_disabled', 'ports_busy', 'ports_unavailable', 'ports_unsupported', 'tunnel_unavailable', 'container_changed'
+    ];
+
+    function isPageCode(code) { return PAGE_CODES.includes(code); }
+
+    /* ---- The keyboard ---- */
+
+    // Whether the user has put the keyboard into the page. A browser tells the desktop that it went there, but not by whom.
+    //   tab       Tab was pressed last, and no control of AuraGo got the keyboard by it
+    //   over      the mouse is over the page
+    //   typed     the last thing that was done in AuraGo was a key, so the hand is not known to be at the mouse
+    //   finger    the last press was one of a finger or a pen, which nobody sees coming
+    //   pressed   the browser knows of a press, and it was none in AuraGo
+    function keyboardIsGiven({ tab = false, over = false, typed = false, finger = false, pressed = false }) { return tab || pressed || (over || finger) && !typed; }
+
+    const TAKEN_WITHIN_MS = 60000;
+    const TAKEN_MAX = 2;
+
+    // times: when a page has taken the keyboard by itself, the last time at the end. Once can be an accident.
+    function takenTooOften(times) { return times.length >= TAKEN_MAX && times.at(-1) - times.at(-TAKEN_MAX) < TAKEN_WITHIN_MS; }
 
     /* ---- The list ---- */
 
@@ -253,7 +280,7 @@
     }
 
     return {
-        isPort, localAddress, typedPort, pagePath, frameSandbox, messageCode, readPorts, diffPorts, ownerOf, whatHappened, isOffered, offeredFirst, portsIn, pollDelay,
+        isPort, localAddress, typedPort, pagePath, frameSandbox, messageCode, isPageCode, PAGE_CODES, keyboardIsGiven, takenTooOften, readPorts, diffPorts, ownerOf, whatHappened, isOffered, offeredFirst, portsIn, pollDelay,
         audienceText, modeText, reasonText, limitText, wayOut, limitsOf, portErrorInfo
     };
 });
