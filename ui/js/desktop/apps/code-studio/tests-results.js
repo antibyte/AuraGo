@@ -191,7 +191,7 @@
         switch (code) {
             case 'build_failed': return tr('codeStudio.testBuildFailed', 'The tests could not be compiled');
             case 'collection_error': return tr('codeStudio.testFileFailed', 'The file could not be loaded');
-            case 'tool_missing': return tool ? tr('codeStudio.testToolMissing', '{{tool}} is not there', { tool: RUNS.cleanLabel(tool, 40) }) : tr('codeStudio.testNoTool', 'The tool for the tests is not there');
+            case 'tool_missing': return tool ? tr('codeStudio.testToolMissing', '{{tool}} is not there', { tool: Object.hasOwn(TOOLS_MODEL.TOOLS, tool) ? TOOLS_MODEL.TOOLS[tool] : RUNS.cleanLabel(tool, 40) }) : tr('codeStudio.testNoTool', 'The tool for the tests is not there');
             default: return tr('codeStudio.testRunError', 'An error outside of the tests');
         }
     }

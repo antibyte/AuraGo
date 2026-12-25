@@ -240,7 +240,7 @@
         });
         drawResultBody(page, ['notice', notice.key, resultId(notice), record.isOver].join('|'), () => {
             const tool = resultPart('div', 'cs-result-missing');
-            if (code === 'tool_missing') page.cleanUp = showMissing(tool, { tool: notice.tool || '', project: ownerProjectOf(record), then: () => { repeatTests(record); } });
+            if (code === 'tool_missing') page.cleanUp = showMissing(tool, { tool: notice.tool || '', project: ownerProjectOf(record), close: false, then: () => { repeatTests(record); } });
             return [
                 code === 'tool_missing' && tool,
                 text && resultPart('pre', 'cs-result-message', text),
