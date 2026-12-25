@@ -254,6 +254,19 @@ test('a thousand random edits against a list of lines that moves along', async (
 
 /* ---- What the user takes away ---- */
 
+test('a problem under the sign of a breakpoint: the number gets the colour of the worst one, wherever the lines go', async () => {
+    const { shell, window, tab } = await start(TEXT, 5, 8);
+    const beside = () => JSON.parse(JSON.stringify(window.inside(() => window.api.breakpointProblemLines(tab.view.state))));
+    assert.deepEqual(beside(), []);
+    window.inside(() => window.api.setEditorMarks(tab, 'problem', [{ line: 4, tone: 'danger' }, { line: 5, tone: 'info' }, { line: 5, tone: 'warning' }, { line: 8, tone: 'danger' }, { line: 8, tone: 'warning' }]));
+    assert.deepEqual(beside(), [[5, 'warning'], [8, 'danger']]);
+    window.type(tab, { from: 0, insert: '// one\n' });
+    assert.deepEqual(beside(), [[6, 'warning'], [9, 'danger']]);
+    window.inside(() => window.api.removeBreakpoints([{ path: FILE, id: window.points(FILE)[0].id }]));
+    await shell.run();
+    assert.deepEqual(beside(), [[9, 'danger']]);
+});
+
 test('one that was taken away stays away, whatever undo does with the text', async () => {
     const { shell, window, tab, code } = await start(TEXT, 5);
     const { from, to } = window.line(tab, 5);

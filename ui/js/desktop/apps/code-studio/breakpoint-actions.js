@@ -5,7 +5,8 @@
     //   changeBreakpoint(path, id, more) -> bool
     //   toggleBreakpoint(path, line) -> 'set' | 'removed' | ''
     //   removeBreakpoints([{ path, id }], text)           path '' for one of a function. One with a condition, a count or a log
-    //                                                     text can be brought back in the status bar for eight seconds
+    //                                                     text can be brought back in the status bar for eight seconds; text
+    //                                                     null leaves that to the caller: restoreBreakpoints(what it returned)
     //   breakpointMenu(path, line, id)                    the items for a line. id: the one it is about, '' for none
     //   breakpointLineItems(tab, line)                    the same behind the items of another sign
     //   runToLine(path, line)                             goes on and stops there once
@@ -70,7 +71,7 @@
             store.functions = left(store.functions);
         }));
         const [special] = removed.filter(({ item }) => item.condition || item.hit || item.log);
-        if (special) offerBreakpointUndo(text || breakpointRemovedText(special.item), removed);
+        if (special && text !== null) offerBreakpointUndo(text || breakpointRemovedText(special.item), removed);
         return removed;
     }
 
@@ -165,6 +166,35 @@
     });
     registerGutterSign('breakpoint-moved', { lane: 'signs', order: 11, sign: breakpointSignParts, press: pressBreakpointSign, menu: breakpointSignMenu });
 
+    // The sign of a breakpoint covers the dot of a problem in the same line: the number gets its colour instead.
+    const breakpointProblems = new WeakMap(); // marks of the problems -> line -> the worst tone
+
+    function breakpointProblemLines(editorState) {
+        const problems = editorMarks(editorState, 'problem');
+        const lines = ['breakpoint', 'breakpoint-moved'].flatMap(source => editorMarks(editorState, source)).filter(({ elsewhere }) => !elsewhere).map(({ line }) => line);
+        if (!problems.length || !lines.length) return [];
+        if (!breakpointProblems.has(problems)) {
+            const tones = new Map();
+            problems.forEach(({ line, tone }) => { if (tones.get(line) !== 'danger' && (tone === 'danger' || tones.get(line) !== 'warning')) tones.set(line, tone); });
+            breakpointProblems.set(problems, tones);
+        }
+        const tones = breakpointProblems.get(problems);
+        return [...new Set(lines)].filter(line => tones.has(line)).sort((a, b) => a - b).map(line => [line, tones.get(line)]);
+    }
+
+    registerEditorExtension('breakpoint-problems', {
+        order: 90,
+        create: (tab, cm) => {
+            if (!tabTakesBreakpoints(tab)) return [];
+            const beside = tone => new class extends cm.GutterMarker { elementClass = 'cs-line-' + tone; }();
+            const looks = Object.fromEntries(['danger', 'warning', 'info'].map(tone => [tone, beside(tone)]));
+            return cm.gutterLineClass.compute(['doc', editorMarkParts(cm).field], editorState => {
+                const lines = breakpointProblemLines(editorState).filter(([, tone]) => looks[tone]);
+                return lines.length ? cm.RangeSet.of(lines.map(([line, tone]) => looks[tone].range(editorState.doc.line(line).from))) : cm.RangeSet.empty;
+            });
+        }
+    });
+
     /* ---- Running to a line ---- */
 
     function breakpointOnce(program) {
@@ -211,7 +241,11 @@
 
     /* ---- Commands ---- */
 
-    const inCodeEditor = place => place.editor && !place.typing && (isSourceTab(activeTab()) || !!(activeTab() || {}).takesBreakpoints);
+    // The keys belong to the code, also in the text field that stands in for the editor.
+    function breakpointKeyIsHere({ editor, typing }) {
+        const inCode = editor || (state.editorType === 'textarea' && !!document.activeElement.closest('[data-editor] textarea'));
+        return inCode && !typing && (isSourceTab(activeTab()) || !!(activeTab() || {}).takesBreakpoints);
+    }
 
     // Why no breakpoint can be set in the file in front, or ''.
     function breakpointTrouble() {
@@ -225,14 +259,14 @@
 
     registerStudioCommands('debug', [
         ['breakpoint-toggle', () => tr('codeStudio.breakpointToggle', 'Set or remove a breakpoint'), {
-            icon: 'breakpoint', shortcut: 'F9', needsFile: true, takesKey: place => inCodeEditor(place), why: () => breakpointTrouble(), when: () => breakpointIsPossible(),
+            icon: 'breakpoint', shortcut: 'F9', needsFile: true, takesKey: place => breakpointKeyIsHere(place), why: () => breakpointTrouble(), when: () => breakpointIsPossible(),
             run: () => breakpointAtCursor((path, line) => {
                 const did = toggleBreakpoint(path, line);
                 if (did && !breakpointDesk().undo) sayInStudio(did === 'set' ? tr('codeStudio.breakpointSetAt', 'Breakpoint set in line {{line}}', { line }) : tr('codeStudio.breakpointRemovedAt', 'Breakpoint in line {{line}} removed', { line }));
             })
         }],
         ['breakpoint-edit', () => tr('codeStudio.breakpointEdit', 'Edit the breakpoint…'), {
-            icon: 'breakpoint-condition', shortcut: 'Shift+F9', needsFile: true, takesKey: place => inCodeEditor(place), why: () => breakpointTrouble(), when: () => breakpointIsPossible(),
+            icon: 'breakpoint-condition', shortcut: 'Shift+F9', needsFile: true, takesKey: place => breakpointKeyIsHere(place), why: () => breakpointTrouble(), when: () => breakpointIsPossible(),
             words: ['conditional breakpoint', 'hit count', 'bedingter haltepunkt', 'bedingung', 'anzahl'], run: () => breakpointAtCursor((path, line) => editBreakpoint(path, line, ''))
         }],
         ['breakpoint-log', () => tr('codeStudio.logpointHere', 'Log point in this line…'), {

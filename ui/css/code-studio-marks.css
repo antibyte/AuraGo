@@ -11,6 +11,9 @@
 .code-studio .cs-editor .cs-gutter-signs { width: 20px; }
 .code-studio .cs-editor .cs-gutter-lane .cm-gutterElement { padding: 0; }
 .code-studio .cs-editor .cs-gutter-signs .cm-gutterElement { display: grid; place-items: center; }
+/* A sign belongs to the number, also where the line is wrapped into several rows. */
+.code-studio .cs-editor :is(.cs-gutter-signs, .cm-gutter-lint) .cm-gutterElement,
+.code-studio .cs-editor .cs-lsp-bulb-gutter .cm-gutterElement:has(.cs-lsp-bulb) { grid-template-rows: 1lh; }
 /* One sign per line: it covers the dot of a problem and the lamp of a quick fix. */
 .code-studio .cs-editor .cs-gutter-signs .has-sign { position: relative; z-index: 2; background: var(--cs-isle); cursor: pointer; }
 .code-studio .cs-editor .cs-gutter-signs .has-sign.cm-activeLineGutter { background: var(--cs-current-line); }

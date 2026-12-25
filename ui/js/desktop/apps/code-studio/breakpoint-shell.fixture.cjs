@@ -77,7 +77,7 @@ async function createBreakpointShell({ disk = {} } = {}) {
         const newDebugId = () => 'id ' + (shell.ids = (shell.ids || 0) + 1);
         const readTabFile = async (_target, path) => { shell.reads.push(path); if (shell.slow) await new Promise(() => {}); const text = shell.disk.get(path); return text === undefined ? { gone: true } : { file: { content: text } }; };
         const showNotice = notice => shell.shown.push(notice), sayInStudio = text => shell.said.push(text), flashStatus = text => shell.flashed.push(text);
-        const renderStatus = () => {}, registerGutterSign = () => {}, registerStatusItem = () => {}, registerStudioCommands = () => {}, rememberDebugOpenPlaces = () => {};
+        const renderStatus = () => {}, registerGutterSign = () => {}, registerEditorExtension = () => {}, registerStatusItem = () => {}, registerStudioCommands = () => {}, rememberDebugOpenPlaces = () => {};
         const tabIsShown = tab => !!tab.view, pageStorage = () => ({ getItem: () => null, setItem() {} });
         ${PARTS.map(read).join('\n')}
         drawDebugStrips = () => {}; // There is no page.
@@ -103,7 +103,7 @@ async function createBreakpointShell({ disk = {} } = {}) {
         };
         return {
             create(id, workspaceId) { const instance = { windowId: id, workspaceId, disposers: [], openTabs: [], programs: [], cmModule: cm, editorType: 'codemirror' }; instances.set(id, instance); return instance; },
-            mount, emit, runWithInstance, editorMarks, breakpointEditor, debugStore, changeDebugStore, applyTabText, applyTabChanges, windowsOnWorkspace,
+            mount, emit, runWithInstance, editorMarks, setEditorMarks, breakpointEditor, breakpointProblemLines, debugStore, changeDebugStore, applyTabText, applyTabChanges, windowsOnWorkspace,
             breakpointsOf, setBreakpoint, changeBreakpoint, toggleBreakpoint, removeBreakpoints, breakpointAt, breakpointStanding, breakpointsAreReady, breakpointPathMoved, breakpointFileState,
             adapterBreakpoints, debugLineOnScreen, debugLineAtStart, debugTextState, runToLine, breakpointOnce, breakpointDesk, lookForBreakpointFiles
         };
