@@ -1,1 +1,229 @@
-    // The card below the line where an exception has stopped the program. Package D4.
+    // The card below the line where an exception has stopped the program. Package D4. An exception is often raised in a library.
+    // The program is then shown at the first line of the user's own code (see focus in debug-program.js), the card stands there and
+    // says where it came from. It goes with the next step, or with its own button.
+    //   debugExceptionWords(stopped, info) -> { type, message, unhandled, trace }     info: what the debugger says when asked, or null
+    // What an exception says is a text of the program: only as text, and what looks like a password is covered.
+
+    const DEBUG_EXCEPTION_MS = 250;     // without an answer the card says what the stop itself has said
+    const DEBUG_EXCEPTION_TRACE = 4000;
+
+    /* ---- Its words ---- */
+
+    // Go: 'panic' and a quoted message. Python: the type and the message. Node: both in one, "TypeError: x is not a function".
+    function debugExceptionWords({ description, text }, info) {
+        const { id = '', type = '', message = '', mode = '', trace = '' } = info || {};
+        let kind = type || id || (/^\S+$/.test(text) && description !== text ? text : description);
+        let words = message || (info && info.description !== kind ? info.description : '') || (text !== kind ? text : '') || (description !== kind ? description : '');
+        const both = /^((?:[\w$.]*(?:Error|Exception|Warning)|Error)): ([\s\S]*)$/.exec(kind);
+        if (both) [, kind, words] = both;
+        const quoted = /^"((?:[^"\\]|\\.)*)"$/.exec(words.trim());
+        if (quoted) words = quoted[1].replace(/\\(["\\])/g, '$1');
+        const cover = value => debugMark(DEBUG_VALUES.coverText(String(value)));
+        return { type: cover(kind.split('\n')[0]).slice(0, 120), message: cover(words.trim()).slice(0, 2000), unhandled: /unhandled/i.test(mode), trace: DEBUG_VALUES.coverText(trace).slice(0, DEBUG_EXCEPTION_TRACE) };
+    }
+
+    // The last function of the runtime of Go says nothing: it is the one that ends the program.
+    function debugRaisedIn({ program, stop, frame }) {
+        if (stop.index === frame.index || (program.adapter === 'go' && /^runtime\./.test(stop.name))) return '';
+        const place = debugPlace(stop);
+        const name = debugFunctionName(program, stop.name);
+        return tr('codeStudio.debugRaisedIn', 'Raised in {{name}}', { name: debugMark(place ? `${name} (${place})` : name) });
+    }
+
+    /* ---- When there is one ---- */
+
+    onDebugPlace(places => {
+        const desk = debugPlaceDesk();
+        const { exception } = desk;
+        if (exception && places && !places.late && places.program === exception.program && places.stops === exception.stops) return;
+        if (exception) removeDebugException(desk);
+        if (places && !places.late && places.program.stopped.reason === 'exception') bringDebugException(desk, places);
+    });
+
+    function bringDebugException(desk, places) {
+        const { program, lead: frame } = places;
+        const { stopped } = program;
+        const own = desk.exception = { ...places, frame: places.lead, element: null, words: null, tab: null, view: null, timer: 0 };
+        const show = info => {
+            clearTimeout(own.timer);
+            if (desk.exception !== own) return;
+            own.words = debugExceptionWords(stopped, info);
+            const isNew = !own.element;
+            fillDebugException(own);
+            showDebugException(own);
+            if (isNew) sayInStudio(`${own.words.type}. ${own.words.message}`);
+        };
+        own.timer = setTimeout(bind(() => show(null)), DEBUG_EXCEPTION_MS);
+        if (program.can.exceptionInfo) program.exception(frame.thread, frame.session).then(bind(answer => show(answer.ok ? answer.value : null)));
+    }
+
+    function removeDebugException(desk) {
+        const { exception: own } = desk;
+        desk.exception = null;
+        clearTimeout(own.timer);
+        takeDebugExceptionOut(own, own.element && own.element.contains(document.activeElement));
+    }
+
+    function takeDebugExceptionOut(own, focus) {
+        const { view, element } = own;
+        own.view = null;
+        if (view && view.state && view.state.field && debugExceptionIn(view) && editorViewsOf(own.tab).includes(view)) view.dispatch({ effects: debugExceptionParts().set.of(null) });
+        else if (element && element.isConnected) {
+            const other = editorViewsOf(own.tab || {})[0];
+            if (other && other.scrollDOM) keepDebugTextInPlace(other, () => element.remove());
+            else element.remove();
+        }
+        if (focus) focusEditor();
+    }
+
+    /* ---- Drawing ---- */
+
+    function fillDebugException(own) {
+        const { program, frame, words } = own;
+        const element = own.element || document.createElement('div');
+        own.element = element;
+        element.className = 'cs-debug-exception';
+        element.setAttribute('role', 'group');
+        element.setAttribute('aria-label', tr('codeStudio.debugException', 'Exception'));
+        const focused = element.contains(document.activeElement) && document.activeElement.dataset.act;
+        element.innerHTML = `<div class="cs-debug-exception-head">${csIcon('exception', 16)}<strong></strong><span></span></div><p class="cs-debug-exception-text" tabindex="-1"></p><p class="cs-debug-exception-place"></p><div class="cs-debug-exception-actions"></div>`;
+        const [head, text, place, actions] = element.children;
+        setText(head.children[1], words.type);
+        setText(head.children[2], program.adapter === 'go' ? tr('codeStudio.debugCrashesHere', 'The program crashes here') : words.unhandled ? tr('codeStudio.debugUnhandled', 'Nothing catches it') : '');
+        setText(text, words.message);
+        text.hidden = !words.message;
+        const raised = debugRaisedIn(own);
+        setText(place, raised);
+        place.hidden = !raised;
+        const close = studioButton('cs-iconbtn', () => {
+            const inside = element.contains(document.activeElement);
+            takeDebugExceptionOut(own, inside);
+            own.closed = true;
+        });
+        close.dataset.act = 'close';
+        close.innerHTML = csIcon('close', 14);
+        close.title = tr('desktop.close', 'Close');
+        close.setAttribute('aria-label', close.title);
+        head.append(close);
+        const action = (id, icon, label, run, off = '') => {
+            const button = studioButton('cs-btn is-small', () => { if (!off) run(); });
+            button.dataset.act = id;
+            button.innerHTML = `${csIcon(icon, 14)}<span></span>`;
+            button.lastChild.textContent = label;
+            if (off) {
+                button.setAttribute('aria-disabled', 'true');
+                button.title = off;
+            }
+            actions.append(button);
+        };
+        const { available, reason } = aiState('edit');
+        if (frame.path) action('fix', 'ai-fix', fixText(), () => fixDebugException(own), available ? canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.') : reason);
+        action('explain', 'spark', tr('codeStudio.debugExplain', 'Explain this stop'), () => runCommand('debug-explain'), commandReason('debug-explain'));
+        action('copy', 'copy', tr('desktop.copy', 'Copy'), () => copyDebugText([[words.type, words.message].filter(Boolean).join(': '), words.trace || debugPlace(frame)].filter(Boolean).join('\n')));
+        const again = focused && element.querySelector(`[data-act="${focused}"]`);
+        if (again) again.focus({ preventScroll: true });
+    }
+
+    // The same way as for an error of the language server: the change stands in the text, to take or to leave.
+    function fixDebugException({ frame, words, tab }) {
+        const { line } = tab ? debugFrameLine(tab, frame) : frame;
+        return fixProblem({ file: frame.path, line: line || frame.line, column: Math.max(1, frame.column), severity: 'error', message: [words.type, words.message].filter(Boolean).join(': '), source: tr('codeStudio.debugBar', 'Debugger') });
+    }
+
+    const debugExceptionParts = onceForEditor(cm => {
+        const { Decoration, EditorView, StateEffect, StateField, WidgetType } = cm;
+        const set = StateEffect.define(); // { own, at } or null
+        class ExceptionCard extends WidgetType {
+            constructor(own) {
+                super();
+                this.own = own;
+            }
+
+            eq(other) { return other.own === this.own; }
+
+            get estimatedHeight() { return this.own.height || 110; }
+
+            toDOM() { return this.own.room; }
+
+            ignoreEvent() { return true; }
+        }
+        const none = { own: null, at: 0, drawn: Decoration.none };
+        const draw = (own, at, doc) => {
+            const place = rowBelow(doc.lineAt(Math.min(at, doc.length)), doc, 1);
+            return { own, at, drawn: Decoration.set([Decoration.widget({ widget: new ExceptionCard(own), block: true, side: place.side }).range(place.at)]) };
+        };
+        const field = StateField.define({
+            create: () => none,
+            update(value, transaction) {
+                let next = transaction.docChanged && value.own ? draw(value.own, transaction.changes.mapPos(value.at, 1), transaction.newDoc) : value;
+                transaction.effects.forEach(effect => { if (effect.is(set)) next = effect.value ? draw(effect.value.own, effect.value.at, transaction.newDoc) : none; });
+                return next;
+            },
+            provide: own => EditorView.decorations.from(own, value => value.drawn)
+        });
+        return { set, field };
+    });
+
+    registerEditorExtension('debug-exception', { order: 9, create: (_tab, cm) => debugExceptionParts(cm).field });
+
+    function debugExceptionIn(view) {
+        const value = debugExceptionParts() && view.state.field(debugExceptionParts().field, false);
+        return value && value.own ? value.own : null;
+    }
+
+    // Below the line. Where there is none, for instance after the file was changed, above the text.
+    function showDebugException(own) {
+        const tab = tabOfDebugFrame(own.frame);
+        if (own.closed || !own.element || !tab || !tabIsShown(tab)) return;
+        const { line } = debugFrameLine(tab, own.frame);
+        const view = debugViewWith(tab, line);
+        own.tab = tab;
+        if (line && view && view.state) {
+            if (own.view === view && debugExceptionIn(view) === own) {
+                view.requestMeasure();
+                return;
+            }
+            if (!own.room) {
+                own.room = document.createElement('div');
+                own.room.className = 'cs-debug-exception-room';
+            }
+            own.room.append(own.element);
+            own.view = view;
+            keepCodeRoom(view);
+            view.dispatch({ effects: debugExceptionParts().set.of({ own, at: view.state.doc.line(line).from }) });
+            showWholeException(own, line);
+            return;
+        }
+        own.view = null;
+        if (own.element.isConnected) return;
+        const host = view ? (view.dom || view.textarea).parentNode : shellPart('[data-editor] .cs-library-page');
+        if (!host) return;
+        const add = () => host.insertBefore(own.element, view ? view.dom || view.textarea : host.firstChild);
+        if (view && view.scrollDOM) keepDebugTextInPlace(view, add);
+        else add();
+    }
+
+    // The line and its card are read together, so both have to be on the page.
+    function showWholeException(own, line) {
+        const { view } = own;
+        view.requestMeasure({
+            key: 'debug-exception',
+            read: () => {
+                if (own.view !== view || line > view.state.doc.lines) return null;
+                const { from, to } = view.state.doc.line(line);
+                own.height = own.room.offsetHeight || own.height;
+                return { top: view.lineBlockAt(from).top, bottom: view.lineBlockAt(to).bottom + own.height, now: view.scrollDOM.scrollTop, room: view.scrollDOM.clientHeight, pad: view.documentPadding.top };
+            },
+            write: place => {
+                if (!place) return;
+                const { top, bottom, now, room, pad } = place;
+                const next = Math.min(Math.max(now, bottom + pad + 12 - room), top + pad - 8 - stickyHeight(view));
+                if (next !== now) view.scrollDOM.scrollTop = next;
+            }
+        });
+    }
+
+    on('editor-mount', ({ tab }) => {
+        const { exception: own } = debugPlaces() ? debugPlaceDesk() : {};
+        if (own && own.words && tab === tabOfDebugFrame(own.frame)) showDebugException(own);
+    });
