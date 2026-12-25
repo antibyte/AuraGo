@@ -113,7 +113,9 @@
         }
         if (view.loading) return view.slow ? { busy: true, title: tr('codeStudio.toolsReading', 'Looking for the tools…'), hint: '', actions: [] } : null;
         if (asleep) {
-            const start = { id: 'start', label: tr('codeStudio.toolsStart', 'Start'), icon: 'container', primary: true, run: () => startContainer({ ask: true }) };
+            // The event "container" comes only when a window has missed the container before.
+            const look = () => startContainer({ ask: true }).then(bind(() => { if (view.page.isConnected) loadTools(view); }));
+            const start = { id: 'start', label: tr('codeStudio.toolsStart', 'Start'), icon: 'container', primary: true, run: look };
             return { icon: 'container', title: tr('codeStudio.toolsAsleep', 'The workspace is asleep'), hint: tr('codeStudio.toolsAsleepHint', 'Start it to see its tools.'), actions: [start] };
         }
         const again = { id: 'again', label: tr('codeStudio.tryAgain', 'Try again'), icon: 'refresh', run: () => loadTools(view, { refresh: true }) };

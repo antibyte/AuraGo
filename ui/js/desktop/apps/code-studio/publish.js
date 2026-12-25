@@ -11,6 +11,7 @@
     const PUBLISH_SAID_MS = 300;
     const PUBLISH_CALM_MS = 300;                        // the second press of a double click that opened the question
     const PUBLISH_NAME_MAX = 44;                        // one line of the dialog, also on a phone
+    const publishSeen = new Map();                      // app -> when the desktop wrote it down, as this page has seen it last
 
     async function publishApp(dir, { open = false } = {}) {
         const instance = state;
@@ -91,6 +92,7 @@
 
     // True or false once that is certain. null: it can be either, and publishing once more is for the user to decide.
     async function lookWhetherPublished(ask, dir, before, sentAt) {
+        const seenAt = publishSeen.get(before.app_id);
         for (const wait of PUBLISH_LOOKS_MS) {
             await new Promise(resolve => setTimeout(resolve, wait));
             const after = await ask(() => readAppReview(dir)).catch(err => {
@@ -99,7 +101,7 @@
             });
             if (!after) continue;
             const app = await ask(() => installedDesktopApp(before.app_id));
-            return PUBLISH.wasPublished({ before, after, sentAt, updatedAt: app ? app.updated_at : '' });
+            return PUBLISH.wasPublished({ before, after, sentAt, seenAt, updatedAt: app ? app.updated_at : '' });
         }
         return null;
     }
@@ -107,7 +109,9 @@
     async function installedDesktopApp(id) {
         const { loadBootstrap } = state.context;
         const desktop = loadBootstrap ? await loadBootstrap({ fresh: true }).catch(() => null) : null;
-        return desktop && (desktop.installed_apps || []).find(app => app.id === id) || null;
+        const app = desktop && (desktop.installed_apps || []).find(item => item.id === id) || null;
+        if (app) publishSeen.set(id, app.updated_at);
+        return app;
     }
 
     /* ---- What the user reads afterwards ---- */

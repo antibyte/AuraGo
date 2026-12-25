@@ -89,10 +89,11 @@ test('a name of the manifest is one short line that cannot pretend to be the dia
 
 test('a lost answer: what can be known about it', () => {
     const sentAt = Date.parse('2026-12-25T12:00:00Z');
-    const was = (before, after, updatedAt) => P.wasPublished({ before, after, sentAt, updatedAt });
+    const was = (before, after, updatedAt, seenAt) => P.wasPublished({ before, after, sentAt, updatedAt, seenAt });
     const same = review(['files:read'], ['files:read']);
     assert.equal(was(same, same, '2026-12-25T12:00:01.25Z'), true);
     assert.equal(was(same, same, '2026-12-25T11:59:50Z'), false);
+    assert.equal(was(same, same, '2026-12-25T11:59:59Z', '2026-12-25T11:59:59Z'), false, 'this is the publication before it, a moment ago');
     assert.equal(was(same, same, undefined), null, 'without the time nobody can tell');
     assert.equal(was(review(['files:read']), review(['files:read'], ['files:read']), undefined), true);
     assert.equal(was(review(['files:read']), review(['files:read']), undefined), false);

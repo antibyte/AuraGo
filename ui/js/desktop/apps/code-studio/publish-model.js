@@ -70,10 +70,11 @@
     function appTitle(review) { return plainLine(review && review.name) || plainLine(review && review.app_id) || '?'; }
 
     // before and after: the answers of GET around the lost request. sentAt: when it was sent, by the clock of the server.
-    // updatedAt: when the desktop wrote the app down last. null means that nobody can tell.
-    function wasPublished({ before, after, sentAt, updatedAt }) {
+    // updatedAt: when the desktop wrote the app down last, seenAt: the same as the page knew it before. The clocks alone cannot tell
+    // two publications apart that follow each other quickly. null means that nobody can tell.
+    function wasPublished({ before, after, sentAt, updatedAt, seenAt = '' }) {
         const written = Date.parse(updatedAt || '');
-        if (Number.isFinite(written)) return written >= sentAt - CLOCK_MS;
+        if (Number.isFinite(written)) return updatedAt !== seenAt && written >= sentAt - CLOCK_MS;
         const allowed = review => (review && Array.isArray(review.previous_permissions) ? review.previous_permissions : null);
         const missing = (publishPlan(before) || { agreed: [] }).agreed.filter(id => !(allowed(before) || []).includes(id));
         if (allowed(before) && !missing.length) return null; // It was allowed all this before, so its rights tell nothing.
