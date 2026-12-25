@@ -185,11 +185,11 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   anything that waits goes on. A save during a rename is written afterwards, under the new name.
 - A question before a file is replaced, deleted or moved takes `unsavedTexts()`: it also sees other windows and other tabs of
   the browser, and says where the text is. Text of another window stays there in its tab, as a conflict.
-- `applyTabChanges()` in `tab-doc.js` is the only way a part changes the text of a tab. What follows from a change (marks, unsaved,
-  draft, auto save) then happens for every tab, on screen or not.
-- Drafts (`drafts.js`): every unsaved tab and every commit message, also the one that waits while a commit is corrected, has a
-  copy in the IndexedDB `aurago.codeStudio.drafts`, one second after the last key, every five seconds while somebody types on,
-  and when the page is hidden or left. Key: workspace, page and path. Copy: text, time and the `sha` it is based on, no undo steps.
+- Only `applyTabChanges()` in `tab-doc.js` changes the text of a tab, so marks, draft and auto save follow, on screen or not.
+- Drafts (`drafts.js`): every unsaved tab and commit message, also the one that waits while a commit is corrected, has a copy in
+  the IndexedDB `aurago.codeStudio.drafts`: one second after the last key, every five seconds while somebody types on, and when the
+  page is hidden or left. The database can lose what it has not confirmed by then, so that also goes into `localStorage`, from where
+  `listDrafts()` takes it. Key: workspace, page and path. Copy: text, time and the `sha` it is based on, no undo steps.
   - It goes when the text is saved, taken back or given up, after 30 days, or as the oldest one above 50 MB. What is on
     screen is never trimmed. Files that hold secrets (`isSecretPath`) get none; keep the manual and the hint in the settings true.
   - Back again it is unsaved text with a quiet notice, "Discard" is one undo step. When the file on disk has another `sha`

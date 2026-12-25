@@ -52,6 +52,27 @@ func TestCodeStudioDraftComesBackBrowser(t *testing.T) {
 	lab.until("a saved file to have no copy", `(await ks.drafts()).every(([path])=>path!=='/workspace/README.md')`)
 }
 
+// A busy browser drops what a page sends to the database right before it goes. Here the database never confirms anything.
+func TestCodeStudioDraftOfTheLastMomentBrowser(t *testing.T) {
+	lab := newCodeStudioTextLab(t)
+	lab.open(0, codeStudioReadme)
+	lab.keys("first ")
+	lab.until("a copy", `(await ks.drafts()).some(([,text])=>text==='first # Orbit\n')`)
+	lab.do(`const real=IDBDatabase.prototype.transaction,nothing=()=>({});IDBDatabase.prototype.transaction=function(stores,mode){return mode==='readwrite'?{objectStore:()=>({put:nothing,get:nothing,delete:nothing}),commit(){}}:real.call(this,stores,mode);}`)
+	lab.keys("then the last ")
+	lab.reload()
+	lab.until("the text of the last moment", `ks.text(0,'/workspace/README.md')==='first then the last # Orbit\n'&&ks.tab(0,'/workspace/README.md').modified`)
+	left := `Object.keys(localStorage).filter(key=>key.startsWith('aurago.codeStudio.draftsLeft.'))`
+	lab.is("the database has it now, and only the database", `!`+left+`.length&&(await ks.drafts()).some(([,text])=>text==='first then the last # Orbit\n')`)
+
+	// Who stays leaves nothing behind.
+	lab.caret(0)
+	lab.keys("more ")
+	lab.do(`dispatchEvent(new Event('pagehide'))`)
+	lab.until("the second place to be empty again", `!`+left+`.length&&(await ks.drafts()).some(([,text])=>text.includes('more '))`)
+	lab.is("no error", `!window.fixtureErrors.length`)
+}
+
 func TestCodeStudioDraftsOfTwoPagesBrowser(t *testing.T) {
 	lab := newCodeStudioTextLab(t)
 	lab.second()

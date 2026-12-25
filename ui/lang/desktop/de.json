@@ -1559,7 +1559,7 @@
   "codeStudio.deleteFolderTitle": "Den Ordner {{name}} mit allem darin löschen?",
   "codeStudio.deleteManyTitle": "Diese {{count}} Einträge löschen?",
   "codeStudio.deleteStopped": "Das Löschen wurde nach {{done}} von {{count}} Einträgen angehalten, weil der Arbeitsbereich gewechselt wurde.",
-  "codeStudio.deleteUnsaved": "Nicht gespeicherte Änderungen gehen verloren: {{names}}.",
+  "codeStudio.deleteUnsaved": "Nicht gespeicherte Änderungen kommen dabei nicht zurück: {{names}}.",
   "codeStudio.deletedMany": "Gelöscht: {{count}} Einträge",
   "codeStudio.deletedOne": "Gelöscht: {{name}}",
   "codeStudio.deletingMany": "Lösche {{at}} von {{count}}",
