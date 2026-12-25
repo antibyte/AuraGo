@@ -39,7 +39,7 @@
         trapDialogFocus,
         api: onLastWindow(apiClient),
         editor: onLastWindow({
-            setEditorMarks, editorMarks, registerGutterSign, registerLensProvider, refreshLenses, tabDoc, applyTabChanges, textChanges, undoTab, redoTab,
+            startInlineEdit, showInlineDiff, setEditorMarks, editorMarks, registerGutterSign, registerLensProvider, refreshLenses, tabDoc, applyTabChanges, textChanges, undoTab, redoTab,
             registerDocSource, loadDocSource, highlightText, renderStaticLine, on
         }),
         isVirtualTab,

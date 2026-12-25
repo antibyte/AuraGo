@@ -8889,7 +8889,7 @@
     function tabStateText(tab) {
         if (tab.conflict || tab.saveError) return saveFailureLine(tab);
         if (tabProblem(tab)) return readProblemLine(tab, tab.problem);
-        return tab.modified ? tr('codeStudio.unsavedChanges', 'Unsaved changes') : '';
+        return [tab.modified && tr('codeStudio.unsavedChanges', 'Unsaved changes'), inlineTabText(tab)].filter(Boolean).join('\n');
     }
 
     /* ---- The strip ---- */
@@ -9009,7 +9009,7 @@
         if (!tabs) return;
         // This runs with every key. Nothing below happens before something in the strip is really different.
         const signature = JSON.stringify([state.activeTabIndex, state.readOnly, state.openTabs.map(tab => [tab.path, tab.kind, isSourceTab(tab) ? '' : studioTabLabel(tab),
-            !!tab.modified, !!tab.pinned, !!tab.preview, tab.conflict && tab.conflict.kind, tab.saveError, tab.problem && tab.problem.kind])]);
+            !!tab.modified, !!tab.pinned, !!tab.preview, tab.conflict && tab.conflict.kind, tab.saveError, tab.problem && tab.problem.kind, inlineTabText(tab)])]);
         if (tabs.dataset.signature === signature) return;
         tabs.dataset.signature = signature;
         const contexts = tabContexts();
@@ -9044,7 +9044,7 @@
         const note = tabStateText(tab);
         const alert = !!(tab.conflict || tab.saveError);
         const names = ['cs-tab', active && 'active', tab.modified && 'modified', tab.pinned && 'pinned', tab.preview && 'is-preview', alert && 'is-alert',
-            tab.conflict && tab.conflict.kind === 'deleted' && 'is-gone', tabProblem(tab) && 'is-problem'].filter(Boolean).join(' ');
+            tab.conflict && tab.conflict.kind === 'deleted' && 'is-gone', tabProblem(tab) && 'is-problem', inlineTabText(tab) && 'has-inline'].filter(Boolean).join(' ');
         // The classes of a running drag are not part of the state and stay.
         const drag = ['dragging', 'drop-before', 'drop-after'].filter(name => element.classList.contains(name));
         if (element.className !== [names, ...drag].join(' ')) element.className = [names, ...drag].join(' ');
@@ -11192,6 +11192,8 @@
             lspCompartment.of(lspInitial),
             // Everything that is a command of the studio has its keys in shortcuts.js and never gets here.
             cm.keymap && cm.keymap.of([
+                // While the list is open, Tab takes its entry as Enter does.
+                ...(cm.completionKeymap || []).filter(binding => binding.key === 'Enter').map(({ run }) => ({ key: 'Tab', run })),
                 cm.indentWithTab,
                 ...(cm.closeBracketsKeymap || []),
                 ...(cm.defaultKeymap || []).filter(binding => binding.key !== 'Mod-i'), // Free for asking Aura at the caret.
@@ -51931,7 +51933,20 @@
 
 ;
 /* ui/js/desktop/apps/code-studio/ghost-model.js */
-// Suggestions while typing: what is asked, what is remembered and when it stays quiet. Pure functions, see ghost-model.test.cjs.
+// Suggestions while typing: what is asked, what is remembered, how one is typed through or taken in parts, and when it stays
+// quiet. Pure functions, see ghost-model.test.cjs. doc is a document of CodeMirror (Text).
+//
+//   buildRequest({ path, language, doc, pos, tabs, ai })   the body for /ai/complete. tabs: [{ path, language, doc, pos, usedAt }],
+//                                          the other open files that a model may see. ai: CodeStudioAIModel
+//   createCache(size)                      { find(path, before, after) -> text | '' | null, put(path, before, after, text) }
+//   follow(ghost, change)                  the rest of a suggestion after somebody has typed, or null
+//   placesOf(ghost)                        [{ at, text }]: where its parts stand, around brackets that the editor has closed itself
+//   changesFor(ghost, length)              { changes, caret } that take all of it, or the first characters of it
+//   nextWord(text)                         how many characters one word further is
+//   readAnswer(text, hasHidden)            the suggestion in an answer, or ''. hasHidden: of CodeStudioInlineEditModel
+//   fitsLine(text, rest)                   what of a suggestion can be shown in front of the rest of a line
+//   quiet(facts)                           why nothing is asked, or ''
+//   createPacer()                          when the next question may go out, and how long it is quiet after trouble
 (function (root, factory) {
     'use strict';
     const api = factory();
@@ -51940,12 +51955,234 @@
 })(typeof window !== 'undefined' ? window : null, () => {
     'use strict';
 
-    return {};
+    const PAUSE_MS = 350;
+    const SLOW_PAUSE_MS = 800;
+    const PER_MINUTE = 30;
+    const FAILS = 3;                    // so many in a row make a rest
+    const REST_MS = 60000;
+    const MOST_REST_MS = 600000;
+    const KNOWN_BEFORE = 1500;          // characters that tell a place in a file from another one
+    const KNOWN_AFTER = 500;
+
+    /* ---- The question ---- */
+
+    function buildRequest({ path, language, doc, pos, tabs = [], ai }) {
+        const { LIMITS, SPARE } = ai;
+        const [before, after] = [LIMITS.prefix + SPARE, LIMITS.suffix + SPARE];
+        return {
+            path, language: language || '', prefix: ai.clipBefore(doc.sliceString(Math.max(0, pos - 2 * before), pos), before),
+            suffix: ai.clipAfter(doc.sliceString(pos, Math.min(doc.length, pos + 2 * after)), after), related: relatedFiles(tabs, language, ai)
+        };
+    }
+
+    // Files of the same language first, then those that were used last.
+    function relatedFiles(tabs, language, ai) {
+        const near = tab => (tab.language === language ? 0 : 1);
+        return tabs.filter(tab => tab.doc && tab.doc.length).sort((a, b) => near(a) - near(b) || (b.usedAt || 0) - (a.usedAt || 0))
+            .map(tab => ({ path: tab.path, text: excerptAround(tab.doc, tab.pos || 0, ai.LIMITS.excerpt, ai) })).filter(item => item.text.trim()).slice(0, ai.LIMITS.related);
+    }
+
+    // Whole lines around a place, two thirds of them before it. What is not used on one side goes to the other.
+    function excerptAround(doc, pos, max, ai) {
+        const { from } = doc.lineAt(Math.min(Math.max(0, pos), doc.length));
+        const sliceAfter = room => ai.clipAfter(doc.sliceString(from, Math.min(doc.length, from + 2 * room)), room);
+        const least = ai.countCharacters(sliceAfter(Math.ceil(max / 3)));
+        const before = ai.clipBefore(doc.sliceString(Math.max(0, from - 2 * max), from), max - least);
+        return before + sliceAfter(max - ai.countCharacters(before));
+    }
+
+    /* ---- What is known already ---- */
+
+    // An answer also fits when somebody has typed the start of it in the meantime. '' says that there was nothing to suggest.
+    function createCache(size = 50) {
+        const known = []; // the newest last
+        const cut = (before, after) => [before.slice(-KNOWN_BEFORE), after.slice(0, KNOWN_AFTER)];
+        return {
+            find(path, before, after) {
+                const [head, tail] = cut(before, after);
+                for (let index = known.length - 1; index >= 0; index -= 1) {
+                    const entry = known[index];
+                    if (entry.path !== path || entry.after !== tail) continue;
+                    if (entry.before === head) return entry.text;
+                    const typed = typedOf(entry, head);
+                    if (typed) return entry.text.slice(typed);
+                }
+                return null;
+            },
+            put(path, before, after, text) {
+                const [head, tail] = cut(before, after);
+                const at = known.findIndex(entry => entry.path === path && entry.before === head && entry.after === tail);
+                if (at >= 0) known.splice(at, 1);
+                known.push({ path, before: head, after: tail, text });
+                if (known.length > size) known.shift();
+            }
+        };
+    }
+
+    // How many characters of the text stand at the end of head by now. 0 when head is another place.
+    function typedOf({ before, text }, head) {
+        const whole = before + text;
+        for (let typed = 1; typed < text.length; typed += 1) {
+            if (whole[before.length + typed - 1] === head[head.length - 1] && whole.slice(0, before.length + typed).slice(-KNOWN_BEFORE) === head) return typed;
+        }
+        return 0;
+    }
+
+    /* ---- Typing it, taking it ---- */
+
+    // A suggestion: { pos, text, closed }. closed: brackets and quotes behind the caret that the editor has set by itself while the
+    // text was typed through.
+
+    // change: { pos, before, after }: the caret now, what stands between the place of the suggestion and the caret, and what has come
+    // to stand behind the caret since the suggestion was made.
+    function follow(ghost, { pos, before, after }) {
+        if (!before || !ghost.text.startsWith(before)) return null;
+        const text = ghost.text.slice(before.length);
+        // A bracket that the text does not close stays behind it. With more than one line that place is not in its last one.
+        if (!text || (after && text.includes('\n') && closerAt(text, after) < 0)) return null;
+        return { ...ghost, pos, text, closed: after };
+    }
+
+    const OPENERS = { ')': '(', ']': '[', '}': '{', '>': '<' };
+
+    // Where the text itself closes what is open: the place of `closed` in it, or -1.
+    function closerAt(text, closed) {
+        const sign = closed[0];
+        const opener = OPENERS[sign];
+        let depth = 0;
+        for (let at = 0; at < text.length; at += 1) {
+            if (opener && text[at] === opener) depth += 1;
+            else if (text[at] === sign && depth) depth -= 1;
+            else if (text[at] === sign) return text.startsWith(closed, at) ? at : -1;
+        }
+        return -1;
+    }
+
+    function placesOf({ pos, text, closed = '' }) {
+        const at = closed ? closerAt(text, closed) : -1;
+        if (at < 0) return [{ at: pos, text }];
+        return [{ at: pos, text: text.slice(0, at) }, { at: pos + closed.length, text: text.slice(at + closed.length) }].filter(part => part.text);
+    }
+
+    // length: only so many characters of it. The brackets that are there already are stepped over.
+    function changesFor(ghost, length = ghost.text.length) {
+        const { pos, text, closed = '' } = ghost;
+        const taken = text.slice(0, length);
+        const at = closed ? closerAt(text, closed) : -1;
+        if (at < 0 || length <= at) return { changes: [{ from: pos, insert: taken }], caret: pos + taken.length };
+        const behind = at + closed.length;
+        const [first, second] = [text.slice(0, at), text.slice(behind, Math.max(length, behind))];
+        const changes = [{ from: pos, insert: first }, { from: pos + closed.length, insert: second }].filter(change => change.insert);
+        return { changes, caret: pos + closed.length + first.length + second.length };
+    }
+
+    // The blanks in front and a word, or a run of signs. A line break takes the indentation of the next line along.
+    function nextWord(text) {
+        const [found] = /^(?:\r?\n[ \t]*|[ \t]*(?:[\p{L}\p{N}\p{M}_$]+|[^\s\p{L}\p{N}\p{M}_$]+|))/u.exec(text);
+        return found.length || Math.min(1, text.length);
+    }
+
+    // A suggestion is taken with one key, so one with signs that nobody sees is none, not even its first word. What a model writes can
+    // be steered by a file that goes along.
+    function readAnswer(text, hasHidden) {
+        return hasHidden(text) ? '' : fitsLine(text, '');
+    }
+
+    // More than one line only goes where the line ends.
+    function fitsLine(text, rest) {
+        const value = String(text || '').replace(/\r\n?/g, '\n');
+        const shown = rest.trim() ? value.split('\n', 1)[0] : value;
+        return shown.trim() ? shown.trimEnd() : '';
+    }
+
+    /* ---- When it is quiet ---- */
+
+    // The first that is true. asked: somebody wants one now, whatever the switch says.
+    function quiet({ on, asked, writable, editor, secret, ignored, focus, composing, completion, snippet, carets, empty, folded, typed, before, after, rejected }) {
+        if (!editor) return 'editor';
+        if (!writable) return 'read-only';
+        if (secret) return 'secret';
+        if (ignored) return 'ignored';
+        if (!on && !asked) return 'off';
+        if (!focus) return 'focus';
+        if (composing) return 'composing';
+        if (carets > 1 || !empty) return 'selection';
+        if (completion) return 'completion';
+        if (snippet) return 'snippet';
+        if (folded) return 'folded'; // Nobody would see where the text goes.
+        if (asked) return '';
+        if (!typed) return 'not-typed';
+        if (rejected) return 'rejected';
+        return /[\p{L}\p{N}_$]$/u.test(before) && /^[\p{L}\p{N}_$]/u.test(after) ? 'word' : '';
+    }
+
+    // What the last answers mean for the next question. Times in milliseconds.
+    //   delay()                    the pause after a key
+    //   wait(now, asked)           how long no question may go out: 0, a time, or Infinity until resume()
+    //   sent(now)                  one goes out
+    //   result(kind, now, until)   'ok' | 'slow' | 'limited' | 'hard' | 'failed'; until: for 'limited'
+    //   resume(), changed()        somebody wants to try again; there is another model
+    //   pausedUntil, count, slow   0 | time | Infinity; the questions of this window; the model thinks before it answers
+    function createPacer() {
+        const fresh = { pausedUntil: 0, cause: '', fails: 0, rest: REST_MS };
+        let sent = [];
+        const pacer = {
+            ...fresh, slow: false, count: 0,
+            delay: () => (pacer.slow ? SLOW_PAUSE_MS : PAUSE_MS),
+            wait(now, asked = false) {
+                if (pacer.pausedUntil && pacer.pausedUntil <= now) pacer.pausedUntil = 0;
+                // Who asks for one by hand does not wait for a rest that was only meant to keep it quiet.
+                if (pacer.pausedUntil && !(asked && pacer.cause !== 'limited')) return pacer.pausedUntil - now;
+                sent = sent.filter(time => now - time < 60000);
+                return sent.length < PER_MINUTE ? 0 : 60000 - (now - sent[0]);
+            },
+            sent(now) {
+                sent.push(now);
+                pacer.count += 1;
+            },
+            result(kind, now, until = 0) {
+                if (kind === 'ok' || kind === 'slow') {
+                    pacer.slow = kind === 'slow';
+                    pacer.resume();
+                    return;
+                }
+                if (kind === 'failed') pacer.fails += 1;
+                if (kind === 'failed' && pacer.fails < FAILS) return;
+                pacer.cause = kind;
+                if (kind === 'hard') pacer.pausedUntil = Infinity;
+                else if (kind === 'limited') pacer.pausedUntil = until > now ? until : now + REST_MS;
+                else {
+                    pacer.pausedUntil = now + pacer.rest;
+                    pacer.rest = Math.min(MOST_REST_MS, pacer.rest * 2);
+                    pacer.fails = FAILS - 1; // After the rest one more is enough.
+                }
+            },
+            resume: () => Object.assign(pacer, fresh),
+            changed() {
+                pacer.slow = false;
+                if (pacer.cause === 'hard') pacer.resume();
+            }
+        };
+        return pacer;
+    }
+
+    return { buildRequest, createCache, follow, placesOf, changesFor, nextWord, readAnswer, fitsLine, quiet, createPacer };
 });
 
 ;
 /* ui/js/desktop/apps/code-studio/inline-edit-model.js */
-// Ctrl+I: what goes along with an instruction, and what the answer changes. Pure functions, see inline-edit-model.test.cjs.
+// Ctrl+I: what goes along with an instruction, what a proposal changes, and which state the card is in. Pure functions, see
+// inline-edit-model.test.cjs. doc is a document of CodeMirror (Text), lines count from one, hunks from zero.
+//
+//   wholeLines(doc, from, to)        { from, to, first, last } in whole lines, without the line break at the end
+//   functionAround(symbols, line)    the innermost function of symbolsOfTab() that the line lies in, or null
+//   editContext(doc, from, to, ai)   { before, after }: the lines around, as much as the server uses. ai: CodeStudioAIModel
+//   cleanAnswer(text, keepReturns)   the text of a model with the line ends of the editor
+//   newEdit(), step(edit, event)     the states of the card, see below
+//   nextAsk(edit, text, again)       { base, first } of the next request
+//   numbersOf(hunks, original)       { plus, minus } for the card
+//   showHidden(text)                 { text, hidden }: signs that nobody sees become points
+//   hasHidden(text)                  whether there is one in any of its lines
 (function (root, factory) {
     'use strict';
     const api = factory();
@@ -51954,12 +52191,138 @@
 })(typeof window !== 'undefined' ? window : null, () => {
     'use strict';
 
-    return {};
+    // A selection that ends at the start of a line does not mean that line.
+    function wholeLines(doc, from, to = from) {
+        const [start, end] = [Math.max(0, Math.min(from, to)), Math.min(doc.length, Math.max(from, to))];
+        const first = doc.lineAt(start);
+        let last = doc.lineAt(end);
+        if (last.number > first.number && end === last.from) last = doc.line(last.number - 1);
+        return { from: first.from, to: last.to, first: first.number, last: last.number };
+    }
+
+    function functionAround(symbols, line) {
+        const around = (symbols || []).filter(symbol => symbol.kind === 'function' && symbol.line <= line && symbol.endLine >= line);
+        return around.length ? around.reduce((best, symbol) => (symbol.line >= best.line && symbol.endLine <= best.endLine ? symbol : best)) : null;
+    }
+
+    // The server cuts what surrounds the lines itself. It gets a little more, so that it knows that the file goes on there.
+    function editContext(doc, from, to, ai) {
+        const most = ai.LIMITS.around + ai.SPARE;
+        return {
+            before: ai.clipBefore(doc.sliceString(Math.max(0, from - 2 * most), from), most),
+            after: ai.clipAfter(doc.sliceString(to, Math.min(doc.length, to + 2 * most)), most)
+        };
+    }
+
+    // keepReturns: the file mixes its line ends, and the editor has the "\r" in its text.
+    function cleanAnswer(text, keepReturns = false) {
+        const value = String(text === undefined || text === null ? '' : text);
+        return keepReturns ? value : value.replace(/\r\n?/g, '\n');
+    }
+
+    /* ---- The states ----
+
+       phase      'input'    waits for an instruction
+                  'waiting'  asked: { instruction, base, first } is on its way
+                  'result'   attempts[at] is shown
+                  'stale'    the lines are not those any more that were asked about; the attempts are of the old ones
+       attempts   [{ instruction, base, first, replacement, note }]. base is the text that was sent, first says that it is the one
+                  of the file and not an earlier attempt
+       trouble    null, { kind: 'unchanged', note } or { kind: 'error', error }: what came of the last request
+       original   the text of the lines as they were when they were asked about first */
+
+    function newEdit() {
+        return { phase: 'input', attempts: [], at: -1, asked: null, trouble: null, original: null };
+    }
+
+    const shownAttempt = edit => edit.attempts[edit.at] || null;
+    const settled = edit => ({ ...edit, phase: edit.attempts.length ? 'result' : 'input', asked: null });
+
+    // What makes no sense in a state changes nothing: the same object comes back.
+    //   { type: 'ask', instruction, base, first, original }
+    //   { type: 'answer', replacement, note }, { type: 'fail', error }, { type: 'stop' }
+    //   { type: 'show', step }          another attempt
+    //   { type: 'text', text }          the lines of the range read like this now
+    function step(edit, event) {
+        const waiting = edit.phase === 'waiting';
+        if (event.type === 'ask') {
+            if (waiting) return edit;
+            const kept = edit.phase === 'stale' ? { attempts: [], at: -1 } : {};
+            const original = edit.phase === 'result' ? edit.original : event.original;
+            return { ...edit, ...kept, phase: 'waiting', trouble: null, original, asked: { instruction: event.instruction, base: event.first ? original : event.base, first: !!event.first } };
+        }
+        if (event.type === 'answer' && waiting) {
+            const { replacement, note = '' } = event;
+            if (replacement === edit.asked.base || replacement === edit.original) return { ...settled(edit), trouble: { kind: 'unchanged', note } };
+            const attempts = [...edit.attempts, { ...edit.asked, replacement, note }];
+            return { ...edit, phase: 'result', attempts, at: attempts.length - 1, asked: null, trouble: null };
+        }
+        if (event.type === 'fail' && waiting) return { ...settled(edit), trouble: { kind: 'error', error: event.error } };
+        if (event.type === 'stop' && waiting) return settled(edit);
+        if (event.type === 'show' && edit.phase === 'result') {
+            const at = Math.min(edit.attempts.length - 1, Math.max(0, edit.at + event.step));
+            return at === edit.at ? edit : { ...edit, at, trouble: null };
+        }
+        if (event.type === 'text') return afterEdit(edit, event.text);
+        return edit;
+    }
+
+    function afterEdit(edit, text) {
+        const same = text === edit.original;
+        if (edit.phase === 'input') return edit.trouble && edit.trouble.kind === 'unchanged' && !same ? { ...edit, trouble: null } : edit;
+        // Undo has brought the lines back that the attempts are for.
+        if (edit.phase === 'stale') return same && edit.attempts.length ? { ...edit, phase: 'result' } : edit;
+        return same ? edit : { ...edit, phase: 'stale', asked: null, trouble: null };
+    }
+
+    // Enter goes on from what is shown: a wish such as "shorter" is about the proposal. again: the button for another attempt. It
+    // repeats the question of the attempt that is shown, or asks the new text about the lines of the file.
+    function nextAsk(edit, text, again = false) {
+        const attempt = edit.phase === 'result' ? shownAttempt(edit) : null;
+        if (!attempt) return { base: null, first: true };
+        if (!again) return { base: attempt.replacement, first: false };
+        return text === attempt.instruction && !attempt.first ? { base: attempt.base, first: false } : { base: null, first: true };
+    }
+
+    // hunks: [{ a0, a1, b0, b1 }]. An empty line that gets text has not lost anything.
+    function numbersOf(hunks, original) {
+        const plus = hunks.reduce((sum, hunk) => sum + hunk.b1 - hunk.b0, 0);
+        return { plus, minus: original.trim() || !plus ? hunks.reduce((sum, hunk) => sum + hunk.a1 - hunk.a0, 0) : 0 };
+    }
+
+    // Signs that cannot be seen, and those that turn the direction of the text around, so that code reads differently from what
+    // it is. Also letters that look like a blank, and tags, which have two units each. The text keeps its length, tabs stay.
+    const HIDDEN_CODES = [[0x00, 0x08], [0x0a, 0x1f], [0x7f, 0x9f], [0xad, 0xad], [0x61c, 0x61c], [0x115f, 0x1160], [0x180e, 0x180e], [0x200b, 0x200f], [0x2028, 0x202e], [0x2060, 0x2069],
+        [0x3164, 0x3164], [0xfeff, 0xfeff], [0xffa0, 0xffa0], [0xfff9, 0xfffc]];
+    const HIDDEN = new RegExp('[' + HIDDEN_CODES.map(codes => codes.map(code => String.fromCharCode(code)).join('-')).join('') + ']|'
+        + String.fromCharCode(0xdb40) + '[' + String.fromCharCode(0xdc00) + '-' + String.fromCharCode(0xdc7f) + ']', 'g');
+    const POINT = String.fromCharCode(0x2022);
+
+    function showHidden(text) {
+        const hidden = [];
+        const shown = String(text).replace(HIDDEN, (sign, at) => {
+            hidden.push([at, at + sign.length]);
+            return POINT.repeat(sign.length);
+        });
+        return { text: shown, hidden };
+    }
+
+    const hasHidden = text => String(text || '').split(/\r\n?|\n/).some(line => line.search(HIDDEN) >= 0);
+
+    return { wholeLines, functionAround, editContext, cleanAnswer, newEdit, step, shownAttempt, nextAsk, numbersOf, showHidden, hasHidden };
 });
 
 ;
 /* ui/js/desktop/apps/code-studio/selection-bar-model.js */
 // The bar at a selection: when it shows and where. Pure functions, see selection-bar-model.test.cjs.
+//
+//   wantsBar(facts)     whether a selection is worth a bar: { on, writable, editor, secret, focus, composing, card, carets, whole, text }.
+//                       whole: everything is selected. text: the selection, or its beginning when it is long
+//   linesOf(doc, from, to)   { from, to }: the selection without a last line of which nothing is selected
+//   placeBar({ first, last, pane, bar, blocked, dock })   { left, top, side }, or null when it would cover something everywhere.
+//                       All boxes are { left, top, right, bottom } on the screen. first: the first selected line, from where the
+//                       selection begins; last: the last one. pane: what can be seen of the code. blocked: what lies over the code
+//                       already. bar: { width, height }. dock: at the edge of the pane instead of at the selection, for a finger
 (function (root, factory) {
     'use strict';
     const api = factory();
@@ -51968,7 +52331,41 @@
 })(typeof window !== 'undefined' ? window : null, () => {
     'use strict';
 
-    return {};
+    const GAP = 6;
+    const ONE_WORD = /^[\p{L}\p{N}\p{M}_$]*$/u;
+
+    // A double click on a word is done to read it, to copy it or to see where else it stands.
+    function wantsBar({ on, writable, editor, secret, focus, composing, card, carets, whole, text }) {
+        return !!on && !!writable && !!editor && !secret && !!focus && !composing && !card && carets === 1 && !whole && !ONE_WORD.test(text.trim());
+    }
+
+    function linesOf(doc, from, to) {
+        return { from, to: to > from && doc.lineAt(to).from === to ? to - 1 : to };
+    }
+
+    const meets = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+
+    function placeBar({ first, last, pane, bar, blocked = [], dock = false }) {
+        if (last.bottom <= pane.top || first.top >= pane.bottom || bar.width > pane.right - pane.left) return null;
+        const spot = (side, left, top) => {
+            const [least, most] = [pane.left, pane.right - bar.width];
+            if (top < pane.top || top + bar.height > pane.bottom) return null;
+            const at = Math.max(least, Math.min(left, most));
+            // Beside what is in the way there is often room enough.
+            const tries = [at, ...blocked.flatMap(box => [box.left - GAP - bar.width, box.right + GAP])].filter(x => x >= least && x <= most);
+            const free = tries.find(x => !blocked.some(box => meets({ left: x, right: x + bar.width, top, bottom: top + bar.height }, box)));
+            return free === undefined ? null : { side, left: free, top };
+        };
+        if (dock) {
+            const bottom = pane.bottom - GAP - bar.height;
+            const top = pane.top + GAP;
+            return (last.bottom <= bottom ? spot('bottom', pane.left, bottom) : null) || (first.top >= top + bar.height ? spot('top', pane.left, top) : null);
+        }
+        return (first.top >= pane.top ? spot('above', first.left, first.top - GAP - bar.height) : null)
+            || (last.bottom <= pane.bottom ? spot('below', last.left, last.bottom + GAP) : null);
+    }
+
+    return { wantsBar, linesOf, placeBar };
 });
 
 ;
@@ -52662,47 +53059,2036 @@
 
 ;
 /* ui/js/desktop/apps/code-studio/editor-ghost.js */
-    // The suggestion in grey behind the cursor: when it is asked for, how it is drawn, and the keys that take it.
+    // Suggestions while typing: the grey text behind the caret, when it is asked for, and the keys that take it. What a suggestion is
+    // and when it stays quiet is in ghost-model.js, what the status bar says about it in ghost-status.js.
+    //
+    // state.ghost is what a window knows: the answers so far, the pace, the question that is on its way, and what went wrong. The
+    // suggestion itself is in the editor. It is drawn there and nothing else: it is no part of the file until somebody takes it.
+
+    const GHOST_MODEL = window.CodeStudioGhostModel;
+    const GHOST_BUSY_MS = 1500;
+    const GHOST_IGNORED_MS = 300000;   // Git may be told something else in the meantime.
+    const GHOST_UNCHECKED_MS = 60000;
+    const GHOST_LONGEST_WAIT_MS = 2500;
+    let ghostUses = 0;
+
+    const ghostParts = onceForEditor(cm => {
+        const { Decoration, EditorView, StateEffect, StateField, WidgetType } = cm;
+        const set = StateEffect.define(); // { pos, text, closed } or null
+        const tabKey = () => Object.assign(document.createElement('kbd'), { className: 'cs-kbd cs-ghost-key', textContent: 'Tab' });
+        // lines: one, or everything below the first one. last: the key stands at its end.
+        class GhostText extends WidgetType {
+            constructor(lines, block, last) {
+                super();
+                Object.assign(this, { lines, block, last });
+            }
+
+            eq(other) {
+                return other.block === this.block && other.last === this.last && other.lines.join('\n') === this.lines.join('\n');
+            }
+
+            get estimatedHeight() {
+                return this.block ? this.lines.length * 20 : -1;
+            }
+
+            get lineBreaks() {
+                return 0;
+            }
+
+            // A screen reader reads the file. The command ai-suggestion-read is its way to this text.
+            toDOM(view) {
+                const element = document.createElement(this.block ? 'div' : 'span');
+                element.className = this.block ? 'cs-ghost cs-ghost-lines' : 'cs-ghost';
+                element.setAttribute('aria-hidden', 'true');
+                this.updateDOM(element, view);
+                return element;
+            }
+
+            updateDOM(element, view) {
+                if ((element.localName === 'div') !== this.block) return false;
+                const rows = this.lines.map(text => {
+                    const row = document.createElement(this.block ? 'div' : 'span');
+                    row.textContent = text;
+                    // As the editor wraps its own lines, so nothing jumps when it is taken.
+                    const columns = this.block ? wrapIndentColumns(text, view.state.tabSize) : 0;
+                    if (columns) row.style.cssText = `padding-left:${columns}ch;text-indent:-${columns}ch`;
+                    return row;
+                });
+                if (this.last) rows[rows.length - 1].append(tabKey());
+                element.replaceChildren(...rows);
+                return true;
+            }
+
+            // A click on it means the place behind it.
+            ignoreEvent() {
+                return false;
+            }
+        }
+        const draw = (ghost, doc) => {
+            const places = GHOST_MODEL.placesOf(ghost);
+            return Decoration.set(places.flatMap(({ at, text }, index) => {
+                const [first, ...below] = text.split('\n');
+                const last = index === places.length - 1;
+                const row = rowBelow(doc.lineAt(at), doc);
+                return [
+                    (first || (last && !below.length)) && Decoration.widget({ widget: new GhostText([first], false, last && !below.length), side: 2 }).range(at),
+                    below.length && Decoration.widget({ widget: new GhostText(below, true, last), side: row.side, block: true }).range(row.at)
+                ].filter(Boolean);
+            }), true);
+        };
+        const none = { ghost: null, drawn: Decoration.none };
+        const field = StateField.define({
+            create: () => none,
+            update(value, transaction) {
+                for (const effect of transaction.effects) {
+                    if (effect.is(set)) return effect.value ? { ghost: effect.value, drawn: draw(effect.value, transaction.newDoc) } : none;
+                }
+                if (!value.ghost) return value;
+                const ghost = nextGhost(value.ghost, transaction);
+                return ghost === value.ghost ? value : ghost ? { ghost, drawn: draw(ghost, transaction.newDoc) } : none;
+            },
+            provide: own => EditorView.decorations.from(own, value => value.drawn)
+        });
+        return { set, field };
+    });
+
+    // The suggestion after a transaction: the rest of it when somebody types it or takes a part of it, null after anything else.
+    function nextGhost(ghost, transaction) {
+        const { main, ranges } = transaction.newSelection;
+        if (!main.empty || ranges.length > 1) return null;
+        if (!transaction.docChanged) return main.head === ghost.pos ? ghost : null;
+        if (transaction.isUserEvent('undo') || transaction.isUserEvent('redo')) return null;
+        const { closed = '' } = ghost;
+        let here = main.head >= ghost.pos;
+        transaction.changes.iterChangedRanges((from, to) => { here = here && from >= ghost.pos && to <= ghost.pos + closed.length; });
+        const { newDoc, startState } = transaction;
+        const behind = newDoc.length - main.head - (startState.doc.length - ghost.pos - closed.length);
+        if (!here || behind < 0) return null;
+        return GHOST_MODEL.follow(ghost, { pos: main.head, before: newDoc.sliceString(ghost.pos, main.head), after: newDoc.sliceString(main.head, main.head + behind) });
+    }
+
+    function ghostOf(view) {
+        const parts = ghostParts();
+        const value = parts && view && view.state && view.state.field ? view.state.field(parts.field, false) : null;
+        return value ? value.ghost : null;
+    }
+
+    function clearGhost(view) {
+        if (ghostOf(view)) view.dispatch({ effects: ghostParts().set.of(null) });
+    }
+
+    /* ---- When ---- */
+
+    // What a window knows about its suggestions.
+    function ghostMemory() {
+        return state.ghost || (state.ghost = {
+            pacer: GHOST_MODEL.createPacer(), cache: GHOST_MODEL.createCache(50), refused: new Map(), // path -> { code, until }
+            timer: 0, control: null, typed: null, rejected: null, error: null, skipped: '', bar: null, model: editorSettings().aiSuggestModel
+        });
+    }
+
+    // Typing and deleting, and the accepted entry of a list. Not what a command, undo, the clipboard or Aura has written.
+    function isTyped(cm, transaction) {
+        const event = transaction.annotation(cm.Transaction.userEvent) || '';
+        if (event !== 'input') return /^input\.(?:type|complete)\b|^delete(?!\.cut)/.test(event);
+        let line = false; // The Enter key says no more than "input".
+        transaction.changes.iterChanges((_fromA, _toA, _fromB, _toB, inserted) => { line = line || (inserted.lines > 1 && !inserted.line(inserted.lines).text.trim()); });
+        return line;
+    }
+
+    // For every transaction, so it has to cost nothing while there is nothing to do.
+    function watchGhost(tab, cm, update) {
+        const { view, startState } = update;
+        const status = cm.completionStatus(update.state);
+        const before = cm.completionStatus(startState);
+        const blurred = update.focusChanged && !view.hasFocus;
+        if (!update.docChanged && !update.selectionSet && !blurred && status === before) return;
+        // Another view of the same file only follows.
+        if (!view.hasFocus && !blurred) return;
+        const memory = ghostMemory();
+        const ghost = ghostOf(view);
+        if (ghost || memory.bar) syncGhostBar(view, ghost);
+        if (update.docChanged) {
+            const typed = update.transactions.filter(transaction => transaction.docChanged).every(transaction => isTyped(cm, transaction));
+            stopGhost(memory);
+            memory.typed = typed ? update.state.doc : null;
+            if (memory.typed && !ghost) planGhost(tab, view);
+        } else if (update.selectionSet || blurred) stopGhost(memory);
+        // The editor is still in the middle of this update.
+        if (ghost && (blurred || (status === 'active' && before !== 'active'))) queueMicrotask(bind(() => clearGhost(view)));
+        // Who types a suggestion through has decided. The list would only take it away with the next letter; Ctrl+Space opens it.
+        else if (ghost && update.docChanged && status) queueMicrotask(() => cm.closeCompletion(view));
+        else if (!ghost && !status && before && !update.docChanged && !blurred && memory.typed === update.state.doc) planGhost(tab, view);
+    }
+
+    function stopGhost(memory) {
+        clearTimeout(memory.timer);
+        memory.timer = 0;
+        const { control } = memory;
+        memory.control = null;
+        if (control) control.abort();
+    }
+
+    function planGhost(tab, view, wait = ghostMemory().pacer.delay()) {
+        if (!editorSettings().aiSuggestions) return;
+        const memory = ghostMemory();
+        clearTimeout(memory.timer);
+        memory.timer = setTimeout(bind(() => askGhost(tab, view)), wait);
+    }
+
+    // Why nothing can be suggested for this file, as a code of the server, or ''. forText: also when it is only about the text
+    // around the caret, which is looked at again with every question.
+    function ghostRefusal(tab, forText = true) {
+        if (holdsCredentials(tab.path, '')) return 'ai_secret_file';
+        const known = ghostMemory().refused.get(tab.path);
+        if (known && known.until > Date.now()) return known.text && !forText ? '' : known.code;
+        if (known) ghostMemory().refused.delete(tab.path);
+        return '';
+    }
+
+    function ghostFacts(tab, view, asked) {
+        const cm = state.cmModule;
+        const memory = ghostMemory();
+        const { doc, selection } = view.state;
+        const { head, empty } = selection.main;
+        const refusal = ghostRefusal(tab, false);
+        const list = cm.completionStatus(view.state); // "pending": it may open in a moment
+        const line = doc.lineAt(head);
+        let folded = false;
+        cm.foldedRanges(view.state).between(line.from, line.to, () => { folded = true; });
+        return {
+            on: editorSettings().aiSuggestions, asked, writable: canWrite() && !view.state.readOnly, editor: isSourceTab(tab) && !tab.problem && view.dom.isConnected,
+            secret: refusal === 'ai_secret_file', ignored: !!refusal && refusal !== 'ai_secret_file', focus: view.hasFocus, composing: view.composing,
+            completion: asked ? list === 'active' : !!list, snippet: cm.hasNextSnippetField(view.state) || cm.hasPrevSnippetField(view.state),
+            carets: selection.ranges.length, empty, folded, typed: memory.typed === doc, rejected: memory.rejected === doc,
+            before: doc.sliceString(Math.max(0, head - 1), head), after: doc.sliceString(head, Math.min(doc.length, head + 1))
+        };
+    }
+
+    /* ---- The question ---- */
+
+    // asked: somebody wants one now. Then the answer "there is none" is said, too. again: the server was busy, and this is the second try.
+    async function askGhost(tab, view, { asked = false, again = false } = {}) {
+        const instance = state;
+        const memory = ghostMemory();
+        const { pacer, cache } = memory;
+        const reason = GHOST_MODEL.quiet(ghostFacts(tab, view, asked));
+        if (reason) {
+            if (asked) tellGhost(ghostReasonText(tab) || tr('codeStudio.ghostNotHere', 'Not possible at this place'));
+            return;
+        }
+        const { doc } = view.state;
+        const { head } = view.state.selection.main;
+        const line = doc.lineAt(head);
+        const rest = doc.sliceString(head, line.to);
+        const place = [tab.path, doc.sliceString(Math.max(0, head - 1500), head), doc.sliceString(head, Math.min(doc.length, head + 500))];
+        const known = cache.find(...place);
+        if (known || (known === '' && !asked)) {
+            if (memory.refused.delete(tab.path)) drawGhostStatus();
+            showGhost(view, GHOST_MODEL.fitsLine(known, rest));
+            return;
+        }
+        const wait = aiState('complete').available ? pacer.wait(Date.now(), asked) : Infinity;
+        if (wait) {
+            if (asked) tellGhost(ghostReasonText(tab) || tr('codeStudio.ghostTooMany', 'Too many questions in a minute. Try again in a moment.'));
+            else if (wait < GHOST_LONGEST_WAIT_MS) planGhost(tab, view, wait);
+            return;
+        }
+        const body = GHOST_MODEL.buildRequest({ path: tab.path, language: tab.language, doc, pos: head, tabs: ghostNeighbours(tab), ai: AI_MODEL });
+        stopGhost(memory);
+        if (holdsCredentials(tab.path, body.prefix + body.suffix)) {
+            memory.refused.set(tab.path, { code: 'ai_secret_file', until: Infinity, text: true });
+            if (asked) tellGhost(ghostReasonText(tab));
+            drawGhostStatus();
+            return;
+        }
+        const control = memory.control = new AbortController();
+        const work = beginAIWork({ kind: 'complete', quiet: true, label: tr('codeStudio.ghostWork', 'Suggestion for {{name}}', { name: baseName(tab.path) }), stop: () => control.abort() });
+        let answer = null;
+        let error = null;
+        pacer.sent(Date.now());
+        try {
+            answer = await aiRequest('complete', body, { signal: control.signal });
+        } catch (err) {
+            error = err;
+        }
+        work.done();
+        if (!isLiveInstance(instance) || memory.control !== control) return;
+        memory.control = null;
+        runWithInstance(instance, () => {
+            const here = view.dom.isConnected && view.state.doc === doc && view.state.selection.main.head === head;
+            if (error) {
+                noteGhostError(tab, error);
+                if (error.code === 'ai_busy' && !again && here) memory.timer = setTimeout(bind(() => askGhost(tab, view, { asked, again: true })), GHOST_BUSY_MS);
+                else if (asked && error.name !== 'AbortError') tellGhost(errorText(error));
+            } else {
+                pacer.result(answer.slow ? 'slow' : 'ok', Date.now());
+                memory.error = null;
+                memory.refused.delete(tab.path);
+                memory.skipped = aiSkippedText(answer.skipped);
+                const text = GHOST_MODEL.readAnswer(answer.text, INLINE_MODEL.hasHidden);
+                cache.put(...place, text);
+                const shown = here && !GHOST_MODEL.quiet(ghostFacts(tab, view, asked)) ? GHOST_MODEL.fitsLine(text, rest) : '';
+                showGhost(view, shown);
+                if (asked && here && !shown) tellGhost(tr('codeStudio.ghostNone', 'No suggestion here'));
+            }
+            drawGhostStatus();
+        });
+    }
+
+    // Other open files of the workspace, as far as a model may see them.
+    function ghostNeighbours(tab) {
+        return state.openTabs.filter(other => other !== tab && isSourceTab(other) && !other.problem && !holdsCredentials(other.path, '')).map(other => ({
+            path: other.path, language: other.language, doc: tabDoc(other), usedAt: other.usedAt, pos: other.view && other.view.state ? other.view.state.selection.main.head : 0
+        }));
+    }
+
+    on('editor-focus', ({ tab }) => { tab.usedAt = ++ghostUses; });
+
+    // A person who asked by hand hears why there is nothing. Nobody else is told anything outside of the status item.
+    function tellGhost(text) {
+        flashStatus(text);
+        sayInStudio(text);
+    }
+
+    function noteGhostError(tab, error) {
+        const { pacer, refused } = ghostMemory();
+        const { code, silent, hard, retryAt } = aiErrorInfo(error, '');
+        if (error.name === 'AbortError' || code === 'workspace_changed' || code === 'ai_busy' || (code === 'ai_file_unchecked' && silent)) return;
+        ghostMemory().error = error;
+        if (code === 'ai_ignored_file' || code === 'ai_secret_file') refused.set(tab.path, { code, until: Date.now() + GHOST_IGNORED_MS });
+        else if (code === 'ai_file_unchecked') refused.set(tab.path, { code, until: Date.now() + GHOST_UNCHECKED_MS });
+        else pacer.result(code === 'ai_rate_limited' ? 'limited' : hard || code === 'unauthorized' ? 'hard' : 'failed', Date.now(), retryAt);
+    }
+
+    function showGhost(view, text) {
+        if (!text) return;
+        view.dispatch({ effects: ghostParts().set.of({ pos: view.state.selection.main.head, text, closed: '' }) });
+        syncGhostBar(view, ghostOf(view));
+        revealGhost(view);
+    }
+
+    // Nobody can take what cannot be seen: near the lower edge the code moves up as far as it takes, but never the line of the caret out of sight.
+    function revealGhost(view) {
+        view.requestMeasure({
+            key: revealGhost,
+            read: bind(() => {
+                const ghost = ghostOf(view);
+                const caret = ghost && view.coordsAtPos(ghost.pos, -1);
+                if (!caret) return 0;
+                const pane = visibleCode(view);
+                const { bar } = ghostMemory();
+                const room = bar ? bar.element.getBoundingClientRect().height + 12 : 4;
+                return Math.min(ghostBottom(view, caret) + room - pane.bottom, caret.top - pane.top - (caret.bottom - caret.top)) / view.scaleY;
+            }),
+            write: bind(by => {
+                if (!(by > 0)) return;
+                view.scrollDOM.scrollTop += Math.ceil(by);
+                const { bar } = ghostMemory();
+                if (bar) bar.update();
+            })
+        });
+    }
+
+    // Where everything that is suggested ends, on the screen.
+    function ghostBottom(view, caret) {
+        return Math.max(caret.bottom, ...Array.from(view.contentDOM.querySelectorAll('.cs-ghost'), element => element.getBoundingClientRect().bottom));
+    }
+
+    /* ---- Taking it ---- */
+
+    // All of it, or one word. false when there is none, so that the key does what it does without suggestions.
+    function takeGhost(view, word = false) {
+        const ghost = ghostOf(view);
+        if (!ghost || view.state.readOnly) return false;
+        const cm = state.cmModule;
+        const { changes, caret } = GHOST_MODEL.changesFor(ghost, word ? GHOST_MODEL.nextWord(ghost.text) : undefined);
+        view.dispatch({
+            changes, selection: { anchor: caret }, userEvent: 'input.complete', scrollIntoView: true, annotations: cm.isolateHistory.of('full')
+        });
+        return true;
+    }
+
+    // It does not come back at this place.
+    function rejectGhost(view) {
+        const ghost = ghostOf(view);
+        if (!ghost) return false;
+        const { doc } = view.state;
+        const memory = ghostMemory();
+        const { path } = tabOfEditor(view) || {};
+        memory.rejected = doc;
+        memory.cache.put(path, doc.sliceString(Math.max(0, ghost.pos - 1500), ghost.pos), doc.sliceString(ghost.pos, Math.min(doc.length, ghost.pos + 500)), '');
+        clearGhost(view);
+        syncGhostBar(view, null);
+        return true;
+    }
+
+    // Before every other use of these keys, but only while there is a suggestion: a list, a snippet and the indentation keep them.
+    function ghostKeys(cm) {
+        const own = run => bind(view => cm.completionStatus(view.state) !== 'active' && run(view));
+        return cm.Prec.highest(cm.keymap.of([
+            { key: 'Tab', run: own(view => takeGhost(view)) },
+            { key: 'Ctrl-ArrowRight', mac: 'Cmd-ArrowRight', run: own(view => takeGhost(view, true)) },
+            { key: 'Escape', run: own(rejectGhost) }
+        ]));
+    }
+
+    registerEditorExtension('suggestions', {
+        order: 3,
+        create: (tab, cm) => [
+            ghostParts(cm).field, ghostKeys(cm),
+            cm.EditorView.updateListener.of(bind(update => watchGhost(tab, cm, update))),
+            // A widget beside the caret breaks the input of Japanese, Chinese and of accents.
+            cm.EditorView.domEventHandlers({
+                compositionstart: bind((_event, view) => {
+                    stopGhost(ghostMemory());
+                    clearGhost(view);
+                }),
+                compositionend: bind((_event, view) => {
+                    ghostMemory().typed = view.state.doc;
+                    setTimeout(bind(() => {
+                        if (view.composing || ghostMemory().control) return;
+                        ghostMemory().typed = view.state.doc;
+                        planGhost(tab, view);
+                    }));
+                })
+            })
+        ]
+    });
+
+    /* ---- A finger has no Tab key ---- */
+
+    function syncGhostBar(view, ghost) {
+        const memory = ghostMemory();
+        const { bar } = memory;
+        if (bar && (!ghost || bar.view !== view)) {
+            bar.close();
+            memory.bar = null;
+        }
+        if (!ghost || !matchMedia('(pointer: coarse)').matches) return;
+        if (memory.bar) {
+            memory.bar.update();
+            return;
+        }
+        memory.bar = Object.assign(openFloatingBar(view, {
+            className: 'cs-ghost-bar', label: tr('codeStudio.ghostBar', 'Suggestion'),
+            items: [
+                { id: 'take', label: tr('codeStudio.ghostTake', 'Take over'), run: () => takeGhost(view) },
+                { id: 'word', label: tr('codeStudio.ghostWord', 'Word'), title: tr('codeStudio.ghostWordHint', 'Take over the next word'), run: () => takeGhost(view, true) },
+                { id: 'reject', label: tr('codeStudio.ghostReject', 'Reject'), icon: 'close', run: () => rejectGhost(view) }
+            ],
+            place: ({ pane, bar: size }) => {
+                const now = ghostOf(view);
+                const caret = now && view.coordsAtPos(now.pos, -1);
+                if (!caret || caret.bottom < pane.top || caret.top > pane.bottom) return null;
+                const below = ghostBottom(view, caret) + 6;
+                // Under everything that is suggested, or else above the line.
+                const top = below + size.height <= pane.bottom ? below : caret.top - 6 - size.height;
+                return { left: Math.max(pane.left, Math.min(caret.left, pane.right - size.width)), top: Math.max(pane.top, top) };
+            }
+        }), { view });
+    }
+
+    /* ---- Around it ---- */
+
+    // Off, another model, another workspace: what was known does not count any more.
+    on('settings', () => {
+        const { ghost } = state;
+        if (!ghost) return;
+        const { aiSuggestions, aiSuggestModel } = editorSettings();
+        if (ghost.model !== aiSuggestModel) {
+            ghost.model = aiSuggestModel;
+            ghost.error = null;
+            ghost.pacer.changed();
+            ghost.cache = GHOST_MODEL.createCache(50);
+        }
+        if (!aiSuggestions) forgetGhosts(ghost);
+        drawGhostStatus();
+    });
+
+    on('workspace', () => {
+        const { ghost } = state;
+        if (!ghost) return;
+        forgetGhosts(ghost);
+        ghost.refused.clear();
+        ghost.cache = GHOST_MODEL.createCache(50);
+        ghost.error = null;
+    });
+
+    function forgetGhosts(memory) {
+        stopGhost(memory);
+        state.openTabs.forEach(tab => editorViewsOf(tab).forEach(clearGhost));
+        if (memory.bar) memory.bar.close();
+        memory.bar = null;
+    }
+
+    function ghostView() {
+        const view = focusedEditorView(activeTab());
+        return view && view.state && ghostParts() && view.state.field(ghostParts().field, false) ? view : null;
+    }
+
+    function ghostPlaceReason() {
+        const tab = activeTab();
+        if (tab && tab.diff) return tr('codeStudio.inlineNotInDiff', 'Not in a comparison. Open the file for it.');
+        if (!isSourceTab(tab) || tab.problem || !ghostView()) return tr('codeStudio.inlineNoFile', 'No file is open that can be changed');
+        return canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+    }
+
+    registerStudioCommands('ai', [
+        ['ai-suggestions-toggle', () => tr('codeStudio.settingsAISuggest', 'Suggestions while you type'), {
+            icon: 'spark', checked: () => editorSettings().aiSuggestions, words: ['ghost text', 'autocomplete', 'copilot', 'inline suggestions', 'vorschläge', 'vervollständigung'],
+            run: () => {
+                const { aiSuggestions } = updateEditorSettings({ aiSuggestions: !editorSettings().aiSuggestions });
+                flashStatus(aiSuggestions ? tr('codeStudio.ghostIsOn', 'Suggestions on') : tr('codeStudio.ghostIsOff', 'Suggestions off'));
+            }
+        }],
+        ['ai-suggest-now', () => tr('codeStudio.ghostNow', 'Suggest something here'), {
+            icon: 'spark', scope: 'editor', writes: true, words: ['ghost text', 'autocomplete', 'complete', 'trigger suggestion', 'vorschlag', 'weiterschreiben'],
+            why: () => ghostPlaceReason() || aiState('complete').reason, when: () => !ghostPlaceReason() && aiState('complete').available,
+            run: () => {
+                const view = ghostView();
+                view.focus();
+                state.cmModule.closeCompletion(view);
+                if (!ghostOf(view)) askGhost(activeTab(), view, { asked: true });
+            }
+        }],
+        ['ai-suggestion-read', () => tr('codeStudio.ghostRead', 'Read the suggestion out'), {
+            icon: 'info', scope: 'editor', words: ['screen reader', 'accessibility', 'ghost text', 'vorlesen', 'bildschirmleser'],
+            why: () => tr('codeStudio.ghostNone', 'No suggestion here'), when: () => !!ghostOf(ghostView()), run: () => sayInStudio(ghostOf(ghostView()).text)
+        }]
+    ]);
 
 ;
 /* ui/js/desktop/apps/code-studio/ghost-status.js */
-    // The state of the suggestions in the status bar, and why there are none at the moment.
+    // What the status bar says about the suggestions, and the only place that says why there are none: on, off, or a pause with its
+    // reason. A click opens the switch, the model, what goes to it, and the way out of a pause. See editor-ghost.js.
+
+    const GHOST_KEYS = [['Tab', 'ghostTake', 'Take over'], ['Ctrl+Right', 'ghostWord', 'Word'], ['Escape', 'ghostReject', 'Reject']];
+
+    // What stops them now: { text, more, action, file }, or null. file: only in this file. text is short, more a sentence or ''.
+    function ghostTrouble(tab) {
+        const { pacer, error } = ghostMemory();
+        const ready = aiState('complete');
+        if (!ready.available) return { text: ready.reason, more: '', action: ready.action };
+        const now = Date.now();
+        const again = { label: tr('codeStudio.tryAgain', 'Try again'), run: resumeGhosts };
+        if (pacer.pausedUntil === Infinity) {
+            const { text, action } = aiErrorInfo(error, '', { again: resumeGhosts });
+            return { text, more: '', action: action && action.id !== 'again' ? action : null, again };
+        }
+        if (pacer.pausedUntil > now) {
+            const time = new Date(pacer.pausedUntil).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            const limited = pacer.cause === 'limited';
+            return {
+                text: tr('codeStudio.ghostPauseUntil', 'Pause until {{time}}', { time }), again: limited ? null : again, action: null,
+                more: limited ? tr('codeStudio.ghostLimited', 'There were too many questions.') : errorText(error)
+            };
+        }
+        const code = tab ? ghostRefusal(tab) : '';
+        if (!code) return null;
+        const why = {
+            ai_ignored_file: tr('codeStudio.ghostFileIgnored', 'Not in this file: Git ignores it'), ai_secret_file: tr('codeStudio.ghostFileSecret', 'Not in this file: it looks like login data')
+        }[code];
+        return { text: why || errorText(aiError(code, 409)), more: '', action: null, file: true };
+    }
+
+    // For somebody who has asked by hand.
+    function ghostReasonText(tab) {
+        const trouble = ghostTrouble(tab);
+        return trouble ? [trouble.text, trouble.more].filter(Boolean).join('. ') : '';
+    }
+
+    function resumeGhosts() {
+        const memory = ghostMemory();
+        memory.pacer.resume();
+        memory.error = null;
+        clearAITrouble();
+        drawGhostStatus();
+    }
+
+    registerStatusItem({
+        id: 'suggestions', side: 'right', order: 70,
+        render() {
+            const tab = activeTab();
+            if (!isSourceTab(tab) || !ghostParts()) return null;
+            const on = editorSettings().aiSuggestions;
+            const trouble = on ? ghostTrouble(tab) : null;
+            watchGhostPause(trouble);
+            return {
+                icon: 'spark', short: '', menu: 'dialog', tone: on && !trouble ? 'ai' : 'muted', className: 'cs-status-suggestions', dataset: { ghost: !on ? 'off' : !trouble ? 'on' : trouble.file ? 'file' : 'pause' },
+                text: !on ? tr('codeStudio.ghostIsOff', 'Suggestions off') : !trouble ? tr('codeStudio.ghostIsOn', 'Suggestions on')
+                    : trouble.file ? tr('codeStudio.ghostNoneHere', 'No suggestions here') : tr('codeStudio.ghostPause', 'Suggestions paused'),
+                title: trouble ? trouble.text : tr('codeStudio.settingsAISuggest', 'Suggestions while you type'), run: element => showGhostSettings(element)
+            };
+        }
+    });
+
+    // A pause ends by itself, and then the status bar has to know.
+    function watchGhostPause(trouble) {
+        const memory = ghostMemory();
+        const { pausedUntil } = memory.pacer;
+        if (memory.ends === (trouble ? pausedUntil : 0)) return;
+        clearTimeout(memory.endTimer);
+        memory.ends = trouble ? pausedUntil : 0;
+        if (trouble && pausedUntil && pausedUntil < Infinity) memory.endTimer = setTimeout(bind(drawGhostStatus), pausedUntil - Date.now() + 50);
+    }
+
+    function drawGhostStatus() {
+        renderStatus();
+        const { popover } = ghostMemory();
+        if (popover) popover.draw();
+    }
+
+    /* ---- The popover ---- */
+
+    function showGhostSettings(anchor, { placement = 'top-end', closed } = {}) {
+        const memory = ghostMemory();
+        const make = (tag, className, ...children) => {
+            const element = document.createElement(tag);
+            element.className = className;
+            element.append(...children);
+            return element;
+        };
+        const id = 'cs-ghost-' + state.windowId;
+        const toggle = switchSetting().build({
+            key: 'aiSuggestions', value: () => editorSettings().aiSuggestions, change: value => updateEditorSettings({ aiSuggestions: value }), label: tr('codeStudio.settingsAISuggest', 'Suggestions while you type')
+        });
+        const model = providerSelect({
+            id: 'aiSuggestModel', label: tr('codeStudio.settingsAISuggestModel', 'Language model for suggestions'), standard: tr('codeStudio.settingsLikeAura', 'Same as Aura'),
+            value: () => editorSettings().aiSuggestModel || '', change: value => updateEditorSettings({ aiSuggestModel: value || null })
+        });
+        const field = model.control();
+        const trouble = make('div', 'cs-ghost-trouble', make('p', ''), make('span', 'cs-ghost-ways'));
+        trouble.setAttribute('role', 'status');
+        const cost = make('p', '');
+        const notes = make('p', 'cs-ghost-notes');
+        const count = make('span', '');
+        const keys = make('span', 'cs-ghost-keys', ...GHOST_KEYS.map(([key, name, english]) => make('span', '', make('kbd', 'cs-kbd', shortcutText(key)), tr('codeStudio.' + name, english))));
+        const content = make('div', 'cs-ghost-settings',
+            make('div', 'cs-popover-head', make('span', '', tr('codeStudio.settingsAISuggest', 'Suggestions while you type')), toggle.control()),
+            make('div', 'cs-ghost-body', trouble, cost, make('label', 'cs-ghost-model', make('span', '', tr('codeStudio.ghostModel', 'Language model')), field), notes, keys),
+            make('div', 'cs-popover-foot', count));
+        content.id = id;
+
+        const draw = () => {
+            const stops = ghostTrouble(activeTab());
+            const { pacer, skipped } = memory;
+            const name = aiState('complete').model;
+            toggle.update();
+            model.update();
+            trouble.hidden = !stops;
+            if (stops) {
+                setText(trouble.firstChild, [stops.text, stops.more].filter(Boolean).join('. '));
+                syncChildren(trouble.lastChild, [stops.action, stops.again].filter(Boolean).map((way, index) => ({ key: way.label, way, index })), ({ way }) => {
+                    const button = studioButton('cs-btn is-small', () => button.csRun());
+                    button.textContent = way.label;
+                    return button;
+                }, (button, { way }) => { button.csRun = bind(way.run); });
+                trouble.lastChild.hidden = !trouble.lastChild.childElementCount;
+            }
+            setText(cost, name ? tr('codeStudio.ghostCost', 'With every pause in typing the code around the cursor goes to {{model}}. That costs tokens.', { model: name })
+                : tr('codeStudio.settingsAISuggestHint', 'With every pause the code around the cursor goes to the language model. That costs tokens.'));
+            setText(notes, [pacer.slow && tr('codeStudio.ghostSlow', 'This model thinks before each answer. A fast one fits better for suggestions.'), skipped].filter(Boolean).join('\n'));
+            notes.hidden = !notes.textContent;
+            setText(count, countedText('codeStudio.ghostCount', ['In this session: 1 question', '', 'In this session: {{count}} questions'], pacer.count));
+        };
+        const handle = openPopover(anchor, content, {
+            placement, label: tr('codeStudio.settingsAISuggest', 'Suggestions while you type'), className: 'cs-ghost-popover',
+            onClose: () => {
+                memory.popover = null;
+                if (closed) closed();
+            }
+        });
+        if (!handle) return;
+        memory.popover = { handle, draw };
+        draw();
+        loadAuraProviders();
+    }
+
+    /* ---- The start page ---- */
+
+    const GHOST_HINT_KEY = 'aurago.codeStudio.suggestionsSeen';
+
+    // They are off until somebody wants them, so one line on the start page says that they exist. It goes for good once it was opened.
+    function ghostHint() {
+        let seen = false;
+        let opened = false; // It holds the popover, so it stays as long as that is there.
+        try { seen = !!localStorage.getItem(GHOST_HINT_KEY); } catch (_) { /* no storage: it comes back */ }
+        const button = studioButton('cs-start-hint', () => {
+            try { localStorage.setItem(GHOST_HINT_KEY, '1'); } catch (_) { /* as above */ }
+            opened = true;
+            showGhostSettings(button, { placement: 'bottom-start', closed: () => requestAnimationFrame(bind(() => {
+                [seen, opened] = [true, false];
+                const focused = document.activeElement === button;
+                draw();
+                if (focused) focusStartPage();
+            })) });
+        });
+        button.innerHTML = csIcon('spark', 14);
+        button.append(tr('codeStudio.ghostHint', 'Aura can suggest the next lines while you type'));
+        const draw = bind(() => { button.hidden = !opened && (seen || editorSettings().aiSuggestions || !aiState('complete').available); });
+        draw();
+        on('settings', draw);
+        on('ai', draw);
+        return button;
+    }
+
+    on('ai', ({ kind }) => {
+        const { ghost } = state;
+        if (!ghost) return;
+        // Another feature got an answer, so the way to the model is open again.
+        if (kind === 'state' && ghost.pacer.cause === 'hard' && ghost.pacer.pausedUntil && !state.aiTrouble && aiState('complete').available) ghost.pacer.resume();
+        if (ghost.popover) ghost.popover.draw();
+    });
 
 ;
 /* ui/js/desktop/apps/code-studio/inline-edit.js */
-    // Ctrl+I: an instruction for the selected lines, and the answer as a change that is taken or not.
+    // Ctrl+I: an instruction for the selected lines, and the answer as a proposal that is taken or not. The card and the lines are
+    // drawn by inline-edit-card.js, the states are in inline-edit-model.js.
+    //
+    //   startInlineEdit(view, { from, to, instruction, diagnostics, send })
+    //                      asks for an instruction for the text from `from` to `to`, or takes the given one; with send it goes off
+    //                      at once. diagnostics: [{ line, message, source }] that the answer has to solve
+    //   showInlineDiff(view, { from, to, replacement, note, source })
+    //                      the same card without a question to a model: a proposal for the place of the text from `from` to `to`.
+    //                      note: a sentence of the one who made it, source: who that is
+    // Both return false when nothing was opened: the file cannot be changed, or a proposal in this file still waits for a decision.
+    // startInlineEdit() with send returns true only when the task went off. showInlineDiff() says in the status bar why it did not
+    // open; who starts an edit has to say it, or to do something else.
+    //
+    // tab.inlineEdit is the one edit of a file. It outlives the editor: the request goes on in a tab that is not in front, and the
+    // card comes back with it. When the tab closes, the request ends.
 
-    // request: { from, to, instruction, diagnostics, send }. Asks for an instruction for the text from `from` to `to` and changes
-    // it. With send the given instruction goes off at once. diagnostics: [{ line, message, source }] that the answer has to
-    // solve. false: not possible here, nothing was opened.
-    function startInlineEdit(_view, _request) {
-        return false;
+    const INLINE_MODEL = window.CodeStudioInlineEditModel;
+    const INLINE_REMEMBERED = 20;
+
+    // Why no instruction can be given for this tab, or ''.
+    function inlineReason(tab, feature = 'edit') {
+        if (tab && tab.diff) return tr('codeStudio.inlineNotInDiff', 'Not in a comparison. Open the file for it.');
+        if (!isSourceTab(tab) || tab.problem || !editorViewsOf(tab).length) return tr('codeStudio.inlineNoFile', 'No file is open that can be changed');
+        if (!canWrite()) return tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
+        if (holdsCredentials(tab.path, '')) return errorText(aiError('ai_secret_file', 422));
+        return feature ? aiState(feature).reason : '';
     }
+
+    function startInlineEdit(view, task = {}) {
+        return !(task.send && !inlineTaskFits(view, task)) && openInlineTask(view, task);
+    }
+
+    // Whether a task can go off without anybody looking at it first.
+    function inlineTaskFits(view, { from, to = from, instruction = '' }) {
+        const tab = view && tabOfEditor(view);
+        const { LIMITS, countCharacters } = AI_MODEL;
+        if (!instruction.trim() || countCharacters(instruction) > LIMITS.instruction || inlineReason(tab)) return false;
+        const doc = tabDoc(tab);
+        const lines = INLINE_MODEL.wholeLines(doc, from, to);
+        const selection = doc.sliceString(lines.from, lines.to);
+        return countCharacters(selection) <= LIMITS.selection
+            && !aiRefusal('edit', { path: tab.path, ...INLINE_MODEL.editContext(doc, lines.from, lines.to, AI_MODEL), selection, instruction });
+    }
+
+    // The card opens in any case. What keeps the task from going off stands in it, with the way out.
+    function openInlineTask(view, { from, to = from, instruction = '', diagnostics = [], send = false }) {
+        const edit = openInlineEdit(view, from, to, inlineReason(view && tabOfEditor(view)));
+        if (!edit) return false;
+        const { tab, card: { field } } = edit;
+        Object.assign(edit, { diagnostics, choice: instruction ? null : inlineChoiceOf(edit) });
+        field.value = instruction || tab.inlineDraft || '';
+        if (!instruction) tab.inlineDraft = ''; // The card has it now.
+        showInlineEdit(edit);
+        if (!instruction) field.select();
+        if (send && instruction) {
+            sendInlineEdit(edit);
+            edit.card.stop.focus({ preventScroll: true }); // No keyboard opens on a phone for it.
+        }
+        return true;
+    }
+
+    function showInlineDiff(view, { from, to = from, replacement, note = '', source = '' } = {}) {
+        const tab = view && tabOfEditor(view);
+        const doc = tab && tabDoc(tab);
+        const text = INLINE_MODEL.cleanAnswer(replacement, tab && tab.mixed);
+        const reason = inlineReason(tab, '') || (doc.sliceString(from, to) === text ? tr('codeStudio.inlineUnchanged', 'Aura would not change anything here.') : '');
+        if (reason) flashStatus(reason);
+        const edit = openInlineEdit(view, from, to, reason);
+        if (!edit) return false;
+        const original = doc.sliceString(edit.from, edit.to);
+        edit.source = source;
+        edit.model = INLINE_MODEL.step(INLINE_MODEL.step(edit.model, { type: 'ask', instruction: '', first: true, original }), {
+            type: 'answer', note, replacement: doc.sliceString(edit.from, from) + text + doc.sliceString(to, Math.max(to, edit.to))
+        });
+        showInlineEdit(edit, { focus: false });
+        edit.card.take.focus({ preventScroll: true });
+        return true;
+    }
+
+    // Nothing that waits for a decision is thrown away for another question.
+    function openInlineEdit(view, from, to, reason) {
+        const tab = view && tabOfEditor(view);
+        if (!tab || reason || !inlineParts()) return null;
+        if (tab.inlineEdit && ['waiting', 'result'].includes(tab.inlineEdit.model.phase)) {
+            showInlineEdit(tab.inlineEdit);
+            flashStatus(tr('codeStudio.inlineStillOpen', 'Decide about the open change first'));
+            return null;
+        }
+        if (tab.inlineEdit) endInlineEdit(tab.inlineEdit);
+        closeChangePeek();
+        const lines = INLINE_MODEL.wholeLines(tabDoc(tab), from, to);
+        const edit = tab.inlineEdit = {
+            tab, instance: state, place: view === tab.secondaryView ? 1 : 0, from: lines.from, to: lines.to, model: INLINE_MODEL.newEdit(),
+            diagnostics: [], choice: null, source: '', control: null, startedAt: 0, retryAt: 0, height: 0, held: null, told: ''
+        };
+        buildInlineCard(edit);
+        keepForTab(tab, () => { if (tab.inlineEdit === edit) endInlineEdit(edit); });
+        return edit;
+    }
+
+    // Brings the tab, the card and the keyboard together.
+    function showInlineEdit(edit, { focus = true } = {}) {
+        const { tab, card } = edit;
+        if (!state.openTabs.includes(tab)) return;
+        if (!tabIsShown(tab)) activateTab(state.openTabs.indexOf(tab));
+        drawInlineCard(edit);
+        if (!mountInlineCard(edit)) return;
+        revealInlineCard(edit);
+        if (focus) (edit.model.phase === 'result' ? card.take : card.field).focus({ preventScroll: true });
+    }
+
+    // Takes the card and the request away. The text of the file stays as it is.
+    function endInlineEdit(edit) {
+        const { tab, card, model } = edit;
+        const words = card.field.value.trim();
+        const known = INLINE_MODEL.shownAttempt(model);
+        // Words that were not sent wait for the next time.
+        if (words && !(known && known.instruction === words) && !(state.inlineAsked || []).includes(words)) {
+            if (tab.inlineDraft) rememberInstruction(tab.inlineDraft); // ArrowUp brings it back.
+            tab.inlineDraft = words;
+        }
+        if (edit.control) edit.control.abort();
+        edit.control = null;
+        clearInterval(edit.clock);
+        if (tab.inlineEdit === edit) tab.inlineEdit = null;
+        const inside = card.host.contains(document.activeElement);
+        const view = inlineViewOf(edit);
+        unmountInlineCard(edit);
+        renderTabs();
+        return inside && view ? view : null;
+    }
+
+    /* ---- What it is about ---- */
+
+    // Without a selection an instruction can be about the line or about the function around it.
+    function inlineChoiceOf({ tab, from, to }) {
+        const doc = tabDoc(tab);
+        const line = doc.lineAt(from);
+        if (to > line.to || !codeSelectionEmpty(tab)) return null;
+        const found = INLINE_MODEL.functionAround(symbolsOfTab(tab), line.number);
+        if (!found || found.endLine > doc.lines || found.endLine === found.line) return null;
+        return { chosen: 'line', name: found.name, line: { from: line.from, to: line.to }, function: { from: doc.line(found.line).from, to: doc.line(found.endLine).to } };
+    }
+
+    function codeSelectionEmpty(tab) {
+        const view = focusedEditorView(tab);
+        return !view || !view.state || view.state.selection.main.empty;
+    }
+
+    function chooseInlineRange(edit, chosen) {
+        if (!edit.choice || edit.choice.chosen === chosen) return;
+        edit.choice.chosen = chosen;
+        Object.assign(edit, { from: edit.choice[chosen].from, to: edit.choice[chosen].to });
+        redrawInlineEdit(edit);
+        revealInlineCard(edit);
+        edit.card.field.focus({ preventScroll: true });
+    }
+
+    // Every change of the text goes past here, also in a tab that is not in front.
+    on('file-change', ({ tab, changes }) => {
+        const edit = tab.inlineEdit;
+        const doc = edit && tabDoc(tab);
+        if (!edit) return;
+        if (!changes || !doc) {
+            endInlineEdit(edit);
+            return;
+        }
+        const map = ({ from, to }) => {
+            const [start, end] = [changes.mapPos(from, 1), changes.mapPos(to, -1)];
+            return { from: Math.min(start, end), to: Math.max(start, end) };
+        };
+        const moved = map(edit);
+        const lines = INLINE_MODEL.wholeLines(doc, moved.from, moved.to);
+        const text = lines.from === moved.from && lines.to === moved.to && edit.model.original !== null ? doc.sliceString(moved.from, moved.to) : null;
+        Object.assign(edit, { from: lines.from, to: lines.to });
+        if (edit.choice) Object.assign(edit.choice, { line: map(edit.choice.line), function: map(edit.choice.function) });
+        const known = edit.model;
+        edit.model = INLINE_MODEL.step(known, { type: 'text', text });
+        if (edit.model !== known && known.phase === 'waiting') giveUpInlineRequest(edit);
+        // The editor is still busy with this change.
+        queueMicrotask(bind(() => { if (tab.inlineEdit === edit) redrawInlineEdit(edit); }));
+    });
+
+    // An editor that is built again gets the card back, and a second one beside it none.
+    on('editor-mount', ({ tab }) => {
+        const edit = tab.inlineEdit;
+        if (edit) {
+            drawInlineCard(edit);
+            mountInlineCard(edit);
+        } else editorViewsOf(tab).forEach(clearInlineView);
+    });
+
+    function redrawInlineEdit(edit) {
+        drawInlineCard(edit);
+        mountInlineCard(edit);
+        renderTabs();
+    }
+
+    /* ---- Asking ---- */
+
+    function stepInlineEdit(edit, event) {
+        const { card } = edit;
+        const known = edit.model;
+        const next = INLINE_MODEL.step(known, event);
+        if (next === known) return;
+        edit.model = next;
+        // The words in the field belong to the attempt that is shown, unless somebody has gone on writing.
+        const [before, after] = [known, next].map(INLINE_MODEL.shownAttempt);
+        if (event.type === 'show' && after && before && card.field.value.trim() === before.instruction) {
+            card.field.value = after.instruction;
+            growInlineField(edit);
+        }
+        const inside = card.host.contains(document.activeElement);
+        const typing = document.activeElement === card.field && !!known.asked && card.field.value.trim() !== known.asked.instruction;
+        redrawInlineEdit(edit);
+        if (!inside) return;
+        if (event.type !== 'show') revealInlineCard(edit);
+        if (typing || event.type === 'show') return;
+        (next.phase === 'result' && !next.trouble ? card.take : next.phase === 'waiting' && document.activeElement !== card.field ? card.stop : card.field).focus({ preventScroll: true });
+    }
+
+    async function sendInlineEdit(edit, again = false) {
+        const { tab, card, instance, model } = edit;
+        const instruction = card.field.value.trim();
+        const reason = inlineReason(tab);
+        if (!instruction || model.phase === 'waiting' || edit.retryAt > Date.now() || inlineTooLarge(edit)) {
+            if (!instruction) card.field.focus({ preventScroll: true });
+            return;
+        }
+        if (reason) {
+            flashStatus(reason);
+            return;
+        }
+        const doc = tabDoc(tab);
+        const { base, first } = INLINE_MODEL.nextAsk(model, instruction, again);
+        const original = doc.sliceString(edit.from, edit.to);
+        rememberInstruction(instruction);
+        Object.assign(edit, { choice: null, startedAt: Date.now(), retryAt: 0 });
+        clearInterval(edit.clock);
+        const control = edit.control = new AbortController();
+        stepInlineEdit(edit, { type: 'ask', instruction, base, first, original });
+        edit.clock = setInterval(bindInstance(instance, () => drawInlineCard(edit)), 1000);
+        const work = beginAIWork({
+            kind: 'edit', label: `${baseName(tab.path)}: ${TIMELINE_MODEL.shortTask(instruction)}`, show: () => showInlineEdit(edit),
+            stop: () => stopInlineEdit(edit)
+        });
+        const { asked } = edit.model;
+        const end = event => { if (isLiveInstance(instance) && edit.control === control) runWithInstance(instance, () => finishInlineRequest(edit, event)); };
+        try {
+            const answer = await aiRequest('edit', {
+                path: tab.path, language: tab.language || '', ...INLINE_MODEL.editContext(doc, edit.from, edit.to, AI_MODEL), selection: asked.base, instruction,
+                diagnostics: first ? edit.diagnostics.slice(0, AI_MODEL.LIMITS.problems) : []
+            }, { signal: control.signal });
+            end({ type: 'answer', replacement: INLINE_MODEL.cleanAnswer(answer.replacement, tab.mixed), note: String(answer.note || '').trim() });
+        } catch (err) {
+            end(err.name === 'AbortError' || err.code === 'workspace_changed' ? { type: 'stop' } : { type: 'fail', error: err });
+        } finally {
+            work.done();
+        }
+    }
+
+    function finishInlineRequest(edit, event) {
+        clearInterval(edit.clock);
+        edit.control = null;
+        edit.retryAt = event.type === 'fail' ? aiErrorInfo(event.error, 'edit').retryAt : 0;
+        stepInlineEdit(edit, event);
+        if (!edit.retryAt) return;
+        edit.clock = setInterval(bindInstance(edit.instance, () => {
+            if (edit.retryAt <= Date.now()) clearInterval(edit.clock);
+            drawInlineCard(edit);
+        }), 1000);
+    }
+
+    function giveUpInlineRequest(edit) {
+        clearInterval(edit.clock);
+        const { control } = edit;
+        edit.control = null;
+        if (control) control.abort();
+    }
+
+    // At once: the next request does not wait for the end of this one.
+    function stopInlineEdit(edit) {
+        if (edit.model.phase !== 'waiting') return;
+        giveUpInlineRequest(edit);
+        if (edit.tab.inlineEdit === edit) stepInlineEdit(edit, { type: 'stop' });
+    }
+
+    function rememberInstruction(text) {
+        state.inlineAsked = [text, ...(state.inlineAsked || []).filter(known => known !== text)].slice(0, INLINE_REMEMBERED);
+    }
+
+    /* ---- Taking it, leaving it ---- */
+
+    // One step of undo with only the parts that differ, so that breakpoints and folds beside them stay where they are.
+    function takeInlineEdit(edit) {
+        const { tab, model } = edit;
+        const attempt = model.phase === 'result' ? INLINE_MODEL.shownAttempt(model) : null;
+        if (!attempt) return false;
+        if (!canWrite()) {
+            flashStatus(tr('codeStudio.readOnlyReason', 'The desktop is read-only.'));
+            return false;
+        }
+        // A proposal that nobody sees is shown first.
+        if (!inlineEditInSight(edit)) {
+            showInlineEdit(edit);
+            return false;
+        }
+        const { from, to } = edit;
+        const cm = state.cmModule;
+        const [before, after] = [model.original, attempt.replacement].map(text => cm.Text.of(text.split('\n')));
+        const { length } = tabDoc(tab);
+        // Lines that shall go take their line break along.
+        const changes = after.length ? docChanges(before, after).map(change => ({ ...change, from: from + change.from, to: from + change.to }))
+            : [{ from: to === length ? Math.max(0, from - 1) : from, to: Math.min(length, to + 1), insert: '' }];
+        const numbers = inlineNumbers(edit).text;
+        const view = inlineViewOf(edit);
+        const { head } = view.state.selection.main;
+        endInlineEdit(edit);
+        applyTabChanges(tab, changes, 'input.ai');
+        // Who has gone on somewhere else finds the caret there.
+        if (head >= from && head <= to) {
+            const last = changes.reduce((end, change) => Math.max(end, change.to), from);
+            view.dispatch({ selection: { anchor: cm.ChangeSet.of(changes, length).mapPos(last, 1) }, scrollIntoView: true, userEvent: 'select' });
+        }
+        view.focus();
+        sayInStudio(tr('codeStudio.inlineTaken', 'Taken over: {{numbers}}', { numbers }));
+        return true;
+    }
+
+    // Escape means the innermost thing: the request, the proposal, the card.
+    function escapeInlineEdit(edit) {
+        if (edit.model.phase === 'waiting') {
+            stopInlineEdit(edit);
+            return true;
+        }
+        const view = inlineViewOf(edit);
+        endInlineEdit(edit);
+        if (view) view.focus();
+        return true;
+    }
+
+    function onInlineKey(edit, event) {
+        const { field } = edit.card;
+        const typing = event.target === field;
+        const word = event.ctrlKey || event.metaKey;
+        if (event.isComposing) return;
+        const plain = !word && !event.shiftKey && !event.altKey;
+        if (event.key === 'Escape') escapeInlineEdit(edit);
+        else if (event.key === 'Enter' && word && edit.model.phase === 'result' && !inlineWish(edit)) takeInlineEdit(edit);
+        else if (event.key === 'Enter' && (word || (typing && plain))) sendInlineEdit(edit, !inlineWish(edit));
+        else if (typing && word && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'i') field.select();
+        else if (!typing && !word && !event.altKey && event.key.length === 1 && event.key !== ' ' && edit.model.phase !== 'waiting') {
+            // Who goes on writing after an answer means the next instruction. The sign itself lands in the field.
+            field.focus({ preventScroll: true });
+            field.select();
+            return;
+        } else if (!(typing && plain && ['ArrowUp', 'ArrowDown'].includes(event.key) && recallInstruction(edit, event.key === 'ArrowUp' ? 1 : -1))) return;
+        event.preventDefault();
+        event.stopPropagation();
+    }
+
+    // What is in the field and was not asked yet, or ''.
+    function inlineWish({ card, model }) {
+        const words = card.field.value.trim();
+        const known = INLINE_MODEL.shownAttempt(model);
+        return known && known.instruction === words ? '' : words;
+    }
+
+    // The arrow keys bring earlier instructions back, while the field is empty or shows one of them.
+    function recallInstruction(edit, step) {
+        const { field } = edit.card;
+        const known = state.inlineAsked || [];
+        const at = known.indexOf(field.value);
+        if (!known.length || (field.value && at < 0)) return false;
+        const next = at + step;
+        if (next < -1 || next >= known.length) return false;
+        field.value = next < 0 ? '' : known[next];
+        growInlineField(edit);
+        drawInlineCard(edit);
+        return true;
+    }
+
+    // While the card is open in an editor, two keys of the editor are about it, wherever the caret is.
+    function inlineKeys(tab, cm) {
+        const own = run => bind(view => {
+            const edit = tab.inlineEdit;
+            return !!edit && view.csInline === edit && run(edit, view);
+        });
+        return cm.Prec.highest(cm.keymap.of([
+            { key: 'Mod-Enter', run: own(edit => (edit.model.phase === 'result' ? takeInlineEdit(edit) || true : false)) },
+            { key: 'Escape', run: own((edit, view) => (cm.completionStatus(view.state) || !view.state.selection.main.empty && view.state.selection.ranges.length > 1 ? false : escapeInlineEdit(edit))) }
+        ]));
+    }
+
+    /* ---- What the card says ---- */
+
+    function inlineTooLarge(edit) {
+        const { from, to, tab, model } = edit;
+        if (model.phase === 'result' || to - from <= AI_MODEL.LIMITS.selection) return 0;
+        const count = AI_MODEL.countCharacters(tabDoc(tab).sliceString(from, to));
+        return count > AI_MODEL.LIMITS.selection ? count : 0;
+    }
+
+    function inlineNumbers(edit) {
+        const attempt = INLINE_MODEL.shownAttempt(edit.model);
+        const view = inlineViewOf(edit);
+        const hunks = attempt && (view ? inlineHunks(edit, attempt, view) : attempt.drawn && attempt.drawn.hunks);
+        const { plus, minus } = hunks ? INLINE_MODEL.numbersOf(hunks, edit.model.original) : { plus: 0, minus: 0 };
+        return { plus, minus, text: inlineNumbersText(plus, minus) };
+    }
+
+    function inlineNumbersText(plus, minus) {
+        return [plus && countedText('codeStudio.inlinePlus', ['1 new line', '1 new line', '{{count}} new lines'], plus), minus && countedText('codeStudio.inlineMinus', ['1 old line gone', '1 old line gone', '{{count}} old lines gone'], minus)]
+            .filter(Boolean).join(', ');
+    }
+
+    function inlineRangeText({ tab, from, to }) {
+        const doc = tabDoc(tab);
+        if (!doc) return '';
+        const [first, last] = [doc.lineAt(from).number, doc.lineAt(to).number];
+        return first === last ? tr('codeStudio.inlineLine', 'Line {{line}}', { line: formatNumber(first) }) : tr('codeStudio.inlineLines', 'Lines {{from}} to {{to}}', { from: formatNumber(first), to: formatNumber(last) });
+    }
+
+    // Everything that drawInlineCard() writes, out of the state.
+    function inlineFace(edit) {
+        const { model, card, source, choice } = edit;
+        const { phase, trouble } = model;
+        const attempt = INLINE_MODEL.shownAttempt(model);
+        const range = inlineRangeText(edit);
+        const blank = edit.from === edit.to;
+        const wish = inlineWish(edit);
+        const waiting = phase === 'waiting';
+        const result = phase === 'result';
+        const large = inlineTooLarge(edit);
+        const writing = tr('codeStudio.inlineWriting', 'Aura is writing\u2026');
+        const face = {
+            label: tr('codeStudio.inlineLabel', 'Change with Aura: {{range}}', { range }), range: phase === 'input' && !choice || phase === 'stale' ? range : '',
+            placeholder: attempt ? tr('codeStudio.inlineRefine', 'What else should be different?') : blank ? tr('codeStudio.inlineInsert', 'What should be written here?') : tr('codeStudio.inlineAsk', 'What should change?'),
+            close: waiting ? tr('codeStudio.stop', 'Stop') : result ? tr('codeStudio.inlineReject', 'Reject') : tr('desktop.close', 'Close'),
+            choice: phase === 'input' && choice ? [
+                { id: 'line', label: inlineRangeText({ tab: edit.tab, ...choice.line }), chosen: choice.chosen === 'line' },
+                { id: 'function', label: tr('codeStudio.inlineFunction', 'Function {{name}}', { name: choice.name }), chosen: choice.chosen === 'function' }
+            ] : null,
+            say: '', tone: '', way: null, told: '', time: '', numbers: null, tries: null, buttons: {}
+        };
+        const again = { text: tr('codeStudio.inlineAgain', 'Another try'), title: tr('codeStudio.inlineAgainHint', 'Asks once more, from the lines as they are in the file') };
+        const send = { text: attempt ? tr('codeStudio.inlineRefineNow', 'Refine') : blank ? tr('codeStudio.inlineInsertNow', 'Write') : tr('codeStudio.inlineSend', 'Change'), title: shortcutText('Enter'), reason: '' };
+        if (large) {
+            Object.assign(face, {
+                tone: 'warning', way: { label: tr('codeStudio.aiAskInstead', 'Ask in the panel'), run: () => askInlineInPanel(edit) },
+                say: tr('codeStudio.inlineTooLarge', 'The selection is too large ({{count}} of {{most}} characters).', { count: formatNumber(large), most: formatNumber(AI_MODEL.LIMITS.selection) })
+            });
+        } else if (phase === 'stale') face.say = face.told = tr('codeStudio.inlineStale', 'These lines have changed in the meantime.');
+        else if (trouble && trouble.kind === 'unchanged') face.say = face.told = [tr('codeStudio.inlineUnchanged', 'Aura would not change anything here.'), trouble.note].filter(Boolean).join(' ');
+        else if (trouble) {
+            const error = edit.retryAt ? Object.assign(Object.create(trouble.error), { retryAfter: Math.max(0, Math.ceil((edit.retryAt - Date.now()) / 1000)) }) : trouble.error;
+            const info = aiErrorInfo(error, 'edit', { ask: () => askInlineInPanel(edit) });
+            // A screen reader hears the first count and not every second of it.
+            Object.assign(face, { tone: 'danger', say: info.text, told: errorText(trouble.error), way: info.action });
+        } else if (result) face.say = [source, attempt.note].filter(Boolean).join(': ');
+        send.reason = again.reason = edit.retryAt > Date.now() ? face.say : '';
+        if (waiting) {
+            Object.assign(face, { time: `${writing} ${auraDuration(Date.now() - edit.startedAt)}`, told: writing });
+            face.buttons.stop = { text: tr('codeStudio.stop', 'Stop'), title: shortcutText('Escape') };
+        } else if (result) {
+            face.numbers = inlineNumbers(edit);
+            if (!trouble) face.told = tr('codeStudio.inlineReady', 'Ready: {{numbers}}', { numbers: face.numbers.text });
+            if (model.attempts.length > 1) face.tries = { text: `${formatNumber(model.at + 1)}/${formatNumber(model.attempts.length)}`, first: !model.at, last: model.at === model.attempts.length - 1 };
+            if (attempt.instruction || wish) face.buttons.again = again;
+            if (wish) face.buttons.send = send;
+            face.buttons.take = {
+                text: tr('codeStudio.inlineTake', 'Take over'), title: shortcutText('Ctrl+Enter'), reason: canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.')
+            };
+        } else if (phase === 'stale') face.buttons.again = again;
+        else {
+            if (trouble) send.text = again.text;
+            if (!send.reason && !large && !card.field.value.trim()) send.reason = tr('codeStudio.inlineNothing', 'Say first what should change');
+            if (!large) face.buttons.send = send;
+        }
+        return face;
+    }
+
+    function askInlineInPanel(edit) {
+        const { field } = edit.card;
+        const text = field.value.trim();
+        const attachment = inlineAttachment(edit.tab, edit);
+        field.value = ''; // The panel has it.
+        endInlineEdit(edit);
+        askAura({ text, mode: 'agent', attachments: [attachment] });
+    }
+
+    // Lines of a file for askAura().
+    function inlineAttachment(tab, { from, to }) {
+        const doc = tabDoc(tab);
+        return { kind: 'range', path: tab.path, from: doc.lineAt(from).number, to: doc.lineAt(to).number, label: `${baseName(tab.path)}, ${inlineRangeText({ tab, from, to })}`, text: doc.sliceString(from, to) };
+    }
+
+    // A tab whose card cannot be seen says that something waits there. '' without.
+    function inlineTabText(tab) {
+        const { model } = tab.inlineEdit || {};
+        if (!model || tabIsShown(tab)) return '';
+        return model.phase === 'waiting' ? tr('codeStudio.inlineWriting', 'Aura is writing\u2026') : model.phase === 'result' ? tr('codeStudio.inlineWaits', 'A proposal of Aura waits here') : '';
+    }
+
+    /* ---- The key ---- */
+
+    // For the selection of the editor with the keyboard, or the line of its caret. An open card gets the keyboard; while it still
+    // waits for its first instruction, it goes along to another selection.
+    function editWithAura() {
+        const tab = activeTab();
+        const view = focusedEditorView(tab);
+        const edit = tab.inlineEdit;
+        const { from, to, empty } = view.state.selection.main;
+        if (!edit) return startInlineEdit(view, { from, to });
+        const lines = INLINE_MODEL.wholeLines(view.state.doc, from, to);
+        const moves = view.hasFocus && edit.model.phase === 'input' && !edit.model.trouble && (!empty || lines.from > edit.to || lines.to < edit.from);
+        if (moves) {
+            Object.assign(edit, { from: lines.from, to: lines.to, place: view === tab.secondaryView ? 1 : 0, diagnostics: [] });
+            edit.choice = inlineChoiceOf(edit);
+        }
+        showInlineEdit(edit);
+        return true;
+    }
+
+    registerStudioCommands('ai', [
+        ['ai-edit', () => tr('codeStudio.aiEdit', 'Change with Aura'), {
+            icon: 'ai-edit', shortcut: 'Ctrl+I', scope: 'text', writes: true, words: ['inline edit', 'edit code', 'rewrite', 'generate code', 'instruction', 'copilot', 'umschreiben', 'code schreiben', 'anweisung'],
+            why: () => inlineReason(activeTab()), when: () => !inlineReason(activeTab()), run: () => editWithAura()
+        }]
+    ]);
 
 ;
 /* ui/js/desktop/apps/code-studio/inline-edit-card.js */
-    // The card of Ctrl+I below the lines it is about.
+    // The card of Ctrl+I, and how a proposal stands in the text: the old lines red, the new ones green below them.
+    //
+    // The card is no part of the text. It hangs in the scrolled area of the editor, over a gap that a block widget keeps free above
+    // the first line. CodeMirror takes widgets away that are out of sight, and the focus and the typed words would go with them;
+    // the card stays. The new lines are drawn and nothing else: until the proposal is taken, the file is what it was for saving,
+    // for the language servers and for undo.
+    //
+    //   buildInlineCard(edit)       the elements, once for each edit; drawInlineCard(edit) writes what the state says
+    //   mountInlineCard(edit)       puts them into the editor of the edit and draws the lines; also after a change of either
+    //   unmountInlineCard(edit)     takes both away
+    //   revealInlineCard(edit)      scrolls so that the card can be read, below the lines that stay at the top
 
-    // change: { from, to, replacement, note, source }. The same card without a question to a model: shows replacement in place of
-    // the text from `from` to `to`, to be taken or not. note: a sentence of the one who made it, source: who that is. false: not
-    // possible here, nothing was opened.
-    function showInlineDiff(_view, _change) {
-        return false;
+    const INLINE_MOST_ROWS = 1500; // of one part. More new lines are counted, not shown.
+    const INLINE_CONTEXT = 200;    // lines in front that are read for the colours
+    const INLINE_ROOM = { most: 720, right: 14, above: 5, below: 7 };
+
+    // The place of a row below a line: { at, side }. It stands in front of the next line and never behind this one, because CodeMirror
+    // reads no line break where a row stands behind a line, and the next key in that line would delete it. After the last line
+    // there is none to lose.
+    function rowBelow(line, doc, order = 0) {
+        return line.number < doc.lines ? { at: line.to + 1, side: order - 9400 } : { at: line.to, side: order + 1 };
+    }
+
+    const inlineParts = onceForEditor(cm => {
+        const { Decoration, EditorView, GutterMarker, RangeSet, StateEffect, StateField, WidgetType } = cm;
+        const show = StateEffect.define(); // { from, to, height, hunks } of inlineDrawing(), or null
+        class Gap extends WidgetType {
+            constructor(height) {
+                super();
+                this.height = height;
+            }
+
+            eq(other) {
+                return other.height === this.height;
+            }
+
+            get estimatedHeight() {
+                return this.height;
+            }
+
+            toDOM() {
+                const element = document.createElement('div');
+                element.className = 'cs-inline-gap';
+                element.style.height = this.height + 'px';
+                return element;
+            }
+
+            updateDOM(element) {
+                element.style.height = this.height + 'px';
+                return true;
+            }
+
+            ignoreEvent() {
+                return true;
+            }
+        }
+        class NewRow extends WidgetType {
+            constructor(row, place) {
+                super();
+                this.row = row;
+                this.place = place;
+            }
+
+            eq(other) {
+                return other.row.look === this.row.look && other.place === this.place;
+            }
+
+            get estimatedHeight() {
+                return this.row.height;
+            }
+
+            toDOM() {
+                return drawInlineRow(this.row);
+            }
+
+            ignoreEvent() {
+                return true;
+            }
+        }
+        const beside = name => new class extends GutterMarker { elementClass = name; }();
+        const [besideRange, besideOld, besideNew] = ['cs-inline-range', 'cs-inline-old', 'cs-inline-new'].map(beside);
+        const [rangeLine, oldLine] = ['cs-inline-range', 'cs-inline-old'].map(name => Decoration.line({ class: name }));
+        const oldPart = Decoration.mark({ class: 'cs-inline-part' });
+        const none = { place: -1, drawn: Decoration.none, beside: RangeSet.empty };
+        const draw = ({ from, to, height, hunks }, doc) => {
+            const first = doc.lineAt(from).number;
+            const last = doc.lineAt(to).number;
+            const drawn = [Decoration.widget({ widget: new Gap(height), block: true, side: -9500 }).range(from)];
+            const gutter = [];
+            const mark = (from0, to0, look, sign) => {
+                for (let line = first + from0; line < first + to0; line += 1) {
+                    const start = doc.line(line).from;
+                    drawn.push(look.range(start));
+                    gutter.push(sign.range(start));
+                }
+            };
+            if (!hunks) mark(0, last - first + 1, rangeLine, besideRange);
+            (hunks || []).forEach(({ a0, a1, rows, parts }) => {
+                if (from < to) mark(a0, a1, oldLine, besideOld); // An empty line that gets text loses nothing.
+                parts.forEach(([start, end]) => drawn.push(oldPart.range(from + start, from + end)));
+                // Below the last old line. What comes in front of all lines lies between the gap and the first of them.
+                rows.forEach((row, index) => {
+                    const { at, side } = a1 ? rowBelow(doc.line(first + a1 - 1), doc, index) : { at: from, side: index - 9400 };
+                    drawn.push(Decoration.widget({ widget: new NewRow(row, index), block: true, side }).range(at));
+                });
+            });
+            return { place: from, drawn: Decoration.set(drawn, true), beside: RangeSet.of(gutter, true) };
+        };
+        const field = StateField.define({
+            create: () => none,
+            update(value, transaction) {
+                let next = value;
+                if (transaction.docChanged && value !== none) {
+                    next = { place: transaction.changes.mapPos(value.place, 1), drawn: value.drawn.map(transaction.changes), beside: value.beside.map(transaction.changes) };
+                }
+                transaction.effects.forEach(effect => { if (effect.is(show)) next = effect.value ? draw(effect.value, transaction.newDoc) : none; });
+                return next;
+            },
+            provide: own => [EditorView.decorations.from(own, value => value.drawn), cm.gutterLineClass.from(own, value => value.beside)]
+        });
+        // The place of the gap in the text, null while its line is folded away.
+        const gapOf = view => {
+            const { place } = view.state.field(field, false) || none;
+            const block = place < 0 ? null : view.lineBlockAt(Math.min(place, view.state.doc.length));
+            const blocks = block ? (Array.isArray(block.type) ? block.type : [block]) : [];
+            return blocks.find(part => part.widget instanceof Gap) || null;
+        };
+        // How much of the upper edge the lines that stay there will cover, wherever it is scrolled to.
+        const topRoom = view => Math.max(stickyHeight(view), ...view.state.facet(EditorView.scrollMargins).map(margin => (margin(view) || {}).top || 0));
+        const follow = EditorView.updateListener.of(update => {
+            const { view } = update;
+            if (!view.csInline) return;
+            if (update.docChanged || update.selectionSet) holdInlineSelection(view, update.changes);
+            if (update.geometryChanged || update.viewportChanged) placeInlineCard(view);
+        });
+        return { show, field, none, gapOf, topRoom, extension: [field, cm.gutterWidgetClass.of((_view, widget) => (widget instanceof NewRow ? besideNew : null)), follow] };
+    });
+
+    registerEditorExtension('inline-edit', { order: 4, create: (tab, cm) => [inlineParts(cm).extension, inlineKeys(tab, cm)] });
+
+    /* ---- The new lines ---- */
+
+    // What stands in the text for an edit: the range alone, or the proposal that is shown.
+    function inlineDrawing(edit, view) {
+        const { from, to, height } = edit;
+        const attempt = ['result', 'waiting'].includes(edit.model.phase) ? INLINE_MODEL.shownAttempt(edit.model) : null;
+        return { from, to, height, hunks: attempt ? inlineHunks(edit, attempt, view) : null };
+    }
+
+    // [{ a0, a1, b0, b1, rows, parts }] in the lines of the range. They stay the same while the card changes its height.
+    function inlineHunks(edit, attempt, view) {
+        const { tab, model } = edit;
+        const cm = state.cmModule;
+        const look = [view.defaultLineHeight, view.state.tabSize, editorSettings().wordWrap, tab.language].join();
+        if (attempt.drawn && attempt.drawn.look === look) return attempt.drawn.hunks;
+        const [before, after] = [model.original, attempt.replacement].map(text => cm.Text.of(text.split('\n')));
+        const hunks = cm.Chunk.build(before, after, changeDiffConfig(cm)).map(chunk => CHANGES.hunkOfChunk(chunk, before, after)).filter(Boolean);
+        const { doc } = view.state;
+        const above = docLines(doc, Math.max(0, doc.lineAt(edit.from).number - 1 - INLINE_CONTEXT), doc.lineAt(edit.from).number - 1);
+        const lead = above.reduce((sum, line) => sum + line.length + 1, 0);
+        const spans = highlightText(cm, [...above, ...after.toJSON()].join('\n'), tab.language);
+        const place = (text, line) => (line < text.lines ? text.line(line + 1).from : text.length + 1); // in the text
+        attempt.drawn = {
+            look,
+            hunks: (attempt.replacement ? hunks : [{ a0: 0, a1: before.lines, b0: 0, b1: 0 }]).map(({ a0, a1, b0, b1 }) => {
+                const lines = docLines(after, b0, Math.min(b1, b0 + INLINE_MOST_ROWS));
+                const old = docLines(before, a0, a1).join('\n');
+                const start = place(after, b0);
+                // A line that is new as a whole is green already. Only a line that takes the place of another one shows its new parts.
+                const [oldParts, newParts] = a0 < a1 && lines.length === b1 - b0 ? peekEmphasis(old, lines.join('\n')) : [[], []];
+                return {
+                    a0, a1, b0, b1, parts: oldParts.map(part => part.map(at => place(before, a0) + at)),
+                    rows: peekRows(tab, view, null, { lines, lead: lead + start, spans, from: b0, to: b1 }, newParts)
+                };
+            })
+        };
+        return attempt.drawn.hunks;
+    }
+
+    function drawInlineRow({ text, spans, start, parts, indent, more }) {
+        const row = document.createElement('div');
+        row.className = 'cs-inline-row';
+        if (more) {
+            row.classList.add('is-more');
+            row.textContent = more;
+            return row;
+        }
+        const { text: shown, hidden } = INLINE_MODEL.showHidden(text);
+        const pieces = peekPieces(shown, spans, start, [...parts, ...hidden]);
+        const code = renderStaticLine(shown, pieces);
+        Array.from(code.children).forEach((element, index) => {
+            const { from, to, part } = pieces[index];
+            if (hidden.some(sign => sign[0] <= from && sign[1] >= to)) element.className = 'cm-specialChar';
+            else if (part) element.classList.add('cs-inline-part');
+        });
+        if (indent) code.style.cssText = `padding-left:${indent}ch;text-indent:-${indent}ch`;
+        const sign = document.createElement('span');
+        sign.className = 'cs-sr';
+        sign.textContent = '+ ';
+        row.append(sign, code);
+        return row;
+    }
+
+    /* ---- The card ---- */
+
+    function buildInlineCard(edit) {
+        const make = (tag, className, ...children) => {
+            const element = document.createElement(tag);
+            element.className = className;
+            element.append(...children);
+            return element;
+        };
+        const button = (className, run, ...children) => {
+            const element = studioButton(className, () => { if (element.getAttribute('aria-disabled') !== 'true') run(); });
+            element.append(...children);
+            return element;
+        };
+        const sign = make('span', 'cs-inline-sign');
+        sign.innerHTML = csIcon('spark', 15);
+        const field = make('textarea', 'cs-inline-field');
+        Object.assign(field, { rows: 1, maxLength: AI_MODEL.LIMITS.instruction, spellcheck: false, autocomplete: 'off' });
+        const close = button('cs-inline-close', () => escapeInlineEdit(edit), make('kbd', 'cs-kbd', shortcutText('Escape')));
+        close.insertAdjacentHTML('beforeend', csIcon('close', 16));
+        const parts = edit.card = {
+            host: make('div', 'cs-inline'), box: make('div', 'cs-inline-card'), field, close,
+            say: make('div', 'cs-inline-say', make('span', 'cs-inline-text'), button('cs-btn is-small', () => edit.way && edit.way.run())),
+            range: make('span', 'cs-inline-lines'), choice: make('div', 'cs-seg cs-inline-choice'), time: make('span', 'cs-inline-time'),
+            numbers: button('cs-btn is-ghost is-small cs-inline-numbers', () => showNextInlineHunk(edit)),
+            tries: make('span', 'cs-inline-tries', button('cs-iconbtn is-small', () => stepInlineEdit(edit, { type: 'show', step: -1 })), make('span', ''), button('cs-iconbtn is-small', () => stepInlineEdit(edit, { type: 'show', step: 1 }))),
+            again: button('cs-btn is-small is-ghost cs-inline-again', () => sendInlineEdit(edit, true), make('span', '')), stop: button('cs-btn is-small', () => stopInlineEdit(edit)),
+            send: button('cs-btn is-small is-ai', () => sendInlineEdit(edit)), take: button('cs-btn is-small is-ai', () => takeInlineEdit(edit)),
+            said: make('span', 'cs-sr')
+        };
+        parts.again.insertAdjacentHTML('afterbegin', csIcon('refresh', 16));
+        [parts.tries.firstChild, parts.tries.lastChild].forEach((step, index) => setIcon(step, index ? 'chevron-right' : 'chevron-left', 14));
+        parts.box.setAttribute('role', 'group');
+        parts.choice.setAttribute('role', 'group');
+        parts.said.setAttribute('role', 'status');
+        parts.box.append(make('div', 'cs-inline-ask', sign, field, close), parts.say,
+            make('div', 'cs-inline-foot', parts.range, parts.choice, parts.time, parts.numbers, parts.tries, make('span', 'cs-inline-actions', parts.again, parts.stop, parts.send, parts.take)), parts.said);
+        parts.host.append(parts.box);
+        field.addEventListener('input', bind(() => {
+            growInlineField(edit);
+            drawInlineCard(edit);
+        }));
+        parts.box.addEventListener('keydown', bind(event => onInlineKey(edit, event)));
+        // The menu of the editor is about the text below the card, not about what is typed here.
+        parts.host.addEventListener('contextmenu', event => event.stopPropagation());
+        const { instance } = edit;
+        parts.watch = new ResizeObserver(bindInstance(instance, () => fitInlineGap(edit)));
+        parts.watch.observe(parts.box);
+        return parts;
+    }
+
+    // One row for a wish, up to four for a longer one.
+    function growInlineField({ card: { field } }) {
+        field.style.height = 'auto';
+        const line = parseFloat(getComputedStyle(field).lineHeight) || 18;
+        const padding = field.offsetHeight - field.clientHeight + parseFloat(getComputedStyle(field).paddingTop) + parseFloat(getComputedStyle(field).paddingBottom);
+        const height = Math.min(field.scrollHeight, Math.round(4 * line + padding));
+        field.style.height = height + 'px';
+        field.style.overflowY = field.scrollHeight > height + 1 ? 'auto' : 'hidden';
+    }
+
+    function drawInlineCard(edit) {
+        const { card, model } = edit;
+        const face = inlineFace(edit);
+        const button = (element, text, title, reason = '') => {
+            setText(element, text);
+            setAttribute(element, 'title', reason || title || null);
+            setAttribute(element, 'aria-disabled', reason ? 'true' : null);
+        };
+        card.box.dataset.phase = model.phase;
+        card.box.toggleAttribute('data-wish', !!face.buttons.take && !!face.buttons.send);
+        setAttribute(card.box, 'aria-label', face.label);
+        setAttribute(card.field, 'aria-label', face.placeholder);
+        setAttribute(card.field, 'placeholder', face.placeholder);
+        setAttribute(card.close, 'title', face.close);
+        setAttribute(card.close, 'aria-label', face.close);
+
+        const [text, way] = card.say.children;
+        edit.way = face.way;
+        card.say.hidden = !face.say;
+        setAttribute(card.say, 'data-cs-tone', face.tone || null);
+        setText(text, face.say);
+        way.hidden = !face.way;
+        if (face.way) button(way, face.way.label);
+
+        setText(card.range, face.range);
+        card.range.hidden = !face.range;
+        drawInlineChoice(edit, face.choice);
+        setText(card.time, face.time);
+        card.time.hidden = !face.time;
+        card.numbers.hidden = !face.numbers;
+        if (face.numbers) {
+            const { plus, minus, text } = face.numbers;
+            card.numbers.innerHTML = `${plus ? `<b data-cs-tone="add">+${formatNumber(plus)}</b>` : ''}${minus ? `<b data-cs-tone="del">\u2212${formatNumber(minus)}</b>` : ''}`;
+            setAttribute(card.numbers, 'title', tr('codeStudio.inlineNextPart', 'Go to the next change'));
+            setAttribute(card.numbers, 'aria-label', `${text}. ${tr('codeStudio.inlineNextPart', 'Go to the next change')}`);
+        }
+        const [back, place, on] = card.tries.children;
+        card.tries.hidden = !face.tries;
+        if (face.tries) {
+            setText(place, face.tries.text);
+            [[back, 'previousAttempt', 'Previous attempt', face.tries.first], [on, 'nextAttempt', 'Next attempt', face.tries.last]].forEach(([element, key, english, end]) => {
+                const label = tr('codeStudio.inline' + key[0].toUpperCase() + key.slice(1), english);
+                setAttribute(element, 'title', label);
+                setAttribute(element, 'aria-label', label);
+                setAttribute(element, 'aria-disabled', end ? 'true' : null);
+            });
+        }
+        ['again', 'stop', 'send', 'take'].forEach(name => {
+            const look = face.buttons[name];
+            card[name].hidden = !look;
+            if (look) button(name === 'again' ? card.again.lastChild : card[name], look.text, look.title, look.reason);
+        });
+        setAttribute(card.again, 'aria-label', face.buttons.again ? face.buttons.again.text : null);
+        if (edit.told !== face.told) {
+            edit.told = face.told;
+            card.said.textContent = face.told;
+        }
+    }
+
+    // "Line | Function Get": nobody has selected anything, so both can be meant.
+    function drawInlineChoice(edit, choice) {
+        const { card } = edit;
+        card.choice.hidden = !choice;
+        if (!choice) return;
+        setAttribute(card.choice, 'aria-label', tr('codeStudio.inlineChoice', 'What the instruction is about'));
+        syncChildren(card.choice, choice.map(item => ({ key: item.id, item })), ({ item }) => studioButton('', () => chooseInlineRange(edit, item.id)), (element, { item }) => {
+            setText(element, item.label);
+            setAttribute(element, 'aria-pressed', String(item.chosen));
+        });
+    }
+
+    /* ---- Its place in the editor ---- */
+
+    function inlineViewOf({ tab, place }) {
+        const views = editorViewsOf(tab);
+        return views[place] || views[0] || null;
+    }
+
+    function mountInlineCard(edit) {
+        const view = inlineViewOf(edit);
+        const parts = inlineParts();
+        if (!view || !parts || !view.state.field(parts.field, false)) return null;
+        editorViewsOf(edit.tab).forEach(other => { if (other !== view) clearInlineView(other); });
+        const { host, box } = edit.card;
+        if (host.parentNode !== view.scrollDOM) {
+            view.csInline = edit;
+            if (!edit.held) edit.held = view.state.selection;
+            holdInlineSelection(view);
+            view.scrollDOM.prepend(host);
+            host.hidden = false;
+            placeInlineHost(edit, inlineRoom(view, minimapWidth(view)));
+            growInlineField(edit);
+        }
+        edit.height = box.offsetHeight + INLINE_ROOM.above + INLINE_ROOM.below;
+        openInlineFolds(view, edit);
+        view.dispatch({ effects: parts.show.of(inlineDrawing(edit, view)) });
+        placeInlineCard(view);
+        return view;
+    }
+
+    function clearInlineView(view) {
+        const parts = inlineParts();
+        view.csInline = null;
+        delete view.scrollDOM.dataset.inlineHeld;
+        if (parts && view.dom.isConnected && (view.state.field(parts.field, false) || parts.none) !== parts.none) view.dispatch({ effects: parts.show.of(null) });
+    }
+
+    function unmountInlineCard(edit) {
+        editorViewsOf(edit.tab).forEach(view => { if (view.csInline === edit) clearInlineView(view); });
+        edit.card.watch.disconnect();
+        edit.card.host.remove();
+    }
+
+    // The card began with a selection, and the marks of the lines say the same. So the selection is not drawn until it is another one.
+    function holdInlineSelection(view, changes) {
+        const edit = view.csInline;
+        if (changes) edit.held = edit.held.map(changes);
+        view.scrollDOM.toggleAttribute('data-inline-held', view.state.selection.eq(edit.held));
+    }
+
+    // Everything of the range has to be seen before it is changed, and what stands below it, too.
+    function openInlineFolds(view, { from, to }) {
+        const cm = state.cmModule;
+        const folds = [];
+        cm.foldedRanges(view.state).between(from, to, (start, end) => { if (start <= to && end > from) folds.push({ from: start, to: end }); });
+        // unfoldCode() asks for the line of every caret and opens what is folded there.
+        folds.forEach(fold => cm.unfoldCode({ state: view.state, lineBlockAt: () => fold, dispatch: spec => view.dispatch(spec) }));
+    }
+
+    function fitInlineGap(edit) {
+        const view = inlineViewOf(edit);
+        if (!view || view.csInline !== edit || edit.card.host.hidden) return;
+        const height = edit.card.box.offsetHeight + INLINE_ROOM.above + INLINE_ROOM.below;
+        if (!edit.card.box.offsetHeight || height === edit.height) return;
+        edit.height = height;
+        view.dispatch({ effects: inlineParts().show.of(inlineDrawing(edit, view)) });
+        placeInlineCard(view);
+    }
+
+    // Where the code begins, and how much of its width can be seen beside the minimap.
+    function inlineRoom({ scrollDOM, contentDOM, scaleX }, map = 0) {
+        const left = (contentDOM.getBoundingClientRect().left - scrollDOM.getBoundingClientRect().left) / scaleX + scrollDOM.scrollLeft;
+        return { left: Math.round(left), room: Math.max(0, Math.round(scrollDOM.clientWidth - left - map)) };
+    }
+
+    function placeInlineHost({ card: { host, box } }, { left, room }) {
+        const set = (element, name, value) => { if (element.style[name] !== value) element.style[name] = value; };
+        const right = room < NARROW_ROOM ? 8 : INLINE_ROOM.right;
+        set(host, 'left', left + 'px');
+        set(box, 'width', Math.min(INLINE_ROOM.most, room - right) + 'px');
+        const size = room < NARROW_ROOM ? 'narrow' : 'wide';
+        if (box.dataset.room !== size) box.dataset.room = size;
+    }
+
+    function placeInlineCard(view) {
+        view.requestMeasure({
+            key: 'inline-card',
+            read: () => {
+                const parts = inlineParts();
+                const gap = view.csInline && parts.gapOf(view);
+                return { top: gap ? (gap.top + view.documentPadding.top) / view.scaleY + INLINE_ROOM.above : null, room: inlineRoom(view, minimapWidth(view)) };
+            },
+            write: ({ top, room }) => {
+                const edit = view.csInline;
+                if (!edit) return;
+                const { host, box } = edit.card;
+                // Somebody has folded the block that the lines are in. It comes back with them.
+                if (host.hidden !== (top === null)) host.hidden = top === null;
+                if (top === null) return;
+                placeInlineHost(edit, room);
+                const at = Math.round(top * 100) / 100 + 'px';
+                if (box.style.top !== at) box.style.top = at;
+            }
+        });
+    }
+
+    // Below the lines that stay at the top, with as many of its own lines as fit. What can be read already stays where it is.
+    function revealInlineCard(edit) {
+        const view = inlineViewOf(edit);
+        if (!view || view.csInline !== edit) return;
+        view.requestMeasure({
+            key: 'inline-reveal',
+            read: () => inlineScroll(edit, view),
+            write: next => { if (next !== null) view.scrollDOM.scrollTop = next; }
+        });
+    }
+
+    // The scroll position that shows the card, null when it is in sight.
+    function inlineScroll(edit, view) {
+        const gap = inlineParts().gapOf(view);
+        if (!gap) return null;
+        const { scrollTop, clientHeight } = view.scrollDOM;
+        const place = height => (height + view.documentPadding.top) / view.scaleY;
+        const highest = Math.max(0, place(gap.top) - inlineParts().topRoom(view) - 4);
+        const bottom = Math.max(place(gap.bottom), place(view.lineBlockAt(edit.to).bottom)) + 8;
+        if (highest < scrollTop) return highest;
+        return bottom > scrollTop + clientHeight ? Math.min(highest, bottom - clientHeight) : null;
+    }
+
+    // Where the changed parts of the proposal lie in the scrolled area: [top, bottom], with their new lines.
+    function inlineHunkPlaces(edit, view) {
+        const { hunks } = inlineDrawing(edit, view);
+        const { doc } = view.state;
+        const first = doc.lineAt(edit.from).number;
+        const place = height => (height + view.documentPadding.top) / view.scaleY;
+        return (hunks || []).map(({ a0, a1 }) => [place(view.lineBlockAt(doc.line(first + Math.min(a0, doc.lines - first)).from).top), place(view.lineBlockAt(doc.line(first + Math.max(a0, a1 - 1)).from).bottom)]);
+    }
+
+    // Whether somebody who takes the proposal now has it before his eyes, or at least a part of it.
+    function inlineEditInSight(edit) {
+        const view = inlineViewOf(edit);
+        if (!view || view.csInline !== edit || !inlineParts().gapOf(view)) return false;
+        const { scrollTop, clientHeight } = view.scrollDOM;
+        const [from, to] = [scrollTop + stickyHeight(view), scrollTop + clientHeight];
+        return inlineHunkPlaces(edit, view).some(([top, bottom]) => bottom > from + 10 && top < to - 10);
+    }
+
+    // The next changed part below the ones in sight, and after the last one the first.
+    function showNextInlineHunk(edit) {
+        const view = inlineViewOf(edit);
+        if (!view) return;
+        const { scrollDOM } = view;
+        const places = inlineHunkPlaces(edit, view);
+        const next = places.find(([top]) => top > scrollDOM.scrollTop + scrollDOM.clientHeight - 30) || places[0];
+        if (next) scrollDOM.scrollTop = Math.max(0, Math.min(next[0] - stickyHeight(view) - 30, next[0] - (scrollDOM.clientHeight - (next[1] - next[0])) / 3));
     }
 
 ;
 /* ui/js/desktop/apps/code-studio/floating-bar.js */
-    // A bar that floats at a place in the text and keeps out of the way of the cursor.
+    // A bar with a few buttons that floats at a place in the code: at a selection, or below a suggestion where there is no Tab key.
+    //
+    //   openFloatingBar(view, { className, label, items, wide, place })   { element, update(), hide(), close() }
+    //       items   [{ id, label, icon, title, tone, run }]
+    //       wide    it may also stand over the line numbers
+    //       place   ({ pane, bar }) => { left, top } | null, in the coordinates of the window. pane is what can be seen of the code,
+    //               bar the size of the bar. null: there is no good place now, the bar waits out of sight
+    //   visibleCode(view, wide)                                 { left, top, right, bottom, width } of the code that can be seen
+    //
+    // The bar never takes the keyboard: a press on it leaves the caret, the selection and the keyboard of a phone where they are.
+    // Its place is measured together with everything else in the editor, so it costs no layout of its own.
+
+    function visibleCode(view, wide = false) {
+        const box = view.scrollDOM.getBoundingClientRect();
+        const { scaleX, scaleY } = view;
+        const code = view.contentDOM.getBoundingClientRect().left + view.scrollDOM.scrollLeft * scaleX;
+        const right = box.left + (view.scrollDOM.clientWidth - minimapWidth(view)) * scaleX;
+        // The keyboard of a phone lies over the page and does not make it smaller.
+        const screen = window.visualViewport;
+        const bottom = Math.min(box.top + view.scrollDOM.clientHeight * scaleY, screen ? screen.offsetTop + screen.height : Infinity);
+        const left = wide ? box.left : Math.max(box.left, Math.min(code, right));
+        return { left, top: box.top + stickyHeight(view) * scaleY, right, bottom, width: right - left };
+    }
+
+    function openFloatingBar(view, { className = '', label, items, wide = false, place }) {
+        const element = document.createElement('div');
+        element.className = `cs-float ${className}`.trim();
+        element.setAttribute('role', 'toolbar');
+        element.setAttribute('aria-label', label);
+        element.dataset.away = '';
+        const find = bind(place);
+        ['pointerdown', 'mousedown'].forEach(name => element.addEventListener(name, event => event.preventDefault()));
+        element.addEventListener('contextmenu', event => {
+            event.preventDefault();
+            event.stopPropagation();
+        });
+        items.forEach(({ id, label: text, icon, title, tone, run }) => {
+            const button = studioButton('cs-float-btn', run);
+            button.dataset.act = id;
+            button.tabIndex = -1; // The same is in the menu and in the search of commands.
+            button.title = title || text;
+            button.setAttribute('aria-label', text);
+            if (tone) button.dataset.csTone = tone;
+            if (icon) button.innerHTML = csIcon(icon, 15);
+            button.append(Object.assign(document.createElement('span'), { textContent: text }));
+            element.append(button);
+        });
+        const bar = {
+            element,
+            update() {
+                view.requestMeasure({
+                    key: element,
+                    read: () => {
+                        if (!element.isConnected) return null;
+                        const box = view.dom.getBoundingClientRect();
+                        const pane = visibleCode(view, wide);
+                        element.toggleAttribute('data-small', pane.width < 640 * view.scaleX);
+                        element.style.maxWidth = Math.floor(pane.width / view.scaleX) + 'px';
+                        const spot = find({ pane, bar: element.getBoundingClientRect() });
+                        return spot && { left: (spot.left - box.left) / view.scaleX, top: (spot.top - box.top) / view.scaleY };
+                    },
+                    write: spot => {
+                        element.toggleAttribute('data-away', !spot);
+                        if (!spot) return;
+                        element.style.left = Math.round(spot.left) + 'px';
+                        element.style.top = Math.round(spot.top) + 'px';
+                    }
+                });
+            },
+            hide: () => { element.dataset.away = ''; },
+            close: () => element.remove()
+        };
+        view.dom.append(element);
+        bar.update();
+        return bar;
+    }
 
 ;
 /* ui/js/desktop/apps/code-studio/selection-bar.js */
-    // The bar at a selection: change, explain, repair, test and document it.
+    // The bar at a selection: change, explain, repair, test and document it. The same five are in the menu on the text and in the
+    // search of commands, so nobody needs the bar, and it never takes the keyboard. When and where it shows is in
+    // selection-bar-model.js, how it floats in floating-bar.js.
+    //
+    // state.selectionBar: { bar, end, timer, scrolled, down, waits }. down: a button of the mouse is held; waits: with a new
+    // selection. timer and scrolled bring the bar, end() ends what listens for it.
 
-    // The same entries for the menu on the text of the editor, see showCodeActionMenu(): { id, label, icon, shortcut, disabled,
-    // action }. While there are none, the menu has the ready-made tasks of the panel.
-    function selectionMenuItems() {
-        return [];
+    const SELECTION_BAR = window.CodeStudioSelectionBarModel;
+    const BAR_AFTER_POINTER_MS = 350;
+    const BAR_AFTER_KEY_MS = 700;
+    const BAR_AFTER_SCROLL_MS = 160;
+    const BAR_ENOUGH_TEXT = 300; // to see that it is more than a word
+
+    /* ---- What it does ---- */
+
+    // feature: what of Aura it needs, see aiState(). name is for the bar, label for the menu and the search.
+    const SELECTION_TASKS = [
+        {
+            id: 'ai-edit', icon: 'ai-edit', feature: 'edit', shortcut: 'Ctrl+I', name: () => tr('codeStudio.barEdit', 'Change'), label: () => tr('codeStudio.aiEdit', 'Change with Aura'),
+            run: ({ view, from, to }) => startInlineEdit(view, { from, to })
+        },
+        {
+            id: 'ai-explain', icon: 'ai-explain', feature: 'ask', name: () => tr('codeStudio.explain', 'Explain'), label: () => tr('codeStudio.barExplainLong', 'Explain the selection'),
+            words: ['what does this do', 'understand', 'erklären', 'verstehen'], run: selection => askAboutSelection(selection, 'explain', tr('codeStudio.barAskExplain', 'Explain this code to me'))
+        },
+        {
+            id: 'ai-fix', icon: 'ai-fix', feature: 'edit', name: () => tr('codeStudio.barFix', 'Fix'), label: () => tr('codeStudio.barFixLong', 'Fix the selection'),
+            words: ['repair', 'bug', 'error', 'problem', 'beheben', 'reparieren', 'fehler'], run: selection => fixSelection(selection)
+        },
+        {
+            id: 'ai-test', icon: 'ai-test', feature: 'agent', name: () => tr('codeStudio.barTest', 'Test'), label: () => tr('codeStudio.barTestLong', 'Write tests for the selection'),
+            words: ['unit test', 'generate tests', 'testen', 'tests schreiben'], run: selection => askAboutSelection(selection, 'tests', tr('codeStudio.barAskTest', 'Write tests for this code and run them'))
+        },
+        {
+            id: 'ai-document', icon: 'ai-document', feature: 'edit', name: () => tr('codeStudio.barDocument', 'Document'), label: () => tr('codeStudio.barDocumentLong', 'Document the selection'),
+            words: ['comment', 'doc comment', 'docstring', 'dokumentieren', 'kommentieren'],
+            run: ({ view, from, to }) => openInlineTask(view, { from, to, send: true, instruction: tr('codeStudio.barAskDocument', 'Document this code and change nothing else') })
+        }
+    ];
+
+    // The selection of the editor with the keyboard: { tab, view, from, to }, or null.
+    function selectionForTask() {
+        const tab = activeTab();
+        const view = isSourceTab(tab) && !tab.diff && !tab.problem ? focusedEditorView(tab) : null;
+        const range = view && view.state && view.state.selection.main;
+        return range && !range.empty ? { tab, view, from: range.from, to: range.to } : null;
     }
+
+    function selectionTaskReason({ feature }, selection = selectionForTask()) {
+        const reason = inlineReason(activeTab(), feature);
+        if (reason) return reason;
+        if (!selection) return tr('codeStudio.barNothing', 'Select some code first');
+        const { tab, view, from, to } = selection;
+        return holdsCredentials(tab.path, view.state.sliceDoc(from, to)) ? errorText(aiError('ai_secret_file', 422)) : '';
+    }
+
+    function runSelectionTask(task, selection = selectionForTask()) {
+        closeSelectionBar();
+        const reason = selectionTaskReason(task, selection);
+        if (reason) flashStatus(reason);
+        else task.run(selection);
+    }
+
+    // The panel gets whole lines, because half a line tells nobody much. intent: the code of these answers does not take the place
+    // of the selection.
+    function askAboutSelection({ tab, from, to }, intent, text) {
+        askAura({ text, intent, mode: intent === 'tests' ? 'agent' : 'ask', send: true, attachments: [inlineAttachment(tab, INLINE_MODEL.wholeLines(tabDoc(tab), from, to))] });
+    }
+
+    function problemsOfSelection({ tab, from, to }) {
+        const { first, last } = INLINE_MODEL.wholeLines(tabDoc(tab), from, to);
+        return problemsForFile(tab.path).filter(problem => problem.severity !== 'info' && problem.line <= last && (problem.endLine || problem.line) >= first);
+    }
+
+    function fixSelection({ tab, view, from, to }) {
+        const diagnostics = problemsOfSelection({ tab, from, to }).map(({ line, message, source }) => ({ line, message, source }));
+        openInlineTask(view, {
+            from, to, diagnostics, send: true,
+            instruction: diagnostics.length ? tr('codeStudio.barAskFixProblems', 'Fix the reported problems') : tr('codeStudio.barAskFix', 'Find the mistake in this code and fix it')
+        });
+    }
+
+    // For the menu on the text, see showCodeActionMenu(). Without a selection it has the ready-made tasks for the whole file.
+    function selectionMenuItems() {
+        const selection = selectionForTask();
+        return !selection ? [] : SELECTION_TASKS.map(task => {
+            const { id, icon, shortcut } = task;
+            const reason = selectionTaskReason(task, selection);
+            return { id, label: task.label(), icon, shortcut, disabled: !!reason, reason, action: bind(() => runSelectionTask(task, selection)) };
+        });
+    }
+
+    registerStudioCommands('ai', SELECTION_TASKS.filter(({ words }) => words).map(task => {
+        const { id, icon, words } = task;
+        return [id, task.label, { icon, scope: 'editor', writes: true, words, why: () => selectionTaskReason(task), when: () => !selectionTaskReason(task), run: () => runSelectionTask(task) }];
+    }));
+
+    /* ---- When it shows ---- */
+
+    function selectionBarMemory() {
+        return state.selectionBar || (state.selectionBar = { bar: null, end: null, timer: 0, scrolled: 0, down: false, waits: false });
+    }
+
+    function planSelectionBar(tab, view, wait) {
+        const memory = selectionBarMemory();
+        clearTimeout(memory.timer);
+        memory.timer = setTimeout(bind(() => openSelectionBar(tab, view)), wait);
+    }
+
+    function watchSelection(tab, { view, state: now, transactions, selectionSet, docChanged, focusChanged, geometryChanged }) {
+        const memory = selectionBarMemory();
+        if (!docChanged && !selectionSet && !(focusChanged && !view.hasFocus)) {
+            if (memory.bar && geometryChanged) memory.bar.update();
+            return;
+        }
+        if (memory.bar || memory.timer) closeSelectionBar();
+        memory.waits = false;
+        // Only what a hand has selected. A match of the search and a jump select something, too.
+        if (docChanged || !selectionSet || now.selection.main.empty || !transactions.some(item => item.isUserEvent('select') && !item.isUserEvent('select.search'))) return;
+        if (memory.down) memory.waits = true;
+        else planSelectionBar(tab, view, BAR_AFTER_KEY_MS);
+    }
+
+    function openSelectionBar(tab, view) {
+        const memory = selectionBarMemory();
+        memory.timer = 0;
+        if (memory.down || !view.dom.isConnected) return;
+        const { doc, selection } = view.state;
+        const { from, to } = selection.main;
+        const target = { tab, view, from, to };
+        const wanted = SELECTION_BAR.wantsBar({
+            on: editorSettings().aiSelectionBar, writable: canWrite(), editor: tab === activeTab() && isSourceTab(tab) && !tab.problem, secret: holdsCredentials(tab.path, ''),
+            focus: view.hasFocus, composing: view.composing, card: !!tab.inlineEdit, carets: selection.ranges.length, whole: from === 0 && to === doc.length,
+            text: doc.sliceString(from, Math.min(to, from + BAR_ENOUGH_TEXT))
+        });
+        // What cannot work now is in the menu, with its reason. A bar of grey buttons only stands in the way.
+        const tasks = wanted ? SELECTION_TASKS.filter(task => !selectionTaskReason(task, target)) : [];
+        if (!tasks.length) return;
+        const problems = problemsOfSelection(target).length;
+        const touch = matchMedia('(pointer: coarse)').matches;
+        memory.bar = openFloatingBar(view, {
+            className: 'cs-selection-bar', wide: touch, label: tr('codeStudio.barLabel', 'What Aura can do with the selection'), place: size => placeSelectionBar(target, size, touch),
+            items: tasks.map(task => {
+                const { id, icon } = task;
+                const marked = id === 'ai-fix' && problems > 0;
+                return {
+                    id, label: task.name(), icon, tone: marked ? 'warning' : '', run: () => runSelectionTask(task, target),
+                    title: marked ? countedText('codeStudio.barProblems', ['Fix 1 problem', '', 'Fix {{count}} problems'], problems) : [task.label(), task.shortcut && `(${shortcutText(task.shortcut)})`].filter(Boolean).join(' ')
+                };
+            })
+        });
+        memory.end = followSelectionBar(memory, view.scrollDOM);
+    }
+
+    // It is away while the code moves below it, and comes back at its new place.
+    function followSelectionBar(memory, scroller) {
+        const { bar } = memory;
+        const screen = window.visualViewport;
+        const scroll = bind(() => {
+            clearTimeout(memory.scrolled);
+            memory.scrolled = setTimeout(bind(() => {
+                memory.scrolled = 0;
+                bar.update();
+            }), BAR_AFTER_SCROLL_MS);
+            bar.hide();
+        });
+        scroller.addEventListener('scroll', scroll, { passive: true });
+        if (screen) screen.addEventListener('resize', bar.update);
+        return () => {
+            scroller.removeEventListener('scroll', scroll);
+            if (screen) screen.removeEventListener('resize', bar.update);
+        };
+    }
+
+    // true when there was one.
+    function closeSelectionBar() {
+        const memory = selectionBarMemory();
+        const { bar, end } = memory;
+        clearTimeout(memory.timer);
+        clearTimeout(memory.scrolled);
+        Object.assign(memory, { bar: null, end: null, timer: 0, scrolled: 0 });
+        if (!bar) return false;
+        end();
+        bar.close();
+        return true;
+    }
+
+    /* ---- Where ---- */
+
+    // The box of a place on the screen, also of one that is not drawn.
+    function boxOfPlace(view, pos, side) {
+        const box = view.coordsAtPos(pos, side);
+        if (box) return box;
+        const { top, bottom } = view.lineBlockAt(pos);
+        const { left } = view.contentDOM.getBoundingClientRect();
+        return { left, right: left, top: view.documentTop + top * view.scaleY, bottom: view.documentTop + bottom * view.scaleY };
+    }
+
+    function placeSelectionBar({ view, from, to }, { pane, bar }, dock) {
+        if (selectionBarMemory().scrolled) return null;
+        const { doc } = view.state;
+        const ends = SELECTION_BAR.linesOf(doc, from, to);
+        const first = boxOfPlace(view, ends.from, 1);
+        const last = boxOfPlace(view, ends.to, -1);
+        const line = doc.lineAt(ends.to);
+        // Below the last line it stands where the text of that line begins.
+        const begin = line.from <= from ? first : view.coordsAtPos(line.from + /^\s*/.exec(line.text)[0].length, 1) || last;
+        const widget = shellPart('[data-find-widget]');
+        return SELECTION_BAR.placeBar({ first, last: { ...last, left: begin.left }, pane, bar, dock, blocked: widget && !widget.hidden ? [widget.getBoundingClientRect()] : [] });
+    }
+
+    /* ---- The editor ---- */
+
+    registerEditorExtension('selection-bar', {
+        order: 40,
+        create: (tab, cm) => [
+            cm.EditorView.updateListener.of(bind(update => watchSelection(tab, update))),
+            // Escape takes only the bar away. It comes back with another selection.
+            cm.Prec.high(cm.keymap.of([{ key: 'Escape', run: bind(() => closeSelectionBar()) }])),
+            cm.EditorView.domEventHandlers({
+                pointerdown: bind((event, view) => {
+                    const memory = selectionBarMemory();
+                    closeSelectionBar();
+                    memory.waits = false;
+                    if (event.button) return; // A menu comes instead.
+                    memory.down = true;
+                    const ends = ['pointerup', 'pointercancel'];
+                    const up = bind(() => {
+                        ends.forEach(name => window.removeEventListener(name, up, true));
+                        memory.down = false;
+                        if (memory.waits) planSelectionBar(tab, view, BAR_AFTER_POINTER_MS);
+                        memory.waits = false;
+                    });
+                    ends.forEach(name => window.addEventListener(name, up, true));
+                }),
+                contextmenu: bind(() => { closeSelectionBar(); })
+            })
+        ]
+    });
+
+    on('settings', () => { if (state.selectionBar && !editorSettings().aiSelectionBar) closeSelectionBar(); });
 
 ;
 /* ui/js/desktop/apps/code-studio/checkpoint-actions.js */
@@ -54577,7 +56963,10 @@
             }
         }
         const none = { place: -1, look: '', drawn: Decoration.none };
-        const draw = (place, look, doc) => ({ place, look, drawn: Decoration.set([Decoration.widget({ widget: new FindingWidget(look), block: true, side: 10 }).range(doc.lineAt(place).to)]) });
+        const draw = (place, look, doc) => {
+            const { at, side } = rowBelow(doc.lineAt(place), doc, -200); // Behind the line it would cost the line break, see there.
+            return { place, look, drawn: Decoration.set([Decoration.widget({ widget: new FindingWidget(look), block: true, side }).range(at)]) };
+        };
         const field = StateField.define({
             create: () => none,
             update(value, transaction) {
@@ -54629,9 +57018,14 @@
         view.dispatch({ effects: parts.set.of({ place: from, look: cardLook() }) });
         view.requestMeasure({
             key: 'finding-card',
-            read: () => ({ block: view.lineBlockAt(Math.min(from, view.state.doc.length)), top: view.scrollDOM.scrollTop, height: view.scrollDOM.clientHeight, pad: view.documentPadding.top }),
-            write: ({ block, top, height, pad }) => {
-                const next = Math.min(block.bottom + pad + 12 - height, block.top + pad - 8);
+            read: () => {
+                const { doc } = view.state;
+                const { from: start, to } = doc.lineAt(Math.min(from, doc.length));
+                // The card stands in the block of the next line.
+                return { block: view.lineBlockAt(start), bottom: view.lineBlockAt(Math.min(to + 1, doc.length)).bottom, top: view.scrollDOM.scrollTop, height: view.scrollDOM.clientHeight, pad: view.documentPadding.top };
+            },
+            write: ({ block, bottom, top, height, pad }) => {
+                const next = Math.min(bottom + pad + 12 - height, block.top + pad - 8);
                 if (next > top) view.scrollDOM.scrollTop = next;
             }
         });
@@ -64690,7 +67084,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         note.id = `cs-start-note-${studioDomId()}`;
         const place = document.createElement('div');
         place.className = 'cs-start-ask';
-        place.append(form, note);
+        place.append(form, note, ghostHint());
         Object.assign(page, { box, send, mic, note, growField: growingField(box, START_FIELD_HEIGHT) });
         box.addEventListener('input', bind(drawStartField));
         box.addEventListener('keydown', bind(event => {
@@ -67815,7 +70209,7 @@ END
         const target = event.target;
         const inside = selector => !!(target && target.closest && target.closest(selector));
         const command = commandForKey(event, {
-            terminal: isTerminalTarget(target), editor: inside('[data-editor] .cm-content'), typing: isEditableTarget(target) && (event.key === '?' || !inside('[data-editor]'))
+            terminal: isTerminalTarget(target), editor: inside('[data-editor] .cm-content'), typing: isEditableTarget(target) && (event.key === '?' || !inside('[data-editor]') || inside('.cs-inline'))
         });
         if (!command) return;
         event.preventDefault();
@@ -68039,7 +70433,7 @@ END
         trapDialogFocus,
         api: onLastWindow(apiClient),
         editor: onLastWindow({
-            setEditorMarks, editorMarks, registerGutterSign, registerLensProvider, refreshLenses, tabDoc, applyTabChanges, textChanges, undoTab, redoTab,
+            startInlineEdit, showInlineDiff, setEditorMarks, editorMarks, registerGutterSign, registerLensProvider, refreshLenses, tabDoc, applyTabChanges, textChanges, undoTab, redoTab,
             registerDocSource, loadDocSource, highlightText, renderStaticLine, on
         }),
         isVirtualTab,

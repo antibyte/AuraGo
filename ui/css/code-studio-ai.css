@@ -32,3 +32,213 @@
 @media (prefers-reduced-motion: reduce) {
     .cs-status-ai-work > .cs-status-icon { animation: none; }
 }
+
+/* ---- Ctrl+I: the card and its proposal ------------------------------------------------------------------------------ */
+
+/* The card lies over the gap in the text, below the lines that stay at the top (201) and beside the numbers and the minimap
+   (200). It moves up and down with the text and stays where it is when long lines are moved sideways. */
+.cs-inline { position: sticky; z-index: 5; flex: none; width: 0; height: 0; }
+.cs-inline [hidden],
+.cs-inline[hidden] { display: none; }
+.cs-inline-gap { cursor: default; user-select: none; }
+.cs-inline-card {
+    position: absolute;
+    left: 0;
+    box-sizing: border-box;
+    border: 1px solid var(--cs-line-2);
+    border-radius: min(10px, var(--cs-corner));
+    background: var(--cs-raise);
+    box-shadow: 0 6px 14px -8px rgb(0 0 0 / 0.55), 0 1px 3px rgb(0 0 0 / 0.18); /* It must not darken the line below. */
+    color: var(--cs-text);
+    color-scheme: var(--cs-scheme);
+    font: 400 var(--cs-ui-size)/1.45 var(--cs-ui-font);
+    white-space: normal;
+    tab-size: 4;
+}
+.cs-inline-ask { display: flex; align-items: flex-start; gap: 8px; padding: 0 10px; }
+.cs-inline-sign { display: grid; place-items: center; flex: none; height: 34px; color: var(--cs-ai); }
+.cs-inline-card[data-phase="waiting"] .cs-inline-sign { animation: cs-ai-breathe 2.4s ease-in-out infinite; }
+.desktop-body .cs-inline-field {
+    flex: 1;
+    box-sizing: border-box;
+    min-width: 0;
+    height: 34px;
+    margin: 0;
+    padding: 8px 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+    line-height: 18px;
+    outline: 0;
+    overflow: hidden;
+    resize: none;
+    scrollbar-width: thin;
+    scrollbar-color: var(--cs-line-2) transparent;
+}
+.desktop-body .code-studio .cs-inline-field:focus-visible { border: 0; box-shadow: none; outline: 0; }
+.desktop-body .cs-inline-field::placeholder { color: var(--cs-muted); opacity: 1; }
+.cs-inline-card:has(> .cs-inline-ask > .cs-inline-field:focus-visible) { border-color: color-mix(in srgb, var(--cs-ai) 62%, var(--cs-line-2)); }
+.desktop-body .cs-inline-close { display: grid; place-items: center; flex: none; height: 34px; margin: 0; padding: 0; border: 0; border-radius: var(--cs-radius-small); background: none; box-shadow: none; color: var(--cs-muted); cursor: pointer; }
+.desktop-body .cs-inline-close:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -4px; }
+.cs-inline-close:hover > .cs-kbd { background: var(--cs-raise-3); color: var(--cs-text); }
+.cs-inline-close > svg { display: none; }
+
+/* What Aura says about it: a remark, or why there is nothing. */
+.cs-inline-say { display: flex; align-items: flex-start; gap: 4px 10px; padding: 0 10px 8px 33px; color: var(--cs-soft); }
+.cs-inline-text { flex: 1; min-width: 0; max-height: 72px; padding: 1px 0; overflow: auto; overflow-wrap: anywhere; scrollbar-width: thin; scrollbar-color: var(--cs-line-2) transparent; unicode-bidi: isolate; white-space: pre-line; }
+.cs-inline-say[data-cs-tone="danger"] { color: color-mix(in srgb, var(--cs-danger) 62%, var(--cs-text)); }
+.cs-inline-say[data-cs-tone="warning"] { color: color-mix(in srgb, var(--cs-warning) 62%, var(--cs-text)); }
+.cs-inline-say > .cs-btn { margin-top: -2px; }
+
+.cs-inline-foot { display: flex; align-items: center; gap: 10px; min-height: 36px; box-sizing: border-box; padding: 5px 6px 5px 11px; border-top: 1px solid var(--cs-line); }
+.cs-inline-lines, .cs-inline-time { min-width: 0; overflow: hidden; color: var(--cs-muted); font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+.cs-inline-time { color: var(--cs-soft); }
+.cs-inline-choice { min-width: 0; margin-left: -6px; }
+.cs-inline-choice > button { min-width: 0; height: 20px; padding: 0 9px; overflow: hidden; text-overflow: ellipsis; }
+.cs-inline-choice > button:last-child { flex: 0 1 auto; display: block; }
+.cs-btn.cs-inline-numbers { gap: 7px; margin-left: -7px; padding: 0 6px; font: 500 var(--cs-ui-small)/1.4 var(--cs-mono-font); }
+.cs-inline-numbers > b { font-weight: 500; }
+.cs-inline-numbers > [data-cs-tone="add"] { color: color-mix(in srgb, var(--cs-add) 72%, var(--cs-text)); }
+.cs-inline-numbers > [data-cs-tone="del"] { color: color-mix(in srgb, var(--cs-del) 78%, var(--cs-text)); }
+.cs-inline-tries { display: inline-flex; align-items: center; gap: 1px; flex: none; color: var(--cs-soft); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; }
+.cs-inline-again > svg { display: none; }
+.cs-inline-actions { display: inline-flex; flex: none; align-items: center; gap: 6px; margin-left: auto; }
+
+/* The lines it is about have a teal edge, a proposal is red and green like every other change. The selection says nothing more. */
+.code-studio .cs-editor .cm-scroller[data-inline-held] > .cm-selectionLayer { display: none; }
+.code-studio .cs-editor .cm-editor .cm-scroller .cm-content .cm-line.cs-inline-range { background: color-mix(in srgb, var(--cs-ai) 7%, transparent); }
+.code-studio .cs-editor .cm-foldGutter .cm-gutterElement.cs-inline-range { box-shadow: inset -2px 0 var(--cs-ai); }
+.cs-inline-row { position: relative; padding-right: 14px; background: var(--cs-add-soft); cursor: default; }
+.cs-inline-row > .cs-code-line { min-height: 1lh; }
+.cm-lineWrapping .cs-inline-row > .cs-code-line { overflow-wrap: anywhere; white-space: break-spaces; word-break: break-word; }
+.cs-inline-row.is-more { color: var(--cs-soft); font-family: var(--cs-ui-font); font-size: var(--cs-ui-small); }
+.code-studio .cs-editor .cm-editor .cm-scroller .cm-content .cm-line.cs-inline-old { background: var(--cs-del-soft); }
+.code-studio .cs-editor .cm-editor .cm-scroller .cm-gutters .cm-gutterElement.cs-inline-old { background: linear-gradient(var(--cs-del-soft), var(--cs-del-soft)) var(--cs-isle); }
+.code-studio .cs-editor .cm-gutters .cm-gutterElement.cs-inline-new { background: linear-gradient(var(--cs-add-soft), var(--cs-add-soft)) var(--cs-isle); }
+.code-studio .cs-editor .cm-lineNumbers .cm-gutterElement.cs-inline-old { color: var(--cs-muted); }
+.code-studio .cs-editor .cm-lineNumbers .cm-gutterElement.cs-inline-new::before { content: "+"; color: var(--cs-add); font-weight: 600; }
+:is(.cs-inline-row, .cs-inline-old) { --cs-syn-comment: var(--cs-soft); }
+.cs-inline-part {
+    --cs-syn-keyword: var(--cs-strong-keyword);
+    --cs-syn-function: var(--cs-strong-function);
+    --cs-syn-type: var(--cs-strong-type);
+    --cs-syn-string: var(--cs-strong-string);
+    --cs-syn-number: var(--cs-strong-number);
+    --cs-syn-punct: var(--cs-strong-punct);
+    border-radius: 2px;
+}
+.cs-inline-row .cs-inline-part { background: color-mix(in srgb, var(--cs-add) 26%, transparent); }
+.cs-inline-old .cs-inline-part { background: color-mix(in srgb, var(--cs-del) 21%, transparent); }
+
+/* A file that is not in front has something to decide. */
+.cs-tab.has-inline .cs-tab-sign { position: relative; }
+.cs-tab.has-inline .cs-tab-sign::after { content: ""; position: absolute; right: -2px; bottom: -1px; width: 6px; height: 6px; border-radius: 50%; background: var(--cs-ai); box-shadow: 0 0 0 2px var(--cs-canvas); }
+
+/* Little room: "another try" is an icon, and it makes way for the button that sends a new wish. */
+.cs-inline-card[data-room="narrow"] .cs-inline-again > svg { display: block; }
+.cs-inline-card[data-room="narrow"] .cs-inline-again > span,
+.cs-inline-card[data-room="narrow"][data-wish] .cs-inline-again { display: none; }
+.cs-inline-card[data-room="narrow"] .cs-inline-foot { flex-wrap: wrap; row-gap: 4px; }
+.cs-inline-card[data-room="narrow"] .cs-inline-say { flex-wrap: wrap; }
+.cs-inline-card[data-room="narrow"] .cs-inline-text { flex-basis: 100%; }
+
+/* ---- Suggestions while typing -------------------------------------------------------------------------------------- */
+
+/* Grey and slanted, in the place where the text would stand. It is no text of the file until somebody takes it. */
+.cs-ghost { color: var(--cs-faint); font-style: italic; user-select: none; }
+.code-studio .cs-editor .cs-ghost { text-decoration: none; }
+.cs-ghost-lines > div { min-height: 1lh; padding-right: 14px; }
+.cm-lineWrapping .cs-ghost-lines { overflow-wrap: anywhere; white-space: break-spaces; word-break: break-word; }
+.cs-kbd.cs-ghost-key { display: inline-block; margin-left: 2.5ch; font-style: normal; line-height: 1.35; text-indent: 0; vertical-align: 1px; white-space: nowrap; }
+/* Who wrote the line stands at its end. The suggestion goes on with the line, so it comes first and alone. */
+.cm-line:has(> .cs-ghost) > .cs-blame-line { display: none; }
+
+.cs-status-item[data-ghost="on"] { color: var(--cs-ai); }
+.cs-status-item[data-ghost]:not([data-ghost="on"]) > .cs-status-icon { opacity: 0.65; }
+
+.cs-ghost-popover { width: min(360px, calc(100vw - 16px)); }
+.cs-ghost-settings .cs-popover-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cs-ghost-body { display: grid; gap: 11px; padding: 11px 13px 13px; color: var(--cs-soft); }
+.cs-ghost-body p { margin: 0; line-height: 1.45; }
+.cs-ghost-body [hidden] { display: none; }
+.cs-ghost-notes { white-space: pre-line; }
+.cs-ghost-trouble { display: grid; gap: 8px; padding: 9px 11px; border-radius: min(8px, var(--cs-corner)); background: color-mix(in srgb, var(--cs-warning) 11%, transparent); color: var(--cs-text); }
+.cs-ghost-ways { display: flex; flex-wrap: wrap; gap: 6px; }
+.cs-ghost-model { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; }
+.cs-ghost-model > .cs-field { min-width: 0; }
+.cs-ghost-keys { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--cs-muted); font-size: var(--cs-ui-small); }
+.cs-ghost-keys > span { display: inline-flex; align-items: center; gap: 6px; }
+
+.desktop-body .cs-start-hint { display: inline-flex; align-items: center; gap: 7px; margin: 9px 0 0 -6px; padding: 3px 7px; border: 0; border-radius: min(6px, var(--cs-corner)); background: none; box-shadow: none; color: var(--cs-muted); font: inherit; font-size: var(--cs-ui-small); text-align: left; cursor: pointer; }
+.desktop-body .cs-start-hint:hover { background: var(--cs-raise); color: var(--cs-text); }
+.desktop-body .cs-start-hint[hidden] { display: none; }
+.cs-start-hint > svg { flex: none; color: var(--cs-ai); }
+@media (pointer: coarse) { .desktop-body .cs-start-hint { min-height: 44px; } }
+
+/* ---- Bars that float over the code ----------------------------------------------------------------------------------- */
+
+.cs-float {
+    position: absolute;
+    z-index: 202; /* over the lines that stay at the top */
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    max-width: 100%;
+    padding: 3px;
+    border: 1px solid var(--cs-line-2);
+    border-radius: min(9px, var(--cs-corner));
+    background: var(--cs-raise);
+    box-shadow: var(--cs-shadow);
+    color: var(--cs-text);
+    color-scheme: var(--cs-scheme);
+    font: 400 var(--cs-ui-size)/1.3 var(--cs-ui-font);
+    user-select: none;
+    animation: cs-float-in 110ms ease-out;
+}
+.cs-float[data-away] { visibility: hidden; pointer-events: none; animation: none; }
+@keyframes cs-float-in { from { opacity: 0; transform: translateY(3px); } }
+.desktop-body .cs-float-btn { display: inline-flex; align-items: center; gap: 6px; flex: none; height: 26px; margin: 0; padding: 0 9px; border: 0; border-radius: min(6px, var(--cs-corner)); background: none; box-shadow: none; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; }
+.desktop-body .cs-float-btn:hover { background: var(--cs-raise-3); }
+.desktop-body .cs-float-btn[aria-disabled="true"] { color: var(--cs-muted); cursor: default; }
+.cs-float-btn > svg { flex: none; color: var(--cs-soft); }
+.cs-float-btn:hover > svg { color: inherit; }
+.cs-float-btn[data-cs-tone="warning"] > svg { color: var(--cs-warning); }
+/* A large shadow would lie on the selected line below it. */
+.cs-selection-bar { box-shadow: 0 2px 7px -3px rgb(0 0 0 / 0.45); }
+/* In a narrow pane the signs are enough for a mouse: the names come up below it. */
+@media (pointer: fine) {
+    .desktop-body .cs-selection-bar[data-small] > .cs-float-btn { padding: 0 7px; }
+    .cs-selection-bar[data-small] > .cs-float-btn > span { display: none; }
+}
+
+@media (pointer: coarse) {
+    .desktop-body .cs-float-btn { height: 44px; padding: 0 14px; }
+    .cs-kbd.cs-ghost-key,
+    .cs-ghost-keys { display: none; }
+    /* Nothing comes up below a finger, so the names stay. What does not fit is reached with a swipe. */
+    .cs-selection-bar { box-shadow: var(--cs-shadow); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+    .desktop-body .cs-selection-bar > .cs-float-btn { padding: 0 11px; }
+    .cs-selection-bar > .cs-float-btn > svg { display: none; }
+    .cs-ghost-bar > [data-act="take"] { color: var(--cs-ai); font-weight: 600; }
+    .cs-ghost-bar > [data-act="reject"] { width: 44px; padding: 0; justify-content: center; }
+    .cs-ghost-bar > [data-act="reject"] > span { display: none; }
+    .cs-ghost-trouble .cs-btn { height: 40px; }
+    .desktop-body .cs-inline-field { font-size: 16px; line-height: 20px; padding: 12px 0; height: 44px; }
+    .cs-inline-sign, .desktop-body .cs-inline-close { height: 44px; }
+    .desktop-body .cs-inline-close { width: 44px; margin-right: -10px; }
+    .cs-inline-close > svg { display: block; }
+    .cs-inline-close > .cs-kbd { display: none; }
+    .cs-inline-foot { min-height: 54px; }
+    .cs-inline-actions > .cs-btn, .cs-inline-say > .cs-btn { height: 44px; padding: 0 14px; }
+    .cs-inline-tries > .cs-iconbtn { width: 40px; height: 44px; }
+    .cs-inline-choice > button { height: 38px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .cs-inline-card[data-phase="waiting"] .cs-inline-sign,
+    .cs-float { animation: none; }
+}
+.desktop-body[data-animations="false"] :is(.cs-inline-card[data-phase="waiting"] .cs-inline-sign, .cs-status-ai-work > .cs-status-icon, .cs-float) { animation: none; }

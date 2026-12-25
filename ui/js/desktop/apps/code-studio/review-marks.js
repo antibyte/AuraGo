@@ -324,7 +324,10 @@
             }
         }
         const none = { place: -1, look: '', drawn: Decoration.none };
-        const draw = (place, look, doc) => ({ place, look, drawn: Decoration.set([Decoration.widget({ widget: new FindingWidget(look), block: true, side: 10 }).range(doc.lineAt(place).to)]) });
+        const draw = (place, look, doc) => {
+            const { at, side } = rowBelow(doc.lineAt(place), doc, -200); // Behind the line it would cost the line break, see there.
+            return { place, look, drawn: Decoration.set([Decoration.widget({ widget: new FindingWidget(look), block: true, side }).range(at)]) };
+        };
         const field = StateField.define({
             create: () => none,
             update(value, transaction) {
@@ -376,9 +379,14 @@
         view.dispatch({ effects: parts.set.of({ place: from, look: cardLook() }) });
         view.requestMeasure({
             key: 'finding-card',
-            read: () => ({ block: view.lineBlockAt(Math.min(from, view.state.doc.length)), top: view.scrollDOM.scrollTop, height: view.scrollDOM.clientHeight, pad: view.documentPadding.top }),
-            write: ({ block, top, height, pad }) => {
-                const next = Math.min(block.bottom + pad + 12 - height, block.top + pad - 8);
+            read: () => {
+                const { doc } = view.state;
+                const { from: start, to } = doc.lineAt(Math.min(from, doc.length));
+                // The card stands in the block of the next line.
+                return { block: view.lineBlockAt(start), bottom: view.lineBlockAt(Math.min(to + 1, doc.length)).bottom, top: view.scrollDOM.scrollTop, height: view.scrollDOM.clientHeight, pad: view.documentPadding.top };
+            },
+            write: ({ block, bottom, top, height, pad }) => {
+                const next = Math.min(bottom + pad + 12 - height, block.top + pad - 8);
                 if (next > top) view.scrollDOM.scrollTop = next;
             }
         });
