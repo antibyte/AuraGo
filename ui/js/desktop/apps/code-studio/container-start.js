@@ -238,6 +238,7 @@
             return false;
         }
         noteContainerPhase('asking');
+        const here = sameWorkspace(target);
         const answer = await runWithInstance(target, () => askChoice({
             title: tr('codeStudio.containerReplaceTitle', 'Replace the container?'), message: containerNeedText(need),
             details: [
@@ -248,7 +249,7 @@
             // It comes unasked, maybe while somebody types: Enter must not end any programs.
             focus: 'cancel', prose: true, choices: [{ id: 'replace', kind: 'primary', label: tr('codeStudio.containerReplace', 'Replace container') }], cancelLabel: tr('codeStudio.notNow', 'Not now')
         }));
-        if (answer !== 'replace' && isLiveInstance(target)) box.keptFor = need;
+        if (answer !== 'replace' && here()) box.keptFor = need; // Otherwise nobody has said no.
         return answer === 'replace';
     }
 

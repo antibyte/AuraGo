@@ -377,7 +377,8 @@
         return auraMode() === 'agent' ? tr('codeStudio.auraResendTask', 'Send again as a task') : tr('codeStudio.auraResendQuestion', 'Send again as a question');
     }
 
-    // Aura works in this window: ask before it goes. True when it may.
+    // Aura works in this window: ask before it goes. True when it may. The answer counts for the task that was named: another one
+    // that has begun since is asked about as well.
     async function auraMayGo(target, { closing = false } = {}) {
         const { running } = target.aura;
         if (!running) return true;
@@ -388,7 +389,9 @@
                 : tr('codeStudio.auraTurnText', 'If the window turns to another workspace now, her task ends. What she has changed until then stays.'),
             choices: [{ id: 'go', kind: 'danger', icon: 'stop', label: closing ? tr('codeStudio.auraCloseAnyway', 'End and close') : tr('codeStudio.auraTurnAnyway', 'End and go on') }]
         }));
-        return isLiveInstance(target) && (answer === 'go' || target.aura.running !== running);
+        if (!isLiveInstance(target)) return false;
+        if (!target.aura.running || target.aura.running === running) return answer === 'go' || !target.aura.running;
+        return answer === 'go' && auraMayGo(target, { closing });
     }
 
     // The window turns to another workspace. What is in the field waits there in its copy.

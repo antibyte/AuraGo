@@ -122,6 +122,11 @@
         showNotice({
             text: tr('codeStudio.pullReplaced', 'Aura has written title and text anew'), actions: [{
                 id: 'pull-back', label: tr('codeStudio.undo', 'Undo'), icon: 'undo', run() {
+                    if (draft.job || pullIsOwn(draft)) {
+                        const why = draft.job ? tr('codeStudio.pullWritesAgain', 'Aura is writing title and text once more.') : tr('codeStudio.pullTypedSince', 'You have changed the new text since.');
+                        showNotice({ text: tr('codeStudio.nothingChanged', 'Nothing was changed'), detail: why, tone: 'warning' });
+                        return;
+                    }
                     draft.text = before;
                     pullChanged(draft);
                 }

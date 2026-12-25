@@ -172,9 +172,10 @@
 
     async function askGitHistoryAuthor() {
         const target = state;
-        const review = target.gitReview;
-        const name = String(await promptValue(tr('codeStudio.gitHistoryAuthorAsk', 'Name or e-mail address of the author'), review.history.filter.author) || '').trim().slice(0, 200);
-        if (name && gitOwnerLive(target, review)) runWithInstance(target, () => setGitHistoryFilter({ author: name }));
+        const { author } = target.gitReview.history.filter;
+        const typed = await askForGit(gitPlace(GIT_ONLY_REPOSITORY), () => promptValue(tr('codeStudio.gitHistoryAuthorAsk', 'Name or e-mail address of the author'), author), { within: true });
+        const name = String(typed || '').trim().slice(0, 200);
+        if (name) runWithInstance(target, () => setGitHistoryFilter({ author: name }));
     }
 
     // Counts the authors of the commits that arrive, each page once.
