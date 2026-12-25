@@ -31,6 +31,9 @@ const (
 type codeStudioAccess struct {
 	server  *Server
 	remote  bool // an SSH workspace: no Docker, but an administrator
+	nowhere bool // no workspace at all: neither of them
+	reads   bool // what is read-only may be read; the container needs Docker for that as well
+	nobody  bool // work that goes on without its page needs no login
 	bearer  bool
 	token   string // of a bearer
 	session string // the cookie of anybody else, empty when the login is switched off
@@ -76,17 +79,24 @@ func (a *codeStudioAccess) refusal() *codeStudioRemoteError {
 		return forbidden("desktop_disabled", "The desktop is switched off.")
 	case !desktop.CodeStudio.Enabled:
 		return codeStudioSwitchedOff()
-	case desktop.ReadOnly:
+	case desktop.ReadOnly && !a.reads:
 		return forbidden("desktop_readonly", "The desktop is read-only.")
+	case a.nowhere:
 	case !a.remote && !docker.Enabled:
 		return forbidden("docker_disabled", "Docker is switched off.")
 	case !a.remote && docker.ReadOnly:
 		return forbidden("docker_readonly", "Docker is read-only.")
 	}
+	if a.nobody {
+		return nil
+	}
 	if a.bearer {
 		scope := desktopScopeWrite
-		if a.remote {
+		switch {
+		case a.remote:
 			scope = desktopScopeAdmin
+		case a.reads:
+			scope = desktopScopeRead
 		}
 		if !desktopTokenHasScope(s, a.token, scope) {
 			return signedOut
@@ -99,13 +109,15 @@ func (a *codeStudioAccess) refusal() *codeStudioRemoteError {
 	return nil
 }
 
+const codeStudioInterrupted = "interrupted"
+
 // interruption returns why the server has ended work whose page is still there. Without a
 // refusal the work may simply be repeated, and the page can do that by itself.
 func (a *codeStudioAccess) interruption() *codeStudioRemoteError {
 	if refused := a.refusal(); refused != nil {
 		return refused
 	}
-	return &codeStudioRemoteError{Status: http.StatusServiceUnavailable, Code: "interrupted", Message: "The request was interrupted. It can be repeated."}
+	return errCodeStudioInterrupted
 }
 
 func codeStudioSwitchedOff() *codeStudioRemoteError {
@@ -127,23 +139,7 @@ func (s *Server) codeStudioOn() error {
 
 // hold returns a context that ends with the access. Its owner must call leave.
 func (a *codeStudioAccess) hold(parent context.Context) (ctx context.Context, leave context.CancelFunc) {
-	ctx, end := context.WithCancelCause(context.WithValue(parent, codeStudioAccessKey{}, a))
-	go func() {
-		ticker := time.NewTicker(codeStudioAccessCheck)
-		defer ticker.Stop()
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case <-ticker.C:
-				if refused := a.refusal(); refused != nil {
-					end(refused)
-					return
-				}
-			}
-		}
-	}()
-	return ctx, func() { end(nil) }
+	return holdCodeStudioWork(context.WithValue(parent, codeStudioAccessKey{}, a), a.refusal)
 }
 
 // codeStudioSocket is an open WebSocket behind permitSocket.

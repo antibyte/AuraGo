@@ -48,12 +48,12 @@ clean() {
 
 # Everything in $1, in lines with kind, size and name.
 listing() {
-  if [ "$kind" = folder ]; then (cd "$1" && ls -lnAR .); else ls -ln "$1"; fi 2>/dev/null
+  if [ "$kind" = folder ]; then (cd -P "$1" && ls -lnAR .); else ls -ln "$1"; fi 2>/dev/null
 }
 
 # What in $1 is newer than the beginning of the copy?
 newer() {
-  if [ "$kind" = folder ]; then (cd "$1" && find . -newer "$began"); else find "$1" -newer "$began"; fi 2>/dev/null
+  if [ "$kind" = folder ]; then (cd -P "$1" && find . -newer "$began"); else find "$1" -newer "$began"; fi 2>/dev/null
 }
 
 # cp can leave something out or cut it without a word that AuraGo understands. So this reads
@@ -176,7 +176,7 @@ fi
   newer "$from"
   if [ "$code" != 0 ] && [ "$kind" = folder ]; then
     echo "//$mark closed"
-    (cd "$from" && find . -type d) 2>/dev/null | while IFS= read -r way; do
+    (cd -P "$from" && find . -type d) 2>/dev/null | while IFS= read -r way; do
       if [ -d "$from/$way" ] && { [ ! -r "$from/$way" ] || [ ! -x "$from/$way" ]; }; then echo "$way"; fi
     done
   fi

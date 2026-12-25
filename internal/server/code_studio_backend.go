@@ -180,6 +180,7 @@ func codeStudioWorkspaceID(r *http.Request) (string, error) {
 }
 
 func writeCodeStudioRemoteError(w http.ResponseWriter, e *codeStudioRemoteError) {
+	e = codeStudioCause(w, e)
 	payload := map[string]any{"error": e.Message, "code": e.Code}
 	maps.Copy(payload, e.Fields)
 	if e.Reason != "" {

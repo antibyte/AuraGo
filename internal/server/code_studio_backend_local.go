@@ -43,6 +43,7 @@ func (h *codeStudioHandlers) resolveBackend(r *http.Request) (codeStudioBackend,
 }
 
 func (h *codeStudioHandlers) localBackend(ctx context.Context, get func(*desktop.CodeContainerService, context.Context) (string, error)) (codeStudioBackend, error) {
+	codeStudioRequestOf(ctx).reach(false)
 	container, containerID, err := h.codeContainer(ctx, get)
 	if err != nil {
 		coded := codeStudioContainerError(err)

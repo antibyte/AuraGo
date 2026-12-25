@@ -26,11 +26,11 @@ import (
 )
 
 func registerCodeStudioWorkspaceRoutes(mux *http.ServeMux, h codeStudioHandlers) {
-	mux.HandleFunc("/api/code-studio/workspaces", h.handleWorkspaces)
-	mux.HandleFunc("/api/code-studio/workspaces/", h.handleWorkspaceItem)
-	mux.HandleFunc("/api/code-studio/remote/devices", h.handleRemoteDevices)
-	mux.HandleFunc("/api/code-studio/remote/browse", h.handleRemoteBrowse)
-	mux.HandleFunc("/api/code-studio/remote/trust", h.handleRemoteTrust)
+	mux.HandleFunc("/api/code-studio/workspaces", codeStudioRoute(h.handleWorkspaces))
+	mux.HandleFunc("/api/code-studio/workspaces/", codeStudioRoute(h.handleWorkspaceItem))
+	mux.HandleFunc("/api/code-studio/remote/devices", codeStudioRoute(h.handleRemoteDevices))
+	mux.HandleFunc("/api/code-studio/remote/browse", codeStudioRoute(h.handleRemoteBrowse))
+	mux.HandleFunc("/api/code-studio/remote/trust", codeStudioRoute(h.handleRemoteTrust))
 }
 
 func (h codeStudioHandlers) auditCodeStudioRemote(r *http.Request, action, deviceID string, details map[string]interface{}) {

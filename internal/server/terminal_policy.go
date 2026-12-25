@@ -73,7 +73,8 @@ func (s *Server) registerDockerTerminal(parent context.Context) (context.Context
 	registry.next++
 	id := registry.next
 	ctx, cancel := context.WithCancel(parent)
-	registry.runs[id] = cancel
+	request := codeStudioRequestOf(parent)
+	registry.runs[id] = func() { request.end(); cancel() }
 	registry.mu.Unlock()
 	context.AfterFunc(ctx, func() { registry.mu.Lock(); delete(registry.runs, id); registry.mu.Unlock() })
 	return ctx, cancel

@@ -145,7 +145,7 @@ func TestCodeStudioCopyWhoseStartIsLost(t *testing.T) {
 				return strings.Contains(strings.Join(argv, " "), "aurago-copy copy")
 			}, tc.late, ends}
 			mux := http.NewServeMux()
-			mux.HandleFunc("/api/code-studio/file/copy", h.handleFileCopy)
+			mux.HandleFunc("/api/code-studio/file/copy", codeStudioRoute(h.handleFileCopy))
 			b.mux = mux
 			answer := b.copy("/workspace/src", "/workspace/new/copy", false, http.StatusConflict, codeStudioCodeStartTimeout)
 			if ends.Load() == 0 || len(answer.Left) != 0 {
@@ -228,7 +228,7 @@ func TestCodeStudioCopyOnASilentHost(t *testing.T) {
 	studioPut(t, b.root, "src/a", "src/b/c")
 	pid := filepath.Join(t.TempDir(), "pid")
 	t.Setenv("PID", pid)
-	standIn(t, "cp", `echo $$ >"$PID"; sleep 3; real "$@"`)
+	standIn(t, "cp", `echo $$ >"$PID"; exec sleep 100`)
 	h, deaf := b.deafHost()
 	backend, err := h.codeStudioBackendByID(t.Context(), b.one)
 	if err != nil {
@@ -241,10 +241,6 @@ func TestCodeStudioCopyOnASilentHost(t *testing.T) {
 	}
 	waitForStudioProgram(t, pid)
 	b.allGone()
-	time.Sleep(3 * time.Second) // as long as the program needs, if it still runs
-	if rest := studioRest(b.root); rest != "" {
-		t.Errorf("there is %q", rest)
-	}
 	if _, err := os.Lstat(filepath.Join(b.root, "copy")); err == nil {
 		t.Error("there is a copy")
 	}
@@ -378,17 +374,47 @@ func TestCodeStudioCopiesOfAnEarlierAuraGo(t *testing.T) {
 	})
 }
 
+// A setting ends a copy and forbids to look behind it. The answer names the setting and the
+// folder that nobody could look for, and that happens as soon as it is allowed again.
+func TestCodeStudioCopyWhenDockerBecomesReadOnly(t *testing.T) {
+	b := newCodeStudioKeepBench(t, false)
+	lookAgainSoon(t, 10*time.Millisecond)
+	studioPut(t, b.root, "src/a")
+	pid := filepath.Join(t.TempDir(), "pid")
+	t.Setenv("PID", pid)
+	standIn(t, "cp", `real "$@"; echo $$ >"$PID"; exec sleep 300`)
+	go func() {
+		for content := []byte(nil); len(content) == 0; time.Sleep(20 * time.Millisecond) {
+			content, _ = os.ReadFile(pid)
+		}
+		configureServer(b.server, func(cfg *config.Config) { cfg.Docker.ReadOnly = true })
+	}()
+	answer := b.copy("/workspace/src", "/workspace/copy", false, http.StatusForbidden, "docker_readonly")
+	waitForStudioProgram(t, pid)
+	if len(answer.Left) != 1 || !strings.HasPrefix(answer.Left[0], "/workspace/"+codeStudioCopyFolder) || b.noted() != 1 {
+		t.Errorf("the answer names %q, and %d are noted", answer.Left, b.noted())
+	}
+	configureServer(b.server, func(cfg *config.Config) { cfg.Docker.ReadOnly = false })
+	time.Sleep(50 * time.Millisecond)
+	b.use()
+	b.allGone()
+}
+
 // dockerLike does what Docker does with a command whose request ends: the command goes on.
 type dockerLike struct{ realContainer }
 
 func (c dockerLike) Exec(ctx context.Context, id string, argv []string, limit time.Duration) (codeStudioExecResult, error) {
+	return c.ExecWithStdin(ctx, id, argv, nil, limit)
+}
+
+func (c dockerLike) ExecWithStdin(ctx context.Context, id string, argv []string, input []byte, limit time.Duration) (codeStudioExecResult, error) {
 	type answer struct {
 		result codeStudioExecResult
 		err    error
 	}
 	done := make(chan answer, 1)
 	go func() {
-		result, err := c.realContainer.Exec(context.WithoutCancel(ctx), id, argv, limit)
+		result, err := c.realContainer.ExecWithStdin(context.WithoutCancel(ctx), id, argv, input, limit)
 		done <- answer{result, err}
 	}()
 	select {

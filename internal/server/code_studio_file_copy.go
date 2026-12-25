@@ -33,7 +33,6 @@ type codeStudioCopyRequest struct {
 // handleFileCopy is POST /api/code-studio/file/copy. It takes as long as the copy does. When
 // the page leaves before that, there is no copy.
 func (h codeStudioHandlers) handleFileCopy(w http.ResponseWriter, r *http.Request) {
-	page := r.Context() // permit adds the end of the permission to the context of r
 	if !h.permit(w, r, http.MethodPost, desktopScopeWrite, desktopWrite) {
 		return
 	}
@@ -66,13 +65,6 @@ func (h codeStudioHandlers) handleFileCopy(w http.ResponseWriter, r *http.Reques
 	defer keepCodeStudioAnswerOpen(w)()
 	result, err := h.copyCodeStudioFile(r.Context(), streams, from, to, body.Replace)
 	switch {
-	case page.Err() != nil:
-	case err != nil && r.Context().Err() != nil:
-		why := h.server.codeStudioAccessOf(r, b.Info().ID).interruption()
-		if len(result.Left) > 0 {
-			why = why.with("left", result.Left)
-		}
-		writeCodeStudioRemoteError(w, why)
 	case err != nil && len(result.Left) > 0:
 		writeCodeStudioOpError(w, codeStudioAnswerTo(err).with("left", result.Left))
 	case err != nil:
@@ -126,6 +118,7 @@ func (h codeStudioHandlers) copyCodeStudioFile(ctx context.Context, b codeStudio
 	if err != nil {
 		return codeStudioCopy{}, err
 	}
+	begin := codeStudioRequestOf(ctx).changesNothing()
 	rest := h.openCodeStudioCopy(ctx, b, tag, codeStudioRelativePath(pathpkg.Dir(to)))
 	occupied := "keep"
 	if replace {
@@ -147,6 +140,7 @@ func (h codeStudioHandlers) copyCodeStudioFile(ctx context.Context, b codeStudio
 		if replace && place == to {
 			replaced, _ = h.keepCodeStudioTarget(ctx, b, codeStudioRelativePath(to))
 		}
+		begin()
 		err = b.Move(ctx, stage, place, replace && place == to)
 	}
 	result := codeStudioCopy{Type: output.kind, Skipped: output.skipped, Changed: output.changed}
