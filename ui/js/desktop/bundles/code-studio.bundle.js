@@ -17548,20 +17548,22 @@
         const { workspaceId } = target;
         const result = { restored: [], changed: [], failed: [], left: [] };
         for (const [index, item] of items.entries()) {
+            let isBack = false;
             try {
                 await changePath(target, { path: item.to, name: item.name, type: item.type }, () => ask(() => apiClient.renamePath(item.to, item.from)));
                 pathHasMoved(workspaceId, { path: item.to, type: item.type }, item.from);
                 result.restored.push({ path: item.from });
+                isBack = true;
                 if (item.replaced) {
                     await ask(() => apiClient.restoreVersion({ id: item.replaced, sha: '' }));
                     filesWereReplaced(workspaceId, [item.to]);
                 }
             } catch (error) {
                 if (error.code === 'workspace_changed') {
-                    result.left = items.slice(index + (result.restored.some(done => done.path === item.from) ? 1 : 0));
+                    result.left = items.slice(index + (isBack ? 1 : 0));
                     break;
                 }
-                result.failed.push({ path: item.from, error });
+                result.failed.push({ path: isBack ? item.to : item.from, error }); // Once it is back, only what it had replaced can fail.
             }
         }
         return result;
