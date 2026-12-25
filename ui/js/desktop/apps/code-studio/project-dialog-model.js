@@ -21,7 +21,8 @@
     // In the order of the server. card and short: the card on the start page. line: what stands below the picture. sign: a file
     // that is typical of it, for its badge. suggest: the name in the form until somebody types one.
     // picture: 'text' is a recorded output of template-samples.js, 'page' a pair of screenshots in ui/img/code-studio.
-    // needs: what it takes to start it, tests: what it takes to test it, both with the names of GET /tools.
+    // needs: what it takes to start it, tests: what it takes to test it, both with the names of GET /tools. checks: its test
+    // command looks through the program and has no single results.
     // permissions: what the desktop allows the app at once; the form names all of them. reserved: names Go has for itself.
     const TEMPLATES = [
         {
@@ -52,7 +53,7 @@
             id: 'wasbas', sign: 'main.bas', suggest: label('projectSuggestWasbas', 'my-maze'),
             name: label('template_wasbas', 'WasBas program'), card: label('projectCardWasbas', 'WasBas'), short: label('projectShortWasbas', 'BASIC to Wasm'),
             line: label('projectLineWasbas', 'Draws a maze. In BASIC.'),
-            picture: 'text', needs: ['wasbas_dev'], tests: ['wasbas_dev'], permissions: [], reserved: []
+            picture: 'text', needs: ['wasbas_dev'], tests: ['wasbas_dev'], permissions: [], reserved: [], checks: true
         }
     ];
 

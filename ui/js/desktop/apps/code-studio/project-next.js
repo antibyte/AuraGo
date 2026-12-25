@@ -194,7 +194,9 @@
             const app = entry ? entry.kind === 'app' : run.kind === 'app';
             buttons.push({ id: 'start', kind: 'primary', icon: app ? 'external' : 'run', label: app ? tr('codeStudio.nextOpenApp', 'Open the app') : tr('codeStudio.runStart', 'Start'), run: () => startFromCard(next) });
         }
-        if (test && !missing.start.length && !missing.tests.length) buttons.push({ id: 'test', icon: 'test', label: tr('codeStudio.nextTest', 'Run tests'), run: () => testFromCard(next) });
+        if (test && !missing.start.length && !missing.tests.length) {
+            buttons.push({ id: 'test', icon: 'test', label: isOnlyChecked(next) ? tr('codeStudio.nextCheck', 'Check the program') : tr('codeStudio.nextTest', 'Run tests'), run: () => testFromCard(next) });
+        }
         if (clone && clone.submodules) buttons.push({ id: 'submodules', icon: 'download', label: tr('codeStudio.nextGetSubmodules', 'Get submodules'), run: () => submodulesFromCard(next) });
         if (waiting && files.length) buttons.push({ id: 'files', icon: 'file', label: tr('codeStudio.nextOpenFiles', 'Open files'), run: () => filesFromCard(next) });
         syncChildren(part('actions'), buttons.map(button => ({ key: button.id, ...button })), ({ kind, icon }) => {
@@ -255,10 +257,14 @@
         if (port) openPort(port, { target: 'preview' });
     }
 
-    function testFromCard({ dir, name, test }) {
+    // What the server calls its tests is a check of the whole program, no tool with results.
+    function isOnlyChecked({ template }) { return !!(PROJECT_DIALOG.templateOf(template) || {}).checks; }
+
+    function testFromCard(next) {
+        const { dir, name, test } = next;
         const project = studioProjects().find(other => other.dir === dir);
-        // Without a project nobody knows its tests, but the server has said the command.
-        return project ? runTests({ project }) : launchRun({ name: test.name || name, kind: 'test', command: test.command, dir });
+        if (project && !isOnlyChecked(next)) return runTests({ project });
+        return launchRun({ name: tr('codeStudio.nextCheckRun', 'Check {{name}}', { name }), kind: 'task', command: test.command, dir });
     }
 
     async function submodulesFromCard(next) {
@@ -282,7 +288,12 @@
     on('run-exit', openProjectPage);
     on('files-changed', ({ gone = [] }) => {
         const { projectNext: next } = state;
-        if (next && gone.some(path => TREE_MODEL.isInside(projectPath(next.dir), path) || path === projectPath(next.dir))) hideProjectNext();
+        if (next && gone.some(path => FILE_MOVES.isWithin(projectPath(next.dir), path))) hideProjectNext();
+    });
+    // Deleted in the terminal, or by another app.
+    on('projects', () => {
+        const { projectNext: next } = state;
+        if (next && next.entry && !entriesOfProject(next.dir).length) hideProjectNext();
     });
     on('workspace', () => {
         if (state.projectNext && state.projectNext.workspaceId !== state.workspaceId) hideProjectNext();
