@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -79,6 +80,28 @@ func (f studioGitFixture) ExecWithStdin(ctx context.Context, _ string, argv []st
 	args[len(args)-len(command)+2] = filepath.ToSlash(f.dir)
 	return studioGitRunCombined(ctx, exec.CommandContext(ctx, program, args...), env, input)
 }
+
+// StartProcess runs a command to its end and then hands out what it has printed.
+func (f studioGitFixture) StartProcess(ctx context.Context, id string, spec codeStudioProcessSpec) (codeStudioManaged, error) {
+	result, err := f.ExecWithStdin(ctx, id, spec.Argv, nil, time.Minute)
+	return &studioGitEnded{Reader: strings.NewReader(result.Output), code: result.ExitCode}, err
+}
+
+func (studioGitFixture) EndProcesses(context.Context, string, codeStudioEndRequest) (codeStudioLeft, error) {
+	return codeStudioLeft{}, nil
+}
+
+type studioGitEnded struct {
+	io.Reader
+	code int
+}
+
+func (p *studioGitEnded) Write(data []byte) (int, error)         { return len(data), nil }
+func (p *studioGitEnded) CloseWrite() error                      { return nil }
+func (p *studioGitEnded) Resize(context.Context, int, int) error { return nil }
+func (p *studioGitEnded) Stderr() io.Reader                      { return nil }
+func (p *studioGitEnded) Close() error                           { return nil }
+func (p *studioGitEnded) Wait(context.Context) (*int, error)     { return &p.code, nil }
 
 // studioGitShell finds the shell that ships with Git where the system has none.
 func studioGitShell() string {

@@ -803,7 +803,9 @@ Server-owned HTTP and cross-component integration contracts.
   `git apply --cached` (reverse for unstaging). Never accept a client patch.
 - `code_studio_git_sync.go` accepts explicit POST actions for configured
   remote names only. Check branch, HEAD and tracking target before pull or
-  push. Pull requires a clean checkout and fast-forward. Push one branch,
+  push. Pull requires a clean checkout and fast-forward; it fetches first and then moves
+  the branch itself (`codeStudioGitForward`), because `git pull` replaces ignored files
+  without a word (`TestCodeStudioGitPullSparesWhatGitIgnores`). Push one branch,
   never force. Keep remote URLs and network command output out of responses.
   `code_studio_git_stash.go` lists and previews stashes by object ID. Saving
   includes untracked files. Run stash without path operands or the global

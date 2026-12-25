@@ -35,7 +35,7 @@ type studioGitBench struct {
 func newStudioGitBench(b *codeStudioKeepBench) *studioGitBench {
 	b.t.Helper()
 	for path, handler := range map[string]http.HandlerFunc{"git/operation": b.handlers.handleGitOperation, "git/checkout": b.handlers.handleGitCheckout,
-		"git/fetch": b.handlers.handleGitFetch, "git/stash": b.handlers.handleGitStash, "git/graph": b.handlers.handleGitGraph} {
+		"git/fetch": b.handlers.handleGitFetch, "git/sync": b.handlers.handleGitSync, "git/stash": b.handlers.handleGitStash, "git/graph": b.handlers.handleGitGraph} {
 		b.mux.HandleFunc("/api/code-studio/"+path, handler)
 	}
 	g := &studioGitBench{codeStudioKeepBench: b, git: studioGitStart(b.t, b.root)}
@@ -403,6 +403,54 @@ func TestCodeStudioGitOperationSparesWhatGitIgnores(t *testing.T) {
 		}
 		if g.read("/workspace/a.txt") != "mine\n" || g.read("/workspace/free.txt") != "mine" {
 			t.Error("a refused merge has changed files")
+		}
+	})
+}
+
+// A pull does the same as a merge: git pull itself would replace files that Git ignores.
+func TestCodeStudioGitPullSparesWhatGitIgnores(t *testing.T) {
+	onBothWorkspaces(t, func(t *testing.T, b *codeStudioKeepBench) {
+		g := newStudioGitBench(b)
+		origin := t.TempDir()
+		studioGitRun(t, origin, "init", "-q", "--bare", "-b", "main")
+		g.git("remote", "add", "origin", origin)
+		g.git("push", "-q", "-u", "origin", "main")
+		base := g.git("rev-parse", "HEAD")
+		theirs := g.branch("theirs", base, map[string]string{"own.log": "theirs", "deep/er.log": "theirs", "new.txt": "new\n"})
+		g.git("push", "-q", "origin", "theirs:main")
+		g.put(map[string]string{"own.log": "mine", "deep": "mine", "other.log": "mine"})
+		g.git("config", "--add", "core.excludesFile", filepath.Join(g.root, ".git", "own-excludes"))
+		studioGitWrite(t, g.root, ".git/own-excludes", "deep\n")
+		pull := func(want int, head string) (answer struct {
+			Status, Code, Error string
+			Files               codeStudioNamed
+		}) {
+			t.Helper()
+			g.ask(want, g.one, http.MethodPost, "git/sync", codeStudioGitSyncRequest{Action: "pull", Remote: "origin", Branch: "main", Upstream: "origin/main", Head: head}, &answer)
+			return answer
+		}
+		before := g.files()
+		answer := pull(http.StatusConflict, base)
+		slices.Sort(answer.Files.Paths)
+		if answer.Code != "git_would_overwrite" || !slices.Equal(answer.Files.Paths, []string{"deep", "own.log"}) || g.git("rev-parse", "HEAD") != base {
+			t.Errorf("ignored files are in the way: %+v", answer)
+		}
+		sameSnapshot(t, "refused", g.files(), before)
+		for _, name := range []string{"deep", "own.log"} {
+			if err := os.Remove(filepath.Join(g.root, name)); err != nil {
+				t.Fatal(err)
+			}
+		}
+		g.git("config", "branch.main.mergeOptions", "--squash")
+		if answer := pull(http.StatusOK, base); answer.Status != "ok" || g.git("rev-parse", "HEAD") != theirs || g.git("symbolic-ref", "HEAD") != "refs/heads/main" {
+			t.Errorf("pull: %+v", answer)
+		}
+		if g.read("/workspace/own.log") != "theirs" || g.read("/workspace/other.log") != "mine" || g.git("status", "--porcelain") != "" {
+			t.Error("the files are not those of the commit")
+		}
+		pull(http.StatusOK, theirs) // nothing new
+		if answer := pull(http.StatusConflict, base); answer.Code != "git_target_changed" {
+			t.Errorf("an old commit: %+v", answer)
 		}
 	})
 }

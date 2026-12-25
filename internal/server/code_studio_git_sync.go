@@ -123,9 +123,69 @@ func (h codeStudioHandlers) handleGitSync(w http.ResponseWriter, r *http.Request
 		return
 	}
 	if body.Action == "pull" {
-		h.notifyWorkspaceChange(b.Info().ID)
+		h.finishGitPull(w, r, b, body)
+		return
 	}
 	writeJSON(w, map[string]string{"status": "ok"})
+}
+
+// finishGitPull takes over what a pull has fetched. The request may end from here on.
+func (h codeStudioHandlers) finishGitPull(w http.ResponseWriter, r *http.Request, b codeStudioBackend, req codeStudioGitSyncRequest) {
+	ctx, done, err := h.server.beginDesktopOperation(withCodeStudioWork(context.WithoutCancel(r.Context())), desktopWrite)
+	if err != nil {
+		writeCodeStudioOpError(w, h.server.codeStudioAccessOf(r, b.Info().ID).interruption())
+		return
+	}
+	defer done()
+	defer keepCodeStudioAnswerOpen(w)()
+	begun, err := codeStudioGitForward(ctx, b, "refs/heads/"+req.Branch, req.Head)
+	if begun {
+		h.notifyWorkspaceChange(b.Info().ID)
+	}
+	switch {
+	case err != nil && ctx.Err() != nil:
+		writeCodeStudioOpError(w, h.server.codeStudioAccessOf(r, b.Info().ID).interruption())
+	case err != nil:
+		h.writeGitOperationError(w, r, err)
+	default:
+		writeJSON(w, map[string]string{"status": "ok"})
+	}
+}
+
+// codeStudioGitForward moves the branch that is checked out to the commit that Git has just
+// fetched. git pull does both in one step, but it replaces files that Git ignores without a
+// word. begun reports whether files can have changed.
+func codeStudioGitForward(ctx context.Context, b codeStudioBackend, branch, head string) (begun bool, err error) {
+	state, err := codeStudioGitState(ctx, b)
+	if err != nil {
+		return false, err
+	}
+	if state.Branch != branch || state.Head != head || state.Running { // it was free to move meanwhile
+		return false, errCodeStudioGitTargetChanged
+	}
+	fetched, err := codeStudioGitRead(ctx, b, codeStudioGitTimeout, "rev-parse", "--verify", "FETCH_HEAD^{commit}")
+	if err != nil {
+		return false, err
+	}
+	hash := strings.TrimSpace(fetched)
+	compared, err := compareCodeStudioGitTarget(ctx, b, head, hash)
+	switch {
+	case err != nil:
+		return false, err
+	case compared.Behind == 0:
+		return false, nil
+	case compared.Ahead > 0:
+		return false, codeStudioGitSyncError("git_diverged")
+	}
+	if err := checkCodeStudioGitWay(ctx, b, head, hash, false); err != nil {
+		return false, err
+	}
+	result, err := codeStudioGitLong(ctx, b, codeStudioGitOperationTime, false, "-c", "merge.autoStash=false", "-c", "submodule.recurse=false",
+		codeStudioGitMerge, "--ff-only", "--commit", "--no-squash", "--no-stat", "--no-overwrite-ignore", hash)
+	if err == nil && result.ExitCode != 0 {
+		err = codeStudioGitChangeFailure(result)
+	}
+	return true, err
 }
 
 // codeStudioGitRemoteExec runs one command that talks to a configured remote and returns
@@ -232,7 +292,7 @@ func (req codeStudioGitSyncRequest) branchCommand(ctx context.Context, b codeStu
 		if err := codeStudioGitClean(ctx, b); err != nil {
 			return nil, err
 		}
-		return []string{"pull", "--ff-only", "--no-rebase", "--no-autostash", "--no-recurse-submodules", "--", req.Remote, destination}, nil
+		return []string{"fetch", "--no-recurse-submodules", "--", req.Remote, destination}, nil // the rest is finishGitPull
 	}
 	// Push the confirmed object even if the terminal advances the local
 	// branch while the remote transport is connecting. Setting upstream on a
