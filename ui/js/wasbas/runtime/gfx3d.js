@@ -22,6 +22,7 @@
   const TEXTURE_SIDE_MAX = 4096;
   const LIGHT_DEFAULTS = new Map([['ambient', 0.4], ['hemisphere', 1], ['directional', 2.5], ['point', 30], ['spot', 60]]);
   const SLOTS = new Map([['color', 'map'], ['emissive', 'emissiveMap'], ['normal', 'normalMap'], ['roughness', 'roughnessMap'], ['bump', 'bumpMap']]);
+  const SOFT_ALPHA = 0.004;
   const CAMERA = { camera: true };
   const LIGHT = { light: true };
   const BUILT = { built: true };
@@ -32,6 +33,15 @@
 
   function fail(n, stmt) {
     throw new R.WasBasRuntimeError(n, stmt);
+  }
+
+  // cutout applies a colour map with transparent pixels: a solid entity cuts them out at half coverage, an entity
+  // that EntityAlpha made see-through blends them softly and leaves the depth buffer alone (smoke, glows).
+  function cutout(m, on) {
+    const soft = on && m.opacity < 1;
+    m.userData.wbCutout = on;
+    m.alphaTest = soft ? SOFT_ALPHA : on ? 0.5 : 0;
+    m.depthWrite = !soft;
   }
 
   // extOf is the lower-case extension of the last path segment without its dot, as Go's path.Ext gives it.
@@ -579,6 +589,7 @@
           m.transparent = alpha < 1;
           m.needsUpdate = true;
         }
+        if (m.userData.wbCutout) cutout(m, true);
       });
     });
     def('entity_wireframe', 'iit', function (h, on, stmt) {
@@ -606,7 +617,7 @@
       if (prop === undefined || t === undefined) fail(5, stmt);
       g.materials(rec, function (m) {
         m[prop] = t ? t.tex : null;
-        if (prop === 'map') m.alphaTest = t && t.alpha ? 0.5 : 0;
+        if (prop === 'map') cutout(m, !!(t && t.alpha));
         m.needsUpdate = true;
       });
     });

@@ -334,7 +334,7 @@ func TestWasBasProjectLibraryBrowser(t *testing.T) {
 		page.MustEval(`name=>{document.querySelector('.vd-modal-input').value=name}`, name)
 		click(".vd-modal [type=submit]")
 	}
-	wbnbWait(t, page, "grouped examples", `()=>document.querySelectorAll('.wb-groups details:not([data-group=apps]) [data-id]').length===60 &&
+	wbnbWait(t, page, "grouped examples", `()=>document.querySelectorAll('.wb-groups details:not([data-group=apps]) [data-id]').length===61 &&
 		document.querySelectorAll('.wb-groups [data-group=graphics] [data-id=c64]').length===1 &&
 		document.querySelectorAll('.wb-groups [data-group=graphics] [data-id=zxspectrum]').length===1 &&
 		document.querySelectorAll('.wb-groups [data-group=graphics] [data-id=pico8]').length===1 &&

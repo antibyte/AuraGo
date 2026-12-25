@@ -233,7 +233,7 @@ Open a `.bas` file to get diagnostics, completion, hover, go to definition, find
   - `Build(profile)` runs L2, emits the module, validates it with `internal/wasbas/wasm` and checks its size.
   - Lower verifies L0 before returning, the optimizer checks L1 during its passes, and Resume verifies L2 before emission.
 - Limits and internal errors:
-  - every call is bounded by `compiler.Deadline` (5 s, WB5006);
+  - every call is bounded by `compiler.Deadline` (5 s, WB5006) for up to 128 KiB of source; each further 64 KiB adds 5 s, up to `compiler.MaxDeadline` (45 s);
   - a module larger than `compiler.MaxWasmBytes` (32 MiB) is WB5007;
   - a call that waits for a free compile slot and whose context ends first is WB5008 (the compiler is busy);
   - a panic in any stage is WB9001, an IR verifier failure WB9002, a module the validator rejects WB9003. Callers never see a panic.
@@ -628,6 +628,11 @@ P4c adds QBasic's graphics, sound and file statements to QB files. For programme
   - 56, Nightwire (`nightwire`) interviews three witnesses at a rainy station. BASIC owns the timetable and checks the chosen route.
   - 57, Wildtype (`wildtype`) asks for a JSON field note and draws a flower from validated text and a bounded seed.
   - 58, Puppet Studio (`puppets`) is a toy theatre in which a marionette tells a short tale in five languages with `Narrate`, `NarrationLevel` and `SpeechSound`. Keys 1 to 5 change the language, V the voice and Space tells the tale again. Without the speech model it runs as a silent rehearsal with subtitles.
+  - 61, Iron Flood (`eisenflut`, German title Eisenflut) is a complete third-person 3D game in English and German: a hover tank against a machine swarm in six missions over eroded desert, ice and volcano fields, with bosses up to a colossus as tall as a tower block, a workshop with six upgrades, medals, a save game, options and gamepad support.
+    - It ships no picture, model or sound file. Rain erosion shapes each field on all processor cores during the briefing. Models, textures, music and effects are built in code, and the music follows the fight.
+    - Every drone flies by its own rules (up to 18,000). The legs of the walkers find the ground with inverse kinematics, and craters stay in the land.
+    - Tab opens the engine room: units, cores and milliseconds per system. There C switches between one core and all, and N doubles the swarm.
+    - Keys: W, A, S, D drive, Shift boosts, Space jumps, the left button fires the gun, E or the right button the cannon, Q or the middle button marks targets for missiles, F fires the nova, Esc pauses and M switches the music.
 - **Known limits.**
   - **Lost changes.** Up to 500 ms of the last changes are lost when the runner page is replaced during a run: Stop of a release loop that never yields, closing the window, or a new run.
   - **Lone surrogates** become U+FFFD on the server.

@@ -5151,9 +5151,9 @@ Combine small modules that belong together into one module, and remove the files
 {{diagnostic WB5006}}
 
 #### Cause
-The compiler did not finish within its time limit of 5 seconds. The placeholder `{limit}` is the limit in milliseconds.
-The compiler reports the time limit as 5000 ms. The compiler stops the check and reports this error in place of the
-other diagnostics of the program.
+The compiler did not finish within its time limit. The limit is 5 seconds for up to 128 KiB of source text. Each further
+64 KiB adds 5 seconds, up to 45 seconds. The placeholder `{limit}` is the limit in milliseconds. The compiler stops the
+check and reports this error in place of the other diagnostics of the program.
 
 A program that is normal in size finishes well within the limit. No example is shown, because a program that takes
 longer than 5 seconds to compile would be too large for the handbook.

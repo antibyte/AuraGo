@@ -480,6 +480,52 @@ check('freeing a shadow-casting light disposes and nulls its shadow map (review)
   assert.equal(second.obj.shadow.map, null, 'and nulls it');
 });
 
+check('a mesh rebuilt every frame leaves nothing behind, and its material outlives the free until the next frame', () => {
+  loadReal3d(['gfx3d-scene.js', 'gfx3d.js']);
+  const host = R.createHost({ g3dModel: false });
+  const g3d = host.imports.wb_g3d;
+  const g = host.g3dScene();
+  let disposed = 0;
+  const build = () => {
+    const h = g3d.create_mesh(0);
+    const mesh = g.entities.get(h).obj;
+    mesh.material.addEventListener('dispose', () => disposed++);
+    return h;
+  };
+  const before = g.owned.size;
+  let old = build();
+  for (let i = 0; i < 20; i++) {
+    const next = build();
+    g3d.free_entity(old, 0);
+    old = next;
+  }
+  assert.equal(g.owned.size, before + 2, 'only the live mesh keeps a geometry and a material');
+  assert.equal(disposed, 0, 'freed materials wait for the next frame, so their shader program survives');
+  assert.equal(g.retired.length, 20);
+  // A copy that shares the material keeps it owned.
+  const copy = g3d.copy_entity(old, 0);
+  const shared = g.entities.get(copy).obj.material;
+  g3d.free_entity(old, 0);
+  assert.ok(g.owned.has(shared), 'a shared material stays owned for the copy');
+});
+
+check('EntityAlpha blends the transparent pixels of a colour map softly; a solid entity cuts them out', () => {
+  loadReal3d(['gfx3d-scene.js', 'gfx3d.js']);
+  const host = R.createHost({ g3dModel: false });
+  const g3d = host.imports.wb_g3d;
+  const g = host.g3dScene();
+  const tex = g.addTexture(new globalThis.WasBasThree.Texture(), 2, 2, true);
+  const h = g3d.create_cube(0);
+  const mat = () => g.entities.get(h).obj.material;
+  host.readStr = () => 'color';
+  g3d.entity_texture(h, tex, 0, 0, 0);
+  assert.deepEqual([mat().alphaTest, mat().transparent, mat().depthWrite], [0.5, false, true]);
+  g3d.entity_alpha(h, 0.75, 0);
+  assert.deepEqual([mat().alphaTest < 0.1, mat().transparent, mat().depthWrite], [true, true, false]);
+  g3d.entity_alpha(h, 1, 0);
+  assert.deepEqual([mat().alphaTest, mat().transparent, mat().depthWrite], [0.5, false, true]);
+});
+
 // Later tasks add their checks above this line (P6 Part A contract).
 
 let failed = 0;
