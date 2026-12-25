@@ -432,7 +432,7 @@
         }
 
         // Clicks on the rows between the lines and in the gutter. The caret stays where it is.
-        scroll.addEventListener('mousedown', event => { if (event.target.closest('.cs-diff-fold, .cs-diff-act-room')) event.preventDefault(); });
+        scroll.addEventListener('mousedown', event => { if (event.target.closest('.cs-diff-fold, .cs-diff-act-room, .cs-diff-finding')) event.preventDefault(); });
         scroll.addEventListener('click', bind(clicked));
 
         function clicked(event) {
@@ -448,6 +448,11 @@
                 const all = new Map(shown.more);
                 all.set(key, (all.get(key) || DIFF_OLD_ROWS) + 5 * DIFF_OLD_ROWS);
                 showNow({ more: all });
+                return;
+            }
+            const finding = event.target.closest('[data-diff-finding]');
+            if (finding) {
+                openDiffFinding(editors.b, finding.dataset.diffFinding, finding);
                 return;
             }
             const act = event.target.closest('[data-diff-act]');

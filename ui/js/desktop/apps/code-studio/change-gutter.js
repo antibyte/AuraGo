@@ -127,6 +127,7 @@
         state.openTabs.forEach(tab => {
             if (!editorViewsOf(tab).length) return;
             showTabChanges(tab);
+            editorViewsOf(tab).forEach(view => { if (view.csCodeRoom) keepCodeRoom(view); }); // The minimap came or went.
         });
     });
 
@@ -141,7 +142,7 @@
             read: () => {
                 const { scrollDOM, contentDOM } = view;
                 const left = Math.round(contentDOM.getBoundingClientRect().left - scrollDOM.getBoundingClientRect().left + scrollDOM.scrollLeft);
-                return [left + 'px', Math.max(0, scrollDOM.clientWidth - left) + 'px'];
+                return [left + 'px', Math.max(0, scrollDOM.clientWidth - left - minimapWidth(view)) + 'px'];
             },
             write: ([left, room]) => {
                 const { style, dataset } = view.scrollDOM;
