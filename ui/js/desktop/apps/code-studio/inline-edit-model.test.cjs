@@ -118,16 +118,3 @@ test('the numbers on the card', () => {
     assert.deepEqual(M.numbersOf([{ a0: 0, a1: 1, b0: 0, b1: 5 }], ''), { plus: 5, minus: 0 }, 'an empty line loses nothing');
     assert.deepEqual(M.numbersOf([{ a0: 0, a1: 1, b0: 0, b1: 0 }], '  '), { plus: 0, minus: 1 });
 });
-
-test('signs that nobody sees become points, and nothing else moves', () => {
-    const sign = String.fromCharCode;
-    const text = `a${sign(0x202e)}b${sign(0x200b)}\tc${sign(0xfeff)}`;
-    const { text: shown, hidden } = M.showHidden(text);
-    assert.equal(shown.length, text.length);
-    assert.equal(shown, `a${sign(0x2022)}b${sign(0x2022)}\tc${sign(0x2022)}`);
-    assert.deepEqual(hidden, [[1, 2], [3, 4], [6, 7]]);
-    const umlauts = 'Größe \u4e2d\ud83d\ude80';
-    assert.deepEqual(M.showHidden(umlauts), { text: umlauts, hidden: [] });
-    assert.deepEqual(M.showHidden(`x${sign(0x3164)}${String.fromCodePoint(0xe0041)}y`), { text: `x${sign(0x2022).repeat(3)}y`, hidden: [[1, 2], [2, 4]] });
-    assert.deepEqual([umlauts + '\r\n\tx', 'a\nb' + sign(0x200b), sign(0x2028), ''].map(M.hasHidden), [false, true, true, false]);
-});

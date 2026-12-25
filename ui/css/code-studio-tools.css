@@ -1,2 +1,222 @@
-/* The tab with the tools of the workspace, the bar for a missing tool and the question before an app is published. */
-.cs-tools { color: var(--cs-text); }
+/* The question before an app is published, the bar for a missing tool, and the tab with the tools of the workspace. */
+
+/* ---- The question before publishing ---------------------------------------------------------------------------------- */
+.cs-modal.cs-ask.cs-publish { gap: 12px; width: min(440px, calc(100cqw - 24px)); }
+.cs-modal.cs-publish [hidden] { display: none; }
+.cs-publish-body { display: flex; flex: 0 1 auto; flex-direction: column; gap: 8px; min-height: 0; }
+.cs-modal .cs-publish-what { color: var(--cs-text); line-height: 1.7; }
+/* What the author of the app has written stays in its place, whatever it is. */
+.cs-publish-name {
+    display: inline-block;
+    max-width: calc(100% - 2ch);
+    padding: 0 5px;
+    overflow: hidden;
+    border-radius: min(5px, var(--cs-corner));
+    background: var(--cs-raise-2);
+    color: var(--cs-text);
+    font: 400 12.5px/1.6 var(--cs-mono-font);
+    text-overflow: ellipsis;
+    unicode-bidi: isolate;
+    vertical-align: bottom;
+    white-space: nowrap;
+}
+.cs-modal .cs-publish-again { display: flex; gap: 7px; color: var(--cs-warning); }
+.cs-publish-again > svg { flex: none; margin-top: 3px; }
+.cs-publish-rights {
+    flex: 0 1 auto;
+    min-height: 40px;
+    max-height: 214px;
+    margin: 0;
+    padding: 4px 0;
+    overflow: auto;
+    border: 1px solid var(--cs-line);
+    border-radius: var(--cs-radius-card);
+    background: var(--cs-isle);
+    list-style: none;
+    scrollbar-width: thin;
+}
+.desktop-body .cs-publish-rights:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: 1px; }
+.cs-publish-rights > li { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 3px 12px; box-sizing: border-box; color: var(--cs-text); }
+.cs-publish-rights > li > svg { flex: none; color: var(--cs-muted); }
+.cs-publish-rights > .is-unknown > svg { color: var(--cs-warning); }
+.cs-publish-right { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cs-publish-right > bdi { font: 400 12.5px/1.6 var(--cs-mono-font); }
+.cs-publish-right > small { display: block; color: var(--cs-warning); font-size: var(--cs-ui-small); }
+.cs-publish-new { flex: none; padding: 0 7px; border-radius: min(9px, var(--cs-corner)); background: var(--cs-warning-soft); color: var(--cs-warning); font: 500 11px/18px var(--cs-ui-font); }
+.cs-publish-before { display: flex; flex: 0 1 auto; flex-direction: column; gap: 6px; min-height: 26px; }
+.cs-publish-more { display: inline-flex; flex: none; align-items: center; align-self: flex-start; gap: 6px; min-height: 26px; margin: 0 -6px; padding: 0 6px; border: 0; border-radius: var(--cs-radius-small); background: none; color: var(--cs-soft); font: 400 var(--cs-ui-size)/1.4 var(--cs-ui-font); text-align: left; cursor: pointer; }
+.cs-publish-more:hover { background: var(--cs-hover); color: var(--cs-text); }
+.desktop-body .cs-publish-more:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -1px; }
+.cs-publish-more > svg { flex: none; transform: rotate(-90deg); transition: transform var(--cs-transition-fast); }
+.cs-publish-more[aria-expanded="true"] > svg { transform: none; }
+.cs-modal .cs-publish-hint { color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.55; }
+.desktop-body .cs-publish-hint > button:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: 2px; }
+.cs-modal .cs-publish-locked { display: flex; gap: 7px; color: var(--cs-warning); }
+.cs-publish-locked > svg { flex: none; margin-top: 3px; }
+.cs-publish > .cs-modal-actions { margin-top: 4px; }
+
+/* ---- The bar for something that is missing ---------------------------------------------------------------------------- */
+.cs-missing {
+    container: cs-missing / inline-size;
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px 10px;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 6px 34px 7px 0;
+    color: var(--cs-soft);
+    font: 400 var(--cs-ui-size)/1.5 var(--cs-ui-font);
+}
+.cs-missing:not(:has(> .cs-missing-close)) { padding-right: 0; }
+.cs-missing-sign { display: grid; flex: none; place-items: center; width: 18px; height: 20px; }
+.cs-missing-sign > .cs-loader { width: 13px; height: 13px; }
+.cs-missing-body { display: flex; flex: 1 1 170px; flex-direction: column; gap: 4px; min-width: 0; }
+.cs-missing p { margin: 0; overflow-wrap: anywhere; }
+.cs-missing :is(p, pre):empty { display: none; }
+.cs-missing-text { color: var(--cs-text); }
+.cs-missing-note, .cs-missing-where { color: var(--cs-muted); font-size: var(--cs-ui-small); }
+.cs-missing-command {
+    max-height: 124px;
+    margin: 2px 0 0;
+    padding: 6px 10px;
+    overflow: auto;
+    border: 1px solid var(--cs-line);
+    border-radius: min(7px, var(--cs-corner));
+    background: var(--cs-canvas);
+    color: var(--cs-text);
+    font: 400 11.5px/1.6 var(--cs-mono-font);
+    overflow-wrap: anywhere;
+    tab-size: 4;
+    user-select: text;
+    white-space: pre-wrap;
+    scrollbar-width: thin;
+}
+.desktop-body .cs-missing-command:focus-visible { outline: 1px solid var(--cs-focus); outline-offset: 0; }
+/* Below a program there is less room than a long command needs. The bar comes first: the output has been read. */
+.cs-run-screen:has(> .cs-terminal-note > .cs-run-offer) > .cs-terminal-host { min-height: 0; }
+.cs-terminal-note:has(> .cs-run-offer) { flex: 0 1 auto; align-items: flex-start; overflow: hidden auto; scrollbar-width: thin; }
+.cs-run-offer .cs-missing-command { max-height: 50px; }
+.cs-missing-actions { display: flex; flex: 0 1 auto; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.cs-missing-actions:empty { display: none; }
+.cs-missing-actions > .cs-btn > span:first-child { display: grid; }
+.cs-missing-actions > .cs-btn > span:first-child:empty { display: none; }
+.cs-missing > .cs-missing-close { position: absolute; top: 4px; right: 2px; }
+
+/* ---- The tab ---------------------------------------------------------------------------------------------------------- */
+.cs-tools { container: cs-tools / size; height: 100%; color: var(--cs-soft); font: 400 var(--cs-ui-size)/1.45 var(--cs-ui-font); }
+.cs-tools [hidden] { display: none; }
+.cs-tools-list { position: relative; height: 100%; }
+/* The page takes the focus so that the arrow keys scroll it. It is not a control. */
+.desktop-body .code-studio .cs-tools-list:focus-visible { outline: 0; }
+.cs-tools-page { display: flex; flex-direction: column; box-sizing: border-box; width: min(100%, 860px); min-height: 100%; margin: 0 auto; padding: 22px 28px 44px; }
+.cs-tools-head { display: flex; flex: none; align-items: center; gap: 12px; min-height: 30px; margin-bottom: 18px; }
+.cs-tools-head > h2 { flex: 1; min-width: 0; margin: 0; color: var(--cs-text); font: 600 20px/1.3 var(--cs-ui-font); letter-spacing: -0.01em; }
+.cs-tools-time { flex: none; color: var(--cs-muted); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; }
+.cs-tools-head > .cs-btn > span:first-child { display: grid; box-sizing: border-box; }
+.cs-tools-head > .cs-btn > .cs-loader { width: 13px; height: 13px; }
+.cs-tools-head > .cs-btn[aria-disabled="true"] { opacity: 1; }
+.cs-tools-state:empty { display: none; }
+.cs-tools-state { display: grid; flex: 1; place-items: center; }
+.cs-tools-state > .cs-empty { padding-bottom: 12cqh; }
+.cs-tools-state .cs-loader { width: 20px; height: 20px; margin-bottom: 8px; }
+.cs-tools-trouble { margin: 0 0 16px; color: var(--cs-warning); }
+
+.cs-tools-old { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 22px; padding: 11px 14px; }
+.cs-tools-old > span { display: grid; flex: none; box-sizing: border-box; color: var(--cs-info); }
+.cs-tools-old > .cs-loader { width: 16px; height: 16px; }
+.cs-tools-old > div { flex: 1 1 180px; min-width: 0; }
+.cs-tools-old p { margin: 0; }
+.cs-tools-old p + p { color: var(--cs-muted); font-size: var(--cs-ui-small); }
+
+.cs-tools section { flex: none; margin-bottom: 26px; }
+.cs-tools h3 { margin: 0 0 7px; color: var(--cs-text); font: 600 13.5px/1.5 var(--cs-ui-font); overflow-wrap: anywhere; }
+.cs-tools-for { display: flex; align-items: center; gap: 12px; margin-bottom: 7px; }
+.cs-tools-for > h3 { flex: 0 1 auto; min-width: 0; margin: 0; }
+.cs-tools-for > .cs-field { flex: 0 1 240px; min-width: 0; height: var(--cs-control-small); }
+.cs-tools-none { margin: 0; color: var(--cs-muted); }
+.cs-tools-rows { border: 1px solid var(--cs-line); border-radius: var(--cs-radius-card); background: var(--cs-raise); }
+.cs-tools-rows:empty { display: none; }
+.cs-tools-row + .cs-tools-row { border-top: 1px solid var(--cs-line); }
+.cs-tools-line { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto minmax(74px, auto); align-items: center; gap: 4px 12px; min-height: 48px; padding: 7px 14px; box-sizing: border-box; }
+.cs-tools-sign { display: grid; color: var(--cs-success); }
+.cs-tools-words { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.cs-tools-name { color: var(--cs-text); font-weight: 500; }
+.cs-tools-purpose { color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.45; }
+.cs-tools-there { color: var(--cs-soft); font-size: var(--cs-ui-small); text-align: right; }
+.cs-tools-side { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
+.cs-tools-side > .cs-btn > span:last-child:empty { display: none; }
+.cs-tools-example {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    max-width: 100%;
+    height: 24px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: min(6px, var(--cs-corner));
+    background: var(--cs-isle);
+    color: var(--cs-soft);
+    font: 400 12px/1 var(--cs-mono-font);
+    white-space: nowrap;
+    cursor: pointer;
+}
+.cs-tools-example > span:first-child { min-width: 0; overflow: hidden; line-height: 1.5; text-overflow: ellipsis; }
+.cs-tools-example > span:last-child { display: grid; flex: none; color: var(--cs-muted); }
+.cs-tools-example:hover { background: var(--cs-raise-2); color: var(--cs-text); }
+.desktop-body .cs-tools-example:focus-visible { outline: 2px solid var(--cs-focus); outline-offset: 1px; }
+.cs-tools-row[data-there="false"] .cs-tools-sign, .cs-tools-row[data-there="unknown"] .cs-tools-sign { color: var(--cs-muted); }
+/* What the project needs is a task; what the workspace could have besides is only a fact. */
+.cs-tools-project .cs-tools-row[data-there="false"] :is(.cs-tools-sign, .cs-tools-there) { color: var(--cs-warning); }
+.cs-tools-slot { padding: 0 14px 10px 44px; }
+.cs-tools-slot > .cs-missing { padding-top: 0; }
+.cs-tools-slot > .cs-missing > .cs-missing-sign:not([data-sign="loading"], [data-sign="error"]) { display: none; }
+
+@container cs-tools (max-width: 640px) {
+    .cs-tools-page { padding: 16px 14px 36px; }
+    .cs-tools-head { flex-wrap: wrap; gap: 4px 12px; }
+    .cs-tools-head > h2 { flex-basis: 100%; font-size: 18px; }
+    .cs-tools-time { margin-right: auto; }
+    .cs-tools-line { grid-template-columns: 18px minmax(0, 1fr) auto; padding: 9px 12px; }
+    .cs-tools-words { display: contents; }
+    .cs-tools-name { grid-area: 1 / 2; }
+    .cs-tools-there { grid-area: 1 / 3; }
+    .cs-tools-purpose { grid-area: 2 / 2 / 3 / 4; }
+    .cs-tools-side { grid-area: 3 / 2 / 4 / 4; justify-content: flex-start; margin-top: 3px; }
+    .cs-tools-side:empty { display: none; }
+    .cs-tools-slot { padding: 0 12px 10px; }
+    .cs-tools-for { flex-wrap: wrap; gap: 6px; }
+    .cs-tools-for > :is(h3, .cs-field) { flex-basis: 100%; }
+}
+
+@container cs-missing (max-width: 560px) {
+    .cs-missing-actions { flex-basis: 100%; justify-content: flex-end; }
+}
+
+@container code-studio (max-width: 640px) {
+    .cs-run-screen:has(> .cs-terminal-note > .cs-run-offer) > .cs-run-head { display: none; }
+    .cs-terminal-note:has(> .cs-run-offer) { padding-block: 0; border-top: 0; }
+    /* A long command scrolls with its button below it: nobody can press that before the command was on the screen. */
+    .cs-run-offer > .cs-missing { row-gap: 6px; padding-block: 4px 6px; }
+    .cs-run-offer .cs-missing-command { margin-top: 0; padding-block: 3px; }
+}
+
+@container cs-modal (max-width: 480px) {
+    .cs-publish > .cs-modal-actions { flex-direction: column; }
+    .cs-publish > .cs-modal-actions > .cs-btn { width: 100%; height: auto; min-height: 44px; }
+}
+
+@media (pointer: coarse) {
+    .cs-publish-more { min-height: 44px; }
+    .cs-publish-hint > button { margin-block: -9px; padding-block: 9px; }
+    .cs-tools-example { height: 40px; padding: 0 12px; }
+    .cs-missing-actions > .cs-btn, .cs-tools-head > .cs-btn, .cs-tools-side > .cs-btn, .cs-tools-old > .cs-btn { height: 40px; }
+    .cs-missing > .cs-missing-close { width: 40px; height: 40px; top: -4px; right: -4px; }
+    .cs-missing:has(> .cs-missing-close) { padding-right: 44px; }
+    .cs-tools-for > .cs-field { height: 40px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cs-publish-more > svg { transition: none; }
+}

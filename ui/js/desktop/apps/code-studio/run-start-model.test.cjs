@@ -29,13 +29,6 @@ test('every change of what is executed is a new agreement', () => {
     assert.deepEqual(['|own:r_1', 'a/b|own:#3', '|npm:dev', '|file:own:x', '', undefined, 'd'.repeat(188) + '~1x'].map(key => S.isOwnKey(key)), [true, true, false, false, false, false, true]);
 });
 
-test('nothing in a command stays hidden', () => {
-    assert.deepEqual(plain(S.showHidden('ls -l\n\techo ü 語 عربي')), [{ text: 'ls -l\n\techo ü 語 عربي' }]);
-    const hidden = [0x202e, 0x200b, 0xad, 0x2028, 0x1b, 0x3164, 0xfeff, 0xe0041, 0x0d];
-    hidden.forEach(code => assert.deepEqual(plain(S.showHidden('a' + char(code) + 'b')), [{ text: 'a' }, { sign: 'U+' + code.toString(16).toUpperCase().padStart(4, '0') }, { text: 'b' }]));
-    assert.deepEqual(plain(S.showHidden('')), []);
-});
-
 test('a long calculation is recognised', () => {
     const run = { state: 'running', started_at: '2025-01-01T00:00:00Z' };
     const at = minutes => Date.parse(run.started_at) + minutes * 60000;

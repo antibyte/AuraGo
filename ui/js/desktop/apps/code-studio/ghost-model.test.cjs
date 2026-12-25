@@ -13,7 +13,7 @@ const load = name => {
 };
 const ai = load('ai-model.js');
 const M = load('ghost-model.js');
-const { hasHidden } = load('inline-edit-model.js');
+const { has: hasHidden } = load('hidden-signs.js');
 const docOf = text => Text.of(text.split('\n'));
 
 test('the question has the text around the caret and no broken line at its edges', () => {

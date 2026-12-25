@@ -1,0 +1,44 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { pureModel } = require('./commands.fixture.cjs');
+
+const { mark, parts, has, without } = pureModel('hidden-signs.js');
+const own = value => JSON.parse(JSON.stringify(value));
+const SIGNS = { mark: text => own(mark(text)), parts: text => own(parts(text)), has, without };
+const sign = (...codes) => String.fromCodePoint(...codes);
+
+test('every sign that nobody sees is one', () => {
+    const codes = [0x00, 0x07, 0x1b, 0x7f, 0x85, 0xad, 0x34f, 0x61c, 0x115f, 0x180e, 0x200b, 0x200d, 0x200e, 0x2028, 0x2029, 0x202a, 0x202e, 0x2060, 0x2066, 0x2069, 0x2800, 0x3164, 0xfe0f, 0xfeff, 0xffa0, 0xfffc,
+        0xe0001, 0xe0041, 0xe0100];
+    for (const code of codes) {
+        const text = 'a' + sign(code) + 'b';
+        const name = 'U+' + code.toString(16).toUpperCase().padStart(4, '0');
+        assert.equal(SIGNS.has(text), true, name);
+        assert.equal(SIGNS.without(text), 'ab', name);
+        assert.deepEqual(SIGNS.parts(text), [{ text: 'a' }, { sign: name }, { text: 'b' }], name);
+        const marked = SIGNS.mark(text);
+        assert.equal(marked.text.length, text.length, name);
+        assert.deepEqual(marked.hidden, [[1, text.length - 1]], name);
+    }
+});
+
+test('ordinary texts have none', () => {
+    const emoji = [sign(0x2764, 0xfe0f), sign(0x1f468, 0x200d, 0x1f469, 0x200d, 0x1f467), sign(0x1f3f3, 0xfe0f, 0x200d, 0x1f308), sign(0x1f469, 0x1f3fd, 0x200d, 0x1f4bb), '1' + sign(0xfe0f, 0x20e3)];
+    for (const text of ['', 'if (a) {\n\treturn "ä€";\r\n}\r', 'x' + sign(0xa0) + 'y', sign(0x5d0, 0x5d1), ...emoji]) {
+        assert.equal(SIGNS.has(text), false, JSON.stringify(text));
+        assert.equal(SIGNS.without(text), text);
+    }
+    assert.deepEqual(SIGNS.mark(undefined), { text: '', hidden: [] });
+    assert.deepEqual(SIGNS.parts(null), []);
+});
+
+test('a chain of them behind an emoji is not part of it', () => {
+    const chain = sign(0x2764, 0xfe0f, 0xfe0f, 0xfe0f);
+    assert.equal(SIGNS.without(chain), sign(0x2764, 0xfe0f));
+    assert.equal(SIGNS.has(sign(0x1f600, 0x200d) + 'x'), true);
+});
+
+test('parts keep line breaks and tabs, a line shows a stray return', () => {
+    assert.deepEqual(SIGNS.parts('a\n\tb' + sign(0x202e) + sign(0x202e)), [{ text: 'a\n\tb' }, { sign: 'U+202E' }, { sign: 'U+202E' }]);
+    assert.deepEqual(SIGNS.mark('a\r').hidden, [[1, 2]]);
+});
