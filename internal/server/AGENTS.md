@@ -672,7 +672,8 @@ Server-owned HTTP and cross-component integration contracts.
 - Saving a setting never waits for a job in the container. `changeSettings` publishes under
   `DesktopMu` and hands the container over without its lifecycle lock;
   `Server.desktopContainerEnds` counts what still ends, the next service and the shutdown
-  wait for that, not the page. Verify `TestCodeStudioSettingsDuringContainerJobs`,
+  wait for that, not the page. Without Code Studio the desktop keeps its service. Verify
+  `TestCodeStudioSettingsDuringContainerJobs`, `TestDesktopServiceStaysWithoutCodeStudio`,
   `TestCodeStudioContainerOffAndOnAgain` and `TestShutdownWaitsForTheContainer`.
 - Saved settings end work of Code Studio only when `codeStudioAccess.refusal` refuses it
   afterwards. Its requests, programs and agent turns carry `withCodeStudioWork`, which
