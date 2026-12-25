@@ -62,6 +62,8 @@ func TestVariableNames(t *testing.T) {
 		"quotes":    {".env", "KEY=\"-----BEGIN\nabc=\nHUNTER2=\n-----END\"\nNEXT=\"a \\\" b\"\nMSG=it's\nLAST=1", []string{"KEY", "NEXT", "MSG", "LAST"}},
 		"terraform": {"infra/prod.tfvars", "db_password = \"hunter2\"\nregion = \"eu\"\n", []string{"db_password", "region"}},
 		"npm":       {".npmrc", "engine-strict=true\n//registry.npmjs.org/:_authToken=hunter2\n@me:registry=https://x.org\n", []string{"engine-strict", "//registry.npmjs.org/:_authToken", "@me:registry"}},
+		"WireGuard": {"wg0.conf", "[Interface]\nPrivateKey = " + testWireGuardKey + "\nListenPort = 51820\n\n[Peer]\nPublicKey = " + testWireGuardKey + "\n", []string{"PrivateKey", "ListenPort", "PublicKey"}},
+		"Boto":      {".boto", "[Credentials]\ngs_access_key_id = hunter2\n", []string{"gs_access_key_id"}},
 		"sections":  {".aws/credentials", "[default]\naws_access_key_id = hunter2\naws_secret_access_key = hunter3\n", []string{"aws_access_key_id", "aws_secret_access_key"}},
 		// Nothing of a value may look like a name.
 		"broken value":     {".env", "KEY=abc\nHunter2hunter2+x=\nB=1", nil},
