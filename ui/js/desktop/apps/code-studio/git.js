@@ -49,7 +49,7 @@
         host.dataset.gitPanel = '';
         host.innerHTML = `<div class="cs-git-progress" aria-hidden="true" data-git-bar hidden></div><span class="cs-sr" role="status" data-git-progress></span>
             <div data-git-repository-place></div>
-            <div class="cs-git-main" data-git-main hidden>
+            <div class="cs-git-main cs-scroll" data-git-main hidden>
                 <div class="cs-git-top">
                     <div class="cs-git-notes" data-git-notes></div>
                     ${gitCommitMarkup()}
@@ -59,6 +59,7 @@
             </div>
             <div class="cs-git-page" data-git-page></div>`;
         wireGitCommit(host);
+        watchGitPrograms(host);
         wireGitFilter(host);
         buildGitLists(host.querySelector('[data-git-lists]'));
         buildPullRequestSection(host.querySelector('[data-git-lists]'));
@@ -144,6 +145,7 @@
             renderGitLists();
         }
         updateGitControls();
+        noteGitPrograms();
         if (lost) focusGitView();
     }
 
@@ -165,7 +167,7 @@
                 actions: [terminal, { ...retry, primary: true }]
             };
         }
-        if (review.shut === 'programs') return { ...gitProgramsNote(true), card: true };
+        if (review.shut === 'programs') return gitProgramsNote(true);
         if (review.shut) {
             // Cloning is only offered where it can be done.
             const clone = review.shut === 'bare' && commandAvailable('project-clone') && { id: 'clone', icon: 'clone', label: commandLabel('project-clone'), primary: true, write: true, run: () => runCommand('project-clone') };
@@ -252,7 +254,9 @@
             card.setAttribute('role', note.tone === 'danger' ? 'alert' : 'status');
             return card;
         }, (card, { note }) => drawGitPart(card, note));
+        place.closest('[data-git-main]').classList.toggle('has-notes', notes.length > 0);
         updateGitControls();
+        noteGitPrograms();
         if (focused && !place.contains(document.activeElement)) focusGitView();
     }
 
@@ -269,19 +273,19 @@
             return;
         }
         if (part.waiting) {
-            host.innerHTML = `<div class="cs-git-waiting" role="status"><span class="cs-loader" aria-hidden="true"></span><span>${esc(part.waiting)}</span></div>`;
+            host.innerHTML = `<div class="cs-git-waiting" role="status"><span class="cs-loader" aria-hidden="true"></span><span>${signHTML(part.waiting)}</span></div>`;
             return;
         }
         const page = host.hasAttribute('data-git-page') && !part.card;
         const actions = (part.actions || []).map((action, index) =>
-            `<button type="button" class="cs-btn${page ? '' : ' is-small'}${action.primary ? ' is-primary' : ''}" data-git-step="${index}" ${action.attribute || `data-git-do="${esc(action.id)}"`}${action.write ? ` data-git-write="${action.write === true ? '' : action.write}"` : ''}${part.quiet ? ` aria-label="${esc(`${part.title} ${action.label}`)}"` : ''}>${action.icon ? csIcon(action.icon, 14) : ''}<span>${esc(action.label)}</span></button>`).join('');
-        const after = (part.after || []).map(text => `<p class="cs-git-note-detail">${esc(text)}</p>`).join('');
+            `<button type="button" class="cs-btn${page ? '' : ' is-small'}${action.primary ? ' is-primary' : ''}" data-git-step="${index}" ${action.attribute || `data-git-do="${esc(action.id)}"`}${action.write ? ` data-git-write="${action.write === true ? '' : action.write}"` : ''}${part.quiet ? ` aria-label="${esc(`${part.title} ${action.label}`)}"` : ''}>${action.icon ? csIcon(action.icon, 14) : ''}<span>${signHTML(action.label)}</span></button>`).join('');
+        const after = (part.after || []).map(text => `<p class="cs-git-note-detail">${signHTML(text)}</p>`).join('');
         const close = tr('codeStudio.closeNotice', 'Close message');
         host.innerHTML = page
             ? `<div class="cs-empty"${part.alert ? ' role="alert"' : ''} ${part.attribute || ''}>${emptyPageParts(part.icon, part.title, part.hint, actions)}</div>`
-            : `${part.card ? `<div class="cs-git-notes"><div class="cs-git-note cs-card" role="status" ${part.attribute}>` : ''}<div class="cs-git-note-head">${csIcon(part.icon || (part.tone === 'danger' ? 'error' : part.tone === 'warning' ? 'warning' : 'info'), 15)}<span class="cs-git-note-text"${part.title ? ` title="${esc(part.title)}"` : ''}>${esc(part.text)}${part.place ? `<small class="cs-git-note-place">${csIcon('folder', 12)}<bdi>${esc(part.place)}</bdi></small>` : ''}</span>
+            : `${part.card ? `<div class="cs-git-notes"><div class="cs-git-note cs-card" role="status" ${part.attribute}>` : ''}<div class="cs-git-note-head">${csIcon(part.icon || (part.tone === 'danger' ? 'error' : part.tone === 'warning' ? 'warning' : 'info'), 15)}<span class="cs-git-note-text"${part.title ? ` title="${esc(signName(part.title))}"` : ''}>${signHTML(part.text)}${part.place ? `<small class="cs-git-note-place">${csIcon('folder', 12)}<bdi>${signHTML(part.place)}</bdi></small>` : ''}</span>
                 ${part.quiet ? actions : ''}${part.closes ? `<button type="button" class="cs-iconbtn is-small" data-git-note-close title="${esc(close)}" aria-label="${esc(close)}">${csIcon('close', 12)}</button>` : ''}</div>
-                ${part.detail ? `<div class="cs-git-note-detail">${esc(part.detail)}</div>` : ''}${part.programs ? gitProgramsHTML(part.programs) : ''}${after}${part.files ? gitNoteFilesHTML(part.files) : ''}${part.output ? `<pre class="cs-git-note-output cs-scroll" tabindex="0">${esc(part.output)}</pre>` : ''}
+                ${part.detail ? `<div class="cs-git-note-detail">${signHTML(part.detail)}</div>` : ''}${part.programs ? gitProgramsHTML(part.programs) : ''}${after}${part.files ? gitNoteFilesHTML(part.files) : ''}${part.output ? `<pre class="cs-git-note-output cs-scroll" tabindex="0">${markedHTML(part.output)}</pre>` : ''}
                 ${actions && !part.quiet ? `<div class="cs-git-note-actions">${actions}</div>` : ''}${part.card ? '</div></div>' : ''}`;
         const head = host.querySelector('.cs-git-note-head > svg');
         if (head) setAttribute(head, 'data-cs-tone', part.tone || 'info');

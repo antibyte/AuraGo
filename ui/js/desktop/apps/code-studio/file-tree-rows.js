@@ -33,25 +33,11 @@
         return row;
     }
 
-    // The name with the found letters marked, cut in the middle when it is long: its end tells the files apart.
-    function treeNameHTML(name, hit) {
-        if (!hit) return fileNameHTML(name);
-        const chars = Array.from(name);
-        const from = Array.from(name.slice(0, hit[0])).length;
-        const to = from + Array.from(name.slice(hit[0], hit[1])).length;
-        const mark = (start, end) => {
-            const piece = (a, b) => esc(chars.slice(Math.max(start, a), Math.min(end, b)).join(''));
-            const found = piece(from, to);
-            return piece(start, from) + (found && `<mark>${found}</mark>`) + piece(to, end);
-        };
-        const cut = chars.length <= 22 ? chars.length : chars.length - 12;
-        return cut === chars.length ? mark(0, cut) : `<span class="cs-cut-name"><span>${mark(0, cut)}</span><span>${mark(cut, chars.length)}</span></span>`;
-    }
-
     // Folders in one row: each name can be pointed at with the menu and with files that are dragged. The last one stays readable.
     function treeLabelHTML(parts) {
-        if (parts.length === 1) return treeNameHTML(parts[0].name, parts[0].hit);
-        const pieces = parts.map((part, index) => `<span data-tree-part="${esc(part.path)}">${parts.length - 1 === index ? treeNameHTML(part.name, part.hit) : (part.hit ? treeNameHTML(part.name, part.hit) : esc(part.name))}</span>`);
+        const nameOf = ({ name, hit }, options) => fileNameHTML(name, { marks: hit ? [hit] : [], ...options });
+        if (parts.length === 1) return nameOf(parts[0]);
+        const pieces = parts.map((part, index) => `<span data-tree-part="${esc(part.path)}">${nameOf(part, index < parts.length - 1 && { most: Infinity })}</span>`);
         const slash = '<i>/</i>';
         return `<span class="cs-cut-name cs-tree-chain"><span>${pieces.slice(0, -1).join(slash)}${slash}</span>${pieces[pieces.length - 1]}</span>`;
     }

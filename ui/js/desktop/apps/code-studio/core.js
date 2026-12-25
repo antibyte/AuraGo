@@ -219,17 +219,25 @@
         return Math.min(MAX_EDITOR_FONT_SIZE, Math.max(MIN_EDITOR_FONT_SIZE, Math.round(numeric)));
     }
 
-    function tr(key, fallback, vars) {
+    // What is counted is written as the language of the page writes numbers. A port, a line and a year are no such thing.
+    const COUNTED = new Set(['count', 'files', 'total', 'done', 'added', 'removed']);
+
+    // Most values are names of files, branches and people. They show what nobody would see in them, and one that is written from
+    // right to left leaves the words around it alone (hidden-signs-view.js). exact: for a sentence that is sent or stored, where
+    // each value stays as it is.
+    function tr(key, fallback, vars, { exact = false } = {}) {
         const translator = typeof window.t === 'function'
             ? window.t
             : (window.AuraGo && typeof window.AuraGo.t === 'function' ? window.AuraGo.t : null);
-        let text = translator ? translator(key, vars || {}) : key;
+        let text = translator ? translator(key, {}) : key;
         if (text === key) text = fallback || key;
-        Object.entries(vars || {}).forEach(([name, value]) => {
-            text = text.replaceAll('{{' + name + '}}', String(value));
-            text = text.replaceAll('{' + name + '}', String(value));
+        const signs = window.CodeStudioHiddenSigns;
+        return !vars ? text : text.replace(/\{\{(\w+)\}\}|\{(\w+)\}/g, (place, name, short) => {
+            if (!Object.hasOwn(vars, name || short)) return place;
+            const value = vars[name || short];
+            if (!exact && typeof value === 'number' && COUNTED.has(name || short)) return formatNumber(value);
+            return exact || !signs ? String(value) : signs.named(String(value));
         });
-        return text;
     }
 
     function esc(value) {

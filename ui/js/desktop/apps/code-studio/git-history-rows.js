@@ -2,27 +2,52 @@
 
     const GIT_HISTORY_NARROW = 620;   // pixels; below it a row only has the graph, the subject and the date, as in the style sheet
     const GIT_GRAPH_GAP = 14;         // pixels from the graph to the text
+    const GIT_LABELS = { most: 3, share: 0.55, least: 122 }; // of a row, and of its subject; least in pixels: as .cs-git-refs in the style sheet
+    const GIT_LABEL_MS = 250;         // milliseconds of resting before the list of all labels opens
     const GIT_GRAPH_REST = 400;       // milliseconds without scrolling before the graph gives room back
     const gitDateFormats = new Map(); // building one takes longer than drawing a row
 
     /* ---- The size of the graph ---- */
 
-    // height of a row, pitch of the lanes, first: the middle of the left one, limit: so many are drawn, labels: so many of them.
-    // Returns whether something is different from before.
+    // height of a row, pitch of the lanes, first: the middle of the left one, limit: so many are drawn, rough: there was no row to
+    // measure yet. Returns whether something is different from before.
     function measureGitGraph() {
         const host = viewHost('git-history');
         if (!host || !host.clientWidth) return false;
-        const row = host.querySelector('[data-git-history] > [data-row]');
-        const narrow = host.clientWidth < GIT_HISTORY_NARROW;
+        const rows = Array.from(host.querySelectorAll('[data-git-history] > [data-row]'));
+        const [row] = rows;
+        // The details beside the list take their room from it.
+        const width = host.querySelector('[data-git-history-scroll]').clientWidth;
+        const narrow = width < GIT_HISTORY_NARROW;
+        // subject: pixels that the graph leaves to the labels and the subject, if it can.
+        const [pitch, first, most, subject] = narrow ? [12, 8, 4, 190] : [16, 10, 12, 250];
+        // A date takes as much as it needs in a narrow list: the row with the longest one counts.
+        const room = row ? Math.min(...rows.map(one => one.firstChild.offsetWidth + (parseFloat(one.style.paddingLeft) || 0))) : width - (narrow ? 100 : 320);
         const look = {
             height: row ? row.offsetHeight : parseFloat(getComputedStyle(host).getPropertyValue('--cs-row')) + 4 || 28,
-            pitch: narrow ? 12 : 16, first: narrow ? 8 : 10, limit: narrow ? 4 : 12, labels: narrow ? 1 : 3, lanes: editorSettings().gitGraph !== false
+            pitch, first, limit: Math.max(2, Math.min(most, Math.floor((room - subject - first - 12 - GIT_GRAPH_GAP) / pitch))),
+            lanes: editorSettings().gitGraph !== false, rough: !row
         };
         const changed = JSON.stringify(look) !== JSON.stringify(state.gitGraphLook);
-        if (!changed) return false;
-        state.gitGraphLook = look;
-        state.gitGraphLanes = 0;
-        return true;
+        state.gitGraphRoom = room;
+        if (changed) {
+            state.gitGraphLook = look;
+            state.gitGraphLanes = 0;
+        }
+        return fitGitLabels() || changed;
+    }
+
+    // The room of the labels beside the graph. Returns whether it is another one than before.
+    function fitGitLabels() {
+        const room = Math.round(Math.max(GIT_LABELS.least, (state.gitGraphRoom - gitGraphWidth() - GIT_GRAPH_GAP) * GIT_LABELS.share));
+        const changed = room !== state.gitLabelRoom;
+        state.gitLabelRoom = room;
+        return changed;
+    }
+
+    // For something that is only known once the rows are there. Nobody sees them in between.
+    function redrawGitRows() {
+        queueMicrotask(bindInstance(state, () => { if (state.gitHistoryList) state.gitHistoryList.refresh(); }));
     }
 
     // The column is as wide as the rows in sight need. It grows at once, but gives room back only when scrolling has come to
@@ -57,6 +82,7 @@
         if (!rows) return;
         shellPart('[data-git-graph]').style.width = gitGraphWidth() + 'px';
         Array.from(rows.children).forEach(indentGitRow);
+        if (fitGitLabels()) redrawGitRows();
     }
 
     function gitGraphWidth() {
@@ -102,8 +128,8 @@
         setAttribute(row, 'data-git-waiting', waiting ? '' : null);
         setAttribute(row, 'aria-current', hash && hash === history.head ? 'true' : null);
         setAttribute(row, 'aria-label', waiting ? tr('codeStudio.gitHistoryReading', 'Reading the commits…') : null);
-        if (row.title) row.title = gitCommitRowTitle(item);
-        drawGitHtml(row.csRefs, gitLabelsHtml(refs, item.row ? item.row.color : '', state.gitGraphLook ? state.gitGraphLook.labels : 3));
+        if (row.title) row.title = signName(gitCommitRowTitle(item));
+        drawGitHtml(row.csRefs, gitLabelsHtml(refs, item.row ? item.row.color : '', state.gitLabelRoom || 0, GIT_LABELS.most));
         row.csSubject.classList.toggle('cs-skeleton', !!waiting);
         drawGitText(row.csSubject, pending ? gitPendingText() : subject, history.filter.query);
         drawGitText(row.csAuthor, author, history.filter.author);
@@ -133,13 +159,14 @@
             if (row === named) return;
             if (named) named.removeAttribute('title');
             named = row;
-            if (row && row.csItem) row.title = gitCommitRowTitle(row.csItem);
+            if (row && row.csItem) row.title = signName(gitCommitRowTitle(row.csItem));
         }));
     }
 
     function drawGitText(host, text, wanted) {
         if (wanted) drawGitHtml(host, gitMarkedHtml(text, wanted));
         else {
+            if (host.csHtml) host.csSigned = '';
             host.csHtml = null;
             setText(host, text);
         }
@@ -190,18 +217,56 @@
         return tracking && tracking.remotes || [];
     }
 
-    // The labels of a commit as chips in the colour of its lane, or without one ('') in a list without lanes. The rest of them is a number that names them in its tooltip.
-    function gitLabelsHtml(refs, color, most) {
+    // The labels of a commit as chips in the colour of its lane, or without one ('') in a list without lanes. The rest of them is a
+    // number that lists them (wireGitLabels). A short name is never cut.
+    function gitLabelsHtml(refs, color, room = Infinity, most = Infinity) {
         if (!refs || !refs.length) return '';
         const labels = GIT_GRAPH.refLabels(refs, gitRemoteNames());
-        const chips = labels.slice(0, most).map(label => {
+        const chips = labels.slice(0, GIT_GRAPH.labelsThatFit(labels, room, most)).map(label => {
             const { kind, name, current, remotes } = label;
             const icon = kind === 'tag' ? csIcon('tag', 11) : kind === 'remote' ? csIcon('remote', 11) : '';
-            return `<span class="cs-git-ref" data-git-ref="${kind}" data-lane="${color}"${current ? ' data-git-current' : ''} title="${esc(gitLabelText(label))}">${icon}<span dir="auto">${esc(name)}</span>${remotes.length ? csIcon('remote', 11) : ''}</span>`;
+            return `<span class="cs-git-ref${GIT_GRAPH.labelRoom(label).short ? ' is-short' : ''}" data-git-ref="${kind}" data-lane="${color}"${current ? ' data-git-current' : ''} title="${esc(gitLabelText(label))}">${icon}<span dir="auto">${markedHTML(name)}</span>${remotes.length ? csIcon('remote', 11) : ''}</span>`;
         });
-        const rest = labels.slice(most);
-        if (rest.length) chips.push(`<span class="cs-git-ref is-rest" title="${esc(rest.map(gitLabelText).join('\n'))}"><span>+${rest.length}</span></span>`);
+        const rest = labels.length - chips.length;
+        if (rest > 0) chips.push(`<button type="button" class="cs-git-ref is-rest" tabindex="-1" aria-label="${esc(rest === 1 ? tr('codeStudio.gitLabelsMoreOne', '1 more branch or tag') : tr('codeStudio.gitLabelsMore', '{{count}} more branches and tags', { count: rest }))}">+${rest}</button>`);
         return chips.join('');
+    }
+
+    // All labels of a commit, while the pointer or the keyboard is on the number that stands for the last of them.
+    function wireGitLabels(rows) {
+        let card = null;
+        let timer = 0;
+        const close = () => {
+            clearTimeout(timer);
+            if (card && card.open) card.close();
+            card = null;
+        };
+        const open = button => {
+            const { commit } = (button.closest('[data-row]') || {}).csItem || {};
+            if (!commit || (card && card.open)) return;
+            const list = document.createElement('ul');
+            list.className = 'cs-git-labels-list';
+            list.innerHTML = GIT_GRAPH.refLabels(commit.refs, gitRemoteNames()).map(label => `<li>${signHTML(gitLabelText(label))}</li>`).join('');
+            card = openPopover(button, list, { placement: 'bottom-start', label: tr('codeStudio.gitLabels', 'Branches and tags of this commit'), className: 'cs-git-labels', focus: false });
+            if (card) leaveWithPointer(card, button);
+        };
+        const rest = event => event.target.closest('.cs-git-ref.is-rest');
+        rows.addEventListener('pointerover', bind(event => {
+            const button = rest(event);
+            clearTimeout(timer);
+            if (button && event.pointerType === 'mouse' && !event.buttons) timer = setTimeout(bind(open), GIT_LABEL_MS, button);
+        }));
+        rows.addEventListener('focusin', bind(event => (rest(event) ? open(rest(event)) : close())));
+        rows.addEventListener('focusout', event => { if (rest(event)) close(); });
+        rows.addEventListener('click', bind(event => { if (rest(event)) open(rest(event)); }));
+        // Beyond the number the keyboard goes on to the details, as from a row without one.
+        rows.addEventListener('keydown', bind(event => {
+            if (!rest(event) || event.key !== 'ArrowRight' || !state.gitReview.history.detailsOpen) return;
+            event.preventDefault();
+            event.stopPropagation();
+            focusGitCommitDetails();
+        }), true);
+        return close;
     }
 
     function gitLabelText({ kind, name, current, remotes }) {
@@ -209,7 +274,7 @@
         if (kind === 'tag') return tr('codeStudio.gitLabelTag', 'Tag {{name}}', { name });
         if (kind === 'remote') return tr('codeStudio.gitLabelRemote', '{{name}} on the server', { name });
         const text = current ? tr('codeStudio.gitLabelCurrent', 'Current branch {{name}}', { name }) : tr('codeStudio.gitLabelBranch', 'Branch {{name}}', { name });
-        return remotes.length ? `${text}, ${tr('codeStudio.gitLabelAlso', 'also on {{remotes}}', { remotes: remotes.join(', ') })}` : text;
+        return remotes.length ? `${text}, ${tr('codeStudio.gitLabelAlso', 'also on {{remotes}}', { remotes: signNames(remotes) })}` : text;
     }
 
     // The text with every place marked that the filter looks for. Text of commits is never markup.
@@ -217,14 +282,10 @@
         const low = text.toLowerCase();
         const find = wanted.toLowerCase();
         // A few letters are longer in lower case. Then the places would not fit.
-        if (!find || low.length !== text.length) return esc(text);
-        let html = '';
-        let from = 0;
-        for (let at = low.indexOf(find); at >= 0; at = low.indexOf(find, from)) {
-            html += `${esc(text.slice(from, at))}<mark>${esc(text.slice(at, at + find.length))}</mark>`;
-            from = at + find.length;
-        }
-        return html + esc(text.slice(from));
+        if (!find || low.length !== text.length) return markedHTML(text);
+        const marks = [];
+        for (let at = low.indexOf(find); at >= 0; at = low.indexOf(find, at + find.length)) marks.push([at, at + find.length]);
+        return markedHTML(text, marks);
     }
 
     /* ---- What can be done with a commit ---- */

@@ -11,7 +11,7 @@
         const mode = (id, label) => `<button type="button" data-diff-mode="${id}">${esc(label)}</button>`;
         element.innerHTML = `<div class="cs-diff-head">
                 ${inGit ? gitBackButton() : ''}
-                <span class="cs-diff-path" title="${esc(searchResultLabel(tab.path))}">${folder ? `<span>${esc(folder)}/</span>` : ''}<b>${esc(name)}</b></span>
+                <span class="cs-diff-path" title="${esc(signName(searchResultLabel(tab.path)))}">${folder ? `<span>${signHTML(folder)}/</span>` : ''}<b>${signHTML(name)}</b></span>
                 <span class="cs-diff-unsaved" role="img" title="${esc(tr('codeStudio.diffUnsaved', 'Not saved yet'))}" aria-label="${esc(tr('codeStudio.diffUnsaved', 'Not saved yet'))}" hidden></span>
                 <span class="cs-diff-stats cs-git-numbers" dir="ltr"></span>
                 ${inGit ? `<button type="button" class="cs-btn is-small is-ghost cs-diff-pair" data-diff-do="pair" aria-haspopup="menu" title="${esc(tr('codeStudio.gitDiffWhich', 'Which changes'))}"><span>${esc(diffPairName(kind))}</span>${csIcon('chevron-down', 12)}</button>` : ''}
@@ -32,7 +32,7 @@
             const target = event.target.closest('button');
             if (!target || target.getAttribute('aria-disabled') === 'true') return;
             if (target.dataset.diffMode) setDiffMode(target.dataset.diffMode);
-            else if (target.dataset.diffDo === 'next' || target.dataset.diffDo === 'previous') stepInDiff(diff, target.dataset.diffDo === 'next' ? 1 : -1, { focus: false });
+            else if (target.dataset.diffDo === 'next' || target.dataset.diffDo === 'previous') goInDiff(diff, target.dataset.diffDo === 'next' ? 1 : -1, { focus: false });
             else if (target.dataset.diffDo === 'pair') openMenu(target, () => diffPairMenu(diff), { label: target.title });
             else if (target.dataset.diffDo === 'commit') showDiffCommit(tab);
             else if (target.dataset.diffDo === 'restore') restoreFileVersion(version.path, version.version, version.time || undefined);
@@ -42,7 +42,10 @@
         // Where the caret is among the changes. Called with every move of it.
         function drawPlace() {
             const { surface, list } = diff;
-            if (!surface) return;
+            if (!surface) {
+                setText(place, tab.patchView ? formatNumber(tab.patchView.changes) : '');
+                return;
+            }
             const here = surface.changeAt();
             setText(place, here < 0 ? formatNumber(list.length) : `${formatNumber(here + 1)}/${formatNumber(list.length)}`);
         }
@@ -50,14 +53,9 @@
         function draw() {
             const { surface, patch, left, right, live } = diff;
             const { added, removed } = surface ? surface.counts() : patch ? patch.counts : { added: 0, removed: 0 };
-            const numbers = `${added}/${removed}`;
-            if (stats.dataset.numbers !== numbers) {
-                stats.dataset.numbers = numbers;
-                stats.innerHTML = (added ? `<b>+${formatNumber(added)}</b>` : '') + (removed ? `<i>−${formatNumber(removed)}</i>` : '');
-                setAttribute(stats, 'aria-label', added || removed ? tr('codeStudio.diffCounts', '{{added}} lines added, {{removed}} removed', { added: formatNumber(added), removed: formatNumber(removed) }) : null);
-            }
+            drawLineNumbers(stats, { added, deleted: removed });
             dot.hidden = !(live && live.tab && live.open && live.tab.modified);
-            const some = !!surface && surface.list.length > 0;
+            const some = surface ? surface.list.length > 0 : !!tab.patchView;
             nav.hidden = !some;
             modes.hidden = !surface || diff.single || diff.narrow;
             modes.querySelectorAll('button').forEach(item => setAttribute(item, 'aria-pressed', String((item.dataset.diffMode === 'unified') === diff.unified)));

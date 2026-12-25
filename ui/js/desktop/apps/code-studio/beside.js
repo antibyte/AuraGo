@@ -95,14 +95,7 @@
 
     function createBesidePage(tab) {
         const target = state;
-        const element = document.createElement('div');
-        element.className = 'cs-viewer';
-        element.dataset.viewer = VIEWER.besideOf(tab.path);
-        element.tabIndex = -1;
-        element.setAttribute('role', 'group');
-        element.innerHTML = '<div class="cs-viewer-head" hidden><div class="cs-viewer-facts"></div><div class="cs-viewer-tools" role="toolbar"></div></div><div class="cs-viewer-body"></div>';
-        const [head, body] = element.children;
-        head.lastChild.setAttribute('aria-label', tr('codeStudio.viewerTools', 'View'));
+        const { element, head, body, facts, tools } = viewerFrame(VIEWER.besideOf(tab.path), besideTitle(tab.path));
         let timer = 0, waitsSince = 0, request = null, gone = false;
         const page = {
             tab, element, body, target, view: null, scrolled: [], shownText: null,
@@ -112,18 +105,7 @@
                 return text && !text.problem ? text : null;
             },
             focus: () => (page.view && page.view.focus ? page.view.focus() : (body.querySelector('[data-view-focus], button') || element).focus({ preventScroll: true })),
-            facts(...texts) {
-                head.firstChild.replaceChildren(...texts.filter(Boolean).map(text => Object.assign(document.createElement('span'), { textContent: text })));
-                head.hidden = false;
-            },
-            tools(...buttons) {
-                const bar = head.lastChild;
-                const focused = bar.contains(document.activeElement) && document.activeElement.dataset.tool;
-                bar.replaceChildren(...buttons.filter(Boolean));
-                head.hidden = false;
-                const again = focused && bar.querySelector(`[data-tool="${focused}"]`);
-                if (again) again.focus({ preventScroll: true });
-            },
+            facts, tools,
             shownNow() {
                 page.refresh();
                 if (page.view && page.view.shown) page.view.shown();
@@ -169,7 +151,6 @@
             },
             request: next => (next === undefined ? request : (request = next))
         };
-        element.setAttribute('aria-label', besideTitle(tab.path));
         keepForTab(tab, () => {
             gone = true;
             clearTimeout(timer);

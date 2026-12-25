@@ -152,7 +152,7 @@
         const link = document.createElement('a');
         if (target.kind === 'file') {
             link.href = '#';
-            link.title = signText(target.path);
+            link.title = signName(target.path);
             link.addEventListener('click', bind(event => {
                 event.preventDefault();
                 openAuraFile(target);

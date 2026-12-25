@@ -27,7 +27,8 @@
     const DEBUG_TITLE = 1200;
     const DEBUG_TYPING_MS = 800;
 
-    const debugMark = text => DEBUG_SIGNS.mark(text).text;
+    // Names in our own sentences come out of tr() with a pair of signs around what is written from right to left: no points for those.
+    const debugMark = text => DEBUG_SIGNS.mark(text, { pairs: true }).text;
 
     function createDebugTree(host, options) {
         const tree = { host, options, model: DEBUG_VALUES.newTree(), rows: [], editing: null, frame: 0, off: false, typed: debugTyping() };

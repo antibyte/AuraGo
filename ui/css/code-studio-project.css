@@ -67,7 +67,7 @@
 /* One line is always kept free, so nothing moves while somebody types. */
 .cs-project-say { display: grid; justify-items: start; gap: 4px; min-height: 1.45em; font-size: var(--cs-ui-small); line-height: 1.45; }
 .cs-modal .cs-project-say > p { color: var(--cs-muted); }
-.cs-modal .cs-project-say.is-wrong > p:first-child { color: var(--cs-danger); }
+.cs-modal .cs-project-say.is-wrong > p:first-child { color: var(--cs-danger-ink); }
 .cs-modal .cs-project-note { color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.45; }
 .cs-project-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 3px 0; }
 

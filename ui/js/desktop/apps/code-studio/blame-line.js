@@ -139,7 +139,7 @@
                 const end = view.coordsAtPos(view.state.doc.line(line).to, -1);
                 const { left } = view.scrollDOM.getBoundingClientRect();
                 const gap = view.defaultCharacterWidth * 4 + 16;
-                return end ? Math.floor(left + view.scrollDOM.clientWidth - end.right - gap) : 0;
+                return end ? Math.floor(left + view.scrollDOM.clientWidth - minimapWidth(view) - end.right - gap) : 0;
             },
             write: bind(room => {
                 const next = room >= BLAME_LEAST_ROOM ? { line, text, fresh: !!found.fresh, room } : null;
@@ -186,8 +186,8 @@
         const { repository, file } = tab.blame || {};
         const card = document.createElement('div');
         card.className = 'cs-blame-card';
-        card.innerHTML = `<div class="cs-blame-card-title">${esc(entry.summary || entry.short)}</div>
-            <div class="cs-blame-card-by"><b>${esc(entry.author)}</b><span title="${esc(gitAbsoluteDate(entry.date))}">${esc(gitRelativeDate(entry.date))}, ${esc(gitAbsoluteDate(entry.date))}</span></div>
+        card.innerHTML = `<div class="cs-blame-card-title">${signHTML(entry.summary || entry.short)}</div>
+            <div class="cs-blame-card-by"><b>${signHTML(entry.author)}</b><span title="${esc(gitAbsoluteDate(entry.date))}">${esc(gitRelativeDate(entry.date))}, ${esc(gitAbsoluteDate(entry.date))}</span></div>
             <div class="cs-blame-card-actions"></div>`;
         let handle = null;
         const action = (icon, label, run, className = 'cs-btn is-small is-ghost') => {

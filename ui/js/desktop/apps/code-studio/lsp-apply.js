@@ -42,10 +42,10 @@
             if (!items.length) return '';
             const limit = max || items.length;
             const more = items.length > limit ? `<li class="cs-lsp-dialog-more">${esc(lspActMoreText(items.length - limit))}</li>` : '';
-            return `<ul class="${className}">${items.slice(0, limit).map(text => `<li>${esc(text)}</li>`).join('')}${more}</ul>`;
+            return `<ul class="${className}">${items.slice(0, limit).map(text => `<li>${signHTML(text)}</li>`).join('')}${more}</ul>`;
         };
-        const frame = (body, actions) => `<div class="cs-modal cs-lsp-dialog" role="dialog" aria-modal="true" aria-label="${esc(title)}">
-            <h3 class="cs-lsp-dialog-title" title="${esc(title)}">${esc(title)}</h3>
+        const frame = (body, actions) => `<div class="cs-modal cs-lsp-dialog" role="dialog" aria-modal="true" aria-label="${esc(signName(title))}">
+            <h3 class="cs-lsp-dialog-title" title="${esc(signName(title))}">${signHTML(title)}</h3>
             ${body}
             <div class="cs-modal-actions">${actions}</div>
         </div>`;
@@ -60,7 +60,7 @@
                 const where = unfit.has(file.path) ? (unfit.get(file.path) === 'unsaved' ? tr('codeStudio.lspMovedUnsaved', 'not saved yet') : tr('codeStudio.lspMovedFile', 'changed since'))
                     : open ? tr('codeStudio.lspPreviewOpenTab', 'open tab, stays unsaved')
                     : tr('codeStudio.lspPreviewDisk', 'written to disk');
-                return `<li${unfit.has(file.path) ? ' class="is-moved"' : ''}><span class="cs-lsp-dialog-path" title="${esc(file.path)}">${esc(searchResultLabel(file.path))}</span><em class="cs-replace-count">${esc(file.count)}</em><span class="cs-lsp-dialog-where${open ? ' is-open' : ''}">${esc(where)}</span></li>`;
+                return `<li${unfit.has(file.path) ? ' class="is-moved"' : ''}><span class="cs-lsp-dialog-path" title="${esc(signName(file.path))}">${signHTML(searchResultLabel(file.path))}</span><em class="cs-replace-count">${esc(file.count)}</em><span class="cs-lsp-dialog-where${open ? ' is-open' : ''}">${esc(where)}</span></li>`;
             }).join('') + (files.length > LSP_ACT_MAX_DIALOG_FILES
                 ? `<li class="cs-lsp-dialog-more">${esc(lspActMoreText(files.length - LSP_ACT_MAX_DIALOG_FILES))}</li>`
                 : '');

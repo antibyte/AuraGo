@@ -138,7 +138,7 @@
 .cs-wsd-footer { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px 8px; padding: 10px 12px 10px 18px; border-top: 1px solid var(--cs-line); }
 .cs-wsd-target { overflow: hidden; font: 400 12px var(--cs-mono-font); text-overflow: ellipsis; white-space: nowrap; }
 .cs-wsd-target.is-empty { color: var(--cs-muted); font: inherit; }
-.cs-wsd p.cs-wsd-open-error { grid-column: 1 / -1; color: var(--cs-danger); }
+.cs-wsd p.cs-wsd-open-error { grid-column: 1 / -1; color: var(--cs-danger-ink); }
 
 /* ---- A new computer ---- */
 .cs-wsd-form { display: flex; flex: 1; flex-direction: column; min-height: 0; margin: 0; }
@@ -150,7 +150,7 @@
 .cs-modal .cs-wsd-field > label,
 .cs-wsd-auth > legend { color: var(--cs-soft); font-size: var(--cs-ui-small); font-weight: 400; }
 .cs-modal .cs-wsd-field > textarea.cs-field { min-height: 92px; font: 400 11px/1.5 var(--cs-mono-font); }
-.cs-wsd p.cs-wsd-field-error { color: var(--cs-danger); font-size: var(--cs-ui-small); }
+.cs-wsd p.cs-wsd-field-error { color: var(--cs-danger-ink); font-size: var(--cs-ui-small); }
 .cs-wsd p.cs-wsd-field-hint { color: var(--cs-muted); font-size: var(--cs-ui-small); }
 .cs-wsd-key { display: grid; justify-items: start; gap: 8px; }
 .cs-wsd-key > .cs-wsd-field { width: 100%; }

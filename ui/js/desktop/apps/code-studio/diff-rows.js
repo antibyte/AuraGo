@@ -286,13 +286,6 @@
         return { show, field, sideOf, extensions: side => [sideOf.of(side), field, paint, gutter] };
     });
 
-    // The comparison an editor shows at this moment.
-    function shownDiff(editorState) {
-        const parts = diffParts();
-        const value = parts && editorState.field(parts.field, false);
-        return value ? value.shown : null;
-    }
-
     /* ---- What the rows look like ---- */
 
     // "42 unchanged lines" with the ways to see them. In two columns the new side says in which part of the file it goes on.

@@ -70,7 +70,7 @@
 
 .cs-deck-project > span { display: block; overflow: hidden; text-overflow: ellipsis; }
 .cs-deck-project:hover:not(:disabled) { background: var(--cs-active); color: var(--cs-text); }
-.cs-deck-project:is([data-remote-state="lost"], [data-remote-state="error"], [data-remote-state="hostkey"]) { color: var(--cs-danger); }
+.cs-deck-project:is([data-remote-state="lost"], [data-remote-state="error"], [data-remote-state="hostkey"]) { color: var(--cs-danger-ink); }
 
 .cs-deck-palette {
     display: flex;

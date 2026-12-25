@@ -54,11 +54,6 @@
 .cs-tab.is-problem .cs-tab-sign { opacity: 0.45; }
 .cs-tab-context { flex: 0 1 auto; min-width: 0; max-width: 45%; overflow: hidden; color: var(--cs-muted); font-size: var(--cs-ui-small); text-overflow: ellipsis; white-space: nowrap; }
 
-/* A name that does not fit is cut before its end, so the type of the file stays readable. */
-.cs-cut { display: inline-flex; min-width: 0; max-width: 100%; white-space: pre; }
-.cs-cut-head { flex: 0 1 auto; min-width: 1.2em; overflow: hidden; text-overflow: ellipsis; }
-.cs-cut-tail { flex: none; }
-
 /* The end of a tab: 12 pixels for the cross of the active tab, for the mark of unsaved text or for the pin, so that nothing
    moves when one takes the place of the other. The cross of a quiet tab lies over the end of its name while the pointer is
    on it. */
@@ -344,8 +339,8 @@
 .cs-status-item[data-cs-tone="muted"],
 .cs-status-item:not([data-cs-tone]) { color: var(--cs-muted); }
 .cs-status-item[data-cs-tone="text"] { color: var(--cs-text); }
-.cs-status-item[data-cs-tone="warning"] { color: color-mix(in srgb, var(--cs-warning) 62%, var(--cs-text)); }
-.cs-status-item[data-cs-tone="danger"] { color: color-mix(in srgb, var(--cs-danger) 62%, var(--cs-text)); }
+.cs-status-item[data-cs-tone="warning"] { color: var(--cs-warning-ink); }
+.cs-status-item[data-cs-tone="danger"] { color: var(--cs-danger-ink); }
 button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-active); color: var(--cs-text); }
 .cs-status-message { flex: 0 1 auto; max-width: none; color: var(--cs-soft); }
 .cs-status-icon { display: grid; flex: none; }

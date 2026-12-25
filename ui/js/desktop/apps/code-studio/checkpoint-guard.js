@@ -104,10 +104,10 @@
     // What a file is called where there is little room. Its folder comes along when the name alone could mean another file.
     function checkpointName(path, all = []) {
         const folder = CHECKPOINT_MODEL.folderFor(searchResultLabel(path), all.flatMap(item => [item.path || item, item.from]).filter(Boolean).map(path => searchResultLabel(path)));
-        return signText(folder ? `${folder}/${baseName(path)}` : baseName(path));
+        return folder ? `${folder}/${baseName(path)}` : baseName(path);
     }
 
     function checkpointNames(items, all = items, most = 3) {
-        const names = items.slice(0, most).map(item => checkpointName(item.path || item, all)).join(', ');
-        return items.length > most ? tr('codeStudio.namesAndMore', '{{names}} and {{count}} more', { names, count: items.length - most }) : names;
+        const names = signNames(items.slice(0, most).map(item => checkpointName(item.path || item, all)));
+        return items.length > most ? tr('codeStudio.namesAndMore', '{{names}} and {{count}} more', { names, count: formatNumber(items.length - most) }) : names;
     }

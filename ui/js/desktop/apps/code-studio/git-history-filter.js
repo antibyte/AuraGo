@@ -102,7 +102,7 @@
         chip.hidden = !path;
         if (chip.dataset.path === path) return;
         chip.dataset.path = path;
-        chip.title = path;
+        chip.title = signName(path);
         const all = tr('codeStudio.gitHistoryAllFiles', 'All files');
         chip.innerHTML = path ? `${csIcon('file', 13)}<span class="cs-row-label">${fileNameHTML(baseName(path))}</span><button type="button" class="cs-iconbtn is-small" title="${esc(all)}" aria-label="${esc(all)}">${csIcon('close', 12)}</button>` : '';
         if (path) chip.querySelector('button').addEventListener('click', bind(() => {
@@ -118,6 +118,7 @@
             return;
         }
         state.gitReview.history.barOpen = true;
+        uncoverGitHistory();
         renderGitHistoryBar();
         refreshHeads();
         const input = shellPart('[data-git-history-filter]');
@@ -144,6 +145,7 @@
         const next = { ...history.filter, ...change };
         if (JSON.stringify(next) === JSON.stringify(history.filter)) return;
         const back = !gitHistoryFiltered(next);
+        uncoverGitHistory();
         history.filter = next;
         if (change.path) history.barOpen = false;
         const scroller = shellPart('[data-git-history-scroll]');

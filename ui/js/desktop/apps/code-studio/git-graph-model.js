@@ -193,6 +193,31 @@
         return [...labels, ...rest('remote'), ...rest('tag')];
     }
 
+    // Pixels of a label as .cs-git-ref in the style sheet draws it: a sign, a wide one counts twice, the sides, a picture, the gap to
+    // the next one, the number behind them. least: what a long name is cut to when there is little room, its beginning.
+    const LABEL = { sign: 6.2, sides: 12, picture: 15, gap: 5, number: 26, least: 84 };
+
+    // The room that a label needs, and whether its name is short: that one is never cut.
+    function labelRoom({ kind, name, remotes }) {
+        const signs = [...name].reduce((sum, sign) => sum + (sign.codePointAt(0) < 0x1100 ? 1 : 2), 0);
+        const icons = (kind === 'tag' || kind === 'remote' ? 1 : 0) + (remotes.length ? 1 : 0);
+        const whole = Math.ceil(signs * LABEL.sign + LABEL.sides + icons * LABEL.picture);
+        return whole <= LABEL.least ? { least: whole, short: true } : { least: LABEL.least, short: false };
+    }
+
+    // How many of the labels can be read in so many pixels, with the number that stands for the others. The first is always drawn.
+    function labelsThatFit(labels, room, most) {
+        let used = 0;
+        let count = 0;
+        for (const label of labels.slice(0, most)) {
+            used += labelRoom(label).least;
+            if (count && used + (count + 1 < labels.length ? LABEL.gap + LABEL.number : 0) > room) break;
+            used += LABEL.gap;
+            count += 1;
+        }
+        return count;
+    }
+
     /* ---- Who has a commit ---- */
 
     // The remote branch that already has the commit and is nearest to it, '' when none has it, null when these commits do not
@@ -245,5 +270,5 @@
         return { lines, dots, current, pending };
     }
 
-    return { layoutGraph, startCarry, pendingLine, pendingSegment, segmentPath, visibleSegments, graphPaths, refLabels, remoteWith, flowMessage };
+    return { layoutGraph, startCarry, pendingLine, pendingSegment, segmentPath, visibleSegments, graphPaths, refLabels, labelRoom, labelsThatFit, remoteWith, flowMessage };
 });

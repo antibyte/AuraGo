@@ -134,14 +134,6 @@
         return chars.slice(0, room - tail).join('') + ELLIPSIS + chars.slice(chars.length - tail).join('');
     }
 
-    // The two halves of a name for a flexible row: the first may shrink, the second stays.
-    function splitName(value, tailLength) {
-        const chars = Array.from(String(value == null ? '' : value));
-        const tail = Math.max(1, Number(tailLength) || 12);
-        if (chars.length <= tail + 6) return { head: chars.join(''), tail: '' };
-        return { head: chars.slice(0, chars.length - tail).join(''), tail: chars.slice(chars.length - tail).join('') };
-    }
-
     /* ---- Crumbs ---- */
 
     // The symbols around a line, from the outside in. Every symbol has { name, kind, line, level } and reaches to the next
@@ -184,6 +176,6 @@
 
     return {
         splitDiskText, joinDiskText, plainText, readErrorKind, saveErrorKind, canRetry, fileIsGone, fileStamp, sameText,
-        cutMiddle, splitName, symbolPath, detectIndent
+        cutMiddle, symbolPath, detectIndent
     };
 });

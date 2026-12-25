@@ -78,8 +78,8 @@
             const focused = page.contains(document.activeElement);
             page.setAttribute('aria-label', title);
             page.innerHTML = `${csIcon(icon, 28)}
-                <div class="cs-empty-title">${esc(title)}</div>
-                ${hint ? `<div class="cs-empty-hint">${esc(hint)}</div>` : ''}
+                <div class="cs-empty-title">${signHTML(title)}</div>
+                ${hint ? `<div class="cs-empty-hint">${signHTML(hint)}</div>` : ''}
                 <div class="cs-empty-actions">${actions.join('')}</div>`;
             const wire = (hook, run) => { const button = page.querySelector(hook); if (button) button.addEventListener('click', bind(run)); };
             wire('[data-problem-retry]', () => { attempt = 0; retry(true); });
@@ -239,8 +239,8 @@
         element.dataset.csTone = notice.tone || 'warning';
         element.setAttribute('role', notice.tone === 'quiet' ? 'status' : 'alert');
         element.innerHTML = `<span class="cs-doc-notice-icon">${csIcon(icon, 16)}</span>
-            <div class="cs-doc-notice-text"><strong>${esc(notice.title)}</strong><span>${esc(notice.text)}</span></div>
-            <div class="cs-doc-notice-actions">${notice.actions.map(action => `<button type="button" class="cs-btn is-small${action.primary ? ' is-primary' : action.danger ? ' is-danger' : ''}" data-notice="${action.id}"${action.disabled ? ` disabled title="${esc(action.reason)}"` : ''}>${esc(action.label)}</button>`).join('')}${notice.close ? `<button type="button" class="cs-iconbtn is-small" data-notice="hide" title="${esc(tr('codeStudio.closeNotice', 'Close message'))}" aria-label="${esc(tr('codeStudio.closeNotice', 'Close message'))}">${csIcon('close', 14)}</button>` : ''}</div>`;
+            <div class="cs-doc-notice-text"><strong>${signHTML(notice.title)}</strong><span>${signHTML(notice.text)}</span></div>
+            <div class="cs-doc-notice-actions">${notice.actions.map(action => `<button type="button" class="cs-btn is-small${action.primary ? ' is-primary' : action.danger ? ' is-danger' : ''}" data-notice="${action.id}"${action.disabled ? ` disabled title="${esc(action.reason)}"` : ''}>${signHTML(action.label)}</button>`).join('')}${notice.close ? `<button type="button" class="cs-iconbtn is-small" data-notice="hide" title="${esc(tr('codeStudio.closeNotice', 'Close message'))}" aria-label="${esc(tr('codeStudio.closeNotice', 'Close message'))}">${csIcon('close', 14)}</button>` : ''}</div>`;
         if (notice.close) element.querySelector('[data-notice="hide"]').addEventListener('click', bind(notice.close));
         notice.actions.forEach(action => element.querySelector(`[data-notice="${action.id}"]`).addEventListener('click', bind(async event => {
             const button = event.currentTarget;

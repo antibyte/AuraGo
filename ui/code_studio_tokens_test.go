@@ -179,6 +179,7 @@ var codeStudioContrastRules = []codeStudioContrastRule{
 	{3, []string{"muted"}, []string{"canvas", "isle", "raise", "raise-2"}},
 	{2, []string{"faint"}, []string{"isle"}},
 	{3, []string{"ai", "success", "warning", "danger", "info", "focus"}, []string{"isle", "raise", "raise-2"}},
+	{4.5, []string{"success-ink", "warning-ink", "danger-ink", "info-ink", "ai-ink"}, []string{"canvas", "isle", "raise", "raise-2"}}, // small letters and numbers
 	{4.5, []string{"accent-ink"}, []string{"isle", "raise"}},
 	{4.5, []string{"accent-contrast"}, []string{"accent"}},
 	{4.5, []string{"primary-ink"}, []string{"primary", "primary-hover"}},
@@ -193,6 +194,33 @@ var codeStudioContrastRules = []codeStudioContrastRule{
 
 // codeStudioLanes are the lines and commits of the graph in the history.
 var codeStudioLanes = []string{"graph-0", "graph-1", "graph-2", "graph-3", "graph-4", "graph-5", "graph-6", "graph-7"}
+
+// codeStudioLaneViolations finds lanes that cannot be told apart: each from the next one that takes its turn, and the left one, which
+// has a colour of the theme, from all others.
+func (tokens codeStudioTokens) codeStudioLaneViolations(t testing.TB) []string {
+	t.Helper()
+	colours := make([][3]float64, len(codeStudioLanes))
+	for i, lane := range codeStudioLanes {
+		rgb, _, err := tokens.colour("var(--cs-"+lane+")", 0)
+		if err != nil {
+			t.Fatalf("--cs-%s: %v", lane, err)
+		}
+		colours[i] = codeStudioOKLab(rgb)
+	}
+	var found []string
+	check := func(a, b int, want float64) {
+		one, other := colours[a], colours[b]
+		if distance := math.Sqrt(math.Pow(one[0]-other[0], 2) + math.Pow(one[1]-other[1], 2) + math.Pow(one[2]-other[2], 2)); distance < want {
+			found = append(found, fmt.Sprintf("--cs-%s and --cs-%s are only %.3f apart, want %.2f", codeStudioLanes[a], codeStudioLanes[b], distance, want))
+		}
+	}
+	turns := len(codeStudioLanes) - 1
+	for lane := 1; lane <= turns; lane++ {
+		check(0, lane, 0.095)
+		check(lane, lane%turns+1, 0.12)
+	}
+	return found
+}
 
 // codeStudioLabelViolations measures the tones of the status bar and the names of branches: --cs-lane-ink on the tint of their lane, as in
 // code-studio-history.css, on a row at rest, below the pointer and chosen.
@@ -336,7 +364,8 @@ func TestCodeStudioTokensContrast(t *testing.T) {
 	}
 	for _, variant := range variants {
 		tokens := codeStudioCascade(sheets(variant.Skin), variant.Body)
-		for _, violation := range append(tokens.violations(codeStudioContrastRules), tokens.codeStudioLabelViolations(t)...) {
+		found := append(tokens.violations(codeStudioContrastRules), tokens.codeStudioLabelViolations(t)...)
+		for _, violation := range append(found, tokens.codeStudioLaneViolations(t)...) {
 			t.Errorf("%s: %s", variant.Name, violation)
 		}
 		for _, surface := range []string{"canvas", "raise", "raise-2", "raise-3"} {
