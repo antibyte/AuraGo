@@ -26,7 +26,9 @@ func TestCodeStudioStartPageBrowser(t *testing.T) {
 	check("home shows the page with a headline, a sentence and no empty list", `async()=>{
 		const id=csState().windowId;
 		await CodeStudioApp.openFile('/workspace/main.go',true,id);await CodeStudioApp.openFile('/workspace/README.md',true,id);
-		csStart.run('home');await csWait(()=>csStart.page()&&csState().project&&!csRoot().querySelector('.cs-start-side.is-waiting'),8000);await csFrame();
+		csStart.run('home');
+		// The line is empty until Git has answered.
+		await csWait(()=>csStart.page()?.querySelector('.cs-start-line').textContent&&csState().project&&!csRoot().querySelector('.cs-start-side.is-waiting'),8000);await csFrame();
 		const page=csStart.page(),problems=[];
 		if(!page.querySelector('.cs-start-title').textContent||!page.querySelector('.cs-start-line').textContent)problems.push('no headline or no sentence');
 		for(const section of page.querySelectorAll('[data-start-section]'))if(csShown(section)!==!!section.querySelector('.cs-start-row'))problems.push(section.dataset.startSection+' is '+(csShown(section)?'shown empty':'hidden with rows'));
