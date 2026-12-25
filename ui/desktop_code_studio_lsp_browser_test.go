@@ -137,7 +137,7 @@ func TestDesktopCodeStudioLSPBrowser(t *testing.T) {
 			panel:csView('problems').textContent.includes('undefined: fmtx'),
 			message:problem.message,line:problem.line,column:problem.column,endColumn:problem.endColumn,
 			lspSource:problem.lsp?problem.lsp.source:'',lspCode:problem.lsp?problem.lsp.code:'',lspLine:problem.lsp?problem.lsp.range.start.line:-1,
-			panelTabs:csRoot().querySelectorAll('.cs-dock[data-dock="bottom"] [data-dock-tab]').length,
+			problemsTabs:csRoot().querySelectorAll('.cs-dock[data-dock="bottom"] [data-dock-tab="problems"]').length,
 			status:csRoot().querySelector('[data-status-lsp="go"]').dataset.lspState,
 			squiggle:csRoot().querySelector('.cm-lintRange-error').textContent
 		};
@@ -149,7 +149,7 @@ func TestDesktopCodeStudioLSPBrowser(t *testing.T) {
 	if !got.Get("panel").Bool() || got.Get("message").Str() != "undefined: fmtx" || got.Get("line").Int() != 9 ||
 		got.Get("column").Int() != 2 || got.Get("endColumn").Int() != 6 || got.Get("status").Str() != "ready" ||
 		got.Get("squiggle").Str() != "fmtx" || got.Get("lspSource").Str() != "compiler" || got.Get("lspCode").Str() != "UndeclaredName" ||
-		got.Get("lspLine").Int() != 8 || got.Get("panelTabs").Int() != 4 {
+		got.Get("lspLine").Int() != 8 || got.Get("problemsTabs").Int() != 1 {
 		t.Fatalf("diagnostic, raw diagnostic, squiggle, status or panel tabs wrong: %s; browser errors: %s", got.JSON("", ""), browserErrors())
 	}
 

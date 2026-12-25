@@ -33,10 +33,14 @@
         return { expected: half('+'), actual: half('-') };
     }
 
+    // The line in "    at name (file:line:column)" or "    at file:line:column".
     function placeIn(stack, file) {
         for (const line of stack.split('\n')) {
-            const place = /^\s*at (?:.*\()?(.+?):(\d+):\d+\)?$/.exec(line);
-            if (place && (place[1] === file || !file && !/node_modules|^node:/.test(place[1]))) return Number(place[2]);
+            const head = /^\s*at /.exec(line);
+            const place = head && /:(\d+):\d+\)?$/.exec(line);
+            if (!place) continue;
+            const name = line.slice(Math.max(head[0].length, line.lastIndexOf('(', place.index) + 1), place.index);
+            if (name && (name === file || !file && !/node_modules|^node:/.test(name))) return Number(place[1]);
         }
         return 0;
     }
@@ -55,7 +59,7 @@
             const n = (seen.get(key) || 0) + 1;
             seen.set(key, n);
             const text = String((failureMessages || [])[0] || '');
-            const from = text.search(/\n\s+at /);
+            const from = text.search(/\n[^\S\n]+at /);
             const message = (from < 0 ? text : text.slice(0, from)).replace(/^(?:Assertion)?Error: /, '').trim();
             const failure = { message, file, line: placeIn(text, data.name), stack: text, ...jestCompared(message), from: 'text' };
             tell({ type: 'end', name: title, path, file, line: location ? location.line : 0, n, state: STATES[status], ms: duration, failure });

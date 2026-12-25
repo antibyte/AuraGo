@@ -82,11 +82,12 @@ const codeStudioDockLab = `()=>{
 }`
 
 type codeStudioDockTest struct {
-	page *rod.Page
-	runs *csRunsFixture
-	dirs func(paths ...string) // folders the workspace has as well
-	step func(name, js string)
-	key  func(keys ...input.Key)
+	page    *rod.Page
+	backend *codeStudioFixtureBackend
+	runs    *csRunsFixture
+	dirs    func(paths ...string) // folders the workspace has as well
+	step    func(name, js string)
+	key     func(keys ...input.Key)
 }
 
 // newCodeStudioDock opens the studio with the shell above.
@@ -135,7 +136,7 @@ func newCodeStudioDockOver(t *testing.T, over func(http.Handler) http.Handler) c
 			backend.dirs[path] = true
 		}
 	}
-	return codeStudioDockTest{page: page, runs: backend.runs, dirs: dirs, step: step, key: key}
+	return codeStudioDockTest{page: page, backend: backend, runs: backend.runs, dirs: dirs, step: step, key: key}
 }
 
 func (d codeStudioDockTest) pointAt(text string) {
@@ -303,7 +304,7 @@ func TestCodeStudioTerminalInputBrowser(t *testing.T) {
 		lab.shell().sent.length=0;
 		lab.paste('one\ntwo');
 		const box=await lab.wait('the question',lab.dialog),text=box.innerText,before=lab.shell().sent.length;
-		[...box.querySelectorAll('button')].at(-1).click();
+		[...box.querySelectorAll('button')].find(b=>b.innerText.trim()===csInner('tr')('desktop.cancel','Cancel')).click();
 		await lab.wait('its end',()=>!lab.dialog());
 		await lab.pause(50);
 		const refused=lab.shell().sent.length;

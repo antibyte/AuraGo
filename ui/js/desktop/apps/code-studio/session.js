@@ -119,6 +119,7 @@
         // Older builds kept them beside the docks.
         if (!projectValues.get() && PROJECT_NAMES.some(name => saved[name])) projectValues.set(Object.fromEntries(PROJECT_NAMES.map(name => [name, valuesByWorkspace(saved[name])])));
         takeProjectValues();
+        state.testsOnSave = valuesByWorkspace(saved.testsOnSave);
         watchCodeText();
         state.fontSizeShown = state.editorFontSize;
         registerDisposer(() => runWithInstance(instance, () => {
@@ -195,6 +196,10 @@
         shareEditorFontSize();
         const payload = LAYOUT_MODEL.serialize(state.layout);
         if (state.editorFontSize !== DEFAULT_EDITOR_FONT_SIZE) Object.assign(payload, { editorFontSize: state.editorFontSize, editorZoomExplicit: true });
+        // Another window may have changed what belongs to its own workspace.
+        const { [state.workspaceId]: _before, ...others } = valuesByWorkspace((LAYOUT_MODEL.readState(localStorage, 0) || {}).testsOnSave);
+        const testsOnSave = state.testsOnSave[state.workspaceId] ? { ...others, [state.workspaceId]: true } : others;
+        if (Object.keys(testsOnSave).length) payload.testsOnSave = testsOnSave;
         try {
             localStorage.setItem(LAYOUT_MODEL.STATE_KEY, JSON.stringify(payload));
         } catch (_) {

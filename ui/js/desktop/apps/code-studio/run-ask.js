@@ -57,8 +57,8 @@
                         ${names.length ? fact(tr('codeStudio.runVariables', 'Variables'), names.join(', ')) : ''}</dl>
                 </div>
                 <div class="cs-modal-actions">
-                    <button type="button" class="cs-btn is-primary" data-run-agree>${csIcon('run', 15)}<span>${esc(tr('codeStudio.runStart', 'Start'))}</span></button>
                     <button type="button" class="cs-btn" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
+                    <button type="button" class="cs-btn is-primary" data-run-agree>${csIcon('run', 15)}<span>${esc(tr('codeStudio.runStart', 'Start'))}</span></button>
                 </div>`,
             wire(box, close) {
                 box.querySelector('[data-run-agree]').addEventListener('click', () => close(true));

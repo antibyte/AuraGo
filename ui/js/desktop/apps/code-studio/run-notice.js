@@ -57,7 +57,7 @@
         if (!run || !runIsOurs(run.id) || Object.hasOwn(myRunNews(), run.id)) return;
         const windows = windowsOnWorkspace(state.workspaceId);
         const starter = windows.find(instance => windowIsActive(instance)) || windows[0];
-        if (!RUNS.isActive(run) || !starter) return;
+        if (!RUNS.isActive(run) || !starter || runIsQuiet(run)) return;
         changeRunNews(mine => { mine[run.id] = { name: runName(run), window: starter.windowId }; });
     });
 

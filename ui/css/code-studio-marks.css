@@ -54,10 +54,11 @@
 }
 .cs-lens button.cs-lens-item { cursor: pointer; }
 .cs-lens button.cs-lens-item:hover { color: var(--cs-text); }
-.cs-lens .cs-lens-item[data-cs-tone="success"] { color: var(--cs-success); }
-.cs-lens .cs-lens-item[data-cs-tone="warning"] { color: var(--cs-warning); }
-.cs-lens .cs-lens-item[data-cs-tone="danger"] { color: var(--cs-danger); }
-.cs-lens .cs-lens-item[data-cs-tone="info"] { color: var(--cs-info); }
+/* The sign has the colour, the words stay as quiet as the others. */
+.cs-lens .cs-lens-item[data-cs-tone="success"] > svg { color: var(--cs-success); }
+.cs-lens .cs-lens-item[data-cs-tone="warning"] > svg { color: var(--cs-warning); }
+.cs-lens .cs-lens-item[data-cs-tone="danger"] > svg { color: var(--cs-danger); }
+.cs-lens .cs-lens-item[data-cs-tone="info"] > svg { color: var(--cs-info); }
 
 /* ---- Code without an editor ------------------------------------------------------------------------------------------- */
 .cs-code-line { color: var(--cs-syn-plain); font-family: var(--cs-code-font); white-space: pre; tab-size: 4; }

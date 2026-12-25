@@ -1,2 +1,175 @@
-/* Tests: the view in the left dock, the results in the bottom dock, and the marks in the text. */
-.cs-tests { color: var(--cs-text); }
+/* Code Studio: the tests. The view in the left dock (tests-view.js), the results in the bottom dock (tests-results.js,
+   tests-page.js) and the words behind a line that failed (tests-editor.js). The rows are those of the search
+   (.cs-search-list in code-studio-search.css), the rows above the tests are in code-studio-marks.css. */
+
+:is(.cs-tests, .cs-results) [hidden] { display: none !important; }
+:is(.cs-tests, .cs-results) > .cs-empty { flex: 1; }
+:is(.cs-tests, .cs-results) > .cs-empty:focus { outline: none !important; } /* It only holds the keyboard until the list is there. */
+:is(.cs-tests, .cs-results).cs-view :is(.cs-btn, .cs-iconbtn, .cs-row, .cs-seg > button, .cs-result-place, summary, pre, .cs-result-body):focus-visible { outline: 2px solid var(--cs-focus); outline-offset: -2px !important; }
+
+/* Small letters need more of the colour of the text than signs do. */
+:is(.cs-tests-sum, .cs-tests-hints, .cs-test-end, .cs-result-note) [data-cs-tone="success"] { color: color-mix(in srgb, var(--cs-success) 84%, var(--cs-text)); }
+:is(.cs-tests-sum, .cs-tests-hints, .cs-result-note) [data-cs-tone="warning"], .cs-result-note[data-cs-tone="warning"] { color: color-mix(in srgb, var(--cs-warning) 88%, var(--cs-text)); }
+:is(.cs-tests-sum, .cs-tests-hints, .cs-result-note) [data-cs-tone="danger"], .cs-result-note[data-cs-tone="danger"], .cs-test-end[data-cs-tone="danger"] { color: color-mix(in srgb, var(--cs-danger) 72%, var(--cs-text)); }
+
+/* ---- The left view ------------------------------------------------------------------------------------------------------ */
+
+.cs-tests-bar { display: grid; flex: none; gap: 6px; padding: 0 10px 8px; }
+.cs-tests-buttons { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.cs-tests-buttons > .cs-btn { flex: 1; min-width: 0; margin-right: 2px; }
+.cs-tests-buttons > .cs-btn > span { overflow: hidden; text-overflow: ellipsis; }
+.cs-tests-buttons > [aria-disabled="true"] { opacity: 0.45; cursor: default; }
+.cs-tests-buttons > .cs-iconbtn[data-tests-run="stop"]:not([aria-disabled="true"]) { color: var(--cs-danger); }
+
+.cs-tests-progress { display: flex; gap: 1px; height: 3px; overflow: hidden; border-radius: min(2px, var(--cs-corner)); background: var(--cs-line-2); }
+.cs-tests-progress > i { flex: none; width: 0; background: currentcolor; transition: width var(--cs-transition-normal); }
+
+/* Each number has its dot in front of it. What begins a line has it in the edge, which is cut off. */
+.cs-tests-sum { display: flex; flex-wrap: wrap; min-height: 1.45em; margin-left: -13px; clip-path: inset(0 0 0 13px); color: var(--cs-muted); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; line-height: 1.45; }
+.cs-tests-sum > span { position: relative; padding-left: 13px; }
+.cs-tests-sum > span::before { content: "\00b7"; position: absolute; left: 0; width: 13px; color: var(--cs-muted); text-align: center; }
+.cs-result-note > span:not(:last-child)::after { content: "\00b7"; margin: 0 5px; color: var(--cs-muted); }
+.cs-tests-hints { display: grid; gap: 3px; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.4; }
+.cs-tests-hints > p { margin: 0; overflow-wrap: anywhere; }
+
+.cs-tests-find { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.cs-tests-find > .cs-field { flex: 1; min-width: 0; padding-right: 3px; }
+.cs-tests-find > .cs-field > svg { flex: none; color: var(--cs-muted); }
+.cs-tests-find > .cs-field > input { min-width: 0; }
+.cs-tests-find > .cs-field > .cs-iconbtn { margin-right: 0; }
+.cs-tests-find > .cs-seg { border-radius: var(--cs-radius-control); }
+.cs-tests-find > .cs-seg > button { height: calc(var(--cs-control) - 6px); padding: 0 8px; border-radius: var(--cs-radius-small); font-size: var(--cs-ui-small); }
+
+:is(.cs-tests-scroll, .cs-results-side) { overflow-anchor: none; } /* The list holds its place itself, see row-list.js. */
+.cs-tests-scroll { flex: 1; padding: 0 6px 8px; }
+.cs-tests-list > .cs-test { --cs-depth: 0; padding-left: calc(2px + var(--cs-depth) * 14px); }
+.cs-test > .cs-search-main { gap: 5px; }
+.cs-test-sign { display: grid; flex: none; place-items: center; width: 14px; height: 14px; }
+.cs-test-sign > .cs-loader { width: 11px; height: 11px; }
+.cs-test-name { flex: 0 1 auto; min-width: 24px; overflow: hidden; line-height: 1.45; text-overflow: ellipsis; white-space: pre; }
+.cs-test > .cs-search-main > .cs-row-label,
+.cs-result-row > .cs-search-main > .cs-row-label { flex: 1 1 0; color: var(--cs-muted); font-size: var(--cs-ui-small); }
+.cs-test-end { flex: none; margin-left: 6px; color: var(--cs-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.cs-test-end.is-old { opacity: 0.55; }
+:is(.cs-test, .cs-result-row):is(.is-active, [aria-selected="true"]) :is(.cs-row-label, .cs-test-end:not([data-cs-tone])) { color: var(--cs-soft); }
+.cs-test[aria-expanded="false"] .cs-search-fold { transform: rotate(-90deg); }
+.cs-test .cs-search-fold { margin: 0 -2px; padding: 5px 2px; }
+/* The time makes room for the button that starts the test. */
+.cs-test:is(:hover, :focus-within) > .cs-test-end:has(+ .cs-search-actions:not([hidden])) { visibility: hidden; }
+
+/* ---- The results -------------------------------------------------------------------------------------------------------- */
+
+.cs-results { container: cs-results / inline-size; display: flex; flex-direction: column; min-height: 0; }
+.cs-results-box { display: grid; flex: 1; grid-template-columns: clamp(170px, 30%, 280px) minmax(0, 1fr); min-height: 0; }
+.cs-results-side { min-width: 0; padding: 0 6px 6px; border-right: 1px solid var(--cs-line); }
+.cs-results-list > .cs-result-row { padding: 0 6px; }
+.cs-results-list > .cs-result-row:not(.is-run) { padding-left: 20px; }
+.cs-result-row.is-run > .cs-search-main > .cs-test-name { color: var(--cs-text); }
+.cs-result-row.is-run + .cs-result-row.is-run { margin-top: 0; }
+
+.cs-result { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.cs-result-head { display: flex; flex: none; align-items: center; gap: 8px; min-height: 32px; padding: 2px 10px 4px 12px; }
+.cs-result-back { display: none; }
+.cs-result-title { flex: 0 1 auto; min-width: 40px; margin: 0; overflow: hidden; color: var(--cs-text); font: 600 var(--cs-ui-size)/1.45 var(--cs-ui-font); text-overflow: ellipsis; white-space: nowrap; }
+.cs-result-place {
+    flex: none;
+    box-sizing: border-box;
+    max-width: 40%;
+    padding: 1px 4px;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--cs-radius-small);
+    background: none;
+    color: var(--cs-info);
+    font: 400 var(--cs-ui-small)/1.45 var(--cs-mono-font);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.cs-result-place:hover { background: var(--cs-hover); text-decoration: underline; }
+.cs-result-time { flex: none; color: var(--cs-muted); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; }
+.cs-result-actions { display: flex; flex: none; gap: 6px; margin-left: auto; }
+
+.cs-result-body { display: flex; flex: 1; flex-direction: column; align-items: stretch; gap: 10px; min-height: 0; padding: 2px 12px 12px; }
+.cs-result-body > * { flex: none; }
+.cs-result.is-old .cs-result-body { opacity: 0.6; } /* It runs again, and this is what it said last time. */
+.cs-result pre { margin: 0; color: var(--cs-soft); font: 400 12px/1.55 var(--cs-mono-font); white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; user-select: text; }
+.cs-result pre > i { color: var(--cs-muted); font-family: var(--cs-ui-font); font-style: normal; }
+.cs-result .cs-result-message { color: var(--cs-text); }
+.cs-result-note { margin: 0; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.45; overflow-wrap: anywhere; }
+.cs-result-said { display: grid; gap: 4px; }
+.cs-result-printed > h4,
+.cs-result-side > figcaption,
+.cs-result-more > summary { margin: 0 0 4px; color: var(--cs-muted); font: 500 var(--cs-ui-small)/1.45 var(--cs-ui-font); }
+.cs-result-also { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding-left: 10px; border-left: 2px solid var(--cs-line-2); }
+
+.cs-result-more > summary { display: inline-flex; align-items: center; gap: 4px; border-radius: var(--cs-radius-small); list-style: none; cursor: pointer; }
+.cs-result-more > summary::-webkit-details-marker { display: none; }
+.cs-result-more > summary:hover { color: var(--cs-text); }
+.cs-result-more > summary > svg { transition: transform var(--cs-transition-fast); }
+.cs-result-more:not([open]) > summary > svg { transform: rotate(-90deg); }
+
+.cs-result-compare { display: grid; gap: 6px; }
+.cs-result-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.cs-result-side { display: flex; flex-direction: column; min-width: 0; margin: 0; }
+.cs-result-side > pre { flex: 1; max-height: 230px; padding: 7px 10px; border: 1px solid var(--cs-line); border-left: 2px solid var(--cs-side); border-radius: var(--cs-radius-control); background: var(--cs-raise); color: var(--cs-text); }
+.cs-result-side[data-side="expected"] { --cs-side: var(--cs-success); --cs-side-soft: var(--cs-add-soft); }
+.cs-result-side[data-side="actual"] { --cs-side: var(--cs-danger); --cs-side-soft: var(--cs-del-soft); }
+.cs-result-side mark { border-radius: 2px; background: color-mix(in srgb, var(--cs-side) 26%, transparent); color: inherit; }
+.cs-result-foot { display: flex; align-items: center; gap: 10px; color: var(--cs-muted); font-size: var(--cs-ui-small); }
+.cs-result-foot > .cs-btn { margin-left: auto; }
+
+/* The name of the test comes first, so the buttons give up their words one after the other. */
+@container cs-results (max-width: 1080px) {
+    .cs-result-actions > .cs-btn:not(.is-ai) { width: var(--cs-control-small); padding: 0; }
+    .cs-result-actions > .cs-btn:not(.is-ai) > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+@container cs-results (max-width: 760px) {
+    .cs-result-actions > .is-ai { width: var(--cs-control-small); padding: 0; }
+    .cs-result-actions > .is-ai > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+@container cs-results (max-width: 640px) {
+    .cs-result-sides { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* On a phone there is room for the list or for a result, not for both. */
+@container cs-results (max-width: 480px) {
+    .cs-results-box { grid-template-columns: minmax(0, 1fr); }
+    .cs-results-side { border-right: 0; }
+    .cs-results:not([data-page="page"]) .cs-result,
+    .cs-results[data-page="page"] .cs-results-side { display: none; }
+    .cs-result-back { display: grid; }
+    .cs-result-head { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; row-gap: 0; padding-left: 6px; }
+    .cs-result-actions { grid-area: 1 / 4; }
+    .cs-result-place { grid-area: 2 / 2 / auto / 4; justify-self: start; max-width: 100%; }
+    .cs-result-time { grid-area: 2 / 4; justify-self: end; }
+}
+
+/* ---- In the text --------------------------------------------------------------------------------------------------------- */
+
+.cs-test-line { display: inline-block; width: 0; text-indent: 0; user-select: none; vertical-align: baseline; white-space: nowrap; }
+.cs-test-line > span {
+    display: inline-block;
+    margin-left: 28px;
+    overflow: clip; /* hidden would move the text off the base line of the code */
+    color: color-mix(in srgb, var(--cs-danger) 78%, var(--cs-muted));
+    font: 400 0.9em/1 var(--cs-ui-font);
+    letter-spacing: 0;
+    text-overflow: ellipsis;
+    white-space: pre;
+    cursor: pointer;
+}
+.cs-test-line > span:hover { text-decoration: underline; }
+.cs-test-line.is-old > span { color: var(--cs-muted); }
+
+@media (pointer: coarse) {
+    :is(.cs-tests-list, .cs-results-list) { --cs-row: 40px; }
+    .cs-tests-buttons > .cs-iconbtn { width: 36px; height: 36px; }
+    .cs-tests-buttons > .cs-btn { height: 36px; }
+    .cs-tests-find > .cs-field { height: 36px; }
+    .cs-tests-find > .cs-seg > button { height: 30px; padding: 0 11px; }
+    .cs-result-back { width: 36px; height: 36px; }
+    .cs-result-actions > .cs-btn { min-width: 36px; height: 36px; }
+}

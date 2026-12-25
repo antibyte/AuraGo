@@ -21,21 +21,60 @@
         return { actual: plain(a), expected: plain(b) };
     }
 
+    // The head of a panic, in the first line that has one: "thread 'main' (7) panicked at ". rest is what follows in its line,
+    // below where the next line begins.
+    function panicHead(text) {
+        let from = 0;
+        while (from < text.length) {
+            const end = text.indexOf('\n', from);
+            const below = end < 0 ? text.length : end + 1;
+            if (text.startsWith("thread '", from)) {
+                const line = text.slice(from, end < 0 ? text.length : end);
+                const head = /' (?:\(\d+\) )?panicked at /.exec(line);
+                if (head) return { from: from + head.index + head[0].length, rest: line.slice(head.index + head[0].length), below };
+            }
+            from = below;
+        }
+        return null;
+    }
+
+    // What a panic says and where: "file:line:column:" with the message below it, before Rust 1.73 "'message', file:line:column".
+    // A test prints whatever it wants, so each step looks at a sign only once.
+    function panicOf(text) {
+        const head = panicHead(text);
+        if (!head) return null;
+        const ends = ['\nnote: ', '\nstack backtrace:'].map(sign => text.indexOf(sign, head.from)).filter(at => at >= 0);
+        const end = Math.min(...ends, text.length);
+        const place = /:(\d+):\d+:$/.exec(head.rest);
+        if (place && place.index) return { said: text.slice(head.below, Math.max(head.below, end)).trimEnd(), file: head.rest.slice(0, place.index), line: Number(place[1]) };
+        const told = text.slice(head.from, end).trimEnd();
+        const last = told.lastIndexOf("', ");
+        const old = told[0] === "'" && last > 0 && /^([^\n]+?):(\d+):\d+$/.exec(told.slice(last + 3));
+        return old ? { said: told.slice(1, last).trimEnd(), file: old[1], line: Number(old[2]) } : null;
+    }
+
+    // The two values of assert_eq! and where in the text they begin.
+    function rustCompared(text) {
+        const left = /^assertion `?(?:left == right|failed: `\(left == right\))/.test(text) && /\n[^\S\n]*left: /.exec(text);
+        const values = left ? text.slice(left.index + left[0].length) : '';
+        const right = /\n[^\S\n]*right: /.exec(values);
+        return right ? { at: left.index, ...rustValues(values.slice(0, right.index).trimEnd().replace(/,$/, ''), values.slice(right.index + right[0].length)) } : null;
+    }
+
     function rustFailure(text) {
         const stack = text.trim();
-        const panic = /^thread '[^]*?' (?:\(\d+\) )?panicked at (?:(.+?):(\d+):\d+:\n([^]*?)|'([^]*)', (.+?):(\d+):\d+)(?=\nnote: |\nstack backtrace:|\n\s*$|$(?![^]))/m.exec(stack);
+        const panic = panicOf(stack);
         if (!panic) {
             // #[should_panic] without a panic names the place of the test.
             const place = / at (\S+):(\d+):\d+$/.exec(stack);
             return { message: stack.replace(/^note: /, '').replace(/ at \S+:\d+:\d+$/, ''), file: place ? slashes(place[1]) : '', line: place ? Number(place[2]) : 0, from: 'text', stack };
         }
-        const said = (panic[3] === undefined ? panic[4] : panic[3]).trimEnd();
-        const file = slashes(panic[1] || panic[5]);
-        const line = Number(panic[2] || panic[6]);
+        const { said, file, line } = panic;
         const note = /^note: (panic did not contain expected string[^]*)$/m.exec(stack);
-        const compared = /^assertion `?(?:left == right|failed: `\(left == right\))`?[^\n]*\n\s*left: ([^]*?),?\n\s*right: ([^]*)$/.exec(said);
-        const message = note ? note[1] : compared ? said.slice(0, said.indexOf('\n')).replace(/^assertion `left == right` failed: /, '') : said;
-        return { message, file, line, ...(compared ? { ...rustValues(compared[1], compared[2]), labels: ['left', 'right'] } : {}), from: 'text', stack };
+        const compared = rustCompared(said);
+        const message = note ? note[1] : compared ? said.slice(0, compared.at).replace(/^assertion `left == right` failed: /, '') : said;
+        const sides = compared ? { actual: compared.actual, expected: compared.expected, labels: ['left', 'right'] } : {};
+        return { message, file: slashes(file), line, ...sides, from: 'text', stack };
     }
 
     // cargo names files from the folder of its workspace, which can lie above that of the project. program: what it has started,
@@ -70,10 +109,11 @@
 
         // "tests::deep::adds" is a test in modules, "src/lib.rs - add (line 9)" one in a comment.
         function identOf(full) {
-            const doc = program.isDoc && /^(.+\.\w+) - (.*?) ?\(line (\d+)\)$/.exec(full);
-            if (doc) {
-                const file = fileFrom(slashes(doc[1]), folder, dir);
-                return { name: `${doc[2]} (line ${doc[3]})`.trim(), path: [], place: file, file, line: Number(doc[3]) };
+            const line = program.isDoc && /\(line (\d+)\)$/.exec(full);
+            const end = line ? full.lastIndexOf(' - ', line.index) : -1;
+            if (end > 0 && /\.\w+$/.test(full.slice(0, end))) {
+                const file = fileFrom(slashes(full.slice(0, end)), folder, dir);
+                return { name: `${full.slice(end + 3, line.index).trim()} ${line[0]}`.trim(), path: [], place: file, file, line: Number(line[1]) };
             }
             const names = full.split('::');
             return { name: names.pop(), path: names, place: program.place, file: '', line: 0 };
@@ -213,8 +253,15 @@
             else program.reasons.set(program.panic, (found ? '' : program.reasons.get(program.panic)) + line + '\n');
         }
 
+        // "     Running unittests src/lib.rs (target/debug/deps/orbit-12f6)": the first file and the program, null for other lines.
+        function startIn(line) {
+            const head = line.endsWith(')') && /^ +Running (?:unittests )?/.exec(line);
+            const at = head ? line.indexOf(' (', head[0].length + 1) : -1;
+            return at < 0 ? null : { place: slashes(line.slice(head[0].length, at)), program: slashes(line.slice(at + 2, -1)) };
+        }
+
         function readLine(line, tell) {
-            const running = /^ +Running (?:unittests )?(.+?) \((.*)\)$/.exec(line);
+            const running = startIn(line);
             const doc = /^ +Doc-tests \S+$/.test(line);
             if (!running && !doc) {
                 if (program) readProgram(line, tell);
@@ -223,8 +270,8 @@
             }
             endError(tell);
             end(tell);
-            if (running) folder = dir ? folderInWorkspace(slashes(running[2]), dir) : '';
-            begin(running ? slashes(running[1]) : '', doc);
+            if (running) folder = dir ? folderInWorkspace(running.program, dir) : '';
+            begin(running ? running.place : '', doc);
         }
 
         return {

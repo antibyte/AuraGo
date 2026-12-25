@@ -99,8 +99,9 @@ function studio(server, { windows = [windowOf('a')], answers = [] } = {}) {
         const errorText = err => 'text of ' + (err.code || err.message);
         const askChoice = async question => { asked.push(question.message); return answers.shift() || 'cancel'; };
         const addDisposer = (instance, fn) => instance.disposers.push(fn);
-        const studioRoot = () => null, shellPart = () => null, applyStudioPolicy = () => {}, workspaceNoteRequestError = () => {}, noteServerTime = () => {};
+        const studioRoot = () => null, shellPart = () => null, applyStudioPolicy = () => {}, workspaceNoteRequestError = () => {}, noteServerTime = () => {}, noteRenewal = () => {};
         const flashStatus = () => {}, startTerminal = () => {}, canWrite = () => true, workspaceCatchUp = () => { state.caughtUp = (state.caughtUp || 0) + 1; };
+        const emit = name => { (state.told = state.told || []).push(name); };
         ${api}
         ${read('container-start.js')}
         return { requestsOf, api: (instance, path, options) => runWithInstance(instance, () => api(path, options)), note: containerNote, box: containerStart, startContainer, openContainer, instances, sent, asked };
@@ -152,6 +153,7 @@ test('ten requests at once start the container once, and each of them is sent ag
     assert.equal(s.sent.filter(request => request.path.startsWith(FILE)).length, 20);
     assert.equal(s.note(), null);
     assert.deepEqual([a.caughtUp, b.caughtUp], [1, 1], 'both windows read again what they could not read');
+    assert.deepEqual([a.told, b.told].map(String), ['container', 'container'], 'the other parts hear that it is back');
 });
 
 test('a start that fails names the reason once, and only the user starts it again', async () => {

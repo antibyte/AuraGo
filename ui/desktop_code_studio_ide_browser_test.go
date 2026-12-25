@@ -45,10 +45,10 @@ func TestDesktopCodeStudioIDEPanelBrowser(t *testing.T) {
 		t.Fatalf("Code Studio did not open: %v", err)
 	}
 
-	// The bottom dock carries the three Visual Studio views and the Git history, and hosts the terminal.
-	check("bottom panel exposes problems, output, terminal and history", `()=>{
+	// The bottom dock carries problems, output, terminal, ports and the Git history, and hosts the terminal.
+	check("bottom panel exposes problems, output, terminal, tests, ports and history", `()=>{
 		const tabs=[...csRoot().querySelectorAll('.cs-dock[data-dock="bottom"] [data-dock-tab]')].map(b=>b.dataset.dockTab);
-		return tabs.length===4 && ['problems','output','terminal','git-history'].every(view=>tabs.includes(view));
+		return new Set(tabs).size===tabs.length && ['problems','output','terminal','test-results','ports','git-history'].every(view=>tabs.includes(view));
 	}`)
 	check("terminal lives inside the bottom panel", `()=>{
 		const dock=csRoot().querySelector('.cs-dock[data-dock="bottom"]');
