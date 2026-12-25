@@ -56,7 +56,7 @@ func (d codeStudioDockTest) has(files map[string]string) {
 	}
 }
 
-func (d codeStudioDockTest) count(t *testing.T, name, prefix string, want int) {
+func (d codeStudioDockTest) asked(t *testing.T, name, prefix string, want int) {
 	t.Helper()
 	if got := d.runs.seen(prefix); got != want {
 		t.Fatalf("%s: %d times %q, want %d", name, got, prefix, want)
@@ -99,7 +99,7 @@ func TestCodeStudioNewProjectBrowser(t *testing.T) {
 		const got={name:field.value,say:lab.at('name'),wrong:field.getAttribute('aria-invalid'),focus:document.activeElement===field};
 		return {ok:got.name==='vendor'&&!!got.say&&got.wrong==='true'&&got.focus,...got};
 	}`)
-	d.count(t, "a wrong name", "POST /projects", 0)
+	d.asked(t, "a wrong name", "POST /projects", 0)
 	d.key(input.ControlLeft, input.KeyA)
 	d.page.MustInsertText("Mein Dienst")
 	d.key(input.Tab)
@@ -127,7 +127,7 @@ func TestCodeStudioNewProjectBrowser(t *testing.T) {
 		lab.type(lab.field('folder'),'mein-dienst');lab.field('name').focus();
 		return {ok:got.name==='mein-dienst'&&got.folder==='taken'&&app.folder==='Apps/mein-dienst'&&app.fixed&&app.asks&&back==='taken',got,app,back};
 	}`)
-	d.count(t, "so far", "POST /projects", 1)
+	d.asked(t, "so far", "POST /projects", 1)
 	d.key(input.Enter)
 	d.key(input.Enter)
 	d.key(input.Enter)
@@ -137,7 +137,7 @@ func TestCodeStudioNewProjectBrowser(t *testing.T) {
 		const got={tabs:lab.tabs().join(),entry:csInner('selectedRunEntry')().command,buttons:[...lab.card().querySelectorAll('.cs-next-actions button')].map(b=>b.dataset.key).join(),status:lab.card().querySelector('[role="status"]').textContent};
 		return {ok:got.tabs==='/workspace/mein-dienst/cmd/mein-dienst/main.go'&&got.entry==='go run ./cmd/mein-dienst'&&got.buttons==='start,test'&&got.status.includes('mein-dienst'),...got};
 	}`)
-	d.count(t, "three times Enter", "POST /projects", 2)
+	d.asked(t, "three times Enter", "POST /projects", 2)
 	d.started(t, "nothing starts by itself")
 	d.runs.program("go run", csProgram{Steps: []csStep{{Out: "listening\r\n"}}})
 	d.step("Start on the card starts it, and the card has done its work", `async()=>{
@@ -165,7 +165,7 @@ func TestCodeStudioNewProjectBrowser(t *testing.T) {
 		await lab.wait('its file',()=>lab.tabs().includes('/workspace/bericht/README.md')&&lab.said(lab.card()).includes('bericht'));
 		return {ok:true};
 	}`)
-	d.count(t, "looking", "POST /projects", 3)
+	d.asked(t, "looking", "POST /projects", 3)
 	d.step("no errors in the browser", `()=>({ok:!fixtureErrors.length})`)
 }
 
@@ -182,7 +182,7 @@ func TestCodeStudioCloneBrowser(t *testing.T) {
 		const wrong=lab.field('address').getAttribute('aria-invalid');
 		return {ok:!got.address.startsWith('git')&&got.say.includes(lab.error('clone','clone_credentials_in_url'))&&wrong==='true',got:got.say,wrong};
 	}`)
-	d.count(t, "a password", "POST /clone", 0)
+	d.asked(t, "a password", "POST /clone", 0)
 	d.step("and it is not kept anywhere", `async()=>{
 		csInner('openProjectDialog')({template:'python'});lab.one('[data-project-close]').click();await lab.gone();
 		const kept=JSON.stringify([{...localStorage},{...sessionStorage},csState().projectDraft]).includes('not-for-anyone');
