@@ -22,6 +22,7 @@
         'workspace-connect': ['ssh', 'connect to ssh', 'remote ssh', 'server', 'mit ssh verbinden', 'server verbinden', 'fernzugriff'],
         'workspace-reconnect': ['reconnect', 'ssh', 'neu verbinden', 'wieder verbinden'],
         'workspace-disconnect': ['disconnect', 'close remote', 'ssh', 'trennen', 'verbindung beenden'],
+        'workspace-renew': ['renew workspace', 'update image', 'new image', 'container', 'arbeitsbereich erneuern', 'image aktualisieren'],
         save: ['save', 'write', 'speichern', 'sichern'],
         'save-all': ['save all', 'alle speichern', 'alles speichern', 'alles sichern'],
         'reload-from-disk': ['reload from disk', 'revert file', 'discard my changes', 'von der platte laden', 'datei neu laden', 'änderungen verwerfen'],

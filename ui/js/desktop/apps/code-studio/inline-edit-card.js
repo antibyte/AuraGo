@@ -185,7 +185,7 @@
             row.textContent = more;
             return row;
         }
-        const { text: shown, hidden } = INLINE_MODEL.showHidden(text);
+        const { text: shown, hidden } = window.CodeStudioHiddenSigns.mark(text);
         const pieces = peekPieces(shown, spans, start, [...parts, ...hidden]);
         const code = renderStaticLine(shown, pieces);
         Array.from(code.children).forEach((element, index) => {

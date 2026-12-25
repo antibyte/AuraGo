@@ -1,6 +1,5 @@
 /* The rules before a program starts, and what the dialog for an own entry checks and writes:
      startPrint()                      the fingerprint a user has agreed to: command, folder and environment
-     showHidden()                      a command with every character nobody would see made visible
      looksLikeWork()                   whether starting again would throw a long calculation away
      missingProgram()                  which program a run did not find
      draftOf(), checkDraft(), itemOfDraft(), changeConfig()   the dialog and the file .code-studio/run.json
@@ -75,23 +74,6 @@
     // The key of an entry somebody has written into a project, see ownEntries() in run-config.js. The others are commands
     // this page has made itself. entryKey() cuts a long key, and what was cut off could have been the sign of an own one.
     function isOwnKey(key) { return /\|own:/.test(String(key || '')) || String(key || '').length >= 188; }
-
-    // => [{ text }] and [{ sign: 'U+202E' }] in turn. A line break and a tab stay what they are.
-    function showHidden(text) {
-        const parts = [];
-        let plain = '';
-        for (const char of String(text)) {
-            if (char === '\n' || char === '\t' || !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{DI}]/u.test(char)) {
-                plain += char;
-                continue;
-            }
-            if (plain) parts.push({ text: plain });
-            plain = '';
-            parts.push({ sign: 'U+' + char.codePointAt(0).toString(16).toUpperCase().padStart(4, '0') });
-        }
-        if (plain) parts.push({ text: plain });
-        return parts;
-    }
 
     /* ---- What runs already, and what is missing ---- */
 
@@ -244,5 +226,5 @@
         return found && found[1] !== '  ' ? JSON.stringify(JSON.parse(written), null, found[1].slice(0, 10)) + '\n' : written;
     }
 
-    return { LONG_MS, sha256, startPrint, isOwnKey, showHidden, looksLikeWork, missingProgram, draftOf, folderOf, homeOf, checkDraft, variablesOf, looksSecret, itemOfDraft, sameItem, changeConfig };
+    return { LONG_MS, sha256, startPrint, isOwnKey, looksLikeWork, missingProgram, draftOf, folderOf, homeOf, checkDraft, variablesOf, looksSecret, itemOfDraft, sameItem, changeConfig };
 });

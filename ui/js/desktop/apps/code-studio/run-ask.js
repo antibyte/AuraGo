@@ -58,14 +58,14 @@
             markup: `<h2 class="cs-ask-title" data-dialog-title>${esc(changed ? tr('codeStudio.runChangedTitle', 'Start the changed “{{name}}”?', { name }) : tr('codeStudio.runFirstTitle', 'Start “{{name}}” for the first time?', { name }))}</h2>
                 <div data-dialog-text>
                     <p>${esc(changed ? tr('codeStudio.runChangedText', 'This entry comes from the project and has changed since you last started it. Now it executes:') : tr('codeStudio.runFirstText', 'This entry comes from the project. It executes:'))}</p>
-                    <pre class="cs-run-line" data-run-line dir="ltr"${long ? ' tabindex="0"' : ''}>${RUN_START.showHidden(command).map(part => (part.sign ? `<mark>${esc(part.sign)}</mark>` : esc(part.text))).join('')}</pre>
+                    <pre class="cs-run-line" data-run-line dir="ltr"${long ? ' tabindex="0"' : ''}>${window.CodeStudioHiddenSigns.parts(command).map(part => (part.sign ? `<mark>${esc(part.sign)}</mark>` : esc(part.text))).join('')}</pre>
                     ${long ? `<small class="cs-run-size">${esc(countedText('codeStudio.runCommandSize', ['The command has {{signs}} characters. Look at all of it.', '', 'The command has {{count}} lines and {{signs}} characters. Look at all of it.'], lines, 0, { signs: formatNumber(signs) }))}</small>` : ''}
                     <dl class="cs-run-facts">${fact(tr('codeStudio.runFolder', 'Folder'), dir ? RUNS.cleanLabel(dir, 400) : tr('codeStudio.workspaceRoot', 'Workspace'))}
                         ${names.length ? fact(tr('codeStudio.runVariables', 'Variables'), names.join(', ')) : ''}</dl>
                 </div>
                 <div class="cs-modal-actions">
-                    <button type="button" class="cs-btn is-primary" data-run-agree>${csIcon('run', 15)}<span>${esc(tr('codeStudio.runStart', 'Start'))}</span></button>
                     <button type="button" class="cs-btn" data-cancel>${esc(tr('desktop.cancel', 'Cancel'))}</button>
+                    <button type="button" class="cs-btn is-primary" data-run-agree>${csIcon('run', 15)}<span>${esc(tr('codeStudio.runStart', 'Start'))}</span></button>
                 </div>`,
             wire(box, close) {
                 box.querySelector('[data-run-agree]').addEventListener('click', () => close(true));

@@ -7,7 +7,7 @@ const test = require('node:test');
 
 // package.json has "type": "module": run the UMD source in a vm with a fake module, like the other model tests.
 const mod = { exports: {} };
-vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'terminal-model.js'), 'utf8'), { module: mod, window: {} });
+vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'terminal-model.js'), 'utf8'), { module: mod, window: {}, URL });
 const model = mod.exports;
 const json = value => JSON.parse(JSON.stringify(value));
 const assert = { deepEqual: (a, b) => deepEqual(json(a), json(b)), equal, ok };
@@ -21,6 +21,25 @@ test('web addresses end where the sentence goes on', () => {
     assert.deepEqual(links('"https://example.com/x" <https://example.com/y>'), ['https://example.com/x', 'https://example.com/y']);
     assert.equal(model.findLinks('javascript:alert(1) ftp://example.com/x data:text/html,x file:///etc/passwd').some(link => link.url), false);
     assert.deepEqual(links('https:// http://'), []);
+});
+
+test('an address says where it really leads', () => {
+    const says = (url, words) => { const { text, host } = model.describeAddress(url, words); return host ? `${text} -> ${host}` : text; };
+    const sign = (...codes) => String.fromCodePoint(...codes);
+    // Nothing to add to an address that shows its host.
+    for (const url of ['http://localhost:8080/a', 'https://example.com/docs/file.txt?next=other.example', 'https://Example.com:443/', 'http://example.com:80', 'http://127.0.0.1:5173/', 'http://[::1]:3000/x']) assert.equal(says(url, url), url);
+    assert.equal(says('https://example.com/a', 'the manual'), 'https://example.com/a');
+    assert.equal(says('https://example.com/a', 'example.com'), 'https://example.com/a');
+    // A name in front of @, other words, another way of writing.
+    assert.equal(says('http://localhost:8080@evil.example/', 'http://localhost:8080@evil.example/'), 'http://localhost:8080@evil.example/ -> evil.example');
+    assert.equal(says('http://localhost:8080@evil.example/'), 'http://localhost:8080@evil.example/ -> evil.example');
+    assert.equal(says('https://evil.example/login', 'http://localhost:8080/'), 'https://evil.example/login -> evil.example');
+    assert.equal(says('http://localhost:9090/', 'http://localhost:8080/'), 'http://localhost:9090/ -> localhost:9090');
+    assert.equal(says('https://ex' + sign(0x430) + 'mple.com/'), 'https://ex' + sign(0x430) + 'mple.com/ -> xn--exmple-4nf.com');
+    // Signs that turn the rest around, or that nobody sees.
+    assert.equal(says('https://evil.example/?' + sign(0x202e) + '/0808:tsohlacol//:ptth' + sign(0x2066, 0x200b, 0x200d, 0xad, 0xfeff, 0x3164), 'x'), 'https://evil.example/?/0808:tsohlacol//:ptth');
+    assert.equal(says('https://evil.example/', 'local' + sign(0x200b) + 'host:8080'), 'https://evil.example/ -> evil.example');
+    assert.equal(says('no address'), 'no address');
 });
 
 test('files with their place, as compilers and test programs print them', () => {

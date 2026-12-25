@@ -1,5 +1,5 @@
-    // The lists of the start page: the files used last, what can be opened, what can be run, the workspaces and the tasks in
-    // the code. A list without content is not there. Every render function may run again at any time and changes only what is
+    // The lists of the start page: the files used last, what can be run, the workspaces and the tasks in the code. A list
+    // without content is not there. Every render function may run again at any time and changes only what is
     // different, so a row keeps the focus.
 
     const START_RECENT = 6;
@@ -47,7 +47,6 @@
         row.classList.toggle('has-detail', !!item.detail);
         detail.classList.toggle('is-code', !!item.code);
         setText(end, item.end || '');
-        end.classList.toggle('cs-kbd', !!item.keys);
         setAttribute(row, 'title', [item.title, item.reason].filter(Boolean).join('\n'));
         setAttribute(row, 'aria-label', [item.tag, item.name, item.detail, item.end].filter(Boolean).join(', '));
         setAttribute(row, 'aria-current', item.current ? 'true' : null);
@@ -105,16 +104,6 @@
             if (lost) keyboardToEditor();
         });
     }
-
-    /* ---- Opening something else ---- */
-
-    registerStartSection({
-        id: 'open', order: 30, column: 'main',
-        render: host => drawStartList(host, tr('codeStudio.startOpen', 'Open and create'), ['new-file', 'open-file-dialog', 'go-to-file', 'command-palette'].filter(id => commandTable.has(id)).map(id => {
-            const { icon, shortcut } = commandTable.get(id);
-            return { key: id, plain: true, icon, name: commandLabel(id), end: shortcut ? shortcutText(shortcut) : '', keys: !!shortcut, title: commandTitle(id), reason: commandReason(id), run: () => runCommand(id) };
-        }))
-    });
 
     /* ---- What can be run ---- */
 

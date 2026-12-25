@@ -4,9 +4,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const mod = { exports: {} };
-vm.runInThisContext(`(function (module) {${fs.readFileSync(path.join(__dirname, 'review-model.js'), 'utf8')}\n})`)(mod);
-const { readFindings, relocate, groupFindings, baseBranches, comparePage, startOfLine, LINE_TEXT } = mod.exports;
+const page = {};
+['hidden-signs.js', 'review-model.js'].forEach(name => vm.runInThisContext(`(function (module, window) {${fs.readFileSync(path.join(__dirname, name), 'utf8')}\n})`)({ exports: {} }, page));
+const { readFindings, relocate, groupFindings, baseBranches, comparePage, startOfLine, LINE_TEXT } = page.CodeStudioReviewModel;
 
 const doc = text => { const lines = text.split('\n'); return { lines: lines.length, textOf: line => lines[line - 1] }; };
 const finding = (more = {}) => ({ line: 3, lineText: 'c', savedText: null, where: 'here', ...more });

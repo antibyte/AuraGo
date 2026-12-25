@@ -172,12 +172,7 @@
         pin.classList.toggle('is-active', preview.pinned);
         pin.disabled = !preview.path;
         previewPart('[data-hp-action="reload"]').disabled = !preview.path;
-        const device = PREVIEW_DEVICES[preview.viewport];
-        const button = previewPart('[data-hp-action="device"]');
-        setIcon(button, device.icon, 15);
-        setAttribute(button, 'title', tr('codeStudio.previewDevice', 'Screen: {{device}}', { device: device.label() }));
-        setAttribute(button, 'aria-label', tr('codeStudio.previewDevice', 'Screen: {{device}}', { device: device.label() }));
-        button.classList.toggle('is-active', preview.viewport !== 'responsive');
+        drawPreviewDeviceButton(previewPart('[data-hp-action="device"]'));
         renderPreviewConsole();
         syncPreviewDirtyHint();
         applyPreviewViewport();
@@ -200,13 +195,27 @@
         setAttribute(input, 'title', cut ? input.value : null);
     }
 
-    function openPreviewDeviceMenu(button) {
+    // The choice of the screen is the same for all sources of the preview. chosen() is called after it has changed.
+    function drawPreviewDeviceButton(button) {
+        const { viewport } = previewState();
+        const device = PREVIEW_DEVICES[viewport];
+        const label = tr('codeStudio.previewDevice', 'Screen: {{device}}', { device: device.label() });
+        setIcon(button, device.icon, 15);
+        setAttribute(button, 'title', label);
+        setAttribute(button, 'aria-label', label);
+        button.classList.toggle('is-active', viewport !== 'responsive');
+    }
+
+    function openPreviewDeviceMenu(button, chosen = () => {}) {
         const preview = previewState();
         const { VIEWPORTS } = previewModel();
         openMenu(button, () => PREVIEW_VIEWPORTS.map(id => ({
             type: 'radio', icon: PREVIEW_DEVICES[id].icon, label: PREVIEW_DEVICES[id].label(), checked: preview.viewport === id,
             detail: !VIEWPORTS[id] ? '' : VIEWPORTS[id].fill ? tr('codeStudio.previewPixels', '{{width}} px', { width: VIEWPORTS[id].width }) : `${VIEWPORTS[id].width} × ${VIEWPORTS[id].height}`,
-            run: () => setPreviewViewport(id)
+            run: () => {
+                setPreviewViewport(id);
+                chosen();
+            }
         })), { label: tr('codeStudio.previewViewport', 'Viewport') });
     }
 
@@ -266,17 +275,22 @@
         if (!previewIsOpen()) return; // A hidden view has no size; it catches up when it is shown.
         const preview = state && state.htmlPreview;
         const stage = previewPart('[data-hp-stage]');
-        if (!stage || !stage.isConnected) return;
-        const device = previewPart('[data-hp-device]');
-        const label = previewPart('[data-hp-device-label]');
-        const size = previewModel().deviceSize(preview.viewport, stage.clientWidth, stage.clientHeight, PREVIEW_DEVICE_INSET);
-        stage.dataset.viewport = preview.viewport;
+        if (stage && stage.isConnected) sizePreviewStage(stage, preview.status !== 'empty' && preview.status !== 'error');
+    }
+
+    // The stage of any source: .cs-hp-stage with .cs-hp-device and .cs-hp-size in it. filled: it shows a page.
+    function sizePreviewStage(stage, filled) {
+        const { viewport } = previewState();
+        const device = stage.querySelector('.cs-hp-device');
+        const label = stage.querySelector('.cs-hp-size');
+        const size = previewModel().deviceSize(viewport, stage.clientWidth, stage.clientHeight, PREVIEW_DEVICE_INSET);
+        stage.dataset.viewport = viewport;
         const measures = size ? { '--cs-hp-device-w': size.width + 'px', '--cs-hp-device-h': size.height + 'px', '--cs-hp-scale': String(size.scale) } : {};
         ['--cs-hp-device-w', '--cs-hp-device-h', '--cs-hp-scale'].forEach(name => {
             if (measures[name]) device.style.setProperty(name, measures[name]);
             else device.style.removeProperty(name);
         });
-        label.hidden = !size || preview.status === 'empty' || preview.status === 'error';
+        label.hidden = !size || !filled;
         if (!label.hidden) {
             setText(label, tr('codeStudio.previewDeviceLabel', '{{width}} × {{height}} at {{scale}}%', { width: size.width, height: size.height, scale: Math.round(size.scale * 100) }));
         }

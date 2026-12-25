@@ -82,11 +82,12 @@ const codeStudioDockLab = `()=>{
 }`
 
 type codeStudioDockTest struct {
-	page *rod.Page
-	runs *csRunsFixture
-	dirs func(paths ...string) // folders the workspace has as well
-	step func(name, js string)
-	key  func(keys ...input.Key)
+	page    *rod.Page
+	backend *codeStudioFixtureBackend
+	runs    *csRunsFixture
+	dirs    func(paths ...string) // folders the workspace has as well
+	step    func(name, js string)
+	key     func(keys ...input.Key)
 }
 
 // newCodeStudioDock opens the studio with the shell above.
@@ -135,7 +136,7 @@ func newCodeStudioDockOver(t *testing.T, over func(http.Handler) http.Handler) c
 			backend.dirs[path] = true
 		}
 	}
-	return codeStudioDockTest{page: page, runs: backend.runs, dirs: dirs, step: step, key: key}
+	return codeStudioDockTest{page: page, backend: backend, runs: backend.runs, dirs: dirs, step: step, key: key}
 }
 
 func (d codeStudioDockTest) pointAt(text string) {
