@@ -322,7 +322,7 @@ func TestWasBasProjectLibraryBrowser(t *testing.T) {
 	configureDesktopAppsHandlerTest(t, s)
 	s.Logger = slog.Default()
 	s.Cfg.Auth.Enabled = false
-	page := wbnbPage(t, s)
+	page := wbnbPageWith(t, s, wbgfxSwiftShader)
 	page.MustEval(`()=>auditTest.openApp('wasbas')`)
 	click := func(selector string) {
 		t.Helper()
@@ -334,7 +334,9 @@ func TestWasBasProjectLibraryBrowser(t *testing.T) {
 		page.MustEval(`name=>{document.querySelector('.vd-modal-input').value=name}`, name)
 		click(".vd-modal [type=submit]")
 	}
-	wbnbWait(t, page, "grouped examples", `()=>document.querySelectorAll('.wb-groups details:not([data-group=apps]) [data-id]').length===61 &&
+	wbnbWait(t, page, "grouped examples", `()=>document.querySelectorAll('.wb-groups details:not([data-group=apps]) [data-id]').length===63 &&
+		document.querySelectorAll('.wb-groups [data-group=graphics] [data-id=lightworks]').length===1 &&
+		document.querySelectorAll('.wb-groups [data-group=world] [data-id=aether]').length===1 &&
 		document.querySelectorAll('.wb-groups [data-group=graphics] [data-id=c64]').length===1 &&
 		document.querySelectorAll('.wb-groups [data-group=graphics] [data-id=zxspectrum]').length===1 &&
 		document.querySelectorAll('.wb-groups [data-group=graphics] [data-id=pico8]').length===1 &&
@@ -356,8 +358,13 @@ func TestWasBasProjectLibraryBrowser(t *testing.T) {
 	}`)
 	wbnbWait(t, page, "clear restores groups", `()=>document.querySelectorAll('.wb-groups details[open]').length===1 &&
 		document.querySelectorAll('.wb-groups details[hidden]').length===0`)
-	for _, id := range []string{"orbitlab", "stepgrid", "wavescope"} {
+	for _, id := range []string{"lightworks", "aether", "orbitlab", "stepgrid", "wavescope"} {
 		click(".wb-groups [data-id=" + id + "]")
+		// Graphics examples open in the editor. Only form previews auto-run.
+		if id == "lightworks" || id == "aether" {
+			wbnbWait(t, page, id+" opens", `()=>document.querySelector('.wb-app').dataset.example===`+wbnbJS(id))
+			click(wbnbWin + ` [data-wb="run"]`)
+		}
 		wbnbWait(t, page, id+" runs from memory", `()=>{const el=document.querySelector('.wb-app');return el.dataset.example==='`+id+`' &&
 			el.dataset.runState==='running' && !el.dataset.project && !document.querySelector('.wb-project-row')}`)
 		click(".wb-toolbar [data-wb=stop]")

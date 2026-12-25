@@ -10,6 +10,7 @@ This folder owns the maintained helpers and the `start.*`, `kill_all.*`, `instal
 
 ## Local Contracts
 
+- `node scripts/wasbas/test-effects-browser.mjs` compiles the full 2D and 3D effect catalogues in Release. Use Chrome with WebGL2. Check 30 distinct frames per device, a clean following frame, draw order, camera, opacity and occlusion by opaque geometry.
 - `node scripts/wasbas/test-g3d-unit.mjs` runs the bundled Three.js loader and mixer offline. Check independent bones on copies, reverse and one-shot playback, finished poses and resource release. The server's `TestWasBasLibraryBrowser` exercises a packaged Game Maker model in Chrome.
 
 - `generate-acestep-manifest.py` preserves separately reviewed Flash Q4 pins.
@@ -17,7 +18,7 @@ This folder owns the maintained helpers and the `start.*`, `kill_all.*`, `instal
   The image workflow supplies the signed digest. See `../internal/acestep/AGENTS.md`.
 - `test-chess-engine.mjs` (`npm run test:chess-engine`) pins the Stockfish worker bridge: supersede/timeout `stop` and stale-bestmove ordering, worker failure rejection and respawn, new-game reset and disposal.
 
-- `wasbas/build-examples.py` packs the offline WasBas gallery into a sorted ZIP with fixed metadata. Regenerate and verify it as described in `../internal/wasbas/AGENTS.md`.
+- `wasbas/build-examples.py` packs the offline WasBas gallery into a sorted ZIP with fixed metadata. Normalize CRLF in BASIC sources and metadata to LF and preserve all asset bytes. Regenerate and verify it as described in `../internal/wasbas/AGENTS.md`.
 - `wasbas-manual/pdf.mjs` uses the build-only `pdf-lib` dependency to pack the final Chrome print into lossless object streams. Keep tagged PDF output, original images, fonts and text. Use the smaller file, compare navigation and tagging with the print, then verify the delivered PDF before recording its hash in `ui/wasbas-manual/build.json`.
 - `wasbas/build-designer-examples.mjs` regenerates the editable Measurements and Media Note projects in `../internal/wasbas/testdata/projects/` from the shared designer generator. Check both with `wasbas-dev check --json <project>` and run the editor unit and component browser tests. Keep device and model starts behind explicit user actions.
 - `build-ecalc-catalog.py` stores the sorted catalog YAML with fixed ZIP metadata and compresses the archive with XZ. Regenerate and verify it as described in `../internal/ecalc/AGENTS.md`.

@@ -316,7 +316,7 @@ func handleWasBasReference(s *Server) http.HandlerFunc {
 }
 
 // handleWasBasExamples serves GET /api/wasbas/examples?lang=: the demo gallery in Order, with
-// German texts for lang=de and English otherwise.
+// localized titles and descriptions, falling back to English per field.
 func handleWasBasExamples(s *Server) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !wasbasAllow(s, w, r, http.MethodGet) {

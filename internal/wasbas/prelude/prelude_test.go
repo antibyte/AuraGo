@@ -14,8 +14,9 @@ import (
 // names, so that the inclusion scan (P4a-8) selects the module; an empty
 // program would include nothing. Part E adds "exceptions".
 var uses = map[string]string{
-	"text": `Print Join(Split("a,b", ","), "-")` + "\n",
-	"llm":  "If LlmLoad(\"local\") Then Print LlmGenerate(\"Hi!\")\nLlmUnload\n",
+	"effects": "Effect2D EffectName2D(1), 160, 90\nEffect3D EffectName3D(30), 0, 0, 0\n",
+	"text":    `Print Join(Split("a,b", ","), "-")` + "\n",
+	"llm":     "If LlmLoad(\"local\") Then Print LlmGenerate(\"Hi!\")\nLlmUnload\n",
 	"particles": "Dim e As Integer = CreateParticles(500, 0)\n" +
 		"ParticleRate e, 40, 1.5, 0.2\n" +
 		"ParticleMotion e, 80, 270, 30, 0, 120, 0.3\n" +

@@ -46,6 +46,7 @@ type Media struct {
 
 	width, height int32
 	open          bool
+	effectStamps  int
 	lineWidth     float64
 	alpha         float64
 	blend         int32
@@ -59,7 +60,7 @@ type Media struct {
 	sounds     map[int32]bool
 	soundPaths map[int32]string
 	pcmSounds  map[int32][]float32 // 16 kHz samples of a synthesized sound (AddPCMSound)
-	liveImg   int32
+	liveImg    int32
 	lastSound  int32
 	allocBytes int64
 
@@ -288,7 +289,7 @@ func (md *Media) FrameSize(id int32) (width, height, count, rc int32) {
 	if img == nil {
 		return 0, 0, 0, 5
 	}
-	return int32(img.fw), int32(img.fh), int32((img.w/img.fw)*(img.h/img.fh)), 0
+	return int32(img.fw), int32(img.fh), int32((img.w / img.fw) * (img.h / img.fh)), 0
 }
 
 // SetFrames splits an image into fw x fh frames: 1 <= fw <= width and
@@ -322,6 +323,22 @@ func (md *Media) DrawSprite(id int32, x, y, angle, scale float64, frame int32) i
 	}
 	return 0
 }
+
+// EffectStamp mirrors the per-view batch limit. Headless runs record
+// the geometry, but never allocate browser resources.
+func (md *Media) EffectStamp(plane int32) int32 {
+	if plane == 0 {
+		md.open = true
+	} else {
+		if md.effectStamps >= 8192 {
+			return 7
+		}
+		md.effectStamps++
+	}
+	return 0
+}
+
+func (md *Media) ClearEffects() { md.effectStamps = 0 }
 
 // DrawParticle draws one particle (particles Part 0 contract D): image 0 is the soft dot, -1 the streak and any
 // other value a live image. It opens the screen, even when the blend (0-2), the image or the frame (0 for the

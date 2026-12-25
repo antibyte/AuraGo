@@ -116,7 +116,7 @@ func (g *gen) names() *wasm.Names {
 
 // modules lists the JS host modules in a fixed order (P3 Part 0 section 4.4):
 // "core" always, then "console", "gfx2d", "input", "audio", "qb-screen",
-// the on-demand audio families, storage, graphics and physics.
+// the on-demand audio families, storage, graphics, physics and effects.
 func (g *gen) modules() []string {
 	used := map[string]bool{}
 	for _, ii := range g.imports {
@@ -125,7 +125,7 @@ func (g *gen) modules() []string {
 		}
 	}
 	out := []string{"core"}
-	for _, m := range []string{"console", "gfx2d", "input", "audio", "synth", "midi", "mod", "bfxr", "speech", "qb-screen", "storage", "gfx3d", "physics"} {
+	for _, m := range []string{"console", "gfx2d", "input", "audio", "synth", "midi", "mod", "bfxr", "speech", "qb-screen", "storage", "gfx3d", "physics", "effects"} {
 		if used[m+".js"] {
 			out = append(out, m)
 		}

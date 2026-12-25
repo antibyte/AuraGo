@@ -423,6 +423,7 @@
   // dispose frees g's resources (ClearWorld, run end, drop). The shared primitive geometries stay owned: they are
   // uploaded again when a later primitive uses them. The device keeps its renderer, bloom pass and output quad.
   function dispose(g) {
+    if (g.effects) g.effects.dispose();
     const gs = worlds.get(g) || null;
     const device = gs ? gs.device : null;
     const ds = device ? devices.get(device) || null : null;

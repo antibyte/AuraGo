@@ -215,7 +215,16 @@
         R.g3dFx.advance(g, dt);
       }
       if (host.snd && typeof host.snd.spatial === 'function') host.snd.spatial(posOf, listenerPose());
-      if (!g.model && dev) R.g3dRender.frame(g, cam, dev);
+      if (!host.effects) {
+        if (!g.model && dev) R.g3dRender.frame(g, cam, dev);
+        return;
+      }
+      try {
+        host.effects.mount(g.scene);
+        if (!g.model && dev) R.g3dRender.frame(g, cam, dev);
+      } finally {
+        host.effects.clear();
+      }
     });
     def('clear_color', 'i', function (color) {
       scene().world.clearColor = color & RGB_MASK;
@@ -264,6 +273,7 @@
       w.bloom = { strength: strength, radius: radius, threshold: threshold };
     });
     def('clear_world', '', function () {
+      if (host.effects) host.effects.clear();
       const g = scene();
       g.clear();
       if (!g.model) R.g3dRender.dispose(g);

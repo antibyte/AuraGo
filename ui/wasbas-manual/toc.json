@@ -3048,6 +3048,11 @@
           "file": "chapters/particles.html",
           "sections": [
             {
+              "id": "particles--drawing-an-effect-in-one-call",
+              "title": "Drawing an effect in one call",
+              "level": 2
+            },
+            {
               "id": "particles--emitters-and-particles",
               "title": "Emitters and particles",
               "level": 2
@@ -6314,10 +6319,30 @@
         {
           "id": "reference-e",
           "label": "Reference E",
-          "title": "Ellipse to Extract",
-          "summary": "The builtin Ellipse, the keywords, builtins and the classes Entity and Exception from Else to Extract, with their forms, rules and examples.",
+          "title": "Effect2D to Extract",
+          "summary": "Effects, Ellipse, the keywords, builtins and the classes Entity and Exception from Else to Extract, with their forms, rules and examples.",
           "file": "chapters/reference-e.html",
           "sections": [
+            {
+              "id": "ref-effect2d",
+              "title": "Effect2D",
+              "level": 2
+            },
+            {
+              "id": "ref-effect3d",
+              "title": "Effect3D",
+              "level": 2
+            },
+            {
+              "id": "ref-effectname2d",
+              "title": "EffectName2D",
+              "level": 2
+            },
+            {
+              "id": "ref-effectname3d",
+              "title": "EffectName3D",
+              "level": 2
+            },
             {
               "id": "ref-ellipse",
               "title": "Ellipse",

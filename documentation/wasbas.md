@@ -457,13 +457,13 @@ P4a adds the modern language: classes, interfaces, enums, lambdas, generics, the
     - Those statements store a pending action, which the end of the `Finally` dispatches.
     - `$wb_exc` stays clear while a `Finally` runs.
   - **Uncatchable.** Stack overflow (28), out of memory (7), `Stop`, `End`, input exhaustion, the step, time and frame limits, and traps stay fatal and skip `Finally`.
-- **Prelude.** `internal/wasbas/prelude` embeds `exceptions` (`Exception`, `RuntimeError`), `collections` (`List`, `Map`, `Set`, `Queue`, `Stack`), `vec` (`Vec2`, `Vec3`), the QB modules, `sprites` (`Sprite2D`, `SpritePath`), `g3d`, `threads`, `media`, `ai`, `llm` and `particles` (the 28 procedures of the 2D particle engine, `CreateParticles` to `FreeParticleZone`).
+- **Prelude.** `internal/wasbas/prelude` embeds `exceptions` (`Exception`, `RuntimeError`), `collections` (`List`, `Map`, `Set`, `Queue`, `Stack`), `vec` (`Vec2`, `Vec3`), the QB modules, `sprites` (`Sprite2D`, `SpritePath`), `g3d`, `threads`, `media`, `ai`, `llm`, `effects` and `particles` (the 28 procedures of the 2D particle engine, `CreateParticles` to `FreeParticleZone`).
   - **Inclusion.** A module takes part only when a user module mentions one of its public names, case-insensitively. `exceptions` is also included when a user module contains `Try` or `Throw`. A program that mentions none compiles byte for byte as before.
   - **Names.** The module key is `@prelude/<name>`, the IR prefix `@<name>`, and the source path `@prelude/<name>.bas`.
     - Public prelude names are found after local, module and imported names and before builtins; a user declaration with the same name wins.
     - Names starting with `__` are reserved.
   - **Index and errors.** Prelude declarations never appear in the symbol index. A runtime error raised in prelude code reports the prelude statement (`@prelude/collections.bas`), except in the modules flagged `CallerLines`.
-  - **CallerLines.** `prelude.Module.CallerLines` is set for `threads` and `particles`.
+  - **CallerLines.** `prelude.Module.CallerLines` is set for `threads`, `effects` and `particles`.
     - Every call from user code into such a module stores the statement id of the call in the global `$pre_ustmt`. Calls inside the module leave the global alone.
     - Inside the module, `stmtVal()` returns that global instead of the prelude statement. So every error raised there reports the user's calling statement, in `RuntimeError.Line` and `.File` and in the error report of a run. That covers `__Raise`, subscript and overflow checks, and the `Stmt` arguments of builtins and host rows such as `FrameCount` and `wb_gfx.draw_particle`.
     - Statement marks and debugger lines keep the prelude statements; only error values change. The global replaces the threads-only `$par_ustmt`.
@@ -633,6 +633,8 @@ P4c adds QBasic's graphics, sound and file statements to QB files. For programme
     - Every drone flies by its own rules (up to 18,000). The legs of the walkers find the ground with inverse kinematics, and craters stay in the land.
     - Tab opens the engine room: units, cores and milliseconds per system. There C switches between one core and all, and N doubles the swarm.
     - Keys: W, A, S, D drive, Shift boosts, Space jumps, the left button fires the gun, E or the right button the cannon, Q or the middle button marks targets for missiles, F fires the nova, Esc pauses and M switches the music.
+  - 62, Lightworks 2D (`lightworks`) lets you preview 30 effects, replay a burst and change size, tint and density.
+  - 63, Aether 3D (`aether`) presents 30 effects on an illuminated stage. Drag to orbit and press Space to freeze the animation.
 - **Known limits.**
   - **Lost changes.** Up to 500 ms of the last changes are lost when the runner page is replaced during a run: Stop of a release loop that never yields, closing the window, or a new run.
   - **Lone surrogates** become U+FFFD on the server.
@@ -808,6 +810,12 @@ The microphone and the camera use the host modules `wb_mic` and `wb_cam`. Their 
   - reads `&H`, `&O` and `&B` literals, a sign, digits, a fraction and an `e`/`E`/`d`/`D` exponent;
   - ignores everything after the number. More than six exponent digits saturate to 999999.
 - Cross-check: `wasbas-dev numcorpus` writes 10,500 doubles, 8,400 singles and 2,100 `Val` inputs (fixed edge cases plus seeded random values, seed 1). `npm run test:wasbas` compares every entry with the JS functions bit for bit, at least 21,000 values per run.
+
+### Built-in effects (wb_fx.stamp)
+
+Use `Effect2D "fire", x, y` in the frame loop or `Effect3D "spellcast", x, y, z` before `RenderWorld`. Both accept optional size, age in seconds, tint, particle density, playback speed, rotation in degrees, opacity and seed. Pass time since impact as age for a single burst. The default clock loops. `EffectName2D(i)` and `EffectName3D(i)` enumerate the two catalogues from 1 to 30. The [handbook reference](wasbas-manual/en/ref/e.md) lists the names, units and limits.
+
+The on-demand prelude computes trajectories, seeded variations, timing, colours and placement in the generated Wasm. Row 369 passes individual instances to `effects.js`. WebGL2 shades a batch of screen quads or depth-tested world billboards, horizontal and vertical sheets and sphere shells. The 2D Canvas fallback draws simpler vector shapes. RenderWorld consumes up to 8,192 queued 3D instances, and ClearWorld discards them. Effects share neither persistent handles nor the application's random stream.
 
 ### 2D particles (wb_gfx.draw_particle)
 

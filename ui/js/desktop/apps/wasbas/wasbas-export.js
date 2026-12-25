@@ -158,6 +158,7 @@
         const vendor = geometry ? ['three-core.iife', 'three-loaders.iife'] : [];
         const extra = geometry ? ['gfx3d-scene', 'gfx3d', 'gfx3d-render', 'gfx3d-assets', 'gfx3d-fx'] : [];
         const uses = module => imports.some(name => name.startsWith(module + '.'));
+        if (uses('wb_fx')) extra.push('effects');
         if (uses('wb_synth') || uses('wb_midi')) extra.push('synth-dsp', 'synth');
         if (uses('wb_midi')) extra.push('midi');
         if (uses('wb_speech')) extra.push('speech');

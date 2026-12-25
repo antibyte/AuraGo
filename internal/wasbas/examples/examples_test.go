@@ -51,6 +51,9 @@ func TestEmbeddedGalleryMatchesSources(t *testing.T) {
 		if err != nil {
 			return err
 		}
+		if strings.Count(name, "/") == 1 && (strings.HasSuffix(name, ".bas") || strings.HasSuffix(name, "/meta.json")) {
+			want = bytes.ReplaceAll(want, []byte("\r\n"), []byte("\n"))
+		}
 		got, err := fs.ReadFile(gallery, name)
 		if err != nil || !bytes.Equal(got, want) {
 			t.Errorf("%s differs from the embedded gallery. Run go generate ./internal/wasbas/examples", name)
@@ -67,12 +70,12 @@ func TestEmbeddedGalleryMatchesSources(t *testing.T) {
 
 // galleryIDs is the order of the demo gallery (Part 0 section 9.1; P4c CR-L1
 // appends the eight QB demos; P6 Part F appends the three 3D demos).
-var galleryIDs = []string{"mandelbrot", "primes", "life", "hanoi", "queens", "sortlab", "pidigits", "calc", "adventure", "snake", "catcher", "breaker", "cave", "swarm", "raytracer", "zxspectrum", "voxelflight", "glowdigger", "stargarden", "qb-starlight", "qb-plasma", "qb-inferno", "qb-tunnel", "qb-metaballs", "qb-ripples", "qb-julia", "qb-vector", "cascade", "orrery", "neoncity", "pulse", "wavescope", "orbitlab", "stepgrid", "webjson", "webxml", "socketlab", "koigarden", "prismpass", "silksky", "velvetkeys", "nighttrain", "coppertide", "arcadefx", "voicelink", "phaserift", "c64", "raycores", "mirrors", "aiadventure", "notegalaxy", "subtitles", "lens", "cmdbridge", "firstlight", "nightwire", "wildtype", "puppets", "volcano", "pico8", "eisenflut"}
+var galleryIDs = []string{"mandelbrot", "primes", "life", "hanoi", "queens", "sortlab", "pidigits", "calc", "adventure", "snake", "catcher", "breaker", "cave", "swarm", "raytracer", "zxspectrum", "voxelflight", "glowdigger", "stargarden", "qb-starlight", "qb-plasma", "qb-inferno", "qb-tunnel", "qb-metaballs", "qb-ripples", "qb-julia", "qb-vector", "cascade", "orrery", "neoncity", "pulse", "wavescope", "orbitlab", "stepgrid", "webjson", "webxml", "socketlab", "koigarden", "prismpass", "silksky", "velvetkeys", "nighttrain", "coppertide", "arcadefx", "voicelink", "phaserift", "c64", "raycores", "mirrors", "aiadventure", "notegalaxy", "subtitles", "lens", "cmdbridge", "firstlight", "nightwire", "wildtype", "puppets", "volcano", "pico8", "eisenflut", "lightworks", "aether"}
 
 // wantDemos is the size of the gallery (Part 0 section 9.3; P4a Part 0
 // section 11.2 adds Star Garden as demo 19; P4c CR-L1 adds the QB demos 20-27;
 // P6 adds the 3D demos 28-30, followed by Pulse 128).
-const wantDemos = 61
+const wantDemos = 63
 
 // pendingDemos are gallery demos whose folders a later task adds; the gallery
 // checks skip them, and shippedProblems drops their loader problems (after P6
@@ -534,8 +537,17 @@ func TestDemoMeta(t *testing.T) {
 		if len(m.Title) != 2 || m.Title["en"] == "" || m.Title["de"] == "" {
 			t.Errorf("%s/meta.json: title needs exactly a non-empty en and de text, got %v", id, m.Title)
 		}
-		if len(m.Description) != 2 || m.Description["en"] == "" || m.Description["de"] == "" {
-			t.Errorf("%s/meta.json: description needs exactly a non-empty en and de text, got %v", id, m.Description)
+		langs := []string{"en", "de"}
+		if id == "lightworks" || id == "aether" {
+			langs = []string{"cs", "da", "de", "el", "en", "es", "fr", "hi", "it", "ja", "nl", "no", "pl", "pt", "sv", "zh"}
+		}
+		if len(m.Description) != len(langs) {
+			t.Errorf("%s/meta.json: want %d descriptions, got %d", id, len(langs), len(m.Description))
+		}
+		for _, lang := range langs {
+			if strings.TrimSpace(m.Description[lang]) == "" {
+				t.Errorf("%s/meta.json: missing %s description", id, lang)
+			}
 		}
 		if len(m.Tags) == 0 || len(m.Tags) > 4 {
 			t.Errorf("%s/meta.json: %d tags, want 1 to 4", id, len(m.Tags))
@@ -712,8 +724,19 @@ func TestExamplesAPI(t *testing.T) {
 			t.Errorf("Get(%q): project entry %q, want src/main.bas", id, p.Entry)
 		}
 	}
-	if got := List("fr"); !reflect.DeepEqual(got, en) {
-		t.Error("List(\"fr\") does not fall back to English")
+	if got := List("xx"); !reflect.DeepEqual(got, en) {
+		t.Error("an unavailable language must fall back to English")
+	}
+	for i, got := range List("fr-CA") {
+		m := readMeta(t, got.ID)
+		want := en[i]
+		if fr := m.Description["fr"]; fr != "" {
+			want.Description = fr
+		}
+		detail, ok := Get(got.ID, "FR_CA")
+		if !ok || !reflect.DeepEqual(got, want) || !reflect.DeepEqual(detail.Summary, want) {
+			t.Errorf("%s: wrong language or fallback in list or detail", got.ID)
+		}
 	}
 	if got := List("de-DE"); !reflect.DeepEqual(got, de) {
 		t.Error("List(\"de-DE\") is not German")

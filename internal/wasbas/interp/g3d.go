@@ -35,6 +35,9 @@ func (it *interp) g3dCall(mc *host.Machine, h *ir.HostImport, args []any) ([]any
 		}
 	}
 	r := mc.Media.G3d().Call(h.Registry, a)
+	if r.Err == 0 && (h.Registry == host.IdxG3dRenderWorld || h.Registry == host.IdxG3dClearWorld) {
+		mc.Media.ClearEffects()
+	}
 	if r.Err != 0 {
 		it.stmtValue(0, r.Err, args)
 		r = host.G3dResult{}

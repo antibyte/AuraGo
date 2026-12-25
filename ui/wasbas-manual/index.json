@@ -2329,6 +2329,10 @@
       "chapter": "particles",
       "title": "2D particles"
     },
+    "particles--drawing-an-effect-in-one-call": {
+      "chapter": "particles",
+      "title": "Drawing an effect in one call"
+    },
     "particles--emitters-and-particles": {
       "chapter": "particles",
       "title": "Emitters and particles"
@@ -7671,7 +7675,39 @@
     },
     "reference-e": {
       "chapter": "reference-e",
-      "title": "Ellipse to Extract"
+      "title": "Effect2D to Extract"
+    },
+    "ref-effect2d": {
+      "chapter": "reference-e",
+      "title": "Effect2D"
+    },
+    "ref-effect2d--parameters": {
+      "chapter": "reference-e",
+      "title": "Parameters"
+    },
+    "ref-effect2d--errors": {
+      "chapter": "reference-e",
+      "title": "Errors"
+    },
+    "ref-effect2d--example": {
+      "chapter": "reference-e",
+      "title": "Example"
+    },
+    "ref-effect3d": {
+      "chapter": "reference-e",
+      "title": "Effect3D"
+    },
+    "ref-effect3d--example": {
+      "chapter": "reference-e",
+      "title": "Example"
+    },
+    "ref-effectname2d": {
+      "chapter": "reference-e",
+      "title": "EffectName2D"
+    },
+    "ref-effectname3d": {
+      "chapter": "reference-e",
+      "title": "EffectName3D"
     },
     "ref-ellipse": {
       "chapter": "reference-e",
@@ -24558,6 +24594,10 @@
     "drawsprite": "ref-drawsprite",
     "drawspritequad": "ref-drawspritequad",
     "drawtext": "ref-drawtext",
+    "effect2d": "ref-effect2d",
+    "effect3d": "ref-effect3d",
+    "effectname2d": "ref-effectname2d",
+    "effectname3d": "ref-effectname3d",
     "ellipse": "ref-ellipse",
     "else": "ref-else",
     "elseif": "ref-elseif",

@@ -20,3 +20,17 @@ func (fs *fnState) partIntrinsic(c *sema.Call) (*ir.Value, types.Type) {
 	fs.raiseIfNonZero(fs.host("wb_gfx.draw_particle", args...))
 	return nil, types.TVoid
 }
+
+// The prelude computes motion, colour, pose and timing. Only rasterization
+// crosses the host boundary, with one stamp per visible layer or particle.
+func (fs *fnState) fxIntrinsic(c *sema.Call) (*ir.Value, types.Type) {
+	intrinsicArgs(c, "__fxstamp", 11)
+	want := [...]types.Type{types.TInteger, types.TInteger, types.TDouble, types.TDouble, types.TDouble, types.TDouble, types.TDouble, types.TDouble, types.TDouble, types.TInteger, types.TDouble}
+	args := make([]*ir.Value, len(want))
+	for i, t := range want {
+		v, vt := fs.exprT(c.Args[i])
+		args[i] = fs.convert(v, vt, t)
+	}
+	fs.raiseIfNonZero(fs.host("wb_fx.stamp", args...))
+	return nil, types.TVoid
+}

@@ -421,6 +421,23 @@ Flip
 `,
 	},
 	{
+		ID:       "effects",
+		Title:    "2D and 3D effects",
+		Keywords: []string{"Effect2D", "Effect3D", "EffectName2D", "EffectName3D"},
+		Body: "Effect2D name, x, y before Flip. Effect3D name, x, y, z before each RenderWorld. Optional arguments in order: size (96 px or 1 world unit), age in seconds (-1 for automatic playback), tint (-1 for preset), density (0–4), speed (0–100), rotation in degrees, opacity (0–1) and seed.\n" +
+			"Pass time since impact for a single burst lasting 1.5 scaled seconds. The automatic clock loops. EffectName2D(i) and EffectName3D(i) list names for i from 1 to 30. Try Lightworks and Aether.\n" +
+			"2D presets include fire, sparkles, lightning, explosion, spellcast, smoke, fireworks, portal, shockwave, healing, rain, snow, confetti, bubbles, hearts, slash, laser, muzzleflash, comet, fireflies, aurora, plasma, nebula, ripple, sunburst, vortex, hologram, frost, toxic, eclipse.\n" +
+			"3D presets include fire, sparkles, lightning, explosion, spellcast, smoke, fireworks, portal, shockwave, healing, meteorshower, blizzard, crystalburst, fountain, spiritwisps, tornado, orbitalstrike, thruster, meteor, galaxy, northernlights, reactor, supernova, waterfall, lightpillars, singularity, forcefield, icespikes, lavageyser, wormhole.",
+		Example: `Print EffectName2D(5)
+Screen 480, 270
+For frame As Integer = 0 To 59
+    Cls &H080C19
+    Effect2D "spellcast", 240, 135, 105, frame / 60.0
+    Flip
+Next
+`,
+	},
+	{
 		ID:       "particles",
 		Title:    "2D particles",
 		Keywords: []string{"CreateParticles", "FreeParticles", "ParticlePreset", "ParticleRate", "ParticleMotion", "ParticleShape", "ParticleLook", "ParticleFade", "ParticleBlend", "ParticleSpin", "ParticleDrag", "ParticleFrames", "ParticleCollide", "ParticleOnDeath", "ParticleOnHit", "ParticlePosition", "ParticleBurst", "ParticleBurstAt", "UpdateParticles", "DrawParticles", "ParticleCount", "ParticleWind", "ParticleAttractor", "ParticleGround", "ParticleWall", "MoveParticleZone", "ParticleZoneForce", "FreeParticleZone"},
