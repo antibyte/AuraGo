@@ -46,9 +46,9 @@ func TestDesktopCodeStudioIDEPanelBrowser(t *testing.T) {
 	}
 
 	// The bottom dock carries problems, output, terminal, ports and the Git history, and hosts the terminal.
-	check("bottom panel exposes problems, output, terminal, ports and history", `()=>{
+	check("bottom panel exposes problems, output, terminal, tests, ports and history", `()=>{
 		const tabs=[...csRoot().querySelectorAll('.cs-dock[data-dock="bottom"] [data-dock-tab]')].map(b=>b.dataset.dockTab);
-		return tabs.length===5 && ['problems','output','terminal','ports','git-history'].every(view=>tabs.includes(view));
+		return new Set(tabs).size===tabs.length && ['problems','output','terminal','test-results','ports','git-history'].every(view=>tabs.includes(view));
 	}`)
 	check("terminal lives inside the bottom panel", `()=>{
 		const dock=csRoot().querySelector('.cs-dock[data-dock="bottom"]');
