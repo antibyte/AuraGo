@@ -57,6 +57,15 @@ test('too much at once: the advice fits what was asked for', () => {
     assert.deepEqual(way('edit', 'ai_truncated'), ['ai_truncated', '']);
 });
 
+test('an answer without its content is none', () => {
+    const good = { complete: { text: '' }, edit: { replacement: '' }, 'commit-message': { subject: 'x' }, review: { findings: [] }, 'pull-request': { title: 'x' } };
+    for (const [kind, answer] of Object.entries(good)) {
+        assert.equal(M.isAnswer(kind, answer), true, kind);
+        for (const other of [null, {}, [], 'text', { status: 'ok' }, { [Object.keys(answer)[0]]: 7 }]) assert.equal(M.isAnswer(kind, other), false, kind + JSON.stringify(other));
+    }
+    assert.equal(M.isAnswer('review', { findings: null }), true, 'nothing found');
+});
+
 test('nothing is said about what nobody waits for', () => {
     assert.ok(M.errorInfo(new DOMException('x', 'AbortError'), 'edit').silent);
     assert.ok(info('workspace_changed', 'review').silent);

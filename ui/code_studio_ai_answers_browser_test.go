@@ -112,7 +112,7 @@ func TestCodeStudioTooMuchAtOnceBrowser(t *testing.T) {
 // What cannot be read is told in our words, and the way on is another try.
 func TestCodeStudioUnreadableAnswerBrowser(t *testing.T) {
 	lab := newCodeStudioChangesLab(t)
-	lab.do(`const send=window.fetch;window.fetch=(address,...rest)=>/\/code-studio\/ai\//.test(String(address.url||address))?Promise.resolve(new Response('<html>502 Bad Gateway</html>',{status:200,headers:{'Content-Type':'text/html'}})):send(address,...rest)`)
+	lab.do(`const send=window.csSend=window.fetch;window.fetch=(address,...rest)=>/\/code-studio\/ai\//.test(String(address.url||address))?Promise.resolve(new Response('<html>502 Bad Gateway</html>',{status:200,headers:{'Content-Type':'text/html'}})):send(address,...rest)`)
 	const ours = `kc.word('errorAnswerUnreadable','The answer of AuraGo arrived damaged or was replaced on its way, for example by a proxy.')`
 	told := func(where, element string) {
 		lab.t.Helper()
@@ -126,5 +126,11 @@ func TestCodeStudioUnreadableAnswerBrowser(t *testing.T) {
 	lab.do(`await ks.command(0,'showView','git')`)
 	lab.click(`kc.one('[data-pull-prepare]')`)
 	told("the pull request", `kc.one('.cs-pull .cs-ai-trouble')`)
+
+	// JSON, but not what was asked for: "nothing found" would be a lie.
+	lab.answer("review", map[string]any{"foo": 1})
+	lab.do(`window.fetch=csSend`)
+	lab.review("worktree")
+	told("a review without findings in it", `kc.one('[data-review-top] .cs-ai-trouble')`)
 	lab.done()
 }

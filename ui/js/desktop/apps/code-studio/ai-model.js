@@ -133,7 +133,15 @@
         return Array.from(bytes).slice(0, 20).map(byte => (byte % 36).toString(36)).join('');
     }
 
+    // What each answer has to have. Without it nothing was read: an empty proposal would take the lines away, and no findings would
+    // look like good news.
+    const CONTENTS = { complete: 'text', edit: 'replacement', 'commit-message': 'subject', review: 'findings', 'pull-request': 'title' };
+    const isAnswer = (kind, answer) => {
+        const content = answer ? answer[CONTENTS[kind]] : undefined;
+        return kind === 'review' ? Array.isArray(content) || content === null : typeof content === 'string';
+    };
+
     return {
-        LIMITS, SPARE, WAYS, countCharacters, firstCharacters, lastCharacters, clipBefore, clipAfter, errorInfo, retryAfterSeconds, newConversationId
+        LIMITS, SPARE, WAYS, isAnswer, countCharacters, firstCharacters, lastCharacters, clipBefore, clipAfter, errorInfo, retryAfterSeconds, newConversationId
     };
 });

@@ -59,6 +59,7 @@
             const answer = await requestsOf(target)(() => api(`/api/code-studio/ai/${kind}${place ? '?repo=' + encodeURIComponent(place) : ''}`, {
                 method: 'POST', body: JSON.stringify(sent), signal: control.signal
             }));
+            if (!AI_MODEL.isAnswer(kind, answer)) throw aiError('answer_unreadable', 502);
             noteAITrouble(target, null);
             return answer;
         } catch (err) {
