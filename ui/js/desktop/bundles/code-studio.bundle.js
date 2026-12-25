@@ -56868,10 +56868,9 @@
         };
     }
 
-    function parseGoModule(text) {
-        const line = /^[ \t]*module[ \t]+"?([^\s"]+)/m.exec(readText(text));
-        return line ? line[1].replace(/\/v[0-9]+$/, '').split('/').pop() : '';
-    }
+    function goModulePath(text) { return (/^[ \t]*module[ \t]+"?([^\s"]+)/m.exec(readText(text)) || ['', ''])[1]; }
+
+    function parseGoModule(text) { return goModulePath(text).replace(/\/v[0-9]+$/, '').split('/').pop(); }
 
     // The explicit rules of a Makefile. Recipes, variables, patterns, special targets and "define" blocks are no targets. A
     // target that looks like a file (main.o) only counts when .PHONY names it.
@@ -56922,7 +56921,7 @@
     //   manager       'npm', 'pnpm', 'yarn' or 'bun'; '' without package.json
     //   scripts       of package.json: [{ name, command }]
     //   dependencies  the names from package.json, pyproject.toml and requirements.txt
-    //   targets       of the Makefile; cargo: from parseCargo(); python: from parsePyproject()
+    //   targets       of the Makefile; cargo: from parseCargo(); python: from parsePyproject(); module: the whole name in go.mod
     //   packages      of Node: 'none' needed, 'installed', 'missing' or '' when nobody knows
     //   environment   of Python: '.venv', 'venv' or ''
     //   repo          the folder of its repository, null outside of one or when that is not known
@@ -56953,7 +56952,7 @@
             scripts: node ? node.scripts : [],
             dependencies: Array.from(new Set([...(node ? node.dependencies : []), ...(python ? python.dependencies : []), ...parseRequirements(read('requirements.txt'))])),
             targets: make ? makeTargets(read(make)) : [],
-            cargo, python,
+            cargo, python, module: goModulePath(read('go.mod')),
             packages: !node ? '' : !wantsPackages ? 'none' : has('node_modules') || above ? 'installed' : folders ? 'missing' : '',
             environment: ['.venv', 'venv'].find(has) || '',
             repo: repo === undefined ? null : repo,
@@ -59026,15 +59025,31 @@
 ;
 /* ui/js/desktop/apps/code-studio/test-events.js */
 /* The events of a test run, whatever the tool: the parsers make them, test-model.js reads them.
-     createTestParser(format, context) -> { push(text), end(run) }, both give { events, text }: text is the output without
-     the lines that were events. format: 'lines' (the helpers of test-helpers.js) or one of registerTestFormat().
+     createTestParser(format, context) -> { push(text), gap(), end(run) }, each gives { events, text }: text is the output
+     without the lines that were events and without the colours for a terminal. context comes from testCommand().
+       push(text)  takes pieces of any size and keeps back only what could be the beginning of an event
+       gap()       a part of the output is missing: what was half read is dropped
+       end(run)    the run is over. run: { state, exit_code }
+     format: 'lines' (the helpers of test-helpers.js) or one of registerTestFormat().
      An event is one of
        { type: 'start', id, name, path: [], file, line }
-       { type: 'end', id, name, path, file, line, state: 'passed' | 'failed' | 'skipped', ms, cached, failure }
+       { type: 'end', id, name, path, file, line, state: 'passed' | 'failed' | 'skipped', ms, cached, reason, failure }
        { type: 'output', id, text }
-       { type: 'notice', code: 'build_failed' | 'collection_error' | 'no_tests' | 'incomplete', text, file, line }
-     failure: { message, file, line, expected, actual, labels, from: 'runner' | 'text', stack }; file is as the tool names it,
-     and context.dir is the folder it ran in. ms is null when the tool does not say. */
+       { type: 'notice', code: 'build_failed' | 'collection_error' | 'run_error' | 'tool_missing' | 'no_tests' | 'incomplete',
+         text, file, line, tool }
+     failure: { message, file, line, expected, actual, labels, from: 'runner' | 'text', stack, also }; file is as the tool names
+     it, and workspaceFile(file, context) finds it. ms is null when the tool does not say. A test that has begun and has no end
+     when the run is over has no result, whatever the exit code is.
+     A test also has
+       place   what its name belongs to: the file, for Go the folder of the package, for Rust the first file of the crate
+       n       2, 3 ... for another test of the same name in the same place
+       groups  how many names at the beginning of path are groups; the others are tests around this one. Missing: all
+       group   true: a group that failed by itself, for example in a hook. It is no test
+     and testId(place, path, name, n) is its id, the same in every run and in test-scan.js. The second end of a test replaces
+     the first one. failure is null when only a test below this one failed. labels are ids for words: 'expected' and 'actual',
+     or 'left' and 'right', where actual is the left one. also: [{ message, file, line }], what else failed in this test.
+     createTestFeed(parser, onResult, { budget, now, schedule }) -> { push, gap, end, waiting() }: the same for a whole run.
+     It reads for about budget ms (6) in each picture of the page, so that typing stays quick when a long output arrives. */
 (function (root, factory) {
     'use strict';
     const api = factory();
@@ -59043,106 +59058,3011 @@
 })(typeof window !== 'undefined' ? window : null, () => {
     'use strict';
 
+    const SIGN = '\x1e';             // Record separator. No editor and no tool writes it by itself.
+    const MAX_LINE = 1024 * 1024;    // A longer line is no event.
+    const MAX_CONTROL = 4096;
+    const PIECE = 4 * 1024;
+    const NOTICES = ['build_failed', 'collection_error', 'run_error', 'tool_missing', 'no_tests', 'incomplete'];
     const formats = new Map();
 
     function registerTestFormat(format, create) { formats.set(format, create); }
 
-    // An unknown format has no events: everything is output.
-    function createTestParser(format, context) {
-        const create = formats.get(format);
-        return create ? create(context || {}) : { push: text => ({ events: [], text }), end: () => ({ events: [], text: '' }) };
+    function testId(place, path, name, n) { return JSON.stringify([place, ...path, name]) + (n > 1 ? '#' + n : ''); }
+
+    /* ---- Files ---- */
+
+    // 'a/./b/../c' as 'a/c', null when it leads out of the folder it begins in.
+    function cleanPath(path) {
+        const parts = [];
+        for (const part of path.split('/')) {
+            if (part === '..') {
+                if (!parts.length) return null;
+                parts.pop();
+            } else if (part && part !== '.') {
+                parts.push(part);
+            }
+        }
+        return parts.join('/');
     }
 
-    return { createTestParser, registerTestFormat };
+    // The path in the workspace of a file that a tool has named, '' when it lies outside. context.dir is the folder of the
+    // project, context.cwd the same folder on the computer the tests ran on.
+    function workspaceFile(file, context = {}) {
+        if (!file) return '';
+        const dir = context.dir || '';
+        const name = file.replaceAll('\\', '/');
+        if (!/^(?:\/|[A-Za-z]:\/)/.test(name)) return cleanPath(dir ? `${dir}/${name}` : name) || '';
+        const cwd = String(context.cwd || (dir ? `/workspace/${dir}` : '/workspace')).replaceAll('\\', '/').replace(/\/+$/, '');
+        if (dir && !cwd.endsWith('/' + dir)) return name.startsWith(cwd + '/') ? cleanPath(dir + name.slice(cwd.length)) || '' : '';
+        const base = dir ? cwd.slice(0, -dir.length - 1) : cwd;
+        return name.startsWith(base + '/') ? cleanPath(name.slice(base.length + 1)) || '' : '';
+    }
+
+    /* ---- Events ---- */
+
+    const textOf = value => (typeof value === 'string' ? value : '');
+    const numberOf = value => (Number.isFinite(value) && value > 0 ? value : 0);
+
+    function failureOf(found) {
+        if (!found || typeof found !== 'object') return null;
+        const failure = { message: textOf(found.message), file: textOf(found.file), line: numberOf(found.line), from: found.from === 'text' ? 'text' : 'runner', stack: textOf(found.stack) };
+        if (typeof found.expected === 'string' && typeof found.actual === 'string') {
+            const isLeftRight = Array.isArray(found.labels) && found.labels[0] === 'left';
+            Object.assign(failure, { expected: found.expected, actual: found.actual, labels: isLeftRight ? ['left', 'right'] : ['expected', 'actual'] });
+        }
+        if (Array.isArray(found.also) && found.also.length) failure.also = found.also;
+        return failure;
+    }
+
+    // An event from what a tool has said, null when it is none. place is the file unless there is something better.
+    function testEvent(found) {
+        if (!found || typeof found !== 'object') return null;
+        const { type, name, path, n } = found;
+        const file = textOf(found.file);
+        const line = numberOf(found.line);
+        if (type === 'notice') return NOTICES.includes(found.code) ? { type, code: found.code, text: textOf(found.text), file, line, ...(found.tool ? { tool: textOf(found.tool) } : {}) } : null;
+        if (typeof name !== 'string' || !Array.isArray(path) || !path.every(one => typeof one === 'string')) return null;
+        const place = typeof found.place === 'string' ? found.place : file;
+        const id = testId(place, path, name, n);
+        if (type === 'output') return found.text ? { type, id, text: textOf(found.text) } : null;
+        const test = { type, id, name, path, file, line, place };
+        if (n > 1) test.n = n;
+        if (Number.isInteger(found.groups) && found.groups < path.length) test.groups = found.groups;
+        if (type === 'start') return test;
+        if (type !== 'end' || !['passed', 'failed', 'skipped'].includes(found.state)) return null;
+        if (found.group) test.group = true;
+        return {
+            ...test, state: found.state, ms: Number.isFinite(found.ms) ? found.ms : null, cached: !!found.cached,
+            ...(found.reason ? { reason: textOf(found.reason) } : {}), failure: found.state === 'failed' ? failureOf(found.failure) : null
+        };
+    }
+
+    /* ---- Output ---- */
+
+    // Takes the colours and other orders for a terminal out of a text that comes in pieces.
+    function plainText() {
+        let held = '';
+        return {
+            push(text) {
+                const all = held + text;
+                held = '';
+                if (!all.includes('\x1b')) return all;
+                const plain = all.replace(/\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)|[ -/]+[0-~]|[0-OQ-WYZ\\^_a-z{|}~])/g, '');
+                // An order that has not come to its end yet. One that never will is none.
+                const open = plain.search(/\x1b(?:\[[0-?]*[ -/]*|\][^\x07\x1b]*\x1b?|[ -/]+)?$/);
+                if (open >= 0 && plain.length - open < MAX_CONTROL) held = plain.slice(open);
+                return plain.slice(0, plain.length - held.length).replaceAll('\x1b', '');
+            },
+            drop() { held = ''; },
+            end() {
+                const rest = held.replaceAll('\x1b', '');
+                held = '';
+                return rest;
+            }
+        };
+    }
+
+    // What the parsers have in common. They give:
+    //   read(tell, say)        reads from buffer.text and takes away what it has read. tell(found) is an event, say(text) output
+    //   finished(run)          whether the tool came to its end
+    //   atEnd(tell, say, run)  optional, before the last events
+    function parserOf(create, context) {
+        const buffer = { text: '' };
+        const plain = plainText();
+        let hasFailed = false;
+        let isIncomplete = false;
+        let isAfterGap = false;
+        let result = { events: [], text: '' };
+
+        function tell(found) {
+            const event = testEvent(found);
+            if (!event) return false;
+            if (event.type === 'end' && event.state === 'failed' || event.type === 'notice') hasFailed = true;
+            if (event.code === 'incomplete') {
+                if (isIncomplete) return true;
+                isIncomplete = true;
+            }
+            result.events.push(event);
+            return true;
+        }
+        const say = text => { if (text) result.text += plain.push(text); };
+        const format = create(buffer, context);
+
+        function done() {
+            const now = result;
+            result = { events: [], text: '' };
+            return now;
+        }
+        return {
+            push(text) {
+                buffer.text += text;
+                if (isAfterGap) {
+                    // It begins in the middle of a line, and maybe in the middle of an event.
+                    const next = buffer.text.search(/[\n\x1e]/);
+                    if (next < 0) {
+                        buffer.text = '';
+                        return done();
+                    }
+                    buffer.text = buffer.text.slice(buffer.text[next] === '\n' ? next + 1 : next);
+                    isAfterGap = false;
+                }
+                format.read(tell, say);
+                return done();
+            },
+            gap() {
+                buffer.text = '';
+                plain.drop();
+                isAfterGap = true;
+                if (format.gap) format.gap(tell, say);
+                tell({ type: 'notice', code: 'incomplete' });
+                return done();
+            },
+            end(run) {
+                if (format.atEnd) format.atEnd(tell, say, run);
+                say(buffer.text);
+                buffer.text = '';
+                result.text += plain.end();
+                if (!format.finished(run)) tell({ type: 'notice', code: 'incomplete' });
+                // The tool has something to complain about that is no test, for example too little coverage.
+                else if (run && run.exit_code > 0 && !hasFailed) tell({ type: 'notice', code: 'run_error' });
+                return done();
+            }
+        };
+    }
+
+    /* ---- Lines of the helpers ---- */
+
+    // Lines of the form <SIGN>aurago-test:<key> <JSON>. They can begin behind half a line of a test, which goes on behind them.
+    // A line with another key is output, so a test that prints one, or runs a tool that does, changes nothing.
+    // readReport(data, tell): what to do with { type: 'report' }, see test-parse-jest.js.
+    function linesFormat(readReport) {
+        return (buffer, context) => {
+            const mark = `${SIGN}aurago-test:${context.key || '?'} `;
+            let searched = 0;
+            let finished = 0;    // Each command of the run says it once.
+
+            function readEvent(line, tell) {
+                let data = null;
+                try { data = JSON.parse(line); } catch (_) { return false; }
+                if (!data || typeof data !== 'object') return false;
+                if (data.type === 'run') {
+                    context.cwd = textOf(data.cwd);
+                    return true;
+                }
+                if (data.type === 'finish') {
+                    finished += 1;
+                    return true;
+                }
+                if (data.code === 'tool_missing') finished += 1;
+                return data.type === 'report' && readReport ? readReport(data, tell, context) : tell(data) || data.type === 'output';
+            }
+
+            function read(tell, say) {
+                let { text } = buffer;
+                let from = 0;
+                for (;;) {
+                    const at = text.indexOf(SIGN, from);
+                    if (at < 0) {
+                        say(text.slice(from));
+                        text = '';
+                        break;
+                    }
+                    say(text.slice(from, at));
+                    const start = text.slice(at, at + mark.length);
+                    if (start !== mark) {
+                        if (mark.startsWith(start)) {
+                            text = text.slice(at);
+                            break;
+                        }
+                        say(SIGN);
+                        from = at + 1;
+                        continue;
+                    }
+                    const end = text.indexOf('\n', at + Math.max(mark.length, searched));
+                    if (end < 0 && text.length - at < MAX_LINE) {
+                        text = text.slice(at);
+                        searched = text.length;
+                        buffer.text = text;
+                        return;
+                    }
+                    searched = 0;
+                    if (end < 0 || !readEvent(text.slice(at + mark.length, end), tell)) {
+                        // Something has cut into the line. What it said is lost.
+                        say(text.slice(at, end < 0 ? text.length : end + 1));
+                        tell({ type: 'notice', code: 'incomplete' });
+                    }
+                    from = end < 0 ? text.length : end + 1;
+                }
+                searched = 0;
+                buffer.text = text;
+            }
+            return { read, gap: () => { searched = 0; }, finished: () => finished >= (context.runs || 1) };
+        };
+    }
+
+    // An unknown format has no events: everything is output.
+    const NO_FORMAT = buffer => ({
+        read(tell, say) {
+            say(buffer.text);
+            buffer.text = '';
+        },
+        finished: () => true
+    });
+
+    function createTestParser(format, context) { return parserOf(formats.get(format) || NO_FORMAT, context || {}); }
+
+    registerTestFormat('lines', linesFormat());
+
+    /* ---- A whole run ---- */
+
+    // Once in each picture of the page, so that the rest of the time belongs to the editor. A tab that nobody looks at has no
+    // pictures and a timer waits there for a second, but a message comes at once.
+    function soon() {
+        if (typeof document === 'undefined') return run => setTimeout(run, 0);
+        const channel = new MessageChannel();
+        let next = null;
+        let timer = 0;
+        const work = () => {
+            const run = next;
+            next = null;
+            clearTimeout(timer);
+            if (run) run();
+        };
+        channel.port1.onmessage = work;
+        return run => {
+            next = run;
+            if (document.hidden) {
+                channel.port2.postMessage(0);
+                return;
+            }
+            requestAnimationFrame(work);
+            // The tab may be hidden before the picture comes.
+            timer = setTimeout(work, 250);
+        };
+    }
+
+    function createTestFeed(parser, onResult, { budget = 6, now = () => performance.now(), schedule = soon() } = {}) {
+        let steps = [];
+        let at = 0;
+        let isPlanned = false;
+
+        function add(step) {
+            steps.push(step);
+            if (isPlanned) return;
+            isPlanned = true;
+            schedule(work);
+        }
+        function work() {
+            let time = now();
+            const until = time + budget;
+            const events = [];
+            const texts = [];
+            let isAtEnd = false;
+            let longest = 0;
+            // The next piece may take as long as the longest one so far.
+            while (steps.length && time + longest < until) {
+                const begun = time;
+                const { text, call } = steps[0];
+                const { events: some, text: more } = call ? call() : parser.push(text.slice(at, at + PIECE));
+                at += PIECE;
+                if (call || at >= text.length) {
+                    isAtEnd = !!steps.shift().isEnd;
+                    at = 0;
+                }
+                for (const event of some) events.push(event);
+                texts.push(more);
+                time = now();
+                longest = Math.max(longest, time - begun);
+            }
+            isPlanned = steps.length > 0;
+            if (isPlanned) schedule(work);
+            onResult({ events, text: texts.join(''), isAtEnd });
+        }
+        return {
+            push(text) { if (text) add({ text }); },
+            gap() { add({ call: () => parser.gap() }); },
+            end(run) { add({ call: () => parser.end(run), isEnd: true }); },
+            waiting: () => steps.length > 0
+        };
+    }
+
+    return { createTestParser, createTestFeed, registerTestFormat, linesFormat, testId, testEvent, workspaceFile, cleanPath };
 });
 
 ;
 /* ui/js/desktop/apps/code-studio/test-parse-go.js */
-/* Reads go test -json: the format 'go-json' of test-events.js, where the events are described. */
+/* Reads go test -json: the format 'go-json' of test-events.js, where the events are described. context.module is the name of the
+   module, so that a package can be named by its folder. The output is that of go test -v without the lines of passed tests.
+     goPackageDir(importPath, module) -> the folder of a package below that of go.mod
+     goFailure(records, test) -> failure of test-events.js from what a test has written. records: [{ text, kind }], kind is
+       OutputType of Go 1.27 ('frame', 'error', 'error-continue'), '' for everything else and undefined before it
+     comparedIn(message) -> { expected, actual } or null, from sentences such as "got 2, want 3" and from cmp.Diff
+   Go tells values only as text, so failure.from is always 'text'. */
 (function (events) {
     'use strict';
 
     if (!events) return;
+
+    const MAX_RECORDS = 400;
+    const MAX_ALSO = 20;
+    const MAX_ERRORS = 20;
+
+    function goPackageDir(importPath, module) {
+        // "a/b_test [a/b.test]" and "a/b [a/b.test]" belong to a/b.
+        const built = /^\S+ \[(\S+)\.test\]$/.exec(importPath);
+        const name = built ? built[1] : importPath;
+        if (name === module) return '';
+        if (module && name.startsWith(module + '/')) return name.slice(module.length + 1);
+        return name.startsWith('./') ? name.slice(2) : name;
+    }
+
+    /* ---- What a message says ---- */
+
+    const VALUE = '("(?:[^"\\\\]|\\\\.)*"|`[^`]*`|[^]+?)';
+    const GOT = '(?:got|actual|received|have)';
+    const WANT = '(?:want|wanted|expected)';
+    const SENTENCES = [
+        [new RegExp(`\\b${GOT}\\s*[:=]?\\s+${VALUE}[,;.]?\\s+(?:but\\s+)?${WANT}\\s*[:=]?\\s+([^]+)$`, 'i'), 1, 2],
+        [new RegExp(`\\b${WANT}\\s*[:=]?\\s+${VALUE}[,;.]?\\s+(?:but\\s+)?${GOT}\\s*[:=]?\\s+([^]+)$`, 'i'), 2, 1],
+        [new RegExp(`\\s=\\s+${VALUE}[,;]\\s+${WANT}\\s*[:=]?\\s+([^]+)$`, 'i'), 1, 2]
+    ];
+
+    // Texts over several lines are compared line by line, not as one quoted line.
+    function values(expected, actual) {
+        const read = text => { try { return JSON.parse(text); } catch (_) { return null; } };
+        const quoted = [expected, actual].map(text => (/^"[^]*"$/.test(text) ? read(text) : null));
+        const areTexts = quoted.every(text => typeof text === 'string') && quoted.join('').includes('\n');
+        return areTexts ? { expected: quoted[0], actual: quoted[1] } : { expected, actual };
+    }
+
+    // cmp.Diff has both sides in one text. Which one is which is only known when the message says so.
+    function diffIn(message) {
+        const legend = new RegExp(`-\\s*(${WANT}|${GOT})\\b[^\\n]*?\\+\\s*(${WANT}|${GOT})\\b[^\\n]*\\n([^]+)$`, 'i').exec(message);
+        if (!legend) return null;
+        const isWantFirst = new RegExp(`^${WANT}$`, 'i').test(legend[1]);
+        if (isWantFirst === new RegExp(`^${WANT}$`, 'i').test(legend[2])) return null;
+        const lines = legend[3].replace(/\u00a0/g, ' ').replace(/\n+$/, '').split('\n');
+        if (!lines.some(line => /^[-+] /.test(line))) return null;
+        const side = sign => lines.filter(line => line[0] !== sign).map(line => line.slice(2)).join('\n');
+        const [first, second] = [side('+'), side('-')];
+        return isWantFirst ? { expected: first, actual: second } : { expected: second, actual: first };
+    }
+
+    function comparedIn(message) {
+        const diff = diffIn(message);
+        if (diff) return diff;
+        for (const [sentence, actual, expected] of SENTENCES) {
+            const found = sentence.exec(message);
+            if (found) return values(found[expected].trim(), found[actual].trim());
+        }
+        return null;
+    }
+
+    // testify writes a table: "\tError Trace:\t...", with more lines of a cell below it.
+    function testifyIn(text) {
+        const cells = new Map();
+        let cell = null;
+        for (const line of text.split('\n')) {
+            const named = /^\s*\t([A-Z][A-Za-z ]*):\s*\t(.*)$/.exec(line);
+            const more = /^\s*\t\s*\t(.*)$/.exec(line);
+            if (named) cells.set(named[1], cell = [named[2]]);
+            else if (more && cell) cell.push(more[1]);
+        }
+        if (!cells.has('Error Trace') || !cells.has('Error')) return null;
+        const error = cells.get('Error').join('\n');
+        const found = /(?:^|\n)expected: ([^]*?)\nactual {2}: ([^]*?)(?:\n\s*\n|$)/.exec(error);
+        const message = [cells.has('Messages') ? cells.get('Messages').join('\n') : '', (found ? error.slice(0, found.index) : error).trim().replace(/^Not equal:$/, 'Not equal')];
+        return { message: message.filter(Boolean).join(': '), trace: cells.get('Error Trace')[0], ...(found ? values(found[1], found[2]) : {}) };
+    }
+
+    /* ---- What a test has written ---- */
+
+    const hasKindsIn = records => records.some(({ kind }) => kind !== undefined && kind !== 'frame');
+
+    // The calls of t.Error and t.Fatal. Before Go 1.27 they look like t.Log.
+    function blocksOf(records) {
+        const hasKinds = hasKindsIn(records);
+        const blocks = [];
+        let block = null;
+        for (const { text, kind } of records) {
+            const head = (!hasKinds || kind === 'error') && /^( *)([^\s:]+\.go):(\d+): ([^]*)$/.exec(text);
+            if (head) {
+                blocks.push(block = { file: head[2], line: Number(head[3]), text: head[4], indent: ' '.repeat(head[1].length + 4) });
+            } else if (block && (hasKinds ? kind === 'error-continue' : text.startsWith(block.indent))) {
+                block.text += text.startsWith(block.indent) ? text.slice(block.indent.length) : text;
+            } else {
+                block = null;
+            }
+        }
+        return blocks;
+    }
+
+    // The first place of a panic that is not in Go itself, and one in a test before all others.
+    function panicIn(text) {
+        const found = /^panic: ([^]*?)(?=\n\s*\n|\n\t?goroutine |\n\trunning tests:|\n*$)/m.exec(text);
+        if (!found) return null;
+        const places = [];
+        const lines = text.slice(found.index).split('\n');
+        lines.forEach((line, at) => {
+            const place = /^\t(.+\.go):(\d+)(?: \+0x[0-9a-f]+)?$/.exec(line);
+            if (place && !/^(?:testing|runtime|panic|time|created by)\b/.test(lines[at - 1])) places.push({ file: place[1], line: Number(place[2]) });
+        });
+        const place = places.find(({ file }) => file.endsWith('_test.go')) || places[0] || { file: '', line: 0 };
+        return { message: 'panic: ' + found[1].replace(/ \[recovered(?:, repanicked)?\]/g, '').trim(), ...place };
+    }
+
+    function goFailure(records, { dir = '', name = '' } = {}) {
+        const stack = records.filter(({ kind }) => kind !== 'frame').map(({ text }) => text).join('').trimEnd();
+        const inPackage = file => (dir && !file.includes('/') ? `${dir}/${file}` : file);
+        const read = block => {
+            const known = testifyIn(block.text);
+            const message = known ? known.message : block.text.trim();
+            const trace = known && /^(.*):(\d+)$/.exec(known.trace.trim());
+            // Only testify says where a helper from another package lies.
+            const isElsewhere = trace && trace[1].endsWith('/' + block.file) && !trace[1].endsWith('/' + inPackage(block.file));
+            const compared = known ? (known.expected === undefined ? null : { expected: known.expected, actual: known.actual }) : comparedIn(message);
+            return { message, file: isElsewhere ? trace[1] : inPackage(block.file), line: block.line, compared };
+        };
+        const panic = panicIn(stack);
+        if (panic) return { ...panic, from: 'text', stack };
+        const example = /^Example/.test(name) && /^got:\n([^]*?)\nwant:\n([^]*)$/m.exec(stack);
+        if (example) return { message: stack.slice(example.index), file: '', line: 0, expected: example[2], actual: example[1], from: 'text', stack };
+        const found = blocksOf(records).map(read);
+        if (!found.length) return { message: '', file: '', line: 0, from: 'text', stack };
+        // Without the kinds nobody knows what was only a note: a comparison is a failure, and t.Fatal is the last thing said.
+        const hasKinds = hasKindsIn(records);
+        const main = hasKinds ? found[0] : found.find(({ compared }) => compared) || found[found.length - 1];
+        const also = hasKinds ? found.slice(1, MAX_ALSO + 1).map(({ message, file, line }) => ({ message, file, line })) : [];
+        return { message: main.message, file: main.file, line: main.line, ...main.compared, from: 'text', stack, ...(also.length ? { also } : {}) };
+    }
+
+    // One notice for each error of the compiler, which can come twice: for the package and for its test.
+    function buildErrors(text, told) {
+        const errors = [];
+        for (const line of text.split('\n')) {
+            const place = /^(?:vet: )?([^\s:][^:]*\.go):(\d+)(?::\d+)?: (.*)$/.exec(line);
+            if (place) errors.push({ file: place[1].replace(/^\.\//, ''), line: Number(place[2]), text: place[3] });
+            else if (errors.length && /^\s/.test(line)) errors[errors.length - 1].text += '\n' + line;
+            else if (line.trim() && !line.startsWith('#')) errors.push({ file: '', line: 0, text: line });
+        }
+        return errors.filter(error => {
+            const key = JSON.stringify(error);
+            return !told.has(key) && told.add(key);
+        }).slice(0, MAX_ERRORS);
+    }
+
+    /* ---- The format ---- */
+
+    events.registerTestFormat('go-json', (buffer, context) => {
+        const packages = new Map();
+        const builds = new Map();
+        const toldErrors = new Set();
+        let tests = 0;
+        let hasKinds = false;
+        let searched = 0;
+
+        function packageOf(name) {
+            if (!packages.has(name)) packages.set(name, { dir: goPackageDir(name, context.module || ''), tests: new Map(), ended: [], text: '', isOpen: true, hasFailed: false });
+            return packages.get(name);
+        }
+
+        // The name of a test below another one can have a slash of its own: the longest test that is known is above it.
+        function testOf(pack, full) {
+            if (pack.tests.has(full)) return pack.tests.get(full);
+            let above = null;
+            for (let at = full.lastIndexOf('/'); at > 0 && !above; at = full.lastIndexOf('/', at - 1)) above = pack.tests.get(full.slice(0, at)) || null;
+            const path = above ? [...above.path, above.name] : [];
+            const test = { full, above, name: above ? full.slice(above.full.length + 1) : full, path, records: [], isOpen: true, hasFailedBelow: false };
+            pack.tests.set(full, test);
+            return test;
+        }
+        const identOf = (pack, { name, path }) => ({ name, path, place: pack.dir, file: '', line: 0, ...(path.length ? { groups: 0 } : {}) });
+
+        // A test can print a line that looks like one of go test, but only with the name of another one.
+        function isFrame(data, full) {
+            if (data.OutputType) hasKinds = true;
+            if (hasKinds) return data.OutputType === 'frame';
+            const [, sign, , name] = /^\s*(===|---) (\w+):? +(.*?)(?: \(\d[\d.]*s\))?\n?$/.exec(data.Output) || [];
+            return !!sign && (name === full || !full);
+        }
+
+        function output(data, tell, say) {
+            const text = String(data.Output);
+            const pack = packageOf(data.Package);
+            if (!data.Test) {
+                if (data.OutputType) hasKinds = true;
+                pack.text += pack.text.length < 8000 ? text : '';
+                if (/^ok\s.*\t\(cached\)/.test(text)) pack.isCached = true;
+                say(text);
+                return;
+            }
+            const test = testOf(pack, data.Test);
+            const isMeta = isFrame(data, data.Test);
+            test.records.push({ text, kind: isMeta ? 'frame' : hasKinds ? data.OutputType || '' : undefined });
+            if (test.records.length > MAX_RECORDS) test.records.splice(MAX_RECORDS / 2, MAX_RECORDS / 4);
+            if (!isMeta) tell({ type: 'output', ...identOf(pack, test), text });
+            if (!isMeta || /^\s*--- (?:FAIL|SKIP)/.test(text)) say(text);
+        }
+
+        function ends(pack, test, state, seconds, tell) {
+            const end = { type: 'end', ...identOf(pack, test), state, ms: Number.isFinite(seconds) ? Math.round(seconds * 1000) : null };
+            if (state === 'failed') {
+                const failure = goFailure(test.records, { dir: pack.dir, name: test.full });
+                end.failure = test.hasFailedBelow && !failure.message ? null : failure;
+                pack.hasFailed = true;
+                if (test.above) test.above.hasFailedBelow = true;
+                if (end.failure && end.failure.file.startsWith(pack.dir) && end.failure.file.endsWith('_test.go')) end.file = end.failure.file;
+            }
+            if (state === 'skipped') {
+                const said = test.records.filter(({ kind }) => kind !== 'frame').map(({ text }) => text).join('');
+                end.reason = said.replace(/^\s*[^\s:]+\.go:\d+: /, '').trim();
+            }
+            test.isOpen = false;
+            test.records = [];
+            tests += 1;
+            pack.ended.push(end);
+            tell(end);
+        }
+
+        function packageEnds(pack, data, tell) {
+            pack.isOpen = false;
+            for (const test of pack.tests.values()) {
+                // A panic for lack of time ends everything, and nobody says so about the test it happened in.
+                if (test.isOpen && data.Action === 'fail' && test.records.some(({ text, kind }) => kind !== 'frame' && /^panic: /.test(text))) ends(pack, test, 'failed', null, tell);
+            }
+            if (data.Action === 'fail' && !pack.hasFailed && !data.FailedBuild) tell({ type: 'notice', code: 'run_error', text: pack.text.trim() });
+            if (pack.isCached) pack.ended.forEach(end => tell({ ...end, cached: true }));
+            pack.ended = [];
+        }
+
+        function readEvent(data, tell, say) {
+            const { Action: action, ImportPath: built, Package: name, Test: full } = data;
+            if (built !== undefined && action === 'build-output') {
+                builds.set(built, (builds.get(built) || '') + data.Output);
+                say(String(data.Output));
+                return true;
+            }
+            if (built !== undefined && action === 'build-fail') {
+                buildErrors(builds.get(built) || '', toldErrors).forEach(error => tell({ type: 'notice', code: 'build_failed', ...error }));
+                builds.delete(built);
+                return true;
+            }
+            if (typeof action !== 'string' || typeof name !== 'string') return false;
+            if (action === 'start') {
+                packages.delete(name);
+                packageOf(name);
+            } else if (action === 'output') {
+                output(data, tell, say);
+            } else if (action === 'run') {
+                if (!full) return false;
+                const pack = packageOf(name);
+                tell({ type: 'start', ...identOf(pack, testOf(pack, full)) });
+            } else if (['pass', 'fail', 'skip'].includes(action)) {
+                const pack = packageOf(name);
+                if (!full) packageEnds(pack, data, tell);
+                else ends(pack, testOf(pack, full), { pass: 'passed', fail: 'failed', skip: 'skipped' }[action], data.Elapsed, tell);
+            }
+            return true;
+        }
+
+        // A line of the tool, which can stand behind half a line from somewhere else.
+        const BEGIN = /\{"(?:Time|Action|ImportPath)":"/;
+        const TEXTS = ['Action', 'Package', 'Test', 'Output', 'OutputType', 'ImportPath', 'FailedBuild'];
+        const isEvent = data => !!data && !!data.Action && TEXTS.every(name => data[name] === undefined || typeof data[name] === 'string')
+            && (data.Output !== undefined || !/output$/.test(data.Action));
+
+        function readLine(line, tell, say) {
+            const at = line.search(BEGIN);
+            let data = null;
+            if (at >= 0) try { data = JSON.parse(line.slice(at)); } catch (_) { /* It is output. */ }
+            if (!isEvent(data)) return say(line);
+            say(line.slice(0, at));
+            return readEvent(data, tell, say) || say(line.slice(at));
+        }
+
+        return {
+            read(tell, say) {
+                let from = 0;
+                for (let end = buffer.text.indexOf('\n', searched); end >= 0; end = buffer.text.indexOf('\n', from)) {
+                    readLine(buffer.text.slice(from, end + 1), tell, say);
+                    from = end + 1;
+                }
+                let rest = buffer.text.slice(from);
+                // What cannot become a line of the tool any more is shown at once.
+                const open = rest.indexOf('{');
+                if (open !== 0 && rest) {
+                    say(open < 0 ? rest : rest.slice(0, open));
+                    rest = open < 0 ? '' : rest.slice(open);
+                }
+                searched = rest.length;
+                buffer.text = rest;
+            },
+            gap() {
+                searched = 0;
+                // Whether a test that is open now had already ended is not known.
+                packages.forEach(pack => pack.tests.forEach(test => { test.records = []; }));
+            },
+            atEnd(tell, say, run) { if (!tests && !toldErrors.size && (!run || run.exit_code === 0)) tell({ type: 'notice', code: 'no_tests' }); },
+            finished: run => ![...packages.values()].some(({ isOpen }) => isOpen) && (!run || Number.isInteger(run.exit_code) && run.exit_code < 128)
+        };
+    });
+
+    const api = { goPackageDir, goFailure, comparedIn };
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (typeof window !== 'undefined') window.CodeStudioTestGo = api;
 })(typeof window !== 'undefined' ? window.CodeStudioTestEvents : require('./test-events.js'));
 
 ;
 /* ui/js/desktop/apps/code-studio/test-parse-jest.js */
-/* Reads the report of vitest and jest behind its marker: the format 'jest-json' of test-events.js, where the events are described. */
+/* Reads the runs of vitest and jest: the format 'jest-json' of test-events.js, where the events are described. The helper 'js'
+   writes the lines of 'lines'. When a version of the tool does not know its reporter, it hands over the report that both tools
+   write with --json or --reporter=json, in parts:
+     { type: 'report', name, message, assertionResults: [{ ancestorTitles, title, status, duration, location, failureMessages }] }
+   There the values stand in the message only (failure.from is 'text'), and so they do for the comparisons of jest that do not
+   hand them over.
+     jestCompared(message) -> { expected, actual } or null, for the sentences of both tools */
 (function (events) {
     'use strict';
 
     if (!events) return;
+
+    const STATES = { passed: 'passed', failed: 'failed', pending: 'skipped', skipped: 'skipped', todo: 'skipped', disabled: 'skipped' };
+
+    // Of vitest: "expected 5 to be 4 // Object.is equality". Only values that can hold no "to be" of their own.
+    const VALUE = '(-?[\\d.]+(?:e[+-]?\\d+)?|\'(?:[^\'\\\\]|\\\\.)*\'|true|false|null|undefined|NaN)';
+    const VITEST = new RegExp(`^expected ${VALUE} to (?:be|equal|deeply equal|strictly equal) ${VALUE}(?: //.*)?$`);
+
+    // "Expected: 4" and "Received: 5", also "Expected substring:" and "Received string:". Behind "not" it is no comparison.
+    function jestCompared(message) {
+        const short = VITEST.exec(message);
+        if (short) return { expected: short[2], actual: short[1] };
+        const side = name => new RegExp(`^${name}(?: [a-z ]+)?: +(?!not )(.+)$`, 'm').exec(message);
+        const [expected, actual] = [side('Expected'), side('Received')];
+        if (expected && actual) return { expected: expected[1], actual: actual[1] };
+        const lines = message.split('\n');
+        const from = lines.findIndex((line, at) => /^- Expected {2}- \d+$/.test(line) && /^\+ Received {2}\+ \d+$/.test(lines[at + 1] || ''));
+        if (from < 0) return null;
+        const body = lines.slice(lines[from + 2] === '' ? from + 3 : from + 2);
+        // Only a part is shown when the values are long.
+        if (body.some(line => /^@@ /.test(line))) return null;
+        const half = sign => body.filter(line => line[0] !== sign).map(line => line.slice(2)).join('\n').trimEnd();
+        return { expected: half('+'), actual: half('-') };
+    }
+
+    function placeIn(stack, file) {
+        for (const line of stack.split('\n')) {
+            const place = /^\s*at (?:.*\()?(.+?):(\d+):\d+\)?$/.exec(line);
+            if (place && (place[1] === file || !file && !/node_modules|^node:/.test(place[1]))) return Number(place[2]);
+        }
+        return 0;
+    }
+
+    function readReport(data, tell, context) {
+        if (typeof data.name !== 'string' || !Array.isArray(data.assertionResults)) return false;
+        const cwd = String(context.cwd || '').replaceAll('\\', '/').replace(/\/$/, '');
+        const name = data.name.replaceAll('\\', '/');
+        const file = cwd && name.startsWith(cwd + '/') ? name.slice(cwd.length + 1) : name;
+        // The parts of a file come one after the other.
+        if (!context.report || context.report.file !== file) context.report = { file, seen: new Map() };
+        const { seen } = context.report;
+        for (const { ancestorTitles, title, status, duration, location, failureMessages } of data.assertionResults.filter(Boolean)) {
+            const path = Array.isArray(ancestorTitles) ? ancestorTitles : [];
+            const key = JSON.stringify([path, title]);
+            const n = (seen.get(key) || 0) + 1;
+            seen.set(key, n);
+            const text = String((failureMessages || [])[0] || '');
+            const from = text.search(/\n\s+at /);
+            const message = (from < 0 ? text : text.slice(0, from)).replace(/^(?:Assertion)?Error: /, '').trim();
+            const failure = { message, file, line: placeIn(text, data.name), stack: text, ...jestCompared(message), from: 'text' };
+            tell({ type: 'end', name: title, path, file, line: location ? location.line : 0, n, state: STATES[status], ms: duration, failure });
+        }
+        if (!data.assertionResults.length && data.message) tell({ type: 'notice', code: 'collection_error', text: data.message, file });
+        return true;
+    }
+
+    // jest has the two values themselves for some comparisons only.
+    function withValues(tell) {
+        return found => {
+            const { failure } = found;
+            const compared = failure && failure.expected === undefined && jestCompared(String(failure.message || ''));
+            return tell(compared ? { ...found, failure: { ...failure, ...compared, from: 'text' } } : found);
+        };
+    }
+
+    const lines = events.linesFormat(readReport);
+    events.registerTestFormat('jest-json', (buffer, context) => {
+        const format = lines(buffer, context);
+        return { ...format, read: (tell, say) => format.read(withValues(tell), say) };
+    });
+
+    const api = { jestCompared };
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (typeof window !== 'undefined') window.CodeStudioTestJest = api;
 })(typeof window !== 'undefined' ? window.CodeStudioTestEvents : require('./test-events.js'));
 
 ;
 /* ui/js/desktop/apps/code-studio/test-parse-rust.js */
-/* Reads the text of cargo test: the format 'rust-text' of test-events.js, where the events are described. */
+/* Reads cargo test: the format 'rust-text' of test-events.js, where the events are described. Only a nightly Rust can write
+   anything but text, so this is what a person reads, and all of it stays output. cargo says no times for single tests, and of
+   what the tests print it shows only that of the failed ones, when a program has run all of its tests: a failed test ends
+   twice, first without the reason. With --nocapture a test can print into the lines with the answers, so the list of the failed
+   tests at the end has the last word.
+   place of a test is the first file of its program as cargo names it ("src/lib.rs"), for a doc test the file it stands in.
+     rustFailure(text) -> failure of test-events.js from what cargo shows below "---- name stdout ----" */
 (function (events) {
     'use strict';
 
     if (!events) return;
+
+    const slashes = path => path.replaceAll('\\', '/');
+
+    // Texts over several lines are compared line by line.
+    function rustValues(left, right) {
+        const read = text => (/^"[^]*"$/.test(text) ? text.slice(1, -1) : null);
+        const [a, b] = [read(left), read(right)];
+        if (a === null || b === null || !/\\n/.test(a + b)) return { actual: left, expected: right };
+        const plain = text => text.replace(/\\(?:u\{([0-9a-f]+)\}|(.))/g, (all, code, sign) => (code ? String.fromCodePoint(parseInt(code, 16)) : { n: '\n', t: '\t', r: '\r', 0: '\0' }[sign] || sign));
+        return { actual: plain(a), expected: plain(b) };
+    }
+
+    function rustFailure(text) {
+        const stack = text.trim();
+        const panic = /^thread '[^]*?' (?:\(\d+\) )?panicked at (?:(.+?):(\d+):\d+:\n([^]*?)|'([^]*)', (.+?):(\d+):\d+)(?=\nnote: |\nstack backtrace:|\n\s*$|$(?![^]))/m.exec(stack);
+        if (!panic) {
+            // #[should_panic] without a panic names the place of the test.
+            const place = / at (\S+):(\d+):\d+$/.exec(stack);
+            return { message: stack.replace(/^note: /, '').replace(/ at \S+:\d+:\d+$/, ''), file: place ? slashes(place[1]) : '', line: place ? Number(place[2]) : 0, from: 'text', stack };
+        }
+        const said = (panic[3] === undefined ? panic[4] : panic[3]).trimEnd();
+        const file = slashes(panic[1] || panic[5]);
+        const line = Number(panic[2] || panic[6]);
+        const note = /^note: (panic did not contain expected string[^]*)$/m.exec(stack);
+        const compared = /^assertion `?(?:left == right|failed: `\(left == right\))`?[^\n]*\n\s*left: ([^]*?),?\n\s*right: ([^]*)$/.exec(said);
+        const message = note ? note[1] : compared ? said.slice(0, said.indexOf('\n')).replace(/^assertion `left == right` failed: /, '') : said;
+        return { message, file, line, ...(compared ? { ...rustValues(compared[1], compared[2]), labels: ['left', 'right'] } : {}), from: 'text', stack };
+    }
+
+    // cargo names files from the folder of its workspace, which can lie above that of the project. program: what it has started,
+    // "/workspace/target/debug/deps/util-12f6"; it is shown as a whole only when it lies outside of the project.
+    // => the folder of the project from there on, null when nobody can tell
+    function folderInWorkspace(program, dir) {
+        const root = /^(.*?)\/?target\/(?:[^/]+\/){1,2}deps\/[^/]*$/.exec(program);
+        if (!root) return null;
+        if (!/^(?:\/|[A-Za-z]:\/)/.test(program)) return '';
+        const parts = dir.split('/');
+        for (let cut = parts.length - 1; cut > 0; cut -= 1) if (root[1].endsWith('/' + parts.slice(0, cut).join('/'))) return parts.slice(cut).join('/');
+        return dir;
+    }
+
+    function fileFrom(file, folder, dir) {
+        if (!file || /^(?:\/|[A-Za-z]:\/)/.test(file) || !dir) return file;
+        const parts = dir.split('/');
+        const folders = folder === null ? parts.map((part, at) => parts.slice(at).join('/')) : folder ? [folder] : [];
+        const inside = folders.find(one => file.startsWith(one + '/'));
+        if (inside) return file.slice(inside.length + 1);
+        return folder ? '../'.repeat(folder.split('/').length) + file : file;
+    }
+
+    events.registerTestFormat('rust-text', (buffer, context) => {
+        const dir = context.dir || '';
+        const toldErrors = new Set();
+        let folder = null;
+        let program = null;    // what runs now: { place, isDoc, results, wanted, counts, isShowing, block }
+        let error = null;      // of the compiler, while it is being read
+        let tests = 0;
+        let shown = 0;
+
+        // "tests::deep::adds" is a test in modules, "src/lib.rs - add (line 9)" one in a comment.
+        function identOf(full) {
+            const doc = program.isDoc && /^(.+\.\w+) - (.*?) ?\(line (\d+)\)$/.exec(full);
+            if (doc) {
+                const file = fileFrom(slashes(doc[1]), folder, dir);
+                return { name: `${doc[2]} (line ${doc[3]})`.trim(), path: [], place: file, file, line: Number(doc[3]) };
+            }
+            const names = full.split('::');
+            return { name: names.pop(), path: names, place: program.place, file: '', line: 0 };
+        }
+
+        /* ---- The compiler ---- */
+
+        function endError(tell) {
+            if (!error) return;
+            const found = /^ *--> (.+?):(\d+):\d+$/m.exec(error);
+            const text = error.trimEnd();
+            error = null;
+            // The library is built twice, for itself and for its tests. What has no place comes after what has one.
+            if (toldErrors.has(text) || !found && toldErrors.size) return;
+            toldErrors.add(text);
+            tell({ type: 'notice', code: 'build_failed', text, ...(found ? { file: fileFrom(slashes(found[1]), folder, dir), line: Number(found[2]) } : {}) });
+        }
+
+        function readBuild(line, tell) {
+            const head = /^error(?:\[\w+\])?: (.*)$/.exec(line);
+            if (head || error !== null && (!line.trim() || /^warning\b/.test(line))) endError(tell);
+            if (head && !/^(?:could not compile|test failed|doctest failed|\d+ targets? failed|aborting)/.test(head[1])) error = head[1] + '\n';
+            else if (error !== null) error += line + '\n';
+        }
+
+        /* ---- The programs with the tests ---- */
+
+        function begin(place, isDoc) {
+            program = { place, isDoc, results: new Map(), begun: new Set(), hidden: new Set(), wanted: -1, counts: { ok: 0, FAILED: 0, ignored: 0 }, isShowing: false, block: null, names: new Set(), reasons: new Map(), panic: '' };
+        }
+
+        // The answer of a test. Something that a test has started can print the same lines: then "FAILED" is the one that counts.
+        function readResult(full, word, reason, tell) {
+            const before = program.results.get(full);
+            if (before === word || before === 'FAILED') return;
+            if (before) program.counts[before] -= 1;
+            else tests += 1;
+            program.results.set(full, word);
+            program.counts[word] += 1;
+            const state = { ok: 'passed', FAILED: 'failed', ignored: 'skipped' }[word];
+            tell({ type: 'end', ...identOf(full), state, ms: null, reason, failure: { message: '', from: 'text' } });
+        }
+
+        // What a failed test has printed and why it failed.
+        function endBlock(tell) {
+            if (!program.block) return;
+            const { full, text } = program.block;
+            const ident = identOf(full);
+            const failure = rustFailure(text);
+            program.block = null;
+            // A comment is a program of its own, where the lines are counted from its beginning.
+            if (program.isDoc) Object.assign(failure, { file: '', line: 0 });
+            else failure.file = fileFrom(failure.file, folder, dir);
+            if (text.trim()) tell({ type: 'output', ...ident, text });
+            tell({ type: 'end', ...ident, state: 'failed', ms: null, failure });
+        }
+
+        // The list of the failed tests at the end has the last word. Without it nobody could tell what a test has printed from
+        // the answer of the program: with --nocapture both stand in the same lines.
+        function settle(failed, tell) {
+            const { names, results, begun, hidden, reasons, wanted } = program;
+            if (names.size !== failed) return;
+            const all = new Set([...results.keys(), ...begun, ...names]);
+            // An answer behind something that a test has printed counts when it is just what is missing.
+            const more = [...hidden].filter(full => !all.has(full));
+            if (all.size + more.length === wanted) more.forEach(full => all.add(full));
+            for (const full of all) {
+                const word = results.get(full);
+                const right = names.has(full) ? 'FAILED' : word === 'ignored' ? word : 'ok';
+                if (word !== right) {
+                    results.delete(full);
+                    readResult(full, right, undefined, tell);
+                }
+                if (right === 'FAILED' && reasons.has(full)) {
+                    program.block = { full, text: reasons.get(full) };
+                    endBlock(tell);
+                }
+            }
+        }
+
+        function end(tell) {
+            if (!program) return;
+            endBlock(tell);
+            const { wanted, results } = program;
+            if (wanted !== results.size) tell({ type: 'notice', code: 'incomplete' });
+            program = null;
+        }
+
+        function readProgram(line, tell) {
+            const wanted = program.wanted < 0 && /^running (\d+) tests?$/.exec(line);
+            if (wanted) {
+                program.wanted = Number(wanted[1]);
+                return;
+            }
+            const sum = /^test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored; (\d+) measured;/.exec(line);
+            const { counts, block } = program;
+            // The same words with other numbers are the output of a test.
+            if (sum && sum.slice(1).reduce((all, number) => all + Number(number), 0) === program.wanted && (!block || [counts.ok, counts.FAILED, counts.ignored].join() === sum.slice(1, 4).join())) {
+                endBlock(tell);
+                settle(Number(sum[2]), tell);
+                end(tell);
+                return;
+            }
+            const next = program.isShowing && /^---- (.+) stdout ----$/.exec(line);
+            if (next && program.results.get(next[1]) === 'FAILED') {
+                endBlock(tell);
+                program.block = { full: next[1], text: '' };
+            } else if (line === 'failures:') {
+                // It stands before what the tests have printed, and again before the list of their names.
+                endBlock(tell);
+                program.isShowing = true;
+                program.names.clear();
+            } else if (block) {
+                block.text += line + '\n';
+            } else if (program.isShowing) {
+                if (/^ {4}\S/.test(line)) program.names.add(line.slice(4));
+            } else {
+                const result = /^test ((?:(?! \.\.\. ).)+?)(?: - should panic)? \.\.\. (ok|FAILED|ignored)(?:, (.*))?$/.exec(line);
+                const begun = result ? null : /^test (.+?)(?: - should panic)?(?: \.\.\. | has been running for over )/.exec(line);
+                const hidden = result ? null : /^.*test (\S+)(?: - should panic)? \.\.\. (?:ok|FAILED)$/.exec(line);
+                if (hidden) program.hidden.add(hidden[1]);
+                if (result) readResult(result[1], result[2], result[3], tell);
+                else if (begun && !program.results.has(begun[1])) {
+                    if (!program.begun.has(begun[1])) tell({ type: 'start', ...identOf(begun[1]) });
+                    program.begun.add(begun[1]);
+                }
+                readPanic(line, !!result);
+            }
+        }
+
+        // Why a test failed stands between the answers when the output is not held back.
+        function readPanic(line, isResult) {
+            const found = /^thread '(.+?)' (?:\(\d+\) )?panicked at /.exec(line);
+            if (found) program.panic = found[1];
+            if (!program.panic) return;
+            if (isResult || /^note: /.test(line)) program.panic = '';
+            else program.reasons.set(program.panic, (found ? '' : program.reasons.get(program.panic)) + line + '\n');
+        }
+
+        function readLine(line, tell) {
+            const running = /^ +Running (?:unittests )?(.+?) \((.*)\)$/.exec(line);
+            const doc = /^ +Doc-tests \S+$/.test(line);
+            if (!running && !doc) {
+                if (program) readProgram(line, tell);
+                else readBuild(line, tell);
+                return;
+            }
+            endError(tell);
+            end(tell);
+            if (running) folder = dir ? folderInWorkspace(slashes(running[2]), dir) : '';
+            begin(running ? slashes(running[1]) : '', doc);
+        }
+
+        return {
+            // Everything is output, and is shown at once. Only the reading waits for whole lines.
+            read(tell, say) {
+                say(buffer.text.slice(shown));
+                let from = 0;
+                for (let at = buffer.text.indexOf('\n', shown); at >= 0; at = buffer.text.indexOf('\n', from)) {
+                    readLine(buffer.text.slice(from, at).replace(/\r$/, ''), tell);
+                    from = at + 1;
+                }
+                buffer.text = buffer.text.slice(from);
+                shown = buffer.text.length;
+            },
+            gap() {
+                shown = 0;
+                program = null;
+                error = null;
+            },
+            atEnd(tell, say, run) {
+                if (buffer.text) readLine(buffer.text, tell);
+                buffer.text = '';
+                shown = 0;
+                endError(tell);
+                end(tell);
+                if (!tests && !toldErrors.size && (!run || run.exit_code === 0)) tell({ type: 'notice', code: 'no_tests' });
+            },
+            finished: run => !run || Number.isInteger(run.exit_code) && run.exit_code < 128
+        };
+    });
+
+    const api = { rustFailure };
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (typeof window !== 'undefined') window.CodeStudioTestRust = api;
 })(typeof window !== 'undefined' ? window.CodeStudioTestEvents : require('./test-events.js'));
 
 ;
-/* ui/js/desktop/apps/code-studio/test-helpers.js */
-/* The small programs that a test run gets in the environment variable CS_TEST_HELPER (at most 32 KiB): they use the official
-   extension point of a test tool and print its results as lines for test-events.js. TEST_HELPERS[name] is the source. */
+/* ui/js/desktop/apps/code-studio/test-helpers-python.js */
+/* The two programs of test-helpers.js for Python: a plugin for pytest, and a runner for unittest. They need Python 3.6 or later
+   and hand their lines over as test-events.js describes them. A test is named as pytest names it, for both of them:
+   tests/test_main.py::ReadTest::test_a[case]. Without an argument they look for tests as the tool does by itself. */
 (function (root, factory) {
     'use strict';
     const api = factory();
     if (typeof module === 'object' && module && module.exports) module.exports = api;
-    if (root) root.CodeStudioTestHelpers = api;
+    if (root) root.CodeStudioTestHelpersPython = api;
 })(typeof window !== 'undefined' ? window : null, () => {
     'use strict';
 
-    const TEST_HELPERS = Object.freeze({});
+    const SHARED = String.raw`
+import json, linecache, os, pprint, re, sys
 
-    return { TEST_HELPERS };
+KEY = '@KEY@'
+CWD = os.getcwd()
+os.environ.pop('CS_TEST_HELPER', None)
+pipe = os.dup(1)
+numbers = {}
+
+
+def cut(text, most):
+    return text if len(text) <= most else text[:most] + '...'
+
+
+def tell(**event):
+    """One event for the page. The server passes on lines of up to 64 KB in one piece, so long texts give way."""
+    for most in (16000, 8000, 4000, 1500, 500, 100):
+        small = {name: cut(value, most) if name == 'text' else value for name, value in event.items()}
+        if event.get('failure'):
+            small['failure'] = {name: cut(value, most) if isinstance(value, str) else value for name, value in event['failure'].items()}
+        line = ('\x1eaurago-test:' + KEY + ' ' + json.dumps(small) + '\n').encode('ascii')
+        if len(line) < 60000:
+            break
+    # What was printed before belongs before it.
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.flush()
+        except Exception:
+            pass
+    while line:
+        try:
+            line = line[os.write(pipe, line):]
+        except BlockingIOError:
+            pass
+
+
+def file_of(name):
+    """A file as seen from the folder of the project. One outside of it keeps its whole name."""
+    if not name:
+        return ''
+    name = os.path.normpath(os.path.join(CWD, str(name)))
+    inside = os.path.relpath(name, CWD) if os.path.splitdrive(name)[0] == os.path.splitdrive(CWD)[0] else name
+    return (name if inside.startswith('..') else inside).replace(os.sep, '/')
+
+
+def def_line(name, line):
+    """Python counts from the first decorator."""
+    for at in range(line, line + 50):
+        if re.match(r'\s*(async\s+)?def\s', linecache.getline(str(name), at)):
+            return at
+    return line
+
+
+def show(value, other):
+    if isinstance(value, str) and isinstance(other, str) and '\n' in value + other:
+        return value
+    try:
+        return pprint.pformat(value, width=80)
+    except Exception:
+        return object.__repr__(value)
+
+
+def sides(left, right):
+    return {'actual': show(left, right), 'expected': show(right, left), 'labels': ['left', 'right']}
+
+
+def numbered(ident):
+    """Which one a test is among those of the same name in the same place: 1 for almost all."""
+    key = json.dumps([ident['file'], ident['path'], ident['name']])
+    numbers[key] = numbers.get(key, 0) + 1
+    return dict(ident, n=numbers[key]) if numbers[key] > 1 else ident
+`;
+
+    const PYTEST = String.raw`
+tell(type='run', cwd=CWD)
+try:
+    import pytest
+except ImportError:
+    sys.stderr.write(sys.executable + ': No module named pytest\n')
+    tell(type='notice', code='tool_missing', tool='pytest', text='')
+    sys.exit(1)
+
+
+class Plugin:
+    def __init__(self):
+        self.compared = None
+        self.reports = []
+        self.ident = None
+        self.root = CWD
+        self.told = self.broken = False
+
+    def pytest_configure(self, config):
+        self.root = str(getattr(config, 'rootpath', None) or config.rootdir)
+
+    def ident_of(self, nodeid, location=None):
+        """Values of a parametrized test may hold everything, also '::' and '/'."""
+        file, _, rest = nodeid.partition('::')
+        plain, bracket, values = rest.partition('[')
+        names = plain.split('::')
+        path, name = (names, bracket + values) if bracket else (names[:-1], names[-1])
+        name_of = os.path.join(self.root, file)
+        # A test may come from a class in another file.
+        line = 0
+        if location and location[1] is not None and file_of(os.path.join(self.root, location[0])) == file_of(name_of):
+            line = def_line(name_of, location[1] + 1)
+        return {'name': name, 'path': path, 'file': file_of(name_of), 'line': line}
+
+    @pytest.hookimpl(tryfirst=True)
+    def pytest_runtest_logstart(self, nodeid, location):
+        self.reports, self.compared = [], None
+        self.ident = numbered(self.ident_of(nodeid, location))
+        tell(type='start', **self.ident)
+
+    def pytest_assertrepr_compare(self, config, op, left, right):
+        self.compared = (op, left, right)
+
+    @pytest.hookimpl(hookwrapper=True)
+    def pytest_runtest_makereport(self, item, call):
+        outcome = yield
+        report = outcome.get_result()
+        if call.excinfo is not None and report.failed:
+            report.cs_failure = self.failure_of(item, call.excinfo, report)
+        self.compared = None
+
+    def failure_of(self, item, excinfo, report):
+        message = excinfo.exconly(tryshort=True)
+        file = file_of(getattr(item, 'path', None) or item.fspath)
+        places = [(file_of(entry.path), entry.lineno + 1) for entry in excinfo.traceback]
+        mine = [place for place in places if place[0] == file] or places or [('', 0)]
+        failure = {'message': message, 'file': mine[-1][0], 'line': mine[-1][1], 'stack': str(report.longreprtext)}
+        if self.compared and excinfo.errisinstance(AssertionError):
+            op, left, right = self.compared
+            try:
+                belongs = ' ' + op + ' ' in message and repr(left)[:8] in message
+            except Exception:
+                belongs = False
+            # Of the other comparisons the message says all there is to say.
+            if belongs and op in ('==', 'is'):
+                failure.update(sides(left, right))
+        return failure
+
+    @pytest.hookimpl(tryfirst=True)
+    def pytest_runtest_logreport(self, report):
+        if hasattr(report, 'context') and self.ident:
+            # A subtest of pytest 9 or of the plugin pytest-subtests: a case below its test.
+            name = getattr(report, 'sub_test_description', None) or getattr(report, '_sub_test_description', None)
+            ident = dict(self.ident, path=self.ident['path'] + [self.ident['name']], groups=len(self.ident['path']), name=name() if name else str(report.context))
+            tell(type='end', state=self.state_of(report), ms=report.duration * 1000, failure=self.failure_in(report), **numbered(ident))
+        elif report.outcome == 'rerun':
+            self.reports = []
+        else:
+            self.reports.append(report)
+
+    def state_of(self, report):
+        return 'failed' if report.failed else 'skipped' if report.skipped else 'passed'
+
+    def failure_in(self, report):
+        if not report.failed:
+            return None
+        if getattr(report, 'cs_failure', None):
+            return report.cs_failure
+        # A process of pytest-xdist has sent it: only the text is left.
+        crash = getattr(report.longrepr, 'reprcrash', None)
+        text = str(report.longreprtext)
+        return {'message': crash.message if crash else text, 'file': file_of(crash.path) if crash else '', 'line': crash.lineno if crash else 0, 'stack': text}
+
+    def pytest_runtest_logfinish(self, nodeid, location):
+        reports, ident = self.reports, self.ident
+        self.reports, self.ident = [], None
+        if not reports or not ident:
+            return
+        self.told = True
+        output = reports[-1].capstdout + reports[-1].capstderr + reports[-1].caplog
+        if output:
+            tell(type='output', text=output, **ident)
+        worst = next((report for state in ('failed', 'skipped') for report in reports if self.state_of(report) == state), reports[0])
+        tell(type='end', state=self.state_of(worst), ms=sum(report.duration for report in reports) * 1000, reason=self.reason_of(worst), failure=self.failure_in(worst), **ident)
+
+    def reason_of(self, report):
+        if not report.skipped:
+            return None
+        if hasattr(report, 'wasxfail'):
+            return re.sub('^reason: ', '', report.wasxfail)
+        return re.sub('^Skipped: ', '', str(report.longrepr[2])) if isinstance(report.longrepr, tuple) else None
+
+    def pytest_collectreport(self, report):
+        if not report.failed:
+            return
+        self.told = self.broken = True
+        file = file_of(os.path.join(self.root, report.nodeid.partition('::')[0]))
+        text = str(report.longreprtext)
+        line = 0
+        for name, number in re.findall(r'(?m)^(?:E\s+)?(?:File ")?([^"\n:]+)(?:", line |:)(\d+)', text):
+            if file in (file_of(name), file_of(os.path.join(self.root, name))):
+                line = int(number)
+        # What Python and pytest did to load the file helps nobody.
+        text = re.sub(r'(?m)^(?:/|<|\.\.|[A-Za-z]:)[^\n]*: in [^\n]+\n(?:    [^\n]*\n)*', '', text)
+        tell(type='notice', code='collection_error', text=text, file=file, line=line)
+
+    def pytest_sessionfinish(self, session, exitstatus):
+        if int(exitstatus) == 5 and not self.told:
+            tell(type='notice', code='no_tests', text='')
+
+
+sys.argv = ['pytest'] + sys.argv[1:]
+plugin = Plugin()
+code = int(pytest.main(sys.argv[1:], plugins=[plugin]))
+# 2 is also the answer to modules that cannot be loaded; without one, the run was stopped.
+if code == 4:
+    tell(type='notice', code='run_error', text='', file='', line=0)
+if code in (0, 1, 4, 5) or code == 2 and plugin.broken:
+    tell(type='finish')
+sys.exit(code)
+`;
+
+    const UNITTEST = String.raw`
+import inspect, time, unittest
+from unittest.case import _SubTest
+
+
+def ident_of(test):
+    kind = type(test)
+    file = file_of(getattr(sys.modules.get(kind.__module__), '__file__', ''))
+    name = getattr(test, '_testMethodName', None)
+    if name is None or isinstance(test, unittest.FunctionTestCase):
+        return {'name': test.id(), 'path': [], 'file': file, 'line': 0}
+    try:
+        code = inspect.unwrap(getattr(kind, name)).__code__
+        # A test may come from a class in another file.
+        line = def_line(code.co_filename, code.co_firstlineno) if file_of(code.co_filename) == file else 0
+    except Exception:
+        line = 0
+    return {'name': name, 'path': kind.__qualname__.split('.'), 'file': file, 'line': line}
+
+
+def is_unittest(frame):
+    return '__unittest' in frame.f_globals
+
+
+def failure_of(test, error):
+    """Has to come before what unittest does with the error: it takes the frames of its own out of the trace."""
+    kind, value, trace = error
+    file = ident_of(test)['file'] if hasattr(test, '_testMethodName') else ''
+    message = str(value) if issubclass(kind, AssertionError) and str(value) else (kind.__name__ + ': ' + str(value)).rstrip(': ')
+    failure = {'message': message, 'file': '', 'line': 0}
+    places, compared = [], None
+    while trace:
+        frame = trace.tb_frame
+        if not is_unittest(frame):
+            places.append((file_of(frame.f_code.co_filename), trace.tb_lineno))
+        elif compared is None and not frame.f_code.co_name.startswith('assertNot') and 'first' in frame.f_locals and 'second' in frame.f_locals:
+            compared = sides(frame.f_locals['first'], frame.f_locals['second'])
+        trace = trace.tb_next
+    mine = [place for place in places if place[0] == file] or places
+    if mine:
+        failure['file'], failure['line'] = mine[-1]
+    if compared and issubclass(kind, AssertionError):
+        failure.update(compared)
+    return failure
+
+
+class Copy:
+    """Passes on what a test prints and keeps it for the page."""
+
+    def __init__(self, stream):
+        self.stream, self.parts, self.length = stream, [], 0
+
+    def write(self, text):
+        if self.length < 16000:
+            self.parts.append(text)
+            self.length += len(text)
+        return self.stream.write(text)
+
+    def writelines(self, lines):
+        for line in lines:
+            self.write(line)
+
+    def __getattr__(self, name):
+        return getattr(self.stream, name)
+
+
+class Result(unittest.TextTestResult):
+    test_now = None
+
+    def startTest(self, test):
+        super().startTest(test)
+        if isinstance(test, unittest.loader._FailedTest):
+            return
+        self.test_now, self.began = numbered(ident_of(test)), time.perf_counter()
+        self.state = self.failure = self.reason = None
+        tell(type='start', **self.test_now)
+        self.streams = sys.stdout, sys.stderr
+        self.copies = sys.stdout, sys.stderr = Copy(sys.stdout), Copy(sys.stderr)
+
+    def stopTest(self, test):
+        if self.test_now:
+            if (sys.stdout, sys.stderr) == self.copies:
+                sys.stdout, sys.stderr = self.streams
+            took = (time.perf_counter() - self.began) * 1000
+            text = ''.join(self.copies[0].parts + self.copies[1].parts)
+            if text:
+                tell(type='output', text=text, **self.test_now)
+            if self.state:
+                tell(type='end', state=self.state, ms=took, reason=self.reason, failure=self.failure, **self.test_now)
+        self.test_now = None
+        super().stopTest(test)
+
+    def not_loaded(self, test, error):
+        """A module that cannot be loaded, or setUpClass and setUpModule: there are no results for the tests in it."""
+        text = str(error[1]) if 'Traceback' in str(error[1]) else self._exc_info_to_string(error, test)
+        frame = r'(?m)^  File "([^"\n]+)", line (\d+).*\n(?:    .*\n?)*'
+        inside = lambda name: name[:1] not in '/<' and name[1:2] != ':'
+        places = [(file_of(name), int(line)) for name, line in re.findall(frame, text)]
+        file, line = ([place for place in places if inside(place[0])] or [('', 0)])[-1]
+        text = re.sub(frame, lambda found: found.group(0) if inside(file_of(found.group(1))) else '', text)
+        tell(type='notice', code='collection_error', text=text, file=file, line=line)
+
+    def fails(self, test, err, add):
+        if isinstance(test, unittest.loader._FailedTest) or not hasattr(test, '_testMethodName'):
+            add(test, err)
+            self.not_loaded(test, err)
+            return
+        failure = failure_of(test, err)
+        add(test, err)
+        self.state = 'failed'
+        self.failure = self.failure or dict(failure, stack=self._exc_info_to_string(err, test))
+
+    def addError(self, test, err):
+        self.fails(test, err, super().addError)
+
+    def addFailure(self, test, err):
+        self.fails(test, err, super().addFailure)
+
+    def addSuccess(self, test):
+        super().addSuccess(test)
+        self.state = self.state or 'passed'
+
+    def addExpectedFailure(self, test, err):
+        super().addExpectedFailure(test, err)
+        self.state, self.reason = 'skipped', 'expected failure'
+
+    def addUnexpectedSuccess(self, test):
+        super().addUnexpectedSuccess(test)
+        self.state = 'failed'
+        self.failure = {'message': 'unexpected success', 'file': '', 'line': 0, 'stack': ''}
+
+    def addSkip(self, test, reason):
+        super().addSkip(test, reason)
+        if isinstance(test, _SubTest):
+            self.case(test, 'skipped', None)
+        elif self.test_now:
+            self.state, self.reason = self.state or 'skipped', reason
+
+    def addSubTest(self, test, subtest, err):
+        failure = failure_of(test, err) if err else None
+        super().addSubTest(test, subtest, err)
+        if err:
+            failure['stack'] = self._exc_info_to_string(err, test)
+        self.case(subtest, 'failed' if err else 'passed', failure)
+        if err:
+            self.state = 'failed'
+
+    def case(self, subtest, state, failure):
+        if self.test_now:
+            # It runs only with all of its test. The names before that one are classes.
+            classes = self.test_now['path']
+            ident = dict(self.test_now, path=classes + [self.test_now['name']], groups=len(classes), name=subtest._subDescription())
+            tell(type='end', state=state, failure=failure, **numbered(ident))
+
+
+def module_of(file):
+    """The folder a module is imported from, and its name there. As in a search, no further up than the project."""
+    folder, name = os.path.split(os.path.abspath(file))
+    names = [name[:-3] if name.endswith('.py') else name]
+    while folder != CWD and os.path.isfile(os.path.join(folder, '__init__.py')):
+        folder, last = os.path.split(folder)
+        names.insert(0, last)
+    return folder, '.'.join(names)
+
+
+class Loader(unittest.TestLoader):
+    def discover(self, start_dir, pattern='test*.py', top_level_dir=None):
+        wanted = sys.argv[1:]
+        if not wanted:
+            return super().discover('.', pattern, top_level_dir)
+        suite = self.suiteClass()
+        for name in wanted:
+            file, _, rest = name.partition('::')
+            if os.path.isdir(file):
+                suite.addTests(unittest.TestLoader().discover(file, pattern, file))
+                continue
+            folder, module = module_of(file)
+            if folder not in sys.path:
+                sys.path.insert(0, folder)
+            suite.addTests(self.loadTestsFromName('.'.join([module] + (rest.split('::') if rest else []))))
+        return suite
+
+
+class Runner(unittest.TextTestRunner):
+    resultclass = Result
+
+    def run(self, test):
+        result = super().run(test)
+        if not result.testsRun and not result.errors and not result.failures:
+            tell(type='notice', code='no_tests', text='')
+        tell(type='finish')
+        return result
+
+
+tell(type='run', cwd=CWD)
+unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, testLoader=Loader())
+`;
+
+    return { pytest: SHARED + PYTEST, unittest: SHARED + UNITTEST };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/test-helpers.js */
+/* The small programs that a test run gets in the environment variable CS_TEST_HELPER (at most 32 KiB): they use the official
+   extension point of a test tool and print its results as lines for test-events.js. TEST_HELPERS[name] is the source:
+     node      a reporter for node --test, given as an address: node --test --test-reporter="$CS_TEST_HELPER" ...
+     js        node -e "$CS_TEST_HELPER" vitest run ...: starts vitest or jest with a reporter and ends as they end
+     pytest    python -c "$CS_TEST_HELPER" [folder | file | file::Class::test[case] ...], in test-helpers-python.js
+     unittest  the same without pytest
+   testHelper(name, key) is what goes into the variable. The key makes the lines of this run different from everything that a
+   test could print. Nothing is written into the project: the reporter for vitest and jest lies in the folder for temporary
+   files while they run.
+   The functions of this file up to assemble() never run in the page. They go to Node as text, so each one uses only what it
+   is given and what Node has by itself. */
+(function (root, factory) {
+    'use strict';
+    const api = factory(root && root.CodeStudioTestHelpersPython);
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioTestHelpers = api;
+})(typeof window !== 'undefined' ? window : null, PYTHON => {
+    'use strict';
+
+    /* ---- Shared by the programs for Node ---- */
+
+    function nodeTools(key, util, path, url) {
+        const cwd = process.cwd();
+        const plain = text => String(text).replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '');
+        const slashes = name => (path.sep === '/' ? name : name.split(path.sep).join('/'));
+
+        // A file as seen from the folder of the project; one outside of it keeps its whole name.
+        function fileOf(name) {
+            let file = String(name || '');
+            try { if (file.startsWith('file:')) file = url.fileURLToPath(file); } catch (_) { /* It stays as it is. */ }
+            if (!file || !path.isAbsolute(file)) return slashes(file);
+            const inside = path.relative(cwd, file);
+            return slashes(inside && !inside.startsWith('..') && !path.isAbsolute(inside) ? inside : file);
+        }
+
+        // One event for the page. The server passes on lines of up to 64 KB in one piece, so long texts give way.
+        function line(event) {
+            for (let most = 16000; ; most = Math.floor(most / 2)) {
+                const cut = text => (typeof text === 'string' && text.length > most ? text.slice(0, most) + '…' : text);
+                const failure = event.failure && Object.fromEntries(Object.entries(event.failure).map(([name, value]) => [name, cut(value)]));
+                const text = JSON.stringify({ ...event, ...(event.text ? { text: cut(event.text) } : {}), ...(failure ? { failure } : {}) });
+                if (most < 100 || Buffer.byteLength(text) < 60000) return `\x1eaurago-test:${key} ${text}\n`;
+            }
+        }
+
+        // The places of a stack, without those in Node and in packages.
+        function frames(stack) {
+            return stack.split('\n').map(text => {
+                const place = /^\s*at (?:.*\()?(?:async )?((?:file:\/\/|[A-Za-z]:|\/|\.)[^()]*?):(\d+):(\d+)\)?$/.exec(text);
+                return place && !/[\\/]node_modules[\\/]/.test(place[1]) ? { text, file: fileOf(place[1]), line: Number(place[2]) } : null;
+            }).filter(Boolean);
+        }
+
+        function show(value, other) {
+            if (typeof value === 'string' && typeof other === 'string' && (value + other).includes('\n')) return value;
+            return util.inspect(value, { depth: 12, breakLength: 80, sorted: true, maxArrayLength: 1000, maxStringLength: 20000 });
+        }
+
+        // For an error without a stack, whose text names the place: "src/a.test.ts:2:29".
+        function lineIn(text, file) {
+            const at = file ? text.indexOf(file + ':') : -1;
+            return at < 0 ? 0 : Number((/^\d+/.exec(text.slice(at + file.length + 1)) || [0])[0]);
+        }
+
+        // error: whatever a test has thrown. file: the one of the test. A place in it is better than one in a helper.
+        // isText: the tool has made texts of the values already.
+        function failureOf(error, file, isText) {
+            const isError = !!error && typeof error === 'object';
+            const stack = isError && typeof error.stack === 'string' ? plain(error.stack) : '';
+            const name = isError && typeof error.name === 'string' ? error.name : '';
+            let message = plain(isError && typeof error.message === 'string' ? error.message : typeof error === 'string' ? error : util.inspect(error)).trim();
+            if (name && !/^Error$|Assertion/.test(name) && !message.startsWith(name)) message = `${name}: ${message}`;
+            const places = frames(stack);
+            const place = places.find(frame => frame.file === file) || places[0] || {};
+            const failure = { message, file: place.file || '', line: place.line || 0, stack: [message, ...places.map(frame => frame.text)].join('\n') };
+            // "Not equal" has the same value twice, and that ok(false) wanted true says nothing.
+            const operator = isError ? String(error.operator || '') : '';
+            const compares = isError && 'actual' in error && 'expected' in error && !(error.actual === undefined && error.expected === undefined);
+            if (compares && !/^not/i.test(operator) && !(operator === '==' && error.expected === true)) {
+                failure.expected = isText ? String(error.expected) : show(error.expected, error.actual);
+                failure.actual = isText ? String(error.actual) : show(error.actual, error.expected);
+            }
+            return failure;
+        }
+
+        // Which one a test is among those of the same name in the same place: 1 for almost all.
+        function counter() {
+            const seen = new Map();
+            return ({ file, path: above, name }) => {
+                const id = JSON.stringify([file, above, name]);
+                seen.set(id, (seen.get(id) || 0) + 1);
+                return seen.get(id);
+            };
+        }
+
+        return { cwd, plain, fileOf, line, lineIn, failureOf, counter };
+    }
+
+    /* ---- node --test ---- */
+
+    // Results are told at once, with test:complete. That event does not name the group of a test: it is the open test one
+    // level above. When several are open, the result waits for test:pass or test:fail, which come in the order of the file.
+    function nodeReporter({ cwd, plain, fileOf, line, lineIn, failureOf, counter }) {
+        const files = new Map();
+        let tests = 0;
+        let broken = 0;
+
+        function stateOf(name) {
+            const file = fileOf(name);
+            if (!files.has(file)) files.set(file, { file, kinds: new Map(), open: [], order: [], told: new Map(), live: counter(), ordered: counter(), errors: [] });
+            return files.get(file);
+        }
+        const keyOf = data => JSON.stringify([data.nesting, data.line, data.column, data.name]);
+        // Each file is reported as a test around those that are in it.
+        const isFile = data => data.nesting === 0 && fileOf(data.name) === fileOf(data.file);
+
+        // groups: how many names at the beginning of the path are groups. What lies in another test runs only with all of it.
+        function childOf(state, parent, data, isGroup, number) {
+            const path = parent ? [...parent.path, parent.name] : [];
+            const groups = !parent ? 0 : parent.isGroup && parent.groups === parent.path.length ? path.length : parent.groups;
+            return { name: data.name, path, line: data.line, isGroup, groups, key: keyOf(data), n: number({ file: state.file, path, name: data.name }) };
+        }
+        const identOf = (state, { name, path, line: at, groups, n }) => ({ name, path, file: state.file, line: at || 0, ...(groups < path.length ? { groups } : {}), ...(n > 1 ? { n } : {}) });
+        // null at the top, undefined when nobody knows which one it is.
+        const aboveOf = (state, data) => (data.nesting ? ((state.open[data.nesting - 1] || []).length === 1 ? state.open[data.nesting - 1][0] : undefined) : null);
+
+        function begins(data) {
+            const state = stateOf(data.file);
+            const above = aboveOf(state, data);
+            const isGroup = state.kinds.get(keyOf(data)) === 'suite';
+            const known = above === null || !!above && !!above.path;
+            const node = known ? childOf(state, above, data, isGroup, state.live) : { key: keyOf(data) };
+            (state.open[data.nesting] = state.open[data.nesting] || []).push(node);
+            return isGroup || !known ? '' : line({ type: 'start', ...identOf(state, node) });
+        }
+
+        function ends(state, node, data, failed) {
+            const { details = {}, skip, todo } = data;
+            const { error, type, duration_ms: ms } = details;
+            const cause = error && error.cause !== undefined ? error.cause : error;
+            const own = failed && !(error && error.failureType === 'subtestsFailed');
+            if (type === 'suite') {
+                // A group has no result of its own, unless something went wrong around its tests.
+                if (!own || error && error.failureType === 'cancelledByParent') return '';
+                return line({ type: 'end', group: true, ...identOf(state, node), state: 'failed', ms, failure: failureOf(cause, state.file) });
+            }
+            tests += 1;
+            const left = !!skip || !!todo || skip === '' || todo === '';
+            const reason = [skip, todo].find(text => text && typeof text === 'string');
+            return line({ type: 'end', ...identOf(state, node), state: left ? 'skipped' : failed ? 'failed' : 'passed', ms, ...(reason ? { reason } : {}), failure: own && !left ? failureOf(cause, state.file) : null });
+        }
+
+        function completes(data) {
+            const state = stateOf(data.file);
+            const list = state.open[data.nesting] || [];
+            const key = keyOf(data);
+            const at = list.findIndex(node => node.key === key);
+            let node = at < 0 ? null : list.splice(at, 1)[0];
+            if (!node) {
+                // It was cancelled before it began.
+                const above = aboveOf(state, data);
+                if (above !== null && !(above && above.path)) return '';
+                node = childOf(state, above, data, data.details.type === 'suite', state.live);
+            }
+            if (!node.path) return '';
+            state.told.set(key, (state.told.get(key) || 0) + 1);
+            return ends(state, node, data, data.details.passed === false);
+        }
+
+        function starts(data) {
+            const state = stateOf(data.file);
+            state.order.length = data.nesting;
+            state.order[data.nesting] = childOf(state, data.nesting ? state.order[data.nesting - 1] : null, data, state.kinds.get(keyOf(data)) === 'suite', state.ordered);
+        }
+
+        function reports(data, failed) {
+            const state = stateOf(data.file);
+            const key = keyOf(data);
+            const node = state.order[data.nesting];
+            const told = state.told.get(key) || 0;
+            if (told) state.told.set(key, told - 1);
+            return told || !node || node.key !== key ? '' : ends(state, node, data, failed);
+        }
+
+        // A file that cannot be read or that ends the process has no results, only what it wrote.
+        function fileFails(data) {
+            const { failureType, exitCode } = data.details && data.details.error || {};
+            if (failureType === 'subtestsFailed') return '';
+            broken += 1;
+            const { file, errors } = stateOf(data.file);
+            const text = plain(errors.join('')).replace(/^node:internal[^]*?\n\n/, '').replace(/^\s+at .*\bnode:.*\n/gm, '').replace(/^Node\.js v\S+$/gm, '').replace(/\n{3,}/g, '\n\n').trim();
+            return line({ type: 'notice', code: 'collection_error', text, file, line: lineIn(text, file), ...(exitCode ? { exitCode } : {}) });
+        }
+
+        function read(type, data) {
+            if (!data || !data.file) return '';
+            if (type === 'test:stderr') {
+                const { errors } = stateOf(data.file);
+                if (errors.length < 200) errors.push(String(data.message));
+                return '';
+            }
+            if (typeof data.name !== 'string') return '';
+            if (isFile(data)) return type === 'test:fail' ? fileFails(data) : '';
+            if (type === 'test:enqueue') stateOf(data.file).kinds.set(keyOf(data), data.type);
+            if (type === 'test:start') starts(data);
+            if (type === 'test:dequeue') return begins(data);
+            if (type === 'test:complete') return completes(data);
+            return type === 'test:pass' || type === 'test:fail' ? reports(data, type === 'test:fail') : '';
+        }
+
+        return async function* report(source) {
+            yield line({ type: 'run', cwd });
+            for await (const { type, data } of source) {
+                const text = read(type, data);
+                if (text) yield text;
+            }
+            if (!tests && !broken) yield line({ type: 'notice', code: 'no_tests', text: '' });
+            yield line({ type: 'finish' });
+        };
+    }
+
+    /* ---- vitest and jest ---- */
+
+    // With a pattern for names (-t) both tell about the tests it left out as if they had been skipped.
+    function namePattern(pattern) {
+        if (!pattern) return () => true;
+        const wanted = typeof pattern === 'string' ? new RegExp(pattern, 'i') : new RegExp(pattern.source, pattern.flags.replace(/[gy]/g, ''));
+        return names => wanted.test(names.join(' ')) || wanted.test(names.join(' > '));
+    }
+
+    // vitest 3 and later tell about each test at once. The versions before call onFinished() at the end.
+    function vitestReporter({ plain, fileOf, line, lineIn, failureOf, counter }, put, done, pattern) {
+        const states = { passed: 'passed', failed: 'failed', skipped: 'skipped', pass: 'passed', fail: 'failed', skip: 'skipped' };
+        const idents = new Map();
+        const told = new Set();
+        let isWanted = pattern(null);
+        let isNew = false;
+        let tests = 0;
+        let broken = 0;
+
+        function groupsOf(one) {
+            const path = [];
+            for (let above = one.parent; above && above.type === 'suite'; above = above.parent) path.unshift(above.name);
+            return path;
+        }
+        function collect(module) {
+            const number = counter();
+            const file = fileOf(module.moduleId);
+            for (const one of module.children.allTests()) {
+                const ident = { name: one.name, path: groupsOf(one), file, line: one.location ? one.location.line : 0 };
+                const n = number(ident);
+                idents.set(one.id, n > 1 ? { ...ident, n } : ident);
+            }
+        }
+        function identOf(test) {
+            if (!idents.has(test.id)) collect(test.module);
+            return idents.get(test.id);
+        }
+        const first = (errors, file) => (errors && errors.length ? failureOf(errors[0], file, true) : { message: '', file: '', line: 0, stack: '' });
+
+        function result(test) {
+            const { state, errors } = test.result();
+            const ident = identOf(test);
+            if (!ident || !states[state] || told.has(test.id) || state === 'skipped' && !isWanted([...ident.path, ident.name])) return;
+            told.add(test.id);
+            tests += 1;
+            const { duration } = test.diagnostic() || {};
+            put(line({ type: 'end', ...ident, state: states[state], ms: duration, failure: state === 'failed' ? first(errors, ident.file) : null }));
+        }
+        function fails(code, failure, file) {
+            broken += 1;
+            put(line({ type: 'notice', code, text: failure.message, file, line: failure.file === file ? failure.line : lineIn(failure.message, file) }));
+        }
+        function finish(errors) {
+            for (const error of errors || []) {
+                const failure = failureOf(error, '');
+                fails('run_error', failure, failure.file);
+            }
+            if (!tests && !broken) put(line({ type: 'notice', code: 'no_tests', text: '' }));
+            done();
+        }
+        function oldTasks(tasks, path, file, number) {
+            for (const { type, name, mode, location, result: { state: ended, duration, error, errors } = {}, tasks: below } of tasks || []) {
+                if (type === 'suite') {
+                    oldTasks(below, [...path, name], file, number);
+                    continue;
+                }
+                const ident = { name, path, file, line: location ? location.line : 0 };
+                const n = number(ident);
+                const state = states[ended] || (mode === 'skip' || mode === 'todo' ? 'skipped' : '');
+                if (!state || state === 'skipped' && !isWanted([...path, name])) continue;
+                tests += 1;
+                put(line({ type: 'end', ...ident, ...(n > 1 ? { n } : {}), state, ms: duration, failure: state === 'failed' ? first(errors || (error ? [error] : []), file) : null }));
+            }
+        }
+
+        return class {
+            onInit(vitest) { isWanted = pattern(vitest && vitest.config && vitest.config.testNamePattern); }
+
+            onTestRunStart() { isNew = true; }
+
+            onTestModuleCollected(module) { collect(module); }
+
+            onTestCaseReady(test) { if (test.result().state === 'pending') put(line({ type: 'start', ...identOf(test) })); }
+
+            onTestCaseResult(test) { result(test); }
+
+            onTestSuiteResult(suite) {
+                const errors = suite.errors();
+                if (!errors.length) return;
+                const file = fileOf(suite.module.moduleId);
+                put(line({ type: 'end', group: true, name: suite.name, path: groupsOf(suite), file, line: suite.location ? suite.location.line : 0, state: 'failed', failure: first(errors, file) }));
+            }
+
+            onTestModuleEnd(module) {
+                const file = fileOf(module.moduleId);
+                if (module.errors().length) fails('collection_error', first(module.errors(), file), file);
+                for (const test of module.children.allTests()) result(test);
+            }
+
+            onUserConsoleLog({ taskId, content }) { if (idents.has(taskId)) put(line({ type: 'output', ...idents.get(taskId), text: plain(content) })); }
+
+            onTestRunEnd(modules, errors) { finish(errors); }
+
+            onFinished(all, errors) {
+                if (isNew) return;
+                for (const { filepath, tasks, result: { error, errors: more } = {} } of all || []) {
+                    const file = fileOf(filepath);
+                    if (error || more && more.length) fails('collection_error', first(more || [error], file), file);
+                    oldTasks(tasks, [], file, counter());
+                }
+                finish(errors);
+            }
+        };
+    }
+
+    function jestReporter({ plain, fileOf, line, lineIn, failureOf, counter }, put, done, pattern) {
+        const states = { passed: 'passed', failed: 'failed', pending: 'skipped', skipped: 'skipped', todo: 'skipped', disabled: 'skipped' };
+        const files = new Map();
+        let isWanted = pattern(null);
+        let tests = 0;
+        let broken = 0;
+
+        function listOf(file) {
+            if (!files.has(file)) files.set(file, { told: new Set(), starts: counter(), ends: counter(), last: 1 });
+            return files.get(file);
+        }
+        const identOf = (one, file) => ({ name: one.title, path: one.ancestorTitles, file, line: one.location ? one.location.line : 0 });
+        const keyOf = ({ path, name }, n) => JSON.stringify([path, name, n]);
+
+        // jest has the values themselves only for some comparisons. The others stand in the message, see test-events.js.
+        function failure(one, file) {
+            const stack = plain((one.failureMessages || [])[0] || '');
+            const from = stack.search(/\n\s+at /);
+            const { pass, expected, actual } = (one.failureDetails || []).map(detail => detail && detail.matcherResult).find(Boolean) || {};
+            return failureOf({ message: (from < 0 ? stack : stack.slice(0, from)).replace(/^Error: /, ''), stack, ...(pass === false ? { expected, actual } : {}) }, file);
+        }
+
+        function result(ident, one, n) {
+            const state = states[one.status];
+            if (!state || state === 'skipped' && !isWanted([...ident.path, ident.name])) return;
+            tests += 1;
+            put(line({ type: 'end', ...ident, ...(n > 1 ? { n } : {}), state, ms: one.duration === null ? undefined : one.duration, failure: state === 'failed' ? failure(one, ident.file) : null }));
+        }
+
+        return class {
+            constructor(config) { isWanted = pattern(config && config.testNamePattern); }
+
+            onTestCaseStart(test, one) {
+                const ident = identOf(one, fileOf(test.path));
+                if (one.mode === 'skip' || one.mode === 'todo' || !isWanted([...ident.path, ident.name])) return;
+                const n = listOf(ident.file).starts(ident);
+                put(line({ type: 'start', ...ident, ...(n > 1 ? { n } : {}) }));
+            }
+
+            onTestCaseResult(test, one) {
+                const ident = identOf(one, fileOf(test.path));
+                const list = listOf(ident.file);
+                // One more try of a test that failed is no second test.
+                if (!(one.invocations > 1)) list.last = list.ends(ident);
+                list.told.add(keyOf(ident, list.last));
+                result(ident, one, list.last);
+            }
+
+            onTestFileResult(test, all) {
+                const file = fileOf(all.testFilePath || test.path);
+                const { told } = listOf(file);
+                const number = counter();
+                for (const one of all.testResults || []) {
+                    const ident = identOf(one, file);
+                    const n = number(ident);
+                    if (!told.has(keyOf(ident, n))) result(ident, one, n);
+                }
+                files.delete(file);
+                if (!all.testExecError) return;
+                broken += 1;
+                const error = failureOf(all.testExecError, file);
+                const text = plain(all.failureMessage || error.message).replace(/^\s*● Test suite failed to run\s*/, '').replace(/^ {4}/gm, '').replace(/(?:\s*\n\s*at [^\n]*)+\s*$/, '').trim();
+                put(line({ type: 'notice', code: 'collection_error', text, file, line: error.file === file ? error.line : lineIn(text, file) }));
+            }
+
+            // Its name before jest 27.
+            onTestResult(test, all) { this.onTestFileResult(test, all); }
+
+            onRunComplete() {
+                if (!tests && !broken) put(line({ type: 'notice', code: 'no_tests', text: '' }));
+                done();
+            }
+        };
+    }
+
+    // Everything the tests print goes through the same pipe, so a line is written at once and as a whole.
+    function writer(fs) {
+        return text => {
+            for (let bytes = Buffer.from(text); bytes.length;) {
+                try {
+                    bytes = bytes.subarray(fs.writeSync(1, bytes));
+                } catch (error) {
+                    if (error.code !== 'EAGAIN') throw error;
+                    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
+                }
+            }
+        };
+    }
+
+    // Starts the tool as it was called, with the reporter added, and ends with its code or its signal.
+    function toolRunner(key, tools, parts) {
+        const { spawn } = require('node:child_process');
+        const fs = require('node:fs');
+        const os = require('node:os');
+        const path = require('node:path');
+        const put = parts.writer(fs);
+        const words = process.argv.slice(1);
+        const isJest = words.some(word => /^jest(?:\.[cm]?js)?$/.test(path.basename(word)));
+        const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'cs-test-'));
+        const inFolder = name => path.join(folder, name);
+        const remove = () => fs.rmSync(folder, { recursive: true, force: true });
+        const [reporter, done, report] = [inFolder(isJest ? 'reporter.cjs' : 'reporter.mjs'), inFolder('done'), inFolder('report.json')];
+
+        function writeReporter() {
+            const names = ['fs', 'util', 'path', 'url'];
+            fs.writeFileSync(reporter, [
+                ...names.map(name => (isJest ? `const ${name} = require('node:${name}');` : `import * as ${name} from 'node:${name}';`)),
+                `const tools = (${parts.nodeTools})(${JSON.stringify(key)}, util, path, url);`,
+                `const reporter = (${isJest ? parts.jestReporter : parts.vitestReporter})(tools, (${parts.writer})(fs), () => fs.writeFileSync(${JSON.stringify(done)}, ''), ${parts.namePattern});`,
+                isJest ? 'module.exports = reporter;' : 'export default reporter;'
+            ].join('\n'));
+        }
+
+        function argumentsOf() {
+            const has = name => words.some(word => word === name || word.startsWith(name + '=') || word.startsWith(name + '.'));
+            const option = isJest ? '--reporters' : '--reporter';
+            const more = [...(has(option) ? [] : [`${option}=default`]), `${option}=${reporter}`];
+            // The report of the tool itself stands in when this version of it does not know the reporter.
+            if (!has('--outputFile')) more.push(...(isJest ? ['--json', `--outputFile=${report}`] : ['--reporter=json', `--outputFile.json=${report}`]));
+            if (isJest && !has('--testLocationInResults')) more.push('--testLocationInResults');
+            const end = words.indexOf('--');
+            return end < 0 ? [...words.slice(1), ...more] : [...words.slice(1, end), ...more, ...words.slice(end)];
+        }
+
+        // As npm does it: the programs of the packages here and in every folder above.
+        function environment() {
+            const folders = [];
+            for (let at = tools.cwd, last = ''; at !== last; last = at, at = path.dirname(at)) folders.push(path.join(at, 'node_modules', '.bin'));
+            const env = { ...process.env, PATH: [...folders, process.env.PATH].join(path.delimiter) };
+            delete env.CS_TEST_HELPER;
+            return env;
+        }
+
+        // Whether the tool came to its end. A test that ends the process may take the tool with it.
+        function tellReport() {
+            if (fs.existsSync(done)) return true;
+            let found = null;
+            try { found = JSON.parse(fs.readFileSync(report, 'utf8')); } catch (_) { return false; }
+            for (const { name, status, message, assertionResults = [] } of found.testResults || []) {
+                for (let at = 0; at === 0 || at < assertionResults.length; at += 20) {
+                    const some = assertionResults.slice(at, at + 20).map(one => ({
+                        ancestorTitles: one.ancestorTitles, title: one.title, status: one.status, duration: one.duration, location: one.location,
+                        failureMessages: (one.failureMessages || []).slice(0, 1).map(text => tools.plain(text).slice(0, 2000))
+                    }));
+                    put(tools.line({ type: 'report', name, status, message: tools.plain(message || '').slice(0, 4000), assertionResults: some }));
+                }
+            }
+            return true;
+        }
+
+        writeReporter();
+        put(tools.line({ type: 'run', cwd: tools.cwd }));
+        const tool = spawn(words[0], argumentsOf(), { stdio: 'inherit', env: environment() });
+        const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'];
+        signals.forEach(signal => process.on(signal, () => tool.kill(signal)));
+        tool.on('error', error => {
+            remove();
+            const missing = error.code === 'ENOENT';
+            console.error(`${words[0]}: ${missing ? 'not found' : error.message}`);
+            put(tools.line({ type: 'notice', code: 'tool_missing', tool: words[0], text: '' }));
+            process.exitCode = missing ? 127 : 126;
+        });
+        tool.on('exit', (code, signal) => {
+            const finished = tellReport();
+            remove();
+            if (signal) {
+                signals.forEach(name => process.removeAllListeners(name));
+                process.kill(process.pid, signal);
+                return;
+            }
+            if (finished) put(tools.line({ type: 'finish' }));
+            process.exitCode = code;
+        });
+    }
+
+    /* ---- As text ---- */
+
+    const KEY = '@KEY@';
+
+    function assemble() {
+        const parts = { nodeTools, namePattern, vitestReporter, jestReporter, writer };
+        return {
+            node: ['util', 'path', 'url'].map(name => `import * as ${name} from 'node:${name}';\n`).join('') + `export default (${nodeReporter})((${nodeTools})('${KEY}', util, path, url));\n`,
+            js: `const parts = {\n${Object.entries(parts).map(([name, part]) => `${name}: ${part}`).join(',\n')}\n};\n`
+                + `(${toolRunner})('${KEY}', parts.nodeTools('${KEY}', require('node:util'), require('node:path'), require('node:url')), parts);\n`
+        };
+    }
+
+    const TEST_HELPERS = Object.freeze({ ...assemble(), pytest: PYTHON.pytest, unittest: PYTHON.unittest });
+
+    // key: letters and digits only, because it stands in the source as it is. Of the characters in an address only these mean
+    // something; encoding the others too would make it longer than a variable may be.
+    function testHelper(name, key) {
+        const source = TEST_HELPERS[name].replaceAll(KEY, String(key).replace(/[^A-Za-z0-9]/g, ''));
+        return name === 'node' ? 'data:text/javascript;charset=utf-8,' + source.replace(/[%#?\s]/g, sign => (sign === ' ' ? sign : encodeURIComponent(sign))) : source;
+    }
+
+    return { TEST_HELPERS, testHelper };
+});
+
+;
+/* ui/js/desktop/apps/code-studio/test-script.js */
+/* The script "test" of a package.json: which test tool it calls, and the parts of it that a command of our own has to keep.
+     readTestScript(command) -> { tool, before, prefix, words, usesPackages } or null when another tool, or more than one, is called
+       tool     'node' (also for tsx), 'vitest' or 'jest'
+       before   the commands that have to succeed first, as they are written: "tsc -p ."
+       prefix   what stands in front of the tool: variables, cross-env, c8
+       words    [{ raw, text }], the tool and its arguments. raw is the word as the script has it, with its quotes
+       usesPackages   whether before or prefix need the programs of node_modules, which npm finds and a shell does not
+     argumentsOf(tool, words) -> { options: [{ name, raw, value }], places: [raw] }: places is what is no option: files, folders
+       and patterns
+   A word stays as the user has written it, so that it means the same to the shell. Pure functions without DOM access. */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioTestScript = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    // Options that take the next word as their value. The others stand alone or are written with "=".
+    const WITH_VALUE = {
+        node: ['--import', '--require', '-r', '--loader', '--experimental-loader', '--env-file', '--env-file-if-exists', '--conditions', '-C', '--tsconfig', '--test-reporter', '--test-reporter-destination', '--test-name-pattern',
+            '--test-skip-pattern', '--test-concurrency', '--test-timeout', '--test-shard', '--test-isolation', '--test-global-setup', '--test-coverage-include', '--test-coverage-exclude', '--test-coverage-lines',
+            '--test-coverage-branches', '--test-coverage-functions', '--max-old-space-size', '--stack-trace-limit', '--input-type', '--title'],
+        vitest: ['--config', '-c', '--root', '-r', '--dir', '--testNamePattern', '-t', '--project', '--reporter', '--outputFile', '--environment', '--pool', '--maxWorkers', '--minWorkers', '--shard', '--mode', '--workspace', '--exclude',
+            '--testTimeout', '--hookTimeout', '--teardownTimeout', '--bail', '--retry', '--maxConcurrency', '--changed', '--sequence', '--tags-filter'],
+        jest: ['--config', '-c', '--testNamePattern', '-t', '--maxWorkers', '-w', '--env', '--testEnvironment', '--reporters', '--outputFile', '--rootDir', '--roots', '--setupFiles', '--setupFilesAfterEnv', '--globals', '--moduleNameMapper',
+            '--testTimeout', '--shard', '--changedSince', '--selectProjects', '--ignoreProjects', '--testPathPattern', '--testPathPatterns', '--testPathIgnorePatterns', '--testMatch', '--testRegex', '--coverageReporters', '--coverageDirectory',
+            '--coverageProvider', '--collectCoverageFrom', '--maxConcurrency', '--bail', '--seed', '--testRunner', '--testSequencer', '--transform', '--preset', '--cacheDirectory', '--resolver', '--filter']
+    };
+
+    // The commands between "&&" and the words of each, with their places in the text. null: the shell is asked for more than
+    // to run one command after the other.
+    function readWords(command) {
+        const parts = [[]];
+        let word = null;
+        const end = at => {
+            if (!word) return;
+            parts[parts.length - 1].push({ raw: command.slice(word.from, at), text: word.text, from: word.from, to: at });
+            word = null;
+        };
+        for (let at = 0; at < command.length; at += 1) {
+            const sign = command[at];
+            if (sign === ' ' || sign === '\t') {
+                end(at);
+                continue;
+            }
+            if (sign === '&' && command[at + 1] === '&') {
+                end(at);
+                if (!parts[parts.length - 1].length) return null;
+                parts.push([]);
+                at += 1;
+                continue;
+            }
+            if ('&|;<>()`\n\r'.includes(sign) || sign === '#' && !word || sign === '$' && command[at + 1] === '(') return null;
+            word = word || { from: at, text: '' };
+            if (sign === '\\') {
+                at += 1;
+                word.text += command[at] || '';
+            } else if (sign === '"' || sign === "'") {
+                const close = sign === "'" ? command.indexOf("'", at + 1) : closing(command, at + 1);
+                if (close < 0) return null;
+                const inside = command.slice(at + 1, close);
+                if (sign === '"' && /`|\$\(/.test(inside)) return null;
+                word.text += sign === '"' ? inside.replace(/\\(["\\$`])/g, '$1') : inside;
+                at = close;
+            } else {
+                word.text += sign;
+            }
+        }
+        end(command.length);
+        return parts[parts.length - 1].length ? parts : null;
+    }
+
+    function closing(command, from) {
+        for (let at = from; at < command.length; at += 1) {
+            if (command[at] === '\\') at += 1;
+            else if (command[at] === '"') return at;
+        }
+        return -1;
+    }
+
+    const nameOf = word => word.text.split('/').pop().replace(/\.[cm]?js$/, '');
+
+    // Where in the words the tool begins, -1 when there is none.
+    function toolIn(words) {
+        const at = words.findIndex(word => ['node', 'tsx', 'vitest', 'jest'].includes(nameOf(word)));
+        if (at < 0) return { at };
+        const tool = nameOf(words[at]);
+        if (tool === 'vitest' || tool === 'jest') return { at, tool };
+        // node --experimental-vm-modules node_modules/jest/bin/jest.js
+        const program = words.findIndex((word, index) => index > at && !word.text.startsWith('-') && !WITH_VALUE.node.includes(words[index - 1].text));
+        const isTest = words.some((word, index) => index > at && word.text === '--test' && (program < 0 || index < program));
+        if (isTest) return { at, tool: 'node' };
+        if (tool === 'node' && program > 0 && ['vitest', 'jest'].includes(nameOf(words[program]))) return { at, tool: nameOf(words[program]) };
+        return { at: -1 };
+    }
+
+    // In front of a tool may stand variables, and programs that start it. npx is left out: the tool is found without it.
+    function readTestScript(command) {
+        const parts = readWords(String(command || ''));
+        if (!parts) return null;
+        const words = parts[parts.length - 1];
+        const { at, tool } = toolIn(words);
+        if (at < 0) return null;
+        const front = words.slice(0, at);
+        const starts = front.findIndex(word => !/^\w+=/.test(word.text));
+        const known = starts < 0 || ['cross-env', 'c8', 'nyc', 'npx', 'env', 'dotenv', 'pnpm', 'yarn', 'bunx'].includes(front[starts].text);
+        const isOther = tool === 'vitest' && !!words[at + 1] && ['bench', 'list', 'related', 'init', 'typecheck'].includes(words[at + 1].text);
+        if (!known || isOther) return null;
+        const npx = front.findIndex(word => ['npx', 'bunx', 'pnpm', 'yarn'].includes(word.text));
+        const prefix = (npx < 0 ? front : front.slice(0, npx)).map(word => word.raw).join(' ');
+        const before = command.slice(0, words[0].from).replace(/\s*&&\s*$/, '').trim();
+        const usesPackages = !!before || starts >= 0 && npx !== starts || nameOf(words[at]) === 'tsx';
+        return { tool, before, prefix, words: words.slice(at).map(({ raw, text }) => ({ raw, text })), usesPackages };
+    }
+
+    function argumentsOf(tool, words) {
+        const options = [];
+        const places = [];
+        const takesValue = new Set(WITH_VALUE[tool]);
+        for (let at = 0; at < words.length; at += 1) {
+            const { raw, text } = words[at];
+            if (!text.startsWith('-')) places.push(raw);
+            else if (takesValue.has(text) && words[at + 1]) options.push({ name: text, raw: `${raw} ${words[at += 1].raw}`, value: words[at].text });
+            else options.push({ name: text.replace(/=[^]*$/, ''), raw, value: text.includes('=') ? text.slice(text.indexOf('=') + 1) : '' });
+        }
+        return { options, places };
+    }
+
+    return { readTestScript, argumentsOf };
 });
 
 ;
 /* ui/js/desktop/apps/code-studio/test-runners.js */
 /* Which tool runs the tests of a project, what it can do and with which command.
-     testRunnersOf(project, { files, tools }) -> [{ id, label, format, can }], [] when the project has no tests. project is one
-       of project-model.js, files the paths below its folder, tools the answer of GET /tools or null
-       can: { live, times, lines, compare, file, one }, true for what the tool reports or can be asked for
-     testCommand(runner, project, scope) -> { command, env, context } for startRun(), or null when the tool cannot run just that.
-       scope: { files, tests, failed }, as in runTests() of tests-run.js; context is for createTestParser()
-   Every name and path in a command goes through shellQuote of run-model.js. */
+     testRunnersOf(project, { files, lines }) -> [{ id, label, format, can, files, tool }], [] without tests: one for each
+       language. project is one of project-model.js, files the paths below its folder. lines: [{ file, line, text }], what the
+       search of test-scan.js has found; with them pytest and unittest are told apart for sure, so ask again once they are there
+         id     'go', 'node', 'vitest', 'jest', 'pytest', 'unittest', 'rust', or for a run without single tests 'script',
+                'django' and 'wasbas'
+         can    { live, times, lines, compare, output, file, one }, true for what the tool reports or can be asked for
+         files  its test files. tool: its name for hasTool() of tools.js, '' for one of the project itself, which is not listed there
+     testProjects(projects, paths, { lines }) -> [{ project, runners }] for a whole workspace. A test file belongs to the
+       innermost project that can run it. paths are those of the workspace, lines has them too
+     testCommand(runner, project, scope) -> { command, env, entry, context } for startRun() in the folder of the project, or null
+       when the tool cannot run just that. scope is null for everything or
+         { files: [paths below the project] }
+         { tests: [{ name, path, place, file, groups, template, group }], failed }   tests of the scan or of a run. With failed a
+           test is left out when one below it is in the list, without it when one above it is
+         known: all tests that are known in these files; some tools ask by name, and only this shows who else has it
+       context is for createTestParser(). context.asked says what will really run: 'exact', or more than was asked for:
+         'name'     also tests with the same name
+         'around'   the test around the chosen one, because it is a part of it
+         'file'     the whole file, 'files' also files whose path contains the chosen one
+         'package'  the whole Go package, 'all' everything
+     testContextOf(run, project) -> the context of a run that was found again, null when it is none of these
+     testEntryKey(entry) -> what the entries of all runs of a runner have in common
+   Every name and path in a command goes through shellQuote of run-model.js. Pure functions without DOM access. */
 (function (root, factory) {
     'use strict';
-    const api = factory();
+    const api = factory(root && root.CodeStudioRuns, root && root.CodeStudioTestScript, root && root.CodeStudioTestHelpers);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioTestRunners = api;
-})(typeof window !== 'undefined' ? window : null, () => {
+})(typeof window !== 'undefined' ? window : null, (RUNS, SCRIPTS, HELPERS) => {
     'use strict';
 
-    function testRunnersOf() { return []; }
+    const { shellQuote } = RUNS;
+    const { readTestScript, argumentsOf } = SCRIPTS;
 
-    function testCommand() { return null; }
+    const MAX_COMMAND = 96 * 1024;   // The server takes 100 KB.
+    const ALL = { live: true, times: true, lines: true, compare: true, output: true, file: true, one: true };
+    const NOTHING = { live: false, times: false, lines: false, compare: false, output: false, file: false, one: false };
+    const RUNNERS = {
+        go: { label: 'Go', format: 'go-json', tool: 'go', can: ALL },
+        // Their output says from which file it is, not from which test.
+        node: { label: 'Node', format: 'lines', tool: 'node', can: { ...ALL, output: false } },
+        vitest: { label: 'Vitest', format: 'jest-json', tool: 'node', can: ALL },
+        jest: { label: 'Jest', format: 'jest-json', tool: 'node', can: { ...ALL, output: false } },
+        pytest: { label: 'pytest', format: 'lines', tool: 'pytest', can: ALL },
+        unittest: { label: 'unittest', format: 'lines', tool: 'python3', can: ALL },
+        // Only the output of failed tests is shown, and stable Rust says no times.
+        rust: { label: 'Rust', format: 'rust-text', tool: 'cargo', can: { ...ALL, times: false } },
+        django: { label: 'Django', format: '', tool: 'python3', can: NOTHING },
+        script: { label: '', format: '', tool: '', can: NOTHING },
+        wasbas: { label: 'WasBas', format: '', tool: 'wasbas_dev', can: NOTHING }
+    };
 
-    return { testRunnersOf, testCommand };
+    /* ---- Which files ---- */
+
+    const OTHERS_CODE = /(?:^|\/)(?:node_modules|vendor|testdata|target|dist|build|coverage|__pycache__|site-packages|\.[^/]+|venv)\//;
+    const JS_TEST = /(?:^|\/)__tests__\/.+\.[cm]?[jt]sx?$|[^/]\.(?:test|spec)\.[cm]?[jt]sx?$/;
+    // Where node --test looks by itself.
+    const NODE_TEST = /(?:^|\/)test\/.+\.[cm]?[jt]s$|(?:^|\/)(?:test|test-[^/]+|[^/]+[._-]test)\.[cm]?[jt]s$/;
+
+    // A pattern for files, as a shell and Node read it.
+    function globOf(pattern) {
+        const text = pattern.replace(/^\.\//, '').replace(/[.+^$()|\\]/g, '\\$&').replace(/\{([^{}]*)\}/g, (all, list) => `(?:${list.split(',').join('|')})`)
+            .replace(/\*\*\/|\*\*|\*|\?/g, sign => ({ '**/': '(?:.*/)?', '**': '.*', '*': '[^/]*', '?': '[^/]' }[sign]));
+        try { return new RegExp(/[*?{[]/.test(pattern) || /\.\w+$/.test(pattern) ? `^${text}$` : `^${text.replace(/\/$/, '')}/`); } catch (_) { return null; }
+    }
+
+    function nodeFiles(files, script) {
+        const { places } = argumentsOf('node', script.words.slice(1));
+        const patterns = places.map(raw => globOf(raw.replace(/^(["'])([^]*)\1$/, '$2'))).filter(Boolean);
+        const mine = patterns.length ? file => patterns.some(pattern => pattern.test(file)) && /\.[cm]?[jt]sx?$/.test(file) : file => NODE_TEST.test(file);
+        return files.filter(mine);
+    }
+
+    /* ---- Which tool ---- */
+
+    const scriptOf = (project, name) => ((project.scripts || []).find(script => script.name === name) || { command: '' }).command;
+
+    // The script "test" decides when it calls one tool. What the packages say comes after it.
+    function nodeRunner(project, files) {
+        const scripts = [scriptOf(project, 'test'), ...(project.scripts || []).filter(({ name }) => /^(?:test|unit)\b/.test(name) && name !== 'test').map(({ command }) => command)];
+        const read = scripts.map(readTestScript);
+        const own = files.filter(file => JS_TEST.test(file));
+        if (read[0] && read[0].tool === 'node') return { id: 'node', files: nodeFiles(files, read[0]) };
+        const tool = read[0] ? read[0].tool : ['vitest', 'jest'].find(name => (project.dependencies || []).includes(name));
+        if (tool) return { id: tool, files: own };
+        const command = scripts[0].trim();
+        // What npm init writes.
+        const isEmpty = !command || /^echo\s.*no test specified/.test(command);
+        return isEmpty ? null : { id: 'script', files: own, label: `${project.manager || 'npm'} test` };
+    }
+
+    function pythonRunner(project, files, lines) {
+        const python = files.filter(file => /(?:^|\/)(?:test_[^/]*|[^/]*_test)\.py$/.test(file));
+        const mine = new Set(python);
+        const imports = (lines || []).filter(({ file, text }) => mine.has(file) && /^(?:import pytest|from pytest\b|(?:async )?def test_)/.test(text));
+        const { tables = [] } = project.python || {};
+        const hasPytest = tables.some(name => /^tool\.pytest\b/.test(name)) || (project.dependencies || []).includes('pytest') || imports.length > 0
+            || files.some(file => /(?:^|\/)conftest\.py$|^\.?pytest\.(?:ini|toml)$/.test(file)) || python.length > 0 && !python.some(file => /(?:^|\/)test_[^/]*$/.test(file));
+        if (hasPytest) return python.length ? { id: 'pytest', files: python } : null;
+        if (files.includes('manage.py') && (project.dependencies || []).includes('django')) return { id: 'django', files: files.filter(file => /(?:^|\/)tests?(?:\/.*|_[^/]*)?\.py$/.test(file)) };
+        const found = python.filter(file => /(?:^|\/)test[^/]*\.py$/.test(file));
+        return found.length ? { id: 'unittest', files: found } : null;
+    }
+
+    function rustRunner(project, files) {
+        // The root of a workspace without a package has no tests, its members are projects of their own.
+        if (project.cargo && !project.cargo.name) return null;
+        return { id: 'rust', files: files.filter(file => /^(?:src|tests|examples|benches)\/.+\.rs$/.test(file)) };
+    }
+
+    function testRunnersOf(project, { files = [], lines = null } = {}) {
+        const kinds = (project && project.kinds) || [];
+        const all = files.filter(file => !OTHERS_CODE.test(file));
+        const found = [];
+        if (kinds.includes('go')) found.push({ id: 'go', files: all.filter(file => /[^/]_test\.go$/.test(file) && !/(?:^|\/)_/.test(file)) });
+        if (kinds.includes('node')) found.push(nodeRunner(project, all));
+        if (kinds.includes('python')) found.push(pythonRunner(project, all, lines));
+        if (kinds.includes('rust')) found.push(rustRunner(project, all));
+        if (kinds.includes('wasbas')) found.push({ id: 'wasbas', files: [] });
+        return found.filter(runner => runner && (runner.files.length || !RUNNERS[runner.id].can.one)).map(runner => {
+            const { label, format, can, tool } = RUNNERS[runner.id];
+            // What lies in the environment of the project is not in the list of the tools.
+            const own = project.environment && ['pytest', 'unittest', 'django'].includes(runner.id);
+            return { id: runner.id, label: runner.label || label, format, can: { ...can }, files: runner.files, tool: own ? '' : tool };
+        });
+    }
+
+    function testProjects(projects, paths, { lines = null } = {}) {
+        const taken = {};
+        const result = new Map();
+        const depth = ({ dir }) => (dir ? dir.split('/').length : 0);
+        for (const project of [...projects].sort((a, b) => depth(b) - depth(a))) {
+            const below = project.dir ? project.dir + '/' : '';
+            const inside = path => path.startsWith(below);
+            const files = paths.filter(inside);
+            const short = path => path.slice(below.length);
+            const mine = lines && lines.filter(({ file }) => inside(file)).map(line => ({ ...line, file: short(line.file) }));
+            // Each language for itself: a project can hold a second one of another kind.
+            const runners = project.kinds.flatMap(kind => {
+                const others = taken[kind] = taken[kind] || new Set();
+                const free = files.filter(path => !others.has(path)).map(short);
+                const found = testRunnersOf({ ...project, kinds: [kind] }, { files: free, lines: mine });
+                found.forEach(runner => runner.files.forEach(file => others.add(below + file)));
+                return found;
+            });
+            if (runners.length) result.set(project, runners);
+        }
+        return projects.filter(project => result.has(project)).map(project => ({ project, runners: result.get(project) }));
+    }
+
+    /* ---- Which tests ---- */
+
+    const keyOf = ({ place, file, path, name }) => JSON.stringify([place === undefined ? file : place, ...path, name]).slice(0, -1);
+    const isBelow = (test, other) => keyOf(test).startsWith(keyOf(other) + ',');
+    // The keys of everything around a test.
+    const keysAbove = test => test.path.map((name, at) => keyOf({ ...test, path: test.path.slice(0, at), name }));
+
+    function chosenTests(tests, failed) {
+        const byKey = new Map(tests.map(test => [keyOf(test), test]));
+        const leave = new Set();
+        byKey.forEach((test, key) => {
+            const parents = keysAbove(test).filter(one => byKey.has(one));
+            if (failed) parents.forEach(parent => leave.add(parent));
+            else if (parents.length) leave.add(key);
+        });
+        return [...byKey].filter(([key]) => !leave.has(key)).map(([, test]) => test);
+    }
+
+    // The worst of several answers.
+    const ASKED = ['exact', 'around', 'name', 'file', 'files', 'package', 'all'];
+    const worst = list => ASKED[Math.max(0, ...list.map(asked => ASKED.indexOf(asked)))];
+
+    function groupBy(list, key) {
+        const groups = new Map();
+        for (const item of list) {
+            const name = key(item);
+            if (groups.has(name)) groups.get(name).push(item);
+            else groups.set(name, [item]);
+        }
+        return groups;
+    }
+
+    /* ---- Words of a command ---- */
+
+    const pathWord = path => shellQuote(path.startsWith('-') ? './' + path : path);
+    const escapeJS = text => text.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&').replace(/[\u0000-\u001f\u007f\u2028\u2029]/g, sign => '\\u' + sign.charCodeAt(0).toString(16).padStart(4, '0'));
+    const escapeGo = text => text.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
+    // The name of test.each stands for those of its cases: "adds %i to $name".
+    const templateJS = text => text.split(/(%%|%[a-zA-Z#$]|\$\{[^}]*\}|\$[\w.#]+)/).map((part, at) => (at % 2 ? (part === '%%' ? '%' : '[^]*?') : escapeJS(part))).join('');
+
+    // One command after the other. The run has failed when one of them has.
+    function joined(before, commands) {
+        const start = before.filter(Boolean).map(command => command + ' && ').join('');
+        if (commands.length === 1) return start + commands[0];
+        const all = `s=0; ${commands.map(command => `${command} || s=$?; `).join('')}exit $s`;
+        return start ? `${start}{ ${all}; }` : all;
+    }
+
+    /* ---- Go ---- */
+
+    const packageWord = dir => (dir ? shellQuote('./' + dir) : '.');
+    const folderOf = file => (file.includes('/') ? file.slice(0, file.lastIndexOf('/')) : '');
+
+    function goCommand(runner, project, { files, tests, known = [] }) {
+        if (!tests && files) {
+            const mine = file => known.filter(test => test.file === file && !test.path.length);
+            const list = files.filter(file => file.endsWith('.go'));
+            if (!list.length) return null;
+            if (list.every(file => mine(file).length)) return goCommand(runner, project, { tests: list.flatMap(mine) });
+            return { commands: [`go test -json ${[...new Set(list.map(folderOf))].map(packageWord).join(' ')}`], asked: 'package' };
+        }
+        if (!tests) return { commands: ['go test -json ./...'], asked: 'exact' };
+        // Go goes down the names one after the other, also through a "/" inside of one.
+        const pattern = test => [...test.path, test.name].join('/').split('/').map(name => `^${escapeGo(name)}$`).join('/');
+        const commands = [...groupBy(tests, test => test.place)].map(([dir, some]) => `go test -json -count=1 -run ${shellQuote(some.map(pattern).join('|'))} ${packageWord(dir)}`);
+        return { commands, asked: 'exact' };
+    }
+
+    /* ---- Node, vitest, jest ---- */
+
+    // npm finds the programs of the packages, also those in the folders above.
+    function packagePrograms(project) {
+        const ups = project.dir ? project.dir.split('/').map((part, at) => '/..'.repeat(at + 1)) : [];
+        return `PATH="${['', ...ups].map(up => `$PWD${up}/node_modules/.bin`).join(':')}:$PATH"; export PATH`;
+    }
+
+    function scriptFor(tool, project) {
+        const scripts = [...(project.scripts || [])].sort((a, b) => (b.name === 'test') - (a.name === 'test')).filter(({ name }) => /^(?:test|unit)\b/.test(name));
+        const own = scripts.map(({ name, command }) => ({ name, ...readTestScript(command) })).find(script => script.tool === tool);
+        return own || { name: '', tool, before: '', prefix: '', words: [{ raw: tool, text: tool }], usesPackages: false };
+    }
+
+    // Whether other tests would run too, because the tool only knows names. pattern is for the name with all groups before it;
+    // Node takes it for the name alone as well.
+    function askedByName(tool, tests, known, pattern) {
+        const mine = new Set(tests.map(keyOf));
+        const around = new Set(tests.flatMap(keysAbove));
+        const others = known.filter(test => {
+            const key = keyOf(test);
+            return (!mine.has(key) || test.n > 1) && !around.has(key) && !keysAbove(test).some(one => mine.has(one));
+        });
+        const runs = test => pattern.test([...test.path, test.name].join(' ')) || tool === 'node' && pattern.test(test.name);
+        return others.some(runs) || tests.some(test => test.n > 1) ? 'name' : 'exact';
+    }
+
+    const NOT_FOR_ONE = {
+        node: ['--test-name-pattern', '--test-skip-pattern', '--test-only', '--experimental-test-coverage', '--test-shard'],
+        vitest: ['--testNamePattern', '-t', '--coverage', '--changed', '--shard', '--dir'],
+        jest: ['--testNamePattern', '-t', '--coverage', '--collectCoverage', '--onlyChanged', '-o', '--onlyFailures', '-f', '--changedSince', '--lastCommit', '--shard', '--testPathPattern', '--testPathPatterns']
+    };
+    const NEVER = ['--watch', '--watchAll', '-w', '--ui', '--open', '--no-watch', '--run', '--test'];
+    const isNever = (tool, name) => NEVER.includes(name) && !(tool === 'jest' && name === '-w');
+
+    function nodeWords(script, some, names) {
+        const { options, places } = argumentsOf('node', script.words.slice(1));
+        const at = script.words.findIndex(word => word.text === '--test');
+        const early = argumentsOf('node', script.words.slice(1, at)).options.length;
+        const keep = list => list.filter(({ name }) => !isNever('node', name) && !(some && NOT_FOR_ONE.node.includes(name))).map(({ raw }) => raw);
+        const reporters = options.filter(({ name }) => name === '--test-reporter').length;
+        const targets = options.filter(({ name }) => name === '--test-reporter-destination').length;
+        const to = '--test-reporter-destination=stdout';
+        // Every reporter needs a place to write to, in the same order. Without one of its own the run shows what Node would.
+        const own = reporters ? (targets < reporters ? [to] : []) : ['--test-reporter=spec', to];
+        const pattern = names ? [`--test-name-pattern=${shellQuote(names)}`] : [];
+        return [script.words[0].raw, ...keep(options.slice(0, early)), '--test', '--test-reporter="$CS_TEST_HELPER"', to, ...keep(options.slice(early)), ...own, ...pattern, ...(some ? some.map(pathWord) : places)];
+    }
+
+    function toolWords(tool, script, some, names) {
+        const at = script.words.findIndex(word => new RegExp(`(?:^|/)${tool}(?:\\.[cm]?js)?$`).test(word.text));
+        const { options, places } = argumentsOf(tool, script.words.slice(at + 1));
+        const keep = options.filter(({ name }) => !isNever(tool, name) && !(some && NOT_FOR_ONE[tool].some(one => name === one || name.startsWith(one + '.')))).map(({ raw }) => raw);
+        const left = places.filter(raw => !(tool === 'vitest' && ['run', 'watch', 'dev'].includes(raw)));
+        const own = script.words.slice(0, at + 1).map(({ raw }) => raw);
+        const pattern = names ? [`--testNamePattern=${shellQuote(names)}`] : [];
+        const list = some ? some.map(pathWord) : left;
+        if (tool === 'vitest') return [...own, 'run', ...keep, ...pattern, ...list];
+        return [...own, ...keep, ...pattern, ...(some ? ['--runTestsByPath'] : []), ...list];
+    }
+
+    function nodeCommand(runner, project, { files, tests, known = [] }) {
+        const tool = runner.id;
+        const script = scriptFor(tool, project);
+        const make = (some, names) => {
+            const words = tool === 'node' ? nodeWords(script, some, names) : ['node -e "$CS_TEST_HELPER"', ...toolWords(tool, script, some, names)];
+            return [script.prefix, ...words].filter(Boolean).join(' ');
+        };
+        const before = [script.usesPackages ? packagePrograms(project) : '', scriptOf(project, 'pre' + script.name) && script.name ? `${project.manager || 'npm'} run ${shellQuote('pre' + script.name)}` : '', script.before];
+        // vitest takes a part of a path for the path.
+        const alike = list => (tool === 'vitest' && runner.files.some(file => !list.includes(file) && list.some(one => file.toLowerCase().includes(one.toLowerCase()))) ? 'files' : 'exact');
+        if (!tests) {
+            const some = files && files.filter(file => runner.files.includes(file));
+            if (some && !some.length) return null;
+            return { before, commands: [make(some || null)], asked: some ? alike(some) : 'exact' };
+        }
+        const between = tool === 'vitest' ? '(?: > | )' : ' ';
+        const asked = [];
+        const patternOf = test => {
+            // A test inside of another one runs only with all of it.
+            const isPart = Number.isInteger(test.groups) && test.groups < test.path.length;
+            if (isPart) asked.push('around');
+            const names = isPart ? test.path.slice(0, test.groups + 1) : [...test.path, test.name];
+            const last = names.length - 1;
+            const text = names.map((name, at) => (test.template && at === last && !isPart ? templateJS(name) : escapeJS(name))).join(between);
+            return test.group && tool !== 'node' ? `${text}${between}[^]*` : text;
+        };
+        const byFile = [...groupBy(tests, test => test.file)].map(([file, some]) => {
+            const names = [...new Set(some.map(patternOf))];
+            return { file, some, names: `^(?:${names.join('|')})$` };
+        });
+        const flags = tool === 'jest' ? 'i' : '';
+        const knownIn = groupBy(known, test => test.file);
+        const check = (some, names, list) => askedByName(tool, some, list.flatMap(file => knownIn.get(file) || []), new RegExp(names, flags));
+        // One start for all files is enough when no name of one file means something in another one.
+        const together = `^(?:${[...new Set(tests.map(patternOf))].join('|')})$`;
+        const all = byFile.map(({ file }) => file);
+        if (all.length > 1 && known.length && check(tests, together, all) === 'exact') return { before, commands: [make(all, together)], asked: worst([...asked, alike(all)]) };
+        byFile.forEach(({ file, some, names }) => asked.push(check(some, names, [file]), alike([file])));
+        return { before, commands: byFile.map(({ file, names }) => make([file], names)), asked: worst(asked) };
+    }
+
+    /* ---- Python ---- */
+
+    const pythonOf = project => (project.environment ? shellQuote(`${project.environment}/bin/python`) : 'python3');
+
+    function pythonCommand(runner, project, { files, tests }) {
+        const start = `${pythonOf(project)} -c "$CS_TEST_HELPER"`;
+        if (!tests && !files) return { commands: [start], asked: 'exact' };
+        if (!tests) {
+            const some = files.filter(file => runner.files.includes(file));
+            return some.length ? { commands: [`${start} ${some.map(pathWord).join(' ')}`], asked: 'exact' } : null;
+        }
+        const asked = [];
+        const ids = tests.map(test => {
+            // subTest: a part of its test.
+            const isPart = Number.isInteger(test.groups) && test.groups < test.path.length;
+            if (isPart) asked.push('around');
+            const names = isPart ? test.path : [...test.path, test.name];
+            const last = names[names.length - 1];
+            // The case of a parametrized test stands behind its name: test_a[1-2].
+            const isCase = !isPart && names.length > 1 && last.startsWith('[');
+            return [test.file, ...(isCase ? [...names.slice(0, -2), names[names.length - 2] + last] : names)].join('::');
+        });
+        return { commands: [`${start} ${[...new Set(ids)].map(pathWord).join(' ')}`], asked: worst(asked) };
+    }
+
+    /* ---- Rust ---- */
+
+    // The option for the program that has a file as its first one. null when Cargo.toml says something this does not know.
+    function cargoTarget(place, project) {
+        const { name = '', programs = [] } = project.cargo || {};
+        const own = programs.find(({ path }) => path && path.replace(/^\.\//, '') === place);
+        if (own) return `--bin ${shellQuote(own.name)}`;
+        if (place === 'src/lib.rs') return '--lib';
+        if (place === 'src/main.rs') return name ? `--bin ${shellQuote(name)}` : null;
+        const found = /^(src\/bin|tests|examples|benches)\/([^/]+?)(?:\.rs|\/main\.rs)$/.exec(place);
+        return found ? `--${{ 'src/bin': 'bin', tests: 'test', examples: 'example', benches: 'bench' }[found[1]]} ${shellQuote(found[2])}` : null;
+    }
+
+    function rustCommand(runner, project, { files, tests, known = [] }) {
+        if (!tests && !files) return { commands: ['cargo test --no-fail-fast 2>&1'], asked: 'exact' };
+        if (!tests) {
+            const some = files.filter(file => runner.files.includes(file));
+            if (!some.length) return null;
+            const found = known.filter(test => some.includes(test.file) && !test.group);
+            if (some.every(file => found.some(test => test.file === file))) return rustCommand(runner, project, { tests: found });
+            const targets = some.map(file => (/^src\/(?!bin\/|lib\.rs$|main\.rs$)/.test(file) ? null : cargoTarget(file, project)));
+            if (targets.every(target => target && target !== '--lib')) return { commands: [`cargo test --no-fail-fast ${targets.join(' ')} 2>&1`], asked: 'exact' };
+            return { commands: ['cargo test --no-fail-fast 2>&1'], asked: 'all' };
+        }
+        const isDoc = test => /\(line \d+\)$/.test(test.name);
+        const commands = [];
+        const asked = [];
+        const groups = tests.filter(test => test.group);
+        const singles = tests.filter(test => !test.group);
+        for (const [place, some] of groupBy(singles.filter(test => !isDoc(test)), test => test.place)) {
+            const target = cargoTarget(place, project);
+            asked.push(target ? 'exact' : 'name');
+            commands.push(`cargo test --no-fail-fast ${target ? target + ' ' : ''}-- --exact ${some.map(test => shellQuote([...test.path, test.name].join('::'))).join(' ')} 2>&1`);
+        }
+        // A module: everything whose name begins with it.
+        for (const test of groups) {
+            const target = cargoTarget(test.place, project);
+            const start = [...test.path, test.name].join('::') + '::';
+            asked.push(target && !known.some(other => other.place === test.place && !isBelow(other, test) && [...other.path, other.name].join('::').includes(start)) ? 'exact' : 'name');
+            commands.push(`cargo test --no-fail-fast ${target ? target + ' ' : ''}-- ${shellQuote(start)} 2>&1`);
+        }
+        // rustdoc takes what it gets apart at the spaces. Of "src/lib.rs - add (line 9)" the end says the most.
+        const docs = singles.filter(isDoc);
+        if (docs.length) {
+            const words = docs.map(({ name }) => name.split(' ').pop());
+            const keys = docs.map(keyOf);
+            if (known.some(test => isDoc(test) && !keys.includes(keyOf(test)) && words.some(word => test.name.endsWith(word)))) asked.push('name');
+            commands.push(`cargo test --no-fail-fast --doc -- ${words.map(shellQuote).join(' ')} 2>&1`);
+        }
+        return { commands, asked: worst(asked) };
+    }
+
+    /* ---- The command ---- */
+
+    const COMMANDS = {
+        go: goCommand, node: nodeCommand, vitest: nodeCommand, jest: nodeCommand, pytest: pythonCommand, unittest: pythonCommand, rust: rustCommand,
+        django: (runner, project) => ({ commands: [`${pythonOf(project)} manage.py test`], asked: 'exact' }),
+        script: (runner, project) => ({ commands: [`${project.manager || 'npm'} run test`], asked: 'exact' }),
+        wasbas: () => ({ commands: ['wasbas-dev check .'], asked: 'exact' })
+    };
+    const HELPER = { node: 'node', vitest: 'js', jest: 'js', pytest: 'pytest', unittest: 'unittest' };
+
+    // New for every run, so that no test can print a line that counts by accident.
+    function newKey() {
+        const bytes = new Uint8Array(12);
+        if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(bytes);
+        else bytes.forEach((_, at) => { bytes[at] = Math.floor(Math.random() * 256); });
+        return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+    }
+
+    const contextOf = (id, project, key, runs, asked) => ({ format: RUNNERS[id].format, runner: id, key, runs, asked, dir: project.dir || '', module: project.module || '' });
+
+    function planOf(runner, project, scope) {
+        const make = COMMANDS[runner.id];
+        const { files = null, tests = null, failed = false, known = [] } = scope || {};
+        const isWhole = !files && !tests && !failed;
+        if (!make || !isWhole && !runner.can.one) return null;
+        if (isWhole) return make(runner, project, {});
+        if (failed && !(tests && tests.length)) return null;
+        const chosen = tests ? chosenTests(tests, failed) : null;
+        if (chosen && !chosen.length || !chosen && !files.length) return null;
+        const plan = make(runner, project, { files, tests: chosen, known });
+        if (!plan || joined(plan.before || [], plan.commands).length <= MAX_COMMAND) return plan;
+        // Too many names for one command.
+        const whole = [...new Set((chosen || []).map(test => test.file).filter(Boolean))];
+        const wide = whole.length ? make(runner, project, { files: whole, known: [] }) : null;
+        if (wide && joined(wide.before || [], wide.commands).length <= MAX_COMMAND) return { ...wide, asked: worst(['file', wide.asked]) };
+        return { ...make(runner, project, {}), asked: 'all' };
+    }
+
+    function testCommand(runner, project, scope) {
+        const plan = planOf(runner, project, scope);
+        if (!plan) return null;
+        const key = newKey();
+        const helper = HELPER[runner.id];
+        const { commands, asked } = plan;
+        return {
+            command: joined(plan.before || [], commands), env: helper ? { CS_TEST_HELPER: HELPERS.testHelper(helper, key) } : {},
+            entry: `test:${runner.id}:${asked}:${commands.length}:${key}`, context: contextOf(runner.id, project, key, commands.length, asked)
+        };
+    }
+
+    function testContextOf(run, project) {
+        const [, id, asked, runs, key] = /^test:(\w+):(\w+):(\d+):(\w+)$/.exec((run && run.entry) || '') || [];
+        return id && RUNNERS[id] && ASKED.includes(asked) ? contextOf(id, project || {}, key, Number(runs), asked) : null;
+    }
+
+    function testEntryKey(entry) {
+        const found = /^test:(\w+):/.exec(entry || '');
+        return found ? 'test:' + found[1] : '';
+    }
+
+    return { testRunnersOf, testProjects, testCommand, testContextOf, testEntryKey };
 });
 
 ;
 /* ui/js/desktop/apps/code-studio/test-scan.js */
 /* The tests of a project from its source lines, without running anything.
-     testSearch(runner, project) -> { query, regex, include, limit } for GET /search, or null
-     testsInLines(runner, matches) -> [{ id, name, path: [], file, line }], the ids are those of the events of the runner.
-       matches: [{ file, line, text }], text with its indentation */
+     testSearch(runner, project) -> { query, regex, include, limit, read } for GET /search, or null when the runner has no single
+       tests. read: the hits only say in which files tests are; read these files and hand over all of their lines
+     testsInLines(runner, matches) -> [{ id, name, path: [], file, line, place, n, groups, group, template }], in the order of the
+       lines. id, place, n and groups are those of the events of the runner, see test-events.js.
+       matches: [{ file, line, text }], text with its indentation, file below the folder of the project. Either the hits of the
+       search or all lines of a file, which finds a little more. Files that are none of runner.files are left out
+         group     true: a describe, a class or a module that has tests. It can be run, and has no result of its own
+         template  true: a test with a table, for example test.each. Only a run knows its cases
+     caseOf(runner, tests, event) -> the template of the list that an event is a case of, or null
+   A test whose name is not written out is left out, and so is everything in comments and in texts. Pure functions without DOM
+   access. */
 (function (root, factory) {
     'use strict';
-    const api = factory();
+    const api = factory(root && root.CodeStudioTestEvents);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioTestScan = api;
-})(typeof window !== 'undefined' ? window : null, () => {
+})(typeof window !== 'undefined' ? window : null, EVENTS => {
     'use strict';
 
-    function testSearch() { return null; }
+    const { testId } = EVENTS;
+    const LIMIT = 2000;    // The most the server gives.
+    const ODD_BACKTICKS = '^[^`]*`([^`]*`[^`]*`)*[^`]*$';
+    const COMMENT = '/\\*|\\*/';
 
-    function testsInLines() { return []; }
+    /* ---- Lines without comments and without the inside of long texts ---- */
 
-    return { testSearch, testsInLines };
+    const LANGUAGES = {
+        go: { comment: '//', long: { '/*': '*/', '`': '`' }, quotes: '"\'', signs: /["'`/]/g },
+        js: { comment: '//', long: { '/*': '*/', '`': '`' }, quotes: '"\'', signs: /["'`/]/g },
+        python: { comment: '#', long: { '"""': '"""', "'''": "'''" }, quotes: '"\'', signs: /["'#]/g },
+        rust: { comment: '//', long: { '/*': '*/', '"': '"', 'r"': '"', 'r#"': '"#', 'r##"': '"##' }, quotes: '', signs: /["r/]/g }
+    };
+
+    // Reads the lines of a file one after the other and remembers what is still open at the end of each.
+    function lineReader(language) {
+        const { comment, long, quotes, signs } = LANGUAGES[language];
+        const starts = Object.keys(long).sort((a, b) => b.length - a.length);
+        let open = '';
+
+        function find(text, closer, from) {
+            const hasEscapes = closer === '"' || closer === "'" || closer === '`' && language === 'js';
+            for (let at = from; at < text.length; at += 1) {
+                if (text[at] === '\\' && hasEscapes) at += 1;
+                else if (text.startsWith(closer, at)) return at;
+            }
+            return -1;
+        }
+        return text => {
+            let code = '';
+            let at = 0;
+            while (at < text.length) {
+                if (open) {
+                    const end = find(text, open, at);
+                    if (end < 0) return code;
+                    code += ' '.repeat(end + open.length - at);
+                    at = end + open.length;
+                    open = '';
+                    continue;
+                }
+                // Nothing of interest stands before the next of these signs.
+                signs.lastIndex = at;
+                const next = signs.exec(text);
+                if (!next) return code + text.slice(at);
+                code += text.slice(at, next.index);
+                at = next.index;
+                if (text.startsWith(comment, at)) return code;
+                const start = starts.find(one => text.startsWith(one, at) && !(one[0] === 'r' && /\w/.test(text[at - 1] || '')));
+                const quote = !start && quotes.includes(text[at]) ? text[at] : '';
+                if (!start && !quote) {
+                    code += text[at];
+                    at += 1;
+                    continue;
+                }
+                const from = at + (start || quote).length;
+                const closer = start ? long[start] : quote;
+                const end = find(text, closer, from);
+                if (end < 0) {
+                    // A text in quotes ends with its line, whatever is missing.
+                    if (start) open = closer;
+                    return code + (start || quote);
+                }
+                code += start === '/*' ? ' '.repeat(end + closer.length - at) : text.slice(at, end + closer.length);
+                at = end + closer.length;
+            }
+            return code;
+        };
+    }
+
+    const indentOf = text => /^\s*/.exec(text)[0].replace(/\t/g, '    ').length;
+
+    // What a text in the source stands for, null when it is not written out.
+    function literal(source) {
+        const quote = source[0];
+        const inside = source.slice(1, -1);
+        if (!inside.includes('\\')) return inside;
+        const signs = { n: '\n', t: '\t', r: '\r', b: '\b', f: '\f', v: '\v', 0: '\0', a: '\x07' };
+        let isKnown = true;
+        const text = inside.replace(/\\(?:u\{([0-9a-fA-F]+)\}|u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2})|([^]))/g, (all, long, four, two, sign) => {
+            const code = long || four || two;
+            if (code) return String.fromCodePoint(Math.min(parseInt(code, 16), 0x10ffff));
+            if (/[1-9ux]/.test(sign)) isKnown = false;
+            return sign in signs ? signs[sign] : sign;
+        });
+        return isKnown || quote === '`' ? text : null;
+    }
+
+    /* ---- Collecting ---- */
+
+    // The tests of one file. A group is only one when a test is in it.
+    function collector(file, place) {
+        const found = [];
+        const seen = new Map();
+        const add = (test, { counts = true } = {}) => {
+            const { name, path } = test;
+            const key = testId(place, path, name);
+            const n = counts && !test.group ? (seen.get(key) || 0) + 1 : 1;
+            seen.set(key, n);
+            const entry = { id: testId(place, path, name, n), name, path, file, line: test.line, place };
+            if (n > 1) entry.n = n;
+            if (Number.isInteger(test.groups) && test.groups < path.length) entry.groups = test.groups;
+            if (test.group) entry.group = true;
+            if (test.template) entry.template = true;
+            found.push(entry);
+            return entry;
+        };
+        const done = () => {
+            const used = new Set();
+            found.forEach(test => { if (!test.group) test.path.forEach((name, at) => used.add(testId(place, test.path.slice(0, at), name))); });
+            return found.filter(test => !test.group || used.has(testId(place, test.path, test.name)));
+        };
+        return { add, done, found };
+    }
+
+    /* ---- Go ---- */
+
+    // As the package testing writes the name of a test below another one.
+    function goName(name) {
+        return Array.from(name).map(sign => {
+            if (/\s/.test(sign) || sign === '\u0085') return '_';
+            if (sign >= ' ' && !/[\u007f-\u00a0\u00ad\u200b-\u200f\u2028-\u202e\ufeff]/.test(sign)) return sign;
+            const code = sign.codePointAt(0);
+            const short = { 7: '\\a', 8: '\\b' }[code];
+            return short || (code < 0x80 ? '\\x' + code.toString(16).padStart(2, '0') : '\\u' + code.toString(16).padStart(4, '0'));
+        }).join('');
+    }
+
+    function goTests(file, lines) {
+        const { add, done } = collector(file, file.includes('/') ? file.slice(0, file.lastIndexOf('/')) : '');
+        const read = lineReader('go');
+        let example = null;
+        let above = [];                   // the test and the t.Run around a line: { indent, path }
+        const names = new Map();
+        for (const { line, text } of lines) {
+            // The output of an example stands in a comment.
+            if (example && /^\s*\/\/\s*(?:unordered )?output:/i.test(text)) {
+                add(example);
+                example = null;
+            }
+            const code = read(text);
+            const func = /^func\s+(\w*)\s*\(([^)]*)\)/u.exec(code) || /^func\b/.exec(code);
+            if (func) {
+                above = [];
+                example = null;
+                const [, kind = ''] = /^(Test|Fuzz|Example)(?![\p{Ll}])/u.exec(func[1] || '') || [];
+                const name = /^func\s+([\p{L}\p{N}_]+)/u.exec(code);
+                if (!kind || !name || name[1] === 'TestMain') continue;
+                const test = { name: name[1], path: [], line };
+                if (kind === 'Example' && !func[2].trim()) example = test;
+                if (kind === 'Example' || !new RegExp(`^\\s*\\w+\\s+\\*(?:\\w+\\.)?${kind === 'Fuzz' ? 'F' : 'T'}\\s*$`).test(func[2])) continue;
+                add(test);
+                if (/\{\s*$/.test(code)) above = [{ indent: 0, path: [name[1]] }];
+                continue;
+            }
+            const indent = indentOf(text);
+            const run = /^\s*(?:(?:if\s+)?\w+\s*:?=\s*|if\s+!?)?(?:t|tt|st|t\d|subT|tb)\.Run\(\s*("(?:[^"\\]|\\.)*"|`[^`]*`)?\s*(,)?/.exec(code);
+            if (!run && !/^\s*\}/.test(code)) continue;
+            while (above.length > 1 && above[above.length - 1].indent >= indent) above.pop();
+            if (!run || !above.length) continue;
+            const parent = above[above.length - 1];
+            const name = run[1] && run[2] ? (run[1][0] === '`' ? run[1].slice(1, -1) : literal(run[1])) : null;
+            const path = parent.path;
+            let full = null;
+            if (name !== null && path) {
+                const key = JSON.stringify([path, name]);
+                const n = names.get(key) || 0;
+                names.set(key, n + 1);
+                full = goName(name) + (n || !name ? '#' + String(n).padStart(2, '0') : '');
+                add({ name: full, path, line, groups: 0 });
+            }
+            // What is below a test without a known name has none either.
+            if (/\{\s*$/.test(code)) above.push({ indent, path: full === null ? null : [...path, full] });
+        }
+        return done();
+    }
+
+    /* ---- Node, vitest, jest ---- */
+
+    const JS_TEXT = '(\'(?:[^\'\\\\]|\\\\.)*\'|"(?:[^"\\\\]|\\\\.)*"|`(?:[^`\\\\]|\\\\.)*`)';
+    const JS_CALL = /^(\s*)(?:await\s+|void\s+|return\s+)?(?:(describe|suite|xdescribe|fdescribe)|(test|it|xit|xtest|fit)|([A-Za-z_$][\w$]*)\.(?:test|it))((?:\.(?:only|skip|todo|concurrent|sequential|shuffle|fails|failing|expectFailure|skipIf\([^()]*\)|runIf\([^()]*\)))*)(\.(?:each|for)\b)?\s*([^]*)$/;
+    const JS_FIRST = new RegExp(`^\\(\\s*${JS_TEXT}\\s*([,)])`);
+    const JS_AFTER_TABLE = new RegExp(`^[^]*\\)\\s*\\(\\s*${JS_TEXT}\\s*[,)]`);
+    const JS_END_OF_TABLE = new RegExp(`^\\s*(?:[\\]}][^(]*\\))?\\s*\\(\\s*${JS_TEXT}\\s*[,)]`);
+
+    function jsTests(file, lines, tool) {
+        const { add, done } = collector(file, file);
+        const read = lineReader('js');
+        let above = [];        // { indent, path, groups, isGroup, template }
+        let table = null;      // test.each([ over several lines: the name comes behind it
+        let call = null;       // test( with the name in the next line
+
+        function found(kind, indent, line, source, isTable, code) {
+            while (above.length && above[above.length - 1].indent >= indent) above.pop();
+            const parent = above[above.length - 1] || { path: [], groups: 0, isGroup: true, template: false };
+            const isGroup = kind === 'group';
+            const text = source ? literal(source) : null;
+            const name = text === '' && tool === 'node' ? '<anonymous>' : text;
+            const isOpen = /[{(,]\s*$/.test(code) || /=>\s*$/.test(code);
+            if (name === null || !parent.path) {
+                if (isOpen) above.push({ indent, path: null });
+                return;
+            }
+            const template = parent.template || isTable || source[0] === '`' && /(?:^|[^\\])\$\{/.test(source);
+            const groups = parent.groups;
+            // Only Node knows tests in tests.
+            if (tool !== 'node' && !parent.isGroup) return;
+            add({ name, path: parent.path, line, groups, group: isGroup, template }, { counts: !template });
+            if (isOpen) above.push({ indent, path: [...parent.path, name], groups: isGroup && parent.isGroup ? groups + 1 : groups, isGroup: isGroup && parent.isGroup, template });
+        }
+
+        lines.forEach(({ line, text }) => {
+            const code = read(text);
+            if (!code.trim()) return;
+            const indent = indentOf(text);
+            if (call) {
+                const { kind, indent: from, line: first } = call;
+                const name = line === call.at + 1 && new RegExp(`^\\s*${JS_TEXT}\\s*,`).exec(code);
+                call = null;
+                found(kind, from, first, name ? name[1] : '', false, ',');
+                if (name) return;
+            }
+            if (table && indent <= table.indent) {
+                const end = JS_END_OF_TABLE.exec(code);
+                const { kind, indent: from, line: first } = table;
+                table = null;
+                found(kind, from, first, end ? end[1] : '', true, code);
+                if (end) return;
+            }
+            const match = JS_CALL.exec(code);
+            if (!match) {
+                if (/^\s*[})]/.test(code)) while (above.length && above[above.length - 1].indent >= indent) above.pop();
+                return;
+            }
+            const [, , group, test, receiver, , each, rest] = match;
+            if (receiver && (tool !== 'node' || !/^(?:t|tt|ctx|context|test|suite)\d?$/.test(receiver) || !above.length)) return;
+            const kind = group ? 'group' : 'test';
+            if (!test && !group && !receiver || !/^[(`]/.test(rest)) return;
+            if (each) {
+                const name = JS_AFTER_TABLE.exec(rest);
+                if (name) found(kind, indent, line, name[1], true, code);
+                else table = { kind, indent, line };
+                return;
+            }
+            const name = JS_FIRST.exec(rest);
+            if (!name && /^\(\s*$/.test(rest)) call = { kind, indent, line, at: line };
+            else found(kind, indent, line, name ? name[1] : '', false, code);
+        });
+        return done();
+    }
+
+    /* ---- Python ---- */
+
+    function pythonTests(file, lines, tool) {
+        const { add, done, found } = collector(file, file);
+        const read = lineReader('python');
+        let above = [];               // { indent, path, isCase, isTest, template }: the classes around a line, or { isFunction }
+        let isTable = false;
+        const cases = new Set();      // the classes of this file that are a TestCase
+        const withInit = new Set();
+        for (const { line, text } of lines) {
+            const code = read(text);
+            if (!code.trim()) continue;
+            const indent = indentOf(text);
+            if (/^\s*@/.test(code)) {
+                isTable = isTable || /\bparametrize\b/.test(code);
+                continue;
+            }
+            const match = /^\s*(?:async\s+)?(def|class)\s+([^\s(:[]+)\s*(?:\[[^\]]*\])?\s*(?:\(([^]*))?/.exec(code);
+            if (!match) continue;
+            while (above.length && above[above.length - 1].indent >= indent) above.pop();
+            const parent = above[above.length - 1] || { path: [], isTest: true, template: false };
+            const [, kind, name, more = ''] = match;
+            const template = isTable || !!parent.template;
+            isTable = false;
+            if (kind === 'class') {
+                const bases = more.replace(/\)\s*:[^]*$/, '').split(',').map(base => base.trim().split('.').pop());
+                const isCase = bases.some(base => /TestCase$/.test(base) || cases.has(base));
+                if (isCase) cases.add(name);
+                // unittest looks only for classes that stand alone.
+                const isTest = !!parent.path && (tool === 'unittest' ? isCase && !above.length : isCase && !above.length || parent.isTest && !parent.isCase && /^Test/.test(name));
+                const path = parent.path ? [...parent.path, name] : null;
+                if (isTest) add({ name, path: parent.path, line, group: true, template });
+                above.push({ indent, path, isCase, isTest, template });
+                continue;
+            }
+            if (name === '__init__' && parent.path && !parent.isCase) withInit.add(JSON.stringify(parent.path));
+            const isMine = parent.path && parent.isTest && /^test/.test(name) && (tool === 'pytest' || parent.isCase);
+            if (isMine) {
+                // The last one of the same name is the one Python knows.
+                const before = found.findIndex(test => test.name === name && JSON.stringify(test.path) === JSON.stringify(parent.path));
+                if (before >= 0) found.splice(before, 1);
+                add({ name, path: parent.path, line, template }, { counts: false });
+            }
+            above.push({ indent, path: null });
+        }
+        // pytest leaves out classes that need values to be made.
+        return done().filter(test => tool !== 'pytest' || !withInit.has(JSON.stringify(test.group ? [...test.path, test.name] : test.path)));
+    }
+
+    /* ---- Rust ---- */
+
+    // The first file of the program that a file belongs to, and the modules on the way to it.
+    function rustPlace(file, files) {
+        const parts = file.replace(/\.rs$/, '').split('/');
+        const has = name => files.includes(name);
+        const base = parts[0] === 'src' && parts[1] === 'bin' ? 2 : 1;
+        if (parts[0] === 'src' && base === 1) {
+            const root = has('src/lib.rs') || !has('src/main.rs') ? 'src/lib.rs' : 'src/main.rs';
+            if (file === 'src/lib.rs' || file === 'src/main.rs') return { place: file, path: [] };
+            return { place: root, path: parts.slice(1).filter((part, at, list) => !(part === 'mod' && at === list.length - 1)) };
+        }
+        if (parts.length === base + 1) return { place: file, path: [] };
+        const root = [...parts.slice(0, base + 1), 'main.rs'].join('/');
+        if (!has(root)) return null;
+        return { place: root, path: file === root ? [] : parts.slice(base + 1).filter((part, at, list) => !(part === 'mod' && at === list.length - 1)) };
+    }
+
+    function rustTests(file, lines, files) {
+        const where = rustPlace(file, files);
+        if (!where) return [];
+        const { add, done } = collector(file, where.place);
+        const read = lineReader('rust');
+        let above = [];
+        let isTest = false;
+        let isTable = false;
+        for (const { line, text } of lines) {
+            const code = read(text);
+            if (!code.trim()) continue;
+            const indent = indentOf(text);
+            const path = above.length ? above[above.length - 1].path : where.path;
+            // An attribute can stand in the line of what it is for.
+            const attributes = /^\s*((?:#\[[^]*?\]\s*)*)([^]*)$/.exec(code);
+            if (/#\[(?:\w+::)*test(?:\([^]*\))?\]|#\[(?:rstest|test_case\b)/.test(attributes[1])) isTest = true;
+            if (/#\[(?:rstest|case\b|test_case\b)/.test(attributes[1])) isTable = true;
+            const rest = attributes[2];
+            if (!rest.trim()) continue;
+            const module = /^(?:pub(?:\([^)]*\))?\s+)?mod\s+(?:r#)?([\p{L}\p{N}_]+)\s*\{/u.exec(rest);
+            const func = /^(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?fn\s+(?:r#)?([\p{L}\p{N}_]+)/u.exec(rest);
+            if (module) {
+                add({ name: module[1], path, line, group: true });
+                if (!/\}\s*$/.test(rest)) above.push({ indent, path: [...path, module[1]] });
+            } else if (func && isTest) {
+                add({ name: func[1], path, line, template: isTable }, { counts: false });
+            } else if (/^\}/.test(rest)) {
+                while (above.length && above[above.length - 1].indent >= indent) above.pop();
+            }
+            isTest = false;
+            isTable = false;
+        }
+        return done();
+    }
+
+    /* ---- For all of them ---- */
+
+    const JS_NAMES = 'x?describe|fdescribe|suite|x?test|x?it|fit';
+    const PYTHON_SEARCH = { query: '^[[:space:]]*((async[[:space:]]+)?def|class)[[:space:]]|^[[:space:]]*@.*parametrize|"""|\'\'\'|^(import|from)[[:space:]]+(pytest|unittest)', include: '*.py' };
+    const SEARCHES = {
+        go: { query: `^func[[:space:]]|^[[:space:]]+.*\\.Run\\(|^[[:space:]]+\\}\\)|^[[:space:]]*//[[:space:]]*([Uu]nordered )?[Oo]utput:|${COMMENT}|${ODD_BACKTICKS}`, include: '*_test.go' },
+        js: { query: `^[[:space:]]*(await |void |return )?([A-Za-z_$][A-Za-z0-9_$]*\\.)?(${JS_NAMES})[.(]|^[[:space:]]*[]})\`].*[(;)]|${COMMENT}|${ODD_BACKTICKS}` },
+        pytest: PYTHON_SEARCH, unittest: PYTHON_SEARCH,
+        rust: { query: '#\\[([a-z_]+::)*(test|rstest)|#\\[test_case', include: '*.rs', read: true }
+    };
+    const isJS = id => id === 'node' || id === 'vitest' || id === 'jest';
+
+    // One pattern for names is all the server takes: the shortest that has all files of the runner.
+    function jsInclude(files) {
+        const names = files.map(file => file.split('/').pop());
+        return ['*.test.*', '*.spec.*', '*test*', '*.*s'].find(pattern => {
+            const all = new RegExp('^' + pattern.replace(/\./g, '\\.').replace(/\*/g, '.*') + '$');
+            return names.every(name => all.test(name));
+        }) || '*.*s*';
+    }
+
+    function testSearch(runner) {
+        const search = SEARCHES[isJS(runner.id) ? 'js' : runner.id];
+        if (!search || !runner.files.length) return null;
+        return { query: search.query, regex: true, include: search.include || jsInclude(runner.files), limit: LIMIT, ...(search.read ? { read: true } : {}) };
+    }
+
+    function testsInLines(runner, matches) {
+        const files = new Map();
+        const mine = new Set(runner.files);
+        for (const match of matches) {
+            if (!mine.has(match.file)) continue;
+            if (!files.has(match.file)) files.set(match.file, []);
+            files.get(match.file).push(match);
+        }
+        return [...files].flatMap(([file, some]) => {
+            const lines = some.sort((a, b) => a.line - b.line).map(({ line, text }) => ({ line, text: String(text).replace(/\r$/, '') }));
+            if (runner.id === 'go') return goTests(file, lines);
+            if (isJS(runner.id)) return jsTests(file, lines, runner.id);
+            if (runner.id === 'pytest' || runner.id === 'unittest') return pythonTests(file, lines, runner.id);
+            return runner.id === 'rust' ? rustTests(file, lines, runner.files) : [];
+        });
+    }
+
+    const PLACEHOLDER = /(%%|%[a-zA-Z#$]|\$\{[^}]*\}|\$[\w.#]+)/;
+
+    function fits(template, name) {
+        const pattern = template.split(PLACEHOLDER).map((part, at) => (at % 2 ? (part === '%%' ? '%' : '[^]*') : part.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&'))).join('');
+        return new RegExp(`^${pattern}$`).test(name);
+    }
+
+    function caseOf(runner, tests, event) {
+        const here = tests.filter(test => test.place === event.place && test.id !== event.id);
+        // test_a[1-2] is told as [1-2] below test_a, also when a fixture makes the cases.
+        if (runner.id === 'pytest') return /^\[/.test(event.name) && here.find(test => !test.group && test.id === testId(test.place, event.path.slice(0, -1), event.path[event.path.length - 1])) || null;
+        const names = [...event.path, event.name];
+        return here.find(test => test.template && !!test.group === !!event.group && test.path.length === event.path.length && [...test.path, test.name].every((name, at) => fits(name, names[at]))) || null;
+    }
+
+    return { testSearch, testsInLines, caseOf };
 });
 
 ;

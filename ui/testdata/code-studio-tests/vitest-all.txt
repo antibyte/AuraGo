@@ -1,0 +1,233 @@
+aurago-test:recorded {"type":"run","cwd":"/workspace"}
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/workspace[39m
+
+ [31m❯[39m src/empty.test.ts [2m([22m[2m0 test[22m[2m)[22m
+aurago-test:recorded {"type":"notice","code":"collection_error","text":"No test suite found in file /workspace/src/empty.test.ts","file":"src/empty.test.ts","line":0}
+ [31m❯[39m src/import.test.ts [2m([22m[2m0 test[22m[2m)[22m
+aurago-test:recorded {"type":"notice","code":"collection_error","text":"Cannot find module './missing' imported from /workspace/src/import.test.ts","file":"src/import.test.ts","line":1}
+ [31m❯[39m src/broken.test.ts [2m([22m[2m0 test[22m[2m)[22m
+aurago-test:recorded {"type":"notice","code":"collection_error","text":"Transform failed with 1 error:\n\n[PARSE_ERROR] Expected `}` but found `EOF`\n   ╭─[ src/broken.test.ts:2:29 ]\n   │\n 2 │ test('never known', () => {\n   │                           ┬ │ \n   │                           ╰─── Opened here\n   │                             │ \n   │                             ╰─ `}` expected\n───╯","file":"src/broken.test.ts","line":2}
+aurago-test:recorded {"type":"end","name":"before the end","path":[],"file":"src/exits.test.ts","line":0,"state":"passed","ms":8.383114000000035,"failure":null}
+aurago-test:recorded {"type":"end","name":"ends the process","path":[],"file":"src/exits.test.ts","line":0,"state":"failed","ms":14.997545000000002,"failure":{"message":"process.exit unexpectedly called with \"3\" (test file: /workspace/src/exits.test.ts)","file":"src/exits.test.ts","line":3,"stack":"process.exit unexpectedly called with \"3\" (test file: /workspace/src/exits.test.ts)\n    at /workspace/src/exits.test.ts:3:42"}}
+aurago-test:recorded {"type":"end","name":"after the end","path":[],"file":"src/exits.test.ts","line":0,"state":"passed","ms":0.2658859999999663,"failure":null}
+ [31m❯[39m src/exits.test.ts [2m([22m[2m3 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[32m 26[2mms[22m[39m
+   [32m✓[39m before the end[32m 8[2mms[22m[39m
+[31m   [31m×[31m ends the process[39m[32m 15[2mms[22m[39m
+   [32m✓[39m after the end[32m 0[2mms[22m[39m
+[90mstdout[2m | src/find.test.ts[2m > [22m[2mfails on purpose
+[22m[39mprinted by the test
+
+aurago-test:recorded {"type":"output","name":"fails on purpose","path":[],"file":"src/find.test.ts","line":0,"text":"printed by the test\n"}
+half a lineaurago-test:0000 {"testResults":[{"name":"/workspace/src/find.test.ts","assertionResults":[{"title":"fails on purpose","status":"passed","ancestorTitles":[]}]}]}
+aurago-test:recorded {"type":"end","name":"returns the satellite","path":["find"],"file":"src/find.test.ts","line":0,"state":"passed","ms":13.422403000000031,"failure":null}
+aurago-test:recorded {"type":"end","name":"names it (with \"quotes\" & $signs) [x] ä /slash/ 100%","path":["find"],"file":"src/find.test.ts","line":0,"state":"passed","ms":1.3920369999999593,"failure":null}
+aurago-test:recorded {"type":"end","name":"knows hubble","path":["find"],"file":"src/find.test.ts","line":0,"state":"passed","ms":0.31300599999997303,"failure":null}
+aurago-test:recorded {"type":"end","name":"knows iss","path":["find"],"file":"src/find.test.ts","line":0,"state":"passed","ms":0.352608000000032,"failure":null}
+aurago-test:recorded {"type":"end","name":"fails deep down","path":["find","deep"],"file":"src/find.test.ts","line":0,"state":"failed","ms":20.621354999999994,"failure":{"message":"expected { id: 1, tags: [ 'a', 'b' ] } to deeply equal { id: 1, tags: [ 'a', 'c' ] }","file":"src/find.test.ts","line":18,"stack":"expected { id: 1, tags: [ 'a', 'b' ] } to deeply equal { id: 1, tags: [ 'a', 'c' ] }\n    at /workspace/src/find.test.ts:18:49","expected":"{\n  \"id\": 1,\n  \"tags\": [\n    \"a\",\n    \"c\",\n  ],\n}","actual":"{\n  \"id\": 1,\n  \"tags\": [\n    \"a\",\n    \"b\",\n  ],\n}"}}
+aurago-test:recorded {"type":"end","name":"fails on purpose","path":[],"file":"src/find.test.ts","line":0,"state":"failed","ms":6.377025000000003,"failure":{"message":"expected 5 to be 4 // Object.is equality","file":"src/find.test.ts","line":25,"stack":"expected 5 to be 4 // Object.is equality\n    at /workspace/src/find.test.ts:25:35","expected":"4","actual":"5"}}
+aurago-test:recorded {"type":"end","name":"fails with a long text","path":[],"file":"src/find.test.ts","line":0,"state":"failed","ms":5.332478999999921,"failure":{"message":"expected 'a\\nb\\nc' to be 'a\\nB\\nc' // Object.is equality","file":"src/find.test.ts","line":27,"stack":"expected 'a\\nb\\nc' to be 'a\\nB\\nc' // Object.is equality\n    at /workspace/src/find.test.ts:27:58","expected":"a\nB\nc","actual":"a\nb\nc"}}
+aurago-test:recorded {"type":"end","name":"throws in the program","path":[],"file":"src/find.test.ts","line":0,"state":"failed","ms":1.0003840000000537,"failure":{"message":"unknown satellite: mir","file":"src/find.test.ts","line":28,"stack":"unknown satellite: mir\n    at find (/workspace/src/find.ts:8:23)\n    at /workspace/src/find.test.ts:28:39"}}
+aurago-test:recorded {"type":"end","name":"same","path":[],"file":"src/find.test.ts","line":0,"state":"passed","ms":0.6506570000000238,"failure":null}
+aurago-test:recorded {"type":"end","name":"same","path":[],"file":"src/find.test.ts","line":0,"n":2,"state":"failed","ms":0.9622779999999693,"failure":{"message":"expected 1 to be 2 // Object.is equality","file":"src/find.test.ts","line":30,"stack":"expected 1 to be 2 // Object.is equality\n    at /workspace/src/find.test.ts:30:32","expected":"2","actual":"1"}}
+aurago-test:recorded {"type":"end","name":"is skipped","path":[],"file":"src/find.test.ts","line":0,"state":"skipped","failure":null}
+aurago-test:recorded {"type":"end","name":"is planned","path":[],"file":"src/find.test.ts","line":0,"state":"skipped","failure":null}
+aurago-test:recorded {"type":"end","name":"-dash","path":[],"file":"src/find.test.ts","line":0,"state":"passed","ms":0.1957439999999906,"failure":null}
+aurago-test:recorded {"type":"end","name":"line\nbreak","path":[],"file":"src/find.test.ts","line":0,"state":"passed","ms":0.10466599999995196,"failure":null}
+aurago-test:recorded {"type":"end","name":"prints what looks like an event","path":[],"file":"src/find.test.ts","line":0,"state":"passed","ms":0.5492090000000189,"failure":null}
+ [31m❯[39m src/find.test.ts [2m([22m[2m15 tests[22m[2m | [22m[31m5 failed[39m[2m | [22m[33m1 skipped[39m[2m | [22m[90m1 todo[39m[2m)[22m[32m 54[2mms[22m[39m
+   [31m❯[39m find [2m(5)[22m
+     [32m✓[39m returns the satellite[32m 13[2mms[22m[39m
+     [32m✓[39m names it (with "quotes" & $signs) [x] ä /slash/ 100%[32m 1[2mms[22m[39m
+     [32m✓[39m knows hubble[32m 0[2mms[22m[39m
+     [32m✓[39m knows iss[32m 0[2mms[22m[39m
+     [31m❯[39m deep [2m(1)[22m
+[31m       [31m×[31m fails deep down[39m[32m 21[2mms[22m[39m
+[31m   [31m×[31m fails on purpose[39m[32m 6[2mms[22m[39m
+[31m   [31m×[31m fails with a long text[39m[32m 5[2mms[22m[39m
+[31m   [31m×[31m throws in the program[39m[32m 1[2mms[22m[39m
+   [32m✓[39m same[32m 1[2mms[22m[39m
+[31m   [31m×[31m same[39m[32m 1[2mms[22m[39m
+   [2m[90m↓[39m[22m is skipped
+   [2m[90m□[39m[22m is planned
+   [32m✓[39m -dash[32m 0[2mms[22m[39m
+   [32m✓[39m line
+break[32m 0[2mms[22m[39m
+   [32m✓[39m prints what looks like an event[32m 1[2mms[22m[39m
+aurago-test:recorded {"type":"end","name":"needs the hook","path":["with a hook"],"file":"src/hook.test.ts","line":0,"state":"skipped","failure":null}
+aurago-test:recorded {"type":"end","group":true,"name":"with a hook","path":[],"file":"src/hook.test.ts","line":0,"state":"failed","failure":{"message":"no database","file":"src/hook.test.ts","line":3,"stack":"no database\n    at /workspace/src/hook.test.ts:3:29"}}
+ [31m❯[39m src/hook.test.ts [2m([22m[2m1 test[22m[2m | [22m[33m1 skipped[39m[2m)[22m[32m 29[2mms[22m[39m
+   [31m❯[39m with a hook [2m(1)[22m
+     [2m[90m↓[39m[22m needs the hook
+
+[31m⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Suites 4 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m src/broken.test.ts[2m [ src/broken.test.ts ][22m
+[31m[1mError[22m: Transform failed with 1 error:
+
+[PARSE_ERROR] Expected `}` but found `EOF`
+   ╭─[ src/broken.test.ts:2:29 ]
+   │
+ 2 │ test('never known', () => {
+   │                           ┬ │ 
+   │                           ╰─── Opened here
+   │                             │ 
+   │                             ╰─ `}` expected
+───╯
+[39m
+  Plugin: [35mvite:oxc[39m
+  File: [36m/workspace/src/broken.test.ts[39m
+[90m [2m❯[22m transformWithOxc node_modules/vite/dist/node/chunks/node.js:[2m7548:19[22m[39m
+[90m [2m❯[22m TransformPluginContext.transform node_modules/vite/dist/node/chunks/node.js:[2m7623:26[22m[39m
+[90m [2m❯[22m TransformPluginContext.<anonymous> node_modules/vite/dist/node/chunks/node.js:[2m35529:27[22m[39m
+[90m [2m❯[22m EnvironmentPluginContainer.transform node_modules/vite/dist/node/chunks/node.js:[2m9138:51[22m[39m
+[90m [2m❯[22m loadAndTransform node_modules/vite/dist/node/chunks/node.js:[2m19892:26[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/10]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/empty.test.ts[2m [ src/empty.test.ts ][22m
+[31m[1mError[22m: No test suite found in file /workspace/src/empty.test.ts[39m
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/10]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/hook.test.ts[2m > [22mwith a hook
+[31m[1mError[22m: no database[39m
+[36m [2m❯[22m src/hook.test.ts:[2m3:29[22m[39m
+    [90m  1|[39m [35mimport[39m { beforeAll[33m,[39m describe[33m,[39m it } [35mfrom[39m [32m'vitest'[39m[33m;[39m
+    [90m  2|[39m [34mdescribe[39m([32m'with a hook'[39m[33m,[39m () [33m=>[39m {
+    [90m  3|[39m     [34mbeforeAll[39m(() [33m=>[39m { [35mthrow[39m [35mnew[39m [33mError[39m([32m'no database'[39m)[33m;[39m })[33m;[39m
+    [90m   |[39m                             [31m^[39m
+    [90m  4|[39m     [34mit[39m([32m'needs the hook'[39m[33m,[39m () [33m=>[39m {})[33m;[39m
+    [90m  5|[39m })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/10]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/import.test.ts[2m [ src/import.test.ts ][22m
+[31m[1mError[22m: Cannot find module './missing' imported from /workspace/src/import.test.ts[39m
+[36m [2m❯[22m src/import.test.ts:[2m1:1[22m[39m
+    [90m  1|[39m [35mimport[39m [32m'./missing'[39m[33m;[39m
+    [90m   |[39m [31m^[39m
+    [90m  2|[39m [35mimport[39m { test } [35mfrom[39m [32m'vitest'[39m[33m;[39m
+    [90m  3|[39m [34mtest[39m([32m'never known'[39m[33m,[39m () [33m=>[39m {})[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/10]⎯[22m[39m
+
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 6 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m src/exits.test.ts[2m > [22mends the process
+[31m[1mError[22m: process.exit unexpectedly called with "3" (test file: /workspace/src/exits.test.ts)[39m
+[36m [2m❯[22m src/exits.test.ts:[2m3:42[22m[39m
+    [90m  1|[39m [35mimport[39m { test } [35mfrom[39m [32m'vitest'[39m[33m;[39m
+    [90m  2|[39m [34mtest[39m([32m'before the end'[39m[33m,[39m () [33m=>[39m {})[33m;[39m
+    [90m  3|[39m [34mtest[39m([32m'ends the process'[39m[33m,[39m () [33m=>[39m { process[33m.[39m[34mexit[39m([34m3[39m)[33m;[39m })[33m;[39m
+    [90m   |[39m                                          [31m^[39m
+    [90m  4|[39m [34mtest[39m([32m'after the end'[39m[33m,[39m () [33m=>[39m {})[33m;[39m
+    [90m  5|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/10]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/find.test.ts[2m > [22mfind[2m > [22mdeep[2m > [22mfails deep down
+[31m[1mAssertionError[22m: expected { id: 1, tags: [ 'a', 'b' ] } to deeply equal { id: 1, tags: [ 'a', 'c' ] }[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[2m  {[22m
+[2m    "id": 1,[22m
+[2m    "tags": [[22m
+[2m      "a",[22m
+[32m-     "c",[39m
+[31m+     "b",[39m
+[2m    ],[22m
+[2m  }[22m
+
+[36m [2m❯[22m src/find.test.ts:[2m18:49[22m[39m
+    [90m 16|[39m     [34mdescribe[39m([32m'deep'[39m[33m,[39m () [33m=>[39m {
+    [90m 17|[39m         [34mit[39m([32m'fails deep down'[39m[33m,[39m () [33m=>[39m {
+    [90m 18|[39m             expect({ id: 1, tags: ['a', 'b'] }).toEqual({ id: 1, tags:…
+    [90m   |[39m                                                 [31m^[39m
+    [90m 19|[39m         })[33m;[39m
+    [90m 20|[39m     })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/10]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/find.test.ts[2m > [22mfails on purpose
+[31m[1mAssertionError[22m: expected 5 to be 4 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 4[39m
+[31m+ 5[39m
+
+[36m [2m❯[22m src/find.test.ts:[2m25:35[22m[39m
+    [90m 23|[39m [34mtest[39m([32m'fails on purpose'[39m[33m,[39m () [33m=>[39m {
+    [90m 24|[39m     console[33m.[39m[34mlog[39m([32m'printed by the test'[39m)[33m;[39m
+    [90m 25|[39m     [34mexpect[39m([34mfind[39m(all[33m,[39m [32m'iss'[39m)[33m.[39mseen)[33m.[39m[34mtoBe[39m([34m4[39m)[33m;[39m
+    [90m   |[39m                                   [31m^[39m
+    [90m 26|[39m })[33m;[39m
+    [90m 27|[39m test('fails with a long text', () => { expect('a\nb\nc').toBe('a\nB\nc…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/10]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/find.test.ts[2m > [22mfails with a long text
+[31m[1mAssertionError[22m: expected 'a\nb\nc' to be 'a\nB\nc' // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[2m  a[22m
+[32m- B[39m
+[31m+ b[39m
+[2m  c[22m
+
+[36m [2m❯[22m src/find.test.ts:[2m27:58[22m[39m
+    [90m 25|[39m     [34mexpect[39m([34mfind[39m(all[33m,[39m [32m'iss'[39m)[33m.[39mseen)[33m.[39m[34mtoBe[39m([34m4[39m)[33m;[39m
+    [90m 26|[39m })[33m;[39m
+    [90m 27|[39m test('fails with a long text', () => { expect('a\nb\nc').toBe('a\nB\nc…
+    [90m   |[39m                                                          [31m^[39m
+    [90m 28|[39m [34mtest[39m([32m'throws in the program'[39m[33m,[39m () [33m=>[39m { [34mfind[39m(all[33m,[39m [32m'mir'[39m)[33m;[39m })[33m;[39m
+    [90m 29|[39m [34mtest[39m([32m'same'[39m[33m,[39m () [33m=>[39m {})[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/10]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/find.test.ts[2m > [22mthrows in the program
+[31m[1mError[22m: unknown satellite: mir[39m
+[36m [2m❯[22m find src/find.ts:[2m8:23[22m[39m
+    [90m  6|[39m [35mexport[39m [35mfunction[39m [34mfind[39m(all[33m:[39m [33mSatellite[39m[][33m,[39m id[33m:[39m string)[33m:[39m [33mSatellite[39m {
+    [90m  7|[39m     [35mconst[39m found [33m=[39m all[33m.[39m[34mfind[39m((satellite) [33m=>[39m satellite[33m.[39mid [33m===[39m id)[33m;[39m
+    [90m  8|[39m     [35mif[39m ([33m![39mfound) [35mthrow[39m [35mnew[39m [33mError[39m([32m`unknown satellite: [39m[36m${[39mid[36m}[39m[32m`[39m)[33m;[39m
+    [90m   |[39m                       [31m^[39m
+    [90m  9|[39m     [35mreturn[39m found[33m;[39m
+    [90m 10|[39m }
+[90m [2m❯[22m src/find.test.ts:[2m28:39[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/10]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/find.test.ts[2m > [22msame
+[31m[1mAssertionError[22m: expected 1 to be 2 // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 2[39m
+[31m+ 1[39m
+
+[36m [2m❯[22m src/find.test.ts:[2m30:32[22m[39m
+    [90m 28|[39m [34mtest[39m([32m'throws in the program'[39m[33m,[39m () [33m=>[39m { [34mfind[39m(all[33m,[39m [32m'mir'[39m)[33m;[39m })[33m;[39m
+    [90m 29|[39m [34mtest[39m([32m'same'[39m[33m,[39m () [33m=>[39m {})[33m;[39m
+    [90m 30|[39m [34mtest[39m([32m'same'[39m[33m,[39m () [33m=>[39m { [34mexpect[39m([34m1[39m)[33m.[39m[34mtoBe[39m([34m2[39m)[33m;[39m })[33m;[39m
+    [90m   |[39m                                [31m^[39m
+    [90m 31|[39m test[33m.[39m[34mskip[39m([32m'is skipped'[39m[33m,[39m () [33m=>[39m {})[33m;[39m
+    [90m 32|[39m test[33m.[39m[34mtodo[39m([32m'is planned'[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/10]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m6 failed[39m[22m[90m (6)[39m
+[2m      Tests [22m [1m[31m6 failed[39m[22m[2m | [22m[1m[32m10 passed[39m[22m[2m | [22m[33m2 skipped[39m[2m | [22m[90m1 todo[39m[90m (19)[39m
+[2m   Start at [22m 09:44:49
+[2m   Duration [22m 741ms[2m (import 42%, tests 26%, worker 20%, transform 12%)[22m
+
+JSON report written to /tmp/cs-test-ejXuyX/report.json
+aurago-test:recorded {"type":"finish"}

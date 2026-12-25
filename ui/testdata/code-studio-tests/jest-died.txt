@@ -1,0 +1,14 @@
+aurago-test:recorded {"type":"run","cwd":"/workspace"}
+aurago-test:recorded {"type":"start","name":"before the end","path":[],"file":"exits.test.cjs","line":0}
+aurago-test:recorded {"type":"end","name":"before the end","path":[],"file":"exits.test.cjs","line":2,"state":"passed","ms":12,"failure":null}
+aurago-test:recorded {"type":"start","name":"ends the process","path":[],"file":"exits.test.cjs","line":0}
+  ●  process.exit called with "3"
+
+      1 |
+      2 | test('before the end', () => {});
+    > 3 | test('ends the process', () => { process.exit(3); });
+        |                                          ^
+      4 | test('after the end', () => {});
+      5 |
+
+      at Object.<anonymous> (exits.test.cjs:3:42)

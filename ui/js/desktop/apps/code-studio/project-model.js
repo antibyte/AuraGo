@@ -239,10 +239,9 @@
         };
     }
 
-    function parseGoModule(text) {
-        const line = /^[ \t]*module[ \t]+"?([^\s"]+)/m.exec(readText(text));
-        return line ? line[1].replace(/\/v[0-9]+$/, '').split('/').pop() : '';
-    }
+    function goModulePath(text) { return (/^[ \t]*module[ \t]+"?([^\s"]+)/m.exec(readText(text)) || ['', ''])[1]; }
+
+    function parseGoModule(text) { return goModulePath(text).replace(/\/v[0-9]+$/, '').split('/').pop(); }
 
     // The explicit rules of a Makefile. Recipes, variables, patterns, special targets and "define" blocks are no targets. A
     // target that looks like a file (main.o) only counts when .PHONY names it.
@@ -293,7 +292,7 @@
     //   manager       'npm', 'pnpm', 'yarn' or 'bun'; '' without package.json
     //   scripts       of package.json: [{ name, command }]
     //   dependencies  the names from package.json, pyproject.toml and requirements.txt
-    //   targets       of the Makefile; cargo: from parseCargo(); python: from parsePyproject()
+    //   targets       of the Makefile; cargo: from parseCargo(); python: from parsePyproject(); module: the whole name in go.mod
     //   packages      of Node: 'none' needed, 'installed', 'missing' or '' when nobody knows
     //   environment   of Python: '.venv', 'venv' or ''
     //   repo          the folder of its repository, null outside of one or when that is not known
@@ -324,7 +323,7 @@
             scripts: node ? node.scripts : [],
             dependencies: Array.from(new Set([...(node ? node.dependencies : []), ...(python ? python.dependencies : []), ...parseRequirements(read('requirements.txt'))])),
             targets: make ? makeTargets(read(make)) : [],
-            cargo, python,
+            cargo, python, module: goModulePath(read('go.mod')),
             packages: !node ? '' : !wantsPackages ? 'none' : has('node_modules') || above ? 'installed' : folders ? 'missing' : '',
             environment: ['.venv', 'venv'].find(has) || '',
             repo: repo === undefined ? null : repo,

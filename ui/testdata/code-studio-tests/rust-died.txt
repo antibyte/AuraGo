@@ -1,0 +1,19 @@
+   Compiling exits v0.1.0 (C:\work\rust-exit)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.73s
+     Running unittests src\lib.rs (target\debug\deps\exits-af113eb75b0acb7f.exe)
+
+running 3 tests
+test a_before ... ok
+test b_ends ... error: test failed, to rerun pass `--lib`
+
+Caused by:
+  process didn't exit successfully: `C:\work\rust-exit\target\debug\deps\exits-af113eb75b0acb7f.exe --test-threads=1` (exit code: 3)
+note: test exited abnormally; to see the full output pass --no-capture to the harness.
+   Doc-tests exits
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: 1 target failed:
+    `--lib`
