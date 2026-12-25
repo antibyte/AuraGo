@@ -50,7 +50,8 @@
         row.className = 'cs-notice-actions';
         const buttons = actions || [];
         // Beside the text, or below it where they would leave it no room.
-        notice.dataset.actions = buttons.length > 2 ? 'many' : buttons.length > 1 ? 'two' : buttons.length ? 'one' : '';
+        // In a narrow window a long text needs the whole width, like two buttons.
+        notice.dataset.actions = buttons.length > 2 ? 'many' : buttons.length > 1 || (buttons.length && String(detail || '').length > 120) ? 'two' : buttons.length ? 'one' : '';
         buttons.forEach(action => {
             const button = studioButton('cs-btn is-small', () => {
                 hideNotice();

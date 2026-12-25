@@ -50,8 +50,8 @@
 .cs-git-note-file > .cs-row-label { flex: 0 1 auto; }
 .cs-git-note-file > small { flex: 1 1 0; min-width: 0; overflow: hidden; color: var(--cs-soft); font-size: inherit; text-overflow: ellipsis; white-space: nowrap; }
 .cs-git-note-more { padding: 2px 8px; color: var(--cs-soft); font-size: var(--cs-ui-small); line-height: 1.45; }
-/* What a project wants to run, word for word. */
-.cs-git-programs { max-height: 196px; margin: 7px 0 0; padding: 6px 8px; border-radius: var(--cs-radius-small); background: var(--cs-isle); list-style: none; }
+/* What a project wants to run, word for word. The card scrolls and not the list, which would hide lines of a command without a sign. */
+.cs-git-programs { margin: 7px 0 0; padding: 6px 8px; border-radius: var(--cs-radius-small); background: var(--cs-isle); list-style: none; }
 .cs-git-programs > li + li { margin-top: 6px; }
 .cs-git-programs small { display: block; color: var(--cs-soft); font-size: var(--cs-ui-small); line-height: 1.4; overflow-wrap: anywhere; }
 .cs-git-programs code { display: block; color: var(--cs-text); font: 400 11px/1.5 var(--cs-mono-font); white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -69,7 +69,7 @@
 .cs-git-programs + .cs-git-note-detail { margin-top: 7px; }
 /* The answers stay in sight when the card is longer than its place. */
 .cs-git-notes > [data-git-programs] { overflow: clip; }
-.cs-git-notes > [data-git-programs] > .cs-git-note-actions { position: sticky; bottom: 0; margin: 4px -10px -8px; padding: 6px 10px 9px; border-radius: inherit; background: inherit; }
+.cs-git-notes > [data-git-programs] > .cs-git-note-actions { position: sticky; bottom: 0; margin: 9px -10px -8px; padding: 9px 10px; border-top: 1px solid var(--cs-line); border-radius: 0 0 var(--cs-radius-card) var(--cs-radius-card); background: inherit; }
 .cs-git-page .cs-git-note-detail { margin-left: 0; text-align: left; }
 .cs-git-note-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 1px 22px; }
 .cs-git-note-actions > .cs-btn:not(.is-primary) { background: var(--cs-raise-3); }

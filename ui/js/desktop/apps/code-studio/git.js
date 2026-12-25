@@ -163,9 +163,11 @@
             };
         }
         if (review.bare) {
+            // Cloning is only offered where it can be done.
+            const clone = commandAvailable('project-clone') && { id: 'clone', icon: 'clone', label: commandLabel('project-clone'), primary: true, write: true, run: () => runCommand('project-clone') };
             return {
                 icon: 'git', attribute: 'data-git-bare', title: tr('codeStudio.gitBareTitle', 'A repository without files'), hint: review.error,
-                actions: [terminal, { id: 'clone', icon: 'clone', label: commandLabel('project-clone'), primary: true, write: true, run: () => runCommand('project-clone') }]
+                actions: clone ? [terminal, clone] : [{ ...terminal, primary: true }]
             };
         }
         if (state.gitIsRepo) return null;

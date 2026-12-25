@@ -12,14 +12,16 @@
             rows: [], list, tree: fileTree(), scroller, host,
             view: { open: new Map(), active: null, guide: null, fileStates: new Map(), folderStates: new Map(), menuKey: '', many: null, canDrag: false }
         };
-        // The highlighted file counts as chosen, also when it was opened somewhere else: Ctrl and Shift go on from there.
+        // The highlighted file counts as chosen, also when it was opened somewhere else: Ctrl and Shift go on from there. While the
+        // clicked file is still being read, the one before it stays highlighted and does not count.
         host.addEventListener('click', bind(event => {
             const item = treeItemAt(event.target);
             if (!item || event.target.closest('button, input')) return;
             const { treeView } = state;
             const { active } = treeView.view;
             const adds = event.ctrlKey || event.metaKey || event.shiftKey;
-            if (adds && active && treeView.clicked !== active.path) {
+            const leaving = treeView.opening && active && treeView.opening.from === active.path;
+            if (adds && active && !leaving && treeView.clicked !== active.path) {
                 const row = Array.from(host.children).find(child => child.dataset.filePath === active.path);
                 treeView.clicked = active.path;
                 list.clearSelection();
@@ -238,7 +240,11 @@
         }
         state.selectedDir = parentPath(item.path);
         if (event.type === 'keydown') openFile(item.path).then(bind(tab => { if (tab && activeTab() === tab) focusEditor(); }));
-        else openFilePreview(item.path);
+        else {
+            const { treeView } = state;
+            const opening = treeView.opening = { from: treeView.view.active ? treeView.view.active.path : '' };
+            openFilePreview(item.path).finally(() => { if (treeView.opening === opening) treeView.opening = null; });
+        }
     }
 
     function runTreeAction(button) {

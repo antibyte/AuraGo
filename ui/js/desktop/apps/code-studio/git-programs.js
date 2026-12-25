@@ -102,7 +102,7 @@
         const rows = list.map(({ name, kind, command, cut }) =>
             `<li><small dir="auto">${esc([name, kind].filter(Boolean).join(' · '))}</small><code dir="ltr">${words(command)}${cut ? '…' : ''}</code></li>`);
         if (count > list.length) rows.push(`<li><small>${esc(countedText('codeStudio.gitProgramsMore', ['and 1 more', '', 'and {{count}} more'], count - list.length))}</small></li>`);
-        return `<ul class="cs-git-programs cs-scroll" tabindex="0" aria-label="${esc(tr('codeStudio.gitProgramsList', 'Programs of this repository'))}">${rows.join('')}</ul>`;
+        return `<ul class="cs-git-programs" aria-label="${esc(tr('codeStudio.gitProgramsList', 'Programs of this repository'))}">${rows.join('')}</ul>`;
     }
 
     // The answer is for exactly the commands that were on screen; with any other ones the server refuses it.

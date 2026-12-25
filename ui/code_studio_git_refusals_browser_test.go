@@ -36,9 +36,13 @@ func TestCodeStudioGitRefusalsBrowser(t *testing.T) {
         lab.run('git-refresh');const card=await lab.wait('the message',lab.card);
         const codes=[...card.querySelectorAll('code')].map(code=>code.textContent), markup=!!card.querySelector('b');
         const says=card.textContent, dialog=lab.asked(), sent=lab.posts('git/programs').length;
-        return {ok:codes.join('\n')===evil+'\ncat'&&!markup&&!dialog&&!sent&&!lab.line()&&!lab.get('[data-git-notes] [data-git-note-close]')
+        const list=card.querySelector('.cs-git-programs'), whole=list.scrollHeight<=list.clientHeight+1;
+        // In a low window the card scrolls and the answers stay in sight.
+        const notes=lab.get('[data-git-notes]'), yes=lab.get('[data-git-do="programs-yes"]');notes.style.maxHeight='160px';await csFrame();
+        const box=notes.getBoundingClientRect(), at=yes.getBoundingClientRect(), scrolls=notes.scrollHeight>notes.clientHeight+50, seen=at.top>=box.top&&at.bottom<=box.bottom+1;notes.style.maxHeight='';
+        return {ok:whole&&scrolls&&seen&&codes.join('\n')===evil+'\ncat'&&!markup&&!dialog&&!sent&&!lab.line()&&!lab.get('[data-git-notes] [data-git-note-close]')
             &&['demo · clean','demo · smudge',lab.word('gitProgramsTitle','This repository names programs of its own'),lab.word('gitProgramsWithout','Until then Code Studio shows the repository without them. Some files can look changed that are not.'),lab.word('gitProgramsStarts','To stage, to switch the branch and to commit, Git always starts them, as in the terminal.')].every(text=>says.includes(text))
-            &&lab.get('[data-git-do="programs-yes"]').textContent===lab.word('gitProgramsAllow','Allow these programs')&&lab.get('[data-git-do="programs-no"]').textContent===lab.word('gitProgramsRefuse','Do not run them'),codes,markup,says,dialog};
+            &&lab.get('[data-git-do="programs-yes"]').textContent===lab.word('gitProgramsAllow','Allow these programs')&&lab.get('[data-git-do="programs-no"]').textContent===lab.word('gitProgramsRefuse','Do not run them'),whole,scrolls,seen,codes,markup,says,dialog};
     }`)
 
 	d.step("other programs than those on screen are not allowed by accident", `async()=>{
@@ -181,10 +185,10 @@ func TestCodeStudioGitRefusalsBrowser(t *testing.T) {
         const sent=lab.sent.filter(item=>item.route==='git/programs').at(-1).query.get('repo');
         lab.programs=null;csInner('selectGitRepository')('mirror');
         const page=await lab.wait('the page',()=>lab.get('[data-git-bare]')), says=page.textContent, picker=lab.get('[data-git-repository]');
-        const lists=lab.get('[data-git-main]').hidden, seen=picker&&picker.getClientRects().length>0, broken=!!page.querySelector('[role="alert"]');
+        const lists=lab.get('[data-git-main]').hidden, seen=picker&&picker.getClientRects().length>0, broken=!!page.querySelector('[role="alert"]'), offers=page.querySelectorAll('button').length===(csInner('commandAvailable')('project-clone')?2:1);
         csInner('selectGitRepository')('');await lab.wait('the way back',()=>csState().gitRepository===''&&!lab.get('[data-git-bare]')&&!lab.get('[data-git-main]').hidden);await lab.free();
         lab.others=[];lab.bare=[];csState().gitReview.found.loaded=0;await lab.look();
-        return {ok:root===csInner('gitRepositoryName')('')&&kit==='kit'&&sent==='tools/kit'&&lists&&seen&&!broken&&says.includes(lab.word('gitBareTitle','A repository without files'))&&says.includes(lab.word('gitBareRepository','This folder is a repository without files of its own. Code Studio does not open it.')),root,kit,sent,says,lists,seen,broken};
+        return {ok:offers&&root===csInner('gitRepositoryName')('')&&kit==='kit'&&sent==='tools/kit'&&lists&&seen&&!broken&&says.includes(lab.word('gitBareTitle','A repository without files'))&&says.includes(lab.word('gitBareRepository','This folder is a repository without files of its own. Code Studio does not open it.')),offers,root,kit,sent,says,lists,seen,broken};
     }`)
 
 	d.step("an answer that comes after the window went to another workspace changes nothing there", `async()=>{
