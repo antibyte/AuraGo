@@ -18,7 +18,7 @@ test('what a project needs: its programs first, then its packages', () => {
     assert.deepEqual(marks(L.needsOf(project({ kinds: ['go', 'make'], packages: '', dependencies: [] }), { go: true })), ['go+', 'make?'], 'what nobody knows is not called missing');
     assert.deepEqual(marks(L.needsOf(project({ kinds: ['python'], packages: '' }), { python3: true })), ['python3+', 'packages-']);
     assert.deepEqual(marks(L.needsOf(project({ kinds: ['python'], packages: '', environment: '.venv' }), { python3: true })), ['python3+', 'packages+']);
-    assert.deepEqual(marks(L.needsOf(project({ kinds: ['python'], packages: '', environment: '.venv', brokenEnvironment: true }), { python3: true })), ['python3+', 'packages-']);
+    assert.deepEqual(marks(L.needsOf(project({ kinds: ['python'], packages: '', environment: '.venv', trouble: { packages: 'python', why: 'python' } }), { python3: true })), ['python3+', 'packages-']);
     assert.deepEqual(marks(L.needsOf(project({ kinds: ['rust', 'wasbas', 'compose'], packages: '' }), { cargo: false, wasbas_dev: true, docker: false })), ['cargo-', 'wasbas_dev+', 'docker-']);
     assert.deepEqual(marks(L.needsOf(project({ packages: 'none', dependencies: [] }), {})), ['node?', 'npm?']);
     assert.deepEqual([marks(L.needsOf(project({ kinds: ['app'], packages: '', dependencies: [] }), {})), marks(L.needsOf(null, {}))], [[], []]);

@@ -114,7 +114,8 @@ shared parts, then each feature with its model before its consumers, and `app.js
   field with drafts and ready-made tasks, the list behind "@", code to take over, conversations, sending and stopping, the view.
 - `sensitive-model.js`, `ai-model.js`, `ai-api.js`, `ai-activity.js` - The AI in the editor: which files and keys never leave the page;
   limits, codes and ways out, without DOM; requests and state; what is running. `file-watch.js` hears what others write to the disk.
-- `terminal*.js`, `project*.js`, `run*.js`, `tools*.js`, `test*.js`, `port*.js`, `clone-*.js`, `publish*.js` - Read `RUNS.md`.
+- `terminal*.js`, `project*.js`, `run*.js`, `tools*.js`, `missing-bar.js`, `test*.js`, `port*.js`, `clone-*.js`, `publish*.js`,
+  `container-update*.js` - Read `RUNS.md`.
 - `checkpoint-*.js`, `change-card.js`, `fix-*.js`, `review-*.js`, `git-ai.js`, `pull-request.js` - Read `REVIEW.md`.
 - `problems-model.js`, `problems.js`, `problems-view.js`, `output.js` - Checks and their problems: grouping
   without DOM, collecting them with the marks in the editor, the list with filter and quick fix, and what tools printed.
