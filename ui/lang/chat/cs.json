@@ -431,5 +431,19 @@
   "chat.crt_drive_ready": "Disk připraven",
   "chat.crt_running": "běží",
   "chat.crt_ok": "hotovo",
-  "chat.crt_failed": "selhalo"
+  "chat.crt_failed": "selhalo",
+  "chat.bit_eyebrow": "AuraGo · Tvé dobrodružství začíná",
+  "chat.bit_title": "Kam vyrazíme?",
+  "chat.bit_subtitle": "Starám se o tvůj domácí server a přiložím ruku k dílu. Vyber si úkol, nebo mi prostě napiš.",
+  "chat.bit_placeholder": "Napiš zprávu …",
+  "chat.bit_ideas": "Sbírat nápady",
+  "chat.bit_write": "Napsat text",
+  "chat.bit_analyze": "Vyhodnotit data",
+  "chat.bit_other": "Něco úplně jiného …",
+  "chat.bit_hud": "Stavový řádek",
+  "chat.bit_link": "Spojení",
+  "chat.bit_coins": "Dokončená spuštění nástrojů",
+  "chat.bit_cpu": "Zatížení procesoru",
+  "chat.bit_ram": "Využití paměti",
+  "chat.bit_waiting": "zatím žádné hodnoty"
 }

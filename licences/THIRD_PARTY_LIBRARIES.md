@@ -358,7 +358,7 @@ Self-hosted under `ui/fonts/` (see `ui/fonts/fonts.css`).
 | Shadows Into Light Two | SIL Open Font License 1.1 | https://fonts.google.com/specimen/Shadows+Into+Light+Two |
 | Press Start 2P | SIL Open Font License 1.1 | https://fonts.google.com/specimen/Press+Start+2P |
 | Montserrat | SIL Open Font License 1.1 | https://github.com/JulietaUla/Montserrat · npm `@fontsource/montserrat@5.3.0` (weight 500, latin + latin-ext; CYD Creator designer preview, `Montserrat-LICENSE.txt`) |
-| JetBrains Mono | SIL Open Font License 1.1 | https://github.com/JetBrains/JetBrainsMono · npm `@fontsource/jetbrains-mono@5.3.0` (weight 400, latin + latin-ext; CYD Creator designer preview, RuView and Retro CRT chat theme) and release 2.304 `JetBrainsMono-SemiBold.woff2` (weight 600, RuView and Retro CRT chat theme); `JetBrainsMono-LICENSE.txt` |
+| JetBrains Mono | SIL Open Font License 1.1 | https://github.com/JetBrains/JetBrainsMono · npm `@fontsource/jetbrains-mono@5.3.0` (weight 400, latin + latin-ext; CYD Creator designer preview, RuView, Retro CRT and 8bit chat themes) and release 2.304 `JetBrainsMono-SemiBold.woff2` (weight 600, RuView, Retro CRT and 8bit chat themes); `JetBrainsMono-LICENSE.txt` |
 | Datatype | Check upstream (self-hosted specialty face) | Vendor/original foundry for the Datatype files in `ui/fonts/` |
 | Px437 IBM VGA 8x16 (The Ultimate Oldschool PC Font Pack, VileR) | CC BY-SA 4.0 | https://int10h.org/oldschool-pc-fonts/ · `ui/fonts/Px437_IBM_VGA_8x16.woff`, unmodified (attribution: `ui/fonts/Px437-LICENSE.txt`) |
 | C64 Pro Mono 1.2.1 (C64 TrueType, Style) | Style C64 TrueType licence (custom): only in software provided to end users free of charge, `@font-face` embedding allowed, no modification or renaming, no separate download | http://style64.org/c64-truetype · `ui/fonts/C64_Pro_Mono-STYLE.woff`, unmodified, original file name (licence text and hashes: `ui/fonts/C64_Pro_Mono-LICENSE.txt`) |
@@ -500,7 +500,7 @@ These use strong or network-relevant copyleft licenses. Redistributors should re
 | Xtensa GCC toolchains | GPL-3.0 (runtime libraries under the GCC runtime library exception) | CYD Creator builder image (compilers) |
 | certifi | MPL-2.0 | CYD Creator builder image (PlatformIO dependency, unmodified) |
 | Adafruit NeoPixel | LGPL-3.0 | CYD Creator builder image; linked only when an app selects it |
-| Px437 IBM VGA 8x16 font | CC BY-SA 4.0 (share-alike) | Terminal Retro-Net 80×25 BBS mode and Retro CRT chat theme (`ui/fonts/Px437_IBM_VGA_8x16.woff`) |
+| Px437 IBM VGA 8x16 font | CC BY-SA 4.0 (share-alike) | Terminal Retro-Net 80×25 BBS mode, Retro CRT and 8bit chat themes (`ui/fonts/Px437_IBM_VGA_8x16.woff`) |
 | C64 Pro Mono font (Style) | Style C64 TrueType licence (custom, not open source): AuraGo must stay free of charge; file unmodified under its original name; never offered as a separate download | Terminal Retro-Net 40×25 Commodore 64 mode (`ui/fonts/C64_Pro_Mono-STYLE.woff`) |
 | unkernel kernel bundles: Linux 7.3.4 with unkernel's `arch/wasm` and kwemu, BusyBox in the base system | GPL-2.0-only (unkernel's own parts GPL-2.0-or-later) | Browser Linux, `ui/unkernel/release/v0.3.0-261130-3ef745b/unkernel-up.wasm.gz`, `unkernel-smp.wasm.gz`; licence `ui/unkernel/LICENSE`; sources `ui/unkernel/SOURCES.md` and `ui/unkernel/unkernel-3ef745b6d1bb-source.tar.gz` |
 | BusyBox 1.37.0 (Alpine `busybox-static` 1.37.0-r31) | GPL-2.0-only | Browser Linux, base initramfs inside the kernel bundles; source at busybox.net and Alpine aports 3.24-stable (`ui/unkernel/SOURCES.md`) |

@@ -119,7 +119,7 @@ Diese Einträge binden enger als MIT.
 | Eclipse Paho MQTT | EPL-2.0 OR BSD-3-Clause | MQTT-Client. Die GPL-3.0-Binärdateien nutzen die EDL-1.0 (BSD-3-Clause). Text: `texts/EDL-1.0.txt`, Alternative `texts/EPL-2.0.txt`. |
 | elkjs | EPL-2.0 | Transitiv über Mermaid im Browser-Bundle. |
 | espeak-ng | GPL-3.0 | Wird für sanoTTS getrennt installiert, nicht im Wheel. |
-| Px437 IBM VGA | CC BY-SA 4.0 | Schrift im Terminal und im Retro-CRT-Chat-Theme, unverändert. Text: `texts/CC-BY-SA-4.0.txt`. |
+| Px437 IBM VGA | CC BY-SA 4.0 | Schrift im Terminal und in den Chat-Themes Retro CRT und 8bit, unverändert. Text: `texts/CC-BY-SA-4.0.txt`. |
 | C64 Pro Mono | Style-Lizenz, kein Open Source | Nur in Software, die Endnutzer kostenlos bekommen. Datei nicht umbenennen, nicht ändern, nicht als eigenen Download anbieten. Text: `texts/C64-Pro-Mono.txt`. |
 | CanvasUI | MIT plus Commons Clause | Darf in einer Anwendung stecken. Der Verkauf der Komponenten allein, im Bundle oder als Port ist ausgeschlossen. Text: `texts/CanvasUI-Commons-Clause.txt`. |
 | n8n | Sustainable Use License | Eigene interne oder private Nutzung. Weitergabe nur kostenlos und nicht kommerziell. Enterprise-Dateien (`.ee.`) sind ausgenommen. Text: `texts/n8n-Sustainable-Use.md`. |

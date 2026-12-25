@@ -431,5 +431,19 @@
   "chat.crt_drive_ready": "驱动器就绪",
   "chat.crt_running": "运行中",
   "chat.crt_ok": "已完成",
-  "chat.crt_failed": "失败"
+  "chat.crt_failed": "失败",
+  "chat.bit_eyebrow": "AuraGo · 你的冒险开始了",
+  "chat.bit_title": "下一站去哪儿？",
+  "chat.bit_subtitle": "我照看你的家庭服务器，也随时搭把手。选一个任务，或者直接给我写消息。",
+  "chat.bit_placeholder": "输入你的消息 …",
+  "chat.bit_ideas": "收集灵感",
+  "chat.bit_write": "写一段文字",
+  "chat.bit_analyze": "分析数据",
+  "chat.bit_other": "完全不同的事 …",
+  "chat.bit_hud": "状态栏",
+  "chat.bit_link": "连接",
+  "chat.bit_coins": "成功完成的工具运行",
+  "chat.bit_cpu": "处理器负载",
+  "chat.bit_ram": "内存占用",
+  "chat.bit_waiting": "暂无读数"
 }

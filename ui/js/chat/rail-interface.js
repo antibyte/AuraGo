@@ -1,6 +1,9 @@
-/* Slim rail chrome shared by the Galaxy, Lollipop and Cyberwar chat themes. A theme owns placement, while
+/* Slim rail chrome shared by the Galaxy, Lollipop, Cyberwar, Retro CRT and 8Bit chat themes. A theme owns placement, while
    the original controls retain their handlers. The *-interface.js files only configure this factory:
-   class prefix, mark, extra glyphs, sprite, text keys and where the robot waits. */
+   class prefix, mark, extra glyphs, sprite, text keys and where the robot waits.
+   Optional: `bitmap: {columns, names: {iconName: cell}}` draws cells of a coloured sprite sheet
+   (class <prefix>-sprite with --c/--r) instead of the line glyphs, and `navExtras` lists controls
+   that move to the end of the navigation. */
 (() => {
     'use strict';
     if (window.AuraGoRailInterface) return;
@@ -37,11 +40,11 @@
     };
 
     function create(config) {
-        const theme = config.theme, p = config.prefix, sprite = config.sprite;
+        const theme = config.theme, p = config.prefix, sprite = config.sprite, bitmap = config.bitmap;
         const paths = Object.assign({}, basePaths, config.paths);
         const text = key => config.textPrefix + key;
         let active = false, moves = [], owned = [], observer = null, headerObserver = null, clockTimer = null;
-        let originalPlaceholder = '', markCount = 0;
+        let originalPlaceholder = '', markCount = 0, iconObserver = null;
         // Robot dock, rail/footer metrics, send reaction and status-pill activity glow.
         let navRail = null, railObserver = null, statusObserver = null, sendTimer = null, submitHandler = null;
         const pillTimers = new Map();
@@ -63,7 +66,34 @@
             moves.push([node, anchor]);
             parent.insertBefore(node, before);
         }
+        function decorateBitmap(node) {
+            const cell = bitmap.names[node.dataset.chatIcon];
+            let tile = node.querySelector(`:scope > .${p}-sprite`);
+            if (cell === undefined) { tile?.remove(); return; }
+            if (!tile) {
+                tile = element('i', `${p}-sprite`);
+                node.append(tile);
+            }
+            tile.style.setProperty('--c', String(cell % bitmap.columns));
+            tile.style.setProperty('--r', String(Math.floor(cell / bitmap.columns)));
+        }
+        // Coloured icons also reach the controls that are built or renamed later (dialogs, chips, lists).
+        function watchBitmapIcons() {
+            const decorateTree = node => {
+                if (node.matches('[data-chat-icon]')) decorateIcon(node);
+                node.querySelectorAll('[data-chat-icon]').forEach(decorateIcon);
+            };
+            iconObserver = new MutationObserver(records => {
+                for (const record of records) {
+                    if (record.target.dataset?.chatIcon) decorateIcon(record.target);
+                    for (const added of record.addedNodes) if (added.nodeType === 1) decorateTree(added);
+                }
+            });
+            iconObserver.observe(document.body, {childList: true, subtree: true, attributeFilter: ['data-chat-icon']});
+            decorateTree(document.body);
+        }
         function decorateIcon(node) {
+            if (bitmap) { decorateBitmap(node); return; }
             const name = node.dataset.chatIcon;
             const key = glyphs[name], path = paths[name];
             let svg = node.querySelector(`.${p}-glyph`);
@@ -224,6 +254,7 @@
             nav.append(link('/dashboard', 'mood-analytical', 'common.nav_dashboard'));
             nav.append(link('/missions', 'mood-curious', 'common.nav_missions'));
             nav.append(link('/config', 'settings', 'common.nav_config', `${p}-nav-settings`));
+            for (const id of config.navExtras || []) move(byId(id), nav);
             // Right rail: the live status pills, mirrored in size and glass to the navigation.
             const status = own(element('aside', `${p}-status`), document.body);
             for (const id of ['connectionPill', 'tokenCounter', 'budgetPill', 'creditsPill', 'debug-pill']) move(byId(id), status);
@@ -249,6 +280,7 @@
             document.querySelectorAll(`#chat-form [data-chat-icon], .${p}-nav [data-chat-icon], .${p}-status [data-chat-icon]`).forEach(decorateIcon);
             document.querySelectorAll('#session-drawer-close [data-chat-icon], #session-new-btn [data-chat-icon], #integrations-drawer-close [data-chat-icon]').forEach(decorateIcon);
             updateHeader();
+            if (bitmap) watchBitmapIcons();
 
             // Status pills glow briefly when their content changes. Attributes are not observed,
             // so the class toggles below cannot re-trigger the observer.
@@ -289,6 +321,11 @@
             observer = null;
             headerObserver?.disconnect();
             headerObserver = null;
+            if (bitmap) {
+                iconObserver?.disconnect();
+                iconObserver = null;
+                document.querySelectorAll(`.${p}-sprite`).forEach(node => node.remove());
+            }
             statusObserver?.disconnect();
             statusObserver = null;
             pillTimers.forEach((timer, pill) => { clearTimeout(timer); pill.classList.remove('is-updated'); });

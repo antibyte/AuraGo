@@ -178,6 +178,18 @@ func TestChatFrontend_AudioEventAutoplayFlagKeepsVisiblePlayer(t *testing.T) {
 	}
 }
 
+// The chat scripts look up the picture viewer while they load, so its markup must come first;
+// behind them a click on a chat picture opened nothing.
+func TestChatFrontend_PictureViewerPrecedesTheScripts(t *testing.T) {
+	t.Parallel()
+
+	index := readDesktopAssetText(t, "index.html")
+	viewer, script := strings.Index(index, `<div id="img-lightbox">`), strings.Index(index, `/js/chat/bundles/chat-runtime.bundle.js`)
+	if viewer < 0 || script < 0 || viewer > script {
+		t.Fatalf("picture viewer at %d must precede the chat runtime at %d", viewer, script)
+	}
+}
+
 func TestChatFrontend_MessageTimestampsRemainWired(t *testing.T) {
 	t.Parallel()
 
@@ -710,7 +722,6 @@ func TestChatFrontend_PersonaPreviewDescriptionsRemainLocalized(t *testing.T) {
 		`.personality-preview-image-frame`,
 		`.personality-description-card`,
 		`background: var(--persona-description-bg, var(--bg-glass));`,
-		`[data-theme="8bit"] .personality-description-card`,
 		`[data-theme="black-matrix"] .personality-description-card`,
 	} {
 		if !strings.Contains(chatCSS, marker) {
@@ -1319,102 +1330,6 @@ func TestChatFrontend_8BitThemeRemainsWired(t *testing.T) {
 		if info.Size() == 0 {
 			t.Fatalf("8Bit theme asset %s is empty", assetPath)
 		}
-	}
-
-	bitCSSString := readChatThemeSectionCSS(t, "chat-8bit.css")
-	for _, marker := range []string{
-		`/* === chat-8bit.css === */`,
-		`--bg-logo-size: cover;`,
-		`[data-theme="8bit"] #chat-box::after`,
-		`background-size: var(--bg-logo-size);`,
-		`image-rendering: pixelated;`,
-		`[data-theme="8bit"] .app-header #logout-btn`,
-		`align-items: center;`,
-		`min-width: max-content;`,
-		`[data-theme="8bit"] .radial-trigger,`,
-		`[data-theme="8bit"] .radial-item-label`,
-		`font-size: 0.58rem;`,
-		`.chat-theme-dropdown .chat-theme-option[data-theme="8bit"] .chat-theme-option-label`,
-		`font-family: inherit !important;`,
-	} {
-		if !strings.Contains(bitCSSString, marker) {
-			t.Fatalf("css/chat-themes.css missing 8Bit background pixelation marker %q", marker)
-		}
-	}
-	if strings.Contains(bitCSSString, "192px auto") {
-		t.Fatal("css/chat-themes.css still shrinks the 8Bit background image to 192px")
-	}
-	if strings.Contains(bitCSSString, "`n") {
-		t.Fatal("css/chat-themes.css contains a stray PowerShell newline escape")
-	}
-}
-
-func TestChatFrontend_8BitBubbleListsKeepMarkersInsideBubble(t *testing.T) {
-	t.Parallel()
-
-	bitCSS := readChatThemeSectionCSS(t, "chat-8bit.css")
-	for _, marker := range []string{
-		`[data-theme="8bit"] .bubble :where(ul, ol) {`,
-		"box-sizing: border-box;",
-		"max-width: 100%;",
-		"padding-left: 2.85rem;",
-		"overflow-wrap: anywhere;",
-		`[data-theme="8bit"] .bubble li {`,
-		"padding-left: 0.35rem;",
-		"word-break: normal;",
-	} {
-		if !strings.Contains(bitCSS, marker) {
-			t.Fatalf("8Bit bubble list CSS missing inside-bubble marker %q", marker)
-		}
-	}
-}
-
-func TestChatEightBitPixelationRestoresOriginalImages(t *testing.T) {
-	t.Parallel()
-
-	pixelatorContent, err := os.ReadFile(filepath.Join("js", "chat", "8bit-pixelate.js"))
-	if err != nil {
-		t.Fatalf("read 8bit-pixelate.js: %v", err)
-	}
-
-	pixelatorJS := string(pixelatorContent)
-	for _, marker := range []string{
-		"data-aurago8bit-src",
-		"data-aurago8bit-pixelated",
-		"function restoreImage(img)",
-		"window.addEventListener('aurago:themechange', sync)",
-		"restoreAll();",
-		"restoreBackground();",
-		"img.removeAttribute('srcset');",
-		"BG_BLOCK = 4",
-		"BG_ZOOM",
-		"BG_FOCUS_Y",
-		"drawImageCoverZoomed",
-		"pixelateBackground",
-		"restoreBackground",
-		"--bg-logo",
-		"data-aurago8bit-bg",
-		"pixelated-4x4",
-	} {
-		if !strings.Contains(pixelatorJS, marker) {
-			t.Fatalf("8bit-pixelate.js missing image restore marker %q", marker)
-		}
-	}
-
-	themesCSS := string(mustReadUIFile(t, "css/chat-themes.css"))
-	for _, marker := range []string{
-		`[data-theme="8bit"] #chat-box::after`,
-		`image-rendering: pixelated`,
-		`data-aurago8bit-bg="pixelated-4x4"`,
-	} {
-		if !strings.Contains(themesCSS, marker) {
-			t.Fatalf("chat-themes.css missing 8bit background pixelation marker %q", marker)
-		}
-	}
-
-	themeEffects := readDesktopAssetText(t, "js/chat/theme-effects.js")
-	if !strings.Contains(themeEffects, `/js/chat/8bit-pixelate.js`) {
-		t.Fatal("theme effect loader must lazy-load the 8bit pixelator")
 	}
 }
 

@@ -1334,7 +1334,7 @@ New app-scoped prefixes must contain no `ad` substring; verify
   bounded backoff. Bone, empty and mesh names are a contract with the rig code. Keep reduced-motion and theme-exit
   disposal intact.
 - Shared chat theme optics (`js/shared/theme-optics-core.js`) paint one WebGL
-  backdrop per recipe; `8bit` uses the `lattice` grid.
+  backdrop per recipe; the desktop agent chat theme `amiga` uses the `lattice` grid.
   `gl_FragCoord` is bottom-up, so the grid belongs above `horizon = 0.52` and
   the sky wash below it. Never divide by a clamped near-zero depth in the sky
   half: `fract()` of ~10^5 coordinates painted the whole lower half with
@@ -1388,6 +1388,30 @@ New app-scoped prefixes must contain no `ad` substring; verify
   never an invented number. Reduced motion draws one still picture with the same code; without WebGL2 the page shows
   `img/crt/poster-<phosphor>.webp`, which is fetched only then. Capture new ones through `AuraGoCrt.debug()` after visible
   changes. Texts are `chat.crt_*`. It has no theme-optics recipe. Keep styles scoped to `[data-theme="retro-crt"]`.
+- 8bit is a jump-and-run world in many depth layers. `js/chat/8bit-world.js` (`AuraBitWorld`) decodes the palette pictures
+  itself, recolours the palette for the hour and paints sky and water; `8bit-scene.js` (`AuraGoBit`) owns start and stop,
+  layers, the gopher, all encounters, chat reactions and sound events on one 2D canvas. Both load after the interface
+  scripts from `theme-effects.js`, so run `npm run build:ui` after changes there. Art: `img/8bit/`, built by
+  `../assets/chat-8bit/`.
+- The world is painted on a small canvas and enlarged by a whole number (`image-rendering: pixelated`). Every position is a
+  whole art pixel. Never scale by a fraction, blur or rotate; soft light is a dithered pattern.
+- The hour comes from the clock of the browser: dawn, day, golden hour, dusk and night, blended between the entries of
+  `HOURS`. Windows, lamps and the lighthouse burn when it is dark. The palette is only recalculated every 45 seconds.
+- The walking line follows the upper edge of `#chat-form` and the gopher stands in the free strip beside `#chat-content`; on
+  phones both stand between chat and composer. The world never moves the layout.
+- The chat steers the world through `aurago:chat-activity`: `sent` lets a dove carry the letter away, `busy` makes the
+  gopher run, `received` brings coins, `error` lets a slime win. `agent_action` turns each tool into one encounter: a slime to
+  stomp, a crystal or a coin row; a failed tool leaves the gopher dizzy; a finished answer opens a chest. Coins fly to
+  `#bit-coins` and dispatch `aurago:bit-coin`. It emits `scene:jump`, `step`, `coin`, `dizzy`, `slime`, `crystal`, `stomp`,
+  `laugh`, `chest`, `letter`, `bird`, `dragon`, `splash`, `cricket` and `fire` with `pan`. At night an idle gopher sits by a
+  campfire; crickets and fire sound only then.
+- The status bar (`8bit-hud.js`) shows only real values: hearts for the connection, a coin for every tool that finished well
+  since the page was opened, processor and memory from `system_metrics`. A missing value stays empty, never an invented
+  number. `8bit-interface.js` configures `rail-interface.js`, names the picture of each icon and marks warning rows.
+- Headings, buttons and displays use pixel fonts, message text stays in the reading font. Reduced motion draws one still
+  picture with the same code; without `DecompressionStream` or after a failed load the page keeps its painted sky. Look at
+  single steps through `AuraGoBit.debug({clock, cam, chat, tool, visit, seconds})`. Texts are `chat.bit_*`. It has no
+  theme-optics recipe. Keep styles scoped to `[data-theme="8bit"]`.
 - Dark Sun is an eclipse scene. `body` paints the violet-black sky, star specks
   and the horizon glow; `body::before` carries the static eclipse and lava
   horizon SVG (the no-JS, reduced-motion and narrow-screen baseline) and fades
@@ -1475,8 +1499,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
   rail. Static contract: `TestChatFrontend_GalaxyFrameStaysSymmetric`.
   Keep its styles scoped to `[data-theme="galaxy"]` in `css/chat-themes.css`.
   The logic lives in `js/chat/rail-interface.js` (`AuraGoRailInterface`), a factory
-  shared with Lollipop, Cyberwar and Retro CRT; `galaxy-interface.js`, `lollipop-interface.js`,
-  `cyberwar-interface.js` and `crt-interface.js` only configure it and load after it. It builds class names from the theme prefix, shares the
+  shared with Lollipop, Cyberwar, Retro CRT and 8bit; `galaxy-interface.js`, `lollipop-interface.js`,
+  `cyberwar-interface.js`, `crt-interface.js` and `8bit-interface.js` only configure it and load after it. It builds class names from the theme prefix, shares the
   `chat.galaxy_*` generic labels and lazily relocates the real composer/drawer controls;
   comment anchors restore the exact original order on theme exit. Do not clone
   actionable controls or change other themes' inline desktop toolbar behavior.
@@ -1713,6 +1737,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
   failure modes: `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run CyberwarBrowserSmoke`.
 - Retro CRT picker, tube rendering, chat reactions, knobs, drive, layout, disposal and failure modes:
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run RetroCRTBrowserSmoke`.
+- 8bit picker, world rendering, chat reactions, hours, status bar, layout, disposal and failure modes:
+  `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run EightBitBrowserSmoke`.
 - Dashboard knowledge-graph visual (3D constellation, 2D fallback, view switch,
   reduced motion, theme change):
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run TestDashboardKnowledgeGraphVisualBrowserSmoke`.

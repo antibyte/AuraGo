@@ -431,5 +431,19 @@
   "chat.crt_drive_ready": "ドライブ待機中",
   "chat.crt_running": "実行中",
   "chat.crt_ok": "完了",
-  "chat.crt_failed": "失敗"
+  "chat.crt_failed": "失敗",
+  "chat.bit_eyebrow": "AuraGo · 冒険の始まり",
+  "chat.bit_title": "次はどこへ行きますか？",
+  "chat.bit_subtitle": "ホームサーバーの世話をしながら、作業をお手伝いします。クエストを選ぶか、気軽に話しかけてください。",
+  "chat.bit_placeholder": "メッセージを入力 …",
+  "chat.bit_ideas": "アイデアを集める",
+  "chat.bit_write": "文章を書く",
+  "chat.bit_analyze": "データを分析する",
+  "chat.bit_other": "まったく別のこと …",
+  "chat.bit_hud": "ステータスバー",
+  "chat.bit_link": "接続",
+  "chat.bit_coins": "成功したツール実行",
+  "chat.bit_cpu": "プロセッサ負荷",
+  "chat.bit_ram": "メモリ使用率",
+  "chat.bit_waiting": "まだ計測値がありません"
 }

@@ -35,13 +35,6 @@
             speed: 0.4,
             blend: 'multiply'
         },
-        '8bit': {
-            optics: 'lattice',
-            palette: { primary: '#1b1030', secondary: '#7b4dff', accent: '#ffd23f' },
-            intensity: 0.46,
-            speed: 0.6,
-            blend: 'screen'
-        },
         'dark-sun': {
             optics: 'aurora',
             palette: { primary: '#2a0d12', secondary: '#ff6a1f', accent: '#ffc46b' },

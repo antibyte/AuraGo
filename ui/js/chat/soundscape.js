@@ -10,7 +10,8 @@
         galaxy: '/img/soundscapes/galaxy/manifest.json',
         lollipop: '/img/soundscapes/lollipop/manifest.json',
         cyberwar: '/img/soundscapes/cyberwar/manifest.json',
-        'retro-crt': '/img/soundscapes/retro-crt/manifest.json'
+        'retro-crt': '/img/soundscapes/retro-crt/manifest.json',
+        '8bit': '/img/soundscapes/8bit/manifest.json'
     };
     const STORAGE_KEY = 'aurago-soundscape';
     const DEFAULTS = { on: false, master: 0.6, atmosphere: 1, music: 0.7, effects: 0.8 };

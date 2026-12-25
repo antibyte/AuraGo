@@ -37,7 +37,7 @@ The controller hides the header button for any theme without a pack. The button 
 6. Rebuild the chat runtime bundle with `npm run build:ui`, because `soundscape.js` is part of it. Engine edits (`soundscape-engine.js`) need no rebuild.
 7. Run the tests in [Testing](#testing).
 
-A new soundscape is data: a folder, a manifest and the registry line. The engine itself does not change. One exception exists in the controller: the status line names a sound only for the ids `whale`, `dolphin`, `bubbles`, `school`, `swim`, `duel`, `probe`, `flare`, `wave`, `star`, `hull`, `signal`, `whistle`, `train`, `arrive`, `sprinkles`, `plop`, `giggle`, `boing` and `yawn` (the `SOUNDS` list in `soundscape.js`). The name comes from `random[].id`, `events.<name>.name` or, without those, the file name of a random or scene sound. Any other name is announced as "ambient sounds". A new sound name therefore also needs an entry in `SOUNDS` and a `chat.soundscape_sound_<name>` key in every `ui/lang/chat/*.json` file.
+A new soundscape is data: a folder, a manifest and the registry line. The engine itself does not change. One exception exists in the controller: the status line names a sound only for the ids in the `SOUNDS` list of `soundscape.js` (for example `whale`, `train` or `radar`). The name comes from `random[].id`, `events.<name>.name` or, without those, the file name of a random or scene sound. Any other name is announced as "ambient sounds". A new sound name therefore also needs an entry in `SOUNDS` and a `chat.soundscape_sound_<name>` key in every `ui/lang/chat/*.json` file.
 
 ### Manifest schema
 
@@ -237,6 +237,21 @@ The shipped values, read from `manifest.json`:
 - Chat events: `enter` (switch and tube), `sent` (keyboard), `start`, `received` (bell), `done` (printer), `error`, levels -10 to -17 dB.
 - Scene events: `scene:pulse`, `scene:object`, `scene:spark`, `scene:glitch`, `scene:degauss`, `scene:saucer`, `scene:disk` and `scene:knob`. The first four are named `beam`, `model`, `sparks` and `static` in the status line. `scene:power` has no file, because `enter` already plays the switch.
 - Size: the `files` entries add up to about 6.6 MB of the 9,500,000 byte budget.
+
+### 8bit pack
+
+The 8bit pack (`ui/img/soundscapes/8bit/`, registry key `8bit`) is the seventh shipped pack, for the pixel adventure theme. It uses the same schema and file set. Its `LICENSE.txt` names two origins: generations of the Codex sound tool, and music, meadow and crickets computed by `assets/chat-8bit/build_music.py` and `build_sounds.py`. It has no third-party recordings. The masters are not part of the repository.
+
+The shipped values, read from `manifest.json`:
+
+- Pack `gainDb` 8, `sceneGapS` 0.15, `space` decay 1.2 s, low pass 4000 Hz, wet 0.12.
+- Beds: only `meadow` (wind and a distant waterfall) at -12 dB, 1 dB quieter while the chat is busy. There is no busy bed.
+- Music: four original chip pieces of 82, 86, 120 and 87 s at -13 dB, shuffled, with a 5 s fade and 15 to 45 s of silence between tracks.
+- Random: none. Birds, crickets and the campfire come from the scene, so they are heard only when they fit the picture.
+- Chat events: `enter`, `sent`, `start`, `received`, `done`, `error`, levels -10 to -15 dB.
+- Scene events of the hero and the figures: `scene:coin`, `scene:jump`, `scene:stomp`, `scene:step`, `scene:slime`, `scene:laugh`, `scene:chest`, `scene:dizzy`, `scene:letter`, `scene:dragon`, `scene:crystal` and `scene:splash`. Coin, stomp and chest have priority.
+- Scene events of the world: `scene:bird` by day, `scene:cricket` at night, and `scene:fire` every 4.5 s while the campfire burns. The status line calls all scene sounds of this pack ambient sounds.
+- Size: the `files` entries add up to about 7.1 MB of the 9,500,000 byte budget.
 
 ### Size and hash rule
 

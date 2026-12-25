@@ -372,7 +372,7 @@ function chatSetHidden(el, hidden) {
 /* The themes with the shared rail chrome keep the tools in a popover (rail-interface.js). */
 const _desktopMQ = window.matchMedia('(min-width: 768px)');
 function isDesktopView() {
-    return _desktopMQ.matches && !['galaxy', 'lollipop', 'cyberwar', 'retro-crt'].includes(document.documentElement.dataset.theme);
+    return _desktopMQ.matches && !['galaxy', 'lollipop', 'cyberwar', 'retro-crt', '8bit'].includes(document.documentElement.dataset.theme);
 }
 
 function closeComposerPanel() {
@@ -1343,7 +1343,7 @@ const lightboxImg = document.getElementById('img-lightbox-img');
 const lightboxClose = document.getElementById('img-lightbox-close');
 
 chatContent.addEventListener('click', (e) => {
-    if (e.target.tagName === 'IMG' && e.target.closest('.bubble')) {
+    if (e.target.tagName === 'IMG' && e.target.closest('.bubble') && !e.target.closest('a, button, .chat-ui-icon')) {
         if (lightboxImg) lightboxImg.src = e.target.src;
         if (lightbox) lightbox.classList.add('open');
     }

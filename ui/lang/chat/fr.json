@@ -431,5 +431,19 @@
   "chat.crt_drive_ready": "Lecteur prêt",
   "chat.crt_running": "en cours",
   "chat.crt_ok": "terminé",
-  "chat.crt_failed": "échec"
+  "chat.crt_failed": "échec",
+  "chat.bit_eyebrow": "AuraGo · Ton aventure commence",
+  "chat.bit_title": "On va où ?",
+  "chat.bit_subtitle": "Je veille sur ton serveur maison et je te prête main-forte. Choisis une quête ou écris-moi simplement.",
+  "chat.bit_placeholder": "Écris ton message …",
+  "chat.bit_ideas": "Trouver des idées",
+  "chat.bit_write": "Rédiger un texte",
+  "chat.bit_analyze": "Analyser des données",
+  "chat.bit_other": "Tout autre chose …",
+  "chat.bit_hud": "Barre d’état",
+  "chat.bit_link": "Connexion",
+  "chat.bit_coins": "Outils exécutés avec succès",
+  "chat.bit_cpu": "Charge du processeur",
+  "chat.bit_ram": "Mémoire utilisée",
+  "chat.bit_waiting": "pas encore de mesures"
 }

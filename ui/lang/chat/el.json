@@ -431,5 +431,19 @@
   "chat.crt_drive_ready": "Μονάδα έτοιμη",
   "chat.crt_running": "εκτελείται",
   "chat.crt_ok": "ολοκληρώθηκε",
-  "chat.crt_failed": "απέτυχε"
+  "chat.crt_failed": "απέτυχε",
+  "chat.bit_eyebrow": "AuraGo · Η περιπέτειά σου αρχίζει",
+  "chat.bit_title": "Πού πάμε τώρα;",
+  "chat.bit_subtitle": "Φροντίζω τον οικιακό σου διακομιστή και βοηθάω όπου χρειάζεται. Διάλεξε μια αποστολή ή απλώς γράψε μου.",
+  "chat.bit_placeholder": "Γράψε το μήνυμά σου …",
+  "chat.bit_ideas": "Μάζεψε ιδέες",
+  "chat.bit_write": "Γράψε ένα κείμενο",
+  "chat.bit_analyze": "Ανάλυσε δεδομένα",
+  "chat.bit_other": "Κάτι εντελώς άλλο …",
+  "chat.bit_hud": "Γραμμή κατάστασης",
+  "chat.bit_link": "Σύνδεση",
+  "chat.bit_coins": "Ολοκληρωμένες εκτελέσεις εργαλείων",
+  "chat.bit_cpu": "Φόρτος επεξεργαστή",
+  "chat.bit_ram": "Χρήση μνήμης",
+  "chat.bit_waiting": "καμία μέτρηση ακόμη"
 }

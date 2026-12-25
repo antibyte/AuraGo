@@ -431,5 +431,19 @@
   "chat.crt_drive_ready": "Stacja gotowa",
   "chat.crt_running": "działa",
   "chat.crt_ok": "gotowe",
-  "chat.crt_failed": "błąd"
+  "chat.crt_failed": "błąd",
+  "chat.bit_eyebrow": "AuraGo · Twoja przygoda się zaczyna",
+  "chat.bit_title": "Dokąd teraz?",
+  "chat.bit_subtitle": "Dbam o twój domowy serwer i pomagam w pracy. Wybierz zadanie albo po prostu do mnie napisz.",
+  "chat.bit_placeholder": "Napisz wiadomość …",
+  "chat.bit_ideas": "Zbierz pomysły",
+  "chat.bit_write": "Napisz tekst",
+  "chat.bit_analyze": "Przeanalizuj dane",
+  "chat.bit_other": "Coś zupełnie innego …",
+  "chat.bit_hud": "Pasek stanu",
+  "chat.bit_link": "Połączenie",
+  "chat.bit_coins": "Ukończone uruchomienia narzędzi",
+  "chat.bit_cpu": "Obciążenie procesora",
+  "chat.bit_ram": "Użycie pamięci",
+  "chat.bit_waiting": "brak pomiarów"
 }

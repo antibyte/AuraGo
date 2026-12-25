@@ -431,5 +431,19 @@
   "chat.crt_drive_ready": "Enheten är redo",
   "chat.crt_running": "körs",
   "chat.crt_ok": "klart",
-  "chat.crt_failed": "misslyckades"
+  "chat.crt_failed": "misslyckades",
+  "chat.bit_eyebrow": "AuraGo · Ditt äventyr börjar",
+  "chat.bit_title": "Vart bär det av?",
+  "chat.bit_subtitle": "Jag tar hand om din hemserver och hugger i. Välj ett uppdrag eller skriv bara till mig.",
+  "chat.bit_placeholder": "Skriv ditt meddelande …",
+  "chat.bit_ideas": "Samla idéer",
+  "chat.bit_write": "Skriv en text",
+  "chat.bit_analyze": "Analysera data",
+  "chat.bit_other": "Något helt annat …",
+  "chat.bit_hud": "Statusfält",
+  "chat.bit_link": "Anslutning",
+  "chat.bit_coins": "Slutförda verktygskörningar",
+  "chat.bit_cpu": "Processorbelastning",
+  "chat.bit_ram": "Minnesanvändning",
+  "chat.bit_waiting": "inga mätvärden ännu"
 }

@@ -367,7 +367,10 @@ func TestChatInitialLoadDefersThemeEffectsAndThreeJS(t *testing.T) {
 		`src="/js/chat/crt-panel.js`,
 		`src="/js/chat/crt-tube.js`,
 		`src="/js/chat/crt-scene.js`,
-		`src="/js/chat/8bit-pixelate.js`,
+		`src="/js/chat/8bit-interface.js`,
+		`src="/js/chat/8bit-hud.js`,
+		`src="/js/chat/8bit-world.js`,
+		`src="/js/chat/8bit-scene.js`,
 	} {
 		if strings.Contains(html, forbidden) {
 			t.Fatalf("chat page should lazy-load heavy asset instead of loading %q upfront", forbidden)
@@ -465,7 +468,10 @@ func TestChatThemeEffectsRegistryLoadsHeavyAssets(t *testing.T) {
 		"/js/chat/crt-tube.js",
 		"/js/chat/crt-scene.js",
 		"'8bit'",
-		"/js/chat/8bit-pixelate.js",
+		"/js/chat/8bit-interface.js",
+		"/js/chat/8bit-hud.js",
+		"/js/chat/8bit-world.js",
+		"/js/chat/8bit-scene.js",
 	} {
 		if !strings.Contains(source, want) {
 			t.Fatalf("chat theme effects registry missing marker %q", want)

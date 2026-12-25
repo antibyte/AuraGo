@@ -1078,7 +1078,13 @@
             ]
         },
         '8bit': {
-            scripts: ['/js/chat/8bit-pixelate.js']
+            scripts: [
+                '/js/chat/rail-interface.js',
+                '/js/chat/8bit-interface.js',
+                '/js/chat/8bit-hud.js',
+                '/js/chat/8bit-world.js',
+                '/js/chat/8bit-scene.js'
+            ]
         },
         'cyberwar': {
             scripts: [
@@ -3617,9 +3623,7 @@ if (typeof module !== 'undefined' && module.exports) {
             const baseConfig = {
                 startOnLoad: false,
                 securityLevel: 'strict',
-                fontFamily: theme === '8bit'
-                    ? '"Press Start 2P", ui-monospace, SFMono-Regular, Consolas, monospace'
-                    : theme === 'cyberwar' || theme === 'dark-sun' || theme === 'black-matrix'
+                fontFamily: theme === 'cyberwar' || theme === 'dark-sun' || theme === 'black-matrix'
                     ? '"Oxanium", "Inter", system-ui, sans-serif'
                     : theme === 'papyrus'
                         ? '"Darker Grotesque", "Inter", system-ui, sans-serif'
@@ -5181,7 +5185,7 @@ function chatSetHidden(el, hidden) {
 /* The themes with the shared rail chrome keep the tools in a popover (rail-interface.js). */
 const _desktopMQ = window.matchMedia('(min-width: 768px)');
 function isDesktopView() {
-    return _desktopMQ.matches && !['galaxy', 'lollipop', 'cyberwar', 'retro-crt'].includes(document.documentElement.dataset.theme);
+    return _desktopMQ.matches && !['galaxy', 'lollipop', 'cyberwar', 'retro-crt', '8bit'].includes(document.documentElement.dataset.theme);
 }
 
 function closeComposerPanel() {
@@ -6152,7 +6156,7 @@ const lightboxImg = document.getElementById('img-lightbox-img');
 const lightboxClose = document.getElementById('img-lightbox-close');
 
 chatContent.addEventListener('click', (e) => {
-    if (e.target.tagName === 'IMG' && e.target.closest('.bubble')) {
+    if (e.target.tagName === 'IMG' && e.target.closest('.bubble') && !e.target.closest('a, button, .chat-ui-icon')) {
         if (lightboxImg) lightboxImg.src = e.target.src;
         if (lightbox) lightbox.classList.add('open');
     }
@@ -6797,7 +6801,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         galaxy: '/img/soundscapes/galaxy/manifest.json',
         lollipop: '/img/soundscapes/lollipop/manifest.json',
         cyberwar: '/img/soundscapes/cyberwar/manifest.json',
-        'retro-crt': '/img/soundscapes/retro-crt/manifest.json'
+        'retro-crt': '/img/soundscapes/retro-crt/manifest.json',
+        '8bit': '/img/soundscapes/8bit/manifest.json'
     };
     const STORAGE_KEY = 'aurago-soundscape';
     const DEFAULTS = { on: false, master: 0.6, atmosphere: 1, music: 0.7, effects: 0.8 };
@@ -8864,7 +8869,7 @@ function docFormatIcon(fmt) {
         cancel.type = 'button';
         cancel.setAttribute('data-question-cancel', '');
         cancel.className = 'question-modal-option';
-        cancel.textContent = tr('common.cancel', 'Cancel');
+        cancel.textContent = tr('common.btn_cancel', 'Cancel');
         panel.append(error, cancel);
         overlay.appendChild(panel);
         document.body.appendChild(overlay);

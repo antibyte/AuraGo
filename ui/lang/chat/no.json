@@ -431,5 +431,19 @@
   "chat.crt_drive_ready": "Stasjonen er klar",
   "chat.crt_running": "kjører",
   "chat.crt_ok": "ferdig",
-  "chat.crt_failed": "mislyktes"
+  "chat.crt_failed": "mislyktes",
+  "chat.bit_eyebrow": "AuraGo · Eventyret ditt begynner",
+  "chat.bit_title": "Hvor går turen?",
+  "chat.bit_subtitle": "Jeg passer på hjemmeserveren din og tar i et tak. Velg et oppdrag, eller bare skriv til meg.",
+  "chat.bit_placeholder": "Skriv meldingen din …",
+  "chat.bit_ideas": "Samle idéer",
+  "chat.bit_write": "Skriv en tekst",
+  "chat.bit_analyze": "Analyser data",
+  "chat.bit_other": "Noe helt annet …",
+  "chat.bit_hud": "Statuslinje",
+  "chat.bit_link": "Tilkobling",
+  "chat.bit_coins": "Fullførte verktøykjøringer",
+  "chat.bit_cpu": "Prosessorbelastning",
+  "chat.bit_ram": "Minnebruk",
+  "chat.bit_waiting": "ingen målinger ennå"
 }

@@ -129,7 +129,7 @@ var THEME_COLORS = {
     'threedee': '#070b14',
     'galaxy': '#05060d',
     'black-matrix': '#030404',
-    '8bit': '#1a252f'
+    '8bit': '#060c33'
 };
 
 function ensure8BitChatThemeOption() {

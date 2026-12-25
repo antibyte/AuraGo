@@ -458,7 +458,7 @@ var THEME_COLORS = {
     'papyrus': '#bca784',
     'threedee': '#070b14',
     'black-matrix': '#030404',
-    '8bit': '#1a252f'
+    '8bit': '#060c33'
 };
 
 function ensure8BitChatThemeOption() {

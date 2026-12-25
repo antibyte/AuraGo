@@ -431,5 +431,19 @@
   "chat.crt_drive_ready": "Drevet er klar",
   "chat.crt_running": "kører",
   "chat.crt_ok": "færdig",
-  "chat.crt_failed": "mislykkedes"
+  "chat.crt_failed": "mislykkedes",
+  "chat.bit_eyebrow": "AuraGo · Dit eventyr begynder",
+  "chat.bit_title": "Hvor skal vi hen?",
+  "chat.bit_subtitle": "Jeg passer din hjemmeserver og giver en hånd med. Vælg en opgave, eller skriv bare til mig.",
+  "chat.bit_placeholder": "Skriv din besked …",
+  "chat.bit_ideas": "Saml idéer",
+  "chat.bit_write": "Skriv en tekst",
+  "chat.bit_analyze": "Analysér data",
+  "chat.bit_other": "Noget helt andet …",
+  "chat.bit_hud": "Statuslinje",
+  "chat.bit_link": "Forbindelse",
+  "chat.bit_coins": "Fuldførte værktøjskørsler",
+  "chat.bit_cpu": "Processorbelastning",
+  "chat.bit_ram": "Hukommelsesforbrug",
+  "chat.bit_waiting": "ingen målinger endnu"
 }

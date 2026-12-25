@@ -431,5 +431,19 @@
   "chat.crt_drive_ready": "ड्राइव तैयार",
   "chat.crt_running": "चल रहा है",
   "chat.crt_ok": "पूरा हुआ",
-  "chat.crt_failed": "विफल"
+  "chat.crt_failed": "विफल",
+  "chat.bit_eyebrow": "AuraGo · आपका रोमांच शुरू होता है",
+  "chat.bit_title": "अब किधर चलें?",
+  "chat.bit_subtitle": "मैं आपके होम सर्वर का ध्यान रखता हूँ और काम में हाथ बँटाता हूँ। कोई काम चुनें या बस मुझे लिखें।",
+  "chat.bit_placeholder": "अपना संदेश लिखें …",
+  "chat.bit_ideas": "विचार जुटाएँ",
+  "chat.bit_write": "कोई पाठ लिखें",
+  "chat.bit_analyze": "डेटा का विश्लेषण करें",
+  "chat.bit_other": "कुछ और ही …",
+  "chat.bit_hud": "स्थिति पट्टी",
+  "chat.bit_link": "कनेक्शन",
+  "chat.bit_coins": "पूरे हुए टूल रन",
+  "chat.bit_cpu": "प्रोसेसर पर भार",
+  "chat.bit_ram": "मेमोरी का उपयोग",
+  "chat.bit_waiting": "अभी कोई आँकड़े नहीं"
 }

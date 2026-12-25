@@ -431,5 +431,19 @@
   "chat.crt_drive_ready": "Drive gereed",
   "chat.crt_running": "bezig",
   "chat.crt_ok": "klaar",
-  "chat.crt_failed": "mislukt"
+  "chat.crt_failed": "mislukt",
+  "chat.bit_eyebrow": "AuraGo · Je avontuur begint",
+  "chat.bit_title": "Waar gaan we heen?",
+  "chat.bit_subtitle": "Ik zorg voor je thuisserver en steek een handje toe. Kies een missie of schrijf me gewoon.",
+  "chat.bit_placeholder": "Schrijf je bericht …",
+  "chat.bit_ideas": "Ideeën verzamelen",
+  "chat.bit_write": "Een tekst schrijven",
+  "chat.bit_analyze": "Gegevens analyseren",
+  "chat.bit_other": "Iets heel anders …",
+  "chat.bit_hud": "Statusbalk",
+  "chat.bit_link": "Verbinding",
+  "chat.bit_coins": "Voltooide hulpmiddelacties",
+  "chat.bit_cpu": "Processorbelasting",
+  "chat.bit_ram": "Geheugengebruik",
+  "chat.bit_waiting": "nog geen metingen"
 }

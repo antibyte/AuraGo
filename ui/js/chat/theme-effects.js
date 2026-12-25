@@ -14,7 +14,13 @@
             ]
         },
         '8bit': {
-            scripts: ['/js/chat/8bit-pixelate.js']
+            scripts: [
+                '/js/chat/rail-interface.js',
+                '/js/chat/8bit-interface.js',
+                '/js/chat/8bit-hud.js',
+                '/js/chat/8bit-world.js',
+                '/js/chat/8bit-scene.js'
+            ]
         },
         'cyberwar': {
             scripts: [

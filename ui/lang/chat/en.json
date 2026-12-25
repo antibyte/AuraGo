@@ -431,5 +431,19 @@
   "chat.crt_drive_ready": "Drive ready",
   "chat.crt_running": "running",
   "chat.crt_ok": "done",
-  "chat.crt_failed": "failed"
+  "chat.crt_failed": "failed",
+  "chat.bit_eyebrow": "AuraGo · Your adventure begins",
+  "chat.bit_title": "Where to next?",
+  "chat.bit_subtitle": "I look after your home server and lend a hand. Pick a quest or just write to me.",
+  "chat.bit_placeholder": "Write your message …",
+  "chat.bit_ideas": "Gather ideas",
+  "chat.bit_write": "Write a text",
+  "chat.bit_analyze": "Analyse data",
+  "chat.bit_other": "Something else …",
+  "chat.bit_hud": "Status bar",
+  "chat.bit_link": "Connection",
+  "chat.bit_coins": "Completed tool runs",
+  "chat.bit_cpu": "Processor load",
+  "chat.bit_ram": "Memory use",
+  "chat.bit_waiting": "no readings yet"
 }

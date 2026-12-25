@@ -85,8 +85,8 @@ func TestChatThemeOpticsCoversEveryChatTheme(t *testing.T) {
 
 	themeIDs := chatThemeIDsFromDefinitions(t)
 	for _, theme := range themeIDs {
-		// The Standard theme deliberately stays plain, and ThreeDee, Galaxy, Lollipop, Cyberwar and Retro CRT fill the page with their own scene.
-		if theme == "dark" || theme == "threedee" || theme == "galaxy" || theme == "lollipop" || theme == "cyberwar" || theme == "retro-crt" {
+		// The Standard theme deliberately stays plain, and ThreeDee, Galaxy, Lollipop, Cyberwar, Retro CRT and 8Bit fill the page with their own scene.
+		if theme == "dark" || theme == "threedee" || theme == "galaxy" || theme == "lollipop" || theme == "cyberwar" || theme == "retro-crt" || theme == "8bit" {
 			continue
 		}
 		if !strings.Contains(recipes, "'"+theme+"': {") {
@@ -374,8 +374,8 @@ func TestThemeOpticsFilesAreShipped(t *testing.T) {
 	}
 }
 
-// TestThemeOpticsLatticeGuardsTheHorizon pins the lattice backdrop of the 8bit
-// theme. The lattice grid lives above the horizon; dividing by
+// TestThemeOpticsLatticeGuardsTheHorizon pins the lattice backdrop of the
+// desktop agent chat. The lattice grid lives above the horizon; dividing by
 // a clamped near-zero depth in the sky half fed fract() with ~10^5 coordinates
 // and made the whole lower half flicker on every frame.
 func TestThemeOpticsLatticeGuardsTheHorizon(t *testing.T) {
@@ -415,11 +415,11 @@ func TestThemeOpticsLatticeGuardsTheHorizon(t *testing.T) {
 
 	// The optics is shared engine code, so the fix has to be in the
 	// engine rather than in a theme stylesheet.
-	recipes := readEmbeddedText(t, "js/chat/theme-optics-recipes.js")
-	for _, theme := range []string{"'8bit': {"} {
+	recipes := readEmbeddedText(t, "js/desktop/apps/agent-chat-optics-recipes.js")
+	for _, theme := range []string{"amiga: {"} {
 		idx := strings.Index(recipes, theme)
 		if idx < 0 {
-			t.Errorf("chat optics recipes missing %s", theme)
+			t.Errorf("agent chat optics recipes missing %s", theme)
 			continue
 		}
 		block := recipes[idx:]
