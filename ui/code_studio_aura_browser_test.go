@@ -142,8 +142,8 @@ func TestCodeStudioAuraReloadBrowser(t *testing.T) {
 	lab.idle()
 	lab.is("the field was left alone", `au.box().value==='halb getippt'`)
 
-	// Turn 4 was cut off before the server had its words. The next one gets that number, and it ends well.
-	lab.do(`const key='aurago.codeStudio.aura.v1',memory=JSON.parse(localStorage.getItem(key));memory.cut['` + id + `'].push(4);localStorage.setItem(key,JSON.stringify(memory));`)
+	// A turn with the words of the next one was cut off before the server had them. The next one ends well.
+	lab.do(`csLab.within(()=>changeAuraMemory(memory=>memory.turns.set('` + id + `',[...(memory.turns.get('` + id + `')||[]),{key:1,mark:AURA_HISTORY.markOf('Drei'),at:0,mode:'agent',cut:true}])))`)
 	lab.again()
 	lab.until("three turns", `au.asked().join()==='Eins,Zwei,Zwei'`)
 	lab.do(`await au.ask({text:'Drei',send:true})`)
@@ -170,7 +170,7 @@ func TestCodeStudioAuraReloadBrowser(t *testing.T) {
 	turn.done()
 	lab.idle()
 	lab.do(`await CodeStudioApp.command('switchWorkspace',['local']);await csWait(()=>au.window().workspaceId==='local',12000)`)
-	lab.until("the first conversation and its field", `au.asked().join()==='Eins,Zwei,Zwei,Drei'&&au.box().value==='` + secret + `'`)
+	lab.until("the first conversation and its field", `au.asked().join()==='Eins,Zwei,Zwei,Drei'&&au.box().value==='`+secret+`'`)
 	lab.clean()
 }
 

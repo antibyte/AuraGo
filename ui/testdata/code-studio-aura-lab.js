@@ -3,9 +3,8 @@
 // what they were asked for stands in window.csLab. window.au finds the parts of the panel for the tests.
 window.csLab = { cards: [], disposed: 0, diffs: [], checkpoints: 0, refuse: '', hold: null, inline: true };
 
-createCheckpoint = async label => {
+createCheckpoint = async () => {
     csLab.checkpoints += 1;
-    csLab.label = label;
     const ask = requestsOf(state);
     if (csLab.hold) await csLab.hold;
     if (csLab.refuse) throw aiError(csLab.refuse, 503);
@@ -54,6 +53,6 @@ window.au = {
         const line = au.$('[data-agent-status]');
         new MutationObserver(() => au.said.push(line.textContent)).observe(line, { childList: true, characterData: true, subtree: true });
     },
-    about: index => ({ memory: readAuraMemory().cut.size, turns: au.aura(index).turns.map(turn => turn.status), gate: au.gate(index), chips: au.chips(index), box: au.box(index).value, text: au.log(index).innerText.slice(-600), status: au.$('[data-agent-status]', index).textContent })
+    about: index => ({ memory: [...readAuraMemory().turns.values()].flat().map(({ mode, cut }) => mode + (cut ? ' cut' : '')), turns: au.aura(index).turns.map(turn => turn.status), gate: au.gate(index), chips: au.chips(index), box: au.box(index).value, text: au.log(index).innerText.slice(-600), status: au.$('[data-agent-status]', index).textContent })
 };
 csLab.within = (run, index) => runWithInstance(au.window(index), run);
