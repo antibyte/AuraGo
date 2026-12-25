@@ -852,6 +852,18 @@
         worldSet = false;
         ctx.drawImage(c, sx, sy, sw, sh, -sw / 2, -sh / 2, sw, sh);
       },
+      effect: function (kind, x, y, pw, ph, angle, t, rgb, a) {
+        if (skip) return;
+        ctx.save();
+        ctx.setTransform(...(matrix || IDENTITY));
+        ctx.translate(x, y);
+        ctx.rotate(angle * DEG);
+        ctx.scale(pw / 2, ph / 2);
+        ctx.globalAlpha = Math.min(1, a);
+        ctx.globalCompositeOperation = 'lighter';
+        R.canvasEffect(ctx, kind, t, rgb);
+        ctx.restore();
+      },
       // particle draws one particle (particles Part 0 contract E): the mask or frame that tint picks, as a pw x ph
       // world rectangle centred on (x, y) and turned by angle degrees clockwise under the camera, at the final alpha
       // a in blend mode mode. Alpha, blend and smoothing (on for the built-ins) change only when they differ from the

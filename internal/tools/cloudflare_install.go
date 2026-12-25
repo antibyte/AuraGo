@@ -35,11 +35,11 @@ func cloudflaredDownloadMetadata(goos, arch string) (cloudflaredDownload, error)
 	if goos != "linux" || arch != "amd64" && arch != "arm64" {
 		return cloudflaredDownload{}, fmt.Errorf("cloudflared automatic download for %s/%s is disabled: no reviewed checksum metadata", goos, arch)
 	}
-	hash := "55a73f40dfac9bee4a3bde83d8e8ff9364ba35816c4921adca949dc4fb9ba3ef"
+	hash := "758796d8fdea3c095a6899865e50a7a80b99d12d63a6e0e881ac14dcb1da51c2"
 	if arch == "arm64" {
-		hash = "113022beb797eb4bb1fa4a32f451aac7ea013dbfad1a55ee22b59c424bf2d373"
+		hash = "4dcab96c353485a9b7f3919c2762f2875560553469460c821a696b6f16e2d947"
 	}
-	return cloudflaredDownload{DownloadURL: "https://github.com/cloudflare/cloudflared/releases/download/2026.12.0/cloudflared-linux-" + arch, SHA256: hash}, nil
+	return cloudflaredDownload{DownloadURL: "https://github.com/cloudflare/cloudflared/releases/download/2026.12.2/cloudflared-linux-" + arch, SHA256: hash}, nil
 }
 
 func verifyCloudflaredChecksum(expected, filePath string) error {

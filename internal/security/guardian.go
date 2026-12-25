@@ -266,6 +266,22 @@ func (g *Guardian) WithSystemPrompt(systemPrompt string) *Guardian {
 	return clone
 }
 
+// The heuristic guard only reads its compiled patterns and writes to the
+// current scan context. Keep all other guards and judge state per Guardian.
+func heuristicFactory(preset promptsec.Preset) func() promptsec.Guard {
+	return sync.OnceValue(func() promptsec.Guard {
+		return promptsec.WithHeuristics(&promptsec.HeuristicOptions{
+			Preset: preset, CustomPatterns: auraGoInjectionPatterns(),
+		})
+	})
+}
+
+var heuristicGuards = map[promptsec.Preset]func() promptsec.Guard{
+	promptsec.PresetStrict:   heuristicFactory(promptsec.PresetStrict),
+	promptsec.PresetModerate: heuristicFactory(promptsec.PresetModerate),
+	promptsec.PresetLenient:  heuristicFactory(promptsec.PresetLenient),
+}
+
 // buildPromptSecGuards assembles the core guard chain from configuration.
 func (g *Guardian) buildPromptSecGuards(opts GuardianOptions) []promptsec.Guard {
 	preset := promptsec.PresetStrict
@@ -288,10 +304,7 @@ func (g *Guardian) buildPromptSecGuards(opts GuardianOptions) []promptsec.Guard 
 	}
 
 	psOpts = append(psOpts,
-		promptsec.WithHeuristics(&promptsec.HeuristicOptions{
-			Preset:         preset,
-			CustomPatterns: auraGoInjectionPatterns(),
-		}),
+		heuristicGuards[preset](),
 		promptsec.WithOutputValidator(&promptsec.OutputOptions{}),
 	)
 

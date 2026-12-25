@@ -18,6 +18,10 @@ Original MIT maritime and isometric Game Maker assets, authored in Blender.
 - Export metres, +Y up, +Z forward. Ships retain waterline and named sockets.
 - Pixel atlases use schema 2, at most 2048 square, fixed per-asset anchors and
   explicit frame rectangles. Never resize individual animation frames to fit.
+- Bake the 1.1.0 pixel packs via `render-pixels.mjs` and `pack_sprites.py --baked`.
+  `pixel-camera.mjs` projects a shared envelope over every pose and heading.
+  `terrain-pixels.mjs` textures isometric tiles. Sample loops without duplicating
+  the endpoint, retain one-shot endpoints and check model hashes before packing.
 - Isometric projection is 2:1, 128x64 tiles, 32 px per elevation unit.
 
 # Work Guidance

@@ -56,6 +56,9 @@ assert.equal(new Set(Object.values(photos)).size,21);
 for(const lang of ["de","en","cs","da","el","es","fr","hi","it","ja","nl","no","pl","pt","sv","zh"]){
     const dict=JSON.parse(fs.readFileSync('lang/desktop/'+lang+'.json'));
     const label=key=>{const s=dict['homepage_studio.builder_'+key];assert(s,lang+' '+key);return s};
+    for(const starter of ['portfolio','service']){
+        assert.equal((B.serialize(B.newPage(starter,label,lang)).match(/<h1\b/g)||[]).length,1,lang+' '+starter);
+    }
     for(const entry of T.entries){
         const p=T.build(entry,label,lang,photos);
         const html=B.serialize(p);
@@ -63,7 +66,13 @@ for(const lang of ["de","en","cs","da","el","es","fr","hi","it","ja","nl","no","
         assert.equal(p.lang,lang);
         assert(p.blocks.length>=5,entry.id);
         assert(!html.includes('contenteditable')&&!html.includes('Atelier Miro')&&!html.includes('studio@example.org'));
-        assert.deepEqual(window.HomepageStudioWorkspace.check(p,['index.html'],2097024).issues,[],lang+' '+entry.id);
+        const W=window.HomepageStudioWorkspace, issues=()=>W.check(p,['index.html'],2097024).issues;
+        const warnings=issues();
+        assert(warnings.length && warnings.every(i=>i.key==='href' && W.isExampleContact(i.detail)),lang+' '+entry.id);
+        assert(!W.replaceContacts(p,'hello@sample.example'));
+        assert(W.replaceContacts(p,'contact@studio.test'));
+        assert(!B.serialize(p).includes('hello@'+entry.id+'.example'));
+        assert.deepEqual(issues(),[],lang+' '+entry.id);
         if(entry.id==='fjord'){
             const d=p.blocks.find(b=>b.type==='hero').design;
             d.focalX=101;

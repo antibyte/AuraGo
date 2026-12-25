@@ -418,8 +418,10 @@ const FXI = window.VideoStudioInspectorEffects;
 // The Effects section (spec §8.1).
 //   - The "+ Effect" menu groups the registry by category. Unavailable effects and a full stack disable their items
 //     with a reason.
-//   - Entries carry the header toggle, the on/off switch, reset, remove and the grip; sliders show the values at the
-//     playhead, with keyframe tools on keyframable params (none on the blur radius).
+//   - Entries carry the header toggle, the on/off switch, the menu (reset, order, remove), remove and the grip; sliders
+//     show the values at the playhead, with keyframe tools on keyframable params (none on the blur radius).
+//   - The Colour tab edits the first colour and LUT effect in the same values; without one its controls carry the effect's
+//     name, and ensureEntry adds it in the right place.
 //   - The LUT picker offers none, the looks and the project LUTs, plus "Upload .cube".
 //   - Badges mark unavailable effects and failed preview programs; effectsCropAnimatedHint shows with an animated crop.
 //   - The Picture section's crop fields and flips sit in the same view.
@@ -457,18 +459,20 @@ const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch =
 const render = (clipId, asset, fx) => {
   const host = {innerHTML: ''};
   IN.render(host, {selected: T.clipFor(p, clipId), asset, project: p, locale: 'en', caps: {}, transitionInfo: {next: null}, esc,
-    icon: name => '<i data-icon="' + name + '"></i>', tr: key => '[' + key + ']', keyframes: P.keyframeView(Object.assign({}, s, {selectedClipId: clipId})), fineOpen: true, effects: fx});
+    icon: name => '<i data-icon="' + name + '"></i>', tr: key => (key === 'effectsCount' ? '{{used}}/{{limit}}' : '[' + key + ']'), keyframes: P.keyframeView(Object.assign({}, s, {selectedClipId: clipId})), effects: fx});
   return host.innerHTML;
 };
 const html = render('c', V, {failed: new Set(['blur']), luts: [{id: 'lut1', name: 'Film.cube'}], collapsed: entry => entry.id === 'blur'});
 const entry = index => { const start = html.indexOf('data-fx-entry="' + index + '"'), next = html.indexOf('data-fx-entry="' + (index + 1) + '"'); return html.slice(start, next < 0 ? html.indexOf('data-fx-action="add"') : next); };
-assert(html.indexOf('data-fx-section') > html.indexOf('[picture]') && html.indexOf('data-fx-section') < html.indexOf('[animation]'), 'Effects sit between Picture and Animation');
+assert.deepEqual(Array.from(html.matchAll(/data-sec="([a-z]+)"(?: data-itab="([a-z]+)")?/g), m => m[1] + ':' + m[2]), ['timing:clip', 'speed:clip', 'label:clip', 'actions:clip', 'position:picture', 'crop:picture', 'blend:picture', 'effects:picture', 'tone:colour', 'look:colour',
+  'ramp:motion', 'transition:motion', 'sound:sound'], 'the order of the sections and their tabs (the wheels and the animations need parts this check does not load)');
 assert(html.includes('<span class="vs-fx-count">3/8</span>'));
 assert.deepEqual(Array.from(html.matchAll(/data-fx-entry="(\d)" data-fx-id="([a-z_]+)"/g), m => m[1] + m[2]), ['0color', '1lut', '2blur']);
 assert(/<button[^>]*role="switch"[^>]*aria-checked="true"/.test(entry(0)), 'each entry has an on/off switch');
 assert(/<button[^>]*data-fx-head aria-expanded="true"/.test(entry(0)) && entry(0).includes('[effect.color.name]'));
 assert(/<button[^>]*data-fx-head aria-expanded="false"/.test(entry(2)) && /class="vs-fx-body"[^>]*hidden/.test(entry(2)), 'a collapsed entry hides its params');
-assert(entry(0).includes('data-fx-action="reset"') && entry(0).includes('data-fx-action="remove"') && entry(0).includes('data-fx-grip'));
+assert.deepEqual([0, 2].map(index => FXI.entryMenu(at(p, 'c'), index).filter(item => !item.disabled).map(item => item.id)), [['reset', 'down', 'remove'], ['reset', 'up', 'remove']], 'reset and the order are in the menu of the entry');
+assert(entry(0).includes('data-fx-action="menu"') && entry(0).includes('data-fx-action="remove"') && entry(0).includes('data-fx-grip'));
 assert(/<input type="range" data-fx-param="exposure"[^>]*value="0.5"/.test(entry(0)), 'sliders show the value at the playhead');
 assert(entry(0).includes('<output>+0.50 EV</output>'));
 assert(entry(0).includes('data-kf-path="effects.0.exposure"') && entry(0).includes('data-kf-path="effects.0.lift_x"'), 'keyframable params carry keyframe tools');
@@ -482,8 +486,22 @@ assert(html.includes('data-fx-hint') && html.includes('[effectsCropAnimatedHint]
 assert(/<input type="number" data-crop="l"[^>]*value="8"/.test(html), 'crop fields show the value at the playhead in percent');
 assert(html.includes('data-kf-path="crop.l"') && /<button[^>]*data-flip="h" aria-pressed="false"/.test(html), 'crop keyframe tools and the flip toggles');
 assert(!/<button[^>]*data-fx-action="add"[^>]*disabled/.test(html), 'a stack below 8 can grow');
-// No effects: a hint and an enabled button; a full stack disables it; audio clips have no Effects section.
+// The Colour tab names the effect instead of its place in the stack.
+const tone = html.slice(html.indexOf('data-sec="tone"'), html.indexOf('data-sec="look"')), look = html.slice(html.indexOf('data-sec="look"'), html.indexOf('data-sec="ramp"'));
+assert(tone.includes('data-fx-entry="color"') && /data-fx-param="exposure"[^>]*value="0.5"/.test(tone) && tone.includes('data-kf-path="effects.0.exposure"'));
+assert(/data-fx-param="contrast" min="-100" max="100" step="1" value="0" data-default="0" data-scale="bipolar"/.test(tone), 'contrast shows -100 to 100');
+assert(look.includes('data-fx-entry="lut"') && look.includes('<option value="builtin:warm" selected>') && look.includes('data-kf-path="effects.1.intensity"'));
+assert.deepEqual([0, 0.5, 1, 2, 3].map(FXI.toBipolar), [-100, -50, 0, 50, 100]);
+assert.deepEqual([-100, -50, 0, 50, 100].map(FXI.fromBipolar), [0, 0.5, 1, 2, 3]);
+const params = Object.fromEntries(FX.effect('color').params.map(param => [param.id, param]));
+assert.deepEqual([FXI.showParam(params.contrast, 1.16, 'en'), FXI.showParam(params.tint, -0.2, 'en'), FXI.showParam(params.temperature, 6500, 'en'), FXI.showParam(FX.effect('lut').params.find(param => param.id === 'intensity'), 0.55, 'en')], ['+8', '-20', '6500 K', '55 %']);
+// No effects: an enabled button; a full stack disables it; audio clips have no Effects section.
 let other = render('e', V, {failed: new Set(), luts: [], collapsed: () => false});
+assert(other.includes('data-kf-path="effects.+color.exposure"') && other.includes('data-fx-entry="color"'), 'a clip without a colour effect has the same controls');
+assert.equal(K.addEffect(p, 'e', 'blur'), true); assert.equal(K.addEffect(p, 'e', 'lut'), true);
+assert.equal(FXI.ensureEntry(p, 'e', 'color'), 1, 'the colour effect goes before the look');
+assert.deepEqual([at(p, 'e').effects.map(item => item.id), FXI.ensureEntry(p, 'e', 'lut'), FXI.ensureEntry(p, 'e', '0')], [['blur', 'color', 'lut'], 2, 0]);
+delete at(p, 'e').effects;
 assert(other.includes('data-fx-empty') && !other.includes('data-fx-hint') && other.includes('<span class="vs-fx-count">0/8</span>'));
 at(p, 'e').effects = full.effects.map(item => JSON.parse(JSON.stringify(item)));
 other = render('e', V, {failed: new Set(), luts: [], collapsed: () => false});
@@ -686,7 +704,7 @@ assert(/data-kf-key="summary:10"[^>]*aria-pressed="false"/.test(html));
 //   - the section's own strings, with their {{name}} placeholders.
 func TestVideoStudioEffectStackLocales(t *testing.T) {
 	registry := videostudio.EffectRegistry()
-	keys := []string{"effects", "effectAdd", "effectsEmpty", "effectsFull", "effectUnavailable", "effectBadgeUnavailable", "effectPreviewFailed", "effectBadgeFailed", "effectOn", "effectReset", "effectRemove", "effectDrag", "effectHeadHint", "effectsCropAnimatedHint", "crop", "flip", "lutNone", "lutLooks", "lutProject", "lutUpload", "lutUploadReady", "lutInvalid", "lutTooLarge", "lutCountLimit", "lutUploadType"}
+	keys := []string{"effects", "effectAdd", "effectsFull", "effectUnavailable", "effectBadgeUnavailable", "effectPreviewFailed", "effectBadgeFailed", "effectOn", "effectReset", "effectRemove", "effectDrag", "effectHeadHint", "effectsCropAnimatedHint", "crop", "flip", "lutNone", "lutLooks", "lutProject", "lutUpload", "lutUploadReady", "lutInvalid", "lutTooLarge", "lutCountLimit", "lutUploadType"}
 	for _, spec := range registry.Base {
 		if strings.HasPrefix(spec.ID, "crop.") || strings.HasPrefix(spec.ID, "flip_") || spec.ID == "blend" || strings.HasPrefix(spec.ID, "mask.") {
 			keys = append(keys, spec.LabelKey)
@@ -723,7 +741,7 @@ func TestVideoStudioEffectStackLocales(t *testing.T) {
 		if lang == "en" {
 			continue
 		}
-		for _, key := range []string{"effectsEmpty", "effectsFull", "effectUnavailable", "effectPreviewFailed", "effectHeadHint", "effectsCropAnimatedHint", "lutUpload", "lutUploadType", "lutInvalid", "blend", "mask_invert", "effect.chroma_key.spill"} {
+		for _, key := range []string{"effectsFull", "effectUnavailable", "effectPreviewFailed", "effectHeadHint", "effectsCropAnimatedHint", "lutUpload", "lutUploadType", "lutInvalid", "blend", "mask_invert", "effect.chroma_key.spill"} {
 			if values["videoStudio."+key] == english["videoStudio."+key] {
 				t.Errorf("%s copies the English videoStudio.%s", lang, key)
 			}
@@ -801,7 +819,9 @@ const esc = value => String(value == null ? '' : value).replace(/[&<>"']/g, ch =
 const host = {innerHTML: ''};
 IN.render(host, {selected: T.clipFor(p, 'c'), asset: V, project: p, locale: 'en', caps: {}, transitionInfo: {next: null}, esc, icon: name => '<i data-icon="' + name + '"></i>',
   tr: (key, fallback) => fallback || key, keyframes: P.keyframeView(s), fineOpen: false, effects: {failed: new Set(), luts: [], collapsed: () => false}});
-html = host.innerHTML;
+const wheels = host.innerHTML.slice(host.innerHTML.indexOf('data-sec="wheels"'), host.innerHTML.indexOf('data-sec="ramp"'));
+assert(/data-wheel="gain"[^>]*aria-valuetext="Hue 0°, strength 50 %"/.test(wheels) && wheels.includes('data-kf-path="effects.0.gain_x effects.0.gain_y effects.0.gain"'), 'the Colour tab keys a wheel and its value together');
+html = host.innerHTML.slice(host.innerHTML.indexOf('data-fx-stack'), host.innerHTML.indexOf('data-sec="tone"'));
 assert.deepEqual(Array.from(html.matchAll(/data-wheel="([a-z]+)"/g), m => m[1]), ['lift', 'gamma', 'gain']);
 assert(/data-wheel="gain"[^>]*aria-valuetext="Hue 0°, strength 50 %"/.test(html), 'the gain wheel shows its stored x/y');
 for (const id of ['lift', 'gamma', 'gain', 'exposure', 'contrast', 'saturation', 'temperature', 'tint']) assert(html.includes('data-fx-param="' + id + '"'), id + ' slider');

@@ -292,7 +292,7 @@
 
     // stripLine(text, inBlock) -> {code, inBlock}: the line without comments; strings become "" so that their
     // content cannot look like code.
-    function stripLine(text, inBlock) {
+    function stripLine(text, inBlock, onString) {
         const source = String(text == null ? '' : text);
         let out = '';
         let block = !!inBlock;
@@ -315,6 +315,7 @@
                             j += 2;
                             continue;
                         }
+                        if (onString) onString(source.slice(i + 1, j).replace(/""/g, '"'));
                         j++;
                         break;
                     }
@@ -336,6 +337,33 @@
             i++;
         }
         return { code: out, inBlock: block };
+    }
+
+    // Match the compiler's string boundaries without treating disabled
+    // loaders or strings embedded in an example as asset dependencies.
+    function eachString(text, visit) {
+        let block = false;
+        for (const line of text.split(/\r\n?|\n/)) block = stripLine(line, block, visit).inBlock;
+    }
+
+    // A loader is an executable statement. Find the last safe line break
+    // before the cursor, but keep the file's mandatory preamble first.
+    function statementBoundary(doc, wanted) {
+        let header = true, directive = false, block = false, continued = false, depth = 0, safe = 0;
+        for (let n = 1; n <= doc.lines && (header || n <= wanted); n++) {
+            const text = doc.line(n).text;
+            const line = stripLine(text, block);
+            if (!continued) {
+                directive = header && (/^\s*(?:Option|Import)\b/i.test(line.code) ||
+                    (n === 1 && /^\s*'\$DIALECT\b/i.test(text)));
+                if (line.code.trim() && !directive) header = false;
+            }
+            block = line.inBlock;
+            depth = Math.max(0, depth + parenDelta(line.code));
+            continued = block || depth > 0 || CONT_RE.test(line.code);
+            if (!continued && (n <= wanted || directive)) safe = n;
+        }
+        return safe;
     }
 
     function parenDelta(code) {
@@ -676,7 +704,7 @@
     }
 
     IDE.lang = {
-        support,
+        support, eachString, statementBoundary,
         internal: { createParser, wordSets, stripLine, stepLine, lineIndent, foldEnd, arraySource, initialScan: () => INITIAL_SCAN }
     };
 })();

@@ -175,9 +175,16 @@ func (s *Server) initCYDCreator() {
 		DataDir:      desktopCfg.DataDir,
 		DBPath:       cfg.SQLite.CYDCreatorPath,
 		Builder:      builder,
-		Limits:       cydCreatorLimits(cfg.CYDCreator),
-		Logger:       s.Logger,
-		Scrub:        security.Scrub,
+		Simulator: &cydSimulator{builder: builder, enabled: func(interactive bool) bool {
+			cfg := s.ConfigSnapshot()
+			return cfg != nil && cfg.CYDCreator.Enabled && !cfg.CYDCreator.SimulatorDisabled && (!interactive || !cfg.VirtualDesktop.ReadOnly)
+		}, allowNetwork: func() bool {
+			cfg := s.ConfigSnapshot()
+			return cfg != nil && cfg.Agent.AllowNetworkRequests && !cfg.VirtualDesktop.ReadOnly && cfg.CYDCreator.Enabled
+		}},
+		Limits: cydCreatorLimits(cfg.CYDCreator),
+		Logger: s.Logger,
+		Scrub:  security.Scrub,
 	})
 	if err != nil {
 		s.cydCreatorProblem = cydCreatorStartFailed

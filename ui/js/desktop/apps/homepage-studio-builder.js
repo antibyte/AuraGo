@@ -33,7 +33,7 @@
         launch.disabled = readonly;
         root.querySelector('.vd-hp-header-actions').prepend(launch);
         let id = 0, name = 'index.html', version = '', pages = [];
-        let saved = null, serial = 0, generation = 0;
+        let localDrafts = new Map(), saved = null, serial = 0, generation = 0;
         let undo = [], redo = [], mergeKey = '', lastInput = 0, settling = '', msgStamp = 0, toastTimer = 0;
         let shell, canvas, lifetime, busy = false, lock = !!readonly;
         let clip = null, refreshPanel, dismissGallery, publication, meterTimer = 0;
@@ -85,6 +85,7 @@
                 get: () => clip,
                 set(payload) { clip = payload; if (shell) sidebar(); markClipboard(); }
             },
+            documentInfo: () => ({ siteId: id, page: name, version }),
             get shell() { return shell; },
             get signal() { return lifetime?.signal; },
             get busy() { return busy; },
@@ -121,7 +122,7 @@
         function message(key, problem = false, vars) {
             if (!shell) return;
             // an open draft offer stays until the user decides; errors may cover it, closing them brings it back
-            if (!problem && key !== 'draftFound' && !['saving', 'loading'].includes(key) && ed.drafts?.holding()) { ed.drafts.show(); return; }
+            if (!problem && !['draftFound', 'draftConflict', 'saving', 'loading'].includes(key) && ed.drafts?.holding()) { ed.drafts.show(); return; }
             msgStamp++;
             const node = q('.hpb-message');
             node.textContent = key ? label(key, vars) : '';
@@ -232,7 +233,9 @@
             const choices = sites.map(site => [site.id, site.name || site.project_dir]);
             if (id && !choices.some(([key]) => Number(key) === id)) choices.unshift([id, state.page.title]);
             q('[data-sites]').innerHTML = options([[0, label('newSite')], ...choices], id);
-            q('[data-pages]').innerHTML = options([...new Set([name, ...pages])].map(p => [p, p]), name);
+            const available = new Set([...names(), ...localDrafts.keys()]);
+            q('[data-pages]').innerHTML = options([...available].map(p =>
+                [p, pages.includes(p) ? p : p + ' · ' + label('unsaved')]), name);
             q('[data-pages]').hidden = !id;
         }
 
@@ -341,6 +344,7 @@
                 redo = [];
             }
             serial++;
+            ed.drafts?.dismiss();
             if (mode !== 'settle' && stamp === msgStamp) message('');
             reports.delete(name);
             if (mode !== 'format' && mode !== 'settle') ed.inspector.hideFormat();
@@ -437,6 +441,7 @@
             Object.assign(state, { page: item.page, paths: item.paths, slot: item.slot, group: item.group });
             normalize();
             serial++;
+            ed.drafts?.dismiss();
             mergeKey = '';
             canvas.draw();
             ed.inspector.refresh();
@@ -449,8 +454,9 @@
             ed.emit('commit');
             keepFocus();
         }
-        function replace(page, result = {}, isDraft = false) {
-            ed.drafts?.dismiss();
+        function replace(page, result = {}, isDraft = false, source = null) {
+            ed.drafts?.begin();
+            localDrafts.clear();
             cancelGesture();
             ed.inspector.hideFormat();
             if (!id || id !== result.site_id || isDraft) reports.clear();
@@ -472,13 +478,26 @@
             menus();
             update();
             scheduleMeter();
+            if (isDraft && page.blocks.length && ed.drafts) {
+                ed.drafts.schedule();
+                ed.drafts.flush(source);
+            }
+            if (id && ed.drafts && !lock) {
+                const current = generation;
+                ed.drafts.list(id, pages).then(rows => {
+                    if (!shell || current !== generation) return;
+                    localDrafts = rows;
+                    menus();
+                });
+            }
             if (!isDraft && (id || !page.blocks.length)) offerDraft();
         }
         // A newer local draft of the page is offered by the drafts module; its answer replaces the page.
         function offerDraft() {
-            const current = generation, loaded = state.page, result = { site_id: id, page: name, version, pages };
-            ed.drafts?.offer(id, name, loaded)?.then(draft => {
-                if (draft && shell && !lock && current === generation) replace(draft, result, true);
+            const current = revision(), loaded = state.page, result = { site_id: id, page: name, version, pages };
+            ed.drafts?.offer(id, name, loaded, version)?.then(draft => {
+                if (!draft || !shell || lock || busy || current !== revision()) return;
+                replace(draft.page, draft.copy ? {} : result, true, draft);
             }).catch(() => {});
         }
 
@@ -507,6 +526,7 @@
                 id = result.site_id;
                 if (!pages.includes(name)) pages.push(name);
                 ed.drafts?.clear(id, name);
+                localDrafts.delete(name);
                 menus();
                 message('saved');
                 // The normal selection callback refreshes details, history and
@@ -538,6 +558,12 @@
             if (busy || (!initial && !await canLeave())) { if (shell) menus(); return; }
             if (!site) {
                 replace(B.newPage('', label, lang));
+                message('');
+                return;
+            }
+            const local = site === id && !pages.includes(filename) && localDrafts.get(filename);
+            if (local && !lock) {
+                replace(local.page, { site_id: id, page: filename, pages }, true, local);
                 message('');
                 return;
             }
@@ -711,7 +737,12 @@
                     if (lock) return;
                     const slug = q('[data-slug]').value.trim().toLowerCase().replace(/\.html$/, '');
                     const filename = slug + '.html';
-                    if (!B.filename.test(filename) || pages.includes(filename)) { message('badName', true); return; }
+                    if (!B.filename.test(filename) || filename === name || pages.includes(filename)) { message('badName', true); return; }
+                    if (ed.drafts) {
+                        const stamp = revision(), rows = await ed.drafts.list(id, pages);
+                        if (!shell || stamp !== revision() || busy || lock) return;
+                        if (rows.has(filename)) { localDrafts = rows; await openPage(filename); return; }
+                    }
                     if (!await canLeave()) return;
                     const layout = q('[data-reuse]').value;
                     const blocks = layout === 'duplicate' ? state.page.blocks :
@@ -910,7 +941,7 @@
             ed.overlay = window.HomepageStudioOverlay?.create(ed);
             ed.drag = window.HomepageStudioDrag?.create(ed);
             ed.arrange = window.HomepageStudioArrange?.create(ed);
-            refreshPanel = W.sidebar({ shell, label, state, button, pictures: () => ed.media?.sizes(), optimise: () => ed.media?.optimise(), jump(path, file) {
+            refreshPanel = W.sidebar({ shell, label, state, commit, canEdit: ed.canEdit, button, pictures: () => ed.media?.sizes(), optimise: () => ed.media?.optimise(), jump(path, file) {
                 if (busy) return;
                 if (file && file !== name) openPage(file, id, false, path);
                 else select(path, { scroll: true });

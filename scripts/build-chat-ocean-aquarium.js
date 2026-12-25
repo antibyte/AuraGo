@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 
 const check = process.argv.includes('--check');
 const pkg = JSON.parse(await fs.readFile('node_modules/three/package.json', 'utf8'));
-if (pkg.version !== '0.187.0') throw Error('Ocean aquarium requires Three.js 0.187.0');
+if (pkg.version !== '0.188.0') throw Error('Ocean aquarium requires Three.js 0.188.0');
 const output = 'ui/js/vendor/chat-ocean-aquarium';
 const entry = 'ui/js/chat/ocean-aquarium/scene.js';
 const result = await build({

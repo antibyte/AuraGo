@@ -19,7 +19,7 @@ try {
  }
  const [a,b]=instances.slice(1,3),sa=[],sb=[];a.root.traverse(o=>{if(o.isSkinnedMesh)sa.push(o.skeleton)});b.root.traverse(o=>{if(o.isSkinnedMesh)sb.push(o.skeleton)});
  result.independent=sa.length>0&&sb.length>0&&sa[0]!==sb[0]&&sa[0].bones[0]!==sb[0].bones[0];
- const base2='assets/builtin/aurago-pirates-side/1.0.0/';const meta=await fetch(base2+'assets/people-diver-brass.json').then(r=>r.json());
+ const base2='assets/builtin/aurago-pirates-side/1.1.0/';const meta=await fetch(base2+'assets/people-diver-brass.json').then(r=>r.json());
  const house=await fetch(base2+'assets/harbor-beach-hut.json').then(r=>r.json());
  class Review extends Phaser.Scene {
   preload(){preloadPack(this,meta,base2);preloadPack(this,house,base2)}

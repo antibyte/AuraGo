@@ -9,6 +9,31 @@
             const pts = ctx.PTS[e.type] ? ctx.PTS[e.type][wasDiving ? 1 : 0] : 200;
             // Claim before combo effects can kill another enemy in this explosion.
             e.rewarded = true; e.st = 'DEAD';
+            if (e.aegisWard) {
+                const w = e.aegisWard; e.aegisWard = null; w.aegisBy = null;
+                if (ctx.fxAegisBreak) ctx.fxAegisBreak(e.x, e.y, w.x, w.y);
+            }
+            if (e.aegisBy) {
+                if (e.aegisBy.aegisWard === e) e.aegisBy.aegisWard = null;
+                e.aegisBy = null;
+            }
+            // Quirk "martyr": destabilize on death and fire a telegraphed 4-bolt cross-burst.
+            if (e.quirk === 'martyr' && ctx.G.st === 'PLAYING' && !ctx.G.chal && !(ctx.G.freezeT > 0)
+                && ctx.settings.diff !== 'easy' && GC.MARTYR && ctx.G.p && ctx.G.p.alive && ctx.scheduleGame) {
+                const mx = e.x, my = e.y, delay = GC.MARTYR.delayMs || 320;
+                if (ctx.fxMartyrWarn) ctx.fxMartyrWarn(mx, my, delay);
+                ctx.scheduleGame(() => {
+                    if (ctx.state.disposed || ctx.G.st !== 'PLAYING' || ctx.G.chal || ctx.G.freezeT > 0 || ctx.G.ebul.length >= 180) return;
+                    const spd = ctx.EB_SPEED * (ctx.diffMod ? ctx.diffMod('ebSpd') : 1) * (GC.MARTYR.speedMult || 0.36);
+                    const mirrored = ctx.modesIsMirrorPermanent && ctx.modesIsMirrorPermanent();
+                    const bx = mirrored ? ctx.W - mx : mx;
+                    for (let k = 0; k < 4; k++) {
+                        const a = Math.PI / 4 + k * Math.PI / 2;
+                        ctx.G.ebul.push({ x: bx, y: my, w: 3, h: 5, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, kind: 'plasma' });
+                    }
+                    if (ctx.fxMartyrBurst) ctx.fxMartyrBurst(bx, my);
+                }, delay);
+            }
             ctx.registerKill(e.x, e.y);
             ctx.addScore(pts, e.x, e.y, e.type === 'bee' ? '#ffcc00' : e.type === 'butterfly' ? '#ff3366' : '#44cc44');
             if (wasDiving) {

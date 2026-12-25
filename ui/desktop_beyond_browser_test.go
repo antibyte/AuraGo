@@ -233,14 +233,15 @@ type beyondBrowserRobinsonState struct {
 }
 
 type beyondBrowserRunAnswer struct {
-	ID       string         `json:"id"`
-	Kind     beyond.Kind    `json:"kind"`
-	Status   beyond.Status  `json:"status"`
-	Reason   string         `json:"reason"`
-	Seq      int64          `json:"seq"`
-	Resync   bool           `json:"resync"`
-	Events   []beyond.Event `json:"events"`
-	Snapshot map[string]any `json:"snapshot,omitempty"`
+	PauseRemainingMS int64          `json:"pause_remaining_ms,omitempty"`
+	ID               string         `json:"id"`
+	Kind             beyond.Kind    `json:"kind"`
+	Status           beyond.Status  `json:"status"`
+	Reason           string         `json:"reason"`
+	Seq              int64          `json:"seq"`
+	Resync           bool           `json:"resync"`
+	Events           []beyond.Event `json:"events"`
+	Snapshot         map[string]any `json:"snapshot,omitempty"`
 }
 
 // ---- the run of the fixture ----------------------------------------------------
@@ -1033,6 +1034,20 @@ func (f *beyondBrowserFixtures) ServeHTTP(w http.ResponseWriter, r *http.Request
 		f.run(w, r, parts[1])
 	case len(parts) == 3 && parts[0] == "run" && parts[2] == "stop" && r.Method == http.MethodPost:
 		f.stop(w, r, parts[1])
+	case len(parts) == 3 && parts[0] == "run" && (parts[2] == "pause" || parts[2] == "resume") && r.Method == http.MethodPost:
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		run := f.runs[parts[1]]
+		if run == nil || run.stop || beyondBrowserTerminal(run.status) {
+			f.fail(w, 409, "run_ended", "Not active.")
+			return
+		}
+		f.calls[parts[2]]++
+		run.status = beyond.StatusRunning
+		if parts[2] == "pause" {
+			run.status = beyond.StatusPaused
+		}
+		f.write(w, 200, map[string]any{"paused": parts[2] == "pause", "remaining_ms": 3600000})
 	case len(parts) == 3 && parts[0] == "run" && parts[2] == "steps" && r.Method == http.MethodPost:
 		f.steps(w, r, parts[1])
 	case len(parts) == 4 && parts[0] == "run" && parts[2] == "speech" && r.Method == http.MethodPost:
@@ -1381,6 +1396,9 @@ func (f *beyondBrowserFixtures) run(w http.ResponseWriter, r *http.Request, id s
 	answer := beyondBrowserRunAnswer{
 		ID: run.id, Kind: run.kind, Status: run.status, Reason: run.reason,
 		Seq: run.seq, Resync: resync, Events: events,
+	}
+	if run.status == beyond.StatusPaused {
+		answer.PauseRemainingMS = 3600000
 	}
 	if since == 0 || resync {
 		answer.Snapshot = run.snapshot
@@ -1758,6 +1776,8 @@ func TestDesktopBeyondBrowser(t *testing.T) {
 	}
 	b.same("the cards of the start page", `()=>JSON.stringify([...document.querySelectorAll('.by-card-title')].map(n=>n.textContent))`,
 		[]string{word("desktop.beyond_home_incognito_title"), word("desktop.beyond_home_oracle_title"), word("desktop.beyond_home_stuhkreis_title"), word("desktop.beyond_home_robinson_title")})
+	b.wait(10*time.Second, "all four experiments visible without scrolling", `()=>{const [a,b,c,d]=[...document.querySelectorAll('.by-card')].map(n=>n.getBoundingClientRect());
+		return b.left>=a.right&&c.top>=a.bottom&&d.bottom<=document.querySelector('.by-body').getBoundingClientRect().bottom+1;}`)
 	b.same("the facts of the start page", `()=>JSON.stringify([...document.querySelectorAll('.by-fact')].map(n=>{const l=n.querySelector('.by-fact-label'),v=n.querySelector('.by-fact-value');return [l?l.textContent:'',v?v.textContent:''];}))`,
 		[][]string{
 			{word("desktop.beyond_model"), beyondBrowserModel},

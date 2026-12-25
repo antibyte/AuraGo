@@ -251,6 +251,8 @@
       st.changes++;
     });
     def('load_data', 's', function (key) {
+      // Only the IDE's dedicated preview opts into a transient, read-only parameter stream.
+      if (key === 'fx' && options?.effectValues) return host.writeStr(options.effectValues());
       const value = st.data.get(key);
       return host.writeStr(value === undefined ? '' : value);
     });

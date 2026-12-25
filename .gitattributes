@@ -63,6 +63,7 @@ licences/storymaker-colord-LICENSE.txt text eol=lf -whitespace
 ui/fonts/qr/OFL-*.txt text eol=lf -whitespace
 ui/fonts/qr/Go-fonts-LICENSE.txt text eol=lf -whitespace
 ui/js/vendor/** text=auto eol=lf -whitespace
+ui/js/vendor/layerling/source-*.bin binary
 ui/js/vendor/espsdr/firmware/**/*.bin binary
 ui/js/vendor/espsdr/*.zip binary
 ui/js/vendor/rb338/*.wasm binary

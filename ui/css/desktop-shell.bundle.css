@@ -11773,6 +11773,52 @@ dialog.vd-file-dialog-backdrop[open] {
     --sip-ink-c: 0.012;
     --sip-r-key: 18px;
     --sip-r-card: 16px;
+    /* tactile hardware tokens: dark anodized chassis by default */
+    --sip-chassis-hi: rgba(255, 255, 255, 0.065);
+    --sip-chassis-lo: rgba(0, 0, 0, 0.32);
+    --sip-sheen-hi: rgba(255, 255, 255, 0.13);
+    --sip-sheen-side: rgba(255, 255, 255, 0.05);
+    --sip-groove: rgba(0, 0, 0, 0.52);
+    --sip-chin: color-mix(in srgb, #000 22%, var(--sip-ground));
+    --sip-sidecar: color-mix(in srgb, #000 14%, var(--sip-ground));
+    --sip-bezel-edge: rgba(255, 255, 255, 0.12);
+    /* recessed dark smoked-glass OLED handset display (dark in both finishes) */
+    --sip-oled-top: #111722;
+    --sip-oled-bg: #090d14;
+    --sip-oled-edge: rgba(255, 255, 255, 0.12);
+    --sip-oled-text: #f3f7ff;
+    --sip-oled-text2: #9db0ca;
+    --sip-oled-accent: color-mix(in srgb, var(--sip-accent) 72%, #ffffff);
+    --sip-oled-line: rgba(188, 212, 245, 0.24);
+    --sip-oled-chip: rgba(255, 255, 255, 0.065);
+    --sip-oled-chip-hi: rgba(255, 255, 255, 0.13);
+    --sip-oled-chip-edge: rgba(255, 255, 255, 0.14);
+    /* recessed keypad bed and 3D sculpted keycaps */
+    --sip-bed: color-mix(in srgb, #000 36%, var(--sip-ground));
+    --sip-bed-edge: rgba(0, 0, 0, 0.6);
+    --sip-key-top: color-mix(in srgb, #fff 12%, var(--sip-raised));
+    --sip-key-mid: color-mix(in srgb, #fff 4%, var(--sip-raised));
+    --sip-key-bot: color-mix(in srgb, #000 16%, var(--sip-raised));
+    --sip-key-specular: rgba(255, 255, 255, 0.18);
+    --sip-key-under: rgba(0, 0, 0, 0.36);
+    --sip-key-skirt: color-mix(in srgb, #000 54%, var(--sip-raised));
+    --sip-key-skirt-deep: rgba(0, 0, 0, 0.72);
+    --sip-key-drop: rgba(0, 0, 0, 0.48);
+    --sip-key-engraved: 0 -1px 0 rgba(0, 0, 0, 0.55);
+    /* call domes and recessed collars */
+    --sip-well-ring: rgba(0, 0, 0, 0.42);
+    --sip-green-top: #26a662;
+    --sip-green-bot: #106538;
+    --sip-green-skirt: #094022;
+    --sip-green-glow: rgba(23, 168, 92, 0.42);
+    --sip-danger-top: #e84b52;
+    --sip-danger-bot: #a61e24;
+    --sip-danger-skirt: #6d1115;
+    --sip-danger-glow: rgba(216, 48, 55, 0.4);
+    /* acoustic speaker grille */
+    --sip-grille-bg: #070a0f;
+    --sip-grille-dot: rgba(255, 255, 255, 0.14);
+    --sip-grille-rim: rgba(255, 255, 255, 0.16);
 }
 
 :is(.sip-phone, .vd-sip-incoming, .vd-sip-call-pill, .vd-sip-phone-gadget, .sip-menu)[data-sip-light="true"] {
@@ -11792,6 +11838,31 @@ dialog.vd-file-dialog-backdrop[open] {
     --sip-av-dn: 0.015;
     --sip-ink-l: 0.22;
     --sip-ink-c: 0.06;
+    /* tactile hardware tokens: brushed silver-aluminum / matte ceramic finish */
+    --sip-chassis-hi: rgba(255, 255, 255, 0.72);
+    --sip-chassis-lo: rgba(24, 34, 52, 0.1);
+    --sip-sheen-hi: rgba(255, 255, 255, 0.92);
+    --sip-sheen-side: rgba(255, 255, 255, 0.55);
+    --sip-groove: rgba(24, 34, 52, 0.18);
+    --sip-chin: color-mix(in srgb, #141c2b 8%, var(--sip-ground));
+    --sip-sidecar: color-mix(in srgb, #141c2b 5%, var(--sip-ground));
+    --sip-bezel-edge: rgba(24, 34, 52, 0.22);
+    --sip-oled-edge: rgba(20, 30, 48, 0.34);
+    --sip-bed: color-mix(in srgb, #1a2334 11%, var(--sip-ground));
+    --sip-bed-edge: rgba(24, 34, 52, 0.18);
+    --sip-key-top: #ffffff;
+    --sip-key-mid: color-mix(in srgb, #fff 55%, var(--sip-raised));
+    --sip-key-bot: color-mix(in srgb, #182338 9%, var(--sip-raised));
+    --sip-key-specular: rgba(255, 255, 255, 0.96);
+    --sip-key-under: rgba(24, 34, 52, 0.14);
+    --sip-key-skirt: color-mix(in srgb, #182338 22%, var(--sip-raised));
+    --sip-key-skirt-deep: rgba(24, 34, 52, 0.28);
+    --sip-key-drop: rgba(24, 34, 52, 0.2);
+    --sip-key-engraved: 0 1px 0 rgba(255, 255, 255, 0.85);
+    --sip-well-ring: rgba(24, 34, 52, 0.14);
+    --sip-grille-bg: #262d38;
+    --sip-grille-dot: rgba(255, 255, 255, 0.22);
+    --sip-grille-rim: rgba(255, 255, 255, 0.82);
 }
 
 /* themes whose surfaces are not near black or near white need stronger colours on them */
@@ -11980,11 +12051,13 @@ dialog.vd-file-dialog-backdrop[open] {
     max-width: calc(100vw - 24px);
     padding: 16px 16px 16px 8px;
     transform: translateX(-50%);
-    background: var(--sip-ground);
+    background:
+        linear-gradient(180deg, var(--sip-chassis-hi) 0%, transparent 45%, var(--sip-chassis-lo) 100%),
+        var(--sip-ground);
     color: var(--sip-text);
-    border: 1px solid var(--sip-line-hi);
+    border: 1px solid var(--sip-bezel-edge);
     border-radius: var(--sip-r-card);
-    box-shadow: var(--sip-shadow);
+    box-shadow: var(--sip-shadow), inset 0 1px 0 var(--sip-sheen-hi);
     font: 14px/1.35 var(--vd-font-ui, system-ui, sans-serif);
     font-variant-numeric: tabular-nums;
     text-align: left;
@@ -12081,15 +12154,21 @@ dialog.vd-file-dialog-backdrop[open] {
     padding: 0;
     border-radius: 50%;
     color: #fff;
-    transition: filter 0.14s, transform 0.14s;
+    transition: filter 0.14s, transform 0.12s, box-shadow 0.12s;
 }
 
 #vd-sip-incoming .sip-round.sip-no {
-    background: var(--sip-danger);
+    background:
+        radial-gradient(circle at 32% 24%, rgba(255, 255, 255, 0.28), transparent 54%),
+        linear-gradient(180deg, var(--sip-danger-top), var(--sip-danger-bot));
+    box-shadow: 0 0 0 2px var(--sip-well-ring), 0 3px 0 var(--sip-danger-skirt), 0 6px 14px var(--sip-danger-glow), inset 0 1px 0 rgba(255, 255, 255, 0.36);
 }
 
 #vd-sip-incoming .sip-round.sip-yes {
-    background: var(--sip-green);
+    background:
+        radial-gradient(circle at 32% 24%, rgba(255, 255, 255, 0.3), transparent 54%),
+        linear-gradient(180deg, var(--sip-green-top), var(--sip-green-bot));
+    box-shadow: 0 0 0 2px var(--sip-well-ring), 0 3px 0 var(--sip-green-skirt), 0 6px 14px var(--sip-green-glow), inset 0 1px 0 rgba(255, 255, 255, 0.38);
 }
 
 #vd-sip-incoming .sip-round:hover {
@@ -12097,7 +12176,15 @@ dialog.vd-file-dialog-backdrop[open] {
 }
 
 #vd-sip-incoming .sip-round:active {
-    transform: scale(0.95);
+    transform: translateY(2px);
+}
+
+#vd-sip-incoming .sip-round.sip-no:active {
+    box-shadow: 0 0 0 2px var(--sip-well-ring), 0 1px 0 var(--sip-danger-skirt), 0 2px 6px var(--sip-danger-glow), inset 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+#vd-sip-incoming .sip-round.sip-yes:active {
+    box-shadow: 0 0 0 2px var(--sip-well-ring), 0 1px 0 var(--sip-green-skirt), 0 2px 6px var(--sip-green-glow), inset 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 
 #vd-sip-incoming button:focus-visible {
@@ -12145,10 +12232,12 @@ dialog.vd-file-dialog-backdrop[open] {
     flex: none;
     min-width: 0;
     height: var(--sip-pill-h);
-    background: var(--sip-raised);
+    background:
+        linear-gradient(180deg, var(--sip-key-top), var(--sip-key-bot));
     color: var(--sip-text);
-    border: 1px solid var(--sip-line);
+    border: 1px solid var(--sip-bezel-edge);
     border-radius: var(--sip-r-key);
+    box-shadow: inset 0 1px 0 var(--sip-key-specular), 0 1px 3px rgba(0, 0, 0, 0.28);
     font: 13px/1.35 var(--vd-font-ui, system-ui, sans-serif);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -12163,7 +12252,14 @@ dialog.vd-file-dialog-backdrop[open] {
 }
 
 #vd-sip-call-pill.is-ringing {
-    border-color: var(--sip-green);
+    border-color: var(--sip-green-top);
+    box-shadow: inset 0 1px 0 var(--sip-key-specular), 0 0 0 1px color-mix(in srgb, var(--sip-green-top) 55%, transparent), 0 0 14px var(--sip-green-glow);
+    animation: sip-pill-in 0.16s ease-out, sip-pill-ring 1.8s ease-in-out infinite;
+}
+
+@keyframes sip-pill-ring {
+    0%, 100% { box-shadow: inset 0 1px 0 var(--sip-key-specular), 0 0 0 1px color-mix(in srgb, var(--sip-green-top) 45%, transparent), 0 0 8px var(--sip-green-glow); }
+    50% { box-shadow: inset 0 1px 0 var(--sip-key-specular), 0 0 0 2px color-mix(in srgb, var(--sip-green-top) 80%, transparent), 0 0 18px var(--sip-green-glow); }
 }
 
 @keyframes sip-pill-in {
@@ -12344,7 +12440,7 @@ dialog.vd-file-dialog-backdrop[open] {
     }
 }
 
-/* ---------- gadget: the slim phone body directly on the wallpaper ---------- */
+/* ---------- gadget: machined floating anodized handset body directly on the wallpaper ---------- */
 
 .vd-sip-phone-gadget {
     position: fixed;
@@ -12355,20 +12451,65 @@ dialog.vd-file-dialog-backdrop[open] {
     flex-direction: column;
     width: 360px;
     height: clamp(560px, calc(100vh - 80px), 720px);
-    padding: 16px 8px 12px;
-    background: var(--sip-ground);
+    padding: 24px 10px 14px;
+    background:
+        linear-gradient(115deg, var(--sip-sheen-hi) 0%, transparent 18%, transparent 82%, var(--sip-sheen-side) 100%),
+        linear-gradient(180deg, color-mix(in srgb, #fff 9%, var(--sip-ground)) 0%, var(--sip-ground) 14%, var(--sip-ground) 84%, color-mix(in srgb, #000 18%, var(--sip-ground)) 100%);
     color: var(--sip-text);
-    border: 1px solid var(--sip-line-hi);
-    border-radius: 44px;
-    box-shadow: var(--sip-shadow);
+    border: 1.5px solid var(--sip-bezel-edge);
+    border-radius: 46px;
+    box-shadow:
+        0 32px 72px rgba(0, 0, 0, 0.56),
+        0 8px 20px rgba(0, 0, 0, 0.34),
+        0 1px 0 var(--sip-key-skirt-deep),
+        inset 0 2px 1px var(--sip-sheen-hi),
+        inset 0 -3px 6px var(--sip-chassis-lo),
+        inset 1px 0 0 var(--sip-sheen-side),
+        inset -1px 0 0 var(--sip-sheen-side);
     user-select: none;
     pointer-events: auto;
     z-index: var(--vd-z-phone-gadget, 20);
     color-scheme: dark;
 }
 
+/* decorative side hardware keys: volume rocker (left) and power/action key (right) */
+.vd-sip-phone-gadget::before,
+.vd-sip-phone-gadget::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    border: 1px solid var(--sip-bezel-edge);
+    background: linear-gradient(180deg, var(--sip-key-top), var(--sip-key-bot));
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35), inset 0 1px 0 var(--sip-key-specular);
+}
+
+.vd-sip-phone-gadget::before {
+    left: -5px;
+    top: 118px;
+    width: 4px;
+    height: 76px;
+    border-right: 0;
+    border-radius: 3px 0 0 3px;
+}
+
+.vd-sip-phone-gadget::after {
+    right: -5px;
+    top: 146px;
+    width: 4px;
+    height: 50px;
+    border-left: 0;
+    border-radius: 0 3px 3px 0;
+}
+
 .vd-sip-phone-gadget[data-sip-light="true"] {
     color-scheme: light;
+    box-shadow:
+        0 28px 64px rgba(24, 34, 52, 0.28),
+        0 6px 16px rgba(24, 34, 52, 0.16),
+        inset 0 2px 1px var(--sip-sheen-hi),
+        inset 0 -3px 6px var(--sip-chassis-lo),
+        inset 1px 0 0 var(--sip-sheen-side),
+        inset -1px 0 0 var(--sip-sheen-side);
 }
 
 .vd-sip-phone-gadget[data-always-on-top="true"] {
@@ -12390,6 +12531,8 @@ dialog.vd-file-dialog-backdrop[open] {
     min-height: 0;
     overflow: hidden;
     border-radius: 34px;
+    border: 1px solid var(--sip-groove);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45), 0 1px 0 var(--sip-sheen-hi);
 }
 
 .vd-sip-phone-gadget-host > .sip-phone {
@@ -12417,14 +12560,34 @@ dialog.vd-file-dialog-backdrop[open] {
     touch-action: none;
 }
 
+/* machined perforated acoustic earpiece speaker grille */
 .vd-sip-phone-gadget button.vd-sip-gadget-grab i {
     position: absolute;
-    left: 22px;
-    top: 8px;
-    width: 44px;
-    height: 4px;
-    border-radius: 2px;
-    background: var(--sip-track);
+    left: 14px;
+    top: 9px;
+    width: 60px;
+    height: 7px;
+    border-radius: 4px;
+    background:
+        radial-gradient(circle, var(--sip-grille-dot) 0.9px, transparent 1.15px) 2px 1px / 4px 3.5px repeat,
+        var(--sip-grille-bg);
+    box-shadow:
+        inset 0 1.5px 2.5px rgba(0, 0, 0, 0.85),
+        0 1px 0 var(--sip-grille-rim);
+}
+
+/* tiny proximity sensor lens beside the earpiece */
+.vd-sip-phone-gadget button.vd-sip-gadget-grab i::after {
+    content: "";
+    position: absolute;
+    right: -13px;
+    top: 1px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 32%, #4a5e82 0%, #0a0f18 58%, #04060a 100%);
+    box-shadow: 0 0 0 1px var(--sip-groove), 0 1px 0 var(--sip-grille-rim);
+    pointer-events: none;
 }
 
 .vd-sip-phone-gadget button.vd-sip-gadget-grab:focus-visible {

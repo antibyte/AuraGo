@@ -3,7 +3,7 @@
 // run in a fresh vm context each, without CodeMirror and without a DOM.
 // Run: node scripts/wasbas/test-editor-unit.mjs
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
@@ -610,6 +610,11 @@ check('designer: round trip, handler reuse, rename and manual changes', () => {
     assert.ok(form.controls.some(c => c.kind === 'FileTransfer' && c.props.Format === 'Binary'), id);
     assert.equal(S.generate(form), src, id);
   }
+  const waves = readFileSync(path.join(ROOT, 'internal/wasbas/examples/wavescope/main.bas'), 'utf8').replace(/\r\n/g, '\n');
+  const scope = S.parse(waves);
+  assert.equal(S.generate(scope), waves);
+  const choices = scope.controls.find(c => c.name === 'Combo1').props.Items.split('|');
+  assert.deepEqual(choices.map(label => label.replace(/[ ·]/g, '')), Array.from(window.WasBasForms.themes));
   const demo = S.template(true);
   assert.equal(S.generate(S.parse(demo)), demo);
   assert.equal(S.parse(demo.replace('"Reset"', '"New caption"')), null);
@@ -679,6 +684,39 @@ check('designer: components preserve configuration and emit explicit operations'
   assert.ok(!main.includes('LlmStartLoad('));
 });
 
+check('designer: gallery and application forms keep valid theme icons through source edits', () => {
+  const { WasBasForms: F, WasBasIDE: { formSource: S } } = loadDesigner();
+  for (const [dir, expected] of [['internal/wasbas/examples', 9], ['internal/server/wasbas_apps', 10]]) {
+    let forms = 0;
+    for (const entry of readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const file = path.join(ROOT, dir, entry.name, 'main.bas');
+      const source = readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+      if (!source.includes('<WasBas-Form')) continue;
+      const model = S.parse(source);
+      assert.ok(model, file);
+      forms++;
+      const form = model.controls[0];
+      assert.ok(form.props.Icon, entry.name);
+      assert.ok(model.controls.slice(1).some(c => c.props.Icon || c.props.Icons), entry.name);
+      for (const { props, name, kind } of model.controls) {
+        if (props.Icons) {
+          assert.ok(F.entryKinds.includes(kind));
+          assert.equal(props.Icons.split('|').length, props.Items.split('|').length, name);
+        }
+        if (props.Icon) assert.ok(F.iconKinds.includes(kind));
+        for (const id of (props.Icons || props.Icon || '').split('|').filter(Boolean)) {
+          assert.ok(F.iconURL(id, form.props.Theme), entry.name + '/' + name + '/' + id);
+        }
+      }
+      const reopened = S.parse(S.generate(model));
+      assert.deepEqual(reopened.controls, model.controls, entry.name);
+      assert.equal(reopened.after, model.after, entry.name);
+    }
+    assert.equal(forms, expected, dir);
+  }
+});
+
 check('designer: both editable projects preserve generated bindings and user procedures on reopen', () => {
   const ctx = vm.createContext({ WasBasIDE: {} });
   ctx.window = ctx;
@@ -691,6 +729,7 @@ check('designer: both editable projects preserve generated bindings and user pro
     const source = readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
     const model = S.parse(source);
     assert.ok(model, name);
+    assert.ok(model.controls[0].props.Icon && model.controls.some(c => c.kind === 'CommandButton' && c.props.Icon), name);
     assert.equal(S.generate(model), source, name);
     const handler = 'Sub Command1_Click()';
     assert.equal(model.after.split(handler).length, 2, name);
@@ -797,6 +836,76 @@ check('designer geometry: resize, align, spread, hit, free spot, action bar and 
   assert.equal(G.zoomAt(zoomed, { x: 0, y: 0 }, 0).zoom, 0.2);
 });
 
+check('designer icons: complete local artwork and editable BASIC properties', () => {
+  const { WasBasForms: F, WasBasIDE: { formSource: S, designerCatalog: C } } = loadDesigner();
+  const names = Object.values(F.iconGroups).flat();
+  assert.equal(names.length, 100);
+  assert.equal(new Set(names).size, 100);
+  const images = new Set();
+  for (const skin of F.themes) for (const name of names) {
+    const src = F.iconURL(name, skin);
+    assert.ok(src.startsWith('data:image/svg+xml,'));
+    assert.ok(decodeURIComponent(src).includes('<path '));
+    images.add(src);
+  }
+  assert.equal(images.size, 900);
+  for (const skin of F.themes) for (const name of names) {
+    assert.equal(F.iconURL(name, skin, 'Color'), F.iconURL(name, skin));
+    for (const [mode, ink] of [['black', '#000'], ['White', '#fff']]) {
+      const svg = decodeURIComponent(F.iconURL(name, skin, mode));
+      assert.deepEqual(svg.match(/#[0-9a-f]{3,6}/gi), [ink]);
+      assert.ok(svg.includes('fill="none"'));
+    }
+  }
+  assert.equal(F.iconURL('save', 'Ubuntu', '__proto__'), F.iconURL('save', 'Ubuntu'));
+  assert.equal(F.iconURL(' SAVE ', 'amiga'), F.iconURL('save', 'Amiga'));
+  for (const invalid of ['', '__proto__', 'constructor', 'https://example.org/', '<svg/>']) {
+    assert.equal(F.iconURL(invalid, 'Ubuntu'), '');
+  }
+  const model = S.parse('');
+  for (const kind of [...F.iconKinds, ...F.entryKinds]) {
+    const c = kind === 'Form' ? model.controls[0] : S.make(kind, 1, 8, 8);
+    if (kind !== 'Form') model.controls.push(c);
+    const key = F.entryKinds.includes(kind) ? 'Icons' : 'Icon';
+    const property = C.sections(c).find(s => s.id === 'content').fields.find(f => f.key === key);
+    assert.equal(property?.type, 'icon', kind);
+    const color = C.sections(c).find(s => s.id === 'content').fields.find(f => f.key === 'IconColor');
+    assert.deepEqual(plain(color.options.map(o => o[0])), ['Color', 'Black', 'White']);
+    assert.equal(C.defaults(c).IconColor, 'Color');
+    c.props.IconColor = 'White';
+    c.props[key] = key === 'Icons' ? 'open||save' : 'home';
+  }
+  const source = S.generate(model);
+  assert.ok(source.includes('GuiSet "Tools1", "Icons", "open||save"'));
+  assert.ok(source.includes('GuiSet "Icon1", "Clickable", "0"'));
+  assert.equal(S.generate(S.parse(source)), source);
+});
+
+check('designer icons: passive on insertion, interactive in older forms and after opt-in', () => {
+  const { WasBasIDE: { formSource: S, designerCatalog: C } } = loadDesigner();
+  const model = S.parse('');
+  const icon = S.make('Icon', 1, 8, 8);
+  model.controls.push(icon);
+  const behavior = c => C.sections(c).find(s => s.id === 'behavior').fields;
+  assert.ok(behavior(icon).some(f => f.key === 'Clickable' && f.type === 'switch'));
+  const button = S.make('CommandButton', 1, 8, 64);
+  button.props.Icon = 'save';
+  assert.ok(!behavior(button).some(f => f.key === 'Clickable'));
+  assert.ok(C.focusable(button));
+  assert.equal(C.focusable(icon), false);
+  S.bind(model, icon, 'Click');
+  for (const value of ['0', '1', undefined]) {
+    if (value === undefined) delete icon.props.Clickable;
+    else icon.props.Clickable = value;
+    const source = S.generate(model);
+    const parsed = S.parse(source);
+    assert.equal(parsed.controls[1].props.Clickable, value);
+    assert.equal(C.focusable(parsed.controls[1]), value !== '0');
+    assert.ok(source.includes('Sub Icon1_Click'));
+    assert.equal(S.generate(parsed), source);
+  }
+});
+
 check('designer catalog: every element, event, property and label is covered', () => {
   const ctx = loadDesigner();
   const C = ctx.WasBasIDE.designerCatalog;
@@ -805,6 +914,10 @@ check('designer catalog: every element, event, property and label is covered', (
   const dictionaries = ['en', 'de'].map(id =>
     [id, JSON.parse(readFileSync(path.join(ROOT, 'ui/lang/wasbas', id + '.json'), 'utf8'))]);
   const keys = new Set(C.groups.map(group => 'group.' + group.id));
+  for (const [group, names] of Object.entries(F.iconGroups)) {
+    keys.add('iconGroup.' + group);
+    for (const name of names) keys.add('icon.' + name);
+  }
   const grouped = plain(C.groups).flatMap(group => group.kinds);
   const all = [...F.types, ...Object.keys(F.components)];
   assert.deepEqual([...grouped].sort(), all.filter(kind => kind !== 'Form').sort());
@@ -846,6 +959,7 @@ check('designer templates: each one is a complete program that survives reopenin
     assert.ok(reopened, id);
     assert.equal(S.generate(reopened), source, id);
     assert.equal(reopened.controls[0].props.Theme, 'Glass', id);
+    assert.ok(ctx.WasBasForms.iconURL(reopened.controls[0].props.Icon, 'Glass'), id);
     assert.equal(reopened.controls.length, model.controls.length, id);
     assert.equal(ctx.WasBasIDE.designerTemplate(id, word, 'VB6').controls[0].props.Theme, undefined, id);
   }

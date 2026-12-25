@@ -6,7 +6,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io/fs"
 	"log/slog"
@@ -1414,68 +1413,7 @@ func sftpUploadDir(ctx context.Context, deployCfg HomepageDeployConfig, localDir
 	}
 	defer sftpClient.Close()
 
-	uploaded := 0
-	closed := ClosedFolderFrom(ctx)
-	err = filepath.Walk(localDir, func(path string, info os.FileInfo, walkErr error) error {
-		if walkErr != nil {
-			return walkErr
-		}
-		if file, held := closed.Locate(path); held && !info.Mode().IsRegular() {
-			return errors.New(closed.Answer(filepath.Base(path), file))
-		}
-		// Check context at the start of each walk iteration.
-		if ctx.Err() != nil {
-			return fmt.Errorf("upload cancelled: %w", ctx.Err())
-		}
-
-		relPath, _ := filepath.Rel(localDir, path)
-		remotePath := filepath.ToSlash(filepath.Join(remoteDir, relPath))
-
-		if info.IsDir() {
-			if err := sftpClient.MkdirAll(remotePath); err != nil {
-				return fmt.Errorf("failed to create remote dir %s: %w", remotePath, err)
-			}
-			return nil
-		}
-
-		// Check context before opening local file.
-		if ctx.Err() != nil {
-			return fmt.Errorf("upload cancelled before file %s: %w", relPath, ctx.Err())
-		}
-
-		localFile, err := os.Open(path)
-		if err != nil {
-			return fmt.Errorf("failed to open %s: %w", path, err)
-		}
-
-		// Check context before creating remote file.
-		if ctx.Err() != nil {
-			localFile.Close()
-			return fmt.Errorf("upload cancelled before creating remote file %s: %w", relPath, ctx.Err())
-		}
-
-		remoteFile, err := sftpClient.Create(remotePath)
-		if err != nil {
-			localFile.Close()
-			return fmt.Errorf("failed to create remote %s: %w", remotePath, err)
-		}
-
-		_, copyErr := remoteFile.ReadFrom(localFile)
-		closeErr := remoteFile.Close()
-		localFile.Close()
-		if cancelErr := ctx.Err(); cancelErr != nil {
-			return fmt.Errorf("upload cancelled during file %s: %w", relPath, cancelErr)
-		}
-		if copyErr != nil {
-			return fmt.Errorf("failed to upload %s: %w", relPath, copyErr)
-		}
-		if closeErr != nil {
-			return fmt.Errorf("failed to close remote file %s: %w", relPath, closeErr)
-		}
-		uploaded++
-		return nil
-	})
-
+	uploaded, err := uploadHomepageSFTP(ctx, sftpClient, localDir, remoteDir)
 	if err != nil {
 		return errJSON("Upload failed after %d files: %v", uploaded, err)
 	}

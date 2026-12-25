@@ -379,17 +379,26 @@ follow, or the winners in free flight. The winning team's 15-second theme starts
 after the report. **Break of Dawn** plays for the Allies and **Iron and Snow**
 for the Axis. A draw ends in silence.
 
-An armed charge ticks quietly within 5.5 metres. The three sounds of a reload follow the actual action and stop on interruption. You hear your own ratchet, saw and hammer during repairs. Nearby repairs are audible within 13 metres, with priority for the clearest sound. These effects follow the listener in spectator mode.
+An armed charge ticks quietly within 5.5 metres. The pistol, carbine, submachine gun, scoped rifle and machine gun have individual reload recordings. Their three phases follow the reload speed and stop on interruption. You hear your own ratchet, saw and hammer during repairs. Nearby repairs are audible within 13 metres, with priority for the clearest sound. These effects follow the listener in spectator mode.
 
 Each map has a stereo soundscape. Listen for harbour water, the distant railway
 or the wind in the pass. Fire, aircraft and vehicle engines follow the camera.
-Each class uses one of three original shot recordings. The mix balances their
-levels at a distance as well as up close. Distant shots have dedicated audio
+The Allies' submachine gun has the deeper Thompson sound. The Axis use the
+sharper MP 40. Pistols use the Luger sound, the carbine and scoped rifle
+share the K43 sound, and both machine guns use the MG 42. The same sounds
+follow each shooter in spectator mode. Distant shots have dedicated audio
 channels and fade out between 60 and 90 metres. A hit on an intact helmet
 makes a brief metallic sound. When a bullet hits your uniform, a short hiss
 leads into the snap of fabric. Five recordings play in shuffled order without
-immediate repeats. A near miss has a separate directional sound. The struck
-limb and the camera react together without shifting your aim.
+immediate repeats. Only the player hears a close miss. A round passing within
+half a metre of your head plays one of five directional whizzes in place of
+the usual body pass. The struck limb and the camera react together without
+shifting your aim.
+
+Bullet strikes on masonry, wood, metal, glass, dirt or sand, snow and water
+each have five variations. Listen for them at the point of impact. They fade
+out within ten metres. Tank armour retains its own five ricochets.
+
 Nearby explosions use a [demolition recording](https://freesound.org/people/sidohzen/sounds/165808/) with outdoor reports, thunder and stone. Hand grenades explode three seconds after release, even in midair. They bounce off walls and rattle on hard ground. On earth, sand or snow they land with a muted thud and settle sooner. Smoke grenades still rattle on landing. The mortar has a separate launch sound and a shorter, heavier impact. Mines retain their shorter crack. Smoke grenades hiss at their landing point as the cloud builds. Larger blasts retain the longer rolling tail. A building's
 final impact follows the actual landing of its rubble.
 
@@ -421,7 +430,11 @@ At a command post you can hear radio static, tuning whistles and Morse signals e
 
 A bullet through the glass of an electric lamp breaks it. A blast within three metres can do the same if the lamp is exposed. Glass flies, the light goes out and the damaged fitting stays dark for the round.
 
-All 458 clips play locally. The Panzerfaust plays a shoulder launch recording at the muzzle and a separate explosion at the impact point. Hand grenades use two landing sounds and four explosion recordings. The game plays each recording once in random order at its original speed, then reshuffles without repeating the last sound. The mortar impact uses [Explosion](https://pixabay.com/sound-effects/film-special-effects-explosion-6055/) and the smoke grenade uses [Gas Grenade](https://pixabay.com/sound-effects/film-special-effects-gas-grenade-95255/) from Pixabay. Ten effects use CC0 recordings. ElevenLabs generated 440 recordings, including 30 closing calls, 48 urgent orders for damaged vehicles and armed depot charges, the eight grenade warnings, the Panzerfaust impact, other voices and score. The source catalog is `assets/voxel-territory/soundtrack.json`. The maps, voxel figures and mission layouts are original. No commercial game content or external data files are needed.
+All 507 audio files play locally. The Panzerfaust plays a shoulder launch recording at the muzzle and a separate explosion at the impact point. Hand grenades use two landing sounds and four explosion recordings. The game plays each recording once in random order at its original speed, then reshuffles without repeating the last sound. You hear the mortar round slide down the tube before the flash and kick. The mortar and Panzerfaust each shuffle five distinct impact sounds. The smoke grenade uses [Gas Grenade](https://pixabay.com/sound-effects/film-special-effects-gas-grenade-95255/) from Pixabay.
+
+Building collapses cycle through five shuffled recordings. Glass breaks as the structure gives way and the landing accent follows the actual impact. Both machine guns use the same MG 42 report with a short crack and a softer high-frequency tail.
+
+OpenAI Sound supplied five firearm reports, five collapse recordings, ten ordnance impacts, the mortar launch, five weapon reloads and eight banks of five bullet sounds. The collapse mixes also use CC0 stone impacts. Ten more effects use CC0 recordings. The game uses 456 mixes from 455 ElevenLabs recordings, including 30 closing calls, 48 urgent orders for damaged vehicles and armed depot charges, the eight grenade warnings, other voices and score. The source catalog is `assets/voxel-territory/soundtrack.json`. The maps, voxel figures and mission layouts are original. No commercial game content or external data files are needed.
 
 ## Build and verification
 

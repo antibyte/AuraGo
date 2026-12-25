@@ -324,7 +324,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-## three 0.187.0 (MIT)
+## three 0.188.0 (MIT)
 
 In `three-core.iife.js`, and as the addons GLTFLoader, OBJLoader, MTLLoader and STLLoader in `three-loaders.iife.js`.
 
@@ -359,7 +359,7 @@ In `three-loaders.iife.js`, from `three/examples/jsm/libs/meshopt_decoder.module
 ```text
 MIT License
 
-Copyright (C) 2016-2026, by Arseny Kapoulkine (arseny.kapoulkine@gmail.com)
+Copyright (C) 2016-2026, by Arseny Kapoulkine
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -796,6 +796,6 @@ Apache License
    limitations under the License.
 ```
 
-## WasBas speech engine (ptts v0.10.0, MIT OR Apache-2.0)
+## WasBas speech engine (ptts v0.10.2, MIT OR Apache-2.0)
 
 In `wasbas-speech.wasm` and `wasbas-speech-relaxed.wasm`, built from `tools/wasbas-speech` by `scripts/build-wasbas-speech.mjs`. The licence of every crate compiled into them, the Phonon model credit and the CC BY-NC 4.0 and Apache-2.0 texts are in `wasbas-speech-LICENSES.txt`.

@@ -132,7 +132,7 @@ export function createSky({ renderer, quality = 'high', reduced = false }) {
   // Start every compilation before the first draw waits for one (KHR_parallel_shader_compile).
   const warm = materials => {
     const scene = new THREE.Scene();
-    for (const material of [...materials, envMaterial, horizonMaterial]) scene.add(new THREE.Mesh(triangle, material));
+    for (const material of [...materials, envMaterial, horizonMaterial]) scene.add(new THREE.Mesh(screen.geometry, material));
     renderer.setRenderTarget(envSource);
     renderer.compile(scene, new THREE.Camera());
   };

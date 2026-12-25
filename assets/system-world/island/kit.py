@@ -16,6 +16,8 @@ MATS = {  # name: preview colour, roughness, metallic, emission
     'leaf': ((.10, .22, .05), .7, 0, 0), 'water': ((.05, .35, .38), .05, 0, 0), 'fabric': ((.78, .70, .56), .9, 0, 0), 'linen': ((.78, .70, .56), .9, 0, 0), 'lime': ((.90, .86, .77), .8, 0, 0),
     'red': ((.55, .06, .04), .5, 0, 0), 'rope': ((.42, .33, .20), .9, 0, 0), 'rubber': ((.03, .03, .032), .8, 0, 0),
     'visor': ((.008, .009, .012), .05, .1, 0),
+    'flask': ((.10, .30, .20), .05, 0, 0), 'satin': ((.80, .56, .30), .58, 1, 0), 'lacquer': ((.42, .018, .016), .16, 0, 0), 'mahogany': ((.27, .070, .022), .20, 0, 0), 'hide': ((.80, .72, .58), .55, 0, 0), 'maple': ((.80, .62, .38), .35, 0, 0),
+    'print': ((.10, .12, .22), .35, 0, 0), 'carpet': ((.06, .05, .10), .95, 0, 0), 'screen': ((.02, .05, .06), .2, 0, 0),   # pictures set by the runtime
 }
 
 
@@ -149,6 +151,7 @@ def material(name):
     col, rough, metal, glow = MATS[name]; m = bpy.data.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
     b.inputs['Base Color'].default_value = (*col, 1); b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metal
     if glow: b.inputs['Emission Color'].default_value = (*col, 1); b.inputs['Emission Strength'].default_value = glow
+    m.use_backface_culling = bool(os.environ.get('CULL'))   # shows faces that point the wrong way
     if name in ('glass', 'dome'): b.inputs['Alpha'].default_value = .38 if name == 'glass' else .16; m.surface_render_method = 'BLENDED'; b.inputs['Metallic'].default_value = .2
     return m
 
@@ -177,6 +180,20 @@ def bake_ao(obs, distance=6, samples=48, ground=0.0):
         bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active = ob
         bpy.ops.object.bake(type='AO', target='VERTEX_COLORS')
     if ground is not None: bpy.data.objects.remove(pl)
+
+
+def mend_ao(ob, lo, hi, dark=.42, keep=.82):
+    """Points of a level floor (runtime height lo..hi) that lie under something else bake black and would drag their triangles into
+    dark rays: they take the shade of their lit neighbours, a little darker."""
+    me = ob.data; col = me.color_attributes['Color'].data; near = {}
+    for e in me.edges: a, b = e.vertices; near.setdefault(a, []).append(b); near.setdefault(b, []).append(a)
+    floor = [v.index for v in me.vertices if lo <= v.co.z <= hi]; value = {i: col[i].color[0] for i in floor}; lit = {i for i in floor if value[i] >= dark}
+    while len(lit) < len(floor):
+        found = {i: [value[j] for j in near.get(i, ()) if j in lit] for i in floor if i not in lit}; found = {i: v for i, v in found.items() if v}
+        if not found: break
+        for i, v in found.items(): value[i] = max(dark, keep * sum(v) / len(v))
+        lit |= set(found)
+    for i in floor: col[i].color = (value[i],) * 3 + (1,)
 
 
 def export(obs, path):

@@ -440,7 +440,7 @@ that moment so the view stays clear.
 
 ### 3D view (default)
 
-- Runtime: `ui/js/vendor/aura-drift/three-runtime.js`, a three.js **0.187.0 (r187)** IIFE bundle
+- Runtime: `ui/js/vendor/aura-drift/three-runtime.js`, a three.js **0.188.0 (r188)** IIFE bundle with the WebGL GTAO pass from r187
   (908 390 bytes, manifest and licence beside it in `ui/js/vendor/aura-drift/`).
 - The garage shows the selected car on a marked turntable. The lighting follows the venue.
   Drag to look around the car. The badges, LED clusters and exhaust surrounds are part of

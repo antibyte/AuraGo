@@ -1,0 +1,32 @@
+{
+  "id": "aether",
+  "order": 63,
+  "tags": [
+    "graphics",
+    "effects",
+    "world",
+    "showcase"
+  ],
+  "title": {
+    "en": "Aether 3D",
+    "de": "Aether 3D"
+  },
+  "description": {
+    "en": "Explore 30 world-space effects on a 3D stage. Drag to orbit, use the arrows to switch effects and press Space to freeze the action.",
+    "de": "Erkunde 30 räumliche Effekte auf einer 3D-Bühne. Ziehe die Maus, um die Kamera zu drehen. Wechsle mit den Pfeiltasten den Effekt und halte mit der Leertaste die Zeit an.",
+    "cs": "Prohlédni si 30 prostorových efektů na 3D scéně. Tažením otáčej kamerou, šipkami měň efekty a mezerníkem zastav čas.",
+    "da": "Udforsk 30 effekter på en 3D-scene. Træk for at dreje kameraet, skift effekt med piletasterne og sæt på pause med mellemrum.",
+    "el": "Δες 30 εφέ σε τρισδιάστατη σκηνή. Σύρε για να περιστρέψεις την κάμερα, άλλαξε εφέ με τα βέλη και πάγωσε τη δράση με το διάστημα.",
+    "es": "Explora 30 efectos en un escenario 3D. Arrastra para girar la cámara, cambia de efecto con las flechas y pulsa la barra espaciadora para pausar.",
+    "fr": "Explore 30 effets dans une scène 3D. Fais glisser la souris pour tourner, choisis un effet avec les flèches et appuie sur la barre d’espace pour figer la scène.",
+    "hi": "3D मंच पर 30 प्रभाव देखें। कैमरा घुमाने के लिए खींचें, तीर कुंजियों से प्रभाव बदलें और स्पेस दबाकर रोकें।",
+    "it": "Esplora 30 effetti su un palco 3D. Trascina per ruotare la visuale, usa le frecce per cambiare effetto e premi la barra spaziatrice per fermare il tempo.",
+    "ja": "3Dステージで30種類のエフェクトを観察できます。ドラッグで視点を回転し、矢印キーで切り替え、スペースキーで動きを止めます。",
+    "nl": "Bekijk 30 effecten op een 3D-podium. Sleep om de camera te draaien, wissel met de pijltjestoetsen en pauzeer met de spatiebalk.",
+    "no": "Utforsk 30 effekter på en 3D-scene. Dra for å rotere kameraet, bytt effekt med piltastene og sett på pause med mellomrom.",
+    "pl": "Obejrzyj 30 efektów na scenie 3D. Przeciągnij, aby obrócić kamerę, zmieniaj efekty strzałkami i zatrzymaj czas spacją.",
+    "pt": "Explora 30 efeitos num palco 3D. Arrasta para rodar a câmara, usa as setas para mudar de efeito e prime a barra de espaço para parar o tempo.",
+    "sv": "Utforska 30 effekter på en 3D-scen. Dra för att rotera kameran, byt effekt med piltangenterna och pausa med mellanslag.",
+    "zh": "在 3D 舞台上欣赏 30 种立体特效。拖动旋转视角，用方向键切换效果，按空格键暂停。"
+  }
+}

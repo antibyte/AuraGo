@@ -1,9 +1,10 @@
 ' JSON Explorer / Inspect a local JSON sample or fetch an API response and explore it with JSON Pointers.
 Dim req As Integer
 
-' <WasBas-Form 34d02c00>
+' <WasBas-Form 350b442f>
 GuiAdd "Form", "Form1", "JSON Explorer", 0, 0, 612, 396
 GuiSet "Form1", "Theme", "AuraGoDark"
+GuiSet "Form1", "Icon", "code"
 GuiAdd "Label", "Label1", "JSON   /   API", 20, 14, 290, 30
 GuiSet "Label1", "Bold", "1"
 GuiSet "Label1", "FontSize", "17"
@@ -13,16 +14,19 @@ GuiSet "Text1", "Password", "0"
 GuiSet "Text1", "ReadOnly", "0"
 GuiSet "Text1", "ToolTip", "Endpoint"
 GuiAdd "CommandButton", "Command1", "GET", 480, 58, 112, 34
+GuiSet "Command1", "Icon", "download"
 GuiAdd "TextBox", "Text2", "/address/city", 20, 104, 450, 34
 GuiSet "Text2", "Password", "0"
 GuiSet "Text2", "ReadOnly", "0"
 GuiSet "Text2", "ToolTip", "JSON Pointer"
 GuiAdd "CommandButton", "Command2", "Inspect", 480, 104, 112, 34
+GuiSet "Command2", "Icon", "search"
 GuiAdd "Label", "Label3", "Value", 20, 148, 570, 26
 GuiSet "Label3", "Bold", "1"
 GuiAdd "TextArea", "Memo1", "{""name"":""Ada"",""address"":{""city"":""Berlin""},""projects"":[""WasBas"",""AuraGo""]}", 20, 182, 572, 144
 GuiSet "Memo1", "ReadOnly", "0"
 GuiAdd "CommandButton", "Command3", "Reset sample", 20, 342, 132, 34
+GuiSet "Command3", "Icon", "undo"
 GuiAdd "Label", "Label4", "Try /name or leave the pointer empty.", 166, 342, 424, 34
 GuiAdd "Timer", "Timer1", "", 544, 8, 32, 32
 GuiSet "Timer1", "Interval", "100"

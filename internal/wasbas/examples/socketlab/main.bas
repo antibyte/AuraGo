@@ -1,9 +1,10 @@
 ' Echo Terminal / Connect to a WebSocket echo service, send text and inspect incoming messages.
 Dim req As Integer
 
-' <WasBas-Form e43bf533>
+' <WasBas-Form 18c7f0ea>
 GuiAdd "Form", "Form1", "Echo Terminal", 0, 0, 612, 396
 GuiSet "Form1", "Theme", "Futuristic"
+GuiSet "Form1", "Icon", "terminal"
 GuiAdd "Label", "Label1", "WEBSOCKET   /   ECHO", 20, 14, 290, 30
 GuiSet "Label1", "Bold", "1"
 GuiSet "Label1", "FontSize", "17"
@@ -13,16 +14,19 @@ GuiSet "Text1", "Password", "0"
 GuiSet "Text1", "ReadOnly", "0"
 GuiSet "Text1", "ToolTip", "Endpoint"
 GuiAdd "CommandButton", "Command1", "Connect", 480, 58, 112, 34
+GuiSet "Command1", "Icon", "plug"
 GuiAdd "TextBox", "Text2", "Hello from WasBas", 20, 104, 450, 34
 GuiSet "Text2", "Password", "0"
 GuiSet "Text2", "ReadOnly", "0"
 GuiSet "Text2", "ToolTip", "Message"
 GuiAdd "CommandButton", "Command2", "Send", 480, 104, 112, 34
+GuiSet "Command2", "Icon", "send"
 GuiAdd "Label", "Label3", "Messages", 20, 148, 570, 26
 GuiSet "Label3", "Bold", "1"
 GuiAdd "TextArea", "Memo1", "", 20, 182, 572, 144
 GuiSet "Memo1", "ReadOnly", "1"
 GuiAdd "CommandButton", "Command3", "Disconnect", 20, 342, 132, 34
+GuiSet "Command3", "Icon", "power"
 GuiAdd "Label", "Label4", "Only send public test data.", 166, 342, 424, 34
 GuiAdd "Timer", "Timer1", "", 544, 8, 32, 32
 GuiSet "Timer1", "Interval", "100"

@@ -4,34 +4,350 @@
     "url": "https://kenney.nl/media/pages/assets/impact-sounds/87b4ddecda-1677589768/kenney_impact-sounds.zip",
     "author": "Kenney",
     "license": "CC0-1.0",
-    "sha256": "029d734af1582474edf3a694d1b0cebc97c1c152f2f39fa34d4c2bafc5de77f8"
+    "sha256": "029d734af1582474edf3a694d1b0cebc97c1c152f2f39fa34d4c2bafc5de77f8",
+    "file": "impact.zip"
   },
   "rpg": {
     "page": "https://kenney.nl/assets/rpg-audio",
     "url": "https://kenney.nl/media/pages/assets/rpg-audio/8e99002d76-1677590336/kenney_rpg-audio.zip",
     "author": "Kenney",
     "license": "CC0-1.0",
-    "sha256": "6dbeaf8544da958d8f2adcb4a4a4b76c1ade34a05f8ab9edccd327da7375f38b"
+    "sha256": "6dbeaf8544da958d8f2adcb4a4a4b76c1ade34a05f8ab9edccd327da7375f38b",
+    "file": "rpg.zip"
   },
   "rain": {
     "page": "https://opengameart.org/content/amb-rain-loop-2",
     "url": "https://opengameart.org/sites/default/files/amb_rain2.ogg",
     "author": "Kresiek The Furry",
     "license": "CC0-1.0",
-    "sha256": "36b009dfec2e8cdda1a38ee65a14664a54293edac42827d0480f759e5d718d81"
+    "sha256": "36b009dfec2e8cdda1a38ee65a14664a54293edac42827d0480f759e5d718d81",
+    "file": "rain.ogg"
   },
   "crickets": {
     "page": "https://opengameart.org/content/crickets-ambient-noise-loopable",
     "url": "https://opengameart.org/sites/default/files/crickets_1.mp3",
     "author": "Ted Kerr / Wolfgang_",
     "license": "CC0-1.0",
-    "sha256": "5b5bd1f744087888c5623543c3ff80be9c2ce106093993e7c8a8492b0280b2c0"
+    "sha256": "5b5bd1f744087888c5623543c3ff80be9c2ce106093993e7c8a8492b0280b2c0",
+    "file": "crickets.mp3"
   },
   "forest": {
     "page": "https://opengameart.org/content/ambient-bird-sounds",
     "url": "https://opengameart.org/sites/default/files/birds-isaiah658_0.ogg",
     "author": "isaiah658",
     "license": "CC0-1.0",
-    "sha256": "359e4e3f9da9d75aac64cede511c7e3ef8b461f9d9f8c230f8f80e44c4b3e35f"
+    "sha256": "359e4e3f9da9d75aac64cede511c7e3ef8b461f9d9f8c230f8f80e44c4b3e35f",
+    "file": "forest.ogg"
+  },
+  "interface": {
+    "page": "https://kenney.nl/assets/interface-sounds",
+    "url": "https://kenney.nl/download-link/6173736574732f696e746572666163652d736f756e6473",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "sha256": "f2193d072726d6758a5f7871b2dcc54dcce0d5c35c6f0a62f92549b327c81232",
+    "file": "interface.zip"
+  },
+  "scifi": {
+    "page": "https://kenney.nl/assets/sci-fi-sounds",
+    "url": "https://kenney.nl/download-link/6173736574732f7363692d66692d736f756e6473",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "sha256": "119340f351a5098ad814f78719438c0da355a9ce8a4c8a3af6a8d48aa3d49e04",
+    "file": "scifi.zip"
+  },
+  "cards": {
+    "page": "https://kenney.nl/assets/casino-audio",
+    "url": "https://kenney.nl/download-link/6173736574732f636173696e6f2d617564696f",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "sha256": "f36250766ac5bc378c13708ddf12a23a8e54a3251f8d482c7536e51b5dbafa18",
+    "file": "cards.zip"
+  },
+  "buttons": {
+    "page": "https://kenney.nl/assets/ui-audio",
+    "url": "https://kenney.nl/download-link/6173736574732f75692d617564696f",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "sha256": "946fc23a63d535d693eb31b2eabb80c8c28d6351e2186b344ceb71b2cb1d5eb6",
+    "file": "buttons.zip"
+  },
+  "digital": {
+    "page": "https://kenney.nl/assets/digital-audio",
+    "url": "https://kenney.nl/download-link/6173736574732f6469676974616c2d617564696f",
+    "author": "Kenney",
+    "license": "CC0-1.0",
+    "sha256": "24e6ce28b76a6d8c89cff4d331e0965ff5c3de8a73c612028e9d363cc64e4f06",
+    "file": "digital.zip"
+  },
+  "1354": {
+    "page": "https://bigsoundbank.com/small-stream-4-s1354.html",
+    "url": "https://bigsoundbank.com/UPLOAD/ogg/1354.ogg",
+    "author": "Joseph SARDIN",
+    "license": "CC0-1.0",
+    "sha256": "360c426e19d032772aaf09073d707e5a2bba755d72f62c16e3363976eb860661",
+    "excerpt_seconds": 18,
+    "excerpt_sha256": "44c41c1f2f95605e39f246ca2e910b677e05f88470b268ac7aa10d45222975c6",
+    "file": "1354.ogg"
+  },
+  "0988": {
+    "page": "https://bigsoundbank.com/big-branching-fire-2-s0988.html",
+    "url": "https://bigsoundbank.com/UPLOAD/ogg/0988.ogg",
+    "author": "Joseph SARDIN",
+    "license": "CC0-1.0",
+    "sha256": "455ce7ac05d4c4c1441f6ccfd2e483b5b172ce8413af03f96f672445b56bde72",
+    "excerpt_seconds": 18,
+    "excerpt_sha256": "ac5e54f066a7cd290e075994b50365a24aa3ec6400cb9abe1fa46c960e1e2125",
+    "file": "0988.ogg"
+  },
+  "0504": {
+    "page": "https://bigsoundbank.com/technical-room-of-an-industry-s0504.html",
+    "url": "https://bigsoundbank.com/UPLOAD/ogg/0504.ogg",
+    "author": "Joseph SARDIN",
+    "license": "CC0-1.0",
+    "sha256": "94253c57d8abf6f382d611e6f08e4b92cf03b553c76756e8cbd24f8acef7431a",
+    "excerpt_seconds": 18,
+    "excerpt_sha256": "77f07071ef89047fc88322e43533950e55495d2471fef4a0ad7ad3b14ae2224c",
+    "file": "0504.ogg"
+  },
+  "1452": {
+    "page": "https://bigsoundbank.com/strong-wind-and-trees-3-s1452.html",
+    "url": "https://bigsoundbank.com/UPLOAD/ogg/1452.ogg",
+    "author": "Joseph SARDIN",
+    "license": "CC0-1.0",
+    "sha256": "73a867566d9f3300c7cf9277174140a8b6822b6cd35211d85b729bcd7772439c",
+    "excerpt_seconds": 18,
+    "excerpt_sha256": "5c3b5f4650d10d4f92799baabe1f0d2089948dc78a1c71277ca0c5adefdcc627",
+    "file": "1452.ogg"
+  },
+  "0967": {
+    "page": "https://bigsoundbank.com/big-diesel-engine-s0967.html",
+    "url": "https://bigsoundbank.com/UPLOAD/ogg/0967.ogg",
+    "author": "Joseph SARDIN",
+    "license": "CC0-1.0",
+    "sha256": "c4cfae1636f5fca3df06585f3c89cffa658fa8a76b5d64ad733f76fd0f2a22a4",
+    "excerpt_seconds": 18,
+    "excerpt_sha256": "96f3d985c1caeb052d46652ab768a8f3f77baadf0c3e6ba09be682dff2cdea1d",
+    "file": "0967.ogg"
+  },
+  "0148": {
+    "page": "https://bigsoundbank.com/glass-burst-s0148.html",
+    "url": "https://bigsoundbank.com/UPLOAD/ogg/0148.ogg",
+    "author": "Joseph SARDIN",
+    "license": "CC0-1.0",
+    "sha256": "3e96096148e0d8c1706137ef98b9b4299f3230e3b06182efaade51d923f73f1d",
+    "file": "0148.ogg"
+  },
+  "0549": {
+    "page": "https://bigsoundbank.com/archery-s0549.html",
+    "url": "https://bigsoundbank.com/UPLOAD/ogg/0549.ogg",
+    "author": "Joseph SARDIN",
+    "license": "CC0-1.0",
+    "sha256": "1b5ae007f84d2b844e81b212e40b7f1253d7e0d94092b91b6320a303c411f3ec",
+    "file": "0549.ogg"
+  },
+  "1797": {
+    "page": "https://bigsoundbank.com/whoosh-5-s1797.html",
+    "url": "https://bigsoundbank.com/UPLOAD/ogg/1797.ogg",
+    "author": "Joseph SARDIN",
+    "license": "CC0-1.0",
+    "sha256": "3899184c1f677f24d67f07b358938c49ae83e524eb370461d5ef5629eed2268d",
+    "file": "1797.ogg"
+  },
+  "0572": {
+    "page": "https://bigsoundbank.com/whoosh-1-s0572.html",
+    "url": "https://bigsoundbank.com/UPLOAD/ogg/0572.ogg",
+    "author": "Joseph SARDIN",
+    "license": "CC0-1.0",
+    "sha256": "5226d901186e3847980d0bac583b5db249fdf84370fd0daa17122de989d6ef98",
+    "file": "0572.ogg"
+  },
+  "0085": {
+    "page": "https://bigsoundbank.com/step-on-gravel-s0085.html",
+    "url": "https://bigsoundbank.com/UPLOAD/ogg/0085.ogg",
+    "author": "Pierre",
+    "license": "CC0-1.0",
+    "sha256": "376c62c96cef321682584ed5787a39684d1ee24024fa9f37188f861dfaf045f6",
+    "file": "0085.ogg"
+  },
+  "0952": {
+    "page": "https://bigsoundbank.com/short-welds-s0952.html",
+    "url": "https://bigsoundbank.com/UPLOAD/ogg/0952.ogg",
+    "author": "Joseph SARDIN",
+    "license": "CC0-1.0",
+    "sha256": "7080dfde33374f34653816dd24c06f1e2ddf2de3bbae893be2f6b6dfdc02a75a",
+    "file": "0952.ogg"
+  },
+  "foley-shot1": {
+    "page": "https://opengameart.org/content/the-free-firearm-sound-library",
+    "url": "https://opengameart.org/sites/default/files/Prepared%20SFX%20Library.7z",
+    "author": "Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney",
+    "license": "CC0-1.0",
+    "sha256": "cc1ab5a99a0a365105c7c5dd783f4b0b1fe90938114d3ceec53856bfe005f7d6",
+    "member_sha256": "137630298417203c83f885402f1b5d10913c1b96ca0ad31fde50d30314bf3223",
+    "shared": "source/shot1.wav"
+  },
+  "foley-shot2": {
+    "page": "https://opengameart.org/content/the-free-firearm-sound-library",
+    "url": "https://opengameart.org/sites/default/files/Prepared%20SFX%20Library.7z",
+    "author": "Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney",
+    "license": "CC0-1.0",
+    "sha256": "cc1ab5a99a0a365105c7c5dd783f4b0b1fe90938114d3ceec53856bfe005f7d6",
+    "member_sha256": "3ca70be2422b3ff36710952acb626f1dfef1c923e236c28474f8a77b7d229139",
+    "shared": "source/shot2.wav"
+  },
+  "foley-shot3": {
+    "page": "https://opengameart.org/content/the-free-firearm-sound-library",
+    "url": "https://opengameart.org/sites/default/files/Prepared%20SFX%20Library.7z",
+    "author": "Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney",
+    "license": "CC0-1.0",
+    "sha256": "cc1ab5a99a0a365105c7c5dd783f4b0b1fe90938114d3ceec53856bfe005f7d6",
+    "member_sha256": "35f86261f2c506260f7e93b6e7a531eaebe95770ae484ef29600c3ac7bec6e5d",
+    "shared": "source/shot3.wav"
+  },
+  "foley-hit": {
+    "page": "https://opengameart.org/content/37-hitspunches",
+    "url": "https://opengameart.org/sites/default/files/independent_nu_ljudbank-hits_and_punches.7z",
+    "author": "Independent.nu, qubodup",
+    "license": "CC0-1.0",
+    "sha256": "641c65d2e1a00002171c23e2c6fa14e925ae4c12db09d3f79d130a4538916032",
+    "member_sha256": "0bd9a7c6230a1b23f581d638ea24ed5ec95dc83c05846aea8f8a0d81b50f4b06",
+    "shared": "source/hit.flac"
+  },
+  "foley-stone1": {
+    "page": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+    "url": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
+    "author": "Fantozzi, qubodup",
+    "license": "CC0-1.0",
+    "sha256": "415d360e0911c1c1c5355ee94023b772e6f4044f59b9b580610e7dbffd1840fd",
+    "member_sha256": "2d85768f04a85b6068f3548b33d6e0b0424c5e62b0941042d593affd3a9555d4",
+    "shared": "source/stone1.ogg"
+  },
+  "foley-stone2": {
+    "page": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+    "url": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
+    "author": "Fantozzi, qubodup",
+    "license": "CC0-1.0",
+    "sha256": "415d360e0911c1c1c5355ee94023b772e6f4044f59b9b580610e7dbffd1840fd",
+    "member_sha256": "d6949efd0255d50efe4853cc077b18e3ee96b155707ccf4199fd530aaac82d58",
+    "shared": "source/stone2.ogg"
+  },
+  "foley-sand2": {
+    "page": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+    "url": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
+    "author": "Fantozzi, qubodup",
+    "license": "CC0-1.0",
+    "sha256": "415d360e0911c1c1c5355ee94023b772e6f4044f59b9b580610e7dbffd1840fd",
+    "member_sha256": "fe6ec00cbe8790be0f37540cb8db8d245ca062337b121003685b6a96700cd0ae",
+    "shared": "source/sand2.ogg"
+  },
+  "foley-wood1": {
+    "page": "https://opengameart.org/node/5701",
+    "url": "https://opengameart.org/node/5701",
+    "author": "TinyWorlds",
+    "license": "CC0-1.0",
+    "sha256": "987d072b7deaa65177e005ddd8185f2351be7c9a76cd7575dea560549c39b33b",
+    "member_sha256": "588bb121bd3db005b4c2a5b55c1cf39b8ec620f820c2123ac1f62748d132dac2",
+    "shared": "source/wood1.ogg"
+  },
+  "foley-snow1": {
+    "page": "https://opengameart.org/content/4-dry-snow-steps",
+    "url": "https://opengameart.org/content/4-dry-snow-steps",
+    "author": "qubodup",
+    "license": "CC0-1.0",
+    "sha256": "44b2ead054a341bfa80842fdee85d2fc8a2da1ee202daf4ef114ca7a944fd329",
+    "member_sha256": "411173d7a0a4a6a3ac357a4fefb54566cfbefc19e1e15e00b6d0d975dcc20f7e",
+    "shared": "source/snow1.flac"
+  },
+  "foley-metal": {
+    "page": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+    "url": "https://opengameart.org/sites/default/files/100-CC0-wood-metal-SFX.zip",
+    "author": "rubberduck",
+    "license": "CC0-1.0",
+    "sha256": "be6eba63b03409ac0c77787a956b1503a7c186403d04aef9725c52644a4b7878",
+    "member_sha256": "9074c0828727bd00834cabcaaf5b8cbff2cfad7b45676b95d86c0919e444f8b1",
+    "shared": "source/metal.ogg"
+  },
+  "foley-crack": {
+    "page": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+    "url": "https://opengameart.org/sites/default/files/100-CC0-wood-metal-SFX.zip",
+    "author": "rubberduck",
+    "license": "CC0-1.0",
+    "sha256": "be6eba63b03409ac0c77787a956b1503a7c186403d04aef9725c52644a4b7878",
+    "member_sha256": "83a0e17e536a17897d5915e88c9e70d0be06d0a43bb3a38f44314ada46b06a3e",
+    "shared": "source/crack.ogg"
+  },
+  "foley-click": {
+    "page": "https://opengameart.org/content/16-button-clicks",
+    "url": "https://opengameart.org/content/16-button-clicks",
+    "author": "Independent.nu, qubodup",
+    "license": "CC0-1.0",
+    "sha256": "474cf3cd3d6433ac135756aac2ee44229dacb55124132e121ea5aef00eff822a",
+    "member_sha256": "b44c05bdb39bb06ff9beefb56888a76e34aa195afbbc28df5afad89f7f46f6eb",
+    "shared": "source/click.flac"
+  },
+  "foley-splash": {
+    "page": "https://opengameart.org/content/6-short-water-splashes",
+    "url": "https://opengameart.org/sites/default/files/ezwa-water_splash.7z",
+    "author": "ezwa, qubodup",
+    "license": "CC0-1.0",
+    "sha256": "6187fa510cb7b5e8c3ac7c79f294ddc0e44d07472758bf6ecf2628a372ae9a26",
+    "member_sha256": "73c04d73e3068b1ee9369941bad69370d0713df75725e0f6ab23334c4f319f95",
+    "shared": "source/splash.flac"
+  },
+  "foley-wind": {
+    "page": "https://bigsoundbank.com/forest-wind-in-the-trees-s0904.html",
+    "url": "https://bigsoundbank.com/forest-wind-in-the-trees-s0904.html",
+    "author": "Joseph SARDIN",
+    "license": "CC0-1.0",
+    "sha256": "b223d4f79901b15349c8d912c48bbbe1b3a4f9e21ed4b21a857c6af0090fd977",
+    "shared": "source/wind.ogg"
+  },
+  "foley-sea": {
+    "page": "https://bigsoundbank.com/beach-small-waves-s0265.html",
+    "url": "https://bigsoundbank.com/UPLOAD/ogg/0265.ogg",
+    "author": "DenisChardonnet",
+    "license": "CC0-1.0",
+    "sha256": "1987766061eb8988fa2345d3788e664a741fbc3702fe529cafb7f680bcf6eddf",
+    "shared": "source/sea.ogg"
+  },
+  "foley-rain": {
+    "page": "https://bigsoundbank.com/rain-under-an-umbrella-s2679.html",
+    "url": "https://bigsoundbank.com/rain-under-an-umbrella-s2679.html",
+    "author": "Pierre SIBANARCO",
+    "license": "CC0-1.0",
+    "sha256": "a334eef4f7a333b74d3d3873195fa8d2f4c5dca8e62385a9a0b80315a085dc3b",
+    "shared": "source/rain.ogg"
+  },
+  "165808": {
+    "page": "https://freesound.org/people/sidohzen/sounds/165808/",
+    "url": "https://cdn.freesound.org/previews/165/165808_2872744-hq.mp3",
+    "author": "sidohzen",
+    "license": "CC0-1.0",
+    "sha256": "295b980f938e6c1140b82fa60eb05c35f8551331d1b1fb58c9b9e87bed3908ac",
+    "shared": "source/165808.mp3"
+  },
+  "1807": {
+    "page": "https://bigsoundbank.com/explosion-1-s1807.html",
+    "url": "https://bigsoundbank.com/UPLOAD/ogg/1807.ogg",
+    "author": "Joseph SARDIN",
+    "license": "CC0-1.0",
+    "sha256": "6a1c2adfafbb74384cdacdc7337773b681c8d41bfd7f79f8baf626e0462e53aa",
+    "shared": "source/1807.ogg"
+  },
+  "2718": {
+    "page": "https://bigsoundbank.com/thunder-s2718.html",
+    "url": "https://bigsoundbank.com/UPLOAD/ogg/2718.ogg",
+    "author": "Joseph SARDIN",
+    "license": "CC0-1.0",
+    "sha256": "0160083ccf28ffc88f563f5700c91dcc793f82f4e9cbf98cf4422208942efe06",
+    "shared": "source/2718.ogg"
+  },
+  "1022": {
+    "page": "https://bigsoundbank.com/fall-of-stone-s1022.html",
+    "url": "https://bigsoundbank.com/UPLOAD/ogg/1022.ogg",
+    "author": "Joseph SARDIN",
+    "license": "CC0-1.0",
+    "sha256": "e2ada01ff84c6e7f0240cc72b65f1e3ce0e7427f9320cbc1de30f77f2654da31",
+    "shared": "source/1022.ogg"
   }
 }

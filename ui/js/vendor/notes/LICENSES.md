@@ -1,6 +1,6 @@
 # Notizen — third-party licenses
 
-AuraGo remains MIT. Milkdown/Crepe is pinned to 7.25.0.
+AuraGo remains MIT. Milkdown/Crepe is pinned to 7.27.0.
 
 
 ## @codemirror/autocomplete 6.20.4 — MIT
@@ -178,7 +178,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-## @codemirror/view 6.44.3 — MIT
+## @codemirror/view 6.44.5 — MIT
 
 MIT License
 
@@ -203,7 +203,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-## @floating-ui/core 1.8.0 — MIT
+## @floating-ui/core 1.8.1 — MIT
 
 MIT License
 
@@ -227,7 +227,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-## @floating-ui/dom 1.8.0 — MIT
+## @floating-ui/dom 1.8.1 — MIT
 
 MIT License
 
@@ -251,7 +251,7 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-## @floating-ui/utils 0.2.12 — MIT
+## @floating-ui/utils 0.2.13 — MIT
 
 MIT License
 
@@ -350,7 +350,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-## @milkdown/components 7.25.0 — MIT
+## @milkdown/components 7.27.0 — MIT
 
 The MIT License (MIT)
 
@@ -375,7 +375,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-## @milkdown/core 7.25.0 — MIT
+## @milkdown/core 7.27.0 — MIT
 
 The MIT License (MIT)
 
@@ -400,7 +400,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-## @milkdown/crepe 7.25.0 — MIT
+## @milkdown/crepe 7.27.0 — MIT
 
 The MIT License (MIT)
 
@@ -425,7 +425,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-## @milkdown/ctx 7.25.0 — MIT
+## @milkdown/ctx 7.27.0 — MIT
 
 The MIT License (MIT)
 
@@ -450,7 +450,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-## @milkdown/exception 7.25.0 — MIT
+## @milkdown/exception 7.27.0 — MIT
 
 The MIT License (MIT)
 
@@ -475,7 +475,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-## @milkdown/kit 7.25.0 — MIT
+## @milkdown/kit 7.27.0 — MIT
 
 The MIT License (MIT)
 
@@ -500,7 +500,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-## @milkdown/plugin-clipboard 7.25.0 — MIT
+## @milkdown/plugin-clipboard 7.27.0 — MIT
 
 The MIT License (MIT)
 
@@ -525,7 +525,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-## @milkdown/plugin-cursor 7.25.0 — MIT
+## @milkdown/plugin-cursor 7.27.0 — MIT
 
 The MIT License (MIT)
 
@@ -550,7 +550,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-## @milkdown/plugin-history 7.25.0 — MIT
+## @milkdown/plugin-history 7.27.0 — MIT
 
 The MIT License (MIT)
 
@@ -575,7 +575,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-## @milkdown/plugin-indent 7.25.0 — MIT
+## @milkdown/plugin-indent 7.27.0 — MIT
 
 The MIT License (MIT)
 
@@ -600,7 +600,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-## @milkdown/plugin-listener 7.25.0 — MIT
+## @milkdown/plugin-listener 7.27.0 — MIT
 
 The MIT License (MIT)
 
@@ -625,7 +625,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-## @milkdown/plugin-trailing 7.25.0 — MIT
+## @milkdown/plugin-tooltip 7.27.0 — MIT
 
 The MIT License (MIT)
 
@@ -650,7 +650,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-## @milkdown/plugin-upload 7.25.0 — MIT
+## @milkdown/plugin-trailing 7.27.0 — MIT
 
 The MIT License (MIT)
 
@@ -675,7 +675,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-## @milkdown/preset-commonmark 7.25.0 — MIT
+## @milkdown/plugin-upload 7.27.0 — MIT
 
 The MIT License (MIT)
 
@@ -700,7 +700,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-## @milkdown/preset-gfm 7.25.0 — MIT
+## @milkdown/preset-commonmark 7.27.0 — MIT
 
 The MIT License (MIT)
 
@@ -725,7 +725,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-## @milkdown/prose 7.25.0 — MIT
+## @milkdown/preset-gfm 7.27.0 — MIT
 
 The MIT License (MIT)
 
@@ -750,7 +750,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-## @milkdown/transformer 7.25.0 — MIT
+## @milkdown/prose 7.27.0 — MIT
 
 The MIT License (MIT)
 
@@ -775,7 +775,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-## @milkdown/utils 7.25.0 — MIT
+## @milkdown/transformer 7.27.0 — MIT
 
 The MIT License (MIT)
 
@@ -800,7 +800,32 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-## @ocavue/utils 1.13.0 — MIT
+## @milkdown/utils 7.27.0 — MIT
+
+The MIT License (MIT)
+
+Copyright (c) 2020-present Mirone
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+## @ocavue/utils 1.14.0 — MIT
 
 MIT License
 
@@ -825,7 +850,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-## @vue/reactivity 3.5.47 — MIT
+## @vue/reactivity 3.5.48 — MIT
 
 The MIT License (MIT)
 
@@ -850,7 +875,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-## @vue/runtime-core 3.5.47 — MIT
+## @vue/runtime-core 3.5.48 — MIT
 
 The MIT License (MIT)
 
@@ -875,7 +900,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-## @vue/runtime-dom 3.5.47 — MIT
+## @vue/runtime-dom 3.5.48 — MIT
 
 The MIT License (MIT)
 
@@ -900,7 +925,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-## @vue/shared 3.5.47 — MIT
+## @vue/shared 3.5.48 — MIT
 
 The MIT License (MIT)
 
@@ -1090,7 +1115,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-## dompurify 3.5.1 — (MPL-2.0 OR Apache-2.0)
+## dompurify 3.5.2 — (MPL-2.0 OR Apache-2.0)
 
 
                                  Apache License
@@ -2151,7 +2176,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-## mdast-util-to-markdown-cjk-friendly 1.0.2 — MIT
+## mdast-util-to-markdown-cjk-friendly 1.0.4 — MIT
 
 Copyright (c) 2025 Tatsunori Uchino <tats.u@live.jp>
 
@@ -2261,7 +2286,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-## micromark-extension-cjk-friendly 2.0.2 — MIT
+## micromark-extension-cjk-friendly 2.0.4 — MIT
 
 Copyright (c) 2025 Tatsunori Uchino <tats.u@live.jp>
 
@@ -2293,7 +2318,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-## micromark-extension-cjk-friendly-util 3.0.1 — MIT
+## micromark-extension-cjk-friendly-util 3.0.2 — MIT
 
 Copyright (c) 2025 Tatsunori Uchino <tats.u@live.jp>
 
@@ -3048,7 +3073,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-## prosemirror-changeset 2.4.7 — MIT
+## prosemirror-changeset 2.5.0 — MIT
 
 Copyright (C) 2017 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
 
@@ -3094,7 +3119,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-## prosemirror-drop-indicator 0.1.4 — MIT
+## prosemirror-drop-indicator 0.1.6 — MIT
 
 MIT License
 
@@ -3351,7 +3376,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-## prosemirror-view 1.44.3 — MIT
+## prosemirror-view 1.45.0 — MIT
 
 Copyright (C) 2015-2017 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
 
@@ -3752,7 +3777,7 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
-## vue 3.5.47 — MIT
+## vue 3.5.48 — MIT
 
 The MIT License (MIT)
 

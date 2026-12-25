@@ -3,9 +3,9 @@
 ## Modern Web Guidance
 
 GoogleChrome Modern Web Guidance (Apache-2.0) wird als offline nutzbarer,
-standardmäßig aktiver Agent Skill mitgeliefert. Enthalten sind alle 209
+standardmäßig aktiver Agent Skill mitgeliefert. Enthalten sind alle 217
 unveränderten Anleitungen der Distribution `GoogleChrome/modern-web-guidance`,
-Revision `4dd968349e54ca45a05dd5c818fb035c9054b022` (v1.0.0).
+Revision `f86bda736bdb4cf7391e097b74adb0c2c8b700d0` (v1.0.5).
 AuraGo passt den Skill-Einstieg an die eigenen Dateilesewerkzeuge an und ergänzt
 Index und Herkunftsnachweis. Die Original-Lizenz liegt im Skill-Paket;
 siehe auch `THIRD_PARTY_NOTICES.md` und `texts/Apache-2.0.txt`.
@@ -101,7 +101,7 @@ Diese Einträge binden enger als MIT.
 | --- | --- | --- |
 | Stockfish 19.0.2 | GPL-3.0 | Schach-Engine im Desktop, `ui/js/vendor/stockfish/`. Text: `texts/GPL-3.0-only.txt`. |
 | Papirus, WhiteSur | GPL-3.0 | Icon-Themes des virtuellen Desktops. Texte liegen auch in `ui/img/papirus/` und `ui/img/whitesur/`. |
-| Layerling 1.200.0 | AGPL-3.0-only | Optionale CAD-App. Lizenz und Quellarchiv (`source.zip`) liegen in `ui/js/vendor/layerling/`. Bei den Schriften Zen Maru Gothic und Resource Han Rounded liegen beide Lizenztexte (SIL OFL-1.1). |
+| Layerling 1.214.0 | AGPL-3.0-only | Optionale CAD-App. Die App liefert `source.zip` aus zwei Teilen aus. Lizenz, Quellteile und liblouis 3.40.0 (LGPL-2.1-or-later) liegen in `ui/js/vendor/layerling/`. Bei den Schriften Zen Maru Gothic und Resource Han Rounded liegen beide Lizenztexte (SIL OFL-1.1). |
 | NASSCAD 4.7.0 (`c1f3c69f`) | AGPL-3.0-only | NassLab-Code für private und kommerzielle Nutzung. Deine Modelle bleiben bei dir. Lizenz und Hinweise zu den Komponenten liegen in `LICENSE`, `license.html` und `THIRD-PARTY.md`. |
 | OpenSCAD 2026.07.26 in NASSCAD | GPL-3.0-or-later | WebAssembly-Version mit lokalen Bibliotheken, Schriften und Beispielen. Quellen, Lizenzen und Bauanleitung stehen in `SOURCE.md`, `THIRD-PARTY.md` und `openscad-wasm-build.zip`. |
 | ByteStash, IT-Tools, AdGuard Home | GPL-3.0 | Store-Images, unverändert aus der Registry. |
@@ -114,13 +114,13 @@ Diese Einträge binden enger als MIT.
 | QuakeJS / ioquake3 | GPL-2.0 für die Engine | Spieldaten sind Werke von id Software und keine Open-Source-Lizenz. |
 | noVNC, Diago, go-sql-driver/mysql, chromem-go | MPL-2.0 | Dateiweise Copyleft. Text: `texts/MPL-2.0.txt`. |
 | whatsmeow, go.mau.fi/util, go.mau.fi/libsignal | MPL-2.0, MPL-2.0, GPL-3.0 | WhatsApp-Kanal, in die AuraGo-Binärdatei kompiliert. Der Quellcode von AuraGo bleibt MIT. Weitergegebene Binärdateien sind dadurch GPL-3.0-Gesamtwerke und kommen mit Lizenztext und dem Quellcode des getaggten Commits. Texte: `texts/GPL-3.0-only.txt`, `texts/MPL-2.0.txt`. |
-| Forma v0.4.6 | GPL-3.0-or-later | Eingebettetes WASM für Forma Studio und Game Maker. Quellarchiv, Prüfsummen und Bauanleitung stehen in den [Lizenzhinweisen](THIRD_PARTY_NOTICES.md#forma). |
+| Sculta v0.5.1 (Forma Studio) | GPL-3.0-or-later | Eingebettetes WASM für Forma Studio und Game Maker. Quellarchiv, Prüfsummen und Bauanleitung stehen in den [Lizenzhinweisen](THIRD_PARTY_NOTICES.md#forma). |
 | gotreesitter (`grammars/runtime`) | MIT; GPL-3.0 für `caddy_scanner.go` und `disassembly_scanner.go`; MPL-2.0 für `nim_scanner.go` | Native Codegraph. Die Scanner werden standardmäßig mitkompiliert; der Linker verwirft ihre Funktionen, behält aber die Daten. Weitergegebene Binärdateien sind deshalb auch dadurch GPL-3.0-Gesamtwerke. Texte: `texts/GPL-3.0-only.txt`, `texts/MPL-2.0.txt`. |
 | Eclipse Paho MQTT | EPL-2.0 OR BSD-3-Clause | MQTT-Client. Die GPL-3.0-Binärdateien nutzen die EDL-1.0 (BSD-3-Clause). Text: `texts/EDL-1.0.txt`, Alternative `texts/EPL-2.0.txt`. |
 | elkjs | EPL-2.0 | Transitiv über Mermaid im Browser-Bundle. |
 | PyDev.Debugger | EPL-1.0 | Teil von debugpy im Code-Studio-Image, läuft als eigenes Programm. Die Python-Dateien sind unverändert. Text: `texts/EPL-1.0.txt`. |
 | espeak-ng | GPL-3.0 | Wird für sanoTTS getrennt installiert, nicht im Wheel. |
-| Px437 IBM VGA | CC BY-SA 4.0 | Terminal-Schrift, unverändert. Text: `texts/CC-BY-SA-4.0.txt`. |
+| Px437 IBM VGA | CC BY-SA 4.0 | Schrift im Terminal und in den Chat-Themes Retro CRT und 8bit, unverändert. Text: `texts/CC-BY-SA-4.0.txt`. |
 | C64 Pro Mono | Style-Lizenz, kein Open Source | Nur in Software, die Endnutzer kostenlos bekommen. Datei nicht umbenennen, nicht ändern, nicht als eigenen Download anbieten. Text: `texts/C64-Pro-Mono.txt`. |
 | CanvasUI | MIT plus Commons Clause | Darf in einer Anwendung stecken. Der Verkauf der Komponenten allein, im Bundle oder als Port ist ausgeschlossen. Text: `texts/CanvasUI-Commons-Clause.txt`. |
 | n8n | Sustainable Use License | Eigene interne oder private Nutzung. Weitergabe nur kostenlos und nicht kommerziell. Enterprise-Dateien (`.ee.`) sind ausgenommen. Text: `texts/n8n-Sustainable-Use.md`. |
@@ -141,36 +141,37 @@ AuraGo-eigene Oberflächen ohne Fremdcode stehen hier nicht.
 
 | Fläche | Fremdprojekt | Lizenz |
 | --- | --- | --- |
-| WasBas GGUF | wllama 4.1.0, llama.cpp, @noble/hashes 1.8.0 | MIT. Optionales Modell LFM3 1.7B Q4_K_M von LiquidAI unter LFM 1.0. Siehe `THIRD_PARTY_NOTICES.md`. |
-| WasBas-Sprachausgabe | Gradium Phonon `ptts` 0.10.0 mit seinen Rust-Abhängigkeiten (Rust→WebAssembly, `tools/wasbas-speech`) | MIT OR Apache-2.0; Abhängigkeiten MIT, Apache-2.0, BSD, ISC, Zlib, Unicode-3.0, Texte in `ui/js/vendor/wasbas/wasbas-speech-LICENSES.txt`. Die Gewichte stehen unter CC BY-NC 4.0 (nur nichtkommerziell) und liegen nicht in den Modulen; siehe Abschnitt Phonon-Sprachausgabe. |
+| WasBas GGUF | wllama 4.1.0, llama.cpp, @noble/hashes 2.5.1 | MIT. Optionales Modell LFM3 1.7B Q4_K_M von LiquidAI unter LFM 1.0. Siehe `THIRD_PARTY_NOTICES.md`. |
+| WasBas-Sprachausgabe | Gradium Phonon `ptts` 0.10.2 mit seinen Rust-Abhängigkeiten (Rust→WebAssembly, `tools/wasbas-speech`) | MIT OR Apache-2.0; Abhängigkeiten MIT, Apache-2.0, BSD, ISC, Zlib, Unicode-3.0, Texte in `ui/js/vendor/wasbas/wasbas-speech-LICENSES.txt`. Die Gewichte stehen unter CC BY-NC 4.0 (nur nichtkommerziell) und liegen nicht in den Modulen; siehe Abschnitt Phonon-Sprachausgabe. |
 | WasBas-Export für Windows | Microsoft.Web.WebView2 1.0.4370.26 (statischer Loader), zlib 1.4 | BSD-3-Clause, Zlib. Hinweise im Systemmenü der EXE und in `THIRD_PARTY_NOTICES.md`. |
 | Schach | chess.js 1.4.0, cm-chessboard 8.15.8, Stockfish 19.0.2 | BSD-2-Clause, MIT, GPL-3.0 |
 | Terminal, Code Studio, Retro-Net, Quick Connect | xterm.js 6, Fit-, Such- und WebGL-Addon | MIT |
 | Webamp | webamp 2.3.1 | MIT |
 | PDF-Anzeige | PDF.js 6.5.438, zuzüglich OpenJPEG, qcms, JBIG2 und der Standardschriften laut `ui/js/vendor/pdf/` | Apache-2.0 und die dort liegenden Schriftlizenzen |
 | VNC in Quick Connect und virtuellen Rechnern | noVNC 1.7.0 | MPL-2.0 |
-| Autor | `@docx-editor.dev` 2.44.0 | Apache-2.0; Schriften zusätzlich OFL-1.1 und GUST. Volltexte in `ui/js/vendor/writer/LICENSES.md` |
-| Tabellen | Univer OSS 1.6.3 | Apache-2.0 |
-| Notizen | Milkdown Crepe/Kit 7.25.0, ProseMirror | MIT |
+| Autor | `@docx-editor.dev` 2.46.0 | Apache-2.0; Schriften zusätzlich OFL-1.1 und GUST. Volltexte in `ui/js/vendor/writer/LICENSES.md` |
+| Tabellen | Univer OSS 1.7.0 | Apache-2.0 |
+| Notizen | Milkdown Crepe/Kit 7.27.0, ProseMirror | MIT |
 | Code Studio, OpenSCAD, Cheater | CodeMirror 6 | MIT |
-| Cheater, Viewer, Notizen, Autor, Code Studio | marked 18, markdown-it 15, DOMPurify 3.5.1, highlight.js 11.12 | MIT, MIT, Apache-2.0 OR MPL-2.0, BSD-3-Clause |
-| System World, Tiefsee, Galaxy, Wissensgraph | three.js 0.187.0; RuView zusätzlich three 0.160.0 | MIT |
-| Wissensgraph | 3d-force-graph 1.80.3, force-graph 1.52.1 | MIT |
+| Cheater, Viewer, Notizen, Autor, Code Studio | marked 18, markdown-it 15, DOMPurify 3.5.2, highlight.js 11.13 | MIT, MIT, Apache-2.0 OR MPL-2.0, BSD-3-Clause |
+| System World, Tiefsee, Galaxy, Wissensgraph | three.js 0.188.0; RuView zusätzlich three 0.160.0 | MIT |
+| Wissensgraph | 3d-force-graph 1.81.9, force-graph 1.52.1 | MIT |
 | Game Maker | Phaser 4.3.0 | MIT |
-| Storymaker | PixiJS 8.23.0, GSAP 3.15.1 | PixiJS: MIT. GSAP: Standard No Charge License mit Einschränkungen für direkt mit Webflow konkurrierende visuelle Animationswerkzeuge; siehe `THIRD_PARTY_NOTICES.md` und `ui/js/vendor/storymaker/LICENSES.txt`. |
+| Storymaker | PixiJS 8.24.0, GSAP 3.15.1 | PixiJS: MIT. GSAP: Standard No Charge License mit Einschränkungen für direkt mit Webflow konkurrierende visuelle Animationswerkzeuge; siehe `THIRD_PARTY_NOTICES.md` und `ui/js/vendor/storymaker/LICENSES.txt`. |
 | Game Maker 3D | Google Draco | Apache-2.0 |
-| Diagramme | Chart.js 4.6.3, Mermaid 12 | MIT |
-| Personas | Rive Canvas 2.59.0 | MIT. Die `.riv`-Dateien sind eigene AuraGo-Assets. |
+| Diagramme | Chart.js 4.6.4, Mermaid 13 | MIT |
+| Personas | Rive Canvas 2.61.0 | MIT. Die `.riv`-Dateien sind eigene AuraGo-Assets. |
 | Tresor | argon2id 1.0.1 | MIT |
 | Live Speech | ONNX Runtime Web 1.31.1, Silero VAD 6.2.1 | MIT |
 | TeeVee | hls.js 1.7.5, Bootstrap Icons | Apache-2.0, MIT (`ui/img/teevee/ICONS-LICENSE.txt`) |
-| CYD-Flasher | esp-web-tools 10.5.2, esptool-js 0.7.1 | Apache-2.0 |
-| ESPSDR | ESP-WebSDR, ESP-SDR, ESP-DSP, ESP-IDF, esptool-js 0.7.1 via TurboFlash | GPL-3.0-or-later, Apache-2.0 · [Quellen und Bauanleitung](../documentation/espsdr.md) |
+| CYD-Flasher | esp-web-tools 10.5.2, esptool-js 0.8.0 | Apache-2.0 |
+| ESPSDR | ESP-WebSDR, ESP-SDR, ESP-DSP, ESP-IDF, esptool-js 0.8.0 via TurboFlash | GPL-3.0-or-later, Apache-2.0 · [Quellen und Bauanleitung](../documentation/espsdr.md) |
 | Synth Studio | `@tonejs/midi` 2.0.28, Tabellen aus webaudio-tinysynth 1.1.4; Strudel `@strudel/web` 1.4.0 | MIT, Apache-2.0; Strudel-Browserkombination AGPL-3.0-or-later, vollständige Paket-/Integrationsquellen und Lizenztexte unter `ui/js/vendor/strudel/` und Download im Arbeitsbereich |
 | Synth Studio RB-338 | OpenRB-338 (Rust→WebAssembly: orb-engine, rbs, rbm), `Standard.rbm` (ReBirth-2.01-Samples, Propellerhead) | GPL-3.0-only; Samples: Propellerhead-Material, auf Nutzerentscheid mitgeliefert; Quellen, Lizenztext und Hashes unter `ui/js/vendor/rb338/` |
 | RuView | ruview, Copyright 2024 rUv | MIT |
 | Login und City-Rain | CanvasUI | MIT plus Commons Clause |
-| Galaxy-Bedienelemente | Lucide | ISC |
+| Galaxy-, Cyberwar- und Retro-CRT-Bedienelemente | Lucide | ISC |
+| Cyberwar-Weltkarte | Natural Earth 1:110m Land, IANA-Zeitzonendatenbank (`zone.tab`) | Gemeinfrei (Public Domain) · `ui/img/cyberwar/CREDITS.md` |
 | Desktop-Themes | Papirus, WhiteSur | GPL-3.0 |
 | OpenSCAD | openscad, gepinnter Digest | GPL-2.0 plus CGAL-Linking-Ausnahme |
 | Ziro Designer | `ghcr.io/antibyte/aurago-ziro-designer:ziro-7b45970-1` | GPL-3.0-or-later; KiCad-Bibliotheken CC-BY-SA-4.0 mit KiCad-Ausnahme; Quellen und Hinweise im Image |
@@ -182,7 +183,7 @@ AuraGo-eigene Oberflächen ohne Fremdcode stehen hier nicht.
 
 Weitere mitgebaute npm-Pakete der Oberfläche: `esbuild` 0.28.2 (MIT),
 `headroom-ai` 0.39.1 (Apache-2.0), `stats.js` 0.17.0 (MIT), `rollup` (MIT, nur Build),
-`binaryen` 132.0.0 (Apache-2.0, nur Build der WasBas-Sprachausgabe).
+`binaryen` 134.0.0 (Apache-2.0, nur Build der WasBas-Sprachausgabe).
 Transitive Pakete dieser Bundles, darunter `elkjs` (EPL-2.0), `pako` (MIT AND Zlib)
 und `robust-predicates` (Unlicense), stehen mit Urheberzeile in
 `ui/js/vendor/LICENSES.md`, `notes/LICENSES.md`, `writer/LICENSES.md` und
@@ -232,7 +233,7 @@ Quelle: `internal/desktopstore/catalog.go`.
 | RustFS 1.0.7 | `docker.io/rustfs/rustfs:1.0.7`, Digest in `internal/rustfs/types.go` | [Apache-2.0](https://github.com/rustfs/rustfs/blob/1.0.7/LICENSE), Copyright 2024–2026 RustFS, Inc.; unverändertes optionales Image |
 | Gotenberg 8.40.0 | `gotenberg/gotenberg:8.40.0` | MIT |
 | Docker Socket Proxy | `tecnativa/docker-socket-proxy:v0.5.0` mit Digest in `docker-compose.yml` | HAProxy GPL-2.0 im Image |
-| go2rtc 1.10.0 | `alexxit/go2rtc`, Digest in der Config | MIT |
+| go2rtc 1.11.0 | `alexxit/go2rtc`, Digest in der Config | MIT |
 | yt-dlp | `ghcr.io/jauderho/yt-dlp`, Digest in der Config | Unlicense |
 | Wyoming Piper | `rhasspy/wyoming-piper:latest` | MIT, Copyright 2023 Michael Hansen |
 | Supertonic 1.3.1 | PyPI-Paket im Image `aurago-supertonic` | MIT im Upstream-Repository `supertone-inc/supertonic`. Das PyPI-Feld `license` ist leer. |
@@ -254,13 +255,13 @@ Quelle: `internal/desktopstore/catalog.go`.
 | sanoTTS 0.6.0 | Wheel in `internal/sanotts/runtime/` | MIT, Copyright Ampixa. espeak-ng ist GPL-3.0 und wird getrennt installiert. |
 | RTL-SDR-Image | SDRangel, welle.io, rtl-sdr-blog, FFTW, libusb, Qt und Boost | Siehe Sonderfälle. ODR-DabMod, ODR-DabMux und ODR-AudioEnc gehören ausschließlich zum unveröffentlichten Test-Image für die IQ-Prüfung. |
 | Caddy | Security-Proxy | Apache-2.0 |
-| cloudflared 2026.12.0 | Optionaler Tunnel | Apache-2.0 |
+| cloudflared 2026.12.2 | Optionaler Tunnel | Apache-2.0 |
 | llama.cpp | Embedding- und lokale Modell-Sidecars; Chibi-Sensei-Testchat (nativer Laufzeitprozess) | MIT |
 | llama.cpp d7fe2c6 und Baidu Unlimited-SVG (Nairod785 Q4 GGUF) | SVG Generator und SVG Magic | MIT |
 | ONNX Runtime 1.26.0 | Native Embeddings | MIT |
 | Granite Embedding 97M R2 | Modell, bei Bedarf geladen | Apache-2.0 |
 | Playwright 1.65.2 | Browser-Sidecar, Image `mcr.microsoft.com/playwright:v1.65.2-noble` | Apache-2.0. Das enthaltene Chromium steht unter der BSD-Lizenz des Chromium-Projekts. |
-| CloakBrowser 0.5.11 | Browser-Sidecar | MIT |
+| CloakBrowser 0.8.1 | Browser-Sidecar | MIT |
 | gog-Buildhilfe | `internal/gog/build/LICENSE.gog` | MIT, Copyright 2026 Peter Steinberger |
 
 Basis-Images (`golang`, `python`, `node`, `debian`, `ubuntu`, `alpine`) sind
@@ -293,7 +294,7 @@ Neu über den WhatsApp-Kanal (transitiv): `go.mau.fi/libsignal` (GPL-3.0), `go.m
 
 ### Apache-2.0
 
-`github.com/aws/aws-sdk-go-v2` v1.49.1,
+`github.com/aws/aws-sdk-go-v2` v1.51.2,
 `github.com/a2aproject/a2a-go/v2` v2.9.0,
 `github.com/danielthedm/promptsec` v0.1.0,
 `github.com/ebitengine/purego` v0.11.3,
@@ -317,11 +318,11 @@ Neu über den WhatsApp-Kanal (transitiv): `go.mau.fi/libsignal` (GPL-3.0), `go.m
 `github.com/emersion/go-imap` v1.2.1,
 `codeberg.org/readeck/go-readability/v2` v2.1.3,
 `github.com/BurntSushi/toml` v1.6.0,
-`github.com/JohannesKaufmann/html-to-markdown/v2` v2.5.2,
+`github.com/JohannesKaufmann/html-to-markdown/v2` v2.5.3,
 `github.com/SherClockHolmes/webpush-go` v1.4.0,
-`github.com/chromedp/cdproto` v0.161.7,
-`github.com/chromedp/chromedp` v0.24.8,
-`github.com/creack/pty` v1.1.24,
+`github.com/chromedp/cdproto` v0.162.7,
+`github.com/chromedp/chromedp` v0.25.0,
+`github.com/creack/pty` v1.1.25-0.20260601142114-9246436fffe8,
 `github.com/dlclark/regexp2` v1.12.0,
 `github.com/evanw/esbuild` v0.28.2,
 `github.com/go-ldap/ldap/v3` v3.4.15,
@@ -340,7 +341,7 @@ Neu über den WhatsApp-Kanal (transitiv): `go.mau.fi/libsignal` (GPL-3.0), `go.m
 `github.com/prometheus-community/pro-bing` v0.9.1,
 `github.com/robfig/cron/v3` v3.0.1,
 `github.com/tailscale/go-winio` v0.0.0-20231025203758-c4f33415bf55,
-`github.com/tidwall/gjson` v1.21.3,
+`github.com/tidwall/gjson` v1.22.1,
 `github.com/tidwall/sjson` v1.2.12,
 `github.com/tiendc/go-deepcopy` v1.7.2,
 `github.com/ysmood/gson` v0.7.3
@@ -354,7 +355,7 @@ Copyright Kirill Simonov. Der übrige Code ist Apache-2.0.
 
 `github.com/hirochachacha/go-smb2/v2` v2.0.0-20261011164520-7f69f6587832,
 `github.com/beevik/etree` v1.8.1,
-`github.com/emiago/sipgo` v1.7.5,
+`github.com/emiago/sipgo` v1.7.6,
 `github.com/godbus/dbus/v5` v5.2.4,
 `github.com/gorilla/websocket` v1.5.4-0.20250319132907-e064f32e3674,
 `github.com/huin/goupnp` v1.3.1,
@@ -370,7 +371,7 @@ Copyright Kirill Simonov. Der übrige Code ist Apache-2.0.
 `github.com/bwmarrin/discordgo` v0.29.0,
 `github.com/gofrs/flock` v0.13.2,
 `github.com/google/uuid` v1.6.0,
-`github.com/klauspost/compress` v1.20.5 (Copyright 2012 The Go Authors und 2019 Klaus Post; `zstd/internal/xxhash` ist MIT),
+`github.com/klauspost/compress` v1.21.0 (Copyright 2012 The Go Authors und 2019 Klaus Post; `zstd/internal/xxhash` ist MIT),
 Lokale Quellkopie von `github.com/ledongthuc/pdf` (`6c8c28e0e8a0`) mit Parsergrenzen,
 Copyright 2009 The Go Authors; Lizenz: `texts/ledongthuc-pdf-BSD-3-Clause.txt`,
 `github.com/miekg/dns` v1.1.74,
@@ -378,21 +379,21 @@ Copyright 2009 The Go Authors; Lizenz: `texts/ledongthuc-pdf-BSD-3-Clause.txt`,
 `github.com/ulikunitz/xz` v0.5.18,
 `github.com/xuri/excelize/v2` v2.11.1,
 `go.bug.st/serial` v1.8.0,
-`golang.org/x/crypto` v0.61.0,
+`golang.org/x/crypto` v0.62.0,
 `golang.org/x/image` v0.49.0,
 `golang.org/x/net` v0.65.0,
 `golang.org/x/sync` v0.25.0,
 `golang.org/x/sys` v0.51.0,
 `golang.org/x/text` v0.45.0,
 `modernc.org/sqlite` v1.64.0,
-`tailscale.com` v1.106.5
+`tailscale.com` v1.106.8
 
 Go-Fonten aus `golang.org/x/image/font/gofont` (Bigelow & Holmes) haben ihren
 BSD-Text in `THIRD_PARTY_NOTICES.md`.
 
 ### MPL-2.0
 
-`go.mau.fi/whatsmeow` v0.0.0-20261209130540-c9d56b97bb4c,
+`go.mau.fi/whatsmeow` v0.0.0-20261222190848-64f7de68a738,
 `github.com/emiago/diago` v0.42.2,
 `github.com/go-sql-driver/mysql` v1.11.0,
 `github.com/philippgille/chromem-go` v0.7.0

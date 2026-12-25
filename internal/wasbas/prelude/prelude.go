@@ -67,6 +67,9 @@ var llmText string
 //go:embed particles.bas
 var particlesText string
 
+//go:embed effects.bas
+var effectsText string
+
 // Modules returns the prelude modules in their fixed inclusion order.
 // Every call returns a fresh slice. The qb module has
 // no Public names: sema includes it whenever a user file is QB (P4b-20).
@@ -79,13 +82,14 @@ func Modules() []Module {
 		{Name: "qb", Path: "@prelude/qb.bas", Text: qbText, AnyQB: true},
 		{Name: "qbscreen", Path: "@prelude/qbscreen.bas", Text: qbscreenText, Need: ast.QBNeedScreen},
 		{Name: "qbsound", Path: "@prelude/qbsound.bas", Text: qbsoundText, Need: ast.QBNeedSound},
-		{Name: "sprites", Path: "@prelude/sprites.bas", Text: spritesText, Names: []string{"Sprite2D", "SpritePath"}},
+		{Name: "sprites", Path: "@prelude/sprites.bas", Text: spritesText, Names: []string{"Sprite2D", "SpritePath", "SpriteSheet"}},
 		{Name: "g3d", Path: "@prelude/g3d.bas", Text: g3dText, Names: []string{"Entity", "Mesh", "Camera3D", "Light", "Material", "Texture"}},
 		{Name: "tasks", Path: "@prelude/tasks.bas", Text: tasksText, Names: []string{"TaskBase", "Task"}, CallerLines: true},
 		{Name: "threads", Path: "@prelude/threads.bas", Text: threadsText, Names: []string{"ThreadBase", "Thread", "ThreadError", "Channel", "WaitAll", "WaitAny", "CpuCount", "UseCores"}, CallerLines: true},
 		{Name: "media", Path: "@prelude/media.bas", Text: mediaText, Names: []string{"ImagePixels", "SetImagePixels", "Polygon", "FillPolygon", "MicSamples", "SoundSamples"}},
 		{Name: "ai", Path: "@prelude/ai.bas", Text: aiText, Names: []string{"AiConfidence", "AiReason", "Understand", "StartUnderstand", "Extract", "StartExtract", "Embed", "StartEmbed", "Transcribe", "StartTranscribe", "Describe", "StartDescribe", "Similarity", "Job", "Understanding", "ToolCall"}},
 		{Name: "llm", Path: "@prelude/llm.bas", Text: llmText, Names: []string{"LlmLoad", "LlmStartLoad", "LlmReady", "LlmBusy", "LlmProgress", "LlmBackend", "LlmStart", "LlmGenerate", "LlmText", "LlmError", "LlmCancel", "LlmUnload"}},
+		{Name: "effects", Path: "@prelude/effects.bas", Text: effectsText, Names: []string{"Effect2D", "Effect3D", "EffectName2D", "EffectName3D"}, CallerLines: true},
 		{Name: "particles", Path: "@prelude/particles.bas", Text: particlesText, Names: []string{"CreateParticles", "FreeParticles", "ParticlePreset", "ParticleRate", "ParticleMotion", "ParticleShape", "ParticleLook", "ParticleFade", "ParticleBlend", "ParticleSpin", "ParticleDrag", "ParticleFrames", "ParticleCollide", "ParticleOnDeath", "ParticleOnHit", "ParticlePosition", "ParticleBurst", "ParticleBurstAt", "UpdateParticles", "DrawParticles", "ParticleCount", "ParticleWind", "ParticleAttractor", "ParticleGround", "ParticleWall", "MoveParticleZone", "ParticleZoneForce", "FreeParticleZone"}, CallerLines: true},
 	}
 }

@@ -2,6 +2,8 @@
 
 ## WasBas
 
+- Insert asset offers whole fixed grids, action strips, named GLB clips and sound. Keep the selected preview and generated code on the same frame sequence and rate. Stop preview timers on selection changes, search and close. Honor reduced motion. Insert playback setup once and leave per-frame drawing to the user's game loop.
+
 - Keep the `c64`, `zxspectrum` and `pico8` previews in Graphics & simulation. Their `gui` tag starts the editable forms on open. File selection stays an explicit guest action.
 - The designer uses the shared `runtime/gui.js` control and component catalog. Keep visible controls on the form and nonvisual components in the tray. `wasbas-form-source.js` owns the checksummed BASIC block, generated operations and typed event bindings; preserve editable handlers outside the block. The reference interpreter mirrors GUI kinds and defaults.
 - Component operations start explicitly. Keep device and model consent in the existing runtime, check HostCan for database and document operations, and release resources on close or cancellation. File downloads use the bounded parent confirmation bridge. Keep JSON/CSV at 16 KiB and validate P8 cartridge text at both boundaries before offering `export.p8`. Check `TestWasBasPico8Browser`. Verify the source round trip in `scripts/wasbas/test-editor-unit.mjs` and the live workflow in `TestWasBasDesignerComponentsBrowser`.
@@ -15,17 +17,27 @@
 
 - **Desktop or Android app** in `wasbas/wasbas-export.js` sends the offline page and encoded app name to the native export route. Keep the six desktop targets and the universal Android APK separate from backend choices. Do not send project sources or enable a backend. Check platform switching, extension changes, unsaved edits, asset exclusion and narrow viewports with `TestWasBasNativeExportBrowser`.
 
-- `wasbas/wasbas-agent.js` owns Create with agent in the welcome view, library and command palette. Submit the description alone on Generate, without a separate cost checkbox. Show the compiler-checked source as text and require acknowledgement for flagged imports. Opening it uses the IDE discard guard and creates a dirty, unsaved preview. Keep Run and named Save explicit. Cancel requests on dismissal and disposal. Verify `TestWasBasGenerateBrowser`.
+- `wasbas/wasbas-agent.js` owns Create with agent in the welcome view, library and command palette. Submit the description, optional provider/model and both explicit booleans. GUI and Game Maker assets are independent opt-ins and binding in both directions. Disable the asset option when unavailable. Preserve choices on failure and explain the possible model calls. Close the dialog immediately. Show streamed BASIC and changed draft files in a read-only CodeMirror editor with cancellation and no project callbacks or live checks. Review all returned files and flagged imports before adopting the compiled draft and catalog files. Keep the discard guard, Run and named Save explicit. Cancel on disposal. Verify `TestWasBasGenerateChoicesBrowser`.
+- Preview tests reuse the selected chat profile and model. Require an explicit run, a separate test submission and positive image support. Show the latest frame and report, with Stop available during the six-step test. Abort on replacement or disposal. Only `wasbas-run.js` can connect the IDE to the current preview. Keep generated drafts and installed players outside this flow. Verify `TestWasBasPreviewBrowser`.
+- Show elapsed time and distinguish waiting, model activity and visible BASIC in the agent preview. Only stream events establish model activity. Never display reasoning. Stop the timer on success, failure and cancellation. Check `TestWasBasGenerateBrowser`.
+- `wasbas/wasbas-library.js` owns Insert asset. Insert client loaders in one editor transaction after directives and outside continued statements and generated form blocks. Keep preview files in memory until Keep. For saved projects, check conflicts and the mandatory byte total before creating notices and then media. Never overwrite changed files. Include imported files and notices in exports and installations. Scan client literals with `wasbas-lang.js` so comments cannot block export. Verify `TestWasBasGenerateBrowser`, `TestWasBasGenerateLimitBrowser`, `TestWasBasLibraryBrowser` and `TestWasBasInstallBrowser`.
 - **Install** in the toolbar and palette uses the current buffers and the export asset picker. Keep the name, sensitive commands and replacement review explicit. Refresh the desktop on success and wait for an explicit launch. `wasbas/wasbas-player.js` mounts the verified client in the normal opaque runner, with its own SaveData root and no editor, SDK grants or project tools. Test install, update cancellation, desktop reload, shortcut launch and cleanup with `TestWasBasInstallBrowser`.
 - Preview the shell's automatic or installed icon by app name. Let users choose a local PNG, JPEG or WebP up to 5 MiB or restore automatic artwork. Fit to 64 × 64 with transparent padding. Send only the RGBA thumbnail on replacement and reset approval whenever the icon changes. Keep this picker out of export modes.
 - `wasbas/wasbas-layout.js` owns the searchable library, responsive view switching and resizable panes. Keep the editor and runner mounted through view changes. The welcome image `/img/wasbas-pulse.jpg` is a capture of the bundled PULSE 128 demo with its instruments hidden. The image launches Release. Open every example in memory, including its validated assets. GUI examples launch automatically. Keep edits on a repeat click. Only an explicit named save creates a project.
+- List Lightworks in Graphics, Aether in the 3D group and Ember Ward and Rift Rush in Games. The exporter includes `effects.js` only for `wb_fx`, with Three loaded separately by 3D imports. Verify the exported galleries and games offline.
+- Load `wasbas-effects.js` on demand for editable client BASIC. Its 2D and 3D previews run fixed programs in a dedicated runner. Keep the command, slider tuple and ordered preset names aligned with the compiler catalogue. Reuse the runner within a dimension, dispose it on close or project change and recheck the document before inserting through `insertLines`. Test with `TestWasBasProjectLibraryBrowser`.
 - Group WasBas gallery entries 41–45 under `music`. Accept `.mid`, `.midi`, `.mod` and `.bfxr` in preview assets within the existing gallery budgets. Mirror `runtime/core.js` audio dependencies in `wasbas-export.js`, including vendor notices only when required. Keep local browser speech independent of microphone access. Verify `TestWasBasMusicBrowser`.
 - List sprite demo IDs in the `sprites` group of `wasbas/wasbas-examples.js`. Keep Koi Garden, Prism Pass and Silk Sky together and verify the unsaved previews and standalone players with pointer and keyboard input.
 - WasBas supports HTTP, text WebSockets, JSON and XML in ordinary BASIC and form projects. Group the three interactive network examples ahead of the generic GUI tag match. Keep sample inspection offline and require a user action for demo traffic. `wasbas-run.js` validates messages against the current frame and run, checks methods, destinations and headers, and asks for a per-run grant per method and origin. Allow HTTPS/WSS and loopback HTTP/WS on localhost or 127.0.0.1. Reject the application host. Keep transport ports, grants and prompts scoped to the run. Never send secrets in telemetry or saved examples.
 - `wasbas-examples.js` owns collapsible categories. Search includes hidden groups and restores expansion on clear. `wasbas-library.js` manages local pins, named saves and project actions through `wasbas-project.js`. Restrict actions to listed project folders, respect read-only mode and use confirmed Desktop trash. Preserve unsaved buffers and the session path on rename. `wasbas-commands.js` shares enabled toolbar actions and the editor's CodeMirror keymaps. Search open BASIC buffers with Ctrl+Shift+F, including unsaved edits. Verify Ctrl+P, Ctrl+Shift+P, search, F2 and Delete in a narrow and a wide window.
 - WasBas forms share a design surface and one checksummed BASIC region. Support movable windows without a fixed window count. Each Form owns the following controls up to the next Form. Keep selection, insertion, layer order, theme and resizing local to that window. Preserve global identifiers and undo of a removed form with its controls. Initialize each Load handler and exit the generated loop only on the first form's Close. Test designer switching, title drag, save and offline playback.
-- The form designer is classic scripts in `wasbas/`, loaded by `core/module-loader.js` in this order: `wasbas-form-source.js`, `wasbas-designer-catalog.js` (pictures, groups, field and event descriptions), `-geometry.js` (pure rectangle functions), `-templates.js` (complete models for empty programs), `-gestures.js` (pointer and keys on the surface), `-canvas.js` (surface, overlay, action bar, in-place text), `-palette.js` (elements and structure), `-editors.js` (field controls and theme tiles), `-inspector.js` (properties and events), `-tabs.js` (window tabs) and `wasbas-designer.js` (core, bar, commands, keys). Each file stays under 1000 lines. Only `core` changes the model. Other parts read it and change it through `core.edit`, `core.gesture` (live updates, one undo step on commit) or `core.run`. Update existing nodes in place and never generate or write source during a gesture. Pass text and names through the `esc` helper before they reach source or DOM. Keep strings in all 16 languages under `wasbas.form.*` and expose `[data-*]` hooks (`data-tool`, `data-prop`, `data-fd`, `data-event`, `data-template`) for tests. Frames carry the elements inside them, components sit in the tray, and Delete never removes a window. The inspector offers seven form theme tiles. The file format and `runtime/gui.js` stay unchanged. Preserve user code outside the generated block and refuse to rewrite a modified block. Verify with `scripts/wasbas/test-editor-unit.mjs` and the browser tests `TestWasBasFormBrowser` and `TestWasBasDesignerComponentsBrowser`.
-- The Apps & servers group in `wasbas/wasbas-examples.js` and the server panel use the same authenticated application catalog and preview workflow. Keep its ten form projects distinct from the 57 compiler examples. Group `c64` with `zxspectrum` under graphics. Localize the group and searchable descriptions in all WasBas locales. Start with local data and require deliberate actions for external calls or changes. Test `TestWasBasApplicationGalleryBrowser` and `TestWasBasProjectLibraryBrowser`.
+- The form designer is classic scripts in `wasbas/`, loaded by `core/module-loader.js` in this order: `wasbas-form-source.js`, `wasbas-designer-catalog.js` (pictures, groups, field and event descriptions), `-geometry.js` (pure rectangle functions), `-templates.js` (complete models for empty programs), `-gestures.js` (pointer and keys on the surface), `-canvas.js` (surface, overlay, action bar, in-place text), `-palette.js` (elements and structure), `-editors.js` (field controls and theme tiles), `-inspector.js` (properties and events), `-tabs.js` (window tabs) and `wasbas-designer.js` (core, bar, commands, keys). Each file stays under 1000 lines. Only `core` changes the model. Other parts read it and change it through `core.edit`, `core.gesture` (live updates, one undo step on commit) or `core.run`. Update existing nodes in place and never generate or write source during a gesture. Pass text and names through the `esc` helper before they reach source or DOM. Keep strings in all 16 languages under `wasbas.form.*` and expose `[data-*]` hooks (`data-tool`, `data-prop`, `data-fd`, `data-event`, `data-template`) for tests. Frames carry the elements inside them, components sit in the tray, and Delete never removes a window. Preserve user code outside the generated block and refuse to rewrite a modified block. Verify with `scripts/wasbas/test-editor-unit.mjs` and the browser tests `TestWasBasFormBrowser` and `TestWasBasDesignerComponentsBrowser`.
+- The form icon catalog in `runtime/gui.js` owns the 100 stable motif names, local SVG painters and per-control support. Keep the picker in `wasbas-designer-editors.js` and every WasBas locale aligned. Store `Icon` or pipe-separated `Icons` in BASIC, preserving empty item slots. Skin changes must leave existing controls and focus intact. Verify the editor and adapter scripts and `TestWasBasFormIconsBrowser`.
+- Use the three-way `IconColor` selector on every icon host. Apply the same mode to the picker, design surface and compiled form, including item lists and title icons. Preserve the artwork name, mode and `Clickable` independently across theme changes.
+- Insert standalone icons with `Clickable="0"`. Keep them selectable in Design, outside tab order and free of input handlers or disabled styling during playback. Preserve bindings when toggling. Missing `Clickable` keeps existing icons interactive. Icons attached to controls follow their host.
+- Build the theme tiles from `WasBasForms.themes` in the shared runtime. Use the canonical name for VB6, iOS, Ubuntu and Amiga and localized labels for the other designs. Keep the nine swatches in `desktop-app-wasbas-designer.css` aligned with `wasbas-forms.css`. The stage follows the selected window in Design and the main window in the player. Preserve the BASIC file format.
+- The Apps & servers group in `wasbas/wasbas-examples.js` and the server panel use the same authenticated application catalog and preview workflow. Keep its ten form projects distinct from the 65 compiler examples. Group `c64` with `zxspectrum` under graphics. Localize the group and searchable descriptions in all WasBas locales. Start with local data and require deliberate actions for external calls or changes. Test `TestWasBasApplicationGalleryBrowser` and `TestWasBasProjectLibraryBrowser`.
+- Use built-in theme icons on form titles and relevant actions in the four Designer templates. Leave a blank project undecorated. Check localized button captions in all themes with the icon present.
 - The WasBas server panel in `wasbas/wasbas-export.js` edits the current manifest, server modules and table definitions. Keep server code out of the player build. Clear optional agent tools on project changes. Preview through the authenticated host routes, and use only release-pinned binaries for backend exports.
 - `wasbas/wasbas-export.js` builds Release from the current buffers without saving. Retain the scalar fallback, negotiate SIMD, include only selected visible assets (16 MiB each, 64 MiB total) and omit saved state, source files and debug maps. Keep the fixed script list aligned with `runtime/core.js` and the runner page. Exported programs use the same opaque sandbox and permission-aware player in `/js/wasbas/standalone.js`. Verify `TestWasBasExportBrowser`, a downloaded HTML file offline, and both compact and wide layouts.
 - `wasbas/wasbas.js` supplies the microphone button. `wasbas/wasbas-run.js` shows it only for a running build importing `wb_snd.mic_level`. Require a trusted click per run and keep the pending, active and denied states localized in `ui/lang/wasbas/`.
@@ -154,7 +166,8 @@
 - `beyond/` holds four watch-only experiments. `app.js` is the window entry (`window.BeyondApp = {render, dispose}`): one session per window, the header and the programme and its experiment views. The module-loader entry `beyond` loads `core`, `i18n`, `net`, `store`, `art`, `home`, `stuhkreis`, `scene-sound`, `cinema`, `incognito`, `oracle`, `episode`, `studio`, `robinson-world`, `robinson-terrain`, `robinson-render`, `robinson-anim`, `robinson-log` and `app`, with `css/desktop-app-beyond.css`. Registration: the `beyond` row in `BuiltinApps` (`internal/desktop/types.go`), icon `/img/beyond/icon.webp`.
 - `episode.js` plays accepted frames and lines in order. Cancel outstanding speech, audio, polling and animation on exit. The camera, tempo and coat reveal affect presentation only. `cinema.js` loads the selected pack from `img/beyond/scenes/` and shares the camera, mixer and drawing primitives across the three stages in their 1536 by 1024 coordinate space. Keep the stage accessible by pan and zoom with manual override. Reduced motion starts in overview. `scene-sound.md` and `img/beyond/sound/provenance.json` own the local recording sources and cue map. Keep village reset behind confirmation and the server revision check.
 - All four experiments share `cinema.mixer` and `scene-sound.js`. Mix music, ambience, effects and optional Phonon independently. Lower music and ambience during speech. Keep ElevenLabs provenance in `assets/beyond/sound.json`. Robinson plays effects when live animation steps begin or immediately with reduced motion. Never replay a snapshot. Stop audio on cancellation, failure and disposal, drain visible final steps on completion and restart loops on a resumed run.
-- The client keeps no experiment state of its own. `store.js` polls `GET run/{id}?since=N` every `POLL_MS` (1000 ms). An answer **with** a snapshot is a state rebuild (`onRebuild(snapshot, events)`): the snapshot is the whole state, so its events are not replayed; only answers without a snapshot deliver `onEvent`. The terminal status is stored before `onStatus` is emitted, so views can release polling while any remaining local narration finishes.
+- `beyond/store.js` polls `GET run/{id}?since=N` every second while running and every five seconds when paused. Retry transient reads with backoff and the same cursor. Never replay a write. Rebuild snapshots via `onRebuild` and deliver only incremental events via `onEvent`. Set terminal state before notifying the view so local playback can finish.
+- The header pauses the worker and presentation together. Keep only the run ID, kind and expiry in `sessionStorage` for confirmed pauses. Reopening from the programme loads the server snapshot without replaying speech or automatically resuming. Closing an active view requests Stop, including a late start response. A pause during remaining local playback after completion lasts only in the open window. Verify `TestDesktopBeyondPauseBrowser`, `TestDesktopBeyondDelayedStartBrowser` and `TestDesktopBeyondEpisodesBrowser`.
 - A refreshed meta (`session.refreshMeta`) has to reach the view: `home.render` returns `{node, refresh, dispose}` and replaces its status block, so an administrator's saved model shows in the facts without losing the model box and its note.
 - Stuhlkreis retains the `stuhkreis` wire ID. `studio.js` maps each seat's persona ID to paired seated and speaking poses. Portrait buttons focus the camera. The director follows narration, then typing, then the pending speaker. Preserve the numbered transcript, mood, addressee and separate summary. A second Start draws a fresh single-use cast.
 - The typewriter respects reduced motion. When `meta.read_aloud` is true the studio desk offers a browser-local Vorlesen preference. Queue accepted turn and summary sequences once, including fresh events on resync. Play one local WAV at a time, duck the ambience and revoke the blob when done. Muting narration, stopping playback, replacing the discussion and disposing the window abort pending speech. Verify `TestDesktopBeyondBrowserReadAloud` and `TestDesktopBeyondStudioBrowser`.
@@ -358,6 +371,7 @@
 - Voice selection: Storymaker uses Phonon only. Creating without speech sends explicit `silent:true`; omitting a language selects the UI language. The voice panel selects the off-screen narrator and explains automatic catalog-gender/language voices for characters. Applying a new project language clears cast voice overrides for server reselection; a narrator-only change preserves cast voices.
 - Speech: `S.bindAudio(inst)` owns `inst.audioInfo`, `inst.audio` and `inst.refreshAudio()`. It refreshes on project open, on a successful save and on every terminal status of a narrate job, and it ignores an answer for another project. `reloadPlayer` sends `audio_info: {narration}`, and `bindAudio` reloads the player when the narration JSON of a fresh answer differs from the one last sent, because the player loads before any answer exists. The iframe stays without audio or connect access: the parent plays the pieces, decodes a window of 2 s back to 20 s ahead, and reschedules above 120 ms drift. Audio URLs come only from `api.narrationUrl` with values from the parent's own `/narration` answer, never from player-message text. Audition plays a stored piece and never synthesises, so no paid route exists outside the job loop. Generate and the audition run the stored voice, so both wait while the panel shows a voice the story does not hold. A Phonon voice that is not installed is listed only while the draft holds it. The export listener takes `kind === 'render'` only; the voice panel takes `narrate` and shows its own text for `interrupted` and `cancelled`. `err.data` carries the extra fields of an error body (`languages`, `alternatives`, `limit`, `missing`).
 - Music (`S.createMusicPanel`, side tab `music`): generated music starts only from the button that shows the mood and the prompt, because autosave changes the key at every pause in typing and the call is paid. A file or a track starts one job per source without a click. `file` and `track` stay exclusive. `music_issue: "source_missing"` names the source and offers another file. A refused start shows the server's reason under the sentence, a film over `max_duration_seconds` closes Generate, and a file replaced on disk offers Try again, because its source already had its one job. Story-level edits go through `inst.editStory`.
+- Storymaker's catalog library filters animated props and scene ambience. Audition only catalog WAV paths and stop on tab change, play or disposal. Add ambience as the first beat and effects alongside the previous beat. On seek, resume active loops modulo their duration and fade out by `end_ms`.
 - Preview sound (`storymaker-audio.js`): a layer around the narration engine adds one `<audio>` bed through `MediaElementSource`, a WebAudio duck from stored levels (no carve) and SFX from `audio_events`. Bed and SFX take the gains of `computeMixLevels` from the stored speech levels, `music.loudness_i` and the catalog take, so the balance stays close to the export. Without `loudness_i` the bed plays the raw file at the story volume and the music panel says the level is approximate. SFX share the narration's anchor with no lead, and a sound up to 50 ms late still plays at once. An element that loses its `src` also calls `load()`, or it keeps its connection and the file handle. SFX URLs come only from `catalog.byId[ref].takes[take].file`, never from message text.
 - Export refusals: 409 `narration_incomplete` and `music_incomplete` show what is missing and lead to the panel through `inst.showPanel(name)`. `storymaker.export.silent_film` shows only without narration, music and audio events.
 - Silent switch (`data-stm="scene-silent"`, inspector): writes `scene.silent` or removes it, with an immediate save. It is the way past `narration_incomplete` that needs no audio, and the refusal names it.
@@ -1613,7 +1627,7 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
 - Validate `npm run test:minigolf` (model, `scripts/test-minigolf-look.mjs`,
   `scripts/test-minigolf-sealife.mjs`, UI, physics, asset, course and audio checks), `npm run test:synth-studio`,
   `node scripts/build-minigolf-audio.mjs --check`, `node scripts/build-minigolf.mjs --check`
-  (6 MiB cap, pinned Three.js 0.187.0 and Rapier 0.21.0), `TestDesktopMinigolf*`,
+  (6 MiB cap, pinned Three.js 0.188.0 and Rapier 0.21.0), `TestDesktopMinigolf*`,
   `TestFrontend_StaticI18nKeysExistInEnglishBundle` and the desktop bundle checks.
 - `TestDesktopMinigolfBrowser` needs `AURAGO_RUN_BROWSER_SMOKE=1`. Functional
   smoke without screenshots uses device scale 0.5 and selects Low through Settings
@@ -1890,24 +1904,31 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
 
 ## Local Wikipedia
 - `local-wikipedia-views.js` precedes `local-wikipedia.js`; both use
-  `desktop-app-local-wikipedia.css` and `--vd-theme-*` tokens (no per-theme
-  overrides). The builtin `local-wikipedia` app ("Wikipedia", icon `book`,
-  category `office`) requires the `local_wikipedia` capability. All sixteen
-  locales own `desktop.app_local_wikipedia` and `desktop.local_wikipedia_*`;
-  views use literal keys.
+  `desktop-app-local-wikipedia.css` and `--vd-mat-*` / `--vd-theme-*` tokens
+  (no per-theme overrides). The builtin `local-wikipedia` app ("Wikipedia",
+  icon `book`, category `office`) requires the `local_wikipedia` capability.
+  All sixteen locales own `desktop.app_local_wikipedia` and
+  `desktop.local_wikipedia_*`; views use literal keys.
 - `LocalWikipediaApp` keeps one instance per window with an `AbortController`;
-  disposal aborts requests, clears the 200 ms suggestion debounce and the status
+  disposal aborts requests, clears the 200 ms suggestion debounce, the status
   poll (1 s while the edition loads, 3 s while downloading/verifying, 15 s while
-  unavailable, 5 s after a failed poll while reading, 5 min while readable) and
-  blanks the frame. Only `status.readable` decides whether content is shown.
+  unavailable, 5 s after a failed poll while reading, 5 min while readable),
+  and the live theme `MutationObserver`/timers, and blanks the frame. Only
+  `status.readable` decides whether content is shown.
 - The article iframe loads `/api/desktop/local-wikipedia/content/<path>` with
   `sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"`,
   matching the server CSP (`script-src 'none'`, `object-src 'none'`, `base-uri 'none'`,
-  `connect-src 'none'`): no ZIM script runs. Same-origin access only reads the
-  title and the `aurago-local-wikipedia-error` marker and adopts links: `ping`
+  `connect-src 'none'`): no ZIM script runs. Same-origin access reads the
+  title and the `aurago-local-wikipedia-error` marker, adopts links (`ping`
   and `attributionsrc` go, external `http(s)` links get `target="_blank"
   rel="noopener noreferrer"`, `mailto:` stays, other schemes and same-origin
-  links outside the content route lose their `href`. The app owns back/forward
+  links outside the content route lose their `href`), and applies the active
+  Desktop theme color scheme via `<style id="aurago-lw-theme">`,
+  `data-lw-scheme`, and `skin-theme-clientpref-day`/`night` (`resolveArticleTheme`
+  and `ensureContrast` enforce >= 4.5:1 contrast for text, headings, and links;
+  dark mode neutralizes inline light surfaces and inverts math/`.mw-invert`
+  artwork). A `MutationObserver` on `html`/`body` plus `aurago:desktop-settings`
+  updates the open article live without reloading. The app owns back/forward
   history (200 entries; app navigations use `location.replace`, entries are
   recorded on `load`, a redirect leaves one entry); paths with `.`/`..` segments
   are never addressed.
@@ -2494,6 +2515,10 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   change only `ed.view`, stored per flow on the device (`aurago.easydrag.view.<id>`): the model
   has no viewport command, so they never bump `model.version`, save, or count as unpublished
   changes; a document's own `viewport` (old drafts, imports) is kept as it came and not read.
+- `easydrag-canvas.js` draws the world, dot grid and minimap in one animation frame. Keep the
+  minimap layers and visible bounds keyed to model identity, document version and group view.
+  Panning beyond the flow changes the map scale without scanning steps or rebuilding SVG.
+  Verify `TestDesktopEasyDragPanBrowser` and `node scripts/test-easydrag-render-baseline.mjs`.
 - State words match Mission Control and the missions page: `state_draft` reads "Not published yet"
   (never published), `state_inactive` and `home_filter_inactive` read "Paused" (published,
   switched off; the filter lists only those). "Draft" is the editable version. The MC hint
@@ -2802,13 +2827,18 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   (`ui/js/desktop/core/module-loader.js`): core, api, events; then the designer foundation and parts
   above the "plan 4b" marker comment: `geometry`, `model`, `render`, `ui` and `thumbs` (shared helpers:
   `P.ui` for controls and dialogs, `P.thumbs` for device thumbnails), `canvas`, `interact`, `palette`,
-  `inspector-fields`, `icons`, `inspector`, `screens`, `designer`; then `code`, `dock`, `agent`, `home`;
+  `inspector-fields`, `icons`, `inspector`, `screens`, `designer`; then `code`, `simulator`, `dock`, `agent`, `home`;
   then the plan 5 group below the "plan 5" marker comment: `serial`, `firmware-md5`, `flasher`,
   `monitor`, `devices`, `transfer`; then `newproject`, `toolbar`, `panes` and `cyd-creator-app.js` last.
   Keep both marker comments. The shell finds
   `window.CYDCreatorApp = { render, dispose, instances }` through `appGlobalName`. Each shell module stays
   below 1100 lines and starts with a purpose comment, `'use strict'` and `window.CYDCreatorParts`
   (`checkCYDCreatorModule`; `knownOversizedContinuations` does not exempt them; `app.js` is near 900 lines).
+- `cyd-creator-simulator.js` owns the Simulator mode, optional code view, selected build, native-pixel
+  pointer mapping, serial tail and session socket. Keep a live run across mode changes. Newer builds
+  must not replace its identity. Revoke the grant on stop, disposal and restart. Keep startup verdicts
+  distinct from build outcomes in the dock, agent, USB and device actions. Test the narrow shell and
+  screen input in `TestDesktopCYDCreatorShellBrowser` with `AURAGO_RUN_BROWSER_SMOKE=1`.
 - `cyd-creator-home.js` loads the versioned, transparent ImageGen logo from `ui/img/cyd-creator-home.webp`.
   Center it below recent projects within the scroll flow. Keep the alt text empty because the heading names the app.
   The start screen has action cards (`.cydc-action-card`, `--agent` variant; Import ZIP `data-cc-import`), a
@@ -2868,7 +2898,8 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   `GET /projects/{id}`: 404 returns to the start screen, 401, `unauthorized`, `desktop_scope_required` and
   `CYD_DISABLED` stop the stream with a banner and Retry (`data-cc-stream-stopped`,
   `data-cc-action="reconnect"`), anything else keeps reconnecting. The first `stream_ready` after a failure
-  re-reads the summary: a server restart ends in-memory state (the publication fence) without an event.
+  re-reads the summary. Apply its `locked_by_job` through `setLock` so the banner, editor, save queue and
+  `lock:changed` observers also recover missed lock transitions.
 - Publication review: a project with `publish_review` shows the danger banner (`data-cc-publish-review`,
   `cyd_creator.error.publication_review`) and Build stays disabled; a layout or code save refused for
   `publication_review` re-reads the summary, so the banner appears.
@@ -2876,8 +2907,9 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   asks Keep editing / Load saved version / Overwrite and never overwrites silently; while that choice is
   open, `flush()` returns it instead of sending the stale version again. 423 waits for the unlock;
   network/408/429/5xx and `CYD_BUSY` without a reason or with `file_open` retry after 5 s doubling to 60 s,
-  `CYD_BUSY` `publication_review` fails at once. Home and window close flush first and ask
-  before changes are lost. The layout autosave also saves layouts with validation issues (the designer
+  `CYD_BUSY` `publication_review` fails at once. `flushAll` checks both editors again after concurrent saves
+  until both are clean in the same project view. Home and window close ask before discarding failed saves.
+  The layout autosave also saves layouts with validation issues (the designer
   applies edits without a gate; the server answers with `issues`, the shell emits `layout:issues`); only a
   422 for an unparseable layout counts as failed. The project lock (`lock_changed`) makes layout and code
   read-only.
@@ -2937,6 +2969,9 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   motion, and dispose observers with the dialog. Names/filters/errors belong
   to all 16 CYD locales. Browser test: `TestDesktopCYDCreatorIconsBrowser`.
   Shared motif/artwork/export rules live in `assets/cyd-icons/AGENTS.md`; category translations follow the catalog's category IDs.
+  For frame animations, pass `caps.icon_offsets` to both picker and canvas. Match firmware rounding
+  in source pixels before scaling the translation to the rendered square. Leave posters and uploads in place.
+  The Frame sequences filter selects `motion === 'frames'` across categories and leaves the still/animated choice intact.
 - Inspector asset rows (`cyd-creator-inspector-fields.js`, `cyd-creator-inspector.js`) place the Icon library chip inside `.cydc-asset-row` next to Upload image with the format hint below. Multi-selection shows the combined bounding box in `.cydc-insp-sub`, quick-action chips (`.cydc-multi-actions` inside `<fieldset>`), and clickable `.cydc-multi-item` rows to narrow selection to one widget.
 - Canvas toolbar & viewport (`cyd-creator-canvas.js`, `cyd-creator-interact.js`) include Undo/Redo (`canUndo`/`canRedo`), Duplicate, Lock/Hide `aria-pressed` sync, a live `.cydc-hud` coordinate/dimension readout during drag and resize, `Ctrl/Cmd+wheel` zoom, and widget double-click to select, open Properties, and focus the first editable field (`prop:text`, `prop:title`, `name`).
   Fit (`fit(auto)`) measures the viewport's border box (`offsetWidth`/`offsetHeight`, a zero width returns) and
@@ -3082,9 +3117,11 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   longer allows. `manager.request()` (`requestPort`) must be the first await of a click (user activation). The
   reset pulses RTS for 100 ms with DTR (IO0/BOOT) released: BOOT held 5 s during the splash erases the Wi-Fi
   credentials.
-- Flasher (`P.flasher.open(inst)`): esptool-js 0.7.1 is imported lazily from
+- Flasher (`P.flasher.open(inst)`): esptool-js 0.8.0 is imported lazily from
   `/js/vendor/esptool-js/esptool-js.min.mjs` (`P.flasher.setLoader` injects a fake). It offers succeeded builds
-  with merged.bin (default: the newest), downloads the images and checks each against the build record's SHA-256
+  with merged.bin for the exact board shared by layout, summary and capabilities (default: the newest).
+  Keep the dock's build numbers and show the selected firmware's link status. Recheck the board before
+  minting and before the first write. Check each image against the build record's SHA-256
   and `X-CYD-SHA256` before anything is written. The build decides the AuraGo link: its image contains the
   heartbeat path literal `/api/cyd-creator/device/heartbeat` (only link firmware has it). When it does and the user
   may mint (not read-only, OTA on), the flasher mints a device after the download (`P.api.mintDevice`) and writes
@@ -3119,8 +3156,9 @@ Retained ImageGen artwork belongs to `assets/pinball/`.
   green one); "Attach log" hands at most 16 KiB of the selected or visible lines to `inst.agent.attachLog`.
 - OTA dialog (`P.devices.open`): devices with state (pending, online, offline), board, build, last seen, target,
   IP, RSSI and the translated last error (`rolled_back[: …]` with `devices.rollback_hint`: re-picking the failed
-  build is reset until the board restarts; `failed[: …]`); rename, "Update to" a succeeded build with firmware.bin
-  for the device's board, remove (asks first, revokes). Live `device:changed`, a refresh every 30 s while open and
+  build is reset until the board restarts; `failed[: …]`); rename, "Update to" a succeeded build with
+  `firmware.bin` and `aurago_link: true` for exactly the device's board, remove (asks first, revokes).
+  If the current target is missing, require an explicit choice. Live `device:changed`, a refresh every 30 s while open and
   `readonly:changed` re-render it; read-only users see no actions; banners show OTA off, the device URL
   (`caps.ota.public_url`) and a plain `http://` warning. The device wrappers live on `P.api` (`listDevices`,
   `mintDevice`, `updateDevice`, `revokeDevice`); both dialogs pass `owner: inst.projectBag || inst.bag`.
@@ -3172,9 +3210,18 @@ This subtree owns built-in virtual desktop app modules that are loaded lazily by
 
 - `tresor.js` owns setup, recovery confirmation, note/file workflows, encrypted note autosave/draft recovery, the five-minute idle lock and window disposal. Desktop close awaits saves and reports failures. Explicit, idle and pagehide locks immediately clear decrypted state even during failed/pending writes; only completed ciphertext drafts survive. Late operations cannot alter a newer session. Commit note selection only after loading/decryption succeeds, and keep both draft fields in state across redraws. `perform()` clears `busy` before it forgets a session and always clears it afterwards: `forget()` bumps the epoch, so a `finally` that only ran under the task guard would leave every control disabled for good. Errors are classified by the server's `code`, never by status or prose: `desktop_readonly` and `desktop_disabled` show a message and keep the vault open (unsaved drafts survive a policy change), while `admin_required` and `https_required` lock it. Drafts are pruned when their entry is deleted and on every `refresh()` for records the list no longer has; a re-import resets the file input, and a selected row carries `aria-current`. A Desktop import goes through `readBounded`: `Content-Length` is only a hint, so the body is read in pieces and dropped past the 50 MiB limit instead of being buffered whole first (the browser fixture serves it chunked). `tresor-crypto.js` derives Argon2id keys with locally copied `argon2id@1.0.1` WASM, wipes its entire workspace and encrypts metadata and bodies with Web Crypto AES-256-GCM. `parseKdf` reads the stored label (empty means the frozen `KDF_V1` values) and bounds it, because a header cannot be authenticated; new headers always carry `KDF_LABEL`. Never send passwords, recovery keys or plaintext to `/api/desktop/tresor` or persistent browser storage. Sizes are translated through `desktop.bytes`/`desktop.kib`/`desktop.mib`, never hardcoded English units. The door artwork is decorative; forms stay keyboard-accessible and reduced motion disables the opening effect. Verify `TestDesktopTresorBrowser` (including `checkTresorFailureRecovery`) and `npm run test:tresor-crypto`.
 
-- Game Maker's existing asset browser includes sprite packs and individual 3D
-  models. `game-maker-studio-models.js` owns one disposable viewer per modal,
-  sharing the pinned local 0.187.0 runtime helper. Cancel pending fetches and
+- Game Maker Studio previews fixed sheets, assemblies and pixel atlases in
+  `game-maker-studio-assets.js`. Decode the selected clip and layers before
+  advancing. Share one clock across parts, pause offscreen and resume at the
+  displayed pose. Release the clock, observer and object URLs on viewer changes.
+  Keep the sheet aspect ratio. Verify with `TestGameMakerWorldAssetBrowser`.
+  The same browser filters audio by localized category and searches stable
+  sound IDs, names and tags. Default `ui-*` selections to the `ui` event.
+  Preserve up to 40 distinct sound bindings in selection snapshots and jobs.
+  Stop preview playback on replacement or close. Verify with
+  `GAMEMAKER_PRESENTATION_BROWSER=1` and `TestPresentationBrowser/studio`.
+  `game-maker-studio-models.js` owns one disposable 3D viewer per modal,
+  sharing the pinned local 0.188.0 runtime helper. Cancel pending fetches and
   release rigs, controls, shadow maps and renderer on replacement/close/dispose.
   Render only on interaction or while an animation is playing and visible.
   Selection uses up to 64 `model_asset_ids`, separate from sprite pack selection.
@@ -4019,46 +4066,55 @@ buttons and menu popovers remain excluded from those gestures.
 
 - Generation tasks show confirmed provider failures with the numeric HTTP status when available. The uncertainty warning applies when a provider outcome is still unconfirmed.
 
-- Video Studio is a lazy app. Load `desktop-app-video-studio.css` and `desktop-stickers.css`, then
-  `shared/sticker-catalog.js`, `shared/sticker-library.js`,
-  `video-studio-icons.js`, `video-studio-time.js`, `video-studio-effects.js` (DOM-free registry mirror and shared
-  math), `video-studio-picture.js` (DOM-free colour and picture math), `video-studio-anim.js` (DOM-free in/out animation math), `video-studio-scope-math.js` (DOM-free scope math), `video-studio-media.js`, `video-studio-gl.js`
-  (WebGL2 helper), `video-studio-shaders.js`,
-  `video-studio-compositor.js` (GL painter), `video-studio-painter2d.js` (2D painter), `video-studio-preview.js`,
-  `video-studio-timeline.js`,
-  `video-studio-ruler.js` (in/out shade, marker flags, overview strip),
-  `video-studio-edit.js` (DOM-free edit operations),
-  `video-studio-keyframe-edit.js` (DOM-free keyframe and ramp operations),
-  `video-studio-navigation.js` (DOM-free shuttle, edit points and track order),
-  `video-studio-source-edit.js` (DOM-free source rules),
-  `video-studio-folders.js` (DOM-free media folder model),
-  `video-studio-inspector.js`, `video-studio-colorwheel.js` (SVG colour wheel: model, markup, pointer and keys), then the app parts
-  `video-studio-core.js` (constants, requests, model, history, saving,
-  conflicts, drafts), `-library.js`, `-effects-library.js` (effects library tab, LUT drops and removal), `-artwork.js` (titles, stickers),
-  `-jobs.js` (jobs, refresh, export/AI dialogs), `-stage.js` (popovers,
-  drawer, timeline height, transform box, field edits), `-mask.js` (mask overlay and handles), `-editing.js`
-  (selection, clipboard, tools, edit commands and shortcuts), `-keyframes.js`
-  (keyframe controls, strip, speed lane and shortcuts), `-inspector-effects.js`
-  (Effects section, crop and flip edits, LUT picker, stack keys), `-source.js`
-  (source monitor), `-tracks.js` (track commands, targets, heights, solo),
-  `-markers.js` (marker commands and popover), `-transport.js` (JKL, in/out,
-  loop and navigation keys), `-rangerender.js` (render range exactly and its compare overlay), `-scopes.js` (scopes panel: transport toggle, dock, readback and drawing), `-derive.js`
-  (reverse, freeze frame and export frame as server jobs; the edit is applied
-  by the `onSucceeded` hook of `createJob`/`pollJob`, always directly before
-  `-projects.js`), `-projects.js` (settings and new-project dialogs),
-  `-mediabin.js` (media bin actions: folder dialogs, item and folder menus,
-  removal, drops onto folders, library metadata) and
-  `-menus.js` (context menus), `-plan-board.js` (plan mode storyboard DOM) and `-plan.js` (plan mode state, requests
-  and the Edit | Plan switch), and `video-studio.js` last (44 Video Studio scripts after the two shared
-  sticker scripts, so 46 in all; the same order in `module-loader.js`, both browser fixtures and
-  `TestVideoStudioNavigationLoadOrder`; lists only get insertions). The parts share
-  `window.VideoStudioParts`: each registers its functions with
-  `Object.assign(P, …)` and calls the others through call-time wrappers, so
-  every file stays below the 1100-line budget; the shell exposes
-  `VideoStudioApp.render(host, id, ctx)` and `dispose(id)`. The preview owns its media elements and shared frame clock
-  and creates only `<video>`/`<audio>`/`Image` (the node test asserts it);
-  dispose stops local playback, timers, uploads (XHR), thumbnail extraction and
-  requests but does not cancel server-owned jobs.
+- Video Studio is a lazy app. Load the styles `desktop-app-video-studio.css` (roles, header, frame, dialogs), then its
+  `-controls`, `-library`, `-stage`, `-inspector`, `-timeline`, `-colour`, `-export`, `-plan`, `-start` and `-phone`
+  sheets and `desktop-stickers.css`, then `shared/sticker-catalog.js`, `shared/sticker-library.js` and 59
+  `video-studio-*` scripts (61 in all) in this order:
+  - models, painters, timeline: `-icons`, `-time`, `-effects` (registry mirror, shared math), `-picture`, `-anim`,
+    `-scope-math`, `-media`, `-gl` (WebGL2 helper), `-shaders`, `-compositor` (GL painter), `-painter2d`, `-preview`,
+    `-timeline` (gestures), `-ruler`, `-edit`, `-keyframe-edit`, `-navigation`, `-source-edit`, `-folders`, `-inspector`,
+    `-colorwheel`;
+  - shell and controls: `-core` (requests, model, history, saving, conflicts, drafts, hooks), `-workspace` (workspaces,
+    view state, panels, splitters, popovers, `inert`), `-tips`, `-rows` (value rows), `-fields` (inspector fields);
+  - regions and commands: `-library`, `-effects-library`, `-artwork` (titles, stickers), `-jobs` (jobs, refresh, dialog
+    frame, export queue, AI and voiceover dialogs), `-export`, `-stage` (viewer, transform box, crop), `-mask`,
+    `-editing` (selection, clipboard, tools, edit keys), `-keyframes`, `-inspector-effects`, `-source`, `-tracks`,
+    `-markers`, `-transport`, `-jog`, `-rangerender`, `-scopes`, `-grade` (colour deck, scope panel), `-colour` (looks,
+    filmstrip, split picture), `-clip-canvas` (`P.TL`, the drawing side of the timeline), `-clip-handles` (fades, volume
+    line), `-meter`, `-derive` (reverse, freeze frame and export frame as server jobs; the edit is applied by the
+    `onSucceeded` hook of `createJob`/`pollJob`; always directly before `-projects`), `-projects` (settings, versions,
+    copies), `-mediabin`, `-menus`, `-start`, `-palette` (command search), `-phone`, `-plan-board`, `-plan`, `-layout`
+    (skeleton), and `video-studio.js` last.
+
+  The same order stands in `module-loader.js`, both browser fixtures and `TestVideoStudioNavigationLoadOrder`; lists only
+  get insertions. The parts share `window.VideoStudioParts` (`P`): each registers its functions with
+  `Object.assign(P, …)` and calls the others through call-time wrappers, so every file stays below the 1100-line budget;
+  the shell exposes `VideoStudioApp.render(host, id, ctx)` and `dispose(id)`. The preview owns its media elements and
+  shared frame clock and creates only `<video>`/`<audio>`/`Image` (the node test asserts it); dispose stops local
+  playback, timers, uploads (XHR), thumbnail extraction and requests but does not cancel server-owned jobs.
+- Shell contract:
+  - Regions register themselves: `P.regions.<name> = { ws, markup(s, label), mount(s), render(s) }`, every member
+    optional. `-layout.js` provides the hosts `[data-region]`; `data-ws` lists the workspaces that show an element.
+  - Handler lists `P.onClick`, `onInput`, `onChange`, `onKeyFirst` and `onKey`: an entry returns `true` when it handled
+    the event and stops the rest. Hooks: `onFrame(s, frame, playing)`, `onPlay(s, playing)`, `onPaint(s)`,
+    `onWorkspace(s, next, previous)`, `onSelection(s)`, `onLayout(s)`, `onJobs(s)`, `onScopeFrame(s, frame)`,
+    `onProject(s)`, `onDispose(s)`. Register with `(P.onX = P.onX || []).push(fn)`; the lists are global, `s` is per window.
+  - Workspaces `start`, `plan`, `edit`, `colour`, `export` (`s.workspace`, `data-mode` on `.vs-app`). Change them only
+    through `P.setWorkspace(s, name)`, which returns `false` when refused (a running drag or field gesture, no project,
+    plan not offered, export disabled). It closes floating layers and ends crop mode, the source monitor and (except
+    towards `colour`) mask mode; project, playhead and loaded media stay.
+  - Per-viewer choices live in `s.view` (`P.readView`, `P.saveView`; localStorage `aurago.videoStudio.view`, each damaged
+    field falls back alone) and never in the project.
+  - `P.whenFree(s, region, fn)` delays a rebuild while the pointer is pressed inside that region.
+  - Value gestures run through `P.gesture(s)`: `live(fn)` changes the project, `commit()` makes one undo step and saves,
+    `cancel()` restores; nothing saves in between. `P.rows` turns sliders and number fields into values that are dragged,
+    typed, stepped with arrows and reset with double-click or Delete; the native control keeps the value.
+  - `P.commands` feeds the command search (Ctrl/Cmd+K, `P.palette`): `{ id, label: [key, English], ws, keys, enabled(s),
+    run(s) }`; `enabled` returns `true`, `false` or a reason `[key, English]`. A later entry with the same id wins.
+  - Styles: chrome colours come from `--vd-mat-*` through the `--vs-*` roles in `desktop-app-video-studio.css`, without
+    `[data-theme]` selectors; picture areas stay neutral dark. The frame uses `overflow: clip`, never `hidden`, and every
+    container query names its container.
+  - Checks: `go test ./ui -run 'TestVideoStudio(ShellContractInNode|FrameNeverScrolls|ControlValues|TooltipKeys|MenuIndexes|CommandSearch|ClipHandles)' -count=1`.
 - Editing (phase 1a): `VideoStudioEdit` (`video-studio-edit.js`, DOM-free) changes a project in place and
   returns `true` or a reason (`locked`, `media`, `bounds`, `nothing`, `limit`, `kind`, `transition`); the app
   runs operations through `applyEdit` (one `mutate` undo step; a reason shows an info toast). Overwrite is the
@@ -4091,10 +4147,8 @@ buttons and menu popovers remain excluded from those gestures.
   export frame) send the clip position (`stillPayload`: `offset`, `clip_frame`, `speed`) with that `frame`, so the
   server samples at the clip's speed like the renderer. Reverse sends `name: E.reversedName(display name, localized
   videoStudio.reversedSuffix)`, which toggles the suffix so a reversed copy reversed again gets its plain name back.
-  Both edits are tried on a
-  copy before the job starts. Load order: `derive` loads directly before `projects` (`…-transport.js, -derive.js,
-  -projects.js, -menus.js, video-studio.js`). The inspector's label swatches share `data-action="clip-label"` and
-  differ by `data-value`, which `focusKey` remembers so a re-render keeps focus on the clicked swatch.
+  Both edits are tried on a copy before the job starts. The inspector's label swatches share `data-action="clip-label"`
+  and differ by `data-value`, which `focusKey` remembers so a re-render keeps focus on the clicked swatch.
   Node checks: `go test ./ui -run 'TestVideoStudioClipModelChecks|TestVideoStudioEditLinks'`.
 - Navigation and tracks (phase 1c): `video-studio-navigation.js` is DOM-free (`VideoStudioNavigation`: the JKL
   shuttle controller, edit points, marker steps, loop ranges, overview geometry, track order). Transport keys live in
@@ -4103,10 +4157,10 @@ buttons and menu popovers remain excluded from those gestures.
   per viewer and project in localStorage, solo session only). The preview takes signed rates (`setRate`), a loop range
   (`setLoop`) and audio solo (`setSolo`); `pause()` resets the rate to 1x. Markers (`markers`, in/out) are validated by
   `validateMarkers` in Go and `validMarkers` in JS; markers never render. Array order is paint order: `arraySideFor`
-  is the one place that maps "above/below" to array positions for visual and audio tracks. The timeline draws clips only
-  inside the visible window (`laneWindow`); the rubber band selects drawn clips. A frame-rate change keeps markers and
-  in/out (`rescaleProject`), is refused when a clip would pass 60 minutes (`rescaleFits`), and the playhead keeps its
-  time through it and through undo and redo (`frameAtRate`). Node checks:
+  is the one place that maps "above/below" to array positions for visual and audio tracks. The timeline keeps
+  elements only for clips near the visible window (`-clip-canvas.js`); the rubber band selects by time and track, drawn or
+  not. A frame-rate change keeps markers and in/out (`rescaleProject`), is refused when a clip would pass 60 minutes
+  (`rescaleFits`), and the playhead keeps its time through it and through undo and redo (`frameAtRate`). Node checks:
   `go test ./ui -run 'TestVideoStudio(Navigation|Ruler|Marker|Track|Rate)'`.
 - Source monitor (phase 1d): `VideoStudioSourceEdit` (`video-studio-source-edit.js`, DOM-free) plans the 3-point
   placement (`plan`) and the clips it places (`placements`: linked pair, picture-only or sound-only); the source
@@ -4116,33 +4170,50 @@ buttons and menu popovers remain excluded from those gestures.
   timeline. The position slider `[data-source-scrub]` is exempt from the text-field guard for every key but its own
   (arrows, Home, End, Page Up/Down), and a mouse scrub hands focus back to `.vs-app` (pointerup/change); an action that
   disables its own button (Clear in and out) does the same through `keepKeyFocus`, since keys are ignored on `<body>`.
-  Marks are per item and viewer in
-  `aurago.videoStudio.sourceMarks.<projectId>` (seconds, at most 200 entries). The picture and sound handles set
-  `application/x-video-studio-part`; the timeline drop passes it as the fifth argument of `onDropAsset`, and
+  Marks are per item and viewer in `aurago.videoStudio.sourceMarks.<projectId>` (seconds, at most 200 entries). The
+  picture and sound handles set `application/x-video-studio-part`; the timeline drop passes it as the fifth argument of `onDropAsset`, and
   `addAssetToTrack` hands such a drop to `P.dropSourcePart`, which places only on the lane dropped on. The handles are
   buttons too: a click, Enter or Space (`activatePart`) runs `sourceEdit(s, 'overwrite', part)` at the 3-point position on
   the matching target track, Ctrl/Cmd (click or Enter) inserts; a drag never counts as that click. The ResizeObserver
-  watches `.vs-app` as well as the preview stage, because the stage is hidden in source mode and the narrow drawer's
-  "widening closes it" logic depends on the app width. Node checks:
+  (`wireResize` in `video-studio-workspace.js`) watches `.vs-app` as well as the preview stage, because the stage is hidden
+  in source mode and the narrow drawer's "widening closes it" logic depends on the app width. Node checks:
   `go test ./ui -run TestVideoStudioSource`.
 - Media and projects (phase 1e): `VideoStudioFolders` (`video-studio-folders.js`, DOM-free) holds the folder rules
   (`normalizeFolder`, 1 to 4 segments of 1 to 64 runes, no control characters or `.`/`..`), the tree, usage counts, the
-  list sort and the folder and name edits; edits return `true` or a reason. The bin (`video-studio-library.js`: media bar,
-  grid, list, folder tiles, poster fallback) and its actions (`video-studio-mediabin.js`: dialogs, item and folder menus,
-  removal, drops, library metadata) run their edits through `folderEdit` (one `mutate` undo step). Names and folders are
-  project-owned: `keepOwnedAssetFields` keeps the local values in `adoptServerMedia` and `refreshProject`. While a removal
-  deletes files, `s.mediaRemoving` (a counter) makes `mutate` and `undo` refuse and disables undo/redo; afterwards
-  `P.forgetMedia` strips the deleted media and its clips from the project and its history. The list view is an ARIA
-  table: `[data-assets]` gets `role="table"` named after the open folder, the header row holds `role="columnheader"`
-  cells with the sort buttons (`aria-sort` only on the sorted column), and item, folder and upload rows are
+  list sort and the folder and name edits; edits return `true` or a reason. The bin (`video-studio-library.js`:
+  breadcrumb, grid, list, folder rows, batch bar) and its actions (`video-studio-mediabin.js`: dialogs, item, folder,
+  import, filter and sort menus, removal, drops, library metadata) run their edits through `folderEdit` (one `mutate` undo
+  step). Names and folders are project-owned: `keepOwnedAssetFields` keeps the local values in `adoptServerMedia` and
+  `refreshProject`. While a removal deletes files, `s.mediaRemoving` (a counter) makes `mutate` and `undo` refuse and
+  disables undo/redo; afterwards `P.forgetMedia` strips the deleted media and its clips from the project and its history.
+  The list view is an ARIA table: `[data-assets]` gets `role="table"` named after the open folder, the header row holds
+  `role="columnheader"` cells with the sort buttons (`aria-sort` only on the sorted column), and item, folder and upload rows are
   `role="row"` with `role="cell"` children (the thumbnail is `aria-hidden`); the grid has no table roles. The project
-  manager and versions live in `video-studio-projects.js`; a restore needs `If-Match` and a clean editor. The export
-  dialog offers the in/out range when both points are set (`P.inOut(s)` clamped to the enabled length, as Go's
-  `EnabledDuration`) and sends `range {start, end}`; `exportName(s, job)` adds ` (in-out)` for a range result. Node
-  checks: `go test ./ui -run TestVideoStudioFolderModel`.
+  gallery is the start page (`video-studio-start.js`, `[data-start-page]`), versions live in `video-studio-projects.js`; a
+  restore needs `If-Match` and a clean editor. Node checks: `go test ./ui -run TestVideoStudioFolderModel`.
+- Export workspace (`video-studio-export.js`): `P.openExport(s)` shows it, `P.startExport(s, choice)` starts the job. It
+  offers the in/out range when both points are set (`P.inOut(s)` clamped to the enabled length, as Go's
+  `EnabledDuration`) and sends `range {start, end}`. Choosing a size only previews it; the project changes at the start,
+  as one `mutate` undo step, followed by `flushArtwork` and `P.saveUntilClean`. The request carries `quality`
+  (`draft`, `standard`, `high`, `master`) or `audio_only`, `audio_bitrate` (`128k`..`320k`) and `normalize_audio`
+  (-14 LUFS). `exportName(s, job)` uses the name chosen in this browser, else the project name with ` (in-out)` for a
+  range; the extension is `.mp4`, or `.m4a` for sound only, which the server serves as `audio/mp4`. Checks:
+  `go test ./ui -run TestVideoStudioExportSendsTheSameRequests` and
+  `go test ./internal/server -run 'TestVideoStudio(ExportFileServesVideoAndSound|FrameExportAndRenderAudioOnly)'`.
+- Colour workspace (`video-studio-colour.js`, `video-studio-grade.js`): the graded clip is the selected picture clip at
+  the playhead, else the topmost one there. Its first `color` effect holds the grade and its first `lut` effect the look;
+  a missing one is added by the first change (`ensureEntry`). The inspector's Colour tab (`colourSections`) edits the same
+  two effects. One movement is one undo step. `window.VideoStudioColour` and `window.VideoStudioGrade` hold the rules.
+  - `P.previewProject(s)` returns a shallow copy for before/after pictures and unsaved export sizes; a preview never
+    writes to the project. `s.compare` is `''`, `'before'` or `'split'` (`[data-action="split-view"]`,
+    `canvas[data-compare]`, slider `[data-split-line]`).
+  - `P.paintLookTiles(s, host)` draws the look tiles for the looks panel and the inspector's Colour tab.
+    `P.studioPicture(s, picture, effects, again)` returns one shared canvas to copy at once, or `null` without WebGL2 or
+    while a table loads (`again` runs later).
+  - Checks: `go test ./ui -run TestVideoStudioGrade -count=1`.
 - Preview engine, proxies and range check (phase 2a): `video-studio-preview.js` keeps the clock, media sync and audio
-  and paints through a painter (`kind`, `canvas`, `frame(scene)`, `read(rect)`, `readScaled(width, height)` (2f), `release(clipId)`, `pending()` (2c), `dispose()`):
-  `VideoStudioCompositor` (WebGL2; `video-studio-compositor.js` with `VideoStudioGL` and `VideoStudioShaders`, named
+  and paints through a painter (`kind`, `canvas`, `frame(scene)`, `read(rect)`, `readScaled(width, height)` (2f),
+  `release(clipId)`, `pending()` (2c), `dispose()`): `VideoStudioCompositor` (WebGL2; `video-studio-compositor.js` with `VideoStudioGL` and `VideoStudioShaders`, named
   stages `sourceTexture`, `clipPasses`, `placeClip`, `compositeClip`, `drawTransition`, `present`) or
   `VideoStudioPainter2D`. `describeFrame` builds the scene (visual tracks in paint order, items with
   `VideoStudioEffects.clipState`, one transition pair per layer). The painter is chosen only by `options.painter`
@@ -4155,12 +4226,11 @@ buttons and menu popovers remain excluded from those gestures.
   program (that transition then renders as a hard cut at p ≥ 0.5); otherwise, and with no project open, it is hidden.
   Smokes read pixels through `capture(rect)`, `settle(ms)`, `painterKind()` and
   `VideoStudioApp.capturePreview(id, rect)`, never `getContext('2d')`. Hold-last-frame is GL-only; the 2D painter keeps
-  the earlier geometry. Paused seeks stay at frame starts (Task 13 found no off-by-one frames), so the preview adds no
-  frame-centre seeking. `VideoStudioEffects` (DOM-free) mirrors the Go registry (`BUILTIN`, parity-tested), adopts
+  the earlier geometry. Paused seeks stay at frame starts; the preview adds no frame-centre seeking. `VideoStudioEffects` (DOM-free) mirrors the Go registry (`BUILTIN`, parity-tested), adopts
   `status.registry`/`unavailable`, feeds the inspector's transition buttons and `validTimeline`, and holds
   `fadeBlackWeights`, the measured fade-through-black curve (not linear; the GL shader takes it as `u_weights`).
   An image is ready (`Item.ready`) only when `naturalWidth && naturalHeight && complete !== false`, and
-  `VideoStudioGL` refuses an incomplete image: a half-loaded PNG used to upload as black and never refresh
+  `VideoStudioGL` refuses an incomplete image: a half-loaded PNG would upload as black and never refresh
   (`TestDesktopVideoStudioSlowImageBrowser`).
   Proxies (`video-studio-jobs.js`): `P.queueProxy`/`P.pumpProxies` keep at most one queued or running `preview` job
   per project; `P.previewMediaURL` plays the proxy for Auto/Half/Quarter once ready and originals for Full or after a
@@ -4168,14 +4238,16 @@ buttons and menu popovers remain excluded from those gestures.
   not refresh the project for them; library cards carry `[data-proxy-state]` (in the list view the badge sits after
   the file name in the ellipsized name cell, so a very long name can clip it: known minor issue).
   Range check (`video-studio-rangerender.js`): `P.rangeRenderRange(s)` (both in/out points clamped to `P.enabledEnd`,
-  the helper the export dialog shares; else 5 s around the playhead; more than 60 s is `{error: 'too_long'}`, notice
+  the helper the export form shares; else 5 s around the playhead; more than 60 s is `{error: 'too_long'}`, notice
   `rangeTooLong`, never clamped); `P.startRangeRender(s, range?)` saves with `P.saveUntilClean`, posts
   `{kind: 'range_render', range}` with `If-Match` and polls without toasts; the overlay `[data-range-overlay]`
-  (`data-range-state`, `data-range-view`) sits in `.vs-preview-mat` with `<video data-range-video>` (same-origin URL
-  only) and the actions `range-view` (`data-view`), `range-retry`, `range-close`. Rendered → Live seeks to
-  `start + round(video.currentTime · fps)`; Live → Rendered puts the video at the playhead. Escape
+  (`data-range-state`, `data-range-view` = `rendered`, `split` or `live`) sits in `.vs-preview-mat` with
+  `<video data-range-video>` (same-origin URL only), the wipe slider `[data-range-wipe]` and the actions `range-view`
+  (`data-view`), `range-retry`, `range-close`. The rendered video follows the timeline and only one of the two sounds
+  plays. An edit that changes `P.rangePrint` marks the result out of date and offers `range-retry`. Leaving Rendered seeks
+  to `start + round(video.currentTime · fps)`; entering it puts the video at the playhead. Escape
   (`P.handleRangeKeys`, after dialogs, popovers and the narrow drawer) and Close cancel a running render; dispose and
-  project switches close it with `keepJob`, so server jobs outlive the editor as before. Range results come back with
+  project switches close it with `keepJob`, so server jobs outlive the editor. Range results come back with
   alphabetically ordered JSON keys, so tests compare fields, not strings. Node checks:
   `go test ./ui -run 'TestVideoStudio(Effects|Canonical|Preview|Navigation|Proxy|RangeRender)|TestDesktopVideoStudioPreviewMediaLifecycle' -count=1`;
   browser: `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run TestDesktopVideoStudio -count=1 -timeout 30m` (GL tests,
@@ -4204,15 +4276,17 @@ buttons and menu popovers remain excluded from those gestures.
   the inspector controls, the shortcuts and the strip.
   - Inspector controls: `[data-kf-path][data-kf-action="stopwatch|key|prev|next"]` (`P.keyframeView`,
     `P.handleKeyframeClick`, `P.syncKeyframeControls`; auto-key through `setValues`). A live drag whose auto-key is
-    refused restores the clip in place (`liveValues` in `-stage.js`).
+    refused restores the clip in place (`liveValues` in `-fields.js`).
   - Shortcuts: `P.keyframeCommand`, `P.isKeyframeShortcut` and `P.handleKeyframeKeys` (Alt+K, Alt+↑/↓, matched by
     `event.code`). `handleKeyframeKeys` runs after the text-field guard, so the keys also work while a button has focus;
     inside number inputs Alt+↑ still steps the field natively.
-  - Strip rendering: `timelineOptions.stripAfter` calls `P.keyframeStrip`, which draws `[data-kf-strip=<clipId>]` after
-    the selected visual clip's track row while the clip has keyframes or a ramp, or `s.kfBoard` holds copied keys. The
-    rows are `.vs-kf-row[data-kf-row="summary|<path>|speed"]` and carry no `data-track-row` and no `.vs-track-lane`, so
-    every timeline gesture (drag, band, drop, blade, context menu) passes them by. A key at the very first lane pixel
-    is half hidden under the sticky row head (known cosmetic issue).
+  - Strip rendering: the rows show on demand (`s.view.keyRows`, `P.toggleKeyRows(s, clipId)`: diamond in the clip's head,
+    clip menu, command search). `timelineOptions.stripAfter` then calls `P.keyframeStrip`, which draws
+    `[data-kf-strip=<clipId>]` after the selected visual clip's track row while `P.hasKeyRows(s, clipId)` holds: the clip
+    has keyframes or a ramp, or `s.kfBoard` holds copied keys. The rows are
+    `.vs-kf-row[data-kf-row="summary|<path>|speed"]` and carry no `data-track-row` and no `.vs-track-lane`, so every
+    timeline gesture (drag, band, drop, blade, context menu) passes them by. A key at the very first lane pixel is half
+    hidden under the sticky row head (known cosmetic issue).
   - Strip geometry comes from `VideoStudioKeyframes.stripModel(project, clip, pps, view)`, which places keys at
     `timelineAt` and flags keys outside the clip.
   - Strip input: `P.wireKeyframeStrip` (listeners on the timeline root with `s.abort.signal`) handles the diamonds
@@ -4222,10 +4296,10 @@ buttons and menu popovers remain excluded from those gestures.
     chevron `[data-kf-action="expand"]` and the ramp points `button[data-ramp-point]` (log-scale y, clamped to the
     clip; drags keep the last valid state). The strip restores focus after its own re-renders, because the timeline's
     `focusSelector` does not know the diamonds.
-  - Animation section: `[data-ramp-preset]`, `[data-ramp-keep]`, `[data-action="ramp-edit"]` (`P.applyRampPreset`), and
-    the notice `[data-ramp-notice]` (`rampMuted`, also in Sound). While ramped, the speed field is empty with the
-    placeholder `speedRampActive`. The clip badge is `.vs-clip-ramp`, and the timeline filmstrip samples `clipSource`
-    (`video-studio-library.js`).
+  - Speed ramp section (Motion tab): `[data-ramp-preset]`, `[data-ramp-keep]`, `[data-action="ramp-edit"]`
+    (`P.applyRampPreset`; it opens the key rows), and the notice `[data-ramp-notice]` (`rampMuted`, also in Sound). While
+    ramped, the speed field is empty with the placeholder `speedRampActive`. The clip badge is `.vs-clip-ramp`, and the
+    timeline filmstrip samples `clipSource` (both `video-studio-clip-canvas.js`).
   - Preview: `clipState` evaluates keyframes for both painters, media sync uses `sourceAt`/`speedAt`, and linked audio of
     ramped video-track clips is muted (`rules.audioAllowed`).
   - Node checks: `go test ./ui -run 'TestVideoStudio(Keyframe|Ramp|Effects|Canonical|ValidTimeline|Preview|Navigation)' -count=1`.
@@ -4241,13 +4315,14 @@ buttons and menu popovers remain excluded from those gestures.
     `resetEffect`, `setEffectParams`, `setCrop` and `setFlip`; every keyframe operation accepts `crop.*` and
     `effects.<i>.<param>`. Paste attributes has the groups `basePicture` (crop, flips; 2d adds blend and mask) and `effects`.
 - Colour and picture (phase 2c), UI part:
-  - Effects section (`video-studio-inspector-effects.js`, directly after `-keyframes.js`; `VideoStudioInspectorEffects`,
-    `P.wireEffectStack`, `P.handleEffectStackKeys`, `P.effectCommand`, `P.addEffect`, `P.uploadLUT`): "Add effect" by
-    category through `openMenu`, entries with collapse, on/off (`role="switch"`), reset, remove and drag reorder.
-    Alt+↑/↓ on a focused entry header moves the entry and stops the event (`P.handleEffectStackKeys` runs before
-    `P.handleKeyframeKeys`; elsewhere Alt+↑/↓ still jumps keyframes). Unavailable effects are badged `No export`, and
-    the inspector shows `effectsCropAnimatedHint` while the crop has keyframes. The section shows for every visual
-    clip, titles included; the crop block, the flips and crop mode skip titles (`clip.text`).
+  - Effects section (Picture tab; `video-studio-inspector-effects.js`, directly after `-keyframes.js`;
+    `VideoStudioInspectorEffects`, `P.wireEffectStack`, `P.handleEffectStackKeys`, `P.effectCommand`, `P.addEffect`,
+    `P.uploadLUT`): "Add effect" by category through `openMenu`, entries with collapse, on/off (`role="switch"`), remove,
+    drag reorder and a menu (reset, move, LUT upload). Alt+↑/↓ on a focused entry header moves the entry and stops the
+    event (`P.handleEffectStackKeys` runs before `P.handleKeyframeKeys`; elsewhere Alt+↑/↓ still jumps keyframes); Delete
+    there removes the effect, never the clip. Unavailable effects are badged `No export`, and the inspector shows
+    `effectsCropAnimatedHint` while the crop has keyframes. The section shows for every visual clip, titles included; the
+    crop section, the flips, crop mode and the Colour tab skip titles (`clip.text`).
   - Effect key selection: selected `effects.<i>.<param>` diamonds in the keyframe strip are dropped by
     `P.dropEffectKeySelection(s)` (`video-studio-core.js`) when an edit moves, removes or replaces stack entries
     (`P.mutate`), and always on undo and redo (`P.undo`), since the stack indexes in those ids no longer match.
@@ -4257,19 +4332,19 @@ buttons and menu popovers remain excluded from those gestures.
     `P.wireCropBox` and `P.handleCropKeys` (in `handleKeys` after `P.handleRangeKeys`). The overlay `[data-crop-box]`
     holds `[data-crop-source]`, `[data-crop-rect]` and eight `[data-crop-handle]` buttons; the inspector toggle is
     `[data-action="crop-mode"]`. A drag commits once through `setCrop` with the changed values only, and each arrow key
-    is one edit. The math (`P.cropGeometry`, `P.cropDrag`, `P.cropDragDelta`) is Node-tested. The source size comes from
-    `VideoStudioPicture.decodedSize` with the size the preview's `mediaSize(clipId)` reports, so the overlay of a
-    rotated phone video shows its upright aspect.
+    is one edit. Shift on a corner keeps the shape, Ctrl moves the opposite edge too. The math (`P.cropGeometry`,
+    `P.cropDrag`, `P.cropDragDelta`) is Node-tested. The source size comes from `VideoStudioPicture.decodedSize` with the
+    size the preview's `mediaSize(clipId)` reports, so the overlay of a rotated phone video shows its upright aspect.
   - Typed crop and box values next to an animated side: when one side of a crop pair (l/r, t/b) or a box pair
     (x/width, y/height) is animated, a typed value on either side is clamped to the room its animated partner leaves at
-    the playhead (`fitAnimatedPair` in `video-studio-keyframe-edit.js`). The static field of an animated path is never written.
-    A typed key next to a static partner stays as typed, because keys are checked per parameter only.
+    the playhead (`fitAnimatedPair` in `video-studio-keyframe-edit.js`). The static field of an animated path is never
+    written. A typed key next to a static partner stays as typed, because keys are checked per parameter only.
   - Effects library (`video-studio-effects-library.js`, directly after `-library.js`; `VideoStudioEffectsLibrary`,
     `P.renderEffectsLibrary`, `P.wireEffectsLibrary`): tab `effects` with `[data-effects-library]`, items
     `[data-effect-item]` (`<effect id>` or `look:<id>`), drag MIME `application/x-aurago-vs-effect` with a delegated drop
-    on `[data-timeline]` (wired after `T().attach`), and a double-click or keyboard click (Enter or Space) that adds to
-    the selected clip. Unavailable items are `aria-disabled` and greyed out.
-  - LUT media: `.cube` imports by extension, the LUT filter chip shows only while LUTs exist, a LUT card dropped on a clip
+    on `[data-timeline]` (wired after `T().attach`), and a click, Enter or Space that adds to the selected clip; a
+    double-click adds once. Unavailable items are `aria-disabled` and greyed out.
+  - LUT media: `.cube` imports by extension, the LUT filter entry shows only while LUTs exist, a LUT card dropped on a clip
     adds a lut effect (`P.dropLUTAsset`), effects that use a LUT count in `usageCounts`, and removing a LUT removes those
     effects in the same undo step (`removeLUTRefs` in `removeMediaFrom`; confirm copy `removeLUTUsedCopy`). `stripAssets`
     and `clipsUse` treat lut effect refs like clips. `dropRemovedMedia` (media removed in another window) treats a LUT
@@ -4294,10 +4369,10 @@ buttons and menu popovers remain excluded from those gestures.
     colour params (lowercased `#rrggbb`). `VideoStudioEdit`'s `ATTRIBUTE_GROUPS.basePicture` is crop, flips, blend and
     mask.
 - Compositing (phase 2d), UI part:
-  - Picture section (`video-studio-inspector.js`):
+  - Blend and mask section (Picture tab, `video-studio-inspector.js`):
     - `select[data-blend]`: unavailable modes are disabled, but the clip's own mode stays selected. `[data-blend-hint]`
       shows `blendTransitionHint` while a transition joins two modes (`blendJoins`).
-    - The mask block (`.vs-mask`, `maskMarkup`): `[data-mask-set="none|rect|ellipse"]` and
+    - The mask block (`.vs-mask`): `[data-mask-set="none|rect|ellipse"]` and
       `[data-mask-field="x|y|w|h|rotation|feather"]` with keyframe tools (`MASK_FIELDS`: percent of the box for x, y,
       width and height, degrees, percent of the box height for feather), then `[data-mask-invert]` and
       `[data-action="mask-mode"]` (`maskModeButton`).
@@ -4317,10 +4392,11 @@ buttons and menu popovers remain excluded from those gestures.
     - The overlay `[data-mask-box]` is built once in `.vs-preview-mat`. It holds `[data-mask-shape]` (value `rect` or
       `ellipse`) and the `[data-mask-handle]` buttons `nw`, `n`, `ne`, `e`, `se`, `s`, `sw`, `w`, `rotate` and `feather`.
     - Mask mode needs a mask, hides the transform box, and ends when the clip, its selection, the playhead, the lock or
-      the mask goes away. It ends crop mode and is ended by it; entering it closes the narrow inspector drawer.
-    - A drag moves only the overlay until pointerup, which commits once through `setMask` with the changed values.
-      Each arrow-key press is one `setMask` (`P.maskNudge`). `Enter` and `Escape` leave; `Delete` and `Backspace` are
-      swallowed in the overlay.
+      the mask goes away. It ends crop mode and is ended by it; entering it closes the narrow inspector drawer. It works
+      in the edit and colour workspaces; the mask tab of the colour deck turns it on.
+    - A drag moves only the overlay until pointerup, which commits once through `setMask` with the changed values;
+      Escape takes a running drag back. Each arrow-key press is one `setMask` (`P.maskNudge`). `Enter` and `Escape`
+      leave; `Delete` and `Backspace` are swallowed in the overlay.
   - Preview:
     - `clipPasses` runs the `KEY` pass (the chroma key). `placeClip` draws `PLACE_MASKED` for a clip with a mask (law L
       per fragment in box px, `maskUniforms` and `boxRect`). `MASK` is the GLSL `vsMask(p)` that `PLACE_MASKED` inlines.
@@ -4359,7 +4435,7 @@ buttons and menu popovers remain excluded from those gestures.
     - `piece()` keeps `anim_in` only on the piece that keeps the clip's start, and `anim_out` only on the one that keeps
       its end. Freeze frame gives the still none; detach gives the audio clip none.
 - Transitions and animation (phase 2e), UI part:
-  - Animation section (`video-studio-inspector.js`, every visual clip; the speed ramp part stays video-only):
+  - Animation section (Motion tab, `video-studio-inspector.js`, every visual clip; the speed ramp section stays video-only):
     - `select[data-anim-preset="in|out"]`;
     - `input[type="range"][data-anim-duration="in|out"]` (frames, with the output in seconds);
     - the clamp hint `[data-anim-clamped="in|out"]`.
@@ -4367,8 +4443,8 @@ buttons and menu popovers remain excluded from those gestures.
     The edits are `P.animChange` and `P.liveAnimDuration` in `video-studio-inspector-effects.js`, one undo step per
     commit.
   - Transition picker (`transitionSection`):
-    - Tiles have a 90px minimum so localized labels remain readable in the narrow drawer;
-      keep the German, Danish, Norwegian and Italian word-boundary browser checks.
+    - Tiles have an 84px minimum so localized labels remain readable in the narrow drawer; keep the German, Danish,
+      Norwegian and Italian word-boundary browser checks.
     - the summary `[data-action="transition-picker"]` (aria-expanded) and the inline panel `[data-tx-picker]`, with
       `none` and one `role="group"` per `transitionGroups()` category;
     - buttons `button[data-transition][aria-pressed]`; unavailable ones are disabled with `transitionUnavailable`, but
@@ -4384,14 +4460,14 @@ buttons and menu popovers remain excluded from those gestures.
       split.
     - The timeline's transition tooltip reads the registry `label_key`.
   - Effects library:
-    - The transition groups follow the effect groups: items `transition:<id>`, drag MIME
+    - Transitions have their own tab `transitions` in the same panel: items `transition:<id>`, drag MIME
       `application/x-aurago-vs-transition`.
     - Dragging over a clip marks its nearer cut (`is-cut-drop-before`, `is-cut-drop-after`) when the neighbour touches
       or overlaps (`VideoStudioEffectsLibrary.cutAt`). A drop elsewhere shows `effectsLibraryDropOnCut`.
-    - Drops, double-clicks and Enter/Space go through `P.addTransitionTo(s, clipId, type)`. It calls
+    - Drops, clicks and Enter/Space go through `P.addTransitionTo(s, clipId, type)`. It calls
       `P.applyTransition(s, type, frames, clipId)`, whose 4th parameter is the outgoing clip, which the edit selects.
   - Preview:
-    - `video-studio-shaders.js` holds the 20 new transition programs.
+    - `video-studio-shaders.js` holds the 20 transition programs of 2e.
     - PLACE and PLACE_MASKED read `v_box` and `u_reveal`, and `placeClip` always sets both.
     - The blur_in cascade (`blurPasses`, `blurCascade`) runs after the effects: two BLUR pairs at S and S/4, then two
       `ANIM_MIX` passes. It reports `('effect', 'anim:blur_in')` when the cascade fails.
@@ -4438,28 +4514,32 @@ buttons and menu popovers remain excluded from those gestures.
 - Scopes and polish (phase 2f), UI part:
   - Scopes panel (`video-studio-scopes.js`, directly after `-rangerender.js`). `P.wireScopes` runs once from
     `appRender`, after `P.wireMaskBox`, and inserts:
-    - the toggle `[data-action="scopes"]` (`aria-expanded`, `aria-controls`) before `[data-action="range-render"]`;
-    - the dock `.vs-scopes-dock[data-stage="timeline"]` after the timeline stage, holding
+    - the toggle `[data-action="scopes"]` (`aria-expanded`, `aria-controls`; edit workspace only) before
+      `[data-action="range-render"]`;
+    - the dock `.vs-scopes-dock[data-stage="timeline"]` beside the timeline stage in `.vs-stage-row`, holding
       `section.vs-scopes[data-scopes]` (`role="region"`).
-    The section holds the kind buttons `[data-scope="histogram|waveform|vectorscope"]` (`aria-pressed`; the last shown
-    kind stays pressed), the focusable tile row `.vs-scopes-tiles`, and one `figure[data-scope-tile]` per kind with a
-    `canvas[data-scope-canvas]` (`role="img"`).
+
+    The colour workspace has its own scope panel (`-grade.js`), fed by the same readback through `P.onScopeFrame`; its
+    kinds are kept in `s.view.colourScopes`. The dock's section holds the kind buttons
+    `[data-scope="histogram|waveform|vectorscope"]` (`aria-pressed`; the last shown kind stays pressed), the focusable
+    tile row `.vs-scopes-tiles`, and one `figure[data-scope-tile]` per kind with a `canvas[data-scope-canvas]`
+    (`role="img"`).
     - View state `s.scopes = {open, show, last, pending, dirty}`; preference `aurago.videoStudio.scopes`, read through
       `prefs`.
     - Parts: `P.syncScopes` (from `renderUI`), `P.setScopesOpen` and `P.toggleScope`; `P.handleScopeClick` (in
       `handleClick` after `P.handleRangeClick`) and `P.handleScopeKeys` (Esc, in `handleKeys` after `P.handleRangeKeys`);
       `P.scopesAfterPaint` (the `onPaint` hook), `P.readScopes` and `P.drawScopes`.
-  - Readback rule: a closed panel or source mode reads nothing. While playing, a paint reads at most every
-    `READ_INTERVAL_MS` (`due`); while paused, every paint reads. One read is in flight: a due paint during it sets
-    `dirty`, and one trailing read of the last frame follows; a paint that is not due is dropped. Opening the panel
-    reads at once.
+  - Readback rule: without a visible scope (`P.scopesWanted(s)`) or in source mode nothing is read. While playing, a paint
+    reads at most every `READ_INTERVAL_MS` (`due`); while paused, every paint reads. One read is in flight: a due paint
+    during it sets `dirty`, and one trailing read of the last frame follows; a paint that is not due is dropped. Opening
+    the panel reads at once.
   - Every 2f call in `video-studio.js` is guarded (`if (P.wireScopes) …`), because the camera handoff browser tests
     load shorter script lists.
   - Transition picker keys: `P.handleTransitionPickerKeys(s, event)` (`video-studio-inspector-effects.js`) runs in
     `handleKeys` directly after the picker's Esc line. It measures the columns (the buttons that share the first
     button's `offsetTop`), calls `pickerMove`, focuses the result and prevents the default. Choosing a type from None
     takes the length slider's value, whether or not the slider is disabled.
-  - Library and labels: a transition drop or double-click without a picture clip shows `effectsLibraryTransitionNeedsClip`
+  - Library and labels: a transition drop or click without a picture clip shows `effectsLibraryTransitionNeedsClip`
     (`NEEDS_CUT` in `video-studio-effects-library.js`); effects keep `effectsLibraryNeedsClip`. Every word of a transition
     label has at most 13 characters, except in ja and zh (`TestVideoStudioTransitionLabelsFitThePicker`).
     `animClamped` has U+00A0 before the unit in every locale that has a space there (`\xa0` in `animClampText`'s
@@ -4474,33 +4554,31 @@ buttons and menu popovers remain excluded from those gestures.
       measurement machine is that UHD chip, and `force_high_performance_gpu` selects the Arc B580),
       `AURAGO_VS_BENCH_REPS` (default 3), `AURAGO_VS_BENCH_SCENARIOS` (a comma list of scenario names; default all eight).
     - The Renoir container recipe is in plan index §6.
-- Layout: toolbar (project popover with switch/rename/new, save chip
-  `[data-action="save"]`, undo/redo, format `[data-canvas]`, tasks popover with
-  `[data-jobs]`, shortcuts, export), tabbed library (media/text/stickers/effects/AI;
-  all panels stay in the DOM), preview with transport, contextual inspector,
-  resizable timeline (`--vs-timeline-h`, per-viewer `localStorage`). Icons come
-  from `VideoStudioIcons`, never from the shell's `iconMarkup`. Notices are a
-  toast in `[data-notice]` (info hides after 5 s, a download toast after 15 s,
-  errors stay). An open dialog or the narrow drawer makes everything behind it
-  `inert` (`syncInert`, driven by a MutationObserver on both dialog hosts); Tab
-  cycles inside, Escape in the conflict dialog is "Keep editing", and a kept
-  conflict shows in the save chip until resolved. Finished probe
-  jobs are not listed; a finished render announces once with a download named
-  `<project>.mp4` (`<project> (in-out).mp4` for a range export). A cancel answered with 409 `job_finished` (ended, or already
-  saving its result) is not an error: the list reloads and polling reports it.
+- Layout (`video-studio-layout.js`): header (project popover with switch/rename/new, save chip `[data-action="save"]`,
+  workspace tabs `[data-workspace]`, undo/redo, command search, jobs popover with `[data-jobs]`, export); edit has the
+  library, viewer, inspector and resizable timeline (`--vs-timeline-h`, per-viewer `localStorage`), colour the looks,
+  scope panel and deck, export the form and queue. The library rail has the tabs media, text, stickers, effects,
+  transitions and AI; all panels stay in the DOM. The inspector shows a clip's sections by tab (`data-itab`, kept per clip
+  kind in `s.view.itab`); all its sections stay in the DOM. The format `[data-canvas]` sits in the monitor bar. The
+  transform box shows only in the edit workspace while nothing plays; Escape takes its drag back. Icons come from
+  `VideoStudioIcons`, never from the shell's `iconMarkup`. Notices are a toast in `[data-notice]` (info hides after 5 s, a
+  toast with an action after 15 s, errors stay). An open dialog, the command search or the narrow drawer makes everything
+  behind it `inert` (`syncInert`, driven by a MutationObserver on both dialog hosts); Tab cycles inside, Escape in the
+  conflict dialog is "Keep editing", and a kept conflict shows in the save chip until resolved. Finished probe jobs are
+  not listed; a finished render announces once with a download (`exportName`). A cancel answered with 409 `job_finished`
+  (ended, or already saving its result) is not an error: the list reloads and polling reports it.
 - `video-studio-media.js` extracts up to eight thumbnails per video with one
   hidden `<video>` and waveform peaks (`decodeAudioData`, ≤80 MB) sequentially;
   only the editor's own artwork names (`title-<Date.now()>.png`,
-  `sticker-<canvas name>.png`) and built-in stickers (`sticker-<id>.webp`, plus older `.png` names) are hidden from the media bin. Key names and
-  decimal seconds follow the UI language. Strings with `{{count}}` go through
+  `sticker-<canvas name>.png`) and built-in stickers (`sticker-<id>.webp`, plus older `.png` names) are hidden from the
+  media bin. Key names and decimal seconds follow the UI language. Strings with `{{count}}` go through
   `P.trCount(s, key, count, one, other)`: the `<key>_one` string for exactly one (the Desktop convention of
   `GalleryLibrary.countLabel`), the key itself for every other count. Each such key has `_one` in all sixteen
   locales; Czech and Polish plurals stay count-neutral (`Položky: {{count}}`), since one/other cannot express
   their 2–4 forms. Checks: `go test ./ui -run 'TestVideoStudio(CountStrings|TrCount)'`.
   The inspector shows seconds (`m:ss.cc`, input also `4,5`) and percent; the
-  model stays in integer frames at the project rate and 0..1 boxes. Its fine-tune fields toggle with
-  `hidden`, not `<details>`: closed `<details>` content still reports client
-  rects and broke the drawer focus trap.
+  model stays in integer frames at the project rate and 0..1 boxes. Its sections fold with `hidden`, not `<details>`:
+  closed `<details>` content still reports client rects and breaks the drawer focus trap.
 - A project loaded without tracks gets Video 1, Overlay 1 and Audio 1 once (no
   undo step). Placing media creates a missing track kind. The timeline lists
   visual tracks front-most first, then audio; array order stays the paint order.
@@ -4523,15 +4601,14 @@ buttons and menu popovers remain excluded from those gestures.
   conflict choice.
 - Timing goes through `window.VideoStudioTime` only (`rate`, `formatTime`, `parseTime`, `shortClock`,
   `formatSeconds(frames, project, locale)`, `framesAt`, `maxFrames`, `rescaleProject`); no part keeps an `FPS`
-  constant. The inspector's `formatSeconds(frames, locale, project)` wrapper keeps its old argument order.
+  constant. The inspector's wrapper has another argument order: `formatSeconds(frames, locale, project)`.
   Thumbnails are cached in seconds (`{time, url}`), waveform peaks per second. Changing the frame rate in
   Project settings rescales clip edges in one undo step after a confirm; durations are clamped by the source extent
-  rule with the clip's speed. The preview canvas backing store
-  follows the per-viewer quality (`aurago.videoStudio.previewQuality`: auto = long edge ≤ 1920 px, full, half,
-  quarter); the transform box stays in CSS pixels. Every quality but full caps the GL effect passes at 1280 px on the
+  rule with the clip's speed. The preview canvas backing store follows the per-viewer quality
+  (`aurago.videoStudio.previewQuality`: auto = long edge ≤ 1920 px, full, half, quarter); the transform box stays in CSS pixels. Every quality but full caps the GL effect passes at 1280 px on the
   long edge and sizes them to the drawn picture (`P.previewEffectCap`, 2f O2); full is the exact preview.
-- Timing and transitions use integer frames at the project rate (24/25/30/50/60, NTSC ×1000/1001). The outgoing clip owns an
-  exact overlap with the next clip on its track; transitions apply on change.
+- Timing and transitions use integer frames at the project rate (24/25/30/50/60, NTSC ×1000/1001). The outgoing clip
+  owns an exact overlap with the next clip on its track; transitions apply on change.
   `setTransition` moves the following clip and every later clip on the track
   together; `repairTransitions` runs after every edit (mutate, recordChange,
   dragClip) so a transition follows the actual overlap or disappears without one.
@@ -4569,53 +4646,58 @@ buttons and menu popovers remain excluded from those gestures.
 - Keep editor shortcuts off native controls: Space on buttons/links remains native,
   default-prevented events and unknown Ctrl/Meta/Alt shortcuts are ignored, while
   drawer Escape/Tab focus handling runs before control guards. Ctrl+Z remains
-  available for editor Undo without intercepting text-field Undo.
+  available for editor Undo without intercepting text-field Undo. Clip edit and zoom keys act only in the edit workspace,
+  keyframe keys not in export. Plan and start take no editor key except Ctrl/Cmd+S (in plan it saves the plan).
 - Offer/send AI aspect ratio only when the provider supports it (MiniMax currently
   does not). Localize stable job error codes; a terminal
   `external_status_unknown` warning takes precedence over retry-safe failure text,
   but a running job must not show that warning.
-- Prioritize the preview and full-width timeline. `wireResize` in `video-studio-stage.js` fits the timeline to
-  the window, picture aspect ratio and visible tools. Clamp a saved height to the available space without
-  overwriting it on window resize. Drag or use Up/Down to adjust, double-click or press Enter to restore automatic
-  sizing. Measure the monitor controls against `vs-center`, with image tools above the picture and transport below.
-- Library and inspector toggles are per-window view state, including in read-only mode. Closing a panel must
-  preserve its contents. At 920 px or less the inspector opens as a keyboard-dismissable drawer above the timeline.
-  At 650 px or less the library sits under the monitor, starts closed below 720 px height in edit mode and
-  shares the strip with scopes. Height queries on `vs-library` compact media tools and keep the bin scrollable.
-  A rail of 260 px or less keeps the media bar on one line with icon view buttons, uses two grid columns
-  and a two-line list that never scrolls sideways (name; duration and the sorted column, from `[data-assets]
-  [data-sort]` and the header cells' `data-column`). The wide rail keeps the full list, which scrolls sideways. On
-  phones the library strip is at most 184 px high. The
-  import buttons, view switch and folder actions share one row (`.vs-media-bar` is `display: contents` in the media
-  panel's grid; labels end in an ellipsis instead of overflowing); search, filters and the count stay hidden. Grid,
-  list and the Text and Stickers panels scroll vertically only. The list shows name, duration and the sorted column
-  (a strip of 560 px or more also resolution and size) in fixed columns shared with its header, switched by
-  `[data-assets][data-sort]`; like the narrow rail, it sorts only by visible columns. Below 600 px the breadcrumb
-  shows only inside a folder, on its own line. Use
+- Prioritize the preview and full-width timeline. `wireResize` in `video-studio-workspace.js` fits the timeline to
+  the window, picture aspect ratio and visible tools; it alone writes `--vs-timeline-h` and `--vs-top`, and other parts
+  call `P.fit(s)`. Clamp a saved height to the available space without overwriting it on window resize; the same holds for
+  the panel widths of the splitters `[data-split="library|inspector"]`. Drag or use the arrow keys to adjust, double-click
+  or press Enter to restore automatic sizing. Measure the monitor controls against `vs-center`, with image tools above the
+  picture and transport below.
+- Library and inspector toggles work in read-only mode too. Above 920 px their state is kept per viewer in `s.view`;
+  narrower it belongs to the window. Closing a panel must preserve its contents. At 920 px or less the inspector opens as
+  a keyboard-dismissable drawer above the timeline.
+  Width queries on `vs-library` choose the columns of the list, which never scrolls
+  sideways: 640 px or more shows all, below that the frame rate, codec and use go, below 420 px one column stays beside the
+  name; the sorted column always stays (`[data-assets][data-sort]` and the cells' `data-column`). At 231 px or less grid
+  and list become rows with a small picture, name and facts. Use
   the real Standard/Fruity theme tokens and all sixteen Desktop locale dictionaries. Verify UI behavior with
-  `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run '^TestDesktopVideoStudioBrowser$'` (its phone pass checks 390x844
-  and 650x900 in both themes and saves `phone-*.png` to `AURAGO_VIDEO_STUDIO_SCREENSHOTS`),
+  `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run '^TestDesktopVideoStudioBrowser$'` (its phone pass checks 390x844,
+  390x640 and 650x900 in both themes, hit-tests every button of the bar and of More, and saves `phone-*.png` to `AURAGO_VIDEO_STUDIO_SCREENSHOTS`),
   `go test ./ui -run 'TestVideoStudio(Helpers|TimelineEdits)$'` and the real-FFmpeg
   `AURAGO_RUN_BROWSER_SMOKE=1 go test ./internal/server -run '^TestVideoStudioBrowserRealExport$'`.
-- Without a project (zero projects or the feature switched off),
-  `.vs-preview-stage.vs-no-project` hides the canvas and preview placeholder and
-  gives the empty-project card the whole stage; `vs-stage` height container
-  queries compact it so New project stays visible in a ~135px stage. `renderUI`
-  clears the state once a project loads. `TestDesktopVideoStudioStartMenuBrowser`
-  asserts the card is visibly hit-testable at 1280x800 and 1910x760 in both themes.
-- Plan mode (agent-planned clips, slice 1; spec `docs/superpowers/specs/2026-11-23-video-studio-plan-mode-design.md`
+- Phone layout (`video-studio-phone.js`, `-phone.css`): `P.isPhone(s)` is true at 650 px width or less, or 420 px height
+  or less (a phone on its side); style sheets use `@container vs-app (max-width: 650px) or (max-height: 420px)`. Never test
+  650 px alone in a shared file.
+  - The bar (Media, Titles, Effects, Clip, More) opens the desktop panels as sheets under the picture: `P.openSheet(s, id)`
+    and `P.closeSheet(s, {focus, animate})`; `s.sheet` is `media|titles|effects|stickers|transitions|ai|clip|more` or `''`.
+    A tool that works in the picture or the timeline (crop, mask, speed lane, source monitor) closes the open sheet. A new
+    function needs a place in the bar, a sheet or More (`buildMore`), and a press area of at least 40 px.
+  - Fingers: `P.touchDown(s, event)` tells the timeline what a press is. A swipe scrolls, a tap selects, the end handles of
+    the selected clip trim, a long press opens the menu or carries the clip, two fingers zoom around their middle. A slider
+    changes only on a sideways swipe or a tap, so a sheet can be scrolled across it. Each edit stays one undo step.
+  - On its side the picture stands on the left, the timeline and the sheets on the right, and the bar is a vertical rail.
+- Without a project (zero projects or the feature switched off) the start workspace shows; `renderEmptyProject`
+  (`video-studio-start.js`) empties the timeline and sets `vs-without-project` on `.vs-app`, which `renderUI` clears once
+  a project loads. With zero projects the page shows the card `[data-no-project]` with New project.
+  `TestDesktopVideoStudioStartMenuBrowser` asserts the card is visibly hit-testable at 1280x800 and 1910x760 in both
+  themes. A project without clips shows the ways to begin in `[data-preview-empty]` (`P.renderPreviewEmpty`).
+- Plan workspace (agent-planned clips, slice 1; spec `docs/superpowers/specs/2026-11-23-video-studio-plan-mode-design.md`
   §6) adds two globals, not `VideoStudioParts` members. `VideoStudioPlan` (`video-studio-plan.js`): `install(s)` (from
   `appRender`; host listeners with `s.abort.signal`), `sync(s)` (from `renderToolbar`: shows `[data-plan-switch]` only
   with an open project and `status.plan.enabled`, leaves plan mode otherwise and, in plan mode, loads the plan again on a
-  project change), `setMode(s, on)`, `switchMarkup(s)`, `view(s)`, `load(s, conditional)`, `flush(s)` (the window close guard awaits
-  it), `startAgent(s, body)`, `stopAgent(s)`, `dispose(s)` and the pure `totalSeconds(plan)` (Σ `use_seconds` minus the
-  blend overlaps). `VideoStudioPlanBoard` (`video-studio-plan-board.js`, DOM only, draws from `view(s)`):
-  `shellMarkup(s)`, `render(s, view)` (keeps the focused `[data-plan-key]` field, its caret and the scroll position),
-  `refresh(s, view)` (bottom bar and duration chips only), `renderIssues(s, view)`, `openStart`, `openRevise`.
-  - Mode: `s.planMode` is per window session (default edit, never stored). `.vs-plan-mode` on `.vs-app` hides the
-    monitor bar, stage, transport, source monitor, scopes, timeline, inspector and the edit group (undo, redo,
-    format); the board `[data-plan-board]` fills `.vs-center` and the library stays. `handleKeys` ignores editor
-    shortcuts in plan mode (dialogs and Escape still work). At 600 px or less the switch takes its own toolbar row.
+  project change), `setMode(s, on)`, `view(s)`, `load(s, conditional)`, `flush(s)` (the window close guard awaits it),
+  `startAgent(s, body)`, `stopAgent(s)`, `jobsChanged(s)`, `dispose(s)` and the pure `totalSeconds(plan)` (Σ `use_seconds`
+  minus the blend overlaps). `VideoStudioPlanBoard` (`video-studio-plan-board.js`, DOM only, draws from `view(s)`):
+  `render(s, view)` patches the page in place, so the focused field, its caret, the scroll position and a playing
+  narration stay; `placeIssues(view)`, `openStart`, `openRevise`.
+  - Mode: `s.planMode` is per window session (default edit, never stored) and follows the `plan` workspace. The board
+    `[data-plan-board]` replaces library, viewer, inspector and timeline; dialogs and Escape still work.
+    On phones the plan is reached through More and has a back button.
   - Requests: GET `…/projects/{id}/plan` on entering plan mode (404 = empty state, or the unsupported state when
     `status.plan.supported` is false; 409 `plan_invalid` = the empty state with a damaged-plan notice, whose create
     sends `replace: true`). While `plan.status` is `planning` or `agent.state` is `running` the board is
@@ -4626,45 +4708,46 @@ buttons and menu popovers remain excluded from those gestures.
     when the card changes shape. One PUT with `If-Match` 800 ms after the last edit (one in flight; a newer edit saves
     after it). A 412/428, `file_conflict`, `plan_not_found`, `plan_invalid` or a 409 `plan_agent_running` shows a notice
     and reloads the plan; `project_size_limit`, a 403 (read-only) and other failures show their own notice. Issues from
-    every response render next to their field (`scene_id` picks the card, the code picks the slot, a missing slot falls
-    back to the card; plan-level issues go to their section or the header) and as the blocking count in the bottom bar,
-    text `tr(s, 'plan.issue.' + code, message)`. Read-only shows the board with every field disabled and no edit or
-    agent actions (only Try again on a failed load).
+    every response render at their place (`scene_id` picks the scene, the code picks the slot, a missing slot falls back
+    to the scene; title, prompt and narration issues stand in the scene's row, the others in the side panel with a link in
+    the row; plan-level issues go to their section) and as the blocking count in the bottom bar, text
+    `tr(s, 'plan.issue.' + code, message)`. Read-only shows the board with every field disabled and no edit or agent
+    actions (only Try again on a failed load).
   - Every board control uses `data-plan-*` attributes only (the shell's handlers react to `data-action`, `data-field`,
     `data-transition` and similar names). The modal close and cancel buttons are the exception: they carry
     `data-modal-close`, which the shared modal wiring needs. Strings are `videoStudio.plan.*` in all sixteen desktop
     locales.
-    Checks: `go test ./ui -run '(?i)DesktopVideoStudioPlan' -count=1` (strings) and
+    Checks: `go test ./ui -run '(?i)VideoStudioPlan' -count=1` (strings, issue places) and
     `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run '(?i)DesktopVideoStudioPlan' -count=1 -timeout 15m` (tour).
-- Voiceover (no new script; `video-studio-jobs.js`, `video-studio-plan.js`, `video-studio-plan-board.js`): the import-bar
-  `[data-action="open-voiceover"]` (`.vs-import-voice`, hidden unless `status.voiceover.available`) runs
+- Voiceover (`video-studio-jobs.js`, `video-studio-plan.js`, `video-studio-plan-board.js`): `[data-action="open-voiceover"]`
+  in the library's AI tab and the entry in the import menu show only with `status.voiceover.available` and run
   `P.openVoiceover(s)`. Its voices come from `P.loadVoices(s)` (`GET …/voices`, cached 60 s per window and shared with
   the board; `force` bypasses). Submit calls `P.createJob(s, {kind:'voiceover', text, voice}, …, placeVoiceover)`; the
-  hook places the asset with `addAssetToTrack(s, id, '', frame)` at the frame captured at submit, once the refresh
-  that loaded it ran. Board controls: `data-plan-field="audio.voice"`, `data-plan-action="voice"` / `"voice-all"`,
-  `data-plan-voice`, `data-plan-audio`, `data-plan-measured`. `voiceScene` runs `flush` first (a failed save starts
-  nothing), then posts `{kind, scene_id, text, voice}`; `voiceNext` runs the Read-all queue. `createJob` takes an
-  optional sixth argument `onFailed(error, job)`, called when polling rejects (including a 404); the board passes `lost`
-  to unlock the scene. Hiding the board (`board.hidden`) pauses its `<audio>` players. `renderJobs` calls
+  hook (only while `[data-voiceover-place]` is checked) places the asset with `addAssetToTrack(s, id, '', frame)` at the
+  frame captured at submit, once the refresh that loaded it ran. Board controls: `data-plan-field="audio.voice"`,
+  `data-plan-action="voice"` / `"voice-all"`, `data-plan-voice`, `data-plan-audio`, `data-plan-measured`. `voiceScene`
+  runs `flush` first (a failed save starts nothing), then posts `{kind, scene_id, text, voice}`; `voiceNext` runs the
+  Read-all queue. `createJob` takes an optional sixth argument `onFailed(error, job)`, called when polling rejects
+  (including a 404); the board passes `lost` to unlock the scene. A seventh, `onCreated(job)`, runs once the server
+  accepted the job. Hiding the board (`board.hidden`) pauses its `<audio>` players. `renderJobs` calls
   `VideoStudioPlan.jobsChanged(s)` after every job list change, which runs `refreshNarration`; the 412 narration-only
   rebase is in `save()`. Plan mode also maintains a bounded undo/redo stack (up to 30 snapshots across structural edits,
   selects, and coalesced field typing) with bar controls (`[data-plan-action="undo|redo|save"]`) and `Ctrl+S` immediate
   flush. Strings: `videoStudio.voiceover.*` and `videoStudio.plan.*`. Checks:
   `go test ./ui -run '(?i)DesktopVideoStudioVoiceoverStrings' -count=1` and
   `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run '(?i)DesktopVideoStudioPlanVoiceoverBrowser' -count=1 -timeout 15m`.
-- Audit hardening & studio UX additions:
+- Hardening and smaller contracts:
   - WebGL compositor uses a bounded global LRU target pool (`16` targets / `128 MiB`) and clears custom LUTs on restore;
     preview sync ramps WebAudio gain via `setTargetAtTime` (falling back to direct `.gain.value` on test stubs) and
     pre-seeks `near` video elements when ready.
-  - Export modal sends `quality` (`draft`..`master`), `audio_bitrate` (`128k`..`320k`), `normalize_audio` (`-14 LUFS`), and
-    `audio_only` (`.m4a` download); `P.exportCompositeFrame` (`[data-action="export-frame"]`) starts `frame_export` PNG renders;
+  - `P.exportCompositeFrame` (`video-studio-derive.js`, `[data-action="export-frame"]`) starts `frame_export` PNG renders;
     error mapping includes `budget_blocked`, `request_too_large`, `no_audio`, and `frame_export_failed`.
-  - Text overlays support `outline_color`/`outline_width` in canonical `text_style` (`OutlineColor`/`OutlineWidth`); range
-    comparison adds interactive split wipe (`data-range-view="split"`, `[data-range-wipe]`); effects library adds live
-    search (`s.fxSearch`, updating `[data-effects-groups]` in live DOM and falling back to full host writes on stub DOMs);
-    stage adds toggleable safe-area/center snap guides (`[data-action="safe-guides"]`, `[data-stage-guides]`); sliders carry
-    `data-default` for double-click reset; `VideoStudioEdit.slide` accepts linked clip arrays across tracks; Media Bin adds
-    multi-select (`s.selectedAssets`, `[data-media-batch]`) and `Enter` key placement; shortcuts include `Ctrl+S` (save),
+  - Text overlays support `outline_color`/`outline_width` in canonical `text_style` (`OutlineColor`/`OutlineWidth`); the
+    effects library searches live (`s.fxSearch` for effects, `s.txSearch` for transitions, updating
+    `[data-effects-groups]`); the view menu (`P.openViewMenu`) toggles safe area, title area and centre lines
+    (`P.toggleGuides`, `s.view.guides`, `[data-stage-guides]`); sliders and number fields carry `data-default` for the
+    reset; `VideoStudioEdit.slide` accepts linked clip arrays across tracks; the media bin has multi-select
+    (`s.selectedAssets`, `[data-media-batch]`) and `Enter` key placement; shortcuts include `Ctrl+S` (save),
     `Ctrl+Y` (redo), and keyframe strip `Ctrl+C`/`Ctrl+V`. Checks:
     `go test ./ui -run '(?i)DesktopVideoStudio|TestVideoStudio' -count=1` and `node --check ui/js/desktop/apps/video-studio*.js`.
 
@@ -4885,8 +4968,11 @@ buttons and menu popovers remain excluded from those gestures.
   stay semantic.
 - Nasscad shell paints from `--vd-mat-canvas` with `--vd-theme-app-bg` as the fallback; the bundled iframe viewport stays
   `#111318`.
-- Wikipedia (`local-wikipedia`) chrome paints from `--vd-mat-*` with `--vd-theme-*` fallbacks; the article iframe
-  stays a white reading surface (`#ffffff`, light color scheme) in every theme.
+- Wikipedia (`local-wikipedia`) chrome and article iframe (`.lw-frame` +
+  injected `#aurago-lw-theme`, `data-lw-scheme`, `skin-theme-clientpref-*`)
+  follow the active Desktop theme's `--vd-mat-*` / `--vd-theme-*` colors with
+  contrast-checked links and dark-mode math/invert filters, updating live on
+  theme changes without reloading the frame.
 - Sysworld HUD uses `--sw-*` aliases mapped to `--vd-theme-*`. The 3D canvas
   and vignette stay a dark work surface (`#020208`). Brand cyan
   (`--sw-accent`), event/tone semantics, and `.sw-btn.active` stay. Do not put
@@ -4919,7 +5005,7 @@ buttons and menu popovers remain excluded from those gestures.
 - `aura-drift-*.js` implements Aura Drift, a first-party offline Virtual Desktop racer:
   a three.js 3D view (default) with a Canvas 2D fallback. The `aura-drift` entry in
   `js/desktop/core/module-loader.js` loads `vendor/aura-drift/three-runtime.js` (three.js
-  0.187.0 IIFE) first, then the app modules in the load order of `module-loader.js` (that list is
+  0.188.0 IIFE) first, then the app modules in the load order of `module-loader.js` (that list is
   the authority; it includes the career, surface, foliage and city modules), and last `aura-drift.js`, which exposes
   `window.AuraDriftApp = { render, dispose, stats }`. Shared state lives on
   `window.AuraDriftCore` (`CARS` 8, `DRIVERS` 8, `WEAPONS` 27, `TRICKS` 16, `MODES` 7,
@@ -5432,20 +5518,26 @@ buttons and menu popovers remain excluded from those gestures.
   meta-progression.
 - `log-viewer*.js` implements Log Viewer, a first-party desktop app for
   browsing and tailing AuraGo log files. Load order is
-  `log-viewer-filters.js` then `log-viewer.js`. Exposes
-  `window.LogViewerApp = { render, dispose }` and
-  `window.LogViewerFilters = { create }`. Every window owns its
-  `EventSource` (or 2s tail poll fallback), ring buffer, keyboard
-  handlers, and timers and must close them in `dispose`. Styles are
-  scoped under `.vd-logviewer`. The virtualized log scroller must keep
-  native incremental wheel movement in both directions; disable browser
-  scroll anchoring where rows are replaced. Visible strings use
+  `log-viewer-filters.js`, `log-viewer-views.js`, then `log-viewer.js`. Exposes
+  `window.LogViewerFilters`, `window.LogViewerViews`, and
+  `window.LogViewerApp = { render, dispose }`. Every window owns its
+  `EventSource` (with exponential backoff reconnect or 2s tail poll fallback),
+  ring buffer, debounced whole-file search abort controller, resize observer,
+  keyboard handlers, `aurago:desktop-policy` listener, and timers and must
+  close them in `dispose`. Styles are scoped under `.vd-logviewer` with
+  fixed window grid tracks (`.vd-window-content:has(> .vd-logviewer)`),
+  container-query responsive drawers (`lv-root`), persistent banner slot
+  outside the virtualized rows, and a bottom status bar. The virtualized log
+  scroller keeps native incremental wheel movement in both directions; disable
+  browser scroll anchoring where rows are replaced. Visible strings use
   `desktop.app_log_viewer` plus `desktop.log_viewer_*` in all 16
   `ui/lang/desktop/*.json` files. File-list sizes use `desktop.bytes`,
   `desktop.kib`, `desktop.mib`, `desktop.gib`, and `desktop.tib`.
-  Download is hidden when the desktop
-  is readonly; the backend also returns HTTP 403 for
-  `/api/desktop/logs/download` in that mode.
+  Download is hidden when the desktop is readonly; the backend also returns
+  HTTP 403 for `/api/desktop/logs/download` in that mode. Verify
+  `TestDesktopLogViewerRegistrationAndLifecycle`,
+  `TestDesktopLogViewerBytesI18n`, `TestDesktopLogViewerWheelScrollBrowser`,
+  and `TestDesktopLogViewerWorkbenchBrowser`.
 - `chess*.js` implements Chess, a desktop chess app using `cm-chessboard`,
   `chess.js`, a local Stockfish WebWorker, and the optional AuraGo agent move
   endpoint. Features four opponent modes (Computer, Agent, Local 2P,
@@ -5709,7 +5801,7 @@ buttons and menu popovers remain excluded from those gestures.
   read-only information, a `grid` that fills two number fields, and `extraLabel`
   for a third button; it mounts on the body so
   an app's key handlers never see its keys. Verify `npm run test:writer`.
-  The Apache-2.0 core and local fonts are pinned to 2.44.0 and generated by
+  The Apache-2.0 core and local fonts are pinned to 2.46.0 and generated by
   `scripts/build-writer-vendor.js`. Do not add Pro packages or Quill to Autor.
   Opening a DOCX that a Writer window already shows (Files, the agent's
   `open_in_app`) focuses it and calls `reloadIfChanged()`: the window reloads
@@ -5782,7 +5874,7 @@ buttons and menu popovers remain excluded from those gestures.
   textarea-based Markdown editor, live preview, Markdown toolbar, command
   palette (spotlight), and attachments side panel.
 - `sheets.js` owns Tabellen's Autor-style chrome, document lifecycle and native
-  Univer OSS 1.6.3 instance. `sheets-data.js` owns localized inputs, CSV and
+  Univer OSS 1.7.0 instance. `sheets-data.js` owns localized inputs, CSV and
   templates; `sheets-panels.js` owns formatting, data, search, AI and print;
   `sheets-charts.js` renders five editable Chart.js chart types on the sheet.
 - `code-studio/*.js` implements Code Studio, a full IDE with file explorer,
@@ -5798,7 +5890,7 @@ buttons and menu popovers remain excluded from those gestures.
   split panes), `shortcuts.js` (keyboard shortcuts, command table,
   window.CodeStudioApp), and `command-palette.js` (separate IIFE).
 - `sysworld*.js` implements System World, the island city desktop app. Module map and contracts:
-  the System World section below. The isolated Three.js 0.187.0 ESM renderer does not replace the
+  the System World section below. The isolated Three.js 0.188.0 ESM renderer does not replace the
   legacy global used by other apps.
 - `looper.js` plus `looper-monitor.js` implement Looper v2. See the Looper
   contract in the Child DOX Index.
@@ -5845,10 +5937,13 @@ buttons and menu popovers remain excluded from those gestures.
   `node scripts/test-realtime-speech.mjs` and
   `go test ./ui -run TestDesktopLiveSpeechLoadsSpeechLabProvider`.
 - `sip-phone.js` is the entry of the Phone app (lazy, loaded last): instances,
-  events, keyboard, contacts loading, key tones and the missed badge. The app is
-  a plain phone that fills its window with no device frame: one field "Name or
-  number" with matches, three views (Dial, Recents, Contacts), settings in a
-  sheet behind the gear, and the call pane that takes over during a call.
+  events, keyboard, contacts loading, key tones and the missed badge. The app
+  fills its window with a tactile telephone look (earpiece grille, recessed
+  smoked-glass OLED readout display, sculpted 3D keypad with homing pip,
+  illuminated hardware call controls and LED indicators) and no outer fake-phone
+  statusbar or notch frame: one field "Name or number" with matches, three views
+  (Dial, Recents, Contacts), settings in a sheet behind the gear, and the call
+  pane that takes over during a call.
   Contacts come from `/api/desktop/integrations/contacts`. The same app runs
   windowless as the desktop gadget (see `sip-phone-gadget-runtime.js` in the
   Child DOX Index).
@@ -5936,6 +6031,9 @@ registration lives in `internal/desktop/types.go`.
   saves are temporary and never share published save credentials.
 - Existing asset selections, optional framework catalogs and revision history
   remain available. Old plan records may be shown as historical data.
+- For `find_assets`, show the localized library search activity without the
+  brief or candidate list. Keep automatic selection optional in the Assets hint.
+  Verify `TestGameMakerActivityTerminalBrowser`.
 - Visible strings use game_maker.* in all 16 desktop locales. Destructive actions
   use shell dialogs. Missing modules use game_maker.modules_load_failed.
 - Galaxa modules attach to the shared `window.GalaxaCore` (GC) namespace and
@@ -5946,7 +6044,7 @@ registration lives in `internal/desktop/types.go`.
   Split modules (soft budget **≤1000 lines** per file): `galaxa-entities-{core,
   spawning, behaviors, combat, weapons}.js`, `galaxa-render-{effects, stage, hud,
   world}.js`, `galaxa-audio-{core, sfx, music}.js`, `galaxa-enemy-motion.js`,
-  `galaxa-enemy-fx.js`.
+  `galaxa-enemy-fx.js`, `galaxa-enemy-tactics.js`.
   Orchestrator glue stays in `galaxa-entities.js`, `galaxa-render.js`, and
   `galaxa-audio.js`.
 - `galaxa-campaign.js` owns seeded run randomness, the pause-aware game
@@ -5977,11 +6075,22 @@ registration lives in `internal/desktop/types.go`.
   cross run/disposal boundaries. Desktop `isActive` gates all controls;
   focus loss pauses and releases held input. The 540x720 field fits the
   available viewport at DPR 1/2 without cropping; touch has Parry/Super buttons.
-- New gameplay audio is synthesized. Separate music/SFX buses feed the
-  master compressor; SFX have a 32-voice priority cap and cached noise.
-  Music is scheduled against the audio clock with 120 ms lookahead and
-  bar-boundary transitions. Keep `img/audio/galaga.mp3` unchanged for title
-  and demo, and stop it before synthesized gameplay. Persist volume zero.
+- New gameplay audio is synthesized. Dual-bus chains feed the master
+  compressor: SFX go through `sfxTone` (4.5 kHz highshelf) with a dedicated
+  `reverbBus -> reverbNode -> reverbGain -> sfxBus` return; music goes through
+  `musicFilter` (dynamic lowpass) and `musicMidScoop` (1.9 kHz peaking dip)
+  with an isolated `musicReverbBus -> musicReverbNode -> musicReverbGain ->
+  musicBus` return reusing the 0.55 s stereo IR buffer. SFX keep a 32-voice
+  priority cap, `ctx.sfxCooldown` throttling (64-key cap), cached noise, and
+  scale-harmonized cues via `MusicEngine.getActiveScale()`; music keeps a
+  40-voice cap, `opts.pitchDur`, optional ADSR (`sustain`/`decay`/`release`),
+  optional vibrato LFO (`vibDepth`/`vibRate`), 6 distinct biome motifs
+  (`scale`/`kickSteps`/`snareSteps`/`bassStyle`/`leadVib`), 8-bar phrasing,
+  filtered-noise ambient layers, 120 ms lookahead and bar-boundary shimmer
+  transitions. Keep `img/audio/galaga.mp3` unchanged for title and demo,
+  sync its volume via `GalagaMusic.syncVolume()` (`vol * musicVol / 100`),
+  and stop it before synthesized gameplay. Persist volume zero.
+  Verify `scripts/test-galaxa-audio-system.mjs` and `TestGalaxaAudioSystem*`.
 - Arcade acceptance: `AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run
   'Galaxa|AdaptiveMusic' -count=1`; the 30-minute real-time browser run also
   needs `AURAGO_GALAXA_SOAK_SECONDS=1800` and Go `-timeout 35m`.
@@ -6039,6 +6148,20 @@ registration lives in `internal/desktop/types.go`.
   `ctx.mirrorDuplicateBullets(fromIdx)` for rockets and normal fire. SFX:
   `rocketLaunch`, `rocketHit`, `mineDrop`, `mineExplode`, `megabomb`.
   `collectPU` tracks every pickup in `collectedPU` at entry for `power_collector`.
+- `galaxa-enemy-tactics.js` owns the tactical enemy systems (`GC.createEnemyTactics`,
+  loaded right after `galaxa-enemy-fx.js`, ticked from `updateExp`, cleared in
+  `resetRun`/`startStage` and outside `PLAYING`/`STAGE_INTRO`, drawn via
+  `ctx.drawEnemyTacticsWorld(c)` between `drawEnemyFxWorld` and `renderDangers`):
+  escort V-formation dives and leader breaks (`GC.ESCORT_DIVE`), `shield_bee` Aegis
+  Link conduits (`GC.AEGIS_LINK`), `flicker` mid-dive mirage decoys (`GC.FLICKER`),
+  `martyr` delayed 4-bolt cross-bursts (`GC.MARTYR`), special bullet stepping
+  (`boomerang_shot`, `burst_orb`), `boomerang`/`flank_cut` dive-path turn whips,
+  species-specific hit marks, sniper lock-on reticle, dive intent chevrons,
+  kamikaze surged cones, low-HP hull smoke, and attacker dive thruster plumes
+  (`GC.ATTACKER_THRUST_COL`), all bounded by `GC.FX_CAPS` (`tactics`, `mirage`,
+  `martyr`, `thruster`). Matching mute-guarded SFX: `escortLaunch`, `leaderBreak`,
+  `mirageSplit`, `martyrWarn`, `martyrBurst`, `turnWhip`, `orbSplit`, `aegisLink`.
+  Verify `scripts/test-galaxa-enemy-tactics.mjs` and `TestGalaxaEnemyTactics*`.
 - Game mode logic lives in `galaxa-modes.js` (`GC.createModes(ctx)`): `gauntlet`
   (12 curated waves, no shop, 3 lives), `hyperdrive` (endless speed ramp +
   rotating modifiers; spawning/HP scaling matches `endless`), `mirror`
@@ -6047,7 +6170,11 @@ registration lives in `internal/desktop/types.go`.
   bullet-time recovery. Settings `mode` cycle plays `modeSelect` once via
   `GC.applySettingsInput`; daily challenge remains title hotkey `D`.
 - Adaptive biome layers in `galaxa-adaptive-music.js` attach to the active base
-  theme from `ctx.modesGetBaseMusicTheme`, not hardcoded `gameplay`.
+  theme from `ctx.modesGetBaseMusicTheme`, not hardcoded `gameplay`; Stage 1
+  initializes its ambient layer explicitly. `recompute()` unifies `baseTempo`,
+  `combo`, `bossPhase`, `enemies` and `health` (resetting to neutral when
+  `settings.adaptiveMusic` is false), and `updateMusicAtmosphere()` drives
+  `ctx.setMusicFilter` for freeze, slow-mo, super charge, shop and pause.
 - New Galaxa constants (biomes, super defs, parry tuning, explosion profiles)
   are added to `galaxa-constants.js`, not duplicated in game logic files.
 - Galaxa visible UI strings use `galaxa.*` keys in all
@@ -6094,7 +6221,7 @@ registration lives in `internal/desktop/types.go`.
 - Sheets exposes `window.SheetsApp = { render, dispose, instances }`. Each
   window owns its engine/worker, requests, panels, chart canvases, operation
   journal and save queue. Load OfficeSession, data, panels and charts before
-  sheets.js. The local vendor build imports only Apache-2.0 Univer OSS 1.6.3.
+  sheets.js. The local vendor build imports only Apache-2.0 Univer OSS 1.7.0.
 - Load `sheets-images.js` after charts and before `sheets.js`.
   `SheetsImages.create(state)` owns per-window image nodes in the existing charts
   overlay. `aux.images` stores ID, sheet ID/A1 anchor, offsets, dimensions, MIME,
@@ -6216,7 +6343,7 @@ registration lives in `internal/desktop/types.go`.
   path only on a confirmed 404. Transient errors retain it for Retry. Verify
   `TestDesktopFileLoadRecoveryBrowser` alongside the Sheets recovery check.
 - Writer pointer selection must preserve the viewport, including clicks near its
-  edges after toolbar focus. Core 2.44.0 supplies this behavior upstream; keep
+  edges after toolbar focus. Core 2.46.0 supplies this behavior upstream; keep
   keyboard/programmatic reveal and drag edge autoscroll enabled. Retain the
   browser regressions when rebuilding or upgrading the core.
 - Writer opens new, loaded and recovered documents at the first paragraph with
@@ -6237,7 +6364,7 @@ registration lives in `internal/desktop/types.go`.
   `ui/lang/desktop/*.json` files. New keys require translations across all 16
   supported languages.
 - Writer search uses the core's semantic matches and escaped context.
-  Ctrl+F focuses Find and Ctrl+H opens Replace. Core 2.44.0 declares
+  Ctrl+F focuses Find and Ctrl+H opens Replace. Core 2.46.0 declares
   `replaceMatch` and `replaceAllMatches` but its tree editor refuses them.
   In `writer-commands.js` send replacements back to front through the public
   `surface.applyAutomationOps` gate in one undo unit. Preserve run formatting
@@ -6431,15 +6558,16 @@ registration lives in `internal/desktop/types.go`.
   ui/js/desktop/apps/code-studio/lsp-protocol.test.cjs
   ui/js/desktop/apps/code-studio/outline-wasbas.test.cjs
   ui/js/desktop/apps/code-studio/run-command.test.cjs`.
-- System World (`sysworld*.js`, desktop app `system-world`): the island city. Purpose, owners and
-  contracts below. Verify with the System World checks at the end of this section.
+- System World (`sysworld*.js`, desktop app `system-world`): the island city, with a race boat, four small
+  islands, information terminals, a games hall and a telephone booth. Purpose, owners and contracts below.
+  Verify with the System World checks at the end of this section.
   - Entry: `sysworld.js` owns the per-window lifecycle, menus, selection and the memory-artifact feed, and
     exposes `window.SysWorldApp = { render, dispose, inspect }`. The desktop loads the script with
     `loadAppScript('system-world')`; `desktop-foundation.js` maps the app to `SysWorldApp`. The classic
     modules share `window.SysWorld`.
     The entry imports `/js/vendor/system-world/city.esm.js` only when a window opens.
   - `sysworld-scene.js` is build input, not a classic script: rebuild with `node scripts/build-system-world.js`;
-    `--check` verifies the output. Three.js is pinned to 0.187.0.
+    `--check` verifies the output. Three.js is pinned to 0.188.0.
   - Strings use `sysworld.*` keys; the app name uses `desktop.app_system_world`.
   - Artifact feed: `sysworld.js` polls GET `/api/desktop/system-world/memory-artifacts` every 24 s
     (`delay = 24000`) and waits 90 s after a failure.
@@ -6457,17 +6585,37 @@ registration lives in `internal/desktop/types.go`.
   - `sysworld-hud-map.js` (`NS.createPlanMap`): the WebGL-free SVG plan of the island.
   - `sysworld-hud-views.js` (`NS.views`): rendered pictures, their camera data and the projection of the plan.
   - `sysworld-hud-pins.js` (`NS.createPins`): district pins; panel rectangles come from a ResizeObserver.
-  - `sysworld-hud-overlays.js` (`NS.createOverlays`): telescope, hover read-out, tour card, messages and the photo bar.
+  - `sysworld-hud-overlays.js` (`NS.createOverlays`): telescope, hover read-out, tour card, messages and the photo bar,
+    and the walking aids (`overlays.walk`). Walking with mouse and keyboard keeps the view free: one keys hint without
+    buttons, until the visitor has walked once (`aurago.desktop.sysworld.walked`). The movement pad (four round
+    buttons; climb and descend while flying) shows for `sw-touch` or `sw-pad-on` (help switch,
+    `aurago.desktop.sysworld.pad`). `sw-touch` starts from `pointer: coarse` and follows touch, mouse-on-scene and
+    movement keys. A pad button that gets hidden releases its key. On the boat the climb buttons give way to Boost and View (`boat(on)`),
+    and the pad steers and throttles with the same W, A, S and D keys. Mouse look is the last dock tool while walking
+    (`.sw-look`); no other dock button may move when it appears. Only `--sw-bar-h` is measured.
+    Choosing to walk (`inst.walk`) locks the pointer at once, except for touch. Escape and every panel free it; a click
+    on the scene takes it back, but never while a terminal, cabinet or the phone is held. A refused lock is no error.
   - `sysworld-hud-quiet.js` (`NS.createQuiet`, `NS.createPlaces`): quiet mode and the large place names. The opening
     shot starts quiet (in orbit mode, unless quiet mode is off or the interface has focus or an open panel): the HUD
     applies it while the arrival screen still covers the interface, and `arrival(false)` or any input brings it back.
     Only the first `ready()` does this.
+  - `.sysworld` is a size container: `desktop-app-sysworld.css` arranges the HUD by width and, below 330 px (a phone held
+    sideways), by height. The app never asks for more height than its window has.
   - `sysworld-hud-arrival.js` (`NS.createArrival`): the arrival and failure screen with loading progress.
 - Scene and tiers (`sysworld-scene.js`, `createCity`):
   - Planting (`plant()`) starts when the city stands and runs beside the residents. `onReady` fires once the city is
     whole and planted; `GARDEN_PATIENCE_MS` (20 s after the city stands) bounds the wait, after which the gardens
-    follow in the revealed city. A failed planting only warns. Harbour craft, gulls, sea life and the soundscape
-    start after the first drawn frame and the planting.
+    follow in the revealed city. A failed planting only warns. Harbour craft, gulls, sea life, the soundscape, the
+    race boat, the terminal stands, the games hall and the telephone booth start after the first drawn frame and
+    the planting. The island props start when the camera or the boat comes within 260 m of an island, or 8 s
+    after the first picture (`isleProps.start()`). `firstLight()` draws one picture from the opening shot behind the
+    arrival screen and waits for the graphics card (at most 6 s) before `onReady`; it does not count as a frame, so a
+    stored time of day still applies at once.
+  - Each tier has its own `renderer.shadowMap.type` number (`shadowType` in `sysworld-light.js`). The cascade count and
+    taps are baked into the shader chunk, and the number is what keeps three from reusing the last tier's programs.
+  - The tier also sets the boat's level of detail (LOD 0 at high and ultra, 1 at medium, 2 at low, coarser beyond
+    60 m), the spray count and the wake maps (low uses the plain V). Automatic quality does not step while a visit
+    is active or a held view is open.
   - Loading progress: `progress(stage, part)` weights ground 0.34, city 0.3, gardens 0.32 and life 0.04 (`SHARE`).
     The shown step only moves on: terrain, sea, city, gardens, residents.
   - Quality tiers: low LOD 2 at pixel ratio 1; medium LOD 1 at 1.25; high LOD 0 at 1.5; ultra LOD 0 at 2.
@@ -6493,7 +6641,8 @@ registration lives in `internal/desktop/types.go`.
     `userData.world = true` (set in `sysworld-materials.js`). The PMREM shaders are exempt from the patch.
 - Materials (`sysworld-materials*.js`):
   - `sysworld-materials.js` keys the island's model materials by the names in `assets/system-world/island/kit.py`.
-    Without passed texture sets it calls `createMaterialSets`.
+    Without passed texture sets it calls `createMaterialSets`. `satin` is a bronze with a rougher finish (roughness
+    .58); `flask` is clear glass whose shader branch is `SW_FLASK` (`sysworld-materials-glass.js`).
   - `sysworld-materials-shaders.js`: one surface shader; a uniform picks the kind.
   - `sysworld-materials-glass.js`: the `SW_GLASS` facades and the `SW_CLEAR` glass.
   - `sysworld-materials-geometry.js`: per-geometry facts used by the materials.
@@ -6508,7 +6657,9 @@ registration lives in `internal/desktop/types.go`.
     scene and are hidden on layer 31 (`HIDDEN_LAYER`); shadow casters use layer 1 (`SHADOW_LAYER`).
     `twin(material, key, own)` returns a keyed copy of a material with optional own properties (for example `side`).
   - `sysworld-compile.js` (`compileObjects`, `compileMaterials`) compiles ahead of the first draw through
-    `renderer.compileAsync`.
+    `renderer.compileAsync`. Compile with the geometry that is drawn later: its attributes (normals) are part of the program.
+    Materials that only bake go through `retireMaterials`, because Chrome 159 raises a WebGL error (`INVALID_VALUE`,
+    `glGetProgramiv`) for a program deleted before its compilation was reported.
   - `sysworld-pick.js`: landmark picking tests one block of columns per landmark (a cheap pointer test).
   - `sysworld-nature-markers.js`: ring, veil and ripple of the chosen and hovered district, and one lantern on a mast
     on each landmark's highest point (`CROWNS`, in model metres), in the district's state colour. A landmark that
@@ -6533,6 +6684,19 @@ Nature and sky (`sysworld-nature*.js`, `sysworld-sky*.js`, `sysworld-atmosphere.
   the shore data from the height field. `sysworld-sea-waves.js` (`createSeaHeight`) is the eight-wave Gerstner
   swell. `sysworld-sea-shaders.js` holds the sea GLSL. `sysworld-sea-textures.js` renders the ripple slope maps and
   the sun shadow (`createSeaTextures`, `createSunShadow`).
+  - `sysworld-wake.js` (`createWake`) owns every sea uniform whose name starts with `swWake`: foam and height maps
+    (`wakeSize` 320 m square, 512 or 1024 px foam, 384 or 640 px height by tier) that follow the boat. The low tier
+    compiles `SW_WAKE_PLAIN`, a plain V from the boat's pose. The scene sets `swWakeLamp` from the boat's `beam`
+    (search-light brightness). `swWakeTower` and `swWakeTowerAt` carry the lighthouse's beams (`isleProps.onWater`),
+    which the sea shader lays on the wave flanks; no glitter plane lies over the water. `HULL_GLSL` in `sysworld-sea-shaders.js` carries the hull cut-out of the sea,
+    `GONDOLA_GLSL` the one of the open gondolas at the quay (`swSeaCut` is both). A new open boat whose floor lies below
+    the waves (0.2 m at the quay) needs its own cut.
+    `swBoatBelow` ends the race boat at the waterline: below it the sea shows the bed beside the boat, never the bottom,
+    rudders or screws. The contact foam at hulls, buoys and rocks reads its lace where the surface is (`P.xz`), not where
+    the ray meets the wall behind it, or it hangs down as white stripes. Check water changes from the side on `low` and
+    `medium` too, afloat and pulling away in the shallow harbour.
+  - `sysworld-boat-spray.js`: the boat's spray, a fixed particle pool whose size is `sprayCounts` by tier (160, 420,
+    900, 1600), emitted along the chines and the stern and shaded in its own shader.
 - Light and post: `sysworld-light.js` (`SunLight`) fits and filters the sun's cascades in one depth atlas and needs
   `BasicShadowMap`; `sysworld-light-shadow.js` holds the cascade GLSL. `sysworld-post.js` runs the multisampled HDR
   scene through the grab for water, ambient occlusion, fog, light shafts, bloom and the grade. The scene renders with
@@ -6541,10 +6705,15 @@ Nature and sky (`sysworld-nature*.js`, `sysworld-sky*.js`, `sysworld-atmosphere.
   and the horizon islands; `sysworld-terrain-material.js` is its standard material; `sysworld-terrain-cliffs.js`
   turns the height field into rock; `sysworld-terrain-boulders.js` places fallen blocks; `sysworld-terrain-far.js`
   builds the horizon islands.
+  The drawn rock stands up to several metres off the height field. `terrain.heightAt` decides what belongs where;
+  whatever stands, falls or walks on the ground uses `terrain.surfaceAt` (`drawnGround`, the highest drawn triangle).
+  Near trails, levelled places and props of the small islands (`pathDistance`) the cliffs keep to the height field,
+  because the Blender props are built on it. `scripts/test-system-world-hovering.mjs` fails when something hovers.
 - Plants: `sysworld-plants.js` (`createPlants`) draws instanced levels of detail, far impostors, wind and meadow.
   `sysworld-plant-assets.js` loads `island/plants` and bakes the far impostors. `sysworld-plant-grass.js` keeps
   meadow grass cells in a fixed pool. `sysworld-plant-material.js` holds the vegetation shaders.
-  `sysworld-plant-scatter.js` plants the wild island from the terrain fields, seeded.
+  `sysworld-plant-scatter.js` plants the wild island from the terrain fields, seeded; `settle` then puts each plant on
+  the drawn ground and leaves out those without a footing.
 - Water (`sysworld-water*.js`, `sysworld-waterways.js`): `sysworld-water.js` renders the running fresh water after the
   opaque world, reading `post.grab`. Its parts:
   - `sysworld-water-canals.js`: the two canals (level pools, weir cascades, the mouth into the harbour, petals).
@@ -6621,9 +6790,13 @@ Residents, society and the visitor (`sysworld-life.js`, `sysworld-navigation.js`
   street and the missions pavilion, loaded from `spot.glb` (BSD-3-Clause).
 - `sysworld-gulls.js` (`createGulls`): a small flock; even gulls circle the harbour mouth and odd ones circle the barge.
 - `sysworld-harbour.js` (`createHarbour`): harbour traffic (launch, barge, skiffs and buoys). The hulls float on the
-  sea height from `sysworld-atmosphere.js` (`SEA_LEVEL` -3.2 m).
+  sea height from `sysworld-atmosphere.js` (`SEA_LEVEL` -3.2 m). With the island installed (`landActive()`) the craft
+  sail `ISLAND_ROUTES` and the channel buoys stand at `ISLAND_BUOYS`; `isles_land.py` dredges the fairway between them.
+  `craft()` and `circles()` are what the race boat must not sail through.
 - `sysworld-sealife.js` (`FOLDERS`): the sea life. `sysworld-sealife-paths.js` holds the data and the closed-form motion
   with no DOM and no three.js; `sysworld-sealife-shaders.js` (`createSeaMaterials`) reuses the chat's GLSL chunks.
+  Animals below the surface are drawn at its height, so `outsideHull` cuts them out of the race boat's cockpit with the
+  same `swWakeInHull` test as the sea.
   `FOLDERS` maps the kinds to `system-world/sea-life/v1/`, the chat ocean life and the abyss creatures.
 - `sysworld-hologram.js` (`createMemoryHologram`): the memory archive hologram above the archive roof (roof 21 m).
   Artifacts are drawn as canvas text only, never as markup.
@@ -6652,10 +6825,91 @@ Sound (`sysworld-audio.js` and the `sysworld-sound-*.js` modules):
 - `sysworld-sound-recordings.js`: the six CC0 loops (`water`, `leaves`, `birds`, `gulls`, `city`, `rain`) and the two
   one-shots (`tram`, `steps`), read through `buffer(id)` and `slices(id)`. Low loads only `water`, `city` and `rain`,
   and no one-shots. A file that fails to load stays silent and is not retried.
+- `sysworld-boat-sound.js` (`createBoatSound`): three engine loops (`boat-idle`, `boat-cruise`, `boat-full`) mixed by
+  revs (`engineMix(revs)`), a water loop at the hull, the one-shots `boat-start`, `boat-slam-1..3`, `boat-ground` and
+  `boat-moor`, and `boat-near` (announces only that the files will be wanted). Files come from `island/audio/`;
+  at most `MAX_SHOTS` (6) one-shots play at once.
+- `sysworld-place-sound.js` (`createPlaceSound`): sounds of single things at world positions. One-shots: `booth-door`,
+  `phone-lift`, `phone-hang`, `coin`, `chest`, `windchimes`, `message`. Loops: `fire` and `arcade-room`, set by
+  `<loop>-loop` with a level 0..1. Gain falls off with distance (`reachGain`) and sides by `bearingPan`.
+- `sysworld-phone-tones.js` (`createPhoneTones`, loader entry `system-world-phone`): the booth's tones. Ring
+  425 Hz for 1 s with 4 s rest, busy 0.48 s on and off, the special information tone 950, 1400 and 1800 Hz, the
+  dial tone 425 Hz continuous, DTMF keys and a relay click.
+
+Visitor outside the street (the world visit, `sysworld-visit.js`):
+- `createVisit` owns the picture camera in world metres while it is active; `experience.world()` hands that pose to the
+  scene, and the plan camera follows it (`rig.toPlan`). Visit states reported through `onChange`: `off`, `boarding`,
+  `boat`, `mooring` (docking, then stepping ashore), `island` and `choose`. `choose` is reduced motion: the controls
+  panel lists the islands and "Back to the quay" (`sysworld-controls.js`). `goTo(id)` jumps to a berth at once; at the quay the
+  visitor then looks down at the boat (`visit.home`), while coming home by water ends with the view of the city.
+- Keys: W and S throttle (Up and Down too), A and D steer, Shift boosts, V toggles chase and helm (`toggleView`),
+  E docks or boards and steps ashore, Escape leaves. Dragging or pointer lock turns the camera. The keys are read in
+  `sysworld-scene.js`. A berth offers E within 20 m and under 7 m/s (`voyage.near()`); `sysworld-visit.js` owns the
+  quay stop (range 4 m).
+- Leaving the visit (Escape) settles the boat at the quay (`visit.leave()`), so the boat can be boarded from the city again.
+- Stops and held views (`sysworld-stops.js`, `sysworld-experience.js`): a stop is `{kind, id, x, z, range, world,
+  label, start, screen}`. `hold(spec)`, `release(kind?)` and `held()` own the held view of a glass or the booth; the
+  held view also gives the world pose. A glass with `screen.exitKey: false` keeps E as a game key. `stepBack()` is Escape's one step: held view, then seat, then visit. Overlays that type or
+  play carry `data-sw-own-keys`, so H (photo) and `/` leave them alone.
+- Race boat physics (`sysworld-voyage.js`, pure): fixed 1/120 s step. Cruise 15 m/s, full 31 m/s (`boost`),
+  reverse 4 m/s, buoyancy on seven bottom points against `sea`. Water shallower than `shallow` (0.7 m) pushes the
+  hull back. Obstacles: `circles()` (harbour craft and buoys) and `boxes` (jetties, moored craft). Open sea ends at
+  620 m (`edge`); from 520 m
+  (`current`) a current turns the bow home and `sysworld.hook.current` explains it. Cast-off is its own phase
+  (`cast`, `castTime`, `castAstern`); `near()` is null while docking, moored or casting off.
+- Berths (`sysworld-isles.js`, data only): `BERTHS` are the quay (`HARBOUR_PLAN`, plan 29, 84.5) and one jetty per
+  island. `JETTIES`, `ISLES`, `DECK_Y` (.585 m) and `isleAt()` are shared with the walk and the props. The ground comes from `assets/system-world/island/isles_land.py`; the places must match there and in
+  `models/isles.py` (`scripts/test-system-world-isles.mjs` compares them).
+- Race boat view and model (`sysworld-boat.js`, `sysworld-boat-camera.js`): `createBoat` returns `start`, `setTier`,
+  `update` and `dispose` plus a `beam` getter (search-light brightness, the source of `swWakeLamp`). Its LOD follows the
+  tier (see Scene and tiers). The chase and helm cameras are `sysworld-boat-camera.js`; the helm eye and the
+  camera limits are `boatCameraLimits`. Instrument needles read `state.speed`, `state.revs` and `state.rudder`;
+  the robot at the wheel is `DRIVER` (`robot-technician`). `sysworld-boat-sound.js` and `sysworld-boat-spray.js` are
+  described above.
+- Information terminals (`sysworld-terminal-stands.js`, `sysworld-terminal*.js`): six stands, `TERMINALS` in the
+  city (quay, market, atrium, west, plaza) and one at the lighthouse. The glass is `GLASS` (0.80 x 0.50 m, leaning
+  38 degrees). `near` means the viewer is within 25 m (`NEAR`), where the idle glass repaints once a second; detail
+  changes at 18 m and the stand is hidden beyond 150 m. Each canvas gets `canvas.swStand`, the input of the pages.
+  `HOME` in `sysworld-terminal.js` gives each terminal its page (atrium overview, quay missions, market services,
+  west map, plaza events, lighthouse map). Pages: `PAGES` in `sysworld-terminal-pages.js` (overview, missions,
+  events, services, map). `sysworld-terminal-data.js` builds pure views with the states loading, ready, empty,
+  offline and error. Open pages read `GET /api/desktop/system-world/history` (every 60 s, overview) and
+  `GET /api/desktop/system-world/events?since=&after=` (every 10 s, events). Those routes need the Desktop admin
+  scope (`handleSystemWorldRead`). The map shows residents, trams, the boat and the visitor; a tap on an island
+  or the harbour calls `city.goTo`.
+- Arcade (`sysworld-arcade-hall.js`, `sysworld-arcade.js`): the hall and four cabinets (`CABINETS`: `regatta`,
+  `galaxa`, `corallo`, `pinball`), grown 1.25 times above the kit's metres. Cabinet stops have kind `cabinet` and
+  `screen.exitKey: false`. `setAttract(id, canvas)` paints the idle pictures; a canvas may carry `swFrame`
+  (20 fps while near and in view, never under reduced motion) and `swStill`. `sysworld-arcade.js` mounts the game
+  over the glass, slows the city (`pace`) and ducks its sound (`setDuck` 0.75) while playing, and leaves through
+  Escape. High scores are kept per cabinet under
+  `aurago.desktop.sysworld.arcade.best.<id>`; AuraPinball keeps its own store. The games load from the lazy entry
+  `system-world-arcade` on the first E.
+- Games: `sysworld-regatta-sim.js` (Regatta 88 rules, pure, 1/60 s steps, five legs),
+  `sysworld-regatta.js` (cabinet, input, sound), `sysworld-regatta-view.js` (pixel water and the pseudo-3D picture),
+  `sysworld-regatta-art.js` (`SysWorldRegattaParts`: sprites, pixel font, shared constants). Corallo:
+  `sysworld-coral-sim.js` (seeded brick breaker, 14 levels, 3 lives, at most 6), `sysworld-coral.js` (cabinet),
+  `sysworld-coral-view.js` and `sysworld-coral-art.js` (sprite sheet `corallo.webp` and frames of `atlas.json`).
+  `sysworld-game-synth.js` (`SysWorldGameSynth`) is their small FM and noise synth. Galaxa and AuraPinball run as the
+  existing `galaxa-deluxe` and `pinball` apps inside the glass.
+- Telephone booth (`sysworld-booth.js`, `sysworld-phone.js`): the booth has one stop of kind `booth` without a
+  `screen`; its `setBooth(true)` shuts the door, lifts the receiver and holds the view inside (`TIMES`). The
+  booth shows `SysWorld.boothLine` = `{state: dial|ring|talk|fail|end, dialled, key, since, until, lookX, lookY,
+  voice(), lifted}`. `sysworld-phone.js` dials a fixed three-digit number by itself, checks the Live Speech
+  profile, then rings: `start({surface: 'desktop', noTakeover: true, profileId})` on the runtime. The call is
+  picked up on the ring cycle (`RING_CYCLE`) after `MIN_RING`. Its own session is the only one it stops (`releaseSpeech`). The profile is the last one
+  chosen (`aurago.realtimeSpeech.profileId.v1`) or the configured default. Failure codes map to one sentence each.
+  Captions default on (`aurago.desktop.sysworld.phone.captions`). `hangUp()` is harmless without a call.
+- Telephone line (`ui/js/realtime-speech/phone-line.js`, see `ui/AGENTS.md`): the booth lays the line on the
+  shared audio output at ring and removes it at hang-up. The filter `AuraRealtimePhoneLine` is loaded by the lazy
+  entry `system-world-phone` with the tones.
 
 Verification (System World):
 - Node: `node scripts/build-system-world.js --check` after every change to a `sysworld` module, then the module tests
   `node scripts/test-system-world-<name>.mjs` (for example `-traffic`, `-voice`, `-lobby-contract`, `-budget`).
+  The new areas have their own checks: `-visit`, `-voyage` (boat physics), `-isles` (island places against
+  `isles_land.py`), `-stops`, `-place-sound`, `-terminal-pages`, `-arcade`, `-regatta`, `-coral` and `-phone`
+  (telephone line and tones).
 - Go: `go test ./ui -run "(?i)(sysworld|system.?world)"`.
 - Browser (headless Chrome with a GPU): `AURAGO_RUN_BROWSER_SMOKE=1 AURAGO_SYSTEM_WORLD_MATRIX=1 go test ./ui
   -run '^TestDesktopAuroraBrowser$'`. Add one of `AURAGO_SYSTEM_WORLD_EXPANSION`, `LIVING`, `MODELS`, `MOTION`,
@@ -7243,6 +7497,9 @@ Verification (System World):
   registry, real page writes, archive extraction and desktop, tablet and phone
   rendering.
 - `homepage-studio-templates.js` owns the 20 localized page recipes.
+  Use the shared workspace check for example mail links in checks and
+  publication review. Replace the active page's samples as one undo step.
+  Both quick starts must have one H1. Preserve old split block defaults.
   `homepage-studio-gallery.js` renders thumbnails and device previews with
   the shared renderer. Keep the 21 original ImageGen WebPs under
   `ui/img/homepage-studio/templates/`. Embed the selected artwork in ordinary
@@ -7270,13 +7527,15 @@ Verification (System World):
   insert into the picked slot after preview. Keep prompts and gallery URLs out
   of the page. Abort on cancel, policy revocation and disposal.
 - `homepage-studio-drafts.js` owns local draft recovery in IndexedDB (database
-  `aurago.homepage`, store `drafts`, format 1). It writes 1.5 s after a change
-  and prunes drafts older than 30 days. Each editor window keeps its own draft
-  (one key per window, not per page), so saving in one window never deletes
-  another window's draft. At most 20 drafts are stored. Stored data is
-  untrusted: a draft is read through `B.parse(B.serialize(...))` and dropped
-  unless it is valid and differs from the loaded page. A saved page clears
-  only its own window's draft.
+  `aurago.homepage`, store `drafts`, format 1). Each open document owns a
+  separate record with its base file version. Write nonempty imports and
+  new documents immediately, debounce edits for 1.5 s and flush on switch.
+  Prune inactive drafts after 30 days or above 20 records. Validate through
+  `B.parse(B.serialize(...))`. Invalidate offers on any revision change.
+  Adopt only after acceptance, open unknown or changed bases as a new site,
+  and clear only the saved document's record. List unsaved subpages in the
+  picker without adding them to the server inventory. Check the recovery
+  and switch scenarios in `TestHomepageStudioRecoveryBrowser`.
 - Tests. `node scripts/test-homepage-builder.mjs` runs the pure modules (icons,
   snap, style, free layout, page model, renderer) under `node:vm`: grid
   compile, automatic stack, snapping, byte identity of old pages and the round
@@ -7307,7 +7566,10 @@ Verification (System World):
   owns the site cards, the drift enum and the deployment target collection
   (`targets.collect/add/normalize/external`), and the history panel
   (`window.HomepageStudioHistory { create }`) receives their dependencies
-  via a deps object like `NoisemakerLibrary`.
+  via a deps object like `NoisemakerLibrary`. Commit a selection only with
+  matching site details, clear removed sites and ignore superseded design
+  requests. Keep the chosen preview target scoped to its site and provider
+  by target ID. Prefer production when no choice exists.
 - `homepage-studio-annotate.js` (`window.HomepageStudioAnnotate { create,
   hitTest, overlapping, normalizeBox, tabOrder, composeMessage,
   annotationPayload, cropLayout, MAX_MARKS }`) owns annotate mode. It injects
@@ -7387,7 +7649,7 @@ Verification (System World):
   modules; load session and panels before writer.js. Rebuild and check local vendor
   assets with `node scripts/build-writer-vendor.js [--check]`.
 - Build/check Sheets with `node scripts/build-sheets-vendor.js [--check]`.
-  Univer 1.6.3 disposes its delayed formula-progress timer before locale
+  Univer 1.7.0 disposes its delayed formula-progress timer before locale
   teardown upstream. Keep `TestDesktopSheetsDisposePendingFormulaProgressBrowser` on close/remount.
   Both the main engine and worker register AVG as the AVERAGE compatibility
   alias. English formula syntax is independent from localized input/display.
@@ -7475,10 +7737,12 @@ Verification (System World):
 ### Fritz Deluxe and TeeVee
 
 - On a connected session, paint both start layouts before waiting for router discovery. Fill overview fields independently, preserve focus and ignore stale results after navigation. Layout changes reuse the current data and in-flight requests. Keep summary data separate from editable detail views.
+- Both layouts share the same traffic samples. Keep chart inspection keyboard accessible and distinguish unavailable data, offline status and the time of the last reading. Section search and list filters are local. Test visible results in both themes and narrow windows. TV stepping follows the filtered catalog and changing the layout must keep the active player.
 - `fritz-deluxe.js` owns the router window. Default to Direct access, keep Classic selectable and retain visible FRITZ!OS menu guidance. Open only the router origin in a separate tab. Escape all device, contact, transcript and station data. Confirm consequential changes and keep both callback paths explicit.
 - Display TR-064 wireless security modes as familiar Wi-Fi names on all radios, including guest access. Keep the original value for unknown modes. Distinguish cable reception errors from public stream failures in both players.
 - `fritz-tv.js` shares station identities, browser favorites and a short-lived handoff with `teevee.js`. Transfer ownership of the current cable lease on successful playback. Keep the original player usable on failure. Never persist a stream URL or pass LAN streams to the public IPTV proxy. Release decoders, listeners and leases on disposal.
 - Both players cancel pending tuner requests on stop, replacement or disposal. Load `teevee-playback.js` before either player. Route external HLS manifests and subsequent HLS requests through the same-origin TeeVee proxy from the first request. Keep local playback, cable sessions and native HTTPS video direct. Preserve the explicit per-station CRT reconnect.
+- Share Internet HLS audio selection in `createHls`. Replace a described default with an ordinary rendition, preferring the same language. Preserve ordinary defaults and description-only groups. Cable audio selection belongs to the server.
 - Both players may retry a cable decode failure once with conversion after releasing the original tuner. Keep this choice in memory per station. Skip shared leases, converted streams and network errors.
 - Verify `TestDesktopFritzDeluxeBrowser` and `TestDesktopFritzDeluxeShellBrowser` with the TeeVee browser and SIP phone tests. See `documentation/fritz-deluxe.md` for setup and device limitations.
 
@@ -7570,6 +7834,11 @@ Verification (System World):
   validated conversation ID. All 16 desktop locales must include
   `desktop.meshcore_*`. Verify `TestDesktopMeshCoreBrowser` in standard and fruity
   light/dark themes at wide and narrow widths.
+  Keep the full sorted conversation list searchable and keyboard-accessible.
+  Mount only the viewport, a small buffer and the focused row. Reuse unchanged
+  rows by conversation ID on selection, read receipts and refresh. Replacing
+  messages with a loading placeholder invalidates the message signature, even
+  when reopening the same chat. Verify `TestDesktopMeshCoreLargeListBrowser`.
   New channels default to the hashtag type so a name such as `#bot` uses its derived key; the invitation field also accepts `#bot` as shorthand when the name is empty. Selecting Public fixes the channel name to `Public` and restores the draft name when switching back.
 
 - `file-manager/` (under `ui/js/desktop/file-manager/`, bundled to
@@ -7594,6 +7863,11 @@ Verification (System World):
   `fxDrawWorld` and `renderDangers` and ticked from `updateExp`. Keep its pools
   bounded by `GC.FX_CAPS` and clear them outside `PLAYING`/`STAGE_INTRO`.
   No child DOX file needed.
+- `galaxa-enemy-tactics.js` owns escort V-dives, Aegis Links, `flicker` mirage
+  decoys, `martyr` beacons, `boomerang_shot`/`burst_orb` stepping, species hit
+  marks, sniper lock-on reticles, dive intent chevrons, low-HP smoke and dive
+  thrusters via `GC.createEnemyTactics`. Keep pools bounded by `GC.FX_CAPS` and
+  clear them outside `PLAYING`/`STAGE_INTRO`. No child DOX file needed.
 - `writer.js`, `writer-session.js`, `writer-panels.js` - Native DOCX Autor,
   revision-aware persistence, document panels and isolated AI suggestions.
   `desktop-app-writer.css` owns chrome only; the engine owns document geometry.
@@ -7746,6 +8020,13 @@ Verification (System World):
   Every new string is a `desktop.calc_*` key in all sixteen locales.
   Verify `TestDesktopCalculatorUXBrowser` (`AURAGO_RUN_BROWSER_SMOKE=1`) and
   `TestDesktopCalculatorUXKeysAreTranslated`.
+  Keep `.vd-calc-display` and `.vd-calc-result` heights independent of `--calc-result-scale`
+  and `.error` (and bound horizontal flex/grid tracks with `minmax(0, 1fr)` / `min-width: 0`)
+  so long inputs, errors and programmer readouts never resize keypad buttons.
+  Display optical math keycap glyphs through `CALCULATOR_KEY_GLYPHS` while keeping ASCII
+  `keySets` and `data-key` values intact; highlight trailing operators with `.op-active`,
+  keep programmer base readout rows (`[data-prog-row]`) clickable and synced with the base
+  selector, and reflect expression overflow/error state through `.has-overflow` and `.has-error`.
 - Settings icon themes include Tela, Candy, Fluent and Buuf; Tela/Fluent each persist their own folder color. The picker reads generated manifest palettes, with backend parity enforced by `TestDesktopAdditionalIconAssets`. Serialize settings saves so fast selections keep their order; failed saves restore the previous state. Theme/color/scheme changes update open decorative icons without replacing controls or focus.
 - `settings.js` implements the Settings app, a virtual desktop configuration
   panel with sidebar navigation, global search, hamburger menu on mobile,
@@ -8064,11 +8345,14 @@ Verification (System World):
   missing parser throw reuse `desktop.chat_request_failed`. Exposes `window.HomepageStudioApp` plus
   `HomepageStudioPreview`/`HomepageStudioSites`/`HomepageStudioHistory`
   factories. No child DOX file needed.
-- `log-viewer-filters.js` / `log-viewer.js` - Log Viewer: file sidebar,
-  virtualized tail list, level/search filters, dedicated per-window
-  EventSource to `/api/desktop/logs/stream`, readonly-gated download.
-  Exposes `window.LogViewerFilters` then `window.LogViewerApp`. No child
-  DOX file needed.
+- `log-viewer-filters.js` / `log-viewer-views.js` / `log-viewer.js` - Log
+  Viewer: collapsible file sidebar with filter/sort, virtualized tail list
+  with inline attribute tokens and search highlighting, level/solo/regex/issue
+  filters, persistent alert banner, detail inspector drawer with surrounding
+  context, status bar, dedicated per-window `EventSource` to
+  `/api/desktop/logs/stream`, and readonly-gated download. Exposes
+  `window.LogViewerFilters`, `window.LogViewerViews`, then
+  `window.LogViewerApp`. No child DOX file needed.
 - `mailer*.js` - Mailer: mail client with rail, message list, reader and
   composer. `mailer.js` is the shell and the only entry point
   (`window.MailerApp = { render, dispose }`); every other file attaches one
@@ -8125,16 +8409,18 @@ Verification (System World):
 - `sip-phone-runtime.js` (core, main bundle) - Call state, SIP events, media,
   devices, last call and the trace. Exposes `window.SipPhoneRuntime`.
 - `sip-phone-gadget-runtime.js` (core, main bundle) - Floating phone gadget:
-  mounts `sip-phone.js` windowless into an unscaled 360 px body on the draggable
-  layer `#vd-sip-phone-gadget` inside `#vd-workspace` (instance id
-  `sip-phone-gadget`). Grab handle `.vd-sip-gadget-grab`; drag surfaces are the
-  handle, the header and the body padding; the menu offers open in window,
+  mounts `sip-phone.js` windowless into an unscaled 360 px machined handset body
+  (with perforated earpiece grille, proximity lens dot and decorative side keys)
+  on the draggable layer `#vd-sip-phone-gadget` inside `#vd-workspace` (instance
+  id `sip-phone-gadget`). Grab handle `.vd-sip-gadget-grab`; drag surfaces are
+  the handle, the header and the body padding; the menu offers open in window,
   always on top and remove from desktop. Settings keys `phone_gadget.*`
   (defaults in `desktop-foundation.js`, toggle in the Settings app). Body CSS is
   in `ui/css/desktop-sip-phone-shell.css` (shell bundle), the app CSS in
   `ui/css/desktop-app-sip-phone.css`. Exposes `window.SipPhoneGadget { init,
-  sync, focus, blur }`. The phone has no device frame, so its texts wrap inside
-  its own box (`overflow-wrap`). No child DOX file needed.
+  sync, focus, blur }`. Inside the gadget the app's own `.sip-earpiece` is
+  hidden and texts wrap inside the phone box (`overflow-wrap`). No child DOX
+  file needed.
 - `zipper.js` - Archive browser for ZIP, tar, tar.gz, tar.bz2, tar.xz,
   tar.zst and single-file compression, plus 7-Zip-style and Linux filesystem
   images when the host has a userspace reader. List/create/extract, desktop
@@ -8627,7 +8913,7 @@ Verification (System World):
   global Fruity menus and a responsive flowing note surface. Markdown stays authoritative
   under Documents/Notes. notes.js owns each window, versioned /api/desktop/notes I/O,
   explicit IndexedDB recovery and the shared OfficeSession close/save lifecycle.
-- notes-editor.js uses local Milkdown/Crepe/Kit 7.25.0 (MIT), public ProseMirror APIs
+- notes-editor.js uses local Milkdown/Crepe/Kit 7.27.0 (MIT), public ProseMirror APIs
   and the existing CodeMirror bundle. Rich editing is default; unsupported syntax and
   notes above 200k characters remain in source mode. notes-frontmatter.js preserves
   unknown fields and line endings while updating tags. No obsolete NotesList or

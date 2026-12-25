@@ -1,8 +1,8 @@
 {
   "package_name": "@oh-my-pi/pi-catalog",
-  "version": "19.6.0",
-  "tarball_url": "https://registry.npmjs.org/@oh-my-pi/pi-catalog/-/pi-catalog-19.6.0.tgz",
-  "synced_at": "2026-12-13T12:09:42Z",
+  "version": "19.8.14",
+  "tarball_url": "https://registry.npmjs.org/@oh-my-pi/pi-catalog/-/pi-catalog-19.8.14.tgz",
+  "synced_at": "2026-12-25T12:24:17Z",
   "repository_url": "https://github.com/can1357/oh-my-pi",
   "license": "MIT",
   "copyright": "Stencil Labs, Inc. and oh-my-pi contributors",

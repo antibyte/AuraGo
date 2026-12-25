@@ -18,6 +18,7 @@
     // run cannot change the camera, play a line, or unduck the next voice.
     function readAloudQueue(onLine, onProgress, onError) {
         const pending = [];
+        const playback = BY.cinema.playback();
         let current = null,
             player = null,
             volume = 0.85;
@@ -39,12 +40,7 @@
                     if (current === controller && audio.duration > 0)
                         onProgress(item.line, audio.currentTime / audio.duration);
                 };
-                await new Promise(function (resolve, reject) {
-                    controller.signal.addEventListener('abort', resolve, { once: true });
-                    audio.onended = resolve;
-                    audio.onerror = reject;
-                    audio.play().catch(reject);
-                });
+                await playback.voice(audio, controller.signal);
             } catch (_) {
                 if (!controller.signal.aborted) {
                     pending.length = 0;
@@ -66,6 +62,7 @@
         }
 
         return {
+            pause: playback.pause,
             enqueue(id, seq, line) {
                 pending.push({ id, seq, line });
                 playNext();
@@ -103,7 +100,7 @@
     function render(session) {
         const { T, ctx } = session;
         const { control, pressed } = BY.cinema;
-        const meta = session.meta || {};
+        let meta = session.meta || {};
         const topics = asArray(meta.topics).filter(isObj);
         const limits = meta.limits || {};
         const st = {
@@ -125,6 +122,7 @@
             readAloud: readAloudPreference(),
             speechError: false,
             speechPaused: false,
+            paused: false,
             narration: null,
             instant: null
         };
@@ -427,7 +425,7 @@
             if (!st.queue.length) return;
             st.typing = st.queue.shift();
             st.typing.last = root.performance.now();
-            st.raf = root.requestAnimationFrame(typeStep);
+            if (!st.paused) st.raf = root.requestAnimationFrame(typeStep);
         }
 
         function flushTyping() {
@@ -467,15 +465,16 @@
             const chosen = topics.find((t) => String(t.id) === topic.value);
             const hasText = !!chosen && typeof chosen.text === 'string' && chosen.text !== '';
             const running = active() || !!st.narration || !!st.typing;
+            st.store?.playback(!!st.narration || !!st.typing);
             const canStart = st.cast && hasText && !st.busy && meta.available !== false && meta.readonly !== true;
             startStop.textContent = T.t(running ? 'desktop.beyond_stop' : 'desktop.beyond_start');
-            startStop.disabled = !running && !canStart;
-            reshuffle.disabled = running || st.busy;
+            startStop.disabled = st.status === 'stopping' || (!running && !canStart);
+            reshuffle.disabled = running || st.busy || meta.readonly;
             random.disabled = topic.disabled = running || st.busy || !topics.length;
             question.textContent = st.runTopic || plain(chosen?.text, 160);
             pressed(readAloud, st.readAloud && !st.speechError);
             tempoButtons.forEach((b) => pressed(b, Number(b.dataset.tempo) === st.tempo));
-            const statusKey = st.status === 'finished' && running ? 'running' : st.status;
+            const statusKey = st.paused ? 'paused' : st.status === 'finished' && running ? 'running' : st.status;
             const statusText = T.pick('desktop.beyond_status_', statusKey);
             const reasonText = BY.store.TERMINAL[statusKey] ? T.pick('desktop.beyond_reason_', st.reason) : '';
             status.textContent = [statusText, reasonText].filter(Boolean).join(' · ');
@@ -486,7 +485,8 @@
                           { name: seatNodes[st.thinking].name.textContent }
                       )
                     : '';
-            note.textContent = st.note || (st.speechError ? T.t('desktop.beyond_stuhkreis_speech_error') : '');
+            note.textContent = st.note || (st.speechError ? T.t('desktop.beyond_stuhkreis_speech_error') : '') ||
+                (!running ? session.unavailable() : '');
             turnsLabel.textContent =
                 st.turns > 0 && typeof limits.max_turns === 'number'
                     ? T.t('desktop.beyond_stuhkreis_turns', { count: st.turns, max: limits.max_turns })
@@ -552,7 +552,9 @@
             }
             if (!res.ok || typeof res.value?.run_id !== 'string') {
                 sound.setEnabled(false);
-                st.note = session.errorText(res);
+                if (res.code === 'unknown_cast') {
+                    if (await drawCast()) st.note = T.t('desktop.beyond_cast_expired');
+                } else st.note = session.errorText(res);
                 sync();
                 return;
             }
@@ -564,7 +566,7 @@
             rebuild();
             sound.cue('bell');
             st.store?.close();
-            st.store = BY.store.create(ctx, handlers);
+            st.store = BY.store.create(session, handlers);
             st.store.attach(st.runId);
         }
 
@@ -606,6 +608,20 @@
         }
 
         const handlers = {
+            onPause(paused) {
+                st.paused = paused;
+                camera.pause(paused);
+                speech.pause(paused);
+                sound.setEnabled(!paused && !st.speechPaused);
+                if (paused) {
+                    root.cancelAnimationFrame(st.raf);
+                    st.raf = 0;
+                } else if (st.typing) {
+                    st.typing.last = root.performance.now();
+                    st.raf = root.requestAnimationFrame(typeStep);
+                }
+                sync();
+            },
             onEvent(ev) {
                 receive(ev, false);
                 sync();
@@ -616,6 +632,12 @@
                 if (BY.store.TERMINAL[status]) {
                     st.thinking = -1;
                     st.instant = null;
+                    session.refreshMeta().then(() => {
+                        if (!st.disposed) {
+                            meta = session.meta;
+                            sync();
+                        }
+                    });
                 }
                 if (status === 'stopped' || status === 'failed') silence();
                 sync();
@@ -623,15 +645,21 @@
             onRebuild(snapshot, events) {
                 // The snapshot includes every line. Only newly accepted events
                 // affect the narration and the speaker currently thinking.
+                if (!st.cast && snapshot?.cast?.seats) {
+                    st.cast = snapshot.cast;
+                    topic.value = String(snapshot.topic?.id || '');
+                    st.runTopic = plain(snapshot.topic?.text, 160);
+                    buildSeats();
+                }
                 rebuild(snapshot);
-                asArray(events).forEach((ev) => receive(ev, true));
+                if (!st.paused) asArray(events).forEach((ev) => receive(ev, true));
                 sync();
             },
-            onError(code) {
+            onError(res) {
                 silence();
                 st.status = 'failed';
                 st.reason = '';
-                st.note = session.errorText({ status: 0, code });
+                st.note = session.errorText(res);
                 sync();
             }
         };
@@ -647,7 +675,14 @@
                 screen.classList.add('is-unavailable');
                 for (const b of [minus, overview, plus, follow]) b.disabled = true;
             });
-        drawCast();
+        if (session.bookmark) {
+            st.runId = session.bookmark.id;
+            sound.setEnabled(false);
+            sound.start('stuhkreis');
+            st.store = BY.store.create(session, handlers);
+            st.store.attach(st.runId, session.bookmark);
+        } else if (meta.readonly) sync();
+        else drawCast();
 
         return {
             node,
@@ -657,9 +692,7 @@
                 silence();
                 sound.dispose();
                 camera.dispose();
-                const running = active();
                 st.store?.close();
-                if (running && st.runId) BY.net.stop(ctx, st.runId);
             }
         };
     }

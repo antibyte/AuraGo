@@ -26,9 +26,14 @@
         box.appendChild(art);
         box.appendChild(el('h2', 'by-card-title', T.t(titleKey)));
         box.appendChild(el('p', 'by-card-text', T.t(textKey)));
-        box.appendChild(button('by-btn by-btn-primary', T.t('desktop.beyond_home_open'), function () {
+        const open = button('by-btn by-btn-primary', T.t('desktop.beyond_home_open'), function () {
             session.go(id);
-        }));
+        });
+        open.setAttribute('aria-label', open.textContent + ' · ' + T.t(titleKey));
+        box.appendChild(open);
+        box.addEventListener('click', (event) => {
+            if (!open.contains(event.target) && !root.getSelection()?.toString()) open.click();
+        });
         return box;
     }
 
@@ -36,11 +41,17 @@
         const T = session.T;
         const meta = session.meta || {};
         const box = el('div', 'by-status');
-        if (meta.available === false) {
+        if (session.metaError || meta.available === false) {
             const reason = T.pick('desktop.beyond_unavailable_', meta.reason);
-            const banner = el('div', 'by-banner by-banner-warn', reason || T.t('desktop.beyond_error_unknown'));
+            const banner = el('div', 'by-banner by-banner-warn', session.metaError || reason || T.t('desktop.beyond_error_unknown'));
             banner.setAttribute('role', 'status');
-            box.appendChild(banner);
+            const retry = button('by-btn by-retry', T.t('desktop.retry'), function () {
+                retry.disabled = true;
+                session.refreshMeta();
+            });
+            const warning = el('div', 'by-warning');
+            warning.append(banner, retry);
+            box.appendChild(warning);
         }
         const facts = el('div', 'by-facts');
         if (typeof meta.model === 'string' && meta.model !== '') {
@@ -74,15 +85,20 @@
         model.setAttribute('aria-label', T.t('desktop.beyond_model'));
         model.maxLength = 200;
         const list = el('datalist');
-        list.id = 'by-model-list';
+        list.id = root.document.getElementById('by-model-list') ? 'by-model-list-' + session.windowId : 'by-model-list';
         model.setAttribute('list', list.id);
         const note = el('p', 'by-hint');
+        note.setAttribute('role', 'status');
+        let providers = [];
         row.appendChild(provider);
         row.appendChild(model);
         row.appendChild(list);
         const save = button('by-btn', T.t('desktop.beyond_model_save'), function () {
+            lock(true);
             note.textContent = T.t('desktop.beyond_loading');
             BY.net.saveModel(session.ctx, provider.value, model.value.trim()).then(function (res) {
+                if (!box.isConnected) return;
+                lock(false);
                 note.textContent = res.ok ? T.t('desktop.beyond_model_saved') : session.errorText(res);
                 if (res.ok) session.refreshMeta();
             });
@@ -90,10 +106,13 @@
         row.appendChild(save);
         box.appendChild(row);
         box.appendChild(note);
+        function lock(value) {
+            save.disabled = model.disabled = provider.disabled = value;
+        }
 
         const fillModels = function () {
             core.clear(list);
-            const entry = session.models.providers.find(function (p) {
+            const entry = providers.find(function (p) {
                 return p.id === provider.value;
             });
             if (!entry) return;
@@ -109,15 +128,24 @@
         };
         provider.addEventListener('change', fillModels);
 
+        lock(true);
+        note.textContent = T.t('desktop.beyond_loading');
         BY.net.models(session.ctx).then(function (res) {
-            if (session.disposed || !res.ok || !core.isObj(res.value)) return;
-            session.models = res.value;
+            if (!box.isConnected) return;
+            if (!res.ok || !core.isObj(res.value)) {
+                note.textContent = session.errorText(res);
+                note.appendChild(button('by-btn by-retry', T.t('desktop.retry'), () => box.replaceWith(modelBox(session))));
+                return;
+            }
+            note.textContent = '';
+            lock(false);
+            providers = core.asArray(res.value.providers).filter(core.isObj);
             const choice = core.isObj(res.value.choice) ? res.value.choice : {};
             const def = core.isObj(res.value.default) ? res.value.default : {};
             const none = el('option', '', T.t('desktop.beyond_model_default'));
             none.value = '';
             provider.appendChild(none);
-            core.asArray(res.value.providers).forEach(function (p) {
+            providers.forEach(function (p) {
                 if (!core.isObj(p) || typeof p.id !== 'string') return;
                 const option = el('option', '', typeof p.name === 'string' && p.name !== '' ? p.name : p.id);
                 option.value = p.id;
@@ -144,24 +172,43 @@
         head.appendChild(el('h1', 'by-hero-title', T.t('desktop.beyond_title')));
         head.appendChild(el('p', 'by-hero-sub', T.t('desktop.beyond_subtitle')));
         hero.appendChild(head);
-        node.appendChild(hero);
         let statusBox = status(session);
-        node.appendChild(statusBox);
+        hero.appendChild(statusBox);
+        node.appendChild(hero);
+        const parked = BY.store.saved();
+        if (parked.length) {
+            const shelf = el('section', 'by-parked');
+            shelf.append(el('h2', '', T.t('desktop.beyond_status_paused')));
+            for (const run of parked) {
+                const open = button('by-btn by-reopen', '', () => session.go(run.kind, run));
+                open.append(el('strong', '', T.pick('desktop.beyond_home_', run.kind + '_title')),
+                    el('span', '', session.deadline(run.until)), el('b', '', T.t('desktop.beyond_home_open')));
+                shelf.append(open);
+            }
+            node.append(shelf);
+        }
         const cards = el('div', 'by-cards');
         cards.appendChild(card(session, 'incognito', 'desktop.beyond_home_incognito_title', 'desktop.beyond_home_incognito_text'));
         cards.appendChild(card(session, 'oracle', 'desktop.beyond_home_oracle_title', 'desktop.beyond_home_oracle_text'));
         cards.appendChild(card(session, 'stuhkreis', 'desktop.beyond_home_stuhkreis_title', 'desktop.beyond_home_stuhkreis_text'));
         cards.appendChild(card(session, 'robinson', 'desktop.beyond_home_robinson_title', 'desktop.beyond_home_robinson_text'));
         node.appendChild(cards);
-        if (session.meta && session.meta.admin === true) node.appendChild(modelBox(session));
+        function syncModel() {
+            const current = node.querySelector('.by-model');
+            if (session.meta?.admin && !session.meta.readonly) {
+                if (!current) node.appendChild(modelBox(session));
+            } else current?.remove();
+        }
+        syncModel();
         return {
             node: node,
             // A refreshed meta (the administrator's saved model) replaces the facts; the model box keeps its note.
             refresh: function () {
                 if (!node.contains(statusBox)) return;
                 const fresh = status(session);
-                node.replaceChild(fresh, statusBox);
+                statusBox.replaceWith(fresh);
                 statusBox = fresh;
+                syncModel();
             },
             dispose: function () {}
         };

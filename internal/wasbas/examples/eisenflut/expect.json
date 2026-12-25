@@ -1,0 +1,19 @@
+{
+  "frames": 106,
+  "max_steps": 120000000,
+  "key_events": [
+    {"frame": 0, "key": "F9", "hold": 1},
+    {"frame": 22, "key": "ENTER", "hold": 1},
+    {"frame": 25, "key": "ENTER", "hold": 1},
+    {"frame": 52, "key": "ENTER", "hold": 1},
+    {"frame": 56, "key": "W", "hold": 40},
+    {"frame": 60, "key": "E", "hold": 1},
+    {"frame": 66, "key": "SPACE", "hold": 1},
+    {"frame": 72, "key": "Q", "hold": 1},
+    {"frame": 78, "key": "TAB", "hold": 1},
+    {"frame": 82, "key": "D", "hold": 10},
+    {"frame": 94, "key": "ESCAPE", "hold": 1},
+    {"frame": 98, "key": "ENTER", "hold": 1},
+    {"frame": 101, "key": "F", "hold": 1}
+  ]
+}

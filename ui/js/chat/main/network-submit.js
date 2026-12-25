@@ -162,7 +162,7 @@ const lightboxImg = document.getElementById('img-lightbox-img');
 const lightboxClose = document.getElementById('img-lightbox-close');
 
 chatContent.addEventListener('click', (e) => {
-    if (e.target.tagName === 'IMG' && e.target.closest('.bubble')) {
+    if (e.target.tagName === 'IMG' && e.target.closest('.bubble') && !e.target.closest('a, button, .chat-ui-icon')) {
         if (lightboxImg) lightboxImg.src = e.target.src;
         if (lightbox) lightbox.classList.add('open');
     }

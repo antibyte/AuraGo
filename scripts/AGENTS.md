@@ -10,12 +10,16 @@ This folder owns the maintained helpers and the `start.*`, `kill_all.*`, `instal
 
 ## Local Contracts
 
+- `node scripts/wasbas/test-effects-browser.mjs` compiles the full 2D and 3D effect catalogues in Release. It also replays both games through pause, loss, restart and victory on the synthetic clock. Use Chrome with WebGL2. Check 30 distinct frames per device, a clean following frame, draw order, camera, opacity and occlusion by opaque geometry. Pass `--thumbnails` to refresh both 5 × 6 WebP sheets for the effect editor from the WebGL frames. Run `node scripts/wasbas/test-runner-unit.mjs` to compare preset order, arguments and preview messages with the BASIC catalogue.
+- `node scripts/wasbas/test-g3d-unit.mjs` runs the bundled Three.js loader and mixer offline. Check independent bones on copies, reverse and one-shot playback, finished poses and resource release. The server's `TestWasBasLibraryBrowser` exercises a packaged Game Maker model in Chrome.
+
 - `generate-acestep-manifest.py` preserves separately reviewed Flash Q4 pins.
   Its offline check matches the audio.cpp revision to the Vulkan Dockerfile.
   The image workflow supplies the signed digest. See `../internal/acestep/AGENTS.md`.
 - `test-chess-engine.mjs` (`npm run test:chess-engine`) pins the Stockfish worker bridge: supersede/timeout `stop` and stale-bestmove ordering, worker failure rejection and respawn, new-game reset and disposal.
 
-- `wasbas/build-examples.py` packs the offline WasBas gallery into a sorted ZIP with fixed metadata. Regenerate and verify it as described in `../internal/wasbas/AGENTS.md`.
+- `wasbas/build-examples.py` packs the offline WasBas gallery into a sorted ZIP with fixed metadata. Normalize CRLF in BASIC sources and metadata to LF and preserve all asset bytes. Regenerate and verify it as described in `../internal/wasbas/AGENTS.md`.
+- `wasbas-manual/pdf.mjs` uses the build-only `pdf-lib` dependency to pack the final Chrome print into lossless object streams. Keep tagged PDF output, original images, fonts and text. Use the smaller file, compare navigation and tagging with the print, then verify the delivered PDF before recording its hash in `ui/wasbas-manual/build.json`.
 - `wasbas/build-designer-examples.mjs` regenerates the editable Measurements and Media Note projects in `../internal/wasbas/testdata/projects/` from the shared designer generator. Check both with `wasbas-dev check --json <project>` and run the editor unit and component browser tests. Keep device and model starts behind explicit user actions.
 - `build-ecalc-catalog.py` stores the sorted catalog YAML with fixed ZIP metadata and compresses the archive with XZ. Regenerate and verify it as described in `../internal/ecalc/AGENTS.md`.
 - `build_beyond_art.py` imports the base atlas and delegates `--scenes <rawdir>` to
@@ -37,12 +41,12 @@ This folder owns the maintained helpers and the `start.*`, `kill_all.*`, `instal
 - Storymaker model/catalog builders use committed Desktop pet derivatives and image masters offline. Preserve source pets, per-model provenance and the asset contract in ../assets/storymaker/AGENTS.md; publish catalog files atomically and skip unchanged bytes.
 - Retained license inputs copied verbatim by vendor generators must be LF-pinned in `.gitattributes`. The Windows runtime CI job checks Storymaker vendor bytes after its clean npm install, before release cross-builds.
 - Storymaker's vendor input scan accepts dependency paths outside the checkout when a worktree links `node_modules`; these inputs must retain the same dependency notices as a local install. Verify `node scripts/build-ui-bundles.js --check` without changing vendor bytes.
-- `check-web-assets.mjs` allows 500 KB for the compressed Forma runtime, 6 MB for the WasBas demo gallery and 14 MB for the remaining first-party embeds, including speech runtimes, the calculator catalog, firmware and design templates. Full UI embedding stays forbidden; recovery assets stay below 1 MB and stripped binaries at or below 225 MB (225,000,000 bytes). Security Gates checks embeds before the Go test suite, and release CI checks them before cross-building.
+- `check-web-assets.mjs` allows 1 MB for the XZ-compressed Sculta runtime in Forma Studio, 6 MB for the WasBas demo gallery and 13.5 MB for the remaining first-party embeds, including speech runtimes, the calculator catalog, firmware and design templates. Full UI embedding stays forbidden; recovery assets stay below 1 MB and stripped binaries at or below 225 MB (225,000,000 bytes). Security Gates checks embeds before the Go test suite, and release CI checks them before cross-building.
 - Sibling helpers are relative to this folder; `deploy/`, `bin/`, `.env` and source inputs remain relative to the repository root.
-- Layerling uses `layerling/export.mjs` for both the vendor build and the standalone source archive. Ship both font licenses and the original guide and font inputs. Verify the rebuilt help links with `node scripts/test-layerling-vendor.mjs`. The Layerling contract generator keeps nested schemas compact with one-space indentation. Keep the embedded resource limit stable and verify the generated schemas with the Layerling and training exporter tests.
+- Layerling uses `layerling/export.mjs` for both the vendor build and the standalone source archive. Ship both font licenses, the liblouis translator and tables, and the original guide and font inputs. Keep the two source parts individually below 100 MiB and verify the combined ZIP hash. Verify the rebuilt help links with `node scripts/test-layerling-vendor.mjs`. The Layerling contract generator keeps nested schemas compact with one-space indentation. Keep the embedded resource limit stable and verify the generated schemas with the Layerling and training exporter tests.
 - Source paths may change; release asset names and installed config/notice paths stay stable. The English third-party notices come from `../licences/`.
 - `build-modern-web-guidance.py --archive <zip>` imports only the SHA-256-pinned upstream distribution into the tools-owned XZ-compressed skill ZIP; `--check` validates its manifest, adapter and index offline. No upstream executable is run. Corpus and startup contracts: `../internal/tools/bundled_agent_skills/AGENTS.md`.
-- `build-forma.py --npm-archive <tgz>` imports the reviewed Forma WASM after validating the npm and binary SHA-256 pins. `--check` verifies the embed offline. Source pin and upgrade instructions are in `../licences/THIRD_PARTY_NOTICES.md`.
+- `build-forma.py --npm-archive <tgz>` imports the reviewed Sculta WASM after validating the npm and binary SHA-256 pins. `--check` verifies the embed offline. Source pin and upgrade instructions are in `../licences/THIRD_PARTY_NOTICES.md`.
 - Keep the Bluetooth kit synchronized into root installers/updater and `scripts/install_service_linux.sh` through `sync-bluetooth-kit.sh`.
 
 ## Work Guidance
@@ -52,11 +56,12 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
 ## Verification
 
 - `wasbas/build-native.py` reproduces the checked-in WebView hosts independently of ordinary builds and releases. Keep SDK pins and the `--check` procedure in `../internal/wbapp/native/AGENTS.md`.
+- For handbook changes run `npm run test:wasbas-manual`, `npm run build:wasbas-manual`, `npm run build:wasbas-manual -- --check` and `go test ./internal/wasbas/manual -run 'TestFresh|TestCoverage'`. The partial build modes leave the PDF untouched.
 
 - `make_release.ps1` builds six CGO-free WasBas servers before the AuraGo binaries. Pin each SHA-256 inside AuraGo, list each binary in the required assets and signed checksums, and upload all six with the same tag. Never publish from a test build.
 - WasBas sprite fixtures compare deterministic graphics logs in all build profiles. Keep each gallery `expect.log` tracked alongside its `expect.json` even where Git ignores logs. Regenerate only named fixtures with `go test ./internal/wasbas/examples -run '^TestDemos$/^all$/^koigarden$' -count=1 -update` after checking the rendering.
 - `npm run test:wasbas` compares Release, scalar and disabled optimizations against the L0 interpreter in addition to the conformance and gallery runs. Keep the runner capability tests in `wasbas/test-runner-unit.mjs`, which also runs the cancellation checks in `wasbas/test-build-lifecycle.mjs`. Compiler contracts and benchmark commands live in `../internal/wasbas/AGENTS.md`.
-- `node scripts/wasbas/test-desktop-projects.mjs` checks project I/O, explicit preview names, collisions and read-only folder actions. The live Desktop handlers are covered by `TestWasBasProjectLibraryBrowser`.
+- `node scripts/wasbas/test-desktop-projects.mjs` checks project I/O, explicit preview names, asset import failures, file collisions, export limits and read-only folder actions. Verify the Desktop handlers with `TestWasBasProjectLibraryBrowser` and `TestWasBasLibraryBrowser`.
 - Load `gui.js`, `data.js` and `net.js` after storage in the WasBas Node host. Keep property defaults, form theme names, invalid-theme errors and the headless close event aligned with the interpreter. Verify the frozen module list, window ownership, independent radio groups and per-form limits in `node scripts/wasbas/test-runtime-unit.mjs`. Test offline networking and bounded document parsing through `data_web_documents` without fetching external resources. Use `node scripts/wasbas/test-editor-unit.mjs` for multi-form round trips and event generation.
 - `wasbas/test-live-audio.mjs` uses simulated media devices from the runner unit suite. Keep microphone tests independent of hardware and permissions. `node scripts/wasbas/bench-pulse.mjs` compiles the gallery's own engine twice and validates every measurement against the JavaScript checksum.
 - `build-wasbas-vendor.mjs` also vendors the pinned Cactus 4.2.2 engine for the AI models: `cactus.js`, `cactus.wasm` and `cactus-LICENSE.txt` in `ui/js/vendor/wasbas/`. It checks their size and SHA-256 against the pinned download record and lists them in `manifest.json`. Keep the pins in step with `internal/wasbas/models` and check them with `npm run check:wasbas-vendor`.
@@ -87,17 +92,22 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   `node scripts/build-voxel-territory-physics.mjs --compile-physics` from the root
   with Rust 1.96.0 and the `wasm32-unknown-unknown` target, then re-bundle.
   The normal build needs no Rust installation. Hash the portrait and two print atlases
-  and the figure kit and embed all four in the offline preview. Verify the 476
-  outputs against `assets/voxel-territory/soundtrack.json`. Check the 457
+  and the figure kit and embed all four in the offline preview. Verify the 507
+  outputs against `assets/voxel-territory/soundtrack.json`. Check the five WAV
+  firearm masters, both factions' weapon assignments and CC0 fallback on decode
+  failure. Verify five distinct collapse WAVs and two full playback cycles,
+  including the boundary between shuffles. Check the 455 active
   ElevenLabs masters, eight original CC0 effects, two rendered outdoor blast mixes
-  and eight supplied mono clips for four hand grenade blasts, landing, launcher,
-  mortar impact and smoke. Check immediate normal-speed grenade playback, all
+  and seven supplied mono clips for four hand grenade blasts, landing, launcher
+  and smoke. Check immediate normal-speed grenade playback, all
   four takes per shuffle and no repeats across cycles. Test both landing surfaces
   separately from the three-second fuse and the mortar report.
   Exercise one dry click per pull, both factions' 28 promotions and the
   rank reset in the feedback checks. Check both new clips in Chrome.
   Verify two full five-take cycles for personal bullet hits and for each
-  team's closing calls. Check helmet and near-miss sounds separately. Exercise
+  team's closing calls. Check helmet and near-miss sounds separately. Verify
+  five distinct slots per material and head pass, rotation across shuffles,
+  ten-metre attenuation and interception before a near miss. Exercise
   sprinting through the cathedral during a display stall, angled approaches
   to its nearby tower and climbs on all seven maps.
   `test-voxel-territory-input.mjs` compares batched and individual steps
@@ -118,7 +128,9 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   hit reactions, repeated casualty flinches and the return to steady aim.
   In the presentation checks, exercise dense smoke slowdown and recovery,
   spent mesh ranges, repeated cuts and the airstrike gain and light tail.
-  Verify the dedicated Panzerfaust impact at close and long range, separately from launch.
+  Check two five-take shuffles per heavy weapon, close and distant gain,
+  mortar ignition after the tube slide, and all five reloads with fast
+  timing and interrupted phases.
   Verify cloud position, elapsed playback and
   teardown separately from MG overheating.
   Embed actual film, tunnel, warning and radio durations for cue timing.
@@ -208,6 +220,8 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   class actions, formats, casualty clocks, free flight, spectator switching, bot
   interpolation, equipment decisions, heat, material loss, team visibility,
   steady arrivals, bot ladder exits, moving cover and smoke lifetime and rendering.
+  Presentation checks use the assembled town batches to verify roof support and
+  release, wall pins and grounded scenery outside the damage grid on every map.
   Check free flight against rendered Frostpass peaks, both bores, cliff sliding,
   excavated slopes and streets. Buildings remain traversable by the camera.
   Teamplay checks include pacing, expiring team warnings and a four-bot
@@ -356,9 +370,10 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
   and the optional fallback when a stale loader omits its resource module.
 - Runenpfad: `node scripts/test-runenpfad-sim.mjs` validates sprite packs, campaign and tower stages, hero abilities, enemy counterplay, rune trails, sky rays, upgrades, saves and floating-label keys. `node scripts/test-runenpfad-obstacles.mjs` covers thorn rollers and moon steps. `node scripts/test-runenpfad-gauntlets.mjs` covers the campaign gauntlets (structure, scripted solutions for both heroes, fairness windows and naive-run failures). `node scripts/test-runenpfad-audio.mjs` checks the event audio. `node scripts/test-runenpfad-echo.mjs` verifies the six puzzles, hints, both endings, saves, comet races, cues and locales. `scripts/build_runenpfad_art.py --check` verifies generated sheets and provenance. `TestDesktopRunenpfadBrowser` plays through the encounters in Chrome.
 - StarTrader: `npm run test:startrader` runs the locale check (`startrader-i18n.mjs --check`), the music suite and the asset check (`test-startrader-assets.mjs --allow-missing`). `npm run test:startrader:play` flies the new captain's game (`test-startrader-life.mjs`, `test-startrader-helm.mjs`). The 19 Node suites `test-startrader-*.mjs` include `test-startrader-janus.mjs` for the rescue, time trials, cargo and market depth. The simulation tests share `startrader-test-kit.mjs`, which loads the DOM-free core in a guarded `vm` sandbox from `assets/startrader/modules.json`. `startrader-i18n.mjs` writes `ui/lang/startrader/*.json` from the text fragments (`--check`, `--report`). `startrader-dev-server.mjs [port]` serves the game without the desktop at `/harness` (default port 8794, 127.0.0.1 only). The art build is `build_startrader_art.py` (`--import`, `--write`, `--check`, `--list`). Asset steps are in `assets/startrader/AGENTS.md`.
-- Sprite packing: `pack_game_sprites.py` fills the declared ten-column grid from
-  reviewed rectangles and anchors in the production manifest; human packs append
-  two climbing rows without renumbering existing cells. `test_pack_game_sprites.py`
+- Sprite packing: `pack_game_sprites.py` fills the ten-column grid from reviewed
+  rectangles or native RGBA poses rendered by Node in `production/pose-sheet.mjs`.
+  Preserve original frame indices, including both human climbing rows. Multi-frame
+  clips must move when viewed as complete objects. `test_pack_game_sprites.py`
   checks reproducibility and animation controls; `test-game-maker-sprites.mjs`
   checks actual helper loading, registration, facing and climbing transitions.
   Artifact replacement stages a complete temporary file beside its destination,
@@ -395,7 +410,7 @@ Use the existing helper for each job. Check release scripts with harmless fixtur
 - `build-speech-ti99.mjs` validates `ti99-phones.json` and re-derives `ti99-golden.json` (`--check`); `--audition` renders test words for listening; `--pin` renews the golden frames after a deliberate change of the model; then run `node tools/speech-wasm/measure.mjs --write`.
 - Retro Speech tests live in `test-synth-studio-speech.mjs`, one `p<plan>` section per plan; `p6Acceptance` checks the presets and audits the `rs_*` strings in 16 languages. They run with `npm run test:synth-studio`.
 - System World: `node scripts/build-system-world.js --check` verifies the pinned
-  Three.js 0.187.0 renderer bundle; `node scripts/build-system-world-spot.mjs --check`
+  Three.js 0.188.0 renderer bundle; `node scripts/build-system-world-spot.mjs --check`
   reproduces the meshopt companion from its hash-pinned BSD-3-Clause source;
   `node scripts/test-system-world-companion.mjs` checks the companion's patrol and provenance.
   `node scripts/test-system-world-draws.mjs` checks camera culling, colour alignment,

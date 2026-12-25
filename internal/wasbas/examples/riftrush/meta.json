@@ -1,0 +1,32 @@
+{
+  "id": "riftrush",
+  "order": 65,
+  "tags": [
+    "game",
+    "graphics",
+    "effects",
+    "world"
+  ],
+  "title": {
+    "en": "Rift Rush",
+    "de": "Rift Rush"
+  },
+  "description": {
+    "de": "Fliege durch 32 Tore. Sammle türkisfarbene Ringe und meide rote Kerne. Wechsle mit den Pfeiltasten oder per Fingertipp die Spur. Die Leertaste aktiviert den Schild, P pausiert.",
+    "en": "Fly through 32 gates. Collect cyan rings and dodge red cores. Tap a lane or use the arrows. Space raises the shield and P pauses.",
+    "cs": "Proleť 32 branami. Sbírej tyrkysové kruhy a vyhýbej se červeným jádrům. Klepni na dráhu nebo použij šipky. Mezerník zapne štít a P hru pozastaví.",
+    "da": "Flyv gennem 32 porte. Saml turkise ringe og undgå røde kerner. Tryk på en bane eller brug piletasterne. Mellemrum aktiverer skjoldet, og P sætter på pause.",
+    "el": "Πέρασε 32 πύλες. Μάζεψε τα κυανά δαχτυλίδια και απόφυγε τους κόκκινους πυρήνες. Άγγιξε μια λωρίδα ή πάτα τα βέλη. Ασπίδα με το διάστημα, παύση με P.",
+    "es": "Cruza 32 puertas. Recoge los anillos turquesa y esquiva los núcleos rojos. Toca un carril o usa las flechas. Espacio activa el escudo y P pone el juego en pausa.",
+    "fr": "Traverse 32 portails. Attrape les anneaux turquoise et évite les noyaux rouges. Touche une voie ou utilise les flèches. Espace active le bouclier et P met le jeu en pause.",
+    "hi": "32 द्वार पार करें। फ़िरोज़ी छल्ले बटोरें और लाल केंद्रों से बचें। लेन पर टैप करें या तीर दबाएँ। स्पेस से ढाल चालू करें और P से खेल रोकें।",
+    "it": "Attraversa 32 portali. Raccogli gli anelli turchesi ed evita i nuclei rossi. Tocca una corsia o usa le frecce. Spazio attiva lo scudo e P mette in pausa.",
+    "ja": "32 個のゲートを突破しよう。水色のリングを集め、赤いコアを避ける。タップか矢印キーでレーンを選択。スペースでシールド、P で一時停止。",
+    "nl": "Vlieg door 32 poorten. Verzamel turquoise ringen en ontwijk rode kernen. Tik op een baan of gebruik de pijltjes. Spatie activeert het schild en P pauzeert.",
+    "no": "Fly gjennom 32 porter. Samle turkise ringer og unngå røde kjerner. Trykk på en bane eller bruk piltastene. Mellomrom aktiverer skjoldet og P setter på pause.",
+    "pl": "Przeleć przez 32 bramy. Zbieraj turkusowe pierścienie i omijaj czerwone rdzenie. Dotknij toru lub użyj strzałek. Spacja włącza tarczę, a P wstrzymuje grę.",
+    "pt": "Atravessa 32 portais. Recolhe os anéis turquesa e evita os núcleos vermelhos. Toca numa pista ou usa as setas. O espaço ativa o escudo e P pausa o jogo.",
+    "sv": "Flyg genom 32 portar. Samla turkosa ringar och undvik röda kärnor. Tryck på ett körfält eller använd piltangenterna. Mellanslag aktiverar skölden och P pausar.",
+    "zh": "穿越 32 道门。收集青色光环，避开红色核心。点按或使用方向键切换航道。空格键开启护盾，P 键暂停。"
+  }
+}

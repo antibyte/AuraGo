@@ -27,17 +27,30 @@
         'n!': 'desktop.calc_key_factorial'
     };
 
+    const CALCULATOR_KEY_GLYPHS = {
+        '/': '&divide;',
+        '*': '&times;',
+        '-': '&minus;',
+        negate: '&plusmn;',
+        pi: '&pi;',
+        sqrt: '&radic;',
+        square: 'x<sup>2</sup>',
+        power: 'x<sup>y</sup>'
+    };
+
     function calculatorKeyLabel(def) {
         const key = CALCULATOR_KEY_LABELS[def.key];
         return key ? t(key) : '';
     }
 
     function calcButton(def) {
-        const label = def.label || def.key;
+        const labelHtml = Object.prototype.hasOwnProperty.call(CALCULATOR_KEY_GLYPHS, def.key)
+            ? CALCULATOR_KEY_GLYPHS[def.key]
+            : esc(def.label || def.key);
         const classes = [def.kind || '', def.className || ''].filter(Boolean).join(' ');
         const aria = calculatorKeyLabel(def);
         const ariaAttr = aria ? ` aria-label="${esc(aria)}" title="${esc(aria)}"` : '';
-        return `<button type="button" class="${esc(classes)}" data-key="${esc(def.key)}"${ariaAttr}>${esc(label)}</button>`;
+        return `<button type="button" class="${esc(classes)}" data-key="${esc(def.key)}"${ariaAttr}>${labelHtml}</button>`;
     }
 
     // CE clears the entry that is being typed: the trailing number, or the trailing
@@ -204,17 +217,17 @@
                     <button type="button" data-base="8" aria-pressed="false">${esc(t('desktop.calc_oct'))}</button>
                 </div>
                 <div class="vd-calc-prog-display" data-prog-display>
-                    <div class="vd-calc-prog-cell"><span class="vd-calc-prog-label">HEX</span><span class="vd-calc-prog-value" data-hex>0</span></div>
-                    <div class="vd-calc-prog-cell"><span class="vd-calc-prog-label">DEC</span><span class="vd-calc-prog-value" data-dec>0</span></div>
-                    <div class="vd-calc-prog-cell"><span class="vd-calc-prog-label">OCT</span><span class="vd-calc-prog-value" data-oct>0</span></div>
-                    <div class="vd-calc-prog-cell"><span class="vd-calc-prog-label">BIN</span><span class="vd-calc-prog-value" data-bin>0</span></div>
+                    <div class="vd-calc-prog-cell" data-prog-row="16"><span class="vd-calc-prog-label">HEX</span><span class="vd-calc-prog-value" data-hex>0</span></div>
+                    <div class="vd-calc-prog-cell active" data-prog-row="10"><span class="vd-calc-prog-label">DEC</span><span class="vd-calc-prog-value" data-dec>0</span></div>
+                    <div class="vd-calc-prog-cell" data-prog-row="8"><span class="vd-calc-prog-label">OCT</span><span class="vd-calc-prog-value" data-oct>0</span></div>
+                    <div class="vd-calc-prog-cell" data-prog-row="2"><span class="vd-calc-prog-label">BIN</span><span class="vd-calc-prog-value" data-bin>0</span></div>
                 </div>
             </div>
-            <div class="vd-calc-display" aria-label="${esc(t('desktop.calc_display_label'))}"><button type="button" class="vd-calc-copy" data-copy aria-label="${esc(t('desktop.calc_copy'))}" title="${esc(t('desktop.calc_copy'))}"></button><div class="vd-calc-expression" data-expression>0</div><strong class="vd-calc-result" data-result aria-live="polite" aria-atomic="true">0</strong></div>
+            <div class="vd-calc-display" aria-label="${esc(t('desktop.calc_display_label'))}"><button type="button" class="vd-calc-copy" data-copy aria-label="${esc(t('desktop.calc_copy'))}" title="${esc(t('desktop.calc_copy'))}"><svg class="vd-calc-copy-icon vd-calc-copy-icon-idle" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="7.5" height="8" rx="1.6"></rect><path d="M10.5 5.5V4.1A1.6 1.6 0 0 0 8.9 2.5H4.6A1.6 1.6 0 0 0 3 4.1v5.8a1.6 1.6 0 0 0 1.6 1.6h.9"></path></svg><svg class="vd-calc-copy-icon vd-calc-copy-icon-ok" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 8.4 6.4 11.6 12.8 4.8"></path></svg><svg class="vd-calc-copy-icon vd-calc-copy-icon-fail" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 4.5 11.5 11.5M11.5 4.5 4.5 11.5"></path></svg></button><div class="vd-calc-expression" data-expression>0</div><strong class="vd-calc-result" data-result aria-live="polite" aria-atomic="true">0</strong></div>
             <div class="vd-calc-keys" role="group" aria-label="${esc(t('desktop.calc_keys_label'))}">
                 ${keySets.standard.map(calcButton).join('')}
             </div>
-            <aside class="vd-calc-history"><div class="vd-calc-history-head"><span class="vd-calc-history-title">${esc(t('desktop.calc_history'))}</span><button type="button" class="vd-calc-history-clear" data-clear-history aria-label="${esc(t('desktop.calc_clear_history'))}" title="${esc(t('desktop.calc_clear_history'))}" hidden>&#215;</button></div><ol class="vd-calc-history-list" data-history-list></ol><p class="vd-calc-history-empty" data-history-empty>${esc(t('desktop.calc_history_empty'))}</p></aside>
+            <aside class="vd-calc-history"><div class="vd-calc-history-head"><span class="vd-calc-history-meta"><span class="vd-calc-history-title">${esc(t('desktop.calc_history'))}</span><span class="vd-calc-history-count" data-history-count hidden></span></span><button type="button" class="vd-calc-history-clear" data-clear-history aria-label="${esc(t('desktop.calc_clear_history'))}" title="${esc(t('desktop.calc_clear_history'))}" hidden><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4 12 12M12 4 4 12"></path></svg></button></div><ol class="vd-calc-history-list" data-history-list></ol><p class="vd-calc-history-empty" data-history-empty>${esc(t('desktop.calc_history_empty'))}</p></aside>
         </div>`;
         const root = host.querySelector('.vd-calc');
         const focusRoot = () => {
@@ -226,9 +239,11 @@
                 active.closest('[role="menu"], [role="dialog"], [aria-modal="true"], dialog[open], .vd-context-menu')) return;
             root.focus();
         };
+        const displayEl = host.querySelector('.vd-calc-display');
         const expressionEl = host.querySelector('[data-expression]');
         const resultEl = host.querySelector('[data-result]');
         const historyEl = host.querySelector('[data-history-list]');
+        const historyCountEl = host.querySelector('[data-history-count]');
         const historyEmptyEl = host.querySelector('[data-history-empty]');
         const historyClearEl = host.querySelector('[data-clear-history]');
         const copyEl = host.querySelector('[data-copy]');
@@ -241,6 +256,7 @@
         let progBase = 10;
         let lastResult = 0;
         let copyTimer = null;
+        let evalTimer = null;
         const history = [];
         const showCalculatorContextMenu = event => {
             if (!event.target.closest('.vd-calc-display')) return false;
@@ -264,10 +280,37 @@
             resultEl.textContent = text;
             resultEl.classList.toggle('error', state === 'error');
             resultEl.classList.toggle('pending', state === 'pending');
+            if (displayEl) displayEl.classList.toggle('has-error', state === 'error');
             const length = String(text || '').length;
             const scale = length > 18 ? 0.5 : length > 14 ? 0.62 : length > 11 ? 0.75 : length > 8 ? 0.88 : 1;
             resultEl.style.setProperty('--calc-result-scale', String(scale));
             updateProgrammerDisplay();
+        };
+        const syncProgrammerBaseRows = () => {
+            if (!progDisplay) return;
+            const current = String(progBase);
+            progDisplay.querySelectorAll('[data-prog-row]').forEach(row => {
+                row.classList.toggle('active', row.dataset.progRow === current);
+            });
+        };
+        const syncActiveOperator = () => {
+            if (!keysEl) return;
+            const text = String(expression || '');
+            let activeKey = '';
+            if (mode === 'programmer') {
+                const logicMatch = text.match(/(?:^|\s)(AND|OR|XOR|SHL|SHR|MOD|NOT)\s*$/);
+                if (logicMatch) activeKey = logicMatch[1];
+                else {
+                    const opMatch = text.match(/([+\-*/])$/);
+                    if (opMatch) activeKey = opMatch[1];
+                }
+            } else {
+                const opMatch = text.match(/([+\-*/%^])$/);
+                if (opMatch) activeKey = opMatch[1] === '^' ? 'power' : opMatch[1];
+            }
+            keysEl.querySelectorAll('[data-key]').forEach(btn => {
+                btn.classList.toggle('op-active', activeKey !== '' && btn.dataset.key === activeKey);
+            });
         };
         const updateProgrammerDisplay = () => {
             if (mode !== 'programmer' || !progDisplay) return;
@@ -280,7 +323,10 @@
         };
         const refresh = () => {
             expressionEl.textContent = expression || '0';
-            if (expressionEl.scrollWidth > expressionEl.clientWidth) expressionEl.scrollLeft = expressionEl.scrollWidth;
+            const hasOverflow = expressionEl.scrollWidth > expressionEl.clientWidth + 1;
+            expressionEl.classList.toggle('has-overflow', hasOverflow);
+            if (hasOverflow) expressionEl.scrollLeft = expressionEl.scrollWidth;
+            syncActiveOperator();
         };
         const previewExpression = () => {
             if (!expression) {
@@ -308,6 +354,10 @@
                     return `<li><button type="button" class="vd-calc-history-entry" data-history-index="${index}" aria-label="${restore}" title="${esc(expr)} = ${esc(value)}"><span class="vd-calc-history-expr">${esc(expr)}</span><span class="vd-calc-history-value">${esc(value)}</span></button></li>`;
                 }).join('');
             }
+            if (historyCountEl) {
+                historyCountEl.textContent = String(history.length);
+                historyCountEl.hidden = history.length === 0;
+            }
             if (historyEmptyEl) historyEmptyEl.hidden = history.length > 0;
             if (historyClearEl) historyClearEl.hidden = history.length === 0;
         };
@@ -332,6 +382,14 @@
             lastResult = result;
             setResultState(formatCalculatorValue(result), '');
             refresh();
+            resultEl.classList.remove('evaluated');
+            void resultEl.offsetWidth;
+            resultEl.classList.add('evaluated');
+            if (evalTimer) clearTimeout(evalTimer);
+            evalTimer = setTimeout(() => {
+                resultEl.classList.remove('evaluated');
+                evalTimer = null;
+            }, 220);
         };
         const animateButton = key => {
             const btn = host.querySelector(`[data-key="${esc(key)}"]`);
@@ -395,8 +453,10 @@
                 previewExpression();
                 flashDisplay();
             } catch (err) {
+                resultEl.classList.remove('pending');
                 resultEl.classList.add('error');
                 resultEl.textContent = calculatorErrorMessage(err);
+                if (displayEl) displayEl.classList.add('has-error');
             }
         };
         const bindKeyButtons = () => {
@@ -425,9 +485,11 @@
             keysEl.innerHTML = (keySets[mode] || keySets.standard).map(calcButton).join('');
             bindKeyButtons();
             syncProgrammerKeyStates();
+            syncActiveOperator();
         };
         renderCalculatorKeys();
         renderHistory();
+        syncProgrammerBaseRows();
         const carryCalculatorValue = (text, fromMode, toMode, base) => {
             if (!text) return '';
             let value;
@@ -458,27 +520,36 @@
             if (progSection) progSection.hidden = mode !== 'programmer';
             renderCalculatorKeys();
             expression = carried;
+            syncProgrammerBaseRows();
             refresh();
             previewExpression();
         };
-        host.querySelectorAll('[data-mode]').forEach(btn => btn.addEventListener('click', () => {
-            selectMode(btn.dataset.mode);
-        }));
-        host.querySelectorAll('[data-base]').forEach(btn => btn.addEventListener('click', () => {
-            const nextBase = parseInt(btn.dataset.base, 10);
+        const selectBase = nextBase => {
             if (!Number.isFinite(nextBase) || nextBase === progBase) return;
             const carried = carryCalculatorValue(expression, mode, 'programmer', nextBase);
             host.querySelectorAll('[data-base]').forEach(item => {
-                const active = item === btn;
+                const active = parseInt(item.dataset.base, 10) === nextBase;
                 item.classList.toggle('active', active);
                 item.setAttribute('aria-pressed', active ? 'true' : 'false');
             });
             progBase = nextBase;
             expression = carried;
+            syncProgrammerBaseRows();
             refresh();
             previewExpression();
             syncProgrammerKeyStates();
+        };
+        host.querySelectorAll('[data-mode]').forEach(btn => btn.addEventListener('click', () => {
+            selectMode(btn.dataset.mode);
         }));
+        host.querySelectorAll('[data-base]').forEach(btn => btn.addEventListener('click', () => {
+            selectBase(parseInt(btn.dataset.base, 10));
+        }));
+        if (progDisplay) {
+            progDisplay.querySelectorAll('[data-prog-row]').forEach(row => row.addEventListener('click', () => {
+                selectBase(parseInt(row.dataset.progRow, 10));
+            }));
+        }
         if (historyEl) historyEl.addEventListener('click', event => {
             const btn = event.target.closest('[data-history-index]');
             if (!btn) return;
@@ -561,6 +632,7 @@
         registerWindowCleanup(id, () => {
             calculatorInstances.delete(id);
             if (copyTimer) clearTimeout(copyTimer);
+            if (evalTimer) clearTimeout(evalTimer);
             host.innerHTML = '';
         });
         if (typeof renderCtx.expression === 'string') setSearchExpression(renderCtx.expression);

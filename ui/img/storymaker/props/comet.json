@@ -1,0 +1,1 @@
+{"viewbox":[0,0,120,120],"image":{"file":"textures/props/comet.png","rect":[0,0,480,480]},"motion":[{"rect":[480,0,480,480],"seconds":1.4,"dx":3,"dy":-3},{"rect":[960,0,480,480],"seconds":2.6,"dy":2},{"rect":[0,480,480,480],"seconds":1,"x":60,"y":60,"grow":0.13,"dim":0.32}]}

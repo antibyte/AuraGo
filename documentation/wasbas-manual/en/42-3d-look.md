@@ -182,6 +182,32 @@ If AnimationCount(ship) > 0 Then Animate ship, 0
 
 The ship is turned by 180 degrees because its file has the front along `+Z`.
 
+### Choose an animation by name
+
+In **Insert asset → 3D**, try `diver swim`. Select a clip or choose **No animation** for a
+stationary start. WasBas embeds the shared bone tracks in the imported GLB. The program can
+use any of its clips offline. The model file defines the order, so use [[AnimationName]] to
+inspect a numbered clip or [[PlayAnimation]] to request a particular action.
+
+```basic no-run title="Two instances of one character"
+Dim diver As Integer = LoadMesh("assets/diver.glb")
+Dim other As Integer = CopyEntity(diver)
+PositionEntity other, 2, 0, 0
+PlayAnimation diver, "swim"
+PlayAnimation other, "hit", 1, False
+Dim cam As Integer = CreateCamera()
+PositionEntity cam, 1, 1, 5
+Do
+    RenderWorld cam
+    Flip
+Loop Until KeyHit(KEY_ESCAPE)
+```
+
+Start a clip once when the action changes. Calling `PlayAnimation` again restarts it.
+Each copy has an independent skeleton. A single play holds its final pose, and
+[[AnimationPlaying]] becomes False. With the object interface use `Mesh.Load(path)`,
+`actor.PlayNamed("swim")`, `actor.ClipName(0)` and `actor.Playing`.
+
 ## Sky, sun and fog
 
 ```syntax

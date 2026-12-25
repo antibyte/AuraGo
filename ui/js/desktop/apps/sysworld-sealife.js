@@ -61,7 +61,7 @@ function spreadClusters(school,h){
 }
 // Island culling: the sphere of an animal as the vertex shader places it (bend in x/z, height over the world sea).
 function seaSphere(s){if(landActive()){const y=s.center.y;mapSphere(s);s.center.y=y-SEA;}return s;}
-export function createSealife({group,load,water}){
+export function createSealife({group,load,water,wake}){
   const holder=new THREE.Group();holder.name='sealife';group.add(holder);
   const clock={value:0},models=new Map(),frustum=new THREE.Frustum(),proj=new THREE.Matrix4(),sphere=new THREE.Sphere(),camPos=new THREE.Vector3();
   let materials=null,pop=null,tier='high',started=false,disposed=false,loaded=false,loading=null,failures=0,leaps=0,now=0,last=null,builtTier=null;
@@ -110,7 +110,7 @@ export function createSealife({group,load,water}){
   function build(){
     if(disposed||tier==='low'||!loaded){if(tier==='low')clearPop();return;}
     if(builtTier===tier)return;
-    clearPop();materials||(materials=createSeaMaterials(THREE,water,clock));
+    clearPop();materials||(materials=createSeaMaterials(THREE,water,clock,wake));
     const counts=P.TIER_COUNTS[tier]||P.TIER_COUNTS.high,next={schools:[],big:[],leapers:new Map(),rings:null,puffs:null};
     P.habitatsFor(tier).forEach((h,idx)=>{
       const model=models.get(h.species);if(!model)return;

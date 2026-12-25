@@ -44,6 +44,8 @@ import { cathedralView } from '../ui/js/desktop/apps/voxel-territory/cathedral-v
 import { newspaperSheets } from '../ui/js/desktop/apps/voxel-territory/inscriptions.js';
 import { chipAt, throughWindow } from '../ui/js/desktop/apps/voxel-territory/erosion.js';
 import { civilian } from '../ui/js/desktop/apps/voxel-territory/civilian.js';
+import { outskirts } from '../ui/js/desktop/apps/voxel-territory/outskirts.js';
+import { looseTrim } from '../ui/js/desktop/apps/voxel-territory/trim-support.js';
 import { furnishings } from '../ui/js/desktop/apps/voxel-territory/furnishings.js';
 import { muzzleEffects } from '../ui/js/desktop/apps/voxel-territory/muzzle.js';
 import { handTools } from '../ui/js/desktop/apps/voxel-territory/equipment.js';
@@ -570,6 +572,8 @@ function facades() {
             return box;
         });
         let detail = 0;
+        const boxes = [];
+        world.carving = { register(mesh, batch) { boxes.push(...batch); } };
         town(world, scene, material, material, {
             matter(x, y, z, width, height, depth, colour) {
                 if (!masonryColours.has(colour)) return;
@@ -579,6 +583,8 @@ function facades() {
                 assert.ok(!panes.some(b => overlaps(box, b)), site.name + ' masonry inside glass at ' + [x, y, z]);
             },
         });
+        delete world.carving;
+        districtDetails(world, boxes);
         assert.ok(detail > 100 && panes.length, site.name);
         scene.traverse(m => {
             m.geometry?.dispose();
@@ -1403,7 +1409,7 @@ function climbing() {
 
 function checkMechanical() {
     const cues = mechanicalCues(), heard = [];
-    const ear = { id: 0, life: 1, hp: 100, x: 0, y: 0, z: 0, yaw: 0, reload: 0 };
+    const ear = { id: 0, life: 1, role: 2, hp: 100, x: 0, y: 0, z: 0, yaw: 0, reload: 0 };
     const near = { x: 0, y: 0, z: -2, kind: 'bomb', until: 10 };
     const far = { ...near, z: 6 };
     const tick = (time, devices = []) => cues.update({ time, devices, actors: [ear] }, ear, (...args) => heard.push(args));
@@ -1419,8 +1425,21 @@ function checkMechanical() {
         ear.reload = t;
         tick(2 + i * 0.2);
     }
-    assert.deepEqual(heard.map(a => a[0]),
-        ['mechanical/release', 'mechanical/seat', 'mechanical/slide', 'mechanical/release']);
+    assert.deepEqual(heard.map(a => a[0].offset), [0, 0.36, 0.94, 0], 'late phase after cancellation');
+    assert.ok(heard.every(a => a[0].path === 'foley/reload-carbine' && a[7]));
+    for (const [role, key] of ['heavy', 'compact', 'carbine', 'compact', 'scope', 'pistol'].entries()) {
+        heard.length = 0;
+        const total = (role === 5 ? 0.96 : role === 0 ? 2 : 1.45) * 0.65;
+        Object.assign(ear, { role: role % 5, slot: 5, reloadSidearm: role === 5, reloadTotal: total });
+        for (const left of [1, 0.99, 0.55, 0.1, 0]) {
+            ear.reload = left * total;
+            tick(6 + role + (1 - left) * total);
+        }
+        assert.equal(heard.length, 3);
+        assert.ok(heard.every(([clip, , , , , rate]) =>
+            clip.path === 'foley/reload-' + key && rate > 1 && rate <= 1.4 && clip.duration > 0));
+        assert.ok(heard[2][0].offset > heard[1][0].offset && heard[1][0].offset > 0);
+    }
 }
 
 async function checkWoundedAudio(played) {
@@ -1742,9 +1761,32 @@ async function actionSounds(played) {
         assert.ok(!(await hear({ ...incoming, victim: other.id })).some(isBody));
         const near = { ...incoming, victim: undefined, pass: 0.4 };
         assert.equal((await hear(near, near)).filter(c => c === flyby).length, 1);
+        const head = { ...near, headPass: true };
+        const zip = 'foley/near-head.ogg';
+        const rotation = async (event, path) => {
+            let previous;
+            for (let cycle = 0; cycle < 2; cycle++) {
+                const offsets = [];
+                for (let i = 0; i < 5; i++) {
+                    const start = played.length;
+                    const clips = await hear(event, event);
+                    assert.equal(clips.filter(c => c === path).length, 1, 'overlapping ' + path);
+                    assert.ok(!clips.includes(flyby) && !clips.includes('foley/crack.ogg'));
+                    const n = played[start + clips.indexOf(path)];
+                    assert.notEqual(n.offset, previous, 'repeated excerpt ' + path);
+                    assert.equal(n.duration, 0.48);
+                    offsets.push(previous = n.offset);
+                }
+                assert.deepEqual(offsets.sort(), [0, 0.5, 1, 1.5, 2]);
+            }
+        };
+        await rotation(head, zip);
+        for (const skip of [{ id: p.id }, { victim: p.id }])
+            assert.ok(!(await hear({ ...head, ...skip })).includes(zip));
         assert.ok(!(await hear({ ...near, id: 0 })).includes(flyby));
         p.human = false;
         assert.ok(!(await hear(near)).includes(flyby), 'spectator heard private near miss');
+        assert.ok(!(await hear(head)).includes(zip));
         const voices = async (target, extra = {}) => {
             const event = { ...incoming, victim: target.id, id: 1 - target.id, x: -72, time: s.time + 0.3,
                 hit: true, code: 'body', ...extra };
@@ -1780,10 +1822,24 @@ async function actionSounds(played) {
         s.camera = { x: 0, y: 1.5, z: 0, yaw: 0 };
         assert.deepEqual(await voices(other), [], 'free flight inherited the previous subject');
         delete s.camera;
+        for (const [material, contact] of Object.entries({
+            stone: { surface: 'wall' }, wood: { surface: 'crate' }, metal: { metal: true },
+            glass: { cut: 'cracked' }, dirt: { surface: 'hill' }, snow: { surface: 'floor' }, water: { surface: 'floor', tz: 4 },
+        })) {
+            world.index = material === 'snow' ? 6 : 0;
+            world.site.water = 4;
+            await rotation({ ...shot, ...contact, ty: 0 }, 'foley/strike-' + material + '.ogg');
+        }
+        assert.ok((await hear({ ...shot, cut: 'shattered' })).includes('foley/strike-glass.ogg'));
+        delete world.site.water;
+        delete world.index;
         const impact = await hear(shot, shot);
-        for (const id of ['brass', 'chip']) assert.equal(impact.filter(path => path === 'foley/' + id + '.ogg').length, 1);
-        assert.ok((await hear({ ...shot, cut: 'cracked' })).includes('foley/glass-chip.ogg'));
-        assert.ok((await hear({ ...shot, metal: true })).includes('foley/deflect.ogg'));
+        for (const id of ['brass', 'strike-stone']) assert.equal(impact.filter(path => path === 'foley/' + id + '.ogg').length, 1);
+        const stone = 'foley/strike-stone.ogg';
+        assert.ok((await hear({ ...shot, x: -72, id: 1 })).includes(stone), 'distant shooter, nearby contact');
+        assert.ok(!(await hear({ ...shot, tx: 10, ty: p.y, tz: 0 })).includes(stone));
+        assert.ok(!(await hear({ ...shot, ty: p.y + 10 })).includes(stone));
+        assert.ok(!(await hear({ ...shot, victim: other.id })).includes(stone));
         p.work = { kind: 'syringe', left: 3.5 };
         assert.ok((await hear()).includes('foley/first-aid.ogg'));
         assert.deepEqual(await hear(), []);
@@ -2201,7 +2257,7 @@ async function sound() {
         ];
         audio.consume(events, { actors, player: 1 }, world);
         await new Promise((resolve) => setImmediate(resolve));
-        const shots = played.slice(firstShot).filter(n => label(n) === 'foley/shot1.ogg');
+        const shots = played.slice(firstShot).filter(n => label(n) === 'foley/shot-mg42.ogg');
         assert.ok(shots.length > 2);
         assert.ok(shots.at(-2).next.pan.value > 0.95, 'distant shot lost under load');
         const own = shots.at(-1).next;
@@ -2216,9 +2272,9 @@ async function sound() {
         audio.start(0);
         await new Promise(resolve => setImmediate(resolve));
         const scene = { actors, player: 1, index: 0 };
-        const hear = async events => {
+        const hear = async (events, snapshot = scene) => {
             const start = played.length;
-            audio.consume(events, scene, world);
+            audio.consume(events, snapshot, world);
             await new Promise(resolve => setImmediate(resolve));
             return played.slice(start);
         };
@@ -2254,22 +2310,34 @@ async function sound() {
         const spawn = { type: 'action', code: 'deploy', id: 1, x: 0, y: 0, z: 0 };
         assert.deepEqual((await hear([spawn])).map(label), ['foley/draw.ogg', 'foley/latch.ogg']);
         assert.deepEqual(await hear([{ ...spawn, id: 0 }]), []);
-        // Both slots use the original role-based report and the actor's pitch.
-        for (const role of [0, 1, 2, 3, 4]) {
-            actors[1].role = role;
-            const pair = await hear([{ ...shot(1), slot: 2 }, { ...shot(1), slot: 3 }]);
-            const id = 'foley/shot' + (role % 3 + 1) + '.ogg';
-            assert.deepEqual(pair.map(label), [id, id]);
-            assert.ok(pair.every(n => n.playbackRate.value === 0.991));
-            assert.equal(pair[0].next.next.gain.value, [2.95, 1.12, 2.24][role % 3] / 3);
+        // A batched swap must sound like two different guns even if the actor
+        // is already holding a third item when the snapshot arrives.
+        for (const team of [0, 1]) {
+            const compact = team ? 'mp40' : 'thompson';
+            const names = ['mg42', compact, 'k43', compact, 'k43'];
+            for (const [role, name] of names.entries()) {
+                const shooter = { ...actors[1], role, team, slot: 4 };
+                const pair = await hear([{ ...shot(1), slot: 2, team }, { ...shot(1), slot: 3, team }],
+                    { ...scene, actors: [actors[0], shooter] });
+                assert.deepEqual(pair.map(label), ['foley/shot-luger.ogg', 'foley/shot-' + name + '.ogg']);
+                assert.ok(pair.every(n => n.playbackRate.value === 0.991 && !n.loop));
+                assert.ok(pair[1].next.next.gain.value > pair[0].next.next.gain.value);
+                for (const n of pair) { n.stop(); n.onended(); }
+            }
         }
+        actors[1].role = 4;
+        const [mounted] = await hear([{ ...shot(1), slot: 2, mounted: true, time: 3.2 }],
+            { ...scene, botsOnly: true, watching: 1 });
+        assert.equal(label(mounted), 'foley/shot-mg42.ogg');
+        assert.equal(mounted.next.pan.value, 0);
+        assert.ok(mounted.playbackRate.value > .95 && mounted.playbackRate.value < 1.02);
         world.site.water = 1;
         const hit = await hear([{ ...shot(1), hit: true, tx: 1, ty: 0, tz: 2 }]);
-        assert.deepEqual(hit.map(label), ['foley/shot2.ogg', 'foley/shot-hit.ogg', 'foley/crack.ogg', 'foley/splash.ogg']);
+        assert.deepEqual(hit.map(label), ['foley/shot-k43.ogg', 'foley/shot-hit.ogg'], 'no ground or water impact on a body');
         assert.ok(hit[1].next.next.gain.value <= 0.2);
         delete world.site.water;
         const helmet = await hear([{ ...shot(1), hit: true, helmetHit: true }]);
-        assert.deepEqual(helmet.map(label), ['foley/shot2.ogg', 'foley/helmet.ogg']);
+        assert.deepEqual(helmet.map(label), ['foley/shot-k43.ogg', 'foley/helmet.ogg']);
         assert.ok(helmet[1].next.next.gain.value < 0.3);
         for (const role of [0, 1, 2]) {
             actors[0].role = role;
@@ -2278,16 +2346,18 @@ async function sound() {
             assert.equal(levels.length, 6);
             const [close, mid, street, far, beyond, edge] = levels;
             assert.ok(levels.every((v, i) => v > 0 && (!i || v < levels[i - 1])));
-            assert.ok(close > 0.5 && mid > close * 0.65 && street > close * 0.4);
-            assert.ok(far > 0.12 && far > close * 0.18 && far < close * 0.25);
+            assert.ok(close > 0.42 && mid > close * 0.65 && street > close * 0.4);
+            assert.ok(far > 0.085 && far > close * 0.18 && far < close * 0.25);
             assert.ok(beyond > far * 0.4 && edge < far * 0.03);
         }
         world.tunnel = true;
         const [street, below] = await hear([0, -3].map(y => ({ ...shot(0), z: 40, y })));
         assert.ok(Math.abs(below.next.next.gain.value / street.next.next.gain.value - 0.16) < 1e-6);
         delete world.tunnel;
-        const [launch] = await hear([{ ...shot(0), type: 'launch', z: 50 }]);
-        assert.ok(launch.next.next.gain.value > 0.29);
+        const [distantLaunch] = await hear([{ ...shot(0), type: 'load', code: 'mortar', z: 50 }]);
+        assert.equal(label(distantLaunch), 'foley/mortar-launch.ogg');
+        assert.equal(distantLaunch.next.type, 'lowpass');
+        assert.ok(distantLaunch.next.next.next.gain.value > 0.29);
         const touch = { type: 'action', code: 'grenade-land', x: 0, y: 0, z: 5, groundImpact: true };
         const landing = await hear([touch]);
         assert.deepEqual(layers(landing), [['foley/grenade-impact.ogg', 0, 1]]);
@@ -2338,32 +2408,69 @@ async function sound() {
         }
         const nearBlast = blast.map(label);
         const rates = [];
-        for (const code of ['mine', 'mortar', 'bomb']) {
+        for (const code of ['mine', 'bomb']) {
             const report = await hear([boomAt(code, 3)]);
-            const expected = code === 'mortar' ? ['foley/mortar-impact.ogg']
-                : code === 'mine' ? ['foley/blast-dry.ogg'] : nearBlast;
+            const expected = code === 'mine' ? ['foley/blast-dry.ogg'] : nearBlast;
             assert.deepEqual(report.map(label), expected);
             rates.push(report[0].playbackRate.value);
         }
-        assert.equal(rates[1], 1, 'mortar impact should preserve its recorded pitch');
-        assert.ok(rates[0] > rates[2]);
+        assert.ok(rates[0] > rates[1]);
         assert.deepEqual((await hear([boomAt('bomb', 24), boomAt('bomb', 62)])).map(label), nearBlast);
-        const rockets = await hear([boomAt('launcher', 4), boomAt('launcher', 35)]);
-        assert.deepEqual(layers(rockets), [
-            ['foley/rocket-impact.ogg', 0, 1], ['foley/rocket-impact.ogg', 0, 1],
-        ]);
-        assert.ok(rockets[1].next.frequency.value < 6100, 'distant rocket missing air absorption');
-        const out = await hear(['launcher', 'mortar', 'tank'].map(code =>
-            ({ type: 'launch', code, id: 1, x: 0, y: 0, z: 0 })));
+        for (const [code, prefix] of [['launcher', 'rocket'], ['mortar', 'mortar']]) {
+            const takes = ['', '-2', '-3', '-4', '-5'].map(t => 'foley/' + prefix + '-impact' + t + '.ogg');
+            let previous;
+            for (let cycle = 0; cycle < 2; cycle++) {
+                const hits = await hear([4, 35, 3, 5, 2, 80].map(x => boomAt(code, x)));
+                assert.equal(hits.length, 5);
+                assert.deepEqual(new Set(hits.map(label)), new Set(takes));
+                assert.notEqual(label(hits[0]), previous, 'repeated at shuffle boundary');
+                assert.ok(hits.every(n => n.at === 0 && n.playbackRate.value === 1));
+                assert.ok(hits[1].next.frequency.value < 6100, 'distant impact missing air absorption');
+                previous = label(hits[4]);
+                for (const node of hits) { node.stop(); node.onended(); }
+            }
+        }
+        const launch = (code, type = 'launch') => ({ type, code, id: 1, x: 0, y: 0, z: 0 });
+        const out = await hear([launch('launcher'), launch('mortar', 'load'), launch('tank')]);
         assert.deepEqual(layers(out), [
-            ['foley/rocket-launch.ogg', 0, 1], ['foley/shot2.ogg', 0, 0.51], ['foley/shot2.ogg', 0, 0.73],
+            ['foley/rocket-launch.ogg', 0, 1], ['foley/mortar-launch.ogg', 0, 1], ['foley/shot2.ogg', 0, 0.73],
         ]);
+        assert.deepEqual(await hear([launch('mortar')]), [], 'ignition doubled the recorded launch');
+        const loader = { ...actors[1], hp: 100, life: 3, y: 0, reload: 0.624, reloadTotal: 0.624, reloadSidearm: true };
+        const reloadScene = { ...scene, actors: [actors[0], loader] };
+        const [release] = await hear([], reloadScene);
+        assert.equal(label(release), 'foley/reload-pistol.ogg');
+        assert.equal(release.offset, 0);
+        assert.equal(release.duration, 0.2);
+        assert.equal(release.next.next.gain.ramps.at(-1)[1], release.duration / release.playbackRate.value);
+        loader.reload = 0.31;
+        const [insert] = await hear([], reloadScene);
+        assert.equal(insert.offset, release.duration);
+        loader.reload = 0;
+        assert.deepEqual(await hear([], reloadScene), [], 'played the bolt after interruption');
+        for (const n of [release, insert]) { n.stop(); n.onended(); }
+        // A distant failure must not consume a take. Check both kinds of
+        // collapse, including the boundary between two shuffle cycles.
+        const fracture = { type: 'collapse', x: 3, z: 2, duration: 0.9, panes: [] };
+        const expectedFalls = ['', '-2', '-3', '-4', '-5'].map(t => 'foley/fall' + t + '.ogg');
+        const failures = [];
+        for (let i = 0; i < 10; i++) {
+            const parts = await hear([{ ...fracture, x: 100 }, { ...fracture, whole: i % 2 === 0 }]);
+            assert.equal(parts.length, 1, 'one audible collapse, no extra timed debris');
+            assert.equal(parts[0].at, context.currentTime);
+            failures.push(label(parts[0]));
+            parts[0].stop();
+            parts[0].onended();
+        }
+        for (const i of [0, 5]) assert.deepEqual(new Set(failures.slice(i, i + 5)), new Set(expectedFalls));
+        assert.notEqual(failures[4], failures[5], 'repeated collapse across cycles');
         // Saturate the explosion pool, then deliver a close fracture and landing.
         const busy = await hear([...Array.from({ length: 10 }, () => boomAt('bomb', 4)),
             { type: 'spall', x: 2, z: 1, duration: 0.4 },
-            { type: 'collapse', x: 3, z: 2, duration: 0.9, panes: [] },
+            fracture,
             { type: 'settle', x: 3, z: 2 }]);
-        for (const name of ['stone2', 'fall', 'rubble', 'impact'])
+        assert.equal(busy.filter(n => expectedFalls.includes(label(n))).length, 1, 'silent collapse during blasts');
+        for (const name of ['stone2', 'rubble', 'impact'])
             assert.ok(busy.some(n => label(n) === 'foley/' + name + '.ogg'), 'silent collapse ' + name);
         const far = await hear([boomAt('support', 145)]);
         assert.deepEqual(far.map(label), nearBlast, 'map-wide report lost under load');
@@ -2677,6 +2784,28 @@ async function sound() {
         assert.ok(wave.some(n => n > 0.6) && Math.abs(wave.at(-1)) < 0.0001);
         audio.dispose();
         assert.ok(played.every((n) => n.stopped));
+        // A failed preload and one failed shot should not poison the cache.
+        const fetchClip = globalThis.fetch;
+        let attempts = 0;
+        globalThis.fetch = async path => path === 'foley/shot-mp40.ogg' && ++attempts <= 2 ?
+            { ok: false } : fetchClip(path);
+        const retry = createAudio(path => path, { volume: 0.7 });
+        retry.start(0);
+        await flush();
+        assert.equal(attempts, 1);
+        const listener = { id: 1, x: 0, y: 0, z: 0, yaw: 0, role: 0 };
+        const free = { index: 0, actors: [{ ...listener, id: 0, role: 1, team: 1 }], player: -1,
+            camera: listener, botsOnly: true };
+        for (const clip of ['shot2', 'shot-mp40']) {
+            const start = played.length;
+            retry.consume([{ ...shot(0), slot: 3, y: 0, z: 8 }], free, { site: { blocks: [] } });
+            await flush();
+            const reports = played.slice(start).filter(n => String(label(n)).startsWith('foley/shot'));
+            assert.deepEqual(reports.map(label), ['foley/' + clip + '.ogg']);
+            assert.ok(reports[0].next.pan.value > .9);
+        }
+        retry.dispose();
+        globalThis.fetch = fetchClip;
         checkMechanical();
         await checkWoundedAudio(played);
         await voiceRaces(context, played);
@@ -3288,6 +3417,34 @@ function cathedralVisit() {
     assert.equal(ray(x), 2);
     assert.ok(ray(x + 0.8) < 1);
     for (let index = 1; index < sites.length; index++) assert.equal(createMatch({ index }).world.cathedral, null);
+}
+
+function districtDetails(world, boxes) {
+    const { site, index } = world, group = { changed: new Map() };
+    // Test the actual assembled roof, including all twelve courses on pitched roofs.
+    for (const [i, block] of site.blocks.entries()) {
+        const height = block[4];
+        if (world.homes.includes(i) || i === site.cathedral || damagedFront(world, i, windowRows(height))) continue;
+        const frame = world.frames[i];
+        const roof = boxes.filter(b => b.frame === frame && b[4] > height).map(box => ({ box, group }));
+        assert.ok(roof.length);
+        assert.equal(looseTrim(frame, roof).size, 0, site.name + ' unsupported roof detail on block ' + i);
+        assert.equal(looseTrim({ parts: [] }, roof).size, roof.length, 'roof trim supported itself after collapse');
+    }
+    const pins = new Set(boxes.map(b => b.mount).filter(Boolean));
+    assert.ok(pins.size > world.rooms.length, site.name + ' missing wall fittings');
+    for (const [x, y, z] of pins) {
+        assert.ok(world.walls.some(a => a.x0 <= x && x <= a.x1 && a.z0 <= z && z <= a.z1 &&
+            a.y <= y && y <= a.y + a.h), site.name + ' unsupported wall fitting at ' + [x, y, z]);
+    }
+    const skyline = [];
+    outskirts((x, y, z, w, h, d, colour) => {
+        assert.ok([x, y, z, w, h, d, colour].every(Number.isFinite) && Math.min(w, h, d) > 0);
+        assert.ok(Math.abs(z) - d / 2 > 39, 'backdrop in the destructible street grid');
+        skyline.push({ group, box: [x - w / 2, y - h / 2, z - d / 2, x + w / 2, y + h / 2, z + d / 2] });
+    }, index, site);
+    assert.ok(skyline.length > 0 && skyline.length < 250, site.name + ' skyline budget');
+    assert.equal(looseTrim({ parts: [] }, skyline).size, 0, site.name + ' disconnected skyline');
 }
 
 function furnishedRooms() {

@@ -73,7 +73,13 @@ type wasbasErrorBody struct {
 func registerWasBasRoutes(mux *http.ServeMux, s *Server) {
 	mux.Handle("/api/wasbas/install", requireAdmin(s, handleWasBasInstall(s)))
 	mux.Handle("/api/wasbas/launch", requireAdmin(s, handleWasBasLaunch(s)))
-	mux.Handle("/api/wasbas/generate", requireAdmin(s, handleWasBasGenerate(s)))
+	library := &wasbasLibrary{server: s}
+	mux.Handle("/api/wasbas/generate/options", requireAdmin(s, handleWasBasGenerationOptions(s)))
+	mux.Handle("/api/wasbas/preview", requireAdmin(s, handleWasBasPreview(s)))
+	mux.Handle("/api/wasbas/generate", requireAdmin(s, handleWasBasGenerate(s, library)))
+	mux.Handle("/api/wasbas/library/search", requireAdmin(s, http.HandlerFunc(library.search)))
+	mux.Handle("/api/wasbas/library/file", requireAdmin(s, http.HandlerFunc(library.file)))
+	mux.Handle("/api/wasbas/library/preview", requireAdmin(s, http.HandlerFunc(library.preview)))
 	mux.HandleFunc(wasbasCheckPath, handleWasBasCheck(s))
 	mux.HandleFunc(wasbasBuildPath, handleWasBasBuild(s))
 	mux.HandleFunc(wasbasFormatPath, handleWasBasFormat(s))
@@ -310,7 +316,7 @@ func handleWasBasReference(s *Server) http.HandlerFunc {
 }
 
 // handleWasBasExamples serves GET /api/wasbas/examples?lang=: the demo gallery in Order, with
-// German texts for lang=de and English otherwise.
+// localized titles and descriptions, falling back to English per field.
 func handleWasBasExamples(s *Server) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if !wasbasAllow(s, w, r, http.MethodGet) {

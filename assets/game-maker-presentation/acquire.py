@@ -1,39 +1,59 @@
-"""Fetch reviewed CC0 production inputs. Runtime games never call these URLs."""
+"""Verify the reviewed CC0 source lock, optionally fetching missing originals."""
 import hashlib
+import http.cookiejar
 import json
 from pathlib import Path
-import re
+import subprocess
 import urllib.request
-from urllib.parse import urljoin
 
 ROOT = Path(__file__).resolve().parent / 'sources'
-SOURCES = {
-    'impact': ('https://kenney.nl/assets/impact-sounds', '.zip', 'Kenney'),
-    'rpg': ('https://kenney.nl/assets/rpg-audio', '.zip', 'Kenney'),
-    'rain': ('https://opengameart.org/content/amb-rain-loop-2', '.ogg', 'Kresiek The Furry'),
-    'crickets': ('https://opengameart.org/content/crickets-ambient-noise-loopable', '.mp3', 'Ted Kerr / Wolfgang_'),
-    'forest': ('https://opengameart.org/content/ambient-bird-sounds', '.ogg', 'isaiah658'),
-}
+FOLEY = ROOT.parents[1] / 'voxel-territory/foley'
 
-def main():
-    ROOT.mkdir(parents=True, exist_ok=True)
-    lock_path = ROOT / 'sources.json'
-    locked = json.loads(lock_path.read_text()) if lock_path.exists() else {}
-    for name, (page, ext, author) in SOURCES.items():
-        path = ROOT / (name + ext)
-        if path.exists() and name in locked:
-            assert hashlib.sha256(path.read_bytes()).hexdigest() == locked[name]['sha256'], name
-            continue
-        html = urllib.request.urlopen(page, timeout=40).read().decode()
-        if not re.search(r'CC0', html, re.I):
-            raise ValueError('CC0 declaration missing: ' + page)
-        links = re.findall(r'href=[\"\x27]([^\"\x27]+)[\"\x27]', html)
-        url = next(urljoin(page, link) for link in links if link.endswith(ext))
-        data = urllib.request.urlopen(url, timeout=120).read()
-        path.write_bytes(data)
-        locked[name] = dict(page=page, url=url, author=author, license='CC0-1.0', sha256=hashlib.sha256(data).hexdigest())
-        lock_path.write_text(json.dumps(locked, indent=2) + '\n', encoding='utf-8')
-        print(name, len(data), flush=True)
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def acquire(meta):
+    # Kenney serves a temporary download URL. Never pin or persist that URL.
+    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+    page = opener.open(meta['page'], timeout=40).read().decode()
+    if 'CC0' not in page.upper():
+        raise ValueError('CC0 declaration missing: ' + meta['page'])
+    url = meta['url']
+    headers = {'Referer': meta['page']}
+    if url.startswith('https://kenney.nl/download-link/'):
+        with opener.open(urllib.request.Request(url, headers=headers), timeout=40) as response:
+            url = json.load(response)['url']
+    with opener.open(urllib.request.Request(url, headers=headers), timeout=120) as response:
+        data = response.read()
+    if digest(data) != meta['sha256']:
+        raise ValueError('Upstream audio changed: ' + meta['page'])
+    if 'excerpt_seconds' in meta:
+        # Keep whole Vorbis packets, with no second lossy encode.
+        data = subprocess.check_output([
+            'ffmpeg', '-v', 'error', '-i', 'pipe:0', '-t', str(meta['excerpt_seconds']),
+            '-c:a', 'copy', '-map_metadata', '-1', '-fflags', '+bitexact', '-f', 'ogg', 'pipe:1'
+        ], input=data)
+    return data
+
+
+def sources(fetch=False):
+    locked = json.loads((ROOT / 'sources.json').read_text(encoding='utf-8'))
+    for name, meta in locked.items():
+        path = FOLEY / meta['shared'] if 'shared' in meta else ROOT / meta['file']
+        if meta['license'] != 'CC0-1.0':
+            raise ValueError('Unapproved source: ' + name)
+        missing = fetch and 'file' in meta and not path.exists()
+        data = acquire(meta) if missing else path.read_bytes()
+        expected = meta.get('excerpt_sha256') or meta.get('member_sha256') or meta['sha256']
+        if digest(data) != expected:
+            raise ValueError('Unexpected source bytes: ' + name)
+        if missing:
+            with path.open('xb') as f:
+                f.write(data)
+        yield name, path, meta
+
 
 if __name__ == '__main__':
-    main()
+    print(f'{len(list(sources(fetch=True)))} verified CC0 sources')

@@ -1,33 +1,59 @@
 package agent
 
 import (
+	"context"
 	"strings"
 	"testing"
+
+	"aurago/internal/prompts"
 )
+
+func TestTokenCountCacheRetriesEstimateAfterEncoderRecovery(t *testing.T) {
+	cache := newTokenCountCache(2)
+	calls := 0
+	countBase := func(context.Context, string) (int, bool) {
+		calls++
+		if calls == 1 {
+			return 1150, false
+		}
+		return 3000, true
+	}
+	for _, tc := range []struct {
+		model string
+		base  int
+	}{
+		{"gpt-4o", 1150},
+		{"gpt-4o-mini", 3000},
+		{"gpt-4o", 3000},
+		{"claude-test", 3000},
+	} {
+		if got, want := cache.count("same input", tc.model, countBase), prompts.ModelTokenCount(tc.base, tc.model); got != want {
+			t.Fatalf("%s got %d tokens, want %d", tc.model, got, want)
+		}
+	}
+	if calls != 2 || len(cache.order) != 1 {
+		t.Fatalf("base counts = %d, entries = %d, want one retry and one cached result", calls, len(cache.order))
+	}
+}
 
 // TestCacheHashKeyProducesCompactKeys verifies HIGH-3 fix:
 // Hash-based keys should be significantly shorter than full-text keys.
 func TestCacheHashKeyProducesCompactKeys(t *testing.T) {
 	longText := strings.Repeat("This is a long text that would bloat memory as a map key. ", 1000)
-	key := cacheHashKey(longText, "test-model")
+	key := cacheHashKey(longText)
 
-	// Hash key should be very short (base36 of uint64, max ~13 chars)
+	// A fixed-size key must not retain the text.
 	if len(key) > 20 {
 		t.Errorf("cacheHashKey produced unexpectedly long key: %d chars", len(key))
 	}
-	if key == "" {
+	if key == [16]byte{} {
 		t.Error("cacheHashKey should not return empty string")
 	}
 }
 
 func TestCacheHashKeyDifferentInputs(t *testing.T) {
-	key1 := cacheHashKey("hello", "model-a")
-	key2 := cacheHashKey("hello", "model-b")
-	key3 := cacheHashKey("world", "model-a")
-
-	if key1 == key2 {
-		t.Error("different models should produce different keys for same text")
-	}
+	key1 := cacheHashKey("hello")
+	key3 := cacheHashKey("world")
 	if key1 == key3 {
 		t.Error("different texts should produce different keys for same model")
 	}

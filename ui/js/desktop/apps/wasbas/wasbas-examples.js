@@ -13,10 +13,10 @@
         sprites: ['koigarden', 'prismpass', 'silksky'],
         network: ['webjson', 'webxml', 'socketlab'],
         performance: ['pulse', 'swarm', 'cascade', 'raycores'],
-        games: ['phaserift', 'snake', 'catcher', 'breaker', 'cave', 'adventure', 'glowdigger'],
-        world: ['orrery', 'neoncity', 'voxelflight', 'raytracer'],
+        games: ['emberward', 'riftrush', 'eisenflut', 'phaserift', 'snake', 'catcher', 'breaker', 'cave', 'adventure', 'glowdigger'],
+        world: ['aether', 'orrery', 'neoncity', 'voxelflight', 'raytracer'],
         devices: ['mirrors', 'aiadventure', 'notegalaxy', 'subtitles', 'lens', 'cmdbridge', 'firstlight', 'nightwire', 'wildtype'],
-        graphics: ['mandelbrot', 'life', 'stargarden', 'zxspectrum', 'c64', 'pico8'],
+        graphics: ['lightworks', 'mandelbrot', 'life', 'stargarden', 'zxspectrum', 'c64', 'pico8'],
         retro: [],
         algorithms: ['primes', 'hanoi', 'queens', 'sortlab', 'pidigits', 'calc']
     };

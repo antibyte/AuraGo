@@ -63,6 +63,7 @@ type MixClip struct {
 	Key           string
 	Path          string  // raw s16le 48 kHz stereo file in staging; "" when PCM is set
 	PCM           []int16 // interleaved stereo, SFX read once into memory
+	Loop          bool    // repeat the in-memory take to Len, fading only at scene boundaries
 	In            int64   // used range start in frames
 	Len           int64   // used length in frames
 	Start         int64   // film position in frames
@@ -221,6 +222,12 @@ func usableClips(clips []MixClip, frames int64) []MixClip {
 // loadClipPCM returns the used range of a clip. FFmpeg may decode a few frames fewer than the plan
 // measured, so a short file gives a short clip rather than an error.
 func loadClipPCM(c MixClip) ([]int16, error) {
+	if c.Loop {
+		if c.Path != "" || c.In != 0 || len(c.PCM) < mixChannels || len(c.PCM)%mixChannels != 0 {
+			return nil, fmt.Errorf("storymaker: invalid ambience clip %s", c.Key)
+		}
+		return c.PCM, nil
+	}
 	if c.Path == "" {
 		last := (c.In + c.Len) * mixChannels
 		if c.In < 0 || last > int64(len(c.PCM)) {
@@ -275,6 +282,9 @@ func (m *clipMixer) fill(n0 int64, f int, out []float64) error {
 			return err
 		}
 		length := int64(len(data) / mixChannels)
+		if c.Loop {
+			length = c.Len
+		}
 		m.active = append(m.active, &activeClip{
 			data:   data,
 			start:  c.Start,
@@ -301,8 +311,12 @@ func (a *activeClip) mixInto(n0, n1 int64, out []float64) {
 		i := t - a.start
 		g := a.gain * clipEdge(i, a.length, a.fade) / mixFullScale
 		o := (t - n0) * mixChannels
-		out[o] += float64(a.data[i*mixChannels]) * g
-		out[o+1] += float64(a.data[i*mixChannels+1]) * g
+		pos := i * mixChannels
+		if pos >= int64(len(a.data)) {
+			pos %= int64(len(a.data))
+		}
+		out[o] += float64(a.data[pos]) * g
+		out[o+1] += float64(a.data[pos+1]) * g
 	}
 }
 

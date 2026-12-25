@@ -153,7 +153,7 @@
         const number = text('name_or_number', 'Name or number');
         return `<div class="sip-phone" data-sip-view="keypad" tabindex="-1" role="group" aria-label="${esc(text('app_name', 'Phone'))}">
             <div class="sip-root">
-                <header class="sip-head"><span class="sip-dot" aria-hidden="true"></span><span class="sip-account"></span><span class="sip-grow"></span>
+                <header class="sip-head"><span class="sip-earpiece" aria-hidden="true"><i></i></span><span class="sip-dot" aria-hidden="true"></span><span class="sip-account"></span><span class="sip-grow"></span>
                     ${iconButton('sip-gear', 'settings', 'gear', text('settings', 'Settings'), ' aria-haspopup="dialog" aria-expanded="false"')}</header>
                 <section class="sip-list" aria-label="${esc(text('calls_and_contacts', 'Calls and contacts'))}">
                     <div class="sip-seg" role="tablist"><button type="button" role="tab" data-sip-list="recents">${esc(text('tab_recents', 'Recents'))}</button><button type="button" role="tab" data-sip-list="contacts">${esc(text('contacts', 'Contacts'))}</button></div>
@@ -164,9 +164,12 @@
                 <section class="sip-dial" aria-label="${esc(text('nav_dial', 'Dial'))}">
                     <div class="sip-favs" role="group" aria-label="${esc(text('favorites', 'Favorites'))}"></div>
                     <div class="sip-spring"></div>
-                    <input class="sip-number" data-sip-phone="target" type="text" placeholder="${esc(number)}" aria-label="${esc(number)}" autocomplete="off" autocapitalize="off" enterkeyhint="dial" spellcheck="false">
-                    <canvas class="sip-thread" aria-hidden="true"></canvas>
-                    <div class="sip-matches" aria-live="polite"></div>
+                    <div class="sip-display">
+                        <div class="sip-display-bar" aria-hidden="true"><span class="sip-sig"><i></i><i></i><i></i><i></i></span><span class="sip-display-led"></span></div>
+                        <input class="sip-number" data-sip-phone="target" type="text" placeholder="${esc(number)}" aria-label="${esc(number)}" autocomplete="off" autocapitalize="off" enterkeyhint="dial" spellcheck="false">
+                        <canvas class="sip-thread" aria-hidden="true"></canvas>
+                        <div class="sip-matches" aria-live="polite"></div>
+                    </div>
                     <div class="sip-spring"></div>
                     ${padMarkup('sip-pad')}
                     <div class="sip-actions">
@@ -238,6 +241,7 @@
         el.nav.querySelectorAll('[data-sip-tab]').forEach(button => button.setAttribute('aria-current', button.dataset.sipTab === ui.view ? 'page' : 'false'));
 
         const status = accountStatus(ui);
+        el.root.dataset.sipTone = status.tone || 'ok';
         el.dot.classList.toggle('is-warn', status.tone === 'warn');
         el.dot.classList.toggle('is-bad', status.tone === 'bad');
         if (el.account.textContent !== status.label) el.account.textContent = status.label;
@@ -726,22 +730,38 @@
         g.clearRect(0, 0, width, height);
         const tone = ui.pluck;
         const envelope = tone && age != null && age < 0.38 ? Math.exp(-age / 0.13) : 0;
-        /* the line is also the focus mark of the number field: accent, 2 px */
+        /* the line is also the focus mark of the number field: luminous phosphor wave on dark glass */
         const strong = document.activeElement === ui.el.number || envelope > 0.02;
-        canvas.style.color = strong ? 'var(--sip-focus)' : 'var(--sip-line-hi)';
+        canvas.style.color = strong ? 'var(--sip-oled-accent)' : 'var(--sip-oled-line)';
         g.strokeStyle = getComputedStyle(canvas).color;
-        g.lineWidth = strong ? 2 : 1;
         g.lineCap = 'round';
-        g.beginPath();
-        for (let x = 0; x <= width; x++) {
-            const u = x / width;
-            const time = u * 0.009;
-            let y = height / 2;
-            if (envelope > 0) y += Math.pow(Math.sin(Math.PI * u), 1.4) * envelope * Math.cos(age * 34) * (height / 2 - 2) * 0.5 * (Math.sin(2 * Math.PI * tone[0] * time) + Math.sin(2 * Math.PI * tone[1] * time));
-            if (x) g.lineTo(x, y);
-            else g.moveTo(x, y);
+        g.lineJoin = 'round';
+        const trace = () => {
+            g.beginPath();
+            for (let x = 0; x <= width; x++) {
+                const u = x / width;
+                const time = u * 0.009;
+                let y = height / 2;
+                if (envelope > 0) y += Math.pow(Math.sin(Math.PI * u), 1.4) * envelope * Math.cos(age * 34) * (height / 2 - 2) * 0.5 * (Math.sin(2 * Math.PI * tone[0] * time) + Math.sin(2 * Math.PI * tone[1] * time));
+                if (x) g.lineTo(x, y);
+                else g.moveTo(x, y);
+            }
+        };
+        if (envelope > 0.02) {
+            trace();
+            g.save();
+            g.globalAlpha = 0.28;
+            g.lineWidth = 6;
+            g.stroke();
+            g.restore();
+            trace();
+            g.lineWidth = 2.1;
+            g.stroke();
+        } else {
+            trace();
+            g.lineWidth = strong ? 2 : 1;
+            g.stroke();
         }
-        g.stroke();
         /* both ends fade out */
         const fade = g.createLinearGradient(0, 0, width, 0);
         [[0, 0], [0.18, 1], [0.82, 1], [1, 0]].forEach(([stop, alpha]) => fade.addColorStop(stop, `rgba(0,0,0,${alpha})`));

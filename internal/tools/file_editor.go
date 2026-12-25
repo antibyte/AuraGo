@@ -65,254 +65,34 @@ func ExecuteFileEditorContext(ctx context.Context, operation, filePath, old, new
 	}
 
 	switch operation {
-	case "str_replace":
-		return fileStrReplace(resolved, old, new_, false, encode)
-	case "str_replace_all":
-		return fileStrReplace(resolved, old, new_, true, encode)
 	case "str_replace_regex":
 		return fileStrReplaceRegex(resolved, old, new_, encode)
-	case "insert_after":
-		return fileInsertRelative(resolved, marker, content, true, encode)
-	case "insert_before":
-		return fileInsertRelative(resolved, marker, content, false, encode)
-	case "append":
-		return fileAppendPrepend(resolved, content, true, encode)
-	case "prepend":
-		return fileAppendPrepend(resolved, content, false, encode)
-	case "delete_lines":
-		return fileDeleteLines(resolved, startLine, endLine, encode)
 	case "apply_patch":
 		return fileApplyPatch(resolved, content, workspaceDir, encode)
+	case "str_replace", "str_replace_all", "insert_before", "insert_after", "append", "prepend", "delete_lines":
 	default:
 		return encode(FileEditorResult{Status: "error", Message: fmt.Sprintf("Unknown file_editor operation '%s'. Valid: str_replace, str_replace_all, str_replace_regex, str_replace_glob, insert_after, insert_before, append, prepend, delete_lines, apply_patch", operation)})
 	}
-}
-
-// fileStrReplace replaces text in a file. If replaceAll is false, the old text must appear exactly once.
-func fileStrReplace(resolved, old, new_ string, replaceAll bool, encode func(FileEditorResult) string) string {
-	if old == "" {
-		return encode(FileEditorResult{Status: "error", Message: "'old' text is required for str_replace"})
-	}
-
 	if err := checkEditSizeLimit(resolved); err != nil {
 		return encode(FileEditorResult{Status: "error", Message: err.Error()})
 	}
 	data, err := rootedToolReadFile(resolved)
-	if err != nil {
+	create := operation == "append" && os.IsNotExist(err)
+	if err != nil && !create {
 		return encode(FileEditorResult{Status: "error", Message: fmt.Sprintf("Failed to read file: %v", err)})
 	}
-	text := string(data)
-
-	count := strings.Count(text, old)
-	if count == 0 {
-		return encode(FileEditorResult{Status: "error", Message: "The 'old' text was not found in the file"})
+	edit := FileTextEdit{Operation: operation, Old: old, New: new_, Marker: marker, Content: content, StartLine: startLine, EndLine: endLine}
+	next, result := edit.Apply(string(data), 0)
+	if result.Status != "success" {
+		return encode(result)
 	}
-	if !replaceAll && count > 1 {
-		// Collect the first line of each occurrence to help the LLM add enough context.
-		var occurrences []string
-		for i, part := range strings.SplitAfter(text, old) {
-			if i == 0 || i >= count {
-				continue
-			}
-			// Find the line in the original text where match (i-1) starts.
-			before := strings.Join(strings.SplitAfter(text, old)[:i], "")
-			lineStart := strings.LastIndex(before[:len(before)-len(old)], "\n")
-			if lineStart < 0 {
-				lineStart = 0
-			} else {
-				lineStart++
-			}
-			lineEnd := strings.Index(before[lineStart:], "\n")
-			if lineEnd < 0 {
-				lineEnd = len(before) - lineStart
-			}
-			line := strings.TrimSpace(before[lineStart : lineStart+lineEnd])
-			if len(line) > 80 {
-				line = line[:80] + "…"
-			}
-			occurrences = append(occurrences, fmt.Sprintf("  match %d: …%s…", i, line))
-			_ = part
-		}
-		hint := strings.Join(occurrences, "\n")
-		return encode(FileEditorResult{Status: "error", Message: fmt.Sprintf(
-			"The 'old' text was found %d times — must be unique for str_replace. Include more surrounding context in 'old' to disambiguate, or use str_replace_all to replace all occurrences.\n%s",
-			count, hint)})
-	}
-
-	var result string
-	if replaceAll {
-		result = strings.ReplaceAll(text, old, new_)
-	} else {
-		result = strings.Replace(text, old, new_, 1)
-	}
-
-	if err := writeFileAtomic(resolved, []byte(result)); err != nil {
+	if err := writeFileAtomic(resolved, []byte(next)); err != nil {
 		return encode(FileEditorResult{Status: "error", Message: fmt.Sprintf("Failed to write file: %v", err)})
 	}
-
-	newLines := strings.Count(result, "\n")
-	return encode(FileEditorResult{
-		Status:       "success",
-		Message:      fmt.Sprintf("Replaced %d occurrence(s)", count),
-		LinesChanged: count,
-		TotalLines:   newLines + 1,
-	})
-}
-
-// fileInsertRelative inserts content after or before a marker line.
-func fileInsertRelative(resolved, marker, content string, after bool, encode func(FileEditorResult) string) string {
-	if marker == "" {
-		return encode(FileEditorResult{Status: "error", Message: "'marker' text is required for insert_after/insert_before"})
+	if create {
+		result.Message = "File created with content"
 	}
-	if content == "" {
-		return encode(FileEditorResult{Status: "error", Message: "'content' is required for insert_after/insert_before"})
-	}
-
-	if err := checkEditSizeLimit(resolved); err != nil {
-		return encode(FileEditorResult{Status: "error", Message: err.Error()})
-	}
-	data, err := rootedToolReadFile(resolved)
-	if err != nil {
-		return encode(FileEditorResult{Status: "error", Message: fmt.Sprintf("Failed to read file: %v", err)})
-	}
-
-	lines := strings.Split(string(data), "\n")
-	markerIdx := -1
-	for i, line := range lines {
-		if strings.Contains(line, marker) {
-			if markerIdx >= 0 {
-				return encode(FileEditorResult{Status: "error", Message: "Marker text found on multiple lines — provide a more specific marker"})
-			}
-			markerIdx = i
-		}
-	}
-	if markerIdx < 0 {
-		return encode(FileEditorResult{Status: "error", Message: "Marker text not found in the file"})
-	}
-
-	insertLines := strings.Split(content, "\n")
-	insertIdx := markerIdx
-	if after {
-		insertIdx = markerIdx + 1
-	}
-
-	newLines := make([]string, 0, len(lines)+len(insertLines))
-	newLines = append(newLines, lines[:insertIdx]...)
-	newLines = append(newLines, insertLines...)
-	newLines = append(newLines, lines[insertIdx:]...)
-
-	result := strings.Join(newLines, "\n")
-	if err := writeFileAtomic(resolved, []byte(result)); err != nil {
-		return encode(FileEditorResult{Status: "error", Message: fmt.Sprintf("Failed to write file: %v", err)})
-	}
-
-	return encode(FileEditorResult{
-		Status:       "success",
-		Message:      fmt.Sprintf("Inserted %d line(s) %s marker", len(insertLines), map[bool]string{true: "after", false: "before"}[after]),
-		LinesChanged: len(insertLines),
-		TotalLines:   len(newLines),
-	})
-}
-
-// fileAppendPrepend appends or prepends content to a file.
-func fileAppendPrepend(resolved, content string, appendMode bool, encode func(FileEditorResult) string) string {
-	if content == "" {
-		return encode(FileEditorResult{Status: "error", Message: "'content' is required for append/prepend"})
-	}
-
-	if err := checkEditSizeLimit(resolved); err != nil {
-		return encode(FileEditorResult{Status: "error", Message: err.Error()})
-	}
-	data, err := rootedToolReadFile(resolved)
-	if err != nil {
-		if os.IsNotExist(err) && appendMode {
-			// For append, create file if it doesn't exist
-			if err := writeFileAtomic(resolved, []byte(content)); err != nil {
-				return encode(FileEditorResult{Status: "error", Message: fmt.Sprintf("Failed to create file: %v", err)})
-			}
-			lines := strings.Count(content, "\n") + 1
-			return encode(FileEditorResult{
-				Status:     "success",
-				Message:    "File created with content",
-				TotalLines: lines,
-			})
-		}
-		return encode(FileEditorResult{Status: "error", Message: fmt.Sprintf("Failed to read file: %v", err)})
-	}
-
-	var result string
-	if appendMode {
-		text := string(data)
-		if len(text) > 0 && !strings.HasSuffix(text, "\n") {
-			text += "\n"
-		}
-		result = text + content
-	} else {
-		text := string(data)
-		if len(content) > 0 && !strings.HasSuffix(content, "\n") {
-			content += "\n"
-		}
-		result = content + text
-	}
-
-	if err := writeFileAtomic(resolved, []byte(result)); err != nil {
-		return encode(FileEditorResult{Status: "error", Message: fmt.Sprintf("Failed to write file: %v", err)})
-	}
-
-	totalLines := strings.Count(result, "\n") + 1
-	op := "Appended"
-	if !appendMode {
-		op = "Prepended"
-	}
-	return encode(FileEditorResult{
-		Status:     "success",
-		Message:    fmt.Sprintf("%s content to file", op),
-		TotalLines: totalLines,
-	})
-}
-
-// fileDeleteLines deletes a range of lines (1-indexed, inclusive).
-func fileDeleteLines(resolved string, startLine, endLine int, encode func(FileEditorResult) string) string {
-	if startLine < 1 {
-		return encode(FileEditorResult{Status: "error", Message: "'start_line' must be >= 1"})
-	}
-	if endLine < startLine {
-		return encode(FileEditorResult{Status: "error", Message: "'end_line' must be >= start_line"})
-	}
-
-	if err := checkEditSizeLimit(resolved); err != nil {
-		return encode(FileEditorResult{Status: "error", Message: err.Error()})
-	}
-	data, err := rootedToolReadFile(resolved)
-	if err != nil {
-		return encode(FileEditorResult{Status: "error", Message: fmt.Sprintf("Failed to read file: %v", err)})
-	}
-
-	lines := strings.Split(string(data), "\n")
-	if startLine > len(lines) {
-		return encode(FileEditorResult{Status: "error", Message: fmt.Sprintf("start_line %d exceeds file length (%d lines)", startLine, len(lines))})
-	}
-	if endLine > len(lines) {
-		endLine = len(lines)
-	}
-
-	// Convert to 0-indexed
-	newLines := make([]string, 0, len(lines)-(endLine-startLine+1))
-	newLines = append(newLines, lines[:startLine-1]...)
-	newLines = append(newLines, lines[endLine:]...)
-
-	result := strings.Join(newLines, "\n")
-	if err := writeFileAtomic(resolved, []byte(result)); err != nil {
-		return encode(FileEditorResult{Status: "error", Message: fmt.Sprintf("Failed to write file: %v", err)})
-	}
-
-	deleted := endLine - startLine + 1
-	return encode(FileEditorResult{
-		Status:       "success",
-		Message:      fmt.Sprintf("Deleted %d line(s) (%d–%d)", deleted, startLine, endLine),
-		LinesChanged: deleted,
-		TotalLines:   len(newLines),
-	})
+	return encode(result)
 }
 
 // writeFileAtomic writes data to a file atomically using a temporary file and rename.

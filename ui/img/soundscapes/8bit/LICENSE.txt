@@ -1,0 +1,15 @@
+AuraGo 8-bit adventure soundscape pack
+
+The files of this pack have two origins.
+
+Codex sound tool generations. The effects of the chat and of the scene (enter, sent, start, received, done, error, coin,
+jump, stomp, slime, laugh, chest, dizzy, letter, dragon, crystal, splash, step, bird, and the campfire: fire)
+were generated with the sound tool of Codex for AuraGo, then cut, tuned, looped and levelled offline by
+assets/chat-8bit/build_sounds.py. They contain no third-party recordings.
+
+Own work. The music (music-1.ogg to music-4.ogg: Aufbruch, Dorf am See, Nachtwache, Drachenflug) consists of original
+compositions rendered by assets/chat-8bit/build_music.py; the meadow (bed-meadow.ogg) and the crickets (cricket) are
+computed by assets/chat-8bit/build_sounds.py. They belong to AuraGo and contain no third-party recordings.
+
+manifest.json records the size, SHA-256, length and loudness of every shipped file. The masters are not part of the
+repository.

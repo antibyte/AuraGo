@@ -2,7 +2,6 @@ package forma
 
 import (
 	"bytes"
-	"compress/gzip"
 	"context"
 	"crypto/sha256"
 	_ "embed"
@@ -14,21 +13,22 @@ import (
 
 	"github.com/tetratelabs/wazero"
 	"github.com/tetratelabs/wazero/api"
+	"github.com/ulikunitz/xz"
 )
 
-// Version is the upstream compiler version recorded with each build.
-const Version = "0.4.6"
+// Version is the upstream Sculta compiler version recorded with each build.
+const Version = "0.5.1"
 
 const (
-	wasmSHA256 = "be24ce6eff0829ffe6e117b5c9cb0cbf89008e5505f076a0a93886b4d23d397f"
-	wasmSize   = 1283932
+	wasmSHA256 = "1392ba0f5ca80f8e6409fd5624d656767a8a93ff405be5dfcacc371529299416"
+	wasmSize   = 2990378
 	// A maximum of two in-flight jobs keeps guest linear memory below 256 MiB.
 	maxConcurrent = 2
 	memoryPages   = 2048
 	jobTimeout    = 12 * time.Second
 )
 
-//go:embed forma.wasm.gz
+//go:embed sculta.wasm.xz
 var compressedWASM []byte
 
 // Engine shares compiled code. Each request owns an isolated guest instance.
@@ -42,11 +42,10 @@ func NewEngine(ctx context.Context) (*Engine, error) {
 	ctx, cancel := context.WithTimeout(ctx, jobTimeout)
 	defer cancel()
 
-	r, err := gzip.NewReader(bytes.NewReader(compressedWASM))
+	r, err := xz.NewReader(bytes.NewReader(compressedWASM))
 	if err != nil {
 		return nil, fmt.Errorf("open Forma WASM: %w", err)
 	}
-	defer r.Close()
 	binary, err := io.ReadAll(io.LimitReader(r, wasmSize+1))
 	if err != nil {
 		return nil, fmt.Errorf("read Forma WASM: %w", err)
@@ -131,7 +130,7 @@ func (w guest) call(ctx context.Context, name string, args ...uint64) (uint64, e
 
 func (w guest) input(ctx context.Context, value string) (uint64, uint64, error) {
 	size := uint64(len(value))
-	ptr, err := w.call(ctx, "forma_alloc", size)
+	ptr, err := w.call(ctx, "sculta_alloc", size)
 	if err != nil {
 		return 0, 0, err
 	}
@@ -150,11 +149,11 @@ func (w guest) result(ctx context.Context, maxBytes int, name string, args ...ui
 	if size > uint64(maxBytes) {
 		return nil, fmt.Errorf("%w: Forma %s exceeds %d bytes", ErrLimit, name, maxBytes)
 	}
-	ptr, err := w.call(ctx, "forma_result_ptr")
+	ptr, err := w.call(ctx, "sculta_result_ptr")
 	if err != nil {
 		return nil, err
 	}
-	failed, err := w.call(ctx, "forma_result_is_err")
+	failed, err := w.call(ctx, "sculta_result_is_err")
 	if err != nil {
 		return nil, err
 	}

@@ -41,7 +41,7 @@ func TestDesktopCalculatorUXBrowser(t *testing.T) {
 	mux.HandleFunc("/fixture-apps", func(w http.ResponseWriter, r *http.Request) { json.NewEncoder(w).Encode(desktop.BuiltinApps()) })
 	server := httptest.NewServer(mux)
 	defer server.Close()
-	page := newSmokeBrowser(t).MustPage(server.URL + "/fixture").Timeout(40 * time.Second)
+	page := newSmokeBrowser(t).MustPage(server.URL + "/fixture").Timeout(90 * time.Second)
 	defer page.Close()
 	page.MustWaitLoad()
 	page.MustEval(`async()=>{await fixtureReady;await AuraDesktopModules.loadAppAssets('calculator');}`)
@@ -62,7 +62,13 @@ func TestDesktopCalculatorUXBrowser(t *testing.T) {
 	// The result previews the expression while it is typed, before '=' is pressed.
 	pressKey("7")
 	pressKey("+")
+	if !page.MustEval(`()=>document.querySelector('[data-key="+"]').classList.contains('op-active')`).Bool() {
+		t.Fatal("trailing operator must highlight its key with op-active")
+	}
 	pressKey("8")
+	if page.MustEval(`()=>document.querySelector('[data-key="+"]').classList.contains('op-active')`).Bool() {
+		t.Fatal("entering a digit must clear op-active on the previous operator")
+	}
 	if got := text("[data-result]"); got != "15" {
 		t.Fatalf("calculator must preview the result while typing, got %q", got)
 	}
@@ -150,7 +156,10 @@ func TestDesktopCalculatorUXBrowser(t *testing.T) {
 	if page.MustEval(`()=>document.querySelector('[data-key="8"]').disabled`).Bool() {
 		t.Fatal("decimal digits must stay enabled in decimal mode")
 	}
-	click(`[data-base="16"]`)
+	click(`[data-prog-row="16"]`)
+	if !page.MustEval(`()=>document.querySelector('[data-base="16"]').classList.contains('active')&&document.querySelector('[data-prog-row="16"]').classList.contains('active')`).Bool() {
+		t.Fatal("clicking a programmer readout row must activate its base selector and row")
+	}
 	if got := text("[data-expression]"); got != "2A" {
 		t.Fatalf("switching to hexadecimal must carry the value, got %q", got)
 	}
@@ -202,7 +211,7 @@ func TestDesktopCalculatorUXBrowser(t *testing.T) {
 	pressKey("C")
 	pressKey("*")
 	pressKey("=")
-	if !page.MustEval(`()=>document.querySelector('[data-result]').classList.contains('error')`).Bool() {
+	if !page.MustEval(`()=>document.querySelector('[data-result]').classList.contains('error')&&document.querySelector('.vd-calc-display').classList.contains('has-error')`).Bool() {
 		t.Fatal("an invalid expression must switch the display into the error state")
 	}
 	if got := text("[data-result]"); got == "0" || strings.Contains(got, "Invalid expression") {
@@ -211,6 +220,102 @@ func TestDesktopCalculatorUXBrowser(t *testing.T) {
 	if got := text("[data-expression]"); got != "*" {
 		t.Fatalf("an invalid expression must stay visible, got %q", got)
 	}
+	pressKey("C")
+	if page.MustEval(`()=>document.querySelector('.vd-calc-display').classList.contains('has-error')`).Bool() {
+		t.Fatal("clearing an invalid expression must remove has-error from the display")
+	}
+
+	// Long inputs, scaled results, error text and long programmer readouts must not resize buttons.
+	measureGeometry := func() string {
+		t.Helper()
+		return page.MustEval(`()=>{
+			const root=document.querySelector('.vd-calc');
+			const display=document.querySelector('.vd-calc-display').getBoundingClientRect();
+			const keys=document.querySelector('.vd-calc-keys').getBoundingClientRect();
+			const buttons=[...root.querySelectorAll('.vd-calc-keys button')]
+				.filter(b=>b.getClientRects().length)
+				.map(b=>({key:b.dataset.key,w:b.offsetWidth,h:b.offsetHeight,left:b.offsetLeft,top:b.offsetTop}));
+			return JSON.stringify({
+				overflow:root.scrollWidth>root.clientWidth+1||root.scrollHeight>root.clientHeight+1,
+				display:{width:display.width,height:display.height},
+				keys:{width:keys.width,height:keys.height,top:keys.top,left:keys.left},
+				buttons
+			});
+		}`).Str()
+	}
+	assertGeometryMatches := func(label, baseline, current string) {
+		t.Helper()
+		diff := page.MustEval(`(a,b)=>{
+			const tol=0.5,errs=[];
+			if(b.overflow)errs.push('calculator root overflowed');
+			for(const [name,ra,rb] of [['display',a.display,b.display],['keys',a.keys,b.keys]]){
+				for(const prop of Object.keys(ra)){
+					if(Math.abs(ra[prop]-rb[prop])>tol)errs.push(name+'.'+prop+': '+ra[prop]+' -> '+rb[prop]);
+				}
+			}
+			if(a.buttons.length!==b.buttons.length)errs.push('button count: '+a.buttons.length+' -> '+b.buttons.length);
+			for(let i=0;i<Math.min(a.buttons.length,b.buttons.length);i++){
+				const ba=a.buttons[i],bb=b.buttons[i];
+				if(ba.key!==bb.key)errs.push('button['+i+'].key: '+ba.key+' -> '+bb.key);
+				for(const prop of ['w','h','left','top']){
+					if(Math.abs(ba[prop]-bb[prop])>tol)errs.push('button '+ba.key+'.'+prop+': '+ba[prop]+' -> '+bb[prop]);
+				}
+			}
+			return errs.join('; ');
+		}`, json.RawMessage(baseline), json.RawMessage(current)).Str()
+		if diff != "" {
+			t.Fatalf("%s resized calculator layout: %s", label, diff)
+		}
+	}
+	pressSequence := func(seq string) {
+		t.Helper()
+		page.MustEval(`seq=>{
+			for(const ch of seq){
+				const btn=document.querySelector('[data-key="'+ch+'"]');
+				if(!btn||btn.disabled)throw new Error('calculator key unavailable: '+ch);
+				btn.click();
+			}
+		}`, seq)
+	}
+	resultScale := func() string {
+		t.Helper()
+		return page.MustEval(`()=>getComputedStyle(document.querySelector('[data-result]')).getPropertyValue('--calc-result-scale').trim()`).Str()
+	}
+
+	page.MustSetViewport(1366, 900, 1, false)
+	click(`[data-mode="standard"]`)
+	pressKey("C")
+	standardBaseline := measureGeometry()
+	pressSequence("12345678901234567890+9876")
+	if scale := resultScale(); scale != "0.5" {
+		t.Fatalf("expected long standard input to scale result to 0.5, got %q", scale)
+	}
+	assertGeometryMatches("desktop standard long input", standardBaseline, measureGeometry())
+
+	pressKey("C")
+	pressKey("*")
+	pressKey("=")
+	if !page.MustEval(`()=>document.querySelector('[data-result]').classList.contains('error')`).Bool() {
+		t.Fatal("expected error state before checking layout stability")
+	}
+	assertGeometryMatches("desktop standard error state", standardBaseline, measureGeometry())
+
+	click(`[data-mode="programmer"]`)
+	click(`[data-base="16"]`)
+	pressKey("C")
+	programmerBaseline := measureGeometry()
+	pressSequence("FFFFFFFF")
+	assertGeometryMatches("desktop programmer 32-bit hex input", programmerBaseline, measureGeometry())
+
+	page.MustSetViewport(390, 667, 1, false)
+	click(`[data-mode="standard"]`)
+	pressKey("C")
+	narrowBaseline := measureGeometry()
+	pressSequence("1234567890123456789012")
+	if scale := resultScale(); scale != "0.5" {
+		t.Fatalf("expected long narrow input to scale result to 0.5, got %q", scale)
+	}
+	assertGeometryMatches("mobile standard long input", narrowBaseline, measureGeometry())
 
 	if errors := page.MustEval(`()=>JSON.stringify(fixtureErrors)`).Str(); errors != "[]" {
 		t.Fatal(errors)

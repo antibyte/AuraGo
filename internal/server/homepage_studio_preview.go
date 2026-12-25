@@ -130,8 +130,11 @@ func handleHomepageStudioPreview(s *Server) http.HandlerFunc {
 			http.NotFound(w, r)
 			return
 		}
+		base := homepageStudioPreviewPrefix + token + "/"
 		if strings.HasPrefix(contentType, "text/html") {
-			data = scopeHomepagePreviewHTML(data, homepageStudioPreviewPrefix+token+"/")
+			data = scopeHomepagePreviewHTML(data, base)
+		} else if strings.HasPrefix(contentType, "text/css") {
+			data = []byte(newHomepagePreviewScope(base).css(string(data)))
 		}
 		w.Header().Set("Content-Type", contentType)
 		http.ServeContent(w, r, rel, time.Time{}, bytes.NewReader(data))
@@ -142,6 +145,8 @@ func handleHomepageStudioPreview(s *Server) http.HandlerFunc {
 // the preview capability while leaving relative and external URLs alone.
 func scopeHomepagePreviewHTML(src []byte, base string) []byte {
 	z := html.NewTokenizer(bytes.NewReader(src))
+	scope := newHomepagePreviewScope(base)
+	inStyle := false
 	var out bytes.Buffer
 	for {
 		switch z.Next() {
@@ -151,21 +156,36 @@ func scopeHomepagePreviewHTML(src []byte, base string) []byte {
 		case html.StartTagToken, html.SelfClosingTagToken:
 			raw := append([]byte(nil), z.Raw()...)
 			token := z.Token()
+			inStyle = token.Data == "style"
 			changed := false
 			for i := range token.Attr {
 				attr := &token.Attr[i]
+				before := attr.Val
 				switch attr.Key {
 				case "href", "src", "poster", "action":
-					if strings.HasPrefix(attr.Val, "/") && !strings.HasPrefix(attr.Val, "//") {
-						attr.Val = base + strings.TrimPrefix(attr.Val, "/")
-						changed = true
+					if scope.local(attr.Val) {
+						attr.Val = base + attr.Val[1:]
 					}
+				case "srcset", "imagesrcset":
+					attr.Val = scope.srcset(attr.Val)
+				case "style":
+					attr.Val = scope.css(attr.Val)
 				}
+				changed = changed || attr.Val != before
 			}
 			if changed {
 				out.WriteString(token.String())
 			} else {
 				out.Write(raw)
+			}
+		case html.EndTagToken:
+			inStyle = false
+			out.Write(z.Raw())
+		case html.TextToken:
+			if inStyle {
+				out.WriteString(scope.css(string(z.Raw())))
+			} else {
+				out.Write(z.Raw())
 			}
 		default:
 			out.Write(z.Raw())

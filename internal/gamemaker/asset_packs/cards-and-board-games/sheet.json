@@ -8,7 +8,7 @@
     "puzzle"
   ],
   "schema_version": 1,
-  "version": "2",
+  "version": "3",
   "image": "sheet.png",
   "columns": 10,
   "rows": 10,
@@ -820,7 +820,7 @@
     {
       "id": "hearts_ace",
       "name": "Hearts Ace",
-      "description": "Ace of hearts. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Hearts Ace. Original pixel-art playing card.",
       "tags": [
         "hearts",
         "ace"
@@ -847,7 +847,7 @@
     {
       "id": "hearts_2",
       "name": "Hearts 2",
-      "description": "2 of hearts. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Hearts 2. Original pixel-art playing card.",
       "tags": [
         "hearts",
         "2"
@@ -874,7 +874,7 @@
     {
       "id": "hearts_3",
       "name": "Hearts 3",
-      "description": "3 of hearts. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Hearts 3. Original pixel-art playing card.",
       "tags": [
         "hearts",
         "3"
@@ -901,7 +901,7 @@
     {
       "id": "hearts_4",
       "name": "Hearts 4",
-      "description": "4 of hearts. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Hearts 4. Original pixel-art playing card.",
       "tags": [
         "hearts",
         "4"
@@ -928,7 +928,7 @@
     {
       "id": "hearts_5",
       "name": "Hearts 5",
-      "description": "5 of hearts. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Hearts 5. Original pixel-art playing card.",
       "tags": [
         "hearts",
         "5"
@@ -955,7 +955,7 @@
     {
       "id": "hearts_6",
       "name": "Hearts 6",
-      "description": "6 of hearts. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Hearts 6. Original pixel-art playing card.",
       "tags": [
         "hearts",
         "6"
@@ -982,7 +982,7 @@
     {
       "id": "hearts_7",
       "name": "Hearts 7",
-      "description": "7 of hearts. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Hearts 7. Original pixel-art playing card.",
       "tags": [
         "hearts",
         "7"
@@ -1009,7 +1009,7 @@
     {
       "id": "hearts_8",
       "name": "Hearts 8",
-      "description": "8 of hearts. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Hearts 8. Original pixel-art playing card.",
       "tags": [
         "hearts",
         "8"
@@ -1036,7 +1036,7 @@
     {
       "id": "hearts_9",
       "name": "Hearts 9",
-      "description": "9 of hearts. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Hearts 9. Original pixel-art playing card.",
       "tags": [
         "hearts",
         "9"
@@ -1063,7 +1063,7 @@
     {
       "id": "hearts_10",
       "name": "Hearts 10",
-      "description": "10 of hearts. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Hearts 10. Original pixel-art playing card.",
       "tags": [
         "hearts",
         "10"
@@ -1090,7 +1090,7 @@
     {
       "id": "hearts_jack",
       "name": "Hearts Jack",
-      "description": "Jack of hearts. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Hearts Jack. Original pixel-art playing card.",
       "tags": [
         "hearts",
         "jack"
@@ -1117,7 +1117,7 @@
     {
       "id": "hearts_queen",
       "name": "Hearts Queen",
-      "description": "Queen of hearts. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Hearts Queen. Original pixel-art playing card.",
       "tags": [
         "hearts",
         "queen"
@@ -1144,7 +1144,7 @@
     {
       "id": "hearts_king",
       "name": "Hearts King",
-      "description": "King of hearts. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Hearts King. Original pixel-art playing card.",
       "tags": [
         "hearts",
         "king"
@@ -1171,7 +1171,7 @@
     {
       "id": "diamonds_ace",
       "name": "Diamonds Ace",
-      "description": "Ace of diamonds. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Diamonds Ace. Original pixel-art playing card.",
       "tags": [
         "diamonds",
         "ace"
@@ -1198,7 +1198,7 @@
     {
       "id": "diamonds_2",
       "name": "Diamonds 2",
-      "description": "2 of diamonds. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Diamonds 2. Original pixel-art playing card.",
       "tags": [
         "diamonds",
         "2"
@@ -1225,7 +1225,7 @@
     {
       "id": "diamonds_3",
       "name": "Diamonds 3",
-      "description": "3 of diamonds. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Diamonds 3. Original pixel-art playing card.",
       "tags": [
         "diamonds",
         "3"
@@ -1252,7 +1252,7 @@
     {
       "id": "diamonds_4",
       "name": "Diamonds 4",
-      "description": "4 of diamonds. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Diamonds 4. Original pixel-art playing card.",
       "tags": [
         "diamonds",
         "4"
@@ -1279,7 +1279,7 @@
     {
       "id": "diamonds_5",
       "name": "Diamonds 5",
-      "description": "5 of diamonds. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Diamonds 5. Original pixel-art playing card.",
       "tags": [
         "diamonds",
         "5"
@@ -1306,7 +1306,7 @@
     {
       "id": "diamonds_6",
       "name": "Diamonds 6",
-      "description": "6 of diamonds. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Diamonds 6. Original pixel-art playing card.",
       "tags": [
         "diamonds",
         "6"
@@ -1333,7 +1333,7 @@
     {
       "id": "diamonds_7",
       "name": "Diamonds 7",
-      "description": "7 of diamonds. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Diamonds 7. Original pixel-art playing card.",
       "tags": [
         "diamonds",
         "7"
@@ -1360,7 +1360,7 @@
     {
       "id": "diamonds_8",
       "name": "Diamonds 8",
-      "description": "8 of diamonds. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Diamonds 8. Original pixel-art playing card.",
       "tags": [
         "diamonds",
         "8"
@@ -1387,7 +1387,7 @@
     {
       "id": "diamonds_9",
       "name": "Diamonds 9",
-      "description": "9 of diamonds. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Diamonds 9. Original pixel-art playing card.",
       "tags": [
         "diamonds",
         "9"
@@ -1414,7 +1414,7 @@
     {
       "id": "diamonds_10",
       "name": "Diamonds 10",
-      "description": "10 of diamonds. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Diamonds 10. Original pixel-art playing card.",
       "tags": [
         "diamonds",
         "10"
@@ -1441,7 +1441,7 @@
     {
       "id": "diamonds_jack",
       "name": "Diamonds Jack",
-      "description": "Jack of diamonds. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Diamonds Jack. Original pixel-art playing card.",
       "tags": [
         "diamonds",
         "jack"
@@ -1468,7 +1468,7 @@
     {
       "id": "diamonds_queen",
       "name": "Diamonds Queen",
-      "description": "Queen of diamonds. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Diamonds Queen. Original pixel-art playing card.",
       "tags": [
         "diamonds",
         "queen"
@@ -1495,7 +1495,7 @@
     {
       "id": "diamonds_king",
       "name": "Diamonds King",
-      "description": "King of diamonds. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Diamonds King. Original pixel-art playing card.",
       "tags": [
         "diamonds",
         "king"
@@ -1522,7 +1522,7 @@
     {
       "id": "clubs_ace",
       "name": "Clubs Ace",
-      "description": "Ace of clubs. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Clubs Ace. Original pixel-art playing card.",
       "tags": [
         "clubs",
         "ace"
@@ -1549,7 +1549,7 @@
     {
       "id": "clubs_2",
       "name": "Clubs 2",
-      "description": "2 of clubs. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Clubs 2. Original pixel-art playing card.",
       "tags": [
         "clubs",
         "2"
@@ -1576,7 +1576,7 @@
     {
       "id": "clubs_3",
       "name": "Clubs 3",
-      "description": "3 of clubs. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Clubs 3. Original pixel-art playing card.",
       "tags": [
         "clubs",
         "3"
@@ -1603,7 +1603,7 @@
     {
       "id": "clubs_4",
       "name": "Clubs 4",
-      "description": "4 of clubs. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Clubs 4. Original pixel-art playing card.",
       "tags": [
         "clubs",
         "4"
@@ -1630,7 +1630,7 @@
     {
       "id": "clubs_5",
       "name": "Clubs 5",
-      "description": "5 of clubs. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Clubs 5. Original pixel-art playing card.",
       "tags": [
         "clubs",
         "5"
@@ -1657,7 +1657,7 @@
     {
       "id": "clubs_6",
       "name": "Clubs 6",
-      "description": "6 of clubs. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Clubs 6. Original pixel-art playing card.",
       "tags": [
         "clubs",
         "6"
@@ -1684,7 +1684,7 @@
     {
       "id": "clubs_7",
       "name": "Clubs 7",
-      "description": "7 of clubs. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Clubs 7. Original pixel-art playing card.",
       "tags": [
         "clubs",
         "7"
@@ -1711,7 +1711,7 @@
     {
       "id": "clubs_8",
       "name": "Clubs 8",
-      "description": "8 of clubs. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Clubs 8. Original pixel-art playing card.",
       "tags": [
         "clubs",
         "8"
@@ -1738,7 +1738,7 @@
     {
       "id": "clubs_9",
       "name": "Clubs 9",
-      "description": "9 of clubs. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Clubs 9. Original pixel-art playing card.",
       "tags": [
         "clubs",
         "9"
@@ -1765,7 +1765,7 @@
     {
       "id": "clubs_10",
       "name": "Clubs 10",
-      "description": "10 of clubs. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Clubs 10. Original pixel-art playing card.",
       "tags": [
         "clubs",
         "10"
@@ -1792,7 +1792,7 @@
     {
       "id": "clubs_jack",
       "name": "Clubs Jack",
-      "description": "Jack of clubs. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Clubs Jack. Original pixel-art playing card.",
       "tags": [
         "clubs",
         "jack"
@@ -1819,7 +1819,7 @@
     {
       "id": "clubs_queen",
       "name": "Clubs Queen",
-      "description": "Queen of clubs. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Clubs Queen. Original pixel-art playing card.",
       "tags": [
         "clubs",
         "queen"
@@ -1846,7 +1846,7 @@
     {
       "id": "clubs_king",
       "name": "Clubs King",
-      "description": "King of clubs. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Clubs King. Original pixel-art playing card.",
       "tags": [
         "clubs",
         "king"
@@ -1873,7 +1873,7 @@
     {
       "id": "spades_ace",
       "name": "Spades Ace",
-      "description": "Ace of spades. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Spades Ace. Original pixel-art playing card.",
       "tags": [
         "spades",
         "ace"
@@ -1900,7 +1900,7 @@
     {
       "id": "spades_2",
       "name": "Spades 2",
-      "description": "2 of spades. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Spades 2. Original pixel-art playing card.",
       "tags": [
         "spades",
         "2"
@@ -1927,7 +1927,7 @@
     {
       "id": "spades_3",
       "name": "Spades 3",
-      "description": "3 of spades. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Spades 3. Original pixel-art playing card.",
       "tags": [
         "spades",
         "3"
@@ -1954,7 +1954,7 @@
     {
       "id": "spades_4",
       "name": "Spades 4",
-      "description": "4 of spades. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Spades 4. Original pixel-art playing card.",
       "tags": [
         "spades",
         "4"
@@ -1981,7 +1981,7 @@
     {
       "id": "spades_5",
       "name": "Spades 5",
-      "description": "5 of spades. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Spades 5. Original pixel-art playing card.",
       "tags": [
         "spades",
         "5"
@@ -2008,7 +2008,7 @@
     {
       "id": "spades_6",
       "name": "Spades 6",
-      "description": "6 of spades. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Spades 6. Original pixel-art playing card.",
       "tags": [
         "spades",
         "6"
@@ -2035,7 +2035,7 @@
     {
       "id": "spades_7",
       "name": "Spades 7",
-      "description": "7 of spades. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Spades 7. Original pixel-art playing card.",
       "tags": [
         "spades",
         "7"
@@ -2062,7 +2062,7 @@
     {
       "id": "spades_8",
       "name": "Spades 8",
-      "description": "8 of spades. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Spades 8. Original pixel-art playing card.",
       "tags": [
         "spades",
         "8"
@@ -2089,7 +2089,7 @@
     {
       "id": "spades_9",
       "name": "Spades 9",
-      "description": "9 of spades. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Spades 9. Original pixel-art playing card.",
       "tags": [
         "spades",
         "9"
@@ -2116,7 +2116,7 @@
     {
       "id": "spades_10",
       "name": "Spades 10",
-      "description": "10 of spades. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Spades 10. Original pixel-art playing card.",
       "tags": [
         "spades",
         "10"
@@ -2143,7 +2143,7 @@
     {
       "id": "spades_jack",
       "name": "Spades Jack",
-      "description": "Jack of spades. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Spades Jack. Original pixel-art playing card.",
       "tags": [
         "spades",
         "jack"
@@ -2170,7 +2170,7 @@
     {
       "id": "spades_queen",
       "name": "Spades Queen",
-      "description": "Queen of spades. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Spades Queen. Original pixel-art playing card.",
       "tags": [
         "spades",
         "queen"
@@ -2197,7 +2197,7 @@
     {
       "id": "spades_king",
       "name": "Spades King",
-      "description": "King of spades. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+      "description": "Spades King. Original pixel-art playing card.",
       "tags": [
         "spades",
         "king"
@@ -2224,7 +2224,7 @@
     {
       "id": "joker_red",
       "name": "Joker Red",
-      "description": "Joker red. Original pixel art for offline games.",
+      "description": "Joker Red. Original pixel-art playing card.",
       "tags": [
         "joker",
         "red"
@@ -2251,7 +2251,7 @@
     {
       "id": "joker_violet",
       "name": "Joker Violet",
-      "description": "Joker violet. Original pixel art for offline games.",
+      "description": "Joker Violet. Original pixel-art playing card.",
       "tags": [
         "joker",
         "violet"
@@ -3542,7 +3542,7 @@
   ],
   "animations": [],
   "provenance": {
-    "generator": "OpenAI Imagegen",
+    "generator": "OpenAI Imagegen and AuraGo pixel art",
     "license": "MIT",
     "license_text": "MIT License\n\nCopyright (c) 2025 AuraGo contributors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",
     "source_manifest": "production/manifest.json",
@@ -3550,8 +3550,20 @@
       {
         "file": "cards.png",
         "sha256": "38d4e6aa6524ed7b8c3e7cd136741a3d67be7410a428df5db6d8e80194a6cad3"
+      },
+      {
+        "file": "cards.mjs",
+        "sha256": "eb8c8a6454d431e6707c07a606a973bc807754eb91bd3d5f0bce876ee263e9e9"
+      },
+      {
+        "file": "pixels.mjs",
+        "sha256": "0654392e25601b287c34a21b3b09f2a94b7cb558ffa18ac4e04f1f3ad345d971"
+      },
+      {
+        "file": "pose-sheet.mjs",
+        "sha256": "3055ae3cf3397708321e83b477a9ddb707a2610280db231d7a922b024bf7549b"
       }
     ],
-    "note": "Reviewed source poses; repeated source frames are intentional animation holds."
+    "note": "Original pixel drawings and frame poses. Animation uses a fixed local origin."
   }
 }

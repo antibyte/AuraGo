@@ -33,8 +33,12 @@ func itBuilds(t *testing.T) []itBuild {
 		{"all_widgets", "esp32-8048s043"},
 		{"all_widgets_portrait", "esp32-2432s028r"},
 	}
-	for _, th := range []string{"clear", "night", "terminal", "sandstorm", "dark_sun", "synthwave", "high_contrast"} {
-		builds = append(builds, itBuild{"theme_" + th, "esp32-2432s028r"})
+	themes, err := Themes()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, th := range themes {
+		builds = append(builds, itBuild{"theme_" + th.ID, "esp32-2432s028r"})
 	}
 	boards, err := Boards()
 	if err != nil {

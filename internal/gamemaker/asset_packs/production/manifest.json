@@ -949,15 +949,6 @@
         "view": "side",
         "direction": "right",
         "action": "idle",
-        "source": "art",
-        "source_frames": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5
-        ],
         "entity": "ranger",
         "transform": {
           "mode": "flip",
@@ -965,14 +956,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
         "frame_rate": 4,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          1
-        ]
+        "renderer": "actor",
+        "pose_count": 6
       },
       {
         "id": "ranger_walk",
@@ -986,17 +972,6 @@
         "view": "side",
         "direction": "right",
         "action": "walk",
-        "source": "art",
-        "source_frames": [
-          6,
-          7,
-          8,
-          9,
-          10,
-          11,
-          7,
-          6
-        ],
         "entity": "ranger",
         "transform": {
           "mode": "flip",
@@ -1004,16 +979,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 8,
-        "animation_frames": [
-          2,
-          3,
-          4,
-          5,
-          1,
-          0
-        ]
+        "frame_rate": 10,
+        "renderer": "actor",
+        "pose_count": 8
       },
       {
         "id": "ranger_run",
@@ -1027,17 +995,6 @@
         "view": "side",
         "direction": "right",
         "action": "run",
-        "source": "art",
-        "source_frames": [
-          9,
-          10,
-          11,
-          12,
-          13,
-          14,
-          12,
-          10
-        ],
         "entity": "ranger",
         "transform": {
           "mode": "flip",
@@ -1045,16 +1002,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 12,
-        "animation_frames": [
-          0,
-          2,
-          4,
-          5,
-          3,
-          1
-        ]
+        "frame_rate": 14,
+        "renderer": "actor",
+        "pose_count": 8
       },
       {
         "id": "ranger_jump",
@@ -1068,15 +1018,6 @@
         "view": "side",
         "direction": "right",
         "action": "jump",
-        "source": "art",
-        "source_frames": [
-          13,
-          14,
-          15,
-          16,
-          15,
-          13
-        ],
         "entity": "ranger",
         "transform": {
           "mode": "flip",
@@ -1084,8 +1025,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 10
+        "frame_rate": 10,
+        "renderer": "actor",
+        "pose_count": 6
       },
       {
         "id": "ranger_attack",
@@ -1099,17 +1041,6 @@
         "view": "side",
         "direction": "right",
         "action": "attack",
-        "source": "art",
-        "source_frames": [
-          17,
-          18,
-          19,
-          20,
-          21,
-          22,
-          21,
-          18
-        ],
         "entity": "ranger",
         "transform": {
           "mode": "flip",
@@ -1117,8 +1048,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 10
+        "frame_rate": 12,
+        "renderer": "actor",
+        "pose_count": 8
       },
       {
         "id": "ranger_hurt",
@@ -1132,13 +1064,6 @@
         "view": "side",
         "direction": "right",
         "action": "hurt",
-        "source": "art",
-        "source_frames": [
-          24,
-          25,
-          24,
-          23
-        ],
         "entity": "ranger",
         "transform": {
           "mode": "flip",
@@ -1146,8 +1071,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 6
+        "frame_rate": 7,
+        "renderer": "actor",
+        "pose_count": 4
       },
       {
         "id": "ranger_death",
@@ -1161,19 +1087,6 @@
         "view": "side",
         "direction": "right",
         "action": "death",
-        "source": "art",
-        "source_frames": [
-          24,
-          25,
-          27,
-          28,
-          29,
-          30,
-          31,
-          32,
-          33,
-          35
-        ],
         "entity": "ranger",
         "transform": {
           "mode": "flip",
@@ -1181,8 +1094,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 8
+        "frame_rate": 10,
+        "renderer": "actor",
+        "pose_count": 10
       },
       {
         "id": "knight_idle",
@@ -1196,15 +1110,6 @@
         "view": "side",
         "direction": "right",
         "action": "idle",
-        "source": "art",
-        "source_frames": [
-          36,
-          37,
-          38,
-          39,
-          40,
-          41
-        ],
         "entity": "knight",
         "transform": {
           "mode": "flip",
@@ -1212,14 +1117,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
         "frame_rate": 4,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          1
-        ]
+        "renderer": "actor",
+        "pose_count": 6
       },
       {
         "id": "knight_walk",
@@ -1233,17 +1133,6 @@
         "view": "side",
         "direction": "right",
         "action": "walk",
-        "source": "art",
-        "source_frames": [
-          42,
-          43,
-          44,
-          45,
-          46,
-          47,
-          43,
-          42
-        ],
         "entity": "knight",
         "transform": {
           "mode": "flip",
@@ -1251,16 +1140,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 8,
-        "animation_frames": [
-          2,
-          3,
-          4,
-          5,
-          1,
-          0
-        ]
+        "frame_rate": 10,
+        "renderer": "actor",
+        "pose_count": 8
       },
       {
         "id": "knight_run",
@@ -1274,17 +1156,6 @@
         "view": "side",
         "direction": "right",
         "action": "run",
-        "source": "art",
-        "source_frames": [
-          45,
-          46,
-          47,
-          48,
-          49,
-          50,
-          48,
-          46
-        ],
         "entity": "knight",
         "transform": {
           "mode": "flip",
@@ -1292,16 +1163,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 12,
-        "animation_frames": [
-          0,
-          2,
-          4,
-          5,
-          3,
-          1
-        ]
+        "frame_rate": 14,
+        "renderer": "actor",
+        "pose_count": 8
       },
       {
         "id": "knight_jump",
@@ -1315,15 +1179,6 @@
         "view": "side",
         "direction": "right",
         "action": "jump",
-        "source": "art",
-        "source_frames": [
-          49,
-          50,
-          51,
-          52,
-          51,
-          49
-        ],
         "entity": "knight",
         "transform": {
           "mode": "flip",
@@ -1331,8 +1186,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 10
+        "frame_rate": 10,
+        "renderer": "actor",
+        "pose_count": 6
       },
       {
         "id": "knight_attack",
@@ -1346,17 +1202,6 @@
         "view": "side",
         "direction": "right",
         "action": "attack",
-        "source": "art",
-        "source_frames": [
-          53,
-          54,
-          55,
-          56,
-          57,
-          58,
-          57,
-          54
-        ],
         "entity": "knight",
         "transform": {
           "mode": "flip",
@@ -1364,8 +1209,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 10
+        "frame_rate": 12,
+        "renderer": "actor",
+        "pose_count": 8
       },
       {
         "id": "knight_hurt",
@@ -1379,13 +1225,6 @@
         "view": "side",
         "direction": "right",
         "action": "hurt",
-        "source": "art",
-        "source_frames": [
-          60,
-          61,
-          60,
-          59
-        ],
         "entity": "knight",
         "transform": {
           "mode": "flip",
@@ -1393,8 +1232,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 6
+        "frame_rate": 7,
+        "renderer": "actor",
+        "pose_count": 4
       },
       {
         "id": "knight_death",
@@ -1408,19 +1248,6 @@
         "view": "side",
         "direction": "right",
         "action": "death",
-        "source": "art",
-        "source_frames": [
-          60,
-          61,
-          63,
-          64,
-          65,
-          66,
-          67,
-          68,
-          69,
-          71
-        ],
         "entity": "knight",
         "transform": {
           "mode": "flip",
@@ -1428,8 +1255,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 8
+        "frame_rate": 10,
+        "renderer": "actor",
+        "pose_count": 10
       },
       {
         "id": "ranger_climb_ladder",
@@ -1454,25 +1282,10 @@
           "flip_x": false,
           "flip_y": false
         },
-        "source": "climbing",
-        "source_frames": [
-          0,
-          1,
-          2,
-          3,
-          4
-        ],
-        "animation_frames": [
-          0,
-          1,
-          1,
-          2,
-          3,
-          3
-        ],
-        "baseline": 36,
         "frame_rate": 8,
-        "loop": true
+        "loop": true,
+        "renderer": "actor",
+        "pose_count": 5
       },
       {
         "id": "ranger_climb_rope",
@@ -1497,25 +1310,10 @@
           "flip_x": false,
           "flip_y": false
         },
-        "source": "climbing",
-        "source_frames": [
-          5,
-          6,
-          7,
-          8,
-          9
-        ],
-        "animation_frames": [
-          0,
-          1,
-          1,
-          2,
-          3,
-          3
-        ],
-        "baseline": 36,
         "frame_rate": 8,
-        "loop": true
+        "loop": true,
+        "renderer": "actor",
+        "pose_count": 5
       },
       {
         "id": "knight_climb_ladder",
@@ -1540,25 +1338,10 @@
           "flip_x": false,
           "flip_y": false
         },
-        "source": "climbing",
-        "source_frames": [
-          10,
-          11,
-          12,
-          13,
-          14
-        ],
-        "animation_frames": [
-          0,
-          1,
-          1,
-          2,
-          3,
-          3
-        ],
-        "baseline": 36,
         "frame_rate": 8,
-        "loop": true
+        "loop": true,
+        "renderer": "actor",
+        "pose_count": 5
       },
       {
         "id": "knight_climb_rope",
@@ -1583,28 +1366,13 @@
           "flip_x": false,
           "flip_y": false
         },
-        "source": "climbing",
-        "source_frames": [
-          15,
-          16,
-          17,
-          18,
-          19
-        ],
-        "animation_frames": [
-          0,
-          1,
-          1,
-          2,
-          3,
-          3
-        ],
-        "baseline": 36,
         "frame_rate": 8,
-        "loop": true
+        "loop": true,
+        "renderer": "actor",
+        "pose_count": 5
       }
     ],
-    "version": "3",
+    "version": "4",
     "rows": 12
   },
   {
@@ -2210,19 +1978,6 @@
           "campfire"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          9,
-          10,
-          11,
-          12,
-          13,
-          14,
-          15,
-          16,
-          17,
-          17
-        ],
         "loop": true,
         "action": "effect",
         "entity": "campfire",
@@ -2231,7 +1986,10 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "effect",
+        "pose_count": 10,
+        "frame_rate": 12
       },
       {
         "id": "smoke",
@@ -2276,19 +2034,6 @@
           "portal"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          27,
-          28,
-          29,
-          30,
-          31,
-          32,
-          33,
-          34,
-          35,
-          35
-        ],
         "loop": true,
         "action": "effect",
         "entity": "portal",
@@ -2301,7 +2046,10 @@
         "compatible_views": [
           "top",
           "side"
-        ]
+        ],
+        "renderer": "effect",
+        "pose_count": 10,
+        "frame_rate": 12
       },
       {
         "id": "coin_spin",
@@ -2312,19 +2060,6 @@
           "spin"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          36,
-          37,
-          38,
-          39,
-          40,
-          41,
-          42,
-          43,
-          44,
-          44
-        ],
         "loop": true,
         "action": "spin",
         "entity": "coin",
@@ -2337,7 +2072,10 @@
         "compatible_views": [
           "top",
           "side"
-        ]
+        ],
+        "renderer": "effect",
+        "pose_count": 10,
+        "frame_rate": 12
       },
       {
         "id": "chest_open",
@@ -2348,29 +2086,18 @@
           "open"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          45,
-          46,
-          47,
-          48,
-          49,
-          50,
-          51,
-          52,
-          53,
-          53
-        ],
         "loop": false,
         "action": "effect",
-        "baseline": 59,
         "entity": "chest_open",
         "transform": {
           "mode": "fixed",
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "effect",
+        "pose_count": 10,
+        "frame_rate": 12
       },
       {
         "id": "water_ripple",
@@ -2381,19 +2108,6 @@
           "ripple"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          54,
-          55,
-          56,
-          57,
-          58,
-          59,
-          60,
-          61,
-          62,
-          62
-        ],
         "loop": true,
         "action": "effect",
         "entity": "water_ripple",
@@ -2402,7 +2116,10 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "effect",
+        "pose_count": 10,
+        "frame_rate": 12
       },
       {
         "id": "torch",
@@ -2412,29 +2129,18 @@
           "torch"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          63,
-          64,
-          65,
-          66,
-          67,
-          68,
-          69,
-          70,
-          71,
-          71
-        ],
         "loop": true,
         "action": "effect",
-        "baseline": 59,
         "entity": "torch",
         "transform": {
           "mode": "fixed",
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "effect",
+        "pose_count": 10,
+        "frame_rate": 12
       },
       {
         "id": "door_open",
@@ -2445,29 +2151,18 @@
           "open"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          72,
-          73,
-          74,
-          75,
-          76,
-          77,
-          78,
-          79,
-          80,
-          80
-        ],
         "loop": false,
         "action": "effect",
-        "baseline": 59,
         "entity": "door_open",
         "transform": {
           "mode": "fixed",
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "effect",
+        "pose_count": 10,
+        "frame_rate": 12
       },
       {
         "id": "spike_trap",
@@ -2478,32 +2173,21 @@
           "trap"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          81,
-          82,
-          83,
-          84,
-          85,
-          86,
-          87,
-          88,
-          89,
-          89
-        ],
         "loop": true,
         "action": "effect",
-        "baseline": 59,
         "entity": "spike_trap",
         "transform": {
           "mode": "fixed",
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "effect",
+        "pose_count": 10,
+        "frame_rate": 12
       }
     ],
-    "version": "3"
+    "version": "4"
   },
   {
     "id": "human-characters-top-down",
@@ -3825,14 +3509,8 @@
           "up"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          0,
-          1
-        ],
         "direction": "up",
         "action": "idle",
-        "baseline": 46,
         "entity": "ranger",
         "transform": {
           "mode": "directional",
@@ -3841,10 +3519,8 @@
           "flip_y": false
         },
         "frame_rate": 4,
-        "animation_frames": [
-          0,
-          1
-        ]
+        "renderer": "actor",
+        "pose_count": 2
       },
       {
         "id": "ranger_walk_up",
@@ -3856,18 +3532,8 @@
           "up"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          2,
-          3,
-          4,
-          5,
-          6,
-          7
-        ],
         "direction": "up",
         "action": "walk",
-        "baseline": 46,
         "entity": "ranger",
         "transform": {
           "mode": "directional",
@@ -3875,15 +3541,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5
-        ]
+        "frame_rate": 10,
+        "renderer": "actor",
+        "pose_count": 6
       },
       {
         "id": "ranger_attack_up",
@@ -3895,16 +3555,8 @@
           "up"
         ],
         "view": "top",
-        "source": "attacks",
-        "source_frames": [
-          0,
-          1,
-          2,
-          3
-        ],
         "direction": "up",
         "action": "attack",
-        "baseline": 46,
         "entity": "ranger",
         "transform": {
           "mode": "directional",
@@ -3912,7 +3564,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "frame_rate": 10
+        "frame_rate": 12,
+        "renderer": "actor",
+        "pose_count": 4
       },
       {
         "id": "ranger_idle_right",
@@ -3924,14 +3578,8 @@
           "right"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          12,
-          13
-        ],
         "direction": "right",
         "action": "idle",
-        "baseline": 46,
         "entity": "ranger",
         "transform": {
           "mode": "directional",
@@ -3940,10 +3588,8 @@
           "flip_y": false
         },
         "frame_rate": 4,
-        "animation_frames": [
-          0,
-          1
-        ]
+        "renderer": "actor",
+        "pose_count": 2
       },
       {
         "id": "ranger_walk_right",
@@ -3955,18 +3601,8 @@
           "right"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          14,
-          15,
-          16,
-          17,
-          18,
-          19
-        ],
         "direction": "right",
         "action": "walk",
-        "baseline": 46,
         "entity": "ranger",
         "transform": {
           "mode": "directional",
@@ -3974,15 +3610,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5
-        ]
+        "frame_rate": 10,
+        "renderer": "actor",
+        "pose_count": 6
       },
       {
         "id": "ranger_attack_right",
@@ -3994,16 +3624,8 @@
           "right"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          20,
-          21,
-          22,
-          22
-        ],
         "direction": "right",
         "action": "attack",
-        "baseline": 46,
         "entity": "ranger",
         "transform": {
           "mode": "directional",
@@ -4011,7 +3633,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "frame_rate": 10
+        "frame_rate": 12,
+        "renderer": "actor",
+        "pose_count": 4
       },
       {
         "id": "ranger_idle_down",
@@ -4023,14 +3647,8 @@
           "down"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          24,
-          25
-        ],
         "direction": "down",
         "action": "idle",
-        "baseline": 46,
         "entity": "ranger",
         "transform": {
           "mode": "directional",
@@ -4039,10 +3657,8 @@
           "flip_y": false
         },
         "frame_rate": 4,
-        "animation_frames": [
-          0,
-          1
-        ]
+        "renderer": "actor",
+        "pose_count": 2
       },
       {
         "id": "ranger_walk_down",
@@ -4054,18 +3670,8 @@
           "down"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          26,
-          27,
-          28,
-          29,
-          30,
-          31
-        ],
         "direction": "down",
         "action": "walk",
-        "baseline": 46,
         "entity": "ranger",
         "transform": {
           "mode": "directional",
@@ -4073,15 +3679,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5
-        ]
+        "frame_rate": 10,
+        "renderer": "actor",
+        "pose_count": 6
       },
       {
         "id": "ranger_attack_down",
@@ -4093,16 +3693,8 @@
           "down"
         ],
         "view": "top",
-        "source": "attacks",
-        "source_frames": [
-          4,
-          5,
-          6,
-          7
-        ],
         "direction": "down",
         "action": "attack",
-        "baseline": 46,
         "entity": "ranger",
         "transform": {
           "mode": "directional",
@@ -4110,7 +3702,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "frame_rate": 10
+        "frame_rate": 12,
+        "renderer": "actor",
+        "pose_count": 4
       },
       {
         "id": "ranger_idle_left",
@@ -4122,14 +3716,8 @@
           "left"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          36,
-          37
-        ],
         "direction": "left",
         "action": "idle",
-        "baseline": 46,
         "entity": "ranger",
         "transform": {
           "mode": "directional",
@@ -4138,10 +3726,8 @@
           "flip_y": false
         },
         "frame_rate": 4,
-        "animation_frames": [
-          0,
-          1
-        ]
+        "renderer": "actor",
+        "pose_count": 2
       },
       {
         "id": "ranger_walk_left",
@@ -4153,18 +3739,8 @@
           "left"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          38,
-          39,
-          40,
-          41,
-          42,
-          43
-        ],
         "direction": "left",
         "action": "walk",
-        "baseline": 46,
         "entity": "ranger",
         "transform": {
           "mode": "directional",
@@ -4172,15 +3748,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5
-        ]
+        "frame_rate": 10,
+        "renderer": "actor",
+        "pose_count": 6
       },
       {
         "id": "ranger_attack_left",
@@ -4192,16 +3762,8 @@
           "left"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          44,
-          45,
-          46,
-          46
-        ],
         "direction": "left",
         "action": "attack",
-        "baseline": 46,
         "entity": "ranger",
         "transform": {
           "mode": "directional",
@@ -4209,7 +3771,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "frame_rate": 10
+        "frame_rate": 12,
+        "renderer": "actor",
+        "pose_count": 4
       },
       {
         "id": "knight_idle_up",
@@ -4221,14 +3785,8 @@
           "up"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          48,
-          49
-        ],
         "direction": "up",
         "action": "idle",
-        "baseline": 46,
         "entity": "knight",
         "transform": {
           "mode": "directional",
@@ -4237,10 +3795,8 @@
           "flip_y": false
         },
         "frame_rate": 4,
-        "animation_frames": [
-          0,
-          1
-        ]
+        "renderer": "actor",
+        "pose_count": 2
       },
       {
         "id": "knight_walk_up",
@@ -4252,18 +3808,8 @@
           "up"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          50,
-          51,
-          52,
-          53,
-          54,
-          55
-        ],
         "direction": "up",
         "action": "walk",
-        "baseline": 46,
         "entity": "knight",
         "transform": {
           "mode": "directional",
@@ -4271,15 +3817,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5
-        ]
+        "frame_rate": 10,
+        "renderer": "actor",
+        "pose_count": 6
       },
       {
         "id": "knight_attack_up",
@@ -4291,16 +3831,8 @@
           "up"
         ],
         "view": "top",
-        "source": "attacks",
-        "source_frames": [
-          8,
-          9,
-          10,
-          11
-        ],
         "direction": "up",
         "action": "attack",
-        "baseline": 46,
         "entity": "knight",
         "transform": {
           "mode": "directional",
@@ -4308,7 +3840,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "frame_rate": 10
+        "frame_rate": 12,
+        "renderer": "actor",
+        "pose_count": 4
       },
       {
         "id": "knight_idle_right",
@@ -4320,14 +3854,8 @@
           "right"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          60,
-          61
-        ],
         "direction": "right",
         "action": "idle",
-        "baseline": 46,
         "entity": "knight",
         "transform": {
           "mode": "directional",
@@ -4336,10 +3864,8 @@
           "flip_y": false
         },
         "frame_rate": 4,
-        "animation_frames": [
-          0,
-          1
-        ]
+        "renderer": "actor",
+        "pose_count": 2
       },
       {
         "id": "knight_walk_right",
@@ -4351,18 +3877,8 @@
           "right"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          62,
-          63,
-          64,
-          65,
-          66,
-          67
-        ],
         "direction": "right",
         "action": "walk",
-        "baseline": 46,
         "entity": "knight",
         "transform": {
           "mode": "directional",
@@ -4370,15 +3886,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5
-        ]
+        "frame_rate": 10,
+        "renderer": "actor",
+        "pose_count": 6
       },
       {
         "id": "knight_attack_right",
@@ -4390,16 +3900,8 @@
           "right"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          68,
-          69,
-          70,
-          70
-        ],
         "direction": "right",
         "action": "attack",
-        "baseline": 46,
         "entity": "knight",
         "transform": {
           "mode": "directional",
@@ -4407,7 +3909,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "frame_rate": 10
+        "frame_rate": 12,
+        "renderer": "actor",
+        "pose_count": 4
       },
       {
         "id": "knight_idle_down",
@@ -4419,14 +3923,8 @@
           "down"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          72,
-          73
-        ],
         "direction": "down",
         "action": "idle",
-        "baseline": 46,
         "entity": "knight",
         "transform": {
           "mode": "directional",
@@ -4435,10 +3933,8 @@
           "flip_y": false
         },
         "frame_rate": 4,
-        "animation_frames": [
-          0,
-          1
-        ]
+        "renderer": "actor",
+        "pose_count": 2
       },
       {
         "id": "knight_walk_down",
@@ -4450,18 +3946,8 @@
           "down"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          74,
-          75,
-          76,
-          77,
-          78,
-          79
-        ],
         "direction": "down",
         "action": "walk",
-        "baseline": 46,
         "entity": "knight",
         "transform": {
           "mode": "directional",
@@ -4469,15 +3955,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5
-        ]
+        "frame_rate": 10,
+        "renderer": "actor",
+        "pose_count": 6
       },
       {
         "id": "knight_attack_down",
@@ -4489,16 +3969,8 @@
           "down"
         ],
         "view": "top",
-        "source": "attacks",
-        "source_frames": [
-          12,
-          14,
-          14,
-          15
-        ],
         "direction": "down",
         "action": "attack",
-        "baseline": 46,
         "entity": "knight",
         "transform": {
           "mode": "directional",
@@ -4506,7 +3978,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "frame_rate": 10
+        "frame_rate": 12,
+        "renderer": "actor",
+        "pose_count": 4
       },
       {
         "id": "knight_idle_left",
@@ -4518,14 +3992,8 @@
           "left"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          84,
-          85
-        ],
         "direction": "left",
         "action": "idle",
-        "baseline": 46,
         "entity": "knight",
         "transform": {
           "mode": "directional",
@@ -4534,10 +4002,8 @@
           "flip_y": false
         },
         "frame_rate": 4,
-        "animation_frames": [
-          0,
-          1
-        ]
+        "renderer": "actor",
+        "pose_count": 2
       },
       {
         "id": "knight_walk_left",
@@ -4549,18 +4015,8 @@
           "left"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          86,
-          87,
-          88,
-          89,
-          90,
-          91
-        ],
         "direction": "left",
         "action": "walk",
-        "baseline": 46,
         "entity": "knight",
         "transform": {
           "mode": "directional",
@@ -4568,15 +4024,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5
-        ]
+        "frame_rate": 10,
+        "renderer": "actor",
+        "pose_count": 6
       },
       {
         "id": "knight_attack_left",
@@ -4588,16 +4038,8 @@
           "left"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          92,
-          93,
-          94,
-          94
-        ],
         "direction": "left",
         "action": "attack",
-        "baseline": 46,
         "entity": "knight",
         "transform": {
           "mode": "directional",
@@ -4605,7 +4047,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "frame_rate": 10
+        "frame_rate": 12,
+        "renderer": "actor",
+        "pose_count": 4
       },
       {
         "id": "sword",
@@ -4714,25 +4158,10 @@
           "flip_x": false,
           "flip_y": false
         },
-        "source": "climbing",
-        "source_frames": [
-          0,
-          1,
-          2,
-          3,
-          4
-        ],
-        "animation_frames": [
-          0,
-          1,
-          1,
-          2,
-          3,
-          3
-        ],
-        "baseline": 30,
         "frame_rate": 8,
-        "loop": true
+        "loop": true,
+        "renderer": "actor",
+        "pose_count": 5
       },
       {
         "id": "ranger_climb_rope",
@@ -4757,25 +4186,10 @@
           "flip_x": false,
           "flip_y": false
         },
-        "source": "climbing",
-        "source_frames": [
-          5,
-          6,
-          7,
-          8,
-          9
-        ],
-        "animation_frames": [
-          0,
-          1,
-          1,
-          2,
-          3,
-          3
-        ],
-        "baseline": 30,
         "frame_rate": 8,
-        "loop": true
+        "loop": true,
+        "renderer": "actor",
+        "pose_count": 5
       },
       {
         "id": "knight_climb_ladder",
@@ -4800,25 +4214,10 @@
           "flip_x": false,
           "flip_y": false
         },
-        "source": "climbing",
-        "source_frames": [
-          10,
-          11,
-          12,
-          13,
-          14
-        ],
-        "animation_frames": [
-          0,
-          1,
-          1,
-          2,
-          3,
-          3
-        ],
-        "baseline": 30,
         "frame_rate": 8,
-        "loop": true
+        "loop": true,
+        "renderer": "actor",
+        "pose_count": 5
       },
       {
         "id": "knight_climb_rope",
@@ -4843,28 +4242,13 @@
           "flip_x": false,
           "flip_y": false
         },
-        "source": "climbing",
-        "source_frames": [
-          15,
-          16,
-          17,
-          18,
-          19
-        ],
-        "animation_frames": [
-          0,
-          1,
-          1,
-          2,
-          3,
-          3
-        ],
-        "baseline": 30,
         "frame_rate": 8,
-        "loop": true
+        "loop": true,
+        "renderer": "actor",
+        "pose_count": 5
       }
     ],
-    "version": "3",
+    "version": "4",
     "rows": 12
   },
   {
@@ -5779,13 +5163,6 @@
           "idle"
         ],
         "view": "side",
-        "source": "slime",
-        "source_frames": [
-          0,
-          1,
-          2,
-          3
-        ],
         "direction": "right",
         "action": "idle",
         "entity": "slime",
@@ -5795,14 +5172,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
         "frame_rate": 4,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          1
-        ]
+        "renderer": "creature",
+        "pose_count": 4
       },
       {
         "id": "slime_move",
@@ -5813,17 +5185,6 @@
           "move"
         ],
         "view": "side",
-        "source": "slime",
-        "source_frames": [
-          4,
-          5,
-          6,
-          7,
-          8,
-          9,
-          10,
-          11
-        ],
         "direction": "right",
         "action": "move",
         "entity": "slime",
@@ -5833,18 +5194,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5,
-          6,
-          7
-        ]
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 8
       },
       {
         "id": "slime_attack",
@@ -5855,15 +5207,6 @@
           "attack"
         ],
         "view": "side",
-        "source": "slime",
-        "source_frames": [
-          12,
-          13,
-          14,
-          15,
-          16,
-          17
-        ],
         "direction": "right",
         "action": "attack",
         "entity": "slime",
@@ -5873,8 +5216,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 10
+        "frame_rate": 12,
+        "renderer": "creature",
+        "pose_count": 6
       },
       {
         "id": "slime_hurt",
@@ -5885,11 +5229,6 @@
           "hurt"
         ],
         "view": "side",
-        "source": "slime",
-        "source_frames": [
-          18,
-          19
-        ],
         "direction": "right",
         "action": "hurt",
         "entity": "slime",
@@ -5899,8 +5238,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 6
+        "frame_rate": 7,
+        "renderer": "creature",
+        "pose_count": 2
       },
       {
         "id": "slime_death",
@@ -5911,14 +5251,6 @@
           "death"
         ],
         "view": "side",
-        "source": "slime",
-        "source_frames": [
-          20,
-          21,
-          22,
-          23,
-          24
-        ],
         "direction": "right",
         "action": "death",
         "entity": "slime",
@@ -5928,8 +5260,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 8
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 5
       },
       {
         "id": "goblin_idle",
@@ -5940,13 +5273,6 @@
           "idle"
         ],
         "view": "side",
-        "source": "goblin",
-        "source_frames": [
-          0,
-          1,
-          2,
-          3
-        ],
         "direction": "right",
         "action": "idle",
         "entity": "goblin",
@@ -5956,14 +5282,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
         "frame_rate": 4,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          1
-        ]
+        "renderer": "actor",
+        "pose_count": 4
       },
       {
         "id": "goblin_move",
@@ -5974,17 +5295,6 @@
           "move"
         ],
         "view": "side",
-        "source": "goblin",
-        "source_frames": [
-          4,
-          5,
-          6,
-          7,
-          8,
-          9,
-          10,
-          11
-        ],
         "direction": "right",
         "action": "move",
         "entity": "goblin",
@@ -5994,18 +5304,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5,
-          6,
-          7
-        ]
+        "frame_rate": 10,
+        "renderer": "actor",
+        "pose_count": 8
       },
       {
         "id": "goblin_attack",
@@ -6016,15 +5317,6 @@
           "attack"
         ],
         "view": "side",
-        "source": "goblin",
-        "source_frames": [
-          12,
-          13,
-          14,
-          15,
-          14,
-          13
-        ],
         "direction": "right",
         "action": "attack",
         "entity": "goblin",
@@ -6034,8 +5326,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 10
+        "frame_rate": 12,
+        "renderer": "actor",
+        "pose_count": 6
       },
       {
         "id": "goblin_hurt",
@@ -6046,11 +5339,6 @@
           "hurt"
         ],
         "view": "side",
-        "source": "goblin",
-        "source_frames": [
-          16,
-          17
-        ],
         "direction": "right",
         "action": "hurt",
         "entity": "goblin",
@@ -6060,8 +5348,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 6
+        "frame_rate": 7,
+        "renderer": "actor",
+        "pose_count": 2
       },
       {
         "id": "goblin_death",
@@ -6072,14 +5361,6 @@
           "death"
         ],
         "view": "side",
-        "source": "goblin",
-        "source_frames": [
-          17,
-          18,
-          19,
-          19,
-          19
-        ],
         "direction": "right",
         "action": "death",
         "entity": "goblin",
@@ -6089,8 +5370,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 8
+        "frame_rate": 10,
+        "renderer": "actor",
+        "pose_count": 5
       },
       {
         "id": "wolf_idle",
@@ -6101,13 +5383,6 @@
           "idle"
         ],
         "view": "side",
-        "source": "wolf",
-        "source_frames": [
-          0,
-          1,
-          2,
-          3
-        ],
         "direction": "right",
         "action": "idle",
         "entity": "wolf",
@@ -6117,14 +5392,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
         "frame_rate": 4,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          1
-        ]
+        "renderer": "creature",
+        "pose_count": 4
       },
       {
         "id": "wolf_move",
@@ -6135,17 +5405,6 @@
           "move"
         ],
         "view": "side",
-        "source": "wolf",
-        "source_frames": [
-          4,
-          5,
-          6,
-          7,
-          8,
-          9,
-          10,
-          11
-        ],
         "direction": "right",
         "action": "move",
         "entity": "wolf",
@@ -6155,18 +5414,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5,
-          6,
-          7
-        ]
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 8
       },
       {
         "id": "wolf_attack",
@@ -6177,15 +5427,6 @@
           "attack"
         ],
         "view": "side",
-        "source": "wolf",
-        "source_frames": [
-          12,
-          13,
-          14,
-          15,
-          14,
-          13
-        ],
         "direction": "right",
         "action": "attack",
         "entity": "wolf",
@@ -6195,8 +5436,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 10
+        "frame_rate": 12,
+        "renderer": "creature",
+        "pose_count": 6
       },
       {
         "id": "wolf_hurt",
@@ -6207,11 +5449,6 @@
           "hurt"
         ],
         "view": "side",
-        "source": "wolf",
-        "source_frames": [
-          16,
-          17
-        ],
         "direction": "right",
         "action": "hurt",
         "entity": "wolf",
@@ -6221,8 +5458,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 6
+        "frame_rate": 7,
+        "renderer": "creature",
+        "pose_count": 2
       },
       {
         "id": "wolf_death",
@@ -6233,14 +5471,6 @@
           "death"
         ],
         "view": "side",
-        "source": "wolf",
-        "source_frames": [
-          17,
-          18,
-          19,
-          19,
-          19
-        ],
         "direction": "right",
         "action": "death",
         "entity": "wolf",
@@ -6250,8 +5480,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 8
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 5
       },
       {
         "id": "boar_idle",
@@ -6262,13 +5493,6 @@
           "idle"
         ],
         "view": "side",
-        "source": "boar",
-        "source_frames": [
-          0,
-          1,
-          2,
-          3
-        ],
         "direction": "right",
         "action": "idle",
         "entity": "boar",
@@ -6278,14 +5502,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
         "frame_rate": 4,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          1
-        ]
+        "renderer": "creature",
+        "pose_count": 4
       },
       {
         "id": "boar_move",
@@ -6296,17 +5515,6 @@
           "move"
         ],
         "view": "side",
-        "source": "boar",
-        "source_frames": [
-          4,
-          5,
-          6,
-          7,
-          8,
-          9,
-          10,
-          11
-        ],
         "direction": "right",
         "action": "move",
         "entity": "boar",
@@ -6316,18 +5524,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5,
-          6,
-          7
-        ]
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 8
       },
       {
         "id": "boar_attack",
@@ -6338,15 +5537,6 @@
           "attack"
         ],
         "view": "side",
-        "source": "boar",
-        "source_frames": [
-          8,
-          9,
-          10,
-          11,
-          9,
-          8
-        ],
         "direction": "right",
         "action": "attack",
         "entity": "boar",
@@ -6356,8 +5546,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 10
+        "frame_rate": 12,
+        "renderer": "creature",
+        "pose_count": 6
       },
       {
         "id": "boar_hurt",
@@ -6368,11 +5559,6 @@
           "hurt"
         ],
         "view": "side",
-        "source": "boar",
-        "source_frames": [
-          12,
-          16
-        ],
         "direction": "right",
         "action": "hurt",
         "entity": "boar",
@@ -6382,8 +5568,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 6
+        "frame_rate": 7,
+        "renderer": "creature",
+        "pose_count": 2
       },
       {
         "id": "boar_death",
@@ -6394,14 +5581,6 @@
           "death"
         ],
         "view": "side",
-        "source": "boar",
-        "source_frames": [
-          13,
-          14,
-          15,
-          18,
-          19
-        ],
         "direction": "right",
         "action": "death",
         "entity": "boar",
@@ -6411,11 +5590,12 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 8
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 5
       }
     ],
-    "version": "3"
+    "version": "4"
   },
   {
     "id": "monsters-animals-top-down",
@@ -7424,15 +6604,6 @@
           "up"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5
-        ],
         "direction": "up",
         "action": "walk",
         "entity": "slime",
@@ -7442,16 +6613,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 56,
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5
-        ]
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 6
       },
       {
         "id": "slime_walk_right",
@@ -7463,15 +6627,6 @@
           "right"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          6,
-          7,
-          8,
-          9,
-          10,
-          11
-        ],
         "direction": "right",
         "action": "walk",
         "entity": "slime",
@@ -7481,16 +6636,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 56,
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5
-        ]
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 6
       },
       {
         "id": "slime_walk_down",
@@ -7502,15 +6650,6 @@
           "down"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          12,
-          13,
-          14,
-          15,
-          16,
-          17
-        ],
         "direction": "down",
         "action": "walk",
         "entity": "slime",
@@ -7520,16 +6659,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 56,
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5
-        ]
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 6
       },
       {
         "id": "slime_walk_left",
@@ -7541,15 +6673,6 @@
           "left"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          18,
-          19,
-          20,
-          21,
-          22,
-          23
-        ],
         "direction": "left",
         "action": "walk",
         "entity": "slime",
@@ -7559,16 +6682,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 56,
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5
-        ]
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 6
       },
       {
         "id": "goblin_walk_up",
@@ -7580,15 +6696,6 @@
           "up"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          24,
-          25,
-          26,
-          27,
-          28,
-          29
-        ],
         "direction": "up",
         "action": "walk",
         "entity": "goblin",
@@ -7598,16 +6705,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 56,
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5
-        ]
+        "frame_rate": 10,
+        "renderer": "actor",
+        "pose_count": 6
       },
       {
         "id": "goblin_walk_right",
@@ -7619,15 +6719,6 @@
           "right"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          30,
-          31,
-          32,
-          33,
-          34,
-          35
-        ],
         "direction": "right",
         "action": "walk",
         "entity": "goblin",
@@ -7637,16 +6728,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 56,
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5
-        ]
+        "frame_rate": 10,
+        "renderer": "actor",
+        "pose_count": 6
       },
       {
         "id": "goblin_walk_down",
@@ -7658,15 +6742,6 @@
           "down"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          36,
-          37,
-          38,
-          39,
-          40,
-          41
-        ],
         "direction": "down",
         "action": "walk",
         "entity": "goblin",
@@ -7676,16 +6751,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 56,
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5
-        ]
+        "frame_rate": 10,
+        "renderer": "actor",
+        "pose_count": 6
       },
       {
         "id": "goblin_walk_left",
@@ -7697,15 +6765,6 @@
           "left"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          42,
-          43,
-          44,
-          45,
-          46,
-          47
-        ],
         "direction": "left",
         "action": "walk",
         "entity": "goblin",
@@ -7715,16 +6774,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 56,
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5
-        ]
+        "frame_rate": 10,
+        "renderer": "actor",
+        "pose_count": 6
       },
       {
         "id": "wolf_walk_up",
@@ -7736,15 +6788,6 @@
           "up"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          48,
-          49,
-          50,
-          51,
-          52,
-          53
-        ],
         "direction": "up",
         "action": "walk",
         "entity": "wolf",
@@ -7754,16 +6797,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 56,
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5
-        ]
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 6
       },
       {
         "id": "wolf_walk_right",
@@ -7775,15 +6811,6 @@
           "right"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          54,
-          55,
-          56,
-          57,
-          58,
-          59
-        ],
         "direction": "right",
         "action": "walk",
         "entity": "wolf",
@@ -7793,16 +6820,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 56,
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5
-        ]
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 6
       },
       {
         "id": "wolf_walk_down",
@@ -7814,15 +6834,6 @@
           "down"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          60,
-          61,
-          62,
-          63,
-          64,
-          65
-        ],
         "direction": "down",
         "action": "walk",
         "entity": "wolf",
@@ -7832,16 +6843,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 56,
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5
-        ]
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 6
       },
       {
         "id": "wolf_walk_left",
@@ -7853,15 +6857,6 @@
           "left"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          66,
-          67,
-          68,
-          69,
-          70,
-          71
-        ],
         "direction": "left",
         "action": "walk",
         "entity": "wolf",
@@ -7871,16 +6866,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 56,
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5
-        ]
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 6
       },
       {
         "id": "boar_walk_up",
@@ -7892,15 +6880,6 @@
           "up"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          72,
-          73,
-          74,
-          75,
-          76,
-          77
-        ],
         "direction": "up",
         "action": "walk",
         "entity": "boar",
@@ -7910,16 +6889,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 56,
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5
-        ]
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 6
       },
       {
         "id": "boar_walk_right",
@@ -7931,15 +6903,6 @@
           "right"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          78,
-          79,
-          80,
-          81,
-          82,
-          83
-        ],
         "direction": "right",
         "action": "walk",
         "entity": "boar",
@@ -7949,16 +6912,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 56,
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5
-        ]
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 6
       },
       {
         "id": "boar_walk_down",
@@ -7970,15 +6926,6 @@
           "down"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          84,
-          85,
-          86,
-          87,
-          88,
-          89
-        ],
         "direction": "down",
         "action": "walk",
         "entity": "boar",
@@ -7988,16 +6935,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 56,
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5
-        ]
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 6
       },
       {
         "id": "boar_walk_left",
@@ -8009,15 +6949,6 @@
           "left"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          90,
-          91,
-          92,
-          93,
-          94,
-          95
-        ],
         "direction": "left",
         "action": "walk",
         "entity": "boar",
@@ -8027,16 +6958,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 56,
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5
-        ]
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 6
       },
       {
         "id": "slime_gel",
@@ -8241,7 +7165,7 @@
         "direction": "left"
       }
     ],
-    "version": "3"
+    "version": "4"
   },
   {
     "id": "jump-and-run",
@@ -10698,19 +9622,6 @@
           "platform"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          80,
-          81,
-          82,
-          83,
-          84,
-          85,
-          86,
-          87,
-          88,
-          89
-        ],
         "loop": true,
         "action": "effect",
         "entity": "magic_platform",
@@ -10719,7 +9630,10 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "effect",
+        "pose_count": 10,
+        "frame_rate": 12
       },
       {
         "id": "spike_trap",
@@ -10730,19 +9644,6 @@
           "trap"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          90,
-          91,
-          92,
-          93,
-          94,
-          95,
-          96,
-          97,
-          98,
-          99
-        ],
         "loop": true,
         "action": "effect",
         "entity": "spike_trap",
@@ -10751,10 +9652,13 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "effect",
+        "pose_count": 10,
+        "frame_rate": 12
       }
     ],
-    "version": "2"
+    "version": "3"
   },
   {
     "id": "top-down-adventure",
@@ -13193,28 +12097,17 @@
           "open"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          80,
-          81,
-          82,
-          83,
-          84,
-          85,
-          86,
-          87,
-          88,
-          89
-        ],
         "action": "open",
-        "baseline": 59,
         "entity": "chest_open",
         "transform": {
           "mode": "fixed",
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "effect",
+        "pose_count": 10,
+        "frame_rate": 12
       },
       {
         "id": "gate_open",
@@ -13225,31 +12118,20 @@
           "open"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          90,
-          91,
-          92,
-          93,
-          94,
-          95,
-          96,
-          97,
-          98,
-          99
-        ],
         "action": "open",
-        "baseline": 59,
         "entity": "gate_open",
         "transform": {
           "mode": "fixed",
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "effect",
+        "pose_count": 10,
+        "frame_rate": 12
       }
     ],
-    "version": "2"
+    "version": "3"
   },
   {
     "id": "space-shooter",
@@ -19327,16 +18209,12 @@
       {
         "id": "hearts_ace",
         "name": "Hearts Ace",
-        "description": "Ace of hearts. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Hearts Ace. Original pixel-art playing card.",
         "tags": [
           "hearts",
           "ace"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          0
-        ],
         "entity": "hearts_ace",
         "action": "static",
         "transform": {
@@ -19344,21 +18222,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "hearts_2",
         "name": "Hearts 2",
-        "description": "2 of hearts. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Hearts 2. Original pixel-art playing card.",
         "tags": [
           "hearts",
           "2"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          1
-        ],
         "entity": "hearts_2",
         "action": "static",
         "transform": {
@@ -19366,21 +18242,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "hearts_3",
         "name": "Hearts 3",
-        "description": "3 of hearts. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Hearts 3. Original pixel-art playing card.",
         "tags": [
           "hearts",
           "3"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          2
-        ],
         "entity": "hearts_3",
         "action": "static",
         "transform": {
@@ -19388,21 +18262,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "hearts_4",
         "name": "Hearts 4",
-        "description": "4 of hearts. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Hearts 4. Original pixel-art playing card.",
         "tags": [
           "hearts",
           "4"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          3
-        ],
         "entity": "hearts_4",
         "action": "static",
         "transform": {
@@ -19410,21 +18282,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "hearts_5",
         "name": "Hearts 5",
-        "description": "5 of hearts. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Hearts 5. Original pixel-art playing card.",
         "tags": [
           "hearts",
           "5"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          4
-        ],
         "entity": "hearts_5",
         "action": "static",
         "transform": {
@@ -19432,21 +18302,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "hearts_6",
         "name": "Hearts 6",
-        "description": "6 of hearts. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Hearts 6. Original pixel-art playing card.",
         "tags": [
           "hearts",
           "6"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          5
-        ],
         "entity": "hearts_6",
         "action": "static",
         "transform": {
@@ -19454,21 +18322,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "hearts_7",
         "name": "Hearts 7",
-        "description": "7 of hearts. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Hearts 7. Original pixel-art playing card.",
         "tags": [
           "hearts",
           "7"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          6
-        ],
         "entity": "hearts_7",
         "action": "static",
         "transform": {
@@ -19476,21 +18342,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "hearts_8",
         "name": "Hearts 8",
-        "description": "8 of hearts. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Hearts 8. Original pixel-art playing card.",
         "tags": [
           "hearts",
           "8"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          7
-        ],
         "entity": "hearts_8",
         "action": "static",
         "transform": {
@@ -19498,21 +18362,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "hearts_9",
         "name": "Hearts 9",
-        "description": "9 of hearts. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Hearts 9. Original pixel-art playing card.",
         "tags": [
           "hearts",
           "9"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          8
-        ],
         "entity": "hearts_9",
         "action": "static",
         "transform": {
@@ -19520,21 +18382,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "hearts_10",
         "name": "Hearts 10",
-        "description": "10 of hearts. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Hearts 10. Original pixel-art playing card.",
         "tags": [
           "hearts",
           "10"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          9
-        ],
         "entity": "hearts_10",
         "action": "static",
         "transform": {
@@ -19542,21 +18402,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "hearts_jack",
         "name": "Hearts Jack",
-        "description": "Jack of hearts. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Hearts Jack. Original pixel-art playing card.",
         "tags": [
           "hearts",
           "jack"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          10
-        ],
         "entity": "hearts_jack",
         "action": "static",
         "transform": {
@@ -19564,21 +18422,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "hearts_queen",
         "name": "Hearts Queen",
-        "description": "Queen of hearts. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Hearts Queen. Original pixel-art playing card.",
         "tags": [
           "hearts",
           "queen"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          11
-        ],
         "entity": "hearts_queen",
         "action": "static",
         "transform": {
@@ -19586,21 +18442,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "hearts_king",
         "name": "Hearts King",
-        "description": "King of hearts. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Hearts King. Original pixel-art playing card.",
         "tags": [
           "hearts",
           "king"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          12
-        ],
         "entity": "hearts_king",
         "action": "static",
         "transform": {
@@ -19608,21 +18462,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "diamonds_ace",
         "name": "Diamonds Ace",
-        "description": "Ace of diamonds. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Diamonds Ace. Original pixel-art playing card.",
         "tags": [
           "diamonds",
           "ace"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          13
-        ],
         "entity": "diamonds_ace",
         "action": "static",
         "transform": {
@@ -19630,21 +18482,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "diamonds_2",
         "name": "Diamonds 2",
-        "description": "2 of diamonds. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Diamonds 2. Original pixel-art playing card.",
         "tags": [
           "diamonds",
           "2"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          14
-        ],
         "entity": "diamonds_2",
         "action": "static",
         "transform": {
@@ -19652,21 +18502,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "diamonds_3",
         "name": "Diamonds 3",
-        "description": "3 of diamonds. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Diamonds 3. Original pixel-art playing card.",
         "tags": [
           "diamonds",
           "3"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          15
-        ],
         "entity": "diamonds_3",
         "action": "static",
         "transform": {
@@ -19674,21 +18522,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "diamonds_4",
         "name": "Diamonds 4",
-        "description": "4 of diamonds. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Diamonds 4. Original pixel-art playing card.",
         "tags": [
           "diamonds",
           "4"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          16
-        ],
         "entity": "diamonds_4",
         "action": "static",
         "transform": {
@@ -19696,21 +18542,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "diamonds_5",
         "name": "Diamonds 5",
-        "description": "5 of diamonds. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Diamonds 5. Original pixel-art playing card.",
         "tags": [
           "diamonds",
           "5"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          17
-        ],
         "entity": "diamonds_5",
         "action": "static",
         "transform": {
@@ -19718,21 +18562,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "diamonds_6",
         "name": "Diamonds 6",
-        "description": "6 of diamonds. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Diamonds 6. Original pixel-art playing card.",
         "tags": [
           "diamonds",
           "6"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          18
-        ],
         "entity": "diamonds_6",
         "action": "static",
         "transform": {
@@ -19740,21 +18582,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "diamonds_7",
         "name": "Diamonds 7",
-        "description": "7 of diamonds. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Diamonds 7. Original pixel-art playing card.",
         "tags": [
           "diamonds",
           "7"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          19
-        ],
         "entity": "diamonds_7",
         "action": "static",
         "transform": {
@@ -19762,21 +18602,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "diamonds_8",
         "name": "Diamonds 8",
-        "description": "8 of diamonds. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Diamonds 8. Original pixel-art playing card.",
         "tags": [
           "diamonds",
           "8"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          20
-        ],
         "entity": "diamonds_8",
         "action": "static",
         "transform": {
@@ -19784,21 +18622,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "diamonds_9",
         "name": "Diamonds 9",
-        "description": "9 of diamonds. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Diamonds 9. Original pixel-art playing card.",
         "tags": [
           "diamonds",
           "9"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          21
-        ],
         "entity": "diamonds_9",
         "action": "static",
         "transform": {
@@ -19806,21 +18642,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "diamonds_10",
         "name": "Diamonds 10",
-        "description": "10 of diamonds. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Diamonds 10. Original pixel-art playing card.",
         "tags": [
           "diamonds",
           "10"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          22
-        ],
         "entity": "diamonds_10",
         "action": "static",
         "transform": {
@@ -19828,21 +18662,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "diamonds_jack",
         "name": "Diamonds Jack",
-        "description": "Jack of diamonds. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Diamonds Jack. Original pixel-art playing card.",
         "tags": [
           "diamonds",
           "jack"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          23
-        ],
         "entity": "diamonds_jack",
         "action": "static",
         "transform": {
@@ -19850,21 +18682,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "diamonds_queen",
         "name": "Diamonds Queen",
-        "description": "Queen of diamonds. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Diamonds Queen. Original pixel-art playing card.",
         "tags": [
           "diamonds",
           "queen"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          24
-        ],
         "entity": "diamonds_queen",
         "action": "static",
         "transform": {
@@ -19872,21 +18702,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "diamonds_king",
         "name": "Diamonds King",
-        "description": "King of diamonds. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Diamonds King. Original pixel-art playing card.",
         "tags": [
           "diamonds",
           "king"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          25
-        ],
         "entity": "diamonds_king",
         "action": "static",
         "transform": {
@@ -19894,21 +18722,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "clubs_ace",
         "name": "Clubs Ace",
-        "description": "Ace of clubs. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Clubs Ace. Original pixel-art playing card.",
         "tags": [
           "clubs",
           "ace"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          26
-        ],
         "entity": "clubs_ace",
         "action": "static",
         "transform": {
@@ -19916,21 +18742,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "clubs_2",
         "name": "Clubs 2",
-        "description": "2 of clubs. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Clubs 2. Original pixel-art playing card.",
         "tags": [
           "clubs",
           "2"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          27
-        ],
         "entity": "clubs_2",
         "action": "static",
         "transform": {
@@ -19938,21 +18762,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "clubs_3",
         "name": "Clubs 3",
-        "description": "3 of clubs. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Clubs 3. Original pixel-art playing card.",
         "tags": [
           "clubs",
           "3"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          28
-        ],
         "entity": "clubs_3",
         "action": "static",
         "transform": {
@@ -19960,21 +18782,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "clubs_4",
         "name": "Clubs 4",
-        "description": "4 of clubs. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Clubs 4. Original pixel-art playing card.",
         "tags": [
           "clubs",
           "4"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          29
-        ],
         "entity": "clubs_4",
         "action": "static",
         "transform": {
@@ -19982,21 +18802,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "clubs_5",
         "name": "Clubs 5",
-        "description": "5 of clubs. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Clubs 5. Original pixel-art playing card.",
         "tags": [
           "clubs",
           "5"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          30
-        ],
         "entity": "clubs_5",
         "action": "static",
         "transform": {
@@ -20004,21 +18822,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "clubs_6",
         "name": "Clubs 6",
-        "description": "6 of clubs. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Clubs 6. Original pixel-art playing card.",
         "tags": [
           "clubs",
           "6"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          31
-        ],
         "entity": "clubs_6",
         "action": "static",
         "transform": {
@@ -20026,21 +18842,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "clubs_7",
         "name": "Clubs 7",
-        "description": "7 of clubs. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Clubs 7. Original pixel-art playing card.",
         "tags": [
           "clubs",
           "7"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          32
-        ],
         "entity": "clubs_7",
         "action": "static",
         "transform": {
@@ -20048,21 +18862,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "clubs_8",
         "name": "Clubs 8",
-        "description": "8 of clubs. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Clubs 8. Original pixel-art playing card.",
         "tags": [
           "clubs",
           "8"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          33
-        ],
         "entity": "clubs_8",
         "action": "static",
         "transform": {
@@ -20070,21 +18882,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "clubs_9",
         "name": "Clubs 9",
-        "description": "9 of clubs. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Clubs 9. Original pixel-art playing card.",
         "tags": [
           "clubs",
           "9"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          34
-        ],
         "entity": "clubs_9",
         "action": "static",
         "transform": {
@@ -20092,21 +18902,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "clubs_10",
         "name": "Clubs 10",
-        "description": "10 of clubs. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Clubs 10. Original pixel-art playing card.",
         "tags": [
           "clubs",
           "10"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          35
-        ],
         "entity": "clubs_10",
         "action": "static",
         "transform": {
@@ -20114,21 +18922,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "clubs_jack",
         "name": "Clubs Jack",
-        "description": "Jack of clubs. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Clubs Jack. Original pixel-art playing card.",
         "tags": [
           "clubs",
           "jack"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          36
-        ],
         "entity": "clubs_jack",
         "action": "static",
         "transform": {
@@ -20136,21 +18942,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "clubs_queen",
         "name": "Clubs Queen",
-        "description": "Queen of clubs. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Clubs Queen. Original pixel-art playing card.",
         "tags": [
           "clubs",
           "queen"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          37
-        ],
         "entity": "clubs_queen",
         "action": "static",
         "transform": {
@@ -20158,21 +18962,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "clubs_king",
         "name": "Clubs King",
-        "description": "King of clubs. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Clubs King. Original pixel-art playing card.",
         "tags": [
           "clubs",
           "king"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          38
-        ],
         "entity": "clubs_king",
         "action": "static",
         "transform": {
@@ -20180,21 +18982,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "spades_ace",
         "name": "Spades Ace",
-        "description": "Ace of spades. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Spades Ace. Original pixel-art playing card.",
         "tags": [
           "spades",
           "ace"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          39
-        ],
         "entity": "spades_ace",
         "action": "static",
         "transform": {
@@ -20202,21 +19002,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "spades_2",
         "name": "Spades 2",
-        "description": "2 of spades. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Spades 2. Original pixel-art playing card.",
         "tags": [
           "spades",
           "2"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          40
-        ],
         "entity": "spades_2",
         "action": "static",
         "transform": {
@@ -20224,21 +19022,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "spades_3",
         "name": "Spades 3",
-        "description": "3 of spades. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Spades 3. Original pixel-art playing card.",
         "tags": [
           "spades",
           "3"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          41
-        ],
         "entity": "spades_3",
         "action": "static",
         "transform": {
@@ -20246,21 +19042,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "spades_4",
         "name": "Spades 4",
-        "description": "4 of spades. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Spades 4. Original pixel-art playing card.",
         "tags": [
           "spades",
           "4"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          42
-        ],
         "entity": "spades_4",
         "action": "static",
         "transform": {
@@ -20268,21 +19062,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "spades_5",
         "name": "Spades 5",
-        "description": "5 of spades. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Spades 5. Original pixel-art playing card.",
         "tags": [
           "spades",
           "5"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          43
-        ],
         "entity": "spades_5",
         "action": "static",
         "transform": {
@@ -20290,21 +19082,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "spades_6",
         "name": "Spades 6",
-        "description": "6 of spades. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Spades 6. Original pixel-art playing card.",
         "tags": [
           "spades",
           "6"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          44
-        ],
         "entity": "spades_6",
         "action": "static",
         "transform": {
@@ -20312,21 +19102,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "spades_7",
         "name": "Spades 7",
-        "description": "7 of spades. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Spades 7. Original pixel-art playing card.",
         "tags": [
           "spades",
           "7"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          45
-        ],
         "entity": "spades_7",
         "action": "static",
         "transform": {
@@ -20334,21 +19122,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "spades_8",
         "name": "Spades 8",
-        "description": "8 of spades. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Spades 8. Original pixel-art playing card.",
         "tags": [
           "spades",
           "8"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          46
-        ],
         "entity": "spades_8",
         "action": "static",
         "transform": {
@@ -20356,21 +19142,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "spades_9",
         "name": "Spades 9",
-        "description": "9 of spades. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Spades 9. Original pixel-art playing card.",
         "tags": [
           "spades",
           "9"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          47
-        ],
         "entity": "spades_9",
         "action": "static",
         "transform": {
@@ -20378,21 +19162,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "spades_10",
         "name": "Spades 10",
-        "description": "10 of spades. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Spades 10. Original pixel-art playing card.",
         "tags": [
           "spades",
           "10"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          48
-        ],
         "entity": "spades_10",
         "action": "static",
         "transform": {
@@ -20400,21 +19182,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "spades_jack",
         "name": "Spades Jack",
-        "description": "Jack of spades. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Spades Jack. Original pixel-art playing card.",
         "tags": [
           "spades",
           "jack"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          49
-        ],
         "entity": "spades_jack",
         "action": "static",
         "transform": {
@@ -20422,21 +19202,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "spades_queen",
         "name": "Spades Queen",
-        "description": "Queen of spades. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Spades Queen. Original pixel-art playing card.",
         "tags": [
           "spades",
           "queen"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          50
-        ],
         "entity": "spades_queen",
         "action": "static",
         "transform": {
@@ -20444,21 +19222,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "spades_king",
         "name": "Spades King",
-        "description": "King of spades. Use the asset ID as the authoritative card value; illustrated pips are decorative.",
+        "description": "Spades King. Original pixel-art playing card.",
         "tags": [
           "spades",
           "king"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          51
-        ],
         "entity": "spades_king",
         "action": "static",
         "transform": {
@@ -20466,21 +19242,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "joker_red",
         "name": "Joker Red",
-        "description": "Joker red. Original pixel art for offline games.",
+        "description": "Joker Red. Original pixel-art playing card.",
         "tags": [
           "joker",
           "red"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          52
-        ],
         "entity": "joker_red",
         "action": "static",
         "transform": {
@@ -20488,21 +19262,19 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "joker_violet",
         "name": "Joker Violet",
-        "description": "Joker violet. Original pixel art for offline games.",
+        "description": "Joker Violet. Original pixel-art playing card.",
         "tags": [
           "joker",
           "violet"
         ],
         "view": "board",
-        "source": "art",
-        "source_frames": [
-          53
-        ],
         "entity": "joker_violet",
         "action": "static",
         "transform": {
@@ -20510,7 +19282,9 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "card",
+        "pose_count": 1
       },
       {
         "id": "card_back_red",
@@ -21547,7 +20321,7 @@
         }
       }
     ],
-    "version": "2"
+    "version": "3"
   },
   {
     "id": "buildings-structures",
@@ -29776,7 +28550,7 @@
       "modular",
       "side"
     ],
-    "version": "2",
+    "version": "3",
     "sources": {
       "art": {
         "file": "vehicles-side.png",
@@ -30099,14 +28873,6 @@
           "vehicle"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          0,
-          1,
-          2,
-          3,
-          4
-        ],
         "action": "move",
         "direction": "right",
         "entity": "compact_car",
@@ -30115,7 +28881,10 @@
           "forward_radians": 0,
           "flip_x": true,
           "flip_y": false
-        }
+        },
+        "renderer": "machine",
+        "pose_count": 5,
+        "frame_rate": 10
       },
       {
         "id": "jeep_move",
@@ -30127,14 +28896,6 @@
           "vehicle"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          5,
-          6,
-          7,
-          8,
-          9
-        ],
         "action": "move",
         "direction": "right",
         "entity": "jeep",
@@ -30143,7 +28904,10 @@
           "forward_radians": 0,
           "flip_x": true,
           "flip_y": false
-        }
+        },
+        "renderer": "machine",
+        "pose_count": 5,
+        "frame_rate": 10
       },
       {
         "id": "motorcycle_move",
@@ -30155,14 +28919,6 @@
           "vehicle"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          10,
-          11,
-          12,
-          13,
-          14
-        ],
         "action": "move",
         "direction": "right",
         "entity": "motorcycle",
@@ -30171,7 +28927,10 @@
           "forward_radians": 0,
           "flip_x": true,
           "flip_y": false
-        }
+        },
+        "renderer": "machine",
+        "pose_count": 5,
+        "frame_rate": 10
       },
       {
         "id": "tractor_move",
@@ -30183,14 +28942,6 @@
           "vehicle"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          15,
-          16,
-          17,
-          18,
-          19
-        ],
         "action": "move",
         "direction": "right",
         "entity": "tractor",
@@ -30199,7 +28950,10 @@
           "forward_radians": 0,
           "flip_x": true,
           "flip_y": false
-        }
+        },
+        "renderer": "machine",
+        "pose_count": 5,
+        "frame_rate": 10
       },
       {
         "id": "tank_r1_c1",
@@ -30212,14 +28966,6 @@
           "tank"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          20,
-          21,
-          22,
-          23,
-          24
-        ],
         "slice": {
           "columns": 2,
           "rows": 1,
@@ -30236,7 +28982,10 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "machine",
+        "pose_count": 5,
+        "frame_rate": 10
       },
       {
         "id": "tank_r1_c2",
@@ -30249,14 +28998,6 @@
           "tank"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          20,
-          21,
-          22,
-          23,
-          24
-        ],
         "slice": {
           "columns": 2,
           "rows": 1,
@@ -30273,7 +29014,10 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "machine",
+        "pose_count": 5,
+        "frame_rate": 10
       },
       {
         "id": "helicopter_r1_c1",
@@ -30286,14 +29030,6 @@
           "helicopter"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          25,
-          26,
-          27,
-          28,
-          29
-        ],
         "slice": {
           "columns": 2,
           "rows": 1,
@@ -30310,7 +29046,10 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "machine",
+        "pose_count": 5,
+        "frame_rate": 10
       },
       {
         "id": "helicopter_r1_c2",
@@ -30323,14 +29062,6 @@
           "helicopter"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          25,
-          26,
-          27,
-          28,
-          29
-        ],
         "slice": {
           "columns": 2,
           "rows": 1,
@@ -30347,7 +29078,10 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "machine",
+        "pose_count": 5,
+        "frame_rate": 10
       },
       {
         "id": "propeller_plane_r1_c1",
@@ -30360,14 +29094,6 @@
           "propeller_plane"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          30,
-          31,
-          32,
-          33,
-          34
-        ],
         "slice": {
           "columns": 2,
           "rows": 1,
@@ -30384,7 +29110,10 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "machine",
+        "pose_count": 5,
+        "frame_rate": 10
       },
       {
         "id": "propeller_plane_r1_c2",
@@ -30397,14 +29126,6 @@
           "propeller_plane"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          30,
-          31,
-          32,
-          33,
-          34
-        ],
         "slice": {
           "columns": 2,
           "rows": 1,
@@ -30421,7 +29142,10 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "machine",
+        "pose_count": 5,
+        "frame_rate": 10
       },
       {
         "id": "cargo_truck_r1_c1",
@@ -31488,17 +30212,6 @@
           "effect"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          40,
-          41,
-          42,
-          43,
-          44,
-          40,
-          41,
-          42
-        ],
         "action": "move",
         "direction": "right",
         "entity": "rotor_spin",
@@ -31507,7 +30220,10 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "machine",
+        "pose_count": 8,
+        "frame_rate": 16
       },
       {
         "id": "wheel_spin",
@@ -31520,17 +30236,6 @@
           "effect"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          45,
-          46,
-          47,
-          48,
-          49,
-          45,
-          46,
-          47
-        ],
         "action": "move",
         "direction": "right",
         "entity": "wheel_spin",
@@ -31539,7 +30244,10 @@
           "forward_radians": 0,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "machine",
+        "pose_count": 8,
+        "frame_rate": 10
       }
     ],
     "assemblies": [
@@ -31934,7 +30642,7 @@
       "modular",
       "top"
     ],
-    "version": "2",
+    "version": "3",
     "sources": {
       "art": {
         "file": "vehicles-top.png",
@@ -32257,14 +30965,6 @@
           "vehicle"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          0,
-          1,
-          2,
-          3,
-          4
-        ],
         "action": "move",
         "direction": "up",
         "entity": "compact_car",
@@ -32273,7 +30973,10 @@
           "forward_radians": -1.5707963267948966,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "machine",
+        "pose_count": 5,
+        "frame_rate": 10
       },
       {
         "id": "jeep_move",
@@ -32285,14 +30988,6 @@
           "vehicle"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          5,
-          6,
-          7,
-          8,
-          9
-        ],
         "action": "move",
         "direction": "up",
         "entity": "jeep",
@@ -32301,7 +30996,10 @@
           "forward_radians": -1.5707963267948966,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "machine",
+        "pose_count": 5,
+        "frame_rate": 10
       },
       {
         "id": "motorcycle_move",
@@ -32313,14 +31011,6 @@
           "vehicle"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          10,
-          11,
-          12,
-          13,
-          14
-        ],
         "action": "move",
         "direction": "up",
         "entity": "motorcycle",
@@ -32329,7 +31019,10 @@
           "forward_radians": -1.5707963267948966,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "machine",
+        "pose_count": 5,
+        "frame_rate": 10
       },
       {
         "id": "tractor_move",
@@ -32341,14 +31034,6 @@
           "vehicle"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          15,
-          16,
-          17,
-          18,
-          19
-        ],
         "action": "move",
         "direction": "up",
         "entity": "tractor",
@@ -32357,7 +31042,10 @@
           "forward_radians": -1.5707963267948966,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "machine",
+        "pose_count": 5,
+        "frame_rate": 10
       },
       {
         "id": "tank_r1_c1",
@@ -32370,14 +31058,6 @@
           "tank"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          20,
-          21,
-          22,
-          23,
-          24
-        ],
         "slice": {
           "columns": 1,
           "rows": 2,
@@ -32394,7 +31074,10 @@
           "forward_radians": -1.5707963267948966,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "machine",
+        "pose_count": 5,
+        "frame_rate": 10
       },
       {
         "id": "tank_r2_c1",
@@ -32407,14 +31090,6 @@
           "tank"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          20,
-          21,
-          22,
-          23,
-          24
-        ],
         "slice": {
           "columns": 1,
           "rows": 2,
@@ -32431,7 +31106,10 @@
           "forward_radians": -1.5707963267948966,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "machine",
+        "pose_count": 5,
+        "frame_rate": 10
       },
       {
         "id": "helicopter_r1_c1",
@@ -32444,14 +31122,6 @@
           "helicopter"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          25,
-          26,
-          27,
-          28,
-          29
-        ],
         "slice": {
           "columns": 1,
           "rows": 2,
@@ -32468,7 +31138,10 @@
           "forward_radians": -1.5707963267948966,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "machine",
+        "pose_count": 5,
+        "frame_rate": 10
       },
       {
         "id": "helicopter_r2_c1",
@@ -32481,14 +31154,6 @@
           "helicopter"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          25,
-          26,
-          27,
-          28,
-          29
-        ],
         "slice": {
           "columns": 1,
           "rows": 2,
@@ -32505,7 +31170,10 @@
           "forward_radians": -1.5707963267948966,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "machine",
+        "pose_count": 5,
+        "frame_rate": 10
       },
       {
         "id": "propeller_plane_r1_c1",
@@ -32518,14 +31186,6 @@
           "propeller_plane"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          30,
-          31,
-          32,
-          33,
-          34
-        ],
         "slice": {
           "columns": 2,
           "rows": 1,
@@ -32542,7 +31202,10 @@
           "forward_radians": -1.5707963267948966,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "machine",
+        "pose_count": 5,
+        "frame_rate": 10
       },
       {
         "id": "propeller_plane_r1_c2",
@@ -32555,14 +31218,6 @@
           "propeller_plane"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          30,
-          31,
-          32,
-          33,
-          34
-        ],
         "slice": {
           "columns": 2,
           "rows": 1,
@@ -32579,7 +31234,10 @@
           "forward_radians": -1.5707963267948966,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "machine",
+        "pose_count": 5,
+        "frame_rate": 10
       },
       {
         "id": "cargo_truck_r1_c1",
@@ -33584,18 +32242,6 @@
           "effect"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          40,
-          41,
-          42,
-          43,
-          44,
-          40,
-          41,
-          42,
-          43
-        ],
         "action": "move",
         "direction": "up",
         "entity": "rotor_spin",
@@ -33604,7 +32250,10 @@
           "forward_radians": -1.5707963267948966,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "machine",
+        "pose_count": 9,
+        "frame_rate": 16
       },
       {
         "id": "engine_exhaust",
@@ -33617,18 +32266,6 @@
           "effect"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          45,
-          46,
-          47,
-          48,
-          49,
-          45,
-          46,
-          47,
-          48
-        ],
         "action": "move",
         "direction": "up",
         "entity": "engine_exhaust",
@@ -33637,7 +32274,10 @@
           "forward_radians": -1.5707963267948966,
           "flip_x": false,
           "flip_y": false
-        }
+        },
+        "renderer": "machine",
+        "pose_count": 9,
+        "frame_rate": 10
       }
     ],
     "assemblies": [
@@ -39869,7 +38509,7 @@
       "animated",
       "side"
     ],
-    "version": "3",
+    "version": "4",
     "sources": {
       "art": {
         "file": "robots-side.png",
@@ -40871,13 +39511,6 @@
           "service_robot"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          0,
-          1,
-          2,
-          1
-        ],
         "action": "idle",
         "direction": "right",
         "entity": "service_robot",
@@ -40887,14 +39520,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
         "frame_rate": 4,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          1
-        ]
+        "renderer": "actor",
+        "pose_count": 4
       },
       {
         "id": "service_robot_move",
@@ -40907,15 +39535,6 @@
           "service_robot"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          3,
-          4,
-          5,
-          6,
-          7,
-          8
-        ],
         "action": "move",
         "direction": "right",
         "entity": "service_robot",
@@ -40925,16 +39544,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5
-        ]
+        "frame_rate": 10,
+        "renderer": "actor",
+        "pose_count": 6
       },
       {
         "id": "service_robot_attack",
@@ -40947,13 +39559,6 @@
           "service_robot"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          10,
-          11,
-          12,
-          13
-        ],
         "action": "attack",
         "direction": "right",
         "entity": "service_robot",
@@ -40963,8 +39568,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 10
+        "frame_rate": 12,
+        "renderer": "actor",
+        "pose_count": 4
       },
       {
         "id": "service_robot_hurt",
@@ -40977,11 +39583,6 @@
           "service_robot"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          14,
-          15
-        ],
         "action": "hurt",
         "direction": "right",
         "entity": "service_robot",
@@ -40991,8 +39592,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 6
+        "frame_rate": 7,
+        "renderer": "actor",
+        "pose_count": 2
       },
       {
         "id": "service_robot_death",
@@ -41005,13 +39607,6 @@
           "service_robot"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          18,
-          16,
-          17,
-          19
-        ],
         "action": "death",
         "direction": "right",
         "entity": "service_robot",
@@ -41021,8 +39616,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 8
+        "frame_rate": 10,
+        "renderer": "actor",
+        "pose_count": 4
       },
       {
         "id": "combat_mech_idle",
@@ -41035,13 +39631,6 @@
           "combat_mech"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          20,
-          21,
-          22,
-          21
-        ],
         "action": "idle",
         "direction": "right",
         "entity": "combat_mech",
@@ -41051,14 +39640,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
         "frame_rate": 4,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          1
-        ]
+        "renderer": "creature",
+        "pose_count": 4
       },
       {
         "id": "combat_mech_move",
@@ -41071,15 +39655,6 @@
           "combat_mech"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          23,
-          24,
-          25,
-          26,
-          27,
-          28
-        ],
         "action": "move",
         "direction": "right",
         "entity": "combat_mech",
@@ -41089,16 +39664,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5
-        ]
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 6
       },
       {
         "id": "combat_mech_attack",
@@ -41111,13 +39679,6 @@
           "combat_mech"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          30,
-          31,
-          32,
-          31
-        ],
         "action": "attack",
         "direction": "right",
         "entity": "combat_mech",
@@ -41127,8 +39688,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 10
+        "frame_rate": 12,
+        "renderer": "creature",
+        "pose_count": 4
       },
       {
         "id": "combat_mech_hurt",
@@ -41141,11 +39703,6 @@
           "combat_mech"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          34,
-          35
-        ],
         "action": "hurt",
         "direction": "right",
         "entity": "combat_mech",
@@ -41155,8 +39712,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 6
+        "frame_rate": 7,
+        "renderer": "creature",
+        "pose_count": 2
       },
       {
         "id": "combat_mech_death",
@@ -41169,13 +39727,6 @@
           "combat_mech"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          36,
-          37,
-          38,
-          39
-        ],
         "action": "death",
         "direction": "right",
         "entity": "combat_mech",
@@ -41185,8 +39736,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 8
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 4
       },
       {
         "id": "spider_drone_idle",
@@ -41199,13 +39751,6 @@
           "spider_drone"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          40,
-          41,
-          42,
-          41
-        ],
         "action": "idle",
         "direction": "right",
         "entity": "spider_drone",
@@ -41215,14 +39760,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
         "frame_rate": 4,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          1
-        ]
+        "renderer": "creature",
+        "pose_count": 4
       },
       {
         "id": "spider_drone_move",
@@ -41235,15 +39775,6 @@
           "spider_drone"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          43,
-          44,
-          45,
-          46,
-          47,
-          48
-        ],
         "action": "move",
         "direction": "right",
         "entity": "spider_drone",
@@ -41253,16 +39784,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5
-        ]
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 6
       },
       {
         "id": "spider_drone_attack",
@@ -41275,13 +39799,6 @@
           "spider_drone"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          50,
-          51,
-          52,
-          53
-        ],
         "action": "attack",
         "direction": "right",
         "entity": "spider_drone",
@@ -41291,8 +39808,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 10
+        "frame_rate": 12,
+        "renderer": "creature",
+        "pose_count": 4
       },
       {
         "id": "spider_drone_hurt",
@@ -41305,11 +39823,6 @@
           "spider_drone"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          54,
-          55
-        ],
         "action": "hurt",
         "direction": "right",
         "entity": "spider_drone",
@@ -41319,8 +39832,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 6
+        "frame_rate": 7,
+        "renderer": "creature",
+        "pose_count": 2
       },
       {
         "id": "spider_drone_death",
@@ -41333,13 +39847,6 @@
           "spider_drone"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          56,
-          57,
-          58,
-          59
-        ],
         "action": "death",
         "direction": "right",
         "entity": "spider_drone",
@@ -41349,8 +39856,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 8
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 4
       },
       {
         "id": "quadcopter_idle",
@@ -41363,13 +39871,6 @@
           "quadcopter"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          60,
-          61,
-          62,
-          61
-        ],
         "action": "idle",
         "direction": "right",
         "entity": "quadcopter",
@@ -41379,14 +39880,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 43,
         "frame_rate": 4,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          1
-        ]
+        "renderer": "creature",
+        "pose_count": 4
       },
       {
         "id": "quadcopter_move",
@@ -41399,15 +39895,6 @@
           "quadcopter"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          63,
-          64,
-          65,
-          66,
-          67,
-          68
-        ],
         "action": "move",
         "direction": "right",
         "entity": "quadcopter",
@@ -41417,14 +39904,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 43,
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          3,
-          1
-        ]
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 6
       },
       {
         "id": "quadcopter_attack",
@@ -41437,13 +39919,6 @@
           "quadcopter"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          70,
-          71,
-          72,
-          73
-        ],
         "action": "attack",
         "direction": "right",
         "entity": "quadcopter",
@@ -41453,8 +39928,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 43,
-        "frame_rate": 10
+        "frame_rate": 12,
+        "renderer": "creature",
+        "pose_count": 4
       },
       {
         "id": "quadcopter_hurt",
@@ -41467,11 +39943,6 @@
           "quadcopter"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          74,
-          75
-        ],
         "action": "hurt",
         "direction": "right",
         "entity": "quadcopter",
@@ -41481,8 +39952,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 43,
-        "frame_rate": 6
+        "frame_rate": 7,
+        "renderer": "creature",
+        "pose_count": 2
       },
       {
         "id": "quadcopter_death",
@@ -41495,13 +39967,6 @@
           "quadcopter"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          76,
-          77,
-          78,
-          79
-        ],
         "action": "death",
         "direction": "right",
         "entity": "quadcopter",
@@ -41511,8 +39976,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 8
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 4
       },
       {
         "id": "security_orb_idle",
@@ -41525,13 +39991,6 @@
           "security_orb"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          80,
-          81,
-          82,
-          81
-        ],
         "action": "idle",
         "direction": "right",
         "entity": "security_orb",
@@ -41541,14 +40000,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 40,
         "frame_rate": 4,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          1
-        ]
+        "renderer": "creature",
+        "pose_count": 4
       },
       {
         "id": "security_orb_move",
@@ -41561,15 +40015,6 @@
           "security_orb"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          83,
-          84,
-          85,
-          86,
-          87,
-          88
-        ],
         "action": "move",
         "direction": "right",
         "entity": "security_orb",
@@ -41579,16 +40024,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 40,
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5
-        ]
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 6
       },
       {
         "id": "security_orb_attack",
@@ -41601,13 +40039,6 @@
           "security_orb"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          90,
-          91,
-          92,
-          93
-        ],
         "action": "attack",
         "direction": "right",
         "entity": "security_orb",
@@ -41617,8 +40048,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 40,
-        "frame_rate": 10
+        "frame_rate": 12,
+        "renderer": "creature",
+        "pose_count": 4
       },
       {
         "id": "security_orb_hurt",
@@ -41631,11 +40063,6 @@
           "security_orb"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          94,
-          95
-        ],
         "action": "hurt",
         "direction": "right",
         "entity": "security_orb",
@@ -41645,8 +40072,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 40,
-        "frame_rate": 6
+        "frame_rate": 7,
+        "renderer": "creature",
+        "pose_count": 2
       },
       {
         "id": "security_orb_death",
@@ -41659,13 +40087,6 @@
           "security_orb"
         ],
         "view": "side",
-        "source": "art",
-        "source_frames": [
-          96,
-          97,
-          98,
-          99
-        ],
         "action": "death",
         "direction": "right",
         "entity": "security_orb",
@@ -41675,8 +40096,9 @@
           "flip_x": true,
           "flip_y": false
         },
-        "baseline": 60,
-        "frame_rate": 8
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 4
       }
     ]
   },
@@ -41691,7 +40113,7 @@
       "animated",
       "top"
     ],
-    "version": "3",
+    "version": "4",
     "sources": {
       "art": {
         "file": "robots-top.png",
@@ -42617,14 +41039,6 @@
           "service_robot"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          0,
-          1,
-          2,
-          3,
-          0
-        ],
         "action": "move",
         "direction": "up",
         "entity": "service_robot",
@@ -42634,14 +41048,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 56,
-        "frame_rate": 8,
-        "animation_frames": [
-          1,
-          2,
-          3,
-          0
-        ]
+        "frame_rate": 10,
+        "renderer": "actor",
+        "pose_count": 5
       },
       {
         "id": "service_robot_move_right",
@@ -42654,14 +41063,6 @@
           "service_robot"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          4,
-          5,
-          6,
-          7,
-          8
-        ],
         "action": "move",
         "direction": "right",
         "entity": "service_robot",
@@ -42671,15 +41072,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 56,
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4
-        ]
+        "frame_rate": 10,
+        "renderer": "actor",
+        "pose_count": 5
       },
       {
         "id": "service_robot_move_down",
@@ -42692,14 +41087,6 @@
           "service_robot"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          9,
-          10,
-          11,
-          12,
-          9
-        ],
         "action": "move",
         "direction": "down",
         "entity": "service_robot",
@@ -42709,14 +41096,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 56,
-        "frame_rate": 8,
-        "animation_frames": [
-          1,
-          2,
-          3,
-          0
-        ]
+        "frame_rate": 10,
+        "renderer": "actor",
+        "pose_count": 5
       },
       {
         "id": "service_robot_move_left",
@@ -42729,14 +41111,6 @@
           "service_robot"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          13,
-          14,
-          15,
-          16,
-          17
-        ],
         "action": "move",
         "direction": "left",
         "entity": "service_robot",
@@ -42746,15 +41120,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 56,
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4
-        ]
+        "frame_rate": 10,
+        "renderer": "actor",
+        "pose_count": 5
       },
       {
         "id": "combat_mech_move_up",
@@ -42767,14 +41135,6 @@
           "combat_mech"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          18,
-          19,
-          20,
-          21,
-          18
-        ],
         "action": "move",
         "direction": "up",
         "entity": "combat_mech",
@@ -42784,14 +41144,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 56,
-        "frame_rate": 8,
-        "animation_frames": [
-          1,
-          2,
-          3,
-          0
-        ]
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 5
       },
       {
         "id": "combat_mech_move_right",
@@ -42804,14 +41159,6 @@
           "combat_mech"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          22,
-          23,
-          24,
-          25,
-          26
-        ],
         "action": "move",
         "direction": "right",
         "entity": "combat_mech",
@@ -42821,15 +41168,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 56,
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4
-        ]
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 5
       },
       {
         "id": "combat_mech_move_down",
@@ -42842,14 +41183,6 @@
           "combat_mech"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          27,
-          28,
-          29,
-          30,
-          27
-        ],
         "action": "move",
         "direction": "down",
         "entity": "combat_mech",
@@ -42859,14 +41192,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 56,
-        "frame_rate": 8,
-        "animation_frames": [
-          1,
-          2,
-          3,
-          0
-        ]
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 5
       },
       {
         "id": "combat_mech_move_left",
@@ -42879,14 +41207,6 @@
           "combat_mech"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          31,
-          32,
-          33,
-          34,
-          35
-        ],
         "action": "move",
         "direction": "left",
         "entity": "combat_mech",
@@ -42896,15 +41216,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 56,
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4
-        ]
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 5
       },
       {
         "id": "spider_drone_move_up",
@@ -42917,14 +41231,6 @@
           "spider_drone"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          36,
-          37,
-          38,
-          39,
-          36
-        ],
         "action": "move",
         "direction": "up",
         "entity": "spider_drone",
@@ -42934,14 +41240,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 56,
-        "frame_rate": 8,
-        "animation_frames": [
-          1,
-          2,
-          3,
-          0
-        ]
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 5
       },
       {
         "id": "spider_drone_move_right",
@@ -42954,14 +41255,6 @@
           "spider_drone"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          40,
-          41,
-          42,
-          43,
-          44
-        ],
         "action": "move",
         "direction": "right",
         "entity": "spider_drone",
@@ -42971,15 +41264,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 56,
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4
-        ]
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 5
       },
       {
         "id": "spider_drone_move_down",
@@ -42992,14 +41279,6 @@
           "spider_drone"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          45,
-          46,
-          47,
-          48,
-          45
-        ],
         "action": "move",
         "direction": "down",
         "entity": "spider_drone",
@@ -43009,14 +41288,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 56,
-        "frame_rate": 8,
-        "animation_frames": [
-          1,
-          2,
-          3,
-          0
-        ]
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 5
       },
       {
         "id": "spider_drone_move_left",
@@ -43029,14 +41303,6 @@
           "spider_drone"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          49,
-          50,
-          51,
-          52,
-          53
-        ],
         "action": "move",
         "direction": "left",
         "entity": "spider_drone",
@@ -43046,15 +41312,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 56,
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4
-        ]
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 5
       },
       {
         "id": "quadcopter_move_up",
@@ -43067,14 +41327,6 @@
           "quadcopter"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          54,
-          55,
-          56,
-          57,
-          54
-        ],
         "action": "move",
         "direction": "up",
         "entity": "quadcopter",
@@ -43084,14 +41336,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 32,
-        "frame_rate": 8,
-        "animation_frames": [
-          1,
-          2,
-          3,
-          0
-        ]
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 5
       },
       {
         "id": "quadcopter_move_right",
@@ -43104,14 +41351,6 @@
           "quadcopter"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          58,
-          59,
-          60,
-          61,
-          62
-        ],
         "action": "move",
         "direction": "right",
         "entity": "quadcopter",
@@ -43121,15 +41360,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 32,
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4
-        ]
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 5
       },
       {
         "id": "quadcopter_move_down",
@@ -43142,14 +41375,6 @@
           "quadcopter"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          63,
-          64,
-          65,
-          66,
-          63
-        ],
         "action": "move",
         "direction": "down",
         "entity": "quadcopter",
@@ -43159,14 +41384,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 32,
-        "frame_rate": 8,
-        "animation_frames": [
-          1,
-          2,
-          3,
-          0
-        ]
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 5
       },
       {
         "id": "quadcopter_move_left",
@@ -43179,14 +41399,6 @@
           "quadcopter"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          67,
-          68,
-          69,
-          70,
-          71
-        ],
         "action": "move",
         "direction": "left",
         "entity": "quadcopter",
@@ -43196,15 +41408,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 32,
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4
-        ]
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 5
       },
       {
         "id": "security_orb_move_up",
@@ -43217,14 +41423,6 @@
           "security_orb"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          72,
-          73,
-          74,
-          75,
-          72
-        ],
         "action": "move",
         "direction": "up",
         "entity": "security_orb",
@@ -43234,14 +41432,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 32,
-        "frame_rate": 8,
-        "animation_frames": [
-          1,
-          2,
-          3,
-          0
-        ]
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 5
       },
       {
         "id": "security_orb_move_right",
@@ -43254,14 +41447,6 @@
           "security_orb"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          85,
-          86,
-          87,
-          88,
-          89
-        ],
         "action": "move",
         "direction": "right",
         "entity": "security_orb",
@@ -43271,15 +41456,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 32,
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4
-        ]
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 5
       },
       {
         "id": "security_orb_move_down",
@@ -43292,14 +41471,6 @@
           "security_orb"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          81,
-          82,
-          83,
-          84,
-          81
-        ],
         "action": "move",
         "direction": "down",
         "entity": "security_orb",
@@ -43309,14 +41480,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 32,
-        "frame_rate": 8,
-        "animation_frames": [
-          1,
-          2,
-          3,
-          0
-        ]
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 5
       },
       {
         "id": "security_orb_move_left",
@@ -43329,14 +41495,6 @@
           "security_orb"
         ],
         "view": "top",
-        "source": "art",
-        "source_frames": [
-          76,
-          77,
-          78,
-          79,
-          80
-        ],
         "action": "move",
         "direction": "left",
         "entity": "security_orb",
@@ -43346,15 +41504,9 @@
           "flip_x": false,
           "flip_y": false
         },
-        "baseline": 32,
-        "frame_rate": 8,
-        "animation_frames": [
-          0,
-          1,
-          2,
-          3,
-          4
-        ]
+        "frame_rate": 10,
+        "renderer": "creature",
+        "pose_count": 5
       }
     ],
     "animation_aliases": [

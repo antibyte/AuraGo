@@ -1,4 +1,6 @@
 {
+  "config.cyd_creator.simulator_disabled_label": "Slå av simulatoren",
+  "config.cyd_creator.simulator_disabled_help": "Stopper simuleringer og automatiske oppstartstester. Du kan fortsatt bygge fastvare.",
   "config.cyd_creator.agent_title": "Agent",
   "config.cyd_creator.build_timeout_seconds_label": "Tidsgrense for build (sekunder)",
   "config.cyd_creator.build_title": "Byggecontainer",

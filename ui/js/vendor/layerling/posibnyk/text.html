@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Текст і вигнуті написи - Посібник користувача layerling</title>
+    <meta name="description" content="Рельєфні або гравійовані написи вісьмома шрифтами чи вашим власним, а за бажання – уздовж власної кривої або по дузі кола, наприклад на монеті, кришці чи кільці.">
+    <link rel="canonical" href="https://layerling.com/posibnyk/text.html">
+    <link rel="alternate" hreflang="en" href="https://layerling.com/guide/text.html">
+    <link rel="alternate" hreflang="ms" href="https://layerling.com/guide-ms/text.html">
+    <link rel="alternate" hreflang="cs" href="https://layerling.com/prirucka/text.html">
+    <link rel="alternate" hreflang="da" href="https://layerling.com/vejledning/text.html">
+    <link rel="alternate" hreflang="de" href="https://layerling.com/anleitung/text.html">
+    <link rel="alternate" hreflang="es-ES" href="https://layerling.com/guia-es/text.html">
+    <link rel="alternate" hreflang="fr" href="https://layerling.com/guide-fr/text.html">
+    <link rel="alternate" hreflang="it" href="https://layerling.com/it/text.html">
+    <link rel="alternate" hreflang="hu" href="https://layerling.com/utmutato/text.html">
+    <link rel="alternate" hreflang="nl" href="https://layerling.com/handleiding/tekst.html">
+    <link rel="alternate" hreflang="nb" href="https://layerling.com/veiledning/text.html">
+    <link rel="alternate" hreflang="pl" href="https://layerling.com/instrukcja/text.html">
+    <link rel="alternate" hreflang="pt-PT" href="https://layerling.com/guia-pt-pt/text.html">
+    <link rel="alternate" hreflang="pt-BR" href="https://layerling.com/guia/text.html">
+    <link rel="alternate" hreflang="ro" href="https://layerling.com/ghid/text.html">
+    <link rel="alternate" hreflang="sl" href="https://layerling.com/navodila/besedilo.html">
+    <link rel="alternate" hreflang="fi" href="https://layerling.com/opas/text.html">
+    <link rel="alternate" hreflang="sv" href="https://layerling.com/handbok/text.html">
+    <link rel="alternate" hreflang="tr" href="https://layerling.com/kilavuz/text.html">
+    <link rel="alternate" hreflang="ru" href="https://layerling.com/ru/text.html">
+    <link rel="alternate" hreflang="uk" href="https://layerling.com/posibnyk/text.html">
+    <link rel="alternate" hreflang="he" href="https://layerling.com/madrich/text.html">
+    <link rel="alternate" hreflang="ar" href="https://layerling.com/dalil/text.html">
+    <link rel="alternate" hreflang="th" href="https://layerling.com/guide-th/text.html">
+    <link rel="alternate" hreflang="ko" href="https://layerling.com/guide-ko/text.html">
+    <link rel="alternate" hreflang="ja" href="https://layerling.com/guide-ja/text.html">
+    <link rel="alternate" hreflang="zh-CN" href="https://layerling.com/zh-cn/text.html">
+    <link rel="alternate" hreflang="zh-TW" href="https://layerling.com/zh-tw/text.html">
+    <link rel="alternate" hreflang="x-default" href="https://layerling.com/guide/text.html">
+    <meta property="og:title" content="Текст і вигнуті написи - Посібник користувача layerling">
+    <meta property="og:description" content="Рельєфні або гравійовані написи вісьмома шрифтами чи вашим власним, а за бажання – уздовж власної кривої або по дузі кола, наприклад на монеті, кришці чи кільці.">
+    <meta property="og:image" content="https://layerling.com/assets/layerling/layerling-social.png">
+    <link rel="icon" href="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg">
+    <script>try{var t=localStorage.getItem("layerling.theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;else if(t==="graphite"){document.documentElement.dataset.theme="dark";document.documentElement.dataset.palette="graphite"}else if(t==="silver"){document.documentElement.dataset.theme="light";document.documentElement.dataset.palette="silver"}}catch(e){}</script>
+    <style>
+:root {
+  color-scheme: light;
+  --ground: #fbf8f0; --card: #ffffff; --ink: #231a11; --muted: #7a6650; --edge: #ede4d4;
+  --accent: #ad6206; --accent-ink: #ffffff; --tint: #f6ecd9; --code: #f3ece0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+    --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #17130e; --card: #201a13; --ink: #f1e9dc; --muted: #b3a48d; --edge: #362d21;
+  --accent: #f0a23a; --accent-ink: #1c1408; --tint: #2b2116; --code: #2a2218;
+}
+/* Graphite is the dark theme with the warm browns turned grey (the program's own Graphite, see scripts/generate-graphite-theme.mjs); the orange accent stays. */
+:root[data-theme="dark"][data-palette="graphite"] {
+  --ground: #1a1a1a; --card: #202020; --ink: #e7e7e7; --muted: #8d8d8d; --edge: #303030;
+  --accent-ink: #191919; --tint: #262626; --code: #272727;
+}
+/* Silver is the light theme with the warm beige/sepia turned neutral grey; the orange accent stays. */
+:root[data-theme="light"][data-palette="silver"] {
+  --ground: #f5f5f5; --card: #ffffff; --ink: #242424; --muted: #5a5a5a; --edge: #dcdcdc;
+  --accent-ink: #ffffff; --tint: #ededed; --code: #efefef;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 76px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.7 "Avenir Next", Avenir, "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--accent); }
+.bar { position: sticky; top: 0; z-index: 5; background: var(--ground); border-bottom: 1px solid var(--edge); }
+.bar-inner { max-width: 1100px; margin: 0 auto; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+.brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; margin-right: auto; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-size: 19px; letter-spacing: -0.03em; }
+.brand-text { display: flex; align-items: baseline; gap: 10px; }
+.brand-note { color: var(--muted); font-size: 13px; font-weight: 600; }
+.guide-search { position: relative; flex: 0 1 280px; min-width: 0; margin: 0; }
+.guide-search input { width: 100%; padding: 7px 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-size: 14px; }
+.guide-search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.guide-results { position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(70vh, 460px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); z-index: 7; }
+.guide-results[hidden] { display: none; }
+.guide-results a { display: block; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--edge); }
+.guide-results a:last-child { border-bottom: 0; }
+.guide-results a:hover, .guide-results a:focus-visible { background: var(--tint); outline: none; }
+.guide-results b { display: block; font-size: 14px; }
+.guide-results span { display: block; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.guide-results mark { background: transparent; color: var(--accent); font-weight: 800; }
+.guide-results p { margin: 0; padding: 10px 12px; color: var(--muted); font-size: 14px; }
+mark.guide-hit { background: #ffd54a; color: #231a11; border-radius: 2px; padding: 0 1px; cursor: pointer; }
+.editor-elsewhere { max-width: 1100px; margin: 0 auto; padding: 0 16px 10px; color: var(--muted); font-size: 14px; text-align: right; }
+.editor-elsewhere[hidden] { display: none; }
+.bar a.button { padding: 7px 14px; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; text-decoration: none; }
+.bar .lang-menu { position: relative; font-size: 14px; font-weight: 600; }
+.bar .lang-menu summary { color: var(--muted); cursor: pointer; list-style: none; }
+.bar .lang-menu summary::-webkit-details-marker { display: none; }
+.bar .lang-menu summary::after { content: " \25BE"; font-size: 11px; }
+.bar .lang-menu ul { position: absolute; right: 0; margin: 8px 0 0; padding: 4px; list-style: none; min-width: 9em; background: var(--card); border: 1px solid var(--edge); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.14); }
+.bar .lang-menu a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+.bar .lang-menu a:hover { background: var(--tint); }
+.bar .lang-menu a[aria-current] { font-weight: 800; }
+.not-translated { margin: 0 0 20px; padding: 10px 14px; border-radius: 8px; background: var(--tint); color: var(--ink); font-size: 15px; }
+.shell { max-width: 1100px; margin: 0 auto; padding: 24px 16px 72px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 40px; align-items: start; }
+nav.chapters { position: sticky; top: 76px; font-size: 14px; }
+nav.chapters h2 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+nav.chapters ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+nav.chapters a { display: block; padding: 5px 10px; border-radius: 7px; color: var(--ink); text-decoration: none; line-height: 1.35; }
+nav.chapters a:hover { background: var(--tint); }
+nav.chapters a[aria-current="page"] { background: var(--tint); color: var(--accent); font-weight: 700; }
+main { min-width: 0; max-width: 760px; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.15; letter-spacing: -0.025em; text-wrap: balance; }
+h2 { margin: 40px 0 8px; font-size: 23px; letter-spacing: -0.015em; text-wrap: balance; }
+h3 { margin: 26px 0 6px; font-size: 17px; }
+.lead { color: var(--muted); font-size: 18px; margin: 0 0 20px; }
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+strong.ui { font-weight: 700; }
+kbd { padding: 1px 6px; border: 1px solid var(--edge); border-bottom-width: 2px; border-radius: 5px; background: var(--card); font: 600 0.86em/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 5px; border-radius: 5px; background: var(--code); font: 0.9em ui-monospace, Consolas, monospace; }
+pre { overflow-x: auto; padding: 14px 16px; border-radius: 8px; background: var(--code); direction: ltr; text-align: left; }
+pre code { padding: 0; background: none; }
+figure { margin: 22px 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); }
+figcaption { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+aside.tip { margin: 18px 0; padding: 12px 16px; border-radius: 8px; background: var(--tint); border: 1px solid var(--edge); }
+aside.tip > :last-child { margin-bottom: 0; }
+/* A card: one tool, one step to a line (#1322). The picture sits on a light tile in every theme, as the
+   toolbar button shows it; the steps line up under the tool's name. */
+.tool-card { margin: 12px 0; padding: 12px 16px 10px; border: 1px solid var(--edge); border-radius: 12px; background: var(--card); }
+.card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.card-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: #ffffff; border: 1px solid var(--edge); }
+.card-icon img { width: 30px; height: 30px; object-fit: contain; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .card-icon { background: #ece4d6; border-color: transparent; } }
+:root[data-theme="dark"] .card-icon { background: #ece4d6; border-color: transparent; }
+:root[data-theme="dark"][data-palette="graphite"] .card-icon { background: #e4e4e4; }
+.card-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.card-keys { margin-inline-start: auto; color: var(--muted); font-size: 14px; white-space: nowrap; }
+.card-steps { list-style: none; margin: 0; padding: 0; }
+.tool-card:not(.no-icon) .card-steps { padding-inline-start: 52px; }
+.card-steps li { position: relative; margin: 0; padding: 3px 0; padding-inline-start: 20px; }
+.card-steps li.step::before { content: ""; position: absolute; inset-inline-start: 5px; top: 0.82em; width: 6px; height: 6px; border-radius: 50%; background: var(--muted); opacity: 0.6; }
+.card-steps li.result::before { content: "\2192"; position: absolute; inset-inline-start: 0; top: 3px; color: var(--accent); font-weight: 700; }
+[dir="rtl"] .card-steps li.result::before { content: "\2190"; }
+.card-steps li.result { color: var(--accent); }
+.card-steps li.result a { text-decoration: underline; }
+.card-steps li.tip { margin: 6px 0 4px; padding: 7px 12px; border-radius: 8px; background: var(--tint); font-size: 15px; }
+@media (max-width: 560px) { .tool-card:not(.no-icon) .card-steps { padding-inline-start: 0; } }
+.table-scroll { overflow-x: auto; margin: 0 0 16px; }
+table { border-collapse: collapse; font-size: 15px; min-width: 100%; }
+table.keys { table-layout: fixed; }
+table.keys td:first-child { width: 42%; }
+th, td { padding: 7px 12px; border-bottom: 1px solid var(--edge); text-align: start; vertical-align: top; }
+th { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* Where a link from the program lands, the section is outlined from its heading to its end. */
+.guide-part:has(> :is(h2, h3):is(:target, :has(.heading-alias:target))) { outline: 3px solid var(--accent); outline-offset: 10px; border-radius: 6px; }
+:is(h2, h3):is(:target, :has(.heading-alias:target)), .heading-alias:target { scroll-margin-top: 24px; }
+.toc { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); font-size: 14.5px; }
+.toc b { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.toc ul { margin: 0; padding-inline-start: 18px; }
+.toc-deep > ul > li { margin-top: 8px; font-weight: 600; }
+.toc-deep ul ul { font-weight: 400; }
+.faq-link { margin: 0 0 18px; }
+.faq-link a { display: block; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 8px; background: var(--card); text-decoration: none; }
+.faq-link b { display: block; }
+.faq-link span { color: var(--muted); font-size: 14.5px; }
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.pager a { display: block; max-width: 48%; padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.pager a small { display: block; color: var(--muted); font-size: 12px; }
+.pager a.next { margin-inline-start: auto; text-align: end; }
+.cards { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.cards a { display: block; height: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 8px; background: var(--card); text-decoration: none; color: var(--ink); }
+.cards a:hover { border-color: var(--accent); }
+.cards b { display: block; margin-bottom: 2px; }
+.cards span { color: var(--muted); font-size: 14px; line-height: 1.45; display: block; }
+footer.note { max-width: 1100px; margin: 0 auto; padding: 0 16px 12px; color: var(--muted); font-size: 14px; }
+.site-footer { max-width: 1100px; margin: 0 auto; padding: 14px 16px 40px; border-top: 1px solid var(--edge); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; color: var(--muted); font-size: 13px; }
+.site-footer .trademark { flex: 1 0 100%; margin: 0; font-size: 12px; line-height: 1.45; }
+.site-footer a { color: var(--muted); text-decoration: none; }
+.site-footer a:hover { color: var(--accent); text-decoration: underline; }
+.site-footer .dot { margin: 0 8px; }
+@media (max-width: 820px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  nav.chapters { position: static; }
+  nav.chapters ol { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  h1 { font-size: 28px; }
+  .brand-note { display: none; }
+}
+@media (max-width: 720px) {
+  .bar-inner { flex-wrap: wrap; }
+  .guide-search { order: 5; flex: 1 1 100%; }
+}
+.print-link { margin: 0 0 14px; }
+.print-link a, nav.chapters .print-link a { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font-weight: 700; line-height: 1.3; text-decoration: none; }
+.print-link a:hover, .print-link a:focus-visible, nav.chapters .print-link a:hover, nav.chapters .print-link a:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-link svg { flex: none; }
+.print-link.in-page { margin: 0 0 22px; max-width: 360px; }
+.print-actions { margin: 0 0 24px; }
+.print-actions button { padding: 8px 16px; border: 0; border-radius: 8px; background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.ui-icon { display: inline-flex; vertical-align: -5px; color: var(--ink); }
+.ui-icon svg { width: 22px; height: 22px; }
+.print-sheet-actions { margin: 0 0 10px; }
+.print-sheet-button { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--tint); color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+.print-sheet-button:hover, .print-sheet-button:focus-visible { background: var(--accent); color: var(--accent-ink); }
+.print-sheet-copy { display: none; }
+.print-all .print-sheet-actions { display: none; }
+.print-chapter { margin-top: 56px; padding-top: 8px; border-top: 1px solid var(--edge); }
+.print-chapter > h2 { margin-top: 20px; font-size: 28px; }
+.print-contents { margin: 0 0 24px; padding-inline-start: 22px; columns: 2; column-gap: 32px; }
+.print-contents li { break-inside: avoid; }
+@media (max-width: 560px) { .print-contents { columns: 1; } }
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, :root[data-theme="dark"], :root[data-theme="dark"][data-palette="graphite"], :root[data-theme="light"][data-palette="silver"] {
+    color-scheme: light;
+    --ground: #ffffff; --card: #ffffff; --ink: #1a1a1a; --muted: #5c5c5c; --edge: #cfcfcf;
+    --accent: #8a4d04; --tint: #f1f1f1; --code: #f1f1f1;
+  }
+  body { font-size: 11pt; line-height: 1.55; }
+  .bar, nav.chapters, .pager, .print-actions { display: none; }
+  mark.guide-hit { background: none; color: inherit; padding: 0; }
+  .shell { display: block; padding: 0; }
+  main { max-width: none; }
+  h2, h3, h4 { break-after: avoid; }
+  figure, table, pre, aside.tip, .tool-card { break-inside: avoid; }
+  figure img { max-height: 120mm; width: auto; max-width: 100%; }
+  .print-all .site-footer, .print-all footer.note { display: none; }
+  .print-chapter { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  .print-sheet-actions { display: none; }
+  /* The table of a print button alone, on one sheet (#2297). */
+  html.printing-sheet body > * { display: none !important; }
+  html.printing-sheet body > .print-sheet-copy { display: block !important; font-size: 9.5pt; line-height: 1.35; }
+  .print-sheet-copy h2 { margin: 0 0 8px; font-size: 15pt; }
+  .print-sheet-copy .table-scroll { overflow: visible; }
+  .print-sheet-copy table { width: 100%; }
+  .print-sheet-copy th, .print-sheet-copy td { padding: 3px 6px; }
+  .print-sheet-copy .ui-icon svg { width: 18px; height: 18px; }
+  .print-sheet-copy tr { break-inside: avoid; }
+}
+</style>
+  </head>
+  <body>
+    <header class="bar"><div class="bar-inner">
+      <a class="brand" href="/api/desktop/layerling/ui/posibnyk/index.html"><img src="/api/desktop/layerling/ui/assets/layerling/layerling-logo.svg" alt=""><span class="brand-text"><b>layerling</b><span class="brand-note">Посібник</span></span></a>
+      <form class="guide-search" id="guide-search" role="search" data-index="/posibnyk/search-index.json" data-nothing="Нічого не знайдено." data-umlauts="false"><input type="search" id="guide-search-input" name="q" placeholder="Пошук у посібнику" aria-label="Пошук у посібнику" aria-controls="guide-results" aria-expanded="false" autocomplete="off" spellcheck="false"><div class="guide-results" id="guide-results" hidden></div></form>
+      <details class="lang-menu"><summary aria-label="Мова">Українська</summary><ul><li><a href="/api/desktop/layerling/ui/guide/text.html" hreflang="en" lang="en">English</a></li><li><a href="/api/desktop/layerling/ui/guide-ms/text.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="/api/desktop/layerling/ui/prirucka/text.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="/api/desktop/layerling/ui/vejledning/text.html" hreflang="da" lang="da">Dansk</a></li><li><a href="/api/desktop/layerling/ui/anleitung/text.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="/api/desktop/layerling/ui/guia-es/text.html" hreflang="es-ES" lang="es-ES">Español</a></li><li><a href="/api/desktop/layerling/ui/guide-fr/text.html" hreflang="fr" lang="fr">Français</a></li><li><a href="/api/desktop/layerling/ui/it/text.html" hreflang="it" lang="it">Italiano</a></li><li><a href="/api/desktop/layerling/ui/utmutato/text.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="/api/desktop/layerling/ui/handleiding/tekst.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="/api/desktop/layerling/ui/veiledning/text.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="/api/desktop/layerling/ui/instrukcja/text.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="/api/desktop/layerling/ui/guia-pt-pt/text.html" hreflang="pt-PT" lang="pt-PT">Português de Portugal</a></li><li><a href="/api/desktop/layerling/ui/guia/text.html" hreflang="pt-BR" lang="pt-BR">Português do Brasil</a></li><li><a href="/api/desktop/layerling/ui/ghid/text.html" hreflang="ro" lang="ro">Română</a></li><li><a href="/api/desktop/layerling/ui/navodila/besedilo.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="/api/desktop/layerling/ui/opas/text.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="/api/desktop/layerling/ui/handbok/text.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="/api/desktop/layerling/ui/kilavuz/text.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="/api/desktop/layerling/ui/ru/text.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/text.html" hreflang="uk" lang="uk" aria-current="true">Українська</a></li><li><a href="/api/desktop/layerling/ui/madrich/text.html" hreflang="he" lang="he">עברית</a></li><li><a href="/api/desktop/layerling/ui/dalil/text.html" hreflang="ar" lang="ar">العربية</a></li><li><a href="/api/desktop/layerling/ui/guide-th/text.html" hreflang="th" lang="th">ไทย</a></li><li><a href="/api/desktop/layerling/ui/guide-ko/text.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="/api/desktop/layerling/ui/guide-ja/text.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="/api/desktop/layerling/ui/zh-cn/text.html" hreflang="zh-CN" lang="zh-CN">简体中文</a></li><li><a href="/api/desktop/layerling/ui/zh-tw/text.html" hreflang="zh-TW" lang="zh-TW">繁體中文</a></li></ul></details>
+      <a class="button" id="open-editor" href="/api/desktop/layerling/ui/">Відкрити редактор</a>
+    </div><p class="editor-elsewhere" id="editor-elsewhere" role="status" hidden>Редактор уже відкрито в іншій вкладці – просто перейдіть туди.</p></header>
+    <div class="shell">
+      <nav class="chapters" aria-label="Розділи"><h2>Розділи</h2><p class="print-link"><a href="/api/desktop/layerling/ui/posibnyk/print-all.html"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg><span>Увесь посібник для друку</span></a></p><ol><li><a href="/api/desktop/layerling/ui/posibnyk/getting-started.html">Перші кроки</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/view-and-workplane.html">Вигляд і робоча площина</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/shapes.html">Розміщення й налаштування фігур</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/select-and-arrange.html">Вибір і розташування</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/solids-and-holes.html">Суцільні тіла й отвори</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/edges-and-hollowing.html">Обробка ребер і видовбування тіл</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/sketches.html">Ескізи: від контуру до тіла</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/text.html" aria-current="page">Текст і вигнуті написи</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/threads-and-mechanics.html">Різьби, шестерні та інші деталі</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/measuring-and-notes.html">Вимірювання й нотатки</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/printing.html">Підготовка до 3D-друку</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html">Файли, збереження й обмін</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/shortcuts.html">Сполучення клавіш</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/ai-with-mcp.html">Робота з ШІ (MCP)</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/offline-and-install.html">Встановлення як програми, робота офлайн і власний сервер</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/videos.html">Відео про layerling</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/tablet-and-touch.html">Планшет і сенсорне керування</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/faq.html">Поширені запитання</a></li><li><a href="/api/desktop/layerling/ui/posibnyk/features.html">Усе одним поглядом</a></li></ol></nav>
+      <main>
+<h1>Текст і вигнуті написи</h1>
+<p class="lead">Рельєфні або гравійовані написи вісьмома шрифтами чи вашим власним, а за бажання – уздовж власної кривої або по дузі кола, наприклад на монеті, кришці чи кільці.</p>
+<div class="toc"><b>На цій сторінці</b><ul><li><a href="#dodavannya-tekstu">Додавання тексту</a></li><li><a href="#vlasni-shrifti">Власні шрифти</a></li><li><a href="#relyefniy-chi-graviyovaniy">Рельєфний чи гравійований</a></li><li><a href="#trafareti-peremichki-dlya-seredini-liter">Трафарети: перемички для середини літер</a></li><li><a href="#kontur-siluet-i-shirshi-literi">Контур, силует і ширші літери</a></li><li><a href="#shari-y-imenni-birki">Шари й іменні бирки</a></li><li><a href="#birki-z-ikonkoyu">Бирки з іконкою</a></li><li><a href="#qr-kodi">QR-коди</a></li><li><a href="#tekst-po-duzi-kola">Текст по дузі кола</a></li><li><a href="#tekst-po-vlasniy-kriviy">Текст по власній кривій</a></li><li><a href="#shrift-braylya">Шрифт Брайля</a></li></ul></div>
+<section class="guide-part"><h2 id="dodavannya-tekstu"><span class="heading-alias" id="adding-text"></span>Додавання тексту</h2>
+<p>Виберіть фігуру <strong class="ui">«Текст»</strong> у бібліотеці фігур і розмістіть її. У полі <strong class="ui">«Текст»</strong> праворуч введіть те, що має бути написано. Параметри нижче:</p>
+<ul><li><strong><strong class="ui">«Шрифт»</strong>:</strong> доступно вісім шрифтів: Multilanguage, Sans, Serif, Script, Monospace, Rounded, Stencil (літери з прямих ліній) і японський (Zen Maru Gothic). Новий текст починається зі шрифту Sans. Літери з діакритичними знаками, як-от ä, ö, ü, é, і знак € є в кожному шрифті, так само як кана, поширені кандзі й багато рідкісних з імен, наприклад 澤, 槇 і 檜: японське ім’я працює в кожному шрифті й на іменній бирці. Японські літери завантажуються, коли вони вперше потрібні тексту (рідкісні кандзі – у другому файлі, лише якщо вони є в тексті), тому такий текст на мить показує знаки питання. Після цього вони лишаються на комп’ютері, тож відтоді японська працює й офлайн. Китайська теж працює: спрощені й традиційні ієрогліфи, як-от 说明书 і 說明書, походять зі шрифту Resource Han Rounded, з додаткових файлів, які завантажуються так само, лише ті, що потрібні тексту. До цього додаються ваші власні шрифти, див. <a href="#your-own-fonts">Власні шрифти</a> нижче.</li><li><strong><strong class="ui">«Розмір літер»</strong>:</strong> наскільки великі літери, якщо дивитися зверху; параметр <strong class="ui">«Висота»</strong> задає їхню товщину. Повзунок сягає 60 mm; більші літери, до 400 mm, можна ввести числом.</li><li><strong><strong class="ui">«Висота»</strong>:</strong> наскільки напис виступає з поверхні.</li><li><strong><strong class="ui">«Скіс»</strong>:</strong> заокруглює ребра літер, щоб вони здавалися м’якшими. Параметр <strong class="ui">«Сегменти»</strong> визначає, за скільки кроків.</li><li><strong><strong class="ui">«Ребро літер»</strong>:</strong> заокруглює верхнє ребро літер або знімає з нього фаску, як на іменній бирці: <strong class="ui">«Немає»</strong>, <strong class="ui">«Заокруглення»</strong> або <strong class="ui">«Фаска»</strong>, з параметром <strong class="ui">«Розмір ребра»</strong> (спершу 0,4 mm, щонайбільше на висоту тексту, до 5 mm). Він сягає далі, ніж <strong class="ui">«Скіс»</strong>, але лише настільки, наскільки дозволяє ширина штрихів: де штрих тонший за подвоєний розмір, ребро закінчується вужчим верхом. Нижній бік лишається плоским, тож окремі літери можна потім приклеїти. У файлі STEP таке ребро складається з невеликих плоских граней. Поки ребро вибрано, воно замінює параметр <strong class="ui">«Скіс»</strong>.</li><li><strong><strong class="ui">«Ребро»</strong>:</strong> з’являється, щойно вибрано ребро: <strong class="ui">«Зверху»</strong> (типово, нижній бік плоский, як описано вище), <strong class="ui">«Знизу»</strong> або <strong class="ui">«З обох боків»</strong>. Варіант «Знизу» призначено для тексту, яким ви як отвором вирізаєте заглиблені літери з іншого тіла: <strong class="ui">«Фаска»</strong> розміром із глибину вирізу дає кожній літері V-подібну канавку, яка друкується без мостів навіть на бічній стінці. Де штрих тонший за подвоєний розмір, його виріз просто лишається мілкішим, як від V-подібної фрези; у суцільного тексту, що стоїть на столі, такий штрих починався б у повітрі, і поле про це повідомляє. З варіантом <strong class="ui">«З обох боків»</strong> кожне ребро щонайбільше на половину висоти тексту (також до 5 mm). Заокруглення знизу нависає біля столу, тому там чистіше друкується <strong class="ui">«Фаска»</strong>. Шари іменної бирки зберігають своє ребро зверху.</li><li><strong>Довжина:</strong> текст вміщує до 250 символів. Літери зберігають свій розмір, а рядок стає таким довгим, як потрібно; щоб він був коротшим, зменште літери. Параметр <strong class="ui">«Ребро літер»</strong> працює для тексту до 40 символів, бо на довшому побудова тривала б кілька хвилин.</li><li><strong>Розмір:</strong> довжину й ширину рядка ви задаєте, як у будь-якої фігури. Перетягніть маркери або введіть розміри.</li><li><strong><strong class="ui">«Міжлітерний інтервал (%)»</strong>:</strong> проміжок між літерами понад той, що є у шрифті, у відсотках від розміру літер: 0 лишає його таким, як зроблено у шрифті, більше значення розсуває літери, менше (до -50) зсуває їх щільніше, що часто потрібно вашому власному шрифту. Літери зберігають свій розмір, а рамка йде за рядком, у прямому й у вигнутому тексті. До арабської та івриту, літери яких з’єднуються, інтервал не застосовується.</li><li><strong><strong class="ui">«Розтягнути літери до рамки»</strong>:</strong> спершу вимкнено: літери зберігають свої пропорції та стоять посередині рамки, тож рамка, розтягнута ширше чи глибше, ніж потрібно слову, лишається більшою за літери. Увімкніть цю опцію, і літери розтягнуться на всю рамку в обох напрямках: велику літеру можна зробити нижчою або вужчою, як у Tinkercad. Це для прямого тексту; вигнутий текст має власний розмір літер.</li><li><strong><strong class="ui">«Автоматичний кернінг»</strong>:</strong> зближує пари літер, які лишають між собою забагато місця, як-от AY, AV, LT або To, за виміряними формами літер, у кожному шрифті, також у вашому власному. У нових текстах цю опцію ввімкнено; у текстах, створених до її появи, вимкнено, тож у збереженому проєкті нічого не зсувається. Літери зберігають свій розмір, а рамка змінюється слідом. Це працює на прямому й вигнутому тексті, але не на вертикальному тексті, арабській, івриті, японській, китайській чи корейській.</li><li><strong><strong class="ui">«Літери згори вниз»</strong>:</strong> ставить літери одну під одною згори вниз, кожну посередині однієї вертикальної лінії, для таблички на дверній рамі або імені вздовж ручки для письма. Рамка стає вертикальною, а літери зберігають свій розмір; параметр <strong class="ui">«Міжлітерний інтервал (%)»</strong> задає проміжок між ними. У вигнутому тексті літери утворюють стовпець уздовж лівого боку кола, кожна стоїть рівно; опція <strong class="ui">«З правого боку»</strong> ставить стовпець із правого боку.</li></ul>
+<figure><img src="/api/desktop/layerling/ui/guide/img/text-settings.webp" alt="Параметри тексту: сам текст, шрифт, розмір літер і висота, нижче є ще інші." width="1280" height="800" loading="lazy"><figcaption>Параметри тексту: сам текст, шрифт, розмір літер і висота, нижче є ще інші.</figcaption></figure>
+<p>Спершу текст є одним тілом. Якщо ви хочете працювати з літерами окремо, натисніть <strong class="ui">«Відокремити деталі»</strong>. Тоді кожна літера стає окремою фігурою.</p>
+<p><strong>Кілька рядків:</strong> текст містить один рядок. Для вивіски або таблички з кількома рядками відкрийте картку <strong class="ui">«Текстовий блок»</strong> під параметрами: введіть рядки в полі <strong class="ui">«Рядки»</strong>, виберіть <strong class="ui">«Вирівнювання»</strong> (<strong class="ui">«Ліворуч»</strong>, <strong class="ui">«По центру»</strong> або <strong class="ui">«Праворуч»</strong>), <strong class="ui">«Проміжок між рядками»</strong> і <strong class="ui">«Наступний рядок (%)»</strong> – за 80 % кожен рядок на п’яту частину менший за попередній. Кнопка робить кожен рядок окремим текстом під попереднім, зі шрифтом, висотою і заповненням цього тексту; перший займає місце цього тексту. Потім кожному рядку можна задати власний розмір, шрифт або колір.</p>
+<p>На ребрах тексту теж можна зняти фаску або заокруглити їх, у прямого й вигнутого, див. <a href="/api/desktop/layerling/ui/posibnyk/edges-and-hollowing.html">Обробка ребер і видовбування тіл</a>. Беріть малі розміри, як-от від 0,2 до 0,5 mm, бо штрихи літер вузькі.</p>
+</section><section class="guide-part"><h2 id="vlasni-shrifti"><span class="heading-alias" id="your-own-fonts"></span>Власні шрифти</h2>
+<p>Список <strong class="ui">«Шрифт»</strong> малює кожен шрифт його власними літерами, зі словами вашого тексту, тож ви бачите, як вони виглядатимуть, ще до вибору. Наведіть вказівник на пункт або перейдіть до нього клавішами зі стрілками, і текст у 3D-вигляді тимчасово показуватиметься цим шрифтом; нічого не змінюється, доки ви не виберете шрифт, а якщо закрити список, повертається попередній. У вікні нижче назви шрифтів теж показано їхніми власними літерами. У списку працюють клавіші зі стрілками й <kbd>Enter</kbd>, а літера переходить до наступного шрифту, що з неї починається.</p>
+<p>Крім восьми вбудованих шрифтів, можна використовувати будь-який власний: файл шрифту з комп’ютера або, у Chrome та Edge, шрифт, установлений на вашому комп’ютері. Виберіть <strong class="ui">«Власні шрифти …»</strong> унизу списку <strong class="ui">«Шрифт»</strong>. Відкриється вікно <strong class="ui">«Власні шрифти»</strong>.</p>
+<ul><li><strong><strong class="ui">«Вибрати файл шрифту …»</strong></strong> приймає файл TrueType (<code>.ttf</code>), файл OpenType (<code>.otf</code>) або файл WOFF (<code>.woff</code>). Файл можна також просто перетягнути у вікно.</li><li><strong>У Windows</strong> встановлені шрифти лежать у папці шрифтів (<code>C:\Windows\Fonts</code>). Вікно вибору файлу в браузері її приховує. Натомість відкрийте її у Провіднику й перетягніть шрифт у вікно <strong class="ui">«Власні шрифти»</strong>. Шрифти, встановлені лише для вас, лежать у <code>%LOCALAPPDATA%\Microsoft\Windows\Fonts</code>, цю папку вікно вибору файлу показує. На Mac шрифти лежать у <code>/Library/Fonts</code> і <code>~/Library/Fonts</code>.</li><li><strong><strong class="ui">«Шрифт із комп’ютера …»</strong></strong> показує шрифти, встановлені на вашому комп’ютері. Першого разу браузер запитує, чи може layerling їх прочитати. Поле пошуку швидко знаходить шрифт, одне натискання його вибирає.</li></ul>
+<p>Якщо вибрано текст, він одразу отримує новий шрифт. Інакше шрифт з’являється у списку <strong class="ui">«Шрифт»</strong> у групі <strong class="ui">«Власні шрифти»</strong>, а кнопка <strong class="ui">«Використати»</strong> у вікні застосовує його до вибраних текстів. Власні шрифти працюють як вбудовані: текст по дузі кола, фаски й заокруглення на ребрах, експорт у STEP – усе працює так само. Літери, яких у шрифті немає, беруться із Sans.</p>
+<section class="guide-part"><h3 id="arabska-ta-ivrit"><span class="heading-alias" id="arabic-and-hebrew"></span>Арабська та іврит</h3>
+<p>Арабську, перську, урду й іврит пишуть справа наліво: перша літера стоїть праворуч, а в мішаному тексті, як-от «Name عربي», у зворотному напрямку йде лише арабське слово, цифри лишаються як зазвичай. Арабські літери з’єднуються із сусідніми так, як вимагає письмо, а лям-аліф стає лігатурою. Для цього потрібен шрифт, у якому є ці літери; у вбудованих їх немає. Додайте власний, наприклад Arial, Tahoma або Segoe UI у Windows чи безкоштовний, як-от Noto Naskh Arabic, Noto Sans Arabic або Amiri. Знаки голосних стоять на літері, якій належать. Текст по дузі кола, контур, силует, шари й іменні бирки працюють із ним, як із будь-яким іншим текстом.</p>
+</section><section class="guide-part"><h3 id="shcho-pratsyuye-v-yakomu-brauzeri"><span class="heading-alias" id="what-works-in-which-browser"></span>Що працює в якому браузері</h3>
+<div class="table-scroll"><table><thead><tr><th>Браузер</th><th>Вибір файлу шрифту</th><th>Шрифт із комп’ютера</th></tr></thead><tbody><tr><td>Chrome і Edge на комп’ютері, також установлений застосунок layerling</td><td>так</td><td>так, після запиту браузера</td></tr><tr><td>Firefox</td><td>так</td><td>ні</td></tr><tr><td>Safari на Mac</td><td>так</td><td>ні</td></tr><tr><td>Планшет і телефон</td><td>так, із файлів пристрою</td><td>ні</td></tr></tbody></table></div>
+<p>Вебсторінки не можуть просто так читати встановлені шрифти. Дозвіл на це є лише в Chrome та Edge, і лише на захищених сторінках, через <code>https</code>, як на layerling.com. Коли layerling працює через <code>http</code>, скажімо, на вашому власному сервері або як Docker у домашній мережі, кнопки <strong class="ui">«Шрифт із комп’ютера …»</strong> немає; тоді перетягніть шрифт із Провідника. В інших браузерах ви вибираєте файл шрифту з папки шрифтів, з тим самим результатом. Якщо ви відхилили запит у Chrome або Edge, дозвольте це знову в налаштуваннях сайту, за замком ліворуч від адреси.</p>
+<p>layerling не читає файлів WOFF2 (майже завжди є версія TTF або OTF), колекцій шрифтів (<code>.ttc</code>, кілька шрифтів в одному файлі) і кольорових шрифтів емодзі. З дуже великих шрифтів layerling бере 8000 символів, спершу поширені в мові шрифту: символи GB2312 зі спрощеного китайського шрифту, символи Big5 із традиційного, кандзі з японського. Шрифт, створений для обох видів китайської, орієнтується на мову браузера. Варіативний шрифт читається в його типовому налаштуванні, зазвичай це звичайне накреслення.</p>
+<p>Деякі шрифти, передусім рукописні й варіативні, малюють літеру зі штрихів, що перекриваються. Під час читання шрифту layerling об’єднує їх в один чистий контур, тож тіло лишається придатним до друку. Такі літери складаються тоді з дуже коротких прямих відрізків замість кривих; цього не видно.</p>
+</section><section class="guide-part"><h3 id="de-zberigayutsya-shrifti"><span class="heading-alias" id="where-the-fonts-are-kept"></span>Де зберігаються шрифти</h3>
+<p>Ваш власний шрифт лишається <strong>в цьому браузері на цьому комп’ютері</strong>. Інший браузер або інший комп’ютер не знає його, доки ви не додасте його й там. Якщо очистити дані сайту в браузері, зникнуть і шрифти. У вікні <strong class="ui">«Власні шрифти»</strong> кошик прибирає шрифт із браузера. Ваші проєкти від цього нічого не втрачають, як показано далі.</p>
+</section><section class="guide-part"><h3 id="peredavannya-proyektiv-iz-vlasnim-shriftom"><span class="heading-alias" id="passing-on-designs-with-a-font-of-your-own"></span>Передавання проєктів із власним шрифтом</h3>
+<p>Проєкт <strong>не зберігає файлу шрифту</strong>, а лише контури літер від A до Z і від a до z, за якими визначаються розмір та інтервали його літер, і контури інших символів, використаних у його текстах, зокрема в попередніх кроках історії. Якщо в тексті написано «Café 2», разом із ним передаються латинські літери, é і 2. Це стосується кожного способу збереження проєкту: у браузері, на власному сервері, у файлі <code>.lyl</code> і в розділі <strong class="ui">«Власні фігури»</strong>.</p>
+<p>Отже:</p>
+<ul><li><strong>Проєкт правильно відкривається будь-де</strong>, також на комп’ютері без цього шрифту. Тексти виглядають так само, їх можна переміщувати, повертати, масштабувати й заокруглювати.</li><li><strong>Нові літери потребують шрифту.</strong> Якщо хтось без цього шрифту вводить літеру, якої немає в проєкті, layerling малює її шрифтом Sans. У списку <strong class="ui">«Шрифт»</strong> цей шрифт тоді має позначку «<strong class="ui">«лише літери проєкту»</strong>». Якщо додати файл шрифту, повертаються всі літери.</li><li><strong>Експорт містить лише геометрію.</strong> STL, 3MF, OBJ, STEP і SVG містять тіла й контури, а не шрифт.</li><li><strong>Старіші версії layerling</strong> ще не знають власних шрифтів і малюють такі тексти шрифтом Multilanguage.</li></ul>
+<p><strong>Ліцензії:</strong> шрифти захищено авторським правом, а їхня ліцензія визначає, що з ними можна робити. Вбудовані контури літер – це те саме, що беруть зі шрифту файли PDF, і більшість ліцензій це дозволяє. Проєкт завжди містить літери від A до Z і від a до z; PDF зазвичай зберігає лише ті літери, які використовує. Проте деякі комерційні шрифти забороняють передавати навіть окремі літери. Перш ніж передати або опублікувати проєкт із власним шрифтом, перевірте ліцензію шрифту. Вільні шрифти, як-от із Google Fonts (здебільшого за ліцензією SIL Open Font License), можна передавати без побоювань. Для надрукованої деталі або експортованого STL це не має значення: у них уже немає шрифту, лише геометрія.</p>
+</section></section><section class="guide-part"><h2 id="relyefniy-chi-graviyovaniy"><span class="heading-alias" id="raised-or-engraved"></span>Рельєфний чи гравійований</h2>
+<ul><li><strong>Рельєфний:</strong> розмістіть текст на поверхні й згрупуйте його з тілом. Він виступить рельєфом.</li><li><strong>Гравійований:</strong> перемкніть текст на <strong class="ui">«Отвір»</strong>, трохи заглибте його в поверхню й згрупуйте з тілом. Тоді літери буде вигравіювано.</li></ul>
+<p>Для напису на бічній грані спершу поставте робочу площину на цю грань, див. <a href="/api/desktop/layerling/ui/posibnyk/view-and-workplane.html">Вигляд і робоча площина</a>.</p>
+</section><section class="guide-part"><h2 id="trafareti-peremichki-dlya-seredini-liter"><span class="heading-alias" id="stencils-bridges-for-the-middle-of-letters"></span>Трафарети: перемички для середини літер</h2>
+<p>Якщо прорізати пластину наскрізь, такі літери, як O, A і B, втрачають свою середину: вона вільно лежить усередині літери й випадає. <strong class="ui">«Перемички трафарета»</strong> – інструмент, що тримає її на пластині маленькими перемичками, як у трафареті.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/stencil.webp" alt="Трафарет: маленькі перемички тримають середини літер B, O і A." width="1280" height="800" loading="lazy"><figcaption>Трафарет: маленькі перемички тримають середини літер B, O і A.</figcaption></figure>
+<ol><li>Перемкніть текст на <strong class="ui">«Отвір»</strong>, проведіть його крізь пластину й виберіть обидва, згруповані чи ні.</li><li>Натисніть <strong class="ui">«Перемички трафарета»</strong> у групі <strong class="ui">«Поділ і форма»</strong> стрічки, клацніть вибране правою кнопкою або знайдіть інструмент через <span dir="ltr"><kbd>Ctrl</kbd>+<kbd>K</kbd></span>. Перемички показано помаранчевим там, де вони стоятимуть.</li><li>Задайте параметри <strong class="ui">«Ширина перемички»</strong> і <strong class="ui">«Перемичок на частину»</strong>. Параметр <strong class="ui">«Висота перемички»</strong> починається з товщини пластини; нижчі перемички стоять урівень із низом, посередині або врівень із верхом пластини, як задає параметр <strong class="ui">«Положення»</strong>. На трафареті для розпилювання перемички вгорі лишають під собою місце для фарби.</li><li>Кнопка <strong class="ui">«Створити»</strong> групує перемички з пластиною.</li></ol>
+<p>Кожна перемичка – звичайний паралелепіпед: відкрийте групу, щоб перемістити одну, видалити одну або додати власну. Якщо пізніше ви зміните текст, виберіть групу й знову натисніть <strong class="ui">«Перемички трафарета»</strong>; нові перемички замінять старі. Гравійований текст, який не проходить наскрізь, перемичок не отримує, бо там нічого не випадає. Для лазера або плотера експорт у DXF і SVG додає такі самі перемички, див. <a href="/api/desktop/layerling/ui/posibnyk/files-and-saving.html">Файли, збереження й обмін</a>.</p>
+</section><section class="guide-part"><h2 id="kontur-siluet-i-shirshi-literi"><span class="heading-alias" id="outline-silhouette-and-wider"></span>Контур, силует і ширші літери</h2>
+<p>Текст не обов’язково будувати заповненими літерами. Параметр <strong class="ui">«Заповнення»</strong> у властивостях пропонує той самий вибір, що й Tinkercad:</p>
+<ul><li><strong><strong class="ui">«Заповнений»</strong>:</strong> літери як є.</li><li><strong><strong class="ui">«Контур»</strong>:</strong> лінія вздовж контуру літер, наполовину всередині й наполовину зовні.</li><li><strong><strong class="ui">«Зовнішня лінія»</strong>:</strong> лінія навколо літер зовні.</li><li><strong><strong class="ui">«Внутрішня лінія»</strong>:</strong> лінія з внутрішнього боку літер.</li></ul>
+<p>Коли вибрано лінію, просто під списком з’являються два параметри: <strong class="ui">«Ширина лінії»</strong> задає товщину лінії, <strong class="ui">«Кути»</strong> – як вона огинає кути (<strong class="ui">«Заокруглені»</strong>, <strong class="ui">«Скошені»</strong> або <strong class="ui">«Гострі»</strong>). Рідше вживані параметри розташовані в розділі <strong class="ui">«Більше»</strong>: <strong class="ui">«Силует (без отворів)»</strong> прибирає отвори в O, A чи e, а <strong class="ui">«Ширше (основа для багатоколірного друку)»</strong> лишає літери заповненими й робить їх товщими на ширину лінії з усіх боків; літери, що торкаються, зростаються в одне ціле.</p>
+<p>З лінією зовні, лінією по центру або опцією «Ширше» рамка тексту збільшується, а літери зберігають свій розмір. Параметри <strong class="ui">«Скіс»</strong> і <strong class="ui">«Сегменти»</strong> є лише для заповнених літер.</p>
+</section><section class="guide-part"><h2 id="shari-y-imenni-birki"><span class="heading-alias" id="layers-and-name-tags"></span>Шари й іменні бирки</h2>
+<p>Іменна бирка для багатоколірного друку – це текст у шарах: зверху літери, під ними той самий текст, трохи ширший, у другому кольорі, а в самому низу пластина без отворів у третьому. layerling створює її одним натисканням:</p>
+<ul><li><strong>Нова іменна бирка:</strong> виберіть <strong class="ui">«Іменна бирка»</strong> у бібліотеці фігур і розмістіть її. На ній написано «Ім’я» білими літерами на червоному обідку й темній пластині.</li><li><strong>Із тексту:</strong> виберіть текст і натисніть <strong class="ui">«Створити шари»</strong> угорі його параметрів.</li></ul>
+<p>Усі параметри бирки зібрано в картці <strong class="ui">«Іменна бирка»</strong> угорі параметрів:</p>
+<ul><li><strong><strong class="ui">«Текст»</strong></strong> і <strong><strong class="ui">«Шрифт»</strong></strong>, також ваші власні шрифти. Бирка росте разом зі словами.</li><li><strong><strong class="ui">«Розмір літер»</strong>:</strong> висота великих літер, у mm. Усі шари змінюються слідом і лишаються вирівняними. Повзунок сягає 60 mm; більші літери, до 400 mm, можна ввести числом.</li><li><strong><strong class="ui">«Готова ширина»</strong>:</strong> ширина готової бирки в найширшому місці, без вушка для кільця, у mm. Літери відповідно збільшуються або зменшуються; додаткова ширина шару не змінює літер. У вигнутого, розтягнутого тексту й тексту згори вниз такого поля немає. Рядок нижче на картці показує <strong class="ui">«Готовий розмір (Ш × Д × В)»</strong>, разом із вушком.</li><li><strong><strong class="ui">«Логотип»</strong>:</strong> логотип компанії або клубу поруч із літерами, для бейджа. Натисніть <strong class="ui">«Додати логотип…»</strong> і виберіть файл SVG, PNG або JPG; зображення обводиться так само, як для бирки з іконкою. Параметр <strong class="ui">«Місце»</strong> ставить його відносно літер: <strong class="ui">«Ліворуч»</strong>, <strong class="ui">«Праворуч»</strong> або <strong class="ui">«Зверху»</strong>, а <strong class="ui">«Розмір логотипа»</strong> задає його довшу сторону в mm. Логотип друкується одним кольором, заданим в окремому рядку під літерами в розділі <strong class="ui">«Шари»</strong>, такої ж висоти, як літери; шари під ними йдуть навколо літер і логотипа разом, а готова ширина враховує логотип. Лише для прямого тексту, не для вертикального чи вигнутого.</li><li><strong><strong class="ui">«Літери згори вниз»</strong>:</strong> ставить бирку вертикально, з літерами одна під одною, разом з усіма шарами.</li><li><strong><strong class="ui">«Ім’я у два рядки»</strong>:</strong> розриває ім’я на першому пробілі й ставить слова одне під одним, кожен рядок по центру. Літери зберігають свій розмір; ім’я з одного слова лишається в одному рядку. Не для вертикального чи вигнутого тексту.</li><li><strong><strong class="ui">«Прямокутна пластина»</strong>:</strong> робить кожен шар під літерами прямокутником навколо всього тексту й логотипа, замість того щоб повторювати контур літер. Додаткова ширина шару задає поле й заокруглює кути. Лише для прямого тексту.</li><li><strong><strong class="ui">«Кабельний канал»</strong>:</strong> канал уздовж нижнього боку, щоб бирку можна було надягти на кабель (USB, мережевий) і вона лишалася на ньому як етикетка кабелю (обговорення #2887). <strong class="ui">«Діаметр кабелю»</strong> – це діаметр кабелю, виміряний штангенциркулем; люфт принтера додається. <strong class="ui">«Утримання»</strong> – це те, наскільки отвір на нижньому боці вужчий за кабель: більше значення тримає міцніше, але бирку важче надягти. Канал іде на всю довжину під серединою літер, угорі з вершиною 45°, тож бирка друкується літерами вгору без підтримок; нижній шар стає таким завтовшки, як потрібно каналу, а рядок під діаметром каже, якої він товщини і якої ширини отвір. Лише для прямого тексту й не разом із текстом на звороті.</li><li><strong><strong class="ui">«Шари»</strong>:</strong> по одному рядку на шар, згори вниз. У кожному рядку є колір (натисніть кольоровий квадрат), наскільки шар ширший за літери, його висота й опція <strong class="ui">«Без отворів»</strong>, яка заповнює отвори в таких літерах, як O і A. Параметр <strong class="ui">«Кути»</strong> задає, як ширший шар огинає кути літер: <strong class="ui">«Круглі»</strong>, <strong class="ui">«Скошені»</strong> або <strong class="ui">«Гострі»</strong>. Верхній рядок – це самі літери. <strong>+</strong> додає шар знизу, <strong>–</strong> прибирає нижній шар. Бирка має від двох до шести шарів. Кольоровий квадрат відкриває основні кольори під своїм рядком; <strong class="ui">«Власний варіант»</strong> там – це власна палітра браузера.</li><li><strong><strong class="ui">«Отвір для кільця»</strong>:</strong> дає нижньому шару пряме вушко з круглим кінцем і отвором для кільця для ключів; вушко росте разом з отвором. Типовий отвір 3 mm дає вушко завширшки 6,5 mm, яке виступає на 6,75 mm, а край отвору на відстані 2 mm від краю нижнього шару. Виберіть <strong class="ui">«Діаметр отвору»</strong> і <strong class="ui">«Бік»</strong>: <strong class="ui">«Ліворуч»</strong>, <strong class="ui">«Праворуч»</strong> або <strong class="ui">«Зверху»</strong>. Варіант <strong class="ui">«Вільно»</strong> прибирає отвір із бирки й ставить поруч окреме <strong class="ui">«Вушко для кільця»</strong> кольору й висоти нижнього шару: звичайну фігуру, яку ви переміщуєте й повертаєте її маркерами туди, де вона потрібна бирці. Коли воно на місці, кнопка <strong class="ui">«Закріпити на бирці»</strong> у його властивостях робить його частиною найближчої бирки, саме там, де воно є: отвір проходить крізь кожен шар, якого сягає, вушко приєднується до нижнього шару, і обидва тримаються того кута літер, коли змінюються слова або розмір. Варіант <strong class="ui">«Вільно»</strong> знову виймає вушко там, де воно було, щоб перемістити його ще раз. Отвір проходить крізь кожен шар, якого торкається, а вушко зсувається слідом, коли ви змінюєте слова, розмір літер або шрифт. Параметр <strong class="ui">«Положення вздовж боку»</strong> переміщує вушко вгору або вниз уздовж його боку (уздовж верху: ліворуч або праворуч), доки воно не вийшло б за межі боку; 0 – середина. Скористайтеся ним, коли середина боку потрапляє на проміжок, як поруч із J, і перемістіть вушко до частини літери, що виступає. Опція <strong class="ui">«Друге кільце для ключів»</strong> додає друге вушко й отвір з іншого боку, щоб підвісити бирку за обидва кінці; спершу воно на протилежному боці й має власні параметри <strong class="ui">«Діаметр отвору»</strong>, <strong class="ui">«Бік»</strong> і <strong class="ui">«Положення вздовж боку»</strong>. Обидва вушка можуть бути й на одному боці, скажімо, зверху: виберіть для другого отвору той самий параметр <strong class="ui">«Бік»</strong>, і перше вушко переміститься на початок цього боку, а друге – на його кінець, тож бирка висить рівно; повзунки <strong class="ui">«Положення вздовж боку»</strong> тоді зупиняються там, де вушка торкнулися б одне одного.</li><li><strong><strong class="ui">«Ребро літер»</strong>:</strong> заокруглює верхнє ребро літер на верхньому шарі або знімає з нього фаску, як це роблять на друкованих бирках: <strong class="ui">«Немає»</strong>, <strong class="ui">«Заокруглення»</strong> або <strong class="ui">«Фаска»</strong>, з параметром <strong class="ui">«Розмір ребра»</strong> (спершу 0,4 mm, щонайбільше на висоту шару, до 5 mm). Працює для кожного шрифту, на тексті до 40 символів. Ребро є частиною меша літер, тож інструмент для ребер приймає такий текст як меш, а для такого дрібного тексту це важко; краще виберіть ребро тут. У файлі STEP воно складається з невеликих плоских граней.</li><li><strong><strong class="ui">«Плоска інкрустація»</strong>:</strong> утоплює літери й обідок у нижній шар, тож усі кольори закінчуються на одній плоскій грані; друкуйте бирку лицем донизу на пластині. Нижній шар є носієм: його висота – це товщина всієї бирки. Параметр <strong class="ui">«Глибина інкрустації»</strong> задає, як глибоко заходять шари над ним, усі разом, спершу 0,8 mm, чого досить для більшості PLA; прозорішому філаменту (PETG, деякі білі) потрібно більше, тож надрукуйте пробу. Поки це ввімкнено, висоти верхніх шарів неактивні.</li><li><strong><strong class="ui">«Лице»</strong> | <strong class="ui">«Зворот»</strong>:</strong> перемикач угорі картки. <strong class="ui">«Зворот»</strong> розміщує текст на нижньому боці, наприклад номер телефону або адресу електронної пошти на випадок загублених ключів: Enter починає новий рядок, рядки центруються, а параметри <strong class="ui">«Висота літер»</strong>, <strong class="ui">«Глибина»</strong> і <strong class="ui">«Заповнити кольором»</strong> задають вигляд. Літери втоплено в нижній шар і віддзеркалено, щоб вони читалися правильно, коли ви перевертаєте бирку вбік, а якщо вибрати <strong class="ui">«Зворот»</strong>, бирку показано перевернутою на її місці, тоді як пластина й вигляд лишаються незмінними. З опцією <strong class="ui">«Заповнити кольором»</strong> окрема деталь цього кольору заповнює їх урівень; у 3MF це окрема деталь і окремий колір. Один рядок лишається точно посередині; два або більше рядків, які там не вміщуються, зсуваються вгору або вниз. Якщо це не допомагає, літери зменшуються, аж до 2,5 mm, і картка повідомляє, до якої висоти; тоді <strong class="ui">«Висота літер»</strong> – це найбільше значення. Лише те, що не вміщується навіть за 2,5 mm, обрізано за 1 mm від краю, і картка про це повідомляє. У полі <strong class="ui">«Шрифт звороту»</strong> зворот може мати власний шрифт; зворот іменної бирки бере шрифт бирки, якщо ви не виберете іншого (перший варіант – <strong class="ui">«Як на лицьовому боці»</strong>). Простий шрифт на звороті стає в пригоді, коли з рукописним шрифтом адреса електронної пошти заширока. Вигнутий текст звороту не має.</li></ul>
+<figure><img src="/api/desktop/layerling/ui/guide/img/name-tag-plate.webp" alt="Іменна бирка з ім’ям у два рядки на прямокутній пластині, поруч параметри картки «Іменна бирка»." width="1280" height="800" loading="lazy"><figcaption>Іменна бирка з ім’ям у два рядки на прямокутній пластині, поруч параметри картки «Іменна бирка».</figcaption></figure>
+<figure><img src="/api/desktop/layerling/ui/guide/img/name-tag-back.webp" alt="Перевернута іменна бирка: бік «Зворот» на картці з номером телефону й адресою електронної пошти, а текст утоплено в нижній бік." width="1280" height="800" loading="lazy"><figcaption>Перевернута іменна бирка: бік «Зворот» на картці з номером телефону й адресою електронної пошти, а текст утоплено в нижній бік.</figcaption></figure>
+<figure><img src="/api/desktop/layerling/ui/guide/img/name-tag-cable.webp" alt="Перевернута іменна бирка: канал для кабелю йде вздовж усього нижнього боку; перемикач «Кабельний канал» і діаметр кабелю – на картці праворуч." width="1280" height="800" loading="lazy"><figcaption>Перевернута іменна бирка: канал для кабелю йде вздовж усього нижнього боку; перемикач «Кабельний канал» і діаметр кабелю – на картці праворуч.</figcaption></figure>
+<p>Кожну зміну видно одразу. Бирка є зв’язкою: вона переміщується як одне ціле, а кожен шар лишається окремим тілом власного кольору, як це потрібно слайсеру для багатоколірного друку. Щоб заокруглити або скосити ребра одного шару, натисніть <strong class="ui">«Редагувати зв’язку»</strong> і виберіть шар, див. <a href="/api/desktop/layerling/ui/posibnyk/edges-and-hollowing.html">Обробка ребер і видовбування тіл</a>.</p>
+<section class="guide-part"><h3 id="bagato-imennikh-birok-odrazu"><span class="heading-alias" id="many-name-tags-at-once"></span>Багато іменних бирок одразу</h3>
+<p>Введіть імена в поле <strong class="ui">«Список імен»</strong>, по одному в рядку, до ста. Кнопка нижче каже, скільки бирок буде створено, наприклад «Створити 12 іменних бирок». Кожна бирка отримує ті самі шари, розмір літер і отвір для кільця та є окремим об’єктом; їх розкладено рядами нижче першої на відстані 5 mm. Звичайний текст теж має список імен, нижче в його параметрах.</p>
+</section></section><section class="guide-part"><h2 id="birki-z-ikonkoyu"><span class="heading-alias" id="icon-tags"></span>Бирки з іконкою</h2>
+<p>Бирка з іконкою – це така сама бирка, але з іконкою SVG замість літер: серце, хмаринка, логотип клубу. Зверху іконка, під нею той самий контур, трохи ширший, у другому кольорі, у самому низу пластина без отворів.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/icon-tag.webp" alt="Бирка з іконкою: зверху серце, ширший обідок у другому кольорі й пластина з отвором для кільця." width="1280" height="800" loading="lazy"><figcaption>Бирка з іконкою: зверху серце, ширший обідок у другому кольорі й пластина з отвором для кільця.</figcaption></figure>
+<ul><li><strong>Нова бирка з іконкою:</strong> виберіть <strong class="ui">«Бирка з іконкою»</strong> у бібліотеці фігур. Відкриється невелике вікно: натисніть <strong class="ui">«Огляд…»</strong>, виберіть файл SVG, PNG або JPG, перевірте зображення, введіть параметр бирки <strong class="ui">«Готова ширина (mm)»</strong> (у найширшому місці, без вушка для кільця: за нею обчислюється іконка) і натисніть <strong class="ui">«OK»</strong>. Бирка стає посередині пластини, з тими самими шарами, що й нова іменна бирка.</li><li><strong>З тіла з ескізу:</strong> імпортований SVG або намальований вами ескіз має кнопку <strong class="ui">«Створити шари»</strong> угорі своїх параметрів.</li></ul>
+<p>Картка <strong class="ui">«Бирка з іконкою»</strong> угорі параметрів містить:</p>
+<ul><li><strong><strong class="ui">«Інший файл…»</strong>:</strong> ставить на бирку іконку з іншого файлу (SVG, PNG або JPG); шари й ширина лишаються як є.</li><li><strong><strong class="ui">«Готова ширина»</strong>:</strong> ширина готової бирки в найширшому місці, без вушка для кільця, у mm. Іконка й шари над нижнім змінюються слідом і лишаються вирівняними; ширший шар робить меншою іконку, а не ширшою бирку.</li><li><strong><strong class="ui">«Шари»</strong>:</strong> рядки, як на іменній бирці, – колір, наскільки ширше, <strong class="ui">«Кути»</strong>, висота й <strong class="ui">«Без отворів»</strong>, <strong>+</strong> і <strong>–</strong>, від двох до шести шарів. Верхній рядок – це сама іконка.</li><li><strong><strong class="ui">«Плоска інкрустація»</strong></strong> і <strong><strong class="ui">«Глибина інкрустації»</strong>:</strong> як на іменній бирці: іконка й обідок утоплюються в нижній шар, і всі кольори закінчуються на одній плоскій грані.</li><li><strong><strong class="ui">«Лице»</strong> | <strong class="ui">«Зворот»</strong>:</strong> як на іменній бирці: текст на нижньому боці, наприклад номер телефону.</li><li><strong><strong class="ui">«Отвір для кільця»</strong>:</strong> як на іменній бирці: отвір для кільця для ключів крізь кожен шар, з вушком із круглим кінцем на нижньому шарі, за межами іконки. Параметри <strong class="ui">«Діаметр отвору»</strong> і <strong class="ui">«Бік»</strong> визначають його розмір і місце; варіант <strong class="ui">«Вільно»</strong> дає окреме вушко, як на іменній бирці. Вушко будується за контуром іконки, тож на дуже порізаній іконці перевірте, де воно сходиться з пластиною. Параметр <strong class="ui">«Положення вздовж боку»</strong> переміщує вушко вздовж його боку, як на іменній бирці.</li><li><strong><strong class="ui">«Кількість»</strong>:</strong> скільки бирок ви хочете, від 1 до 100. Кнопка <strong class="ui">«Скільки вміститься»</strong> обчислює це за пластиною принтера, вибраного в налаштуваннях, для малих логотипів – на повну пластину. Кнопка нижче створює їх на відстані 5 mm, розкладеними посередині пластини; перша – це сама бирка.</li></ul>
+<p>SVG має містити замкнені контури; малюнок лише з незамкнених ліній не може стати биркою. Тіло з ескізу, заповненням якого є лінія, її зберігає: іконкою є площа цієї лінії.</p>
+<p><strong>Зображення (PNG або JPG)</strong> обводиться в контур, і попередній перегляд показує цей контур. У полі <strong class="ui">«Обведено за»</strong> ви вибираєте, що стане іконкою: <strong class="ui">«Темна частина»</strong> чи <strong class="ui">«Світла частина»</strong>; спершу це та частина, яка не є тлом. Прозорі пікселі ніколи не належать іконці. SVG, у якому немає нічого, крім одного зображення, як зберігає імпортований растр Inkscape, обводиться так само. Контур іде за пікселями, тож мале зображення дає нерівний край: найкраще підходять зображення в кілька сотень пікселів або більше. Кнопка <strong class="ui">«Інший файл…»</strong> бере ту частину зображення, яка не є тлом.</p>
+</section><section class="guide-part"><h2 id="qr-kodi"><span class="heading-alias" id="qr-codes"></span>QR-коди</h2>
+<p>QR-код перетворює текст або вебадресу на візерунок, який читає камера телефону: посилання на вашу крамницю на вивісці, назва Wi-Fi на підставці для чашки, номер телефону на бирці для ключів.</p>
+<p>Виберіть <strong class="ui">«QR-код»</strong> у бібліотеці фігур. Відкриється вікно; курсор уже в текстовому полі:</p>
+<ul><li><strong><strong class="ui">«Текст або адреса»</strong>:</strong> що каже код. Enter створює код, Shift+Enter починає новий рядок. Під полем видно, скільки місця використано; літери з умлаутами й інші особливі літери займають два байти. Коли текст задовгий, поле про це повідомляє.</li><li><strong><strong class="ui">«Корекція помилок»</strong>:</strong> L, M, Q або H. Код із вищим рівнем можна прочитати, навіть коли його частина забруднена чи подряпана (L близько 7 %, M 15 %, Q 25 %, H 30 %), але для того самого тексту потрібно більше модулів, тож кожен модуль стає меншим. Спершу вибрано M.</li><li><strong><strong class="ui">«Варіант»</strong>:</strong> <strong class="ui">«Лише код»</strong> створює сам код заввишки 4 mm. <strong class="ui">«Рельєфний на пластині»</strong> ставить його висотою 1 mm на білу пластину завтовшки 3 mm, як зв’язку з двох кольорів, тож багатоколірний друк робить код темним, а пластину світлою. <strong class="ui">«Гравійований»</strong> вирізає код у пластині на глибину 1 mm.</li><li><strong><strong class="ui">«Розмір за»</strong>:</strong> введіть параметр <strong class="ui">«Ширина»</strong> для всього коду (спершу 40 mm) або розмір одного модуля; друге число показано нижче. Для модулів, менших за 0,8 mm, з’являється попередження. Це емпіричне правило для сопла 0,4 mm, а не гарантія: впливають і принтер, і матеріал, і кольори, і телефон.</li><li><strong><strong class="ui">«Тиха зона (4 модулі)»</strong>:</strong> сканерам потрібне порожнє поле завширшки чотири модулі навколо коду. На пластині це поле є частиною пластини; вимикайте його, лише якщо пластина лежить на більшій світлій поверхні. Сам код власного поля не має: лишіть місце навколо нього вільним.</li><li><strong>Висоти:</strong> висота коду або, на пластині, висота коду чи глибина гравіювання, і товщина пластини.</li></ul>
+<figure><img src="/api/desktop/layerling/ui/guide/img/qr-code.webp" alt="Вікно QR-коду: введена адреса, під нею готовий код і рівень корекції помилок." width="1280" height="800" loading="lazy"><figcaption>Вікно QR-коду: введена адреса, під нею готовий код і рівень корекції помилок.</figcaption></figure>
+<p>Щоб створити код Wi-Fi, за яким гості під’єднаються до вашої мережі одним скануванням, введіть мережу в поле <strong class="ui">«Текст або адреса»</strong> так: <code>WIFI:T:WPA;S:name;P:password;;</code>, з назвою вашої мережі після S: та її паролем після P:. WPA означає також WPA2 і WPA3; для відкритої мережі напишіть <code>T:nopass</code> і пропустіть частину P:. Якщо назва або пароль містить <code>\</code>, <code>;</code>, <code>,</code>, <code>:</code> або <code>&quot;</code>, поставте перед цим символом зворотну скісну риску.</p>
+<p>Попередній перегляд показує код таким, яким його буде побудовано. Кнопка <strong class="ui">«OK»</strong> ставить його посередині пластини.</p>
+<p>Код – таке саме тіло, як будь-яке інше: переміщуйте його, повертайте, масштабуйте (ширина й глибина мають лишатися однаковими, інакше код розтягнеться), групуйте або зробіть отвором і згрупуйте з власною деталлю, щоб вигравіювати його там. Масштабування змінює весь код; кожен модуль лишається квадратним.</p>
+<p>Картка <strong class="ui">«QR-код»</strong> угорі його параметрів містить текст. Змініть його й натисніть <strong class="ui">«Створити заново»</strong>: код будується заново там, де стоїть, і такої ширини, як зараз. Корекція помилок, тиха зона й варіант лишаються такими, як вибрано; для іншого вибору створіть новий код із бібліотеки.</p>
+<p>Відскануйте код телефоном, перш ніж друкувати, і ще раз після друку. Найкраще читається темне на світлому; світлий код на темній пластині прочитає не кожен телефон.</p>
+</section><section class="guide-part"><h2 id="tekst-po-duzi-kola"><span class="heading-alias" id="text-on-a-circular-arc"></span>Текст по дузі кола</h2>
+<p>Напис має йти не прямо, а вздовж краю монети, кришки чи кільця? Для цього є параметр <strong class="ui">«По дузі»</strong>.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/curved-text.webp" alt="Текст іде по колу. Усі літери стоять на одній спільній лінії." width="1280" height="800" loading="lazy"><figcaption>Текст іде по колу. Усі літери стоять на одній спільній лінії.</figcaption></figure>
+<p>Щойно ви його ввімкнете, текст іде вздовж кола. Усі літери стоять на одній базовій лінії, так само рівно, як у звичайному тексті. Параметрів п’ять:</p>
+<ul><li><strong><strong class="ui">«Радіус дуги»</strong></strong> (від 5 до 500 mm): радіус кола, по якому йде базова лінія літер. Літери лишаються на місці; змінюється лише їхній вигин.</li><li><strong><strong class="ui">«Ширина літер (%)»</strong></strong> (від 25 до 400 %): наскільки широкою намальовано кожну літеру, у відсотках від її власної ширини. Менше 100 літери стають вужчими, більше – ширшими; їхня висота лишається, а дуга, яку вони займають, збільшується або зменшується разом із ними. Наприклад, для високого вузького напису на монеті. У прямому тексті це робить опція <strong class="ui">«Розтягнути літери до рамки»</strong> за допомогою рамки.</li><li><strong><strong class="ui">«По всьому колу»</strong>:</strong> замикає коло: літери рівномірно розподілено по всьому колу, тож проміжок між останньою літерою й першою такий самий, як між іншими. Для кільця з датами («1 2 3 … 31»), циферблата або шкали. Якщо в тексті є пробіли, пробіл є й на стику. Стик лежить навпроти середини тексту; щоб перемістити його, поверніть текст. Літери зберігають свій розмір, меншає лише текст, задовгий для кола. Без цієї опції текст займає щонайбільше 84 % кола. Не для опції <strong class="ui">«Літери згори вниз»</strong>.</li><li><strong><strong class="ui">«Уздовж низу»</strong>:</strong> переміщує текст із верху кола на його низ. Тоді літери звернені верхівками до центра.</li><li><strong><strong class="ui">«Догори дном»</strong>:</strong> перевертає лише літери, щоб їх можна було читати з іншого боку. Текст лишається на своєму місці на колі.</li></ul>
+<p>Поки текст вибрано, тонке синє коло показує, по якому колу йде базова лінія, з маленьким хрестиком посередині. Воно допомагає центрувати текст на круглому об’єкті й знайти відповідний радіус. Воно змінюється разом із радіусом і є лише підказкою для ока: воно ніколи не є частиною моделі.</p>
+<p><strong>Рамка прилягає до літер.</strong> Її розмір і середина – це розмір і середина напису, тож розміри, маркери, вирівнювання й перевірка за об’ємом друку принтера стосуються того, що друкується. Текст, який замикає своє коло (<strong class="ui">«По всьому колу»</strong>), зберігає центр кола як свою середину: відцентрований із циліндром або кільцем, він лежить на ньому концентрично. Коли ви тягнете маркер, радіус і розмір літер ростуть разом, тож напис не спотворюється. Вигнутий текст із раніше збережених проєктів відкривається з цією рамкою; його літери лишаються там, де були. Будь-який інший вигнутий текст можна пустити навколо диска або кільця кнопкою <strong class="ui">«Центрувати на круглому тілі»</strong> у його параметрах: покладіть текст на тіло, натисніть її, і текст переміститься так, щоб його коло було відцентроване на цьому тілі.</p>
+<aside class="tip"><p><strong>Порада:</strong> Угорі кола літери стоять зовні базової лінії; з опцією <strong class="ui">«Уздовж низу»</strong> вони стоять усередині, верхівками до центра. Щоб напис умістився на диску, радіус разом із розміром літер має бути меншим за радіус диска.</p></aside>
+</section><section class="guide-part"><h2 id="tekst-po-vlasniy-kriviy"><span class="heading-alias" id="text-on-your-own-curve"></span>Текст по власній кривій</h2>
+<p>Напис має йти за хвилею або контуром деталі, а не по колу? Увімкніть опцію <strong class="ui">«По власній кривій»</strong> у параметрах тексту. Спершу текст іде за пологою хвилею. Натисніть <strong class="ui">«Редагувати криву»</strong> або двічі клацніть текст, і лінія відкриється у вигляді ескізу з іншими тілами навколо. Намалюйте її, як забажаєте, прямими лініями, дугами або кривими, і завершіть ескіз.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/text-path.webp" alt="Текст, що йде за власною хвилястою лінією, вигляд зверху, з увімкненим у параметрах перемикачем «По власній кривій»." width="1280" height="800" loading="lazy"><figcaption>Текст, що йде за власною хвилястою лінією, вигляд зверху, з увімкненим у параметрах перемикачем «По власній кривій».</figcaption></figure>
+<ul><li>Це має бути одна лінія, незамкнена або замкнена.</li><li>Текст відцентровано на лінії, і він читається зліва направо. На замкненій лінії він іде за годинниковою стрілкою зовні, серединою вгорі.</li><li><strong><strong class="ui">«Літери вертикально»</strong>:</strong> літери лишаються вертикальними, а не нахиляються вздовж лінії.</li><li><strong><strong class="ui">«З іншого боку»</strong>:</strong> ставить текст з іншого боку лінії; тоді він іде у протилежному напрямку.</li><li>Текст, задовгий для лінії, отримує менші літери. На крутих згинах літери можуть торкатися або перекриватися; допомагає ширший згин або більший параметр <strong class="ui">«Міжлітерний інтервал (%)»</strong>.</li></ul>
+<p>Лінія лишається на місці, коли ви змінюєте слова або розмір літер. Її видно лише тоді, коли текст вибрано, і вона ніколи не є частиною моделі.</p>
+</section><section class="guide-part"><h2 id="shrift-braylya"><span class="heading-alias" id="braille"></span>Шрифт Брайля</h2>
+<p>Фігура <strong class="ui">«Шрифт Брайля»</strong> перетворює текст на опуклі куполоподібні точки англійського шрифту Брайля за стандартом ISO 17049. Виберіть <strong class="ui">«Рівень 1 (без скорочень)»</strong> (типово, літера за літерою) або <strong class="ui">«Рівень 2 (зі скороченнями, UEB)»</strong> (англійські скорочення UEB, завантажуються за потреби) у полі <strong class="ui">«Рівень»</strong>. Введіть один або кілька рядків у поле <strong class="ui">«Текст»</strong>; знаки великої літери, знаки числа, знаки літери після цифр і розділові знаки додаються автоматично. Можна також вставити шеститочкові символи Брайля Unicode (<code>U+2800</code>–<code>U+283F</code>, де <code>U+2800</code> – порожня комірка) просто за будь-якого вибору, самі або впереміш зі звичайним текстом. Восьмиточкові комбінації (<code>U+2840</code>–<code>U+28FF</code>) та інші непідтримувані символи пропускаються й названі просто під полем. Текст, який уже записаний брайлем у вигляді ASCII (BRF), як його видає програма перекладу чи брайлівський шрифт, вводьте з <strong class="ui">«ASCII-брайль (BRF)»</strong>: кожен символ стає однією клітинкою, нічого не перекладається.</p>
+<figure><img src="/api/desktop/layerling/ui/guide/img/braille.webp" alt="Пластина Брайля: текст у вигляді крапок на пластині-основі; у налаштуваннях текст, рівень і пластина-основа." width="1280" height="800" loading="lazy"><figcaption>Пластина Брайля: текст у вигляді крапок на пластині-основі; у налаштуваннях текст, рівень і пластина-основа.</figcaption></figure>
+<p>Параметри точок починаються з типових значень ISO 17049: 1,5 mm для параметра <strong class="ui">«Діаметр основи точки»</strong>, 0,5 mm для <strong class="ui">«Висота точки»</strong>, 2,5 mm для <strong class="ui">«Відстань між точками»</strong>, 6,0 mm для <strong class="ui">«Відстань між комірками»</strong> і 10,0 mm для <strong class="ui">«Відстань між рядками»</strong>. Якщо значення виходить за межі ISO 17049, з’являється ненав’язлива підказка, яка вам не заважає, а кнопка <strong class="ui">«ISO 17049»</strong> повертає всі п’ять до стандарту.</p>
+<p>З увімкненою опцією <strong class="ui">«Пластина-основа»</strong> (типово) точки стоять на плоскій пластині (завтовшки 2 mm, з полем 3 mm), яку можна останнім кроком покласти на модель. Вимкніть опцію <strong class="ui">«Пластина-основа»</strong>, щоб отримати лише точки, які стоять на робочій площині, готові до розміщення на поверхні й групування з нею.</p>
+<p>Щоб зберегти стандарт Брайля, маркери розміру ніколи не розтягують точок: з увімкненою опцією <strong class="ui">«Пластина-основа»</strong> перетягування або введення ширини чи глибини змінює лише пластину вздовж цієї осі (ніколи не меншу за сітку точок, які лишаються по центру), а маркер висоти змінює лише параметр <strong class="ui">«Товщина пластини»</strong>. Зміна поля <strong class="ui">«Текст»</strong> зберігає власний розмір пластини, доки точки вміщуються, і за потреби розширює або поглиблює пластину; зміна параметра <strong class="ui">«Поля пластини»</strong> повертає рівномірний край з усіх чотирьох боків. З вимкненою опцією <strong class="ui">«Пластина-основа»</strong> маркерів розміру не показано. До 1200 точок тіло є точним суцільним тілом CAD зі сферичними куполами, тож експорт у STEP та інструменти для ребер працюють із ним напряму.</p>
+<aside class="tip"><p><strong>Порада:</strong> Друкуйте соплом 0,4 mm і кладіть пластину пласко на стіл принтера точками догори – так виходять найгладкіші й найчитабельніші точки.</p></aside></section>
+<div class="pager"><a href="/api/desktop/layerling/ui/posibnyk/sketches.html"><small>Попередній розділ</small>Ескізи: від контуру до тіла</a><a class="next" href="/api/desktop/layerling/ui/posibnyk/threads-and-mechanics.html"><small>Наступний розділ</small>Різьби, шестерні та інші деталі</a></div>
+      </main>
+    </div>
+    <footer class="note">Цей посібник росте разом із програмою. Якщо чогось бракує або щось не так, напишіть нам в <a href="https://github.com/henmedia/layerling/discussions" rel="noopener">обговореннях</a>.</footer>
+    <footer class="site-footer"><div><a href="https://layerling.com/support.html?lang=uk" rel="noopener">Підтримати layerling</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/discussions" rel="noopener">Обговорення</a></div><div><a href="https://github.com/henmedia/layerling" rel="noopener">Більше на GitHub</a><span class="dot" aria-hidden="true">&middot;</span><a href="https://github.com/henmedia/layerling/releases" rel="noopener">v1.214.0</a></div><p class="trademark">Tinkercad є торговельною маркою Autodesk, Inc. layerling – незалежний проєкт, який не пов’язаний з Autodesk, не схвалений і не спонсорований цією компанією.</p></footer>
+    <script>(function(){var b=document.getElementById("open-editor");if(!b||typeof BroadcastChannel==="undefined")return;var elsewhere=false,c=new BroadcastChannel("layerling-tabs"),id="guide-"+Math.random().toString(36).slice(2);c.onmessage=function(e){var m=e.data;if(m&&m.kind==="here"&&m.tabId!==id&&!elsewhere){elsewhere=true;b.textContent="Повернутися до редактора";}};c.postMessage({kind:"ask",tabId:id});b.addEventListener("click",function(e){if(!elsewhere)return;e.preventDefault();window.close();setTimeout(function(){elsewhere=false;b.textContent="Відкрити редактор";var n=document.getElementById("editor-elsewhere");if(n)n.hidden=false;},400);});})();</script>
+    <script>
+function guideFold(text        )         {
+  var out = "", start = 0;
+  for (var i = 0; i < text.length; i++) {
+    if (text.charCodeAt(i) < 128) continue;
+    if (i > start) out += text.slice(start, i).toLowerCase();
+    var letter = text.charAt(i).toLowerCase().normalize("NFD").charAt(0);
+    // "ł" has no decomposition, so it is mapped by hand (Polish): one letter in, one letter out.
+    // So has the Ukrainian "ґ", often typed "г"; the apostrophes of a text and of a phone are the straight one of a keyboard.
+    out += letter === "ł" ? "l" : letter === "ґ" ? "г" : letter === "’" || letter === "‘" || letter === "ʼ" ? "'" : letter;
+    start = i + 1;
+  }
+  return start === 0 ? text.toLowerCase() : (start < text.length ? out + text.slice(start).toLowerCase() : out);
+}
+function guideForms(word        , umlauts         )           {
+  var forms = [word];
+  if (umlauts) { var plain = word.split("ae").join("a").split("oe").join("o").split("ue").join("u"); if (plain !== word) forms.push(plain); }
+  if (word.indexOf("ss") >= 0) forms.push(word.split("ss").join(String.fromCharCode(223)));
+  if (word.indexOf(String.fromCharCode(223)) >= 0) forms.push(word.split(String.fromCharCode(223)).join("ss"));
+  // The English guide is written in British English, and "select by color" has to find "colour" (Discussion #2210).
+  var spellings = ["color", "colour", "gray", "grey", "center", "centre", "centered", "centred", "centering", "centring", "meter", "metre", "neighbor", "neighbour", "license", "licence", "labeled", "labelled", "modeled", "modelled", "modeling", "modelling", "canceled", "cancelled", "beveled", "bevelled", "mold", "mould", "fiber", "fibre", "miter", "mitre"];
+  for (var s = 0; s < spellings.length; s += 2) {
+    if (word.indexOf(spellings[s]) >= 0) forms.push(word.split(spellings[s]).join(spellings[s + 1]));
+    if (word.indexOf(spellings[s + 1]) >= 0) forms.push(word.split(spellings[s + 1]).join(spellings[s]));
+  }
+  return forms;
+}
+function guideWordChar(letter        )          {
+  return letter !== letter.toUpperCase() || (letter >= "0" && letter <= "9");
+}
+function guideFind(text        , forms          , from        )                    {
+  var best                    = null;
+  for (var i = 0; i < forms.length; i++) {
+    // An exact phrase (it begins with a quotation mark) must not start or end inside a word.
+    var exact = forms[i].charAt(0) === String.fromCharCode(34), word = exact ? forms[i].slice(1) : forms[i], k = text.indexOf(word, from);
+    while (exact && k >= 0 && (guideWordChar(text.charAt(k - 1)) || guideWordChar(text.charAt(k + word.length)))) k = text.indexOf(word, k + 1);
+    if (k >= 0 && (!best || k < best.at)) best = { at: k, len: word.length };
+  }
+  return best;
+}
+function guidePrepare(entries                    )                  {
+  return entries.map(function (e) { return { e: e, c: guideFold(e.c), h: guideFold(e.h), t: guideFold(e.t) }; });
+}
+function guideTokens(query        )           {
+  var folded = guideFold(query), marks = String.fromCharCode(34, 171, 187, 8220, 8221, 8222, 12300, 12301, 12302, 12303), straight = String.fromCharCode(34);
+  var tokens           = [], word = "", quoted = false;
+  function isMark(at        ) { return marks.indexOf(folded.charAt(at)) >= 0; }
+  function closes(at        ) { for (var j = at + 1; j < folded.length; j++) if (isMark(j)) return true; return false; }
+  function push() {
+    var w = quoted ? word.split(" ").filter(function (part) { return part.length > 0; }).join(" ") : word;
+    if (w) tokens.push(quoted ? straight + w : w);
+    word = "";
+  }
+  for (var i = 0; i < folded.length; i++) {
+    if (isMark(i)) { var open          = !quoted && closes(i); push(); quoted = open; }
+    else if (folded.charAt(i) === " " && !quoted) push();
+    else word += folded.charAt(i);
+  }
+  push();
+  return tokens;
+}
+function guideSearch(prepared                 , query        , limit         , umlauts          )             {
+  var tokens = guideTokens(query); if (!tokens.length) return [];
+  var forms = tokens.map(function (w) { return guideForms(w, !!umlauts); }), phrase = guideForms(tokens.join(" ").split(String.fromCharCode(34)).join(""), !!umlauts), found             = [];
+  prepared.forEach(function (p) {
+    var score = 0;
+    for (var i = 0; i < tokens.length; i++) {
+      var inH = guideFind(p.h, forms[i], 0), inC = guideFind(p.c, forms[i], 0), at = guideFind(p.t, forms[i], 0);
+      if (!inH && !inC && !at) return;
+      if (inH) score += 10;
+      if (inC) score += 3;
+      if (at) { score += 1; var n = 0, k                    = at; while (k && n < 5) { n++; k = guideFind(p.t, forms[i], k.at + k.len); } score += n * 0.3; }
+    }
+    if (tokens.length > 1 && (guideFind(p.h, phrase, 0) || guideFind(p.t, phrase, 0))) score += 6;
+    found.push({ entry: p.e, score: score, folded: p.t, forms: forms });
+  });
+  found.sort(function (a, b) { return b.score - a.score; });
+  return found.slice(0, limit || 8);
+}
+function guideRanges(text        , query        , umlauts          )               {
+  var tokens = guideTokens(query), longer = tokens.filter(function (w) { return w.length > 1; });
+  if (longer.length) tokens = longer;
+  var all               = [];
+  tokens.forEach(function (w) {
+    var forms = guideForms(w, !!umlauts), f = guideFind(text, forms, 0);
+    while (f) { all.push(f); f = guideFind(text, forms, f.at + f.len); }
+  });
+  all.sort(function (a, b) { return a.at - b.at; });
+  var joined               = [];
+  all.forEach(function (f) {
+    var last = joined[joined.length - 1];
+    if (last && f.at <= last.at + last.len) last.len = Math.max(last.len, f.at + f.len - last.at);
+    else joined.push({ at: f.at, len: f.len });
+  });
+  return joined;
+}
+
+function guideSnippet(hit){
+  var text=hit.entry.t,first=-1;
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,0);if(f&&(first<0||f.at<first))first=f.at;});
+  var from=first>40?first-40:0;
+  if(from>0){var gap=text.indexOf(" ",from);if(gap>=0&&gap<first)from=gap+1;}
+  var end=Math.min(text.length,from+150),marked=[];
+  for(var i=from;i<end;i++)marked.push(false);
+  hit.forms.forEach(function(group){var f=guideFind(hit.folded,group,from);while(f&&f.at<end){for(var j=f.at;j<f.at+f.len&&j<end;j++)marked[j-from]=true;f=guideFind(hit.folded,group,f.at+f.len);}});
+  var parts=[],run="",state=false;
+  if(from>0)parts.push({text:"... ",mark:false});
+  for(var m=0;m<marked.length;m++){if(marked[m]!==state&&run){parts.push({text:run,mark:state});run="";}state=marked[m];run+=text.charAt(from+m);}
+  if(run)parts.push({text:run,mark:state});
+  if(end<text.length)parts.push({text:" ...",mark:false});
+  return parts;
+}
+function guideUnmarkPage(){
+  Array.prototype.forEach.call(document.querySelectorAll("mark.guide-hit"),function(mark){var parent=mark.parentNode;parent.replaceChild(document.createTextNode(mark.textContent),mark);parent.normalize();});
+}
+function guideMarkPage(query,umlauts,anchor){
+  var main=document.querySelector("main");if(!main)return;
+  guideUnmarkPage();
+  var walker=document.createTreeWalker(main,NodeFilter.SHOW_TEXT,null),nodes=[],node,marks=[];
+  while((node=walker.nextNode()))if(node.nodeValue.trim()&&!node.parentNode.closest("script,style"))nodes.push(node);
+  nodes.forEach(function(node){
+    var text=node.nodeValue,ranges=guideRanges(guideFold(text),query,umlauts);if(!ranges.length)return;
+    var piece=document.createDocumentFragment(),pos=0;
+    ranges.forEach(function(r){
+      if(r.at>pos)piece.appendChild(document.createTextNode(text.slice(pos,r.at)));
+      var mark=document.createElement("mark");mark.className="guide-hit";mark.textContent=text.slice(r.at,r.at+r.len);piece.appendChild(mark);marks.push(mark);pos=r.at+r.len;
+    });
+    if(pos<text.length)piece.appendChild(document.createTextNode(text.slice(pos)));
+    node.parentNode.replaceChild(piece,node);
+  });
+  if(!marks.length)return;
+  var target=anchor?document.getElementById(anchor):null,first=marks[0];
+  if(target)for(var i=0;i<marks.length;i++){if(target.compareDocumentPosition(marks[i])&Node.DOCUMENT_POSITION_FOLLOWING){first=marks[i];break;}}
+  first.scrollIntoView({block:"center"});
+}
+(function(){
+  var form=document.getElementById("guide-search");if(!form||!window.fetch)return;
+  var input=form.querySelector("input"),box=document.getElementById("guide-results"),prepared=null,loading=null;
+  var umlauts=form.getAttribute("data-umlauts")==="true";
+  function remember(link){
+    try{sessionStorage.setItem("layerling.guideHit",JSON.stringify({q:input.value,p:link.pathname}));}catch(e){}
+    if(link.pathname===location.pathname)setTimeout(markRemembered,0);
+  }
+  function markRemembered(){
+    var hit=null;try{hit=JSON.parse(sessionStorage.getItem("layerling.guideHit")||"null");sessionStorage.removeItem("layerling.guideHit");}catch(e){}
+    if(!hit||hit.p!==location.pathname||!guideTokens(hit.q||"").length)return;
+    var anchor="";try{anchor=decodeURIComponent(location.hash.slice(1));}catch(e){}
+    guideMarkPage(hit.q,umlauts,anchor);
+  }
+  if(document.readyState==="complete")markRemembered();else window.addEventListener("load",markRemembered);
+  document.addEventListener("keydown",function(e){if(e.key==="Escape")guideUnmarkPage();});
+  document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("mark.guide-hit"))guideUnmarkPage();});
+  function load(){if(!loading){loading=fetch(form.getAttribute("data-index")).then(function(r){return r.json();}).then(function(list){prepared=guidePrepare(list);}).catch(function(){loading=null;});}return loading;}
+  function close(){box.hidden=true;input.setAttribute("aria-expanded","false");}
+  function render(){
+    if(!guideTokens(input.value).length){close();return;}
+    if(!prepared){load().then(function(){if(prepared)render();});return;}
+    var hits=guideSearch(prepared,input.value,8,umlauts);
+    box.textContent="";
+    if(!hits.length){var none=document.createElement("p");none.textContent=form.getAttribute("data-nothing");box.appendChild(none);}
+    hits.forEach(function(hit){
+      var link=document.createElement("a"),title=document.createElement("b"),line=document.createElement("span");
+      link.href=hit.entry.u;link.addEventListener("click",function(){remember(link);});
+      title.textContent=hit.entry.h?hit.entry.c+" > "+hit.entry.h:hit.entry.c;
+      guideSnippet(hit).forEach(function(part){if(part.mark){var mark=document.createElement("mark");mark.textContent=part.text;line.appendChild(mark);}else line.appendChild(document.createTextNode(part.text));});
+      link.appendChild(title);link.appendChild(line);box.appendChild(link);
+    });
+    box.hidden=false;input.setAttribute("aria-expanded","true");
+  }
+  input.addEventListener("input",render);
+  input.addEventListener("focus",function(){load();if(input.value)render();});
+  input.addEventListener("keydown",function(e){
+    if(e.key==="ArrowDown"){var first=box.querySelector("a");if(first){e.preventDefault();first.focus();}}
+    else if(e.key==="Escape"){input.value="";close();}
+  });
+  form.addEventListener("submit",function(e){e.preventDefault();var first=box.querySelector("a");if(first){remember(first);window.location.href=first.href;}});
+  box.addEventListener("keydown",function(e){
+    var current=document.activeElement;
+    if(e.key==="ArrowDown"&&current.nextElementSibling){e.preventDefault();current.nextElementSibling.focus();}
+    else if(e.key==="ArrowUp"){e.preventDefault();if(current.previousElementSibling)current.previousElementSibling.focus();else input.focus();}
+    else if(e.key==="Escape"){input.focus();close();}
+  });
+  box.addEventListener("click",close);
+  document.addEventListener("click",function(e){if(!form.contains(e.target))close();});
+})();
+</script>
+  </body>
+</html>

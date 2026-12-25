@@ -1,0 +1,58 @@
+{
+  "pinout": "dmx512_rj45",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "data": 4,
+        "nc": 2,
+        "ground": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "D1+",
+          "type": "data",
+          "ref": "ETC, DMX Over Cat5, RJ45 connector assignment"
+        },
+        {
+          "number": "2",
+          "name": "D1-",
+          "type": "data",
+          "ref": "ETC, DMX Over Cat5, RJ45 connector assignment"
+        },
+        {
+          "number": "4",
+          "name": "RES",
+          "type": "nc",
+          "ref": "ETC, DMX Over Cat5, RJ45 connector assignment"
+        },
+        {
+          "number": "7",
+          "name": "COM1",
+          "type": "ground",
+          "ref": "ETC, DMX Over Cat5, RJ45 connector assignment"
+        },
+        {
+          "number": "8",
+          "name": "COM2",
+          "type": "ground",
+          "ref": "ETC, DMX Over Cat5, RJ45 connector assignment"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Lighting control",
+          "ref": "ETC, DMX Over Cat5, RJ45 connector assignment"
+        },
+        {
+          "param": "interface",
+          "text": "DMX512-A",
+          "ref": "ETC, DMX Over Cat5, RJ45 connector assignment"
+        }
+      ]
+    }
+  ]
+}

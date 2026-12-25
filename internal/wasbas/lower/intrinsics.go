@@ -115,6 +115,8 @@ func (fs *fnState) preludeIntrinsic(c *sema.Call) (*ir.Value, types.Type) {
 		return fs.mediaIntrinsic(c, name)
 	case "__partdraw":
 		return fs.partIntrinsic(c)
+	case "__fxstamp":
+		return fs.fxIntrinsic(c)
 	case "__aillm", "__aicomplete", "__aiembed", "__aitranscribe", "__aidescribe", "__aiwait", "__aistate", "__airaw", "__aierror", "__aicancel", "__aifree",
 		"__aitools", "__airun", "__aischema", "__airesult":
 		return fs.aiIntrinsic(c, name)

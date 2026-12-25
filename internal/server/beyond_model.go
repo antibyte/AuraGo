@@ -370,6 +370,12 @@ type beyondCallMeta struct {
 // `unusable`, …) and is what the log line names as its code. A counter unit is reserved before the call and given
 // back only when no request reached the provider.
 func (s *Server) beyondCall(ctx context.Context, rt *beyondRuntime, cfg *config.Config, meta *beyondCallMeta, call func(context.Context, *beyondRoute) error) (string, error) {
+	run, _ := rt.store.Get(meta.run)
+	if run != nil {
+		// Hold an in-flight reply until resume, after releasing its slot,
+		// deadline, route and accounting. Never replay a paid request.
+		defer run.WaitReady()
+	}
 	start := time.Now()
 	code := "ok"
 	var providerCategory llm.ErrorCategory
@@ -398,16 +404,31 @@ func (s *Server) beyondCall(ctx context.Context, rt *beyondRuntime, cfg *config.
 		}
 		s.Logger.Info("[Beyond] model call", args...)
 	}()
+	for {
+		if run != nil && !run.WaitReady() {
+			code = "cancelled"
+			return beyond.ReasonStopped, context.Canceled
+		}
+		select {
+		case rt.slots <- struct{}{}:
+		case <-ctx.Done():
+			code = "cancelled"
+			return "", ctx.Err()
+		}
+		// A pause may have arrived while waiting for model capacity.
+		if run != nil {
+			status, _, _ := run.State()
+			if status == beyond.StatusPaused || status == beyond.StatusStopping {
+				<-rt.slots
+				continue
+			}
+		}
+		break
+	}
+	defer func() { <-rt.slots }()
 	if s.BudgetTracker != nil && s.BudgetTracker.IsBlocked(beyondBudgetCategory) {
 		code = beyond.ReasonBudget
 		return beyond.ReasonBudget, nil
-	}
-	select {
-	case rt.slots <- struct{}{}:
-		defer func() { <-rt.slots }()
-	case <-ctx.Done():
-		code = "cancelled"
-		return "", ctx.Err()
 	}
 	counter := rt.counter()
 	if !counter.Reserve(1, cfg.Beyond.MaxCallsPerDay) {

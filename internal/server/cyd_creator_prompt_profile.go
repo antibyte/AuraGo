@@ -45,7 +45,7 @@ const cydCreatorCodingWorkflow = `## Coding and repair workflow
 3. cyd_creator_read_file returns one page of whole lines: read longer files range by range with start_line/end_line.
 4. Run cyd_creator_build. Fix every error the diagnostics report in src/app and build again until it succeeds.
 5. Call cyd_creator_finish with a short summary for the user, then stop.
-Repair round (phase repairing): the context lists the diagnostics of the failed build. Fix exactly those problems, build once more and finish. Problems in generated code are never yours to fix.`
+Repair round (phase repairing): fix the reported src/app diagnostics, build once more and finish. A reproducible firmware panic is a runtime fault mapped through the matching ELF. Inspect the reported frame and its callers. Preserve startup, diagnostics and the user's intended behavior. Never edit generated code, suppress tests, or treat a simulator limitation as an app fault. The server verifies the new image before publication.`
 
 // cydCreatorPromptProfile returns the prepared profile of a job phase.
 // Coding and repairing share instructions and the ordered schemas.

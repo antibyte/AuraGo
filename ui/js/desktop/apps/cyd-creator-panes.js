@@ -43,6 +43,8 @@
         const offered = () => tabs.filter(x => (x.pane.mode === 'both' || x.pane.mode === mode()) && (!x.pane.designer || !!inst.designer));
 
         function sync() {
+            bar.hidden = inst.mode === 'simulator';
+            if (bar.hidden) { v.workbench.dataset.ccPane = 'none'; return; }
             const shown = offered();
             let current = picked[mode()];
             if (current !== 'none' && !shown.some(x => x.pane.id === current)) current = picked[mode()] = shown[0].pane.id;

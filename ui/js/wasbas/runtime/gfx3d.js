@@ -22,6 +22,7 @@
   const TEXTURE_SIDE_MAX = 4096;
   const LIGHT_DEFAULTS = new Map([['ambient', 0.4], ['hemisphere', 1], ['directional', 2.5], ['point', 30], ['spot', 60]]);
   const SLOTS = new Map([['color', 'map'], ['emissive', 'emissiveMap'], ['normal', 'normalMap'], ['roughness', 'roughnessMap'], ['bump', 'bumpMap']]);
+  const SOFT_ALPHA = 0.004;
   const CAMERA = { camera: true };
   const LIGHT = { light: true };
   const BUILT = { built: true };
@@ -32,6 +33,15 @@
 
   function fail(n, stmt) {
     throw new R.WasBasRuntimeError(n, stmt);
+  }
+
+  // cutout applies a colour map with transparent pixels: a solid entity cuts them out at half coverage, an entity
+  // that EntityAlpha made see-through blends them softly and leaves the depth buffer alone (smoke, glows).
+  function cutout(m, on) {
+    const soft = on && m.opacity < 1;
+    m.userData.wbCutout = on;
+    m.alphaTest = soft ? SOFT_ALPHA : on ? 0.5 : 0;
+    m.depthWrite = !soft;
   }
 
   // extOf is the lower-case extension of the last path segment without its dot, as Go's path.Ext gives it.
@@ -205,7 +215,16 @@
         R.g3dFx.advance(g, dt);
       }
       if (host.snd && typeof host.snd.spatial === 'function') host.snd.spatial(posOf, listenerPose());
-      if (!g.model && dev) R.g3dRender.frame(g, cam, dev);
+      if (!host.effects) {
+        if (!g.model && dev) R.g3dRender.frame(g, cam, dev);
+        return;
+      }
+      try {
+        host.effects.mount(g.scene);
+        if (!g.model && dev) R.g3dRender.frame(g, cam, dev);
+      } finally {
+        host.effects.clear();
+      }
     });
     def('clear_color', 'i', function (color) {
       scene().world.clearColor = color & RGB_MASK;
@@ -254,6 +273,7 @@
       w.bloom = { strength: strength, radius: radius, threshold: threshold };
     });
     def('clear_world', '', function () {
+      if (host.effects) host.effects.clear();
       const g = scene();
       g.clear();
       if (!g.model) R.g3dRender.dispose(g);
@@ -579,6 +599,7 @@
           m.transparent = alpha < 1;
           m.needsUpdate = true;
         }
+        if (m.userData.wbCutout) cutout(m, true);
       });
     });
     def('entity_wireframe', 'iit', function (h, on, stmt) {
@@ -606,7 +627,7 @@
       if (prop === undefined || t === undefined) fail(5, stmt);
       g.materials(rec, function (m) {
         m[prop] = t ? t.tex : null;
-        if (prop === 'map') m.alphaTest = t && t.alpha ? 0.5 : 0;
+        if (prop === 'map') cutout(m, !!(t && t.alpha));
         m.needsUpdate = true;
       });
     });
@@ -753,6 +774,21 @@
     def('animation_count', 'it', function (h, stmt) {
       const rec = entity(h, stmt);
       return scene().model ? 0 : R.g3dAssets.clipCount(rec);
+    });
+    def('animation_name', 'iit', function (h, clip, stmt) {
+      return host.writeStr(entity(h, stmt).clips?.[clip]?.name || '');
+    });
+    def('play_animation', 'isdit', function (h, name, speed, looping, stmt) {
+      const rec = entity(h, stmt);
+      if (!Number.isFinite(speed)) fail(5, stmt);
+      if (!rec.clips || !name) return;
+      const key = name.toLowerCase();
+      const index = rec.clips.findIndex(clip => clip.name.toLowerCase() === key);
+      if (index >= 0) R.g3dAssets.animate(scene(), rec, index, speed, !!looping, true);
+    });
+    def('animation_playing', 'it', function (h, stmt) {
+      const rec = entity(h, stmt);
+      return !scene().model && R.g3dAssets.playing(scene(), rec) ? -1 : 0;
     });
   }
 

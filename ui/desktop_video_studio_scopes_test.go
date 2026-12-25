@@ -221,14 +221,14 @@ const stored = () => JSON.parse(store.get(PREF));
   assert.equal(P.wireScopes(s), true);
   // Markup.
   assert.deepEqual(els.range.inserted.map(([where]) => where), ['beforebegin']);
-  assert.equal(els.range.inserted[0][1], '<button type="button" data-action="scopes" aria-expanded="false" aria-controls="vs-scopes-kf" aria-label="[scopes]" title="[scopesHint]"><i data-icon="scopes" data-size="17"></i></button>');
+  assert.equal(els.range.inserted[0][1], '<button type="button" data-action="scopes" aria-expanded="false" aria-controls="vs-scopes-kf" aria-label="[scopes]" title="[scopesHint]" data-ws="edit"><i data-icon="scopes" data-size="17"></i></button>');
   assert.deepEqual(els.stage.inserted.map(([where]) => where), ['afterend']);
   const dock = els.stage.inserted[0][1];
   assert(dock.startsWith('<div class="vs-scopes-dock" data-stage="timeline"><section class="vs-scopes" id="vs-scopes-kf" data-scopes role="region" aria-label="[scopes]" hidden><div class="vs-segmented vs-scopes-bar" role="group" aria-label="[scopesShow]">'), dock);
   assert.deepEqual(Array.from(dock.matchAll(/<button type="button" data-scope="([a-z]+)" aria-pressed="true">\[(\w+)\]<\/button>/g), m => m.slice(1)), [['histogram', 'scopeHistogram'], ['waveform', 'scopeWaveform'], ['vectorscope', 'scopeVectorscope']]);
   assert(dock.includes('<div class="vs-scopes-tiles" role="group" aria-label="[scopes]" tabindex="0">'));
-  assert.deepEqual(Array.from(dock.matchAll(/<figure class="vs-scope" data-scope-tile="([a-z]+)"><canvas data-scope-canvas="([a-z]+)" width="(\d+)" height="(\d+)" role="img" aria-label="\[(\w+)\]"><\/canvas><\/figure>/g), m => m.slice(1)),
-    [['histogram', 'histogram', '256', '100', 'scopeHistogramLabel'], ['waveform', 'waveform', '256', '128', 'scopeWaveformLabel'], ['vectorscope', 'vectorscope', '128', '128', 'scopeVectorscopeLabel']]);
+  assert.deepEqual(Array.from(dock.matchAll(/<figure class="vs-scope" data-scope-tile="([a-z]+)"><canvas data-scope-canvas="([a-z]+)" width="(\d+)" height="(\d+)" role="img" aria-label="\[(\w+)\]"><\/canvas><span class="vs-scope-scale" aria-hidden="true">(.*?)<\/span><figcaption aria-hidden="true">\[(\w+)\]<\/figcaption><\/figure>/g), m => m.slice(1, 6).concat(Array.from(m[6].matchAll(/>(\w+)</g), mark => mark[1]).join(' '), m[7])),
+    [['histogram', 'histogram', '256', '100', 'scopeHistogramLabel', '0 25 50 75 100', 'scopeHistogram'], ['waveform', 'waveform', '256', '128', 'scopeWaveformLabel', '100 75 50 25 0', 'scopeWaveform'], ['vectorscope', 'vectorscope', '128', '128', 'scopeVectorscopeLabel', 'R M B C G Y', 'scopeVectorscope']]);
   assert(dock.endsWith('</section></div>'));
   // State: closed by default with all three kinds.
   assert.deepEqual({open: s.scopes.open, show: Array.from(s.scopes.show), last: s.scopes.last, pending: s.scopes.pending, dirty: s.scopes.dirty}, {open: false, show: ['histogram', 'waveform', 'vectorscope'], last: 0, pending: false, dirty: false});
@@ -375,7 +375,7 @@ func TestVideoStudioScopesLocales(t *testing.T) {
 		"scopeVectorscope":      {"Vectorscope", "Vektorskop"},
 		"scopeHistogramLabel":   {"Histogram of the preview: red, green, blue and luma (BT.709), dark on the left, bright on the right", "Histogramm der Vorschau: Rot, Grün, Blau und Luma (BT.709), dunkel links, hell rechts"},
 		"scopeWaveformLabel":    {"Waveform of the preview: luma (BT.709) of each column from left to right, 0 % at the bottom, 100 % at the top", "Wellenform der Vorschau: Luma (BT.709) jeder Spalte von links nach rechts, 0 % unten, 100 % oben"},
-		"scopeVectorscopeLabel": {"Vectorscope of the preview: colour as BT.709 Cb to the right and Cr upwards, with the skin-tone line", "Vektorskop der Vorschau: Farbe als BT.709-Cb nach rechts und -Cr nach oben, mit der Hautton-Linie"},
+		"scopeVectorscopeLabel": {"Vectorscope of the preview: color as BT.709 Cb to the right and Cr upwards, with the skin-tone line", "Vektorskop der Vorschau: Farbe als BT.709-Cb nach rechts und -Cr nach oben, mit der Hautton-Linie"},
 	}
 	short := map[string]bool{"scopes": true, "scopeHistogram": true, "scopeWaveform": true, "scopeVectorscope": true}
 	english := readDesktopLocale(t, "en")

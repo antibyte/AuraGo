@@ -30,7 +30,7 @@
         "wires": 2,
         "wireScans": 0,
         "groups": 0,
-        "allRects": 1,
+        "allRects": 0,
         "minimap": 1,
         "edgeNear": 0,
         "align": 0
@@ -65,7 +65,7 @@
         "wires": 1,
         "wireScans": 0,
         "groups": 0,
-        "allRects": 1,
+        "allRects": 0,
         "minimap": 1,
         "edgeNear": 0,
         "align": 0
@@ -100,7 +100,7 @@
         "wires": 2,
         "wireScans": 0,
         "groups": 0,
-        "allRects": 1,
+        "allRects": 0,
         "minimap": 1,
         "edgeNear": 0,
         "align": 0

@@ -1,5 +1,6 @@
 """Original MIT presentation catalog; IDs are the public agent contract."""
 VERSION = '1.0.0'
+SOUND_VERSION = '1.1.0'
 EFFECT_GROUPS = {
  'weather': ['rain-light','rain-heavy','snow','wind-dust','wind-leaves','thunderstorm'],
  'sky': ['sky-clear','sky-cloudy','sky-sunset','sky-storm','sky-night','sky-space'],
@@ -22,10 +23,18 @@ ENVIRONMENTS = {
 }
 SOUND_GROUPS = {
  'ambience': ['forest-day','forest-night','rain-light','rain-heavy','wind-gentle','wind-strong','stream','ocean','industrial','space-hum'],
- 'movement': ['step-grass','step-gravel','step-stone','step-wood','step-metal','step-water','jump','land'],
- 'combat': ['pistol','rifle','shotgun','laser','reload','impact-metal','impact-stone','impact-flesh','explosion-small','explosion-large'],
- 'world': ['water-splash','fire','thunder','door-wood','door-metal','crate-break','engine','electric-spark'],
- 'feedback': ['ui-click','pickup','victory','defeat'],
+ 'movement': ['step-grass','step-gravel','step-stone','step-wood','step-metal','step-water','jump','land',
+              'step-snow','step-sand','step-carpet','dash','dodge-roll','double-jump'],
+ 'combat': ['pistol','rifle','shotgun','laser','reload','impact-metal','impact-stone','impact-flesh',
+            'explosion-small','explosion-large','sword-draw','sword-swing','shield-block','bow-shot','arrow-hit'],
+ 'world': ['water-splash','fire','thunder','door-wood','door-metal','crate-break','engine','electric-spark',
+           'chest-open','lock-open','coin-drop','glass-break','rockfall','page-turn'],
+ 'feedback': ['pickup','victory','defeat','level-up','checkpoint','respawn','power-up'],
+ 'magic': ['spell-cast','fireball','frost-shatter','heal','teleport','shield-up'],
+ 'tabletop': ['card-shuffle','card-deal','dice-roll'],
+ 'ui': ['ui-click','ui-hover','ui-select','ui-back','ui-confirm','ui-cancel','ui-error','ui-warning',
+        'ui-notification','ui-toggle-on','ui-toggle-off','ui-slider','ui-menu-open','ui-menu-close',
+        'ui-tab','ui-type','ui-delete','ui-drag','ui-drop','ui-save','ui-unlock'],
 }
 LOOPS = set(SOUND_GROUPS['ambience'] + ['fire','engine'])
 EVENTS = ['step','jump','land','shot','reload','hit','pickup','win','lose','splash','interact','engine','ui']

@@ -556,8 +556,8 @@
             scripts: ['/js/desktop/apps/writer-session.js', '/js/vendor/synth-studio/gm-data.js', '/js/desktop/apps/synth-studio-presets.js', '/js/desktop/apps/synth-studio-designer.js', '/js/vendor/synth-studio/tone-midi-2.0.28.bundle.js', '/js/desktop/apps/synth-studio-model.js', '/js/desktop/apps/synth-studio-demo-songs.js', '/js/desktop/apps/synth-studio-fx.js', '/js/desktop/apps/synth-studio-music.js', '/js/desktop/apps/synth-studio-voices.js', '/js/desktop/apps/synth-studio-audio.js', '/js/desktop/apps/synth-studio-export.js', '/js/desktop/apps/synth-studio-midi.js', '/js/desktop/apps/synth-studio-storage.js', '/js/desktop/apps/synth-studio-roll.js', '/js/desktop/apps/synth-studio-editor.js', '/js/desktop/apps/synth-studio-controls.js', '/js/desktop/apps/synth-studio-curves.js', '/js/desktop/apps/synth-studio-icons.js', '/js/desktop/apps/synth-studio-ticker.js', '/js/desktop/apps/synth-studio-shell.js', '/js/desktop/apps/synth-studio-library.js', '/js/desktop/apps/synth-studio-sound-browser.js', '/js/desktop/apps/synth-studio-sound-rack.js', '/js/desktop/apps/synth-studio-sound-kinds.js', '/js/desktop/apps/synth-studio-sound.js', '/js/desktop/apps/synth-studio-mixer.js', '/js/desktop/apps/synth-studio-params.js', '/js/desktop/apps/synth-studio-clips.js', '/js/desktop/apps/synth-studio-dock.js', '/js/desktop/apps/synth-studio-overview.js', '/js/desktop/apps/synth-studio-keyboard.js', '/js/desktop/apps/synth-studio-workspace.js', '/js/desktop/apps/synth-studio-compose.js', '/js/desktop/apps/synth-studio-performance.js', '/js/desktop/apps/synth-studio-stage.js', '/js/desktop/apps/synth-studio-strudel.js', '/js/desktop/apps/synth-studio-rb338-model.js', '/js/desktop/apps/synth-studio-rb338-host.js', '/js/desktop/bundles/synth-studio-rb338.bundle.js', '/js/desktop/apps/synth-studio-tracker-abi.js', '/js/desktop/apps/synth-studio-tracker-model.js', '/js/desktop/apps/synth-studio-tracker-host.js', '/js/desktop/bundles/synth-studio-tracker.bundle.js', '/js/desktop/apps/synth-studio-sid-abi.js', '/js/desktop/apps/synth-studio-sid-model.js', '/js/desktop/apps/synth-studio-sid-host.js', '/js/desktop/bundles/synth-studio-sid.bundle.js', '/js/desktop/apps/synth-studio-speech-abi.js', '/js/desktop/apps/synth-studio-speech-lexicon.js', '/js/desktop/apps/synth-studio-speech-text.js', '/js/desktop/apps/synth-studio-speech-chips.js', '/js/desktop/apps/synth-studio-speech-ti99.js', '/js/desktop/apps/synth-studio-speech-pitch.js', '/js/desktop/apps/synth-studio-speech-score.js', '/js/desktop/apps/synth-studio-speech-host.js', '/js/desktop/bundles/synth-studio-speech.bundle.js', '/js/desktop/apps/synth-studio.js']
         },
         'video-studio': {
-            styles: appStyles('/css/desktop-app-video-studio.css', '/css/desktop-stickers.css'),
-            scripts: ['/js/desktop/shared/sticker-catalog.js', '/js/desktop/shared/sticker-library.js', '/js/desktop/apps/video-studio-icons.js', '/js/desktop/apps/video-studio-time.js', '/js/desktop/apps/video-studio-effects.js', '/js/desktop/apps/video-studio-picture.js', '/js/desktop/apps/video-studio-anim.js', '/js/desktop/apps/video-studio-scope-math.js', '/js/desktop/apps/video-studio-media.js', '/js/desktop/apps/video-studio-gl.js', '/js/desktop/apps/video-studio-shaders.js', '/js/desktop/apps/video-studio-compositor.js', '/js/desktop/apps/video-studio-painter2d.js', '/js/desktop/apps/video-studio-preview.js', '/js/desktop/apps/video-studio-timeline.js', '/js/desktop/apps/video-studio-ruler.js', '/js/desktop/apps/video-studio-edit.js', '/js/desktop/apps/video-studio-keyframe-edit.js', '/js/desktop/apps/video-studio-navigation.js', '/js/desktop/apps/video-studio-source-edit.js', '/js/desktop/apps/video-studio-folders.js', '/js/desktop/apps/video-studio-inspector.js', '/js/desktop/apps/video-studio-colorwheel.js', '/js/desktop/apps/video-studio-core.js', '/js/desktop/apps/video-studio-library.js', '/js/desktop/apps/video-studio-effects-library.js', '/js/desktop/apps/video-studio-artwork.js', '/js/desktop/apps/video-studio-jobs.js', '/js/desktop/apps/video-studio-stage.js', '/js/desktop/apps/video-studio-mask.js', '/js/desktop/apps/video-studio-editing.js', '/js/desktop/apps/video-studio-keyframes.js', '/js/desktop/apps/video-studio-inspector-effects.js', '/js/desktop/apps/video-studio-source.js', '/js/desktop/apps/video-studio-tracks.js', '/js/desktop/apps/video-studio-markers.js', '/js/desktop/apps/video-studio-transport.js', '/js/desktop/apps/video-studio-rangerender.js', '/js/desktop/apps/video-studio-scopes.js', '/js/desktop/apps/video-studio-derive.js', '/js/desktop/apps/video-studio-projects.js', '/js/desktop/apps/video-studio-mediabin.js', '/js/desktop/apps/video-studio-menus.js', '/js/desktop/apps/video-studio-plan-board.js', '/js/desktop/apps/video-studio-plan.js', '/js/desktop/apps/video-studio.js']
+            styles: appStyles('/css/desktop-app-video-studio.css', '/css/desktop-app-video-studio-controls.css', '/css/desktop-app-video-studio-library.css', '/css/desktop-app-video-studio-stage.css', '/css/desktop-app-video-studio-inspector.css', '/css/desktop-app-video-studio-timeline.css', '/css/desktop-app-video-studio-colour.css', '/css/desktop-app-video-studio-export.css', '/css/desktop-app-video-studio-plan.css', '/css/desktop-app-video-studio-start.css', '/css/desktop-app-video-studio-phone.css', '/css/desktop-stickers.css'),
+            scripts: ['/js/desktop/shared/sticker-catalog.js', '/js/desktop/shared/sticker-library.js', '/js/desktop/apps/video-studio-icons.js', '/js/desktop/apps/video-studio-time.js', '/js/desktop/apps/video-studio-effects.js', '/js/desktop/apps/video-studio-picture.js', '/js/desktop/apps/video-studio-anim.js', '/js/desktop/apps/video-studio-scope-math.js', '/js/desktop/apps/video-studio-media.js', '/js/desktop/apps/video-studio-gl.js', '/js/desktop/apps/video-studio-shaders.js', '/js/desktop/apps/video-studio-compositor.js', '/js/desktop/apps/video-studio-painter2d.js', '/js/desktop/apps/video-studio-preview.js', '/js/desktop/apps/video-studio-timeline.js', '/js/desktop/apps/video-studio-ruler.js', '/js/desktop/apps/video-studio-edit.js', '/js/desktop/apps/video-studio-keyframe-edit.js', '/js/desktop/apps/video-studio-navigation.js', '/js/desktop/apps/video-studio-source-edit.js', '/js/desktop/apps/video-studio-folders.js', '/js/desktop/apps/video-studio-inspector.js', '/js/desktop/apps/video-studio-colorwheel.js', '/js/desktop/apps/video-studio-core.js', '/js/desktop/apps/video-studio-workspace.js', '/js/desktop/apps/video-studio-tips.js', '/js/desktop/apps/video-studio-rows.js', '/js/desktop/apps/video-studio-fields.js', '/js/desktop/apps/video-studio-library.js', '/js/desktop/apps/video-studio-effects-library.js', '/js/desktop/apps/video-studio-artwork.js', '/js/desktop/apps/video-studio-jobs.js', '/js/desktop/apps/video-studio-export.js', '/js/desktop/apps/video-studio-stage.js', '/js/desktop/apps/video-studio-mask.js', '/js/desktop/apps/video-studio-editing.js', '/js/desktop/apps/video-studio-keyframes.js', '/js/desktop/apps/video-studio-inspector-effects.js', '/js/desktop/apps/video-studio-source.js', '/js/desktop/apps/video-studio-tracks.js', '/js/desktop/apps/video-studio-markers.js', '/js/desktop/apps/video-studio-transport.js', '/js/desktop/apps/video-studio-jog.js', '/js/desktop/apps/video-studio-rangerender.js', '/js/desktop/apps/video-studio-scopes.js', '/js/desktop/apps/video-studio-grade.js', '/js/desktop/apps/video-studio-colour.js', '/js/desktop/apps/video-studio-clip-canvas.js', '/js/desktop/apps/video-studio-clip-handles.js', '/js/desktop/apps/video-studio-meter.js', '/js/desktop/apps/video-studio-derive.js', '/js/desktop/apps/video-studio-projects.js', '/js/desktop/apps/video-studio-mediabin.js', '/js/desktop/apps/video-studio-menus.js', '/js/desktop/apps/video-studio-start.js', '/js/desktop/apps/video-studio-palette.js', '/js/desktop/apps/video-studio-phone.js', '/js/desktop/apps/video-studio-plan-board.js', '/js/desktop/apps/video-studio-plan.js', '/js/desktop/apps/video-studio-layout.js', '/js/desktop/apps/video-studio.js']
         },
         'teevee': {
             styles: appStyles('/css/teevee.css'),
@@ -689,6 +689,7 @@
                 '/js/desktop/apps/cyd-creator-designer.js',
                 // CYD Creator plan 4b inserts geometry, model, render, canvas, interact, palette, inspector-fields, inspector, screens, designer above this line.
                 '/js/desktop/apps/cyd-creator-code.js',
+                '/js/desktop/apps/cyd-creator-simulator.js',
                 '/js/desktop/apps/cyd-creator-dock.js',
                 '/js/desktop/apps/cyd-creator-agent.js',
                 '/js/desktop/apps/cyd-creator-home.js',
@@ -797,6 +798,7 @@
                 '/js/desktop/apps/galaxa-tweens.js',
                 '/js/desktop/apps/galaxa-enemy-motion.js',
                 '/js/desktop/apps/galaxa-enemy-fx.js',
+                '/js/desktop/apps/galaxa-enemy-tactics.js',
                 '/js/desktop/apps/galaxa-audio-core.js',
                 '/js/desktop/apps/galaxa-audio-sfx.js',
                 '/js/desktop/apps/galaxa-audio-music.js',
@@ -890,7 +892,7 @@
         },
         'log-viewer': {
             styles: appStyles('/css/desktop-app-log-viewer.css'),
-            scripts: ['/js/desktop/apps/log-viewer-filters.js', '/js/desktop/apps/log-viewer.js']
+            scripts: ['/js/desktop/apps/log-viewer-filters.js', '/js/desktop/apps/log-viewer-views.js', '/js/desktop/apps/log-viewer.js']
         },
         systemguard: {
             styles: appStyles('/css/desktop-app-systemguard.css'),
@@ -1073,7 +1075,36 @@
                 '/js/desktop/apps/sysworld-hud-dock.js',
                 '/js/desktop/apps/sysworld-hud.js',
                 '/js/desktop/apps/sysworld-controls.js',
+                '/js/desktop/apps/sysworld-terminal-data.js',
+                '/js/desktop/apps/sysworld-terminal-chart.js',
+                '/js/desktop/apps/sysworld-terminal-pages.js',
+                '/js/desktop/apps/sysworld-terminal-views.js',
+                '/js/desktop/apps/sysworld-terminal.js',
+                '/js/desktop/apps/sysworld-arcade.js',
+                '/js/desktop/apps/sysworld-phone.js',
                 '/js/desktop/apps/sysworld.js'
+            ]
+        },
+        // Loaded on demand from inside System World: the games on the first cabinet, the telephone on the first call.
+        'system-world-arcade': {
+            styles: appStyles('/css/desktop-app-sysworld-arcade.css'),
+            scripts: [
+                '/js/desktop/apps/sysworld-game-synth.js',
+                '/js/desktop/apps/sysworld-regatta-sim.js',
+                '/js/desktop/apps/sysworld-regatta-art.js',
+                '/js/desktop/apps/sysworld-regatta-view.js',
+                '/js/desktop/apps/sysworld-regatta.js',
+                '/js/desktop/apps/sysworld-coral-sim.js',
+                '/js/desktop/apps/sysworld-coral-art.js',
+                '/js/desktop/apps/sysworld-coral-view.js',
+                '/js/desktop/apps/sysworld-coral.js'
+            ]
+        },
+        'system-world-phone': {
+            styles: appStyles('/css/desktop-app-sysworld-phone.css'),
+            scripts: [
+                '/js/desktop/apps/sysworld-phone-tones.js',
+                '/js/realtime-speech/phone-line.js'
             ]
         }
     };

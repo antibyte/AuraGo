@@ -1,10 +1,7 @@
 package ui
 
 import (
-	"bytes"
 	"encoding/json"
-	"fmt"
-	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -131,8 +128,8 @@ func TestChatThemeOpticsRenderInTheBrowser(t *testing.T) {
 			}, 700));
 		}`, theme).Str()
 
-		if theme == "dark" || theme == "threedee" || theme == "galaxy" {
-			// The Standard theme must stay plain; the ThreeDee duel brings its own scene and still picture.
+		if theme == "dark" || theme == "threedee" || theme == "galaxy" || theme == "lollipop" || theme == "cyberwar" || theme == "retro-crt" || theme == "8bit" {
+			// The Standard theme must stay plain; ThreeDee, Galaxy, Lollipop, Cyberwar, Retro CRT and 8Bit bring their own scene and still picture.
 			if !strings.Contains(report, "no canvas") {
 				t.Errorf("%s: this chat theme must not mount an optics canvas, got %s", theme, report)
 			}
@@ -213,7 +210,7 @@ func opticsZIndexes(report string, contentKey string) (content int, canvas int) 
 }
 
 // TestChatLatticeOpticsKeepsTheLowerHalfCalm measures the real WebGL output of
-// the shared lattice backdrop used by the 8bit and retro-crt chat themes. A
+// the shared lattice backdrop of the desktop agent chat. A
 // receding grid must stay above the horizon; when the shader divides by a
 // clamped near-zero depth in the sky half, fract() turns into per-pixel noise
 // that changes on every frame. Neighbouring frames therefore differ strongly
@@ -471,81 +468,6 @@ func TestThemeOpticsRedrawsUnderReducedMotionBrowser(t *testing.T) {
 	time.Sleep(400 * time.Millisecond) // the observation window itself, nothing to poll for
 	if after := draws(); after != baseline {
 		t.Fatalf("e) reduced motion must stop the loop: %d -> %d draws", baseline, after)
-	}
-	p.MustClose()
-}
-
-// TestChatLollipopOpticsNeverDarkenThePageBrowser checks the composited picture:
-// on the pink Lollipop page the backdrop may only add light, a darker spot reads
-// as a grey smudge.
-func TestChatLollipopOpticsNeverDarkenThePageBrowser(t *testing.T) {
-	requirePrecisionBrowserSmoke(t)
-
-	// the chat page colour of the Lollipop theme, #d8a5c3
-	const width, height, pageR, pageG, pageB = 640, 400, 0xd8, 0xa5, 0xc3
-	const fixture = `<!doctype html><html><head><meta charset="utf-8">
-<style>html,body{margin:0;background:#d8a5c3}#host{position:relative;width:640px;height:400px;overflow:hidden;isolation:isolate;background:#d8a5c3}
-#host canvas{position:absolute;left:0;top:0;width:100%;height:100%;transition:none}</style>
-</head><body><div id="host"></div><script src="/js/shared/theme-optics-core.js"></script><script src="/js/chat/theme-optics-recipes.js"></script></body></html>`
-
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/" {
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			_, _ = w.Write([]byte(fixture))
-			return
-		}
-		http.FileServer(http.FS(Content)).ServeHTTP(w, r)
-	}))
-	defer srv.Close()
-
-	browser := newSmokeBrowser(t)
-	p := browser.MustPage().Timeout(60 * time.Second)
-	p.MustSetViewport(width, height, 1, false)
-	// reduced motion draws one still frame, the same one on every run
-	if err := (proto.EmulationSetEmulatedMedia{Features: []*proto.EmulationMediaFeature{{Name: "prefers-reduced-motion", Value: "reduce"}}}).Call(p); err != nil {
-		t.Fatal(err)
-	}
-	p.MustNavigate(srv.URL).MustWaitLoad()
-	p.MustWait(`() => !!window.AuraThemeOptics && !!window.AuraChatThemeOptics`)
-
-	if problem := p.MustEval(`() => new Promise(resolve => {
-		const renderer = window.AuraThemeOptics.createRenderer({ container: document.getElementById('host'), maxDpr: 1 });
-		if (!renderer) return resolve('WebGL renderer unavailable');
-		renderer.applyRecipe(window.AuraChatThemeOptics.recipeFor('lollipop'));
-		renderer.start();
-		requestAnimationFrame(() => requestAnimationFrame(() => resolve(window.AuraThemeOptics.lastError ||
-			(renderer.canvas.classList.contains('is-ready') ? '' : 'no frame was drawn'))));
-	})`).Str(); problem != "" {
-		t.Fatalf("lollipop optics: %s", problem)
-	}
-
-	shot, err := png.Decode(bytes.NewReader(p.MustScreenshot()))
-	if err != nil {
-		t.Fatalf("decode screenshot: %v", err)
-	}
-	if shot.Bounds().Dx() < width || shot.Bounds().Dy() < height {
-		t.Fatalf("screenshot is %v, want at least %dx%d", shot.Bounds(), width, height)
-	}
-	darkest, lightest, lit := 0, 0, 0
-	for y := 0; y < height; y++ {
-		for x := 0; x < width; x++ {
-			r, g, b, _ := shot.At(x, y).RGBA()
-			dr, dg, db := int(r>>8)-pageR, int(g>>8)-pageG, int(b>>8)-pageB
-			darkest = min(darkest, dr, dg, db)
-			lightest = max(lightest, dr, dg, db)
-			if dg >= 8 {
-				lit++
-			}
-		}
-	}
-	measured := fmt.Sprintf("darkest %d, lightest %+d against the page, %d of %d pixels at least 8 lighter in green",
-		darkest, lightest, lit, width*height)
-	t.Log(measured)
-	if darkest < -2 {
-		t.Errorf("lollipop backdrop darkens the page: %s", measured)
-	}
-	if lit < width*height/100 {
-		t.Errorf("lollipop backdrop is invisible: %s", measured)
 	}
 	p.MustClose()
 }

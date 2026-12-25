@@ -42,9 +42,8 @@
             this.remoteAudio = null;
             this.outputContext = null;
             this.outputTap = null;
-            this.onOutputMode = () => {
-                if (this.remoteAudio) this.remoteAudio.muted = Common.audioOutput.mode === 'bridge';
-            };
+            this.lineMuted = false;
+            this.onOutputMode = () => this.applyOutputRoute();
             this.userTranscripts = new Map();
             this.assistantTranscripts = new Map();
         }
@@ -53,6 +52,7 @@
             this.closed = false;
             this.setState('connecting');
             Common.audioOutput.addEventListener('modechange', this.onOutputMode);
+            Common.audioOutput.addEventListener('linechange', this.onOutputMode);
             this.peer = new RTCPeerConnection();
             this.peer.addTransceiver('audio', { direction: 'recvonly' });
             this.channel = this.peer.createDataChannel('oai-events');
@@ -71,7 +71,7 @@
                 this.remoteAudio = document.createElement('audio');
                 this.remoteAudio.autoplay = true;
                 this.remoteAudio.srcObject = stream;
-                this.remoteAudio.muted = Common.audioOutput.mode === 'bridge';
+                this.applyOutputRoute();
                 void this.remoteAudio.play().catch(() => { });
                 this.attachOutputTap(stream);
             });
@@ -97,6 +97,19 @@
             return true;
         }
 
+        // applyOutputRoute decides who is audible: the <audio> element, or the
+        // tapped route (server headset, or a line such as the telephone).
+        applyOutputRoute() {
+            const audio = this.remoteAudio;
+            if (!audio) return;
+            const bridged = Common.audioOutput.mode === 'bridge';
+            // Mute for a line only when the tap can really play; a suspended
+            // context would otherwise leave the call silent.
+            this.lineMuted = !bridged && !!Common.audioOutput.line && !!this.outputTap &&
+                !!this.outputContext && this.outputContext.state === 'running';
+            audio.muted = bridged || this.lineMuted;
+        }
+
         // attachOutputTap hooks the remote MediaStream into an AnalyserNode for
         // output visualizations. Audible playback stays on the <audio> element;
         // the tap routes through a zero-gain node so the analyser is guaranteed
@@ -107,6 +120,7 @@
                 if (!AudioContextClass || !stream) return;
                 if (!this.outputContext) {
                     this.outputContext = new AudioContextClass({ latencyHint: 'interactive' });
+                    this.outputContext.onstatechange = () => this.applyOutputRoute();
                 }
                 if (this.outputContext.state === 'suspended') void this.outputContext.resume().catch(() => { });
                 this.detachOutputTap();
@@ -120,6 +134,7 @@
                 analyser.connect(Common.audioOutput.destination(this.outputContext, 0, { localSilent: true }));
                 this.outputTap = { source, analyser, buffer: new Float32Array(analyser.fftSize) };
             } catch (_) { /* the visualization tap is optional */ }
+            this.applyOutputRoute();
         }
 
         detachOutputTap() {
@@ -132,8 +147,10 @@
 
         getOutputLevel() {
             const audio = this.remoteAudio;
-            if (!this.outputTap || !audio || audio.paused || audio.ended || audio.muted || audio.volume === 0 ||
-                !this.outputContext || this.outputContext.state !== 'running') return 0;
+            if (!this.outputTap || !audio || !this.outputContext || this.outputContext.state !== 'running') return 0;
+            // Muted for a line, the tap is what is heard; the element's own
+            // state says nothing about the level then.
+            if (!this.lineMuted && (audio.paused || audio.ended || audio.muted || audio.volume === 0)) return 0;
             return Common.analyserLevel(this.outputTap.analyser, this.outputTap.buffer);
         }
 
@@ -215,6 +232,8 @@
             }
             if (type === 'response.created') {
                 this.responseActive = true;
+                // interruptOutput() paused the element; the next answer must be heard.
+                if (this.remoteAudio && this.remoteAudio.paused) void this.remoteAudio.play().catch(() => { });
                 this.emit('audio', { active: true, pending: true });
             }
             if (type === 'response.done' || type === 'response.cancelled') {
@@ -268,6 +287,9 @@
             }
             this.detachOutputTap();
             Common.audioOutput.removeEventListener('modechange', this.onOutputMode);
+            Common.audioOutput.removeEventListener('linechange', this.onOutputMode);
+            this.lineMuted = false;
+            if (this.outputContext) this.outputContext.onstatechange = null;
             if (this.outputContext) Common.audioOutput.release(this.outputContext);
             if (this.outputContext && this.outputContext.state !== 'closed') {
                 try { await this.outputContext.close(); } catch (_) { }

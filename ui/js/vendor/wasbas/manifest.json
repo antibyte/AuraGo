@@ -1,19 +1,19 @@
 {
-  "three": "0.187.0",
+  "three": "0.188.0",
   "rapier": "0.21.0",
   "esbuild": "0.28.2",
   "wllama": "4.1.0",
-  "hashes": "1.8.0",
+  "hashes": "2.5.1",
   "cactus": "4.2.2",
-  "speech": "v0.10.0",
+  "speech": "v0.10.2",
   "files": {
     "bfxr.iife.js": {
       "bytes": 35129,
       "sha256": "e36e69246fe8a7b3404799f2454a15b1f45a42ef5fe12928af14a486b59956f2"
     },
     "LICENSES.txt": {
-      "bytes": 43872,
-      "sha256": "81d06b42b1f631a8c96cc618315ecb0b4949004505b156f75a86ac170dca6937"
+      "bytes": 43842,
+      "sha256": "36fe7bf5916c7c0a1cda936a44045023d9ee977ac87d6b230a621ce6b23bf450"
     },
     "cactus.js": {
       "bytes": 62319,
@@ -24,8 +24,8 @@
       "sha256": "97e7cd983709da956bd9a9baf53ca452d4c82c78a128ca04ec5676310e554b39"
     },
     "gguf-download.iife.js": {
-      "bytes": 11052,
-      "sha256": "1d33a0d31ec06c6d885f44ecc166b2fe351366b2b01495cf1379c5e7c22c4ba5"
+      "bytes": 12584,
+      "sha256": "52c6b25edd8f340a88976b524d87714aac3c2a313134c4fbd3ce5614c6fd31ce"
     },
     "openmpt.iife.js": {
       "bytes": 2092122,
@@ -36,24 +36,24 @@
       "sha256": "f7ed32ebbd43084c381e3b05d9bc62f410a6ebbaeb064568de0bb270e71f03f8"
     },
     "three-core.iife.js": {
-      "bytes": 771515,
-      "sha256": "dff7333271b9a7adb337be86448f234dfb23f17f06fbe23cd51ae6d526d20690"
+      "bytes": 795136,
+      "sha256": "dc177ab2c307d73629deef918ea431dd14638b2aacd6070a42792ee6b370e205"
     },
     "three-loaders.iife.js": {
-      "bytes": 107441,
-      "sha256": "1d2d813034c9ed7ff392fa79b61118af60728849d1cb3c3e87b07daf2b044f02"
+      "bytes": 107324,
+      "sha256": "a5ae990a8ef24b78b0e5286b7900951e5bddadf9df3477f640765288c46c6dfb"
     },
     "wasbas-speech-LICENSES.txt": {
       "bytes": 296537,
-      "sha256": "e42dc05032ec1a2da96277fa19f57bc5b9c6f3dd8b538b3deefbde9c95a8d2ad"
+      "sha256": "864beedf33a2e63e539ac738443c9177c40f713f938bc4c1957d935c3c975d21"
     },
     "wasbas-speech-relaxed.wasm": {
-      "bytes": 3955152,
-      "sha256": "5f3352d57ddee80b9b80b75b95695454e4c8111a4118fbc3f0e57044ef4b66d3"
+      "bytes": 4019373,
+      "sha256": "a84f7d71666524dccc27d99b9f5851536565a0edd301d1b1bd58ef282c05c1a9"
     },
     "wasbas-speech.wasm": {
-      "bytes": 3934422,
-      "sha256": "6428cac3022263a742122a0b0c637ecad0f4d797b9c6e7b1a6f71dc4031f5462"
+      "bytes": 3998643,
+      "sha256": "f0e4f9e625a3f72b9c3999fec40b5f24c363476492a5813ec9c098f7e4abeaf3"
     },
     "wllama.iife.js": {
       "bytes": 108096,

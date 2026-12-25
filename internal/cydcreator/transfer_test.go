@@ -50,7 +50,7 @@ func sortedKeys(m map[string][]byte) []string {
 func exportFixture(t *testing.T, env *testEnv, name string) (ProjectSummary, Asset, string) {
 	t.Helper()
 	ctx := context.Background()
-	p := env.createProject(t, name)
+	p := env.createDeviceProject(t, name)
 	if _, err := env.svc.WriteFile(ctx, p.ID, "src/app/sensor.cpp", []byte("// Sensor\nint sensor_value() { return 21; }\n"), "*", OriginUser); err != nil {
 		t.Fatal(err)
 	}

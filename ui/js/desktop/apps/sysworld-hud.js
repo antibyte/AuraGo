@@ -18,7 +18,7 @@
     };
     const SVG = 'http://www.w3.org/2000/svg', SPARK = 60;
     // Panels that pins must not cover.
-    const PANELS = '.sw-top,.sw-stats,.sw-compass,.sw-rail,.sw-info,.sw-bottom,.sw-pop,.sw-world,.sw-tour,.sw-message,.sw-street-help,.sw-flight';
+    const PANELS = '.sw-top,.sw-stats,.sw-compass,.sw-rail,.sw-info,.sw-bottom,.sw-pop,.sw-world,.sw-tour,.sw-message,.sw-walk-hint,.sw-pad-move,.sw-pad-flight,.sw-flight';
     const wrap = angle => (angle + 540) % 360 - 180;
     NS.createHud = function (inst) {
         const L = inst.L, root = inst.root, esc = inst.ctx.esc, kit = NS.hudKit, el = kit.el;
@@ -95,7 +95,7 @@
         let dock = null;
         const quiet = NS.createQuiet(inst, () => dock.pops.open() || !rail.hidden || !inspector.hidden || !!root.querySelector('.sw-world[open]'));
         const overlays = NS.createOverlays(inst, shell, { btn, stateText, format, entity: id => current.find(e => e.id === id) });
-        dock = NS.createDock(inst, shell, { btn, quiet });
+        dock = NS.createDock(inst, shell, { btn, quiet, walk: overlays.walk });
         const places = NS.createPlaces(inst, shell);
         const arrival = NS.createArrival(inst, shell);
         const pinSet = NS.createPins(inst, (id, label) => {
@@ -106,7 +106,7 @@
         let current=[], snapshot={sources:{},events:[]}, selected='agent', activeTab='overview', panelSignature='', resultSignature='';
         let focusDistrict=null, hovered=null, photoOn=false, sparkAt=0, observer=null, panels=[], bounds={width:0,height:0}, heading=null, ready=false;
         const districtKeys = e => {
-            if(e.key!=='/'||e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('input,select,textarea,[contenteditable]'))return;
+            if(e.key!=='/'||e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('input,select,textarea,[contenteditable],[data-sw-own-keys]'))return;
             e.preventDefault();openRail(true);
         };
         root.addEventListener('keydown',districtKeys);
@@ -135,10 +135,8 @@
             const r=root.getBoundingClientRect();bounds={width:r.width,height:r.height};panels=[];
             for(const n of root.querySelectorAll(PANELS)){const b=n.getBoundingClientRect();if(b.width&&b.height)panels.push({l:b.left-r.left,t:b.top-r.top,r:b.right-r.left,b:b.bottom-r.top});}
             // The dock wraps its rows on a phone, so the panels above it follow its measured height.
-            for(const [name,node]of [['--sw-bar-h',dock.node],['--sw-help-h',overlays.help]]){
-                const h=Math.round(node.getBoundingClientRect().height);
-                if(h&&root.style.getPropertyValue(name)!==h+'px')root.style.setProperty(name,h+'px');
-            }
+            const bar=Math.round(dock.node.getBoundingClientRect().height);
+            if(bar&&root.style.getPropertyValue('--sw-bar-h')!==bar+'px')root.style.setProperty('--sw-bar-h',bar+'px');
             map.fit(r.width);
         }
         function observe() {
@@ -285,7 +283,7 @@
             hover(id){if(hovered===id)return;hovered=id;heat();},
             mode(value) {
                 root.dataset.mode=value;
-                map.show(value==='map');labels.hidden=value==='map'||value==='street';overlays.help.hidden=value!=='street';
+                map.show(value==='map');labels.hidden=value==='map'||value==='street';overlays.walk.mode(value);
                 compass.hidden=value!=='street';overlays.tour.hidden=value!=='tour';
                 dock.mode(value);dock.reduced(!!inst.reducedMotion?.());quiet.mode(value);
                 places.reset();
@@ -295,8 +293,9 @@
             reduced(on){dock.reduced(on);},
             tour(id){overlays.tourAt(id);quiet.mode('tour');},
             // Street heading; only redrawn after a turn of 1.5° or a step of 1.5 m.
-            orient(x,z,fx,fz) {
-                map.see(x,z,fx,fz);
+            // `ear` (world) is given while the visitor is on the boat or an island, beyond the reach of the plan.
+            orient(x,z,fx,fz,ear) {
+                map.see(x,z,fx,fz,ear);
                 if(compass.hidden)return;
                 const h=Math.atan2(fx,-fz)*180/Math.PI;
                 if(heading&&Math.abs(wrap(h-heading[0]))<1.5&&Math.hypot(x-heading[1],z-heading[2])<1.5)return;
@@ -309,6 +308,7 @@
                 const text=ahead?L(ahead.key)+' · '+Math.round(ahead.d).toLocaleString()+' m':'';
                 if(facing.textContent!==text)facing.textContent=text;
                 // Entering a district names it once; the first fix after a mode change is where one already stands.
+                if(ear)return;
                 const inside=NS.districts.find(d=>Math.hypot(d[3]-x,d[4]-z)<d[5]+6);
                 if(!inside)places.show(null);else if(moved||ready)places.show(placeAt(inside[0]));
             },
@@ -316,7 +316,11 @@
             step(name){arrival.step(name);},
             cut(){if(!inst.reducedMotion())fade.animate([{opacity:.92},{opacity:0}],{duration:420,easing:'ease-out'});},
             scope(view){overlays.scope(view);quiet.scoping(!!view);},
-            flight(state){overlays.flight(state);quiet.flying(!!state);dock.flying(!!state);},
+            // Taking off clears the view: the district card closes, so that the climb buttons have their corner.
+            // `{kind:'boat'}` is the race boat; else the hover pack, which also marks its button in the dock.
+            flight(state){if(state&&!root.classList.contains('sw-flying'))showInspector(false);overlays.flight(state);quiet.flying(!!state);dock.flying(!!state&&state.kind!=='boat');},
+            // A named place outside the city: {id, name, line}, or null.
+            place(value){places.show(value);},
             progress(loaded,expected){arrival.progress(loaded,expected);},
             photo(on){photoOn=on;root.classList.toggle('sw-photo',on);overlays.photoBar.hidden=!on;dock.photo(on);if(on){openRail(false);places.hide();}},
             quality(value,actual){dock.quality(value,actual);},
@@ -340,7 +344,7 @@
             },
             dispose(){
                 observer?.disconnect();root.removeEventListener('keydown',districtKeys);root.removeEventListener('pointerdown',outside,true);
-                quiet.dispose();dock.dispose();places.dispose();arrival.dispose();shell.remove();labels.remove();
+                quiet.dispose();dock.dispose();overlays.dispose();places.dispose();arrival.dispose();shell.remove();labels.remove();
             },
         };
     };

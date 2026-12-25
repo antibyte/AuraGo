@@ -2,9 +2,10 @@
 Import jobs
 Dim station As Integer
 
-' <WasBas-Form 96470413>
+' <WasBas-Form 318ae2c8>
 GuiAdd "Form", "Main", "Weather Dashboard", 0, 0, 544, 353
 GuiSet "Main", "Theme", "Glass"
+GuiSet "Main", "Icon", "cloud"
 GuiAdd "Shape", "Accent", "", 18, 17, 5, 21
 GuiSet "Accent", "Round", "1"
 GuiSet "Accent", "BackColor", "#79cfff"
@@ -17,6 +18,7 @@ GuiAdd "Label", "Notice", "Live fetch calls the server’s weather service. API 
 GuiAdd "Label", "City", "", 18, 82, 328, 44
 GuiSet "City", "FontSize", "22"
 GuiSet "City", "Bold", "1"
+GuiSet "City", "Icon", "pin"
 GuiAdd "Label", "Degrees", "", 372, 82, 154, 44
 GuiSet "Degrees", "FontSize", "22"
 GuiSet "Degrees", "Bold", "1"
@@ -28,7 +30,9 @@ GuiAdd "Label", "Maximum", "50 °C", 475, 165, 51, 25
 GuiAdd "TextArea", "Raw", "", 18, 199, 508, 53
 GuiSet "Raw", "ReadOnly", "1"
 GuiAdd "CommandButton", "NextCity", "Next sample", 18, 264, 156, 34
+GuiSet "NextCity", "Icon", "forward"
 GuiAdd "CommandButton", "Live", "Live fetch", 186, 264, 135, 34
+GuiSet "Live", "Icon", "download"
 GuiAdd "Label", "Status", "", 18, 312, 508, 29
 GuiSet "Status", "Bold", "1"
 Main_Load

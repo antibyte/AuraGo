@@ -1,0 +1,59 @@
+{
+  "pinout": "ads1115",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 7,
+        "ground": 1,
+        "power": 1,
+        "data": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "ADDR",
+          "type": "signal",
+          "ref": "Texas Instruments ADS1115, Pin Configuration and Functions, DGS package"
+        },
+        {
+          "number": "2",
+          "name": "ALERT/RDY",
+          "type": "signal",
+          "ref": "Texas Instruments ADS1115, Pin Configuration and Functions, DGS package"
+        },
+        {
+          "number": "5",
+          "name": "AIN1",
+          "type": "signal",
+          "ref": "Texas Instruments ADS1115, Pin Configuration and Functions, DGS package"
+        },
+        {
+          "number": "9",
+          "name": "SDA",
+          "type": "data",
+          "ref": "Texas Instruments ADS1115, Pin Configuration and Functions, DGS package"
+        },
+        {
+          "number": "10",
+          "name": "SCL",
+          "type": "signal",
+          "ref": "Texas Instruments ADS1115, Pin Configuration and Functions, DGS package"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "16-bit ADC",
+          "ref": "Texas Instruments ADS1115, Pin Configuration and Functions, DGS package"
+        },
+        {
+          "param": "interface",
+          "text": "I²C",
+          "ref": "Texas Instruments ADS1115, Pin Configuration and Functions, DGS package"
+        }
+      ]
+    }
+  ]
+}

@@ -800,7 +800,7 @@ Runtime prompt, tool-discovery, dispatch, and context rules.
   denies the call. Verify `TestUnknownToolNamesRouteOrGuide`.
 - `canonicalizeGameMakerOperationCall` runs first in `canonicalizeLeafCall` and only when `dc.Ctx` carries a bound Game Maker job: an operation name used as a tool name (`build`, `finish`, `search_assets`, `search`, `screenshot`) or an operation sent to the wrong Game Maker tool (`game_maker_file` `list_files`) is rewritten to the owning tool. The operation-to-tool map comes from the schema enums (disjoint, tested). It never widens scope (an owner outside `AllowedTools` keeps the ordinary denial) and skips builtin or run-catalog names; rewritten JSON results carry `normalized_call`. Verify `TestGameMakerOperation*`.
 - A `tool_scope_denied` refusal of a restricted run (`toolScopeDeniedFor` in `dispatchInner`/`prepareToolCall`, `scopeDeniedRefusal` in `checkDispatchActionPolicy`) keeps `status`/`code`/`message` and adds `allowed_tools` (sorted `dc.AllowedTools`, at most 12 names, then `"…"`) and a `hint`; a Game Maker operation name whose owning tool is out of scope names that owner. An unrestricted run keeps the byte-identical refusal. Verify `TestScopeRefusal*`.
-- In a Studio run (restricted, non-empty tool scope holding `game_maker_*` tools plus at most the Studio's own `code_graph`; the main agent and mixed scopes stay generic) the text-only and XML-format recovery nudges come from `game_maker_recovery_nudge.go`: the run's tools, the exact call shape for the mode and what a text-only reply does in that phase; no `<done/>`, `discover_tools` or `file_editor`. `FormatAnnouncementFeedback` stays unchanged for every other run. Verify `TestGameMaker*Nudge*`.
+- In a Studio run (restricted, non-empty tool scope holding `game_maker_*` tools plus only the Studio's `find_assets` and optional `code_graph` extras) the text-only and XML-format recovery nudges come from `game_maker_recovery_nudge.go`. Use the run's tools, exact call shape and consequence of a text-only reply. Keep generic feedback for main and mixed scopes. Verify `TestGameMaker*Nudge*`.
 - A name outside the effective catalog answers `unknown_tool` with discovery
   advice and the closest enabled tools (`unknownToolGuidance`), while a known
   native capability that is off answers `tool_disabled` with `hidden_reason` and
@@ -875,7 +875,9 @@ Tools are defined in `internal/tools/`:
 - Nightly memory compression runs without new facts, sends at most `maxNightlyMemoryCompressions` documents and never compresses a document twice (`memory_compressed.` markers, also honoured by the manual optimizer); cheat-sheet and file-index mirrors are excluded. Graph pruning still requires new facts, because it deletes by degree and access only. Verify `TestNightlyCompressionRunsWithoutNewFactsAndOnlyOnce`.
 - `ToolDispatchResult.Status` is captured before output sanitization and compression. Denied, setup-required, cancelled, deferred and unclassified results are not confirmed successes. Success learning, context mutation and issue resolution require a confirmed success; legacy string handlers must expose a recognizable result envelope before participating.
 - Work a dispatch or co-agent performs for a run (helper LLM calls such as cheat-sheet abstracts, co-agent memory search, KG-to-RAG retrieval fusion searches and prompt building) derives its context from the caller and never substitutes `context.Background()`; server-side background jobs own their own context. Verify `TestDispatchExecCheatsheetAbstractUsesDispatchContext`, `TestBuildContextSnapshotPassesCallerContextToMemorySearch` and `TestApplyRetrievalFusionPassesCallerContextToMemorySearch`.
-- Turn preparation: optional lookups (the helper-query search, predictive prefetch, graph search and fusion) wait at most `optionalLookupWait` (about 2 s) per stage for query vectors (`memory.QueryVectorWait`); the guide search and the first memory search on the message keep their own limits. A reached limit is never a cancelled turn and never sets `MemoryDirty`. The graph search that runs beside the helper (`turn_retrieval.go`) belongs to the turn, is joined or stopped on every exit, only reads (the loop records context access at consumption) and touches no loop state. Query vectors are warmed ahead of the searches, which keep their order and ranking. One INFO line `[TurnPrep] Lookups finished` per prepared turn holds stage durations and `over_limit`, never message or memory text. Verify `TestTurnRetrieval*`, `TestStuckOptionalLookup*`, `TestGraphLookupReturnsLexicalHitsWhenVectorIsLate` and `TestCancelledTurnStopsGraphLookup`.
+- Warm the primary vector alongside local preparation after the request passes the budget gate. Keep the guide and first memory search limits. Standalone greetings, acknowledgements and generic capability questions can skip semantic lookups. Preserve explicit tools, follow-ups, mixed requests and live capability policy. Apply helper scores even when `CoversMemorySearch` proves that its extra query could add no IDs.
+- The read-only graph search beside the helper has its own vector wait. Join or stop it on every exit and record access at consumption. Each subsequent optional stage shares a fresh `memory.QueryVectorWait` (about 2 s) among its lookups while vectors arrive on time. After the first expiry reuse the expired wait with its cache grace period so a stalled provider cannot accumulate timeouts. Expiry never cancels the caller or sets `MemoryDirty`. Keep ranking and packing ordered. Log durations and `over_limit` once per preparation in `[TurnPrep] Lookups finished`. Verify `TestTurnRetrieval*`, `TestStuckOptionalLookup*`, `TestGraphLookupReturnsLexicalHitsWhenVectorIsLate` and `TestCancelledTurnStopsGraphLookup`.
+- Stream unambiguous text immediately. Hold split tags and undecided JSON objects across deltas, including leading metadata and fences. Classify each object separately. Preserve UTF-8 and parse the original provider text. Log `pre_send_ms` and `first_text_ms` once at the first nonblank text forwarded to the broker, from matching human ingress or loop entry. Omit text, session and tool data. Verify `TestStreamText*` and `TestFirstTextBroker*`.
 - Build error envelopes with `toolErrorJSON`/`toolErrorf` (or `tools.ErrorJSON`/`ErrorJSONf`), never `fmt.Sprintf` with `%v`/`%s` inside a JSON string. `classifyLegacyToolResult` honours the first occurrence of a duplicated outcome key. The `internal/audit` ratchet `TestToolErrorJSONIsNotHandFormatted` may only go down.
 - TTS success envelopes use `json.Marshal` for filenames, URLs and local paths. Keep error fixtures platform-independent and provider fixtures local; verify `TestDispatchTTSErrorWithQuoteStaysJSON` and `TestDispatchTTSSuccessStaysJSON`.
 - The `tts` action scrubs its text with `security.Scrub` before `tools.TTSSynthesize` (`dispatch_platform.go`). The audio leaves AuraGo (to a cloud provider, as a WhatsApp voice note or as an audio file), so a registered secret is never spoken. Verify `TestDispatchTTSScrubsRegisteredSecretsBeforeSynthesis`.
@@ -932,8 +934,28 @@ Tools are defined in `internal/tools/`:
 - Once the complete system text fits, return its model-specific total and
   exposure metadata without tokenizing individual sections. Recount changed
   text as a whole before deciding whether to shed. Memory telemetry reuses the
-  run's text/model cache. Hash each composed system revision once for all route
+  run's text digest cache. Cache only exact base counts after projection,
+  retry estimates on the next lookup and apply model margins per item.
+  Verify `TestTokenCountCacheRetriesEstimateAfterEncoderRecovery` and
+  `TestTokenCountCacheAcrossRuns`. Registered turns may reuse exact base counts
+  from the same store and session. Across runs share only exact schema counts
+  keyed by current serialized schema digest. Reuse per-tool sizes only inside
+  one selection and list measurements only between selection and final
+  validation. Re-encode the live list at final validation. Verify
+  `TestSchemaMeasurementBoundToPreparation` and `TestAdaptiveSchemaMeasurementsReusedOnlyWithinSelection`.
+  Index read-only
+  field paths, always read grants from the current configuration.
+  Hash each composed system revision once for all route
   logs and recompute for a wire copy changed by `BeforeRequest`.
+- Share validated root prompt modules only across layout retries of one physical
+  request. A new build reads disk revisions including content hashes. Explicit
+  cache invalidation supersedes a snapshot. Verify `TestModuleSnapshotOneRequest`.
+- During helper ranking the graph may request one local query vector for the
+  leading eligible candidate. Retain the final ranking, packing and independent
+  waits. Never speculate through an external embedding endpoint. Background
+  helper work uses at most two of the three slots so routing and interactive
+  retrieval retain capacity. Verify `TestTurnRetrievalLocalFusionOverlapsHelper`,
+  `TestTurnRetrievalRemoteFusionWaitsForSelection` and `TestHelperInteractiveCapacity`.
 - Tool guide excerpts belong to the digest-validated canonical entry. Recheck
   conditions on every read. Keep at most the 2048-token manual and one
   512-token chunk keyed by its content. A matching source revision selects the
@@ -966,10 +988,14 @@ Tools are defined in `internal/tools/`:
   in `prompts/rules/homepage/DESIGN.md`. Preserve the unslop attribution in the rule.
   Verify existing task-rule selection, embedded catalog, and prompt injection tests.
 
-- Game Maker uses one stable prepared profile and ordered project/file/asset/preview
+- Game Maker uses one stable prepared profile and ordered project/file/asset/preview/find_assets
   tools for the complete job. Project build and finish replace mandatory plans and
   validation. Legacy validate dispatch is build-only and absent from current schemas.
   Operation normalization remains server-job-bound and cannot widen tool scope.
+- `find_assets` is a private Studio tool in `GameMakerPhaseToolSchemas` only.
+  Bind it to the active job and its model. Keep the finder conversation separate,
+  tool-free and charged to `game_maker`. Only numbered catalog matches may reach
+  the caller. Verify `TestGameMakerFindAssets` and the prepared profile tests.
 - `RetryStreamIdle` grants one retry for `ErrStreamIdleTimeout` in a complete-stream
   run. Only Game Maker renews it after a dispatched tool returns `ToolResultSuccess`.
   Preserve completed results, usage and budgets. Never dispatch partial calls.
@@ -1007,6 +1033,13 @@ Tools are defined in `internal/tools/`:
   eligible provider/model/context caps still apply before sending.
   `MinimalLoopOptions.Temperature` pins sampling for a caller such as Game Maker;
   nil keeps the provider default.
+  Tool-free `StreamText` callers can use `OnTextDelta` for transient previews.
+  Forward only assistant content, never separate reasoning or tool fields.
+  `OnStreamActivity` runs on the reader for measured output, including private
+  thinking, with no payload. Empty keepalives and finish markers alone do
+  not count. Check `TestWasBasGenerateStreamDeadline` in the server package.
+  Callers filter inline markup and may apply only the completed, checked result.
+  Verify `TestMinimalLoopStepFunStreamBudgetAndPrivateReasoning`.
 
 - Persistent history compression must make bounded progress through oversized
   conversations at complete tool-round boundaries. Preserve the current human

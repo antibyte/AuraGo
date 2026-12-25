@@ -37,7 +37,7 @@ The controller hides the header button for any theme without a pack. The button 
 6. Rebuild the chat runtime bundle with `npm run build:ui`, because `soundscape.js` is part of it. Engine edits (`soundscape-engine.js`) need no rebuild.
 7. Run the tests in [Testing](#testing).
 
-A new soundscape is data: a folder, a manifest and the registry line. The engine itself does not change. One exception exists in the controller: the status line names a sound only for the ids `whale`, `dolphin`, `bubbles`, `school`, `swim`, `duel`, `probe`, `flare`, `wave`, `star`, `hull` and `signal` (the `SOUNDS` list in `soundscape.js`). The name comes from `random[].id`, `events.<name>.name` or, without those, the file name of a random or scene sound. Any other name is announced as "ambient sounds". A new sound name therefore also needs an entry in `SOUNDS` and a `chat.soundscape_sound_<name>` key in every `ui/lang/chat/*.json` file.
+A new soundscape is data: a folder, a manifest and the registry line. The engine itself does not change. One exception exists in the controller: the status line names a sound only for the ids in the `SOUNDS` list of `soundscape.js` (for example `whale`, `train` or `radar`). The name comes from `random[].id`, `events.<name>.name` or, without those, the file name of a random or scene sound. Any other name is announced as "ambient sounds". A new sound name therefore also needs an entry in `SOUNDS` and a `chat.soundscape_sound_<name>` key in every `ui/lang/chat/*.json` file.
 
 ### Manifest schema
 
@@ -195,6 +195,78 @@ The shipped values, read from `manifest.json`:
 - The masters of `wave` are almost pure sub bass. Overtones were added so that small speakers can play them.
 - Size: the `files` entries add up to about 9.0 MB of the 9,500,000 byte budget.
 
+### Lollipop pack
+
+The Lollipop pack (`ui/img/soundscapes/lollipop/`, registry key `lollipop`) is the fourth shipped pack, for the candy valley theme. It uses the same schema and file set. Its `LICENSE.txt` names one origin for all files: ElevenLabs generations made by the account holder, with no third-party recordings. The masters are not part of the repository.
+
+The shipped values, read from `manifest.json`:
+
+- Pack `gainDb` 8, `sceneGapS` 0.2, `space` decay 2.2 s, low pass 5200 Hz, wet 0.28.
+- Beds: `valley` at -9 dB, `chocolate` at -14 dB and `toy` at -15 dB, silent unless the chat is busy (`busy.bed` is `toy`).
+- Music: two tracks of 180 s at -13 dB, shuffled, with an 8 s fade and 20 to 60 s of silence between tracks.
+- Random: `whistle` (the distant train, every 150 to 340 s) and `giggle` (every 80 to 210 s). Both reuse files of the scene events.
+- Chat events: `enter`, `sent`, `start`, `received`, `done`, `error`, levels -13 to -18 dB.
+- Scene events: `scene:whistle`, `scene:train`, `scene:arrive`, `scene:sprinkles`, `scene:plop`, `scene:giggle`, `scene:boing` and `scene:yawn`, each with its own name in the status line. The first five set `priority`.
+- Size: the `files` entries add up to about 8.2 MB of the 9,500,000 byte budget.
+
+### Cyberwar pack
+
+The Cyberwar pack (`ui/img/soundscapes/cyberwar/`, registry key `cyberwar`) is the fifth shipped pack, for the situation room theme. It uses the same schema and file set. Its `LICENSE.txt` names one origin for all files: ElevenLabs generations made by the account holder, with no third-party recordings. The masters are not part of the repository.
+
+The shipped values, read from `manifest.json`:
+
+- Pack `gainDb` 8, `sceneGapS` 0.18, `space` decay 2.6 s, low pass 3400 Hz, wet 0.24.
+- Beds: `room` (the hum of the room) at -9 dB, `gear` (relays) at -13 dB and `work` at -14 dB, silent unless the chat is busy (`busy.bed` is `work`).
+- `bed-work.ogg` and `start-*.ogg` are composed offline from single tones and relay strokes of the other generations.
+- Music: two tracks of 180 s at -13 dB, shuffled, with a 10 s fade and 20 to 60 s of silence between tracks.
+- Random: `radar` (every 38 to 95 s), `relay` (every 55 to 140 s) and `radio` (every 110 to 260 s).
+- Chat events: `enter`, `sent`, `start`, `received`, `done`, `error`, levels -13 to -16 dB.
+- Scene events: `scene:uplink`, `scene:link`, `scene:impact` and `scene:probe` (named `scan` in the status line, because `probe` is the Galaxy probe). `scene:uplink` and `scene:impact` set `priority`.
+- Size: the `files` entries add up to about 6.5 MB of the 9,500,000 byte budget.
+
+### Retro CRT pack
+
+The Retro CRT pack (`ui/img/soundscapes/retro-crt/`, registry key `retro-crt`) is the sixth shipped pack, for the picture tube theme. It uses the same schema and file set. Its `LICENSE.txt` names two origins: ElevenLabs generations made by the account holder, and sounds computed by `assets/chat-crt/build_sounds.py`. It has no third-party recordings. The masters are not part of the repository.
+
+The shipped values, read from `manifest.json`:
+
+- Pack `gainDb` 8, `sceneGapS` 0.15, `space` decay 1.5 s, low pass 3600 Hz, wet 0.2.
+- Beds: `room` at -11 dB, `tube` (the hum of the tube) at -14 dB and `drive` (the disk drive) at -12 dB, silent unless the chat is busy (`busy.bed` is `drive`).
+- Music: a synthesizer piece of 180 s and a computed chip piece of 185 s at -13 dB, shuffled, with an 8 s fade and 20 to 60 s of silence between tracks.
+- Random: `tube` (the glass ticks, every 35 to 100 s) and `modem` (every 180 to 420 s, far away).
+- Chat events: `enter` (switch and tube), `sent` (keyboard), `start`, `received` (bell), `done` (printer), `error`, levels -10 to -17 dB.
+- Scene events: `scene:pulse`, `scene:object`, `scene:spark`, `scene:glitch`, `scene:degauss`, `scene:saucer`, `scene:disk` and `scene:knob`. The first four are named `beam`, `model`, `sparks` and `static` in the status line. `scene:power` has no file, because `enter` already plays the switch.
+- Size: the `files` entries add up to about 6.6 MB of the 9,500,000 byte budget.
+
+### 8bit pack
+
+The 8bit pack (`ui/img/soundscapes/8bit/`, registry key `8bit`) is the seventh shipped pack, for the pixel adventure theme. It uses the same schema and file set. Its `LICENSE.txt` names two origins: generations of the Codex sound tool, and music, meadow and crickets computed by `assets/chat-8bit/build_music.py` and `build_sounds.py`. It has no third-party recordings. The masters are not part of the repository.
+
+The shipped values, read from `manifest.json`:
+
+- Pack `gainDb` 8, `sceneGapS` 0.15, `space` decay 1.2 s, low pass 4000 Hz, wet 0.12.
+- Beds: only `meadow` (wind and a distant waterfall) at -12 dB, 1 dB quieter while the chat is busy. There is no busy bed.
+- Music: four original chip pieces of 82, 86, 120 and 87 s at -13 dB, shuffled, with a 5 s fade and 15 to 45 s of silence between tracks.
+- Random: none. Birds, crickets and the campfire come from the scene, so they are heard only when they fit the picture.
+- Chat events: `enter`, `sent`, `start`, `received`, `done`, `error`, levels -10 to -15 dB.
+- Scene events of the hero and the figures: `scene:coin`, `scene:jump`, `scene:stomp`, `scene:step`, `scene:slime`, `scene:laugh`, `scene:chest`, `scene:dizzy`, `scene:letter`, `scene:dragon`, `scene:crystal` and `scene:splash`. Coin, stomp and chest have priority.
+- Scene events of the world: `scene:bird` by day, `scene:cricket` at night, and `scene:fire` every 4.5 s while the campfire burns. The status line calls all scene sounds of this pack ambient sounds.
+- Size: the `files` entries add up to about 7.1 MB of the 9,500,000 byte budget.
+
+### Sandstorm pack
+
+The Sandstorm pack (`ui/img/soundscapes/sandstorm/`, registry key `sandstorm`) is the eighth shipped pack, for the voyage of the sand ship. It uses the same schema and file set. Its `LICENSE.txt` names three origins: effects made with the Codex sound tool, music generated locally with YuE2, and the desert wind and the whistles of the dolphins computed by `assets/chat-sandstorm/build_sounds.py`. It has no third-party recordings. The masters are not part of the repository.
+
+The shipped values, read from `manifest.json`:
+
+- Pack `gainDb` 8, `sceneGapS` 0.18, `space` decay 2.4 s, low pass 3600 Hz, wet 0.18.
+- Beds: `wind` at -12 dB, 2 dB louder while the chat is busy, `ship` (wood, ropes and canvas) at -12 dB, and `storm` at -14 dB only while the chat is busy.
+- Music: three instrumental pieces of 188, 155 and 171 s at -13 dB, shuffled, with a 6 s fade and 15 to 45 s of silence between tracks. Each piece keeps its own beginning and its own ending; only the middle is shortened.
+- Random: none. All sounds of the desert come from the scene, so they are heard only when they fit the picture.
+- Chat events: `enter`, `sent`, `start`, `received`, `done`, `error`, levels -11 to -15 dB.
+- Scene events: `scene:flap`, `scene:thunder`, `scene:lantern`, `scene:skip`, `scene:dolphin`, `scene:creak`, `scene:bells`, `scene:whale` and `scene:falcon`, levels -14 to -18 dB. The lantern has priority.
+- Size: the `files` entries add up to about 7.8 MB of the 9,500,000 byte budget.
+
 ### Size and hash rule
 
 Enforced by `TestChatSoundscapeManifestsAndRegistry`:
@@ -273,7 +345,7 @@ node scripts/build-chat-ocean-aquarium.js          # or: npm run build:chat-ocea
 node scripts/build-chat-ocean-aquarium.js --check  # fails if the committed output differs
 ```
 
-The build needs `node_modules/three` at version 0.187.0 (the script throws for any other version) and `esbuild`. Rebuild after every edit under `ui/js/chat/ocean-aquarium/`. The loader `ocean-aquarium.js` is a separate file that is loaded as it is, so it needs no build. `npm run check:ui` runs the `--check` form, and `npm run test:chat-ocean-aquarium` runs the check followed by the Node test.
+The build needs `node_modules/three` at version 0.188.0 (the script throws for any other version) and `esbuild`. Rebuild after every edit under `ui/js/chat/ocean-aquarium/`. The loader `ocean-aquarium.js` is a separate file that is loaded as it is, so it needs no build. `npm run check:ui` runs the `--check` form, and `npm run test:chat-ocean-aquarium` runs the check followed by the Node test.
 
 ### Kit manifest
 

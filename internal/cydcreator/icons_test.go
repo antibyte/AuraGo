@@ -57,8 +57,8 @@ func testIconLibrary(t *testing.T) (*IconLibrary, fstest.MapFS) {
 
 func TestIconCatalogAndShippedLibrary(t *testing.T) {
 	c := Icons()
-	if len(c.Styles)*len(c.Tones)*2*len(c.Motifs) != 1760 || len(c.Motifs) != 110 {
-		t.Fatal("catalog does not contain 110 motifs and 1760 variants")
+	if len(c.Styles)*len(c.Tones)*2*len(c.Motifs) != 2560 || len(c.Motifs) != 160 {
+		t.Fatal("catalog does not contain 160 motifs and 2560 variants")
 	}
 	seen, animated := map[string]bool{}, 0
 	for i, motif := range c.Motifs {
@@ -72,18 +72,18 @@ func TestIconCatalogAndShippedLibrary(t *testing.T) {
 			t.Fatalf("new single-frame motif %s lost its optional pulse", motif.ID)
 		}
 	}
-	if animated != 32 {
-		t.Fatalf("got %d frame animations, want 32", animated)
+	if animated != 52 {
+		t.Fatalf("got %d frame animations, want 52", animated)
 	}
 	library, err := LoadIconLibrary(os.DirFS("../../ui"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(library.manifest.Files) != 8640 {
-		t.Fatal("shipped library does not contain 8640 PNGs")
+	if len(library.manifest.Files) != 13440 {
+		t.Fatal("shipped library does not contain 13440 PNGs")
 	}
 	legacy := map[string]bool{}
-	for _, motif := range c.Motifs[:60] {
+	for _, motif := range c.Motifs[:110] {
 		legacy[motif.ID] = true
 	}
 	var oldKeys []string
@@ -97,8 +97,8 @@ func TestIconCatalogAndShippedLibrary(t *testing.T) {
 	for _, key := range oldKeys {
 		fmt.Fprintf(oldHash, "%s %s\n", key, library.manifest.Files[key].SHA256)
 	}
-	if len(oldKeys) != 3840 || hex.EncodeToString(oldHash.Sum(nil)) != "d717b8525928bb3ed78f3b1cb5bc6efb2c4019e4bf1e64c0be10c01078e19df9" {
-		t.Fatal("the original 3840 PNG paths or hashes changed")
+	if len(oldKeys) != 8640 || hex.EncodeToString(oldHash.Sum(nil)) != "7cfeaca3225386c95faebaae7b62c29592a42ad61163dc219362689ec5c66221" {
+		t.Fatal("one of the original 8640 PNG paths or hashes changed")
 	}
 	for _, style := range c.Styles {
 		for _, tone := range c.Tones {
@@ -146,7 +146,7 @@ func TestIconExpansionExportParityAndMotion(t *testing.T) {
 	for _, motif := range c.Motifs {
 		ids = append(ids, motif.ID)
 	}
-	if !reflect.DeepEqual(ids, exported.Motifs) || exported.Variants != 1760 || exported.PNGFiles != 8640 {
+	if !reflect.DeepEqual(ids, exported.Motifs) || exported.Variants != 2560 || exported.PNGFiles != 13440 {
 		t.Fatal("Go catalog and deterministic exporter disagree")
 	}
 	library, err := LoadIconLibrary(os.DirFS("../../ui"))
@@ -155,7 +155,7 @@ func TestIconExpansionExportParityAndMotion(t *testing.T) {
 	}
 	for _, style := range c.Styles {
 		for _, tone := range c.Tones {
-			for _, motif := range c.Motifs[60:] {
+			for _, motif := range c.Motifs {
 				if motif.Motion != "frames" {
 					continue
 				}
@@ -163,7 +163,7 @@ func TestIconExpansionExportParityAndMotion(t *testing.T) {
 					phases := map[[32]byte]bool{}
 					for frame := 0; frame < 6; frame++ {
 						r := IconRequest{Style: style, Tone: tone, Motif: motif.ID, Size: size}
-						raw, _, err := library.read(r, frame)
+						raw, asset, err := library.read(r, frame)
 						if err != nil {
 							t.Fatal(err)
 						}
@@ -171,6 +171,7 @@ func TestIconExpansionExportParityAndMotion(t *testing.T) {
 						if err != nil {
 							t.Fatal(err)
 						}
+						img = alignedIconFrame(asset, img)
 						var pixels []byte
 						for y := 0; y < size; y++ {
 							for x := 0; x < size; x++ {
@@ -188,6 +189,62 @@ func TestIconExpansionExportParityAndMotion(t *testing.T) {
 					}
 				}
 			}
+		}
+	}
+}
+
+func TestIconAlignmentKeepsMachineHousingStill(t *testing.T) {
+	lib, err := LoadIconLibrary(os.DirFS("../../ui"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	catalog := Icons()
+	for _, style := range catalog.Styles {
+		for _, tone := range catalog.Tones {
+			for _, size := range catalog.Sizes {
+				r := IconRequest{Style: style, Tone: tone, Motif: "coffee_machine", Size: size}
+				left, right := size*2, 0
+				for frame := range 6 {
+					data, a, err := lib.read(r, frame)
+					if err != nil {
+						t.Fatal(err)
+					}
+					src, err := decodeAsset(data)
+					if err != nil {
+						t.Fatal(err)
+					}
+					img := alignedIconFrame(a, src)
+					if frame == 0 && img != src {
+						t.Fatal("poster moved")
+					}
+					// Measure the top of the case, excluding the moving cup and steam.
+					x0, x1 := size, -1
+					for y := 0; y < size/3; y++ {
+						for x := range size {
+							if _, _, _, alpha := img.At(x, y).RGBA(); alpha >= 0x8000 {
+								x0, x1 = min(x0, x), max(x1, x)
+							}
+						}
+					}
+					if x1 < x0 {
+						t.Fatalf("no housing on %s", r.key(frame))
+					}
+					left, right = min(left, x0+x1), max(right, x0+x1)
+				}
+				if right-left > 2 {
+					t.Errorf("%s housing shifts by %.1f px", r.key(0), float64(right-left)/2)
+				}
+			}
+		}
+	}
+}
+
+func TestIconAlignmentOnlyMatchesKnownFrames(t *testing.T) {
+	original := image.NewNRGBA(image.Rect(0, 0, 32, 32))
+	for _, key := range []string{"", "1/modern/color/rocket/32/0.png", "1/modern/color/rocket/32/6.png",
+		"1/modern/color/rocket/32/1.jpg", "1/modern/color/rocket/64/5.png", "1/modern/color/unknown/32/5.png"} {
+		if alignedIconFrame(Asset{Icon: key, W: 32, H: 32}, original) != original {
+			t.Errorf("unexpected correction for %q", key)
 		}
 	}
 }

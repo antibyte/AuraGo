@@ -10,7 +10,7 @@
 //   - findChild(rec, name) is the first descendant, depth first, whose name matches name ignoring case, as given or
 //     in the form GLTFLoader gives node names (P6 Part C, CR-C5).
 //   - animate(g, rec, clip, speed), clipCount(rec) and advance(g, dt) play an entity's clips with one AnimationMixer
-//     per entity: one clip at a time, looping; clip -1 stops; a clip number past the last is ignored.
+//     per entity: one clip at a time, looping or once. Clip -1 stops. Missing clips are ignored.
 (function () {
   'use strict';
 
@@ -317,8 +317,13 @@
     return rec.clips ? rec.clips.length : 0;
   }
 
-  // animate plays clip of rec at speed (Animate). The same clip again only changes the speed.
-  function animate(g, rec, clip, speed) {
+  function playing(g, rec) {
+    const action = mixers.get(g)?.get(rec.obj)?.action;
+    return !!action && action.isRunning();
+  }
+
+  // Numeric Animate adjusts a running clip. PlayAnimation explicitly restarts it.
+  function animate(g, rec, clip, speed, looping = true, restart = false) {
     const THREE = globalThis.WasBasThree;
     let states = mixers.get(g);
     let state = states ? states.get(rec.obj) : undefined;
@@ -339,13 +344,16 @@
       state = { mixer: new THREE.AnimationMixer(rec.obj), action: null, clip: -1 };
       states.set(rec.obj, state);
     }
-    if (state.clip !== clip) {
+    if (restart || state.clip !== clip || state.looping !== looping) {
       if (state.action) state.action.stop();
       state.action = state.mixer.clipAction(rec.clips[clip]);
       state.action.reset();
-      state.action.setLoop(THREE.LoopRepeat, Infinity);
+      state.action.setLoop(looping ? THREE.LoopRepeat : THREE.LoopOnce, looping ? Infinity : 1);
+      state.action.clampWhenFinished = !looping;
+      if (speed < 0) state.action.time = rec.clips[clip].duration;
       state.action.play();
       state.clip = clip;
+      state.looping = looping;
     }
     state.action.timeScale = speed;
   }
@@ -371,6 +379,7 @@
     textureFromCanvas: textureFromCanvas,
     findChild: findChild,
     animate: animate,
+    playing: playing,
     clipCount: clipCount,
     advance: advance,
   };

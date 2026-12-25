@@ -1,8 +1,102 @@
-// Overlays that belong to a way of seeing: telescope, hover-pack read-out, tour card, street help,
-// messages and the photo bar.
+// Overlays that belong to a way of seeing: telescope, hover-pack read-out, tour card, walking aids (keys hint and
+// movement pad), messages and the photo bar.
 (function () {
     'use strict';
     const NS = window.SysWorld = window.SysWorld || {};
+
+    const MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+    const WALKED_KEY = 'aurago.desktop.sysworld.walked', PAD_KEY = 'aurago.desktop.sysworld.pad';
+    const HINT_MS = 7000, AFTER_STEP_MS = 1200;
+    const stored = key => { try { return localStorage.getItem(key); } catch (_) { return null; } };
+    const store = (key, value) => { try { localStorage.setItem(key, value); } catch (_) {} };
+
+    // Walking aids. With a keyboard there is only a one-line hint, until the visitor has walked once. Touch, or the
+    // switch in the help popover, brings a pad of round buttons; `sw-touch` follows what the visitor really uses.
+    function createWalk(inst, shell, btn) {
+        const L = inst.L, root = inst.root, { el } = NS.hudKit;
+        const hint = el('div', 'sw-walk-hint sw-glass', L('sysworld.city.street_help')); hint.hidden = true; shell.append(hint);
+        let walking = false, flying = false, walked = stored(WALKED_KEY) === '1', timer = 0, gone = 0, pad = stored(PAD_KEY) === 'on';
+        const clear = () => { clearTimeout(timer); clearTimeout(gone); };
+        const drop = () => { clear(); hint.hidden = true; };
+        const fade = () => { clear(); hint.classList.add('sw-gone'); gone = setTimeout(() => { hint.hidden = true; }, 450); };
+        const moved = () => {
+            if (!walking || flying || walked) return;
+            walked = true; store(WALKED_KEY, '1');
+            if (!hint.hidden) { clear(); timer = setTimeout(fade, AFTER_STEP_MS); }
+        };
+
+        // A pad button holds its key while pressed and must not take focus from the canvas: that blur clears every key.
+        const held = new Set();
+        const release = key => { if (held.delete(key)) inst.city?.moveKey(key,false); };
+        const keyOf = new Map();
+        const holdKey = (button, key) => {
+            keyOf.set(button, key);
+            button.addEventListener('pointerdown', e => { e.preventDefault();button.setPointerCapture(e.pointerId); held.add(key); inst.city?.moveKey(key,true); moved(); });
+            button.addEventListener('mousedown',e=>e.preventDefault());
+            ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => button.addEventListener(type, () => release(key)));
+        };
+        const move = el('div', 'sw-pad sw-pad-move'), climb = el('div', 'sw-pad sw-pad-flight');
+        const text = (key, fallback) => { const value = L(key); return value && value !== key ? value : fallback; };
+        for (const [key, label] of [['KeyW', '↑'], ['KeyA', '←'], ['KeyS', '↓'], ['KeyD', '→']]) {
+            const button = btn(key, label, ''); button.setAttribute('aria-label', L('sysworld.city.move') + ' ' + label);
+            holdKey(button, key); move.append(button);
+        }
+        // Hover-pack climb and descend (Space and C for the scene), shown by CSS only while flying.
+        for (const [key, action, symbol, name] of [['Space', 'flight-up', '▲', 'sysworld.city.flight_up'], ['KeyC', 'flight-down', '▼', 'sysworld.city.flight_down']]) {
+            const button = btn(action, symbol, ''), text = L(name); button.classList.add('sw-flight-key'); button.title = text; button.setAttribute('aria-label', text);
+            holdKey(button, key); climb.append(button);
+        }
+        // On the boat the two climb buttons give way to boost (held) and the change of view.
+        const climbKeys = [...climb.children];
+        const boost = btn('boat-boost', '»', ''), sight = btn('boat-view', 'V', '');
+        for (const [button, name] of [[boost, text('sysworld.hook.boost', 'Boost')], [sight, text('sysworld.hook.view', 'Change view')]]) {
+            button.classList.add('sw-flight-key'); button.title = name; button.setAttribute('aria-label', name); button.hidden = true; climb.append(button);
+        }
+        holdKey(boost, 'ShiftLeft');
+        sight.addEventListener('mousedown', e => e.preventDefault()); sight.addEventListener('click', () => inst.city?.toggleView());
+        shell.append(move, climb);
+        // Whatever hides a button (mode, flight, a panel, the switch) also lets go of its key.
+        const watch = new ResizeObserver(entries => { for (const { target } of entries) if (!target.offsetWidth) release(keyOf.get(target)); });
+        for (const button of keyOf.keys()) watch.observe(button);
+
+        const touch = on => root.classList.toggle('sw-touch', on);
+        touch(matchMedia('(pointer: coarse)').matches);
+        root.classList.toggle('sw-pad-on', pad);
+        const pointer = e => {
+            if (e.pointerType === 'touch') touch(true);
+            else if (e.pointerType === 'mouse' && e.target.classList?.contains('sysworld-gl')) touch(false);
+        };
+        const key = e => {
+            if (e.ctrlKey || e.metaKey || e.altKey || !e.target.classList?.contains('sysworld-gl')) return;
+            if (MOVE_KEYS.includes(e.code)) { touch(false); moved(); }
+        };
+        root.addEventListener('pointerdown', pointer, true); root.addEventListener('keydown', key, true);
+        return {
+            mode(value) {
+                const now = value === 'street';
+                if (now === walking) return;
+                walking = now; drop();
+                if (now && !walked) { hint.classList.remove('sw-gone'); hint.hidden = false; timer = setTimeout(fade, HINT_MS); }
+            },
+            flight(on) {
+                if (on === flying) return; flying = on;
+                if (on) drop();
+                // The buttons vanish with the flight: a key still held then must not carry into the next one.
+                else for (const key of ['Space', 'KeyC', 'ShiftLeft']) release(key);
+            },
+            boat(on) {
+                for (const button of climbKeys) button.hidden = on;
+                boost.hidden = sight.hidden = !on;
+            },
+            pad: () => pad,
+            setPad(on) { pad = !!on; store(PAD_KEY, pad ? 'on' : 'off'); root.classList.toggle('sw-pad-on', pad); },
+            dispose() {
+                clear(); watch.disconnect(); for (const one of [...held]) release(one);
+                root.removeEventListener('pointerdown', pointer, true); root.removeEventListener('keydown', key, true);
+                root.classList.remove('sw-touch', 'sw-pad-on');
+            },
+        };
+    }
 
     // `api`: {btn, stateText, format, entity(id)} from the HUD core.
     NS.createOverlays = function (inst, shell, api) {
@@ -21,31 +115,25 @@
         for (const [key, value] of [['sysworld.city.flight_altitude', flightAltitude], ['sysworld.city.flight_speed', flightSpeed]]) {
             const stat = el('span', 'sw-flight-stat'); stat.append(el('span', 'sw-muted', L(key)), value); flightStats.append(stat);
         }
-        flightView.append(el('strong', 'sw-flight-title', L('sysworld.city.flight_title')), flightState, flightStats, el('div', 'sw-flight-hint', L('sysworld.city.flight_hint'))); shell.append(flightView);
+        const flightHint = el('div', 'sw-flight-hint', L('sysworld.city.flight_hint')); let flightTimer = 0;
+        flightView.append(el('strong', 'sw-flight-title', L('sysworld.city.flight_title')), flightStats, flightState, flightHint); shell.append(flightView);
         // Tour lower third: station, district, state and one key figure.
+        // The race boat shares the read-out: its own words, no altitude.
+        const words = (key, fallback) => { const value = L(key); return value && value !== key ? value : fallback; };
+        const flightTitle = flightView.querySelector('.sw-flight-title'), altitudeStat = flightStats.firstChild;
+        let craft = '';
+        function dress(kind) {
+            if (kind === craft) return; craft = kind;
+            const boat = kind === 'boat';
+            flightTitle.textContent = boat ? words('sysworld.hook.boat_title', 'Race boat') : L('sysworld.city.flight_title');
+            flightHint.textContent = boat ? words('sysworld.hook.boat_hint', 'W/S throttle, A/D steer, Shift boost, V view, E dock') : L('sysworld.city.flight_hint');
+            flightView.setAttribute('aria-label', flightTitle.textContent);
+            altitudeStat.hidden = boat; walk.boat(boat);
+        }
         const tour = el('div', 'sw-tour sw-glass'), tourStep = el('div', 'sw-eyebrow'), tourTitle = el('strong', 'sw-tour-title'), tourMeta = el('div', 'sw-tour-meta');
         const tourState = el('span', 'sw-state'), tourMetric = el('span', 'sw-muted'); tourMeta.append(tourState, tourMetric); tour.append(tourStep, tourTitle, tourMeta); tour.hidden = true; shell.append(tour);
 
-        const help = el('div', 'sw-street-help sw-glass'); help.hidden = true; help.append(el('span', '', L('sysworld.city.street_help')));
-        const lock = btn('pointer-lock', L('sysworld.city.mouse_look'), 'compass'); lock.addEventListener('click', () => inst.city?.lockPointer()?.catch(() => {})); help.append(lock);
-        const movement = el('div', 'sw-movement');
-        // A pad button holds its key while pressed and must not take focus from the canvas: that blur clears every key.
-        const holdKey = (button, key) => {
-            button.addEventListener('pointerdown', e => { e.preventDefault();button.setPointerCapture(e.pointerId); inst.city?.moveKey(key,true); });
-            button.addEventListener('mousedown',e=>e.preventDefault());
-            ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => button.addEventListener(type, () => inst.city?.moveKey(key,false)));
-        };
-        for (const [key, label] of [['KeyW', '↑'], ['KeyA', '←'], ['KeyS', '↓'], ['KeyD', '→']]) {
-            const button = btn(key, label, ''); button.setAttribute('aria-label', L('sysworld.city.move') + ' ' + label);
-            holdKey(button, key); movement.append(button);
-        }
-        // Hover-pack climb and descend on the same pad (Space and C for the scene), shown by CSS only while flying.
-        const flightKeys = [];
-        for (const [key, action, symbol, name] of [['Space', 'flight-up', '▲', 'sysworld.city.flight_up'], ['KeyC', 'flight-down', '▼', 'sysworld.city.flight_down']]) {
-            const button = btn(action, symbol, ''), text = L(name); button.classList.add('sw-flight-key'); button.title = text; button.setAttribute('aria-label', text);
-            holdKey(button, key); movement.append(button); flightKeys.push(key);
-        }
-        help.append(movement); shell.append(help);
+        const walk = createWalk(inst, shell, btn);
 
         const message = el('div', 'sw-message sw-glass'), messageText = el('span'); message.setAttribute('role', 'status'); message.hidden = true;
         const retry = btn('retry', L('sysworld.hud.retry'), ''), dismiss = btn('message-close', L('desktop.close'), 'close');
@@ -58,7 +146,7 @@
         photoBar.append(el('span', 'sw-muted', L('sysworld.city.photo_hint')), save, leave); shell.append(photoBar);
 
         return {
-            help, tour, photoBar,
+            walk, tour, photoBar, dispose() { clearTimeout(flightTimer); walk.dispose(); },
             message(text, canRetry) { messageText.textContent = text; retry.hidden = !canRetry; message.hidden = !text; },
             tourAt(id) {
                 const index = NS.districts.findIndex(d => d[0] === id); if (index < 0) return;
@@ -80,10 +168,18 @@
             },
             // Hover pack: `{altitude m, speed km/h, landing}` while flying, null once the ride has ended.
             flight(state) {
-                const on = !!state; if (flightView.hidden === on) { flightView.hidden = !on; root.classList.toggle('sw-flying', on); }
-                // The buttons vanish with the flight: a key still held then must not carry into the next one.
-                if (!on) { for (const key of flightKeys) inst.city?.moveKey(key, false); return; }
-                const altitude = state.altitude.toLocaleString() + ' m', speed = state.speed.toLocaleString() + ' km/h', note = state.landing ? L('sysworld.city.flight_landing') : '';
+                const on = !!state; if (flightView.hidden === on) {
+                    flightView.hidden = !on; root.classList.toggle('sw-flying', on); clearTimeout(flightTimer); flightHint.classList.remove('sw-gone');
+                    if (on) flightTimer = setTimeout(() => flightHint.classList.add('sw-gone'), HINT_MS);
+                }
+                walk.flight(on);
+                dress(on && state.kind === 'boat' ? 'boat' : '');
+                if (!on) return;
+                const boat = state.kind === 'boat';
+                // The visit itself knows how long its one line of keys is worth showing.
+                if (boat) { clearTimeout(flightTimer); flightHint.classList.toggle('sw-gone', !state.hint); }
+                const altitude = boat ? '' : state.altitude.toLocaleString() + ' m', speed = Math.round(state.speed).toLocaleString() + ' km/h';
+                const note = boat ? (state.current ? words('sysworld.hook.current', 'Strong current: it carries you back') : '') : state.landing ? L('sysworld.city.flight_landing') : '';
                 if (flightAltitude.textContent !== altitude) flightAltitude.textContent = altitude;
                 if (flightSpeed.textContent !== speed) flightSpeed.textContent = speed;
                 if (flightState.textContent !== note) flightState.textContent = note;

@@ -719,8 +719,9 @@
         return modalDialog({ title, input: true, value: value || '' });
     }
 
-    async function confirmDialog(title, message) {
-        return modalDialog({ title, message, confirmOnly: true });
+    // submitLabel names what the button does ("Delete"); without it the button says OK.
+    async function confirmDialog(title, message, submitLabel) {
+        return modalDialog({ title, message, confirmOnly: true, submitLabel });
     }
 
     function desktopFileDialogContext(appId) {
@@ -773,7 +774,7 @@
             ${options.select ? `<label>${esc(options.selectLabel || '')}<select class="vd-modal-input" aria-label="${esc(options.selectLabel || '')}">${options.select.map(item => `<option value="${esc(item.value)}">${esc(item.label)}</option>`).join('')}</select></label>` : ''}
             <div class="vd-modal-actions">
                 <button type="button" class="vd-button" data-cancel>${esc(t('desktop.cancel'))}</button>
-                ${options.choices ? options.choices.map(choice => `<button type="button" class="vd-button" data-choice="${esc(choice.value)}" ${choice.disabled ? 'disabled' : ''}>${esc(choice.label)}</button>`).join('') : `<button type="submit" class="vd-button vd-button-primary">${esc(t('desktop.ok'))}</button>`}
+                ${options.choices ? options.choices.map(choice => `<button type="button" class="vd-button" data-choice="${esc(choice.value)}" ${choice.disabled ? 'disabled' : ''}>${esc(choice.label)}</button>`).join('') : `<button type="submit" class="vd-button vd-button-primary">${esc(options.submitLabel || t('desktop.ok'))}</button>`}
             </div>
         </form>`;
         const unmount = options.host?.isConnected

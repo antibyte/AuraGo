@@ -30,13 +30,18 @@
         let last=0;
         const tick=time=>{
             inst.raf=0;if(inst.disposed||!inst.visible||inst.mode==='map'||!inst.city)return;
+            // A game or a call in front: the city is drawn at a lower rate, the time step grows with it.
+            const fps=inst.city.pace();
+            if(fps&&last&&time-last<1000/fps-4){inst.raf=requestAnimationFrame(tick);return;}
             const dt=last?Math.min(.2,(time-last)/1000):1/60;last=time;inst.elapsed+=dt;
-            inst.city.update(dt,inst.elapsed);inst.hud.project(inst.city);
+            inst.city.update(dt,inst.elapsed);inst.hud.project(inst.city);inst.terminals?.tick(time);
             inst.raf=requestAnimationFrame(tick);
         };
         const syncVisibility=()=>{
             inst.visible=isVisible();inst.city?.setVisible(inst.visible&&inst.mode!=='map');
             inst.sound?.setActive(!inst.replaying&&inst.visible&&inst.mode!=='map'&&(!win||win.classList.contains('active')));
+            // A hidden window ends a game; reading a terminal and a call go on.
+            if(!inst.visible&&inst.screenKind==='cabinet')inst.city?.leaveScreen();
             if(!inst.visible||inst.mode==='map'){cancelAnimationFrame(inst.raf);inst.raf=0;last=0;}
             else if(inst.city&&!inst.raf)inst.raf=requestAnimationFrame(tick);
         };
@@ -48,6 +53,10 @@
             inst.mode=mode;inst.city?.setMode(mode);inst.hud.mode(mode);syncVisibility();
             if(mode==='street')inst.city?.canvas.focus({preventScroll:true});
         };
+        // Walking by hand turns the camera with the mouse at once. The browser may refuse (no user gesture, or right after
+        // Escape): then dragging still works, and a click on the scene asks again.
+        inst.mouseLook=()=>{inst.city?.canvas.focus({preventScroll:true});inst.city?.lockPointer()?.catch?.(()=>{});};
+        inst.walk=event=>{inst.setMode('street');if(event?.pointerType!=='touch'&&matchMedia('(any-pointer: fine)').matches)inst.mouseLook();};
         inst.select=(id,move=true)=>{
             if(inst.disposed)return;const e=inst.entities.find(e=>e.id===id);if(!e)return;
             inst.selected=id;inst.hud.select(id);if(move)inst.city?.focus(e.district);
@@ -89,13 +98,45 @@
         const photoKeys=e=>{
             if(e.ctrlKey||e.metaKey||e.altKey)return;
             if(e.key==='Escape'&&inst.photo){inst.setPhoto(false);e.preventDefault();e.stopPropagation();return;}
-            if((e.key==='h'||e.key==='H')&&!e.repeat&&inst.city&&inst.mode!=='map'&&!e.target.closest?.('input,select,textarea,[contenteditable]')){inst.setPhoto(!inst.photo);e.preventDefault();e.stopPropagation();}
+            if((e.key==='h'||e.key==='H')&&!e.repeat&&inst.city&&inst.mode!=='map'&&!e.target.closest?.('input,select,textarea,[contenteditable],[data-sw-own-keys]')){inst.setPhoto(!inst.photo);e.preventDefault();e.stopPropagation();}
         };
         root.addEventListener('keydown',photoKeys,true);
         inst.cleanup.push(()=>root.removeEventListener('keydown',photoKeys,true));
         // Retry from the arrival or message card starts the app over in the same window.
         inst.retry=()=>render(container,windowId,context);
         inst.toggleSound=()=>inst.sound?.toggle();
+        const text=(key,fallback)=>{const value=ctx.t(key);return value&&value!==key?value:fallback;};
+        const ISLE_NAMES={light:'Lighthouse island',palms:'Palm island',bank:'Sandbank',ruin:'Ruin island'};
+        // A glass the camera rests in front of: the terminal or the game lies its HTML on it.
+        inst.onScreen=value=>{
+            if(inst.disposed)return;
+            const {id,kind,rect,open}=value,app=kind==='sea-terminal'?inst.terminals:kind==='cabinet'?inst.arcade:null;
+            if(!app)return;
+            if(!open){inst.screenKind=inst.screenId=null;if(kind==='cabinet')app.stop();else app.close();return;}
+            if(inst.screenId===id){app.resize(rect);return;}
+            inst.screenKind=kind;inst.screenId=id;
+            if(kind==='cabinet')void app.start(id,rect);else app.open(id,rect);
+        };
+        inst.onStop=value=>{
+            if(inst.disposed||value.kind!=='booth')return;
+            if(value.open)inst.phone?.start();else inst.phone?.hangUp();
+        };
+        let boating=false,ashore=null;
+        inst.onVisit=value=>{
+            if(inst.disposed)return;
+            const afloat=['boarding','boat','mooring'].includes(value.state);
+            if(afloat)inst.hud.flight({kind:'boat',speed:value.speed||0,current:!!value.current,hint:!!value.hint});
+            else if(boating)inst.hud.flight(null);
+            boating=afloat;
+            const isle=value.state==='island'?value.id:null;
+            if(isle!==ashore){ashore=isle;
+                inst.hud.place(isle&&ISLE_NAMES[isle]?{id:'isle-'+isle,name:text('sysworld.hook.isle_'+isle,ISLE_NAMES[isle]),line:text('sysworld.hook.isle_line','Small island')}:null);}
+            inst.worldControls.chooser(value.state==='choose');
+        };
+        inst.onStory=value=>{
+            if(inst.disposed)return;
+            inst.hud.place(value?{id:value.id,name:text(value.name.key,value.name.fallback),line:text(value.line.key,value.line.fallback),hold:9000}:null);
+        };
         inst.setVolume=value=>inst.sound?.setVolume(value);
         inst.setMotion=value=>{
             if(!['auto','on','off'].includes(value)||inst.disposed)return;
@@ -137,7 +178,7 @@
         inst.cleanup.push(()=>{document.removeEventListener('visibilitychange',visibility);motion.removeEventListener('change',reduced);io.disconnect();observer.disconnect();detailRequest?.abort();});
         ctx.setWindowMenus?.(windowId,[{id:'view',label:ctx.t('desktop.menu_view'),items:[
             {label:inst.L('sysworld.btn.overview'),icon:'globe',action:()=>inst.setMode('orbit')},
-            {label:inst.L('sysworld.city.street'),icon:'user',action:()=>inst.setMode('street')},
+            {label:inst.L('sysworld.city.street'),icon:'user',action:()=>inst.walk()},
             {label:inst.L('sysworld.city.map'),icon:'map',action:()=>inst.setMode('map')},
             {label:inst.L('sysworld.city.tour'),icon:'play',action:()=>inst.setMode('tour')},
             {type:'separator'},{label:ctx.t('desktop.context_refresh'),icon:'refresh',action:()=>NS().data.refresh()},
@@ -182,7 +223,9 @@
                 const city=await module.createCity(canvasHost,{
                     label:ctx.t('desktop.app_system_world'),memoryLabel:ctx.t('sysworld.zone.memory'),quality:inst.quality,reducedMotion:motionOff(),signal:inst.load.signal,
                     assetURL:file=>versioned('/3d/system-world/v1/'+file),resourceURL:versioned,
-                    onListener:(x,y,z,fx,fz,ox,oz)=>{inst.sound?.setListener(x,y,z,fx,fz,ox,oz);inst.hud.orient(x,z,fx,fz);},
+                    onListener:(x,y,z,fx,fz,ox,oz,ear)=>{inst.sound?.setListener(x,y,z,fx,fz,ox,oz);inst.hud.orient(x,z,fx,fz,ear);},
+                    onScreen:value=>inst.onScreen(value),onStop:value=>inst.onStop(value),onVisit:value=>inst.onVisit(value),onStory:value=>inst.onStory(value),
+                    onDuck:value=>inst.sound?.setDuck?.(value),
                     onProgress:(loaded,expected)=>inst.hud.progress(loaded,expected),onStep:step=>inst.hud.step(step),
                     onSoundscape:api=>{inst.sound?.setEmitters?.(api.emitters);inst.sound?.setShore?.(api.shore);inst.sound?.setGreen?.(api.green);},onTravel:state=>inst.sound?.setTravel?.(state),onArrival:active=>inst.hud.arrivalShot(active),onHover:id=>inst.hud.hover(id),onCut:()=>inst.hud.cut(),onScope:view=>inst.hud.scope(view),onFlight:state=>inst.hud.flight(state),
                     onInteraction:(...args)=>inst.worldControls.interaction(...args),
@@ -202,7 +245,7 @@
                     onContextLost:()=>{if(!inst.disposed){inst.setMode('map');inst.hud.error('sysworld.city.map_fallback');}},
                 });
                 if(inst.disposed){city.dispose();return;}
-                inst.city=city;reduced();city.setData(inst.entities,inst.snapshot?.events);city.setWorld(inst.snapshot?.sources.world?.data,!!inst.replaying);city.setMode(inst.mode);inst.worldControls.ready();syncVisibility();
+                inst.city=city;inst.terminals=NS().createTerminals(inst);inst.arcade=NS().createArcade(inst);inst.phone=NS().createPhone(inst);reduced();city.setData(inst.entities,inst.snapshot?.events);city.setWorld(inst.snapshot?.sources.world?.data,!!inst.replaying);city.setMode(inst.mode);inst.worldControls.ready();syncVisibility();
                 // The first frames fade in while the camera glides into the overview (skipped with reduced motion).
                 root.classList.add('sw-ready');if(!inst.assetError)city.intro();
                 applyFallback();scheduleArtifacts(1500);
@@ -215,6 +258,8 @@
     function dispose(windowId) {
         const inst=instances.get(windowId);if(!inst)return;
         inst.disposed=true;inst.load.abort();cancelAnimationFrame(inst.raf);
+        // Before the city: the call, the game and the terminal let go of it first.
+        inst.phone?.dispose();inst.arcade?.dispose();inst.terminals?.dispose();
         inst.cleanup.forEach(fn=>fn());inst.worldControls?.dispose();inst.sound?.dispose();inst.city?.dispose();inst.hud.dispose();inst.root.remove();instances.delete(windowId);
     }
     // Bounded read-only diagnostics used by the rendering/lifecycle acceptance check.

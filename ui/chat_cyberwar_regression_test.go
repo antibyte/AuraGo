@@ -1,111 +1,97 @@
 package ui
 
 import (
-	"os"
-	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
 )
 
-// TestChatFrontend_CyberwarPolishStaysWired pins the static contract of the
-// Cyberwar chat theme polish pass: the fine details and effects in the
-// css/chat-themes.css cyberwar section, the threat escalation wiring in
-// js/chat/cyberwar-hud.js and the alert tint of the radar shader.
-func TestChatFrontend_CyberwarPolishStaysWired(t *testing.T) {
+// TestChatFrontend_CyberwarSituationRoomChrome pins the static contract of the flat Cyberwar
+// situation room: the shared rail chrome, the instrument rail with real measurements only, the
+// script order and the retirement of the former HUD and radar shader.
+func TestChatFrontend_CyberwarSituationRoomChrome(t *testing.T) {
 	t.Parallel()
 
-	css := readChatThemeSectionCSS(t, "chat-cyberwar.css")
-
-	hudContent, err := os.ReadFile(filepath.Join("js", "chat", "cyberwar-hud.js"))
-	if err != nil {
-		t.Fatalf("read cyberwar-hud.js: %v", err)
-	}
-	hud := string(hudContent)
-
-	shaderContent, err := os.ReadFile(filepath.Join("js", "chat", "cyberwar-shader.js"))
-	if err != nil {
-		t.Fatalf("read cyberwar-shader.js: %v", err)
-	}
-	shader := string(shaderContent)
-
+	config := readDesktopAssetText(t, "js/chat/cyberwar-interface.js")
 	for _, marker := range []string{
-		// selection, caret and focus ring
-		`[data-theme="cyberwar"] ::selection,`,
-		`caret-color: var(--accent);`,
-		`[data-theme="cyberwar"] .chat-theme-option:focus-visible,`,
-		`outline: 2px solid var(--accent);`,
-		// transcript typography
-		`[data-theme="cyberwar"] .bubble h1,`,
-		`[data-theme="cyberwar"] .bubble a {`,
-		`[data-theme="cyberwar"] .bubble blockquote {`,
-		`[data-theme="cyberwar"] .bubble hr {`,
-		`[data-theme="cyberwar"] .bubble table {`,
-		// bubble labels must not inherit the speech-bubble tail geometry
-		`content: '[SECURE INTELLIGENCE TRANSCRIPT]';`,
-		`content: '[TRANSMITTING ENCRYPTED LINK]';`,
-		`position: static;`,
-		// HUD boot sequence and threat escalation
-		`#cyberwar-hud.hud-active:not(.hud-reduced-motion) {`,
-		`#cyberwar-hud-left.hud-active:not(.hud-reduced-motion) {`,
-		`#cyberwar-hud .hud-panel:nth-child(1),`,
-		`.hud-threat-level.hud-threat-flash {`,
-		`.hud-panel.threat-level.hud-threat-critical::after {`,
-		`.hud-threat-level.threat-red {`,
-		`.hud-blist-item.hud-blist-error .hud-blist-dot {`,
-		`.hud-blist-ring {`,
-		// menus, composer, header scan and mascot
-		`[data-theme="cyberwar"] .chat-theme-option.active::before,`,
-		`[data-theme="cyberwar"] .personality-option.active::before {`,
-		`[data-theme="cyberwar"] .btn-send:active::after {`,
-		`[data-theme="cyberwar"] .app-header::before {`,
-		`[data-theme="cyberwar"] #chat-robot-mascot {`,
-		`[data-theme="cyberwar"] .avatar::before {`,
-		// reduced motion guard
-		`@media (prefers-reduced-motion: reduce) {`,
+		`window.AuraGoRailInterface({`,
+		`prefix: 'cyberwar',`,
+		`textPrefix: 'chat.cyberwar_',`,
+		`'theme-cyberwar':`,
+		`class="cyberwar-mark-sweep"`,
+	} {
+		if !strings.Contains(config, marker) {
+			t.Fatalf("js/chat/cyberwar-interface.js missing %q", marker)
+		}
+	}
+	if strings.Contains(config, "MutationObserver") || strings.Contains(config, "chat-form") {
+		t.Fatal("js/chat/cyberwar-interface.js must configure the shared factory, not copy its logic")
+	}
+
+	instruments := readDesktopAssetText(t, "js/chat/cyberwar-instruments.js")
+	for _, marker := range []string{
+		`'agent_action'`,
+		`'token_update'`,
+		`'system_metrics'`,
+		`'aurago:cyberwar-threat'`,
+		`aurago:themechange`,
+		`window.AuraSSE.off(`,
+		`clearInterval(`,
+		`isCurrentSession(payload)`,
+	} {
+		if !strings.Contains(instruments, marker) {
+			t.Fatalf("js/chat/cyberwar-instruments.js missing %q", marker)
+		}
+	}
+	if strings.Contains(instruments, "fetch(") || strings.Contains(instruments, "Math.random") {
+		t.Fatal("the Cyberwar instruments show only values delivered by the event stream")
+	}
+
+	effects := readDesktopAssetText(t, "js/chat/theme-effects.js")
+	start := strings.Index(effects, "'cyberwar': {")
+	if start < 0 {
+		t.Fatal("theme effect loader lost the Cyberwar entry")
+	}
+	entry := effects[start : start+strings.Index(effects[start:], "]")]
+	last := -1
+	for _, script := range []string{
+		"rail-interface.js", "cyberwar-interface.js", "cyberwar-instruments.js", "cyberwar-map.js", "cyberwar-scene.js",
+	} {
+		at := strings.Index(entry, script)
+		if at <= last {
+			t.Fatalf("Cyberwar scripts must load in order; %q is missing or out of place", script)
+		}
+		last = at
+	}
+
+	css := readChatThemeSectionCSS(t, "chat-cyberwar.css")
+	for _, marker := range []string{
+		`--cyberwar-ink: #dff6f7;`,
+		`--cyberwar-nav-col: 72px;`,
+		`--cyberwar-rail-col: 232px;`,
+		`[data-theme="cyberwar"] .cyberwar-status {`,
+		`[data-theme="cyberwar"] .bubble::after {`,
+		`[data-theme="cyberwar"] .bubble.user::after {`,
+		`[data-theme="cyberwar"] #chat-box::after { display: none; }`,
+		`[data-theme="cyberwar"] .scroll-to-bottom-btn { position: fixed;`,
+		`#cyberwar-scene`,
+		`var(--cyberwar-poster`,
+		`@media (prefers-reduced-motion: reduce)`,
 	} {
 		if !strings.Contains(css, marker) {
-			t.Fatalf("chat-cyberwar.css section missing polish marker %q", marker)
+			t.Fatalf("chat-cyberwar.css section missing %q", marker)
 		}
 	}
-
-	keyframes := []string{
-		"cyberwarHudBootRight", "cyberwarHudBootLeft", "cyberwarPanelBoot",
-		"cyberwarThreatFlash", "cyberwarThreatBreathe", "cyberwarBlipRing",
-		"cyberwarMarkerIn", "cyberwarUplinkPulse", "cyberwarHeaderScan", "cyberwarReticlePulse",
-	}
-	for _, name := range keyframes {
-		if !strings.Contains(css, "@keyframes "+name+" {") {
-			t.Fatalf("chat-cyberwar.css section missing keyframes %q", name)
-		}
-		if !regexp.MustCompile(`animation(?:-name)?:[^;]*\b` + name + `\b`).MatchString(css) {
-			t.Fatalf("keyframes %q are defined but never used", name)
-		}
-	}
-
-	for _, marker := range []string{
-		"function flashThreatLevel() {",
-		"threatLevelEl.classList.add('hud-threat-flash');",
-		"threatPanelEl.classList.toggle('hud-threat-critical', threatLevel >= 4);",
-		"ring.className = 'hud-blist-ring';",
-		"if (event.target !== blip) return;",
-		"function publishThreatLevel() {",
-		"window.AuraGoCyberwarThreat = threatLevel;",
+	for _, retired := range []string{
+		"#cyberwar-hud", ".hud-panel", "#cyberwar-overlay", "cyberwarScanlineScan", "cyberwarHeaderScan",
+		"cyberwar-city", "SECURE INTELLIGENCE TRANSCRIPT", "TRANSMITTING ENCRYPTED LINK",
 	} {
-		if !strings.Contains(hud, marker) {
-			t.Fatalf("cyberwar-hud.js missing threat escalation marker %q", marker)
+		if strings.Contains(css, retired) {
+			t.Fatalf("chat-cyberwar.css section still carries the retired look %q", retired)
 		}
 	}
-
-	for _, marker := range []string{
-		"uniform float u_threat;",
-		"float threatMix = clamp(u_threat, 0.0, 1.0);",
-		"gl.uniform1f(uniforms.threat, currentThreat());",
-		"function setThreat(level) {",
-		"window.AuraGoCyberwar = { start, stop, sync, setThreat };",
-	} {
-		if !strings.Contains(shader, marker) {
-			t.Fatalf("cyberwar-shader.js missing alert tint marker %q", marker)
+	for _, path := range []string{"js/chat/cyberwar-hud.js", "js/chat/cyberwar-shader.js", "img/cyberwar-city.webp"} {
+		if _, err := Content.ReadFile(path); err == nil {
+			t.Fatalf("the retired asset %s must not be embedded", path)
 		}
 	}
 }

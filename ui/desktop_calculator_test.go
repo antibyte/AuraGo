@@ -212,6 +212,83 @@ func TestDesktopCalculatorGridKeepsEqualsButtonInRow(t *testing.T) {
 	}
 }
 
+func TestDesktopCalculatorDisplayLocksResultHeight(t *testing.T) {
+	t.Parallel()
+
+	css := strings.ReplaceAll(readDesktopAssetText(t, "css/desktop-app-calculator.css"), "\r\n", "\n")
+	for _, marker := range []string{
+		"--calc-result-base: clamp(26px, 4.6vw, 46px);",
+		"height: calc(var(--calc-result-base) * 1.15);",
+		"grid-template-columns: repeat(2, minmax(0, 1fr));",
+	} {
+		if !strings.Contains(css, marker) {
+			t.Fatalf("desktop calculator CSS missing fixed-layout marker %q", marker)
+		}
+	}
+	ruleBody := func(selector string) string {
+		start := strings.Index(css, selector+" {")
+		if start < 0 {
+			t.Fatalf("desktop calculator CSS missing rule %q", selector)
+		}
+		end := strings.Index(css[start:], "}")
+		if end < 0 {
+			t.Fatalf("desktop calculator CSS rule %q is not closed", selector)
+		}
+		return css[start : start+end]
+	}
+	if resultRule := ruleBody(".vd-calc-result"); strings.Contains(resultRule, "min-height: 1.15em;") {
+		t.Fatalf("desktop calculator result rule must not size height relative to scaled em: %s", resultRule)
+	}
+	if errorRule := ruleBody(".vd-calc-result.error"); strings.Contains(errorRule, "line-height: 1.35;") {
+		t.Fatalf("desktop calculator error rule must inherit fixed result line-height: %s", errorRule)
+	}
+	if progRule := ruleBody(".vd-calc-prog-display"); !strings.Contains(progRule, "grid-template-columns: repeat(2, minmax(0, 1fr));") {
+		t.Fatalf("desktop calculator programmer display must bound both grid columns: %s", progRule)
+	}
+}
+
+func TestDesktopCalculatorVisualPolishContracts(t *testing.T) {
+	t.Parallel()
+
+	script := readDesktopAssetText(t, "js/desktop/apps/calculator.js")
+	for _, marker := range []string{
+		"const CALCULATOR_KEY_GLYPHS = {",
+		"const syncActiveOperator = () => {",
+		"data-prog-row=",
+		"has-error",
+		"has-overflow",
+	} {
+		if !strings.Contains(script, marker) {
+			t.Fatalf("desktop calculator script missing visual polish marker %q", marker)
+		}
+	}
+
+	css := strings.ReplaceAll(readDesktopAssetText(t, "css/desktop-app-calculator.css"), "\r\n", "\n")
+	ruleBody := func(selector string) string {
+		start := strings.Index(css, selector+" {")
+		if start < 0 {
+			t.Fatalf("desktop calculator CSS missing rule %q", selector)
+		}
+		end := strings.Index(css[start:], "}")
+		if end < 0 {
+			t.Fatalf("desktop calculator CSS rule %q is not closed", selector)
+		}
+		return css[start : start+end]
+	}
+	if keyRule := ruleBody(".vd-calc-keys button"); strings.Contains(keyRule, "text-shadow") {
+		t.Fatalf("desktop calculator keypad button must not use dark-only text-shadow: %s", keyRule)
+	}
+	if eqRule := ruleBody(".vd-calc-keys button.eq"); !strings.Contains(eqRule, "--vd-mat-primary") {
+		t.Fatalf("desktop calculator equals button must paint from --vd-mat-primary: %s", eqRule)
+	}
+	for _, selector := range []string{
+		".vd-calc-keys button.op-active",
+		".vd-calc-prog-cell.active",
+	} {
+		_ = ruleBody(selector)
+	}
+}
+
 func TestDesktopCalculatorUXPolishMarkers(t *testing.T) {
 	t.Parallel()
 

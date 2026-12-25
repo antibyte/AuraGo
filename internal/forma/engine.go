@@ -120,7 +120,7 @@ func (e *Engine) build(ctx context.Context, source string, preview bool) (BuildR
 			result.addDiagnostic(Diagnostic{Severity: "warning", Code: "FORMA_WARNING", Message: warning})
 		}
 
-		glb, err := w.result(ctx, MaxArtifactBytes, "forma_session_export_scene", id)
+		glb, err := w.result(ctx, MaxArtifactBytes, "sculta_session_export_scene", id)
 		if err != nil {
 			var invalid guestError
 			if errors.As(err, &invalid) {
@@ -135,7 +135,7 @@ func (e *Engine) build(ctx context.Context, source string, preview bool) (BuildR
 			return err
 		}
 		if preview {
-			png, err := w.result(ctx, maxPreviewBytes, "forma_session_export_scene_png", id, previewSize)
+			png, err := w.result(ctx, maxPreviewBytes, "sculta_session_export_scene_png", id, previewSize)
 			if err != nil {
 				return err
 			}
@@ -165,14 +165,14 @@ func (e *Engine) Reference(ctx context.Context, topic string) (string, error) {
 	err := e.run(ctx, func(ctx context.Context, w guest) error {
 		var err error
 		if topic == "" {
-			text, err = w.result(ctx, MaxSourceBytes, "forma_spec", 0, 0)
+			text, err = w.result(ctx, MaxSourceBytes, "sculta_spec", 0, 0)
 			return err
 		}
 		ptr, size, err := w.input(ctx, topic)
 		if err != nil {
 			return err
 		}
-		text, err = w.result(ctx, MaxSourceBytes, "forma_spec_topic", ptr, size)
+		text, err = w.result(ctx, MaxSourceBytes, "sculta_spec_topic", ptr, size)
 		var unknownTopic guestError
 		if errors.As(err, &unknownTopic) {
 			return fmt.Errorf("%w: %s", ErrInvalidRequest, unknownTopic)
@@ -198,7 +198,7 @@ func (e *Engine) Export(ctx context.Context, source, format string) ([]byte, err
 		if err != nil {
 			return err
 		}
-		glb, err := w.result(ctx, MaxArtifactBytes, "forma_session_export_scene", id)
+		glb, err := w.result(ctx, MaxArtifactBytes, "sculta_session_export_scene", id)
 		if err != nil {
 			return err
 		}
@@ -211,7 +211,7 @@ func (e *Engine) Export(ctx context.Context, source, format string) ([]byte, err
 		case "glb":
 			data = glb
 		case "png":
-			data, err = w.result(ctx, maxPreviewBytes, "forma_session_export_scene_png", id, previewSize)
+			data, err = w.result(ctx, maxPreviewBytes, "sculta_session_export_scene_png", id, previewSize)
 			if err == nil {
 				err = validatePNG(data)
 			}
@@ -220,7 +220,7 @@ func (e *Engine) Export(ctx context.Context, source, format string) ([]byte, err
 			if inputErr != nil {
 				return inputErr
 			}
-			data, err = w.result(ctx, MaxArtifactBytes, "forma_session_export_scene_format", id, ptr, size)
+			data, err = w.result(ctx, MaxArtifactBytes, "sculta_session_export_scene_format", id, ptr, size)
 		}
 		return err
 	})
@@ -246,7 +246,7 @@ func validateSource(source string) error {
 
 func (w guest) evaluate(ctx context.Context, source string) (uint64, observation, error) {
 	var obs observation
-	id, err := w.call(ctx, "forma_session_new")
+	id, err := w.call(ctx, "sculta_session_new")
 	if err != nil {
 		return 0, obs, err
 	}
@@ -255,7 +255,7 @@ func (w guest) evaluate(ctx context.Context, source string) (uint64, observation
 		return 0, obs, err
 	}
 	// Dialect = Forma-Pipe, strict manifold validation = true.
-	raw, err := w.result(ctx, maxMetadataBytes, "forma_session_eval", id, ptr, size, 0, 1)
+	raw, err := w.result(ctx, maxMetadataBytes, "sculta_session_eval", id, ptr, size, 0, 1)
 	if err != nil {
 		return 0, obs, err
 	}
@@ -283,7 +283,7 @@ func (w guest) evaluate(ctx context.Context, source string) (uint64, observation
 }
 
 func (w guest) lint(ctx context.Context, id uint64, result *Inspection) error {
-	raw, err := w.result(ctx, maxMetadataBytes, "forma_session_lint", id, 1)
+	raw, err := w.result(ctx, maxMetadataBytes, "sculta_session_lint", id, 1)
 	if err != nil {
 		return err
 	}

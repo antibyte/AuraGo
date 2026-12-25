@@ -20,6 +20,7 @@ export const PITCH = Object.freeze({ technician: 1, courier: 1.12, archivist: .9
 const ROLES = Object.freeze(['courier', 'technician', 'archivist']); // sysworld-society.js: role = index % 3
 const BEDS = Object.keys(BED_GAIN), LOW_BEDS = Object.freeze(['surf']), LOW_WATER = Object.freeze(['waterfall']);
 const EVENT_SHOT = Object.freeze({ bell: 'bell', horn: 'horn', windchime: 'chime', tramding: 'tram-bell' });
+const ELSEWHERE = /^(boat-|phone-|booth-|arcade-|coin$|chest$|fire$|windchimes$|message$|music-(regatta|corallo)$)/;
 const MAX_SHOTS = 8, TAKEOVER = 1.19, RELEASE = .6, TALK_REACH = 14, STEP = 500;
 const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
 const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -79,7 +80,7 @@ export function createIslandSound(context, { outdoor, send, local, effects, load
   let emitters = [], shore = null, green = null, swell = 0, swellPeriod = 30, shots = 0, talkUntil = 0, travelWired = false, lastTakeoff = -9;
   const buffers = new Map(), attempted = new Set(), queue = [], live = new Set(), beds = new Map(), held = new Set();
   const mix = createEmitterMix(), residents = new Map(), lastVariant = {}, mood = { day: 1, evening: 0, weather: 'clear' };
-  const travel = { hover: false, scenic: false, cabin: false, speed: 0 };
+  const travel = { hover: false, scenic: false, cabin: false, speed: 0, ear: null };
   const pool = {};
   for (const sound in WATER) pool[sound] = Array.from({ length: POOL }, () => ({ voice: null, index: -1, until: 0 }));
   const listener = { x: 0, y: 2.4, z: 0, fx: 0, fz: -1, ox: 0, oz: 0 };
@@ -88,6 +89,7 @@ export function createIslandSound(context, { outdoor, send, local, effects, load
   const low = () => level === 'low';
 
   // ---- loading ----
+  // The manifest also lists sounds other layers fetch when they need them (boat, telephone, games, islands).
   const allowed = id => !low() || LOW_BEDS.includes(id) || LOW_WATER.includes(id) || manifest.get(id)?.kind === 'shot';
   async function fetchOne(id) {
     attempted.add(id);
@@ -109,7 +111,7 @@ export function createIslandSound(context, { outdoor, send, local, effects, load
   function rest() {
     if (disposed || !active || idle || !manifest) return;
     let next = null;
-    for (const [id, entry] of manifest) if (entry.kind !== 'music' && !attempted.has(id) && allowed(id)) { next = id; break; }
+    for (const [id, entry] of manifest) if (entry.kind !== 'music' && !ELSEWHERE.test(id) && !attempted.has(id) && allowed(id)) { next = id; break; }
     if (next) idle = timers.setTimeout(() => { idle = 0; need(next); }, 1500);
   }
   async function begin() {
@@ -272,6 +274,8 @@ export function createIslandSound(context, { outdoor, send, local, effects, load
       if (flying && !travel.hover) takeoff();
       travel.hover = flying; travel.scenic = !!value.scenic; travel.cabin = !!value.cabin;
       travel.speed = Number.isFinite(value.speed) ? Math.max(0, value.speed) : 0;
+      // A world visit (boat, islands) reaches past the plan: then its own world ear is used.
+      travel.ear = value.ear || null;
     },
     flying: () => travel.hover || travel.scenic,
     setActive(value) {
@@ -291,7 +295,12 @@ export function createIslandSound(context, { outdoor, send, local, effects, load
       place.x = listener.ox; place.y = listener.y; place.z = listener.oz; mapPoint(place, world);
       place.x = listener.x; place.z = listener.z; mapPoint(place, eye);
       place.x = listener.x + listener.fx; place.z = listener.z + listener.fz; mapPoint(place, ahead);
-      const fl = Math.hypot(ahead.x - eye.x, ahead.z - eye.z) || 1, fx = (ahead.x - eye.x) / fl, fz = (ahead.z - eye.z) / fl;
+      let fl = Math.hypot(ahead.x - eye.x, ahead.z - eye.z) || 1, fx = (ahead.x - eye.x) / fl, fz = (ahead.z - eye.z) / fl;
+      const ear = travel.ear;
+      if (ear) {
+        world.x = eye.x = ear.x; world.z = eye.z = ear.z; world.y = eye.y = ear.y;
+        fl = Math.hypot(ear.fx, ear.fz) || 1; fx = ear.fx / fl; fz = ear.fz / fl;
+      }
       held.clear();
       for (const sound in pool) for (let k = 0; k < POOL; k++) if (pool[sound][k].voice) held.add(pool[sound][k].index);
       mixEmitters(emitters, world, mix, held);

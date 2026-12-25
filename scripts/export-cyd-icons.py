@@ -6,7 +6,9 @@ import io
 import json
 from pathlib import Path
 
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageDraw
+
+from cyd_icon_motion import animate, measure_offsets
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "assets/cyd-icons/sources"
@@ -31,7 +33,16 @@ EXPANSION_ROWS = (
 )
 ORIGINAL_MOTIFS = " ".join(ORIGINAL_ROWS).split()
 EXPANSION_MOTIFS = " ".join(EXPANSION_ROWS).split()
-MOTIFS = ORIGINAL_MOTIFS + EXPANSION_MOTIFS
+SECOND_ROWS = (
+    "fridge oven sofa bed stairs mailbox shower candle kettle sprinkler",
+    "rainbow mountain cactus umbrella snowflake tent campfire compass tornado sailboat",
+    "laptop monitor mouse keyboard sd_card circuit_board radar satellite_dish traffic_light spinner",
+    "book ticket gift cutlery shopping_bag film vinyl equalizer stopwatch heartbeat",
+    "car bicycle train airplane paw rabbit butterfly hot_air_balloon submarine lighthouse",
+)
+SECOND_MOTIFS = " ".join(SECOND_ROWS).split()
+SECOND_FRAMES = [name for row in SECOND_ROWS for name in row.split()[-4:]]
+MOTIFS = ORIGINAL_MOTIFS + EXPANSION_MOTIFS + SECOND_MOTIFS
 MOTION = ("wifi upload download bulb fan battery_charging".split(),
           "rain snow wind volume microphone bell".split())
 EXPANSION_FRAMES = ("blinds washing_machine vacuum_robot coffee_machine ev_charger "
@@ -40,9 +51,42 @@ EXPANSION_FRAMES = ("blinds washing_machine vacuum_robot coffee_machine ev_charg
 EXPANSION_MOTION = [EXPANSION_FRAMES[i:i + 5] for i in range(0, len(EXPANSION_FRAMES), 5)]
 
 
+def separate_staggered_cells(image, name):
+    # The balloon sits higher than the bottom of the stopwatch. Open the
+    # reviewed transparent seams before taking straight projections. Never
+    # discard, resample or move part of a symbol relative to the rest of it.
+    seams = {
+        "comic-color-expansion-2": (722, 722, 716, 731, 715),
+        "comic-mono-expansion-2": (718, 724, 718, 731, 718),
+        "modern-color-expansion-2": (725, 725, 725, 731, 715),
+    }
+    if name not in seams:
+        return image
+    width, height = image.size
+    assert (width, height) == (1774, 887)
+    train = name == "comic-color-expansion-2"
+    out = Image.new("RGBA", (width + (20 if train else 0), height + 24))
+    left = 0
+    for right, cut in zip((1070, 1244, 1400, 1570, width), seams[name]):
+        assert image.getchannel("A").crop((left, cut, right, cut + 1)).getextrema()[1] < 8
+        out.paste(image.crop((left, 0, right, cut)), (left, 0))
+        if train and left == 0:
+            # The nose of the plane overhangs the locomotive's lower edge.
+            for top, bottom, x in ((cut, 838, 536), (838, height, 552)):
+                assert image.getchannel("A").crop((x, top, x + 1, bottom)).getextrema()[1] < 8
+                out.paste(image.crop((0, top, x, bottom)), (0, top + 24))
+                out.paste(image.crop((x, top, right, bottom)), (x + 20, top + 24))
+        else:
+            out.paste(image.crop((left, cut, right, height)), (left + (20 if train else 0), cut + 24))
+        left = right
+    return out
+
+
 def cells(path, cols, rows):
     image = Image.open(path).convert("RGBA")
     assert image.getextrema()[3][0] == 0, f"Missing transparency: {path}"
+    image = separate_staggered_cells(image, path.stem)
+    min_gap = 1 if "-expansion-2" in path.name else 2
     alpha = image.getchannel("A")
     # Generated sheets have slightly unequal margins. Split only in transparent
     # gutters, never at a nominal grid line through the neighbouring icon.
@@ -56,7 +100,7 @@ def cells(path, cols, rows):
             if empty and start is None:
                 start = i
             if not empty and start is not None:
-                if start > 0 and i < length and i - start >= 2:
+                if start > 0 and i < length and i - start >= min_gap:
                     gaps.append((start + i) // 2)
                 start = None
         boundaries = [0]
@@ -73,11 +117,11 @@ def cells(path, cols, rows):
         return boundaries + [length]
     ys = cuts(image.height, rows, False)
     boxes = []
-    original_xs = cuts(image.width, cols, True) if "-expansion-1" not in path.name else None
+    original_xs = cuts(image.width, cols, True) if "-expansion-" not in path.name else None
     for y in range(rows):
         # New sheets align each row independently. A detached drop or water-flow
         # dash in one row must not force a cut through a different row's artwork.
-        mask = alpha.crop((0, ys[y], image.width, ys[y + 1])) if "-expansion-1" in path.name else alpha
+        mask = alpha.crop((0, ys[y], image.width, ys[y + 1])) if original_xs is None else alpha
         xs = original_xs if original_xs is not None else cuts(image.width, cols, True, mask)
         boxes.extend((xs[x], ys[y], xs[x + 1], ys[y + 1]) for x in range(cols))
     width, height = max(b[2] - b[0] for b in boxes), max(b[3] - b[1] for b in boxes)
@@ -129,6 +173,8 @@ def write(path, raw, check):
     if check:
         assert path.read_bytes() == raw, f"Stale export: {path}"
     else:
+        if path.is_file() and path.read_bytes() == raw:
+            return
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(raw)
 
@@ -139,9 +185,17 @@ def main():
     parser.add_argument("--contact-sheets", type=Path)
     args = parser.parse_args()
     manifest = {"version": 1, "files": {}}
-    assert len(MOTIFS) == len(set(MOTIFS)) == 110
+    assert len(MOTIFS) == len(set(MOTIFS)) == 160
     assert len(EXPANSION_FRAMES) == len(set(EXPANSION_FRAMES)) == 20
+    assert len(SECOND_FRAMES) == len(set(SECOND_FRAMES)) == 20
+    variants = len(STYLES) * len(TONES) * 2 * len(MOTIFS)
+    offsets = {}
+    section = 20 + 44 * ((len(MOTIFS) + 9) // 10)
+    preview = Image.new("RGB", (880, section * len(STYLES)), "#202833")
     for style in STYLES:
+        top = STYLES.index(style) * section
+        ImageDraw.Draw(preview).text((8, top+4), f"{style} / colour | monochrome / 32 px", "white")
+        preview.paste("#F4F6F9", (0, top+20, 440, top+section))
         for tone in TONES:
             masters = {name: [cell] for name, cell in zip(ORIGINAL_MOTIFS, cells(SOURCE / f"{style}-{tone}.png", 10, 6))}
             masters.update({name: [cell] for name, cell in zip(EXPANSION_MOTIFS, cells(SOURCE / f"{style}-{tone}-expansion-1.png", 10, 5))})
@@ -158,11 +212,18 @@ def main():
                 atlas = cells(SOURCE / f"{style}-{tone}-expansion-1-motion-{group}.png", 6, 5)
                 for row, name in enumerate(names):
                     masters[name] = atlas[row * 6:(row + 1) * 6]
+            atlas = cells(SOURCE / f"{style}-{tone}-expansion-2.png", 10, 5)
+            for name, cell in zip(SECOND_MOTIFS, atlas):
+                masters[name] = animate(name, cell, style, tone) if name in SECOND_FRAMES else [cell]
             for size in SIZES:
                 thumbnails = []
                 for name in MOTIFS:
                     frames = export(masters[name], size, tone)
-                    if name in EXPANSION_FRAMES:
+                    if len(frames) == 6:
+                        if size == 64 and name not in SECOND_FRAMES:
+                            shifts = measure_offsets(name, frames)
+                            if any(dx or dy for dx, dy in shifts):
+                                offsets[f"{style}/{tone}/{name}"] = shifts
                         # A monochrome sequence must move in alpha too, not just change colour.
                         unique = {frame.getchannel("A").tobytes() if tone == "mono" else frame.tobytes() for frame in frames}
                         assert len(unique) > 1, f"Static animation: {style}/{tone}/{name}/{size}"
@@ -174,6 +235,10 @@ def main():
                         key = f"{style}/{tone}/{name}/{size}/{number}.png"
                         write(OUTPUT / key, raw, args.check)
                         manifest["files"][key] = {"sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)}
+                if size == 32:
+                    for index, frame in enumerate(thumbnails):
+                        x = TONES.index(tone)*440 + (index % 10)*44 + 6
+                        preview.paste(frame, (x, top + 26 + (index // 10)*44), frame)
                 if args.contact_sheets:
                     for bg, color in (("light", "#f4f4f4"), ("dark", "#202833")):
                         pitch = size + 12
@@ -188,17 +253,23 @@ def main():
                         path = args.contact_sheets / f"{style}-{tone}-{size}-{bg}.png"
                         path.parent.mkdir(parents=True, exist_ok=True)
                         sheet.save(path)
-    assert len(manifest["files"]) == 8640
+    assert len(manifest["files"]) == 13440
+    buf = io.BytesIO()
+    preview.save(buf, format="PNG", compress_level=9)
+    write(ROOT / "assets/cyd-icons/preview.png", buf.getvalue(), args.check)
+    # One row per motif makes measured anchor changes reviewable.
+    rows = [f'  "{key}": {json.dumps(value)}' for key, value in sorted(offsets.items())]
+    write(ROOT / "internal/cydcreator/icon_offsets.json", ("{\n" + ",\n".join(rows) + "\n}\n").encode(), args.check)
     manifest_raw = (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode()
     assert len(manifest_raw) <= 2 << 20, "Icon manifest exceeds the loader limit"
     write(OUTPUT / "manifest.json", manifest_raw, args.check)
     write(ROOT / "assets/cyd-icons/export-manifest.json", (json.dumps({
         "version": 1, "sets": 16, "motifs": MOTIFS, "styles": STYLES, "tones": TONES,
-        "sizes": SIZES, "variants": 1760, "png_files": 8640, "fps": 6,
+        "sizes": SIZES, "variants": variants, "png_files": len(manifest["files"]), "fps": 6,
         "source_sha256": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(SOURCE.glob("*.png"))},
         "runtime_manifest_sha256": hashlib.sha256(manifest_raw).hexdigest(),
     }, indent=2) + "\n").encode(), args.check)
-    print(f"{'Verified' if args.check else 'Exported'} 16 sets, 1760 variants, {len(manifest['files'])} PNGs")
+    print(f"{'Verified' if args.check else 'Exported'} 16 sets, {variants} variants, {len(manifest['files'])} PNGs")
 
 
 if __name__ == "__main__":

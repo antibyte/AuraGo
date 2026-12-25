@@ -1,0 +1,58 @@
+{
+  "pinout": "cisco_console_rj45",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "signal": 4,
+        "data": 2,
+        "ground": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "CTS",
+          "type": "signal",
+          "ref": "Cisco 12223, RJ-45 Console and AUX Port Pinouts, Console Port (DTE)"
+        },
+        {
+          "number": "2",
+          "name": "DTR",
+          "type": "signal",
+          "ref": "Cisco 12223, RJ-45 Console and AUX Port Pinouts, Console Port (DTE)"
+        },
+        {
+          "number": "4",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Cisco 12223, RJ-45 Console and AUX Port Pinouts, Console Port (DTE)"
+        },
+        {
+          "number": "7",
+          "name": "DSR",
+          "type": "signal",
+          "ref": "Cisco 12223, RJ-45 Console and AUX Port Pinouts, Console Port (DTE)"
+        },
+        {
+          "number": "8",
+          "name": "RTS",
+          "type": "signal",
+          "ref": "Cisco 12223, RJ-45 Console and AUX Port Pinouts, Console Port (DTE)"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Serial console",
+          "ref": "Cisco 12223, RJ-45 Console and AUX Port Pinouts, Console Port (DTE)"
+        },
+        {
+          "param": "interface",
+          "text": "RS-232",
+          "ref": "Cisco 12223, RJ-45 Console and AUX Port Pinouts, Console Port (DTE)"
+        }
+      ]
+    }
+  ]
+}

@@ -346,7 +346,12 @@ func (s *Service) ConfirmJob(ctx context.Context, jobID, prompt string) (Job, er
 		return Job{}, NewError(CodeJobState, "the job's working copy is missing; cancel the job and start again", nil)
 	}
 	startPhase := PhaseLayout
-	if prompt != "" {
+	if job.Phase == PhaseBuilding && job.BuildID != "" {
+		if prompt != "" {
+			return Job{}, NewError(CodeJobState, "confirm or cancel this simulation result", nil)
+		}
+		startPhase = "confirm_simulation"
+	} else if prompt != "" {
 		job.Prompt, job.Plan, startPhase = prompt, nil, PhasePlanning
 	} else if job.Plan == nil {
 		return Job{}, NewError(CodeJobState, "the job has no plan to build", nil)

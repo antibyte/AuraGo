@@ -288,13 +288,6 @@
     background: var(--accent);
 }
 
-[data-theme="8bit"] .app-header .chat-soundscape-panel .chat-soundscape-switch,
-[data-theme="8bit"] .chat-soundscape-knob,
-[data-theme="8bit"] .chat-soundscape-level,
-[data-theme="8bit"] .chat-soundscape-panel input[type="range"]::-webkit-slider-thumb {
-    border-radius: 0;
-}
-
 @media (prefers-reduced-motion: reduce) {
     .app-header .header-actions .chat-soundscape-panel,
     .chat-soundscape-panel *,
@@ -306,12 +299,6 @@
 /* Above the drawer edge tabs while open (narrow windows, where they reach over the popover). */
 .app-header:has(.chat-soundscape-panel.open) {
     z-index: 1001;
-}
-
-/* 8bit's secondary grey is too faint on its panel blue. */
-[data-theme="8bit"] .chat-soundscape-row output,
-[data-theme="8bit"] .chat-soundscape-status {
-    color: var(--text-primary);
 }
 
 /* ThreeDee's preserve-3d would make the scrolling button row clip the fixed popover in narrow

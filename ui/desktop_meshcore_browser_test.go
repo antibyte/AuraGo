@@ -9,7 +9,8 @@ import (
 	"time"
 )
 
-func TestDesktopMeshCoreBrowser(t *testing.T) {
+func meshCoreBrowserFixture(t *testing.T) string {
+	t.Helper()
 	requirePrecisionBrowserSmoke(t)
 	mux := http.NewServeMux()
 	mux.Handle("/", http.FileServer(http.FS(Content)))
@@ -18,9 +19,14 @@ func TestDesktopMeshCoreBrowser(t *testing.T) {
 		_, _ = w.Write([]byte(`<!doctype html><html><head><link rel="stylesheet" href="/css/desktop-base.css"><link rel="stylesheet" href="/css/desktop-shell-overrides.css"><link rel="stylesheet" href="/css/desktop-app-meshcore.css"><style>body{margin:0}#host{width:1080px;height:720px;max-width:100vw}</style></head><body class="desktop-body" data-theme="standard" data-fruity-mode="light"><div id="host"></div><script src="/js/vendor/qrcode.min.js"></script><script src="/js/desktop/apps/meshcore-device.js"></script><script src="/js/desktop/apps/meshcore.js"></script></body></html>`))
 	})
 	srv := httptest.NewServer(mux)
-	defer srv.Close()
+	t.Cleanup(srv.Close)
+	return srv.URL + "/fixture"
+}
+
+func TestDesktopMeshCoreBrowser(t *testing.T) {
+	url := meshCoreBrowserFixture(t)
 	browser := newSmokeBrowser(t)
-	page := browser.MustPage(srv.URL + "/fixture").Timeout(40 * time.Second)
+	page := browser.MustPage(url).Timeout(40 * time.Second)
 	defer page.Close()
 	page.MustWaitLoad()
 	page.MustSetViewport(1100, 760, 1, false)
@@ -226,4 +232,88 @@ func TestDesktopMeshCoreBrowser(t *testing.T) {
 	if !page.MustEval(`() => !!window.abortObserved`).Bool() {
 		t.Fatal("dispose did not abort request")
 	}
+}
+
+// A synchronized node can have thousands of peers but only a few active chats.
+// Measure the hot path for diagnosis, and assert work bounds, not wall time.
+func TestDesktopMeshCoreLargeListBrowser(t *testing.T) {
+	url := meshCoreBrowserFixture(t)
+	page := newSmokeBrowser(t).MustPage(url).Timeout(40 * time.Second)
+	defer page.Close()
+	page.MustWaitLoad()
+	page.MustSetViewport(1100, 760, 1, false)
+	result := page.MustEval(`async () => {
+        const key = i => i.toString(16).padStart(64, '0');
+        const conversations = Array.from({length:1328}, (_, i) => ({
+            id:key(i + 1), identity_key:key(5000), target:key(6000 + i), kind:'direct', active:true,
+            name:'Node ' + String(i).padStart(4,'0'), type:i < 300 ? 1 : 2, can_send:i < 300,
+            favorite:false, muted:false, unread:i === 0 ? 1 : 0, last_at:i < 9 ? 1800000000 - i : 0
+        }));
+        const data = {enabled:true,status:{state:'connected',identity_key:key(5000)},conversations};
+        const messages = Array.from({length:50}, (_,i) => ({
+            id:'msg'+i, seq:i+1, direction:'incoming', origin:'radio', text:'Test '+i, at:1800000000+i
+        }));
+        const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+        const rows = () => document.querySelectorAll('.mc-conversation');
+        let requested, click;
+        window.bootstrapReads = 0;
+        window.historyReads = 0;
+        window.fetch = async url => {
+            if (url.endsWith('/bootstrap')) { window.bootstrapReads++; return Response.json(data); }
+            if (url.includes('/messages?')) {
+                window.historyReads++;
+                requested = performance.now() - click;
+                return Response.json({messages});
+            }
+            if (url.endsWith('/conversation')) conversations[0].unread = 0;
+            return Response.json({ok:true});
+        };
+        const start = performance.now();
+        MeshCoreApp.render(document.querySelector('#host'),'large',{t:k=>k});
+        while (!rows().length) await frame();
+        const list = document.querySelector('.mc-conversations');
+        const height = list.scrollHeight, count = rows().length;
+        const first = rows()[0], second = rows()[1];
+        click = performance.now();
+        first.click();
+        while (document.querySelectorAll('.mc-message').length !== 50 || document.querySelector('.mc-has-unread')) await frame();
+        const historyHeight = document.querySelector('.mc-messages').scrollHeight;
+        return {count,height,historyHeight,initialMs:click-start,requestMs:requested,historyMs:performance.now()-click,
+            retained:second.isConnected, total:document.querySelector('[data-mc-role="conversation-count"]').textContent};
+    }`)
+	t.Logf("Messenger list and first history page: %s", result.JSON("", ""))
+	if result.Get("count").Int() > 60 || result.Get("total").Str() != "1328" || !result.Get("retained").Bool() {
+		t.Fatal("opening or marking a chat read rebuilt the contact directory")
+	}
+	// Reopening an unchanged conversation used to leave the loading skeleton
+	// in place because the previous message signature still matched.
+	if !page.MustEval(`async () => {
+        const id=document.querySelector('.mc-conversation[aria-current="true"]').dataset.conversation;
+        const before=bootstrapReads, reads=historyReads;
+        await MeshCoreApp.openConversation('large',{conversation_id:id});
+        return bootstrapReads===before && historyReads===reads+1 &&
+            document.querySelectorAll('.mc-message').length===50 && !document.querySelector('.mc-skeleton-list');
+    }`).Bool() {
+		t.Fatal("reopening a known chat reloaded the directory or left the history hidden")
+	}
+	page.MustEval(`() => {const list=document.querySelector('.mc-conversations'); list.scrollTop=list.scrollHeight;}`)
+	waitForJSBool(t, page, `() => [...document.querySelectorAll('.mc-name')].some(n=>n.textContent==='Node 1327')`)
+	if !page.MustEval(`() => {
+        const list=document.querySelector('.mc-conversations'), last=[...list.querySelectorAll('.mc-conversation')].at(-1);
+        const box=last.getBoundingClientRect(), viewport=list.getBoundingClientRect();
+        if (box.top < viewport.top || box.bottom > viewport.bottom + 1) return false;
+        last.focus();
+        last.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));
+        return document.activeElement.querySelector('.mc-name')?.textContent==='Node 0000' && list.scrollTop < 10;
+    }`).Bool() {
+		t.Fatal("last contact unreachable or keyboard wrap failed")
+	}
+	page.MustEval(`() => {
+        const input=document.querySelector('[data-mc-role="search"]');
+        input.value='Node 1257'; input.dispatchEvent(new Event('input'));
+    }`)
+	if !page.MustEval(`() => document.querySelectorAll('.mc-conversation').length===1 && document.querySelector('.mc-name').textContent==='Node 1257'`).Bool() {
+		t.Fatal("search skipped a contact outside the visible rows")
+	}
+	page.MustEval(`() => MeshCoreApp.dispose('large')`)
 }

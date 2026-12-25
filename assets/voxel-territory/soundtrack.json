@@ -1994,14 +1994,103 @@
     "peak_4x": 0.8051
   },
   "foley/fall": {
-    "model": "eleven_text_to_sound_v3",
-    "generation_id": "WTcmufhrFmRN94ywYjws",
-    "prompt": "Large stone building collapsing into itself, swelling thunderous cascade of concrete and bricks in open air.",
-    "master_sha256": "9ea5d90dd71cc2eb15b60fc82f97f0c6e2bfb8acb0f82285eaa9f5b703aa225e",
-    "sha256": "c6170a55a7a794480bede44843521c74c4edac6b0439f2e2f0bf0417592c7b7f",
-    "duration_seconds": 3.28,
+    "source": "OpenAI Sound",
+    "loop": false,
+    "prompt": "Isolated realistic building collapse sound effect for a video game, recorded from the street ten metres away. A heavy brick town house facade buckles out into the street. Instant stony splitting cracks into one enormous dense crumbling crash, two weighty impacts as the wall folds onto cobbles in the first second, then hundreds of uneven bricks and mortar fragments tumble and settle, a few individual pebbles clicking to rest. Strong full lower midrange and genuine weight. Clean professional outdoor foley, solid center, rounded highs. Start right away, natural complete decay into quiet by the end. Only the structural failure and debris. No explosion, no metal ringing, no airy hiss, no ambience, voices or music.",
+    "master_sha256": "3c629226c25fb9440a31ecdf48c916baef88128191fc96ca8af0bb89cf31476e",
+    "start_ms": 436,
+    "speed_percent": 83,
+    "rumble_ms": 1210,
+    "stones_ms": [
+      16490,
+      10010,
+      1650,
+      18570,
+      4580
+    ],
+    "sha256": "0fcc9f0f6932ea289249ec13a3a1984cbc4d7fc950214d3ea21230af3cccf81e",
+    "duration_seconds": 3.35,
     "channels": 1,
-    "peak_4x": 0.82976
+    "peak_4x": 0.83632
+  },
+  "foley/fall-2": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "prompt": "Isolated realistic building collapse sound effect for a video game, recorded from the street ten metres away. An old wood and plaster floor collapses. The recording opens immediately on a thick timber beam splitting with a dry woody tearing crack, old floorboards splinter in quick sequence and an entire ceiling lands with a deep, cushioned body of rubble, broken planks knocking together and gritty plaster pattering to a stop. A single organic chaotic event. Clean professional outdoor foley, solid center, rounded highs. Start right away, natural complete decay into quiet by the end. Only the structural failure and debris. No explosion, no metal ringing, no airy hiss, no ambience, voices or music.",
+    "master_sha256": "1d9fb53b36c9f9ace604a968a22f17da6825d8d783656802c33faf1fc8f57163",
+    "start_ms": 314,
+    "speed_percent": 79,
+    "rumble_ms": 719,
+    "stones_ms": [
+      8260,
+      3060,
+      20000,
+      11640,
+      150
+    ],
+    "sha256": "84359ae49ee679ca4187fa6a34be3f325cec183db07f29eeb1d66a3915f5c22a",
+    "duration_seconds": 3.35,
+    "channels": 1,
+    "peak_4x": 0.69865
+  },
+  "foley/fall-3": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "prompt": "Isolated realistic building collapse sound effect for a video game, recorded from the street ten metres away. Part of a massive stone building gives way. Immediate low grinding fracture and the deep rolling roar of great blocks shearing loose. A big uneven landslide of stones hits hard ground in a staggered pair of broad bassy crashes, tumbling stone-on-stone knocks then smaller chunks bounce, rattle and go quiet. Natural earth-shaking physical weight. Clean professional outdoor foley, solid center, rounded highs. Start right away, natural complete decay into quiet by the end. Only the structural failure and debris. No explosion, no metal ringing, no airy hiss, no ambience, voices or music.",
+    "master_sha256": "09cadd2235094373a71d17623d946d0d18f1b773122e0149c3a322c8492fbea8",
+    "start_ms": 688,
+    "speed_percent": 96,
+    "stones_ms": [
+      14890,
+      18600,
+      24990,
+      13180,
+      20010
+    ],
+    "sha256": "cb310a6b9b9ead83b6fc084a16ad17203ffaca05a2ac3a8ec00bb458c4a87269",
+    "duration_seconds": 3.35,
+    "channels": 1,
+    "peak_4x": 0.53165
+  },
+  "foley/fall-4": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "prompt": "Isolated realistic building collapse sound effect for a video game, recorded from the street ten metres away. A tile roof caves in. Two abrupt thick wood snaps at the start, then the weighty roof lands hard across the floor in a granular broad crash, terracotta tiles slide, shatter against brickwork and fall in a cascading uneven clatter that recedes into a few small chips settling. Warm detailed sound with clear low impacts underneath. Clean professional outdoor foley, solid center, rounded highs. Start right away, natural complete decay into quiet by the end. Only the structural failure and debris. No explosion, no metal ringing, no airy hiss, no ambience, voices or music.",
+    "master_sha256": "92c7c9417682510092f5536c453bdcf54f17eb26b6b03d0778ddd27c2b50e1dd",
+    "start_ms": 448,
+    "speed_percent": 78,
+    "rumble_ms": 1940,
+    "stones_ms": [
+      13180,
+      11660,
+      27870,
+      8210,
+      6160
+    ],
+    "sha256": "f4d8c8e81451be38ad44ff1455c7ac28dd02895f3bf95487bbf8e27ef3d26efa",
+    "duration_seconds": 3.35,
+    "channels": 1,
+    "peak_4x": 0.6737
+  },
+  "foley/fall-5": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "prompt": "Isolated realistic building collapse sound effect for a video game, recorded from the street ten metres away. A masonry stairwell and two floors of a damaged building collapse downward in succession. A sudden dry rupture at the start, a heavy hollow whump, a brief grinding crunch and a much deeper second impact as the next floor falls in, muted percussive concrete chunks and loose stones rolling to rest. Chest-felt low rumble and crisp, irregular rubble texture. Clean professional outdoor foley, solid center, rounded highs. Start right away, natural complete decay into quiet by the end. Only the structural failure and debris. No explosion, no metal ringing, no airy hiss, no ambience, voices or music.",
+    "master_sha256": "61952c07be91262d0538920830bf9b61f0f363aaadfad38187d4c7eb2830fdaf",
+    "start_ms": 348,
+    "speed_percent": 81,
+    "rumble_ms": 1450,
+    "stones_ms": [
+      18590,
+      16490,
+      14900,
+      21930,
+      24970
+    ],
+    "sha256": "c6686dc138eef244674504d4b01ae727d36a8c2976b354cad72b91f27334b809",
+    "duration_seconds": 3.35,
+    "channels": 1,
+    "peak_4x": 0.66239
   },
   "foley/branches": {
     "model": "eleven_text_to_sound_v3",
@@ -3375,16 +3464,13 @@
     "peak_4x": 0.83186
   },
   "foley/mortar-impact": {
-    "pixabay_id": 6055,
-    "title": "Explosion",
-    "artist": "FlashTrauma (Freesound)",
-    "source": "https://pixabay.com/sound-effects/film-special-effects-explosion-6055/",
-    "license": "Pixabay Content License",
-    "master_sha256": "0fa67c8726d997c3f20fe3c0269ce6d1c4d71d2996163d083bb6d8658aca84e9",
-    "sha256": "a35b9ce2ba81ee9f76d17e214a0ce584711caa3231f91fad1c48ac3bf0c3d0df",
-    "duration_seconds": 1.94,
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "88d0a6711d066d6a0d5c41f944c3ddd11a2d273abd3fb4cc964a3ec8928f0803",
+    "sha256": "958d413760f6322822a1d4ec17bfd5f7fd09581780ed3e5b92f0bed14cfa2109",
+    "duration_seconds": 2.8887,
     "channels": 1,
-    "peak_4x": 0.8118
+    "peak_4x": 0.84013
   },
   "foley/gas-grenade": {
     "pixabay_id": 95255,
@@ -3399,14 +3485,13 @@
     "peak_4x": 0.54387
   },
   "foley/rocket-impact": {
-    "model": "eleven_text_to_sound_v3",
-    "generation_id": "nitSKJW0t6jZDXfJsAZW",
-    "prompt": "Single high explosive rocket impact on thick concrete at close range, violent dry snap and crushing bass-heavy blast, brief spray of crushed stone, crisp unprocessed field recording.",
-    "master_sha256": "12ea759c70a331ea2f11322a9def8aa96751cab13aa22fc1cb57129efeaabf26",
-    "sha256": "4497b83b9c9107d8972fff70f49898f35fdc2fd4b0240fd6c1ca1f8bf7885b5f",
-    "duration_seconds": 4.752,
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "314f80f20c8500762cea37d42c55e73bdca889d23427f112f5d4f66834e86422",
+    "sha256": "3b06f9bb67fc395dc84b1f4139f131720b9f5d3b5c2986ce6dd0365dbc3d09a5",
+    "duration_seconds": 1.7074,
     "channels": 1,
-    "peak_4x": 0.87296
+    "peak_4x": 0.80304
   },
   "foley/rocket-launch": {
     "title": "Shoulder rocket launch",
@@ -6164,5 +6249,248 @@
     "duration_seconds": 0.5062,
     "channels": 1,
     "peak_4x": 0.79856
+  },
+  "foley/shot-luger": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "41de5f065f2fb16bdaeca7214b2e13a3c32b3194ff7feee1e58e8e094c509ed9",
+    "sha256": "f7e967afca6e43eb3c83c04ec011cfc4c5c034652397489048d7d1875a19f5b0",
+    "duration_seconds": 0.66,
+    "channels": 1,
+    "peak_4x": 0.68439
+  },
+  "foley/shot-mp40": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "8519e78c198dd2f0402a228955d3ce416a45f729dd831e9384d5a155cf0faa53",
+    "sha256": "e9e0f3b73a15e0fd194f3255cd7bd1c437076f72a9e83d924a6cb51324e915f1",
+    "duration_seconds": 0.83,
+    "channels": 1,
+    "peak_4x": 0.76875
+  },
+  "foley/shot-thompson": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "4f274e111e53c4605f365723bdeb59e093bf279b79468cfdda0b7b2632018850",
+    "sha256": "150af1df6e9421bd1ea18f7d1995ea2311181e81e634a4ceb7428caf3541e71a",
+    "duration_seconds": 0.76,
+    "channels": 1,
+    "peak_4x": 0.7745
+  },
+  "foley/shot-k43": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "799fab682b8391f2679ce725fbc1045bd563c6af206cdd320bb20c9eb87f90e6",
+    "sha256": "1010eac1a9c8a1052a961ae5109f2990535b1ec40cbd6892994b0f71cd0ac118",
+    "duration_seconds": 0.987,
+    "channels": 1,
+    "peak_4x": 0.73171
+  },
+  "foley/shot-mg42": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "2fab9310e2bf1f8641c933a6ed4ecbe2cf0d3a10cc36b0fb6c3aa95b380b5f58",
+    "sha256": "068a540c45e68354256bbd5a22ede6cad8aa3a3555ae5c4873fb13222ffab755",
+    "duration_seconds": 0.415,
+    "channels": 1,
+    "peak_4x": 0.65845
+  },
+  "foley/rocket-impact-2": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "d21fbccf927fcf2605be6d6fda3be483e7dba2dab2c45321f491c6d6b4172e6d",
+    "sha256": "11392c5948c3c484430e2d4e2a0e7077f3c56b03d7e7cf070eb7c08dfdcbdb2e",
+    "duration_seconds": 1.9854,
+    "channels": 1,
+    "peak_4x": 0.86365
+  },
+  "foley/rocket-impact-3": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "b199396ebaa5dc200b8dc313dbe068613f268323727125563025156a5f933085",
+    "sha256": "f5bb1e753c0e5f541f337783e825e588108d47665fe5112bd1f017f58aef7ae2",
+    "duration_seconds": 1.9085,
+    "channels": 1,
+    "peak_4x": 0.84082
+  },
+  "foley/rocket-impact-4": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "e59adc021b19dcd469edf5378a0af25f09f2a07994ddd8e6251f323670d2c05e",
+    "sha256": "a2171aebdf257be59a5c000919f5aa32b230a0cf3b9b84f3ba5e4a39d5722f04",
+    "duration_seconds": 3.1781,
+    "channels": 1,
+    "peak_4x": 0.80763
+  },
+  "foley/rocket-impact-5": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "a766585687969c8d98f8a946f531cf34d8b32d42750ce9073211ce736c8bf4c0",
+    "sha256": "e1c669a0168709009853500a6430ccd0979f6473a33edf0e3f0480d69ab17c2f",
+    "duration_seconds": 2.5244,
+    "channels": 1,
+    "peak_4x": 0.78661
+  },
+  "foley/mortar-impact-2": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "50a7861ea7b9861730038e14d3f3a68fdbb7d108b3d9e39bdbbf536a1a4319cd",
+    "sha256": "e945a25d97c75dec7c2c758fb5e1f423c9e4117279c264c6fe9d239a25d6ad63",
+    "duration_seconds": 4.1846,
+    "channels": 1,
+    "peak_4x": 0.84262
+  },
+  "foley/mortar-impact-3": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "a573ef216daeed0028345911b5b3b27f9d8c4bf28fa08d6b3e51afeb664a71da",
+    "sha256": "86f7541d822df2a4e28764c83c7ed09fa310279be94ae98b31acaa8002fa16de",
+    "duration_seconds": 3.6484,
+    "channels": 1,
+    "peak_4x": 0.83323
+  },
+  "foley/mortar-impact-4": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "79e7798cb524b7f78ef30db0704981089583e021e07351319ef7027819df0aa3",
+    "sha256": "4256ffa06e5298b06a3f334f7cb6abc6f43be0bc4db78de16d43e81209d2ac5c",
+    "duration_seconds": 3.7292,
+    "channels": 1,
+    "peak_4x": 0.84497
+  },
+  "foley/mortar-impact-5": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "2d50633b01ccb680f4af00c118c3de98762c513a8bff7151d1965a3cf4007e3f",
+    "sha256": "dee415f41dcd641b18e9a249df1abdc57e5c323df8731b5f630b6a627c4a86b8",
+    "duration_seconds": 4.4722,
+    "channels": 1,
+    "peak_4x": 0.84328
+  },
+  "foley/reload-carbine": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "ce1f0b2e4db2a24dd837b05041716253983e7dab21e50fb7d739534f5802ec5b",
+    "sha256": "8b752e8893b9231a6c9a565588c333ca34742d5d1075451bc498454a8e60ffe9",
+    "duration_seconds": 1.4402,
+    "channels": 1,
+    "peak_4x": 0.85873
+  },
+  "foley/reload-pistol": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "3ffe38abed4c282174342879c08f7639424fb003856ff309d0f807cd2db9f2fd",
+    "sha256": "0515aee32470c0d7ac6b8d7a8c1fd7020c3e266382df35752b8a9dbd78690622",
+    "duration_seconds": 1.0205,
+    "channels": 1,
+    "peak_4x": 0.82696
+  },
+  "foley/reload-compact": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "97d6ea9997955fed70eb3805ee57d21b57a6874bb5f0709acde3b9b7abf14a5a",
+    "sha256": "aaf193a1b4e82072d57e1e23a6eec67e8cb421f4ef4c401913099f9d199c9457",
+    "duration_seconds": 2.0313,
+    "channels": 1,
+    "peak_4x": 0.59565
+  },
+  "foley/reload-scope": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "4ae1e061030effc669ebb0e9135690f286dd76ed1631c0cff313f181efb60194",
+    "sha256": "65d586c45d4b42a98f1341ecff92fdfa2d93c868e6f288b77eaac4f6caff5e9b",
+    "duration_seconds": 1.535,
+    "channels": 1,
+    "peak_4x": 0.85749
+  },
+  "foley/reload-heavy": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "ad2755cf676b1128aa81b7300c30c6cf4d8876b963f8ad8141253712a1181534",
+    "sha256": "e1dbf4c2d6603947272402ee61a03c0770f5e0c09b28950f53800f2b8ece0e87",
+    "duration_seconds": 2.114,
+    "channels": 1,
+    "peak_4x": 0.55711
+  },
+  "foley/mortar-launch": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "b4556a19cc99f88f98a3fa1fe967b82e3ba920a403eeb0cba00762c93f8e6605",
+    "sha256": "2a8485721b5f741d21ab78988f73c99ff5b49e5e9aa87d29f72d7b0183569b63",
+    "duration_seconds": 2.0994,
+    "channels": 1,
+    "peak_4x": 0.84964
+  },
+  "foley/strike-stone": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "75c2aa587200fe84327721ba7646999d6c393aca8d7ccc99dc54d4a96d3ca4c2",
+    "sha256": "0ff99d262f8fd8d2c9e9017735ee7a37555a22597d90e70d6079e50650623c43",
+    "duration_seconds": 2.5,
+    "channels": 1,
+    "peak_4x": 0.7345
+  },
+  "foley/strike-wood": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "5b26318c5a2504e7ce537423a4243aecfb1cf5d9434374f4933ecddca5638fb1",
+    "sha256": "db35ac53c0cba8cb46a6fd6fde285afe9ecd0ae4ae0f5071266ee82f7772d37f",
+    "duration_seconds": 2.5,
+    "channels": 1,
+    "peak_4x": 0.75485
+  },
+  "foley/strike-metal": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "bf183ab7a8ee0f9bb4a9b43a80a20baf1fd4811fc6535819c3d7dcec2a6a8996",
+    "sha256": "68e485c369b4d7bf4ac3e5c98c5420b428c356e261407a3471cdf93e1cccf179",
+    "duration_seconds": 2.5,
+    "channels": 1,
+    "peak_4x": 0.68
+  },
+  "foley/strike-glass": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "eb8ddc28f44a00caf0d71ce3aaf42b436fdcbe43a78a6e4f6e5dd0702290156e",
+    "sha256": "2b4d7338354af9ba125326984b95556078a5e245d38eb7a02b318cfb5a968fb1",
+    "duration_seconds": 2.5,
+    "channels": 1,
+    "peak_4x": 0.72988
+  },
+  "foley/strike-dirt": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "065989f1bd1304fdb2038b5699a8a744e390b5f97f55715cc7dff00ff7d6c434",
+    "sha256": "0491dacc4242496f29b4d08d211af9301131c57135b0f081485f9d26d934ad89",
+    "duration_seconds": 2.5,
+    "channels": 1,
+    "peak_4x": 0.73092
+  },
+  "foley/strike-snow": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "775e60319105f149a485303e81c89a2bd6c610acdd61ae9d2308f2d6db3bcc13",
+    "sha256": "33c4ddf9586d34ea7d132330f0af7686b9b33e6772c491590d0af1581a4276a1",
+    "duration_seconds": 2.5,
+    "channels": 1,
+    "peak_4x": 0.64013
+  },
+  "foley/strike-water": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "8b1a40db0b823c9c3f3e3a85a5215f06c69ffd7eaec0ffdcd04657f09c57d70e",
+    "sha256": "0be3b3ce3c9e76b1423f3763e588630a3d30449149e3752d34ce81656eb60294",
+    "duration_seconds": 2.5,
+    "channels": 1,
+    "peak_4x": 0.72683
+  },
+  "foley/near-head": {
+    "source": "OpenAI Sound",
+    "loop": false,
+    "master_sha256": "46bd92af2d2b1eeb75756f2e653773b4f5a89380a1658b387c0d5577d55088db",
+    "sha256": "3e81a07a1d1be9c0a1c8d859ca7beb3d2d9cf85817305efa010449973a9d55ae",
+    "duration_seconds": 2.5,
+    "channels": 1,
+    "peak_4x": 0.67155
   }
 }

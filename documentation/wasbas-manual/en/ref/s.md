@@ -2661,6 +2661,10 @@ Return True for positive-area contact between opaque source pixels of the two cu
 
 Example — `If s.Hits(wall) Then s.Bump()`
 
+### Sprite2D.ImageHandle {#cls-sprite2d-imagehandle}
+
+`s.ImageHandle` returns the shared image. Use [[FrameCount]] to inspect the grid.
+
 ### Sprite2D.New {#cls-sprite2d-new}
 
 ```syntax
@@ -2680,6 +2684,11 @@ s.Overlaps(other)
 Test the two transformed triangles of each sprite, including transparent pixels. A shared edge alone has no area.
 
 Example — `If s.Overlaps(wall) Then Print "overlap"`
+
+### Sprite2D.PauseAnimation {#cls-sprite2d-pauseanimation}
+
+`s.PauseAnimation()` suspends frame changes until [[Sprite2D.ResumeAnimation]].
+Position and other movement continue.
 
 ### Sprite2D.Pivot {#cls-sprite2d-pivot}
 
@@ -2731,6 +2740,13 @@ Read whether a frame animation is active. False after a one-shot clip finishes o
 
 Example — `If s.Playing Then s.StopAnimation()`
 
+### Sprite2D.PlaySequence {#cls-sprite2d-playsequence}
+
+`s.PlaySequence(cells, fps [, looping, pingPong])` copies the given Integer array
+and plays its zero-based frame numbers in order. Include a number twice to hold a pose.
+Looping defaults to True and ping-pong to False. Out-of-range cells and nonpositive
+rates raise [[rt5]]. Use [[SpriteSheet.Sequence]] to name a reusable sequence.
+
 ### Sprite2D.Position {#cls-sprite2d-position}
 
 ```syntax
@@ -2750,6 +2766,11 @@ s.ResetWarp()
 Reset all four local corner offsets and both shear factors. Keep the pivot, rotation and scale.
 
 Example — `s.ResetWarp()`
+
+### Sprite2D.ResumeAnimation {#cls-sprite2d-resumeanimation}
+
+`s.ResumeAnimation()` resumes a paused clip at the same time within its frame.
+It leaves stopped and finished clips alone.
 
 ### Sprite2D.Rotate {#cls-sprite2d-rotate}
 
@@ -3043,6 +3064,49 @@ Print Sqr(x)
 
 #### See also
 [[Sin]] · [[Abs]] · [[Int]] · [[math]]
+
+## SpriteSheet {#cls-spritesheet}
+
+A grid of equal cells and named clips shared by independent [[Sprite2D]] players.
+See [[images]] for a complete example.
+
+### SpriteSheet.Count {#cls-spritesheet-count}
+
+`tiles.Count` counts complete cells. The first is zero and the last is `tiles.Count - 1`.
+
+### SpriteSheet.CreateSprite {#cls-spritesheet-createsprite}
+
+`tiles.CreateSprite([x, y])` returns a sprite on the shared image. Coordinates default to zero.
+
+### SpriteSheet.Define {#cls-spritesheet-define}
+
+`tiles.Define(name, first, last, fps [, looping, pingPong])` names an inclusive range.
+`tiles.Define("jump", 5, 2, 8, False)` plays cells 5 through 2 once when started.
+
+### SpriteSheet.Handle {#cls-spritesheet-handle}
+
+`tiles.Handle` is the image handle. Release it once with [[FreeImage]] when all players are done.
+
+### SpriteSheet.Load {#cls-spritesheet-load}
+
+`SpriteSheet.Load(path, cellWidth, cellHeight)` loads a project image and sets the cell size
+in pixels. Each side must fit at least one cell. See [[LoadImage]].
+
+### SpriteSheet.New {#cls-spritesheet-new}
+
+`New SpriteSheet(image, cellWidth, cellHeight)` sets the frame size of an existing
+image with [[SetFrames]]. The image remains shared.
+
+### SpriteSheet.Play {#cls-spritesheet-play}
+
+`tiles.Play(actor, name)` starts or restarts a clip. The name ignores case.
+A missing clip or a player on a different image raises [[rt5]].
+
+### SpriteSheet.Sequence {#cls-spritesheet-sequence}
+
+`tiles.Sequence(name, cells, fps [, looping, pingPong])` stores a copy of an Integer array.
+The flags default to True and False respectively. Defining the same name replaces it for
+future playback. See [[Sprite2D.PlaySequence]] for cell numbering and errors.
 
 ## Stack {#cls-stack}
 

@@ -421,6 +421,23 @@ Flip
 `,
 	},
 	{
+		ID:       "effects",
+		Title:    "2D and 3D effects",
+		Keywords: []string{"Effect2D", "Effect3D", "EffectName2D", "EffectName3D"},
+		Body: "Effect2D name, x, y before Flip. Effect3D name, x, y, z before each RenderWorld. Optional arguments in order: size (96 px or 1 world unit), age in seconds (-1 for automatic playback), tint (-1 for preset), density (0–4), speed (0–100), rotation in degrees, opacity (0–1) and seed.\n" +
+			"Pass time since impact for a single burst lasting 1.5 scaled seconds. The automatic clock loops. EffectName2D(i) and EffectName3D(i) list names for i from 1 to 30. Try Lightworks and Aether.\n" +
+			"2D presets include fire, sparkles, lightning, explosion, spellcast, smoke, fireworks, portal, shockwave, healing, rain, snow, confetti, bubbles, hearts, slash, laser, muzzleflash, comet, fireflies, aurora, plasma, nebula, ripple, sunburst, vortex, hologram, frost, toxic, eclipse.\n" +
+			"3D presets include fire, sparkles, lightning, explosion, spellcast, smoke, fireworks, portal, shockwave, healing, meteorshower, blizzard, crystalburst, fountain, spiritwisps, tornado, orbitalstrike, thruster, meteor, galaxy, northernlights, reactor, supernova, waterfall, lightpillars, singularity, forcefield, icespikes, lavageyser, wormhole.",
+		Example: `Print EffectName2D(5)
+Screen 480, 270
+For frame As Integer = 0 To 59
+    Cls &H080C19
+    Effect2D "spellcast", 240, 135, 105, frame / 60.0
+    Flip
+Next
+`,
+	},
+	{
 		ID:       "particles",
 		Title:    "2D particles",
 		Keywords: []string{"CreateParticles", "FreeParticles", "ParticlePreset", "ParticleRate", "ParticleMotion", "ParticleShape", "ParticleLook", "ParticleFade", "ParticleBlend", "ParticleSpin", "ParticleDrag", "ParticleFrames", "ParticleCollide", "ParticleOnDeath", "ParticleOnHit", "ParticlePosition", "ParticleBurst", "ParticleBurstAt", "UpdateParticles", "DrawParticles", "ParticleCount", "ParticleWind", "ParticleAttractor", "ParticleGround", "ParticleWall", "MoveParticleZone", "ParticleZoneForce", "FreeParticleZone"},
@@ -446,6 +463,35 @@ For frame = 1 To 30
 Next
 Print "live sparks: " & ParticleCount(fountain)
 FreeParticleZone floor
+`,
+	},
+	{
+		ID:       "sprite-sheets",
+		Title:    "Sprite sheets and named animations",
+		Keywords: []string{"SpriteSheet", "Sprite2D", "SpritePath", "SetFrames", "FrameCount", "FrameWidth", "FrameHeight", "DrawSpriteQuad", "PlaySequence", "PauseAnimation", "ResumeAnimation"},
+		Body: "SpriteSheet.Load(path, cellWidth, cellHeight) loads a grid. New SpriteSheet(image, cellWidth, cellHeight) uses an existing image. Cells run left to right from zero. Count is the number of complete cells. FreeImage sheet.Handle after the last sprite.\n" +
+			"Define(name, first, last, fps) registers a range. Sequence(name, indices, fps) keeps repeated cells. Both take optional looping and pingPong flags. CreateSprite(x, y) makes an independent player. Call sheet.Play(actor, name) once. In your loop call actor.Update(DeltaTime()), actor.Draw() and Flip. PauseAnimation() and ResumeAnimation() affect only the clip.\n" +
+			"Insert asset offers individual Game Maker actions under 2D and complete grids under Sprite sheets.",
+		Example: `Dim tiles As New SpriteSheet(CreateImage(16, 8), 4, 4)
+Dim poses = {0, 1, 2, 1}
+tiles.Sequence("walk", poses, 4)
+Dim actor As Sprite2D = tiles.CreateSprite(20, 20)
+tiles.Play(actor, "walk")
+actor.Update(0.75)
+Print actor.Frame
+`,
+	},
+	{
+		ID:       "model-clips",
+		Title:    "3D model animations",
+		Keywords: []string{"LoadMesh", "Animate", "AnimationCount", "AnimationName", "PlayAnimation", "AnimationPlaying", "PlayNamed"},
+		Body: "Read a model with LoadMesh(path). AnimationName(id, index) gives a clip name for indices from 0 to AnimationCount(id) - 1. PlayAnimation id, name, speed, looping starts or restarts that clip. Names ignore case. Speed defaults to 1. False plays once and holds the last pose. AnimationPlaying(id) reports whether the clip is advancing. Animate id, -1 stops it. Each RenderWorld advances playback.\n" +
+			"Insert asset lets you choose a Game Maker clip. CopyEntity creates a separate player for another character. Without a renderer, model files have no clips.",
+		Example: `Dim modelID As Integer = CreateCube()
+If AnimationCount(modelID) > 0 Then
+    PlayAnimation modelID, AnimationName(modelID, 0)
+End If
+Print AnimationPlaying(modelID)
 `,
 	},
 	{

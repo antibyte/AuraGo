@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 
@@ -11,7 +12,7 @@ const walk=dir=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirector
 const actual=walk(root).map(f=>path.relative(root,f).replaceAll('\\','/')).filter(f=>f!=='vendor.json').sort();
 assert.deepEqual(actual,Object.keys(manifest.files).sort(),'unmanifested vendor resources');
 const packaged=new Set(JSON.parse(fs.readFileSync('assets/web-assets.json')).roots.find(r=>r.source==='ui').extensions);
-for(const file of actual)assert(packaged.has(path.extname(file))||path.basename(file).startsWith('LICENSE'),file+' excluded from the verified resource pack');
+for(const file of actual)assert(packaged.has(path.extname(file).toLowerCase())||path.basename(file).startsWith('LICENSE'),file+' excluded from the verified resource pack');
 assert(!actual.includes('store.php')&&!actual.includes('sitemap.xml'),'upstream server/site files shipped');
 let workers=0;
 for(const file of actual.filter(f=>f.startsWith('_next/static/chunks/')&&f.endsWith('.js'))) {
@@ -24,7 +25,13 @@ for(const file of actual.filter(f=>f.startsWith('_next/static/chunks/')&&f.endsW
 assert(workers>=2,'CAD workers missing');
 assert(actual.some(f=>f.endsWith('.wasm')),'WASM absent');
 assert(actual.some(f=>f.startsWith('guide/')&&f.endsWith('.html')),'offline help absent');
-assert(fs.statSync(root+'/source.zip').size < 100 * 1024 * 1024,'source archive exceeds file limit');
+const parts = ['source-1.bin','source-2.bin'].map(name=>fs.readFileSync(path.join(root,name)));
+assert(parts.every(part=>part.length > 0 && part.length < 100 * 1024 * 1024),'invalid source part size');
+const sourceZip = Buffer.concat(parts);
+assert.equal(sourceZip.length,manifest.sourceZip.bytes);
+assert.equal(createHash('sha256').update(sourceZip).digest('hex'),manifest.sourceZip.sha256);
+assert.equal(actual.filter(name=>name.startsWith('liblouis/tables/')).length,9,'missing UEB translation tables');
+for(const name of ['liblouis.js','liblouis.wasm','COPYING.LESSER','README.txt'])assert(actual.includes('liblouis/'+name),name);
 for(const license of ['OFL.txt','OFL-resource-han-rounded.txt']) {
     assert(actual.includes('fonts/japanese/'+license),'font notice missing: '+license);
 }
@@ -63,7 +70,7 @@ for(const locale of ['cs','da','de','el','en','es','fr','hi','it','ja','nl','no'
 const extracted='disposable/_layerling/layerling-'+manifest.commit;
 if(fs.existsSync(extracted+'/node_modules/fflate')) {
     const {unzipSync}=createRequire(path.resolve(extracted,'package.json'))('fflate');
-    const archive=unzipSync(fs.readFileSync(root+'/source.zip'),{filter:e=>['layerling/LICENSE','layerling/package-lock.json','aurago/scripts/layerling/bridge.ts','aurago/scripts/layerling/page.tsx','aurago/scripts/layerling/export.mjs','layerling/fonts/resource-han-rounded/OFL.txt','layerling/fonts/zen-maru-gothic/OFL.txt','AURAGO-BUILD.txt'].includes(e.name)});
+    const archive=unzipSync(sourceZip,{filter:e=>['layerling/LICENSE','layerling/package-lock.json','aurago/scripts/layerling/bridge.ts','aurago/scripts/layerling/page.tsx','aurago/scripts/layerling/export.mjs','layerling/fonts/resource-han-rounded/OFL.txt','layerling/fonts/zen-maru-gothic/OFL.txt','AURAGO-BUILD.txt'].includes(e.name)});
     assert.equal(Object.keys(archive).length,8,'corresponding source missing');
     for(const name of ['bridge.ts','page.tsx','export.mjs'])assert.equal(Buffer.from(archive['aurago/scripts/layerling/'+name]).toString('utf8'),fs.readFileSync('scripts/layerling/'+name,'utf8').replaceAll('\r\n','\n'),'source archive adapter drift');
 }

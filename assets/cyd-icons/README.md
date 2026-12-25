@@ -1,6 +1,6 @@
 # CYD icon library
 
-1,760 selectable variants: 110 shared motif IDs × four styles (`playful`, `modern`,
+2,560 selectable variants from 160 shared motif IDs × four styles (`playful`, `modern`,
 `comic`, `sober`) × two colour modes (`color`, `mono`) × still/animated.
 The four source resolutions are 24, 32, 48 and 64 pixels. Image widgets scale
 them proportionally with their canvas frame; changing the selected icon or
@@ -23,8 +23,10 @@ generation prompts are in `prompts/`. `playful-mono-download-repair.png` is an
 ImageGen edit of `playful-mono-motion-0.png`; only its corrected third row is
 used. The original atlas is retained for provenance. Expansion 1 adds eight 10×5
 motif atlases and 32 animation atlases, each with five rows of six chronological
-frames. Their names contain `-expansion-1`. All original source and runtime PNG
-bytes are preserved. Expansion monochrome masters use independently drawn navy
+frames. Their names contain `-expansion-1`. Expansion 2 uses eight 10×5 ImageGen
+masters named `*-expansion-2.png` with the same style references. The exporter
+animates these drawings with `scripts/cyd_icon_motion.py`. All first 110 motifs
+retain their original source and runtime PNG bytes. Monochrome masters use independently drawn navy
 silhouettes with transparent interior details; only alpha enters the white,
 tintable exports.
 
@@ -50,9 +52,14 @@ conversions of the colour set. Exports preserve their alpha as a tintable mask.
 ## Motion and device budgets
 
 Wi-Fi, upload, download, bulb, fan, charging battery, rain, snow, wind, volume,
-microphone and bell, plus the 20 expansion animations below, have six ImageGen
-frames at six frames per second. Frame
-zero is also the still/reduced-motion poster. Other icons use pulse, bob or
+microphone and bell, plus the 40 expansion animations below, have six frames
+at six frames per second. Frame zero is also the still/reduced-motion poster.
+The first 32 sequences have been checked for drift against stationary details
+such as housings and masts. The exporter records corrections relative to frame
+zero in `internal/cydcreator/icon_offsets.json`. Both the browser and the
+firmware generator round to source pixels before scaling, so existing imports
+benefit without changing their content IDs. Rebuild firmware to update a device.
+Other icons use pulse, bob or
 rotation; sober icons use a restrained pulse. Native firmware updates run at
 84 ms (less than 12 Hz); invisible/off-screen icons do no animation updates,
 and deleting a widget deletes its timer and state. The frame arrays stay in
@@ -78,9 +85,19 @@ style and tone. Single-frame motifs retain the optional pulse effect.
 | Media and everyday life | music_note, headphones, calendar, location, heart, shopping_cart | radio, gamepad, alarm_clock, hourglass |
 | Characters and animals | cat, dog, fish, smile, sad, sleep | gopher, robot, bird, rocket |
 
+## Expansion 2 motifs
+
+| Area | Single-frame motifs | Frame animations |
+| --- | --- | --- |
+| Home | fridge, oven, sofa, bed, stairs, mailbox | shower, candle, kettle, sprinkler |
+| Outdoors | rainbow, mountain, cactus, umbrella, snowflake, tent | campfire, compass, tornado, sailboat |
+| Electronics | laptop, monitor, mouse, keyboard, sd_card, circuit_board | radar, satellite_dish, traffic_light, spinner |
+| Leisure | book, ticket, gift, cutlery, shopping_bag, film | vinyl, equalizer, stopwatch, heartbeat |
+| Travel and animals | car, bicycle, train, airplane, paw, rabbit | butterfly, hot_air_balloon, submarine, lighthouse |
+
 ## Acceptance
 
-Automated coverage includes all 8,640 manifest files, the original 3,840 file
+Automated coverage includes all 13,440 manifest files, the previous 8,640 file
 hashes, catalog/export parity, visible motion at every size, alpha/dimensions, A8
 conversion, exact budgets, content deduplication, partial failure, revision
 restore, ZIP round trips, route permissions and old static-image goldens.

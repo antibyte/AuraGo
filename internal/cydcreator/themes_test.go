@@ -20,6 +20,8 @@ var themeSpecRows = []string{
 	"dark_sun montserrat 16 outline #0B0907 #1A1410 #241B14 #F3E3C3 #A38B66 #F0A23B #0B0907 #8FBF5A #F0A23B #E0573A #6B4A1E #F0A23B 1 6",
 	"synthwave montserrat 16 outline #1B0F2E #2A1747 #341D57 #F5E9FF #B39DD6 #FF4FB8 #1B0F2E #35E0F0 #FFC857 #FF5470 #3A2560 #35E0F0 1 12",
 	"high_contrast montserrat 20 filled #000000 #000000 #1A1A1A #FFFFFF #E0E0E0 #FFD400 #000000 #00E676 #FFD400 #FF5252 #FFFFFF #FFD400 2 4",
+	"sea_glass montserrat 16 filled #E2F5EF #FAFFFD #CDE9E4 #103C42 #3B6064 #006865 #FFFFFF #17693F #8B5000 #B72F43 #85B8B3 #2954B5 1 16",
+	"aurora montserrat 16 outline #071B1C #103033 #194348 #E9FFF8 #A1C9C8 #5FF2BC #071B1C #B0ED78 #FFCE70 #FF899A #437775 #CEAEFF 2 8",
 }
 
 func themeFromRow(t *testing.T, row string) Theme {

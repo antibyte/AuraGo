@@ -1,0 +1,262 @@
+/* Video Studio: the viewer. Monitor bar, picture with its handles, transport with the jog wheel, source monitor, scopes, range
+   check. The area around the picture is dark in every theme; the bars above and below it belong to the theme. */
+.vs-app { --vs-viewer-bar: var(--vd-mat-canvas-color, var(--vs-bg)); }
+
+/* ---------------------------------------------------------------------------------------- monitor bar */
+.vs-monitor-bar { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; height: var(--vs-monitor-h); padding: 0 8px; background: var(--vs-viewer-bar); }
+.vs-text-tabs { grid-column: 1; display: flex; height: 100%; min-width: 0; }
+.vs-app .vs-text-tabs button { position: relative; height: 100%; min-width: 0; padding: 0 8px; overflow: hidden; border: 0; background: none; color: var(--vs-muted); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; transition: color .12s; --ring: -3px; }
+.vs-app .vs-text-tabs button:hover, .vs-app .vs-text-tabs button[aria-pressed="true"] { color: var(--vs-text); }
+.vs-app .vs-text-tabs button[aria-pressed="true"]::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 0; height: 2px; background: var(--vs-text); }
+.vs-monitor-lead { grid-column: 1; min-width: 0; padding-left: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-monitor-name { grid-column: 2; min-width: 0; max-width: 34cqw; overflow: hidden; color: var(--vs-muted); font-size: var(--vs-fs-sm); text-overflow: ellipsis; white-space: nowrap; }
+.vs-monitor-tools { grid-column: 3; display: flex; align-items: center; justify-content: flex-end; gap: 2px; min-width: 0; }
+.vs-app .vs-monitor-tools .vs-icon-button:not([aria-pressed="true"]) { color: var(--vs-muted); }
+.vs-app .vs-monitor-tools .vs-icon-button:hover:not(:disabled) { color: var(--vs-text); }
+.vs-app .vs-before[aria-pressed="true"] { background: var(--vs-text); color: var(--vs-viewer-bar); }
+/* A quiet choice: words and an arrow, the native list lies over them. */
+.vs-pick { position: relative; flex: 0 1 auto; display: flex; align-items: center; min-width: 0; height: 28px; padding: 0 4px 0 8px; border-radius: var(--vs-btn-radius); color: var(--vs-muted); font-size: var(--vs-fs-sm); transition: background-color .12s, color .12s; }
+.vs-pick:hover { background: var(--vs-hover); color: var(--vs-text); }
+.vs-pick:has(select:disabled) { background: none; color: var(--vs-muted); opacity: .6; }
+.vs-pick-face { display: flex; align-items: center; gap: 2px; min-width: 0; white-space: nowrap; }
+.vs-pick-face > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.vs-app .vs-monitor-tools .vs-pick select { position: absolute; inset: 0; width: 100%; max-width: none; height: 100%; min-height: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+.vs-pick:has(select:focus-visible) { outline: 2px solid var(--vs-accent-ink); outline-offset: -1px; }
+
+/* ---------------------------------------------------------------------------------------- the picture */
+.vs-stage-row { flex: 1; display: flex; min-height: 0; overflow: clip; background: var(--vs-stage); }
+.vs-preview-stage { flex: 1; display: grid; place-items: center; min-width: 0; min-height: 0; overflow: clip; container: vs-stage / size; }
+.vs-preview-mat { position: relative; aspect-ratio: 16 / 9; width: min(100cqw - 2 * var(--vs-air), (100cqh - 2 * var(--vs-air)) * var(--vs-ar, 1.7778)); background: #000; }
+.vs-preview-mat > canvas { display: block; width: 100%; height: 100%; }
+.vs-preview-mat > .vs-compare { position: absolute; inset: 0; pointer-events: none; }
+/* Full screen: the browser gives the mat the whole screen; the picture and what lies on it take the largest area of its shape. */
+:is(.vs-preview-mat, .vs-source-mat):fullscreen { --fw: min(100vw, 100vh * var(--vs-ar, 1.7778)); --fh: calc(var(--fw) / var(--vs-ar, 1.7778)); display: grid; place-items: center; background: #000; }
+:is(.vs-preview-mat, .vs-source-mat):fullscreen > canvas { width: var(--fw); height: var(--fh); }
+.vs-preview-mat:fullscreen > :is(.vs-compare, .vs-stage-guides, .vs-range-overlay) { inset: calc((100vh - var(--fh)) / 2) calc((100vw - var(--fw)) / 2); }
+.vs-app .vs-preview-mat:fullscreen > :is(.vs-transform, .vs-crop-box, .vs-mask-box, .vs-snap-line, .vs-stage-bubble) { visibility: hidden; }
+.vs-preview-mat:fullscreen > .vs-crop-box *, .vs-preview-mat:fullscreen > .vs-mask-box * { pointer-events: none; }
+
+.vs-preview-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 16px; color: var(--vs-dark-text); pointer-events: none; text-align: center; }
+.vs-preview-notice { position: absolute; left: 8px; bottom: 8px; z-index: 2; max-width: calc(100% - 16px); padding: 4px 8px; border-radius: 4px; background: rgba(8, 9, 11, .8); color: #eceef2; font-size: var(--vs-fs-xs); line-height: 16px; pointer-events: none; }
+
+/* Guide lines: a white line with a dark one beside it, so that they show on every picture. The pair of a centre line meets
+   exactly in the middle. */
+.vs-stage-guides { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.vs-stage-guides i { position: absolute; border: 1px solid rgba(255, 255, 255, .56); box-shadow: 0 0 0 1px rgba(0, 0, 0, .34), inset 0 0 0 1px rgba(0, 0, 0, .34); }
+.vs-stage-guides .is-safe { inset: 5%; }
+.vs-stage-guides .is-title { inset: 10%; }
+.vs-stage-guides .is-cx { left: calc(50% - 1px); top: 5%; bottom: 5%; width: 1px; border: 0; background: rgba(255, 255, 255, .56); box-shadow: 1px 0 0 rgba(0, 0, 0, .4); }
+.vs-stage-guides .is-cy { top: calc(50% - 1px); left: 5%; right: 5%; height: 1px; border: 0; background: rgba(255, 255, 255, .56); box-shadow: 0 1px 0 rgba(0, 0, 0, .4); }
+/* What a drag holds on to, only while it does. */
+.vs-snap-line { position: absolute; z-index: 5; background: var(--vs-accent); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .4); pointer-events: none; }
+.vs-snap-line.is-x { top: 0; bottom: 0; width: 1px; margin-left: -.5px; }
+.vs-snap-line.is-y { left: 0; right: 0; height: 1px; margin-top: -.5px; }
+.vs-stage-bubble { position: absolute; left: 0; top: 0; z-index: 8; padding: 0 8px; border-radius: 4px; background: #f4f5f7; box-shadow: 0 2px 8px rgba(0, 0, 0, .4); color: #15171b; font-size: var(--vs-fs-sm); font-weight: 600; line-height: 22px; white-space: pre; pointer-events: none; }
+
+/* ---------------------------------------------------------------------------------------- boxes and handles on the picture */
+.vs-transform { position: absolute; z-index: 4; cursor: move; touch-action: none; }
+.vs-transform, .vs-crop-rect, .vs-mask-shape { border: 1.5px solid #fff; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .55), inset 0 0 0 .5px rgba(0, 0, 0, .55); }
+:is(.vs-crop-box, .vs-mask-box) { position: absolute; z-index: 4; pointer-events: none; }
+/* The whole source as the clip shows it. */
+.vs-crop-source { position: absolute; border: 1px dashed rgba(255, 255, 255, .7); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .5), inset 0 0 0 .5px rgba(0, 0, 0, .5); }
+.vs-crop-box.is-dragging .vs-crop-source::before { content: ""; position: absolute; inset: 0; background: rgba(8, 9, 11, .66); clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--hole)); pointer-events: none; }
+:is(.vs-crop-rect, .vs-mask-shape) { position: absolute; cursor: move; pointer-events: auto; touch-action: none; --ring: 2px; }
+/* Thirds, while the crop is dragged. */
+.vs-crop-box.is-dragging .vs-crop-rect::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(90deg, transparent calc(33.33% - .5px), rgba(255, 255, 255, .5) 0 calc(33.33% + .5px), transparent 0 calc(66.67% - .5px), rgba(255, 255, 255, .5) 0 calc(66.67% + .5px), transparent 0), linear-gradient(transparent calc(33.33% - .5px), rgba(255, 255, 255, .5) 0 calc(33.33% + .5px), transparent 0 calc(66.67% - .5px), rgba(255, 255, 255, .5) 0 calc(66.67% + .5px), transparent 0);
+}
+.vs-mask-edge, .vs-mask-soft { position: absolute; inset: -1.5px; pointer-events: none; }
+.vs-mask-edge { display: none; }
+.vs-mask-soft { border: 1px dashed rgba(255, 255, 255, .6); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .4); }
+/* An ellipse shows its line; the box around it, with the handles, steps back. */
+.vs-mask-shape[data-mask-shape="ellipse"] { border-color: rgba(255, 255, 255, .4); }
+.vs-mask-shape[data-mask-shape="ellipse"] .vs-mask-edge { display: block; border: 1.5px solid #fff; border-radius: 50%; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .55), inset 0 0 0 .5px rgba(0, 0, 0, .55); }
+.vs-mask-shape[data-mask-shape="ellipse"] .vs-mask-soft { border-radius: 50%; }
+
+/* A handle is a round white dot in the middle of a press area of 29 px. --ox and --oy: where in that area its corner lies;
+   --in: how far the area reaches into the box, so that a small box can still be moved. */
+.vs-app :is(.vs-handle, .vs-crop-handle, .vs-mask-handle, .vs-mask-knob) {
+    --hit: 29px; --in: calc(var(--hit) / 2); --ox: calc(var(--hit) / 2); --oy: calc(var(--hit) / 2); --ring: -8px;
+    position: absolute; z-index: 1; width: var(--hit); min-width: 0; height: var(--hit); min-height: 0; margin: calc(-1 * var(--oy)) 0 0 calc(-1 * var(--ox)); padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; touch-action: none;
+}
+.vs-app :is(.vs-handle, .vs-crop-handle, .vs-mask-handle, .vs-mask-knob)::before {
+    content: ""; position: absolute; left: var(--ox); top: var(--oy); width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: #fff;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, .55), 0 1px 3px 1px rgba(0, 0, 0, .3); pointer-events: none;
+}
+.vs-transform.is-small .vs-handle { --in: 5px; }
+.vs-app :is([data-handle="nw"], [data-crop-handle="nw"], [data-mask-handle="nw"]) { left: 0; top: 0; --ox: calc(var(--hit) - var(--in)); --oy: calc(var(--hit) - var(--in)); cursor: nwse-resize; }
+.vs-app :is([data-handle="ne"], [data-crop-handle="ne"], [data-mask-handle="ne"]) { left: 100%; top: 0; --ox: var(--in); --oy: calc(var(--hit) - var(--in)); cursor: nesw-resize; }
+.vs-app :is([data-handle="sw"], [data-crop-handle="sw"], [data-mask-handle="sw"]) { left: 0; top: 100%; --ox: calc(var(--hit) - var(--in)); --oy: var(--in); cursor: nesw-resize; }
+.vs-app :is([data-handle="se"], [data-crop-handle="se"], [data-mask-handle="se"]) { left: 100%; top: 100%; --ox: var(--in); --oy: var(--in); cursor: nwse-resize; }
+.vs-app :is([data-crop-handle="n"], [data-mask-handle="n"]) { left: 50%; top: 0; cursor: ns-resize; }
+.vs-app :is([data-crop-handle="e"], [data-mask-handle="e"]) { left: 100%; top: 50%; cursor: ew-resize; }
+.vs-app :is([data-crop-handle="s"], [data-mask-handle="s"]) { left: 50%; top: 100%; cursor: ns-resize; }
+.vs-app :is([data-crop-handle="w"], [data-mask-handle="w"]) { left: 0; top: 50%; cursor: ew-resize; }
+/* The two knobs of a mask: turn it (on a stalk above the top edge) and soften its edge (a ring below the bottom edge). */
+.vs-app .vs-mask-knob[data-mask-handle="rotate"] { left: 50%; top: -24px; --hit: 25px; --ring: -6px; cursor: grab; }
+.vs-app .vs-mask-knob[data-mask-handle="rotate"]::after { content: ""; position: absolute; left: calc(50% - .75px); top: calc(50% + 6px); width: 1.5px; height: 12px; background: #fff; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .5); pointer-events: none; }
+.vs-app .vs-mask-knob[data-mask-handle="feather"] { left: 50%; top: calc(100% + 12px); --hit: 25px; --ring: -6px; cursor: ns-resize; }
+.vs-app .vs-mask-knob[data-mask-handle="feather"]::before { box-sizing: border-box; border: 2.5px solid #fff; background: rgba(0, 0, 0, .5); }
+
+/* ---------------------------------------------------------------------------------------- transport */
+/* The time and the wheel left, the buttons in the middle of the viewer, the marks right. The middle stays the middle. */
+:is(.vs-transport, .vs-source-bar) { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px; height: var(--vs-transport-h); padding: 0 8px; background: var(--vs-viewer-bar); }
+/* Without room for the marks the middle moves aside, before they could overlap. The source bar drops the words of its buttons instead (fitSourceBar). */
+.vs-transport { grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr); }
+.vs-transport-left { grid-column: 1; display: flex; align-items: center; gap: 12px; min-width: 0; }
+.vs-time { flex: none; display: flex; align-items: baseline; white-space: nowrap; }
+.vs-app :is(.vs-transport, .vs-source-bar) .vs-time-button { flex: none; display: block; width: auto; height: 36px; min-height: 0; padding: 0 8px; border: 0; border-radius: var(--vs-btn-radius); background: none; color: var(--vs-text); cursor: text; transition: background-color .12s; }
+.vs-app :is(.vs-transport, .vs-source-bar) .vs-time-button:hover:not(:disabled) { background: var(--vs-hover); }
+.vs-time-current { display: block; min-width: 76px; font-size: 22px; font-weight: 600; line-height: 36px; letter-spacing: -.01em; text-align: left; }
+.vs-timecode { color: var(--vs-muted); }
+.vs-duration { flex: none; padding: 0 8px 0 12px; white-space: nowrap; }
+.vs-jog { position: relative; flex: none; width: 132px; height: 32px; border-radius: 4px; cursor: ew-resize; touch-action: none; --ring: 0px; }
+.vs-jog canvas { display: block; width: 100%; height: 22px; margin: 5px 0; border-radius: 4px; background: var(--vs-control); color: var(--vs-text); transition: background-color .12s; pointer-events: none; }
+.vs-jog:is(:hover, .is-dragging) canvas { background: var(--vs-on); }
+.vs-jog::after { content: ""; position: absolute; left: calc(50% - .75px); top: 5px; bottom: 5px; width: 1.5px; background: var(--vs-playhead); pointer-events: none; }
+.vs-transport-buttons { grid-column: 2; display: flex; align-items: center; gap: 4px; }
+.vs-app :is(.vs-transport, .vs-source-bar) .vs-play { display: grid; place-items: center; width: 40px; height: 40px; min-height: 0; margin: 0 4px; padding: 0; border: 0; border-radius: 20px; background: var(--vs-text); box-shadow: none; color: var(--vs-bg); transition: transform .12s var(--vs-ease), background-color .12s; }
+.vs-app :is(.vs-transport, .vs-source-bar) .vs-play:hover:not(:disabled) { background: color-mix(in srgb, var(--vs-text) 88%, var(--vs-bg)); }
+.vs-app :is(.vs-transport, .vs-source-bar) .vs-play:active:not(:disabled) { transform: scale(.95); }
+.vs-transport-right { grid-column: 3; display: flex; align-items: center; justify-content: flex-end; min-width: 0; }
+.vs-app .vs-transport .vs-transport-right button { flex: none; width: 32px; min-width: 0; padding: 0; }
+.vs-app .vs-transport-right [data-action="scopes"] .vs-icon { width: 20px; height: 20px; }
+.vs-app .vs-transport-right button:not([aria-pressed="true"], [aria-expanded="true"], .vs-button) { color: var(--vs-muted); }
+.vs-app .vs-transport-right button:hover:not(:disabled) { color: var(--vs-text); }
+.vs-mark-buttons { flex: none; display: flex; align-items: center; }
+.vs-app .vs-transport [data-action="range-render"].is-busy { color: var(--vs-accent-ink); }
+
+/* ---------------------------------------------------------------------------------------- source monitor */
+.vs-source { flex: 1; display: flex; flex-direction: column; min-height: 0; background: var(--vs-stage); }
+.vs-source-stage { flex: 1; display: grid; place-items: center; min-width: 0; min-height: 0; overflow: clip; container: vs-source / size; }
+.vs-source-mat { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; width: min(100cqw - 2 * var(--vs-air), (100cqh - 2 * var(--vs-air)) * var(--vs-ar, 1.7778)); overflow: clip; background: #000; }
+.vs-source-mat[draggable="true"] { cursor: grab; }
+.vs-source-mat > canvas { display: block; width: 100%; height: 100%; min-height: 0; }
+/* The large waveform stands on black in every theme. */
+.vs-source-mat > .vs-source-wave { border: 0 solid #3f9c92; color: #8fe0d4; }
+.vs-source-empty { max-width: 340px; margin: 0; padding: 0 16px; color: var(--vs-dark-text); text-align: center; text-wrap: balance; }
+.vs-source-ghost { position: fixed; left: -400px; top: 0; border-radius: 3px; }
+/* The strip: the whole item, with the marks and the playhead. The two parts to drag stand before it, the marks around it. */
+.vs-source-strip { flex: none; display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 8px; background: var(--vs-stage); color: #eceef2; --vs-text: #eceef2; --vs-muted: var(--vs-dark-text); --vs-hover: rgba(255, 255, 255, .09); --vs-press: rgba(255, 255, 255, .16); }
+.vs-source-handles { flex: none; display: flex; }
+.vs-app .vs-source-handle { color: var(--vs-dark-text); cursor: grab; }
+.vs-app .vs-source-handle:disabled { cursor: default; }
+.vs-app .vs-source-strip > .vs-icon-button { color: var(--vs-dark-text); }
+.vs-app .vs-source-mark { flex: none; justify-content: center; min-width: 60px; padding: 0 4px; color: #eceef2; }
+.vs-app .vs-source-mark:disabled { opacity: 1; color: var(--vs-dark-text); }
+.vs-source-track { position: relative; flex: 1; min-width: 0; height: 32px; border-radius: 4px; overflow: clip; background: var(--vs-dark); --at: 0; }
+.vs-source-track:has(input:focus-visible) { outline: 2px solid var(--vs-accent-ink); outline-offset: 2px; }
+.vs-source-track canvas { display: block; width: 100%; height: 100%; }
+.vs-source-track canvas.is-sound { border: 0 solid var(--vs-wave-peak); background: var(--vs-clip-audio-body); color: var(--vs-wave); }
+.vs-source-track em { position: absolute; top: 0; bottom: 0; border-radius: 4px; box-shadow: inset 0 0 0 2px #fff, 0 0 0 2000px rgba(8, 9, 11, .58); pointer-events: none; }
+.vs-source-track > i { position: absolute; top: 0; bottom: 0; left: calc((100% - 2px) * var(--at)); width: 2px; background: var(--vs-playhead); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .5); pointer-events: none; }
+/* The slider itself is not to be seen. Its thumb is as wide as the line, so the line stands under the pointer. */
+.vs-app .vs-source-track input[type="range"] { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; opacity: 0; cursor: ew-resize; }
+.vs-app .vs-source-track input[type="range"]::-webkit-slider-runnable-track { height: 100%; margin: 0; padding: 0; }
+.vs-app .vs-source-track input[type="range"]::-webkit-slider-thumb { width: 2px; height: 32px; margin: 0; border: 0; box-shadow: none; }
+.vs-app .vs-source-track input[type="range"]::-moz-range-thumb { width: 2px; height: 32px; border: 0; box-shadow: none; }
+.vs-source-edits { flex: none; display: flex; gap: 4px; margin-left: 2px; }
+.vs-app .vs-source-edits .vs-button { gap: 4px; padding: 0 8px 0 6px; }
+
+/* ---------------------------------------------------------------------------------------- scopes */
+/* A column of 228 px beside the picture, so that the timeline keeps its height; on phones a strip of 96 px under it that
+   scrolls sideways. The figures give way together before the column scrolls. */
+.vs-scopes-dock { flex: none; display: flex; min-width: 0; min-height: 0; }
+.vs-scopes { display: flex; flex-direction: column; gap: 8px; width: 228px; min-height: 0; padding: 8px 12px 8px 0; --vs-text: #eceef2; --vs-muted: var(--vs-dark-text); --vs-control: rgba(255, 255, 255, .08); --vs-hover: rgba(255, 255, 255, .09); }
+.vs-app .vs-scopes-bar { flex: none; grid-auto-flow: column; grid-auto-columns: auto; align-self: stretch; height: 28px; }
+.vs-app .vs-scopes-bar button { padding: 0 2px; font-size: var(--vs-fs-xs); text-align: center; }
+.vs-scopes-tiles { flex: 1; display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow: hidden auto; scrollbar-width: none; --ring: 2px; }
+.vs-scope { --gutter: 26px; position: relative; flex: 0 1 auto; display: flex; flex-direction: column; min-height: 0; margin: 0; padding-left: var(--gutter); color: var(--vs-dark-text); font-size: var(--vs-fs-xs); line-height: 16px; }
+.vs-scope figcaption { flex: none; order: -1; height: 18px; margin-left: calc(-1 * var(--gutter)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-scope canvas { flex: 0 1 100px; width: 100%; min-height: 48px; border-radius: 2px; background: #050506; }
+.vs-scope[data-scope-tile="histogram"] { padding-bottom: 16px; }
+.vs-scope[data-scope-tile="histogram"] canvas { flex-basis: 84px; }
+.vs-scope[data-scope-tile="vectorscope"] { --gutter: 0px; }
+.vs-scope[data-scope-tile="vectorscope"] canvas { flex-basis: 128px; align-self: center; width: auto; min-height: 88px; margin-top: -18px; aspect-ratio: 1; border-radius: 50%; }
+/* The name lies in the free corner beside the circle. */
+.vs-scope[data-scope-tile="vectorscope"] figcaption { z-index: 1; align-self: flex-start; }
+/* What the lines mean: left of the waveform, under the histogram, beside the targets of the vectorscope. */
+.vs-scope-scale { position: absolute; inset: 18px 0 0 var(--gutter); pointer-events: none; }
+.vs-scope-scale i { position: absolute; font-style: normal; line-height: 14px; white-space: nowrap; }
+.vs-scope[data-scope-tile="histogram"] .vs-scope-scale { bottom: 16px; }
+.vs-scope[data-scope-tile="histogram"] .vs-scope-scale i { transform: translate(-50%, 2px); }
+.vs-scope[data-scope-tile="histogram"] .vs-scope-scale i:first-child { transform: translate(0, 2px); }
+.vs-scope[data-scope-tile="histogram"] .vs-scope-scale i:last-child { transform: translate(-100%, 2px); }
+.vs-scope[data-scope-tile="waveform"] .vs-scope-scale i { transform: translate(calc(-100% - 6px), -50%); }
+.vs-scope[data-scope-tile="waveform"] .vs-scope-scale i:nth-child(even) { display: none; }
+.vs-scope[data-scope-tile="waveform"] .vs-scope-scale i:first-child { transform: translate(calc(-100% - 6px), -3px); }
+.vs-scope[data-scope-tile="waveform"] .vs-scope-scale i:last-child { transform: translate(calc(-100% - 6px), calc(-100% + 3px)); }
+.vs-scope[data-scope-tile="vectorscope"] .vs-scope-scale { top: 0; left: 50%; right: auto; aspect-ratio: 1; transform: translateX(-50%); }
+.vs-scope[data-scope-tile="vectorscope"] .vs-scope-scale i { transform: translate(-50%, -50%); }
+
+/* ---------------------------------------------------------------------------------------- range check */
+/* It lies in the mat, so it follows the picture into full screen. Neither half of a split picture is dimmed. */
+.vs-range-overlay { position: absolute; inset: 0; z-index: 6; overflow: clip; overflow-clip-margin: 14px; pointer-events: none; --at: 50%; --vs-text: #f2f3f6; --vs-muted: #c3c7cf; --vs-control: rgba(255, 255, 255, .12); --vs-hover: rgba(255, 255, 255, .12); --vs-press: rgba(255, 255, 255, .2); --vs-on: rgba(255, 255, 255, .2); --vs-track: rgba(255, 255, 255, .2); }
+.vs-range-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; background: #000; }
+.vs-range-overlay[data-range-view="rendered"] .vs-range-video { pointer-events: auto; }
+.vs-range-wipe { position: absolute; top: 0; bottom: 0; left: var(--at); width: 28px; margin-left: -14px; cursor: ew-resize; pointer-events: auto; touch-action: none; --ring: -4px; }
+.vs-range-wipe::before { content: ""; position: absolute; top: 0; bottom: 0; left: 13px; width: 2px; background: #fff; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .5); pointer-events: none; }
+.vs-range-wipe::after { content: ""; position: absolute; left: 4px; top: calc(50% - 16px); width: 20px; height: 32px; border-radius: 5px; background: linear-gradient(90deg, transparent 7px, #3a3d44 0 8.5px, transparent 0 11.5px, #3a3d44 0 13px, transparent 0) center / 100% 12px no-repeat #fff; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .5), 0 1px 5px rgba(0, 0, 0, .4); pointer-events: none; }
+/* Which half is which, below the line. */
+.vs-range-tags { position: absolute; inset: 0; display: none; overflow: clip; }
+.vs-range-overlay.is-split .vs-range-tags { display: block; }
+.vs-range-tags span { position: absolute; bottom: 8px; padding: 0 7px; border-radius: 4px; background: rgba(8, 9, 11, .74); color: #fff; font-size: var(--vs-fs-xs); font-weight: 500; line-height: 20px; white-space: nowrap; }
+.vs-range-tags span:first-child { right: calc(100% - var(--at) + 8px); }
+.vs-range-tags span:last-child { left: calc(var(--at) + 8px); }
+.vs-range-bar { position: absolute; left: 8px; right: 8px; top: 8px; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; max-width: 600px; margin: 0 auto; padding: 4px 40px 4px 12px; overflow: clip; border-radius: 8px; background: rgba(17, 18, 21, .92); box-shadow: 0 2px 12px rgba(0, 0, 0, .4); color: var(--vs-text); font-size: var(--vs-fs-sm); pointer-events: auto; }
+/* In the corner also when the bar needs two rows. */
+.vs-app .vs-range-bar [data-action="range-close"] { position: absolute; right: 4px; top: 4px; }
+.vs-range-status { flex: 1 1 64px; min-width: 0; line-height: 18px; overflow-wrap: anywhere; }
+.vs-range-status.is-error { color: #ffb0a6; }
+.vs-range-status.is-stale { color: #f0bd73; }
+.vs-range-bar .vs-range-switch button { padding: 0 10px; }
+.vs-app .vs-range-bar progress { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 3px; border-radius: 0; }
+
+/* ---------------------------------------------------------------------------------------- less room */
+/* What the viewer can do without gives way first; the buttons keep their size. */
+.vs-app .is-tight > .vs-source-edits .vs-button { width: 32px; padding: 0; }
+.is-tight > .vs-source-edits .vs-button > span { display: none; }
+/* A small picture: what happens in the first row, the choice of the picture in the second. */
+@container vs-stage (max-width: 590px) {
+    .vs-range-switch { order: 1; flex: 1 0 calc(100% + 32px); margin-right: -32px; }
+    .vs-app .vs-range-bar [data-action="range-retry"] { width: 32px; padding: 0; }
+    .vs-range-bar [data-action="range-retry"] > span { display: none; }
+}
+@container vs-center (max-width: 700px) {
+    .vs-app .vs-jog, .vs-app .vs-duration, .vs-app .vs-monitor-tools .vs-quality { display: none; }
+}
+@container vs-center (max-width: 540px) {
+    .vs-app .vs-monitor-name, .vs-app [data-action="seek-start"], .vs-app [data-action="seek-end"], .vs-app :is([data-source-action="to-start"], [data-source-action="to-end"]) { display: none; }
+}
+@container vs-center (max-width: 440px) {
+    :is(.vs-transport, .vs-source-bar) { gap: 4px; padding: 0 4px; }
+    .vs-app .vs-transport .vs-transport-right :is([data-action="mark-in"], [data-action="mark-out"]) { display: none; }
+    /* Seven buttons and the time: here the middle gives way so that nothing overlaps. */
+    .vs-source-bar { grid-template-columns: auto auto auto; justify-content: space-between; }
+    .vs-source-bar .vs-transport-buttons { gap: 0; }
+    .vs-app .vs-source-bar .vs-time-button { padding: 0 4px; }
+    .vs-app .vs-source-bar button:not(.vs-play, .vs-time-button) { width: 36px; min-width: 0; padding: 0; }
+    .vs-source-edits .vs-button > span { display: none; }
+    .vs-source-strip { padding: 0 8px; }
+}
+@container vs-app (max-width: 650px) {
+    .vs-stage-row { flex-direction: column; }
+    .vs-scopes { flex-direction: row; width: 100%; height: 96px; padding: 4px 8px; }
+    .vs-app .vs-scopes-bar { grid-auto-flow: row; align-self: center; height: auto; }
+    /* Three rows of 28 px are what a strip of 96 px holds. */
+    .vs-app .vs-scopes-bar button { height: 28px; min-height: 0; padding: 0 8px; }
+    .vs-scopes-tiles { flex-direction: row; gap: 8px; min-width: 0; overflow: auto hidden; }
+    .vs-scope { flex: none; height: 100%; }
+    .vs-app .vs-scope canvas { flex: 1 1 0; align-self: auto; width: 150px; min-height: 0; }
+    .vs-app .vs-scope[data-scope-tile="vectorscope"] canvas { width: 70px; }
+}
+@media (pointer: coarse) {
+    .vs-app :is(.vs-handle, .vs-crop-handle, .vs-mask-handle) { --hit: 40px; --ring: -13px; }
+    .vs-app .vs-transport .vs-transport-right button { width: 40px; height: 40px; }
+    .vs-pick { height: 40px; }
+    .vs-range-wipe { width: 40px; margin-left: -20px; }
+    .vs-range-wipe::before { left: 19px; }
+    .vs-range-wipe::after { left: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .vs-jog canvas, .vs-pick { transition: none; } }

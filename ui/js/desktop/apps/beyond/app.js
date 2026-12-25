@@ -22,6 +22,8 @@
         const status = res && typeof res.status === 'number' ? res.status : 0;
         const code = res && typeof res.code === 'string' ? res.code : '';
         if (status === 0) return T.t('desktop.beyond_error_network');
+        if (code === 'unknown_run' || code === 'run_ended') return T.t('desktop.beyond_run_expired');
+        if (code === 'daily_limit' || code === 'budget' || code === 'no_model') return T.pick('desktop.beyond_unavailable_', code);
         if (code === 'busy' || status === 429) return T.t('desktop.beyond_error_busy');
         if (status === 401 || status === 403) return T.t('desktop.beyond_error_forbidden');
         if (status === 400 || status === 413 || status === 422) return T.t('desktop.beyond_error_request');
@@ -38,11 +40,11 @@
     function renderRobinson(session) {
         const T = session.T;
         const ctx = session.ctx;
-        const meta = session.meta || {};
+        let meta = session.meta || {};
         const st = {
             runId: '', store: null, world: null, queue: null, status: 'idle', reason: '', busy: false,
             disposed: false, raf: 0, tempo: 1, note: '', seed: '', thoughtUntil: 0,
-            steps: 0, budget: 0, zoomed: false, lastAgent: null, drainAudio: false
+            steps: 0, budget: 0, zoomed: false, lastAgent: null, drainAudio: false, pausedAt: 0, elapsedPause: 0
         };
 
         const node = el('div', 'by-robinson');
@@ -120,6 +122,7 @@
             minus.disabled = level <= BY.robinsonRender.MIN_ZOOM;
             plus.disabled = level >= BY.robinsonRender.MAX_ZOOM;
             overview.textContent = Number(level.toFixed(1)) + '×';
+            if (st.pausedAt) startLoop();
         }
         function resetCamera() {
             renderer.resetView();
@@ -140,6 +143,7 @@
         main.appendChild(log.node);
         node.appendChild(main);
         const note = el('p', 'by-hint');
+        note.setAttribute('role', 'status');
         node.appendChild(note);
 
         const renderer = BY.robinsonRender.create(canvas);
@@ -165,7 +169,8 @@
             return {
                 steps: st.steps,
                 budget: st.budget,
-                canRefill: !st.busy && (active() || (st.status === 'finished' && st.reason === 'limit'))
+                canRefill: !st.busy && !st.pausedAt && st.status !== 'stopping' && !session.unavailable() &&
+                    (active() || (st.status === 'finished' && st.reason === 'limit'))
             };
         }
 
@@ -176,9 +181,13 @@
             st.busy = true;
             st.note = '';
             sync();
-            BY.net.addSteps(ctx, st.runId, REFILL_STEPS).then(function (res) {
+            const id = st.runId;
+            BY.net.addSteps(ctx, id, REFILL_STEPS).then(function (res) {
                 st.busy = false;
-                if (st.disposed) return;
+                if (st.disposed) {
+                    if (res.ok && res.value?.resumed) BY.net.stop(ctx, id);
+                    return;
+                }
                 if (!res.ok || !core.isObj(res.value)) {
                     st.note = session.errorText(res);
                     sync();
@@ -227,11 +236,12 @@
         function frame(now) {
             st.raf = 0;
             if (st.disposed || !st.world || !st.queue) return;
+            now = (st.pausedAt || now) - st.elapsedPause;
             // The bubble runs out even when the window is in the background.
             if (st.thoughtUntil && now >= st.thoughtUntil) hideThought();
             const showing = visible();
             if (showing) {
-                st.queue.update(now);
+                if (!st.pausedAt) st.queue.update(now);
                 renderer.draw(now, st.queue.anim);
                 if (st.world.agent !== st.lastAgent) updatePanels();
                 const tool = st.queue.tool();
@@ -244,7 +254,7 @@
                 sound.stop();
                 st.drainAudio = false;
             }
-            st.raf = root.requestAnimationFrame(frame);
+            if (!st.pausedAt) st.raf = root.requestAnimationFrame(frame);
         }
 
         function startLoop() {
@@ -254,10 +264,10 @@
         function sync() {
             const canStart = !active() && !st.busy && meta.available !== false && meta.readonly !== true;
             startStop.textContent = active() ? T.t('desktop.beyond_stop') : T.t('desktop.beyond_start');
-            startStop.disabled = active() ? false : !canStart;
+            startStop.disabled = active() ? st.status === 'stopping' : !canStart;
             newIsland.disabled = !canStart;
             newIsland.hidden = !st.world || active();
-            persona.disabled = active();
+            persona.disabled = active() || st.busy;
             tempoButtons.forEach(function (b) {
                 const on = Number(b.dataset.tempo) === st.tempo;
                 b.classList.toggle('is-selected', on);
@@ -269,7 +279,7 @@
                 ? (T.pick('desktop.beyond_robinson_reason_', st.reason) || T.pick('desktop.beyond_reason_', st.reason)) : '';
             status.textContent = [statusText, reasonText].filter(Boolean).join(' · ');
             seedLabel.textContent = st.seed === '' ? '' : T.t('desktop.beyond_robinson_seed') + ': ' + st.seed;
-            note.textContent = st.note;
+            note.textContent = st.note || (!active() ? session.unavailable() : '');
             status.dataset.status = st.status;
             cover.hidden = idle.hidden = !!st.world;
             camera.hidden = mapHint.hidden = !st.world;
@@ -284,6 +294,7 @@
             st.queue = null;
             st.seed = '';
             st.zoomed = false;
+            st.elapsedPause = st.pausedAt = 0;
             st.steps = 0;
             st.budget = 0;
             renderer.setWorld(null);
@@ -347,7 +358,7 @@
             const text = thoughtText(raw);
             if (!text) return;
             thought.textContent = text;
-            st.thoughtUntil = nowMs() + THOUGHT_MS;
+            st.thoughtUntil = (st.pausedAt || nowMs()) - st.elapsedPause + THOUGHT_MS;
             placeThought();
         }
 
@@ -439,6 +450,7 @@
             pointer.inside = !camera.contains(ev.target);
             if (pointer.drag && ev.pointerId === pointer.drag.id) {
                 renderer.panBy(ev.clientX - pointer.drag.x, ev.clientY - pointer.drag.y);
+                if (st.pausedAt) startLoop();
                 pointer.drag.x = ev.clientX;
                 pointer.drag.y = ev.clientY;
                 return;
@@ -495,6 +507,15 @@
         }
 
         const handlers = {
+            onPause: function (paused) {
+                if (paused) st.pausedAt = nowMs();
+                else {
+                    st.elapsedPause += nowMs() - st.pausedAt;
+                    st.pausedAt = 0;
+                }
+                sound.setEnabled(!paused && active());
+                startLoop();
+            },
             onEvent: function (ev) {
                 const data = core.isObj(ev.data) ? ev.data : {};
                 log.addEvent(ev);
@@ -513,6 +534,14 @@
                 // A final poll may still have queued the last few animations.
                 st.drainAudio = status2 === 'finished' && visible() && !!st.queue?.busy();
                 if (BY.store.TERMINAL[status2] && !st.drainAudio) sound.stop();
+                if (BY.store.TERMINAL[status2]) {
+                    session.refreshMeta().then(() => {
+                        if (!st.disposed) {
+                            meta = session.meta;
+                            sync();
+                        }
+                    });
+                }
                 sync();
             },
             onRebuild: function (snapshot, events) {
@@ -521,15 +550,16 @@
                 st.queue = null;
                 log.rebuild(events);
                 if (core.isObj(snapshot)) buildWorld(snapshot);
+                if (st.pausedAt && snapshot?.persona?.id) persona.value = snapshot.persona.id;
                 // The island is whole again: its last thought is the one the figure is thinking.
                 if (st.world) showThought(lastThought(events));
                 sync();
             },
-            onError: function (code) {
+            onError: function (res) {
                 sound.stop();
                 st.status = 'failed';
                 st.reason = '';
-                st.note = errorText(T, { status: 0, code: code });
+                st.note = session.errorText(res);
                 sync();
             }
         };
@@ -537,6 +567,7 @@
         function start() {
             if (active() || st.busy) return;
             st.drainAudio = false;
+            sound.setEnabled(true);
             sound.start('robinson');
             st.busy = true;
             st.note = '';
@@ -545,7 +576,10 @@
             if (persona.value) body.persona = persona.value;
             BY.net.startRobinson(ctx, body).then(function (res) {
                 st.busy = false;
-                if (st.disposed) return;
+                if (st.disposed) {
+                    if (res.ok && res.value?.run_id) BY.net.stop(ctx, res.value.run_id);
+                    return;
+                }
                 if (!res.ok || !core.isObj(res.value) || typeof res.value.run_id !== 'string') {
                     sound.stop();
                     st.note = session.errorText(res);
@@ -556,7 +590,8 @@
                 st.runId = res.value.run_id;
                 st.status = 'starting';
                 st.reason = '';
-                st.store = BY.store.create(ctx, handlers);
+                st.store?.close();
+                st.store = BY.store.create(session, handlers);
                 st.store.attach(st.runId);
                 sync();
             });
@@ -576,6 +611,7 @@
         if (typeof root.ResizeObserver === 'function') {
             observer = new root.ResizeObserver(function () {
                 renderer.resize();
+                startLoop();
             });
             observer.observe(wrap);
         }
@@ -585,6 +621,14 @@
         };
         if (root.document && typeof root.document.addEventListener === 'function') {
             root.document.addEventListener('visibilitychange', onVisibility);
+        }
+        if (session.bookmark) {
+            st.runId = session.bookmark.id;
+            sound.setEnabled(false);
+            sound.start('robinson');
+            st.store = BY.store.create(session, handlers);
+            st.store.attach(st.runId, session.bookmark);
+            BY.art.load().then(() => { if (!st.disposed) startLoop(); });
         }
         sync();
 
@@ -608,12 +652,7 @@
                 if (root.document && typeof root.document.removeEventListener === 'function') {
                     root.document.removeEventListener('visibilitychange', onVisibility);
                 }
-                if (st.store) {
-                    const running = st.store.isActive();
-                    const id = st.runId;
-                    st.store.close();
-                    if (running && id) BY.net.stop(ctx, id);
-                }
+                st.store?.close();
             }
         };
     }
@@ -650,20 +689,48 @@
             session.go('home');
         });
         const title = el('div', 'by-title', T.t('desktop.beyond_title'));
-        header.appendChild(back);
-        header.appendChild(title);
+        const info = el('span', 'by-connection');
+        info.setAttribute('role', 'status');
+        const pause = button('by-btn by-pause', '', () => session.run?.toggle());
+        pause.hidden = back.hidden = true;
+        header.append(back, title, info, pause);
         const body = el('div', 'by-body');
         rootEl.appendChild(header);
         rootEl.appendChild(body);
 
         const session = {
-            windowId: key, ctx: ctx, T: T, root: rootEl, meta: null, models: null, view: null, viewName: '', disposed: false,
+            windowId: key, ctx: ctx, T: T, root: rootEl, meta: null, view: null, viewName: '', disposed: false,
+            metaRequest: 0, metaError: '', run: null, bookmark: null,
+            deadline: function (until) {
+                const time = new Date(until).toLocaleString(T.locale(), { dateStyle: 'short', timeStyle: 'short' });
+                return T.t('desktop.beyond_paused_until', { time });
+            },
+            updateRun: function (run) {
+                if (session.disposed) return;
+                session.run = run;
+                const s = run?.state;
+                pause.hidden = !s || (!s.active && !s.playing) || s.status === 'stopping';
+                pause.disabled = !!(s?.pending || s?.restoring);
+                const paused = !!s?.paused;
+                pause.classList.toggle('is-paused', paused);
+                const label = T.t(paused ? 'desktop.beyond_resume' : 'desktop.beyond_pause');
+                if (pause.textContent !== label) pause.textContent = label;
+                const hint = s?.reconnecting ? T.t('desktop.beyond_reconnecting') : s?.error ||
+                    (paused && s.until ? session.deadline(s.until) : '');
+                if (info.textContent !== hint) info.textContent = hint;
+            },
             errorText: function (res) {
                 return errorText(T, res);
             },
+            unavailable: function () {
+                if (session.meta?.readonly) return T.t('desktop.beyond_readonly_hint');
+                return session.metaError || T.pick('desktop.beyond_unavailable_', session.meta?.reason);
+            },
             refreshMeta: function () {
+                const request = ++session.metaRequest;
                 return BY.net.meta(ctx, T.locale()).then(function (res) {
-                    if (session.disposed) return res;
+                    if (session.disposed || request !== session.metaRequest) return res;
+                    session.metaError = res.ok && core.isObj(res.value) ? '' : session.errorText(res);
                     if (res.ok && core.isObj(res.value)) session.meta = res.value;
                     else if (!session.meta) session.meta = { available: false, reason: '', topics: [], personas: [], tools: [], limits: {} };
                     // The view shows the facts of the meta it was rendered with; a new one has to reach it.
@@ -671,8 +738,10 @@
                     return res;
                 });
             },
-            go: function (name) {
+            go: function (name, bookmark) {
                 if (session.disposed) return;
+                const prior = session.viewName;
+                if (prior === 'home') session.homeScroll = body.scrollTop;
                 if (session.view) {
                     try {
                         session.view.dispose();
@@ -682,14 +751,32 @@
                     session.view = null;
                 }
                 core.clear(body);
+                body.scrollTop = 0;
+                session.updateRun(null);
+                session.bookmark = bookmark || null;
                 session.viewName = name;
                 rootEl.dataset.view = name;
-                back.hidden = name === 'home';
+                header.hidden = back.hidden = name === 'home';
+                title.textContent = name === 'home' ? T.t('desktop.beyond_title') : T.pick('desktop.beyond_home_', name + '_title');
                 if (name === 'stuhkreis') session.view = BY.stuhkreis.render(session);
                 else if (name === 'robinson') session.view = renderRobinson(session);
                 else if (name === 'incognito' || name === 'oracle') session.view = BY.episode.render(session, name);
                 else session.view = BY.home.render(session);
                 body.appendChild(session.view.node);
+                if (name === 'home' && prior && prior !== 'home') {
+                    session.refreshMeta();
+                    body.scrollTop = session.homeScroll || 0;
+                    const parked = body.querySelector('.by-reopen');
+                    const target = parked || body.querySelector('.by-poster-' + prior + ' .by-btn');
+                    target?.focus({ preventScroll: true });
+                    if (target && !parked) {
+                        const rect = target.getBoundingClientRect(), viewport = body.getBoundingClientRect();
+                        if (rect.bottom > viewport.bottom) body.scrollTop += rect.bottom - viewport.bottom + 8;
+                        else if (rect.top < viewport.top) body.scrollTop += rect.top - viewport.top - 8;
+                    } else body.scrollTop = 0;
+                } else if (name !== 'home') {
+                    back.focus({ preventScroll: true });
+                }
             }
         };
         sessions[key] = session;
@@ -697,7 +784,7 @@
         // Closing the window stops a running experiment, so that no costs run on unattended.
         if (typeof ctx.setWindowBeforeClose === 'function') {
             ctx.setWindowBeforeClose(key, function () {
-                if (session.view && typeof session.view.stop === 'function') session.view.stop();
+                if (session.run?.isActive() && !session.run.state.paused) session.run.stop();
                 return true;
             });
         }

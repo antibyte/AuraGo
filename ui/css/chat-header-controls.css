@@ -106,14 +106,6 @@
     align-items: center;
 }
 
-[data-theme="8bit"] .app-header .header-actions {
-    --chat-header-control-radius: 0;
-}
-
-[data-theme="8bit"] .app-header .header-actions :where(.chat-theme-btn, .btn-speaker, .btn-warnings, .select-personality, .mood-toggle, .btn-header, .btn-header-link, #logout-btn, .personality-mobile-btn) {
-    border-radius: 0 !important;
-}
-
 [data-theme="dark-sun"] .session-edge-tab:hover,
 [data-theme="dark-sun"] .session-edge-tab:focus-visible,
 [data-theme="dark-sun"] .integrations-edge-tab:hover,
@@ -122,10 +114,6 @@
 [data-theme="ocean"] .session-edge-tab:focus-visible,
 [data-theme="ocean"] .integrations-edge-tab:hover,
 [data-theme="ocean"] .integrations-edge-tab:focus-visible,
-[data-theme="sandstorm"] .session-edge-tab:hover,
-[data-theme="sandstorm"] .session-edge-tab:focus-visible,
-[data-theme="sandstorm"] .integrations-edge-tab:hover,
-[data-theme="sandstorm"] .integrations-edge-tab:focus-visible,
 [data-theme="papyrus"] .session-edge-tab:hover,
 [data-theme="papyrus"] .session-edge-tab:focus-visible,
 [data-theme="papyrus"] .integrations-edge-tab:hover,

@@ -89,13 +89,13 @@ func TestPresentationBrowser(t *testing.T) {
 				t.Fatal(e)
 			}
 			page.MustElement("#test-audio").MustClick()
-			if err := page.Timeout(20 * time.Second).Wait(rod.Eval(`()=>window.fx?.stats().buffers===40||window.fixtureError||window.errors?.length`)); err != nil {
+			if err := page.Timeout(40 * time.Second).Wait(rod.Eval(`n=>(window.fx?.stats().buffers===n&&window.audioChecked===n)||window.fixtureError||window.errors?.length`, len(audio.Assets))); err != nil {
 				t.Fatal("audio timeout", page.MustEval(`()=>({state:window.fx?.stats(),errors:window.errors})`).String())
 			}
 			if e := page.MustEval(`()=>window.fixtureError||''`).String(); e != "" {
 				t.Fatal(e)
 			}
-			if n := page.MustEval(`()=>window.fx.stats().buffers`).Int(); n != 40 {
+			if n := page.MustEval(`()=>window.fx.stats().buffers`).Int(); n != len(audio.Assets) {
 				t.Fatalf("decoded %d sounds", n)
 			}
 			if !page.MustEval(`async()=>{const voice=await window.fx.audio.play('rifle',{position:[500,0,0],cooldown:0});window.fx.audio.listener([1000,0,0]);return voice&&(voice.pan.pan?voice.pan.pan.value<0:voice.pan.positionX.value===500)}`).Bool() {
@@ -154,10 +154,12 @@ func TestPresentationBrowser(t *testing.T) {
 			}
 		})
 	}
-	t.Run("studio", func(t *testing.T) { checkPresentationStudio(t, browser, server.URL, report) })
+	t.Run("studio", func(t *testing.T) {
+		checkPresentationStudio(t, browser, server.URL, report, len(fx.Assets), len(audio.Assets))
+	})
 }
 
-const presentationFixture = `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;overflow:hidden;background:#09121c;color:#effaff;font:14px system-ui}#game-root{position:absolute;inset:0}#test-audio{position:absolute;bottom:10px;right:10px;z-index:2000;padding:12px}#hud{position:absolute;left:24px;top:20px;z-index:1500;background:#102030cc;padding:14px;pointer-events:none}</style></head><body><div id="game-root"></div><div id="hud">AuraGo · Atmosphere laboratory<br>HUD stays outside postprocessing</div><button id="test-audio">Unlock and decode 40 WAV sounds</button><script>window.errors=[];window.addEventListener('error',e=>window.errors.push(e.message));window.addEventListener('unhandledrejection',e=>window.fixtureError=String(e.reason));const oldError=console.error;console.error=(...a)=>{window.errors.push(a.map(String).join(' '));oldError(...a)}</script><script type="module">
+const presentationFixture = `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;overflow:hidden;background:#09121c;color:#effaff;font:14px system-ui}#game-root{position:absolute;inset:0}#test-audio{position:absolute;bottom:10px;right:10px;z-index:2000;padding:12px}#hud{position:absolute;left:24px;top:20px;z-index:1500;background:#102030cc;padding:14px;pointer-events:none}</style></head><body><div id="game-root"></div><div id="hud">AuraGo · Atmosphere laboratory<br>HUD stays outside postprocessing</div><button id="test-audio">Unlock and decode the sound pack</button><script>window.errors=[];window.addEventListener('error',e=>window.errors.push(e.message));window.addEventListener('unhandledrejection',e=>window.fixtureError=String(e.reason));const oldError=console.error;console.error=(...a)=>{window.errors.push(a.map(String).join(' '));oldError(...a)}</script><script type="module">
 const dim=new URLSearchParams(location.search).get('dimension'),root=document.getElementById('game-root');
 const config=await (await fetch('/config.json')).json();const runtime=await import('/runtime/aurago-effects-'+dim+'-1.js');
 let clock=0,last=0,render,adapter,onEnvironment=()=>{};window.frameTimes=[];window.environmentFrames=0;
@@ -165,7 +167,7 @@ const report=e=>window.errors.push(String(e));
 function setup(){window.fx=runtime.createPresentation({adapter,config,root,controls:true,report});window.choose=id=>{window.fx.setEnvironment(id);onEnvironment(id);window.environmentFrames=0};window.choose('forest-rain');window.fixtureReady=true;requestAnimationFrame(frame)}
 function frame(now){if(window.fixtureStopped)return;const dt=last?Math.min(.1,(now-last)/1000):0;last=now;clock+=dt;window.environmentFrames++;window.frameTimes.push(dt*1000);if(window.frameTimes.length>240)window.frameTimes.shift();window.fx.update(dt);render?.();requestAnimationFrame(frame)}
 if(dim==='3d'){
- const T=await import('/runtime/three-0.187.0.module.min.js');const scene=new T.Scene(),camera=new T.PerspectiveCamera(55,innerWidth/innerHeight,.1,450),renderer=new T.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(1);renderer.toneMapping=T.ACESFilmicToneMapping;root.append(renderer.domElement);camera.position.set(12,9,18);camera.lookAt(0,1,0);const sun=new T.DirectionalLight(0xffecd0,3),ambient=new T.HemisphereLight(0xceefff,0x243523,2);sun.position.set(5,20,8);scene.add(sun,ambient);adapter=runtime.createThreeAdapter({scene,camera,renderer,sun,ambient});
+ const T=await import('/runtime/three-0.188.0.module.min.js');const scene=new T.Scene(),camera=new T.PerspectiveCamera(55,innerWidth/innerHeight,.1,450),renderer=new T.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(1);renderer.toneMapping=T.ACESFilmicToneMapping;root.append(renderer.domElement);camera.position.set(12,9,18);camera.lookAt(0,1,0);const sun=new T.DirectionalLight(0xffecd0,3),ambient=new T.HemisphereLight(0xceefff,0x243523,2);sun.position.set(5,20,8);scene.add(sun,ambient);adapter=runtime.createThreeAdapter({scene,camera,renderer,sun,ambient});
  const ground=new T.Mesh(new T.PlaneGeometry(150,150),new T.MeshStandardMaterial({color:0x334e3c}));ground.rotation.x=-Math.PI/2;scene.add(ground);adapter.registerSurface(ground,{kind:'ground'});onEnvironment=id=>{ground.scale.setScalar(id==='coast'?.12:1);ground.visible=id!=='space'};
  for(let i=0;i<14;i++){const tree=new T.Mesh(new T.ConeGeometry(1.5,6,7),new T.MeshStandardMaterial({color:i%2?0x294938:0x476d43}));tree.position.set((i%7-3)*5,3,-5-Math.floor(i/7)*8);scene.add(tree)}
  const roof=new T.Mesh(new T.BoxGeometry(7,.3,5),new T.MeshStandardMaterial({color:0x956f4a}));roof.position.set(-5,3,0);scene.add(roof);window.fixtureObject=roof;adapter.registerSurface(roof,{kind:'roof'});

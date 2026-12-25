@@ -1,0 +1,60 @@
+{
+  "pinout": "mcp4922",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 3,
+        "nc": 3,
+        "signal": 6,
+        "data": 1,
+        "ground": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VDD",
+          "type": "power",
+          "ref": "Microchip MCP4922, Package Types"
+        },
+        {
+          "number": "2",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Microchip MCP4922, Package Types"
+        },
+        {
+          "number": "7",
+          "name": "NC",
+          "type": "nc",
+          "ref": "Microchip MCP4922, Package Types"
+        },
+        {
+          "number": "13",
+          "name": "VREFA",
+          "type": "power",
+          "ref": "Microchip MCP4922, Package Types"
+        },
+        {
+          "number": "14",
+          "name": "VOUTA",
+          "type": "signal",
+          "ref": "Microchip MCP4922, Package Types"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "12-bit DAC",
+          "ref": "Microchip MCP4922, Package Types"
+        },
+        {
+          "param": "interface",
+          "text": "SPI",
+          "ref": "Microchip MCP4922, Package Types"
+        }
+      ]
+    }
+  ]
+}

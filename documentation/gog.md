@@ -95,8 +95,8 @@ another write. AuraGo never automatically repeats it.
 
 ## Maintainer contract
 
-The approved helper is `0.49.0-aurago1`, upstream commit
-`df570bf4b7546c7b55c05657d77cedf1df12aab0`. The versioned patch in
+The approved helper is `0.52.0-aurago1`, upstream commit
+`ead56138691ecddb983dafc61be5044e8c7c2ede`. The versioned patch in
 `internal/gog/build/single-attempt.patch` disables retries for non-read HTTP
 methods and Google SDK resumable upload retries on the admitted Drive upload
 paths. Do not upgrade the CLI independently of its catalog and these tests.

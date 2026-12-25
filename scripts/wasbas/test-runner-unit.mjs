@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { loadRuntime, REPO_ROOT, RUNTIME_DIR, RUNTIME_FILES } from './node-host.mjs';
+import { checkEffects } from './test-effects-unit.mjs';
 import { checkLiveAudio } from './test-live-audio.mjs';
 import { checkBuildLifecycle } from './test-build-lifecycle.mjs';
 // The browser-only runtime files, loaded after core.js and console.js like the runner page does.
@@ -227,12 +228,10 @@ function runMsg(runId, wasm) {
 
 const types = (env) => env.posted.map((m) => m.type);
 
+check('validate effect preview messages and both command catalogues', () => checkEffects(R, fakeEnv, fakeInstantiate));
 check('checkRunnerMessage accepts the three IDE messages and cleans wb:run', () => {
   const C = R.checkRunnerMessage;
-  assert.equal(C(null), null);
-  assert.equal(C([]), null);
-  assert.equal(C({ type: 'wb:stop' }), null);
-  assert.equal(C({ type: 'wb:stop', runId: '' }), null);
+  for (const bad of [null, [], { type: 'wb:stop' }, { type: 'wb:stop', runId: '' }]) assert.equal(C(bad), null);
   assert.equal(C({ type: 'wb:stop', runId: 'x'.repeat(65) }), null);
   assert.equal(C({ type: 'wb:exit', runId: 'a' }), null);
   assert.deepEqual(C({ type: 'wb:stop', runId: 'a', extra: 1 }), { type: 'wb:stop', runId: 'a' });

@@ -404,6 +404,7 @@ func TestFritzDeluxeTVStartup(t *testing.T) {
 		want int
 	}{
 		{"ready", http.StatusOK},
+		{"launch failed", http.StatusServiceUnavailable},
 		{"early exit", http.StatusBadGateway},
 		{"timeout", http.StatusGatewayTimeout},
 		{"abandoned", 0},
@@ -421,6 +422,9 @@ func TestFritzDeluxeTVStartup(t *testing.T) {
 			timeout := 3 * time.Second
 			const manifest = "#EXTM3U\n#EXTINF:2,\nseg0.ts\n"
 			switch tc.name {
+			case "launch failed":
+				st.startFailed = !deluxeRunTV(ctx, filepath.Join(st.dir, "missing-ffmpeg"), nil, st.dir, false)
+				close(st.done)
 			case "ready", "early exit":
 				if err := os.WriteFile(filepath.Join(st.dir, "index.m3u8"), []byte(manifest), 0600); err != nil {
 					t.Fatal(err)
@@ -447,7 +451,11 @@ func TestFritzDeluxeTVStartup(t *testing.T) {
 				t.Fatalf("got status %d, want %d", w.Code, tc.want)
 			}
 			if tc.want != http.StatusOK {
-				if strings.Contains(w.Body.String(), st.id) || !strings.Contains(w.Body.String(), "unavailable") {
+				reason := "unavailable"
+				if tc.name == "launch failed" {
+					reason = "ffmpeg"
+				}
+				if strings.Contains(w.Body.String(), st.id) || !strings.Contains(w.Body.String(), reason) {
 					t.Fatal("failed startup advertised a lease or omitted its error")
 				}
 				if tc.name == "timeout" && ctx.Err() == nil {
@@ -496,13 +504,10 @@ func TestFritzDeluxeHLS(t *testing.T) {
 	for _, convert := range []bool{false, true} {
 		dir := t.TempDir()
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		args := append([]string{"-nostdin", "-loglevel", "error", "-i", src}, deluxeHLSArgs(convert)...)
-		cmd := exec.CommandContext(ctx, bin, args...)
-		cmd.Dir = dir
-		b, err := cmd.CombinedOutput()
+		started := deluxeRunTV(ctx, bin, []string{"-i", src}, dir, convert)
 		cancel()
-		if err != nil {
-			t.Fatalf("convert %t: %v %s", convert, err, b)
+		if !started {
+			t.Fatalf("convert %t: could not launch cable pipeline", convert)
 		}
 		m, _ := os.ReadFile(filepath.Join(dir, "index.m3u8"))
 		seg, _ := os.ReadFile(filepath.Join(dir, "seg0.ts"))

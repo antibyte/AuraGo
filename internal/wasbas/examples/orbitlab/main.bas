@@ -2,14 +2,16 @@
 Dim cam, sunlight, fillLight, blocks(95) As Integer
 Dim phase As Double
 
-' <WasBas-Form e715edfd>
+' <WasBas-Form 43fe32d8>
 GuiAdd "Form", "Form1", "Orbit Lab", 0, 0, 616, 346
 GuiSet "Form1", "Theme", "Futuristic"
+GuiSet "Form1", "Icon", "globe"
 GuiAdd "Label", "Label1", "ORBIT   /   KINETIC SCULPTURE", 18, 10, 354, 30
 GuiSet "Label1", "Bold", "1"
 GuiSet "Label1", "FontSize", "16"
 GuiAdd "Canvas3D", "Scene1", "", 18, 48, 368, 242
 GuiAdd "Frame", "Frame1", "Geometry", 402, 40, 196, 250
+GuiSet "Frame1", "Icon", "sliders"
 GuiAdd "ComboBox", "Combo1", "", 416, 66, 168, 32
 GuiSet "Combo1", "Items", "Solar crown|Double helix|Gravity well"
 GuiSet "Combo1", "Value", "0"
@@ -27,8 +29,11 @@ GuiSet "Slider2", "Value", "45"
 GuiSet "Slider2", "Step", "1"
 GuiAdd "CheckBox", "Check1", "Auto orbit", 416, 214, 164, 26
 GuiSet "Check1", "Value", "1"
+GuiSet "Check1", "Icon", "refresh"
 GuiAdd "CommandButton", "Command1", "Reset", 416, 246, 168, 32
+GuiSet "Command1", "Icon", "undo"
 GuiAdd "StatusBar", "Status1", "REALTIME    /    96 OBJECTS    /    3D", 18, 300, 580, 30
+GuiSet "Status1", "Icon", "info"
 Screen 368, 242
 Form1_Load
 Do

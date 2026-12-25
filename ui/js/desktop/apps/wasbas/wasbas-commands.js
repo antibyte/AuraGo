@@ -51,7 +51,7 @@
                         add(label(key) + (key === 'wrap' && wrap ? ' ✓' : ''), hint, () => edit(key));
                     }
                 }
-                for (const key of ['new-project', 'generate', 'add-form', 'new-file', 'keep', 'save', 'format', 'run', 'stop', 'restart',
+                for (const key of ['new-project', 'generate', 'add-form', 'new-file', 'insert-asset', 'keep', 'save', 'format', 'run', 'stop', 'restart',
                     'view-code', 'view-design', 'view-split', 'view-preview', 'install', 'export', 'handbook']) {
                     const el = part(key);
                     if (!el || el.hidden || el.disabled || (!state.project && key.startsWith('view-'))) continue;

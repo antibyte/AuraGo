@@ -113,5 +113,5 @@ and voices that the Phonon installation already placed on the server. The model 
 and SHA-256 (`ModelReady`, `ModelPath`). Voices come from `VoicePath` in `internal/phonon/files.go`: first
 `<DataDir>/phonon/voices/<id>.safetensors`, then the bundle's `voices/<id>.safetensors`, each verified by size and
 SHA-256. Speech is served to the WasBas IDE by `internal/server/wasbas_speech.go` to administrators only. The
-WebAssembly engine that WasBas uses is built from xn-ptts v0.10.0 (`tools/wasbas-speech/`). It is separate from the
+WebAssembly engine that WasBas uses is built from xn-ptts v0.10.2 (`tools/wasbas-speech/`). It is separate from the
 native runtime described above, which is pinned to ptts 0.4.0. See `wasbas.md`, "Speech output (wb_tts)".

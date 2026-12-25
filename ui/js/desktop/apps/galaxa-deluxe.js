@@ -81,7 +81,9 @@
                         if (ctx.MusicEngine && ctx.MusicEngine.masterGain) {
                             ctx.MusicEngine.masterGain.gain.value = ctx.G.muted ? 0 : ctx.G.vol * 0.35;
                         }
-                        if (ctx.GalagaMusic && ctx.GalagaMusic.el) {
+                        if (ctx.GalagaMusic && typeof ctx.GalagaMusic.syncVolume === 'function') {
+                            ctx.GalagaMusic.syncVolume();
+                        } else if (ctx.GalagaMusic && ctx.GalagaMusic.el) {
                             ctx.GalagaMusic.el.volume = ctx.G.muted ? 0 : Math.max(0, Math.min(1, ctx.G.vol * 0.7));
                         }
                     }

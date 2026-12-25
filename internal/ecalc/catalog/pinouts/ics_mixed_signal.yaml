@@ -1,0 +1,646 @@
+# Pin maps, orientation and references in documentation/ecalc-sources/pinouts/.
+
+- id: mcp23008
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "MCP23008 (PDIP-18)", da: "MCP23008 (PDIP-18)", de: "MCP23008 (PDIP-18)", el: "MCP23008 (PDIP-18)", en: "MCP23008 (PDIP-18)", es: "MCP23008 (PDIP-18)", fr: "MCP23008 (PDIP-18)", hi: "MCP23008 (PDIP-18)", it: "MCP23008 (PDIP-18)", ja: "MCP23008 (PDIP-18)", nl: "MCP23008 (PDIP-18)", "no": "MCP23008 (PDIP-18)", pl: "MCP23008 (PDIP-18)", pt: "MCP23008 (PDIP-18)", sv: "MCP23008 (PDIP-18)", zh: "MCP23008 (PDIP-18)"}
+  doc: {en: "Eight programmable pins share a single interrupt output. PDIP-18, top view.", de: "Acht programmierbare Anschlüsse teilen sich einen Interruptausgang. PDIP-18, Draufsicht."}
+  notes: {en: "A0 to A2 set the bus address. Leave pin 7 open.", de: "A0 bis A2 wählen die Busadresse. Pin 7 bleibt offen."}
+  tags: ["mcp23008", "microchip", "i2c", "i²c", "gpio", "expander", "porterweiterung", "pdip-18", "pdip18"]
+  source: "Microchip MCP23008, Package Types"
+  shape: {type: "dip", pins: 18}
+  specs:
+    - {param: "type", text: {en: "8-bit GPIO expander", de: "8-Bit-Porterweiterung"}}
+    - {param: "interface", text: {en: "I²C", de: "I²C"}}
+  pins:
+    - {number: "1", name: "SCL", type: "signal", function: {en: "I²C serial clock", de: "I²C-Takt"}}
+    - {number: "2", name: "SDA", type: "data", function: {en: "I²C serial data", de: "I²C-Daten"}}
+    - {number: "3", name: "A2", type: "signal", function: {en: "Address bit 2", de: "Adressbit 2"}}
+    - {number: "4", name: "A1", type: "signal", function: {en: "Address bit 1", de: "Adressbit 1"}}
+    - {number: "5", name: "A0", type: "signal", function: {en: "Address bit 0", de: "Adressbit 0"}}
+    - {number: "6", name: "RESET#", type: "signal", function: {en: "Reset input, active low", de: "Reset-Eingang, aktiv bei Low"}}
+    - {number: "7", name: "NC", type: "nc", function: {en: "No connection", de: "Nicht verbunden"}}
+    - {number: "8", name: "INT", type: "signal", function: {en: "Interrupt output", de: "Interruptausgang"}}
+    - {number: "9", name: "VSS", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "10", name: "GP0", type: "io", function: {en: "Programmable I/O 0", de: "Programmierbarer Ein-/Ausgang 0"}}
+    - {number: "11", name: "GP1", type: "io", function: {en: "Programmable I/O 1", de: "Programmierbarer Ein-/Ausgang 1"}}
+    - {number: "12", name: "GP2", type: "io", function: {en: "Programmable I/O 2", de: "Programmierbarer Ein-/Ausgang 2"}}
+    - {number: "13", name: "GP3", type: "io", function: {en: "Programmable I/O 3", de: "Programmierbarer Ein-/Ausgang 3"}}
+    - {number: "14", name: "GP4", type: "io", function: {en: "Programmable I/O 4", de: "Programmierbarer Ein-/Ausgang 4"}}
+    - {number: "15", name: "GP5", type: "io", function: {en: "Programmable I/O 5", de: "Programmierbarer Ein-/Ausgang 5"}}
+    - {number: "16", name: "GP6", type: "io", function: {en: "Programmable I/O 6", de: "Programmierbarer Ein-/Ausgang 6"}}
+    - {number: "17", name: "GP7", type: "io", function: {en: "Programmable I/O 7", de: "Programmierbarer Ein-/Ausgang 7"}}
+    - {number: "18", name: "VDD", type: "power", function: {en: "Supply voltage", de: "Versorgungsspannung"}}
+
+- id: mcp23s17
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "MCP23S17 (PDIP-28)", da: "MCP23S17 (PDIP-28)", de: "MCP23S17 (PDIP-28)", el: "MCP23S17 (PDIP-28)", en: "MCP23S17 (PDIP-28)", es: "MCP23S17 (PDIP-28)", fr: "MCP23S17 (PDIP-28)", hi: "MCP23S17 (PDIP-28)", it: "MCP23S17 (PDIP-28)", ja: "MCP23S17 (PDIP-28)", nl: "MCP23S17 (PDIP-28)", "no": "MCP23S17 (PDIP-28)", pl: "MCP23S17 (PDIP-28)", pt: "MCP23S17 (PDIP-28)", sv: "MCP23S17 (PDIP-28)", zh: "MCP23S17 (PDIP-28)"}
+  doc: {en: "Two eight-bit ports with separate interrupt outputs. PDIP-28, top view.", de: "Zwei 8-Bit-Ports mit getrennten Interruptausgängen. PDIP-28, Draufsicht."}
+  notes: {en: "Ports B and A occupy opposite sides. The SPI interface uses pins 11–14.", de: "Die Ports B und A liegen auf gegenüberliegenden Seiten. SPI nutzt die Pins 11–14."}
+  tags: ["mcp23s17", "microchip", "spi", "gpio", "expander", "porterweiterung", "spdip-28", "pdip-28", "pdip28"]
+  source: "Microchip MCP23S17, Package Types"
+  shape: {type: "dip", pins: 28}
+  specs:
+    - {param: "type", text: {en: "16-bit GPIO expander", de: "16-Bit-Porterweiterung"}}
+    - {param: "interface", text: {en: "SPI", de: "SPI"}}
+  pins:
+    - {number: "1", name: "GPB0", type: "io", function: {en: "Programmable I/O B0", de: "Programmierbarer Ein-/Ausgang B0"}}
+    - {number: "2", name: "GPB1", type: "io", function: {en: "Programmable I/O B1", de: "Programmierbarer Ein-/Ausgang B1"}}
+    - {number: "3", name: "GPB2", type: "io", function: {en: "Programmable I/O B2", de: "Programmierbarer Ein-/Ausgang B2"}}
+    - {number: "4", name: "GPB3", type: "io", function: {en: "Programmable I/O B3", de: "Programmierbarer Ein-/Ausgang B3"}}
+    - {number: "5", name: "GPB4", type: "io", function: {en: "Programmable I/O B4", de: "Programmierbarer Ein-/Ausgang B4"}}
+    - {number: "6", name: "GPB5", type: "io", function: {en: "Programmable I/O B5", de: "Programmierbarer Ein-/Ausgang B5"}}
+    - {number: "7", name: "GPB6", type: "io", function: {en: "Programmable I/O B6", de: "Programmierbarer Ein-/Ausgang B6"}}
+    - {number: "8", name: "GPB7", type: "io", function: {en: "Programmable I/O B7", de: "Programmierbarer Ein-/Ausgang B7"}}
+    - {number: "9", name: "VDD", type: "power", function: {en: "Supply voltage", de: "Versorgungsspannung"}}
+    - {number: "10", name: "VSS", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "11", name: "CS#", type: "signal", function: {en: "Chip select, active low", de: "Chipauswahl, aktiv bei Low"}}
+    - {number: "12", name: "SCK", type: "signal", function: {en: "Serial clock input", de: "Serieller Takteingang"}}
+    - {number: "13", name: "SI", type: "data", function: {en: "Serial data input", de: "Serieller Dateneingang"}}
+    - {number: "14", name: "SO", type: "data", function: {en: "Serial data output", de: "Serieller Datenausgang"}}
+    - {number: "15", name: "A0", type: "signal", function: {en: "Address bit 0", de: "Adressbit 0"}}
+    - {number: "16", name: "A1", type: "signal", function: {en: "Address bit 1", de: "Adressbit 1"}}
+    - {number: "17", name: "A2", type: "signal", function: {en: "Address bit 2", de: "Adressbit 2"}}
+    - {number: "18", name: "RESET#", type: "signal", function: {en: "Reset input, active low", de: "Reset-Eingang, aktiv bei Low"}}
+    - {number: "19", name: "INTB", type: "signal", function: {en: "Interrupt from port B", de: "Interrupt von Port B"}}
+    - {number: "20", name: "INTA", type: "signal", function: {en: "Interrupt from port A", de: "Interrupt von Port A"}}
+    - {number: "21", name: "GPA0", type: "io", function: {en: "Programmable I/O A0", de: "Programmierbarer Ein-/Ausgang A0"}}
+    - {number: "22", name: "GPA1", type: "io", function: {en: "Programmable I/O A1", de: "Programmierbarer Ein-/Ausgang A1"}}
+    - {number: "23", name: "GPA2", type: "io", function: {en: "Programmable I/O A2", de: "Programmierbarer Ein-/Ausgang A2"}}
+    - {number: "24", name: "GPA3", type: "io", function: {en: "Programmable I/O A3", de: "Programmierbarer Ein-/Ausgang A3"}}
+    - {number: "25", name: "GPA4", type: "io", function: {en: "Programmable I/O A4", de: "Programmierbarer Ein-/Ausgang A4"}}
+    - {number: "26", name: "GPA5", type: "io", function: {en: "Programmable I/O A5", de: "Programmierbarer Ein-/Ausgang A5"}}
+    - {number: "27", name: "GPA6", type: "io", function: {en: "Programmable I/O A6", de: "Programmierbarer Ein-/Ausgang A6"}}
+    - {number: "28", name: "GPA7", type: "io", function: {en: "Programmable I/O A7", de: "Programmierbarer Ein-/Ausgang A7"}}
+
+- id: mcp3002
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "MCP3002 (PDIP-8)", da: "MCP3002 (PDIP-8)", de: "MCP3002 (PDIP-8)", el: "MCP3002 (PDIP-8)", en: "MCP3002 (PDIP-8)", es: "MCP3002 (PDIP-8)", fr: "MCP3002 (PDIP-8)", hi: "MCP3002 (PDIP-8)", it: "MCP3002 (PDIP-8)", ja: "MCP3002 (PDIP-8)", nl: "MCP3002 (PDIP-8)", "no": "MCP3002 (PDIP-8)", pl: "MCP3002 (PDIP-8)", pt: "MCP3002 (PDIP-8)", sv: "MCP3002 (PDIP-8)", zh: "MCP3002 (PDIP-8)"}
+  doc: {en: "Two-channel successive approximation converter. PDIP-8, top view.", de: "Zweikanal-Wandler mit sukzessiver Approximation. PDIP-8, Draufsicht."}
+  notes: {en: "The supply doubles as the reference. CH0 and CH1 also form a pseudo-differential pair.", de: "Die Versorgung dient auch als Referenz. CH0 und CH1 bilden bei Bedarf ein pseudodifferenzielles Paar."}
+  tags: ["mcp3002", "microchip", "adc", "adw", "a/d", "spi", "analog", "digital", "wandler", "pdip-8", "pdip8"]
+  source: "Microchip MCP3002, Package Types"
+  shape: {type: "dip", pins: 8}
+  specs:
+    - {param: "type", text: {en: "10-bit ADC", de: "10-Bit-ADC"}}
+    - {param: "interface", text: {en: "SPI", de: "SPI"}}
+  pins:
+    - {number: "1", name: "CS#/SHDN", type: "signal", function: {en: "Chip select and shutdown", de: "Chipauswahl und Abschaltung"}}
+    - {number: "2", name: "CH0", type: "signal", function: {en: "Analogue input 0", de: "Analogeingang 0"}}
+    - {number: "3", name: "CH1", type: "signal", function: {en: "Analogue input 1", de: "Analogeingang 1"}}
+    - {number: "4", name: "VSS", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "5", name: "DIN", type: "data", function: {en: "Serial data input", de: "Serieller Dateneingang"}}
+    - {number: "6", name: "DOUT", type: "data", function: {en: "Serial data output", de: "Serieller Datenausgang"}}
+    - {number: "7", name: "CLK", type: "signal", function: {en: "Serial clock input", de: "Serieller Takteingang"}}
+    - {number: "8", name: "VDD/VREF", type: "power", function: {en: "Supply and ADC reference", de: "Versorgung und ADC-Referenz"}}
+
+- id: mcp3204
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "MCP3204 (PDIP-14)", da: "MCP3204 (PDIP-14)", de: "MCP3204 (PDIP-14)", el: "MCP3204 (PDIP-14)", en: "MCP3204 (PDIP-14)", es: "MCP3204 (PDIP-14)", fr: "MCP3204 (PDIP-14)", hi: "MCP3204 (PDIP-14)", it: "MCP3204 (PDIP-14)", ja: "MCP3204 (PDIP-14)", nl: "MCP3204 (PDIP-14)", "no": "MCP3204 (PDIP-14)", pl: "MCP3204 (PDIP-14)", pt: "MCP3204 (PDIP-14)", sv: "MCP3204 (PDIP-14)", zh: "MCP3204 (PDIP-14)"}
+  doc: {en: "Four single-ended or two pseudo-differential channels. PDIP-14, top view.", de: "Vier massebezogene oder zwei pseudodifferenzielle Kanäle. PDIP-14, Draufsicht."}
+  notes: {en: "Pins 5 and 6 have no connection. The reference has a dedicated pin.", de: "Pins 5 und 6 bleiben offen. Die Referenz hat einen eigenen Anschluss."}
+  tags: ["mcp3204", "microchip", "adc", "adw", "a/d", "spi", "analog", "digital", "wandler", "pdip-14", "pdip14"]
+  source: "Microchip MCP3204, Package Types"
+  shape: {type: "dip", pins: 14}
+  specs:
+    - {param: "type", text: {en: "12-bit ADC", de: "12-Bit-ADC"}}
+    - {param: "interface", text: {en: "SPI", de: "SPI"}}
+  pins:
+    - {number: "1", name: "CH0", type: "signal", function: {en: "Analogue input 0", de: "Analogeingang 0"}}
+    - {number: "2", name: "CH1", type: "signal", function: {en: "Analogue input 1", de: "Analogeingang 1"}}
+    - {number: "3", name: "CH2", type: "signal", function: {en: "Analogue input 2", de: "Analogeingang 2"}}
+    - {number: "4", name: "CH3", type: "signal", function: {en: "Analogue input 3", de: "Analogeingang 3"}}
+    - {number: "5", name: "NC", type: "nc", function: {en: "No connection", de: "Nicht verbunden"}}
+    - {number: "6", name: "NC", type: "nc", function: {en: "No connection", de: "Nicht verbunden"}}
+    - {number: "7", name: "DGND", type: "ground", function: {en: "Digital ground", de: "Digitalmasse"}}
+    - {number: "8", name: "CS#/SHDN", type: "signal", function: {en: "Chip select and shutdown", de: "Chipauswahl und Abschaltung"}}
+    - {number: "9", name: "DIN", type: "data", function: {en: "Serial data input", de: "Serieller Dateneingang"}}
+    - {number: "10", name: "DOUT", type: "data", function: {en: "Serial data output", de: "Serieller Datenausgang"}}
+    - {number: "11", name: "CLK", type: "signal", function: {en: "Serial clock input", de: "Serieller Takteingang"}}
+    - {number: "12", name: "AGND", type: "ground", function: {en: "Analogue ground", de: "Analogmasse"}}
+    - {number: "13", name: "VREF", type: "power", function: {en: "Reference voltage input", de: "Eingang für die Referenzspannung"}}
+    - {number: "14", name: "VDD", type: "power", function: {en: "Supply voltage", de: "Versorgungsspannung"}}
+
+- id: mcp4921
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "MCP4921 (PDIP-8)", da: "MCP4921 (PDIP-8)", de: "MCP4921 (PDIP-8)", el: "MCP4921 (PDIP-8)", en: "MCP4921 (PDIP-8)", es: "MCP4921 (PDIP-8)", fr: "MCP4921 (PDIP-8)", hi: "MCP4921 (PDIP-8)", it: "MCP4921 (PDIP-8)", ja: "MCP4921 (PDIP-8)", nl: "MCP4921 (PDIP-8)", "no": "MCP4921 (PDIP-8)", pl: "MCP4921 (PDIP-8)", pt: "MCP4921 (PDIP-8)", sv: "MCP4921 (PDIP-8)", zh: "MCP4921 (PDIP-8)"}
+  doc: {en: "Single voltage output with external reference. PDIP-8, top view.", de: "Ein Spannungsausgang mit externer Referenz. PDIP-8, Draufsicht."}
+  notes: {en: "LDAC# controls when the output register updates.", de: "LDAC# bestimmt den Zeitpunkt der Übernahme ins Ausgangsregister."}
+  tags: ["mcp4921", "microchip", "dac", "daw", "spi", "d/a", "digital", "analog", "wandler", "pdip-8", "pdip8"]
+  source: "Microchip MCP4921, Package Types"
+  shape: {type: "dip", pins: 8}
+  specs:
+    - {param: "type", text: {en: "12-bit DAC", de: "12-Bit-DAC"}}
+    - {param: "interface", text: {en: "SPI", de: "SPI"}}
+  pins:
+    - {number: "1", name: "VDD", type: "power", function: {en: "Supply voltage", de: "Versorgungsspannung"}}
+    - {number: "2", name: "CS#", type: "signal", function: {en: "Chip select, active low", de: "Chipauswahl, aktiv bei Low"}}
+    - {number: "3", name: "SCK", type: "signal", function: {en: "Serial clock input", de: "Serieller Takteingang"}}
+    - {number: "4", name: "SDI", type: "data", function: {en: "Serial data input", de: "Serieller Dateneingang"}}
+    - {number: "5", name: "LDAC#", type: "signal", function: {en: "Transfer data to the DAC output register", de: "Daten ins DAC-Ausgangsregister übernehmen"}}
+    - {number: "6", name: "VREFA", type: "power", function: {en: "Reference voltage for channel A", de: "Referenzspannung für Kanal A"}}
+    - {number: "7", name: "AVSS", type: "ground", function: {en: "Analogue ground", de: "Analogmasse"}}
+    - {number: "8", name: "VOUTA", type: "signal", function: {en: "Analogue output A", de: "Analogausgang A"}}
+
+- id: mcp4922
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "MCP4922 (PDIP-14)", da: "MCP4922 (PDIP-14)", de: "MCP4922 (PDIP-14)", el: "MCP4922 (PDIP-14)", en: "MCP4922 (PDIP-14)", es: "MCP4922 (PDIP-14)", fr: "MCP4922 (PDIP-14)", hi: "MCP4922 (PDIP-14)", it: "MCP4922 (PDIP-14)", ja: "MCP4922 (PDIP-14)", nl: "MCP4922 (PDIP-14)", "no": "MCP4922 (PDIP-14)", pl: "MCP4922 (PDIP-14)", pt: "MCP4922 (PDIP-14)", sv: "MCP4922 (PDIP-14)", zh: "MCP4922 (PDIP-14)"}
+  doc: {en: "Two voltage outputs with individual reference inputs. PDIP-14, top view.", de: "Zwei Spannungsausgänge mit eigenen Referenzeingängen. PDIP-14, Draufsicht."}
+  notes: {en: "LDAC# controls when the output register updates.", de: "LDAC# bestimmt den Zeitpunkt der Übernahme ins Ausgangsregister."}
+  tags: ["mcp4922", "microchip", "dac", "daw", "spi", "d/a", "digital", "analog", "wandler", "pdip-14", "pdip14"]
+  source: "Microchip MCP4922, Package Types"
+  shape: {type: "dip", pins: 14}
+  specs:
+    - {param: "type", text: {en: "12-bit DAC", de: "12-Bit-DAC"}}
+    - {param: "interface", text: {en: "SPI", de: "SPI"}}
+  pins:
+    - {number: "1", name: "VDD", type: "power", function: {en: "Supply voltage", de: "Versorgungsspannung"}}
+    - {number: "2", name: "NC", type: "nc", function: {en: "No connection", de: "Nicht verbunden"}}
+    - {number: "3", name: "CS#", type: "signal", function: {en: "Chip select, active low", de: "Chipauswahl, aktiv bei Low"}}
+    - {number: "4", name: "SCK", type: "signal", function: {en: "Serial clock input", de: "Serieller Takteingang"}}
+    - {number: "5", name: "SDI", type: "data", function: {en: "Serial data input", de: "Serieller Dateneingang"}}
+    - {number: "6", name: "NC", type: "nc", function: {en: "No connection", de: "Nicht verbunden"}}
+    - {number: "7", name: "NC", type: "nc", function: {en: "No connection", de: "Nicht verbunden"}}
+    - {number: "8", name: "LDAC#", type: "signal", function: {en: "Transfer data to the DAC output register", de: "Daten ins DAC-Ausgangsregister übernehmen"}}
+    - {number: "9", name: "SHDN#", type: "signal", function: {en: "Hardware shutdown, active low", de: "Hardware-Abschaltung, aktiv bei Low"}}
+    - {number: "10", name: "VOUTB", type: "signal", function: {en: "Analogue output B", de: "Analogausgang B"}}
+    - {number: "11", name: "VREFB", type: "power", function: {en: "Reference voltage for channel B", de: "Referenzspannung für Kanal B"}}
+    - {number: "12", name: "AVSS", type: "ground", function: {en: "Analogue ground", de: "Analogmasse"}}
+    - {number: "13", name: "VREFA", type: "power", function: {en: "Reference voltage for channel A", de: "Referenzspannung für Kanal A"}}
+    - {number: "14", name: "VOUTA", type: "signal", function: {en: "Analogue output A", de: "Analogausgang A"}}
+
+- id: sram_23lc1024
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "23LC1024 (PDIP-8)", da: "23LC1024 (PDIP-8)", de: "23LC1024 (PDIP-8)", el: "23LC1024 (PDIP-8)", en: "23LC1024 (PDIP-8)", es: "23LC1024 (PDIP-8)", fr: "23LC1024 (PDIP-8)", hi: "23LC1024 (PDIP-8)", it: "23LC1024 (PDIP-8)", ja: "23LC1024 (PDIP-8)", nl: "23LC1024 (PDIP-8)", "no": "23LC1024 (PDIP-8)", pl: "23LC1024 (PDIP-8)", pt: "23LC1024 (PDIP-8)", sv: "23LC1024 (PDIP-8)", zh: "23LC1024 (PDIP-8)"}
+  doc: {en: "Volatile memory organised as 128 K × 8 bits. PDIP-8, top view.", de: "Flüchtiger Speicher mit 128 K × 8 Bit. PDIP-8, Draufsicht."}
+  notes: {en: "In quad mode pins 2, 3, 5 and 7 carry the four data bits.", de: "Im Quad-Modus führen die Pins 2, 3, 5 und 7 die vier Datenbits."}
+  tags: ["sram_23lc1024", "microchip", "sram", "spi", "sqi", "sdi", "ram", "speicher", "128k", "pdip-8", "pdip8", "23lc1024"]
+  source: "Microchip 23LC1024, Package Types"
+  shape: {type: "dip", pins: 8}
+  specs:
+    - {param: "type", text: {en: "1 Mbit SRAM", de: "1 Mbit SRAM"}}
+    - {param: "interface", text: {en: "SPI / SDI / SQI", de: "SPI / SDI / SQI"}}
+  pins:
+    - {number: "1", name: "CS#", type: "signal", function: {en: "Chip select, active low", de: "Chipauswahl, aktiv bei Low"}}
+    - {number: "2", name: "SO/SIO1", type: "data", function: {en: "Serial output or bidirectional data bit 1", de: "Datenausgang oder bidirektionales Datenbit 1"}}
+    - {number: "3", name: "SIO2", type: "data", function: {en: "Quad data bit 2", de: "Datenbit 2 im Quad-Modus"}}
+    - {number: "4", name: "VSS", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "5", name: "SI/SIO0", type: "data", function: {en: "Serial input or bidirectional data bit 0", de: "Dateneingang oder bidirektionales Datenbit 0"}}
+    - {number: "6", name: "SCK", type: "signal", function: {en: "Serial clock input", de: "Serieller Takteingang"}}
+    - {number: "7", name: "HOLD#/SIO3", type: "data", function: {en: "SPI hold or quad data bit 3", de: "SPI-Halt oder Datenbit 3 im Quad-Modus"}}
+    - {number: "8", name: "VCC", type: "power", function: {en: "Supply voltage", de: "Versorgungsspannung"}}
+
+- id: eeprom_25lc256
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "25LC256 (PDIP-8)", da: "25LC256 (PDIP-8)", de: "25LC256 (PDIP-8)", el: "25LC256 (PDIP-8)", en: "25LC256 (PDIP-8)", es: "25LC256 (PDIP-8)", fr: "25LC256 (PDIP-8)", hi: "25LC256 (PDIP-8)", it: "25LC256 (PDIP-8)", ja: "25LC256 (PDIP-8)", nl: "25LC256 (PDIP-8)", "no": "25LC256 (PDIP-8)", pl: "25LC256 (PDIP-8)", pt: "25LC256 (PDIP-8)", sv: "25LC256 (PDIP-8)", zh: "25LC256 (PDIP-8)"}
+  doc: {en: "Serial nonvolatile memory organised as 32 K × 8 bits. PDIP-8, top view.", de: "Nichtflüchtiger serieller Speicher mit 32 K × 8 Bit. PDIP-8, Draufsicht."}
+  notes: {en: "WP# controls protection of the status register. HOLD# pauses a transfer.", de: "WP# steuert den Schutz des Statusregisters. HOLD# pausiert eine Übertragung."}
+  tags: ["eeprom_25lc256", "microchip", "eeprom", "spi", "speicher", "32k", "pdip-8", "pdip8", "25lc256"]
+  source: "Microchip 25LC256, Package Types"
+  shape: {type: "dip", pins: 8}
+  specs:
+    - {param: "type", text: {en: "256 Kbit EEPROM", de: "256 Kbit EEPROM"}}
+    - {param: "interface", text: {en: "SPI", de: "SPI"}}
+  pins:
+    - {number: "1", name: "CS#", type: "signal", function: {en: "Chip select, active low", de: "Chipauswahl, aktiv bei Low"}}
+    - {number: "2", name: "SO", type: "data", function: {en: "Serial data output", de: "Serieller Datenausgang"}}
+    - {number: "3", name: "WP#", type: "signal", function: {en: "Write protection, active low", de: "Schreibschutz, aktiv bei Low"}}
+    - {number: "4", name: "VSS", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "5", name: "SI", type: "data", function: {en: "Serial data input", de: "Serieller Dateneingang"}}
+    - {number: "6", name: "SCK", type: "signal", function: {en: "Serial clock input", de: "Serieller Takteingang"}}
+    - {number: "7", name: "HOLD#", type: "signal", function: {en: "Pause serial transfer, active low", de: "Serielle Übertragung anhalten, aktiv bei Low"}}
+    - {number: "8", name: "VCC", type: "power", function: {en: "Supply voltage", de: "Versorgungsspannung"}}
+
+- id: mcp6004
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "MCP6004 (PDIP-14)", da: "MCP6004 (PDIP-14)", de: "MCP6004 (PDIP-14)", el: "MCP6004 (PDIP-14)", en: "MCP6004 (PDIP-14)", es: "MCP6004 (PDIP-14)", fr: "MCP6004 (PDIP-14)", hi: "MCP6004 (PDIP-14)", it: "MCP6004 (PDIP-14)", ja: "MCP6004 (PDIP-14)", nl: "MCP6004 (PDIP-14)", "no": "MCP6004 (PDIP-14)", pl: "MCP6004 (PDIP-14)", pt: "MCP6004 (PDIP-14)", sv: "MCP6004 (PDIP-14)", zh: "MCP6004 (PDIP-14)"}
+  doc: {en: "Four rail-to-rail amplifiers in a common package. PDIP-14, top view.", de: "Vier Rail-to-Rail-Verstärker im gemeinsamen Gehäuse. PDIP-14, Draufsicht."}
+  notes: {en: "VDD and VSS supply all four channels. The signs indicate input polarity.", de: "VDD und VSS versorgen alle vier Kanäle. Die Vorzeichen bezeichnen die Eingangspolarität."}
+  tags: ["mcp6004", "microchip", "opamp", "op-amp", "opv", "operationsverstärker", "rail-to-rail", "pdip-14", "pdip14"]
+  source: "Microchip MCP6004, DS20001733L, Package Types"
+  shape: {type: "dip", pins: 14}
+  specs:
+    - {param: "type", text: {en: "Quad op amp", de: "Vierfach-Operationsverstärker"}}
+    - {param: "interface", text: {en: "Analogue", de: "Analog"}}
+  pins:
+    - {number: "1", name: "VOUTA", type: "signal", function: {en: "Analogue output A", de: "Analogausgang A"}}
+    - {number: "2", name: "VINA-", type: "signal", function: {en: "Inverting input A", de: "Invertierender Eingang A"}}
+    - {number: "3", name: "VINA+", type: "signal", function: {en: "Non-inverting input A", de: "Nichtinvertierender Eingang A"}}
+    - {number: "4", name: "VDD", type: "power", function: {en: "Supply voltage", de: "Versorgungsspannung"}}
+    - {number: "5", name: "VINB+", type: "signal", function: {en: "Non-inverting input B", de: "Nichtinvertierender Eingang B"}}
+    - {number: "6", name: "VINB-", type: "signal", function: {en: "Inverting input B", de: "Invertierender Eingang B"}}
+    - {number: "7", name: "VOUTB", type: "signal", function: {en: "Analogue output B", de: "Analogausgang B"}}
+    - {number: "8", name: "VOUTC", type: "signal", function: {en: "Analogue output C", de: "Analogausgang C"}}
+    - {number: "9", name: "VINC-", type: "signal", function: {en: "Inverting input C", de: "Invertierender Eingang C"}}
+    - {number: "10", name: "VINC+", type: "signal", function: {en: "Non-inverting input C", de: "Nichtinvertierender Eingang C"}}
+    - {number: "11", name: "VSS", type: "power", function: {en: "Negative supply rail", de: "Negative Versorgungsschiene"}}
+    - {number: "12", name: "VIND+", type: "signal", function: {en: "Non-inverting input D", de: "Nichtinvertierender Eingang D"}}
+    - {number: "13", name: "VIND-", type: "signal", function: {en: "Inverting input D", de: "Invertierender Eingang D"}}
+    - {number: "14", name: "VOUTD", type: "signal", function: {en: "Analogue output D", de: "Analogausgang D"}}
+
+- id: ds1621
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "DS1621 (PDIP-8)", da: "DS1621 (PDIP-8)", de: "DS1621 (PDIP-8)", el: "DS1621 (PDIP-8)", en: "DS1621 (PDIP-8)", es: "DS1621 (PDIP-8)", fr: "DS1621 (PDIP-8)", hi: "DS1621 (PDIP-8)", it: "DS1621 (PDIP-8)", ja: "DS1621 (PDIP-8)", nl: "DS1621 (PDIP-8)", "no": "DS1621 (PDIP-8)", pl: "DS1621 (PDIP-8)", pt: "DS1621 (PDIP-8)", sv: "DS1621 (PDIP-8)", zh: "DS1621 (PDIP-8)"}
+  doc: {en: "Temperature sensor with programmable switching thresholds. PDIP-8, top view.", de: "Temperatursensor mit programmierbaren Schaltschwellen. PDIP-8, Draufsicht."}
+  notes: {en: "A0 to A2 select the address. TOUT switches at the programmed limits.", de: "A0 bis A2 wählen die Adresse. TOUT schaltet an den eingestellten Grenzen."}
+  tags: ["ds1621", "analog", "devices", "dallas", "maxim", "i2c", "temperature", "thermostat", "temperatur", "pdip-8", "pdip8"]
+  source: "Analog Devices DS1621, Pin Assignment, 8-pin DIP"
+  shape: {type: "dip", pins: 8}
+  specs:
+    - {param: "type", text: {en: "Digital thermostat", de: "Digitalthermostat"}}
+    - {param: "interface", text: {en: "2-wire", de: "Zweidraht"}}
+  pins:
+    - {number: "1", name: "SDA", type: "data", function: {en: "I²C serial data", de: "I²C-Daten"}}
+    - {number: "2", name: "SCL", type: "signal", function: {en: "I²C serial clock", de: "I²C-Takt"}}
+    - {number: "3", name: "TOUT", type: "signal", function: {en: "Thermostat output", de: "Thermostatausgang"}}
+    - {number: "4", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "5", name: "A2", type: "signal", function: {en: "Address bit 2", de: "Adressbit 2"}}
+    - {number: "6", name: "A1", type: "signal", function: {en: "Address bit 1", de: "Adressbit 1"}}
+    - {number: "7", name: "A0", type: "signal", function: {en: "Address bit 0", de: "Adressbit 0"}}
+    - {number: "8", name: "VDD", type: "power", function: {en: "Supply voltage", de: "Versorgungsspannung"}}
+
+- id: ds1302
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "DS1302 (PDIP-8)", da: "DS1302 (PDIP-8)", de: "DS1302 (PDIP-8)", el: "DS1302 (PDIP-8)", en: "DS1302 (PDIP-8)", es: "DS1302 (PDIP-8)", fr: "DS1302 (PDIP-8)", hi: "DS1302 (PDIP-8)", it: "DS1302 (PDIP-8)", ja: "DS1302 (PDIP-8)", nl: "DS1302 (PDIP-8)", "no": "DS1302 (PDIP-8)", pl: "DS1302 (PDIP-8)", pt: "DS1302 (PDIP-8)", sv: "DS1302 (PDIP-8)", zh: "DS1302 (PDIP-8)"}
+  doc: {en: "Clock and calendar with backup power and RAM. PDIP-8, top view.", de: "Uhr und Kalender mit Pufferversorgung und RAM. PDIP-8, Draufsicht."}
+  notes: {en: "Connect a 32.768 kHz crystal between X1 and X2. The trickle charger must stay off with a primary cell.", de: "Ein 32,768-kHz-Quarz liegt zwischen X1 und X2. Bei einer Primärzelle muss die Ladefunktion ausgeschaltet bleiben."}
+  tags: ["ds1302", "analog", "devices", "dallas", "maxim", "rtc", "uhr", "clock", "kalender", "pdip-8", "pdip8"]
+  source: "Analog Devices DS1302, Pin Description, DIP"
+  shape: {type: "dip", pins: 8}
+  specs:
+    - {param: "type", text: {en: "Real-time clock", de: "Echtzeituhr"}}
+    - {param: "interface", text: {en: "3-wire", de: "Dreidraht"}}
+  pins:
+    - {number: "1", name: "VCC2", type: "power", function: {en: "Primary supply", de: "Hauptversorgung"}}
+    - {number: "2", name: "X1", type: "signal", function: {en: "Crystal or external clock input", de: "Quarzanschluss oder externer Takt"}}
+    - {number: "3", name: "X2", type: "signal", function: {en: "Crystal oscillator output", de: "Quarzoszillator-Ausgang"}}
+    - {number: "4", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "5", name: "CE", type: "signal", function: {en: "Transfer enable, active high", de: "Übertragung freigeben, aktiv bei High"}}
+    - {number: "6", name: "I/O", type: "data", function: {en: "Bidirectional serial data", de: "Bidirektionale serielle Daten"}}
+    - {number: "7", name: "SCLK", type: "signal", function: {en: "Serial clock input", de: "Serieller Takteingang"}}
+    - {number: "8", name: "VCC1", type: "power", function: {en: "Backup supply", de: "Pufferversorgung"}}
+
+- id: pcf8563
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "PCF8563T (SO-8)", da: "PCF8563T (SO-8)", de: "PCF8563T (SO-8)", el: "PCF8563T (SO-8)", en: "PCF8563T (SO-8)", es: "PCF8563T (SO-8)", fr: "PCF8563T (SO-8)", hi: "PCF8563T (SO-8)", it: "PCF8563T (SO-8)", ja: "PCF8563T (SO-8)", nl: "PCF8563T (SO-8)", "no": "PCF8563T (SO-8)", pl: "PCF8563T (SO-8)", pt: "PCF8563T (SO-8)", sv: "PCF8563T (SO-8)", zh: "PCF8563T (SO-8)"}
+  doc: {en: "Clock and calendar with an alarm and a timer. SO-8, top view.", de: "Uhr und Kalender mit Alarm und Timer. SO-8, Draufsicht."}
+  notes: {en: "OSCI and OSCO connect to the crystal. CLKOUT provides a divided clock.", de: "OSCI und OSCO führen zum Quarz. CLKOUT liefert einen geteilten Takt."}
+  tags: ["pcf8563", "nxp", "rtc", "uhr", "clock", "i2c", "alarm", "soic8", "so-8", "so8", "pcf8563t"]
+  source: "NXP PCF8563T, Pinning information, SO8"
+  shape: {type: "soic", pins: 8}
+  specs:
+    - {param: "type", text: {en: "Real-time clock", de: "Echtzeituhr"}}
+    - {param: "interface", text: {en: "I²C", de: "I²C"}}
+  pins:
+    - {number: "1", name: "OSCI", type: "signal", function: {en: "Crystal or external clock input", de: "Quarzanschluss oder externer Takt"}}
+    - {number: "2", name: "OSCO", type: "signal", function: {en: "Crystal oscillator output", de: "Quarzoszillator-Ausgang"}}
+    - {number: "3", name: "INT#", type: "signal", function: {en: "Interrupt output", de: "Interruptausgang"}}
+    - {number: "4", name: "VSS", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "5", name: "SDA", type: "data", function: {en: "I²C serial data", de: "I²C-Daten"}}
+    - {number: "6", name: "SCL", type: "signal", function: {en: "I²C serial clock", de: "I²C-Takt"}}
+    - {number: "7", name: "CLKOUT", type: "signal", function: {en: "Programmable clock output", de: "Programmierbarer Taktausgang"}}
+    - {number: "8", name: "VDD", type: "power", function: {en: "Supply voltage", de: "Versorgungsspannung"}}
+
+- id: lm75b
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "LM75BD (SO-8)", da: "LM75BD (SO-8)", de: "LM75BD (SO-8)", el: "LM75BD (SO-8)", en: "LM75BD (SO-8)", es: "LM75BD (SO-8)", fr: "LM75BD (SO-8)", hi: "LM75BD (SO-8)", it: "LM75BD (SO-8)", ja: "LM75BD (SO-8)", nl: "LM75BD (SO-8)", "no": "LM75BD (SO-8)", pl: "LM75BD (SO-8)", pt: "LM75BD (SO-8)", sv: "LM75BD (SO-8)", zh: "LM75BD (SO-8)"}
+  doc: {en: "Digital thermometer with a programmable temperature limit. SO-8, top view.", de: "Digitalthermometer mit einstellbarer Temperaturgrenze. SO-8, Draufsicht."}
+  notes: {en: "OS is the open-drain overtemperature output. A0 to A2 select the address.", de: "OS ist der Open-Drain-Ausgang für Übertemperatur. A0 bis A2 wählen die Adresse."}
+  tags: ["lm75b", "nxp", "lm75", "i2c", "thermostat", "temperature", "temperatur", "soic8", "so-8", "so8", "lm75bd"]
+  source: "NXP LM75BD, Pinning information, SO8"
+  shape: {type: "soic", pins: 8}
+  specs:
+    - {param: "type", text: {en: "Temperature sensor", de: "Temperatursensor"}}
+    - {param: "interface", text: {en: "I²C", de: "I²C"}}
+  pins:
+    - {number: "1", name: "SDA", type: "data", function: {en: "I²C serial data", de: "I²C-Daten"}}
+    - {number: "2", name: "SCL", type: "signal", function: {en: "I²C serial clock", de: "I²C-Takt"}}
+    - {number: "3", name: "OS", type: "signal", function: {en: "Overtemperature output", de: "Übertemperaturausgang"}}
+    - {number: "4", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "5", name: "A2", type: "signal", function: {en: "Address bit 2", de: "Adressbit 2"}}
+    - {number: "6", name: "A1", type: "signal", function: {en: "Address bit 1", de: "Adressbit 1"}}
+    - {number: "7", name: "A0", type: "signal", function: {en: "Address bit 0", de: "Adressbit 0"}}
+    - {number: "8", name: "VCC", type: "power", function: {en: "Supply voltage", de: "Versorgungsspannung"}}
+
+- id: ina219
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "INA219 (SOIC-8)", da: "INA219 (SOIC-8)", de: "INA219 (SOIC-8)", el: "INA219 (SOIC-8)", en: "INA219 (SOIC-8)", es: "INA219 (SOIC-8)", fr: "INA219 (SOIC-8)", hi: "INA219 (SOIC-8)", it: "INA219 (SOIC-8)", ja: "INA219 (SOIC-8)", nl: "INA219 (SOIC-8)", "no": "INA219 (SOIC-8)", pl: "INA219 (SOIC-8)", pt: "INA219 (SOIC-8)", sv: "INA219 (SOIC-8)", zh: "INA219 (SOIC-8)"}
+  doc: {en: "Measures the shunt drop and the bus voltage. SOIC-8, top view.", de: "Misst den Spannungsabfall am Shunt und die Busspannung. SOIC-8, Draufsicht."}
+  notes: {en: "Package D has A1 at pin 1. The DCN package uses a different order.", de: "Im D-Gehäuse liegt A1 an Pin 1. Das DCN-Gehäuse hat eine andere Belegung."}
+  tags: ["ina219", "texas", "instruments", "ti", "i2c", "current", "power", "shunt", "strom", "leistung", "soic-8", "soic8"]
+  source: "Texas Instruments INA219, Pin Configuration and Functions, D package"
+  shape: {type: "soic", pins: 8}
+  specs:
+    - {param: "type", text: {en: "Power monitor", de: "Leistungsmesser"}}
+    - {param: "interface", text: {en: "I²C / SMBus", de: "I²C / SMBus"}}
+  pins:
+    - {number: "1", name: "A1", type: "signal", function: {en: "Address bit 1", de: "Adressbit 1"}}
+    - {number: "2", name: "A0", type: "signal", function: {en: "Address bit 0", de: "Adressbit 0"}}
+    - {number: "3", name: "SDA", type: "data", function: {en: "I²C serial data", de: "I²C-Daten"}}
+    - {number: "4", name: "SCL", type: "signal", function: {en: "I²C serial clock", de: "I²C-Takt"}}
+    - {number: "5", name: "VS", type: "power", function: {en: "Supply voltage", de: "Versorgungsspannung"}}
+    - {number: "6", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "7", name: "IN-", type: "signal", function: {en: "Negative shunt input", de: "Negativer Shunt-Eingang"}}
+    - {number: "8", name: "IN+", type: "signal", function: {en: "Positive shunt input", de: "Positiver Shunt-Eingang"}}
+
+- id: ina226
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "INA226 (VSSOP-10)", da: "INA226 (VSSOP-10)", de: "INA226 (VSSOP-10)", el: "INA226 (VSSOP-10)", en: "INA226 (VSSOP-10)", es: "INA226 (VSSOP-10)", fr: "INA226 (VSSOP-10)", hi: "INA226 (VSSOP-10)", it: "INA226 (VSSOP-10)", ja: "INA226 (VSSOP-10)", nl: "INA226 (VSSOP-10)", "no": "INA226 (VSSOP-10)", pl: "INA226 (VSSOP-10)", pt: "INA226 (VSSOP-10)", sv: "INA226 (VSSOP-10)", zh: "INA226 (VSSOP-10)"}
+  doc: {en: "Measures current and voltage with a separate bus sense input. VSSOP-10, top view.", de: "Strom- und Spannungsmessung mit separatem Bus-Messeingang. VSSOP-10, Draufsicht."}
+  notes: {en: "VBUS senses the bus independently of the shunt. VS powers the IC.", de: "VBUS misst die Busspannung unabhängig vom Shunt. VS versorgt den IC."}
+  tags: ["ina226", "texas", "instruments", "ti", "i2c", "current", "power", "shunt", "strom", "leistung", "dgs", "vssop-10", "vssop10"]
+  source: "Texas Instruments INA226, Figure 4-1, DGS package"
+  shape: {type: "soic", pins: 10}
+  specs:
+    - {param: "type", text: {en: "Power monitor", de: "Leistungsmesser"}}
+    - {param: "interface", text: {en: "I²C / SMBus", de: "I²C / SMBus"}}
+  pins:
+    - {number: "1", name: "A1", type: "signal", function: {en: "Address bit 1", de: "Adressbit 1"}}
+    - {number: "2", name: "A0", type: "signal", function: {en: "Address bit 0", de: "Adressbit 0"}}
+    - {number: "3", name: "ALERT#", type: "signal", function: {en: "Alert output, active low", de: "Alarmausgang, aktiv bei Low"}}
+    - {number: "4", name: "SDA", type: "data", function: {en: "I²C serial data", de: "I²C-Daten"}}
+    - {number: "5", name: "SCL", type: "signal", function: {en: "I²C serial clock", de: "I²C-Takt"}}
+    - {number: "6", name: "VS", type: "power", function: {en: "Supply voltage", de: "Versorgungsspannung"}}
+    - {number: "7", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "8", name: "VBUS", type: "signal", function: {en: "Bus voltage measurement input", de: "Messeingang für die Busspannung"}}
+    - {number: "9", name: "IN-", type: "signal", function: {en: "Negative shunt input", de: "Negativer Shunt-Eingang"}}
+    - {number: "10", name: "IN+", type: "signal", function: {en: "Positive shunt input", de: "Positiver Shunt-Eingang"}}
+
+- id: ads1115
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "ADS1115 (VSSOP-10)", da: "ADS1115 (VSSOP-10)", de: "ADS1115 (VSSOP-10)", el: "ADS1115 (VSSOP-10)", en: "ADS1115 (VSSOP-10)", es: "ADS1115 (VSSOP-10)", fr: "ADS1115 (VSSOP-10)", hi: "ADS1115 (VSSOP-10)", it: "ADS1115 (VSSOP-10)", ja: "ADS1115 (VSSOP-10)", nl: "ADS1115 (VSSOP-10)", "no": "ADS1115 (VSSOP-10)", pl: "ADS1115 (VSSOP-10)", pt: "ADS1115 (VSSOP-10)", sv: "ADS1115 (VSSOP-10)", zh: "ADS1115 (VSSOP-10)"}
+  doc: {en: "Delta-sigma converter with four inputs and programmable gain. VSSOP-10, top view.", de: "Delta-Sigma-Wandler mit vier Eingängen und programmierbarer Verstärkung. VSSOP-10, Draufsicht."}
+  notes: {en: "ADDR selects one of four addresses. ALERT/RDY can indicate the end of a conversion.", de: "ADDR wählt eine von vier Adressen. ALERT/RDY kann das Ende einer Wandlung anzeigen."}
+  tags: ["ads1115", "texas", "instruments", "ti", "i2c", "adc", "adw", "pga", "wandler", "dgs", "vssop-10", "vssop10"]
+  source: "Texas Instruments ADS1115, Pin Configuration and Functions, DGS package"
+  shape: {type: "soic", pins: 10}
+  specs:
+    - {param: "type", text: {en: "16-bit ADC", de: "16-Bit-ADC"}}
+    - {param: "interface", text: {en: "I²C", de: "I²C"}}
+  pins:
+    - {number: "1", name: "ADDR", type: "signal", function: {en: "I²C address selection", de: "Auswahl der I²C-Adresse"}}
+    - {number: "2", name: "ALERT/RDY", type: "signal", function: {en: "Comparator or conversion-ready output", de: "Komparatorausgang oder Wandlung bereit"}}
+    - {number: "3", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "4", name: "AIN0", type: "signal", function: {en: "Analogue input 0", de: "Analogeingang 0"}}
+    - {number: "5", name: "AIN1", type: "signal", function: {en: "Analogue input 1", de: "Analogeingang 1"}}
+    - {number: "6", name: "AIN2", type: "signal", function: {en: "Analogue input 2", de: "Analogeingang 2"}}
+    - {number: "7", name: "AIN3", type: "signal", function: {en: "Analogue input 3", de: "Analogeingang 3"}}
+    - {number: "8", name: "VDD", type: "power", function: {en: "Supply voltage", de: "Versorgungsspannung"}}
+    - {number: "9", name: "SDA", type: "data", function: {en: "I²C serial data", de: "I²C-Daten"}}
+    - {number: "10", name: "SCL", type: "signal", function: {en: "I²C serial clock", de: "I²C-Takt"}}
+
+- id: tca9548a
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "TCA9548A (TSSOP-24)", da: "TCA9548A (TSSOP-24)", de: "TCA9548A (TSSOP-24)", el: "TCA9548A (TSSOP-24)", en: "TCA9548A (TSSOP-24)", es: "TCA9548A (TSSOP-24)", fr: "TCA9548A (TSSOP-24)", hi: "TCA9548A (TSSOP-24)", it: "TCA9548A (TSSOP-24)", ja: "TCA9548A (TSSOP-24)", nl: "TCA9548A (TSSOP-24)", "no": "TCA9548A (TSSOP-24)", pl: "TCA9548A (TSSOP-24)", pt: "TCA9548A (TSSOP-24)", sv: "TCA9548A (TSSOP-24)", zh: "TCA9548A (TSSOP-24)"}
+  doc: {en: "Eight independently selectable two-wire channels. TSSOP-24, top view.", de: "Acht einzeln schaltbare Zweidrahtkanäle. TSSOP-24, Draufsicht."}
+  notes: {en: "SDA and SCL are the upstream bus. SD0/SC0 through SD7/SC7 form the switched pairs.", de: "SDA und SCL bilden den Hauptbus. SD0/SC0 bis SD7/SC7 sind die geschalteten Paare."}
+  tags: ["tca9548a", "texas", "instruments", "ti", "i2c", "multiplexer", "mux", "switch", "schalter", "pw", "tssop-24", "tssop24"]
+  source: "Texas Instruments TCA9548A, Figure 4-1, PW package"
+  shape: {type: "soic", pins: 24}
+  specs:
+    - {param: "type", text: {en: "8-channel switch", de: "8-Kanal-Umschalter"}}
+    - {param: "interface", text: {en: "I²C / SMBus", de: "I²C / SMBus"}}
+  pins:
+    - {number: "1", name: "A0", type: "signal", function: {en: "Address bit 0", de: "Adressbit 0"}}
+    - {number: "2", name: "A1", type: "signal", function: {en: "Address bit 1", de: "Adressbit 1"}}
+    - {number: "3", name: "RESET#", type: "signal", function: {en: "Reset input, active low", de: "Reset-Eingang, aktiv bei Low"}}
+    - {number: "4", name: "SD0", type: "data", function: {en: "I²C data on channel 0", de: "I²C-Daten auf Kanal 0"}}
+    - {number: "5", name: "SC0", type: "signal", function: {en: "I²C clock on channel 0", de: "I²C-Takt auf Kanal 0"}}
+    - {number: "6", name: "SD1", type: "data", function: {en: "I²C data on channel 1", de: "I²C-Daten auf Kanal 1"}}
+    - {number: "7", name: "SC1", type: "signal", function: {en: "I²C clock on channel 1", de: "I²C-Takt auf Kanal 1"}}
+    - {number: "8", name: "SD2", type: "data", function: {en: "I²C data on channel 2", de: "I²C-Daten auf Kanal 2"}}
+    - {number: "9", name: "SC2", type: "signal", function: {en: "I²C clock on channel 2", de: "I²C-Takt auf Kanal 2"}}
+    - {number: "10", name: "SD3", type: "data", function: {en: "I²C data on channel 3", de: "I²C-Daten auf Kanal 3"}}
+    - {number: "11", name: "SC3", type: "signal", function: {en: "I²C clock on channel 3", de: "I²C-Takt auf Kanal 3"}}
+    - {number: "12", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "13", name: "SD4", type: "data", function: {en: "I²C data on channel 4", de: "I²C-Daten auf Kanal 4"}}
+    - {number: "14", name: "SC4", type: "signal", function: {en: "I²C clock on channel 4", de: "I²C-Takt auf Kanal 4"}}
+    - {number: "15", name: "SD5", type: "data", function: {en: "I²C data on channel 5", de: "I²C-Daten auf Kanal 5"}}
+    - {number: "16", name: "SC5", type: "signal", function: {en: "I²C clock on channel 5", de: "I²C-Takt auf Kanal 5"}}
+    - {number: "17", name: "SD6", type: "data", function: {en: "I²C data on channel 6", de: "I²C-Daten auf Kanal 6"}}
+    - {number: "18", name: "SC6", type: "signal", function: {en: "I²C clock on channel 6", de: "I²C-Takt auf Kanal 6"}}
+    - {number: "19", name: "SD7", type: "data", function: {en: "I²C data on channel 7", de: "I²C-Daten auf Kanal 7"}}
+    - {number: "20", name: "SC7", type: "signal", function: {en: "I²C clock on channel 7", de: "I²C-Takt auf Kanal 7"}}
+    - {number: "21", name: "A2", type: "signal", function: {en: "Address bit 2", de: "Adressbit 2"}}
+    - {number: "22", name: "SCL", type: "signal", function: {en: "I²C serial clock", de: "I²C-Takt"}}
+    - {number: "23", name: "SDA", type: "data", function: {en: "I²C serial data", de: "I²C-Daten"}}
+    - {number: "24", name: "VCC", type: "power", function: {en: "Supply voltage", de: "Versorgungsspannung"}}
+
+- id: drv8833
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "DRV8833 (HTSSOP-16)", da: "DRV8833 (HTSSOP-16)", de: "DRV8833 (HTSSOP-16)", el: "DRV8833 (HTSSOP-16)", en: "DRV8833 (HTSSOP-16)", es: "DRV8833 (HTSSOP-16)", fr: "DRV8833 (HTSSOP-16)", hi: "DRV8833 (HTSSOP-16)", it: "DRV8833 (HTSSOP-16)", ja: "DRV8833 (HTSSOP-16)", nl: "DRV8833 (HTSSOP-16)", "no": "DRV8833 (HTSSOP-16)", pl: "DRV8833 (HTSSOP-16)", pt: "DRV8833 (HTSSOP-16)", sv: "DRV8833 (HTSSOP-16)", zh: "DRV8833 (HTSSOP-16)"}
+  doc: {en: "Drives two brushed DC motors or one bipolar stepper. HTSSOP-16, top view.", de: "Treibt zwei Bürstenmotoren oder einen bipolaren Schrittmotor. HTSSOP-16, Draufsicht."}
+  notes: {en: "The exposed PowerPAD also connects to ground. Only the sixteen side leads are numbered.", de: "Das freiliegende PowerPAD liegt ebenfalls an Masse. Nur die 16 seitlichen Pins sind nummeriert."}
+  tags: ["drv8833", "texas", "instruments", "ti", "motor", "stepper", "schrittmotor", "motortreiber", "pwm", "h-bridge", "pwp", "htssop-16", "htssop16"]
+  source: "Texas Instruments DRV8833, Pin Configuration and Functions, PWP package"
+  shape: {type: "soic", pins: 16}
+  specs:
+    - {param: "type", text: {en: "Dual H-bridge", de: "Doppel-H-Brücke"}}
+    - {param: "interface", text: {en: "PWM / GPIO", de: "PWM / GPIO"}}
+  pins:
+    - {number: "1", name: "nSLEEP", type: "signal", function: {en: "Low puts the driver to sleep", de: "Low versetzt den Treiber in den Ruhemodus"}}
+    - {number: "2", name: "AOUT1", type: "power", function: {en: "Motor output A1", de: "Motorausgang A1"}}
+    - {number: "3", name: "AISEN", type: "signal", function: {en: "Bridge A sense resistor", de: "Messwiderstand der Brücke A"}}
+    - {number: "4", name: "AOUT2", type: "power", function: {en: "Motor output A2", de: "Motorausgang A2"}}
+    - {number: "5", name: "BOUT2", type: "power", function: {en: "Motor output B2", de: "Motorausgang B2"}}
+    - {number: "6", name: "BISEN", type: "signal", function: {en: "Bridge B sense resistor", de: "Messwiderstand der Brücke B"}}
+    - {number: "7", name: "BOUT1", type: "power", function: {en: "Motor output B1", de: "Motorausgang B1"}}
+    - {number: "8", name: "nFAULT", type: "signal", function: {en: "Open-drain fault output, active low", de: "Open-Drain-Fehlerausgang, aktiv bei Low"}}
+    - {number: "9", name: "BIN1", type: "signal", function: {en: "Control input B1", de: "Steuereingang B1"}}
+    - {number: "10", name: "BIN2", type: "signal", function: {en: "Control input B2", de: "Steuereingang B2"}}
+    - {number: "11", name: "VCP", type: "power", function: {en: "Charge pump capacitor", de: "Kondensator der Ladungspumpe"}}
+    - {number: "12", name: "VM", type: "power", function: {en: "Motor supply", de: "Motorversorgung"}}
+    - {number: "13", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "14", name: "VINT", type: "power", function: {en: "Internal regulator bypass", de: "Abblockanschluss des internen Reglers"}}
+    - {number: "15", name: "AIN2", type: "signal", function: {en: "Bridge A control 2", de: "Steuereingang 2 der Brücke A"}}
+    - {number: "16", name: "AIN1", type: "signal", function: {en: "Bridge A control 1", de: "Steuereingang 1 der Brücke A"}}
+
+- id: drv8871
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "DRV8871 (HSOP-8)", da: "DRV8871 (HSOP-8)", de: "DRV8871 (HSOP-8)", el: "DRV8871 (HSOP-8)", en: "DRV8871 (HSOP-8)", es: "DRV8871 (HSOP-8)", fr: "DRV8871 (HSOP-8)", hi: "DRV8871 (HSOP-8)", it: "DRV8871 (HSOP-8)", ja: "DRV8871 (HSOP-8)", nl: "DRV8871 (HSOP-8)", "no": "DRV8871 (HSOP-8)", pl: "DRV8871 (HSOP-8)", pt: "DRV8871 (HSOP-8)", sv: "DRV8871 (HSOP-8)", zh: "DRV8871 (HSOP-8)"}
+  doc: {en: "Single H-bridge with adjustable current limit. HSOP-8, top view.", de: "Eine H-Brücke mit einstellbarer Strombegrenzung. HSOP-8, Draufsicht."}
+  notes: {en: "ILIM sets the limit via a resistor. Connect the exposed pad to ground as well.", de: "Ein Widerstand an ILIM legt den Grenzwert fest. Das freiliegende Pad ebenfalls an Masse anschließen."}
+  tags: ["drv8871", "texas", "instruments", "ti", "dc", "motortreiber", "motor", "pwm", "h-bridge", "dda", "hsop-8", "hsop8"]
+  source: "Texas Instruments DRV8871, Pin Configuration and Functions, DDA package"
+  shape: {type: "soic", pins: 8}
+  specs:
+    - {param: "type", text: {en: "Motor driver", de: "Motortreiber"}}
+    - {param: "interface", text: {en: "PWM / GPIO", de: "PWM / GPIO"}}
+  pins:
+    - {number: "1", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "2", name: "IN2", type: "signal", function: {en: "Control input 2", de: "Steuereingang 2"}}
+    - {number: "3", name: "IN1", type: "signal", function: {en: "Control input 1", de: "Steuereingang 1"}}
+    - {number: "4", name: "ILIM", type: "signal", function: {en: "Current limit resistor", de: "Widerstand zur Strombegrenzung"}}
+    - {number: "5", name: "VM", type: "power", function: {en: "Motor supply", de: "Motorversorgung"}}
+    - {number: "6", name: "OUT1", type: "power", function: {en: "Motor output 1", de: "Motorausgang 1"}}
+    - {number: "7", name: "PGND", type: "ground", function: {en: "Power ground", de: "Leistungsmasse"}}
+    - {number: "8", name: "OUT2", type: "power", function: {en: "Motor output 2", de: "Motorausgang 2"}}
+
+- id: cd74hc154
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CD74HC154 (PDIP-24)", da: "CD74HC154 (PDIP-24)", de: "CD74HC154 (PDIP-24)", el: "CD74HC154 (PDIP-24)", en: "CD74HC154 (PDIP-24)", es: "CD74HC154 (PDIP-24)", fr: "CD74HC154 (PDIP-24)", hi: "CD74HC154 (PDIP-24)", it: "CD74HC154 (PDIP-24)", ja: "CD74HC154 (PDIP-24)", nl: "CD74HC154 (PDIP-24)", "no": "CD74HC154 (PDIP-24)", pl: "CD74HC154 (PDIP-24)", pt: "CD74HC154 (PDIP-24)", sv: "CD74HC154 (PDIP-24)", zh: "CD74HC154 (PDIP-24)"}
+  doc: {en: "Selects one of sixteen active-low outputs. PDIP-24, top view.", de: "Wählt einen von 16 Low-aktiven Ausgängen. PDIP-24, Draufsicht."}
+  notes: {en: "Both enables must be low for decoding. A0 is the least significant bit.", de: "Zum Dekodieren müssen beide Freigaben Low sein. A0 ist das niederwertigste Bit."}
+  tags: ["cd74hc154", "texas", "instruments", "ti", "74hc154", "74154", "demux", "logic", "logik", "demultiplexer", "decoder", "pdip-24", "pdip24"]
+  source: "Texas Instruments CD74HC154, SCHS152D, Pinout"
+  shape: {type: "dip", pins: 24}
+  specs:
+    - {param: "type", text: {en: "4-to-16 decoder", de: "4-zu-16-Dekoder"}}
+    - {param: "interface", text: {en: "HC logic", de: "HC-Logik"}}
+  pins:
+    - {number: "1", name: "Y0#", type: "signal", function: {en: "Decoded output 0, active low", de: "Dekodierter Ausgang 0, aktiv bei Low"}}
+    - {number: "2", name: "Y1#", type: "signal", function: {en: "Decoded output 1, active low", de: "Dekodierter Ausgang 1, aktiv bei Low"}}
+    - {number: "3", name: "Y2#", type: "signal", function: {en: "Decoded output 2, active low", de: "Dekodierter Ausgang 2, aktiv bei Low"}}
+    - {number: "4", name: "Y3#", type: "signal", function: {en: "Decoded output 3, active low", de: "Dekodierter Ausgang 3, aktiv bei Low"}}
+    - {number: "5", name: "Y4#", type: "signal", function: {en: "Decoded output 4, active low", de: "Dekodierter Ausgang 4, aktiv bei Low"}}
+    - {number: "6", name: "Y5#", type: "signal", function: {en: "Decoded output 5, active low", de: "Dekodierter Ausgang 5, aktiv bei Low"}}
+    - {number: "7", name: "Y6#", type: "signal", function: {en: "Decoded output 6, active low", de: "Dekodierter Ausgang 6, aktiv bei Low"}}
+    - {number: "8", name: "Y7#", type: "signal", function: {en: "Decoded output 7, active low", de: "Dekodierter Ausgang 7, aktiv bei Low"}}
+    - {number: "9", name: "Y8#", type: "signal", function: {en: "Decoded output 8, active low", de: "Dekodierter Ausgang 8, aktiv bei Low"}}
+    - {number: "10", name: "Y9#", type: "signal", function: {en: "Decoded output 9, active low", de: "Dekodierter Ausgang 9, aktiv bei Low"}}
+    - {number: "11", name: "Y10#", type: "signal", function: {en: "Decoded output 10, active low", de: "Dekodierter Ausgang 10, aktiv bei Low"}}
+    - {number: "12", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "13", name: "Y11#", type: "signal", function: {en: "Decoded output 11, active low", de: "Dekodierter Ausgang 11, aktiv bei Low"}}
+    - {number: "14", name: "Y12#", type: "signal", function: {en: "Decoded output 12, active low", de: "Dekodierter Ausgang 12, aktiv bei Low"}}
+    - {number: "15", name: "Y13#", type: "signal", function: {en: "Decoded output 13, active low", de: "Dekodierter Ausgang 13, aktiv bei Low"}}
+    - {number: "16", name: "Y14#", type: "signal", function: {en: "Decoded output 14, active low", de: "Dekodierter Ausgang 14, aktiv bei Low"}}
+    - {number: "17", name: "Y15#", type: "signal", function: {en: "Decoded output 15, active low", de: "Dekodierter Ausgang 15, aktiv bei Low"}}
+    - {number: "18", name: "E1#", type: "signal", function: {en: "Enable 1, active low", de: "Freigabe 1, aktiv bei Low"}}
+    - {number: "19", name: "E2#", type: "signal", function: {en: "Enable 2, active low", de: "Freigabe 2, aktiv bei Low"}}
+    - {number: "20", name: "A3", type: "signal", function: {en: "Address bit 3", de: "Adressbit 3"}}
+    - {number: "21", name: "A2", type: "signal", function: {en: "Address bit 2", de: "Adressbit 2"}}
+    - {number: "22", name: "A1", type: "signal", function: {en: "Address bit 1", de: "Adressbit 1"}}
+    - {number: "23", name: "A0", type: "signal", function: {en: "Address bit 0", de: "Adressbit 0"}}
+    - {number: "24", name: "VCC", type: "power", function: {en: "Supply voltage", de: "Versorgungsspannung"}}
+
+- id: cd4020b
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CD4020B (PDIP-16)", da: "CD4020B (PDIP-16)", de: "CD4020B (PDIP-16)", el: "CD4020B (PDIP-16)", en: "CD4020B (PDIP-16)", es: "CD4020B (PDIP-16)", fr: "CD4020B (PDIP-16)", hi: "CD4020B (PDIP-16)", it: "CD4020B (PDIP-16)", ja: "CD4020B (PDIP-16)", nl: "CD4020B (PDIP-16)", "no": "CD4020B (PDIP-16)", pl: "CD4020B (PDIP-16)", pt: "CD4020B (PDIP-16)", sv: "CD4020B (PDIP-16)", zh: "CD4020B (PDIP-16)"}
+  doc: {en: "Binary ripple counter and frequency divider. PDIP-16, top view.", de: "Asynchroner Binärzähler und Frequenzteiler. PDIP-16, Draufsicht."}
+  notes: {en: "Counts falling edges. Q2 and Q3 have no external pins.", de: "Zählt fallende Flanken. Q2 und Q3 sind nicht herausgeführt."}
+  tags: ["cd4020b", "texas", "instruments", "ti", "4020", "cd4020", "ripple", "counter", "divider", "frequenzteiler", "zähler", "pdip-16", "pdip16"]
+  source: "Texas Instruments CD4020B, Functional Diagram, CD4020B"
+  shape: {type: "dip", pins: 16}
+  specs:
+    - {param: "type", text: {en: "14-stage counter", de: "14-stufiger Zähler"}}
+    - {param: "interface", text: {en: "CMOS", de: "CMOS"}}
+  pins:
+    - {number: "1", name: "Q12", type: "signal", function: {en: "Stage 12, input divided by 4096", de: "Stufe 12, Eingang geteilt durch 4096"}}
+    - {number: "2", name: "Q13", type: "signal", function: {en: "Stage 13, input divided by 8192", de: "Stufe 13, Eingang geteilt durch 8192"}}
+    - {number: "3", name: "Q14", type: "signal", function: {en: "Stage 14, input divided by 16384", de: "Stufe 14, Eingang geteilt durch 16384"}}
+    - {number: "4", name: "Q6", type: "signal", function: {en: "Stage 6, input divided by 64", de: "Stufe 6, Eingang geteilt durch 64"}}
+    - {number: "5", name: "Q5", type: "signal", function: {en: "Stage 5, input divided by 32", de: "Stufe 5, Eingang geteilt durch 32"}}
+    - {number: "6", name: "Q7", type: "signal", function: {en: "Stage 7, input divided by 128", de: "Stufe 7, Eingang geteilt durch 128"}}
+    - {number: "7", name: "Q4", type: "signal", function: {en: "Stage 4, input divided by 16", de: "Stufe 4, Eingang geteilt durch 16"}}
+    - {number: "8", name: "VSS", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "9", name: "Q1", type: "signal", function: {en: "Stage 1, input divided by 2", de: "Stufe 1, Eingang geteilt durch 2"}}
+    - {number: "10", name: "CLK", type: "signal", function: {en: "Serial clock input", de: "Serieller Takteingang"}}
+    - {number: "11", name: "RESET", type: "signal", function: {en: "Reset to zero, active high", de: "Rücksetzen auf null, aktiv bei High"}}
+    - {number: "12", name: "Q9", type: "signal", function: {en: "Stage 9, input divided by 512", de: "Stufe 9, Eingang geteilt durch 512"}}
+    - {number: "13", name: "Q8", type: "signal", function: {en: "Stage 8, input divided by 256", de: "Stufe 8, Eingang geteilt durch 256"}}
+    - {number: "14", name: "Q10", type: "signal", function: {en: "Stage 10, input divided by 1024", de: "Stufe 10, Eingang geteilt durch 1024"}}
+    - {number: "15", name: "Q11", type: "signal", function: {en: "Stage 11, input divided by 2048", de: "Stufe 11, Eingang geteilt durch 2048"}}
+    - {number: "16", name: "VDD", type: "power", function: {en: "Supply voltage", de: "Versorgungsspannung"}}
+
+- id: cd74hc85
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "CD74HC85 (PDIP-16)", da: "CD74HC85 (PDIP-16)", de: "CD74HC85 (PDIP-16)", el: "CD74HC85 (PDIP-16)", en: "CD74HC85 (PDIP-16)", es: "CD74HC85 (PDIP-16)", fr: "CD74HC85 (PDIP-16)", hi: "CD74HC85 (PDIP-16)", it: "CD74HC85 (PDIP-16)", ja: "CD74HC85 (PDIP-16)", nl: "CD74HC85 (PDIP-16)", "no": "CD74HC85 (PDIP-16)", pl: "CD74HC85 (PDIP-16)", pt: "CD74HC85 (PDIP-16)", sv: "CD74HC85 (PDIP-16)", zh: "CD74HC85 (PDIP-16)"}
+  doc: {en: "Compares the magnitudes of two four-bit words. PDIP-16, top view.", de: "Vergleicht den Betrag zweier 4-Bit-Wörter. PDIP-16, Draufsicht."}
+  notes: {en: "Standalone operation requires I(A=B) high and the two other cascade inputs low.", de: "Im Einzelbetrieb liegt I(A=B) auf High und die beiden anderen Kaskadeneingänge auf Low."}
+  tags: ["cd74hc85", "texas", "instruments", "ti", "74hc85", "7485", "logik", "logic", "comparator", "vergleicher", "pdip-16", "pdip16"]
+  source: "Texas Instruments CD74HC85, SCHS136F, Pin Configuration"
+  shape: {type: "dip", pins: 16}
+  specs:
+    - {param: "type", text: {en: "4-bit comparator", de: "4-Bit-Komparator"}}
+    - {param: "interface", text: {en: "HC logic", de: "HC-Logik"}}
+  pins:
+    - {number: "1", name: "B3", type: "signal", function: {en: "Bit 3 of word B", de: "Bit 3 des Wortes B"}}
+    - {number: "2", name: "I(A<B)", type: "signal", function: {en: "Cascade input A<B", de: "Kaskadeneingang A<B"}}
+    - {number: "3", name: "I(A=B)", type: "signal", function: {en: "Cascade input A=B", de: "Kaskadeneingang A=B"}}
+    - {number: "4", name: "I(A>B)", type: "signal", function: {en: "Cascade input A>B", de: "Kaskadeneingang A>B"}}
+    - {number: "5", name: "O(A>B)", type: "signal", function: {en: "Comparison result A>B", de: "Vergleichsergebnis A>B"}}
+    - {number: "6", name: "O(A=B)", type: "signal", function: {en: "Comparison result A=B", de: "Vergleichsergebnis A=B"}}
+    - {number: "7", name: "O(A<B)", type: "signal", function: {en: "Comparison result A<B", de: "Vergleichsergebnis A<B"}}
+    - {number: "8", name: "GND", type: "ground", function: {en: "Ground", de: "Masse"}}
+    - {number: "9", name: "B0", type: "signal", function: {en: "Bit 0 of word B", de: "Bit 0 des Wortes B"}}
+    - {number: "10", name: "A0", type: "signal", function: {en: "Bit 0 of word A", de: "Bit 0 des Wortes A"}}
+    - {number: "11", name: "B1", type: "signal", function: {en: "Bit 1 of word B", de: "Bit 1 des Wortes B"}}
+    - {number: "12", name: "A1", type: "signal", function: {en: "Bit 1 of word A", de: "Bit 1 des Wortes A"}}
+    - {number: "13", name: "A2", type: "signal", function: {en: "Bit 2 of word A", de: "Bit 2 des Wortes A"}}
+    - {number: "14", name: "B2", type: "signal", function: {en: "Bit 2 of word B", de: "Bit 2 des Wortes B"}}
+    - {number: "15", name: "A3", type: "signal", function: {en: "Bit 3 of word A", de: "Bit 3 des Wortes A"}}
+    - {number: "16", name: "VCC", type: "power", function: {en: "Supply voltage", de: "Versorgungsspannung"}}
+
+- id: uln2004a
+  kind: pinout
+  category: pinouts
+  group: ics
+  name: {cs: "ULN2004A (PDIP-16)", da: "ULN2004A (PDIP-16)", de: "ULN2004A (PDIP-16)", el: "ULN2004A (PDIP-16)", en: "ULN2004A (PDIP-16)", es: "ULN2004A (PDIP-16)", fr: "ULN2004A (PDIP-16)", hi: "ULN2004A (PDIP-16)", it: "ULN2004A (PDIP-16)", ja: "ULN2004A (PDIP-16)", nl: "ULN2004A (PDIP-16)", "no": "ULN2004A (PDIP-16)", pl: "ULN2004A (PDIP-16)", pt: "ULN2004A (PDIP-16)", sv: "ULN2004A (PDIP-16)", zh: "ULN2004A (PDIP-16)"}
+  doc: {en: "Seven low-side switches with integrated clamp diodes. PDIP-16, top view.", de: "Sieben Low-Side-Schalter mit integrierten Freilaufdioden. PDIP-16, Draufsicht."}
+  notes: {en: "COM is the common diode cathode. E is the common emitter return.", de: "COM verbindet die Diodenkathoden. E ist der gemeinsame Emitteranschluss."}
+  tags: ["uln2004a", "texas", "instruments", "ti", "uln2004", "driver", "relay", "relais", "sink", "darlington", "pdip-16", "pdip16"]
+  source: "Texas Instruments ULN2004A, ULN200x, Pin Configuration, N package"
+  shape: {type: "dip", pins: 16}
+  specs:
+    - {param: "type", text: {en: "Darlington array", de: "Darlington-Array"}}
+    - {param: "interface", text: {en: "7 channels", de: "7 Kanäle"}}
+  pins:
+    - {number: "1", name: "1B", type: "signal", function: {en: "Input 1 via base resistor", de: "Eingang 1 über Basiswiderstand"}}
+    - {number: "2", name: "2B", type: "signal", function: {en: "Input 2 via base resistor", de: "Eingang 2 über Basiswiderstand"}}
+    - {number: "3", name: "3B", type: "signal", function: {en: "Input 3 via base resistor", de: "Eingang 3 über Basiswiderstand"}}
+    - {number: "4", name: "4B", type: "signal", function: {en: "Input 4 via base resistor", de: "Eingang 4 über Basiswiderstand"}}
+    - {number: "5", name: "5B", type: "signal", function: {en: "Input 5 via base resistor", de: "Eingang 5 über Basiswiderstand"}}
+    - {number: "6", name: "6B", type: "signal", function: {en: "Input 6 via base resistor", de: "Eingang 6 über Basiswiderstand"}}
+    - {number: "7", name: "7B", type: "signal", function: {en: "Input 7 via base resistor", de: "Eingang 7 über Basiswiderstand"}}
+    - {number: "8", name: "E", type: "ground", function: {en: "Common emitter", de: "Gemeinsamer Emitter"}}
+    - {number: "9", name: "COM", type: "power", function: {en: "Common cathode of clamp diodes", de: "Gemeinsame Kathode der Freilaufdioden"}}
+    - {number: "10", name: "7C", type: "power", function: {en: "Open collector 7", de: "Offener Kollektor 7"}}
+    - {number: "11", name: "6C", type: "power", function: {en: "Open collector 6", de: "Offener Kollektor 6"}}
+    - {number: "12", name: "5C", type: "power", function: {en: "Open collector 5", de: "Offener Kollektor 5"}}
+    - {number: "13", name: "4C", type: "power", function: {en: "Open collector 4", de: "Offener Kollektor 4"}}
+    - {number: "14", name: "3C", type: "power", function: {en: "Open collector 3", de: "Offener Kollektor 3"}}
+    - {number: "15", name: "2C", type: "power", function: {en: "Open collector 2", de: "Offener Kollektor 2"}}
+    - {number: "16", name: "1C", type: "power", function: {en: "Open collector 1", de: "Offener Kollektor 1"}}

@@ -1,0 +1,59 @@
+{
+  "pinout": "ds1302",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 2,
+        "signal": 4,
+        "ground": 1,
+        "data": 1
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VCC2",
+          "type": "power",
+          "ref": "Analog Devices DS1302, Pin Description, DIP"
+        },
+        {
+          "number": "2",
+          "name": "X1",
+          "type": "signal",
+          "ref": "Analog Devices DS1302, Pin Description, DIP"
+        },
+        {
+          "number": "4",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Analog Devices DS1302, Pin Description, DIP"
+        },
+        {
+          "number": "7",
+          "name": "SCLK",
+          "type": "signal",
+          "ref": "Analog Devices DS1302, Pin Description, DIP"
+        },
+        {
+          "number": "8",
+          "name": "VCC1",
+          "type": "power",
+          "ref": "Analog Devices DS1302, Pin Description, DIP"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Real-time clock",
+          "ref": "Analog Devices DS1302, Pin Description, DIP"
+        },
+        {
+          "param": "interface",
+          "text": "3-wire",
+          "ref": "Analog Devices DS1302, Pin Description, DIP"
+        }
+      ]
+    }
+  ]
+}

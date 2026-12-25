@@ -1,0 +1,59 @@
+{
+  "pinout": "adafruit_bme680",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 2,
+        "ground": 1,
+        "signal": 2,
+        "data": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VIN",
+          "type": "power",
+          "ref": "Adafruit BME680 STEMMA QT, EAGLE board layout and signal assignments"
+        },
+        {
+          "number": "2",
+          "name": "3Vo",
+          "type": "power",
+          "ref": "Adafruit BME680 STEMMA QT, EAGLE board layout and signal assignments"
+        },
+        {
+          "number": "4",
+          "name": "SCK/SCL",
+          "type": "signal",
+          "ref": "Adafruit BME680 STEMMA QT, EAGLE board layout and signal assignments"
+        },
+        {
+          "number": "6",
+          "name": "SDI/SDA",
+          "type": "data",
+          "ref": "Adafruit BME680 STEMMA QT, EAGLE board layout and signal assignments"
+        },
+        {
+          "number": "7",
+          "name": "CS#",
+          "type": "signal",
+          "ref": "Adafruit BME680 STEMMA QT, EAGLE board layout and signal assignments"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "Environmental sensor",
+          "ref": "Adafruit BME680 STEMMA QT, EAGLE board layout and signal assignments"
+        },
+        {
+          "param": "interface",
+          "text": "I²C / SPI",
+          "ref": "Adafruit BME680 STEMMA QT, EAGLE board layout and signal assignments"
+        }
+      ]
+    }
+  ]
+}

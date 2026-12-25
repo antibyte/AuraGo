@@ -144,11 +144,88 @@ def read_master(path, clips, supplied=None):
     return x
 
 
+def sound_master(path, clips):
+    source = HERE / "masters" / (path + ".wav")
+    if sha256(source.read_bytes()).hexdigest() != clips[path]["master_sha256"]:
+        raise ValueError("Master mismatch " + path)
+    x, rate = sf.read(source)
+    if rate != 48000:
+        raise ValueError("Expected a 48 kHz WAV " + path)
+    return x, rate
+
+
+def collapse_mix(x, rumble, take, rate):
+    # Open on the fracture. Slow the close sounds to give beams and
+    # tiles weight, retaining their individual impacts and release.
+    x = x[round(rate * take["start_ms"] / 1000):]
+    x = signal.resample_poly(x, 100, take["speed_percent"])
+    x = signal.sosfilt(signal.butter(2, (36, 8800), "bandpass", fs=rate, output="sos"), x)
+    meter = pyln.Meter(rate)
+    x *= 10 ** ((-18 - meter.integrated_loudness(x)) / 20)
+    if "rumble_ms" in take:
+        # Use a different piece of the stone recording beneath each
+        # lighter take. Leave the first crack and last chips exposed.
+        start = round(rate * take["rumble_ms"] / 1000)
+        n = round(rate * 1.65)
+        bed = signal.sosfilt(signal.butter(2, (42, 640), "bandpass", fs=rate, output="sos"),
+                            rumble[start:start + n])
+        bed *= 10 ** ((-26 - meter.integrated_loudness(bed)) / 20)
+        x[:n] += bed * signal.windows.tukey(n, 0.26) * np.linspace(1, 0.2, n)
+    else:
+        # The stone recording ends in motion. Recede before the last thump.
+        n = round(rate * 1.54)
+        x[-n:] *= np.cos(np.linspace(0, np.pi / 2, n)) ** 4
+    scatter_stones(x, take["stones_ms"], rate)
+    x = x[:round(3.35 * rate)]
+    x[:48] *= np.linspace(0, 1, 48)
+    x[-4800:] *= np.linspace(1, 0, 4800)
+    x *= 10 ** ((-17.5 - meter.integrated_loudness(x)) / 20)
+    return 0.84 * np.tanh(x / 0.84)
+
+
+def scatter_stones(x, strikes, rate):
+    # A few real stone strikes give the settling debris a different rhythm
+    # per recording. Retain the CC0 hash check used by the blast recipes.
+    rock = next(s for s in json.loads((HERE / "foley/blasts.json").read_text(encoding="utf-8"))["sources"]
+                if s["id"] == "1022")
+    path = HERE / "foley/source" / rock["file"]
+    if sha256(path.read_bytes()).hexdigest() != rock["sha256"]:
+        raise ValueError("Stone master mismatch")
+    stones, sr = sf.read(path)
+    for i, (start_ms, at) in enumerate(zip(strikes, (0.055, 0.29, 0.52, 0.91, 1.53), strict=True)):
+        start = round(sr * start_ms / 1000)
+        piece = stones[start:start + round(sr * 0.75)]
+        piece = signal.resample(piece, round(rate * (1.24 - 0.12 * i)))
+        piece *= signal.windows.tukey(len(piece), 0.04)
+        offset = round(rate * at)
+        x[offset:offset + len(piece)] += piece * ((0.29 - 0.046 * i) / np.max(np.abs(piece)))
+
+
+def machine_gun(x, rate):
+    # Keep a short crack, then darken the noisy tail before the next round.
+    # The complementary split preserves the shot's phase and onset.
+    body = signal.sosfiltfilt(signal.butter(2, 3050, fs=rate, output="sos"), x)
+    treble = 0.115 + 0.245 * np.exp(-np.arange(len(x)) / (0.012 * rate))
+    return 1.21 * (body + treble * (x - body))
+
+
 def master(path, clips, supplied=None):
     area, name = path.split("/")
     take = clips[path]
     if "cc0_id" in take:
         return original_effect(take)
+    if take.get("source") == "OpenAI Sound":
+        x, rate = sound_master(path, clips)
+        if "stones_ms" in take:
+            bed = sound_master("foley/fall-3", clips)[0].mean(axis=1) if "rumble_ms" in take else None
+            x = collapse_mix(x.mean(axis=1), bed, take, rate)
+            return encode(path, x, rate, ["libvorbis", "-q:a", "5"])
+        limit = 1 if name.startswith("shot-") else 5
+        if x.ndim != 1 or not 0 < len(x) < limit * rate:
+            raise ValueError("Expected a mono 48 kHz effect under %ds: %s" % (limit, path))
+        if name == "shot-mg42":
+            x = machine_gun(x, rate)
+        return encode(path, x, rate, ["libvorbis", "-q:a", "6"])
     # The class film uses both variations of the same march.
     x = read_master("music/briefing" if path == "music/training" else path, clips, supplied)
     music, speech = area == "music", area in ("radio", "pain", "tunnel", "briefing", "warning", "medic")
@@ -184,13 +261,7 @@ def master(path, clips, supplied=None):
         offset = round(0.072 * RATE)
         x = np.pad(x, (0, offset + len(air) - len(x)))
         x[offset:] += air
-    # Only the old Pixabay blast has a silent tail. Preserve the full grenade decay.
-    if name == "mortar-impact":
-        x = x[:round(RATE * 1.94)]
-    elif name == "rocket-impact":
-        # The first pressure transient of take 5 begins at 53 ms.
-        x = x[round(RATE * 0.048):]
-    elif name == "rocket-launch":
+    if name == "rocket-launch":
         # The shoulder launch starts at 0.647 s. Leave its attack intact
         # and end after the echo recedes into the recording's noise floor.
         x = x[round(RATE * 0.635):round(RATE * 4.65)]
@@ -291,7 +362,7 @@ def master(path, clips, supplied=None):
     target = {"music": -17, "pain": -21, "medic": -22, "radio": -17, "warning": -15}.get(area, -21 if distant or take.get("loop") else -18)
     if broadcast:
         target = -20
-    if path in GRENADES or name in ("mortar-impact", "rocket-launch", "rocket-impact"):
+    if path in GRENADES or name == "rocket-launch":
         target = -16
     if name == "gas-grenade":
         target = -21
@@ -309,8 +380,13 @@ def master(path, clips, supplied=None):
         raise ValueError("Invalid level " + path)
     codec = (["libopus", "-b:a", "40k", "-vbr", "on"] if area == "pain" else
              ["libvorbis", "-q:a", "6" if music else "4"])
-    args = ["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(RATE), "-ac",
-            "2" if stereo else "1", "-i", "-", "-map_metadata", "-1", "-fflags", "+bitexact",
+    return encode(path, x, RATE, codec)
+
+
+def encode(path, x, rate, codec):
+    channels = 1 if x.ndim == 1 else x.shape[1]
+    args = ["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(rate), "-ac",
+            str(channels), "-i", "-", "-map_metadata", "-1", "-fflags", "+bitexact",
             "-flags:a", "+bitexact", "-c:a", *codec, "-f", "ogg", "-"]
     # Lossy coding can overshoot even when all input samples are below full
     # scale. Check the decoded signal at 4x in bounded blocks, then trim and
@@ -352,7 +428,7 @@ def publish(path, payload):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true")
-    parser.add_argument("--pixabay-dir", type=Path, help="Source MP3 directory for mortar and smoke")
+    parser.add_argument("--pixabay-dir", type=Path, help="Source MP3 directory for smoke")
     parser.add_argument("--hand-grenade", type=Path, nargs=len(GRENADES), metavar="MP3",
                         help="Four supplied hand grenade MP3s in take order (1 through 4)")
     parser.add_argument("--rocket-launch", type=Path, help="Supplied shoulder launcher MP3")
@@ -362,7 +438,6 @@ def main():
         **dict(zip(GRENADES, args.hand_grenade or [None] * len(GRENADES), strict=True)),
         "foley/grenade-impact": args.grenade_impact,
         "foley/rocket-launch": args.rocket_launch,
-        "foley/mortar-impact": args.pixabay_dir and args.pixabay_dir / "freesound_community-explosion-6055.mp3",
         "foley/gas-grenade": args.pixabay_dir and args.pixabay_dir / "freesound_community-gas-grenade-95255.mp3",
     }
     clips = json.loads(CATALOG.read_text(encoding="utf-8"))

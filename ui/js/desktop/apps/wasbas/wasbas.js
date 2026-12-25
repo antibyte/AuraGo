@@ -15,12 +15,13 @@
     const NODE_NAMES = [
         'run', 'stop', 'restart', 'profile', 'format', 'save', 'fullscreen', 'handbook', 'project-name', 'message', 'cursor', 'status',
         'projects', 'projects-empty', 'new-project', 'examples-host', 'tabs', 'new-file', 'editor', 'editor-empty', 'runner',
-        'console-host', 'mic', 'cam', 'server', 'install', 'export', 'play', 'ready'
+        'console-host', 'insert-effect', 'insert-asset', 'mic', 'cam', 'server', 'install', 'export', 'play', 'ready'
     ];
     const instances = new Map();
     let uidCounter = 0;
     let manualNamesPromise = null;
     const ICONS = {
+        effect: '<path d="M1 3h7v2H5v2h3v2H5v4H3V5H1zm7.6 3H11l1.5 2.2L14 6h2l-2.4 3.4L16 13h-2.4l-1.3-2.2-1.5 2.2H8.5l2.7-3.6zM12 0l.7 1.8L15 2.5l-2.3.7L12 5l-.7-1.8L9 2.5l2.3-.7z"/>',
         agent: '<path d="M7 1l1.8 5.2L14 8l-5.2 1.8L7 15l-1.8-5.2L0 8l5.2-1.8zM13 0l.8 2.2L16 3l-2.2.8L13 6l-.8-2.2L10 3l2.2-.8z"/>',
         design: '<path fill-rule="evenodd" d="M1 1.5h14v13H1zM2.5 5v8h11V5zM4 6.5h8V8H4zm0 3h4v2H4z"/>',
         server: '<path fill-rule="evenodd" d="M1 1h14v6H1zm1.5 1.5v3h11v-3zM4 3.2h1.7v1.6H4zM1 9h14v6H1zm1.5 1.5v3h11v-3zM4 11.2h1.7v1.6H4z"/>',
@@ -39,6 +40,7 @@
         format: '<path d="M2 2.5h12V4H2zm3 3.5h9v1.5H5zm0 3.5h9V11H5zM2 13h12v1.5H2z"/>',
         save: '<path fill-rule="evenodd" d="M2.5 2h8.8L14 4.7v8.8a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5v-11a.5.5 0 0 1 .5-.5zm2 1.5V6h6V3.5zM8 8.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/>',
         fullscreen: '<path d="M2 2h4.5v1.5h-3v3H2zm7.5 0H14v4.5h-1.5v-3h-3zM2 9.5h1.5v3h3V14H2zm10.5 0H14V14H9.5v-1.5h3z"/>',
+        asset: '<path fill-rule="evenodd" d="M1 2h14v12H1zM2.5 3.5v8l3.6-4 2.5 2.8 1.8-2 3.1 3.2v-8zM10 5a1.2 1.2 0 1 1 0 2.4A1.2 1.2 0 0 1 10 5z"/>',
         plus: '<path d="M7.25 2.5h1.5v4.75h4.75v1.5H8.75v4.75h-1.5V8.75H2.5v-1.5h4.75z"/>',
         handbook: '<path d="M1.5 3.1c2.1-.9 4.3-.8 5.75.4v10c-1.45-.95-3.65-1.05-5.75-.2zm13 0c-2.1-.9-4.3-.8-5.75.4v10c1.45-.95 3.65-1.05 5.75-.2z"/>'
     };
@@ -185,9 +187,9 @@
             agentTools: panel.tools, onThreads: info => threads.show(info), micButton: nodes.mic, onMicError: () => onStdout('\n' + t('wasbas.run.mic_failed') + '\n'), camButton: nodes.cam, onCamError: () => onStdout('\n' + t('wasbas.run.cam_failed') + '\n'), modelStatus: models });
 
         const layout = IDE.createLayout(root, { readStore, writeStore, showcase: examples.showcase });
-        const library = IDE.createLibrary({ root, nodes, ctx, state, projects, t, esc, readonly, readStore, writeStore,
-            act, confirmDiscard, projectFiles, projectErrorText, notifyError, flash, switchRoot, kept });
-        const agent = IDE.createAgent({ root, api, t, esc, state, openSource });
+        const library = IDE.createLibrary({ root, nodes, ctx, api, state, projects, t, esc, readonly, readStore, writeStore,
+            act, confirmDiscard, projectFiles, projectErrorText, notifyError, flash, switchRoot, kept, assetRoot, layout, getEditor: () => editor });
+        const agent = IDE.createAgent({ root, api, t, esc, state, openSource, runner });
         const commands = IDE.createCommands({ root, t, state, layout, showBuffer, projectFiles, jumpTo, isBas, readStore, writeStore, getEditor: () => editor });
         const designer = IDE.createDesigner(root.querySelector('.wb-designer'), {
             t, esc, menu: ctx.showContextMenu,
@@ -286,12 +288,15 @@
                 '<div class="wb-designer" data-wb="designer"></div>' +
                 '<div class="wb-main">' +
                 '<div class="wb-tabs-row"><div class="wb-tabs" role="tablist" data-wb="tabs" aria-label="' + label + '"></div>' +
+                toolButton('insert-effect', t('wasbas.effects.title'), t('wasbas.effects.title'), 'effect') +
+                toolButton('insert-asset', t('wasbas.assets.insert'), t('wasbas.assets.insert'), 'asset') +
                 iconButton('new-file', t('wasbas.project.new_file')) + '</div>' +
                 '<div class="wb-editor-host" data-wb="editor" hidden></div>' +
                 '<div class="wb-empty" data-wb="editor-empty">' + esc(t('wasbas.app.loading')) + '</div></div>' +
                 '<div class="wb-divider" data-wb="divider" tabindex="0" role="separator" aria-orientation="vertical" aria-label="' + preview + '"></div>' +
                 '<div class="wb-stage"><div class="wb-stage-bar"><strong>' + preview + '</strong>' +
                 '<span class="wb-run-status" data-wb="status" data-state="idle">' + esc(t('wasbas.run.idle')) + '</span><span class="wb-fill"></span>' +
+                (readonly ? '' : toolButton('test-preview', t('wasbas.agent.test'), t('wasbas.agent.test'), 'agent')) +
                 iconButton('fullscreen', t('wasbas.toolbar.fullscreen_title'), 'fullscreen') + '</div>' +
                 '<div class="wb-runner-pane" data-wb="runner"></div>' +
                 '<div class="wb-ready" data-wb="ready">' +
@@ -457,6 +462,10 @@
             nodes.save.hidden = !!p?.preview && !readonly;
             root.querySelector('[data-wb="keep"]').hidden = readonly || !p?.preview;
             nodes.save.disabled = readonly || !p || (!p.preview && !dirtyBuffers().length);
+            nodes['insert-effect'].hidden = readonly;
+            nodes['insert-effect'].disabled = !library.canInsertAsset();
+            nodes['insert-asset'].hidden = readonly;
+            nodes['insert-asset'].disabled = !library.canInsertAsset();
             nodes['new-file'].disabled = readonly || !p || !!p.single || !!p.preview;
             nodes['new-project'].disabled = readonly;
         }
@@ -500,6 +509,7 @@
             const value = typeof next === 'string' && next ? next : 'idle';
             if (value === 'building') {
                 // The old runner may still report its exit while a replacement is requested.
+                agent?.dismissTest();
                 consolePanel.clear();
                 consolePanel.selectTab('console');
                 state.stdoutOpen = false;
@@ -608,10 +618,12 @@
             if (runner.isRunning()) runner.stop();
             consolePanel.clear();
             panel.reset();
+            library.closeEffects();
             exporter.dispose();
             state.pendingDesign = false;
             designer.reset();
             layout.project(!!project);
+            agent?.dismissTest();
             state.project = project;
             state.buffers = (Array.isArray(files) ? files : []).map(file => ({
                 path: String(file.path || ''),
@@ -817,30 +829,16 @@
             if (!state.disposed) openHandbook(helpAnchor(names, key));
         }
 
-        // sourceFiles keeps the valid, distinct .bas files of a handbook source, at most util.MAX_BAS.
-        function sourceFiles(source) {
-            const list = source && Array.isArray(source.files) ? source.files : [];
-            const seen = new Set();
-            const files = [];
-            for (const file of list) {
-                if (!file || files.length >= (util.MAX_BAS || 200)) continue;
-                const path = util.normalize(String(file.path || file.name || ''));
-                if (!util.validNewFile(path) || seen.has(path.toLowerCase())) continue;
-                seen.add(path.toLowerCase());
-                files.push({ path, text: String(file.text == null ? '' : file.text), version: '' });
-            }
-            return files;
-        }
-
         // A generated preview is unique and must participate in the discard guard.
         async function openSource(source, generated = false) {
             const token = state.token;
-            const files = sourceFiles(source);
+            const files = util.sourceFiles(source);
             if (state.disposed || !files.length) return false;
+            const assets = generated ? util.catalogAssets(source.assets) : undefined;
             if (!(await confirmDiscard('wasbas.app.switch_unsaved')) || state.disposed || state.token !== token) return false;
             state.token += 1;
             const title = String(source.title || '').replace(/\s+/g, ' ').trim().slice(0, 120) || basename(files[0].path);
-            loadProject({ root: null, single: false, preview: true, entry: '', title }, files);
+            loadProject({ root: null, single: false, preview: true, entry: '', title, assets }, files);
             if (generated) {
                 state.buffers[0].saved = null;
                 updateTabDirty(state.buffers[0]);
@@ -962,9 +960,11 @@
             const target = event.target && event.target.closest ? event.target.closest('[data-wb]') : null;
             if (!target || target.disabled || state.disposed) return;
             if (target === nodes.run || target === nodes.play) act(runProgram);
+            else if (target === nodes['insert-effect']) act(library.insertEffect);
+            else if (target === nodes['insert-asset']) act(library.insertAsset);
             else if (target === nodes.server) act(panel.open);
             else if ((target === nodes.export || target === nodes.install) && state.project) act(() => exporter.open({
-                install: target === nodes.install, title: target === nodes.install ? state.project.title : state.project.gallery?.id || state.project.title, files: projectFiles().files, root: assetRoot(), gallery: state.project.gallery
+                install: target === nodes.install, title: target === nodes.install ? state.project.title : state.project.gallery?.id || state.project.title, files: projectFiles().files, root: assetRoot(), gallery: state.project.gallery, projectAssets: state.project.assets
             }));
             else if (target === nodes.stop) act(stopRun);
             else if (target === nodes.restart) act(restartProgram);

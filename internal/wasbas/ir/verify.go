@@ -207,9 +207,33 @@ func (v *verifier) module() {
 	if e == nil || !v.funcs[e] || e.Name != "$main" || len(e.Params) != 0 || len(e.Results) != 0 {
 		v.failf("the entry must be \"$main\" with no params and no results")
 	}
+	todo := make([]*Func, 0, len(m.Funcs))
 	for _, f := range m.Funcs {
 		if v.checkFn == nil || v.checkFn(f) {
-			v.function(f)
+			todo = append(todo, f)
+		}
+	}
+	v.functions(todo)
+}
+
+// functions checks the function bodies, concurrently when there is enough work. The module
+// tables are only read from here on, and every worker has its own verifier state. The failure
+// of the first function in order is the one reported.
+func (v *verifier) functions(todo []*Func) {
+	var workers [maxWorkers]*verifier
+	failed := make([]any, len(todo))
+	ForEachFunc(todo, func(worker, i int) {
+		w := workers[worker]
+		if w == nil {
+			w = &verifier{m: v.m, types: v.types, globals: v.globals, funcs: v.funcs}
+			workers[worker] = w
+		}
+		defer func() { failed[i] = recover() }()
+		w.function(todo[i])
+	})
+	for _, r := range failed {
+		if r != nil {
+			panic(r)
 		}
 	}
 }

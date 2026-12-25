@@ -283,7 +283,7 @@
             if (P.iconLibrary && x.str('icon_asset')) {
                 const a = (x.assets || []).find(a => a.id === x.str('icon_asset'));
                 if (a) return h('div', { style: box(center(Object.assign({}, x.font, b.face, { gap: '6px', 'white-space': 'nowrap' }))) },
-                    P.iconLibrary.node(a, x.w.props, x.assetUrl, x.c.text), buttonLabel(b.kind, x.str('symbol'), x.str('text')));
+                    P.iconLibrary.node(a, x.w.props, x.assetUrl, x.c.text, x), buttonLabel(b.kind, x.str('symbol'), x.str('text')));
             }
             return h('div', { style: box(center(Object.assign({}, x.font, b.face, { padding: '0 6px', 'white-space': 'nowrap' }))) }, buttonLabel(b.kind, x.str('symbol'), x.str('text')));
         },
@@ -292,7 +292,7 @@
             if (ELEMENT_ID.test(id) && typeof x.assetUrl === 'function') {
                 const a = (x.assets || []).find(a => a.id === id);
                 if (P.iconLibrary && a && (a.icon || a.encoding === 'a8' || x.bool('icon_animate'))) {
-                    const art = P.iconLibrary.node(a, x.w.props, x.assetUrl, x.c.text);
+                    const art = P.iconLibrary.node(a, x.w.props, x.assetUrl, x.c.text, x);
                     // Follow the widget box during a live resize, independently of source resolution.
                     Object.assign(art.attrs.style, { width: '100%', height: '100%' });
                     return h('div', { style: box(center({ background: x.c.bg || 'transparent' })) }, art);
@@ -603,7 +603,7 @@
         const settings = o.settings !== null && typeof o.settings === 'object' ? o.settings : null;
         const ctx = Object.assign(reader(widget, spec), {
             w, spec, theme: theme || {}, c, font: fontStyle(theme, widget, spec), assetUrl: o.assetUrl, assets: Array.isArray(o.assets) ? o.assets : [],
-            activeTab: int(o.activeTab, 0, 63, 0),
+            iconOffsets: o.iconOffsets, activeTab: int(o.activeTab, 0, 63, 0),
             screenTitle: typeof o.screenTitle === 'string' ? o.screenTitle.slice(0, MAX_TEXT) : '',
             settings
         });

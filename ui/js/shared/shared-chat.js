@@ -119,17 +119,17 @@ function _updateHljsTheme(theme) {
 var THEME_COLORS = {
     'dark': '#111827',
     'light': '#d8e4df',
-    'retro-crt': '#0b0f1a',
-    'cyberwar': '#071128',
+    'retro-crt': '#211e1c',
+    'cyberwar': '#051517',
     'lollipop': '#fff8fd',
     'dark-sun': '#140b09',
     'ocean': '#02101f',
-    'sandstorm': '#1d140d',
+    'sandstorm': '#3a1517',
     'papyrus': '#bca784',
     'threedee': '#070b14',
     'galaxy': '#05060d',
     'black-matrix': '#030404',
-    '8bit': '#1a252f'
+    '8bit': '#060c33'
 };
 
 function ensure8BitChatThemeOption() {

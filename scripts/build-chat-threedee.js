@@ -7,7 +7,7 @@ import * as three from 'three';
 
 const check = process.argv.includes('--check');
 const pkg = JSON.parse(await fs.readFile('node_modules/three/package.json', 'utf8'));
-if (pkg.version !== '0.187.0') throw Error('ThreeDee stage requires Three.js 0.187.0');
+if (pkg.version !== '0.188.0') throw Error('ThreeDee stage requires Three.js 0.188.0');
 const output = 'ui/js/vendor/chat-threedee';
 const entry = 'ui/js/chat/threedee/index.js';
 const sharedThree = {

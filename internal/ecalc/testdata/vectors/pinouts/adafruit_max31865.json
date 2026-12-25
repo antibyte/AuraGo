@@ -1,0 +1,59 @@
+{
+  "pinout": "adafruit_max31865",
+  "variants": [
+    {
+      "variant": "",
+      "counts": {
+        "power": 2,
+        "ground": 1,
+        "signal": 7,
+        "data": 2
+      },
+      "pins": [
+        {
+          "number": "1",
+          "name": "VIN",
+          "type": "power",
+          "ref": "Adafruit MAX31865 RTD, EAGLE board layout and signal assignments"
+        },
+        {
+          "number": "2",
+          "name": "GND",
+          "type": "ground",
+          "ref": "Adafruit MAX31865 RTD, EAGLE board layout and signal assignments"
+        },
+        {
+          "number": "6",
+          "name": "SDI",
+          "type": "data",
+          "ref": "Adafruit MAX31865 RTD, EAGLE board layout and signal assignments"
+        },
+        {
+          "number": "11",
+          "name": "RTD+",
+          "type": "signal",
+          "ref": "Adafruit MAX31865 RTD, EAGLE board layout and signal assignments"
+        },
+        {
+          "number": "12",
+          "name": "F+",
+          "type": "signal",
+          "ref": "Adafruit MAX31865 RTD, EAGLE board layout and signal assignments"
+        }
+      ],
+      "spec_count": 2,
+      "specs": [
+        {
+          "param": "type",
+          "text": "RTD converter",
+          "ref": "Adafruit MAX31865 RTD, EAGLE board layout and signal assignments"
+        },
+        {
+          "param": "interface",
+          "text": "SPI",
+          "ref": "Adafruit MAX31865 RTD, EAGLE board layout and signal assignments"
+        }
+      ]
+    }
+  ]
+}

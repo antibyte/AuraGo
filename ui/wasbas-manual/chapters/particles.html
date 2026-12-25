@@ -3,6 +3,20 @@
 <p>Many effects in a game are made of small dots by the hundred: the sparks of a hit, the smoke of a chimney, rain, snow, a magic glow or a firework. Each dot is a <em>particle</em>. It is born, moves, changes its colour and size, fades and dies, mostly within a second or two. A program could keep every dot in arrays and draw it with <code>Circle</code>, but that is a lot of work for an effect that lasts a moment. The particle commands do that work.</p>
 <p>You create an <em>emitter</em>, which sends out particles, and tell it how they start, move and look. Then, in each frame, one call moves every particle of every emitter, and another call draws them. The engine comes with WasBas as a prelude module, so a program uses its 28 commands without an <code>Import</code>. It runs the same way in the IDE, in the interpreter and in exported apps.</p>
 <p>This chapter builds on the frame loop of chapter <a class="wbm-xref" href="#moving-pictures" data-anchor="moving-pictures">moving-pictures</a> and on <code>DeltaTime</code> from chapter <a class="wbm-xref" href="#time" data-anchor="time">time</a>. The 3D particles of chapter <a class="wbm-xref" href="#3d-look" data-anchor="3d-look">3d-look</a> are a separate system with commands of their own, such as <a class="wbm-xref" href="#ref-createemitter" data-anchor="ref-createemitter">CreateEmitter</a>.</p>
+<h2 id="particles--drawing-an-effect-in-one-call">Drawing an effect in one call</h2>
+<p>Try <a class="wbm-xref" href="#ref-effect2d" data-anchor="ref-effect2d">Effect2D</a> when you want a ready-made effect. Call it once per frame at the point where it belongs.
+For example, the following loop draws a fire with drifting sparks. No handle or update call is needed.</p>
+<figure class="wbm-example" data-example="particles-1" data-mode="run">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">A fire with floating sparks</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<pre class="wbm-code"><code><span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
+<span class="hl-kw">For</span> frame <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> <span class="hl-num">0</span> <span class="hl-kw">To</span> <span class="hl-num">119</span>
+    <span class="hl-fn">Cls</span> <span class="hl-num">&amp;H080C19</span>
+    Effect2D <span class="hl-str">&quot;fire&quot;</span>, <span class="hl-num">160</span>, <span class="hl-num">98</span>, <span class="hl-num">68</span>
+    Effect2D <span class="hl-str">&quot;sparkles&quot;</span>, <span class="hl-num">160</span>, <span class="hl-num">69</span>, <span class="hl-num">54</span>
+    <span class="hl-fn">Flip</span>
+<span class="hl-kw">Next</span></code></pre>
+</figure>
+<p>See <a class="wbm-xref" href="#ref-effectname2d" data-anchor="ref-effectname2d">EffectName2D</a> for the full selection, including procedural shaders, and <a class="wbm-xref" href="#ref-effect3d" data-anchor="ref-effect3d">Effect3D</a> for the world-space version. For collision, wind or particles emitted by a moving object, the commands below give you control of individual emitters.</p>
 <h2 id="particles--emitters-and-particles">Emitters and particles</h2>
 <pre class="wbm-syntax"><var>e</var> = CreateParticles(<var>max</var> <span class="wbm-opt">[, <var>image</var>]</span>)
 ParticleBurst <var>e</var>, <var>count</var>
@@ -11,7 +25,7 @@ ParticleRate <var>e</var>, <var>perSecond</var> <span class="wbm-opt">[, <var>li
 <p><code>CreateParticles</code> creates an emitter and returns its handle, an <code>Integer</code> like the handle of an image. <em>max</em> is the largest number of particles the emitter keeps alive at once, from 1 to 20,000. The room for them is set aside at once, so choose a number that fits the effect: a burst of sparks needs a few hundred particles, a rain shower a thousand or two. <em>image</em> says what each particle looks like; the section &quot;Images and frames&quot; below explains it.</p>
 <p>A new emitter is quiet. <code>ParticleBurst</code> releases <em>count</em> particles at once, and <code>ParticleRate</code> makes the emitter send out <em>perSecond</em> particles every second. <em>life</em> is how long each particle lives, in seconds, and its default is 1. <code>ParticleCount</code> returns how many particles of an emitter are alive. Without a handle, it counts the particles of all emitters.</p>
 <p>The next program releases 50 particles that live a quarter of a second. It moves time on with <code>UpdateParticles</code>, which the next section explains, by 1/16 second per call:</p>
-<figure class="wbm-example" data-example="particles-1" data-mode="run">
+<figure class="wbm-example" data-example="particles-2" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A burst that lives a quarter of a second</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' 50 particles start at once and die together after 0.25 seconds</span>
 <span class="hl-kw">Dim</span> pop <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> CreateParticles(<span class="hl-num">100</span>)
@@ -31,7 +45,7 @@ after 5 updates: 0</pre>
 </figure>
 <p>The rate of 0 keeps the emitter from sending out more particles, and the life of 0.25 applies to the burst as well. Three updates are 0.1875 seconds, so the particles are still alive. After five updates 0.3125 seconds have passed, and all of them have died. A particle that dies is gone, and its place in the emitter is free for a new one.</p>
 <p>An emitter never holds more than <em>max</em> particles. A burst that does not fit is cut short without an error, and a rate that would go over the limit does not wait: the particles that do not fit are dropped; the stream goes on when old particles die:</p>
-<figure class="wbm-example" data-example="particles-2" data-mode="run">
+<figure class="wbm-example" data-example="particles-3" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A burst larger than the emitter</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The emitter holds 100 particles, so 150 of the 250 are dropped</span>
 <span class="hl-kw">Dim</span> small <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> CreateParticles(<span class="hl-num">100</span>)
@@ -40,7 +54,7 @@ ParticleBurst small, <span class="hl-num">250</span>
 <pre class="wbm-output">alive: 100</pre>
 </figure>
 <p>With a rate, the emitter sends out its particles evenly over time. 80 particles per second for a quarter of a second are 20 particles:</p>
-<figure class="wbm-example" data-example="particles-3" data-mode="run">
+<figure class="wbm-example" data-example="particles-4" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A steady stream</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' 80 particles per second, for four updates of 1/16 second</span>
 <span class="hl-kw">Dim</span> stream <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> CreateParticles(<span class="hl-num">500</span>)
@@ -65,7 +79,7 @@ DrawParticles <span class="wbm-opt">[<var>e</var>]</span></pre>
 <p><code>UpdateParticles</code> moves time on by <em>dt</em> seconds. Without <em>dt</em> it uses <a class="wbm-xref" href="#ref-deltatime" data-anchor="ref-deltatime">DeltaTime</a>, the length of the last frame, which is the right choice for a game in the browser. The interpreter and the pictures of this handbook use a fixed 1/60 second per frame. A <em>dt</em> above 0.1 counts as 0.1, so a long pause, such as a switch to another browser tab, cannot throw particles far across the screen. To pause an effect, skip <code>UpdateParticles</code>. For slow motion, pass a smaller <em>dt</em>, such as <code>DeltaTime() / 4</code>.</p>
 <p><code>DrawParticles</code> draws every emitter in the order in which they were created. With a handle, it draws only that emitter. Like the other drawing commands, it draws at the point of the program where it is called, and its particles appear at the next <a class="wbm-xref" href="#ref-flip" data-anchor="ref-flip">Flip</a>.</p>
 <p>The next program is a fountain. The emitter is set up once, before the loop. In the loop, each frame updates the particles, clears the screen and draws them:</p>
-<figure class="wbm-example" data-example="particles-4" data-mode="graphics">
+<figure class="wbm-example" data-example="particles-5" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A fountain of sparks</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' One emitter, set up once, then updated and drawn in every frame</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
@@ -161,7 +175,7 @@ ParticleLook fountain, <span class="hl-fn">RGB</span>(<span class="hl-num">255</
 <p><strong>Blend.</strong> Additive blending (1) adds the light of each particle to what is behind it, so crowded particles glow white-hot. It suits fire, sparks and magic. Normal blending (0) paints the particle over the background, so dark smoke can hide what is behind it. Multiply (2) darkens, for shadows and soot. The blend applies to the particles only, and <a class="wbm-xref" href="#ref-setblend" data-anchor="ref-setblend">SetBlend</a> stays as it was.</p>
 <p><strong>Spin and drag.</strong> <code>ParticleSpin</code> gives each particle a random start angle and a random turn rate between <em>minSpin</em> and <em>maxSpin</em> degrees per second. The turning shows only on an image that is not round. With <em>align</em> set to <code>True</code>, each particle points along its motion instead, which suits streaks. <code>ParticleDrag</code> slows particles down as air does: in each update their speed is multiplied by 1 / (1 + <em>drag</em> × <em>dt</em>). At 60 frames per second, a drag of 2 halves the speed in about a third of a second.</p>
 <p>The next flame is set up by hand, with every command of the table except frames:</p>
-<figure class="wbm-example" data-example="particles-5" data-mode="graphics">
+<figure class="wbm-example" data-example="particles-6" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A gas flame, set up by hand</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Every setting of the flame is written out</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
@@ -242,7 +256,7 @@ ParticleDrag flame, <span class="hl-num">0.5</span>
 </tbody>
 </table></div>
 <p><em>scale</em> multiplies sizes, speeds, gravity and the size of the shape, so 0.5 gives a small fire and 2 a big one. It does not change <em>max</em>. A preset is an ordinary emitter, so you can change any setting afterwards, for example with <code>ParticleLook</code> for a green fire. <code>&quot;explosion&quot;</code> and <code>&quot;sparks&quot;</code> emit nothing by themselves; they wait for <code>ParticleBurst</code> or <code>ParticleBurstAt</code>. Rain and snow measure their line with <a class="wbm-xref" href="#ref-screenwidth" data-anchor="ref-screenwidth">ScreenWidth</a> when they are created, so open the screen with <code>Screen</code> first. Rain, snow and sparks only collide when there is a ground or a wall to meet; the section &quot;Collision&quot; below explains these.</p>
-<figure class="wbm-example" data-example="particles-6" data-mode="graphics">
+<figure class="wbm-example" data-example="particles-7" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A campfire from three presets</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Smoke at the back, then the logs, then the fire and the embers in front</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
@@ -268,7 +282,7 @@ ParticleDrag flame, <span class="hl-num">0.5</span>
 <p>Because <code>DrawParticles</code> draws at the point of the program where it is called, an emitter is a layer like any other drawing. Draw it before a wall, and the wall hides it. Draw it after the wall, and it glows in front. Give each layer its own emitter and its own <code>DrawParticles</code> call: smoke at the back, then the scene, then sparks and fire, then the score.</p>
 <p>Particles live in world coordinates. The camera of chapter <a class="wbm-xref" href="#camera" data-anchor="camera">camera</a> applies to them as it does to <a class="wbm-xref" href="#ref-drawsprite" data-anchor="ref-drawsprite">DrawSprite</a>, so they move, scale and turn with the view. After <a class="wbm-xref" href="#ref-cameraoff" data-anchor="ref-cameraoff">CameraOff</a> they are drawn in screen pixels, which suits effects of the user interface, such as a glow behind a button.</p>
 <p>An emitter that moves leaves a trail. <code>ParticlePosition</code> moves it. The particles of the next update start spread out along the way from the old position to the new one, so even a fast emitter leaves a smooth line. With <em>jump</em> set to <code>True</code> the emitter moves without a trail, which is right for the first placement.</p>
-<figure class="wbm-example" data-example="particles-7" data-mode="graphics">
+<figure class="wbm-example" data-example="particles-8" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">A trail behind a ship, with the camera</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The trail is drawn in the world; the label is drawn on the screen</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
@@ -306,7 +320,7 @@ ParticleFrames <var>e</var>, <var>first</var>, <var>last</var> <span class="wbm-
 </ul>
 <p>The colour of the emitter tints the image. Each pixel is multiplied by the colour, so white pixels take the colour fully and black pixels stay black. Transparent pixels stay transparent. Draw particle images in white or grey, and let <code>ParticleLook</code> colour them.</p>
 <p>An image that <a class="wbm-xref" href="#ref-setframes" data-anchor="ref-setframes">SetFrames</a> has split into frames can play its frames over the life of each particle. <code>ParticleFrames e, first, last</code> steps from frame <em>first</em> to frame <em>last</em> once per life, and <em>loops</em> repeats the steps. A <em>loops</em> of 0 gives each particle one fixed frame, picked at random when it starts, for variety. Split the image with <code>SetFrames</code> before you create the emitter, then choose the frames. <a class="wbm-xref" href="#ref-framecount" data-anchor="ref-framecount">FrameCount</a> tells how many frames an image has.</p>
-<figure class="wbm-example" data-example="particles-8" data-mode="graphics">
+<figure class="wbm-example" data-example="particles-9" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Glitter from a four-frame sheet</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A sheet of four diamonds that get smaller, drawn with SetPixel</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
@@ -356,7 +370,7 @@ FreeParticleZone <var>z</var></pre>
 </ul>
 <p>Zone handles are not emitter handles, and passing one where the other is expected is runtime error 5.</p>
 <p>Some emitters can feel zones more strongly than others. The optional <em>zoneFactor</em> of <code>ParticleDrag</code> multiplies every wind and attractor for that emitter, and 0 makes it ignore them. That keeps a heavy effect steady while light snow blows away.</p>
-<figure class="wbm-example" data-example="particles-9" data-mode="graphics">
+<figure class="wbm-example" data-example="particles-10" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Fireflies around a moving light</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' An attractor pulls the swarm; a breeze blows along the ground</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
@@ -397,7 +411,7 @@ ParticleCollide <var>e</var>, <var>mode</var> <span class="wbm-opt">[, <var>boun
 <li><code>&quot;stick&quot;</code>: the particle stops where it hits and stays there, without gravity, until it dies, as snow does.</li>
 <li><code>&quot;die&quot;</code>: the particle dies at once, as a raindrop does.</li>
 </ul>
-<figure class="wbm-example" data-example="particles-10" data-mode="run">
+<figure class="wbm-example" data-example="particles-11" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">One ground, two modes</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Both emitters drop 40 particles onto a ground 5 pixels below them</span>
 <span class="hl-kw">Dim</span> floor <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> ParticleGround(<span class="hl-num">5</span>)
@@ -418,7 +432,7 @@ after 2 updates: 40 and 0</pre>
 </figure>
 <p>Both emitters sit at the default position 0, 0 and send their particles straight down at 100 pixels per second, without spread. After the first update, the particles are 3.125 pixels down, still above the ground. In the second update they cross it: the bouncing ones turn back, and the dying ones are gone.</p>
 <p>The engine tests walls at the positions of the particles after each update. A particle that moves further in one update than the wall is thick can jump over it. At 600 pixels per second and 60 frames per second, a particle moves 10 pixels per frame. Make walls at least 10 pixels thick, and thicker for faster particles. The cap of 0.1 second on <em>dt</em> keeps a long frame from making the steps much larger. A ground is a line that is tested exactly, so no particle can pass through it, however fast it is.</p>
-<figure class="wbm-example" data-example="particles-11" data-mode="graphics">
+<figure class="wbm-example" data-example="particles-12" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Sparks that bounce off a floor and a wall</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Every half second a burst of sparks flies up, falls and bounces</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
@@ -450,7 +464,7 @@ ParticleOnHit <var>e</var>, <var>target</var>, <var>count</var> <span class="wbm
 </ul>
 <p><em>inherit</em>, from 0 to 1, passes that share of the velocity the particle would have after a bounce at the contact on to the new ones, so the pieces of a moving rocket fly on in its direction. The bounce is the one set by <a class="wbm-xref" href="#ref-particlecollide" data-anchor="ref-particlecollide">ParticleCollide</a>: the speed into the surface is turned around and scaled by <em>bounce</em>, and it counts as 0 when the speed into the surface is 30 pixels per second or less; the speed along the surface is scaled by 1 minus <em>friction</em>. This holds also for <code>&quot;stick&quot;</code> and <code>&quot;die&quot;</code>, where the particle itself stops or dies.</p>
 <p>The bursts wait until every emitter has moved in the update. The new particles first move in the next update, so a chain never runs away inside one call. <em>target</em> may be <em>e</em> itself, which makes crackling chains; the <em>max</em> of the emitter limits them. A count of 0 removes the link. At most 4096 bursts wait per update, and further ones are dropped. If the target emitter is freed, the link does nothing.</p>
-<figure class="wbm-example" data-example="particles-12" data-mode="run">
+<figure class="wbm-example" data-example="particles-13" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Sparks that crackle when they die</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Each spark that dies of age bursts 3 crackles where it was</span>
 <span class="hl-kw">Dim</span> sparks <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> CreateParticles(<span class="hl-num">50</span>)
@@ -472,7 +486,7 @@ after 5 updates: 0 sparks, 30 crackles</pre>
 </figure>
 <p>The sparks live 0.2 seconds. After three updates of 1/16 second they are still alive. In the fourth update they die, and each death bursts 3 crackles, so 10 deaths give 30 crackles, which live 2 seconds.</p>
 <p>A firework is a chain of this kind. Rockets rise and die, and each death bursts a ball of light from a second emitter:</p>
-<figure class="wbm-example" data-example="particles-13" data-mode="graphics">
+<figure class="wbm-example" data-example="particles-14" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Fireworks from two emitters</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Rockets are streaks that rise; where one dies, the explosion emitter bursts</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
@@ -496,7 +510,7 @@ ParticleOnDeath rockets, stars, <span class="hl-num">60</span>, <span class="hl-
 </figure>
 <p>The rockets use the streak (image -1) and point along their motion. Each lives 0.9 seconds, which brings it near the top of the screen. Its death bursts 60 particles of the explosion preset, which take on 30 percent of the rocket's velocity. The explosion emitter sits at 0, 0, but that does not matter: chain bursts start where the old particle died.</p>
 <p><code>ParticleOnHit</code> makes splashes. Rain dies on the street, and each drop that dies bursts two small drops of a splash emitter:</p>
-<figure class="wbm-example" data-example="particles-14" data-mode="graphics">
+<figure class="wbm-example" data-example="particles-15" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Rain that splashes on the street</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The rain dies on the ground; each hit bursts 2 splash drops</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
@@ -535,7 +549,7 @@ FreeParticleZone street</code></pre>
 <li>a 65th zone.</li>
 </ul>
 <p>A burst of more than 20,000 particles, and a chain burst of more than 1000 particles, is a count out of range and raises runtime error <a class="wbm-xref" href="#rt-5" data-anchor="rt-5">rt5</a> (Illegal function call). You can catch each of these errors with <a class="wbm-xref" href="#ref-try" data-anchor="ref-try">Try</a>. Like every error of the particle commands, they report the line of your own statement, not a line inside the engine. The line is in <a class="wbm-xref" href="#cls-runtimeerror-line" data-anchor="cls-runtimeerror-line">RuntimeError.Line</a> and in the error message of the IDE:</p>
-<figure class="wbm-example" data-example="particles-15" data-mode="run">
+<figure class="wbm-example" data-example="particles-16" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">The line of the error</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The error names the line of your own statement</span>
 <span class="hl-kw">Dim</span> spray <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> CreateParticles(<span class="hl-num">50</span>)
@@ -548,7 +562,7 @@ FreeParticles spray
 <pre class="wbm-output">error 5 in main.bas at line 5</pre>
 </figure>
 <p>The next program fills the total capacity with five emitters of 20,000 particles, so a sixth emitter does not fit. Freeing one emitter makes room again:</p>
-<figure class="wbm-example" data-example="particles-16" data-mode="run">
+<figure class="wbm-example" data-example="particles-17" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">The limit of 100,000 particles</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Five emitters of 20,000 use the whole capacity of 100,000</span>
 <span class="hl-kw">Dim</span> tanks(<span class="hl-num">4</span>) <span class="hl-kw">As</span> <span class="hl-type">Integer</span>
@@ -629,8 +643,8 @@ after FreeParticles: emitter 517</pre>
 <p>The particle engine gives the same result on every run, in the IDE, in the interpreter and in exported apps. It uses its own random numbers, one stream per emitter, started from the emitter's handle, and its own exact arithmetic for angles. So <code>ParticleCount</code> returns the same numbers everywhere, and the tests of a game can check them.</p>
 <p>The engine does not use <a class="wbm-xref" href="#ref-rnd" data-anchor="ref-rnd">Rnd</a> and does not change it. A program that uses <code>Rnd</code> and <code>Randomize</code> for its own purposes gets the same numbers with or without particles.</p>
 <p>One thing differs. In the browser, <a class="wbm-xref" href="#ref-deltatime" data-anchor="ref-deltatime">DeltaTime</a> depends on the speed of the computer, so a game that calls <code>UpdateParticles</code> without <em>dt</em> moves its particles by slightly different times. A program that must move its particles in the same steps on every computer passes a fixed <em>dt</em> inside a loop with <a class="wbm-xref" href="#ref-fixedstep" data-anchor="ref-fixedstep">FixedStep</a>:</p>
-<figure class="wbm-example" data-example="particles-17" data-mode="fragment">
-<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 54.17</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
+<figure class="wbm-example" data-example="particles-18" data-mode="fragment">
+<figcaption class="wbm-example-head"><span class="wbm-example-title">Example 54.18</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Fixed steps of 1/60 second, as many as the frame time allows</span>
 <span class="hl-kw">Do</span> <span class="hl-kw">While</span> <span class="hl-fn">FixedStep</span>(<span class="hl-num">1</span> <span class="hl-op">/</span> <span class="hl-num">60</span>)
     UpdateParticles <span class="hl-num">1</span> <span class="hl-op">/</span> <span class="hl-num">60</span>
@@ -766,7 +780,7 @@ after FreeParticles: emitter 517</pre>
 <p>Without <code>Cls</code> at the start of each frame, every particle leaves a smear across the screen. Clear the screen, then draw the scene and the particles.</p>
 <h3 id="particles--a-handle-after-freeparticles">A handle after FreeParticles</h3>
 <p>After <code>FreeParticles</code>, the handle is no longer valid. Using it raises runtime error 5 at the line of the call:</p>
-<figure class="wbm-example" data-example="particles-18" data-mode="runtime-error">
+<figure class="wbm-example" data-example="particles-19" data-mode="runtime-error">
 <figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">A freed emitter</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: the emitter was freed, so its handle is no longer valid</span>
 <span class="hl-kw">Dim</span> puff <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> CreateParticles(<span class="hl-num">100</span>)
@@ -777,7 +791,7 @@ ParticleBurst puff, <span class="hl-num">10</span></code></pre>
 <p>Set a handle variable to 0 after you free it, and check it before you use it.</p>
 <h3 id="particles--a-word-that-is-not-a-shape">A word that is not a shape</h3>
 <p>Shapes, collision modes and presets are words from a fixed list, and any other word raises runtime error 5:</p>
-<figure class="wbm-example" data-example="particles-19" data-mode="runtime-error">
+<figure class="wbm-example" data-example="particles-20" data-mode="runtime-error">
 <figcaption class="wbm-example-head"><span class="wbm-mistake" data-i18n-title="wasbas.manual.example_mistake_title" title="This example shows a mistake on purpose. The line below it names the message you get."><svg class="wbm-mistake-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 7.2v3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="4.9" r=".95" fill="currentColor"/></svg><span data-i18n="wasbas.manual.example_mistake">Wrong on purpose</span></span><span class="wbm-example-title">An unknown shape</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Mistake: the shapes are point, line, circle, ring and rect</span>
 <span class="hl-kw">Dim</span> dust <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> CreateParticles(<span class="hl-num">100</span>)
@@ -810,7 +824,7 @@ ParticleShape dust, <span class="hl-str">&quot;square&quot;</span>, <span class=
 <h2 id="particles--solutions">Solutions</h2>
 <h3 id="particles--exercise-1">Exercise 1</h3>
 <p>The direction 330 lies between 270 (up) and 360, which is the same as 0 (right), so it points 30 degrees above the horizontal, to the right. The emitter moves to the left edge, so the arc has room:</p>
-<figure class="wbm-example" data-example="particles-20" data-mode="graphics">
+<figure class="wbm-example" data-example="particles-21" data-mode="graphics">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 1: a fountain that sprays to the right</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' The direction 330 points 30 degrees above the horizontal, to the right</span>
 <span class="hl-fn">Screen</span> <span class="hl-num">320</span>, <span class="hl-num">180</span>
@@ -830,7 +844,7 @@ ParticleLook fountain, <span class="hl-fn">RGB</span>(<span class="hl-num">255</
 </figure>
 <h3 id="particles--exercise-2">Exercise 2</h3>
 <p>Seven updates are 0.4375 seconds, so the particles are still alive. They die in the eighth update, at 0.5 seconds:</p>
-<figure class="wbm-example" data-example="particles-21" data-mode="run">
+<figure class="wbm-example" data-example="particles-22" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 2: counting a burst</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' A life of 0.5 seconds ends during the eighth update of 1/16 second</span>
 <span class="hl-kw">Dim</span> pop <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> CreateParticles(<span class="hl-num">50</span>)
@@ -849,7 +863,7 @@ after 9 updates: 0</pre>
 </figure>
 <h3 id="particles--exercise-3">Exercise 3</h3>
 <p>The drops fall 3.125 pixels per update, so they cross the ground at 5 pixels in the second update. Every drop that dies there bursts one particle in the counter, which lives 10 seconds:</p>
-<figure class="wbm-example" data-example="particles-22" data-mode="run">
+<figure class="wbm-example" data-example="particles-23" data-mode="run">
 <figcaption class="wbm-example-head"><span class="wbm-example-title">Solution 3: counting hits</span><span class="wbm-example-actions"><button type="button" class="wbm-btn" data-wbm-action="copy" data-i18n="wasbas.manual.copy">Copy</button><button type="button" class="wbm-btn" data-wbm-action="open" data-i18n="wasbas.manual.open_in_editor">Open in editor</button></span></figcaption>
 <pre class="wbm-code"><code><span class="hl-com">' Each drop that dies on the ground bursts one particle in the counter</span>
 <span class="hl-kw">Dim</span> floor <span class="hl-kw">As</span> <span class="hl-type">Integer</span> <span class="hl-op">=</span> ParticleGround(<span class="hl-num">5</span>)

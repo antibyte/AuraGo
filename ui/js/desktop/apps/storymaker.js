@@ -634,6 +634,7 @@
     // ---- tabs, issues, banners --------------------------------------------------------------------------------------------------
 
     async function setTab(inst, name) {
+        inst.parts.library.stopAudition();
         if (name === inst.tab) return;
         if (name === 'code') {
             if (inst.player) inst.player.pause();
@@ -655,6 +656,7 @@
     }
 
     function setSideTab(inst, name) {
+        inst.parts.library.stopAudition();
         inst.sideTab = name;
         inst.parts.app.dataset.sidetab = name;
         inst.parts.sideTabs.mark(name);

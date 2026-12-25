@@ -28,6 +28,15 @@ import { createViewRig } from './sysworld-view.js';
 import { createIslandCity } from './sysworld-island-city.js';
 import { compileObjects } from './sysworld-compile.js';
 import { districts, cityItems } from './sysworld-island-city-layout.js';
+import { createStops, screenRect } from './sysworld-stops.js';
+import { createVisit } from './sysworld-visit.js';
+import { createBoat } from './sysworld-boat.js';
+import { createBoatSpray } from './sysworld-boat-spray.js';
+import { createIsleProps } from './sysworld-isle-props.js';
+import { createTerminalStands } from './sysworld-terminal-stands.js';
+import { createArcadeHall } from './sysworld-arcade-hall.js';
+import { createBooth } from './sysworld-booth.js';
+import { ISLES } from './sysworld-isles.js';
 export { createCityAmbience } from './sysworld-audio.js';
 
 // Metres, Y up. Stable district anchors shared with the accessible map (sysworld-island-city-layout.js).
@@ -48,6 +57,12 @@ export function easePitch(pitch, dt, tau = PITCH_TAU) { return dt > 0 && tau > 0
 // How long the arrival screen waits for the gardens, counted from the moment the city stands. On a slow line the city is
 // then revealed without them and they follow.
 export const GARDEN_PATIENCE_MS = 20000;
+// The longest the arrival screen waits for the graphics card to finish the first picture.
+const FIRST_LIGHT_MS = 6000;
+// The islands' models load once the camera or the boat comes this near one, or this long after the first picture.
+const ISLES_NEAR = 260, ISLES_AFTER = 8;
+// Keys while a screen or the booth holds the view: the walk on an island stands still.
+const NO_KEYS = new Set();
 export async function createCity(host, options) {
   let disposed = false, visible = true, mode = 'orbit', quality = options.quality || 'auto';
   let stills = null, veil = null, veilTimer = 0;   // the arrival picture; dispose() may run before it is ever shown
@@ -55,6 +70,10 @@ export async function createCity(host, options) {
   let frames = 0, measured = 0, sampleFrames = 0, lastQualityChange = 0, loadBytes = 0;
   let tourTime = 0, tourIndex = 0, selected = null, reduced = options.reducedMotion;
   let width = 1, height = 1, failed = false, observer = null, life = null, companion = null, city = null;
+  // The world visit, the things on the water and at the quay, and whether the view is carried in world metres.
+  let visit = null, boat = null, spray = null, isleProps = null, stands = null, arcadeHall = null, booth = null;
+  let visitPose = null, posed = false, islesStarted = false, firstPicture = 0, pacing = 0;
+  const stops = createStops();
   const abort = new AbortController(), requests = new Set(), cache = new Map();
   const geoSet = new Set(), keys = new Set(), cleanup = [];
   installLand(THREE);   // before the first shader compiles: every built-in material maps plan space to the island
@@ -146,8 +165,26 @@ export async function createCity(host, options) {
     abort.signal.addEventListener('abort', release, { once: true });
     if (abort.signal.aborted) release();
   });
+  // Upright plan-space copies for what stands in the city; world copies for craft and islands.
+  const standing = async (id, lod) => { const { root } = await city.kit.load(id, lod); markUpright(root); return root; };
+  const sound = (kind, x, y, z, id) => options.onSound?.(kind, x, y, z, id);
+  // Before the visit: the boat keeps clear of the harbour craft.
+  const harbour = createHarbour({ group: world, load: islandBoat, seaHeight: nature.seaHeight });
+  const still = () => !!reduced;
+  visit = createVisit({ rig, ground: nature.ground, sea: nature.seaHeight, circles: () => harbour.circles(), reduced: still,
+    addStop: stops.add, onChange: value => options.onVisit?.(value), onSound: sound });
+  boat = createBoat({ group: world, load: islandBoat });
+  // the sky is rebuilt with a change of quality: the spray reads it when it needs it
+  spray = createBoatSpray({ uniforms: nature.seaLight, get sky() { return nature.sky; } }); scene.add(spray.mesh);
+  isleProps = createIsleProps({ group: world, load: islandBoat, addStop: stops.add, discover: id => experience.discover(id), onSound: sound, reduced: still,
+    onStory: story => options.onStory?.(story), onScope: view => options.onScope?.(view), sea: nature.seaHeight });
+  visit.useSeats(isleProps.view);
+  stands = createTerminalStands({ group: world, load: standing, loadWorld: islandBoat, ground: (x, z) => nature.ground(x, z), addStop: stops.add, traffic, onSound: sound });
+  arcadeHall = createArcadeHall({ group: world, load: standing, addStop: stops.add, traffic, onSound: sound, reduced: still });
+  booth = createBooth({ group: world, load: standing, addStop: stops.add, traffic, onSound: sound, reduced: still });
   experience=createExperience(scene,{
-    island:city,
+    island:city,stops,visit,boothDoor:()=>booth.door(),onScreen:value=>options.onScreen?.(value),onStop:value=>options.onStop?.(value),
+    onHold:()=>{keys.clear();if(document.pointerLockElement===canvas)document.exitPointerLock();},
     shadows:contact,
     camera,districts,tier,traffic,kit3:catalog3,shape:root=>shapeModel(root,geoSet,tessellation),reduced:()=>reduced,active:()=>visible&&!failed&&mode!=='map'&&!reduced&&!options.replaying?.(),
     assetURL:file=>options.resourceURL('/3d/system-world/v2/'+file),
@@ -162,9 +199,9 @@ export async function createCity(host, options) {
   };
   // Harbour craft and gulls load after the first display.
   const lifeLoad = (id, lod) => catalog3.has(id) ? model(id, lod, 'v3') : Promise.reject(Error('Kit v3 design missing: ' + id));
-  const harbour = createHarbour({ group: world, load: islandBoat, seaHeight: nature.seaHeight }); const gulls = createGulls({ group: world, load: lifeLoad });
+  const gulls = createGulls({ group: world, load: lifeLoad });
   // Sea life: plain GLBs from the System World, chat and abyss kits, loaded after first display (outside the byte accounting); a failed load leaves the sea empty.
-  const seaLoader = new GLTFLoader(), sealife = createSealife({ group: world, water: nature.seaLight, load: (folder, file) => seaLoader.loadAsync(options.resourceURL('/3d/' + folder + file)).then(gltf => gltf.scene) });
+  const seaLoader = new GLTFLoader(), sealife = createSealife({ group: world, water: nature.seaLight, wake: nature.wake.uniforms, load: (folder, file) => seaLoader.loadAsync(options.resourceURL('/3d/' + folder + file)).then(gltf => gltf.scene) });
   // The harbour craft come from the island's own kit, on the city's materials.
   async function islandBoat(id, lod) { return (await city.kit.load(id, lod, { world: true })).root; }
   async function model(id, lod, kit = 'v1') {
@@ -245,6 +282,7 @@ export async function createCity(host, options) {
   }
   function applyTier() {
     void nature.setTier(tier); city?.setTier(tier); lobbyRender.setTier(tier); harbour.setTier(tier); gulls.setTier(tier); sealife.setTier(tier); experience.setTier(tier); drones.setTier(tier);
+    boat.setTier(tier); isleProps.setTier(tier); stands.setTier(tier); arcadeHall.setTier(tier); booth.setTier(tier);
     resize(); options.onQuality?.(quality, tier);
   }
   const free = (a, b) => traffic.clear(visitor, { ...a, heading: 0 }, { ...b, heading: 0 }, false);
@@ -297,14 +335,17 @@ export async function createCity(host, options) {
     // The look-at point starts where the view already looks, so the first frame does not turn.
     const reach = Math.max(20, controls.target.distanceTo(start));
     const targetStart = view.getWorldDirection(new THREE.Vector3()).multiplyScalar(reach).add(start);
-    flight = { points, lengths, targetStart, end, target: target.clone(), time: 0, duration: points.length === 2 ? 1.6 : 3.2 };
+    // From an island or the sea the way home is long: more time the longer the path.
+    const base = points.length === 2 ? 1.6 : 3.2, away = Math.hypot(start.x, start.z) > 170;
+    flight = { points, lengths, targetStart, end, target: target.clone(), time: 0,
+      duration: away ? Math.max(base, Math.min(5, lengths[lengths.length - 1] / 110)) : base };
   }
   function settleCamera(){traffic.relocate(visitor,camera.position);camera.position.set(visitor.x,visitor.y,visitor.z);}
   function focus(id) {
     const d = districts.find(d => d.id === id); if (!d) return;
     selected = id; markers.select(id, !reduced); markers.hover(hovered);
     if (mode === 'street') {
-      experience.endRide(); options.onCut?.(); camera.position.set(d.x, 2.4 + groundHeight(d.x, d.z + d.radius + 7), d.z + d.radius + 7); camera.lookAt(d.x, d.height * .4, d.z);
+      drop(); options.onCut?.(); camera.position.set(d.x, 2.4 + groundHeight(d.x, d.z + d.radius + 7), d.z + d.radius + 7); camera.lookAt(d.x, d.height * .4, d.z);
       settleCamera();
     } else {
       const shot = TOUR.find(s => s.id === id);
@@ -312,9 +353,15 @@ export async function createCity(host, options) {
       flyTo(new THREE.Vector3(...shot.position), new THREE.Vector3(...shot.target));
     }
   }
+  // Ends rides, held views and the visit before the camera is placed somewhere; true when the view was away.
+  function drop() {
+    const away = posed;
+    experience.endRide(); visitPose = null; posed = false;
+    return away;
+  }
+  function lockPointer() { if (mode === 'street') return canvas.requestPointerLock(); }
   function setMode(value) {
-    const before = mode;
-    experience.endRide();
+    const before = mode, away = drop();
     experience.society.suspend();
     keys.clear(); flight = null; hop.vy = 0; mode = value; dolly = null; setLens(mode === 'street' ? STREET_FOV : HOME.fov); controls.enabled = mode === 'orbit' || mode === 'tour';
     visitor.minY=mode==='street'?-2.3:-.4;visitor.ignore=visitor.follow=null;
@@ -323,7 +370,7 @@ export async function createCity(host, options) {
     if (mode === 'street') {
       options.onCut?.(); clearHover(); camera.position.set(18, 2.4 + groundHeight(18, 57), 57); camera.lookAt(0, 26, -12);
       settleCamera();
-      if (before !== 'street') { if (reduced) rig.cut(); else rig.glide(); }
+      if (before !== 'street' || away) { if (reduced) rig.cut(); else rig.glide(); }
     } else if (mode !== 'map') {
       settleCamera();
       flyTo(homeAt(), homeLook);
@@ -335,7 +382,8 @@ export async function createCity(host, options) {
   function dropVeil() { clearTimeout(veilTimer); veil?.remove(); veil = null; }
   function crossFade() {
     dropVeil();
-    if (disposed || failed || !canvas.parentNode || !nature.render(scene, view, 0)) return;
+    // before the first picture there is nothing to fade from
+    if (disposed || failed || !frames || !canvas.parentNode || !nature.render(scene, view, 0)) return;
     veil = document.createElement('canvas'); veil.width = canvas.width; veil.height = canvas.height;
     veil.getContext('2d').drawImage(canvas, 0, 0);
     veil.setAttribute('aria-hidden', 'true');
@@ -346,6 +394,19 @@ export async function createCity(host, options) {
     veilTimer = setTimeout(dropVeil, 1500);
   }
   function placeStill(position, target) { view.position.copy(position); controls.target.copy(target); view.lookAt(controls.target); rig.toPlan(); settleCamera(); }
+  // The first picture costs far more than those after it (uploads, the programs of the passes). It is drawn behind the
+  // arrival screen from where the opening begins, and the screen waits until the graphics card is done with it.
+  async function firstLight() {
+    const from = view.position.clone(), facing = view.quaternion.clone(), gl = renderer.getContext();
+    view.position.set(...INTRO.positions[0]); view.lookAt(...INTRO.targets[0]); view.updateMatrixWorld();
+    nature.update(0, 0, view); light();
+    nature.render(scene, view, 0);
+    view.position.copy(from); view.quaternion.copy(facing); view.updateMatrixWorld();
+    const done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), until = performance.now() + FIRST_LIGHT_MS;
+    gl.flush();
+    while (done && !disposed && performance.now() < until && gl.getSyncParameter(done, gl.SYNC_STATUS) !== gl.SIGNALED) await new Promise(next => setTimeout(next, 12));
+    if (done) gl.deleteSync(done);
+  }
   // The opening without flight: the reef, the beach, the harbour and the home view, each held for a moment.
   const STILL_SECONDS = 2.3;
   function showStill(index) {
@@ -363,18 +424,22 @@ export async function createCity(host, options) {
     if (mode === 'tour') { mode = 'orbit'; options.onMode?.(mode); }
   };
   controls.addEventListener('start', cancelTour);
+  // Whatever the visitor looks through right now: a telescope of the city or the one on the island.
+  const zoomBy = delta => experience.zoom(delta) || visit.zoom(delta);
   function listen(node, event, fn, config) { node.addEventListener(event, fn, config); cleanup.push(() => node.removeEventListener(event, fn, config)); }
   let down = null, dragging = false;
   const euler = new THREE.Euler(0, 0, 0, 'YXZ');
   let steeredAt = -Infinity, lastLobby = null;
   function levelView(dt) { euler.setFromQuaternion(camera.quaternion); euler.x = dt === Infinity ? 0 : easePitch(euler.x, dt); camera.quaternion.setFromEuler(euler); }
   function look(dx, dy) {
+    if (experience.held()) return;
+    if (visit.active()) { visit.look(dx, dy); return; }
     steeredAt = performance.now();
     const k = .0025 * camera.fov / 43;
     euler.setFromQuaternion(camera.quaternion); euler.y -= dx * k; euler.x = THREE.MathUtils.clamp(euler.x - dy * k, -1.35, 1.35);
     camera.quaternion.setFromEuler(euler);
   }
-  listen(canvas, 'pointerdown', e => { canvas.focus({ preventScroll: true }); cancelTour(); down = [e.clientX, e.clientY]; dragging = false; if (mode === 'street') canvas.setPointerCapture(e.pointerId); });
+  listen(canvas, 'pointerdown', e => { canvas.focus({ preventScroll: true }); cancelTour(); down = [e.clientX, e.clientY]; dragging = false; if (mode === 'street' && document.pointerLockElement !== canvas) canvas.setPointerCapture(e.pointerId); });
   let hovered = null, hoverAt = -1e9;
   function setHover(id) {
     if (id === hovered) return; hovered = id; canvas.style.cursor = id ? 'pointer' : '';
@@ -401,13 +466,17 @@ export async function createCity(host, options) {
       ray.setFromCamera(pointer, view); const hit = city.pick(ray);
       if (hit) options.onSelect?.(hit.district);
     }
+    // A click while walking takes the mouse back for looking around (Escape or a panel had freed it).
+    if (down && !dragging && mode === 'street' && e.pointerType === 'mouse' && !experience.held() && document.pointerLockElement !== canvas) lockPointer()?.catch?.(() => {});
     down = null;
   });
   listen(canvas, 'pointercancel', () => { down = null; keys.clear(); });
   listen(canvas, 'keydown', e => {
     if ((flight || stills) && mode !== 'street') cancelTour();
-    if (e.key === 'Escape') { if (experience.scoping()) experience.endRide(); else setMode('orbit'); e.preventDefault(); return; }
-    if (mode === 'street' && ['+', '=', '-'].includes(e.key) && experience.zoom(e.key === '-' ? 240 : -240)) { e.preventDefault(); return; }
+    // Escape steps back from a telescope, a screen, the booth or the visit; else it leaves for the overview.
+    if (e.key === 'Escape') { if (experience.scoping()) experience.endRide(); else if (!experience.stepBack()) setMode('orbit'); e.preventDefault(); return; }
+    if (mode === 'street' && e.code === 'KeyV' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && visit.active()) { visit.toggleView(); e.preventDefault(); return; }
+    if (mode === 'street' && ['+', '=', '-'].includes(e.key) && zoomBy(e.key === '-' ? 240 : -240)) { e.preventDefault(); return; }
     if(mode==='street'&&e.code==='KeyE'&&!e.repeat){experience.interact();e.preventDefault();return;}
     if (mode === 'street' && ['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft'].includes(e.code)) {
       keys.add(e.code); e.preventDefault(); e.stopPropagation();
@@ -420,7 +489,7 @@ export async function createCity(host, options) {
     }
   });
   listen(canvas, 'keyup', e => keys.delete(e.code));
-  listen(canvas, 'wheel', e => { if (flight || stills) cancelTour(); if (mode === 'street' && experience.zoom(e.deltaY)) e.preventDefault(); }, { passive: false });
+  listen(canvas, 'wheel', e => { if (flight || stills) cancelTour(); if (mode === 'street' && zoomBy(e.deltaY)) e.preventDefault(); }, { passive: false });
   listen(canvas, 'blur', () => keys.clear());
   listen(window, 'blur', () => { keys.clear(); down = null; });
   listen(canvas, 'webglcontextlost', e => { e.preventDefault(); failed = true; keys.clear(); options.onContextLost?.(); });
@@ -437,6 +506,7 @@ export async function createCity(host, options) {
     hop.vy = HOP_SPEED; hop.y = camera.position.y;
   }
   function move(dt) {
+    if (visit.active()) { hop.vy = 0; eye.y = NaN; return; }
     const speed = (keys.has('ShiftLeft') ? 25 : 11) * dt;
     let forward = Number(keys.has('KeyW') || keys.has('ArrowUp')) - Number(keys.has('KeyS') || keys.has('ArrowDown'));
     let right = Number(keys.has('KeyD') || keys.has('ArrowRight')) - Number(keys.has('KeyA') || keys.has('ArrowLeft'));
@@ -519,8 +589,16 @@ export async function createCity(host, options) {
     }
     plannedAt.copy(camera.position);
     if(!simulate(Math.min(.1,Math.max(0,dt)))){traffic.begin();traffic.propose(visitor,{...camera.position,heading:0},(_,p)=>camera.position.set(p.x,p.y,p.z));traffic.solve(0);}
-    // The rendered camera: mapped from the plan camera on the ground, pushed along with it in the orbit views.
-    if (mode === 'street') rig.fromPlan(dt);
+    // The rendered camera: mapped from the plan camera on the ground, pushed along with it in the orbit views. A visit
+    // or a held view carries it in world metres instead, and the plan camera follows.
+    let carried = null;
+    if (mode === 'street') {
+      visitPose = visit.advance(nature.holding ? 0 : dt, elapsed, experience.held() ? NO_KEYS : keys);
+      carried = experience.world(camera.fov, camera.aspect) || visitPose;
+    }
+    if (!!carried !== posed) { posed = !!carried; if (reduced) rig.cut(); else rig.glide(carried); }
+    if (carried) rig.carry(dt, carried);
+    else if (mode === 'street') rig.fromPlan(dt);
     else if (camera.position.distanceToSquared(plannedAt) > 1e-10) { mapPoint(camera.position, view.position); view.lookAt(controls.target); }
     if (lobbyRender.update(camera.position, city.landmarks)) nature.light.invalidate();
     // Entering a lobby on foot levels the view at once: the hall, not its ceiling (phase 6).
@@ -538,13 +616,14 @@ export async function createCity(host, options) {
     const overhead=mode!=='street'&&camera.position.y>15;
     if(overhead)unmapPoint(listenAt.copy(controls.target));
     options.onListener?.(camera.position.x,camera.position.y,camera.position.z,v.x,v.z,
-      overhead?listenAt.x:camera.position.x,overhead?listenAt.z:camera.position.z);
+      overhead?listenAt.x:camera.position.x,overhead?listenAt.z:camera.position.z,visit.active()?visit.ear():null);
     const busy = !!options.busy?.();
     companion?.update(dt, !reduced && visible && mode !== 'map' && !options.replaying?.());
     // the tour wears a film's letterbox
     const post = nature.post.options;
     post.letterbox += ((mode === 'tour' ? 1 : 0) - post.letterbox) * (reduced ? 1 : Math.min(1, dt * 3));
     rig.camera.updateMatrixWorld();
+    if (!rig.gliding()) experience.report(view, width, height);
     nature.update(dt, elapsed, view);
     const mood = light();
     // City life (phase 4): the atmosphere's wind moves leaves and banners; the atmosphere clock drives the harbour.
@@ -561,6 +640,12 @@ export async function createCity(host, options) {
     // Window interiors: lit share, lobbies and glass sheen follow the time of day; no motion freezes them.
     lobbyRender.setLighting(mood.day);
     markers.update(dt, !reduced);
+    const boatState = visit.boatState(), step = reduced ? 0 : dt, night = 1 - mood.day;
+    nature.wake.step(step, boatState);
+    boat.update(dt, boatState, view, visit.view());
+    nature.wake.uniforms.swWakeLamp.value=boatState?boat.beam:0;
+    spray.step(step, boatState);
+    isleProps.update(step, seaTime, night); isleProps.onWater(nature.wake.uniforms); stands.update(view); arcadeHall.update(step, view, night); booth.update(step, night);
     const key = [busy, mood.day.toFixed(1), mood.evening.toFixed(1), mood.weather].join();
     if (key !== moodKey) { moodKey = key; options.onMood?.({ busy, day: mood.day, evening: mood.evening, weather: mood.weather }); }
     hologram.update(dt, camera, !reduced);
@@ -569,9 +654,17 @@ export async function createCity(host, options) {
     // Cold shader compilation can occupy the main thread longer than the
     // fetch timeout. Start the optional harbour traffic after that first draw.
     if (frames === 1) {
-      void planted.then(() => { if (!disposed) { harbour.start(); gulls.start(); sealife.start(); soundscape(); } });
+      firstPicture = elapsed;
+      void planted.then(() => { if (!disposed) { harbour.start(); gulls.start(); sealife.start(); soundscape(); boat.start(); stands.start(); arcadeHall.start(); booth.start(); } });
     }
-    if (quality === 'auto' && dt > 0 && dt < .2) autoTier(dt, elapsed);
+    if (!islesStarted && (elapsed - firstPicture > ISLES_AFTER || nearIsle(view.position) || nearIsle(visit.boatState()))) { islesStarted = true; isleProps.start(); }
+    // A ride or a game is no reason to change the quality.
+    if (quality === 'auto' && dt > 0 && dt < .2 && !pacing && !visit.active() && !experience.held()) autoTier(dt, elapsed);
+  }
+  function nearIsle(at) {
+    if (!at) return false;
+    for (const i of ISLES) if (Math.hypot(at.x - i.centre[0], at.z - i.centre[1]) < ISLES_NEAR) return true;
+    return false;
   }
   // The city's beds, pits, lawns and fountains go to nature, which plants them with the rest of the island.
   async function plant() {
@@ -607,13 +700,15 @@ export async function createCity(host, options) {
   function soundscape() {
     options.onSoundscape?.({ emitters: waterEmitters(), shore: nature.shoreDistance, green: (x, z) => nature.terrain?.maskAt(x, z, greenAt).y || 0 });
   }
-  const greenAt = new THREE.Vector3(), travelled = new THREE.Vector3(), travelState = { hover: false, scenic: false, cabin: false, speed: 0 };
+  const greenAt = new THREE.Vector3(), travelled = new THREE.Vector3(), travelState = { hover: false, scenic: false, cabin: false, speed: 0, boat: null, ear: null };
   let wasTravelling = false;
   function travel(dt) {
     travelState.hover = mode === 'street' && experience.hovering();
     travelState.scenic = !!flight || !!dolly;
     travelState.cabin = mode === 'street' && !!experience.rideBody()?.startsWith('tram');
-    const moving = travelState.hover || travelState.scenic || travelState.cabin;
+    const away = visit.active();
+    travelState.boat = away ? visit.boatState() : null; travelState.ear = away ? visit.ear() : null;
+    const moving = travelState.hover || travelState.scenic || travelState.cabin || away;
     travelState.speed = moving && dt > 0 ? Math.min(80, travelled.distanceTo(view.position) / dt) : 0;
     travelled.copy(view.position);
     if (moving || wasTravelling) options.onTravel?.(travelState);
@@ -638,6 +733,7 @@ export async function createCity(host, options) {
   function dispose() {
     if (disposed) return; disposed = true; dropVeil(); stills = null; generation++; abort.abort(); requests.forEach(c => c.abort());
     keys.clear(); if(document.pointerLockElement === canvas) document.exitPointerLock();
+    visit?.leave({cut:true}); visit?.dispose(); boat?.dispose(); spray?.dispose(); isleProps?.dispose(); stands?.dispose(); arcadeHall?.dispose(); booth?.dispose(); stops.clear();
     options.signal?.removeEventListener('abort', dispose); cleanup.forEach(fn => fn()); observer?.disconnect(); controls.dispose();
     delete scene.onBeforeRender;
     draws.dispose();
@@ -661,20 +757,40 @@ export async function createCity(host, options) {
   // the arrival screen dissolves into the planted island
   await Promise.race([planted, patience]);
   clearTimeout(patienceTimer);
+  if (whole && !disposed) await firstLight();
   if (whole && !disposed) options.onReady?.();
   return {
     districts, canvas, update, focus(id) { cancelTour(); focus(id); }, setMode, setQuality, setData, dispose,
     interact(){experience.interact();},socialAction:experience.socialAction,
     visit(id){setMode('street');experience.visit(id);settleCamera();},enter(id){setMode('street');experience.destination(id);settleCamera();},
+    // Jump to the harbour or an island by the sea ('harbour' | 'light' | 'palms' | 'bank' | 'ruin').
+    goTo(id){cancelTour(); if(mode!=='street') setMode('street'); else if(visit.active()) experience.release(); else experience.endRide(); visit.goTo(id,true);},
+    toggleView(){visit.toggleView();},
+    leaveScreen(){experience.release('screen');},
+    // The rectangle glass `id` covers right now, in pixels of the canvas host; null when there is no such glass.
+    screenRect(id){const quad=id?stands.quad(id)||arcadeHall.quad(id):null;if(!quad)return null;rig.camera.updateMatrixWorld();return screenRect(quad,view,width,height);},
+    setScreenCanvas(id,surface){stands.setCanvas(id,surface);arcadeHall.setAttract(id,surface);},
+    // The telephone booth is in use: the door shuts, the receiver lifts and the view goes inside.
+    setBooth(on){
+      if(!on){experience.release('booth');return;}
+      if(mode!=='street'||experience.held()==='booth')return;
+      booth.setDoor(false);booth.setReceiver(true);
+      experience.hold({kind:'booth',id:'booth',view:()=>booth.view(),release:()=>{booth.setDoor(true);booth.setReceiver(false);}});
+    },
+    setDuck(value){options.onDuck?.(value);},
+    // Frames per second the city is drawn at while something else is in front; 0 draws every frame. Without an
+    // argument: the current value.
+    pace(fps){if(fps!==undefined)pacing=fps>0?Math.min(60,Math.max(10,fps)):0;return pacing;},
     // {time: 'local'|'day'|'evening'|'night', weather: 'clear'|'rain'|'fog'}; the look glides there. Before the first
     // drawn frame it applies at once: the stored choice is what the visitor sees first.
     setEnvironment(value){const options={instant:frames===0};nature.setPhase(value.time,options);nature.setWeather(value.weather,options);environment=null;},
     setVisible(value) { visible = value; if(!value) { simulate(0);experience.suspend();life?.update(0,false);keys.clear(); down = null; if(document.pointerLockElement===canvas) document.exitPointerLock(); } },
-    setReducedMotion(value) { reduced = value; nature.setReduced(!!value); hologram.setReducedMotion(!!value);if(value){if(flight?.curve)options.onArrival?.(false);flight=null;dolly=null;hop.vy=0;experience.endRide();experience.society.suspend();} if(value && mode === 'tour') setMode('orbit'); },
+    // The desktop repeats the setting on every change of its attributes: only a real change ends rides.
+    setReducedMotion(value) { if(!!value!==!!reduced){reduced = value; nature.setReduced(!!value); hologram.setReducedMotion(!!value);if(value){if(flight?.curve)options.onArrival?.(false);flight=null;dolly=null;hop.vy=0;experience.calm();experience.society.suspend();}} if(value && mode === 'tour') setMode('orbit'); },
     setHologram(texts, source) { hologram.setTexts(texts, source); experience.setMemory(texts); },
     setWorld(snapshot,replay) { experience.setWorld(snapshot,replay); },
     moveKey(key, pressed) { if(pressed) keys.add(key); else keys.delete(key); },
-    lockPointer() { if(mode === 'street') return canvas.requestPointerLock(); },
+    lockPointer,
     project(id) { const d = districts.find(d => d.id === id); if(!d) return null; mapPoint(v.set(d.x,d.height+4,d.z)); const distance = view.position.distanceTo(v); v.project(view); return { x:(v.x+1)*width/2,y:(1-v.y)*height/2,visible:v.z<1 && v.z>-1,distance }; },
     // The frame is read in the same task as the render, so no preserved drawing buffer is needed.
     capture() { if (disposed || failed || !nature.render(scene, view, 0)) return Promise.resolve(null); return new Promise(resolve => canvas.toBlob(resolve, 'image/png')); },

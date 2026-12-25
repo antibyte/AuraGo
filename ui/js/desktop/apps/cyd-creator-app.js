@@ -26,6 +26,7 @@
             caps: null,
             projectId: '',
             project: null,
+            lockSeq: 0,
             readonly: !!c.readonly,
             // ctxReadonly is the desktop's read-only policy (ctx.readonly, then aurago:desktop-policy).
             ctxReadonly: !!c.readonly,
@@ -288,6 +289,7 @@
         });
         b.on(v.modeDesign, 'click', () => setMode(inst, 'design'));
         b.on(v.modeCode, 'click', () => setMode(inst, 'code'));
+        b.on(v.modeSim, 'click', () => setMode(inst, 'simulator'));
         b.on(v.buildBtn, 'click', () => startBuild(inst));
         b.on(v.revisionsBtn, 'click', () => inst.agent && inst.agent.openRevisions());
         b.on(v.flashBtn, 'click', () => P.flasher && P.flasher.open(inst));
@@ -341,13 +343,16 @@
     function setMode(inst, mode) {
         const v = inst.view;
         if (!v) return;
-        inst.mode = mode === 'code' ? 'code' : 'design';
-        const code = inst.mode === 'code';
-        v.modeDesign.setAttribute('aria-pressed', code ? 'false' : 'true');
-        v.modeCode.setAttribute('aria-pressed', code ? 'true' : 'false');
-        v.canvasHost.hidden = code;
+        const sim = mode === 'simulator';
+        inst.mode = sim ? mode : (mode === 'code' ? 'code' : 'design');
+        const code = inst.mode === 'code' || (sim && inst.simulator.code());
+        inst.simulator.show(sim);
+        v.modeSim.setAttribute('aria-pressed', String(sim));
+        v.modeDesign.setAttribute('aria-pressed', String(!code && !sim));
+        v.modeCode.setAttribute('aria-pressed', String(code && !sim));
+        v.canvasHost.hidden = code || sim;
         v.codeHost.hidden = !code;
-        v.left.hidden = code;
+        v.left.hidden = code || sim;
         inst.root.dataset.ccMode = inst.mode;
         if (code && inst.code && !inst.codeMounted) {
             inst.codeMounted = true;
@@ -443,6 +448,8 @@
         if (inst.layoutStore) inst.layoutStore.replace(payload.project, { resetHistory: !o.keepHistory });
         if (inst.layoutSaver) inst.layoutSaver.reset(inst.layoutVersion);
         emitIssues(inst, payload.issues);
+        // A board change in another window can arrive as a layout-only event.
+        if (payload.project.board && payload.project.board !== inst.project?.board) await refreshProject(inst);
         return payload;
     }
 
@@ -561,6 +568,7 @@
             inst.monitor = monitor;
             inst.projectBag.add(() => { monitor.dispose(); if (inst.monitor === monitor) inst.monitor = null; });
         }
+        inst.simulator = P.simulator.attach(inst);
         inst.code = P.code.create(inst);
         inst.codeMounted = false;
         inst.agent = P.agent.create(inst);
@@ -586,7 +594,7 @@
         showPanel(inst, o.prompt ? 'agent' : 'properties');
         renderToolbar(inst);
         renderSaveState(inst);
-        inst.dock.builds.load().then(() => renderToolbar(inst));
+        inst.dock.builds.load().then(() => { renderToolbar(inst); inst.simulator.refresh(); });
         inst.events = P.events.connect(inst);
         if (o.orientation) await applyOrientation(inst, o.orientation);
         // The job starts through inst.api.startJob, which saves the orientation (and anything else) first.
@@ -643,6 +651,7 @@
 
     function setLock(inst, jobId) {
         if (!inst.project) return;
+        inst.lockSeq++;
         const was = inst.isLocked();
         inst.project.locked_by_job = jobId;
         renderToolbar(inst);
@@ -675,17 +684,16 @@
     async function refreshProject(inst) {
         if (!inst.projectId) return;
         const seq = inst.projectSeq;
+        const lockSeq = inst.lockSeq;
         try {
             const summary = await P.api.getProject(inst.projectId);
             if (!isCurrent(inst, seq) || !inst.project || summary.id !== inst.projectId) return;
             const lockedBefore = inst.project.locked_by_job;
-            inst.project = summary;
-            renderToolbar(inst);
-            if (lockedBefore !== summary.locked_by_job) {
-                inst.project.locked_by_job = lockedBefore;
-                setLock(inst, summary.locked_by_job);
-            }
-            inst.bus.emit('project:updated', summary);
+            inst.project = { ...summary, locked_by_job: lockedBefore };
+            // A lock event delivered during the request supersedes this snapshot.
+            if (lockSeq === inst.lockSeq && lockedBefore !== summary.locked_by_job) setLock(inst, summary.locked_by_job);
+            else renderToolbar(inst);
+            inst.bus.emit('project:updated', inst.project);
         } catch (err) {
             if (isCurrent(inst, seq)) inst.notify('error', P.errors.message(inst.t, err));
         }
@@ -714,11 +722,16 @@
     }
 
     async function flushAll(inst) {
-        const results = await Promise.all([
-            inst.layoutSaver ? inst.layoutSaver.flush() : true,
-            inst.code ? inst.code.flush() : true
-        ]);
-        return results.every(Boolean);
+        const seq = inst.projectSeq;
+        // An edit can reach either editor after its flush finished while the other was still saving.
+        do {
+            const results = await Promise.all([
+                inst.layoutSaver ? inst.layoutSaver.flush() : true,
+                inst.code ? inst.code.flush() : true
+            ]);
+            if (!isCurrent(inst, seq) || !results.every(Boolean)) return false;
+        } while (sessionDirty(inst));
+        return true;
     }
 
     function sessionRevision(inst) {
@@ -774,8 +787,12 @@
 
     async function leaveProject(inst) {
         if (!inst.projectId) return true;
-        if (await flushAll(inst)) return true;
-        return inst.confirm({ titleKey: 'cyd_creator.app.unsaved_title', bodyKey: 'cyd_creator.app.unsaved_body', okKey: 'cyd_creator.app.leave_anyway', danger: true });
+        const seq = inst.projectSeq;
+        const saved = await flushAll(inst);
+        if (!isCurrent(inst, seq)) return false;
+        if (saved && !sessionDirty(inst)) return true;
+        const leave = await inst.confirm({ titleKey: 'cyd_creator.app.unsaved_title', bodyKey: 'cyd_creator.app.unsaved_body', okKey: 'cyd_creator.app.leave_anyway', danger: true });
+        return leave && isCurrent(inst, seq);
     }
 
     function teardownProject(inst) {

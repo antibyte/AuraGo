@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 
 const check = process.argv.includes('--check');
 const pkg = JSON.parse(await fs.readFile('node_modules/three/package.json', 'utf8'));
-if (pkg.version !== '0.187.0') throw Error('Tiefsee screensaver requires Three.js 0.187.0');
+if (pkg.version !== '0.188.0') throw Error('Tiefsee screensaver requires Three.js 0.188.0');
 const output = 'ui/js/vendor/screensaver-abyss';
 const entry = 'ui/js/desktop/screensavers/abyss-scene.js';
 const result = await build({

@@ -1,3 +1,5 @@
+import { reloadCuts } from './audio-takes.js';
+import { primary } from './loadout.js';
 import { random } from './maps.js';
 
 // Hull strike and receding ricochet. Each mix changes the plate resonance,
@@ -38,11 +40,6 @@ export function armourBuffer(context, name, plate, glance) {
 const profiles = {
     tick: [[0, 0.9, 2150, 0.004], [0.009, 0.48, 1320, 0.007]],
     tock: [[0, 0.83, 1520, 0.005], [0.012, 0.52, 970, 0.008]],
-    release: [[0.008, 0.82, 610, 0.009], [0.022, 0.41, 1430, 0.006], [0.066, 0.69, 318, 0.012]],
-    seat: [[0.025, 0.43, 510, 0.008], [0.057, 1, 202, 0.019], [0.068, 0.64, 810, 0.009],
-        [0.087, 0.32, 1110, 0.012]],
-    slide: [[0, 0.73, 395, 0.012], [0.018, 0.32, 860, 0.007], [0.118, 1, 270, 0.017],
-        [0.128, 0.74, 780, 0.01], [0.157, 0.31, 1260, 0.009]],
 };
 
 // A steel guide sticks and slips during the 450 ms stroke. The latch
@@ -79,36 +76,21 @@ function shutterBuffer(context, opening, metal, latch) {
 
 export function mechanicalBuffer(context, name, metal, latch) {
     if (name.startsWith('shutter-')) return shutterBuffer(context, name === 'shutter-up', metal, latch);
-    const rate = 48000, contacts = profiles[name], clock = contacts.length === 2;
-    const buffer = context.createBuffer(1, Math.ceil((contacts.at(-1)[0] + (clock ? 0.065 : 0.22)) * rate), rate);
+    const rate = 48000, contacts = profiles[name];
+    const buffer = context.createBuffer(1, Math.ceil((contacts.at(-1)[0] + 0.065) * rate), rate);
     const out = buffer.getChannelData(0), rnd = random(contacts[0][2]);
-    // Mix short sections of the existing metal and switch recordings.
-    // The dry synthesized layer also works if a download was interrupted.
-    const bed = name === 'seat' ? latch : metal;
-    const track = !clock && bed?.getChannelData?.(0);
-    const speed = name === 'seat' ? 0.82 : name === 'release' ? 1.09 : 0.86;
     let low = 0, mid = 0, peak = 0;
     for (let i = 0; i < out.length; i++) {
         const t = i / rate, noise = rnd() * 2 - 1;
         mid += (noise - mid) * 0.55;
         low += (mid - low) * 0.14;
-        // A little sliding friction between the heavier contacts.
-        const u = Math.min(1, t / contacts.at(-1)[0]);
-        let v = clock ? 0 : (mid - low * 0.72) * Math.sin(u * Math.PI) *
-            (0.18 + 0.07 * Math.cos(2 * Math.PI * u * (4 + 8 * u)));
+        let v = 0;
         for (const [at, gain, hz, decay] of contacts) {
             const dt = t - at;
             if (dt < 0) continue;
             const angle = dt * hz * 2 * Math.PI, env = Math.exp(-dt / decay);
             v += gain * env * (Math.sin(angle) * 0.27 + Math.sin(angle * 2.71) * 0.14 +
                 Math.sin(angle * 4.24) * env * 0.11 + (0.92 * mid + 0.31 * noise - low * 0.58) * env);
-        }
-        if (track) {
-            const j = t * bed.sampleRate * speed, k = Math.floor(j);
-            const sample = (track[k] || 0) * (1 - (j - k)) + (track[k + 1] || 0) * (j - k);
-            const tail = name === 'release' ? Math.min(1, Math.max(0, (0.137 - t) / 0.033)) :
-                Math.min(1, (out.length - i) / (rate * 0.045));
-            v = v * 0.48 + sample * tail;
         }
         out[i] = v;
         peak = Math.max(peak, Math.abs(v));
@@ -126,12 +108,12 @@ export function mechanicalCues() {
         clocks.clear();
     }
     function update(s, ear, play) {
-        const emit = (a, name, radius, gain, own = false, rate = 1) => {
+        const emit = (a, clip, radius, gain, own = false, rate = 1) => {
             const dx = a.x - ear.x, dz = a.z - ear.z;
             const d = Math.hypot(dx, a.y - ear.y, dz);
             if (!(d < radius)) return;
             const pan = (dz * Math.cos(ear.yaw) - dx * Math.sin(ear.yaw)) / (d + 0.5);
-            play('mechanical/' + name, gain * (1 - d / radius) ** 1.4, pan, false, 0, rate, false, own);
+            play(clip, gain * (1 - d / radius) ** 1.4, pan, false, 0, rate, false, own);
         };
         for (const device of s.devices || []) {
             if (device.kind !== 'bomb' || !(device.until > s.time)) continue;
@@ -139,7 +121,7 @@ export function mechanicalCues() {
             const key = device.until + '/' + device.x + '/' + device.z;
             if (clocks.get(key)?.phase !== phase) {
                 clocks.set(key, { phase, until: device.until });
-                emit(device, phase % 2 ? 'tock' : 'tick', 5.5, 0.137);
+                emit(device, phase % 2 ? 'mechanical/tock' : 'mechanical/tick', 5.5, 0.137);
             }
         }
         for (const [key, cue] of clocks) if (cue.until <= s.time) clocks.delete(key);
@@ -148,18 +130,26 @@ export function mechanicalCues() {
                 reloads.delete(a.id);
                 continue;
             }
+            // Bots may be showing a tool while their actual weapon reloads.
+            const key = a.reloadSidearm ? 'pistol' : primary[a.role].key;
             let state = reloads.get(a.id);
-            if (!state || state.life !== a.life || a.reload > state.total) {
-                state = { life: a.life, total: a.reload, phase: -1 };
+            if (!state || state.life !== a.life || state.key !== key || a.reload > state.left) {
+                state = { life: a.life, key, total: a.reloadTotal || a.reload, phase: -1 };
                 reloads.set(a.id, state);
             }
-            const ratio = a.reload / state.total;
-            const phase = ratio > 0.47 ? 0 : ratio > 0.19 ? 1 : 2;
+            state.left = a.reload;
+            const cuts = reloadCuts[key], duration = cuts[3];
+            const elapsed = (1 - a.reload / state.total) * duration;
+            const phase = elapsed < cuts[1] ? 0 : elapsed < cuts[2] ? 1 : 2;
             if (phase <= state.phase) continue;
             state.phase = phase;
             const own = a.id === ear.id;
-            emit(a, ['release', 'seat', 'slide'][phase], 9, own ? 0.61 : 0.25, own,
-                a.slot === 2 ? 1.15 : state.total > 1.8 ? 0.91 : 1);
+            const offset = cuts[phase], length = cuts[phase + 1] - offset;
+            // Keep the metal contacts natural even on a fast reload. Short
+            // decays may overlap a little, but never queue a later action.
+            const rate = Math.min(1.4, duration / state.total);
+            emit(a, { path: 'foley/reload-' + key, offset, duration: length, level: 1 },
+                9, own ? 0.61 : 0.25, own, rate);
         }
     }
     return { reset, update };

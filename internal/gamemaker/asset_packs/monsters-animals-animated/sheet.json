@@ -9,7 +9,7 @@
     "enemy"
   ],
   "schema_version": 1,
-  "version": "3",
+  "version": "4",
   "image": "sheet.png",
   "columns": 10,
   "rows": 10,
@@ -1447,7 +1447,7 @@
         0,
         1,
         2,
-        1
+        3
       ],
       "frame_rate": 4,
       "repeat": -1,
@@ -1469,7 +1469,7 @@
         10,
         11
       ],
-      "frame_rate": 8,
+      "frame_rate": 10,
       "repeat": -1,
       "yoyo": false,
       "entity": "slime",
@@ -1487,7 +1487,7 @@
         16,
         17
       ],
-      "frame_rate": 10,
+      "frame_rate": 12,
       "repeat": 0,
       "yoyo": false,
       "entity": "slime",
@@ -1501,7 +1501,7 @@
         18,
         19
       ],
-      "frame_rate": 6,
+      "frame_rate": 7,
       "repeat": 0,
       "yoyo": false,
       "entity": "slime",
@@ -1518,7 +1518,7 @@
         23,
         24
       ],
-      "frame_rate": 8,
+      "frame_rate": 10,
       "repeat": 0,
       "yoyo": false,
       "entity": "slime",
@@ -1532,7 +1532,7 @@
         25,
         26,
         27,
-        26
+        28
       ],
       "frame_rate": 4,
       "repeat": -1,
@@ -1554,7 +1554,7 @@
         35,
         36
       ],
-      "frame_rate": 8,
+      "frame_rate": 10,
       "repeat": -1,
       "yoyo": false,
       "entity": "goblin",
@@ -1572,7 +1572,7 @@
         41,
         42
       ],
-      "frame_rate": 10,
+      "frame_rate": 12,
       "repeat": 0,
       "yoyo": false,
       "entity": "goblin",
@@ -1586,7 +1586,7 @@
         43,
         44
       ],
-      "frame_rate": 6,
+      "frame_rate": 7,
       "repeat": 0,
       "yoyo": false,
       "entity": "goblin",
@@ -1603,7 +1603,7 @@
         48,
         49
       ],
-      "frame_rate": 8,
+      "frame_rate": 10,
       "repeat": 0,
       "yoyo": false,
       "entity": "goblin",
@@ -1617,7 +1617,7 @@
         50,
         51,
         52,
-        51
+        53
       ],
       "frame_rate": 4,
       "repeat": -1,
@@ -1639,7 +1639,7 @@
         60,
         61
       ],
-      "frame_rate": 8,
+      "frame_rate": 10,
       "repeat": -1,
       "yoyo": false,
       "entity": "wolf",
@@ -1657,7 +1657,7 @@
         66,
         67
       ],
-      "frame_rate": 10,
+      "frame_rate": 12,
       "repeat": 0,
       "yoyo": false,
       "entity": "wolf",
@@ -1671,7 +1671,7 @@
         68,
         69
       ],
-      "frame_rate": 6,
+      "frame_rate": 7,
       "repeat": 0,
       "yoyo": false,
       "entity": "wolf",
@@ -1688,7 +1688,7 @@
         73,
         74
       ],
-      "frame_rate": 8,
+      "frame_rate": 10,
       "repeat": 0,
       "yoyo": false,
       "entity": "wolf",
@@ -1702,7 +1702,7 @@
         75,
         76,
         77,
-        76
+        78
       ],
       "frame_rate": 4,
       "repeat": -1,
@@ -1724,7 +1724,7 @@
         85,
         86
       ],
-      "frame_rate": 8,
+      "frame_rate": 10,
       "repeat": -1,
       "yoyo": false,
       "entity": "boar",
@@ -1742,7 +1742,7 @@
         91,
         92
       ],
-      "frame_rate": 10,
+      "frame_rate": 12,
       "repeat": 0,
       "yoyo": false,
       "entity": "boar",
@@ -1756,7 +1756,7 @@
         93,
         94
       ],
-      "frame_rate": 6,
+      "frame_rate": 7,
       "repeat": 0,
       "yoyo": false,
       "entity": "boar",
@@ -1773,7 +1773,7 @@
         98,
         99
       ],
-      "frame_rate": 8,
+      "frame_rate": 10,
       "repeat": 0,
       "yoyo": false,
       "entity": "boar",
@@ -1782,28 +1782,28 @@
     }
   ],
   "provenance": {
-    "generator": "OpenAI Imagegen",
+    "generator": "AuraGo pixel art",
     "license": "MIT",
     "license_text": "MIT License\n\nCopyright (c) 2025 AuraGo contributors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",
     "source_manifest": "production/manifest.json",
     "sources": [
       {
-        "file": "monsters-side.png",
-        "sha256": "2f3cc827c40dad0cee606d552daf4aa5cd3bb268d6ec1902fb72175d3eab4ec4"
+        "file": "actors.mjs",
+        "sha256": "f70f92568044dc8964efae3361a3eedcd6e6fae87de65acc4fad3c5360c46e7c"
       },
       {
-        "file": "monsters-side.png",
-        "sha256": "2f3cc827c40dad0cee606d552daf4aa5cd3bb268d6ec1902fb72175d3eab4ec4"
+        "file": "creatures.mjs",
+        "sha256": "49920139c714080067a9453e1e38f233b6e316c5a629fa04e30b2d2fd401e5b2"
       },
       {
-        "file": "monsters-side.png",
-        "sha256": "2f3cc827c40dad0cee606d552daf4aa5cd3bb268d6ec1902fb72175d3eab4ec4"
+        "file": "pixels.mjs",
+        "sha256": "0654392e25601b287c34a21b3b09f2a94b7cb558ffa18ac4e04f1f3ad345d971"
       },
       {
-        "file": "monsters-side.png",
-        "sha256": "2f3cc827c40dad0cee606d552daf4aa5cd3bb268d6ec1902fb72175d3eab4ec4"
+        "file": "pose-sheet.mjs",
+        "sha256": "3055ae3cf3397708321e83b477a9ddb707a2610280db231d7a922b024bf7549b"
       }
     ],
-    "note": "Reviewed source poses; repeated source frames are intentional animation holds."
+    "note": "Original pixel drawings and frame poses. Animation uses a fixed local origin."
   }
 }

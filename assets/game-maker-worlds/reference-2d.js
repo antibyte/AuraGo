@@ -1,7 +1,7 @@
 import {preloadPack,registerAnimations,createAsset,playAction,setFacing} from '../vendor/aurago-game-1.js';
 import config from './reference.json';
 import {referenceInput} from './reference-input';
-const diving=config.mode==='diving',pack='aurago-pirates-'+(diving?'side':'topdown'),base='assets/builtin/'+pack+'/1.0.0/';
+const diving=config.mode==='diving',pack='aurago-pirates-'+(diving?'side':'topdown'),base='assets/builtin/'+pack+'/1.1.0/';
 const state={ready:false,score:0,health:3,outcome:'running',contacts:0,shots:0,restarts:0,frames:0,errors:[],disposed:false};globalThis.referenceState=state;
 document.querySelector('#title').textContent=diving?'The Sunken Brass Key':'Archipelago Patrol';
 const abort=new AbortController();let game,paused=false;
