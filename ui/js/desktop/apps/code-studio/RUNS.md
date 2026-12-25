@@ -72,8 +72,8 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
 - `testId` is the same in the scan, in a run of everything and in a run of one test. The scan leaves out what it is not sure of.
 - A parser changes with a recording of the real tool, never with a text from memory. `ui/testdata/code-studio-tests` has them with
   their commands, versions and exit codes; record in the image with `--network none`.
-- A long run is read by `createTestFeed` in portions of a few milliseconds. Verify `node --test` for `test-*.test.cjs`, on
-  Windows and in the image, which has pytest.
+- A long run is read by `createTestFeed`: at most one portion of a few milliseconds in each picture of the page, the rest belongs to
+  the editor. Verify `node --test` for `test-*.test.cjs`, on Windows and in the image, which has pytest.
 
 ### Shells
 

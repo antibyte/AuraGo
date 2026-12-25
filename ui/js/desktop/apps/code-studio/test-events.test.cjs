@@ -1,7 +1,10 @@
 // The events of a test run: what comes in pieces, broken or forged, and how fast it is read.
 // Run: node --test ui/js/desktop/apps/code-studio/test-events.test.cjs
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const test = require('node:test');
+const vm = require('node:vm');
 const { E, plain, index, textOf, readRun, readSample } = require('./test-samples.fixture.cjs');
 
 const SIGN = String.fromCharCode(0x1e);
@@ -198,6 +201,37 @@ test('a long run is read in portions, in order, and none of them is longer than 
     assert.deepEqual(results.map(({ isAtEnd }) => isAtEnd), results.map((_, at) => at === results.length - 1));
     assert.equal(results.map(({ text }) => text).join(''), 'a'.repeat(40000) + 'b');
     assert.equal(results[0].events.length, 1, 'a second piece of 5 ms would not fit into 8');
+});
+
+test('one portion for each picture of the page, and at once in a tab that is hidden', () => {
+    const waiting = { frames: [], timers: new Map(), messages: [] };
+    let number = 0;
+    const port = {};
+    const page = {
+        window: {}, document: { hidden: false }, performance: { now: () => 0 }, requestAnimationFrame: run => waiting.frames.push(run),
+        setTimeout: (run, ms) => { waiting.timers.set(number += 1, [run, ms]); return number; }, clearTimeout: id => waiting.timers.delete(id),
+        MessageChannel: function channel() { this.port1 = port; this.port2 = { postMessage: () => waiting.messages.push(1) }; }
+    };
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'test-events.js'), 'utf8'), page);
+    const seen = [];
+    const results = [];
+    const parser = { push: text => { seen.push(text); return { events: [], text }; } };
+    let clock = 0;
+    const feed = page.window.CodeStudioTestEvents.createTestFeed(parser, result => results.push(result), { now: () => { clock += 4; return clock; } });
+    feed.push('a'.repeat(9000));
+    assert.deepEqual([seen.length, waiting.frames.length, waiting.messages.length, [...waiting.timers.values()].map(([, ms]) => ms)], [0, 1, 0, [250]]);
+    waiting.frames.shift()();
+    assert.deepEqual([seen.length, results.length, waiting.frames.length, waiting.timers.size], [1, 1, 1, 1], 'then it waits for the next one');
+    // The page gets hidden before the picture comes: the timer goes on, and later a picture that still came does nothing twice.
+    page.document.hidden = true;
+    const late = waiting.frames.shift();
+    const [[id, [timer]]] = waiting.timers;
+    waiting.timers.delete(id);
+    timer();
+    assert.deepEqual([seen.length, waiting.messages.length, waiting.frames.length, waiting.timers.size], [2, 1, 0, 0]);
+    port.onmessage();
+    late();
+    assert.deepEqual([seen.join('').length, feed.waiting(), waiting.messages.length], [9000, false, 1]);
 });
 
 // 100,000 results at once, as after a reload of the page: no portion may take 8 ms. The numbers are printed. Only the usual

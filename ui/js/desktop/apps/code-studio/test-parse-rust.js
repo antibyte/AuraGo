@@ -1,7 +1,8 @@
 /* Reads cargo test: the format 'rust-text' of test-events.js, where the events are described. Only a nightly Rust can write
    anything but text, so this is what a person reads, and all of it stays output. cargo says no times for single tests, and of
    what the tests print it shows only that of the failed ones, when a program has run all of its tests: a failed test ends
-   twice, first without the reason.
+   twice, first without the reason. With --nocapture a test can print into the lines with the answers, so the list of the failed
+   tests at the end has the last word.
    place of a test is the first file of its program as cargo names it ("src/lib.rs"), for a doc test the file it stands in.
      rustFailure(text) -> failure of test-events.js from what cargo shows below "---- name stdout ----" */
 (function (events) {

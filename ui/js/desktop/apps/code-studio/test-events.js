@@ -23,7 +23,7 @@
      the first one. failure is null when only a test below this one failed. labels are ids for words: 'expected' and 'actual',
      or 'left' and 'right', where actual is the left one. also: [{ message, file, line }], what else failed in this test.
      createTestFeed(parser, onResult, { budget, now, schedule }) -> { push, gap, end, waiting() }: the same for a whole run.
-     It reads for about budget ms (6) at a time, so that the page stays quick when a long output arrives at once. */
+     It reads for about budget ms (6) in each picture of the page, so that typing stays quick when a long output arrives. */
 (function (root, factory) {
     'use strict';
     const api = factory();
@@ -289,15 +289,29 @@
 
     /* ---- A whole run ---- */
 
-    // A message comes at once also in a tab that nobody looks at, where a timer waits for a second.
+    // Once in each picture of the page, so that the rest of the time belongs to the editor. A tab that nobody looks at has no
+    // pictures and a timer waits there for a second, but a message comes at once.
     function soon() {
-        if (typeof MessageChannel === 'undefined') return run => setTimeout(run, 0);
+        if (typeof document === 'undefined') return run => setTimeout(run, 0);
         const channel = new MessageChannel();
         let next = null;
-        channel.port1.onmessage = () => next();
+        let timer = 0;
+        const work = () => {
+            const run = next;
+            next = null;
+            clearTimeout(timer);
+            if (run) run();
+        };
+        channel.port1.onmessage = work;
         return run => {
             next = run;
-            channel.port2.postMessage(0);
+            if (document.hidden) {
+                channel.port2.postMessage(0);
+                return;
+            }
+            requestAnimationFrame(work);
+            // The tab may be hidden before the picture comes.
+            timer = setTimeout(work, 250);
         };
     }
 
