@@ -497,6 +497,7 @@ const jsBundles = [
       'ui/js/desktop/apps/code-studio/lsp-hierarchy.js',
       // The AI in the editor: the models, what all of it shares, then suggestions, Ctrl+I, the bar at a selection, what a turn
       // has changed, repairing, and the review
+      'ui/js/desktop/apps/code-studio/ai-model.js',
       // Preview, running, and what is built from the registries
       'ui/js/desktop/apps/code-studio/preview-model.js',
       'ui/js/desktop/apps/code-studio/preview.js',
