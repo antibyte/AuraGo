@@ -7,16 +7,16 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const read = name => fs.readFileSync(path.join(__dirname, name), 'utf8');
+const models = {};
+['ai-model.js', 'sensitive-model.js'].forEach(name => vm.runInNewContext(read(name), { window: models }));
 
 // ai-api.js in a window. server(path, body, signal) is what api() would do.
 function studio(server, { settings = {}, readOnly = false } = {}) {
-    const window = {};
-    ['ai-model.js', 'sensitive-model.js'].forEach(name => vm.runInNewContext(read(name), { window }));
     const sent = [];
     const timers = [];
     const instance = { aiRequests: new Set(), aiTrouble: null, gitRepository: 'tools', containerInfo: null };
     const context = {
-        window, sent, instance, AbortController, encodeURIComponent, setTimeout: (fn, ms) => timers.push({ fn, ms }), clearTimeout: () => {},
+        window: models, sent, instance, AbortController, encodeURIComponent, setTimeout: (fn, ms) => timers.push({ fn, ms }), clearTimeout: () => {},
         api: async (route, options) => {
             const body = JSON.parse(options.body);
             sent.push({ route, body });
@@ -36,6 +36,27 @@ function studio(server, { settings = {}, readOnly = false } = {}) {
 // Like fetch: it waits until it is given up.
 const never = (_route, _body, signal) => new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError'))));
 const key = ['-----BEGIN', 'PRIVATE KEY-----\n'].join(' ') + 'made up\n'; // In two parts: scanners for secrets read this file too.
+
+// The text that goes along with a message to Aura.
+function contextOf(path, content, selected = '') {
+    const tab = { path, language: 'text' };
+    return vm.runInNewContext(`(() => {
+        const state = { workspaceId: 'local', aura: { leftOut: '' }, openTabs: [tab] };
+        const activeTab = () => tab, isVirtualTab = () => false, codeStudioCursor = () => ({ line: 1, column: 1 }), codeStudioSelection = () => ({ text: selected }), editorValue = () => content;
+        const on = () => {}, emit = () => {};
+        ${read('ai-api.js')}
+        ${read('aura-context.js')}
+        return codeStudioAgentContext({ attachments: [{ kind: 'file', path: tab.path, text: content }] });
+    })()`, { window: models, tab, content, selected });
+}
+
+test('Aura gets the name of a file with credentials, and none of its text', () => {
+    for (const context of [contextOf('/workspace/.env', 'A=1'), contextOf('/workspace/notes.txt', 'x\n' + key, 'x'), contextOf('/workspace/.env', 'A=1', 'A')]) {
+        assert.deepEqual([context.current_content, context.selected_text, context.attachments[0].text], ['', '', undefined]);
+        assert.ok(context.current_file);
+    }
+    assert.equal(contextOf('/workspace/a.go', 'package a').current_content, 'package a');
+});
 
 test('credentials never leave the page', async () => {
     const s = studio(() => ({ text: 'x' }));

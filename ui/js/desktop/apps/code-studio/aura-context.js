@@ -17,15 +17,17 @@
         const cursor = tab ? codeStudioCursor() : { line: 0, column: 0 };
         const selection = tab ? codeStudioSelection() : { text: '' };
         const content = tab ? editorValue(tab) : '';
+        // Both are left out together: one of them alone can show too little of a key.
+        const hidden = !!tab && [content, selection.text].some(text => holdsCredentials(tab.path, text));
         return {
             source: 'code-studio',
             workspace_id: agentWorkspaceId(),
             current_file: tab && !isVirtualTab(tab) ? tab.path : '',
             current_language: tab ? tab.language : '',
-            current_content: selection.text ? '' : content,
+            current_content: selection.text || hidden ? '' : content,
             cursor_line: cursor.line,
             cursor_column: cursor.column,
-            selected_text: selection.text,
+            selected_text: hidden ? '' : selection.text,
             open_files: state.openTabs.filter(item => !isVirtualTab(item) && !auraFileLeftOut(item)).map(item => item.path),
             ...(mode === 'ask' && { mode }),
             ...(attachments.length && { attachments: attachments.map(withoutCredentials) })
@@ -34,7 +36,7 @@
 
     // Aura gets to know that there is such a file, and nothing of what is in it.
     function withoutCredentials(item) {
-        return SENSITIVE_MODEL.isSensitivePath(item.path) || SENSITIVE_MODEL.showsPrivateKey(item.text) ? { ...item, text: undefined } : item;
+        return holdsCredentials(item.path, item.text) ? { ...item, text: undefined } : item;
     }
 
     function auraContextItems() {

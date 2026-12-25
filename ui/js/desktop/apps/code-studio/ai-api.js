@@ -23,12 +23,15 @@
 
     function aiError(code, status) { return Object.assign(new Error(code), { code, status, body: { code } }); }
 
+    // Text of this file that no model may see.
+    function holdsCredentials(path, text) { return SENSITIVE_MODEL.isSensitivePath(path) || SENSITIVE_MODEL.showsPrivateKey(text); }
+
     // The server refuses the same. Here it costs nothing, and the text never leaves the computer.
     function aiRefusal(kind, body) {
         if (!canWrite()) return aiError('desktop_readonly', 403);
         const texts = kind === 'complete' ? [String(body.prefix || '') + (body.suffix || '')]
             : kind === 'edit' ? [String(body.before || '') + (body.selection || '') + (body.after || ''), body.selection, body.instruction] : [];
-        return SENSITIVE_MODEL.isSensitivePath(body.path) || texts.some(SENSITIVE_MODEL.showsPrivateKey) ? aiError('ai_secret_file', 422) : null;
+        return ['', ...texts].some(text => holdsCredentials(body.path, text)) ? aiError('ai_secret_file', 422) : null;
     }
 
     async function aiRequest(kind, body, { signal, repo } = {}) {
@@ -39,7 +42,7 @@
         if (refusal) throw refusal;
         const provider = editorSettings()[route.model];
         const sent = { ...body, ...(provider && { provider_id: provider }) };
-        if (body.related) sent.related = body.related.filter(({ path, text }) => !SENSITIVE_MODEL.isSensitivePath(path) && !SENSITIVE_MODEL.showsPrivateKey(text));
+        if (body.related) sent.related = body.related.filter(({ path, text }) => !holdsCredentials(path, text));
         const place = route.git ? repo === undefined ? target.gitRepository : repo : '';
 
         const control = new AbortController();
