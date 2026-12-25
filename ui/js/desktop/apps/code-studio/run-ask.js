@@ -83,7 +83,7 @@
     function askAboutLongRun(run) {
         const lost = tr('codeStudio.runLongLost', 'Starting it again ends it, and what it has not saved yet is lost.');
         return askForRun(() => askChoice({
-            title: tr('codeStudio.runLongTitle', '{{name}} has been running for {{time}}.', { name: RUNS.cleanLabel(run.name), time: runText(RUNS.duration(RUNS.lasted(run, runsNow()), { coarse: true })) }),
+            title: tr('codeStudio.runLongTitle', '{{name}} has been running for {{time}}.', { name: shownName(run.name), time: runText(RUNS.duration(RUNS.lasted(run, runsNow()), { coarse: true })) }),
             message: studioPorts().length ? `${tr('codeStudio.runLongNoPort', 'It has not opened a port, so it is probably calculating something.')} ${lost}` : lost,
             choices: [
                 { id: 'again', kind: 'danger', icon: 'restart', label: tr('codeStudio.runRestart', 'Restart') },

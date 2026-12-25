@@ -1,7 +1,8 @@
-/* Whether a command line can do anything before the packages of its project are there. A project can be several things at once, and
-   a Go program beside a package.json needs none of them.
+/* What a command line needs or does before its program says a word. A project can be several things at once, and a Go program beside
+   a package.json needs none of the packages.
      packagesOfCommand(line)   'node', 'python' or ''. '' too for everything nobody can tell from here: make, a shell script, another
                                folder, a program that brings its packages along
+     compilerOf(line)          'Go' or 'Cargo' when these compile the program first, which can take a minute without a word. Else ''
    Pure functions without DOM access. Runs in the code-studio bundle (window.CodeStudioCommandNeeds) and under node. */
 (function (root, factory) {
     'use strict';
@@ -83,9 +84,19 @@
         return file && !isOutside(file) ? 'python' : '';
     }
 
+    // The words of a command from its program on.
+    function fromProgram(words) {
+        const at = words.findIndex(word => !/^[A-Za-z_]\w*=/.test(word) && !BEFORE.includes(word));
+        return at < 0 ? [] : words.slice(at);
+    }
+
+    function compilerOf(line) {
+        const found = (commandsOf(String(line || '')) || []).map(fromProgram).find(([program, first]) => (program === 'go' ? /^(?:run|test|build|install|vet)$/ : program === 'cargo' ? /^(?:run|r|test|t|build|b|check|bench)$/ : /^$/).test(first || '-'));
+        return found ? { go: 'Go', cargo: 'Cargo' }[found[0]] : '';
+    }
+
     function packagesOfCommand(line) {
-        for (const words of commandsOf(String(line || '')) || []) {
-            while (words.length && (/^[A-Za-z_]\w*=/.test(words[0]) || BEFORE.includes(words[0]))) words.shift();
+        for (const words of (commandsOf(String(line || '')) || []).map(fromProgram)) {
             const [program = '', ...rest] = words;
             const name = program.split('/').pop();
             if (program === 'cd' || program === 'pushd') return '';
@@ -105,5 +116,5 @@
         return '';
     }
 
-    return { packagesOfCommand };
+    return { packagesOfCommand, compilerOf };
 });

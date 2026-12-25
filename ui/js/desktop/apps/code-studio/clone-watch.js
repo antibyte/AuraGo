@@ -57,7 +57,7 @@
     // password never gets there.
     function cloneAddress(run) { return Array.isArray(run.argv) && run.argv.length === 6 ? String(run.argv[4]) : ''; }
 
-    function cloneName(run) { return RUNS.cleanLabel(baseName(String(run.dir || '')) || CLONE.readAddress(cloneAddress(run)).name || run.name, 60); }
+    function cloneName(run) { return shownName(baseName(String(run.dir || '')) || CLONE.readAddress(cloneAddress(run)).name || run.name, 60); }
 
     // For every run that comes into the window, see changeRuns() in runs.js. The server calls a clone "Clone orbit", and what it
     // starts is a script around Git. The list shows what somebody would type.

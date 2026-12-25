@@ -16,6 +16,7 @@
 
     const RUN_TARGET = window.CodeStudioRunTarget;
     const RUN_STOP_REST_MS = 600;       // a second click that was meant for the first run
+    const RUNS_ASK_FIRST_MS = 600;      // for the list before a start
     const runsOnTheirWay = new Set();   // workspace and entry between the click and the answer, so a double click starts once
 
     async function runEntry(entry, { fresh = false, reveal = true, instead = null } = {}) {
@@ -133,9 +134,11 @@
         const ask = requestsOf(instance);
         let beside = fresh;
         if (!await mayStart({ ...spec, own }) || !stillMayRun(instance, ask)) return null;
-        // Right after the page was opened nobody knows yet what runs already.
-        if (!runWithInstance(instance, runBook).read) await runWithInstance(instance, refreshRuns);
-        await runSignIsPainted();
+        // Another window of the browser may have started the entry a moment ago. Nothing starts before the list was read once;
+        // later a slow answer holds nobody up.
+        const { read } = runWithInstance(instance, runBook);
+        const list = runWithInstance(instance, refreshRuns);
+        await Promise.all([runSignIsPainted(), read ? Promise.race([list, new Promise(resolve => setTimeout(resolve, RUNS_ASK_FIRST_MS))]) : list]);
         if (!stillMayRun(instance, ask)) return null;
         if (!beside && runWithInstance(instance, () => holdForRest(restOf(spec.entry, instead), { reveal }))) return null;
         let old = runWithInstance(instance, () => runToReplace(spec.entry, { beside, instead }));
@@ -203,7 +206,7 @@
         if (reveal) showRun(run.id);
         const screen = runScreenOf(run.id);
         if (screen) drawRunNote(screen);
-        flashStatus(tr('codeStudio.runHeldWhy', '{{name}} was not started again. {{reason}}', { name: RUNS.cleanLabel(run.name), reason: runText(viewOfRun(run).word) }), 6000);
+        flashStatus(tr('codeStudio.runHeldWhy', '{{name}} was not started again. {{reason}}', { name: shownName(run.name), reason: runText(viewOfRun(run).word) }), 6000);
         return true;
     }
 
@@ -218,7 +221,7 @@
         const going = others.filter(RUNS.isActive);
         if (!going.length) return;
         showNotice({
-            text: tr('codeStudio.runTimes', '{{name}} was started {{count}} times', { name: RUNS.cleanLabel(run.name), count: formatNumber(others.length + 1) }), detail: tr('codeStudio.runTwiceWhy', 'The connection broke off at the start, so the browser sent it again.'), tone: 'warning', stays: true,
+            text: tr('codeStudio.runTimes', '{{name}} was started {{count}} times', { name: shownName(run.name), count: formatNumber(others.length + 1) }), detail: tr('codeStudio.runTwiceWhy', 'The connection broke off at the start, so the browser sent it again.'), tone: 'warning', stays: true,
             actions: [{ id: 'stop-twin', icon: 'stop', label: tr('codeStudio.runKeepOne', 'Keep only one'), run: () => { going.forEach(stopStudioRun); } }]
         });
     }
@@ -267,7 +270,9 @@
             openRunEntryDialog(entry, { field, reason: why });
             return;
         }
-        showNotice({ text: tr('codeStudio.runNotStartedNamed', '{{name}} was not started', { name: spec.name }), detail: why, tone: 'danger' });
+        // What no field shows, such as its id, stands in the file.
+        const file = err.code === 'invalid_entry' && entry && entry.kind === 'own' ? [{ id: 'run-config', label: tr('codeStudio.runConfigOpen', 'Open file'), run: () => openRunConfig(entry.dir) }] : [];
+        showNotice({ text: tr('codeStudio.runNotStartedNamed', '{{name}} was not started', { name: spec.name }), detail: why, tone: 'danger', actions: file });
         if (err.code === 'run_limit') openRunMenu();
     }
 
@@ -283,7 +288,7 @@
         try {
             return await stopRun(run.id);
         } catch (err) {
-            const name = RUNS.cleanLabel(run.name);
+            const name = shownName(run.name);
             if (err.code !== 'workspace_changed' && isLiveInstance(instance)) {
                 runWithInstance(instance, () => showNotice({
                     text: LOST.isLost(err) ? tr('codeStudio.runStopUnknown', 'Whether {{name}} was stopped is not known', { name }) : tr('codeStudio.runNotStopped', '{{name}} was not stopped', { name }), detail: codeText('run', err), tone: 'danger'
@@ -323,8 +328,8 @@
 
     // With its number only while another program of that name goes on: next to an ended one it says nothing.
     function goingRunName(run) {
-        const name = RUNS.cleanLabel(run.name);
-        return activeRuns().some(other => other.id !== run.id && RUNS.cleanLabel(other.name) === name) ? runName(run) : name;
+        const name = shownName(run.name);
+        return activeRuns().some(other => other.id !== run.id && shownName(other.name) === name) ? runName(run) : name;
     }
 
     function stopName({ run, session }) { return run ? goingRunName(run) : terminalName(session); }
@@ -385,7 +390,7 @@
     }
 
     // The field of the dialog that a refusal is about.
-    const RUN_ENTRY_FIELDS = { invalid_command: 'command', invalid_cwd: 'dir', cwd_not_found: 'dir', invalid_env: 'env', invalid_entry: 'name', invalid_kind: 'name' };
+    const RUN_ENTRY_FIELDS = { invalid_command: 'command', invalid_cwd: 'dir', cwd_not_found: 'dir', invalid_env: 'env' };
 
     // What is not possible is no button, see runActions().
     const RUN_ACTIONS = {

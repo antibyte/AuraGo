@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { pureModel } = require('./commands.fixture.cjs');
 
-const { packagesOfCommand } = pureModel('command-needs.js');
+const { packagesOfCommand, compilerOf } = pureModel('command-needs.js');
 
 test('only a command that needs the packages of its project waits for them', () => {
     const table = {
@@ -14,4 +14,13 @@ test('only a command that needs the packages of its project waits for them', () 
             'python3 -c "print(1)"', 'python3 -m venv .venv', 'python3 -m http.server', 'python3 -m pip install -r requirements.txt && python3 app.py', '.venv/bin/pip install x', 'uv run app.py', 'python3 /opt/x.py', '', '(npm run dev)', 'docker compose up', 'nodemon']
     };
     Object.entries(table).forEach(([need, lines]) => lines.forEach(line => assert.equal(packagesOfCommand(line), need, line)));
+});
+
+test('who compiles before the program says a word', () => {
+    const table = {
+        Go: ['go run .', "go run './cmd/a b'", 'PORT=1 go run .', 'cd api && go run ./cmd/server', 'go test -json ./...', 'time go build && ./app'],
+        Cargo: ['cargo run --bin api', 'cargo test', 'env RUST_LOG=info cargo r'],
+        '': ['go version', 'go', 'cargo', 'cargo --version', 'npm run dev', 'echo go run', 'echo "x; go run ."', './go run', '', undefined, 'python3 main.py']
+    };
+    Object.entries(table).forEach(([tool, lines]) => lines.forEach(line => assert.equal(compilerOf(line), tool, line)));
 });

@@ -4,7 +4,8 @@
 
 /* ---- The deck ---- */
 .cs-run-dot { width: 7px; height: 7px; margin: 0 3.5px; border-radius: 50%; background: var(--cs-success); }
-.cs-run-dot.is-failed { background: var(--cs-danger); }
+.cs-run-dot.is-failed { border-radius: 1.5px; background: var(--cs-danger); }
+@media (forced-colors: active) { .cs-run-dot.cs-run-dot { background: CanvasText; } }
 .cs-run-badge > .cs-loader { width: 12px; height: 12px; margin: 0 1px; }
 .cs-run-badge > svg:only-child { display: block; }
 .cs-run-count {
@@ -44,11 +45,14 @@
 .cs-run-pick > .cs-menu-lead > .cs-loader { width: 12px; height: 12px; }
 .cs-run-pick > .cs-menu-lead[data-cs-tone="warning"] { color: var(--cs-warning); }
 .cs-run-port { flex: none; color: var(--cs-success); font: 500 11.5px/1.5 var(--cs-mono-font); }
-/* The buttons of a row lie over the end of its command while the row is in use, so the commands stay in one column. */
-.cs-run-side { position: absolute; top: 1px; right: 1px; bottom: 1px; display: flex; align-items: center; gap: 1px; padding: 0 4px 0 22px; border-radius: var(--cs-radius-small); background: linear-gradient(to right, transparent, var(--cs-raise-2) 20px); }
+/* The buttons of a row come while it is in use, and its command then ends before them. Without one the commands stand in one column. */
+.cs-run-side { position: absolute; top: 1px; right: 1px; bottom: 1px; display: flex; align-items: center; gap: 1px; padding: 0 4px; border-radius: var(--cs-radius-small); }
+.cs-run-row:is(:hover, :focus-within):has(> .cs-run-side:not(:empty)) > .cs-run-pick { padding-right: 34px; }
+.cs-run-row:is(:hover, :focus-within):has(> .cs-run-side > :nth-child(2)) > .cs-run-pick { padding-right: 60px; }
 .cs-run-row:not(:hover, :focus-within) > .cs-run-side { opacity: 0; pointer-events: none; }
 .cs-run-side:has(> [data-key="stop"]) { position: static; padding-left: 0; }
-.cs-run-row > .cs-run-side:has(> [data-key="stop"]) { background: none; opacity: 1; pointer-events: auto; }
+.cs-run-row:has(> .cs-run-side > [data-key="stop"]) > .cs-run-pick.cs-run-pick { padding-right: 10px; }
+.cs-run-row > .cs-run-side:has(> [data-key="stop"]) { opacity: 1; pointer-events: auto; }
 .cs-run-side:empty { display: none; }
 .cs-run-none { padding: 14px 10px; color: var(--cs-muted); text-align: center; }
 
@@ -79,6 +83,9 @@
 .desktop-body .cs-run-head > button:focus-visible { outline: 1px solid var(--cs-focus); outline-offset: -1px; }
 .cs-run-screen > .cs-terminal-host { margin-top: 2px; }
 .cs-run-screen > .cs-terminal-find { top: 32px; }
+/* Lies on the empty screen, where the sentences about a run stand. */
+.cs-run-wait { position: absolute; right: 14px; bottom: 8px; left: 14px; margin: 0; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.45; pointer-events: none; }
+.cs-run-wait:empty, .cs-terminal-note:not([hidden]) + .cs-run-wait { display: none; }
 .cs-run-offer { flex: 1; min-width: 0; }
 /* Where the sentence and what can be done do not fit beside each other, the buttons go below it. */
 .cs-run-screen > .cs-terminal-note > .cs-terminal-note-text { flex-basis: 170px; }
@@ -143,6 +150,8 @@
 .cs-run-form .is-wrong > .cs-run-dir { border-color: var(--cs-danger); }
 .cs-modal p.cs-run-error { color: var(--cs-danger); font-size: var(--cs-ui-small); line-height: 1.45; }
 .cs-modal p.cs-run-hint { display: flex; gap: 6px; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.45; }
+.cs-run-kept { display: flex; flex: none; align-items: center; gap: 10px; }
+.cs-run-kept > .cs-run-hint { flex: 1; }
 .cs-modal p.cs-run-hint.is-warning { color: var(--cs-warning); }
 .cs-run-hint > svg { flex: none; margin-top: 1px; }
 .cs-run-env { display: flex; flex-direction: column; gap: 6px; }
@@ -164,7 +173,8 @@
 
 @media (pointer: coarse) {
     .cs-run-row { min-height: 44px; }
-    .cs-run-list > .cs-run-row > .cs-run-side { position: static; padding-left: 0; background: none; opacity: 1; pointer-events: auto; }
+    .cs-run-list > .cs-run-row > .cs-run-side { position: static; padding-left: 0; opacity: 1; pointer-events: auto; }
+    .cs-run-list > .cs-run-row > .cs-run-pick.cs-run-pick { padding-right: 10px; }
     .cs-run-side > .cs-iconbtn { width: 40px; height: 40px; }
     .cs-run-head { min-height: 40px; padding: 2px 6px; }
     .cs-run-head > .cs-iconbtn { width: 38px; height: 36px; }

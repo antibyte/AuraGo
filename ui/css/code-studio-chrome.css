@@ -361,6 +361,11 @@ button.cs-status-item:is(:hover, [aria-expanded="true"]) { background: var(--cs-
     .cs-status-extra { display: none; }
 }
 
+/* Too many words for the bar, see status-fit.js. */
+.cs-status-item[data-is-short] .cs-status-text { display: none; }
+.cs-status-item[data-is-short]::after { content: attr(data-short); }
+.cs-status[data-tight] .cs-status-item[data-status-branch] { flex: 0 1 auto; min-width: 44px; }
+
 @container code-studio (width < 640px) {
     /* On a phone every item has its shortest form, the branch takes what is left, and a message has the bar for itself. */
     .cs-status { gap: 4px; padding: 0 4px; }

@@ -96,13 +96,24 @@
         };
     }
 
-    // [{ text, tone }] of the line below the buttons. The time only when the last run was one of everything.
+    // Before the first result: what the tool has written last, or why it says nothing yet. null as long as that takes no time.
+    function waitingTestWords() {
+        for (const record of testBook().runs.values()) {
+            const words = record.isOver || record.isQuiet ? null : quietRunWords(testRunOf(record));
+            const last = words ? RUNS.cleanLabel(record.text.slice(-2000).trimEnd().split('\n').pop(), 200) : '';
+            if (words) return last ? { text: last, title: last } : words;
+        }
+        return null;
+    }
+
+    // [{ text, tone, title, isCut }] of the line below the buttons. isCut: it stays one line, whatever it says. The time only when the last run was one of everything.
     function testSumParts() {
         const { model } = testBook();
         if (testsAreRunning()) {
             const { done, total, failed } = runningTally();
+            const wait = done ? null : waitingTestWords();
             return [
-                { text: total ? tr('codeStudio.testsDone', '{{done}} of {{count}}', { done: formatNumber(done), count: formatNumber(total) }) : tr('codeStudio.testsStarting', 'Starting…') },
+                wait ? { ...wait, isCut: true } : { text: total ? tr('codeStudio.testsDone', '{{done}} of {{count}}', { done: formatNumber(done), count: formatNumber(total) }) : tr('codeStudio.testsStarting', 'Starting…') },
                 ...testCountParts({ failed })
             ];
         }

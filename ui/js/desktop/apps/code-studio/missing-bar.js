@@ -30,7 +30,7 @@
             return running;
         }
         const projects = studioProjects();
-        const name = projects.length > 1 && project && remedy.dir ? `${RUNS.cleanLabel(PROJECTS.projectLabel(project, projects), 30)} · ${setupLabel(remedy.tool)}` : setupLabel(remedy.tool);
+        const name = projects.length > 1 && project && remedy.dir ? `${shownName(PROJECTS.projectLabel(project, projects), 30)} · ${setupLabel(remedy.tool)}` : setupLabel(remedy.tool);
         return onceOnTheWay(setupKey(remedy), () => launchRun({ name, kind: 'task', command: remedy.command, dir: remedy.dir, entry: setupKey(remedy) }));
     }
 

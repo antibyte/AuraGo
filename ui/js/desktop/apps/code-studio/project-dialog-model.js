@@ -5,15 +5,13 @@
    and under node. */
 (function (root, factory) {
     'use strict';
-    const api = factory(root && root.CodeStudioLostAnswer);
+    const api = factory(root && root.CodeStudioLostAnswer, root && root.CodeStudioLimits);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioProjectDialog = api;
-})(typeof window !== 'undefined' ? window : null, LOST => {
+})(typeof window !== 'undefined' ? window : null, (LOST, SERVER) => {
     'use strict';
 
     const NAME_MAX = 49;
-    const FOLDER_MAX = 1024;       // bytes, of the whole path and
-    const PART_MAX = 255;          // of one folder in it
     const STAGE = '.aurago-new';   // The server prepares a new folder in it.
     const APPS = 'Apps';
 
@@ -101,25 +99,15 @@
 
     /* ---- Folders ---- */
 
-    // UTF-8, which is what the server and the disk count.
-    function bytesOf(text) {
-        let bytes = 0;
-        for (const sign of text) {
-            const code = sign.codePointAt(0);
-            bytes += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
-        }
-        return bytes;
-    }
-
     // The folder below the workspace as the server reads it, or null when it refuses it.
     function folderOf(raw) {
         const text = String(raw || '').trim().replaceAll('\\', '/');
-        if (!text || bytesOf(text) > FOLDER_MAX || /\p{Cc}/u.test(text)) return null;
+        if (!text || SERVER.bytesOf(text) > SERVER.LIMITS.folder || /\p{Cc}/u.test(text)) return null;
         const parts = text.split('/');
         if (parts.includes('..')) return null;
         const folders = parts.filter(part => part && part !== '.');
         if (text.startsWith('/') && folders.shift() !== 'workspace') return null;
-        if (!folders.length || folders.some(part => ['.git', STAGE].includes(part.toLowerCase()) || bytesOf(part) > PART_MAX)) return null;
+        if (!folders.length || folders.some(part => ['.git', STAGE].includes(part.toLowerCase()) || SERVER.bytesOf(part) > SERVER.LIMITS.part)) return null;
         return folders.join('/');
     }
 

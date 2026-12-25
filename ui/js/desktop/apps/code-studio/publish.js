@@ -130,7 +130,11 @@
         if (err.code === 'publish_unknown') {
             say(tr('codeStudio.publishUnknown', 'It is not known whether the app was published.'), tr('codeStudio.publishUnknownWhy', 'The connection to AuraGo broke off. Publishing once more does no harm.'), [publishAgain(dir, open)]);
         } else if (err.code === 'app_invalid') {
-            say(codeText('project', err), RUNS.cleanLabel(err.message, 300), [manifestAction(dir)]);
+            const { reason, name, count, size } = err.body || {};
+            const why = RUN_CODES.reasonLabel({ reason, name: RUNS.cleanLabel(name, 80), count, size }, 'app');
+            // Without a reason that is known here, the words of the server stand below our own, and nobody takes them for ours.
+            const words = RUNS.cleanLabel(err.message, 300);
+            say(codeText('project', err), why ? runText(why) : words && tr('codeStudio.publishServerWords', 'AuraGo says: {{text}}', { text: words }), [...(reason === 'app_changed' ? [publishAgain(dir, open)] : []), manifestAction(dir)]);
         } else {
             const denied = err.status === 403 && (!err.code || err.code === 'desktop_scope_required');
             say(tr('codeStudio.publishFailed', 'The app was not published.'), denied ? tr('codeStudio.publishAdmin', 'You need administrator rights for this.') : codeText('project', err),

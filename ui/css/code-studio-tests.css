@@ -27,6 +27,7 @@
 /* Each number has its dot in front of it. What begins a line has it in the edge, which is cut off. */
 .cs-tests-sum { display: flex; flex-wrap: wrap; min-height: 1.45em; margin-left: -13px; clip-path: inset(0 0 0 13px); color: var(--cs-muted); font-size: var(--cs-ui-small); font-variant-numeric: tabular-nums; line-height: 1.45; }
 .cs-tests-sum > span { position: relative; padding-left: 13px; }
+.cs-tests-sum > .is-cut { max-width: 100%; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cs-tests-sum > span::before { content: "\00b7"; position: absolute; left: 0; width: 13px; color: var(--cs-muted); text-align: center; }
 .cs-result-note > span:not(:last-child)::after { content: "\00b7"; margin: 0 5px; color: var(--cs-muted); }
 .cs-tests-hints { display: grid; gap: 3px; color: var(--cs-muted); font-size: var(--cs-ui-small); line-height: 1.4; }
@@ -115,7 +116,8 @@
 .cs-result-side > pre { flex: 1; max-height: 230px; padding: 7px 10px; border: 1px solid var(--cs-line); border-left: 2px solid var(--cs-side); border-radius: var(--cs-radius-control); background: var(--cs-raise); color: var(--cs-text); }
 .cs-result-side[data-side="expected"] { --cs-side: var(--cs-success); --cs-side-soft: var(--cs-add-soft); }
 .cs-result-side[data-side="actual"] { --cs-side: var(--cs-danger); --cs-side-soft: var(--cs-del-soft); }
-.cs-result-side mark { border-radius: 2px; background: color-mix(in srgb, var(--cs-side) 26%, transparent); color: inherit; }
+.cs-result-side mark { border-radius: 2px; background: color-mix(in srgb, var(--cs-side) 26%, transparent); color: inherit; text-decoration: underline var(--cs-side); text-underline-offset: 3px; }
+@media (forced-colors: active) { .cs-result-side mark { background: Canvas; color: CanvasText; text-decoration: underline 2px CanvasText; } }
 .cs-result-foot { display: flex; align-items: center; gap: 10px; color: var(--cs-muted); font-size: var(--cs-ui-small); }
 .cs-result-foot > .cs-btn { margin-left: auto; }
 

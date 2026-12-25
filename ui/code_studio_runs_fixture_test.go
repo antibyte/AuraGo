@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"regexp"
 	"slices"
@@ -104,9 +105,9 @@ type csRunsFixture struct {
 	requests []string // method and path, a stream as STREAM
 	started  []string // the commands
 	readOnly bool
-	losing   string   // see lose
-	silent   bool     // no request gets an answer
-	knows    bool     // a start that comes twice with the same "request" is one run
+	losing   string // see lose
+	silent   bool   // no request gets an answer
+	knows    bool   // a start that comes twice with the same "request" is one run
 	next     int
 	events   []map[string]any // the payloads of the desktop event code_studio_run
 }
@@ -121,6 +122,7 @@ type csFailure struct {
 	route  string
 	status int
 	code   string
+	facts  map[string]string // beside code and error
 }
 
 func newCsRunsFixture() *csRunsFixture {
@@ -140,7 +142,14 @@ func (f *csRunsFixture) program(name string, program csProgram) {
 func (f *csRunsFixture) fail(route string, status int, code string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.failures = append(f.failures, csFailure{route, status, code})
+	f.failures = append(f.failures, csFailure{route: route, status: status, code: code})
+}
+
+// failBecause is fail with more facts in the answer. A fact named error takes the place of the message.
+func (f *csRunsFixture) failBecause(route string, status int, code string, facts map[string]string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.failures = append(f.failures, csFailure{route, status, code, facts})
 }
 
 // lose carries out the requests that begin with route and cuts the connection instead of an answer, until any other request
@@ -469,7 +478,9 @@ func (f *csRunsFixture) admitted(w http.ResponseWriter, method, route string, wr
 			if failure.status == 0 {
 				panic(http.ErrAbortHandler)
 			}
-			csWriteRefusal(w, csRefuse(failure.status, failure.code, failure.code))
+			answer := map[string]string{"error": failure.code, "code": failure.code}
+			maps.Copy(answer, failure.facts)
+			csAnswer(w, failure.status, answer)
 			return false
 		}
 	}

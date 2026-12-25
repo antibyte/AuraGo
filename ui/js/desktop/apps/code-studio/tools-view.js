@@ -195,10 +195,10 @@
         }
         const [title, choice] = section.firstChild.children;
         const many = projects.length > 1;
-        setText(title, many ? tr('codeStudio.toolsNeeds', 'What the project needs') : tr('codeStudio.toolsNeedsNamed', 'What “{{name}}” needs', { name: RUNS.cleanLabel(PROJECTS.projectLabel(project, projects)) }));
+        setText(title, many ? tr('codeStudio.toolsNeeds', 'What the project needs') : tr('codeStudio.toolsNeedsNamed', 'What “{{name}}” needs', { name: shownName(PROJECTS.projectLabel(project, projects)) }));
         choice.hidden = !many;
         setAttribute(choice, 'aria-label', tr('codeStudio.toolsProject', 'Project'));
-        syncChildren(choice, projects.map(other => ({ key: 'dir:' + other.dir, other })), ({ other }) => Object.assign(document.createElement('option'), { value: other.dir }), (option, { other }) => setText(option, RUNS.cleanLabel(PROJECTS.projectLabel(other, projects))));
+        syncChildren(choice, projects.map(other => ({ key: 'dir:' + other.dir, other })), ({ other }) => Object.assign(document.createElement('option'), { value: other.dir }), (option, { other }) => setText(option, shownName(PROJECTS.projectLabel(other, projects))));
         choice.value = project.dir;
         const none = section.lastChild;
         none.hidden = needs.length > 0;

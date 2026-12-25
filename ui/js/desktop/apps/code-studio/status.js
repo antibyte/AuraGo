@@ -1,6 +1,6 @@
     // Status bar. Each piece is an item of the registry: registerStatusItem({ id, side, order, render }). render() answers
     // null when there is nothing to say, else { text, icon, tone, title, run } and, when needed, short: what stands there on a
-    // phone, busy: true for a spinner, dot: 'ready' | 'busy' | 'error' for a coloured dot instead of the icon, menu: true when
+    // phone and where the bar is too narrow (status-fit.js), busy: true for a spinner, dot: 'ready' | 'busy' | 'error' for a coloured dot instead of the icon, menu: true when
     // run opens one ('dialog' for a popover), className, and dataset for hooks.
 
     // What nobody takes back goes by itself.
@@ -23,6 +23,7 @@
         ['left', 'right'].forEach(side => syncChildren(bar.querySelector(`[data-side="${side}"]`),
             items.filter(item => item.side === side && !(repeated && item.id === 'message')).map(item => ({ key: item.id + (item.run ? '' : ':text'), item })), createStatusItem, updateStatusItem));
         setText(bar.lastChild, state.statusNote);
+        fitStatus(bar);
         if (state.findOpen) renderFindWidget(); // Read-only may have changed.
     }
 

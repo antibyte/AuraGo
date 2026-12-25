@@ -18,6 +18,7 @@
     const PORT_RELOADS_MAX = 5;          // in a row, until a page has stayed for PORT_STEADY_MS
     const PORT_STEADY_MS = 10000;
     const PORT_MESSAGES_MAX = 20;        // of a page in a second. What comes after them is not looked at
+    const PORT_FLOOD = 5000;             // of a page in a second: the desktop does nothing else any more
     const PORT_LOOK_MS = 10000;          // between two looks at the list because of a message
     const PORT_SHOW_MS = 600;            // a page that has not finished by then is shown as far as it is,
     const PORT_SWAP_MS = 1500;           // or takes the place of the one before
@@ -236,6 +237,7 @@
         // The count belongs to the frame: the next one may have something real to say at once.
         if (!frame.csHeard || now - frame.csHeard.since >= 1000) frame.csHeard = { since: now, count: 0 };
         frame.csHeard.count += 1;
+        if (frame.csHeard.count > PORT_FLOOD) { holdPortPage(page, 'port_flood'); return; }
         if (frame.csHeard.count > PORT_MESSAGES_MAX) return;
         const code = PORTS.messageCode(event.data);
         if (PORTS.isPageCode(code)) {
@@ -248,19 +250,22 @@
         }
     }
 
-    // The page has taken the keyboard twice. Without a frame it can do nothing any more, and only the user brings it back.
-    function holdPortPage(page) {
+    // The page has taken the keyboard twice, or sends more messages than the desktop can hear. Without a frame it can do nothing
+    // any more, and only the user brings it back.
+    function holdPortPage(page, code) {
         page.turn += 1;
         stopPortWait(page);
         dropPortFrame(page, 'next');
         dropPortFrame(page, 'frame');
-        const title = tr('codeStudio.portKeyboardTitle', 'The page tried to take the keyboard');
-        const text = tr('codeStudio.portKeyboardText', 'It took it twice without a click from you, and could have read along what you type.');
-        Object.assign(page, { phase: 'error', busy: false, cover: null, line: null, trouble: { code: 'port_keyboard', title, text, at: performance.now() } });
+        const isFlood = code === 'port_flood';
+        const title = isFlood ? tr('codeStudio.portFloodTitle', 'The page held up the desktop') : tr('codeStudio.portKeyboardTitle', 'The page tried to take the keyboard');
+        const text = isFlood ? tr('codeStudio.portFloodText', 'It sent AuraGo thousands of messages in a second. In a tab of its own it disturbs nobody.')
+            : tr('codeStudio.portKeyboardText', 'It took it twice without a click from you, and could have read along what you type.');
+        Object.assign(page, { phase: 'error', busy: false, cover: null, line: null, trouble: { code, title, text, at: performance.now() } });
         drawPortPage();
     }
 
-    function portPageIsHeld(page) { return page.phase === 'error' && page.trouble.code === 'port_keyboard'; }
+    function portPageIsHeld(page) { return page.phase === 'error' && ['port_keyboard', 'port_flood'].includes(page.trouble.code); }
 
     /* ---- The program behind it ---- */
 

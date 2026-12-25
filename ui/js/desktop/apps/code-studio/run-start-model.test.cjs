@@ -8,7 +8,7 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const context = vm.createContext({ window: {}, TextEncoder });
-['run-codes.js', 'run-model.js', 'run-config.js', 'run-start-model.js'].forEach(name => vm.runInContext(fs.readFileSync(path.join(__dirname, name), 'utf8'), context));
+['run-codes.js', 'hidden-signs.js', 'server-limits.js', 'fingerprint.js', 'run-model.js', 'run-config.js', 'run-start-model.js'].forEach(name => vm.runInContext(fs.readFileSync(path.join(__dirname, name), 'utf8'), context));
 const S = context.window.CodeStudioRunStart;
 const C = context.window.CodeStudioRunConfig;
 const plain = value => JSON.parse(JSON.stringify(value));
@@ -16,7 +16,7 @@ const char = String.fromCodePoint;
 
 test('the fingerprint is SHA-256', () => {
     const texts = ['', 'abc', 'ü'.repeat(31), ...[54, 55, 56, 57, 63, 64, 65, 119, 120, 1000].map(length => 'x'.repeat(length)), 'go run . '.repeat(20000)];
-    texts.forEach(text => assert.equal(S.sha256(text), crypto.createHash('sha256').update(text).digest('hex'), `${text.length} characters`));
+    texts.forEach(text => assert.equal(context.window.CodeStudioFingerprint.sha256(text), crypto.createHash('sha256').update(text).digest('hex'), `${text.length} characters`));
 });
 
 test('every change of what is executed is a new agreement', () => {
@@ -30,7 +30,7 @@ test('every change of what is executed is a new agreement', () => {
     const without = [[spec, project], [{ ...spec, command: 'npm run dev -- -x' }, project], [spec, { ...project, scripts: [{ name: 'dev', command: 'vite --host' }] }], [spec, { ...project, dependencies: ['vite', 'zod'] }]].map(pair => S.withoutPrint(...pair));
     assert.equal(new Set(without).size, 4, 'another command or another project file may need the packages');
     assert.equal(S.withoutPrint({ ...spec, name: 'other' }, { ...project, files: ['a.js'] }), without[0]);
-    assert.deepEqual(['|own:r_1', 'a/b|own:#3', '|npm:dev', '|file:own:x', '', undefined, 'd'.repeat(188) + '~1x'].map(key => S.isOwnKey(key)), [true, true, false, false, false, false, true]);
+    assert.deepEqual(['|own:r_1', 'a/b|own:#3', '|npm:dev', '|file:own:x', '', undefined, `~${'0'.repeat(64)}|own:`].map(key => S.isOwnKey(key)), [true, true, false, false, false, false, true]);
 });
 
 test('a long calculation is recognised', () => {
@@ -79,7 +79,8 @@ test('what is wrong stands at its field', () => {
     const row = (name, value = 'v') => ({ name, value });
     assert.deepEqual(check({ env: [row('PORT'), row('1x'), row('a-b'), row('AURAGO_KEY'), row('A'), row(' A '), row('', ''), row('', 'v'), row('N', 'a' + char(0)), row('ÄB')] }).rows, ['', 'name', 'name', 'reserved', 'twice', 'twice', '', 'nameless', 'signs', 'name']);
     const many = count => check({ env: Array.from({ length: count }, (_, i) => row('V' + i)) }).env;
-    assert.deepEqual([many(50), many(51), check({ env: [row('A', 'x'.repeat(32 * 1024))] }).env], ['', 'many', 'long']);
+    const large = value => check({ env: [row('A', value)] }).env;
+    assert.deepEqual([many(50), many(51), large('x'.repeat(32 * 1024 - 3)), large('x'.repeat(32 * 1024 - 2)), large('\u00fc'.repeat(17000))], ['', 'many', '', 'long', 'long'], 'as the server counts');
     assert.deepEqual(['API_TOKEN', 'db_password', 'KEY', 'SSH_KEY_FILE', 'APIKEY', 'DB_PASS', 'KEYBOARD', 'MONKEY', 'PORT', 'COMPASS'].map(name => S.looksSecret(name)), [true, true, true, true, true, true, false, false, false, false]);
 });
 

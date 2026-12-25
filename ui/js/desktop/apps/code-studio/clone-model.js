@@ -12,17 +12,16 @@
    and under node (clone-model.test.cjs). */
 (function (root, factory) {
     'use strict';
-    const api = factory();
+    const api = factory(root && root.CodeStudioHiddenSigns, root && root.CodeStudioLimits);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioClone = api;
-})(typeof window !== 'undefined' ? window : null, () => {
+})(typeof window !== 'undefined' ? window : null, (SIGNS, SERVER) => {
     'use strict';
 
     const label = (name, text, vars = {}) => ({ key: 'codeStudio.' + name, text, vars });
 
     /* ---- Addresses ---- */
 
-    const ADDRESS_MAX = 2048;
     const HOST = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
     const USER = /^[A-Za-z0-9_][A-Za-z0-9._-]*$/;
     const SHORT = /^([^@:/]+)@([^@:/[\]]+|\[[0-9A-Fa-f:.]+\]):([^:-].*)$/;      // git@host:path
@@ -57,7 +56,7 @@
     function readAddress(raw) {
         const text = String(raw || '').trim();
         const refused = code => ({ code, scheme: '', user: '', host: '', port: '', path: '', name: '', isPrivate: false });
-        if (!text || text.length > ADDRESS_MAX || text.startsWith('-') || UNSAFE.test(text)) return refused('clone_url_invalid');
+        if (!text || SERVER.bytesOf(text) > SERVER.LIMITS.address || text.startsWith('-') || UNSAFE.test(text)) return refused('clone_url_invalid');
         if (!text.includes('://')) {
             const short = SHORT.exec(text);
             if (/^[^/@]*:[^/@]*@/.test(text)) return refused('clone_credentials_in_url');
@@ -168,10 +167,11 @@
 
     function bytes(count, unit) { return count ? Math.round(Number(count) * (UNITS[unit[0]] || 1)) : 0; }
 
-    // One line of a program as a line of text: without colours and without signs nobody sees.
+    // One line of a program as a line of text: without colours, and with a point for each sign nobody sees.
     function plainLine(text) {
-        const line = text.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '').replace(/\t/g, ' ').replace(/[\p{Cc}\p{Cf}]/gu, '').trimEnd();
-        return line.length > LINE_MAX ? line.slice(0, LINE_MAX - 1) + '…' : line;
+        const line = text.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, '').replace(/\t/g, ' ');
+        const shown = SIGNS.mark(line).text.trimEnd();
+        return shown.length > LINE_MAX ? shown.slice(0, LINE_MAX - 1) + '…' : shown;
     }
 
     function readProgress(line) {
@@ -248,6 +248,7 @@
     //   use        takes the address in value. way: 'ssh', 'https' or 'clean', which is the one without the password
     //   sign-in    types a command into the terminal, see signInCommand()
     //   host-key   the same with hostKeyCommand()
+    //   forget-key the same with forgetKeyCommand()
     //   default    clones the default branch
     //   settings   the settings of Code Studio
     //   retry      the same once more
@@ -273,6 +274,10 @@
                 step.steps = address.code ? [] : [{ id: 'host-key' }];
                 step.note = label('cloneHostKeyNote', 'Compare the fingerprint with the one the host has published. Only then answer yes.');
                 break;
+            case 'clone_host_key_changed':
+                step.steps = address.code ? [] : [{ id: 'host-key' }, { id: 'forget-key' }];
+                step.note = label('cloneHostKeyChangedNote', 'The terminal shows the new fingerprint. Only when the host has published the same one, remove the old key and clone again.');
+                break;
             case 'clone_certificate':
                 if (address.isPrivate) step.note = label('cloneCertificateNote', 'The workspace may lack the certificate of your own server.');
                 break;
@@ -295,11 +300,17 @@
         return ['ssh', '-T', ...(port ? ['-p', port] : []), quote((user ? user + '@' : '') + host)].join(' ');
     }
 
+    // Takes the key out of known_hosts. The next connection asks for the new one again.
+    function forgetKeyCommand(raw, quote) {
+        const { host, port } = readAddress(raw);
+        return 'ssh-keygen -R ' + quote(port && port !== '22' ? `[${host}]:${port}` : host);
+    }
+
     // The server could not remove what a stopped clone had written.
     function hasLeftover(run) { return !!run && / A part of it can still be in /.test(String(run.reason || '')); }
 
     // Fetches submodules with the rule the clone follows: only https and ssh, whatever the repository says.
     const SUBMODULES = 'git -c protocol.allow=never -c protocol.https.allow=always -c protocol.ssh.allow=always submodule update --init --recursive';
 
-    return { readAddress, addressHint, pastedAddress, withoutCredentials, keepable, otherWay, isBranchName, createProgress, stepLabel, nextStep, signInCommand, hostKeyCommand, hasLeftover, SUBMODULES };
+    return { readAddress, addressHint, pastedAddress, withoutCredentials, keepable, otherWay, isBranchName, createProgress, stepLabel, nextStep, signInCommand, hostKeyCommand, forgetKeyCommand, hasLeftover, SUBMODULES };
 });

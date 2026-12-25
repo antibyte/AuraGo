@@ -37,13 +37,13 @@
         else if (scope && scope.files) name = scope.files.length === 1 ? baseName(scope.files[0]) : tr('codeStudio.testsFilesName', 'Tests in {{count}} files', { count: formatNumber(scope.files.length) });
         else if (scope) name = scope.tests.length === 1 ? scope.tests[0].name : tr('codeStudio.testsSomeName', '{{count}} tests', { count: formatNumber(scope.tests.length) });
         const label = testBook().owners.length > 1 ? testOwnerLabel(owner) : '';
-        return { ...request, name: [RUNS.cleanLabel(name, 90), label].filter(Boolean).join(' · ') };
+        return { ...request, name: [shownName(name, 90), label].filter(Boolean).join(' · ') };
     }
 
     // The project, and the tool when the project has several.
     function testOwnerLabel(owner) {
         const { owners } = testBook();
-        const project = PROJECTS.projectLabel(owner.project, studioProjects());
+        const project = shownName(PROJECTS.projectLabel(owner.project, studioProjects()));
         const others = owners.filter(other => other.dir === owner.dir);
         return RUNS.cleanLabel(others.length > 1 || owner.whole ? `${project} (${owner.runner.label})` : project, 60);
     }

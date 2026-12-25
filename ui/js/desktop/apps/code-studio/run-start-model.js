@@ -8,64 +8,20 @@
    (window.CodeStudioRunStart, behind run-config.js) and under node (run-start-model.test.cjs). */
 (function (root, factory) {
     'use strict';
-    const api = factory(root && root.CodeStudioRuns, root && root.CodeStudioRunConfig);
+    const api = factory(root && root.CodeStudioRuns, root && root.CodeStudioRunConfig, root && root.CodeStudioLimits, root && root.CodeStudioFingerprint);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioRunStart = api;
-})(typeof window !== 'undefined' ? window : null, (RUNS, RUN_CONFIG) => {
+})(typeof window !== 'undefined' ? window : null, (RUNS, RUN_CONFIG, SERVER, FINGERPRINT) => {
     'use strict';
 
     const LONG_MS = 10 * 60 * 1000;
-    // The limits of the server, so that the field can say it before the start fails.
-    const MAX_COMMAND = 100 * 1024;
-    const MAX_ENV = 50;
-    const MAX_ENV_BYTES = 32 * 1024;
+    const { LIMITS, bytesOf, envBytes } = SERVER;
+    const { sha256 } = FINGERPRINT;
     const MAX_ENTRIES = 200;
     const NUL = String.fromCharCode(0);
     const ROOT = '/workspace';
 
     /* ---- What the user has agreed to ---- */
-
-    // SHA-256. crypto.subtle is missing on a page without https, and a short checksum would let a project prepare two
-    // commands with the same one.
-    const ROUND = [];
-    const START = [];
-    for (let number = 2; ROUND.length < 64; number += 1) {
-        let prime = true;
-        for (let divisor = 2; divisor * divisor <= number; divisor += 1) if (number % divisor === 0) prime = false;
-        if (!prime) continue;
-        const part = root => { const value = number ** (1 / root); return ((value - Math.floor(value)) * 0x100000000) | 0; };
-        if (START.length < 8) START.push(part(2));
-        ROUND.push(part(3));
-    }
-
-    function sha256(text) {
-        const bytes = new TextEncoder().encode(text);
-        const size = ((bytes.length + 72) >> 6) << 6;
-        const data = new Uint8Array(size);
-        data.set(bytes);
-        data[bytes.length] = 0x80;
-        const view = new DataView(data.buffer);
-        view.setUint32(size - 8, Math.floor(bytes.length / 0x20000000));
-        view.setUint32(size - 4, (bytes.length << 3) >>> 0);
-        const turn = (value, by) => (value >>> by) | (value << (32 - by));
-        const hash = START.slice();
-        const words = new Int32Array(64);
-        for (let at = 0; at < size; at += 64) {
-            for (let i = 0; i < 16; i += 1) words[i] = view.getInt32(at + i * 4);
-            for (let i = 16; i < 64; i += 1) {
-                const [a, b] = [words[i - 15], words[i - 2]];
-                words[i] = (words[i - 16] + (turn(a, 7) ^ turn(a, 18) ^ (a >>> 3)) + words[i - 7] + (turn(b, 17) ^ turn(b, 19) ^ (b >>> 10))) | 0;
-            }
-            let [a, b, c, d, e, f, g, h] = hash;
-            for (let i = 0; i < 64; i += 1) {
-                const first = (h + (turn(e, 6) ^ turn(e, 11) ^ turn(e, 25)) + ((e & f) ^ (~e & g)) + ROUND[i] + words[i]) | 0;
-                const second = ((turn(a, 2) ^ turn(a, 13) ^ turn(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
-                [h, g, f, e, d, c, b, a] = [g, f, e, (d + first) | 0, c, b, a, (first + second) | 0];
-            }
-            [a, b, c, d, e, f, g, h].forEach((value, i) => { hash[i] = (hash[i] + value) | 0; });
-        }
-        return hash.map(value => (value >>> 0).toString(16).padStart(8, '0')).join('');
-    }
 
     // spec: { command, dir, env } as startRun() takes it. What the entry is called and what happens afterwards changes nothing.
     function startPrint({ command, dir, env }) {
@@ -79,8 +35,8 @@
     }
 
     // The key of an entry somebody has written into a project, see ownEntries() in run-config.js. The others are commands
-    // this page has made itself. entryKey() cuts a long key, and what was cut off could have been the sign of an own one.
-    function isOwnKey(key) { return /\|own:/.test(String(key || '')) || String(key || '').length >= 188; }
+    // this page has made itself. entryKey() keeps the kind, also of a long key.
+    function isOwnKey(key) { return /\|own:/.test(String(key || '')); }
 
     /* ---- What runs already, and what is missing ---- */
 
@@ -137,14 +93,13 @@
     // => { name, command, dir, env, rows }, codes or '': rows has one for each variable, env is about all of them.
     function checkDraft(draft, { others = [], folder = '' } = {}) {
         const same = text => RUNS.cleanLabel(text, 200).toLocaleLowerCase();
-        const bytes = text => new TextEncoder().encode(text).length;
         const used = draft.env.filter(row => row.name.trim() || row.value);
         const names = used.map(row => row.name.trim());
         return {
             name: same(draft.name) && others.some(other => same(other) === same(draft.name)) ? 'taken' : '',
-            command: !draft.command.trim() ? 'empty' : draft.command.includes(NUL) ? 'signs' : bytes(draft.command) > MAX_COMMAND ? 'long' : '',
+            command: !draft.command.trim() ? 'empty' : draft.command.includes(NUL) ? 'signs' : bytesOf(draft.command) > LIMITS.command ? 'long' : '',
             dir: folder === null ? 'outside' : folder.includes(NUL) ? 'missing' : '',
-            env: used.length > MAX_ENV ? 'many' : used.reduce((sum, row) => sum + bytes(row.name.trim()) + bytes(row.value) + 1, 0) > MAX_ENV_BYTES ? 'long' : '',
+            env: used.length > LIMITS.variables ? 'many' : used.reduce((sum, row) => sum + envBytes({ [row.name.trim()]: row.value }), 0) > LIMITS.env ? 'long' : '',
             rows: draft.env.map(row => {
                 const name = row.name.trim();
                 if (!name) return row.value ? 'nameless' : '';
@@ -233,5 +188,5 @@
         return found && found[1] !== '  ' ? JSON.stringify(JSON.parse(written), null, found[1].slice(0, 10)) + '\n' : written;
     }
 
-    return { LONG_MS, sha256, startPrint, withoutPrint, isOwnKey, looksLikeWork, missingProgram, draftOf, folderOf, homeOf, checkDraft, variablesOf, looksSecret, itemOfDraft, sameItem, changeConfig };
+    return { LONG_MS, startPrint, withoutPrint, isOwnKey, looksLikeWork, missingProgram, draftOf, folderOf, homeOf, checkDraft, variablesOf, looksSecret, itemOfDraft, sameItem, changeConfig };
 });

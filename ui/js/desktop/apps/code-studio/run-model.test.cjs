@@ -9,7 +9,7 @@ const test = require('node:test');
 const { pureModel } = require('./commands.fixture.cjs');
 
 const CODES = pureModel('run-codes.js');
-const RUNS = pureModel('run-model.js', 'run-codes.js');
+const RUNS = pureModel('run-model.js', 'run-codes.js', 'hidden-signs.js');
 
 const START = Date.parse('2026-12-25T08:00:00Z');
 const run = more => ({ id: 'r', kind: 'run', name: 'orbit', command: 'go run ./cmd/orbit', cwd: '/workspace', state: 'exited', exit_code: 0, started_at: '2026-12-25T08:00:00Z', ended_at: '2026-12-25T08:00:04Z', ...more });
@@ -19,6 +19,12 @@ const told = (more, options) => {
     const view = RUNS.runView(run(more), START + 252000, options);
     return { state: view.state, tone: view.tone, text: [say(view.word), say(view.detail)].filter(Boolean).join(' | '), actions: Array.from(view.actions).join(' ') };
 };
+
+test('a name shows each sign nobody sees, and one of nothing else is known as such', () => {
+    const table = [['dev', 'dev'], ['Tests\u00ad', 'Tests•'], ['a\u200d\u200cb', 'a••b'], ['\u202eexe', '•exe'], ['\u3164', '•'], ['\u2800\u2800', '••'], ['two\n\tlines', 'two lines'], ['a\u00a0 \u2003b', 'a b'], [null, '']];
+    table.forEach(([name, shown]) => assert.equal(RUNS.cleanLabel(name), shown, JSON.stringify(name)));
+    assert.deepEqual(['dev', 'a\u00ad', '\u3164', ' \u2800 \u200b', '  ', '', null].map(RUNS.isNameless), [false, false, true, true, true, false, false]);
+});
 
 test('while it runs', () => {
     const running = { state: 'running', exit_code: null, ended_at: null };
@@ -82,6 +88,13 @@ test('what may go on after its end is started beside only with a click', () => {
         { state: 'stopped', reason_code: 'stop_incomplete' }].forEach(more => assert.equal(may(more), true, JSON.stringify(more)));
     [{}, { state: 'stopped' }, { state: 'failed', reason_code: 'start_refused' }, { state: 'lost', reason_code: 'exit_unknown' }, { state: 'lost', reason_code: 'server_shutdown' }, { state: 'lost', reason_code: 'container_stopped' }, { state: 'running', reason_code: 'stop_incomplete' },
         { state: 'exited', left: { count: 0 } }].forEach(more => assert.equal(may(more), false, JSON.stringify(more)));
+});
+
+test('why an app was refused: a sentence only when all it needs is there', () => {
+    const told = body => (CODES.reasonLabel(body, 'app') || {}).key || '';
+    assert.equal(told({ reason: 'manifest_missing' }), 'codeStudio.appError_manifest_missing');
+    assert.equal(told({ reason: 'app_large', count: 2000, size: 100 }), 'codeStudio.appError_app_large');
+    assert.deepEqual([{ reason: 'app_large', count: 2000 }, { reason: 'entry_missing' }, { reason: 'something_new' }, { reason: 'constructor' }, {}, null].map(told), ['', '', '', '', '', '']);
 });
 
 test('a clone: its codes, and submodules are no failure', () => {

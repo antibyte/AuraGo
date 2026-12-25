@@ -340,7 +340,7 @@
     // The project in the root gives the workspace its name: in the deck, above the tree and on the start page.
     function rootProjectName() {
         const root = projectsAreRead() && studioProjects().find(project => project.dir === '');
-        return root ? RUNS.cleanLabel(root.name) : '';
+        return root ? shownName(root.name) : '';
     }
 
     function rememberProjectName() {

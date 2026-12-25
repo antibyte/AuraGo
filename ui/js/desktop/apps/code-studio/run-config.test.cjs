@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const { pureModel } = require('./commands.fixture.cjs');
 
-const C = pureModel('run-config.js', 'run-codes.js', 'run-model.js');
+const C = pureModel('run-config.js', 'run-codes.js', 'hidden-signs.js', 'run-model.js');
 const plain = value => JSON.parse(JSON.stringify(value));
 const FILE = `{
   "version": 1,
@@ -57,6 +57,6 @@ test('the folder counts from the one that holds the file', () => {
     const cwd = (value, dir) => C.ownEntries(C.parseRunConfig(JSON.stringify({ entries: [{ id: 'a', command: 'x', cwd: value }] })).entries, dir)[0].cwd;
     assert.deepEqual([cwd('', ''), cwd('', 'shop'), cwd('./api/', 'shop'), cwd('.', 'shop'), cwd('/workspace/web', 'shop'), cwd('/workspace', 'shop')], ['', 'shop', 'shop/api', 'shop', 'web', '']);
     const [entry] = plain(C.ownEntries([{ id: 'a', name: 'nice\u202Etxt\nname', command: 'x', cwd: '' }], 'shop'));
-    assert.deepEqual([entry.id, entry.kind, entry.dir, entry.label], ['own:a', 'own', 'shop', 'nicetxt name']);
+    assert.deepEqual([entry.id, entry.kind, entry.dir, entry.label], ['own:a', 'own', 'shop', 'nice•txt name']);
     assert.match(C.newEntryId(), /^r_[0-9a-z]{6}$/);
 });

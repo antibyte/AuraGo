@@ -59,6 +59,7 @@
         const took = active ? RUNS.lasted(run, runsNow()) : NaN;
         // Below the output stands how long it took, so the time is here only while it goes on.
         setText(head.querySelector('[data-run-time]'), active && !run.stopping && !runsTrouble() && !Number.isNaN(took) ? runText(RUNS.duration(took - took % 1000, {})) : '');
+        drawRunWait(screen, run);
         const port = part('port');
         const number = active ? portsOfRun(run.id)[0] : 0;
         port.hidden = !number;
@@ -78,6 +79,15 @@
         nameRunButton(more, tr('codeStudio.runMore', 'More for this program'));
         if (head.contains(document.activeElement) && document.activeElement.hidden) more.focus();
         keepOneTabStop(head, '[data-run-head]:not(:disabled)', '[tabindex="0"]');
+    }
+
+    // On the empty screen, so nothing moves for it and the first output takes its place. A broken connection has its own sentence.
+    function drawRunWait(screen, run) {
+        const { model } = screen.stream || {};
+        const isSilent = run && model && model.phase === 'live' && !model.offset && !runsTrouble() && !portsOfRun(run.id).length;
+        const words = isSilent ? quietRunWords(run) : null;
+        screen.isWaiting = !!words;
+        setText(screen.pane.querySelector('[data-run-wait]'), words ? words.title : '');
     }
 
     function nameRunButton(button, name) {

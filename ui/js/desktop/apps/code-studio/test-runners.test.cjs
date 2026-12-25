@@ -130,6 +130,13 @@ test('more than was asked for is always said', () => {
     // Too many names for one command: whole files, then everything.
     const many = Array.from({ length: 4000 }, (_, at) => one('a.test.js', `a rather long name of a test with the number ${at}`));
     assert.deepEqual([command(files, { tests: many, known: many }).asked, command(files, { tests: many, known: many }).text], ['file', `${NODE} 'a.test.js'`]);
+    // The server counts bytes, and a character of another script has three of them.
+    const abroad = Array.from({ length: 900 }, (_, at) => one('a.test.js', String.fromCodePoint(0x5024, 0x6bb5, 0x304c, 0x6b63, 0x3057, 0x304f, 0x8a08, 0x7b97, 0x3055, 0x308c, 0x308b).repeat(4) + at));
+    const named = command(files, { tests: abroad.slice(0, 500), known: abroad });
+    assert.ok(named.asked !== 'file' && named.text.length > 10000 && Buffer.byteLength(named.text) < 100 << 10);
+    const all900 = `${named.text} ${command(files, { tests: abroad.slice(500), known: abroad }).text}`;
+    assert.ok(all900.length < 100 << 10 && Buffer.byteLength(all900) > 100 << 10, 'short in characters only');
+    assert.deepEqual([command(files, { tests: abroad, known: abroad }).asked, command(files, { tests: abroad, known: abroad }).text], ['file', `${NODE} 'a.test.js'`]);
     const wide = Array.from({ length: 5000 }, (_, at) => `tests/a_rather_long_name_of_a_file_${at}.test.js`);
     const all = command({ 'package.json': { scripts: { test: 'node --test' } }, ...Object.fromEntries(wide.map(file => [file, ''])) }, { tests: wide.map(file => one(file, 'adds')) });
     assert.deepEqual([all.asked, all.text], ['all', NODE]);

@@ -70,16 +70,16 @@
     }
 
     function runName(run) {
-        const name = RUNS.cleanLabel(run.name);
+        const name = shownName(run.name);
         const screen = runScreenOf(run.id);
-        return screen && runScreens().some(other => other !== screen && other.run && RUNS.cleanLabel(other.run.name) === name) ? `${name} (${formatNumber(screen.number)})` : name;
+        return screen && runScreens().some(other => other !== screen && other.run && shownName(other.run.name) === name) ? `${name} (${formatNumber(screen.number)})` : name;
     }
 
     // Each keeps its number for as long as there are several of the name, so that nobody has to look which one it was.
     function numberRunScreens() {
         const taken = new Map();
         runScreens().filter(screen => screen.run).sort((a, b) => a.serial - b.serial).forEach(screen => {
-            const name = RUNS.cleanLabel(screen.run.name);
+            const name = shownName(screen.run.name);
             if (!taken.has(name)) taken.set(name, []);
             taken.get(name).push(screen);
         });
@@ -99,7 +99,7 @@
         const screen = { id: `run:${serial}`, serial, run, spec, number: 0, waits: 0, rests: false, usedAt: 0, before: '', missing: null, get status() { return screen.stream && screen.stream.isOpen() ? 'open' : 'closed'; } };
         runScreens().push(screen);
         screen.row = addTerminalItem({
-            id: screen.id, order: -(run ? Date.parse(run.started_at) || 0 : runsNow()), sign: 'loading', label: run ? RUNS.cleanLabel(run.name) : spec.name,
+            id: screen.id, order: -(run ? Date.parse(run.started_at) || 0 : runsNow()), sign: 'loading', label: run ? shownName(run.name) : spec.name,
             mount: host => { screen.host = host; }, show: () => runScreenShown(screen), hide: () => runScreenHidden(screen), focus: () => { if (screen.term) screen.term.focus(); },
             fit: () => fitRunScreen(screen), term: () => screen.term, search: () => (screen.term ? { term: screen.term, host: screen.pane } : null),
             menu: () => runMenuItems(screen), close: () => closeRunRow(screen), closeLabel: tr('codeStudio.runRemove', 'Remove'),
@@ -173,7 +173,7 @@
         if (!window.Terminal) return;
         const pane = screen.pane = document.createElement('div');
         pane.className = 'cs-terminal-pane cs-run-screen';
-        pane.innerHTML = runHeadMarkup() + '<div class="cs-terminal-host"></div><div class="cs-terminal-note" data-run-note role="status" hidden></div>';
+        pane.innerHTML = runHeadMarkup() + '<div class="cs-terminal-host"></div><div class="cs-terminal-note" data-run-note role="status" hidden></div><p class="cs-run-wait" data-run-wait role="status"></p>';
         screen.host.replaceChildren(pane);
         const term = screen.term = new window.Terminal(terminalOptions());
         if (window.FitAddon && window.FitAddon.FitAddon) {
@@ -246,6 +246,7 @@
     function writeRunBytes(screen, bytes) {
         const { term, stream } = screen;
         notePortsIn(screen.run, bytes);
+        if (screen.isWaiting) drawRunHead(screen);
         screen.waits += bytes.length;
         if (screen.waits > RUN_SCREEN_FULL && !screen.rests) {
             screen.rests = true;
@@ -476,7 +477,7 @@
             }
             await ask(() => forgetRun(run.id));
         } catch (err) {
-            if (err.code !== 'workspace_changed') runWithInstance(instance, () => showNotice({ text: tr('codeStudio.runNotRemoved', '{{name}} was not removed', { name: RUNS.cleanLabel(run.name) }), detail: codeText('run', err), tone: 'danger' }));
+            if (err.code !== 'workspace_changed') runWithInstance(instance, () => showNotice({ text: tr('codeStudio.runNotRemoved', '{{name}} was not removed', { name: shownName(run.name) }), detail: codeText('run', err), tone: 'danger' }));
         }
     }
 

@@ -7,7 +7,7 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const context = vm.createContext({ window: {} });
-['run-codes.js', 'run-model.js', 'run-target-model.js'].forEach(name => vm.runInContext(fs.readFileSync(path.join(__dirname, name), 'utf8'), context));
+['run-codes.js', 'hidden-signs.js', 'run-model.js', 'run-target-model.js'].forEach(name => vm.runInContext(fs.readFileSync(path.join(__dirname, name), 'utf8'), context));
 const { meantRuns, ownRun } = context.window.CodeStudioRunTarget;
 
 // "B2 stopping" is a run with the id B2 of the entry B. Without a word it goes on.

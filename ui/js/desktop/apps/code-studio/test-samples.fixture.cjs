@@ -5,7 +5,7 @@ const vm = require('node:vm');
 
 const SAMPLES = path.join(__dirname, '../../../../testdata/code-studio-tests');
 // In the order of the bundle, because each one finds the ones before it in window.
-const FILES = ['run-codes.js', 'run-model.js', 'project-model.js', 'test-events.js', 'test-parse-go.js', 'test-parse-jest.js', 'test-parse-rust.js',
+const FILES = ['run-codes.js', 'hidden-signs.js', 'server-limits.js', 'run-model.js', 'project-model.js', 'test-events.js', 'test-parse-go.js', 'test-parse-jest.js', 'test-parse-rust.js',
     'test-helpers-python.js', 'test-helpers.js', 'test-script.js', 'test-runners.js', 'test-scan.js', 'test-notices.js', 'test-model.js'];
 
 const context = vm.createContext({ window: {} });

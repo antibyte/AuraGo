@@ -72,7 +72,7 @@
 
     function testNodeName(node, max = 400) {
         if (node.kind === 'project') return testOwnerLabel(node.owner);
-        return RUNS.cleanLabel(node.name, max) || tr('codeStudio.testNoName', 'without a name');
+        return shownName(node.name, max) || tr('codeStudio.testNoName', 'without a name');
     }
 
     // "Store › TestPut › empty": the groups and the test, without the project and the file.

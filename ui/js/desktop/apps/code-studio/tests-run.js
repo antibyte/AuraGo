@@ -46,6 +46,8 @@
         const last = book.last.get(record.key);
         if (!last || last.order <= record.order) book.last.set(record.key, record);
         openTestStream(book, record, run, 0);
+        // The first results can be far away. Then the line above the list says what is going on.
+        if (RUNS.isActive(run)) setTimeout(() => { if (!record.isOver) showTests(book.id); }, Math.max(0, RUN_QUIET_MS + 100 - (RUNS.lasted(run, runsNow()) || 0)));
         return record;
     }
 
@@ -184,7 +186,7 @@
         const isWhole = isWholeTestRun(owner, run);
         const read = () => {
             const isReplay = !RUNS.isActive(run);
-            const record = newTestRecord(book, owner, isWhole ? null : { tests: [] }, { name: RUNS.cleanLabel(run.name, 120), isReplay, order: Date.parse(run.started_at || '') || 1 });
+            const record = newTestRecord(book, owner, isWhole ? null : { tests: [] }, { name: shownName(run.name, 120), isReplay, order: Date.parse(run.started_at || '') || 1 });
             followTestRun(book, record, run, TESTS.testContextOf(run, owner.project));
             return record.end;
         };

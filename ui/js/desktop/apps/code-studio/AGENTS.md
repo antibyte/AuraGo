@@ -446,7 +446,8 @@ What somebody typed never gets lost. Verify `ui/code_studio_keeps_text_browser_t
   comments. `snippets-model.test.cjs` checks every entry.
 - The find bar lies in the focused pane. `find-model.js` finds and replaces without DOM, bounded in time and number;
   `find-marks.js` marks the text. The file decides whether Tab writes a tab or spaces (`indent.js`), the settings only when it does not say.
-  A status item says in `short` what stands there on a phone. Verify `TestCodeStudioEditorFindAndStatusBrowser`.
+  A status item says in `short` what stands there on a phone and where it is narrow (`status-fit.js`): no word is cut. Verify
+  `TestCodeStudioEditorFindAndStatusBrowser` and `TestCodeStudioRunStatusBrowser`.
 - The code starts at `DEFAULT_EDITOR_FONT_SIZE` (13 px); only another size is stored (`editorFontSize` with `editorZoomExplicit`).
 - The window receives the office app context (`officeAppContext` in `menus-and-routing.js`): it uses `setWindowBeforeClose`,
   `registerSessionAction` and `notify`; menus and questions are its own. Modified tabs block tab close, close-others/all, window

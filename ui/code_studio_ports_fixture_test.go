@@ -196,6 +196,7 @@ func (p *csPortPages) page(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(w, `<!doctype html><title>Port %s</title><h1>Port %[1]s</h1><input><script>
 addEventListener("message",event=>{
 	if(event.data==="take"){window.focus();document.querySelector("input").focus();}
+	else if(event.data==="storm")for(let i=0;i<8000;i++)parent.postMessage({some:i},"*");
 	else if(event.data==="ask")new Image().src="/note?asked="+prompt("Password?");
 	else parent.postMessage(event.data,"*");
 });

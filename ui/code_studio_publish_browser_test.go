@@ -325,6 +325,24 @@ func TestCodeStudioPublishTroubleBrowser(t *testing.T) {
 		const buttons=[...document.querySelectorAll('.cs-notice button')].map(b=>b.textContent.trim()).filter(Boolean);
 		return {ok:notice.includes(csInner('tr')('codeStudio.publishAdmin','You need administrator rights for this.'))&&!buttons.length,notice,buttons};
 	}`)
+	for _, refused := range []struct{ name, facts, want string }{
+		{"a reason with a code is said in the language of the user", `{"reason":"entry_missing","name":"index\u200b.html","error":"The entry index.html of the app does not exist or is empty."}`,
+			`csInner('runText')(CodeStudioRunCodes.codeLabel('entry_missing','app',{name:'index'+String.fromCodePoint(0x2022)+'.html'}))`},
+		{"without one the words of the server are marked as such", `{"error":"manifest.json is not valid: unexpected end of JSON input."}`,
+			`csInner('tr')('codeStudio.publishServerWords','AuraGo says: {{text}}',{text:'manifest.json is not valid: unexpected end of JSON input.'})`},
+		{"and so they are when a fact is missing", `{"reason":"entry_missing","error":"No page."}`, `csInner('tr')('codeStudio.publishServerWords','AuraGo says: {{text}}',{text:'No page.'})`},
+	} {
+		facts := map[string]string{}
+		if err := json.Unmarshal([]byte(refused.facts), &facts); err != nil {
+			t.Fatal(err)
+		}
+		d.runs.failBecause("POST /projects/publish", http.StatusUnprocessableEntity, "app_invalid", facts)
+		d.step(refused.name, `async()=>{
+			document.querySelectorAll('.cs-notice').forEach(n=>n.remove());pub.last=undefined;pub.publish();await pub.done(false);
+			const notice=await lab.wait('the notice',pub.notice),want=`+refused.want+`;
+			return {ok:notice.includes(want)&&notice.includes(csInner('tr')('codeStudio.publishManifest','Open manifest.json')),notice,want};
+		}`)
+	}
 	d.step("no browser errors", csNoOtherErrors)
 }
 

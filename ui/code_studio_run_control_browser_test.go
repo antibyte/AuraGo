@@ -565,7 +565,7 @@ func TestCodeStudioRunHelpBrowser(t *testing.T) {
 		await lab.wait('the offer',()=>help.bars.length); // an offer has a "then" and must not be awaited
 		const {packages,then}=help.bars[0];
 		const waiting=!csInner('activeRuns')().length&&!!lab.names()[0];
-		then();
+		then({without:false});
 		await lab.wait('the output',()=>csInner('activeRuns')().length===1&&lab.text()==='ready');
 		return {ok:packages==='node'&&waiting&&help.bars.length===1,packages,waiting,bars:help.bars.length};
 	}`)

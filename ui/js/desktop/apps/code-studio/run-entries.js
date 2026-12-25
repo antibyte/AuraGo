@@ -7,13 +7,13 @@
    under node (run-entries.test.cjs). */
 (function (root, factory) {
     'use strict';
-    const api = factory(root && root.CodeStudioRuns);
+    const api = factory(root && root.CodeStudioRuns, root && root.CodeStudioFingerprint);
     if (typeof module === 'object' && module && module.exports) module.exports = api;
     if (root) root.CodeStudioRunEntries = api;
-})(typeof window !== 'undefined' ? window : null, RUNS => {
+})(typeof window !== 'undefined' ? window : null, (RUNS, FINGERPRINT) => {
     'use strict';
 
-    const { shellQuote, cleanLabel } = RUNS;
+    const { shellQuote, cleanLabel, isNameless } = RUNS;
 
     // npm runs these by itself; starting them by hand is never what the user wants from a run menu.
     const LIFECYCLE = ['install', 'preinstall', 'postinstall', 'prepare', 'preprepare', 'postprepare', 'prepublish', 'prepublishOnly',
@@ -33,16 +33,16 @@
     // The same for a file, seen from the folder the command runs in.
     function fileWord(name) { return word(name.startsWith('-') ? './' + name : name); }
 
-    function entry(kind, name, command, label) { return { id: kind + ':' + name, kind, label: cleanLabel(label === undefined ? name : label), command }; }
+    // isNameless: the name is there and nobody can see it.
+    function entry(kind, name, command, label = name) { return { id: kind + ':' + name, kind, label: cleanLabel(label), command, ...(isNameless(label) ? { isNameless: true } : {}) }; }
 
-    // The key of an entry in its workspace. It goes along with each run it starts, and the server takes 200 characters.
+    // The key of an entry in its workspace. It goes along with each run it starts, and the server takes 200 characters without
+    // control characters. For any other key its fingerprint stands, with the kind of the entry and no name behind it, so it is
+    // never the key of another one.
     function entryKey(item) {
         if (!item) return '';
         const key = `${item.dir || ''}|${item.id}`;
-        if (key.length <= MAX_KEY) return key;
-        let hash = 0;
-        for (let i = 0; i < key.length; i += 1) hash = (hash * 31 + key.charCodeAt(i)) | 0;
-        return `${key.slice(0, MAX_KEY - 12)}~${(hash >>> 0).toString(36)}`;
+        return key.length <= MAX_KEY && !/[\u0000-\u001f\u007f-\u009f]/.test(key) ? key : `~${FINGERPRINT.sha256(key)}|${String(item.id).split(':')[0]}:`;
     }
 
     // Earlier versions knew only the root and stored "npm:dev" for "|npm:dev".
@@ -109,9 +109,10 @@
         ].flatMap(entries => entries.slice(0, MAX_PER_SOURCE)).filter(item => !seen.has(item.id) && seen.add(item.id)).map(item => ({ dir: project.dir, ...item }));
     }
 
-    // own: what the user has written down comes first and takes the place of a found entry that does the same.
+    // own: what the user has written down comes first and takes the place of a found entry that does the same. With variables of
+    // its own it does something else, and both are there.
     function mergeEntries(detected, own) {
-        const taken = new Set((own || []).map(item => `${item.cwd || ''}|${item.command}`));
+        const taken = new Set((own || []).filter(item => !Object.keys(item.env || {}).length).map(item => `${item.cwd || ''}|${item.command}`));
         return [...(own || []), ...(detected || []).filter(item => item.kind === 'app' || !taken.has(`${item.dir}|${item.command}`))];
     }
 

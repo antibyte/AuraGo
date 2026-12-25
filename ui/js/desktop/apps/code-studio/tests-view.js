@@ -405,8 +405,10 @@
 
     // "12 passed · 1 failed", each part with its colour.
     function drawTestParts(element, parts) {
-        syncChildren(element, parts.map((part, at) => ({ key: String(at), ...part })), () => document.createElement('span'), (span, { text, tone }) => {
+        syncChildren(element, parts.map((part, at) => ({ key: String(at), ...part })), () => document.createElement('span'), (span, { text, tone, title, isCut }) => {
             setText(span, text);
+            span.classList.toggle('is-cut', !!isCut);
+            setAttribute(span, 'title', title || null);
             setAttribute(span, 'data-cs-tone', tone || 'muted');
         });
     }
