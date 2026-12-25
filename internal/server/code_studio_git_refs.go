@@ -189,7 +189,8 @@ func codeStudioGitDefaultHash(tips map[string]string, remoteDefault, head string
 // one commit, files and index stay as they are.
 func (h codeStudioHandlers) handleGitUndoCommit(w http.ResponseWriter, r *http.Request) {
 	var body struct {
-		Head string `json:"head"`
+		Head   string  `json:"head"`
+		Branch *string `json:"branch"` // optional: the branch that the user sees
 	}
 	if !h.gitPost(w, r, &body) {
 		return
@@ -204,7 +205,7 @@ func (h codeStudioHandlers) handleGitUndoCommit(w http.ResponseWriter, r *http.R
 		h.writeGitError(w, r, err)
 		return
 	}
-	message, parent, err := codeStudioGitUndoCommit(r.Context(), b, head)
+	message, parent, err := codeStudioGitUndoCommit(r.Context(), b, head, body.Branch)
 	if err != nil {
 		h.writeGitError(w, r, err)
 		return
@@ -212,8 +213,11 @@ func (h codeStudioHandlers) handleGitUndoCommit(w http.ResponseWriter, r *http.R
 	writeJSON(w, map[string]string{"status": "ok", "message": message, "head": parent})
 }
 
-func codeStudioGitUndoCommit(ctx context.Context, b codeStudioBackend, head string) (message, parent string, err error) {
+func codeStudioGitUndoCommit(ctx context.Context, b codeStudioBackend, head string, branch *string) (message, parent string, err error) {
 	state, err := codeStudioGitRootState(ctx, b)
+	if err == nil {
+		err = state.checkBranch(branch)
+	}
 	if err != nil {
 		return "", "", err
 	}

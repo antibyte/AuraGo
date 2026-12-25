@@ -464,6 +464,22 @@ func TestCodeStudioGitOperationRefuses(t *testing.T) {
 		before := g.files()
 
 		g.refuse(http.StatusConflict, "git_head_changed", "merge", "start", map[string]any{"ref": "side", "head": base})
+		// Another branch on the same commit is not the one that the user was asked about.
+		g.git("switch", "-q", "-c", "twin")
+		for _, kind := range []string{"merge", "rebase", "cherry-pick"} {
+			for _, branch := range []string{"main", "refs/heads/main", "", "twi"} {
+				g.refuse(http.StatusConflict, "git_branch_changed", kind, "start", map[string]any{"ref": "side", "branch": branch})
+			}
+		}
+		g.refuse(http.StatusBadRequest, "invalid_request", "merge", "abort", map[string]any{"branch": "twin"})
+		if at := g.git("rev-parse", "HEAD"); at != main {
+			t.Fatalf("twin is at %s, want %s", at, main)
+		}
+		if answer := g.run(http.StatusOK, "merge", "start", map[string]any{"ref": "side", "branch": "twin"}); answer.Result != "done" {
+			t.Errorf("the branch that was asked about: %+v", answer)
+		}
+		g.git("switch", "-q", "main")
+		g.git("branch", "-q", "-D", "twin")
 		g.refuse(http.StatusConflict, "git_target_changed", "merge", "start", map[string]any{"ref": "side", "hash": base})
 		for _, ref := range []string{"-rf", "--upload-pack=x", "$(id) x", "a\nb", "../side", "side..main", "side^", "@{-1}", ":/base", "", "@", " side", "side ", "si*de", "a//b", "/side"} {
 			g.refuse(http.StatusBadRequest, "git_invalid_ref", "merge", "start", map[string]any{"ref": ref})

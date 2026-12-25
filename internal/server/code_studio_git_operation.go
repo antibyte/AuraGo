@@ -36,13 +36,14 @@ var (
 )
 
 type codeStudioGitOperationRequest struct {
-	Kind   string `json:"kind"`
-	Action string `json:"action"`
-	Head   string `json:"head"`   // the full hash of the commit that the user sees as the last one
-	Ref    string `json:"ref"`    // start: a branch, a tag or a hash
-	Hash   string `json:"hash"`   // start, optional: the full hash that ref had
-	Parent int    `json:"parent"` // start: the side of a merge commit that stays, from 1
-	AsIs   bool   `json:"as_is"`  // continue: lines that look like the marks of a conflict belong into the files
+	Kind   string  `json:"kind"`
+	Action string  `json:"action"`
+	Head   string  `json:"head"`   // the full hash of the commit that the user sees as the last one
+	Branch *string `json:"branch"` // start, optional: the branch that the user sees
+	Ref    string  `json:"ref"`    // start: a branch, a tag or a hash
+	Hash   string  `json:"hash"`   // start, optional: the full hash that ref had
+	Parent int     `json:"parent"` // start: the side of a merge commit that stays, from 1
+	AsIs   bool    `json:"as_is"`  // continue: lines that look like the marks of a conflict belong into the files
 }
 
 func (req *codeStudioGitOperationRequest) parse() error {
@@ -63,8 +64,8 @@ func (req *codeStudioGitOperationRequest) parse() error {
 		return codeStudioInvalidRequest("as_is belongs to continue.")
 	}
 	if req.Action != "start" {
-		if req.Ref != "" || req.Hash != "" || req.Parent != 0 {
-			return codeStudioInvalidRequest("ref, hash and parent belong to start.")
+		if req.Ref != "" || req.Hash != "" || req.Parent != 0 || req.Branch != nil {
+			return codeStudioInvalidRequest("ref, hash, parent and branch belong to start.")
 		}
 		return nil
 	}
@@ -174,6 +175,8 @@ func (o *codeStudioGitOperation) run(ctx context.Context) (err error) {
 		return errCodeStudioGitIdle
 	case o.req.Action != "start" && running != o.req.Kind:
 		return errCodeStudioGitRunning
+	case o.before.checkBranch(o.req.Branch) != nil:
+		return errCodeStudioGitBranchChanged
 	case o.before.Head != o.req.Head:
 		return errCodeStudioGitHeadChanged
 	}

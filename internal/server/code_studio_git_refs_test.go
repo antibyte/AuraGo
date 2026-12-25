@@ -1,11 +1,53 @@
 package server
 
 import (
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 )
+
+// Two branches on one commit: its hash cannot tell that the user was asked about the other
+// one, so nothing may change once a request names the branch.
+func TestCodeStudioGitKeepsToTheBranchThatWasAskedAbout(t *testing.T) {
+	h, dir := newStudioGitFixture(t)
+	git := func(args ...string) string { t.Helper(); return studioGitRun(t, dir, args...) }
+	studioGitWrite(t, dir, "a.txt", "a\n")
+	git("add", "-A")
+	studioGitCommit(t, dir, 0, "first")
+	studioGitWrite(t, dir, "a.txt", "b\n")
+	head := studioGitCommit(t, dir, 1, "second", "-a")
+	git("switch", "-q", "-c", "other")
+	h.docker = studioGitFixture{dir: dir}
+	requests := func(branch any) map[string]map[string]any {
+		return map[string]map[string]any{
+			"commit":      {"message": "new", "paths": []string{"b.txt"}, "branch": branch},
+			"undo-commit": {"head": head, "branch": branch},
+		}
+	}
+	handlers := map[string]http.HandlerFunc{"commit": h.handleGitCommit, "undo-commit": h.handleGitUndoCommit}
+	studioGitWrite(t, dir, "b.txt", "b\n")
+	for name, handler := range handlers {
+		for _, branch := range []any{"main", "refs/heads/main", "", "oth"} {
+			studioGitCode(t, handler, name, requests(branch)[name], 409, "git_branch_changed")
+		}
+		if git("rev-parse", "other") != head || git("rev-parse", "main") != head || git("status", "--porcelain") != "?? b.txt" {
+			t.Fatalf("%s changed something: %s", name, git("status", "--porcelain", "-b"))
+		}
+	}
+	studioGitCall(t, h.handleGitUndoCommit, "undo-commit", requests("other")["undo-commit"], 200, nil)
+	git("reset", "-q", "--soft", head)
+	studioGitCall(t, h.handleGitCommit, "commit", requests("refs/heads/other")["commit"], 200, nil)
+	if git("log", "--format=%s", "-2") != "new\nsecond" || git("rev-parse", "main") != head {
+		t.Errorf("log:\n%s", git("log", "--oneline", "--all", "--graph"))
+	}
+	// Without a branch HEAD is a name as well.
+	git("switch", "-q", "--detach")
+	studioGitWrite(t, dir, "c.txt", "c\n")
+	studioGitCode(t, h.handleGitCommit, "commit", map[string]any{"message": "c", "paths": []string{"c.txt"}, "branch": "other"}, 409, "git_branch_changed")
+	studioGitCall(t, h.handleGitCommit, "commit", map[string]any{"message": "c", "paths": []string{"c.txt"}, "branch": ""}, 200, nil)
+}
 
 // Undo and amend change only the last commit, only while it is the one the user saw and
 // only while no remote has it.

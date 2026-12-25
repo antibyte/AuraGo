@@ -16,8 +16,9 @@ type codeStudioGitCommitRequest struct {
 	StagedOnly bool     `json:"staged_only"`
 	Paths      []string `json:"paths"`
 	Amend      bool     `json:"amend"`
-	Head       string   `json:"head"`  // with amend: the full hash of the commit to replace
-	AsIs       bool     `json:"as_is"` // lines that look like the marks of a conflict belong into the files
+	Head       string   `json:"head"`   // with amend: the full hash of the commit to replace
+	Branch     *string  `json:"branch"` // optional: the branch that the user sees
+	AsIs       bool     `json:"as_is"`  // lines that look like the marks of a conflict belong into the files
 }
 
 // parse checks the request before anything runs and returns the paths to stage.
@@ -67,9 +68,12 @@ func (h codeStudioHandlers) handleGitCommit(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	ctx := r.Context()
-	if body.Amend {
+	if body.Amend || body.Branch != nil {
 		state, err := codeStudioGitState(ctx, b)
 		if err == nil {
+			err = state.checkBranch(body.Branch)
+		}
+		if err == nil && body.Amend {
 			err = state.checkRewrite(ctx, b, body.Head)
 		}
 		if err != nil {

@@ -164,6 +164,7 @@ var (
 	errCodeStudioGitObjectMissing = codeStudioGitError(http.StatusConflict, "git_object_missing", "This content is not in the workspace yet: it was cloned only in part. Fetch it in the terminal.")
 	errCodeStudioGitDiffChanged   = codeStudioGitError(http.StatusConflict, "git_diff_changed", "The file changed in the meantime. Review it again.")
 	errCodeStudioGitHeadChanged   = codeStudioGitError(http.StatusConflict, "git_head_changed", "The last commit changed in the meantime.")
+	errCodeStudioGitBranchChanged = codeStudioGitError(http.StatusConflict, "git_branch_changed", "Another branch is checked out now.")
 	errCodeStudioGitPublished     = codeStudioGitError(http.StatusConflict, "git_commit_published", "This commit is already on a remote and cannot be changed.")
 	errCodeStudioGitRunning       = codeStudioGitError(http.StatusConflict, "git_operation_running", "Finish the running merge, rebase, cherry-pick or revert first.")
 	errCodeStudioGitSpecialFile   = codeStudioGitError(http.StatusConflict, "git_special_file", "This is a symbolic link or a submodule, not a text file.")
@@ -466,6 +467,16 @@ func codeStudioGitRootState(ctx context.Context, b codeStudioBackend) (codeStudi
 		err = errCodeStudioGitSubfolder
 	}
 	return state, err
+}
+
+// checkBranch refuses a request that names another branch than the one that is checked out,
+// "" for none. Two branches can stand on the same commit, so its hash does not tell which of
+// them the user has agreed to. nil: the request does not name one.
+func (state codeStudioGitRepoState) checkBranch(branch *string) error {
+	if branch != nil && strings.TrimPrefix(*branch, "refs/heads/") != strings.TrimPrefix(state.Branch, "refs/heads/") {
+		return errCodeStudioGitBranchChanged
+	}
+	return nil
 }
 
 // checkRewrite allows a change of the last commit only while it is still the one the user
