@@ -6,12 +6,13 @@
        begin(key, scope, { isQuiet })   a run was asked for. Gives the run, which the caller keeps for the calls below. scope:
                                null for all, { files } or { tests }. What it covers waits now; isQuiet: the run is an old one
                                that is only read again, and nothing waits. Set run.order to the time of the start and
-                               run.context to the one of testCommand() when they are known
+                               run.context to the one of testCommand() when they are known. With run.isSoft its notices do not
+                               count: while somebody types, a file that does not compile is nothing special
        apply(run, event)       an event of test-events.js. true when the views have to be drawn again
        finish(run, { isComplete, hasPassed })   what did not get to its end has no result. hasPassed: for a tool with whole
        cancel(run)             it was never started: everything is as before
        rows({ filter, failed, isOpen(node), always })   the tree as a list of { key, kind, depth, node, open, notice }
-       counts(key) stateOf(node) failed(key) tally(run) node(key) test(key, id) known(key, files) outputOf(node)
+       counts(key) stateOf(node) failed(key) notices(key) tally(run) node(key) test(key, id) known(key, files) outputOf(node)
    A node is { key, kind: 'project' | 'file' | 'group' | 'test', name, parent, children, owner, test, file, line, result, sums }.
      result  { state, ms, cached, reason, failure, run }, the last one, also while the test waits again
      sums    how many tests in it are passed, failed, skipped, running, waiting, none and unknown; bad: how many had failed
@@ -77,7 +78,7 @@
             if (kind === 'group') {
                 next.errors = result && result.state === 'failed' ? 1 : 0;
             } else if (kind === 'project') {
-                next.errors = node.notices.filter(notice => TROUBLE.includes(notice.code)).length + (result && result.state === 'failed' ? 1 : 0);
+                next.errors = node.notices.filter(notice => TROUBLE.includes(notice.code) && !notice.run.isSoft).length + (result && result.state === 'failed' ? 1 : 0);
             } else if (kind === 'test' && !node.children.length) {
                 next.state = leafState(node);
                 next.bad = result && result.state === 'failed' ? 1 : 0;
@@ -308,7 +309,11 @@
                 node.live = null;
                 settle(node);
             });
-            if (root.run !== run) return;
+            if (root.run !== run) {
+                // A newer one that is not started either must not bring this one back.
+                if (root.run && root.run.before && root.run.before.run === run) root.run.before = run.before;
+                return;
+            }
             Object.assign(root, run.before, { live: null });
             settle(root);
         }
@@ -511,6 +516,7 @@
             owners, discover, begin, apply, finish, cancel, rows, counts, stateOf, failed, tally, known, testOf, outputOf,
             roots: () => [...roots.values()],
             root: key => roots.get(key) || null,
+            notices: key => (roots.has(key) ? roots.get(key).notices : []),
             node: key => nodes.get(key) || null,
             test: (key, id) => nodes.get(`${key}\n${id}`) || null
         };

@@ -113,6 +113,7 @@
         // Only a size the user chose is stored; the standard follows the updates of the app.
         state.editorFontSize = saved.editorZoomExplicit === true ? clampEditorFontSize(saved.editorFontSize) : DEFAULT_EDITOR_FONT_SIZE;
         state.runEntries = valuesByWorkspace(saved.runEntries);
+        state.testsOnSave = valuesByWorkspace(saved.testsOnSave);
         state.projectNames = valuesByWorkspace(saved.projectNames);
         watchCodeText();
         state.fontSizeShown = state.editorFontSize;
@@ -183,7 +184,7 @@
         const payload = LAYOUT_MODEL.serialize(state.layout);
         if (state.editorFontSize !== DEFAULT_EDITOR_FONT_SIZE) Object.assign(payload, { editorFontSize: state.editorFontSize, editorZoomExplicit: true });
         // Another window may have changed what belongs to its own workspace.
-        for (const name of ['runEntries', 'projectNames']) {
+        for (const name of ['runEntries', 'testsOnSave', 'projectNames']) {
             const values = valuesByWorkspace(stored[name]);
             const own = state[name][state.workspaceId];
             if (own) values[state.workspaceId] = own;
