@@ -1,0 +1,12 @@
+aurago-test:recorded {"type": "run", "cwd": "/workspace"}
+ERROR: not found: /workspace/tests/test_find.py::test_gone
+(no name '/workspace/tests/test_find.py::test_gone' in any of [<Module tests/test_find.py>])
+
+============================= test session starts ==============================
+platform linux -- Python 3.11.2, pytest-7.2.1, pluggy-1.0.0+repack
+rootdir: /workspace, configfile: pyproject.toml
+collected 0 items
+
+============================ no tests ran in 0.05s =============================
+aurago-test:recorded {"type": "notice", "code": "run_error", "text": "", "file": "", "line": 0}
+aurago-test:recorded {"type": "finish"}

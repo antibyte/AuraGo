@@ -1,0 +1,7 @@
+{"Time":"2026-12-25T09:44:24.78297567Z","Action":"start","Package":"example.com/orbit/internal/hang"}
+{"Time":"2026-12-25T09:44:24.786278693Z","Action":"run","Package":"example.com/orbit/internal/hang","Test":"TestBefore"}
+{"Time":"2026-12-25T09:44:24.786380759Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestBefore","Output":"=== RUN   TestBefore\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:24.786446468Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestBefore","Output":"--- PASS: TestBefore (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-25T09:44:24.786455701Z","Action":"pass","Package":"example.com/orbit/internal/hang","Test":"TestBefore","Elapsed":0}
+{"Time":"2026-12-25T09:44:24.786465165Z","Action":"run","Package":"example.com/orbit/internal/hang","Test":"TestHangs"}
+{"Time":"2026-12-25T09:44:24.786468173Z","Action":"output","Package":"example.com/orbit/internal/hang","Test":"TestHangs","Output":"=== RUN   TestHangs\n","OutputType":"frame"}

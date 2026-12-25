@@ -348,7 +348,7 @@ class Result(unittest.TextTestResult):
 
     def addExpectedFailure(self, test, err):
         super().addExpectedFailure(test, err)
-        self.state = 'passed'
+        self.state, self.reason = 'skipped', 'expected failure'
 
     def addUnexpectedSuccess(self, test):
         super().addUnexpectedSuccess(test)

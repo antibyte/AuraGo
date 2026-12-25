@@ -1,0 +1,275 @@
+{
+  "go-all": {
+    "tool": "go 1.27.5",
+    "command": "go test -json ./...",
+    "format": "go-json",
+    "exit_code": 1,
+    "context": {
+      "module": "example.com/orbit"
+    }
+  },
+  "go-one": {
+    "tool": "go 1.27.5",
+    "command": "go test -json -count=1 -run '^TestSub$/^one$/^two$|^TestSub$/^ä_\"quoted\"_\\$HOME_\\[x\\]_\\(y\\)_'\"'\"'z'\"'\"'$|^TestCount$' ./internal/api",
+    "format": "go-json",
+    "exit_code": 1,
+    "context": {
+      "module": "example.com/orbit"
+    }
+  },
+  "go-cached": {
+    "tool": "go 1.27.5",
+    "command": "go test -json ./... >/dev/null; go test -json ./...",
+    "format": "go-json",
+    "exit_code": 0,
+    "context": {
+      "module": "example.com/orbit"
+    }
+  },
+  "go-timeout": {
+    "tool": "go 1.27.5",
+    "command": "go test -json -timeout 1s ./...",
+    "format": "go-json",
+    "exit_code": 1,
+    "context": {
+      "module": "example.com/orbit"
+    }
+  },
+  "go-killed": {
+    "tool": "go 1.27.5",
+    "command": "timeout 3 go test -json ./...",
+    "format": "go-json",
+    "exit_code": 124,
+    "context": {
+      "module": "example.com/orbit"
+    }
+  },
+  "go-missing": {
+    "tool": "go 1.27.5",
+    "command": "go test -json ./internal/none",
+    "format": "go-json",
+    "exit_code": 1,
+    "context": {
+      "module": "example.com/orbit"
+    }
+  },
+  "node-all": {
+    "tool": "node 22.23.5",
+    "command": "node --test --test-reporter=\"$CS_TEST_HELPER\" --test-reporter-destination=stdout --test-reporter=spec --test-reporter-destination=stdout",
+    "format": "lines",
+    "exit_code": 1,
+    "context": {
+      "key": "recorded"
+    }
+  },
+  "node-typescript": {
+    "tool": "tsx 4.23.16, node 22.23.5",
+    "command": "tsx --test --test-reporter=\"$CS_TEST_HELPER\" --test-reporter-destination=stdout --test-reporter=spec --test-reporter-destination=stdout test/*.test.ts",
+    "format": "lines",
+    "exit_code": 1,
+    "context": {
+      "key": "recorded"
+    }
+  },
+  "node-killed": {
+    "tool": "node 22.23.5",
+    "command": "timeout 3 node --test --test-reporter=\"$CS_TEST_HELPER\" --test-reporter-destination=stdout --test-reporter=spec --test-reporter-destination=stdout",
+    "format": "lines",
+    "exit_code": 124,
+    "context": {
+      "key": "recorded"
+    }
+  },
+  "node-none": {
+    "tool": "node 22.23.5",
+    "command": "node --test --test-reporter=\"$CS_TEST_HELPER\" --test-reporter-destination=stdout --test-reporter=spec --test-reporter-destination=stdout --test-name-pattern='^nothing$' test/notes.test.js",
+    "format": "lines",
+    "exit_code": 0,
+    "context": {
+      "key": "recorded"
+    }
+  },
+  "vitest-all": {
+    "tool": "vitest 5.1.2",
+    "command": "node -e \"$CS_TEST_HELPER\" vitest run",
+    "format": "jest-json",
+    "exit_code": 1,
+    "context": {
+      "key": "recorded"
+    }
+  },
+  "vitest-slow": {
+    "tool": "vitest 5.1.2",
+    "command": "node -e \"$CS_TEST_HELPER\" vitest run",
+    "format": "jest-json",
+    "exit_code": 1,
+    "context": {
+      "key": "recorded"
+    }
+  },
+  "vitest-one": {
+    "tool": "vitest 5.1.2",
+    "command": "node -e \"$CS_TEST_HELPER\" vitest run --testNamePattern='^(?:find(?: > | )deep(?: > | )fails deep down|line\\nbreak)$' src/find.test.ts",
+    "format": "jest-json",
+    "exit_code": 1,
+    "context": {
+      "key": "recorded"
+    }
+  },
+  "vitest-report": {
+    "tool": "vitest 5.1.2",
+    "command": "node -e \"$CS_TEST_HELPER\" vitest run",
+    "format": "jest-json",
+    "exit_code": 1,
+    "context": {
+      "key": "recorded"
+    }
+  },
+  "vitest-missing": {
+    "tool": "vitest 5.1.2",
+    "command": "node -e \"$CS_TEST_HELPER\" mocha",
+    "format": "jest-json",
+    "exit_code": 127,
+    "context": {
+      "key": "recorded"
+    }
+  },
+  "jest-all": {
+    "tool": "jest 30.5.2",
+    "command": "node -e \"$CS_TEST_HELPER\" jest --maxWorkers=2 --testPathIgnorePatterns=exits",
+    "format": "jest-json",
+    "exit_code": 1,
+    "context": {
+      "key": "recorded"
+    }
+  },
+  "jest-died": {
+    "tool": "jest 30.5.2",
+    "command": "node -e \"$CS_TEST_HELPER\" jest --runInBand --runTestsByPath exits.test.cjs",
+    "format": "jest-json",
+    "exit_code": 3,
+    "context": {
+      "key": "recorded"
+    }
+  },
+  "jest-report": {
+    "tool": "jest 30.5.2",
+    "command": "node -e \"$CS_TEST_HELPER\" jest --maxWorkers=2 --testPathIgnorePatterns=exits",
+    "format": "jest-json",
+    "exit_code": 1,
+    "context": {
+      "key": "recorded"
+    }
+  },
+  "pytest-all": {
+    "tool": "pytest 7.2.1, Python 3.11.2",
+    "command": "python3 -c \"$CS_TEST_HELPER\"",
+    "format": "lines",
+    "exit_code": 1,
+    "context": {
+      "key": "recorded"
+    }
+  },
+  "pytest-broken": {
+    "tool": "pytest 7.2.1, Python 3.11.2",
+    "command": "python3 -c \"$CS_TEST_HELPER\"",
+    "format": "lines",
+    "exit_code": 2,
+    "context": {
+      "key": "recorded"
+    }
+  },
+  "pytest-died": {
+    "tool": "pytest 7.2.1, Python 3.11.2",
+    "command": "python3 -c \"$CS_TEST_HELPER\"",
+    "format": "lines",
+    "exit_code": 3,
+    "context": {
+      "key": "recorded"
+    }
+  },
+  "pytest-killed": {
+    "tool": "pytest 7.2.1, Python 3.11.2",
+    "command": "timeout 3 python3 -c \"$CS_TEST_HELPER\"",
+    "format": "lines",
+    "exit_code": 124,
+    "context": {
+      "key": "recorded"
+    }
+  },
+  "pytest-empty": {
+    "tool": "pytest 7.2.1, Python 3.11.2",
+    "command": "python3 -c \"$CS_TEST_HELPER\" tests/test_empty.py",
+    "format": "lines",
+    "exit_code": 5,
+    "context": {
+      "key": "recorded"
+    }
+  },
+  "pytest-gone": {
+    "tool": "pytest 7.2.1, Python 3.11.2",
+    "command": "python3 -c \"$CS_TEST_HELPER\" tests/test_find.py::test_gone",
+    "format": "lines",
+    "exit_code": 4,
+    "context": {
+      "key": "recorded"
+    }
+  },
+  "unittest-all": {
+    "tool": "unittest, Python 3.11.2",
+    "command": "python3 -c \"$CS_TEST_HELPER\"",
+    "format": "lines",
+    "exit_code": 1,
+    "context": {
+      "key": "recorded"
+    }
+  },
+  "unittest-died": {
+    "tool": "unittest, Python 3.11.2",
+    "command": "python3 -c \"$CS_TEST_HELPER\"",
+    "format": "lines",
+    "exit_code": 3,
+    "context": {
+      "key": "recorded"
+    }
+  },
+  "unittest-empty": {
+    "tool": "unittest, Python 3.11.2",
+    "command": "python3 -c \"$CS_TEST_HELPER\" tests/test_empty.py",
+    "format": "lines",
+    "exit_code": 0,
+    "context": {
+      "key": "recorded"
+    }
+  },
+  "rust-all": {
+    "tool": "cargo 1.96 on Windows",
+    "command": "cargo test --no-fail-fast 2>&1",
+    "format": "rust-text",
+    "exit_code": 101,
+    "context": {}
+  },
+  "rust-broken": {
+    "tool": "cargo 1.96 on Windows",
+    "command": "cargo test --no-fail-fast 2>&1",
+    "format": "rust-text",
+    "exit_code": 101,
+    "context": {}
+  },
+  "rust-died": {
+    "tool": "cargo 1.96 on Windows",
+    "command": "cargo test --no-fail-fast 2>&1 -- --test-threads=1",
+    "format": "rust-text",
+    "exit_code": 101,
+    "context": {}
+  },
+  "rust-member": {
+    "tool": "cargo 1.96 on Windows",
+    "command": "cargo test --no-fail-fast 2>&1",
+    "format": "rust-text",
+    "exit_code": 101,
+    "context": {
+      "dir": "util"
+    }
+  }
+}

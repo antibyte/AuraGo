@@ -1,0 +1,49 @@
+aurago-test:recorded {"type": "run", "cwd": "/workspace"}
+============================= test session starts ==============================
+platform linux -- Python 3.11.2, pytest-7.2.1, pluggy-1.0.0+repack
+rootdir: /workspace
+aurago-test:recorded {"type": "notice", "code": "collection_error", "text": "ImportError while importing test module '/workspace/tests/test_import.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\ntests/test_import.py:1: in <module>\n    import missing_module\nE   ModuleNotFoundError: No module named 'missing_module'", "file": "tests/test_import.py", "line": 1}
+aurago-test:recorded {"type": "notice", "code": "collection_error", "text": "E     File \"/workspace/tests/test_syntax.py\", line 1\nE       def test_never(:\nE                      ^\nE   SyntaxError: invalid syntax", "file": "tests/test_syntax.py", "line": 1}
+collected 1 item / 2 errors
+
+==================================== ERRORS ====================================
+____________________ ERROR collecting tests/test_import.py _____________________
+ImportError while importing test module '/workspace/tests/test_import.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/lib/python3.11/importlib/__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+tests/test_import.py:1: in <module>
+    import missing_module
+E   ModuleNotFoundError: No module named 'missing_module'
+____________________ ERROR collecting tests/test_syntax.py _____________________
+/usr/lib/python3/dist-packages/_pytest/python.py:618: in _importtestmodule
+    mod = import_path(self.path, mode=importmode, root=self.config.rootpath)
+/usr/lib/python3/dist-packages/_pytest/pathlib.py:533: in import_path
+    importlib.import_module(module_name)
+/usr/lib/python3.11/importlib/__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+<frozen importlib._bootstrap>:1206: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1178: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1149: in _find_and_load_unlocked
+    ???
+<frozen importlib._bootstrap>:690: in _load_unlocked
+    ???
+/usr/lib/python3/dist-packages/_pytest/assertion/rewrite.py:159: in exec_module
+    source_stat, co = _rewrite_test(fn, self.config)
+/usr/lib/python3/dist-packages/_pytest/assertion/rewrite.py:342: in _rewrite_test
+    tree = ast.parse(source, filename=strfn)
+/usr/lib/python3.11/ast.py:50: in parse
+    return compile(source, filename, mode, flags,
+E     File "/workspace/tests/test_syntax.py", line 1
+E       def test_never(:
+E                      ^
+E   SyntaxError: invalid syntax
+=========================== short test summary info ============================
+ERROR tests/test_import.py
+ERROR tests/test_syntax.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 2 errors during collection !!!!!!!!!!!!!!!!!!!!
+============================== 2 errors in 0.31s ===============================
+aurago-test:recorded {"type": "finish"}
