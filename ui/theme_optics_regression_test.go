@@ -85,8 +85,8 @@ func TestChatThemeOpticsCoversEveryChatTheme(t *testing.T) {
 
 	themeIDs := chatThemeIDsFromDefinitions(t)
 	for _, theme := range themeIDs {
-		// The Standard theme deliberately stays plain, and ThreeDee, Galaxy and Lollipop fill the page with their own scene.
-		if theme == "dark" || theme == "threedee" || theme == "galaxy" || theme == "lollipop" {
+		// The Standard theme deliberately stays plain, and ThreeDee, Galaxy, Lollipop and Cyberwar fill the page with their own scene.
+		if theme == "dark" || theme == "threedee" || theme == "galaxy" || theme == "lollipop" || theme == "cyberwar" {
 			continue
 		}
 		if !strings.Contains(recipes, "'"+theme+"': {") {

@@ -15,8 +15,11 @@
         },
         'cyberwar': {
             scripts: [
-                '/js/chat/cyberwar-shader.js',
-                '/js/chat/cyberwar-hud.js'
+                '/js/chat/rail-interface.js',
+                '/js/chat/cyberwar-interface.js',
+                '/js/chat/cyberwar-instruments.js',
+                '/js/chat/cyberwar-map.js',
+                '/js/chat/cyberwar-scene.js'
             ]
         },
         'lollipop': {

@@ -1345,10 +1345,27 @@ New app-scoped prefixes must contain no `ad` substring; verify
   `AURAGO_RUN_BROWSER_SMOKE=1`, `TestChatLatticeOpticsKeepsTheLowerHalfCalm`
   (real GPU frames: the lower half must not change between neighbouring
   frames while the upper grid keeps moving).
-- Cyberwar uses the generated `img/cyberwar-city.webp` as a static, centered
-  cover background in `#chat-box`, beneath a navy dimming gradient and the HUD.
-  Keep the image position fixed in the scanline keyframes and retain readable
-  message surfaces, including on narrow screens and with reduced motion.
+- Cyberwar is a situation room and stays flat: a 2D world map, no models and no perspective. `js/chat/cyberwar-map.js`
+  draws it in raw WebGL2 (one map pass, instanced arcs, sprites and city codes); `cyberwar-scene.js` owns start and stop,
+  framing, chat reactions, sound events and the quality levels. They load after the interface scripts from
+  `theme-effects.js`, so run `npm run build:ui` after changes there. Map data: `img/cyberwar/`, built by
+  `../assets/chat-cyberwar/`.
+- Home is the city of the browser's own time zone, read locally and never sent. Traffic is an animation: city codes at the
+  ends of the arcs are picked by the scene. Never label them as real servers, visitors or attackers.
+- The chat steers the map through `aurago:chat-activity`: `sent` sends an uplink, `busy` speeds up the radar, `received`
+  brings the answer home with a wave, `error` lets three attacks break on the shield. `agent_action` turns each tool into
+  a green arc to its own city and back; failed or blocked tools become a red strike. `aurago:cyberwar-threat`
+  (`level` 0 to 1) colours the shield. The map emits `scene:uplink`, `scene:link`, `scene:impact`, `scene:probe` with `pan`.
+- The map gives way behind the chat column (`#chat-content`); home stands in the free strip beside it. City labels keep
+  clear of each other and of the shield. Reduced motion draws one still map with the same code; without WebGL2 or after a
+  failed load the page shows `img/cyberwar/poster.webp`, which is fetched only then. Capture a new one through
+  `AuraGoCyberwar.debug()` after visible changes.
+- The Cyberwar interface wears the slim rail chrome of Galaxy (`rail-interface.js`, configured by
+  `cyberwar-interface.js`), with clipped corners and one instrument strip on the right (`cyberwar-instruments.js`):
+  connection, tokens, credits, threat dial, load history, CPU, RAM, disk, network and the last tool calls. Instruments
+  show only real values from `system_metrics` and `agent_action`; a missing value is a dash, never an invented number.
+  The threat level rises with failed tool calls and a lost connection and falls by itself. Its own texts are
+  `chat.cyberwar_*`. It has no theme-optics recipe. Keep styles scoped to `[data-theme="cyberwar"]`.
 - Dark Sun is an eclipse scene. `body` paints the violet-black sky, star specks
   and the horizon glow; `body::before` carries the static eclipse and lava
   horizon SVG (the no-JS, reduced-motion and narrow-screen baseline) and fades
@@ -1436,8 +1453,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
   rail. Static contract: `TestChatFrontend_GalaxyFrameStaysSymmetric`.
   Keep its styles scoped to `[data-theme="galaxy"]` in `css/chat-themes.css`.
   The logic lives in `js/chat/rail-interface.js` (`AuraGoRailInterface`), a factory
-  shared with Lollipop; `galaxy-interface.js` and `lollipop-interface.js` only configure
-  it and load after it. It builds class names from the theme prefix, shares the
+  shared with Lollipop and Cyberwar; `galaxy-interface.js`, `lollipop-interface.js` and
+  `cyberwar-interface.js` only configure it and load after it. It builds class names from the theme prefix, shares the
   `chat.galaxy_*` generic labels and lazily relocates the real composer/drawer controls;
   comment anchors restore the exact original order on theme exit. Do not clone
   actionable controls or change other themes' inline desktop toolbar behavior.
@@ -1670,6 +1687,8 @@ New app-scoped prefixes must contain no `ad` substring; verify
   `AuraGoGalaxy.debug()`. `AURAGO_BROWSER_ARTIFACT_DIR` saves screenshots.
 - Lollipop picker, real rendering, chat reactions, layout, disposal and failure modes:
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run LollipopBrowserSmoke`.
+- Cyberwar picker, map rendering, chat reactions, time-zone framing, instruments, layout, disposal and
+  failure modes: `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run CyberwarBrowserSmoke`.
 - Dashboard knowledge-graph visual (3D constellation, 2D fallback, view switch,
   reduced motion, theme change):
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run TestDashboardKnowledgeGraphVisualBrowserSmoke`.

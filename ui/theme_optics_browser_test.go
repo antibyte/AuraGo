@@ -128,8 +128,8 @@ func TestChatThemeOpticsRenderInTheBrowser(t *testing.T) {
 			}, 700));
 		}`, theme).Str()
 
-		if theme == "dark" || theme == "threedee" || theme == "galaxy" || theme == "lollipop" {
-			// The Standard theme must stay plain; ThreeDee, Galaxy and Lollipop bring their own scene and still picture.
+		if theme == "dark" || theme == "threedee" || theme == "galaxy" || theme == "lollipop" || theme == "cyberwar" {
+			// The Standard theme must stay plain; ThreeDee, Galaxy, Lollipop and Cyberwar bring their own scene and still picture.
 			if !strings.Contains(report, "no canvas") {
 				t.Errorf("%s: this chat theme must not mount an optics canvas, got %s", theme, report)
 			}

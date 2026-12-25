@@ -8,13 +8,14 @@
         ocean: '/img/soundscapes/ocean/manifest.json',
         threedee: '/img/soundscapes/threedee/manifest.json',
         galaxy: '/img/soundscapes/galaxy/manifest.json',
-        lollipop: '/img/soundscapes/lollipop/manifest.json'
+        lollipop: '/img/soundscapes/lollipop/manifest.json',
+        cyberwar: '/img/soundscapes/cyberwar/manifest.json'
     };
     const STORAGE_KEY = 'aurago-soundscape';
     const DEFAULTS = { on: false, master: 0.6, atmosphere: 1, music: 0.7, effects: 0.8 };
     const SLIDERS = ['master', 'atmosphere', 'music', 'effects'];
     const SOUNDS = ['whale', 'dolphin', 'bubbles', 'school', 'swim', 'duel', 'probe', 'flare', 'wave', 'star', 'hull', 'signal',
-        'whistle', 'train', 'arrive', 'sprinkles', 'plop', 'giggle', 'boing', 'yawn'];
+        'whistle', 'train', 'arrive', 'sprinkles', 'plop', 'giggle', 'boing', 'yawn', 'uplink', 'link', 'impact', 'scan', 'radar', 'radio', 'relay'];
 
     const byId = id => document.getElementById(id);
     const root = byId('chat-soundscape');

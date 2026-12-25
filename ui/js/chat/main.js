@@ -371,7 +371,7 @@ function chatSetHidden(el, hidden) {
 /* Galaxy and Lollipop keep the tools in a popover (rail-interface.js). */
 const _desktopMQ = window.matchMedia('(min-width: 768px)');
 function isDesktopView() {
-    return _desktopMQ.matches && !['galaxy', 'lollipop'].includes(document.documentElement.dataset.theme);
+    return _desktopMQ.matches && !['galaxy', 'lollipop', 'cyberwar'].includes(document.documentElement.dataset.theme);
 }
 
 function closeComposerPanel() {

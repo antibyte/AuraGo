@@ -8653,1379 +8653,588 @@ pre,
 /* Consolidated chat theme styles. Source files are kept split for focused maintenance. */
 
 /* === chat-cyberwar.css === */
+/* Cyberwar: the situation room, strictly two-dimensional. A flat world map (cyberwar-scene.js) fills
+   the page; the chrome is drawn with hairlines, not glass pills: a navigation column on the left, one
+   instrument column on the right, a header without a box and one composer capsule. Chat panels are
+   dark glass with a single clipped corner. */
 [data-theme="cyberwar"] {
     color-scheme: dark;
-    --accent: #00f0ff; /* Tactical Cyan */
-    --accent-secondary: #0df272; /* Radar Status Green */
-    --accent-tertiary: #ff005c; /* Threat Level Alert Red */
-    --accent-warm: #ffaa00; /* Telemetry Orange */
-    --accent-lime: #a2ff00;
-    --accent-dim: rgba(0, 240, 255, 0.12);
-    --accent-glow: rgba(0, 240, 255, 0.35);
-    --bg-primary: #02050f; /* Deep Command Navy */
-    --bg-secondary: rgba(6, 12, 26, 0.96);
-    --bg-tertiary: rgba(10, 20, 42, 0.9);
-    --bg-glass: linear-gradient(180deg, rgba(14, 28, 54, 0.55), rgba(4, 9, 20, 0.85));
-    --header-bg: rgba(4, 9, 22, 0.88);
-    --modal-bg: rgba(1, 3, 10, 0.85);
-    --modal-surface: rgba(5, 11, 26, 0.98);
-    --modal-border: rgba(0, 240, 255, 0.25);
-    --sidebar-bg: rgba(5, 11, 26, 0.98);
-    --card-bg: rgba(8, 17, 36, 0.88);
-    --code-bg: rgba(2, 5, 14, 0.98);
-    --inline-code-bg: rgba(0, 240, 255, 0.08);
-    --input-bg: rgba(4, 9, 22, 0.98);
-    --input-border: rgba(0, 240, 255, 0.25);
-    --text-primary: #d1f4ff; /* Technical Cyan Tint */
-    --text-secondary: #7fa4bd; /* Telemetry Blue-Gray */
-    --strong-color: #ffffff;
-    --border-subtle: rgba(0, 240, 255, 0.14);
-    --border-accent: rgba(0, 240, 255, 0.45);
-    --user-bubble: linear-gradient(135deg, rgba(8, 24, 52, 0.92), rgba(12, 34, 72, 0.97));
-    --user-bubble-tail: rgba(0, 240, 255, 0.35);
-    --user-bubble-shadow: rgba(0, 240, 255, 0.12);
-    --bot-bubble: linear-gradient(180deg, rgba(6, 15, 33, 0.96), rgba(3, 7, 18, 0.99));
-    --bot-bubble-tail: rgba(6, 15, 33, 0.96);
-    --surface-shadow: 0 16px 45px rgba(0, 0, 0, 0.6);
-    --surface-shadow-strong: 0 28px 70px rgba(0, 0, 0, 0.85);
-    --surface-highlight: rgba(0, 240, 255, 0.05);
-    --page-orb-1: rgba(0, 240, 255, 0.06);
-    --page-orb-2: rgba(13, 242, 114, 0.04);
-    --page-orb-3: rgba(255, 0, 92, 0.04);
-    --page-orb-opacity: 0.8;
-    --chat-image-opacity: 0.05;
-    --bg-logo-filter: drop-shadow(0 0 12px rgba(0, 240, 255, 0.35)) hue-rotate(180deg) saturate(1.5);
-    --cyber-panel: linear-gradient(180deg, rgba(6, 12, 28, 0.96), rgba(2, 5, 12, 0.98));
-    --cyber-gloss: linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 50%);
-    --cyber-border: linear-gradient(135deg, rgba(0, 240, 255, 0.6), rgba(13, 242, 114, 0.4), rgba(255, 0, 92, 0.5));
-    --cyber-grid: rgba(0, 240, 255, 0.03);
-    --cyber-font-ui: 'Oxanium', 'Share Tech Mono', monospace, system-ui, sans-serif;
+    --cyberwar-ink: #dff6f7; --cyberwar-ink-soft: #9dbfc3; --cyberwar-cyan: #7fe9f2; --cyberwar-light: #d6fbff;
+    --cyberwar-green: #43f592; --cyberwar-red: #ff4148; --cyberwar-amber: #ffb63d; --cyberwar-red-ink: #ff8a8f;
+    --cyberwar-line: rgba(127, 233, 242, 0.22); --cyberwar-line-strong: rgba(127, 233, 242, 0.5);
+    --cyberwar-hover: rgba(127, 233, 242, 0.1); --cyberwar-press: rgba(127, 233, 242, 0.2);
+    --cyberwar-glass: rgba(4, 18, 20, 0.89); --cyberwar-solid: rgba(4, 17, 20, 0.985);
+    --cyberwar-shadow: 0 18px 48px rgba(0, 6, 8, 0.6);
+    --cyberwar-nav-col: 72px; --cyberwar-rail-col: 232px; --cyberwar-header-height: 60px;
+    --cyberwar-lane-right: var(--cyberwar-rail-col);
+    --cyberwar-column: 900px; --cyberwar-chamfer: 18px;
+    --cyber-font-ui: 'Oxanium', 'Geist', system-ui, sans-serif;
+    --cyberwar-mono: 'Geist Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+    --accent: #7fe9f2; --accent-secondary: #43f592; --accent-tertiary: #ff4148; --accent-warm: #ffb63d;
+    --accent-dim: rgba(127, 233, 242, 0.12); --accent-glow: rgba(127, 233, 242, 0.3);
+    --bg-primary: #020a0c; --bg-secondary: #051517; --bg-tertiary: #0a2226;
+    --bg-glass: rgba(127, 233, 242, 0.06); --header-bg: rgba(2, 10, 12, 0.86);
+    --text-primary: var(--cyberwar-ink); --text-secondary: var(--cyberwar-ink-soft); --strong-color: #ffffff;
+    --border-subtle: var(--cyberwar-line); --border-accent: var(--cyberwar-line-strong);
+    --bot-bubble: var(--cyberwar-glass); --bot-bubble-tail: #041214;
+    --user-bubble: rgba(5, 25, 20, 0.9); --user-bubble-tail: #051914;
+    --code-bg: #010708; --inline-code-bg: rgba(127, 233, 242, 0.12); --input-bg: rgba(127, 233, 242, 0.06);
+    --input-border: var(--cyberwar-line); --modal-bg: rgba(1, 6, 8, 0.78); --modal-surface: #041114;
+    --modal-border: var(--cyberwar-line); --sidebar-bg: #041114; --card-bg: #071a1e;
+    --surface-shadow: var(--cyberwar-shadow); --surface-shadow-strong: 0 28px 70px rgba(0, 6, 8, 0.8);
+    --chat-image-opacity: 0;
+    --cyberwar-glyph-meter: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1.5' y='2.4' width='13' height='2.2'/%3E%3Crect x='1.5' y='6.9' width='9.6' height='2.2'/%3E%3Crect x='1.5' y='11.4' width='6.2' height='2.2'/%3E%3C/svg%3E");
+    --cyberwar-glyph-coin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6.2' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3Cpath d='M8 4.3v7.4M5.8 6.4h4.4M5.8 9.6h4.4' stroke='%23000' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E");
+    --cyberwar-glyph-close: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E");
 }
-
-[data-theme="cyberwar"] body {
-    background:
-        radial-gradient(circle at 15% 15%, rgba(0, 240, 255, 0.08), transparent 30%),
-        radial-gradient(circle at 85% 15%, rgba(13, 242, 114, 0.06), transparent 35%),
-        radial-gradient(circle at 50% 120%, rgba(255, 0, 92, 0.05), transparent 40%),
-        linear-gradient(180deg, #02040b 0%, #04091a 60%, #060e26 100%);
-    color: var(--text-primary);
-    font-family: var(--cyber-font-ui);
-    overflow: hidden !important;
-    height: 100dvh !important;
-}
-
-/* Base body pseudo-elements are used as ambient overlay structures */
-[data-theme="cyberwar"] body::before {
-    display: block;
-    content: '';
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 9999;
-    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.12) 50%);
-    background-size: 100% 4px;
-    opacity: 0.35;
-}
-
+[data-theme="cyberwar"] body { background: linear-gradient(180deg, #051517, #020a0c 70%); isolation: isolate; color: var(--cyberwar-ink); font-family: 'Geist', system-ui, sans-serif; }
+[data-theme="cyberwar"] body::before { content: ''; display: block; position: fixed; inset: 0; z-index: 0; pointer-events: none; background: var(--cyberwar-poster, none) center / cover no-repeat; opacity: 1; filter: none; animation: none; }
+[data-theme="cyberwar"] #cyberwar-scene { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 220ms ease; }
+[data-theme="cyberwar"] #cyberwar-scene.is-ready { opacity: 1; }
+/* The frame: both columns with their veil, one hairline each and short amber marks near the ends. */
 [data-theme="cyberwar"] body::after {
-    display: block;
-    content: '';
-    position: fixed;
-    left: 50%;
-    top: 50%;
-    width: 200vmax;
-    height: 200vmax;
-    margin-left: -100vmax;
-    margin-top: -100vmax;
-    pointer-events: none;
-    z-index: 0;
-    transform-origin: 50% 50%;
-    mix-blend-mode: screen;
+    content: ''; display: block; position: fixed; inset: 0; z-index: 2; pointer-events: none; width: auto; height: auto; margin: 0; opacity: 1; filter: none; animation: none; mix-blend-mode: normal; transform: none;
     background:
-        linear-gradient(90deg, transparent 49.92%, rgba(13, 242, 114, 0.1) 50%, transparent 50.08%),
-        linear-gradient(0deg, transparent 49.92%, rgba(0, 240, 255, 0.08) 50%, transparent 50.08%),
-        repeating-radial-gradient(circle at 50% 50%,
-            transparent 0 6vmin,
-            rgba(0, 240, 255, 0.11) calc(6vmin + 1px),
-            transparent calc(6vmin + 2px)),
-        radial-gradient(circle at 50% 50%,
-            rgba(13, 242, 114, 0.1) 0 0.35vmin,
-            rgba(0, 240, 255, 0.06) 0.4vmin 0.9vmin,
-            transparent 1.35vmin);
-    animation: cyberwarRadarSweep 16s linear infinite;
-    opacity: 0.78;
-    will-change: transform;
+        linear-gradient(180deg, transparent, var(--cyberwar-amber) 18%, var(--cyberwar-amber) 82%, transparent) left calc(var(--cyberwar-nav-col) - 2px) top 34px / 2px 44px no-repeat,
+        linear-gradient(180deg, transparent, var(--cyberwar-amber) 18%, var(--cyberwar-amber) 82%, transparent) left calc(var(--cyberwar-nav-col) - 2px) bottom 96px / 2px 44px no-repeat,
+        linear-gradient(180deg, transparent, var(--cyberwar-amber) 18%, var(--cyberwar-amber) 82%, transparent) right calc(var(--cyberwar-rail-col) - 2px) top 34px / 2px 44px no-repeat,
+        linear-gradient(180deg, transparent, var(--cyberwar-amber) 18%, var(--cyberwar-amber) 82%, transparent) right calc(var(--cyberwar-rail-col) - 2px) bottom 96px / 2px 44px no-repeat,
+        linear-gradient(var(--cyberwar-line-strong), var(--cyberwar-line-strong)) left calc(var(--cyberwar-nav-col) - 1px) top / 1px 100% no-repeat,
+        linear-gradient(var(--cyberwar-line-strong), var(--cyberwar-line-strong)) right calc(var(--cyberwar-rail-col) - 1px) top / 1px 100% no-repeat,
+        linear-gradient(rgba(2, 10, 12, 0.84), rgba(2, 10, 12, 0.84)) left top / var(--cyberwar-nav-col) 100% no-repeat,
+        linear-gradient(rgba(2, 10, 12, 0.88), rgba(2, 10, 12, 0.88)) right top / var(--cyberwar-rail-col) 100% no-repeat;
+}
+[data-theme="cyberwar"] :is(button, a, summary, [tabindex]):focus-visible { outline: 2px solid var(--cyberwar-light); outline-offset: 2px; }
+[data-theme="cyberwar"] #chat-box:focus-visible { outline-offset: -2px; }
+[data-theme="cyberwar"] .is-hidden { display: none !important; }
+[data-theme="cyberwar"] ::selection { background: rgba(127, 233, 242, 0.32); color: #fff; }
+[data-theme="cyberwar"] :is(input, textarea) { caret-color: var(--cyberwar-cyan); }
+[data-theme="cyberwar"] :is(#chat-box, #session-list, #integrations-list, .modal-card, #composer-panel, .mood-panel, .personality-dropdown, .chat-theme-dropdown) { scrollbar-width: thin; scrollbar-color: rgba(127, 233, 242, 0.28) transparent; }
+
+/* ── Header: a veil that fades into the map, closed by one hairline ────────── */
+[data-theme="cyberwar"] .app-header { position: relative; box-sizing: border-box; flex: 0 0 var(--cyberwar-header-height); height: var(--cyberwar-header-height); min-height: var(--cyberwar-header-height); margin: 0 var(--cyberwar-lane-right) 0 var(--cyberwar-nav-col); padding: 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px; z-index: 40; overflow: visible; background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+[data-theme="cyberwar"] .app-header::before { content: ''; display: block; position: absolute; inset: 0 0 -20px; z-index: -1; background: linear-gradient(180deg, rgba(2, 10, 12, 0.94) 0%, rgba(2, 10, 12, 0.82) 62%, rgba(2, 10, 12, 0) 100%); animation: none; }
+[data-theme="cyberwar"] .app-header::after { content: ''; display: block; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; opacity: 1; box-shadow: none; background: linear-gradient(90deg, var(--cyberwar-line), var(--cyberwar-line-strong) 12%, var(--cyberwar-line) 50%, var(--cyberwar-line-strong) 88%, var(--cyberwar-line)); }
+[data-theme="cyberwar"] body:has(#radialMenu) .app-header { padding-right: 68px; }
+[data-theme="cyberwar"] .radial-menu { top: 8px; right: calc(var(--cyberwar-lane-right) + 12px); z-index: 61; }
+[data-theme="cyberwar"] .radial-backdrop { z-index: 60; }
+[data-theme="cyberwar"] .app-header > .logo { flex: 0 0 auto; display: flex; align-items: center; gap: 0; margin: 0; padding: 0; height: 44px; min-width: 0; text-decoration: none; }
+[data-theme="cyberwar"] .logo-icon { position: relative; display: grid; place-items: center; width: 40px; height: 40px; margin: 0 12px 0 0; background: none; box-shadow: none; border: 0; border-radius: 0; animation: none; }
+[data-theme="cyberwar"] .logo-icon > :not(.cyberwar-mark) { display: none; }
+[data-theme="cyberwar"] .logo-icon .cyberwar-mark { width: 40px; height: 40px; }
+[data-theme="cyberwar"] .logo-wordmark-accent,
+[data-theme="cyberwar"] .logo-wordmark-base { font: 600 17px/1 var(--cyber-font-ui); letter-spacing: 0.26em; color: var(--cyberwar-light); background: none; -webkit-text-fill-color: currentColor; filter: none; text-shadow: none; animation: none; }
+[data-theme="cyberwar"] .logo-wordmark-base { color: var(--cyberwar-cyan); }
+[data-theme="cyberwar"] .app-header .header-actions { --chat-header-control-size: 44px; --chat-header-control-radius: 8px; position: static; flex: 1; min-width: 0; display: flex; flex-wrap: nowrap; justify-content: flex-end; align-items: center; gap: 4px; margin: 0; padding: 0; min-height: 44px; }
+[data-theme="cyberwar"] .header-actions::before,
+[data-theme="cyberwar"] .header-actions::after { display: none; }
+[data-theme="cyberwar"] .header-actions :is(button:not(.chat-soundscape-switch), a.btn-header, #logout-btn),
+[data-theme="cyberwar"] #radialTrigger { background: transparent; border: 1px solid transparent; border-radius: 8px; box-shadow: none; color: var(--cyberwar-light); font-family: 'Geist', system-ui, sans-serif; transition: background-color 160ms ease, border-color 160ms ease; }
+[data-theme="cyberwar"] .header-actions :is(button:not(.chat-soundscape-switch), a.btn-header, #logout-btn):hover,
+[data-theme="cyberwar"] .header-actions button[aria-expanded="true"],
+[data-theme="cyberwar"] #radialTrigger:hover { background: var(--cyberwar-hover); border-color: var(--cyberwar-line-strong); color: #fff; transform: none; box-shadow: none; }
+[data-theme="cyberwar"] .header-actions :is(button:not(.chat-soundscape-switch), a.btn-header, #logout-btn):active,
+[data-theme="cyberwar"] #radialTrigger:active { background: var(--cyberwar-press); }
+[data-theme="cyberwar"] #radialTrigger { width: 44px; height: 44px; min-width: 44px; backdrop-filter: none; -webkit-backdrop-filter: none; }
+[data-theme="cyberwar"] #radialTrigger::before { display: none; }
+[data-theme="cyberwar"] .chat-ui-icon:has(> .cyberwar-glyph) { background: none !important; filter: none !important; color: var(--cyberwar-light); }
+[data-theme="cyberwar"] .cyberwar-glyph { display: block; width: 100%; height: 100%; overflow: visible; }
+[data-theme="cyberwar"] #chat-theme-icon { filter: none; }
+[data-theme="cyberwar"] .app-header .header-actions .personality-select-wrapper { flex: 0 1 190px; min-width: 140px; margin-left: 8px; }
+[data-theme="cyberwar"] .app-header .header-actions #moodWidget { flex: 0 1 164px; min-width: 122px; }
+[data-theme="cyberwar"] #personality-select,
+[data-theme="cyberwar"] #moodToggle { position: relative; display: flex; max-width: none; min-width: 0; width: 100%; height: 44px; padding: 3px 10px 15px 8px; gap: 9px; justify-content: flex-start; align-items: center; font-size: 13px; text-transform: none; letter-spacing: 0; }
+[data-theme="cyberwar"] #personality-current-icon { width: 28px; height: 28px; object-fit: cover; margin-top: 12px; border-radius: 3px; border: 1px solid var(--cyberwar-line-strong); clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%); }
+[data-theme="cyberwar"] #moodEmoji { flex: 0 0 auto; margin-top: 12px; width: 22px; height: 22px; }
+[data-theme="cyberwar"] #personality-label,
+[data-theme="cyberwar"] #moodText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; line-height: 1.2; }
+[data-theme="cyberwar"] #personality-select .cyberwar-control-label,
+[data-theme="cyberwar"] #moodToggle .cyberwar-control-label { position: absolute; left: 45px; bottom: 5px; right: 8px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 500 11px/1.15 var(--cyber-font-ui); letter-spacing: 0.08em; color: var(--cyberwar-ink-soft); }
+[data-theme="cyberwar"] #moodToggle .cyberwar-control-label { left: 39px; }
+[data-theme="cyberwar"] .app-header :is(.personality-chevron, .mood-chevron) { margin-left: auto; opacity: 0.7; color: var(--cyberwar-cyan); }
+[data-theme="cyberwar"] .app-header .header-actions .btn-warnings { width: auto !important; min-width: 56px !important; display: inline-flex !important; align-items: center; gap: 6px; padding: 0 10px !important; }
+[data-theme="cyberwar"] .app-header .header-actions .warnings-badge { position: static; transform: none; min-width: 20px; height: 20px; padding: 0 6px; font: 600 12px/20px var(--cyberwar-mono); color: #ffe1a8 !important; -webkit-text-fill-color: currentColor !important; background: rgba(255, 182, 61, 0.18); border: 1px solid rgba(255, 182, 61, 0.65); border-radius: 3px; box-shadow: none; text-shadow: none; }
+[data-theme="cyberwar"] .app-header .header-actions .warnings-badge.seen { background: rgba(127, 233, 242, 0.08); border-color: var(--cyberwar-line); color: var(--cyberwar-ink) !important; }
+[data-theme="cyberwar"] #logout-btn { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 44px; width: 44px; min-width: 44px; height: 44px; padding: 0 !important; text-decoration: none; font-size: 0; }
+[data-theme="cyberwar"] #logout-btn.is-hidden { display: none; }
+[data-theme="cyberwar"] #logout-btn::before { content: ''; position: static; width: 20px; height: 20px; opacity: 1; border: 0; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9'/%3E%3C/svg%3E") center / contain no-repeat; }
+[data-theme="cyberwar"] .app-header .cyberwar-clock { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; margin-left: 8px; color: var(--cyberwar-light); pointer-events: none; font-variant-numeric: tabular-nums; }
+[data-theme="cyberwar"] .cyberwar-clock time { font: 400 17px/1.15 var(--cyberwar-mono); }
+[data-theme="cyberwar"] .cyberwar-clock small { font: 500 11px/1.2 var(--cyber-font-ui); letter-spacing: 0.06em; color: var(--cyberwar-ink-soft); white-space: nowrap; }
+
+/* ── Navigation column ─────────────────────────────────────────────────────── */
+/* Below the header (40) and footer (35) so menus and popovers cover them; the robot docks at 34. */
+[data-theme="cyberwar"] .cyberwar-nav { position: fixed; top: 8px; left: 0; width: var(--cyberwar-nav-col); z-index: 30; display: flex; flex-direction: column; align-items: center; gap: 12px; box-sizing: border-box; padding: 0; }
+[data-theme="cyberwar"] .cyberwar-nav > a,
+[data-theme="cyberwar"] .cyberwar-nav > button { position: relative; top: auto; left: auto; transform: none; display: flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 1px solid transparent; border-radius: 8px; background: transparent; box-shadow: none; color: var(--cyberwar-light); text-decoration: none; font: inherit; cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease; }
+/* Corner ticks that snap inwards on hover. */
+[data-theme="cyberwar"] .cyberwar-nav > :is(a, button)::before { content: ''; position: absolute; inset: -4px; pointer-events: none; opacity: 0; background: linear-gradient(var(--cyberwar-cyan), var(--cyberwar-cyan)) left top / 8px 1px, linear-gradient(var(--cyberwar-cyan), var(--cyberwar-cyan)) left top / 1px 8px, linear-gradient(var(--cyberwar-cyan), var(--cyberwar-cyan)) right bottom / 8px 1px, linear-gradient(var(--cyberwar-cyan), var(--cyberwar-cyan)) right bottom / 1px 8px; background-repeat: no-repeat; transition: opacity 160ms ease, inset 160ms ease; }
+[data-theme="cyberwar"] .cyberwar-nav > :is(a, button):is(:hover, :focus-visible)::before { opacity: 1; inset: 0; }
+[data-theme="cyberwar"] .cyberwar-nav > :hover { background: var(--cyberwar-hover); box-shadow: none; transform: none; }
+[data-theme="cyberwar"] .cyberwar-nav > :active { background: var(--cyberwar-press); }
+[data-theme="cyberwar"] .cyberwar-nav > :is([aria-expanded="true"], [aria-current="page"], .is-open) { background: rgba(67, 245, 146, 0.1); border-color: rgba(67, 245, 146, 0.45); }
+[data-theme="cyberwar"] .cyberwar-nav > :is([aria-expanded="true"], [aria-current="page"], .is-open) .chat-ui-icon { color: var(--cyberwar-green); }
+[data-theme="cyberwar"] .cyberwar-nav > .cyberwar-nav-settings { margin-top: 13px; }
+[data-theme="cyberwar"] .cyberwar-nav > .cyberwar-nav-settings::after { content: ''; position: absolute; left: 6px; right: 6px; top: -13px; border-top: 1px solid var(--cyberwar-line); }
+[data-theme="cyberwar"] .cyberwar-nav .chat-ui-icon { width: 22px; height: 22px; }
+[data-theme="cyberwar"] .cyberwar-nav .cyberwar-glyph [stroke-width] { stroke-width: 1.5; }
+[data-theme="cyberwar"] .cyberwar-nav .cyberwar-control-label,
+[data-theme="cyberwar"] #chat-form > button .cyberwar-control-label { position: absolute; width: max-content; padding: 6px 10px; border: 1px solid var(--cyberwar-line); border-radius: 6px; background: var(--cyberwar-solid); box-shadow: var(--cyberwar-shadow); font: 500 12px/1.2 'Geist', system-ui, sans-serif; color: var(--cyberwar-ink); white-space: nowrap; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 140ms ease, visibility 140ms; }
+[data-theme="cyberwar"] .cyberwar-nav .cyberwar-control-label { left: calc(100% + 18px); top: 50%; transform: translateY(-50%); }
+[data-theme="cyberwar"] .cyberwar-nav > :is(:hover, :focus-visible) .cyberwar-control-label,
+[data-theme="cyberwar"] #chat-form > button:is(:hover, :focus-visible):not(.is-open) .cyberwar-control-label { opacity: 1; visibility: visible; }
+
+/* ── Instrument column ─────────────────────────────────────────────────────── */
+[data-theme="cyberwar"] .cyberwar-status { position: fixed; top: 0; right: 0; bottom: 0; width: var(--cyberwar-rail-col); z-index: 30; display: flex; flex-direction: column; gap: 5px; box-sizing: border-box; padding: 14px 16px 12px; overflow: hidden auto; scrollbar-width: none; font-variant-numeric: tabular-nums; }
+/* Connection, tokens, budget and credits: quiet one-line readouts. */
+[data-theme="cyberwar"] .cyberwar-status .pill { flex: 0 0 auto; display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 9px; width: 100%; max-width: 100%; min-width: 0; min-height: 20px; height: auto; margin: 0; padding: 0; overflow: visible; text-align: left; white-space: normal; overflow-wrap: anywhere; background: none; box-shadow: none; animation: none; border: 0; border-radius: 2px; color: var(--cyberwar-ink); font: 400 12.5px/1.35 var(--cyberwar-mono); letter-spacing: 0; text-transform: none; text-shadow: none; transform: none; transition: color 200ms ease, text-shadow 200ms ease; backdrop-filter: none; -webkit-backdrop-filter: none; }
+[data-theme="cyberwar"] .cyberwar-status .pill.is-hidden { display: none !important; }
+[data-theme="cyberwar"] .cyberwar-status .pill::after { display: none; }
+[data-theme="cyberwar"] .cyberwar-status .pill:empty { display: none; }
+[data-theme="cyberwar"] .cyberwar-status .pill.is-updated { color: #fff; text-shadow: 0 0 10px rgba(127, 233, 242, 0.95); }
+[data-theme="cyberwar"] #tokenCounter::before,
+[data-theme="cyberwar"] #budgetPill::before { content: ''; position: static; flex: 0 0 13px; width: 13px; height: 13px; background: var(--cyberwar-cyan); -webkit-mask: var(--cyberwar-glyph-meter) center / contain no-repeat; mask: var(--cyberwar-glyph-meter) center / contain no-repeat; }
+[data-theme="cyberwar"] #budgetPill::before { -webkit-mask-image: var(--cyberwar-glyph-coin); mask-image: var(--cyberwar-glyph-coin); }
+[data-theme="cyberwar"] #creditsPill .chat-ui-icon { width: 13px; height: 13px; flex: 0 0 13px; }
+[data-theme="cyberwar"] #creditsPill .chat-ui-icon .cyberwar-glyph { color: var(--cyberwar-cyan); }
+[data-theme="cyberwar"] .cyberwar-status #budgetPill.budget-warning { color: var(--cyberwar-amber); }
+[data-theme="cyberwar"] .cyberwar-status #budgetPill.budget-exceeded { color: var(--cyberwar-red-ink); text-decoration: underline; text-underline-offset: 3px; }
+/* Connection: the lamp changes shape as well as colour (filled, hollow ring, square). */
+[data-theme="cyberwar"] .cyberwar-status #connectionPill { font: 600 12px/1.35 var(--cyber-font-ui); letter-spacing: 0.1em; }
+[data-theme="cyberwar"] #connectionPill::before { content: ''; position: static; flex: 0 0 8px; box-sizing: border-box; width: 8px; height: 8px; margin: 0 2.5px; border: 0; border-radius: 50%; background: var(--cyberwar-green); box-shadow: 0 0 8px rgba(67, 245, 146, 0.85); animation: none; }
+[data-theme="cyberwar"] .cyberwar-status #connectionPill.pill-reconnecting { color: var(--cyberwar-amber); }
+[data-theme="cyberwar"] #connectionPill.pill-reconnecting::before { background: transparent; border: 2px solid var(--cyberwar-amber); box-shadow: none; }
+[data-theme="cyberwar"] .cyberwar-status #connectionPill.pill-disconnected { color: var(--cyberwar-red-ink); }
+[data-theme="cyberwar"] #connectionPill.pill-disconnected::before { background: var(--cyberwar-red); border-radius: 1px; box-shadow: none; }
+
+[data-theme="cyberwar"] .cyberwar-instruments { display: flex; flex: 0 0 auto; flex-direction: column; min-width: 0; color: var(--cyberwar-ink); }
+[data-theme="cyberwar"] .cyberwar-instruments :is(h2, p, ol, li) { margin: 0; padding: 0; }
+[data-theme="cyberwar"] .cyberwar-instruments section { position: relative; margin-top: 11px; padding-top: 11px; }
+[data-theme="cyberwar"] .cyberwar-instruments section::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--cyberwar-line-strong) 14%, var(--cyberwar-line-strong) 86%, transparent); }
+[data-theme="cyberwar"] .cw-title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 7px !important; font: 600 11px/1.3 var(--cyber-font-ui); letter-spacing: 0.15em; text-transform: uppercase; color: var(--cyberwar-ink-soft); }
+[data-theme="cyberwar"] .cw-sr { position: absolute !important; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Threat dial: ticks from green over amber to red, a thin needle and one word. */
+[data-theme="cyberwar"] .cw-threat { --cw-zone: var(--cyberwar-green); --cw-zone-ink: var(--cyberwar-green); }
+[data-theme="cyberwar"] .cw-threat[data-zone="watch"] { --cw-zone: #c6f266; --cw-zone-ink: #c6f266; }
+[data-theme="cyberwar"] .cw-threat[data-zone="raised"] { --cw-zone: var(--cyberwar-amber); --cw-zone-ink: var(--cyberwar-amber); }
+[data-theme="cyberwar"] .cw-threat[data-zone="alarm"] { --cw-zone: var(--cyberwar-red); --cw-zone-ink: var(--cyberwar-red-ink); }
+[data-theme="cyberwar"] .cw-dial { position: relative; width: 176px; max-width: 100%; margin: 0 auto; }
+[data-theme="cyberwar"] .cw-dial svg { display: block; width: 100%; height: auto; overflow: visible; }
+[data-theme="cyberwar"] .cw-dial-ring { fill: none; stroke: var(--cyberwar-line-strong); stroke-width: 1.1; }
+[data-theme="cyberwar"] .cw-dial-idle { stroke: rgba(127, 233, 242, 0.28); stroke-width: 1.4; }
+[data-theme="cyberwar"] .cw-dial-mark { stroke: var(--cyberwar-ink-soft); stroke-width: 1.5; opacity: 0.8; }
+[data-theme="cyberwar"] .cw-tick { stroke: var(--cyberwar-green); stroke-width: 3.6; opacity: 0.42; transition: opacity 220ms ease; }
+[data-theme="cyberwar"] .cw-tick[data-zone="raised"] { stroke: var(--cyberwar-amber); }
+[data-theme="cyberwar"] .cw-tick[data-zone="alarm"] { stroke: var(--cyberwar-red); }
+[data-theme="cyberwar"] .cw-tick.is-lit { opacity: 1; }
+[data-theme="cyberwar"] .cw-needle { transform-origin: 100px 100px; fill: var(--cw-zone); filter: drop-shadow(0 0 4px var(--cw-zone)); transition: transform 700ms cubic-bezier(0.3, 1.25, 0.5, 1), fill 220ms ease; }
+[data-theme="cyberwar"] .cw-hub { fill: #031114; stroke: var(--cyberwar-light); stroke-width: 1.8; }
+[data-theme="cyberwar"] .cw-word { position: absolute; left: 12%; right: 12%; bottom: 13%; text-align: center; font: 600 15px/1.2 var(--cyber-font-ui); letter-spacing: 0.12em; color: var(--cw-zone-ink); overflow-wrap: anywhere; transition: color 220ms ease; }
+
+/* Load: five minutes of CPU and RAM on a hairline grid. */
+[data-theme="cyberwar"] .cw-legend { display: flex; gap: 9px; letter-spacing: 0.08em; }
+[data-theme="cyberwar"] .cw-legend i { display: inline-flex; align-items: center; gap: 4px; font-style: normal; }
+[data-theme="cyberwar"] .cw-legend i::before { content: ''; width: 8px; height: 2px; background: var(--cyberwar-cyan); }
+[data-theme="cyberwar"] .cw-legend .cw-key-ram::before { background: var(--cyberwar-green); }
+[data-theme="cyberwar"] .cw-plot { position: relative; height: 78px; border: 1px solid var(--cyberwar-line); background: linear-gradient(180deg, rgba(127, 233, 242, 0.03), transparent); }
+[data-theme="cyberwar"] .cw-plot svg { display: block; width: 100%; height: 100%; overflow: hidden; }
+[data-theme="cyberwar"] .cw-plot path { fill: none; vector-effect: non-scaling-stroke; }
+[data-theme="cyberwar"] .cw-plot .cw-grid { stroke: rgba(127, 233, 242, 0.13); stroke-width: 1; }
+[data-theme="cyberwar"] .cw-plot .cw-line { stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
+[data-theme="cyberwar"] .cw-plot .cw-line-cpu { stroke: var(--cyberwar-cyan); filter: drop-shadow(0 0 3px rgba(127, 233, 242, 0.8)); }
+[data-theme="cyberwar"] .cw-plot .cw-line-ram { stroke: var(--cyberwar-green); }
+[data-theme="cyberwar"] .cw-plot .cw-area { stroke: none; }
+[data-theme="cyberwar"] .cw-plot .cw-area-cpu { fill: rgba(127, 233, 242, 0.2); }
+[data-theme="cyberwar"] .cw-plot .cw-area-ram { fill: rgba(67, 245, 146, 0.1); }
+[data-theme="cyberwar"] .cw-note { position: absolute; left: 6px; right: 6px; top: 50%; transform: translateY(-50%); text-align: center; font: 500 11.5px/1.35 'Geist', system-ui, sans-serif; color: var(--cyberwar-ink-soft); text-shadow: 0 0 4px #031114, 0 0 8px #031114; }
+[data-theme="cyberwar"] .cw-note[hidden] { display: none; }
+[data-theme="cyberwar"] .is-lost .cw-plot svg { opacity: 0.45; }
+
+/* Segmented bars for CPU, RAM and disk. */
+[data-theme="cyberwar"] .cyberwar-instruments .cw-bars { display: flex; flex-direction: column; gap: 8px; }
+[data-theme="cyberwar"] .cw-bar { --cw-fill: var(--cyberwar-cyan); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; row-gap: 4px; }
+[data-theme="cyberwar"] .cw-bar[data-kind="ram"] { --cw-fill: var(--cyberwar-green); }
+[data-theme="cyberwar"] .cw-bar[data-kind="disk"] { --cw-fill: var(--cyberwar-amber); }
+[data-theme="cyberwar"] .cw-bar.is-high { --cw-fill: var(--cyberwar-red); }
+[data-theme="cyberwar"] .cw-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 11px/1.3 var(--cyber-font-ui); letter-spacing: 0.12em; color: var(--cyberwar-ink-soft); }
+[data-theme="cyberwar"] .cw-value { font: 400 12px/1.3 var(--cyberwar-mono); color: var(--cyberwar-ink); text-align: right; white-space: nowrap; }
+[data-theme="cyberwar"] .cw-bar.is-high .cw-value { color: var(--cyberwar-red-ink); }
+[data-theme="cyberwar"] .cw-cells { grid-column: 1 / -1; display: flex; gap: 2px; height: 8px; }
+[data-theme="cyberwar"] .cw-cells i { flex: 1; background: rgba(127, 233, 242, 0.14); transition: background-color 220ms ease, box-shadow 220ms ease; }
+[data-theme="cyberwar"] .cw-cells i.is-lit { background: var(--cw-fill); box-shadow: 0 0 5px -1px var(--cw-fill); }
+
+/* Network: rates from the counters, each with a small trace. */
+[data-theme="cyberwar"] .cw-rate { --cw-fill: var(--cyberwar-cyan); display: grid; grid-template-columns: 13px minmax(0, 1fr) 76px; align-items: center; gap: 8px; height: 22px; }
+[data-theme="cyberwar"] .cw-rate[data-direction="up"] { --cw-fill: var(--cyberwar-green); }
+[data-theme="cyberwar"] .cw-arrow { width: 13px; height: 13px; fill: none; stroke: var(--cw-fill); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+[data-theme="cyberwar"] .cw-spark { display: block; width: 100%; height: 18px; }
+[data-theme="cyberwar"] .cw-spark path { fill: none; stroke: var(--cw-fill); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+[data-theme="cyberwar"] .cw-spark .cw-base { stroke: var(--cyberwar-line); stroke-width: 1; }
+
+/* The last tool calls of the agent. */
+[data-theme="cyberwar"] .cw-oplist { list-style: none; display: flex; flex-direction: column; gap: 3px; }
+[data-theme="cyberwar"] .cw-op { display: grid; grid-template-columns: 13px minmax(0, 1fr) auto; align-items: center; gap: 7px; min-height: 18px; font: 400 12px/1.4 var(--cyberwar-mono); }
+[data-theme="cyberwar"] .cw-op-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-theme="cyberwar"] .cw-op-time { font-size: 11px; color: var(--cyberwar-ink-soft); }
+[data-theme="cyberwar"] .cw-op[data-state="failed"] .cw-op-name { color: var(--cyberwar-red-ink); }
+[data-theme="cyberwar"] .cw-op-glyph { box-sizing: border-box; justify-self: center; width: 9px; height: 9px; border: 1.6px solid var(--cyberwar-cyan); border-right-color: transparent; border-radius: 50%; }
+[data-theme="cyberwar"] .cw-op[data-state="ok"] .cw-op-glyph { width: 5px; height: 9px; margin-top: -2px; border: solid var(--cyberwar-green); border-width: 0 1.8px 1.8px 0; border-radius: 0; transform: rotate(45deg); }
+[data-theme="cyberwar"] .cw-op[data-state="failed"] .cw-op-glyph { width: 11px; height: 11px; border: 0; border-radius: 0; background: var(--cyberwar-red); -webkit-mask: var(--cyberwar-glyph-close) center / 14px no-repeat; mask: var(--cyberwar-glyph-close) center / 14px no-repeat; }
+[data-theme="cyberwar"] .cw-empty { font: 400 12px/1.4 'Geist', system-ui, sans-serif; color: var(--cyberwar-ink-soft); }
+[data-theme="cyberwar"] .cw-empty[hidden] { display: none; }
+
+/* ── Robot: at the foot of the navigation column ───────────────────────────── */
+[data-theme="cyberwar"] .chat-robot-mascot { z-index: 34; opacity: 1; filter: drop-shadow(0 0 8px rgba(127, 233, 242, 0.45)); transition: left 220ms ease, top 220ms ease, opacity 220ms ease; }
+[data-theme="cyberwar"] .chat-robot-mascot.is-parked { opacity: 0; }
+[data-theme="cyberwar"] .chat-robot-mascot::after { bottom: 1px; width: 70%; height: 6px; opacity: 1; filter: blur(3px); background: radial-gradient(ellipse at center, rgba(127, 233, 242, 0.4) 0%, transparent 70%); }
+
+/* ── Chat lane and greeting ────────────────────────────────────────────────── */
+[data-theme="cyberwar"] #chat-box { position: relative; flex: 1; min-height: 0; z-index: 3; background: transparent; margin: 0 var(--cyberwar-lane-right) 0 var(--cyberwar-nav-col); padding: 22px 12px; -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 20px, #000 calc(100% - 20px), transparent 100%); mask-image: linear-gradient(180deg, transparent 0%, #000 20px, #000 calc(100% - 20px), transparent 100%); }
+[data-theme="cyberwar"] #chat-box::before,
+[data-theme="cyberwar"] #chat-box::after { display: none; }
+[data-theme="cyberwar"] #chat-content { --chat-bubble-max-width: min(86%, 46rem); max-width: var(--cyberwar-column); width: 100%; margin: 0 auto; padding: 0 10px; box-sizing: border-box; }
+[data-theme="cyberwar"] #chat-content.cyberwar-welcome-only { min-height: 100%; display: flex; align-items: center; justify-content: center; }
+[data-theme="cyberwar"] .greeting-row { position: relative; display: block; width: min(580px, 100%); margin: 0 auto; padding: 0; border: 0; background: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; text-align: center; transform: none; animation: none; }
+[data-theme="cyberwar"] .greeting-row::before,
+[data-theme="cyberwar"] .greeting-row::after,
+[data-theme="cyberwar"] .greeting-row > .greeting-text,
+[data-theme="cyberwar"] .greeting-row > .greeting-icon { display: none; }
+[data-theme="cyberwar"] .cyberwar-welcome { position: relative; display: flex; flex-direction: column; align-items: center; padding: 8px 0; isolation: isolate; text-shadow: 0 1px 12px rgba(1, 8, 10, 0.9); }
+/* A borderless pool of shade keeps the text readable wherever the map is bright. */
+[data-theme="cyberwar"] .cyberwar-welcome::before { content: ''; position: absolute; z-index: -1; inset: -56px -130px; pointer-events: none; background: radial-gradient(closest-side, rgba(2, 10, 12, 0.92), rgba(2, 10, 12, 0.84) 56%, rgba(2, 10, 12, 0.45) 80%, transparent); }
+[data-theme="cyberwar"] .cyberwar-welcome .cyberwar-mark { width: 124px; height: 124px; margin: 0 0 14px; }
+[data-theme="cyberwar"] .cyberwar-welcome-copy { display: flex; flex-direction: column; align-items: center; }
+[data-theme="cyberwar"] .cyberwar-eyebrow { display: block; margin: 0 0 12px; font: 600 12px/1.3 var(--cyber-font-ui); letter-spacing: 0.24em; text-transform: uppercase; color: var(--cyberwar-cyan); }
+[data-theme="cyberwar"] .cyberwar-welcome h1 { margin: 0; font: 600 clamp(26px, 2.3vw, 34px)/1.2 var(--cyber-font-ui); letter-spacing: 0.01em; color: #fff; text-wrap: balance; }
+[data-theme="cyberwar"] .cyberwar-welcome p { margin: 10px 0 0; max-width: 32em; font-size: 16px; line-height: 1.55; color: var(--cyberwar-ink); text-wrap: balance; }
+[data-theme="cyberwar"] .cyberwar-suggestions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: min(520px, 100%); margin-top: 28px; }
+[data-theme="cyberwar"] .cyberwar-suggestion { --cyberwar-edge: var(--cyberwar-line); position: relative; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 10px 16px; border: 1px solid var(--cyberwar-edge); border-radius: 8px 0 8px 8px; background: var(--cyberwar-glass); clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%); color: var(--cyberwar-ink); font: 500 13.5px/1.3 'Geist', system-ui, sans-serif; text-align: left; text-shadow: none; cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease; }
+[data-theme="cyberwar"] .cyberwar-suggestion::after { content: ''; position: absolute; top: -1px; right: -1px; width: 14px; height: 14px; pointer-events: none; background: var(--cyberwar-edge); clip-path: polygon(0 0, 100% 100%, calc(100% - 1.45px) 100%, 0 1.45px); transition: background-color 160ms ease; }
+[data-theme="cyberwar"] .cyberwar-suggestion:hover { --cyberwar-edge: var(--cyberwar-cyan); background: rgba(10, 42, 46, 0.94); }
+[data-theme="cyberwar"] .cyberwar-suggestion:active { background: rgba(16, 58, 62, 0.95); }
+[data-theme="cyberwar"] .cyberwar-suggestion:focus-visible { outline-offset: -4px; }
+[data-theme="cyberwar"] .cyberwar-suggestion .chat-ui-icon { flex: 0 0 18px; width: 18px; height: 18px; }
+[data-theme="cyberwar"] .cyberwar-suggestion .cyberwar-glyph { color: var(--cyberwar-cyan); }
+[data-theme="cyberwar"] .cyberwar-suggestion-text { min-width: 0; }
+[data-theme="cyberwar"] .cyberwar-welcome-status { display: none; align-items: center; gap: 8px; margin-top: 18px; font-size: 12px; color: var(--cyberwar-ink-soft); }
+[data-theme="cyberwar"] .cyberwar-welcome-status::before { content: ''; box-sizing: border-box; width: 7px; height: 7px; border-radius: 1px; background: var(--cyberwar-red); }
+[data-theme="cyberwar"] .cyberwar-welcome-status[data-state="connected"]::before { border-radius: 50%; background: var(--cyberwar-green); }
+[data-theme="cyberwar"] .cyberwar-welcome-status[data-state="reconnecting"]::before { border-radius: 50%; background: transparent; border: 2px solid var(--cyberwar-amber); }
+[data-theme="cyberwar"] .cyberwar-mark-sweep { transform-origin: 50px 50px; }
+
+/* ── Messages: dark glass, one bright edge, one clipped corner ─────────────── */
+[data-theme="cyberwar"] .msg-row { margin-bottom: 18px; }
+[data-theme="cyberwar"] .bubble { --cyberwar-edge: rgba(127, 233, 242, 0.58); position: relative; margin-bottom: 6px; padding: 15px 20px; background: var(--bot-bubble); border: 1px solid var(--cyberwar-edge); border-radius: 10px 0 10px 10px; clip-path: polygon(0 0, calc(100% - var(--cyberwar-chamfer)) 0, 100% var(--cyberwar-chamfer), 100% 100%, 0 100%); box-shadow: inset 0 0 1px 1px rgba(127, 233, 242, 0.1), inset 0 0 22px rgba(127, 233, 242, 0.07); color: var(--cyberwar-ink); font-family: 'Geist', system-ui, sans-serif; font-size: 16px; line-height: 1.6; text-shadow: none; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); transform: none; transition: border-color 160ms ease; }
+[data-theme="cyberwar"] .bubble::before { display: none; }
+[data-theme="cyberwar"] .bubble::after { content: ''; display: block; position: absolute; top: -1px; right: -1px; left: auto; bottom: auto; width: var(--cyberwar-chamfer); height: var(--cyberwar-chamfer); border: 0; border-radius: 0; pointer-events: none; background: var(--cyberwar-edge); clip-path: polygon(0 0, 100% 100%, calc(100% - 1.45px) 100%, 0 1.45px); transform: none; transition: background-color 160ms ease; }
+[data-theme="cyberwar"] .bubble.user { --cyberwar-edge: rgba(67, 245, 146, 0.58); background: var(--user-bubble); border-radius: 0 10px 10px 10px; clip-path: polygon(var(--cyberwar-chamfer) 0, 100% 0, 100% 100%, 0 100%, 0 var(--cyberwar-chamfer)); box-shadow: inset 0 0 1px 1px rgba(67, 245, 146, 0.1), inset 0 0 22px rgba(67, 245, 146, 0.07); }
+[data-theme="cyberwar"] .bubble.user::after { left: -1px; right: auto; clip-path: polygon(100% 0, 0 100%, 1.45px 100%, 100% 1.45px); }
+[data-theme="cyberwar"] .msg-row:hover .bubble.bot { --cyberwar-edge: rgba(127, 233, 242, 0.9); }
+[data-theme="cyberwar"] .msg-row:hover .bubble.user { --cyberwar-edge: rgba(67, 245, 146, 0.9); }
+[data-theme="cyberwar"] .bubble:focus-visible { outline: 2px solid var(--cyberwar-light); outline-offset: -5px; }
+[data-theme="cyberwar"] .bubble > :first-child { margin-top: 0; }
+[data-theme="cyberwar"] .bubble :is(h1, h2, h3, h4) { color: var(--cyberwar-light); font-family: var(--cyber-font-ui); font-weight: 600; letter-spacing: 0.015em; line-height: 1.3; text-transform: none; text-shadow: none; }
+[data-theme="cyberwar"] .bubble strong { color: #fff; }
+[data-theme="cyberwar"] .bubble a { color: var(--cyberwar-cyan); text-decoration: underline; text-decoration-color: rgba(127, 233, 242, 0.45); text-underline-offset: 3px; }
+[data-theme="cyberwar"] .bubble a:hover { color: #fff; text-decoration-color: currentColor; }
+[data-theme="cyberwar"] .bubble li::marker { color: var(--cyberwar-green); }
+[data-theme="cyberwar"] .bubble blockquote { margin: 12px 0; padding: 4px 0 4px 14px; border-left: 2px solid rgba(67, 245, 146, 0.7); background: linear-gradient(90deg, rgba(67, 245, 146, 0.07), transparent 70%); color: var(--cyberwar-ink-soft); }
+[data-theme="cyberwar"] .bubble hr { border: 0; border-top: 1px solid var(--cyberwar-line); }
+[data-theme="cyberwar"] .bubble table { display: block; width: max-content; max-width: 100%; overflow-x: auto; margin: 14px 0; border: 0; border-collapse: collapse; font-size: 0.93em; font-variant-numeric: tabular-nums; background: none; }
+[data-theme="cyberwar"] .bubble :is(th, td) { padding: 7px 28px 7px 0; border: 0; border-bottom: 1px solid var(--cyberwar-line); text-align: left; vertical-align: top; background: none; }
+[data-theme="cyberwar"] .bubble :is(th, td)[align="right"] { text-align: right; }
+[data-theme="cyberwar"] .bubble :is(th, td)[align="center"] { text-align: center; }
+[data-theme="cyberwar"] .bubble :is(th, td):last-child { padding-right: 4px; }
+[data-theme="cyberwar"] .bubble th { color: var(--cyberwar-cyan); font-family: var(--cyber-font-ui); font-weight: 600; letter-spacing: 0.04em; border-bottom-color: var(--cyberwar-line-strong); white-space: nowrap; }
+[data-theme="cyberwar"] .bubble tbody tr:last-child td { border-bottom: 0; }
+[data-theme="cyberwar"] .bubble img { border: 1px solid var(--cyberwar-line); box-shadow: none; }
+[data-theme="cyberwar"] code:not(pre code) { padding: 1px 5px; border: 1px solid var(--cyberwar-line); border-radius: 3px; background: var(--inline-code-bg); color: var(--cyberwar-light); font-family: var(--cyberwar-mono); font-size: 0.9em; }
+[data-theme="cyberwar"] :is(.code-block-wrapper, .bubble pre, .mermaid-container, .bubble.technical) { background: var(--code-bg); border: 1px solid var(--cyberwar-line); border-radius: 8px; box-shadow: none; clip-path: none; }
+[data-theme="cyberwar"] .bubble.technical { clip-path: polygon(0 0, calc(100% - var(--cyberwar-chamfer)) 0, 100% var(--cyberwar-chamfer), 100% 100%, 0 100%); border-radius: 10px 0 10px 10px; border-color: var(--cyberwar-edge); }
+[data-theme="cyberwar"] .code-block-wrapper pre { border: 0; }
+[data-theme="cyberwar"] :is(pre, pre code, .hljs, .code-content, .line-numbers, .tool-output-content) { font-family: var(--cyberwar-mono); }
+[data-theme="cyberwar"] :is(.hljs, .code-content, .code-content pre) { background: transparent; color: var(--cyberwar-ink); }
+[data-theme="cyberwar"] :is(.code-header, .line-numbers) { background: rgba(127, 233, 242, 0.04); border-color: var(--cyberwar-line); }
+[data-theme="cyberwar"] .line-numbers { color: #7b9ea3; }
+[data-theme="cyberwar"] .code-lang { font-family: var(--cyber-font-ui); font-weight: 600; letter-spacing: 0.14em; color: var(--cyberwar-cyan); }
+[data-theme="cyberwar"] :is(.copy-btn, .mermaid-btn) { border: 1px solid var(--cyberwar-line); border-radius: 5px; background: rgba(127, 233, 242, 0.05); color: var(--cyberwar-light); font-family: 'Geist', system-ui, sans-serif; font-size: 12px; letter-spacing: 0; text-transform: none; transition: background-color 160ms ease, border-color 160ms ease; }
+[data-theme="cyberwar"] :is(.copy-btn, .mermaid-btn):hover { background: var(--cyberwar-press); border-color: var(--cyberwar-cyan); color: #fff; }
+[data-theme="cyberwar"] :is(details.tool-call, details.thinking-block, .thinking-block, .tool-output-block) { background: rgba(3, 15, 18, 0.9); border: 1px solid var(--cyberwar-line); border-radius: 8px; box-shadow: none; color: var(--cyberwar-ink-soft); }
+[data-theme="cyberwar"] .tool-output-block summary { color: var(--cyberwar-light); }
+[data-theme="cyberwar"] .avatar { --cyberwar-edge: rgba(127, 233, 242, 0.7); position: relative; box-sizing: border-box; border-radius: 4px 0 4px 4px; background: #041417; border: 1px solid var(--cyberwar-edge); box-shadow: none; clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%); animation: none; }
+[data-theme="cyberwar"] .avatar::before { display: none; }
+[data-theme="cyberwar"] .avatar::after { content: ''; position: absolute; top: -1px; right: -1px; width: 9px; height: 9px; background: var(--cyberwar-edge); clip-path: polygon(0 0, 100% 100%, calc(100% - 1.45px) 100%, 0 1.45px); }
+[data-theme="cyberwar"] .avatar.human { --cyberwar-edge: rgba(67, 245, 146, 0.7); border-radius: 0 4px 4px 4px; clip-path: polygon(9px 0, 100% 0, 100% 100%, 0 100%, 0 9px); }
+[data-theme="cyberwar"] .avatar.human::after { left: -1px; right: auto; clip-path: polygon(100% 0, 0 100%, 1.45px 100%, 100% 1.45px); }
+[data-theme="cyberwar"] .avatar img { border-radius: 0; }
+[data-theme="cyberwar"] .message-timestamp { margin-top: 0; padding: 1px 7px; border-radius: 3px; background: rgba(2, 10, 12, 0.84); color: var(--cyberwar-ink-soft); font: 400 11px/1.5 var(--cyberwar-mono); opacity: 1; font-variant-numeric: tabular-nums; }
+
+/* ── Agent status, scroll button ───────────────────────────────────────────── */
+[data-theme="cyberwar"] #agentStatusContainer { position: relative; z-index: 4; display: flex; justify-content: center; max-width: none; margin: 0 var(--cyberwar-lane-right) 10px var(--cyberwar-nav-col); padding: 0 12px; background: transparent; }
+[data-theme="cyberwar"] :is(.status-tool-icon, .radial-item-icon) { filter: grayscale(1) brightness(1.5) sepia(1) hue-rotate(135deg) saturate(1.6); }
+[data-theme="cyberwar"] :is(.typing-indicator, #agentStatusContainer .status-pill) { position: relative; overflow: hidden; padding: 8px 16px; color: var(--cyberwar-ink); background: var(--cyberwar-solid); border: 1px solid var(--cyberwar-line-strong); border-radius: 8px; box-shadow: var(--cyberwar-shadow); font-family: 'Geist', system-ui, sans-serif; font-size: 13px; letter-spacing: 0; text-transform: none; }
+[data-theme="cyberwar"] #agentStatusContainer .pulsing-dot { width: 7px; height: 7px; flex: 0 0 7px; background: var(--cyberwar-green); box-shadow: 0 0 8px rgba(67, 245, 146, 0.8); animation: none; }
+[data-theme="cyberwar"] .scroll-to-bottom-btn { position: fixed; right: calc(var(--cyberwar-lane-right) + 16px); bottom: calc(var(--cyberwar-footer-height, 76px) + 10px); box-sizing: border-box; width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 8px; background: var(--cyberwar-solid); border: 1px solid var(--cyberwar-line-strong); box-shadow: var(--cyberwar-shadow); color: var(--cyberwar-light); z-index: 32; }
+[data-theme="cyberwar"] .scroll-to-bottom-btn:hover { background: #0a2a2e; border-color: var(--cyberwar-cyan); color: #fff; }
+[data-theme="cyberwar"] .scroll-to-bottom-btn .stb-icon { display: none; }
+[data-theme="cyberwar"] .scroll-to-bottom-btn::before { content: ''; width: 9px; height: 9px; margin-top: -4px; border: solid currentColor; border-width: 0 1.8px 1.8px 0; transform: rotate(45deg); }
+[data-theme="cyberwar"] .scroll-to-bottom-btn .stb-count { position: absolute; top: -6px; right: -4px; min-width: 18px; padding: 0 5px; border-radius: 3px; background: var(--cyberwar-green); color: #02160c; font: 600 11px/18px var(--cyberwar-mono); }
+[data-theme="cyberwar"] .scroll-to-bottom-btn .stb-count:empty { display: none; }
+
+/* ── Composer: one centred capsule on a quiet veil ─────────────────────────── */
+[data-theme="cyberwar"] .app-footer { position: relative; box-sizing: border-box; flex: 0 0 auto; min-height: 0; margin: 0 var(--cyberwar-lane-right) 0 var(--cyberwar-nav-col); padding: 0 16px 16px; z-index: 35; max-width: none; background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+[data-theme="cyberwar"] .app-footer::before { content: ''; display: block; position: absolute; inset: -22px 0 0; z-index: -1; pointer-events: none; background: linear-gradient(180deg, transparent, rgba(2, 10, 12, 0.66) 45%, rgba(2, 10, 12, 0.82)); }
+[data-theme="cyberwar"] .app-footer::after { display: none; }
+[data-theme="cyberwar"] .app-footer > :not(form) { max-width: var(--cyberwar-column); margin-inline: auto; }
+[data-theme="cyberwar"] #chat-form { position: relative; display: flex; align-items: flex-end; flex-wrap: nowrap; gap: 2px; box-sizing: border-box; width: 100%; max-width: var(--cyberwar-column); margin: 0 auto; padding: 6px; background: var(--cyberwar-glass); border: 1px solid var(--cyberwar-line-strong); border-radius: 29px; box-shadow: var(--cyberwar-shadow), inset 0 0 18px rgba(127, 233, 242, 0.06); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); transition: border-color 180ms ease, box-shadow 180ms ease; }
+[data-theme="cyberwar"] #chat-form:focus-within:has(#user-input:focus) { border-color: var(--cyberwar-cyan); box-shadow: var(--cyberwar-shadow), 0 0 16px rgba(127, 233, 242, 0.28), inset 0 0 18px rgba(127, 233, 242, 0.08); }
+[data-theme="cyberwar"] #chat-form > button { position: relative; align-self: flex-end; display: flex; flex: 0 0 44px; align-items: center; justify-content: center; width: 44px; min-width: 44px; height: 44px; margin: 0; padding: 0; background: transparent; border: 1px solid transparent; border-radius: 50%; box-shadow: none; color: var(--cyberwar-light); text-decoration: none; font: inherit; cursor: pointer; clip-path: none; overflow: visible; transition: background-color 160ms ease, border-color 160ms ease; }
+[data-theme="cyberwar"] #chat-form > button:hover:not(:disabled),
+[data-theme="cyberwar"] #chat-form > button.is-open { background: var(--cyberwar-hover); border-color: var(--cyberwar-line-strong); box-shadow: none; transform: none; }
+[data-theme="cyberwar"] #chat-form > button:active:not(:disabled) { background: var(--cyberwar-press); }
+[data-theme="cyberwar"] #chat-form > button:disabled { opacity: 0.45; cursor: default; }
+[data-theme="cyberwar"] #chat-form > button .cyberwar-control-label { left: 50%; bottom: calc(100% + 14px); transform: translateX(-50%); }
+[data-theme="cyberwar"] #chat-form > button .chat-ui-icon,
+[data-theme="cyberwar"] .realtime-speech-launcher-wave { width: 20px; height: 20px; justify-content: center; }
+[data-theme="cyberwar"] .realtime-speech-launcher-wave i { height: 9px; background: var(--cyberwar-light); }
+[data-theme="cyberwar"] .realtime-speech-launcher-wave i:nth-child(2) { height: 17px; }
+[data-theme="cyberwar"] #chat-form > #voice-btn.recording { background: rgba(255, 65, 72, 0.24); border-color: var(--cyberwar-red); animation: none; }
+[data-theme="cyberwar"] #chat-form > #voice-btn.recording .chat-ui-icon { color: var(--cyberwar-red-ink); }
+[data-theme="cyberwar"] #chat-form > #realtime-speech-btn:is(.is-active, [aria-pressed="true"]) { background: rgba(67, 245, 146, 0.16); border-color: var(--cyberwar-green); }
+[data-theme="cyberwar"] #chat-form > #realtime-speech-btn:is(.is-active, [aria-pressed="true"]) .realtime-speech-launcher-wave i { background: var(--cyberwar-green); }
+[data-theme="cyberwar"] #upload-btn > .tool-label { display: none; }
+[data-theme="cyberwar"] #chat-form > #send-btn { margin-left: 6px; border-color: var(--cyberwar-cyan); background: rgba(127, 233, 242, 0.12); color: var(--cyberwar-light); }
+[data-theme="cyberwar"] #chat-form > #send-btn:hover:not(:disabled) { background: var(--cyberwar-cyan); border-color: var(--cyberwar-cyan); box-shadow: 0 0 16px rgba(127, 233, 242, 0.45); }
+[data-theme="cyberwar"] #chat-form > #send-btn:hover:not(:disabled) .chat-ui-icon { color: #021214; }
+[data-theme="cyberwar"] #send-btn .cyberwar-glyph { transform: translate(-1px, 1px); }
+[data-theme="cyberwar"] .input-wrap { flex: 1; min-width: 0; display: flex; align-items: center; min-height: 44px; margin-left: 6px; transform: none; background: none; border: 0; }
+[data-theme="cyberwar"] #user-input { width: 100%; height: 44px; min-height: 44px; max-height: 180px; margin: 0; padding: 11px 10px; box-sizing: border-box; background: transparent; border: 0; border-radius: 8px; box-shadow: none; clip-path: none; color: var(--cyberwar-ink); font-family: 'Geist', system-ui, sans-serif; font-size: 16px; line-height: 22px; text-transform: none; outline: none; }
+[data-theme="cyberwar"] #user-input::placeholder { color: var(--cyberwar-ink-soft); opacity: 1; font: inherit; letter-spacing: 0; text-transform: none; }
+[data-theme="cyberwar"] #composer-panel { position: absolute; top: auto; right: auto; bottom: calc(100% + 12px); left: 0; transform: none; display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 2px; box-sizing: border-box; width: max-content; min-width: 240px; max-width: min(340px, 100%); max-height: calc(100dvh - 180px); overflow-y: auto; padding: 8px; border: 1px solid var(--cyberwar-line-strong); border-radius: 10px; clip-path: none; background: var(--cyberwar-solid); box-shadow: var(--cyberwar-shadow); backdrop-filter: none; -webkit-backdrop-filter: none; z-index: 60; }
+[data-theme="cyberwar"] #composer-panel.is-hidden { display: none !important; }
+[data-theme="cyberwar"] #composer-panel > button { display: flex; flex: 0 0 auto; flex-direction: row; justify-content: flex-start; align-items: center; gap: 12px; width: 100%; min-width: 0; min-height: 44px; height: auto; padding: 8px 14px; border: 1px solid transparent; border-radius: 6px; clip-path: none; background: transparent; box-shadow: none; color: var(--cyberwar-ink); font: 450 13.5px/1.3 'Geist', system-ui, sans-serif; text-align: left; cursor: pointer; transform: none; }
+[data-theme="cyberwar"] #composer-panel > button:hover:not(:disabled) { background: var(--cyberwar-hover); border-color: var(--cyberwar-line); box-shadow: none; transform: none; color: #fff; }
+[data-theme="cyberwar"] #composer-panel > button:active:not(:disabled) { background: var(--cyberwar-press); }
+[data-theme="cyberwar"] #composer-panel > button:disabled { opacity: 0.42; cursor: default; }
+[data-theme="cyberwar"] #composer-panel .chat-ui-icon { flex: 0 0 20px; width: 20px; height: 20px; }
+[data-theme="cyberwar"] #composer-panel .tool-label { display: block; min-width: 0; font-size: 13.5px; line-height: 1.3; white-space: normal; }
+[data-theme="cyberwar"] #composer-panel #stop-btn:not(:disabled),
+[data-theme="cyberwar"] #composer-panel #stop-btn:not(:disabled) .chat-ui-icon { color: var(--cyberwar-red-ink); }
+[data-theme="cyberwar"] :is(.mood-feedback-row, .attachments-panel, .attachment-chip) { background: var(--cyberwar-solid); border: 1px solid var(--cyberwar-line); border-radius: 10px; box-shadow: var(--cyberwar-shadow); color: var(--cyberwar-ink); }
+[data-theme="cyberwar"] .mood-btn { border: 1px solid var(--cyberwar-line); border-radius: 8px; background: transparent; color: var(--cyberwar-light); box-shadow: none; }
+[data-theme="cyberwar"] .mood-btn:hover { background: var(--cyberwar-hover); border-color: var(--cyberwar-cyan); }
+
+/* ── Menus, drawers, dialogs, toasts ───────────────────────────────────────── */
+[data-theme="cyberwar"] :is(.session-drawer, .integrations-drawer, .modal-card, .todo-debug-panel, .mermaid-modal-content, .chat-theme-dropdown, .personality-dropdown, .mood-panel) { background: var(--cyberwar-solid); border: 1px solid var(--cyberwar-line-strong); border-radius: 10px; box-shadow: inset 0 0 26px rgba(127, 233, 242, 0.05), var(--cyberwar-shadow); color: var(--cyberwar-ink); backdrop-filter: none; -webkit-backdrop-filter: none; }
+[data-theme="cyberwar"] .session-drawer { border-width: 0 1px 0 0; border-radius: 0; }
+[data-theme="cyberwar"] .integrations-drawer { border-width: 0 0 0 1px; border-radius: 0; }
+[data-theme="cyberwar"] :is(.session-backdrop, .integrations-backdrop, .modal-overlay, .mermaid-modal-overlay, #img-lightbox, .drag-drop-overlay) { background: rgba(1, 7, 9, 0.8); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+[data-theme="cyberwar"] :is(.session-drawer-title, .integrations-drawer-title, .modal-title) { font-family: var(--cyber-font-ui); font-weight: 600; letter-spacing: 0.08em; text-transform: none; color: var(--cyberwar-light); }
+[data-theme="cyberwar"] :is(.session-drawer-header, .integrations-drawer-header) { border-bottom: 1px solid var(--cyberwar-line); }
+[data-theme="cyberwar"] .modal-body { color: var(--cyberwar-ink); }
+[data-theme="cyberwar"] :is(.session-drawer-close, .integrations-drawer-close, #img-lightbox-close, .btn-small) { border: 1px solid var(--cyberwar-line); border-radius: 8px; background: transparent; color: var(--cyberwar-light); box-shadow: none; }
+[data-theme="cyberwar"] :is(.session-drawer-close, .integrations-drawer-close, #img-lightbox-close, .btn-small):hover { background: var(--cyberwar-hover); border-color: var(--cyberwar-cyan); color: #fff; }
+[data-theme="cyberwar"] :is(.session-new-btn, .modal-btn.confirm) { background: var(--cyberwar-cyan); border: 1px solid var(--cyberwar-cyan); border-radius: 8px; color: #021214; font-family: 'Geist', system-ui, sans-serif; font-weight: 600; text-transform: none; letter-spacing: 0; box-shadow: none; }
+[data-theme="cyberwar"] :is(.session-new-btn, .modal-btn.confirm):hover:not(:disabled) { background: var(--cyberwar-light); border-color: var(--cyberwar-light); }
+[data-theme="cyberwar"] .session-new-btn .chat-ui-icon .cyberwar-glyph { color: #021214; }
+[data-theme="cyberwar"] .modal-btn:disabled { opacity: 0.45; }
+[data-theme="cyberwar"] .modal-btn.cancel { background: transparent; border: 1px solid var(--cyberwar-line-strong); border-radius: 8px; color: var(--cyberwar-ink); font-family: 'Geist', system-ui, sans-serif; text-transform: none; letter-spacing: 0; box-shadow: none; }
+[data-theme="cyberwar"] .modal-btn.cancel:hover { background: var(--cyberwar-hover); border-color: var(--cyberwar-cyan); }
+[data-theme="cyberwar"] .session-item { position: relative; margin-bottom: 4px; border: 1px solid transparent; border-radius: 6px; transition: background-color 160ms ease, border-color 160ms ease; }
+[data-theme="cyberwar"] .session-item:hover { background: var(--cyberwar-hover); border-color: var(--cyberwar-line); }
+[data-theme="cyberwar"] .session-item.session-active { background: rgba(127, 233, 242, 0.12); border-color: var(--cyberwar-line-strong); box-shadow: inset 2px 0 0 var(--cyberwar-green); }
+[data-theme="cyberwar"] .session-item-preview { color: var(--cyberwar-ink); }
+[data-theme="cyberwar"] :is(.session-item-meta, .session-empty, .integrations-empty, .warnings-empty, .mood-emotion, .zoom-level) { color: var(--cyberwar-ink-soft); }
+[data-theme="cyberwar"] .session-item-count { border: 1px solid var(--cyberwar-line); border-radius: 3px; background: transparent; color: var(--cyberwar-cyan); font-family: var(--cyberwar-mono); }
+[data-theme="cyberwar"] .session-item-delete:hover { color: #fff; background: rgba(255, 65, 72, 0.28); }
+[data-theme="cyberwar"] .warnings-item { background: var(--bg-glass); border-color: var(--cyberwar-line); }
+[data-theme="cyberwar"] :is(.chat-theme-option, .personality-option) { position: relative; border: 1px solid transparent; border-radius: 6px; color: var(--cyberwar-ink); font-family: 'Geist', system-ui, sans-serif; text-transform: none; letter-spacing: 0; transition: background-color 140ms ease, border-color 140ms ease; }
+[data-theme="cyberwar"] :is(.chat-theme-option, .personality-option):hover { background: var(--cyberwar-hover); border-color: var(--cyberwar-line); color: #fff; }
+[data-theme="cyberwar"] :is(.chat-theme-option, .personality-option).active { background: rgba(67, 245, 146, 0.1); border-color: rgba(67, 245, 146, 0.45); color: #fff; box-shadow: inset 2px 0 0 var(--cyberwar-green); }
+[data-theme="cyberwar"] .chat-theme-option.active .chat-ui-icon { color: var(--cyberwar-green); }
+[data-theme="cyberwar"] .mood-label { color: var(--cyberwar-light); font-family: var(--cyber-font-ui); }
+[data-theme="cyberwar"] .mood-panel :is(.trait-label, .trait-value) { font-size: 11px; color: var(--cyberwar-ink-soft); }
+[data-theme="cyberwar"] .toast { background: var(--cyberwar-solid); border: 1px solid var(--cyberwar-line-strong); border-radius: 8px; color: var(--cyberwar-ink); box-shadow: var(--cyberwar-shadow); }
+[data-theme="cyberwar"] #img-lightbox img { border: 1px solid var(--cyberwar-line-strong); box-shadow: var(--surface-shadow-strong); }
+/* Icons that are built outside the decorated chrome get the same single-colour outlines. */
+[data-theme="cyberwar"] :is(.session-item-delete, .attachment-chip, .chip-clear) .chat-ui-icon[data-chat-icon="close"] { background: currentColor; -webkit-mask: var(--cyberwar-glyph-close) center / contain no-repeat; mask: var(--cyberwar-glyph-close) center / contain no-repeat; }
+[data-theme="cyberwar"] :is(#warnings-overlay, #cheatsheet-picker-overlay, .attachment-chip, .mood-feedback-row, #img-lightbox) .chat-ui-icon:is([data-chat-icon="warning"], [data-chat-icon="clipboard"], [data-chat-icon="attach"], [data-chat-icon="close"], [data-chat-icon="positive"], [data-chat-icon="negative"], [data-chat-icon="angry"], [data-chat-icon="laughing"], [data-chat-icon="crying"], [data-chat-icon="amazed"]) { background: currentColor; color: var(--cyberwar-light); -webkit-mask: var(--cyberwar-mask, var(--cyberwar-glyph-close)) center / contain no-repeat; mask: var(--cyberwar-mask, var(--cyberwar-glyph-close)) center / contain no-repeat; }
+[data-theme="cyberwar"] .chat-ui-icon[data-chat-icon="warning"] { --cyberwar-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3 2.5 20h19zM12 10v4M12 17h.01'/%3E%3C/svg%3E"); }
+[data-theme="cyberwar"] .chat-ui-icon[data-chat-icon="clipboard"] { --cyberwar-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 2h6v4H9zM16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 12h6M9 16h6'/%3E%3C/svg%3E"); }
+[data-theme="cyberwar"] .chat-ui-icon[data-chat-icon="attach"] { --cyberwar-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21 11-9 9a6 6 0 0 1-8.5-8.5l9-9a4 4 0 0 1 5.700 5.700l-9 9a2 2 0 0 1-2.800-2.800l8.500-8.500'/%3E%3C/svg%3E"); }
+[data-theme="cyberwar"] .chat-ui-icon[data-chat-icon="positive"] { --cyberwar-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 11v10H3V11zM7 11l4-8a2.500 2.500 0 0 1 3 2.500V9h5a2 2 0 0 1 2 2.300l-1.300 8a2 2 0 0 1-2 1.700H7'/%3E%3C/svg%3E"); }
+[data-theme="cyberwar"] .chat-ui-icon[data-chat-icon="negative"] { --cyberwar-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 13V3h4v10zM17 13l-4 8a2.500 2.500 0 0 1-3-2.500V15H5a2 2 0 0 1-2-2.300l1.300-8a2 2 0 0 1 2-1.700H17'/%3E%3C/svg%3E"); }
+[data-theme="cyberwar"] .chat-ui-icon[data-chat-icon="angry"] { --cyberwar-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M8 16.500a5 5 0 0 1 8 0M7.500 8.500 10 10M16.500 8.500 14 10'/%3E%3C/svg%3E"); }
+[data-theme="cyberwar"] .chat-ui-icon[data-chat-icon="laughing"] { --cyberwar-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M7 13h10a5 5 0 0 1-10 0zM8 9.500l1.500-1 1.500 1M13 9.500l1.500-1 1.500 1'/%3E%3C/svg%3E"); }
+[data-theme="cyberwar"] .chat-ui-icon[data-chat-icon="crying"] { --cyberwar-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M8 16.500a5 5 0 0 1 8 0M9 9h.01M15 9h.01M9 12v2'/%3E%3C/svg%3E"); }
+[data-theme="cyberwar"] .chat-ui-icon[data-chat-icon="amazed"] { --cyberwar-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Ccircle cx='12' cy='15.500' r='2'/%3E%3Cpath d='M9 9h.01M15 9h.01'/%3E%3C/svg%3E"); }
+
+/* ── Motion ────────────────────────────────────────────────────────────────── */
+@keyframes cyberwarRise {
+    from { opacity: 0; translate: 0 5px; }
+    to { opacity: 1; translate: 0 0; }
+}
+@keyframes cyberwarSweep { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: no-preference) {
+    [data-theme="cyberwar"] .msg-row { animation: cyberwarRise 200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    [data-theme="cyberwar"] :is(#composer-panel:not(.is-hidden), .chat-theme-dropdown, .personality-dropdown, .mood-panel, .cyberwar-welcome) { animation: cyberwarRise 180ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+    [data-theme="cyberwar"] .cyberwar-suggestion { animation: cyberwarRise 200ms cubic-bezier(0.22, 1, 0.36, 1) backwards; animation-delay: calc(80ms + var(--cyberwar-chip-index, 0) * 45ms); }
+    [data-theme="cyberwar"] .cyberwar-mark:hover .cyberwar-mark-sweep { animation: cyberwarSweep 1.1s cubic-bezier(0.45, 0.1, 0.3, 1) 1; }
+}
+
+/* ── Breakpoints ───────────────────────────────────────────────────────────── */
+/* Tall screens give the instruments more air. */
+@media (min-width: 1280px) and (min-height: 940px) {
+    [data-theme="cyberwar"] .cyberwar-status { padding-top: 22px; gap: 8px; }
+    [data-theme="cyberwar"] .cyberwar-instruments section { margin-top: 20px; padding-top: 18px; }
+    [data-theme="cyberwar"] .cw-title { margin-bottom: 10px !important; }
+    [data-theme="cyberwar"] .cw-dial { width: 198px; }
+    [data-theme="cyberwar"] .cw-plot { height: 118px; }
+    [data-theme="cyberwar"] .cyberwar-instruments .cw-bars { gap: 13px; }
+    [data-theme="cyberwar"] .cw-rate { height: 27px; }
+    [data-theme="cyberwar"] .cw-spark { height: 22px; }
+    [data-theme="cyberwar"] .cw-oplist { gap: 7px; }
+}
+@media (min-width: 1280px) and (max-height: 840px) {
+    [data-theme="cyberwar"] .cyberwar-status { padding-top: 12px; gap: 3px; }
+    [data-theme="cyberwar"] .cyberwar-instruments section { margin-top: 9px; padding-top: 9px; }
+    [data-theme="cyberwar"] .cw-title { margin-bottom: 5px !important; }
+    [data-theme="cyberwar"] .cw-dial { width: 148px; }
+    [data-theme="cyberwar"] .cw-word { font-size: 13.5px; }
+    [data-theme="cyberwar"] .cw-plot { height: 60px; }
+    [data-theme="cyberwar"] .cyberwar-instruments .cw-bars { gap: 6px; }
+    [data-theme="cyberwar"] .cw-rate { height: 19px; }
+    [data-theme="cyberwar"] .cw-oplist { gap: 1px; }
+}
+/* Lower windows drop the least important instruments first: operations, then network, then the graph. */
+@media (max-height: 730px) { [data-theme="cyberwar"] .cyberwar-instruments .cw-ops { display: none; } }
+@media (max-height: 610px) { [data-theme="cyberwar"] .cyberwar-instruments .cw-net { display: none; } }
+@media (max-height: 520px) { [data-theme="cyberwar"] .cyberwar-instruments .cw-load { display: none; } }
+/* Middle widths: the column narrows to the readouts, the threat word and the bars. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+    [data-theme="cyberwar"] { --cyberwar-rail-col: 150px; }
+    [data-theme="cyberwar"] .cyberwar-status { padding: 14px 12px; }
+    [data-theme="cyberwar"] .cyberwar-instruments :is(.cw-load, .cw-net, .cw-ops, .cw-dial svg) { display: none; }
+    [data-theme="cyberwar"] .cw-dial { width: auto; }
+    [data-theme="cyberwar"] .cw-word { position: static; text-align: left; font-size: 17px; }
+    [data-theme="cyberwar"] .cyberwar-status .pill { font-size: 11.5px; }
+}
+@media (max-width: 1200px) {
+    [data-theme="cyberwar"] .cyberwar-clock small { display: none; }
+    [data-theme="cyberwar"] .app-header .header-actions { overflow-x: auto; scrollbar-width: none; justify-content: safe flex-end; }
+    [data-theme="cyberwar"] .app-header .header-actions > * { flex-shrink: 0; }
+    [data-theme="cyberwar"] :is(.chat-theme-dropdown, .personality-dropdown, .mood-panel) { position: fixed !important; top: calc(var(--cyberwar-header-height) + 4px) !important; right: calc(var(--cyberwar-lane-right) + 8px) !important; left: auto !important; max-height: calc(100dvh - var(--cyberwar-header-height) - 24px); }
+}
+/* Below 1024px the instruments go; the readouts float beside the chat as in the Galaxy theme. */
+@media (max-width: 1023px) {
+    [data-theme="cyberwar"] { --cyberwar-rail-col: 0px; --cyberwar-lane-right: 118px; }
+    [data-theme="cyberwar"] body::after { background: linear-gradient(180deg, transparent, var(--cyberwar-amber) 18%, var(--cyberwar-amber) 82%, transparent) left calc(var(--cyberwar-nav-col) - 2px) top 34px / 2px 44px no-repeat, linear-gradient(180deg, transparent, var(--cyberwar-amber) 18%, var(--cyberwar-amber) 82%, transparent) left calc(var(--cyberwar-nav-col) - 2px) bottom 96px / 2px 44px no-repeat, linear-gradient(var(--cyberwar-line-strong), var(--cyberwar-line-strong)) left calc(var(--cyberwar-nav-col) - 1px) top / 1px 100% no-repeat, linear-gradient(rgba(2, 10, 12, 0.84), rgba(2, 10, 12, 0.84)) left top / var(--cyberwar-nav-col) 100% no-repeat; }
+    [data-theme="cyberwar"] .app-header { margin-right: 0; }
+    [data-theme="cyberwar"] .radial-menu { right: 12px; }
+    [data-theme="cyberwar"] :is(.chat-theme-dropdown, .personality-dropdown, .mood-panel) { right: 12px !important; }
+    [data-theme="cyberwar"] .app-footer { margin-right: 0; }
+    [data-theme="cyberwar"] .cyberwar-status { top: var(--cyberwar-header-height); bottom: var(--cyberwar-footer-height, 76px); right: 8px; width: 108px; height: fit-content; max-height: calc(100% - var(--cyberwar-header-height) - var(--cyberwar-footer-height, 76px)); margin-block: auto; gap: 14px; padding: 12px 10px; border: 1px solid var(--cyberwar-line); border-radius: 10px; background: rgba(2, 10, 12, 0.86); }
+    [data-theme="cyberwar"] .cyberwar-instruments { display: none; }
+    [data-theme="cyberwar"] .cyberwar-status .pill { flex-direction: column; align-items: center; gap: 4px; text-align: center; font-size: 11.5px; }
+    [data-theme="cyberwar"] .cyberwar-status #connectionPill { flex-direction: row; justify-content: center; align-items: center; gap: 4px; font-size: 11px; letter-spacing: 0.04em; }
+}
+@media (max-width: 900px) {
+    [data-theme="cyberwar"] .logo-wordmark-accent,
+    [data-theme="cyberwar"] .logo-wordmark-base,
+    [data-theme="cyberwar"] .app-header .cyberwar-clock { display: none; }
 }
-
-[data-theme="cyberwar"] .app-header {
-    position: relative;
-    z-index: 120;
-    background:
-        linear-gradient(180deg, rgba(4, 9, 22, 0.95), rgba(2, 5, 12, 0.97)),
-        var(--header-bg);
-    border-bottom: none;
-    box-shadow:
-        0 10px 40px rgba(0, 0, 0, 0.6),
-        inset 0 1px 0 rgba(0, 240, 255, 0.08);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-}
-
-[data-theme="cyberwar"] .app-header::before {
-    display: none;
-}
-
-[data-theme="cyberwar"] .app-header::after {
-    height: 1px;
-    opacity: 0.6;
-    background: linear-gradient(90deg,
-        transparent 0%,
-        var(--accent) 20%,
-        var(--accent-secondary) 50%,
-        var(--accent-tertiary) 80%,
-        transparent 100%);
-    box-shadow: none;
-}
-
-/* Custom styling for AURA Logo to fit military grid */
-[data-theme="cyberwar"] .logo .logo-wordmark-accent {
-    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-secondary) 50%, var(--accent-tertiary) 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    text-shadow:
-        0 0 15px rgba(0, 240, 255, 0.4),
-        0 0 30px rgba(13, 242, 114, 0.2);
-    letter-spacing: 0.18em;
-    font-weight: 800;
-}
-
-[data-theme="cyberwar"] .logo .logo-wordmark-accent,
-[data-theme="cyberwar"] .session-drawer-title,
-[data-theme="cyberwar"] .integrations-drawer-title,
-[data-theme="cyberwar"] .modal-title,
-[data-theme="cyberwar"] .app-header .pill,
-[data-theme="cyberwar"] .chat-theme-btn,
-[data-theme="cyberwar"] .session-edge-tab,
-[data-theme="cyberwar"] .integrations-edge-tab,
-[data-theme="cyberwar"] .btn-speaker,
-[data-theme="cyberwar"] .btn-warnings,
-[data-theme="cyberwar"] .select-personality,
-[data-theme="cyberwar"] .mood-toggle,
-[data-theme="cyberwar"] .btn-header,
-[data-theme="cyberwar"] .btn-header-link,
-[data-theme="cyberwar"] #logout-btn {
-    font-family: var(--cyber-font-ui);
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-}
-
-/* Interactive Hud Buttons with Cut Corners & Glowing Borders */
-[data-theme="cyberwar"] .chat-theme-btn,
-[data-theme="cyberwar"] .btn-speaker,
-[data-theme="cyberwar"] .btn-warnings,
-[data-theme="cyberwar"] .select-personality,
-[data-theme="cyberwar"] .mood-toggle,
-[data-theme="cyberwar"] .btn-header,
-[data-theme="cyberwar"] .btn-header-link,
-[data-theme="cyberwar"] #logout-btn {
-    position: relative;
-    background: rgba(8, 17, 36, 0.7);
-    border: 1px solid rgba(0, 240, 255, 0.25);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.05),
-        0 4px 12px rgba(0, 0, 0, 0.4);
-    color: var(--text-primary);
-    clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
-    transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-/* HUD Corner Bracket Micro-animations on Hover */
-[data-theme="cyberwar"] .chat-theme-btn::before,
-[data-theme="cyberwar"] .btn-speaker::before,
-[data-theme="cyberwar"] .btn-warnings::before,
-[data-theme="cyberwar"] .select-personality::before,
-[data-theme="cyberwar"] .mood-toggle::before,
-[data-theme="cyberwar"] .btn-header::before,
-[data-theme="cyberwar"] .btn-header-link::before,
-[data-theme="cyberwar"] #logout-btn::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 4px;
-    height: 4px;
-    border-top: 1px solid var(--accent);
-    border-left: 1px solid var(--accent);
-    opacity: 0;
-    transition: opacity 0.2s, transform 0.2s;
-    pointer-events: none;
-}
-
-[data-theme="cyberwar"] .chat-theme-btn:hover::before,
-[data-theme="cyberwar"] .btn-speaker:hover::before,
-[data-theme="cyberwar"] .btn-warnings:hover::before,
-[data-theme="cyberwar"] .select-personality:hover::before,
-[data-theme="cyberwar"] .mood-toggle:hover::before,
-[data-theme="cyberwar"] .btn-header:hover::before,
-[data-theme="cyberwar"] .btn-header-link:hover::before,
-[data-theme="cyberwar"] #logout-btn:hover::before {
-    opacity: 1;
-    transform: translate(2px, 2px);
-}
-
-[data-theme="cyberwar"] .chat-theme-btn:hover,
-[data-theme="cyberwar"] .btn-speaker:hover,
-[data-theme="cyberwar"] .btn-warnings:hover,
-[data-theme="cyberwar"] .select-personality:hover,
-[data-theme="cyberwar"] .mood-toggle:hover,
-[data-theme="cyberwar"] .btn-header:hover,
-[data-theme="cyberwar"] .btn-header-link:hover,
-[data-theme="cyberwar"] #logout-btn:hover {
-    border-color: rgba(0, 240, 255, 0.6);
-    background: rgba(0, 240, 255, 0.08);
-    box-shadow:
-        0 0 14px rgba(0, 240, 255, 0.25),
-        inset 0 1px 0 rgba(0, 240, 255, 0.15);
-    color: #ffffff;
-    transform: translateY(-1px);
-}
-
-/* Warnings Indicator styling */
-[data-theme="cyberwar"] .btn-warnings {
-    border-color: rgba(255, 0, 92, 0.35);
-    color: var(--accent-tertiary);
-}
-[data-theme="cyberwar"] .btn-warnings:hover {
-    border-color: var(--accent-tertiary);
-    background: rgba(255, 0, 92, 0.08);
-    box-shadow: 0 0 14px rgba(255, 0, 92, 0.25);
-    color: #ffffff;
-}
-
-/* Specific Fixed Edge Tabs for Cyberwar (avoids vertical drift/flow alignment bugs) */
-[data-theme="cyberwar"] .session-edge-tab,
-[data-theme="cyberwar"] .integrations-edge-tab {
-    position: fixed !important;
-    background: rgba(8, 17, 36, 0.95);
-    border: 1px solid rgba(0, 240, 255, 0.25);
-    color: var(--text-primary);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-    z-index: 998;
-    transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-[data-theme="cyberwar"] .session-edge-tab {
-    border-left: 0;
-    border-radius: 0 8px 8px 0;
-}
-
-[data-theme="cyberwar"] .integrations-edge-tab {
-    border-right: 0;
-    border-radius: 8px 0 0 8px;
-}
-
-[data-theme="cyberwar"] .session-edge-tab:hover,
-[data-theme="cyberwar"] .integrations-edge-tab:hover {
-    border-color: rgba(0, 240, 255, 0.6);
-    background: rgba(0, 240, 255, 0.08);
-    color: #ffffff;
-    box-shadow: 0 0 14px rgba(0, 240, 255, 0.25);
-}
-
-[data-theme="cyberwar"] .chat-theme-icon,
-[data-theme="cyberwar"] .personality-chevron,
-[data-theme="cyberwar"] .mood-chevron {
-    color: var(--accent);
-}
-
-/* Tactical HUD Dropdowns */
-[data-theme="cyberwar"] .chat-theme-dropdown,
-[data-theme="cyberwar"] .personality-dropdown,
-[data-theme="cyberwar"] .mood-panel {
-    --theme-option-color: #a7bcda;
-    border: 1px solid rgba(0, 240, 255, 0.25);
-    background: rgba(4, 9, 22, 0.98);
-    box-shadow:
-        0 16px 40px rgba(0, 0, 0, 0.8),
-        0 0 20px rgba(0, 240, 255, 0.15);
-    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
-    padding: 10px;
-}
-
-[data-theme="cyberwar"] .chat-theme-option,
-[data-theme="cyberwar"] .personality-option {
-    border-radius: 4px;
-    border: 1px solid transparent;
-    transition: all 0.15s ease;
-}
-
-[data-theme="cyberwar"] .chat-theme-option:hover,
-[data-theme="cyberwar"] .chat-theme-option.active,
-[data-theme="cyberwar"] .personality-option:hover,
-[data-theme="cyberwar"] .personality-option.active {
-    background: rgba(0, 240, 255, 0.08);
-    border-color: rgba(0, 240, 255, 0.25);
-    color: #ffffff;
-}
-
-[data-theme="cyberwar"] .app-header .pill {
-    background: rgba(8, 17, 36, 0.8);
-    border: 1px solid rgba(0, 240, 255, 0.3);
-    color: #ffffff;
-    box-shadow: inset 0 0 8px rgba(0, 240, 255, 0.08);
-}
-
-/* Chat Box Background & Conic Grid Sweeper */
-[data-theme="cyberwar"] #chat-box {
-    isolation: auto;
-    position: relative;
-    z-index: 1;
-    background:
-        linear-gradient(90deg, transparent, rgba(0, 240, 255, 0.32), rgba(13, 242, 114, 0.16), transparent),
-        repeating-radial-gradient(circle at 50% 50%,
-            transparent 0 5.5rem,
-            rgba(13, 242, 114, 0.075) calc(5.5rem + 1px),
-            transparent calc(5.5rem + 3px)),
-        radial-gradient(circle at 50% 50%,
-            rgba(13, 242, 114, 0.07) 0 0.38rem,
-            rgba(0, 240, 255, 0.035) 0.45rem 0.9rem,
-            transparent 1.35rem),
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Cpath d='M 60 0 L 0 0 0 60' fill='none' stroke='rgba(0, 240, 255, 0.022)' stroke-width='1'/%3E%3Ccircle cx='0' cy='0' r='1.2' fill='rgba(0, 240, 255, 0.12)'/%3E%3C/svg%3E"),
-        radial-gradient(circle at 10% 20%, rgba(0, 240, 255, 0.02) 0%, transparent 40%),
-        radial-gradient(circle at 90% 80%, rgba(255, 0, 92, 0.02) 0%, transparent 45%),
-        linear-gradient(180deg, rgba(2, 5, 15, 0.76) 0%, rgba(3, 7, 20, 0.8) 50%, rgba(5, 12, 33, 0.86) 100%),
-        url('/img/cyberwar-city.webp');
-    background-position: 0 -14px, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, center;
-    background-size: 100% 1px, 100% 100%, 100% 100%, 60px 60px, 100% 100%, 100% 100%, 100% 100%, cover;
-    background-repeat: no-repeat, no-repeat, no-repeat, repeat, no-repeat, no-repeat, no-repeat, no-repeat;
-    animation: cyberwarScanlineScan 10s linear infinite;
-}
-
-[data-theme="cyberwar"] #cyberwar-overlay {
-    z-index: 2 !important;
-    opacity: 1 !important;
-    mix-blend-mode: screen !important;
-    filter: saturate(1.5) brightness(1.22) contrast(1.06) !important;
-}
-
-/* Legacy pseudo-element sweeper remains disabled; the shader owns the moving beam. */
-[data-theme="cyberwar"] #chat-box::before {
-    display: none;
-}
-
-[data-theme="cyberwar"] #chat-box::after {
-    display: none;
-}
-
-[data-theme="cyberwar"] #chat-content {
-    position: relative;
-    z-index: 3;
-    overflow: hidden;
-    padding-top: 1.75rem;
-    padding-bottom: 3.25rem; /* extra breathing room so last message doesn't feel cramped against composer */
-    padding-right: 196px;
-    padding-left: 196px;
-}
-
-/* Avatars as Tactical HUD Reticles */
-[data-theme="cyberwar"] .greeting-icon,
-[data-theme="cyberwar"] .avatar.bot,
-[data-theme="cyberwar"] .avatar.human {
-    background: rgba(8, 17, 36, 0.95);
-    border: 1px solid var(--accent);
-    box-shadow:
-        0 0 10px rgba(0, 240, 255, 0.25),
-        inset 0 0 8px rgba(0, 240, 255, 0.15);
-    border-radius: 4px;
-    position: relative;
-}
-
-[data-theme="cyberwar"] .avatar.human {
-    border-color: var(--accent-tertiary);
-    box-shadow:
-        0 0 10px rgba(255, 0, 92, 0.25),
-        inset 0 0 8px rgba(255, 0, 92, 0.15);
-}
-
-/* Add HUD brackets to avatars */
-[data-theme="cyberwar"] .avatar::before {
-    content: '';
-    position: absolute;
-    inset: -3px;
-    border: 1px solid var(--accent);
-    border-radius: 6px;
-    clip-path: polygon(0 0, 30% 0, 0 30%, 0 0, 100% 0, 70% 0, 100% 30%, 100% 0, 100% 100%, 70% 100%, 100% 70%, 100% 100%, 0 100%, 30% 100%, 0 70%, 0 100%);
-    opacity: 0.75;
-}
-
-[data-theme="cyberwar"] .avatar.human::before {
-    border-color: var(--accent-tertiary);
-}
-
-[data-theme="cyberwar"] .greeting-icon {
-    animation: cyberwarFloat 4s ease-in-out infinite;
-}
-
-[data-theme="cyberwar"] .greeting-text,
-[data-theme="cyberwar"] .mood-emotion,
-[data-theme="cyberwar"] .zoom-level,
-[data-theme="cyberwar"] .session-item-meta,
-[data-theme="cyberwar"] .session-empty {
-    color: var(--text-secondary);
-}
-
-[data-theme="cyberwar"] .msg-row {
-    position: relative;
-    z-index: 3;
-    animation: cyberwarMaterialize 0.4s cubic-bezier(0.1, 0.9, 0.2, 1);
-}
-
-/* Premium Intelligence Terminal Chat Bubbles */
-[data-theme="cyberwar"] .bubble {
-    border-radius: 0 !important;
-    border: 1px solid rgba(0, 240, 255, 0.25);
-    background: rgba(6, 13, 28, 0.85);
-    box-shadow:
-        0 8px 32px rgba(0, 0, 0, 0.5),
-        inset 0 0 15px rgba(0, 240, 255, 0.04);
-    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
-    padding: 1.2rem;
-    transition: border-color 0.25s, box-shadow 0.25s;
-}
-
-[data-theme="cyberwar"] .bubble::before,
-[data-theme="cyberwar"] .bubble::after {
-    display: none !important; /* Hide speech bubbles tails */
-}
-
-/* Bot Decrypted Intel Bubble styling */
-[data-theme="cyberwar"] .bubble.bot {
-    background: rgba(4, 9, 22, 0.88);
-    border-color: rgba(0, 240, 255, 0.3);
-}
-
-[data-theme="cyberwar"] .bubble.bot::before {
-    display: block !important;
-    content: '[SECURE INTELLIGENCE TRANSCRIPT]';
-    /* reset the inherited speech-bubble tail geometry so the label renders */
-    position: static;
-    left: auto;
-    bottom: auto;
-    width: auto;
-    height: auto;
-    border: 0;
-    font-family: var(--cyber-font-ui);
-    font-size: 0.62rem;
-    color: var(--accent-secondary);
-    letter-spacing: 0.16em;
-    margin-bottom: 0.6rem;
-    border-bottom: 1px solid rgba(13, 242, 114, 0.15);
-    padding-bottom: 4px;
-    font-weight: 600;
-    text-shadow: 0 0 6px rgba(13, 242, 114, 0.5);
-    animation: cyberwarDataFlicker 4s step-end infinite;
-}
-
-/* User Uplink Uplink Bubble styling */
-[data-theme="cyberwar"] .bubble.user {
-    background: rgba(8, 17, 36, 0.92);
-    border-color: rgba(255, 0, 92, 0.35);
-    box-shadow:
-        0 8px 32px rgba(0, 0, 0, 0.5),
-        inset 0 0 15px rgba(255, 0, 92, 0.03);
-}
-
-[data-theme="cyberwar"] .bubble.user::before {
-    display: block !important;
-    content: '[TRANSMITTING ENCRYPTED LINK]';
-    /* reset the inherited speech-bubble tail geometry so the label renders */
-    position: static;
-    right: auto;
-    bottom: auto;
-    width: auto;
-    height: auto;
-    border: 0;
-    font-family: var(--cyber-font-ui);
-    font-size: 0.62rem;
-    color: var(--accent-tertiary);
-    letter-spacing: 0.16em;
-    margin-bottom: 0.6rem;
-    border-bottom: 1px solid rgba(255, 0, 92, 0.2);
-    padding-bottom: 4px;
-    font-weight: 600;
-    text-shadow: 0 0 6px rgba(255, 0, 92, 0.5);
-    animation: cyberwarDataFlicker 3.5s step-end infinite;
-}
-
-/* Bubble hover neon glowing status */
-[data-theme="cyberwar"] .msg-row:hover .bubble.bot {
-    border-color: rgba(0, 240, 255, 0.65);
-    box-shadow:
-        0 12px 40px rgba(0, 0, 0, 0.6),
-        0 0 25px rgba(0, 240, 255, 0.18);
-    transform: translateY(-1px);
-}
-
-[data-theme="cyberwar"] .msg-row:hover .bubble.user {
-    border-color: rgba(255, 0, 92, 0.65);
-    box-shadow:
-        0 12px 40px rgba(0, 0, 0, 0.6),
-        0 0 25px rgba(255, 0, 92, 0.18);
-    transform: translateY(-1px);
-}
-
-/* Keyboard focus for accessibility + premium feel */
-[data-theme="cyberwar"] .bubble:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 3px;
-    border-color: var(--accent);
-}
-
-/* Diagnostic Sandboxed Terminal Panels */
-[data-theme="cyberwar"] .bubble.technical,
-[data-theme="cyberwar"] .tool-output-block .tool-output-content,
-[data-theme="cyberwar"] .code-block-wrapper,
-[data-theme="cyberwar"] .mermaid-container {
-    background: rgba(2, 5, 12, 0.98);
-    border: 1px solid rgba(0, 240, 255, 0.3);
-    border-radius: 0;
-    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
-    box-shadow:
-        inset 0 0 20px rgba(0, 240, 255, 0.05),
-        0 12px 30px rgba(0, 0, 0, 0.7);
-}
-
-[data-theme="cyberwar"] .tool-output-block summary,
-[data-theme="cyberwar"] .copy-btn,
-[data-theme="cyberwar"] .mermaid-btn,
-[data-theme="cyberwar"] .session-item-count {
-    background: rgba(8, 17, 36, 0.9);
-    border: 1px solid rgba(0, 240, 255, 0.3);
-    color: var(--accent);
-    font-family: var(--cyber-font-ui);
-    text-transform: uppercase;
-    font-size: 0.68rem;
-    letter-spacing: 0.08em;
-    clip-path: polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 4px 100%, 0 calc(100% - 4px));
-}
-
-[data-theme="cyberwar"] .tool-output-block summary:hover,
-[data-theme="cyberwar"] .copy-btn:hover,
-[data-theme="cyberwar"] .mermaid-btn:hover {
-    background: rgba(0, 240, 255, 0.1);
-    border-color: var(--accent);
-    color: #ffffff;
-    box-shadow: 0 0 10px rgba(0, 240, 255, 0.2);
-}
-
-[data-theme="cyberwar"] .code-header,
-[data-theme="cyberwar"] .line-numbers {
-    background: rgba(0, 240, 255, 0.03);
-    border-color: rgba(0, 240, 255, 0.15);
-}
-
-[data-theme="cyberwar"] .code-lang {
-    color: var(--accent);
-    letter-spacing: 0.12em;
-    font-family: var(--cyber-font-ui);
-}
-
-[data-theme="cyberwar"] .hljs,
-[data-theme="cyberwar"] .code-content,
-[data-theme="cyberwar"] .code-content pre {
-    background: transparent;
-    color: #d1f4ff;
-}
-
-[data-theme="cyberwar"] code:not(pre code) {
-    background: rgba(0, 240, 255, 0.08);
-    color: var(--accent);
-    border: 1px solid rgba(0, 240, 255, 0.2);
-    border-radius: 2px;
-    padding: 1px 5px;
-    font-family: var(--cyber-font-ui);
-}
-
-/* App Footer Command Uplink Input panel */
-[data-theme="cyberwar"] .app-footer {
-    position: relative;
-    z-index: 100;
-    background: linear-gradient(180deg, rgba(6, 12, 28, 0.95), rgba(2, 5, 12, 0.98));
-    border-top: 2px solid rgba(0, 240, 255, 0.25);
-    box-shadow:
-        0 -10px 40px rgba(0, 0, 0, 0.7),
-        inset 0 1px 0 rgba(0, 240, 255, 0.08);
-    backdrop-filter: blur(16px);
-}
-
-
-[data-theme="cyberwar"] .input-wrap textarea,
-[data-theme="cyberwar"] .composer-panel,
-[data-theme="cyberwar"] .mood-feedback-row,
-[data-theme="cyberwar"] .attachment-chip,
-[data-theme="cyberwar"] .attachments-panel {
-    background: rgba(4, 9, 22, 0.96);
-    border: 1px solid rgba(0, 240, 255, 0.25);
-    box-shadow:
-        inset 0 0 15px rgba(0, 240, 255, 0.05),
-        0 8px 24px rgba(0, 0, 0, 0.5);
-    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
-}
-
-[data-theme="cyberwar"] .input-wrap textarea {
-    color: var(--text-primary);
-    border-radius: 0;
-}
-
-[data-theme="cyberwar"] .input-wrap textarea:hover,
-[data-theme="cyberwar"] .input-wrap textarea:focus {
-    border-color: var(--accent);
-    box-shadow:
-        0 0 18px rgba(0, 240, 255, 0.2),
-        inset 0 0 10px rgba(0, 240, 255, 0.05);
-}
-
-[data-theme="cyberwar"] .input-wrap textarea::placeholder {
-    color: rgba(127, 164, 189, 0.5);
-    font-family: var(--cyber-font-ui);
-    text-transform: uppercase;
-    font-size: 0.72rem;
-    letter-spacing: 0.05em;
-}
-
-/* Control elements inside composer */
-[data-theme="cyberwar"] .btn-send,
-[data-theme="cyberwar"] .btn-voice,
-[data-theme="cyberwar"] .btn-more,
-[data-theme="cyberwar"] .composer-tool-btn,
-[data-theme="cyberwar"] .mood-btn,
-[data-theme="cyberwar"] .session-new-btn,
-[data-theme="cyberwar"] .session-drawer-close,
-[data-theme="cyberwar"] .integrations-drawer-close,
-[data-theme="cyberwar"] #img-lightbox-close,
-[data-theme="cyberwar"] .modal-btn {
-    position: relative;
-    overflow: hidden;
-    background: rgba(8, 17, 36, 0.85);
-    border: 1px solid rgba(0, 240, 255, 0.3);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.05),
-        0 4px 10px rgba(0, 0, 0, 0.4);
-    color: var(--accent);
-    clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
-    transition: all 0.2s cubic-bezier(0.18, 0.89, 0.32, 1.28);
-}
-
-[data-theme="cyberwar"] .scroll-to-bottom-btn {
-    position: fixed !important;
-    right: clamp(1rem, 2.4vw, 1.75rem);
-    bottom: calc(6.75rem + env(safe-area-inset-bottom, 0px));
-    min-width: 52px;
-    height: 42px;
-    padding: 0 0.9rem;
-    align-items: center;
-    justify-content: center;
-    gap: 0.4rem;
-    flex: 0 0 auto;
-    box-sizing: border-box;
-    overflow: hidden;
-    background: rgba(8, 17, 36, 0.85);
-    border: 1px solid rgba(0, 240, 255, 0.3);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.05),
-        0 4px 10px rgba(0, 0, 0, 0.4);
-    color: var(--accent);
-    clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
-    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease, transform 0.2s ease;
-}
-
-[data-theme="cyberwar"] .scroll-to-bottom-btn .stb-count {
-    min-width: 1.1rem;
-    width: 1.1rem;
-    text-align: center;
-}
-
-/* Highlight send transmission button */
-[data-theme="cyberwar"] .btn-send {
-    background: linear-gradient(135deg, var(--accent) 0%, rgba(0, 240, 255, 0.4) 100%);
-    border-color: var(--accent);
-    color: #02050f;
-    font-weight: 800;
-    box-shadow: 0 0 15px rgba(0, 240, 255, 0.3);
-}
-
-[data-theme="cyberwar"] .btn-send:hover,
-[data-theme="cyberwar"] .btn-voice:hover,
-[data-theme="cyberwar"] .btn-more:hover,
-[data-theme="cyberwar"] .btn-more.is-open,
-[data-theme="cyberwar"] .composer-tool-btn:hover,
-[data-theme="cyberwar"] .mood-btn:hover,
-[data-theme="cyberwar"] .session-new-btn:hover,
-[data-theme="cyberwar"] .session-drawer-close:hover,
-[data-theme="cyberwar"] .integrations-drawer-close:hover,
-[data-theme="cyberwar"] #img-lightbox-close:hover,
-[data-theme="cyberwar"] .modal-btn:hover,
-[data-theme="cyberwar"] .scroll-to-bottom-btn:hover {
-    border-color: var(--accent);
-    background: rgba(0, 240, 255, 0.12);
-    color: #ffffff;
-    box-shadow: 0 0 16px rgba(0, 240, 255, 0.25);
-    transform: translateY(-1px);
-}
-
-[data-theme="cyberwar"] .btn-send:hover {
-    background: linear-gradient(135deg, #ffffff 0%, var(--accent) 100%);
-    color: #02050f;
-    box-shadow: 0 0 20px rgba(0, 240, 255, 0.5);
-}
-
-/* Danger actions */
-[data-theme="cyberwar"] .composer-tool-btn-danger,
-[data-theme="cyberwar"] .composer-tool-btn-danger:hover:not(:disabled) {
-    border-color: var(--accent-tertiary);
-    color: #ffffff;
-    background: rgba(255, 0, 92, 0.15);
-}
-[data-theme="cyberwar"] .composer-tool-btn-danger:hover:not(:disabled) {
-    box-shadow: 0 0 16px rgba(255, 0, 92, 0.35);
-}
-
-/* Mood colors under Cyberwar rules */
-[data-theme="cyberwar"] .mood-btn.mood-positive:hover {
-    border-color: var(--accent-secondary);
-    background: rgba(13, 242, 114, 0.15);
-    box-shadow: 0 0 16px rgba(13, 242, 114, 0.3);
-}
-
-[data-theme="cyberwar"] .mood-btn.mood-negative:hover {
-    border-color: var(--accent-warm);
-    background: rgba(255, 170, 0, 0.15);
-    box-shadow: 0 0 16px rgba(255, 170, 0, 0.3);
-}
-
-[data-theme="cyberwar"] .mood-btn.mood-angry:hover {
-    border-color: var(--accent-tertiary);
-    background: rgba(255, 0, 92, 0.18);
-    box-shadow: 0 0 16px rgba(255, 0, 92, 0.35);
-}
-
-/* Modals & Backdrop Blur */
-[data-theme="cyberwar"] .session-backdrop,
-[data-theme="cyberwar"] .integrations-backdrop,
-[data-theme="cyberwar"] .mermaid-modal-overlay,
-[data-theme="cyberwar"] #img-lightbox,
-[data-theme="cyberwar"] .modal-overlay {
-    background:
-        radial-gradient(circle at center, rgba(0, 240, 255, 0.05), transparent 60%),
-        rgba(2, 5, 15, 0.85);
-    backdrop-filter: blur(12px);
-}
-
-[data-theme="cyberwar"] .session-drawer,
-[data-theme="cyberwar"] .integrations-drawer,
-[data-theme="cyberwar"] .modal-card,
-[data-theme="cyberwar"] .mermaid-modal-content {
-    background: rgba(4, 9, 22, 0.98);
-    border: 1px solid rgba(0, 240, 255, 0.25);
-    box-shadow:
-        0 24px 60px rgba(0, 0, 0, 0.85),
-        0 0 25px rgba(0, 240, 255, 0.15);
-    clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 20px 100%, 0 calc(100% - 20px));
-}
-
-[data-theme="cyberwar"] .session-drawer-header,
-[data-theme="cyberwar"] .integrations-drawer-header,
-[data-theme="cyberwar"] .modal-title {
-    border-bottom: 1px solid rgba(0, 240, 255, 0.2);
-}
-
-[data-theme="cyberwar"] .session-new-btn {
-    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-secondary) 100%);
-    color: #02050f;
-    font-weight: 800;
-}
-
-[data-theme="cyberwar"] .session-item {
-    border: 1px solid transparent;
-    border-radius: 4px;
-    margin-bottom: 4px;
-    transition: all 0.2s;
-}
-
-[data-theme="cyberwar"] .session-item:hover {
-    background: rgba(0, 240, 255, 0.05);
-    border-color: rgba(0, 240, 255, 0.15);
-}
-
-[data-theme="cyberwar"] .session-item.session-active {
-    background: rgba(0, 240, 255, 0.09);
-    border-color: rgba(0, 240, 255, 0.35);
-    box-shadow: inset 0 0 10px rgba(0, 240, 255, 0.1);
-}
-
-[data-theme="cyberwar"] .session-item-preview,
-[data-theme="cyberwar"] .session-drawer-title,
-[data-theme="cyberwar"] .integrations-drawer-title,
-[data-theme="cyberwar"] .modal-title,
-[data-theme="cyberwar"] .modal-body,
-[data-theme="cyberwar"] .mermaid-error .error-title,
-[data-theme="cyberwar"] .mermaid-error .error-message {
-    color: #d1f4ff;
-}
-
-[data-theme="cyberwar"] .session-item-delete:hover {
-    color: #ffffff;
-    background: rgba(255, 0, 92, 0.25);
-}
-
-/* Alert styling for scroll to bottom notification */
-[data-theme="cyberwar"] .scroll-to-bottom-btn.has-new {
-    background: linear-gradient(135deg, var(--accent) 0%, var(--accent-secondary) 100%);
-    color: #02050f;
-    animation: cyberwarPulse 1.5s infinite alternate;
-    box-shadow: 0 0 0 1px rgba(0, 240, 255, 0.4), 0 8px 24px rgba(0, 0, 0, 0.5);
-}
-
-[data-theme="cyberwar"] #img-lightbox img {
-    border: 1px solid rgba(0, 240, 255, 0.3);
-    box-shadow:
-        0 20px 50px rgba(0, 0, 0, 0.8),
-        0 0 30px rgba(0, 240, 255, 0.2);
-}
-
-[data-theme="cyberwar"] .drag-drop-overlay {
-    background: rgba(2, 5, 15, 0.85);
-}
-
-[data-theme="cyberwar"] .mermaid-diagram svg {
-    filter: drop-shadow(0 0 15px rgba(0, 240, 255, 0.15));
-}
-
-/* ── Animation sets ───────────────────────────────────────────────────── */
-
-@keyframes cyberwarScanlineScan {
-    0% {
-        background-position: 0 -14px, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, center;
-    }
-    100% {
-        background-position: 0 calc(100dvh + 14px), 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, center;
-    }
-}
-
-@keyframes cyberwarRadarSweep {
-    0% {
-        transform: rotate(0deg);
-    }
-    100% {
-        transform: rotate(360deg);
-    }
-}
-
-@keyframes cyberwarMaterialize {
-    0% {
-        opacity: 0;
-        transform: translateY(14px) scale(0.98);
-        filter: saturate(1.5) brightness(1.2);
-    }
-    100% {
-        transform: translateY(0) scale(1);
-        filter: none;
-    }
-}
-
-@keyframes cyberwarFloat {
-    0%, 100% {
-        transform: translateY(0);
-    }
-    50% {
-        transform: translateY(-5px);
-    }
-}
-
-@keyframes cyberwarPulse {
-    0% {
-        box-shadow: 0 0 8px rgba(0, 240, 255, 0.3);
-    }
-    100% {
-        box-shadow: 0 0 24px rgba(0, 240, 255, 0.7);
-    }
-}
-
-@keyframes cyberwarDataFlicker {
-    0%, 94%, 100% {
-        opacity: 1;
-    }
-    95% {
-        opacity: 0.4;
-    }
-    96% {
-        opacity: 0.9;
-    }
-    97% {
-        opacity: 0.3;
-    }
-    98% {
-        opacity: 1;
-    }
-}
-
 @media (max-width: 767px) {
-    [data-theme="cyberwar"] #chat-content {
-        padding-inline: 0.75rem;
-    }
+    [data-theme="cyberwar"] { --cyberwar-nav-col: 0px; --cyberwar-lane-right: 0px; --cyberwar-header-height: 56px; --cyberwar-strip: 52px; --cyberwar-chamfer: 15px; }
+    [data-theme="cyberwar"] body::after { display: none; }
+    [data-theme="cyberwar"] .app-header { margin: 0; padding: 0 max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left)); gap: 0; }
+    [data-theme="cyberwar"] .app-header::before { bottom: -10px; }
+    [data-theme="cyberwar"] body:has(#radialMenu) .app-header { padding-right: 54px; }
+    [data-theme="cyberwar"] .radial-menu { top: 6px; right: 8px; }
+    [data-theme="cyberwar"] .app-header > .logo,
+    [data-theme="cyberwar"] .app-header .cyberwar-clock,
+    [data-theme="cyberwar"] .app-header #personality-mobile-btn { display: none !important; }
+    [data-theme="cyberwar"] .app-header .header-actions { gap: 0; justify-content: flex-start; }
+    [data-theme="cyberwar"] .app-header .header-actions .personality-select-wrapper { flex: 1 1 0; min-width: 44px; margin: 0; }
+    [data-theme="cyberwar"] #personality-select { display: flex !important; flex: 1 1 0; min-width: 44px; padding: 0 6px; gap: 8px; container-type: inline-size; }
+    [data-theme="cyberwar"] #personality-current-icon { margin: 0; flex: 0 0 28px; }
+    [data-theme="cyberwar"] .app-header .header-actions #moodWidget { flex: 0 0 44px; min-width: 44px; padding: 0; }
+    [data-theme="cyberwar"] #moodToggle { justify-content: center; padding: 0; }
+    [data-theme="cyberwar"] .mood-panel:not(.open) { display: none; }
+    [data-theme="cyberwar"] #moodEmoji { margin: 0; }
+    [data-theme="cyberwar"] .app-header :is(#moodText, .mood-chevron, .personality-chevron),
+    [data-theme="cyberwar"] .app-header :is(#personality-select, #moodToggle) .cyberwar-control-label { display: none; }
+    [data-theme="cyberwar"] .app-header .header-actions .btn-warnings { min-width: 52px !important; gap: 4px; padding: 0 4px !important; }
 
-    [data-theme="cyberwar"] .bubble {
-        max-width: min(92%, 36rem);
-    }
+    /* The column becomes a slim strip under the header; the robot docks at its right end. */
+    [data-theme="cyberwar"] .cyberwar-nav { top: var(--cyberwar-header-height); left: 8px; right: 8px; width: auto; height: 48px; flex-direction: row; justify-content: flex-start; gap: 2px; padding: 1px 52px 1px 3px; border: 1px solid var(--cyberwar-line); border-radius: 10px; background: rgba(2, 10, 12, 0.86); }
+    [data-theme="cyberwar"] .cyberwar-nav > a,
+    [data-theme="cyberwar"] .cyberwar-nav > button { flex: 1 1 0; min-width: 44px; max-width: 48px; }
+    [data-theme="cyberwar"] .cyberwar-nav > .cyberwar-nav-settings { margin: 0; }
+    [data-theme="cyberwar"] .cyberwar-nav > .cyberwar-nav-settings::after,
+    [data-theme="cyberwar"] .cyberwar-nav .cyberwar-control-label,
+    [data-theme="cyberwar"] .cyberwar-status { display: none; }
+
+    [data-theme="cyberwar"] #chat-box { margin: var(--cyberwar-strip) 0 0; padding: 14px 0; }
+    [data-theme="cyberwar"] #chat-content { --chat-bubble-max-width: calc(100% - 3rem); padding: 0 8px; }
+    [data-theme="cyberwar"] #chat-content.cyberwar-welcome-only { padding: 0 16px; }
+    [data-theme="cyberwar"] .bubble { padding: 12px 14px; font-size: 15.5px; }
+    [data-theme="cyberwar"] .bubble :is(th, td) { padding-right: 14px; }
+    [data-theme="cyberwar"] .cyberwar-welcome::before { inset: -24px -40px; }
+    [data-theme="cyberwar"] .cyberwar-welcome .cyberwar-mark { width: 92px; height: 92px; margin-bottom: 10px; }
+    [data-theme="cyberwar"] .cyberwar-eyebrow { font-size: 11px; letter-spacing: 0.18em; margin-bottom: 10px; }
+    [data-theme="cyberwar"] .cyberwar-welcome h1 { font-size: 25px; }
+    [data-theme="cyberwar"] .cyberwar-welcome p { font-size: 14.5px; margin-top: 6px; }
+    [data-theme="cyberwar"] .cyberwar-suggestions { gap: 6px; margin-top: 18px; }
+    [data-theme="cyberwar"] .cyberwar-suggestion { gap: 8px; padding: 6px 12px; font-size: 12.5px; }
+    [data-theme="cyberwar"] .cyberwar-suggestion .chat-ui-icon { flex-basis: 16px; width: 16px; height: 16px; }
+    [data-theme="cyberwar"] .cyberwar-welcome-status { display: flex; margin-top: 12px; padding: 3px 10px; border-radius: 10px; background: rgba(2, 10, 12, 0.88); }
+
+    [data-theme="cyberwar"] .app-footer { height: auto; margin: 0; padding: 0 max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
+    [data-theme="cyberwar"] #chat-form { display: grid; grid-template-columns: repeat(4, 44px) 1fr; column-gap: 6px; row-gap: 2px; border-radius: 26px; }
+    [data-theme="cyberwar"] .input-wrap { grid-row: 1; grid-column: 1 / -1; margin: 0; }
+    [data-theme="cyberwar"] #user-input { max-height: 108px; }
+    [data-theme="cyberwar"] #chat-form > button { grid-row: 2; }
+    [data-theme="cyberwar"] #chat-form > #send-btn { justify-self: end; margin: 0; }
+    [data-theme="cyberwar"] #chat-form > button .cyberwar-control-label { display: none; }
+    [data-theme="cyberwar"] #composer-panel { right: 0; width: auto; max-width: none; }
+    [data-theme="cyberwar"] #agentStatusContainer { margin: 0 0 8px; padding: 0 8px; }
+    [data-theme="cyberwar"] :is(.typing-indicator, #agentStatusContainer .status-pill) { max-width: 100%; box-sizing: border-box; }
+    [data-theme="cyberwar"] #agentStatusText { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* The scroll button steps above the status line instead of covering it. */
+    [data-theme="cyberwar"] body:has(#agentStatusContainer:not(.is-hidden)) .scroll-to-bottom-btn { bottom: calc(var(--cyberwar-footer-height, 130px) + 58px); }
+    [data-theme="cyberwar"] .scroll-to-bottom-btn { right: 14px; bottom: calc(var(--cyberwar-footer-height, 130px) + 10px); }
+    [data-theme="cyberwar"] :is(.chat-theme-dropdown, .personality-dropdown, .mood-panel) { right: 8px !important; left: 8px !important; max-width: none; width: auto; }
 }
-
+/* A squeezed picker shows the portrait alone instead of a sliver of the name. */
+@container (max-width: 79px) {
+    [data-theme="cyberwar"] #personality-label { display: none; }
+}
+@media (max-width: 374px) {
+    [data-theme="cyberwar"] .cyberwar-nav { gap: 0; padding-right: 48px; }
+    [data-theme="cyberwar"] .cyberwar-nav > :is(a, button) { min-width: 40px; }
+    [data-theme="cyberwar"] #personality-label { display: none; }
+    [data-theme="cyberwar"] #personality-select { justify-content: center; }
+}
+@media (max-height: 640px) and (min-width: 768px) {
+    [data-theme="cyberwar"] .cyberwar-welcome .cyberwar-mark,
+    [data-theme="cyberwar"] .cyberwar-eyebrow { display: none; }
+    [data-theme="cyberwar"] .cyberwar-welcome h1 { font-size: 24px; }
+    [data-theme="cyberwar"] .cyberwar-suggestions { margin-top: 14px; gap: 6px; }
+    [data-theme="cyberwar"] .cyberwar-suggestion { min-height: 44px; padding-block: 6px; }
+}
+@media (min-width: 768px) and (max-height: 520px) {
+    [data-theme="cyberwar"] .cyberwar-nav { top: 4px; gap: 2px; }
+    [data-theme="cyberwar"] .cyberwar-nav > .cyberwar-nav-settings { margin-top: 0; }
+    [data-theme="cyberwar"] .cyberwar-nav > .cyberwar-nav-settings::after { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
-    [data-theme="cyberwar"] body::before,
-    [data-theme="cyberwar"] body::after,
-    [data-theme="cyberwar"] #chat-box::before,
-    [data-theme="cyberwar"] .greeting-icon,
-    [data-theme="cyberwar"] .msg-row,
-    [data-theme="cyberwar"] .scroll-to-bottom-btn.has-new {
-        animation: none !important;
-    }
+    [data-theme="cyberwar"] *, [data-theme="cyberwar"] *::before, [data-theme="cyberwar"] *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
-
-/* Defensive foreground layers and scrollbar tweaks */
-[data-theme="cyberwar"] #chat-content,
-[data-theme="cyberwar"] .greeting-row,
-[data-theme="cyberwar"] .msg-row,
-[data-theme="cyberwar"] .tool-output-row,
-[data-theme="cyberwar"] .avatar,
-[data-theme="cyberwar"] .bubble,
-[data-theme="cyberwar"] .typing-indicator,
-[data-theme="cyberwar"] .typing-dots {
-    position: relative;
-    z-index: 5;
-}
-
-[data-theme="cyberwar"] #chat-box::-webkit-scrollbar,
-[data-theme="cyberwar"] .session-drawer ::-webkit-scrollbar,
-[data-theme="cyberwar"] .integrations-drawer ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-}
-
-[data-theme="cyberwar"] #chat-box::-webkit-scrollbar-thumb,
-[data-theme="cyberwar"] .session-drawer ::-webkit-scrollbar-thumb,
-[data-theme="cyberwar"] .integrations-drawer ::-webkit-scrollbar-thumb {
-    background: linear-gradient(180deg, rgba(0, 240, 255, 0.25), rgba(13, 242, 114, 0.25));
-    border-radius: 3px;
-}
-
-[data-theme="cyberwar"] #chat-box::-webkit-scrollbar-track,
-[data-theme="cyberwar"] .session-drawer ::-webkit-scrollbar-track,
-[data-theme="cyberwar"] .integrations-drawer ::-webkit-scrollbar-track {
-    background: rgba(0, 240, 255, 0.02);
-}
-
-[data-theme="cyberwar"] .session-item::after {
-    content: '';
-    position: absolute;
-    left: 8px;
-    right: 8px;
-    bottom: 0;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, var(--accent), transparent);
-    transform: scaleX(0);
-    transition: transform 0.3s ease;
-}
-
-[data-theme="cyberwar"] .session-item:hover::after {
-    transform: scaleX(1);
-}
-
-/* Tactical Status Readout Container & Pill Overrides */
-[data-theme="cyberwar"] #agentStatusContainer {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.4rem 1rem;
-    background: transparent;
-    z-index: 10;
-}
-
-[data-theme="cyberwar"] .status-pill {
-    background: rgba(2, 5, 15, 0.92);
-    border: 1px solid rgba(0, 240, 255, 0.4);
-    border-radius: 0;
-    clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
-    padding: 0.45rem 1rem;
-    font-family: var(--cyber-font-ui);
-    font-size: 0.8rem;
-    font-weight: 500;
-    text-transform: uppercase;
-    letter-spacing: 0.75px;
-    color: var(--accent);
-    box-shadow:
-        0 0 15px rgba(0, 240, 255, 0.12),
-        inset 0 0 8px rgba(0, 240, 255, 0.08);
-    /* Strict size limits to prevent expansion regressions */
-    max-height: 38px;
-    box-sizing: border-box;
-    overflow: hidden;
-    white-space: nowrap;
-}
-
-[data-theme="cyberwar"] .pulsing-dot {
-    background: var(--accent);
-    box-shadow: 0 0 8px var(--accent-glow);
-    width: 6px;
-    height: 6px;
-    flex-shrink: 0;
-}
-
-[data-theme="cyberwar"] .status-tool-icon {
-    width: 1rem;
-    height: 1rem;
-    filter: drop-shadow(0 0 3px rgba(0, 240, 255, 0.4));
-    flex-shrink: 0;
-}
-
-
-/* === Cyberwar Chat Tactical HUD Sidebar === */
-#cyberwar-hud {
-    position: fixed;
-    width: 180px;
-    z-index: 4;
-    pointer-events: none;
-    display: none;
-    flex-direction: column;
-    gap: 6px;
-    padding: 12px 8px;
-    box-sizing: border-box;
-    border-left: 1px solid rgba(0, 240, 255, 0.12);
-    background: linear-gradient(270deg, rgba(0, 240, 255, 0.04), transparent);
-    overflow: hidden;
-    font-family: var(--cyber-font-ui, 'Oxanium', 'Share Tech Mono', monospace, system-ui, sans-serif);
-    color: rgba(0, 240, 255, 0.85);
-    text-transform: uppercase;
-    /* top, right, and height are set dynamically by JS to match #chat-box */
-}
-
-#cyberwar-hud.hud-active {
-    display: flex;
-}
-
-[data-theme="cyberwar"] .scroll-to-bottom-btn {
-    right: calc(180px + clamp(1rem, 2.4vw, 1.75rem));
-}
-
-.hud-panel {
-    position: relative;
-    background: rgba(4, 9, 22, 0.85);
-    border: 1px solid rgba(0, 240, 255, 0.18);
-    clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
-    padding: 6px 8px;
-    box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    text-transform: uppercase;
-    font-size: 0.6rem;
-    letter-spacing: 0.05em;
-    line-height: 1.25;
-    color: rgba(0, 240, 255, 0.85);
-    text-shadow: 0 0 4px rgba(0, 240, 255, 0.35);
-}
-
-.hud-panel-title {
-    font-size: 0.55rem;
-    color: rgba(0, 240, 255, 0.55);
-    letter-spacing: 0.12em;
-    border-bottom: 1px solid rgba(0, 240, 255, 0.1);
-    padding-bottom: 3px;
-    margin-bottom: 2px;
-}
-
-.hud-node {
-    display: grid;
-    grid-template-columns: 10px 1fr auto;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.6rem;
-}
-
-.hud-node-name {
-    color: rgba(0, 240, 255, 0.75);
-}
-
-.hud-node-status {
-    font-size: 0.55rem;
-    color: rgba(0, 240, 255, 0.55);
-    letter-spacing: 0.08em;
-}
-
-.hud-node-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: rgba(0, 240, 255, 0.3);
-    box-shadow: 0 0 4px rgba(0, 240, 255, 0.3);
-}
-
-.hud-node-dot.node-online {
-    background: #08ff7a;
-    box-shadow: 0 0 6px rgba(8, 255, 122, 0.7);
-}
-
-.hud-node-dot.node-offline {
-    background: #ff2670;
-    box-shadow: 0 0 6px rgba(255, 38, 112, 0.7);
-}
-
-.hud-node-dot.node-pulsing {
-    background: #ffae3b;
-    box-shadow: 0 0 6px rgba(255, 174, 59, 0.7);
-    animation: hudDotPulse 1.2s ease-in-out infinite;
-}
-
-.hud-node-status.status-online { color: #08ff7a; }
-.hud-node-status.status-offline { color: #ff2670; }
-.hud-node-status.status-pulsing { color: #ffae3b; }
-
-@keyframes hudDotPulse {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50% { opacity: 0.55; transform: scale(0.8); }
-}
-
-.hud-threat-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.hud-threat-level {
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.1em;
-    color: #08ff7a;
-    text-shadow: 0 0 6px rgba(8, 255, 122, 0.5);
-}
-
-.hud-threat-gauge {
-    position: relative;
-    width: 100%;
-    height: 8px;
-    background: rgba(0, 240, 255, 0.08);
-    border: 1px solid rgba(0, 240, 255, 0.18);
-    overflow: hidden;
-    clip-path: polygon(0 0, calc(100% - 3px) 0, 100% 3px, 100% 100%, 3px 100%, 0 calc(100% - 3px));
-}
-
-.hud-threat-fill {
-    height: 100%;
-    width: 8%;
-    background: linear-gradient(90deg, #08ff7a, #6dffb3);
-    box-shadow: 0 0 8px rgba(8, 255, 122, 0.6);
-    transition: width 350ms ease, background 350ms ease, box-shadow 350ms ease;
-}
-
-.hud-threat-fill.threat-yellow {
-    background: linear-gradient(90deg, #d8ff4a, #ffe552);
-    box-shadow: 0 0 8px rgba(255, 229, 82, 0.6);
-}
-
-.hud-threat-fill.threat-amber {
-    background: linear-gradient(90deg, #ffae3b, #ff7c2a);
-    box-shadow: 0 0 8px rgba(255, 174, 59, 0.6);
-}
-
-.hud-threat-fill.threat-red {
-    background: linear-gradient(90deg, #ff2670, #ff5c8a);
-    box-shadow: 0 0 10px rgba(255, 38, 112, 0.7);
-}
-
-.hud-counter {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 6px;
-    font-size: 0.6rem;
-}
-
-.hud-counter-label {
-    color: rgba(0, 240, 255, 0.55);
-    letter-spacing: 0.08em;
-}
-
-.hud-counter-value {
-    color: rgba(0, 240, 255, 0.95);
-    font-variant-numeric: tabular-nums;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    text-shadow: 0 0 4px rgba(0, 240, 255, 0.4);
-}
-
-.hud-blist {
-    position: relative;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 5px;
-    min-height: 18px;
-    padding: 2px 0;
-}
-
-.hud-blist-item {
-    position: relative;
-    width: 10px;
-    height: 10px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    animation: hudBlipFade 1800ms ease-out forwards;
-}
-
-.hud-blist-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #08ff7a;
-    box-shadow: 0 0 6px rgba(8, 255, 122, 0.7);
-}
-
-.hud-blist-item.hud-blist-error .hud-blist-dot {
-    background: #ff2670;
-    box-shadow: 0 0 6px rgba(255, 38, 112, 0.7);
-}
-
-@keyframes hudBlipFade {
-    0% { transform: scale(0.4); opacity: 0; }
-    15% { transform: scale(1.25); opacity: 1; }
-    100% { transform: scale(0.85); opacity: 0; }
-}
-
-.hud-security-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 3px 8px;
-    border: 1px solid rgba(0, 240, 255, 0.25);
-    background: rgba(0, 240, 255, 0.06);
-    color: rgba(0, 240, 255, 0.9);
-    font-size: 0.6rem;
-    letter-spacing: 0.1em;
-    clip-path: polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 4px 100%, 0 calc(100% - 4px));
-}
-
-.hud-security-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #08ff7a;
-    box-shadow: 0 0 4px rgba(8, 255, 122, 0.7);
-}
-
-#cyberwar-hud.hud-reduced-motion .hud-node-dot.node-pulsing,
-#cyberwar-hud.hud-reduced-motion .hud-blist-item {
-    animation: none !important;
-}
-
-#cyberwar-hud.hud-reduced-motion .hud-blist-dot {
-    opacity: 0.8;
-}
-
-/* === Cyberwar Left HUD — System Info & Metrics Equalizer === */
-#cyberwar-hud-left {
-    position: fixed;
-    width: 180px;
-    z-index: 4;
-    pointer-events: none;
-    display: none;
-    flex-direction: column;
-    gap: 4px;
-    padding: 8px 6px;
-    box-sizing: border-box;
-    border-right: 1px solid rgba(0, 240, 255, 0.12);
-    background: linear-gradient(90deg, rgba(0, 240, 255, 0.04), transparent);
-    overflow: hidden;
-    font-family: var(--cyber-font-ui, 'Oxanium', 'Share Tech Mono', monospace, system-ui, sans-serif);
-    color: rgba(0, 240, 255, 0.85);
-    text-transform: uppercase;
-}
-
-#cyberwar-hud-left.hud-active {
-    display: flex;
-}
-
-#cyberwar-hud-left .hud-panel {
-    padding: 4px 6px;
-    gap: 2px;
-}
-
-#cyberwar-hud-left .hud-panel-title {
-    padding-bottom: 2px;
-    margin-bottom: 1px;
-}
-
-#cyberwar-hud-left .hud-node {
-    gap: 4px;
-}
-
-/* System info rows have no status dot, so label column must fit the text. */
-#cyberwar-hud-left [data-panel="system-info"] .hud-node {
-    grid-template-columns: auto 1fr;
-    gap: 8px;
-}
-
-#cyberwar-hud-left .hud-counter {
-    gap: 4px;
-}
-
-#cyberwar-hud-left .hud-eq {
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    gap: 3px;
-    height: 32px;
-}
-
-#cyberwar-hud-left .hud-eq-bar {
-    width: 10px;
-    height: 100%;
-    background: #08ff7a;
-    box-shadow: 0 0 6px rgba(8, 255, 122, 0.6);
-    transform-origin: bottom;
-    transition: transform 350ms ease;
-    clip-path: polygon(0 2px, calc(100% - 1px) 0, 100% 2px, 100% calc(100% - 2px), 1px 100%, 0 calc(100% - 2px));
-}
-
-.hud-eq-bar.eq-amber {
-    background: #ffae3b;
-    box-shadow: 0 0 8px rgba(255, 174, 59, 0.6);
-}
-
-.hud-eq-bar.eq-red {
-    background: #ff2670;
-    box-shadow: 0 0 10px rgba(255, 38, 112, 0.7);
-}
-
-.hud-eq-bar:nth-child(1) { transition-delay: 0ms; }
-.hud-eq-bar:nth-child(2) { transition-delay: 40ms; }
-.hud-eq-bar:nth-child(3) { transition-delay: 80ms; }
-.hud-eq-bar:nth-child(4) { transition-delay: 120ms; }
-.hud-eq-bar:nth-child(5) { transition-delay: 160ms; }
-
-#cyberwar-hud-left .hud-eq-value {
-    font-size: 0.65rem;
-    font-weight: 600;
-    color: rgba(0, 240, 255, 0.95);
-    text-shadow: 0 0 4px rgba(0, 240, 255, 0.4);
-    text-align: center;
-    margin-top: 1px;
-}
-
-#cyberwar-hud-left .hud-eq-sub {
-    font-size: 0.5rem;
-    color: rgba(0, 240, 255, 0.5);
-    text-align: center;
-    letter-spacing: 0.06em;
+@media (forced-colors: active) {
+    [data-theme="cyberwar"] :is(#chat-form, .bubble, .cyberwar-suggestion, .scroll-to-bottom-btn) { border: 1px solid CanvasText; }
+    [data-theme="cyberwar"] :is(#connectionPill, .cyberwar-welcome-status, #tokenCounter, #budgetPill)::before,
+    [data-theme="cyberwar"] .cw-cells i { forced-color-adjust: none; }
 }
 
 /* === Virtual Desktop — Cyberwar Tactical HUD === */
@@ -10186,362 +9395,6 @@ pre,
 [data-theme="cyberwar"] .vd-dock-icon .vd-papirus-icon,
 [data-theme="cyberwar"] .vd-launchpad-icon {
     filter: brightness(0) saturate(100%) invert(88%) sepia(20%) saturate(1200%) hue-rotate(170deg) brightness(1.1) contrast(1.05) drop-shadow(0 0 4px rgba(0, 240, 255, 0.4));
-}
-
-/* ══ Cyberwar Polish Pass ═══════════════════════════════════════════════
-   Feine Details, Effekte und Animationen: Auswahl und Caret, Fokusringe,
-   Transkript-Typografie, HUD-Bootsequenz, Bedrohungs-Eskalation,
-   Menü-Marker, Composer-Uplink, Header-Scan sowie Mascot-Glow.
-   ═══════════════════════════════════════════════════════════════════════ */
-
-/* ── Polish: Selection, caret and focus ring ───────────────────────────── */
-
-[data-theme="cyberwar"] ::selection,
-[data-theme="cyberwar"] ::-moz-selection {
-    background: rgba(0, 240, 255, 0.28);
-    color: #ffffff;
-    text-shadow: 0 0 8px rgba(0, 240, 255, 0.6);
-}
-
-[data-theme="cyberwar"] input,
-[data-theme="cyberwar"] textarea {
-    caret-color: var(--accent);
-}
-
-[data-theme="cyberwar"] .chat-theme-btn:focus-visible,
-[data-theme="cyberwar"] .btn-speaker:focus-visible,
-[data-theme="cyberwar"] .btn-warnings:focus-visible,
-[data-theme="cyberwar"] .select-personality:focus-visible,
-[data-theme="cyberwar"] .personality-mobile-btn:focus-visible,
-[data-theme="cyberwar"] .mood-toggle:focus-visible,
-[data-theme="cyberwar"] .btn-header:focus-visible,
-[data-theme="cyberwar"] .btn-header-link:focus-visible,
-[data-theme="cyberwar"] .btn-send:focus-visible,
-[data-theme="cyberwar"] .btn-voice:focus-visible,
-[data-theme="cyberwar"] .btn-more:focus-visible,
-[data-theme="cyberwar"] .composer-tool-btn:focus-visible,
-[data-theme="cyberwar"] .mood-btn:focus-visible,
-[data-theme="cyberwar"] .session-new-btn:focus-visible,
-[data-theme="cyberwar"] .session-item:focus-visible,
-[data-theme="cyberwar"] .chat-theme-option:focus-visible,
-[data-theme="cyberwar"] .personality-option:focus-visible,
-[data-theme="cyberwar"] .modal-btn:focus-visible,
-[data-theme="cyberwar"] .scroll-to-bottom-btn:focus-visible,
-[data-theme="cyberwar"] .copy-btn:focus-visible,
-[data-theme="cyberwar"] .input-wrap textarea:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-}
-
-/* ── Polish: Transcript typography ──────────────────────────────────────── */
-
-[data-theme="cyberwar"] .bubble h1,
-[data-theme="cyberwar"] .bubble h2,
-[data-theme="cyberwar"] .bubble h3,
-[data-theme="cyberwar"] .bubble h4 {
-    position: relative;
-    padding-left: 0.8rem;
-    color: #eafcff;
-    font-family: var(--cyber-font-ui);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    text-shadow: 0 0 12px rgba(0, 240, 255, 0.28);
-}
-
-[data-theme="cyberwar"] .bubble h1::before,
-[data-theme="cyberwar"] .bubble h2::before,
-[data-theme="cyberwar"] .bubble h3::before,
-[data-theme="cyberwar"] .bubble h4::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 0.18em;
-    bottom: 0.18em;
-    width: 3px;
-    background: linear-gradient(180deg, var(--accent), var(--accent-secondary));
-    box-shadow: 0 0 8px rgba(0, 240, 255, 0.55);
-}
-
-[data-theme="cyberwar"] .bubble strong {
-    color: #ffffff;
-    text-shadow: 0 0 10px rgba(0, 240, 255, 0.3);
-}
-
-[data-theme="cyberwar"] .bubble em {
-    color: var(--accent-secondary);
-    font-style: normal;
-}
-
-[data-theme="cyberwar"] .bubble a {
-    color: var(--accent);
-    text-decoration: none;
-    border-bottom: 1px solid rgba(0, 240, 255, 0.35);
-    transition: color 0.18s ease, border-color 0.18s ease, text-shadow 0.18s ease;
-}
-
-[data-theme="cyberwar"] .bubble a:hover {
-    color: #ffffff;
-    border-bottom-color: var(--accent);
-    text-shadow: 0 0 10px rgba(0, 240, 255, 0.65);
-}
-
-[data-theme="cyberwar"] .bubble blockquote {
-    margin: 0.6rem 0;
-    padding: 0.35rem 0 0.35rem 0.85rem;
-    border-left: 2px solid rgba(13, 242, 114, 0.5);
-    background: linear-gradient(90deg, rgba(13, 242, 114, 0.07), transparent 70%);
-    color: var(--text-secondary);
-}
-
-[data-theme="cyberwar"] .bubble ul,
-[data-theme="cyberwar"] .bubble ol {
-    padding-left: 1.4rem;
-}
-
-[data-theme="cyberwar"] .bubble li::marker {
-    color: var(--accent-secondary);
-    text-shadow: 0 0 6px rgba(13, 242, 114, 0.5);
-}
-
-[data-theme="cyberwar"] .bubble hr {
-    height: 1px;
-    margin: 1rem 0;
-    border: 0;
-    background: repeating-linear-gradient(90deg, rgba(0, 240, 255, 0.42) 0 6px, transparent 6px 12px);
-    opacity: 0.65;
-}
-
-[data-theme="cyberwar"] .bubble table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.92em;
-}
-
-[data-theme="cyberwar"] .bubble th {
-    padding: 0.45rem 0.6rem;
-    border: 1px solid rgba(0, 240, 255, 0.25);
-    background: rgba(0, 240, 255, 0.07);
-    color: var(--accent);
-    font-family: var(--cyber-font-ui);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-}
-
-[data-theme="cyberwar"] .bubble td {
-    padding: 0.4rem 0.6rem;
-    border: 1px solid rgba(0, 240, 255, 0.14);
-}
-
-[data-theme="cyberwar"] .bubble tbody tr:nth-child(even) {
-    background: rgba(0, 240, 255, 0.03);
-}
-
-/* ── Polish: HUD boot sequence and threat escalation ────────────────────── */
-
-#cyberwar-hud.hud-active:not(.hud-reduced-motion) {
-    animation: cyberwarHudBootRight 520ms cubic-bezier(0.22, 0.85, 0.25, 1) both;
-}
-
-#cyberwar-hud-left.hud-active:not(.hud-reduced-motion) {
-    animation: cyberwarHudBootLeft 520ms cubic-bezier(0.22, 0.85, 0.25, 1) both;
-}
-
-#cyberwar-hud .hud-panel,
-#cyberwar-hud-left .hud-panel {
-    animation: cyberwarPanelBoot 420ms cubic-bezier(0.22, 0.85, 0.25, 1) both;
-}
-
-#cyberwar-hud .hud-panel:nth-child(1),
-#cyberwar-hud-left .hud-panel:nth-child(1) { animation-delay: 70ms; }
-#cyberwar-hud .hud-panel:nth-child(2),
-#cyberwar-hud-left .hud-panel:nth-child(2) { animation-delay: 130ms; }
-#cyberwar-hud .hud-panel:nth-child(3),
-#cyberwar-hud-left .hud-panel:nth-child(3) { animation-delay: 190ms; }
-#cyberwar-hud .hud-panel:nth-child(4),
-#cyberwar-hud-left .hud-panel:nth-child(4) { animation-delay: 250ms; }
-#cyberwar-hud .hud-panel:nth-child(5),
-#cyberwar-hud-left .hud-panel:nth-child(5) { animation-delay: 310ms; }
-#cyberwar-hud .hud-panel:nth-child(6),
-#cyberwar-hud-left .hud-panel:nth-child(6) { animation-delay: 370ms; }
-
-@keyframes cyberwarHudBootRight {
-    from { opacity: 0; transform: translateX(26px); }
-    to { opacity: 1; transform: translateX(0); }
-}
-
-@keyframes cyberwarHudBootLeft {
-    from { opacity: 0; transform: translateX(-26px); }
-    to { opacity: 1; transform: translateX(0); }
-}
-
-@keyframes cyberwarPanelBoot {
-    from { opacity: 0; transform: translateY(8px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-
-/* Escalation: the THREAT readout flashes when the level is pushed up */
-.hud-threat-level.hud-threat-flash {
-    animation: cyberwarThreatFlash 760ms ease-out;
-}
-
-@keyframes cyberwarThreatFlash {
-    0% {
-        text-shadow: 0 0 16px rgba(255, 38, 112, 0.95);
-        transform: scale(1.12);
-    }
-    100% {
-        text-shadow: 0 0 6px rgba(255, 38, 112, 0.5);
-        transform: scale(1);
-    }
-}
-
-/* The readout itself takes the color of the current threat state */
-.hud-threat-level.threat-yellow {
-    color: #ffe552;
-    text-shadow: 0 0 6px rgba(255, 229, 82, 0.5);
-}
-
-.hud-threat-level.threat-amber {
-    color: #ffae3b;
-    text-shadow: 0 0 7px rgba(255, 174, 59, 0.55);
-}
-
-.hud-threat-level.threat-red {
-    color: #ff5c8a;
-    text-shadow: 0 0 9px rgba(255, 38, 112, 0.65);
-}
-
-/* Critical state: the whole THREAT panel breathes red */
-.hud-panel.threat-level.hud-threat-critical::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    box-shadow: inset 0 0 14px rgba(255, 38, 112, 0.55);
-    animation: cyberwarThreatBreathe 1.8s ease-in-out infinite;
-}
-
-@keyframes cyberwarThreatBreathe {
-    0%, 100% { opacity: 0.35; }
-    50% { opacity: 1; }
-}
-
-/* Failed tool call: an alert ring pulses out of the radar blip */
-.hud-blist-item.hud-blist-error .hud-blist-dot {
-    background: #ff2670;
-    box-shadow: 0 0 6px rgba(255, 38, 112, 0.75);
-}
-
-.hud-blist-ring {
-    position: absolute;
-    inset: -3px;
-    border: 1px solid rgba(255, 38, 112, 0.9);
-    border-radius: 50%;
-    opacity: 0;
-    pointer-events: none;
-    animation: cyberwarBlipRing 900ms ease-out forwards;
-}
-
-@keyframes cyberwarBlipRing {
-    0% { opacity: 0.9; transform: scale(0.35); }
-    100% { opacity: 0; transform: scale(1.7); }
-}
-
-/* ── Polish: Menus, options and the composer uplink ─────────────────────── */
-
-[data-theme="cyberwar"] .chat-theme-option,
-[data-theme="cyberwar"] .personality-option {
-    position: relative;
-}
-
-[data-theme="cyberwar"] .chat-theme-option.active::before,
-[data-theme="cyberwar"] .personality-option.active::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 14%;
-    bottom: 14%;
-    width: 2px;
-    background: var(--accent);
-    box-shadow: 0 0 8px rgba(0, 240, 255, 0.85);
-    animation: cyberwarMarkerIn 240ms cubic-bezier(0.22, 0.85, 0.25, 1) both;
-}
-
-@keyframes cyberwarMarkerIn {
-    from { opacity: 0; transform: scaleY(0); }
-    to { opacity: 1; transform: scaleY(1); }
-}
-
-[data-theme="cyberwar"] .btn-send::after {
-    background: radial-gradient(circle, rgba(255, 255, 255, 0.45), rgba(0, 240, 255, 0.28) 60%, transparent 72%);
-}
-
-[data-theme="cyberwar"] .btn-send:active::after {
-    animation: cyberwarUplinkPulse 480ms ease-out forwards;
-}
-
-@keyframes cyberwarUplinkPulse {
-    0% { opacity: 0.9; }
-    100% { opacity: 0; }
-}
-
-/* ── Polish: Header scan sweep and mascot glow ──────────────────────────── */
-
-[data-theme="cyberwar"] .app-header::before {
-    display: block;
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: linear-gradient(105deg, transparent 42%, rgba(0, 240, 255, 0.12) 50%, transparent 58%);
-    background-size: 260% 100%;
-    background-position: 120% 0;
-    animation: cyberwarHeaderScan 9s ease-in-out infinite;
-}
-
-@keyframes cyberwarHeaderScan {
-    0% { background-position: 120% 0; }
-    35%, 100% { background-position: -60% 0; }
-}
-
-[data-theme="cyberwar"] #chat-robot-mascot {
-    filter: drop-shadow(0 0 10px rgba(0, 240, 255, 0.45)) saturate(1.15) contrast(1.05);
-    transition: filter 0.25s ease;
-}
-
-[data-theme="cyberwar"] #chat-robot-mascot:hover {
-    filter: drop-shadow(0 0 18px rgba(0, 240, 255, 0.7)) saturate(1.3) contrast(1.08);
-}
-
-[data-theme="cyberwar"] .avatar::before {
-    animation: cyberwarReticlePulse 3.6s ease-in-out infinite;
-}
-
-@keyframes cyberwarReticlePulse {
-    0%, 100% { opacity: 0.75; }
-    50% { opacity: 0.3; }
-}
-
-/* ── Polish: Reduced-motion guard ───────────────────────────────────────── */
-
-@media (prefers-reduced-motion: reduce) {
-    [data-theme="cyberwar"] .app-header::before,
-    [data-theme="cyberwar"] .avatar::before,
-    .hud-panel.threat-level.hud-threat-critical::after,
-    .hud-blist-ring {
-        display: none;
-        animation: none !important;
-    }
-
-    #cyberwar-hud.hud-active,
-    #cyberwar-hud-left.hud-active,
-    #cyberwar-hud .hud-panel,
-    #cyberwar-hud-left .hud-panel,
-    .hud-threat-level.hud-threat-flash,
-    [data-theme="cyberwar"] .chat-theme-option.active::before,
-    [data-theme="cyberwar"] .personality-option.active::before {
-        animation: none !important;
-    }
 }
 
 /* === chat-lollipop.css === */

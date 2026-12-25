@@ -169,7 +169,8 @@ AuraGo-eigene Oberflächen ohne Fremdcode stehen hier nicht.
 | Synth Studio RB-338 | OpenRB-338 (Rust→WebAssembly: orb-engine, rbs, rbm), `Standard.rbm` (ReBirth-2.01-Samples, Propellerhead) | GPL-3.0-only; Samples: Propellerhead-Material, auf Nutzerentscheid mitgeliefert; Quellen, Lizenztext und Hashes unter `ui/js/vendor/rb338/` |
 | RuView | ruview, Copyright 2024 rUv | MIT |
 | Login und City-Rain | CanvasUI | MIT plus Commons Clause |
-| Galaxy-Bedienelemente | Lucide | ISC |
+| Galaxy- und Cyberwar-Bedienelemente | Lucide | ISC |
+| Cyberwar-Weltkarte | Natural Earth 1:110m Land, IANA-Zeitzonendatenbank (`zone.tab`) | Gemeinfrei (Public Domain) · `ui/img/cyberwar/CREDITS.md` |
 | Desktop-Themes | Papirus, WhiteSur | GPL-3.0 |
 | OpenSCAD | openscad, gepinnter Digest | GPL-2.0 plus CGAL-Linking-Ausnahme |
 | Ziro Designer | `ghcr.io/antibyte/aurago-ziro-designer:ziro-7b45970-1` | GPL-3.0-or-later; KiCad-Bibliotheken CC-BY-SA-4.0 mit KiCad-Ausnahme; Quellen und Hinweise im Image |

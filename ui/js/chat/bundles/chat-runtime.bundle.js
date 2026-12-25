@@ -1079,8 +1079,11 @@
         },
         'cyberwar': {
             scripts: [
-                '/js/chat/cyberwar-shader.js',
-                '/js/chat/cyberwar-hud.js'
+                '/js/chat/rail-interface.js',
+                '/js/chat/cyberwar-interface.js',
+                '/js/chat/cyberwar-instruments.js',
+                '/js/chat/cyberwar-map.js',
+                '/js/chat/cyberwar-scene.js'
             ]
         },
         'lollipop': {
@@ -3818,33 +3821,33 @@ if (typeof module !== 'undefined' && module.exports) {
                     ...baseConfig,
                     theme: 'base',
                     themeVariables: {
-                        background: '#071128',
-                        primaryColor: '#122955',
-                        primaryTextColor: '#eef7ff',
-                        primaryBorderColor: '#54f7ff',
-                        lineColor: '#54f7ff',
-                        secondaryColor: '#1d1443',
-                        tertiaryColor: '#160f34',
-                        mainBkg: '#0a1535',
-                        secondBkg: '#121f47',
-                        tertiaryBkg: '#091126',
-                        clusterBkg: '#091126',
-                        clusterBorder: '#68f1ff',
-                        edgeLabelBackground: '#091126',
-                        nodeTextColor: '#eef7ff',
-                        textColor: '#d7e6ff',
-                        actorBkg: '#101d42',
-                        actorBorder: '#8b7dff',
-                        actorTextColor: '#eef7ff',
-                        signalColor: '#54f7ff',
-                        signalTextColor: '#eef7ff',
-                        labelBoxBkgColor: '#111d44',
-                        labelBoxBorderColor: '#68f1ff',
-                        noteBkgColor: '#261348',
-                        noteBorderColor: '#ff47c8',
-                        noteTextColor: '#f8dcff',
-                        activationBorderColor: '#54f7ff',
-                        activationBkgColor: '#0f2550'
+                        background: '#031012',
+                        primaryColor: '#0b2a2e',
+                        primaryTextColor: '#e6fbfc',
+                        primaryBorderColor: '#7fe9f2',
+                        lineColor: '#7fe9f2',
+                        secondaryColor: '#0a2420',
+                        tertiaryColor: '#08201c',
+                        mainBkg: '#061a1d',
+                        secondBkg: '#0a2529',
+                        tertiaryBkg: '#041416',
+                        clusterBkg: '#041416',
+                        clusterBorder: '#7fe9f2',
+                        edgeLabelBackground: '#041416',
+                        nodeTextColor: '#e6fbfc',
+                        textColor: '#cfeef0',
+                        actorBkg: '#0a2529',
+                        actorBorder: '#43f592',
+                        actorTextColor: '#e6fbfc',
+                        signalColor: '#7fe9f2',
+                        signalTextColor: '#e6fbfc',
+                        labelBoxBkgColor: '#0a2529',
+                        labelBoxBorderColor: '#7fe9f2',
+                        noteBkgColor: '#2a2008',
+                        noteBorderColor: '#ffb63d',
+                        noteTextColor: '#fff0d2',
+                        activationBorderColor: '#7fe9f2',
+                        activationBkgColor: '#0b2f33'
                     }
                 });
                 return;
@@ -5174,7 +5177,7 @@ function chatSetHidden(el, hidden) {
 /* Galaxy and Lollipop keep the tools in a popover (rail-interface.js). */
 const _desktopMQ = window.matchMedia('(min-width: 768px)');
 function isDesktopView() {
-    return _desktopMQ.matches && !['galaxy', 'lollipop'].includes(document.documentElement.dataset.theme);
+    return _desktopMQ.matches && !['galaxy', 'lollipop', 'cyberwar'].includes(document.documentElement.dataset.theme);
 }
 
 function closeComposerPanel() {
@@ -6788,13 +6791,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         ocean: '/img/soundscapes/ocean/manifest.json',
         threedee: '/img/soundscapes/threedee/manifest.json',
         galaxy: '/img/soundscapes/galaxy/manifest.json',
-        lollipop: '/img/soundscapes/lollipop/manifest.json'
+        lollipop: '/img/soundscapes/lollipop/manifest.json',
+        cyberwar: '/img/soundscapes/cyberwar/manifest.json'
     };
     const STORAGE_KEY = 'aurago-soundscape';
     const DEFAULTS = { on: false, master: 0.6, atmosphere: 1, music: 0.7, effects: 0.8 };
     const SLIDERS = ['master', 'atmosphere', 'music', 'effects'];
     const SOUNDS = ['whale', 'dolphin', 'bubbles', 'school', 'swim', 'duel', 'probe', 'flare', 'wave', 'star', 'hull', 'signal',
-        'whistle', 'train', 'arrive', 'sprinkles', 'plop', 'giggle', 'boing', 'yawn'];
+        'whistle', 'train', 'arrive', 'sprinkles', 'plop', 'giggle', 'boing', 'yawn', 'uplink', 'link', 'impact', 'scan', 'radar', 'radio', 'relay'];
 
     const byId = id => document.getElementById(id);
     const root = byId('chat-soundscape');
