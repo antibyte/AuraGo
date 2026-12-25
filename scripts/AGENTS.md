@@ -15,6 +15,7 @@ This folder owns the maintained helpers and the `start.*`, `kill_all.*`, `instal
   The image workflow supplies the signed digest. See `../internal/acestep/AGENTS.md`.
 - `test-chess-engine.mjs` (`npm run test:chess-engine`) pins the Stockfish worker bridge: supersede/timeout `stop` and stale-bestmove ordering, worker failure rejection and respawn, new-game reset and disposal.
 
+- `code-studio-template-samples.mjs` starts the project templates of Code Studio and records what the dialog "New project" shows of them: four screenshots and three program outputs. Run it after a change of a template; `TestCodeStudioTemplatePicturesAreUpToDate` compares the fingerprints.
 - `wasbas/build-examples.py` packs the offline WasBas gallery into a sorted ZIP with fixed metadata. Regenerate and verify it as described in `../internal/wasbas/AGENTS.md`.
 - `wasbas/build-designer-examples.mjs` regenerates the editable Measurements and Media Note projects in `../internal/wasbas/testdata/projects/` from the shared designer generator. Check both with `wasbas-dev check --json <project>` and run the editor unit and component browser tests. Keep device and model starts behind explicit user actions.
 - `build-ecalc-catalog.py` stores the sorted catalog YAML with fixed ZIP metadata and compresses the archive with XZ. Regenerate and verify it as described in `../internal/ecalc/AGENTS.md`.

@@ -46,6 +46,27 @@
         return links.sort((a, b) => a.start - b.start);
     }
 
+    // What a tooltip or a menu says about an address: { text, host }. text has no signs in it that nobody sees or that turn the
+    // rest around. host is the one it really leads to, when the address or the words in front of it look like another one, as
+    // http://localhost:8080@example.com/ does, else ''.
+    const UNSEEN = /[\p{C}\p{Zl}\p{Zp}\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u2800\u3164\ufe00-\ufe0f\uffa0]/gu;
+    const HOST_IN_WORDS = /(?:^|[\s/(<"'[])((?:[\p{L}\p{N}-]+\.)+\p{L}{2,}|localhost|\d{1,3}(?:\.\d{1,3}){3})(?::(\d{1,5}))?(?![\p{L}\p{N}.@-])/iu;
+
+    function describeAddress(url, words = '') {
+        const text = String(url).replace(UNSEEN, '');
+        let address;
+        try {
+            address = new URL(url);
+        } catch (_) {
+            return { text, host: '' };
+        }
+        const [, written = ''] = /^[a-z][a-z0-9+.-]*:\/\/([^/?#]*)/i.exec(String(url)) || [];
+        const plain = written.toLowerCase().replace(address.protocol === 'https:' ? /:443$/ : /:80$/, '');
+        const [, name = '', port = ''] = HOST_IN_WORDS.exec(String(words).replace(UNSEEN, '')) || [];
+        const other = name && (name.toLowerCase() !== address.hostname || port && port !== (address.port || (address.protocol === 'https:' ? '443' : '80')));
+        return { text, host: plain !== address.host || other ? address.host : '' };
+    }
+
     function joinPath(base, path) {
         const parts = [];
         for (const part of `${base}/${path}`.split('/')) {
@@ -212,7 +233,7 @@
     }
 
     return {
-        findLinks, resolveFile, cleanPaste, plainCommand, splitFrames,
+        findLinks, describeAddress, resolveFile, cleanPaste, plainCommand, splitFrames,
         samePrompt, endsWithPrompt, newActivity, activityInput, activityLine, activityOutput, activityRest, nextNumber
     };
 });

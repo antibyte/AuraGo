@@ -386,6 +386,7 @@ Not third-party, listed for completeness:
 | Wallpapers | `ui/img/wallpapers/` | Project media |
 | 3D models | `ui/3d/*.glb` | Project models |
 | Sample media | `assets/media_samples/`, `assets/*_samples/` | Bundled samples |
+| Code Studio project pictures | `ui/img/code-studio/` | Screenshots of the bundled project templates, made by `scripts/code-studio-template-samples.mjs` |
 
 ### Embedded third-party media
 

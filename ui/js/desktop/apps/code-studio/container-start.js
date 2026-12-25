@@ -265,6 +265,7 @@
         const revisions = new Map(Array.from(instances.values(), instance => [instance, instance.policyRevision]));
         const answer = await sendRequest('/api/code-studio/status', undefined, WS_MODEL.LOCAL_ID);
         instances.forEach(instance => runWithInstance(instance, () => rememberContainerStatus(answer, revisions.get(instance))));
+        noteRenewal(answer && answer.update);
         return CONTAINER_MODEL.readStatus(answer);
     }
 
@@ -272,6 +273,8 @@
     function rememberContainerStatus(answer, policyRevision) {
         const info = Object.assign({}, answer && answer.code_studio);
         if (answer && answer.ai) info.ai = answer.ai;
+        // What container-update.js needs: its job, and whether a newer image waits.
+        if (answer) Object.assign(info, { update: answer.update || null, update_available: answer.update_available === true });
         state.containerInfo = info;
         if (policyRevision === state.policyRevision && typeof info.read_only === 'boolean') applyStudioPolicy(info.read_only);
         info.read_only = state.readOnly;
@@ -415,6 +418,7 @@
                 state.terminalSessions.filter(session => session.status === 'closed' && ['lost', 'unreachable'].includes(session.end && session.end.kind)).forEach(session => { if (canWrite()) openTerminalSocket(session); });
                 startTerminal();
                 workspaceCatchUp();
+                emit('container', { back: true });
             });
         });
     }
