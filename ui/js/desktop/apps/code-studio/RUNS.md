@@ -26,7 +26,10 @@ Each head comment names what the part offers to others. Models have no DOM and a
 - `test-runners.js`, `test-script.js`, `test-scan.js` - Which tool runs the tests of a project and with which command; the script
   "test" of a `package.json`; the tests in source lines. `test-events.js`, `test-parse-*.js` - What a run says, as the same
   events for every tool. `test-helpers.js`, `test-helpers-python.js` - The programs that report from inside the tools.
-- `test-model.js`, `tests-*.js` - The list of tests, view, results and signs in the editor.
+- `test-model.js` - Tests and results without DOM. `tests-find.js` finds the tests and keeps one book for each workspace,
+  `tests-start.js` starts them, `tests-run.js` reads the runs, `tests-rows.js` is what a test looks like and offers everywhere,
+  `tests-view.js` the view on the left, `tests-results.js` and `tests-page.js` the results below, `test-compare.js` where two
+  values differ, `tests-editor.js` rows, signs and words in the text.
 - `port-model.js`, `ports.js`, `ports-view.js`, `port-preview.js` - Ports of the programs and their pages in the preview.
 - `project-dialog*.js`, `template-samples.js`, `clone-model.js`, `clone-form.js`, `project-next.js`, `publish-model.js`,
   `publish.js` - New projects, clones, publishing as an app.
@@ -98,6 +101,19 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
   repeat take minutes for 100 KB; look for the parts one after the other. Add the shape to "made to be slow" in `test-events.test.cjs`.
 - A long run is read by `createTestFeed`: at most one portion of a few milliseconds in each picture of the page, the rest belongs to
   the editor. Verify `node --test` for `test-*.test.cjs`, on Windows and in the image, which has pytest.
+- The book belongs to the workspace: all its windows show the same results, and one of them reads the stream. After a reload the
+  last runs are read once more from the server; nothing is stored in the browser.
+- Green is only what has been reported as passed. Whatever was asked for and says nothing ends as "no result", and
+  `testRunNote` says why. What does not compile goes to the problems until the next run, a failed assertion does not.
+- Every start goes through `runTests(scope, { reveal, reason })`: one at a time for each project, everything is saved first, and
+  `reason: 'save'` saves nothing, opens nothing, says nothing and takes no focus.
+- The page hears `tests` at most ten times a second (`showTests`). Rows stay where they are when results come in: a new row above
+  the window moves the scroll position, never the text under the eyes. The tree does not follow the running test.
+- A place in the text is one of the file as it ran (`openTestTexts`): it moves with the lines, turns grey as soon as the text is
+  another one, and gets its colour back when the change is undone. The words behind a line are a decoration, never part of the text.
+- What programs, projects and servers say is text (`textContent`, `RUNS.cleanLabel`). No button is made from output.
+- Test runs have no row among the terminals: `setRunPlace('test', …)` (`run-screen.js`) sends whoever wants to see one to the results.
+- Verify `TestCodeStudioTest{Run,Tree}Browser`.
 
 ### Shells
 
