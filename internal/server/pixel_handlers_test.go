@@ -104,6 +104,68 @@ func TestPixelUpscaleReturnsPNG(t *testing.T) {
 	if int(body["width"].(float64)) != 16 || int(body["height"].(float64)) != 16 {
 		t.Fatalf("expected 16x16 upscale, got %v x %v", body["width"], body["height"])
 	}
+	if body["format"] != "png" {
+		t.Fatalf("format = %v, want png", body["format"])
+	}
+}
+
+func TestPixelGenerateReportsPNGFormat(t *testing.T) {
+	t.Setenv("AURAGO_SSRF_ALLOW_LOOPBACK", "1")
+	src := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	var pngBuf bytes.Buffer
+	if err := png.Encode(&pngBuf, src); err != nil {
+		t.Fatalf("encode png: %v", err)
+	}
+	provider := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/images/generations" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{
+			"data": []map[string]string{{"b64_json": base64.StdEncoding.EncodeToString(pngBuf.Bytes())}},
+		})
+	}))
+	defer provider.Close()
+
+	s := newDesktopFilesystemTestServer(t)
+	s.Cfg.ImageGeneration.Enabled = true
+	s.Cfg.ImageGeneration.ProviderType = "openai"
+	s.Cfg.ImageGeneration.BaseURL = provider.URL + "/v1"
+	s.Cfg.ImageGeneration.APIKey = "sk-test"
+	s.Cfg.ImageGeneration.ResolvedModel = "dall-e-3"
+	s.Cfg.ImageGeneration.DefaultSize = "1024x1024"
+
+	payload, _ := json.Marshal(map[string]interface{}{"prompt": "a test image"})
+	req := httptest.NewRequest(http.MethodPost, "/api/pixel/generate", bytes.NewReader(payload))
+	rr := httptest.NewRecorder()
+	handlePixelGenerate(s).ServeHTTP(rr, req)
+
+	if rr.Code != http.StatusOK {
+		t.Fatalf("status = %d, body = %s", rr.Code, rr.Body.String())
+	}
+	var body map[string]interface{}
+	if err := json.Unmarshal(rr.Body.Bytes(), &body); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+	if body["format"] != "png" {
+		t.Fatalf("format = %v, want png", body["format"])
+	}
+}
+
+func TestImageFormatFromFilename(t *testing.T) {
+	cases := map[string]string{
+		"img_123.png":  "png",
+		"img_123.jpeg": "jpeg",
+		"img_123.jpg":  "jpeg",
+		"img_123.webp": "webp",
+		"img_123":      "png",
+	}
+	for name, want := range cases {
+		if got := imageFormatFromFilename(name); got != want {
+			t.Fatalf("imageFormatFromFilename(%q) = %q, want %q", name, got, want)
+		}
+	}
 }
 
 func TestPixelRemoveBGDisabledWithoutImg2Img(t *testing.T) {

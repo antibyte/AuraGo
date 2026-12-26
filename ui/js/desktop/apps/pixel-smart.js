@@ -698,7 +698,7 @@
             dlg.innerHTML = `<form class="vd-modal pixel-smart-dialog" role="dialog" aria-modal="true">
                 <div class="vd-modal-title">${r.esc(t('pixel.content_aware_fill'))}</div>
                 <p class="pixel-draw-hint">${r.esc(t('pixel.caf_hint'))}</p>
-                <div data-caf-params>${r.buildParamControls(FILL_SCHEMA, values, { idPrefix: 'pixel-caf' })}</div>
+                <div data-caf-params>${r.buildParamControls(FILL_SCHEMA, values, { idPrefix: 'pixel-' + String(r.windowId || 'w') + '-caf' })}</div>
                 <div class="vd-modal-actions">
                     <button type="button" class="vd-button" data-cancel>${r.esc(t('pixel.cancel'))}</button>
                     <button type="submit" class="vd-button vd-button-primary">${r.esc(t('pixel.apply'))}</button>
@@ -795,6 +795,10 @@
             return true;
         }
 
+        // A layer can take the canvas fill directly when it is not an object layer, is unlocked, visible and has no active mask.
+        const canFillLayer = layer => !!layer && !layer.sticker && !layer.lockPixels && !layer.lockAlpha && layer.visible !== false &&
+            !(layer.maskCanvas && layer.maskEnabled !== false);
+
         // New canvas size with the old content placed by an anchor ('tl' .. 'br', 'c' = centre). fill: 'transparent' |
         // 'primary' | 'secondary' | 'white' | 'black' | '#rrggbb' for the area that is added.
         function resizeCanvas(width, height, options) {
@@ -813,10 +817,15 @@
             const dx = Math.round((nw - w) * col), dy = Math.round((nh - h) * row);
             const fills = { primary: r.primaryColor, secondary: r.secondaryColor, white: '#ffffff', black: '#000000' };
             const color = o.fill && o.fill !== 'transparent' ? (fills[o.fill] || normalizeHex(o.fill)) : null;
+            const grows = !!(color && (nw > w || nh > h));
+            if (grows && !canFillLayer(r.layers[0]) && r.layers.length >= r.MAX_LAYERS) {
+                failure(t('pixel.layer_max', { n: r.MAX_LAYERS }));
+                return false;
+            }
             r.transformDocument([1, 0, 0, 1, dx, dy], nw, nh);
-            if (color && (nw > w || nh > h)) {
+            if (grows) {
                 let target = r.layers[0];
-                if (!target || target.sticker || target.lockPixels) {
+                if (!canFillLayer(target)) {
                     target = r.createLayer({ name: t('pixel.layer_background') });
                     r.layers.unshift(target);
                     r.activeLayerIdx = r.activeLayerIdx + 1;

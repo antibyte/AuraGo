@@ -138,7 +138,7 @@ func handlePixelGenerate(s *Server) http.HandlerFunc {
 			"url":    result.WebPath,
 			"width":  width,
 			"height": height,
-			"format": "png",
+			"format": imageFormatFromFilename(result.Filename),
 		})
 	}
 }
@@ -166,10 +166,9 @@ func handlePixelEnhance(s *Server) http.HandlerFunc {
 		}
 
 		var req struct {
-			SourcePath string  `json:"source_path"`
-			SourceData string  `json:"source_data"`
-			Prompt     string  `json:"prompt"`
-			Strength   float64 `json:"strength"`
+			SourcePath string `json:"source_path"`
+			SourceData string `json:"source_data"`
+			Prompt     string `json:"prompt"`
 		}
 		if err := decodeDesktopJSON(w, r, &req, 44<<20); err != nil {
 			w.WriteHeader(http.StatusBadRequest)
@@ -237,7 +236,7 @@ func handlePixelEnhance(s *Server) http.HandlerFunc {
 			"url":    result.WebPath,
 			"width":  width,
 			"height": height,
-			"format": "png",
+			"format": imageFormatFromFilename(result.Filename),
 		})
 	}
 }
@@ -340,7 +339,7 @@ func handlePixelRemoveBG(s *Server) http.HandlerFunc {
 			"url":    result.WebPath,
 			"width":  width,
 			"height": height,
-			"format": "png",
+			"format": imageFormatFromFilename(result.Filename),
 		})
 	}
 }
@@ -484,10 +483,9 @@ func handlePixelSave(s *Server) http.HandlerFunc {
 		}
 
 		var req struct {
-			Path    string `json:"path"`
-			Data    string `json:"data"`
-			Format  string `json:"format"`
-			Quality int    `json:"quality"`
+			Path   string `json:"path"`
+			Data   string `json:"data"`
+			Format string `json:"format"`
 		}
 		limit := pixelByteLimit(svc)
 		if err := decodeDesktopJSON(w, r, &req, (limit+2)/3*4+4096); err != nil {
@@ -543,6 +541,20 @@ func handlePixelSave(s *Server) http.HandlerFunc {
 		w.Header().Set("ETag", version)
 		broadcastDesktopEvent(s, hub, desktop.Event{Type: "desktop_changed", Payload: map[string]interface{}{"operation": "write_file", "path": entry.Path}, CreatedAt: time.Now().UTC()})
 		_ = json.NewEncoder(w).Encode(map[string]interface{}{"status": "ok", "path": entry.Path, "size": entry.Size, "version": version})
+	}
+}
+
+// imageFormatFromFilename derives the response format from the extension ImageGenResult.Filename was saved with.
+// SaveImageDataContext writes that filename from the provider-declared image format (png, jpeg or webp).
+func imageFormatFromFilename(name string) string {
+	format := strings.TrimPrefix(strings.ToLower(filepath.Ext(name)), ".")
+	switch format {
+	case "":
+		return "png"
+	case "jpg":
+		return "jpeg"
+	default:
+		return format
 	}
 }
 

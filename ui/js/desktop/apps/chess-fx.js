@@ -739,7 +739,7 @@
             '<button type="button" data-flip>' + icon('refresh', 'F') + '<span>' + esc(t('desktop.chess_flip')) + '</span></button>' +
             '<button type="button" data-hint>' + icon('help', 'H') + '<span>' + esc(t('desktop.chess_hint')) + '</span></button>' +
             '<button type="button" data-cheat title="' + esc(t('desktop.chess_cheat_hint')) + '">' + icon('eye', 'C') + '<span>' + esc(t('desktop.chess_cheat')) + '</span></button>' +
-            '<button type="button" data-watch-toggle hidden aria-pressed="false">' + icon('pause', 'P', 'vd-chess-watch-icon is-pause') + icon('play', 'P', 'vd-chess-watch-icon is-play') + '<span>' + esc(t('desktop.chess_watch_pause')) + '</span></button>' +
+            '<button type="button" data-watch-toggle hidden aria-pressed="false">' + icon('pause', 'P', 'vd-chess-watch-icon is-pause') + icon('play', 'P', 'vd-chess-watch-icon is-play') + '<span data-watch-label>' + esc(t('desktop.chess_watch_pause')) + '</span></button>' +
             '<button type="button" data-resign>' + icon('stop', 'R') + '<span>' + esc(t('desktop.chess_resign')) + '</span></button>' +
             '<button type="button" data-draw>' + icon('check-square', 'D') + '<span>' + esc(t('desktop.chess_draw')) + '</span></button></div>' +
             '<div class="vd-chess-replay" data-replay hidden>' +

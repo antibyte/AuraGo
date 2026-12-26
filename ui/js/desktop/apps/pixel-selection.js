@@ -750,10 +750,11 @@
     }
 
     // A selection change is a history step (undo restores it), but selecting alone does not make the file "unsaved".
-    function recordSelection(r, label) {
+    // merge: replace the entry the caller wrote last instead of adding one (a burst of arrow keys stays one step).
+    function recordSelection(r, label, merge) {
         if (!r.canvas || !r.canvas.width) return;
         const dirty = r.isDirty;
-        r.pushHistory(label);
+        r.pushHistory(label, { merge: !!merge, selectionOnly: true });
         r.isDirty = dirty;
         r.updateStatus();
     }
@@ -1048,16 +1049,31 @@
         return { kind: 'move', sx: p.x, sy: p.y, dx: 0, dy: 0, sel0: r.selection, moved: false };
     }
 
+    // A rect or ellipse that leaves the document has no mask any more (rasterizeSelection returns null), so
+    // r.selection would disagree with getSelectionMask() and every edit would be refused. Keep one pixel inside.
+    function clampDelta(r, sel, dx, dy) {
+        const w = r.canvas.width, h = r.canvas.height;
+        const rx = Math.round(Math.min(sel.x, sel.x + sel.w)), ry = Math.round(Math.min(sel.y, sel.y + sel.h));
+        const rw = Math.round(Math.abs(sel.w)), rh = Math.round(Math.abs(sel.h));
+        return {
+            dx: Math.max(-rx - rw + 1, Math.min(w - 1 - rx, dx)),
+            dy: Math.max(-ry - rh + 1, Math.min(h - 1 - ry, dy))
+        };
+    }
+
     function moveOutline(r, g, p) {
         const dx = Math.round(p.x - g.sx), dy = Math.round(p.y - g.sy);
         if (dx === g.dx && dy === g.dy) return;
-        g.dx = dx; g.dy = dy; g.moved = true;
         const sel = g.sel0;
         if (sel.type === 'mask') {
+            g.dx = dx; g.dy = dy; g.moved = true;
             ui(r).moveOffset = { dx, dy };
             r.requestOverlay();
         } else {
-            r.selection = Object.assign({}, sel, { x: sel.x + dx, y: sel.y + dy });
+            const move = clampDelta(r, sel, dx, dy);
+            if (move.dx === g.dx && move.dy === g.dy) return;
+            g.dx = move.dx; g.dy = move.dy; g.moved = true;
+            r.selection = Object.assign({}, sel, { x: sel.x + move.dx, y: sel.y + move.dy });
         }
     }
 
@@ -1073,6 +1089,17 @@
         recordSelection(r, 'select:move');
     }
 
+    // A cancelled pointer (the browser took the gesture away, or the window lost the focus) never released the button:
+    // drop the draft the way a cancelled brush stroke is dropped. A move previews live on r.selection (rect, ellipse)
+    // or in u.moveOffset (mask), so both go back to where the gesture started and no history entry is written.
+    function cancelGesture(r, g) {
+        const u = ui(r);
+        u.moveOffset = null;
+        if (g.kind === 'move' && g.moved) r.selection = g.sel0;
+        r.requestOverlay();
+        r.updateStatus();
+    }
+
     // Moves the whole selection by (dx, dy) document pixels.
     function nudgeSelection(r, dx, dy) {
         const sel = r.selection;
@@ -1082,15 +1109,18 @@
             if (!sel.alpha || sel.alpha.length !== w * h) return false;
             r.setSelectionMask(kit.shiftMask(sel.alpha, w, h, dx, dy), { mode: 'replace' });
         } else {
-            r.selection = Object.assign({}, sel, { x: sel.x + dx, y: sel.y + dy });
+            const move = clampDelta(r, sel, dx, dy);
+            r.selection = Object.assign({}, sel, { x: sel.x + move.dx, y: sel.y + move.dy });
         }
         const u = ui(r);
         clearTimeout(u.nudgeTimer);
-        // Holding an arrow key is one history step, written when the key rests.
-        u.nudgeTimer = setTimeout(() => {
-            u.nudgeTimer = 0;
-            if (!r.state.disposed && r.selection) recordSelection(r, 'select:nudge');
-        }, 500);
+        // The first nudge of a burst is written to the history at once, so an undo or another action right after it
+        // cannot overtake it. The following nudges of the same burst replace that entry, so holding an arrow key
+        // still stays one history step.
+        const burst = !!(u.nudgeEntry && r.history[r.historyIdx] === u.nudgeEntry);
+        recordSelection(r, 'select:nudge', burst);
+        u.nudgeEntry = r.history[r.historyIdx];
+        u.nudgeTimer = setTimeout(() => { u.nudgeTimer = 0; u.nudgeEntry = null; }, 500);
         return true;
     }
 
@@ -1223,6 +1253,7 @@
                 const g = u.g;
                 u.g = null;
                 if (!g) return;
+                if (e && e.type === 'pointercancel') { cancelGesture(r, g); return; }
                 if (g.kind === 'move') { endMove(r, g); return; }
                 const q = shapeRect(r, g, p);
                 r.requestOverlay();
@@ -1310,6 +1341,7 @@
                 u.g = null;
                 r.requestOverlay();
                 if (!g) return;
+                if (e && e.type === 'pointercancel') { cancelGesture(r, g); return; }
                 if (g.kind === 'move') { endMove(r, g); return; }
                 if (g.pts.length < 3 || g.farthest < 3) {
                     if (g.mode === 'replace' && r.selection) deselectRecorded(r);
@@ -1605,6 +1637,15 @@
                 const g = u.g;
                 if (!g || g.kind !== 'qs') return;
                 u.g = null;
+                // A cancelled pointer never released the button: drop the stroke instead of painting one more dab at the
+                // abort position (the window blur sends one at 0,0) and committing a selection the user did not finish.
+                if (e && e.type === 'pointercancel') {
+                    g.dead = true;
+                    clearTimeout(g.timer);
+                    r.requestOverlay();
+                    r.updateStatus();
+                    return;
+                }
                 u.pending = g;
                 qsStroke(r, g, p);
                 enqueue(r, () => qsFinish(r, g));
@@ -1643,7 +1684,7 @@
         const dlg = document.createElement('div');
         dlg.className = 'vd-modal-backdrop pixel-sel-dialog-backdrop';
         const fieldHTML = f => {
-            const id = 'pixel-sel-field-' + f.key;
+            const id = 'pixel-' + String(r.windowId || 'w') + '-sel-field-' + f.key;
             const label = `<label class="pixel-label" for="${id}">${r.esc(f.label)}</label>`;
             if (f.type === 'select') {
                 return label + `<select class="vd-modal-input" id="${id}" data-sel-field="${f.key}">${f.options.map(o => `<option value="${r.esc(o.value)}"${o.value === f.value ? ' selected' : ''}>${r.esc(o.label)}</option>`).join('')}</select>`;
@@ -1884,6 +1925,12 @@
         // Leave mask editing first (refreshes the panel): the cut must hit the layer pixels, and a sticker refusal must see raster mode.
         if (r.editMaskMode) r.leaveMaskEdit();
         if (!r.requireRasterLayer(src)) return false;
+        // A cut removes pixels from the source layer. With the alpha lock the commit keeps the old alpha, so the
+        // pixels would stay visible while the new layer holds a copy of them: refuse instead of faking the cut.
+        if (cut && (src.lockPixels || src.lockAlpha)) {
+            r.notify({ type: 'info', message: r.t('pixel.layer_locked') });
+            return false;
+        }
         if (r.layers.length >= r.MAX_LAYERS) {
             r.notify({ type: 'error', message: r.t('pixel.layer_max', { n: r.MAX_LAYERS }) });
             return false;

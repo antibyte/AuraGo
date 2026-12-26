@@ -1,26 +1,108 @@
 (function () {
     const Pixel = window.AuraPixelApp = window.AuraPixelApp || {};
 
+    // Controls a focus trap may move the focus to. Hidden nodes are filtered out by the caller.
+    const DIALOG_FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    let dialogSeq = 0;
+
+    function dialogFocusables(root) {
+        if (!root || typeof root.querySelectorAll !== 'function') return [];
+        const found = Array.from(root.querySelectorAll(DIALOG_FOCUSABLE) || []);
+        return found.filter(node => {
+            if (!node || node.hidden) return false;
+            if (node.getAttribute && node.getAttribute('aria-hidden') === 'true') return false;
+            if (typeof node.getClientRects === 'function') {
+                const rects = node.getClientRects();
+                if (rects && typeof rects.length === 'number') return rects.length > 0;
+            }
+            return true;
+        });
+    }
+
     Pixel.installActions = function installActions(runtime) {
         Object.assign(runtime, {
             // Appends a modal/menu element to document.body and tracks it, so closing the window removes it too.
+            // An element that contains [role="dialog"] also gets the modal keyboard contract: it takes the focus,
+            // keeps Tab inside, closes on Escape and gives the focus back where it came from. The keys are caught on the
+            // document: a click on the dialog text moves the focus to <body>, and keydown then never passes through el.
             // Returns the close function (idempotent); onClose runs once when the element is closed or the window is disposed.
             openDialog: Pixel.bindRuntime(runtime, function openDialog(el, onClose) {
                                 const open = this.state.openDialogs || (this.state.openDialogs = new Set());
-                                const entry = { el, onClose };
+                                const entry = { el, onClose, onKeydown: null };
                                 open.add(entry);
-                                document.body.appendChild(el);
-                                return () => {
+                                // A pointer click released the focus of the control that opened the dialog (see pixel.js),
+                                // so the remembered control is the one to return to.
+                                const active = document.activeElement;
+                                const prevFocus = active && active !== document.body ? active : (this.state.lastPointerControl || null);
+                                this.state.lastPointerControl = null;
+                                let onKeydown = null;
+                                const closeDialog = () => {
                                     if (!open.delete(entry)) return;
+                                    if (entry.onKeydown) document.removeEventListener('keydown', entry.onKeydown);
                                     try { if (onClose) onClose(); } catch (_) {}
                                     el.remove();
+                                    // Back to the control that opened the dialog, if it still exists.
+                                    if (prevFocus && prevFocus !== document.body && typeof prevFocus.focus === 'function'
+                                        && (!document.contains || document.contains(prevFocus))) {
+                                        try { prevFocus.focus(); } catch (_) {}
+                                    }
                                 };
+                                document.body.appendChild(el);
+                                // The dialog lives in <body>, so no pointer or focus event inside the window marks it
+                                // active. Without this the shortcuts of this window stay dead once the dialog closes.
+                                if (typeof this.markActiveWindow === 'function') this.markActiveWindow();
+                                else Pixel.activeInstance = this.state;
+                                const modal = el.querySelector ? el.querySelector('[role="dialog"]') : null;
+                                if (modal) {
+                                    if (!modal.getAttribute('aria-modal')) modal.setAttribute('aria-modal', 'true');
+                                    const title = el.querySelector('.vd-modal-title');
+                                    if (title && !modal.getAttribute('aria-label') && !modal.getAttribute('aria-labelledby')) {
+                                        const titleId = 'pixel-dialog-title-' + (++dialogSeq);
+                                        title.id = titleId;
+                                        modal.setAttribute('aria-labelledby', titleId);
+                                    }
+                                    onKeydown = entry.onKeydown = e => {
+                                        // Only the topmost dialog reacts, so Escape closes one layer at a time.
+                                        let top = null;
+                                        open.forEach(candidate => { top = candidate; });
+                                        if (top !== entry) return;
+                                        if (e.key === 'Escape') {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            closeDialog();
+                                            return;
+                                        }
+                                        if (e.key !== 'Tab') return;
+                                        const focusables = dialogFocusables(el);
+                                        if (!focusables.length) { e.preventDefault(); return; }
+                                        const first = focusables[0];
+                                        const last = focusables[focusables.length - 1];
+                                        const active = document.activeElement;
+                                        const inside = el.contains && el.contains(active);
+                                        if (e.shiftKey) {
+                                            if (!inside || active === first) { e.preventDefault(); last.focus(); }
+                                        } else if (!inside || active === last) {
+                                            e.preventDefault();
+                                            first.focus();
+                                        }
+                                    };
+                                    document.addEventListener('keydown', onKeydown);
+                                    // Start focus: the first control, else the dialog itself, so Escape and Tab reach it.
+                                    // Dialogs that focus a control themselves do that after this call and win.
+                                    const start = dialogFocusables(el)[0] || modal;
+                                    if (start && typeof start.focus === 'function' && !(el.contains && el.contains(document.activeElement))) {
+                                        if (start === modal && !modal.getAttribute('tabindex')) modal.setAttribute('tabindex', '-1');
+                                        start.focus();
+                                    }
+                                }
+                                return closeDialog;
             }),
             closeAllDialogs: Pixel.bindRuntime(runtime, function closeAllDialogs() {
                                 const open = this.state.openDialogs;
                                 if (!open) return;
                                 Array.from(open).forEach(entry => {
                                     open.delete(entry);
+                    if (entry.onKeydown) document.removeEventListener('keydown', entry.onKeydown);
                                     try { if (entry.onClose) entry.onClose(); } catch (_) {}
                                     entry.el.remove();
                                 });
@@ -94,6 +176,8 @@
                                     this.fileName = nextPath.split('/').pop();
                                     this.state.fileVersion = response.headers.get('ETag') || '';
                                     this.state.versionPath = nextPath;
+                                    // The content revision that is now on disk: undo/redo compare against it for the unsaved marker.
+                                    this.state.savedRev = this.history && this.history[this.historyIdx] ? this.history[this.historyIdx].rev : undefined;
                                     this.isDirty = false;
                                     if (!options || options.saveRecent !== false) this.saveRecentFile(nextPath);
                                     this.updateStatus();
@@ -151,7 +235,9 @@
                                     this.fileName = this.filePath.split('/').pop();
                                     this.state.fileVersion = saved.version || '';
                                     this.state.versionPath = this.filePath;
-                                    this.isDirty = this.history[this.historyIdx] !== historyEntry;
+                                    // The content revision that went to disk: undo/redo compare against it for the unsaved marker.
+                                    this.state.savedRev = historyEntry ? historyEntry.rev : undefined;
+                                    this.isDirty = !historyEntry || this.history[this.historyIdx].rev !== historyEntry.rev;
                                     this.updateStatus();
                                     this.notify({ type: 'success', message: this.t('pixel.saved') });
                                     if (!isORA && this.noteFlattenedLayers) this.noteFlattenedLayers();
@@ -269,10 +355,22 @@
                                 if (!job) job = { rev: this.state.documentRevision, histIdx: this.historyIdx, histEntry: this.history[this.historyIdx] };
                                 const current = this.aiJobGuard(job);
                                 const mode = (this.host.querySelector('[data-ai-result-mode]') || {}).value || 'layer';
-                                if (mode === 'layer' && this.layers.length < this.MAX_LAYERS) {
+                                if (mode === 'layer') {
+                                    // "In new layer" never replaces the document. With a full layer stack the result is
+                                    // refused: falling through to the replace path would drop every layer and the whole
+                                    // undo stack without a warning.
+                                    if (this.layers.length >= this.MAX_LAYERS) {
+                                        this.notify({ type: 'error', message: this.t('pixel.layer_max', { n: this.MAX_LAYERS }) });
+                                        return 'refused';
+                                    }
                                     const img = await this.loadImage(resp.url);
                                     // Adding a layer keeps later edits, so only a replaced document invalidates it.
                                     if (this.state.disposed || job.rev !== this.state.documentRevision) return false;
+                                    // Layers can be added while the image loads, so the limit is checked again.
+                                    if (this.layers.length >= this.MAX_LAYERS) {
+                                        this.notify({ type: 'error', message: this.t('pixel.layer_max', { n: this.MAX_LAYERS }) });
+                                        return 'refused';
+                                    }
                                     const nw = img.naturalWidth;
                                     const nh = img.naturalHeight;
                                     if (nw > this.canvas.width || nh > this.canvas.height) {
@@ -287,6 +385,7 @@
                                     this.pushHistory('ai');
                                     return true;
                                 }
+                                // "Replace canvas": the result becomes the whole document, on purpose.
                                 if (!await this.loadImageToCanvas(resp.url, current)) return false;
                                 this.filePath = resp.path || '';
                                 this.fileName = this.filePath ? this.filePath.split('/').pop() : '';
@@ -328,7 +427,6 @@
             }),
             aiEnhance: Pixel.bindRuntime(runtime, async function aiEnhance() {
                                 const prompt = (this.host.querySelector('[data-enhance-prompt]') || {}).value || '';
-                                const strength = parseFloat((this.host.querySelector('[data-enhance-strength]') || {}).value) || 0.7;
                                 if (!this.canvas.width) return;
                                 const statusEl = this.host.querySelector('[data-ai-status]');
                                 const job = this.beginAIJob();
@@ -339,7 +437,7 @@
                                     const resp = await this.api('/api/pixel/enhance', {
                                         method: 'POST',
                                         headers: { 'Content-Type': 'application/json' },
-                                        body: JSON.stringify({ source_data: dataURL, prompt, strength }),
+                                        body: JSON.stringify({ source_data: dataURL, prompt }),
                                         signal: job.controller.signal
                                     });
                                     let applied = true;
@@ -375,8 +473,9 @@
                                     });
                                     const applied = await this.applyAIResult(resp, job);
                                     if (statusEl) statusEl.textContent = '';
-                                    if (applied === false) this.aiResultDiscarded();
-                                    else this.notify({ type: 'success', message: this.t('pixel.remove_bg_done') });
+                                    // 'refused' already notified (layer limit), false means the document changed under the request.
+                                    if (applied === true) this.notify({ type: 'success', message: this.t('pixel.remove_bg_done') });
+                                    else if (applied === false) this.aiResultDiscarded();
                                 } catch (err) {
                                     if (statusEl) statusEl.textContent = '';
                                     if (err.name !== 'AbortError') this.notify({ type: 'error', message: this.t('pixel.error_generate') });
@@ -398,8 +497,9 @@
                                     });
                                     const applied = await this.applyAIResult(resp, job);
                                     if (statusEl) statusEl.textContent = '';
-                                    if (applied === false) this.aiResultDiscarded();
-                                    else this.notify({ type: 'success', message: this.t('pixel.upscale_done') });
+                                    // 'refused' already notified (layer limit), false means the document changed under the request.
+                                    if (applied === true) this.notify({ type: 'success', message: this.t('pixel.upscale_done') });
+                                    else if (applied === false) this.aiResultDiscarded();
                                 } catch (err) {
                                     if (statusEl) statusEl.textContent = '';
                                     if (err.name !== 'AbortError') this.notify({ type: 'error', message: this.t('pixel.error_generate') });

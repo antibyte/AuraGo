@@ -461,12 +461,14 @@
     }
 
     // Matte of the whole image: the engine's raw matte plus the document-sized alpha after the default refinement.
+    // The job key is its own: a job with the same key cancels the running one, and the refine sliders of a session
+    // that is still open must not be able to abort this removal half way through.
     async function subjectMatte(r, source, requested, opts) {
         const raw = await computeMatte(r, source, requested, opts);
         const guide = r.imageFromCanvas(source);
         const res = await r.runJob('cutout.refine', {
             image: guide, alpha: raw.matte, alphaWidth: raw.mw, alphaHeight: raw.mh
-        }, { transfer: [guide.data.buffer], signal: opts.signal, key: 'cutout-refine' });
+        }, { transfer: [guide.data.buffer], signal: opts.signal, key: 'cutout-matte' });
         return Object.assign({ alpha: res.alpha, width: source.width, height: source.height }, raw);
     }
 
@@ -650,8 +652,8 @@
         const st = stateOf(r);
         const values = st.replaceValues;
         if (values.replaceMode === 'transparent') {
-            // the mask already makes the background transparent
-            if (layer.maskCanvas) { r.notify({ type: 'info', message: tx(r, 'pixel.cutout_done', 'Background removed.') }); return true; }
+            // the mask already makes the background transparent - but only while the mask is switched on
+            if (layer.maskCanvas && layer.maskEnabled !== false) { r.notify({ type: 'info', message: tx(r, 'pixel.cutout_done', 'Background removed.') }); return true; }
             return removeBackground(r);
         }
         if (r.layers.length >= r.MAX_LAYERS) { r.notify({ type: 'error', message: r.t('pixel.layer_max', { n: r.MAX_LAYERS }) }); return false; }
@@ -730,7 +732,10 @@
         return st.guide.image;
     }
 
-    async function recompute(r, layer, cx, params, preview, signal) {
+    // key: a job key cancels the running job that carries the same key. The slider preview and its commit share
+    // 'cutout-refine' on purpose (the newer input wins); the guarded operations pass a key of their own, so a slider
+    // moved while "Remove background" or "Reset" runs cannot cancel that job and turn it into an error message.
+    async function recompute(r, layer, cx, params, preview, signal, key) {
         const st = stateOf(r);
         const W = r.imgWidth, H = r.imgHeight;
         const long = Math.max(W, H);
@@ -745,7 +750,7 @@
         const res = await r.runJob('cutout.refine', {
             image: guide, alpha: cx.matte, alphaWidth: cx.mw, alphaHeight: cx.mh,
             shift: params.shift * scale, feather: params.feather * scale, smooth: params.smooth * scale
-        }, { transfer, signal, key: 'cutout-refine' });
+        }, { transfer, signal, key: key || 'cutout-refine' });
         return { alpha: res.alpha, width: guide.width, height: guide.height };
     }
 
@@ -833,7 +838,15 @@
             session.dirty = st.inputSeq !== seen;
             session.maskDirty = session.dirty && session.maskDirty;
         } catch (err) {
-            if (!isAbort(err)) failNote(r, err);
+            if (isAbort(err)) {
+                // A newer input or a newer job cancelled this one; it stays dirty so the retry below picks it up.
+            } else {
+                // A real failure must not retry: session.dirty would stay set, and the timer below would resubmit the
+                // full-size job every 40 ms and repeat the error message every time until the layer or window changes.
+                session.dirty = false;
+                session.maskDirty = false;
+                failNote(r, err);
+            }
         } finally {
             st.committing = false;
         }
@@ -858,7 +871,7 @@
         setRefineValues(r, params);
         const next = Object.assign({}, cx, { params, strokes: [] });
         return guarded(r, tx(r, 'pixel.cutout_busy_refine', 'Refining…'), async ticket => {
-            const res = await recompute(r, layer, next, params, false, ticket.ac.signal);
+            const res = await recompute(r, layer, next, params, false, ticket.ac.signal, 'cutout-reset');
             if (tokenStale(r, ticket.token)) return false;
             paintRefined(r, layer, next, res);
             r.pushHistory('cutout:reset');
@@ -887,10 +900,10 @@
             const init = alphaOfCanvas(r, scaledCanvas(r, matteCanvas, PROXY_EDGE, null));
             const res = await r.runJob('cutout.classic', {
                 image: proxy, init, scribbles: { fg: plane(cx.strokes, 'keep'), bg: plane(cx.strokes, 'remove') }
-            }, { transfer: [proxy.data.buffer], signal: ticket.ac.signal, key: 'cutout-engine', onProgress: f => setProgress(r, ticket, f) });
+            }, { transfer: [proxy.data.buffer], signal: ticket.ac.signal, key: 'cutout-smart-engine', onProgress: f => setProgress(r, ticket, f) });
             if (tokenStale(r, ticket.token) || r.layerById(layer.id) !== layer) return false;
             const next = Object.assign({}, cx, { matte: res.alpha, mw: pw, mh: ph, engine: 'classic', strokes: [] });
-            const out = await recompute(r, layer, next, next.params, false, ticket.ac.signal);
+            const out = await recompute(r, layer, next, next.params, false, ticket.ac.signal, 'cutout-smart-refine');
             paintRefined(r, layer, next, out);
             r.pushHistory('cutout:smart');
             rememberContext(r, layer, next);
@@ -1011,8 +1024,8 @@
             <p class="pixel-draw-hint pixel-cutout-hint">${label('pixel.cutout_hint', 'Removes the background without touching the pixels: the result is a mask on the active layer.')}</p>
             <section class="pixel-cutout-group">
                 <div class="pixel-cutout-title">${label('pixel.cutout_engine', 'Engine')}</div>
-                <div data-cutout-params="engine">${r.buildParamControls(ENGINE_SCHEMA, st.engineValues, { idPrefix: 'pixel-cutout-engine' })}</div>
-                <div data-cutout-params="key" hidden>${r.buildParamControls(KEY_SCHEMA, st.keyValues, { idPrefix: 'pixel-cutout-key' })}</div>
+                <div data-cutout-params="engine">${r.buildParamControls(ENGINE_SCHEMA, st.engineValues, { idPrefix: 'pixel-' + String(r.windowId || 'w') + '-cutout-engine' })}</div>
+                <div data-cutout-params="key" hidden>${r.buildParamControls(KEY_SCHEMA, st.keyValues, { idPrefix: 'pixel-' + String(r.windowId || 'w') + '-cutout-key' })}</div>
                 <div class="pixel-cutout-models" data-cutout-models></div>
             </section>
             <section class="pixel-cutout-group">
@@ -1022,10 +1035,10 @@
                     <button class="pixel-btn" type="button" data-cutout-action="layer">${label('pixel.cutout_to_layer', 'Cut out to new layer')}</button>
                 </div>
                 <hr class="pixel-divider">
-                <div data-cutout-params="blur">${r.buildParamControls(BLUR_SCHEMA, st.blurValues, { idPrefix: 'pixel-cutout-blur' })}</div>
+                <div data-cutout-params="blur">${r.buildParamControls(BLUR_SCHEMA, st.blurValues, { idPrefix: 'pixel-' + String(r.windowId || 'w') + '-cutout-blur' })}</div>
                 <button class="pixel-btn pixel-btn-full" type="button" data-cutout-action="blur">${label('pixel.cutout_blur_bg', 'Blur background')}</button>
                 <hr class="pixel-divider">
-                <div data-cutout-params="replace">${r.buildParamControls(st.replaceSchema, st.replaceValues, { idPrefix: 'pixel-cutout-replace' })}</div>
+                <div data-cutout-params="replace">${r.buildParamControls(st.replaceSchema, st.replaceValues, { idPrefix: 'pixel-' + String(r.windowId || 'w') + '-cutout-replace' })}</div>
                 <button class="pixel-btn pixel-btn-full" type="button" data-cutout-action="replace">${label('pixel.cutout_replace_bg', 'Replace background')}</button>
             </section>
             <div class="pixel-cutout-busy" data-cutout-busy hidden>
@@ -1038,7 +1051,7 @@
                 <p class="pixel-draw-hint" data-cutout-refine-hint>${label('pixel.cutout_refine_hint', 'Available once the active layer has a cutout mask.')}</p>
                 <button class="pixel-btn pixel-btn-full" type="button" data-cutout-action="brush">${r.toolSvg('cutout-brush')} ${label('pixel.cutout_brush', 'Cutout brush')}</button>
                 <div class="pixel-cutout-refine-body" data-cutout-refine-body>
-                    <div data-cutout-params="refine">${r.buildParamControls(REFINE_SCHEMA, st.refineValues, { idPrefix: 'pixel-cutout-refine' })}</div>
+                    <div data-cutout-params="refine">${r.buildParamControls(REFINE_SCHEMA, st.refineValues, { idPrefix: 'pixel-' + String(r.windowId || 'w') + '-cutout-refine' })}</div>
                     <div class="pixel-panel-actions">
                         <button class="pixel-btn" type="button" data-cutout-action="apply">${label('pixel.cutout_apply_mask', 'Apply mask')}</button>
                         <button class="pixel-btn" type="button" data-cutout-action="reset">${label('pixel.cutout_reset', 'Reset')}</button>
@@ -1209,7 +1222,7 @@
         const layer = r.activeLayer();
         if (!layer || !r.requireRasterLayer(layer)) return;
         r.commitPendingPreviews();
-        const before = lookupContext(r, layer);
+        let before = lookupContext(r, layer);
         let created = false;
         if (!layer.maskCanvas) {
             // painting on a layer without a mask starts one that shows everything
@@ -1218,6 +1231,14 @@
             mctx.fillStyle = '#ffffff';
             mctx.fillRect(0, 0, layer.maskCanvas.width, layer.maskCanvas.height);
             created = true;
+        }
+        if (!before) {
+            // A mask the cutout never produced (painted by hand, or one that came back from a file) has no context,
+            // so the refine sliders and the smart brush would stay dead on it. The context keeps the matte the strokes
+            // are replayed on: all white for a mask this stroke just created, the current alpha for an existing one.
+            const W = layer.maskCanvas.width, H = layer.maskCanvas.height;
+            const matte = created ? new Uint8ClampedArray(W * H).fill(255) : alphaOfCanvas(r, layer.maskCanvas);
+            before = { matte, mw: W, mh: H, engine: 'manual', params: defaultParams(), strokes: [] };
         }
         layer.maskEnabled = true;
         const v = st.brushValues;

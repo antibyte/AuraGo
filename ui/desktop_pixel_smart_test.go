@@ -1,6 +1,9 @@
 package ui
 
 import (
+	"fmt"
+	"os/exec"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -196,6 +199,109 @@ func TestPixelSmartStylesArePrefixedAndComplete(t *testing.T) {
 	}
 	if !pixelCSSRuleContains(css, ".pixel-palette-backdrop", "position: absolute") {
 		t.Fatalf("the command palette must cover the Pixel window, not the page")
+	}
+}
+
+// resizeCanvas must not create a 65th layer when the canvas fill needs a new layer at the layer limit, and a locked,
+// hidden or masked bottom layer must not be filled directly.
+func TestPixelSmartResizeCanvasRespectsLayerLimit(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("Node.js is required to run the pixel-smart resizeCanvas behavior test")
+	}
+	scriptPath, err := filepath.Abs(filepath.Join("js", "desktop", "apps", "pixel-smart.js"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	script := fmt.Sprintf(`
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const source = fs.readFileSync(%s, 'utf8');
+const registered = [];
+globalThis.window = globalThis;
+const noop = () => {};
+globalThis.AuraPixelApp = {
+    registerModule(id, install) { registered.push({ id, install }); },
+    registerTool: noop, registerPanel: noop, registerMenuItems: noop, registerCommand: noop,
+    bindRuntime(runtime, fn) { return function (...args) { return fn.apply(runtime, args); }; }
+};
+vm.runInThisContext(source, { filename: 'pixel-smart.js' });
+const entry = registered.find(item => item.id === 'smart');
+assert.ok(entry, 'smart module registers');
+const install = entry.install;
+
+function fakeCanvas(width, height) {
+    return {
+        width, height,
+        getContext() {
+            return {
+                set fillStyle(v) {}, save: noop, restore: noop, beginPath: noop, rect: noop, fill: noop
+            };
+        }
+    };
+}
+
+function makeRuntime(layerCount, bottom) {
+    const notifications = [];
+    const created = [];
+    let transforms = 0;
+    const layers = Array.from({ length: layerCount }, (_, index) => ({
+        id: index + 1, name: 'Layer ' + (index + 1), canvas: fakeCanvas(100, 100), visible: true, opacity: 1,
+        blend: 'normal', lockPixels: false, lockAlpha: false, lockPosition: false, maskCanvas: null, maskEnabled: true
+    }));
+    if (bottom) Object.assign(layers[0], bottom);
+    const r = {
+        imgWidth: 100, imgHeight: 100, primaryColor: '#112233', secondaryColor: '#445566',
+        MAX_LAYERS: 64, layers, activeLayerIdx: 0,
+        t: (key, vars) => key + (vars ? ' ' + JSON.stringify(vars) : ''),
+        notify(note) { notifications.push(note); },
+        transformDocument() { transforms++; },
+        createLayer(opts) {
+            created.push(opts);
+            return { id: 1000 + created.length, name: opts.name, canvas: fakeCanvas(r.imgWidth, r.imgHeight), visible: true, lockPixels: false, lockAlpha: false };
+        },
+        markLayerDirty: noop, layersStructureChanged: noop, pushHistory: noop, zoomFit: noop
+    };
+    install(r);
+    return { r, notifications, created, transforms: () => transforms };
+}
+
+// At the layer limit a fill that would need a new layer is refused before the canvas is changed.
+for (const bottom of [{ sticker: {} }, { lockAlpha: true }, { visible: false }, { maskCanvas: {}, maskEnabled: true }]) {
+    const rt = makeRuntime(64, bottom);
+    assert.equal(rt.r.resizeCanvas(200, 120, { anchor: 'c', fill: 'white' }), false, JSON.stringify(bottom));
+    assert.equal(rt.r.layers.length, 64, 'layer count stays at the limit: ' + JSON.stringify(bottom));
+    assert.equal(rt.created.length, 0, 'no createLayer at the limit: ' + JSON.stringify(bottom));
+    assert.equal(rt.transforms(), 0, 'the document is not resized when the fill is refused: ' + JSON.stringify(bottom));
+    assert.equal(rt.notifications.length, 1);
+    assert.equal(rt.notifications[0].type, 'error');
+    assert.match(rt.notifications[0].message, /pixel\.layer_max/);
+    assert.match(rt.notifications[0].message, /64/);
+}
+
+// Below the limit, a locked, hidden or masked bottom layer makes the fill create a new layer instead of filling it directly.
+for (const bottom of [{ lockAlpha: true }, { visible: false }, { maskCanvas: {}, maskEnabled: true }]) {
+    const rt = makeRuntime(1, bottom);
+    assert.equal(rt.r.resizeCanvas(200, 120, { anchor: 'c', fill: 'white' }), true, JSON.stringify(bottom));
+    assert.equal(rt.r.layers.length, 2, 'a new fill layer is added: ' + JSON.stringify(bottom));
+    assert.equal(rt.created.length, 1);
+    assert.equal(rt.created[0].name, 'pixel.layer_background');
+    assert.equal(rt.transforms(), 1);
+    assert.equal(rt.notifications.length, 0);
+}
+
+// A plain bottom layer is filled directly at the limit: no 65th layer and no error.
+const atLimit = makeRuntime(64, {});
+assert.equal(atLimit.r.resizeCanvas(200, 120, { anchor: 'c', fill: 'white' }), true);
+assert.equal(atLimit.r.layers.length, 64);
+assert.equal(atLimit.created.length, 0);
+assert.equal(atLimit.notifications.length, 0);
+`, fmt.Sprintf("%q", scriptPath))
+	cmd := exec.Command(node, "-")
+	cmd.Stdin = strings.NewReader(script)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("pixel-smart resizeCanvas behavior: %v\n%s", err, out)
 	}
 }
 

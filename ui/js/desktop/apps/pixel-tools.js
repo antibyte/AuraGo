@@ -86,6 +86,7 @@
                 if (idx < 0 || idx >= this.history.length || idx === this.historyIdx) return;
                 this.historyIdx = idx;
                 this.restoreHistory(this.history[idx]);
+                this.updateDirtyFromHistory();
                 this.updateStatus();
                 this.refreshHistoryPanel();
                 // Like undo/redo: listeners (free transform, previews) must drop state that points at the rebuilt layers.
@@ -114,6 +115,8 @@
                 this.host.querySelectorAll('[data-draw-tool]').forEach(b => {
                     const on = b.dataset.drawTool === this.activeTool;
                     b.classList.toggle('active', on);
+                    // The pressed state has to follow the tool, or a screen reader keeps announcing the previous one.
+                    if (b.setAttribute) b.setAttribute('aria-pressed', on ? 'true' : 'false');
                     if (on) this.revealRailButton(b);
                 });
                 this.renderOptionsBar();

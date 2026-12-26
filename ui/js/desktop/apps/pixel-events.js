@@ -93,6 +93,9 @@
                 else if (this.activeTool === 'blur-brush') this.blurAt(x, y);
             }),
             onCanvasMouseDown: Pixel.bindRuntime(runtime, function onCanvasMouseDown(e) {
+                // The before/after compare owns the pointer: its divider is dragged with the button held (see
+                // onCanvasMouseMove). Starting a tool here would paint into a document that is being compared.
+                if (this.compareMode) return;
                 const toolDef = this.activeToolDef();
                 // A registered tool with handlers owns the whole gesture (down, move, up); everything else is the legacy chain below.
                 if (Pixel.toolHasHandlers(toolDef)) {
@@ -427,9 +430,15 @@
             // command shortcut from the registry (menu items, tools, panels and registered commands).
             handleKeydown: Pixel.bindRuntime(runtime, function handleKeydown(e) {
                 if (this.state.disposed || !this.isActiveWindow()) return;
+                // An open dialog owns the keyboard: no tool keys, no command shortcuts and no space panning behind it.
+                const openDialogs = this.state.openDialogs;
+                if (openDialogs && openDialogs.size) return;
                 const target = e.target;
                 if (target && target.closest && target.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return;
                 if (e.key === ' ' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                    // Space on a control the keyboard put the focus on activates that control; panning must not steal the
+                    // key. Buttons clicked with the pointer release their focus (see pixel.js), so they still pan.
+                    if (target && target.closest && target.closest('button, a[href], summary, [role="button"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="tab"], [role="option"], [role="checkbox"], [role="switch"], [role="radio"]')) return;
                     e.preventDefault();
                     this.spaceHeld = true;
                     this.canvasArea.style.cursor = 'grab';

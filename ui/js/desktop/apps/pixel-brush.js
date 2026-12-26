@@ -663,7 +663,14 @@
             onDeactivate: r => endStroke(r, true),
             onDown: (r, e, p) => strokeDown(r, cfg, e, p),
             onMove: (r, e, p) => strokeMove(r, e, p),
-            onUp: (r, e, p) => { if (r.strokeState) { if (e.type === 'pointerup') r.strokeState.pos = p; endStroke(r, true); } },
+            // A cancelled pointer (the browser took the gesture away, or the window lost the focus) never released
+            // the button: drop the stroke instead of committing what the user did not finish.
+            onUp: (r, e, p) => {
+                if (!r.strokeState) return;
+                const cancelled = !!e && e.type === 'pointercancel';
+                if (!cancelled) r.strokeState.pos = p;
+                endStroke(r, !cancelled);
+            },
             onHover: (r, e, p) => { r.cursorPos = { x: p.x, y: p.y }; r.requestOverlay(); },
             onKey: (r, e) => strokeKey(r, cfg, e),
             overlay: (ctx, r) => paintCursor(ctx, r, cfg)

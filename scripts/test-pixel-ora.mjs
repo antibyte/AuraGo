@@ -254,11 +254,29 @@ check('blend modes map to svg composite ops and back; unknown ops fall back to n
     assert.equal(Ora.blendToOp('normal'), 'svg:src-over');
     assert.equal(Ora.blendToOp('multiply'), 'svg:multiply');
     Pixel.BLEND_MODES.forEach(mode => assert.equal(Ora.opToBlend(Ora.blendToOp(mode)), mode, mode));
-    assert.equal(Ora.opToBlend('svg:plus'), 'screen');
+    assert.equal(Ora.opToBlend('svg:plus'), 'normal');
     assert.equal(Ora.opToBlend('svg:dst-in'), 'normal');
     assert.equal(Ora.opToBlend('krita:linear_dodge'), 'normal');
     assert.equal(Ora.opToBlend(''), 'normal');
     assert.equal(Ora.opToBlend(undefined), 'normal');
+});
+
+check('svg:plus loads as normal and survives a write round trip instead of turning into screen', async () => {
+    const stack = simpleStack('<layer name="Add" src="data/a.png" composite-op="svg:plus"/>');
+    const zip = buildZip([MIME, { name: 'stack.xml', data: bytesOf(stack) }, { name: 'data/a.png', data: onePixelPng([10, 20, 30, 255]) }]);
+    const project = await Ora.read(zip, { codec });
+    assert.equal(project.layers.length, 1);
+    assert.equal(project.layers[0].blend, 'normal', 'svg:plus is normal+lighter, not screen');
+    assert.equal(project.layers[0].sourceBlendOp, 'svg:plus');
+    const saved = await Ora.writeBytes(project.layers, 4, 3, { codec });
+    const xml = text(await Ora.zipRead(saved).read('stack.xml'));
+    assert.ok(xml.includes('composite-op="svg:plus"'), 'stack.xml keeps svg:plus: ' + xml);
+    const reloaded = await Ora.read(saved, { codec });
+    assert.equal(reloaded.layers[0].blend, 'normal');
+    assert.equal(reloaded.layers[0].sourceBlendOp, 'svg:plus');
+    project.layers[0].blend = 'multiply';
+    const changed = text(await Ora.zipRead(await Ora.writeBytes(project.layers, 4, 3, { codec })).read('stack.xml'));
+    assert.ok(changed.includes('composite-op="svg:multiply"'), 'a changed blend mode replaces svg:plus');
 });
 
 check('stack.xml: text is escaped, attributes survive a build/parse round trip, order is reversed to bottom first', () => {

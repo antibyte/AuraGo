@@ -323,7 +323,8 @@
             refs.watchToggle.setAttribute('aria-pressed', entry.paused ? 'true' : 'false');
             refs.watchToggle.setAttribute('title', label);
             refs.watchToggle.setAttribute('aria-label', label);
-            const span = refs.watchToggle.querySelector('span');
+            /* The button carries two icon spans ahead of the label, so the label needs its own hook. */
+            const span = refs.watchToggle.querySelector('[data-watch-label]');
             if (span) span.textContent = label;
         }
         if (refs.cheat) refs.cheat.disabled = entry.busy || !canCheat(state);

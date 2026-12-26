@@ -640,10 +640,11 @@
         },
         onDeactivate: r => {
             const st = stateOf(r);
+            // Leaving the tool ends the session: the transient preview layer must not stay in the document while
+            // another tool paints on it, and a pending high-quality render must not keep running. The parameters
+            // stay, so picking the tool again brings the same text back (same as Cancel in the options bar).
+            cancelSession(r, st);
             st.barEl = null;
-            st.drag = null;
-            st.snapGuides = null;
-            r.requestOverlay();
         },
         onDown: (r, e, p) => {
             if (e.button) return;

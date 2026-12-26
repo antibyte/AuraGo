@@ -258,6 +258,7 @@
     }
 
     // ORA composite-op names are "svg:" plus the CSS blend name; normal is svg:src-over.
+    // Note: "exclusion" is not part of the OpenRaster 0.0.6 baseline; other programs may fall back to normal.
     function blendToOp(mode) {
         return mode && mode !== 'normal' ? 'svg:' + mode : 'svg:src-over';
     }
@@ -266,7 +267,6 @@
         const raw = String(op || '').trim().toLowerCase();
         if (!raw.startsWith('svg:')) return 'normal';
         const name = raw.slice(4);
-        if (name === 'plus') return 'screen';
         const modes = Pixel.BLEND_MODES || [];
         return name !== 'src-over' && modes.includes(name) ? name : 'normal';
     }
@@ -280,9 +280,12 @@
             ' <stack>'
         ];
         layers.forEach(layer => {
+            // svg:plus is ORA's normal+lighter and has no matching editor blend mode, so a layer loaded from it keeps normal
+            // plus the original op and writes svg:plus back instead of silently changing the blend mode.
+            const op = layer.blend === 'normal' && layer.sourceBlendOp === 'svg:plus' ? 'svg:plus' : blendToOp(layer.blend);
             let tag = '  <layer name="' + escapeAttr(layer.name) + '" src="' + escapeAttr(layer.src) + '" x="' + (layer.x | 0) + '" y="' + (layer.y | 0) +
                 '" opacity="' + formatNumber(layer.opacity) + '" visibility="' + (layer.visible === false ? 'hidden' : 'visible') +
-                '" composite-op="' + escapeAttr(blendToOp(layer.blend)) + '"';
+                '" composite-op="' + escapeAttr(op) + '"';
             if (layer.lockPixels) tag += ' aurago:locked-pixels="true"';
             if (layer.lockAlpha) tag += ' aurago:locked-alpha="true"';
             if (layer.lockPosition) tag += ' aurago:locked-position="true"';
@@ -423,6 +426,7 @@
                 } else if (kind === 'layer') {
                     const a = child.attrs;
                     if (!a.src) return;
+                    const sourceOp = String(a['composite-op'] || '').trim().toLowerCase();
                     found.push({
                         name: cleanName(a.name),
                         src: String(a.src).replace(/^\.\//, ''),
@@ -430,7 +434,8 @@
                         y: here.y + Math.round(numberAttr(a.y, 0)),
                         opacity: here.opacity * Math.max(0, Math.min(1, numberAttr(a.opacity, 1))),
                         visible: here.visible && a.visibility !== 'hidden',
-                        blend: opToBlend(a['composite-op']),
+                        blend: opToBlend(sourceOp),
+                        sourceBlendOp: sourceOp === 'svg:plus' ? 'svg:plus' : '',
                         lockPixels: flag(a['aurago:locked-pixels']),
                         lockAlpha: flag(a['aurago:locked-alpha']),
                         lockPosition: flag(a['aurago:locked-position']),
@@ -571,7 +576,8 @@
         layers.forEach((layer, index) => {
             const record = {
                 name: layer.name, src: 'data/layer-' + index + '.png', x: 0, y: 0, opacity: layer.opacity, visible: layer.visible,
-                blend: layer.blend, lockPixels: layer.lockPixels, lockAlpha: layer.lockAlpha, lockPosition: layer.lockPosition,
+                blend: layer.blend, sourceBlendOp: layer.sourceBlendOp === 'svg:plus' ? 'svg:plus' : '',
+                lockPixels: layer.lockPixels, lockAlpha: layer.lockAlpha, lockPosition: layer.lockPosition,
                 clip: layer.clip, mask: '', maskEnabled: layer.maskEnabled
             };
             jobs.push({ name: record.src, canvas: layer.canvas });
@@ -640,12 +646,12 @@
             }
             layers.push({
                 name: spec.name, canvas, maskCanvas, maskEnabled: spec.maskEnabled, visible: spec.visible, opacity: spec.opacity, blend: spec.blend,
-                lockPixels: spec.lockPixels, lockAlpha: spec.lockAlpha, lockPosition: spec.lockPosition, clip: spec.clip
+                sourceBlendOp: spec.sourceBlendOp, lockPixels: spec.lockPixels, lockAlpha: spec.lockAlpha, lockPosition: spec.lockPosition, clip: spec.clip
             });
         }
         if (!layers.length && zip.has('mergedimage.png')) {
             const canvas = await decodeImage('mergedimage.png', 0, 0);
-            if (canvas) layers.push({ name: '', canvas, maskCanvas: null, maskEnabled: true, visible: true, opacity: 1, blend: 'normal', lockPixels: false, lockAlpha: false, lockPosition: false, clip: false });
+            if (canvas) layers.push({ name: '', canvas, maskCanvas: null, maskEnabled: true, visible: true, opacity: 1, blend: 'normal', sourceBlendOp: '', lockPixels: false, lockAlpha: false, lockPosition: false, clip: false });
         }
         if (!layers.length) throw oraError('invalid', 'the file has no readable layers');
         return { width, height, layers };
@@ -787,19 +793,23 @@
                 this.overlayCanvas.height = h;
                 this.imgWidth = w;
                 this.imgHeight = h;
-                this.layers = project.layers.map((spec, index) => this.createLayer({
-                    name: spec.name || (index === 0 ? this.t('pixel.layer_background') : this.t('pixel.layer') + ' ' + (index + 1)),
-                    canvas: spec.canvas,
-                    maskCanvas: spec.maskCanvas,
-                    maskEnabled: spec.maskEnabled,
-                    visible: spec.visible,
-                    opacity: spec.opacity,
-                    blend: spec.blend,
-                    lockPixels: spec.lockPixels,
-                    lockAlpha: spec.lockAlpha,
-                    lockPosition: spec.lockPosition,
-                    clip: spec.clip
-                }));
+                this.layers = project.layers.map((spec, index) => {
+                    const layer = this.createLayer({
+                        name: spec.name || (index === 0 ? this.t('pixel.layer_background') : this.t('pixel.layer') + ' ' + (index + 1)),
+                        canvas: spec.canvas,
+                        maskCanvas: spec.maskCanvas,
+                        maskEnabled: spec.maskEnabled,
+                        visible: spec.visible,
+                        opacity: spec.opacity,
+                        blend: spec.blend,
+                        lockPixels: spec.lockPixels,
+                        lockAlpha: spec.lockAlpha,
+                        lockPosition: spec.lockPosition,
+                        clip: spec.clip
+                    });
+                    if (spec.sourceBlendOp === 'svg:plus') layer.sourceBlendOp = 'svg:plus';
+                    return layer;
+                });
                 this.activeLayerIdx = this.layers.length - 1;
                 this.history = [];
                 this.historyIdx = -1;
@@ -841,6 +851,8 @@
                     this.fileName = nextPath.split('/').pop();
                     this.state.fileVersion = version;
                     this.state.versionPath = nextPath;
+                    // The content revision that is now on disk: undo/redo compare against it for the unsaved marker.
+                    this.state.savedRev = this.history && this.history[this.historyIdx] ? this.history[this.historyIdx].rev : undefined;
                     this.isDirty = false;
                     if (!options || options.saveRecent !== false) this.saveRecentFile(nextPath);
                     this.updateStatus();

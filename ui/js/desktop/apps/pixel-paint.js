@@ -162,9 +162,9 @@
         const rect = whole ? ws.wet.paintRect() : ws.wet.dirtyRect();
         if (!rect) return false;
         const baseImg = ws.base.getContext('2d').getImageData(rect.x, rect.y, rect.w, rect.h);
-        const out = new ImageData(new Uint8ClampedArray(rect.w * rect.h * 4), rect.w, rect.h), mask = r.selection ? r.getSelectionMask() : null;
+        const out = new ImageData(new Uint8ClampedArray(rect.w * rect.h * 4), rect.w, rect.h);
         ws.wet.render(
-            { x: rect.x, y: rect.y, w: rect.w, h: rect.h, data: out.data, sel: mask ? mask.alpha : null, docW: ws.docW, docH: ws.docH, lockAlpha: !!layer.lockAlpha },
+            { x: rect.x, y: rect.y, w: rect.w, h: rect.h, data: out.data, sel: ws.sel || null, docW: ws.docW, docH: ws.docH, lockAlpha: !!ws.lockAlpha },
             { x: rect.x, y: rect.y, w: rect.w, h: rect.h, data: baseImg.data });
         layer.canvas.getContext('2d').putImageData(out, rect.x, rect.y);
         ws.changed = true;
@@ -233,8 +233,10 @@
             ws = null;
         }
         if (!ws) {
+            const mask = r.selection ? r.getSelectionMask() : null;
             ws = r.artWet = {
                 layerId: layer.id, docW: S.w, docH: S.h, paperId: paper.id, scale, changed: false, skip: false, timer: 0, rev: layer.rev,
+                sel: mask && mask.alpha ? mask.alpha.slice() : null, lockAlpha: !!layer.lockAlpha,
                 wet: paint.createWet({ docW: S.w, docH: S.h, paper, paperScale: scale }), base: r.copyCanvas(layer.canvas)
             };
             ws.timer = setInterval(() => tick(r, ws), 33);
@@ -402,6 +404,7 @@
         });
         r.on('tool-changed', e => { if (!e || e.tool !== cfg.id) finishWet(r, { fast: true }); });
         r.on('active-layer-changed', () => finishWet(r, { fast: true }));
+        r.on('selection-changed', () => finishWet(r, { fast: true }));
         r.on('document-changed', () => { dropWet(r); r.artWetMap = null; r.artBrush = null; });
         // Undo / redo / history jumps show the snapshot: the wet state is dropped without a render and without history.
         const restore0 = r.restoreHistory;

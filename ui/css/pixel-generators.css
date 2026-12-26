@@ -39,6 +39,11 @@
     border-color: var(--pixel-accent);
 }
 
+.pixel-gen-search:focus-visible {
+    outline: 2px solid var(--pixel-accent);
+    outline-offset: 2px;
+}
+
 .pixel-gen-list {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
@@ -65,7 +70,11 @@
 .pixel-gen-card:focus-visible {
     background: color-mix(in srgb, var(--vd-mat-card-color, var(--pixel-surface)) 86%, var(--vd-text, #fff));
     border-color: var(--pixel-accent);
-    outline: none;
+}
+
+.pixel-gen-card:focus-visible {
+    outline: 2px solid var(--pixel-accent);
+    outline-offset: 2px;
 }
 
 .pixel-gen-thumb {
@@ -215,4 +224,15 @@
     width: 0;
     background: var(--pixel-accent);
     transition: width 120ms linear;
+}
+
+.pixel-gen-progress-status {
+    display: block;
+    font-size: 0.72rem;
+    color: var(--pixel-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.pixel-gen-progress-status:empty {
+    display: none;
 }

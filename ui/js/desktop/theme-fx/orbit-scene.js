@@ -36,7 +36,7 @@
     const PULSE_SECONDS = 1.4;
 
     // dpr: pixel ratio cap; samples: MSAA of the HDR target; bloom: 1 full / 0.5 half / 0 off; steps: atmosphere samples; dust and
-    // stars: point budgets; rocks: asteroid instances; interval: ms between frames (0 = one frame per minute).
+    // stars: point budgets; rocks: asteroid instances; interval: ms between frames (0 = one probe frame per PROBE.everyMs).
     const QUALITY = [
         { dpr: 1.5, samples: 2, bloom: 1, steps: 12, dust: 6000, stars: 1, rocks: 140, detail: 1, interval: 33 },
         { dpr: 1.25, samples: 0, bloom: 0.5, steps: 8, dust: 4000, stars: 1, rocks: 90, detail: 1, interval: 33 },
@@ -53,8 +53,13 @@
     const FRAME_SLACK = 3;
     const THROTTLE = { coverage: 0.96, interval: 500 };
     const STATIC_REFRESH_MS = 60000;
-    const ADAPT = { window: 30, downCost: 12, upCost: 5, upAfterMs: 25000, downGap: 1.45, upGap: 1.1, stallMs: 250, warmup: 4 };
-    const PROBE = { level: 3, everyMs: 5000 };
+    // stallMs: a frame gap that counts as a stall; stallCount of the last stallWindow samples step down, so a single hitch
+    // (a collection, another app) does not; SETTLE_MS: no cadence sample while the shell animates a window.
+    const ADAPT = { window: 30, downCost: 12, upCost: 5, upAfterMs: 25000, downGap: 1.45, upGap: 1.1, stallMs: 250, stallCount: 2, stallWindow: 4, warmup: 4 };
+    const SETTLE_MS = 700;
+    // Q3 has no frame loop: one timed render per probe (CPU and GPU, gl.finish), which also keeps the scene visibly alive.
+    const PROBE = { level: 3, everyMs: 1000 };
+    const MAX_REBUILDS = 2;             // fresh canvases for a context that never comes back, before the poster stays
     const RESIZE_DEBOUNCE_MS = 150;
     const INITIAL_PIXELS = 4.2e6;
     const SOFTWARE_GPU = /swiftshader|llvmpipe|lavapipe|softpipe|software|basic render/i;
@@ -86,7 +91,7 @@
         host.setAttribute('aria-hidden', 'true');
         host.style.cssText = 'position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;opacity:0;' +
             (motion ? 'transition:opacity ' + OPACITY_FADE_MS + 'ms ease;' : '');
-        const canvas = document.createElement('canvas');
+        let canvas = document.createElement('canvas');
         canvas.style.cssText = 'display:block;width:100%;height:100%;';
         host.appendChild(canvas);
         document.body.insertBefore(host, document.body.firstChild);
@@ -102,8 +107,8 @@
         let frozen = null, throttled = false, skipGap = true, lastTick = 0, refresh = 34;
         let coverage = 0, pulseAt = -1, resolveReady = null;
         let samplesNow = -1, bloomNow = -1;
-        const stamps = [], costs = [], gaps = [], probeCosts = [];
-        let warm = ADAPT.warmup, fastSince = 0;
+        const stamps = [], costs = [], gaps = [], probeCosts = [], stalls = [];
+        let warm = ADAPT.warmup, fastSince = 0, settleUntil = 0, rendererGeneration = 0, rebuilds = 0, unwatch = null;
         const pointer = { x: 0, y: 0, goalX: 0, goalY: 0 };
         const disposables = [];
         const timings = {};
@@ -172,26 +177,43 @@
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
             renderer.toneMappingExposure = 1.05;
             renderer.info.autoReset = false;
-            canvas.addEventListener('webglcontextlost', event => {
-                event.preventDefault();
-                if (disposed) return;
-                contextLost = true;
-                backend = 'lost';
-                stopLoops();
-                hideHost();
-                noteError('WebGL', 'context lost');
-            });
-            canvas.addEventListener('webglcontextrestored', () => {
-                if (disposed) return;
-                // the baked plates and the filtered environment live in GPU memory only: build both again
-                try { bakeAll(); buildEnvironment(); } catch (error) { noteError('re-bake', error); return; }
-                contextLost = false;
-                backend = 'three-webgl';
-                if (!QUALITY[quality].hidden) showHost();
-                startLoops();
+            // A lost context hides the scene. A restored one rebuilds what lived in GPU memory only; one that never comes
+            // back gets a fresh canvas, because a canvas cannot hand out a second context (orbit-recovery.js).
+            const generation = rendererGeneration;
+            if (unwatch) unwatch();
+            unwatch = window.AuraOrbitRecovery.watch(canvas, {
+                current: () => !disposed && generation === rendererGeneration,
+                lost: () => { contextLost = true; backend = 'lost'; stopLoops(); hideHost(); noteError('WebGL', 'context lost'); },
+                restored: () => { const ok = restoreContext(); if (ok) rebuilds = 0; return ok; },
+                rebuilt: () => { if (rebuilds >= MAX_REBUILDS) return false; rebuilds++; return rebuildRenderer(); },
+                visible: () => { if (lastError === 'WebGL: context lost') lastError = ''; if (!QUALITY[quality].hidden) showHost(); startLoops(); },
+                noteError
             });
             backend = 'three-webgl';
             return true;
+        }
+
+        // Everything that lives in GPU memory only is built again for a restored context.
+        function restoreContext() {
+            try { bakeAll(); buildEnvironment(); buildComposer(); } catch (error) { noteError('re-bake', error); return false; }
+            contextLost = false;
+            backend = 'three-webgl';
+            applySize();
+            return true;
+        }
+
+        // A context that does not come back (a driver reset, a sleep): a new canvas and renderer, the world objects stay.
+        function rebuildRenderer() {
+            rendererGeneration++;                    // the events of the old canvas are stale from here on
+            stopLoops();
+            const old = canvas;
+            releaseRenderer();
+            if (old) old.remove();
+            canvas = document.createElement('canvas');
+            canvas.style.cssText = 'display:block;width:100%;height:100%;';
+            host.appendChild(canvas);
+            if (!createRenderer()) return false;
+            return restoreContext();
         }
 
         // ---- Frame of the neutral camera ----------------------------------------------------------
@@ -765,7 +787,7 @@
             if (models) models.setQuality(spec.rocks, dpr);
             if (spec.hidden) hideHost();
             else if (host.style.display === 'none' && backend === 'three-webgl') showHost();
-            warm = ADAPT.warmup; costs.length = 0; gaps.length = 0; probeCosts.length = 0; fastSince = 0; skipGap = true;
+            warm = ADAPT.warmup; costs.length = 0; gaps.length = 0; stalls.length = 0; probeCosts.length = 0; fastSince = 0; skipGap = true;
             if (changed || !built) applySize();
             if (changed) startLoops();
         }
@@ -792,12 +814,15 @@
             costs.push(cost);
             if (costs.length > ADAPT.window) costs.shift();
             if (gap !== null) { gaps.push(gap); if (gaps.length > ADAPT.window) gaps.shift(); }
+            stalls.push(gap !== null && gap > ADAPT.stallMs);
+            if (stalls.length > ADAPT.stallWindow) stalls.shift();
             if (qualityLock !== null) { fastSince = 0; return; }
             const expected = expectedGap(interval);
             const full = costs.length >= ADAPT.window && gaps.length >= ADAPT.window;
             const meanCost = mean(costs);
             const meanGap = gaps.length ? mean(gaps) : 0;
-            const stalled = gap !== null && gap > ADAPT.stallMs;
+            // one hitch is not a reason to drop a level: a stall counts when it repeats within the last samples
+            const stalled = stalls.filter(Boolean).length >= ADAPT.stallCount;
             if (quality < QUALITY.length - 1 && (stalled || (full && (meanCost > ADAPT.downCost || meanGap > expected * ADAPT.downGap)))) {
                 setQualityLevel(quality + 1, true);
             } else if (quality > initialQuality && full && meanCost < ADAPT.upCost && meanGap < expected * ADAPT.upGap) {
@@ -819,7 +844,7 @@
             if (qualityLock === null && quality > initialQuality && probeCosts.length >= needed && mean(probeCosts) < ADAPT.upCost) setQualityLevel(quality - 1, true);
         }
 
-        function onVisibility() { skipGap = true; lastTick = 0; gaps.length = 0; fastSince = 0; }
+        function onVisibility() { skipGap = true; lastTick = 0; gaps.length = 0; stalls.length = 0; fastSince = 0; }
 
         // ---- Frames -----------------------------------------------------------------------------------
         function sceneTime() { return frozen !== null ? frozen : motion ? clock : STATIC_TIME; }
@@ -868,7 +893,7 @@
             if (throttled !== wasThrottled) { skipGap = true; gaps.length = 0; fastSince = 0; }
             const interval = throttled ? THROTTLE.interval : QUALITY[quality].interval;
             if (lastRender && now - lastRender < interval - FRAME_SLACK) return;
-            const sample = !!lastRender && !skipGap && !document.hidden;
+            const sample = !!lastRender && !skipGap && !document.hidden && now >= settleUntil;
             const gap = lastRender ? now - lastRender : interval;
             const dt = lastRender ? Math.min(gap / 1000, 0.1) : 1 / 30;
             skipGap = false;
@@ -890,7 +915,7 @@
             if (!renderer || !built || disposed || paused || contextLost || backend === 'error') return;
             const spec = QUALITY[quality];
             if (spec.hidden) return;
-            lastRender = 0; skipGap = true; gaps.length = 0; fastSince = 0;
+            lastRender = 0; skipGap = true; gaps.length = 0; stalls.length = 0; fastSince = 0;
             if (!motion) {
                 renderStatic();
                 staticTimer = setInterval(renderStatic, STATIC_REFRESH_MS);
@@ -961,7 +986,12 @@
         // ---- Public surface ---------------------------------------------------------------------------
         function setState(state) {
             if (!state) return;
-            if (state.coverage != null) coverage = Number(state.coverage) || 0;
+            if (state.coverage != null) {
+                coverage = Number(state.coverage) || 0;
+                // a window opened, moved or closed: the shell animates for a moment, and that cadence says nothing about the scene
+                skipGap = true;
+                settleUntil = performance.now() + SETTLE_MS;
+            }
             if (state.pointer !== undefined && motion) {
                 const p = state.pointer;
                 pointer.goalX = p ? clamp(Number(p.x) || 0, -1, 1) : 0;
@@ -1047,6 +1077,7 @@
             buildTimer = resizeTimer = 0;
             document.removeEventListener('visibilitychange', onVisibility);
             window.removeEventListener('resize', resize);
+            if (unwatch) unwatch();
             stopLoops();
             if (models) { try { models.dispose(); } catch (_) { /* best effort */ } }
             destroyComposer();

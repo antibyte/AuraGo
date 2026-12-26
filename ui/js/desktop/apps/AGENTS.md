@@ -3750,8 +3750,9 @@ buttons and menu popovers remain excluded from those gestures.
   - `quickconnect-rdp.js` hands user, domain and password to IronRDP only through
     `backend.credentialsCallback`. Since 0.9.0 the client ignores `withUsername`,
     `withPassword` and `withServerDomain` and refuses every NLA connection without the
-    callback. Verify the real client with `TestDesktopQuickConnectRDPSignInBrowser`,
-    also after every IronRDP update.
+    callback. After changes to sign-in or IronRDP, run `TestDesktopQuickConnectRDPSignInBrowser`
+    for domain and local accounts and `TestDesktopQuickConnectRDPPasswordRetryBrowser`
+    for the stored login, one-time override and reconnect through the Desktop shell.
   - `quickconnect-terminal.js` (`QuickConnectTerminal.attach`) owns the context menu,
     the find bar, the keys, the clipboard and the text size of the SSH and serial
     terminals. Ctrl+C interrupts unless text is selected; F5 and Ctrl+N are never

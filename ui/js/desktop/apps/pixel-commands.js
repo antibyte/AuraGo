@@ -376,6 +376,8 @@
 
     Pixel.registerModule('commands', function install(r) {
         const palette = { el: null, input: null, list: null, items: [], active: -1, previousFocus: null, commands: [] };
+        // The ids feed aria-controls and aria-activedescendant: two windows must not share them.
+        const paletteIds = 'pixel-palette-' + String(r.windowId || 'w');
 
         function closePalette() {
             if (!palette.el) return;
@@ -428,7 +430,7 @@
             if (row.heading) return `<div class="pixel-palette-heading" role="presentation">${r.esc(row.heading)}</div>`;
             const cmd = row.cmd, ok = enabledOf(cmd);
             const shortcut = cmd.shortcut ? `<kbd class="pixel-kbd pixel-palette-kbd">${r.esc(cmd.shortcut)}</kbd>` : '';
-            return `<div class="pixel-palette-item${ok ? '' : ' is-disabled'}" role="option" id="pixel-palette-opt-${index}" data-pal-index="${index}" aria-selected="false"${ok ? '' : ' aria-disabled="true"'}>
+            return `<div class="pixel-palette-item${ok ? '' : ' is-disabled'}" role="option" id="${paletteIds}-opt-${index}" data-pal-index="${index}" aria-selected="false"${ok ? '' : ' aria-disabled="true"'}>
                 <span class="pixel-palette-label">${highlight(r, cmd.label, row.positions)}</span>
                 <span class="pixel-palette-group">${r.esc(cmd.group || '')}</span>${shortcut}</div>`;
         }
@@ -447,7 +449,7 @@
                 el.setAttribute('aria-selected', on ? 'true' : 'false');
                 if (on && scroll && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
             });
-            if (palette.input) palette.input.setAttribute('aria-activedescendant', 'pixel-palette-opt-' + next);
+            if (palette.input) palette.input.setAttribute('aria-activedescendant', paletteIds + '-opt-' + next);
         }
 
         function firstSelectable() {
@@ -506,8 +508,8 @@
             const el = document.createElement('div');
             el.className = 'pixel-palette-backdrop';
             el.innerHTML = `<div class="pixel-palette" role="dialog" aria-modal="true" aria-label="${r.esc(r.t('pixel.cmd_palette'))}">
-                <div class="pixel-palette-head">${SEARCH_ICON}<input class="pixel-palette-input" type="text" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="pixel-palette-list" autocomplete="off" spellcheck="false" data-pal-input placeholder="${r.esc(r.t('pixel.cmd_placeholder'))}"></div>
-                <div class="pixel-palette-list" id="pixel-palette-list" role="listbox" data-pal-list></div>
+                <div class="pixel-palette-head">${SEARCH_ICON}<input class="pixel-palette-input" type="text" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="${paletteIds}-list" autocomplete="off" spellcheck="false" data-pal-input placeholder="${r.esc(r.t('pixel.cmd_placeholder'))}"></div>
+                <div class="pixel-palette-list" id="${paletteIds}-list" role="listbox" data-pal-list></div>
                 <div class="pixel-palette-foot"><span><kbd class="pixel-kbd">↑</kbd><kbd class="pixel-kbd">↓</kbd> ${r.esc(r.t('pixel.cmd_hint_navigate'))}</span><span><kbd class="pixel-kbd">Enter</kbd> ${r.esc(r.t('pixel.cmd_hint_run'))}</span><span><kbd class="pixel-kbd">Esc</kbd> ${r.esc(r.t('pixel.cmd_hint_close'))}</span></div>
             </div>`;
             root.appendChild(el);

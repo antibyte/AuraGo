@@ -75,6 +75,7 @@
     function buildHTML(r) {
         const st = stateOf(r);
         const t = (key, fallback) => r.esc(tx(r, key, fallback));
+        const opacityId = r.esc('pixel-gen-opacity-' + String(r.windowId || 'w'));
         const blends = (r.BLEND_MODES || Object.keys(BLEND_NAMES)).map(mode =>
             `<option value="${r.esc(mode)}">${r.esc(tx(r, 'pixel.blend_' + keyPart(mode), BLEND_NAMES[mode] || mode))}</option>`).join('');
         const outputs = [['layer', 'pixel.gen_out_layer', 'New layer'], ['replace', 'pixel.gen_out_replace', 'Replace layer'], ['selection', 'pixel.gen_out_selection', 'Into selection']];
@@ -91,7 +92,7 @@
                 </div>
                 <div class="pixel-gen-preview-wrap">
                     <canvas class="pixel-gen-preview" data-gen-preview width="1" height="1"></canvas>
-                    <div class="pixel-gen-spinner" data-gen-spinner hidden></div>
+                    <div class="pixel-gen-spinner" data-gen-spinner aria-hidden="true" hidden></div>
                 </div>
                 <div class="pixel-gen-presets" data-gen-presets></div>
                 <div class="pixel-gen-params" data-gen-params></div>
@@ -101,7 +102,7 @@
                         `<button type="button" class="pixel-param-seg-btn${i === 0 ? ' active' : ''}" data-gen-out="${id}" aria-pressed="${i === 0 ? 'true' : 'false'}">${t(key, fallback)}</button>`).join('')}</div>
                     <div class="pixel-gen-layer-opts" data-gen-layer-opts>
                         <select class="pixel-select" data-gen-blend aria-label="${t('pixel.gen_blend')}">${blends}</select>
-                        <div class="pixel-slider-row"><span class="pixel-slider-label">${t('pixel.layer_opacity')}</span><input type="range" class="pixel-slider" data-gen-opacity min="1" max="100" value="100"><span class="pixel-slider-value" data-gen-opacity-val>100%</span></div>
+                        <div class="pixel-slider-row"><label class="pixel-slider-label" for="${opacityId}">${t('pixel.layer_opacity')}</label><input type="range" class="pixel-slider" id="${opacityId}" data-gen-opacity min="1" max="100" value="100"><span class="pixel-slider-value" data-gen-opacity-val>100%</span></div>
                     </div>
                     <div class="pixel-gen-size" data-gen-size hidden>
                         <label class="pixel-param-axis">${t('pixel.width')}<input type="number" class="pixel-param-number" data-gen-width min="16" max="${MAX_DOC}" step="1" value="1024"></label>
@@ -114,7 +115,8 @@
                     <button class="pixel-btn pixel-btn-primary" type="button" data-gen-go>${t('pixel.generate')}</button>
                     <button class="pixel-btn" type="button" data-gen-cancel hidden>${t('pixel.cancel')}</button>
                 </div>
-                <div class="pixel-gen-progress" data-gen-progress hidden><span data-gen-progress-bar></span></div>
+                <div class="pixel-gen-progress" data-gen-progress role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden><span data-gen-progress-bar></span></div>
+                <span class="pixel-gen-progress-status" data-gen-progress-status role="status" aria-live="polite"></span>
             </div>
         </div>`;
     }
@@ -195,7 +197,7 @@
         const params = q(st, '[data-gen-params]');
         if (params) {
             const schema = localSchema(r, st, def);
-            params.innerHTML = r.buildParamControls(schema, st.values, { idPrefix: 'pixel-gen-' + keyPart(id) });
+            params.innerHTML = r.buildParamControls(schema, st.values, { idPrefix: 'pixel-' + String(r.windowId || 'w') + '-gen-' + keyPart(id) });
             st.wire = r.wireParamControls(params, schema, st.values, () => { schedulePreview(r, st); scheduleLive(r, st); });
         }
         syncOutputUI(r, st);
@@ -462,18 +464,21 @@
     }
 
     function setProgress(st, fraction) {
-        const bar = q(st, '[data-gen-progress-bar]'), wrap = q(st, '[data-gen-progress]');
-        if (wrap) wrap.hidden = false;
-        if (bar) bar.style.width = Math.round(Math.max(0, Math.min(1, fraction)) * 100) + '%';
+        const bar = q(st, '[data-gen-progress-bar]'), wrap = q(st, '[data-gen-progress]'), status = q(st, '[data-gen-progress-status]');
+        const pct = Math.round(Math.max(0, Math.min(1, fraction)) * 100);
+        if (wrap) { wrap.hidden = false; wrap.setAttribute('aria-valuenow', String(pct)); }
+        if (bar) bar.style.width = pct + '%';
+        if (status) status.textContent = pct + '%';
     }
 
     function setWorking(st, on) {
         st.working = on;
-        const go = q(st, '[data-gen-go]'), cancel = q(st, '[data-gen-cancel]'), wrap = q(st, '[data-gen-progress]');
+        const go = q(st, '[data-gen-go]'), cancel = q(st, '[data-gen-cancel]'), wrap = q(st, '[data-gen-progress]'), status = q(st, '[data-gen-progress-status]');
         if (go) go.disabled = on;
         if (cancel) cancel.hidden = !on;
         if (wrap) wrap.hidden = !on;
         if (on) setProgress(st, 0);
+        else if (status) status.textContent = '';
     }
 
     // Generated pixels become a new layer above the active one (history label generate:<id>).

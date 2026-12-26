@@ -442,6 +442,8 @@ try {
         assert.equal(await page.locator('[data-watch-toggle]').isVisible(), false, 'the pause toggle belongs to computer vs computer only');
         assert.equal(await page.locator('[data-mode] option[value="watch"]').count(), 1, 'the mode select offers computer vs computer');
 
+        /* The mode select lives in the settings panel, which starts folded. */
+        await page.locator('[data-settings]').evaluate(node => { node.open = true; });
         await page.locator('[data-mode]').selectOption('watch');
         await page.waitForTimeout(400);
         const engine = `${words['desktop.chess_opponent_computer']} · ${words['desktop.chess_strength']} 8`;
@@ -457,7 +459,7 @@ try {
 
         await page.locator('[data-watch-toggle]').click();
         assert.equal(await page.locator('[data-watch-toggle]').getAttribute('aria-pressed'), 'true', 'the pause toggle presses');
-        assert.equal(await page.locator('[data-watch-toggle] span').textContent(), words['desktop.chess_watch_resume'], 'a paused game offers to resume');
+        assert.equal(await page.locator('[data-watch-toggle] [data-watch-label]').textContent(), words['desktop.chess_watch_resume'], 'a paused game offers to resume');
         /* The status says so once a search that was already running has settled. */
         await page.waitForFunction(label => document.querySelector('.vd-chess-status-label').textContent === label, words['desktop.chess_watch_paused'], {timeout: 25000});
 

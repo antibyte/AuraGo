@@ -329,6 +329,9 @@ Server-owned HTTP and cross-component integration contracts.
   `username_required`, `credential_type_invalid`, `credential_invalid`,
   `protocol_invalid`, `credential_not_found`, `device_not_found`, `file_access_invalid`
   and `file_access_credential_not_found`.
+- Credential create and update store passwords verbatim, including leading and
+  trailing whitespace. An omitted or empty password on update keeps the stored
+  value. Verify `TestCredentialHandlerLoginTypeNoHost`.
 
 ### Quick Connect serial access
 

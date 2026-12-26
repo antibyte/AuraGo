@@ -249,7 +249,7 @@ func TestCredentialHandlerLoginTypeNoHost(t *testing.T) {
 		"name":     "Web Panel",
 		"type":     "login",
 		"username": "admin",
-		"password": "secret",
+		"password": " fixture-one ",
 	}
 	raw, _ := json.Marshal(body)
 
@@ -259,6 +259,33 @@ func TestCredentialHandlerLoginTypeNoHost(t *testing.T) {
 
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("POST login without host: status = %d, body = %s", rec.Code, rec.Body.String())
+	}
+	var result struct{ ID string }
+	if err := json.Unmarshal(rec.Body.Bytes(), &result); err != nil {
+		t.Fatal(err)
+	}
+	checkPassword := func(want string) {
+		t.Helper()
+		item, err := credentials.GetByID(db, result.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := vault.ReadSecret(item.PasswordVaultID)
+		if err != nil || got != want {
+			t.Fatal("saved login password differs from the submitted password")
+		}
+	}
+	checkPassword(body["password"])
+	const replacement = " fixture-two\u00a0"
+	for _, value := range []string{replacement, ""} {
+		body["password"] = value
+		raw, _ = json.Marshal(body)
+		rec = httptest.NewRecorder()
+		handleUpdateCredential(s)(rec, httptest.NewRequest(http.MethodPut, "/api/credentials/"+result.ID, bytes.NewReader(raw)))
+		if rec.Code != http.StatusOK {
+			t.Fatalf("PUT login: status = %d", rec.Code)
+		}
+		checkPassword(replacement)
 	}
 }
 

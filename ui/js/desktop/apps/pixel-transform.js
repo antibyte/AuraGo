@@ -404,8 +404,9 @@
         if (mode === 'outline') { if (!r.selection || !r.getSelectionMask()) return false; }
         else {
             if (!r.requireRasterLayer(layer)) return false;
-            // Resampling moves and blends alpha, which an alpha-locked layer must keep.
-            if (layer.lockPixels || layer.lockAlpha) { lockedNote(r); return false; }
+            // Resampling moves and blends alpha, which an alpha-locked layer must keep; a position-locked layer must not
+            // be moved or turned at all, exactly like the move tool refuses it.
+            if (layer.lockPixels || layer.lockAlpha || layer.lockPosition) { lockedNote(r); return false; }
             if (r.editMaskMode) r.leaveMaskEdit();
             r.commitPendingPreviews();
         }

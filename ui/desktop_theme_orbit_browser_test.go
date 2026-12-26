@@ -18,7 +18,7 @@ import (
 
 // Browser tests of the Orbit theme: the live space scene, the particle layer and the window bridge.
 //
-//	AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run '^TestDesktopOrbit(Browser|SoftwareFallbackBrowser|ReducedMotionBrowser)$' -count=1 -timeout 15m
+//	AURAGO_RUN_BROWSER_SMOKE=1 go test ./ui -run '^TestDesktopOrbit(Browser|SoftwareFallbackBrowser|ReducedMotionBrowser|ContextLossBrowser|QualityLadderBrowser)$' -count=1 -timeout 15m
 //
 // Headless Chrome draws WebGL with SwiftShader, which the scene refuses unless window.__auraOrbitSoftwareGL is true, so
 // the tests set that flag before the theme starts (the flag does nothing on a real GPU). Frames are slow on SwiftShader:
@@ -297,6 +297,88 @@ func TestDesktopOrbitSoftwareFallbackBrowser(t *testing.T) {
 	}
 	if os.Getenv("AURAGO_THEME_RECORDINGS") == "1" {
 		s.screenshot(t, filepath.Join(orbitCloseUpDir(), "poster-fallback.png"))
+	}
+	if got := s.eval(t, `()=>fixtureErrors`).Value.String(); got != "[]" {
+		t.Errorf("page errors: %s", got)
+	}
+	if errs := orbitConsoleErrors(s); len(errs) > 0 {
+		t.Errorf("console errors: %q", errs)
+	}
+}
+
+// A lost WebGL context hides the scene. A restored context brings it back with new frames; a context that never comes
+// back gets a fresh canvas and renderer (orbit-recovery.js).
+func TestDesktopOrbitContextLossBrowser(t *testing.T) {
+	s := newOrbitSession(t, "no-preference", true)
+	startOrbit(t, s, true, 1)
+	if backend := s.eval(t, `()=>AuraDesktopThemeFx.inspect().scene.backend`).Value.Str(); backend != "three-webgl" {
+		t.Skipf("the orbit scene needs WebGL; its backend here is %q: %s", backend, orbitSceneJSON(t, s))
+	}
+	// lose() drops the context of the current scene canvas and resolves once the loss event has been dispatched and the
+	// dispatch is over (Chrome refuses restoreContext() inside it).
+	lose := `async()=>{const c=document.querySelector('.vd-fx-orbit-scene canvas');const gl=c.getContext('webgl2')||c.getContext('webgl');const ext=gl&&gl.getExtension('WEBGL_lose_context');if(!ext)return false;const lost=new Promise(r=>c.addEventListener('webglcontextlost',r,{once:true}));ext.loseContext();await lost;await new Promise(r=>setTimeout(r,50));window.__orbitLose=ext;return true;}`
+	if !s.eval(t, lose).Value.Bool() {
+		t.Skip("this browser has no WEBGL_lose_context")
+	}
+	s.waitFor(t, "the lost context to hide the scene", 10*time.Second, `()=>{const s=AuraDesktopThemeFx.inspect().scene,h=document.querySelector('.vd-fx-orbit-scene');return s.backend==='lost' && getComputedStyle(h).display==='none';}`)
+	frames := s.eval(t, `()=>AuraDesktopThemeFx.inspect().scene.frames`).Value.Int()
+	// The browser gives the context back: the scene rebuilds what lived in GPU memory only and draws new frames.
+	s.eval(t, `()=>window.__orbitLose.restoreContext()`)
+	s.waitFor(t, "the restored scene", 120*time.Second, `(n)=>{const s=AuraDesktopThemeFx.inspect().scene,h=document.querySelector('.vd-fx-orbit-scene');return s.backend==='three-webgl' && s.frames>n && getComputedStyle(h).display!=='none' && getComputedStyle(h).opacity==='1';}`, frames)
+	if got := s.eval(t, `()=>document.querySelectorAll('.vd-fx-orbit-scene canvas').length`).Value.Int(); got != 1 {
+		t.Errorf("the restored scene has %d canvases, want 1", got)
+	}
+	// A context that never comes back: after 2.5 s a fresh canvas and renderer take over, and the old canvas is gone.
+	frames = s.eval(t, `()=>AuraDesktopThemeFx.inspect().scene.frames`).Value.Int()
+	if !s.eval(t, lose).Value.Bool() {
+		t.Fatal("the second context loss did not start")
+	}
+	s.waitFor(t, "the rebuilt scene", 180*time.Second, `(n)=>{const s=AuraDesktopThemeFx.inspect().scene,h=document.querySelector('.vd-fx-orbit-scene');return s.backend==='three-webgl' && s.frames>n && document.querySelectorAll('.vd-fx-orbit-scene canvas').length===1 && getComputedStyle(h).display!=='none';}`, frames)
+	if got := s.eval(t, `()=>AuraDesktopThemeFx.inspect().scene.error`).Value.Str(); got != "" {
+		t.Errorf("the rebuilt scene reports %q, want no error", got)
+	}
+	if got := s.eval(t, `()=>fixtureErrors`).Value.String(); got != "[]" {
+		t.Errorf("page errors: %s", got)
+	}
+	if errs := orbitConsoleErrors(s); len(errs) > 0 {
+		t.Errorf("console errors: %q", errs)
+	}
+}
+
+//	The quality ladder: Q3 keeps drawing one probe frame per second, one stalled frame keeps the level, and two stalls
+//	within four samples step down.
+func TestDesktopOrbitQualityLadderBrowser(t *testing.T) {
+	s := newOrbitSession(t, "no-preference", true)
+	startOrbit(t, s, true, 1)
+	if backend := s.eval(t, `()=>AuraDesktopThemeFx.inspect().scene.backend`).Value.Str(); backend != "three-webgl" {
+		t.Skipf("the orbit scene needs WebGL; its backend here is %q: %s", backend, orbitSceneJSON(t, s))
+	}
+	// Q3 has no frame loop: one timed probe render per second.
+	frames := s.eval(t, `()=>AuraDesktopThemeFx.inspect().scene.frames`).Value.Int()
+	s.eval(t, `()=>AuraDesktopThemeFx.command('orbit.quality',{level:3})`)
+	s.waitFor(t, "the first Q3 probe frame", 20*time.Second, `(n)=>AuraDesktopThemeFx.inspect().scene.frames>n`, frames)
+	frames = s.eval(t, `()=>AuraDesktopThemeFx.inspect().scene.frames`).Value.Int()
+	time.Sleep(5 * time.Second)
+	if got := s.eval(t, `()=>AuraDesktopThemeFx.inspect().scene.frames`).Value.Int() - frames; got < 3 || got > 8 {
+		t.Errorf("Q3 drew %d frames in 5 s, want about one per second: %s", got, orbitSceneJSON(t, s))
+	}
+	// Back at Q1 with the lock released: one stalled frame keeps the level, two within four samples step down.
+	s.eval(t, `()=>AuraDesktopThemeFx.command('orbit.quality',{level:1})`)
+	s.eval(t, `()=>AuraDesktopThemeFx.command('orbit.quality',{level:null})`)
+	stall := `async()=>{await new Promise(r=>requestAnimationFrame(()=>{const t=performance.now();while(performance.now()-t<320){}r();}));}`
+	frames = s.eval(t, `()=>AuraDesktopThemeFx.inspect().scene.frames`).Value.Int()
+	s.waitFor(t, "six frames at Q1", 20*time.Second, `(n)=>AuraDesktopThemeFx.inspect().scene.frames>=n+6`, frames)
+	frames = s.eval(t, `()=>AuraDesktopThemeFx.inspect().scene.frames`).Value.Int()
+	s.eval(t, stall)
+	s.waitFor(t, "six frames after one stall", 20*time.Second, `(n)=>AuraDesktopThemeFx.inspect().scene.frames>=n+6`, frames)
+	if got := s.eval(t, `()=>AuraDesktopThemeFx.inspect().scene.quality`).Value.Int(); got != 1 {
+		t.Errorf("one stalled frame stepped down to quality %d: %s", got, orbitSceneJSON(t, s))
+	}
+	s.eval(t, stall)
+	s.eval(t, stall)
+	s.waitFor(t, "the step down after two stalls", 20*time.Second, `()=>AuraDesktopThemeFx.inspect().scene.quality===2`)
+	if got := s.eval(t, `()=>AuraDesktopThemeFx.inspect().scene.quality`).Value.Int(); got != 2 {
+		t.Errorf("two stalled frames left quality at %d, want 2: %s", got, orbitSceneJSON(t, s))
 	}
 	if got := s.eval(t, `()=>fixtureErrors`).Value.String(); got != "[]" {
 		t.Errorf("page errors: %s", got)
