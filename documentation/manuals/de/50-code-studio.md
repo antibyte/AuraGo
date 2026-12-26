@@ -314,7 +314,7 @@ unter **Dateien** ein.
   Liest das Repository eine Datei mit weiteren Git-Einstellungen, steht sie auch in der Liste. Sie kann sich jederzeit ändern und neue
   Programme nennen. Deshalb zeigt Code Studio dann bis zu deiner Zustimmung gar keine Änderungen. Eine Erlaubnis endet, wenn du den Ordner in
   Code Studio löschst, verschiebst, ersetzt oder neu anlegst.
-- **Autor einer Zeile:** Ruht die Schreibmarke, steht hinter der Zeile, wer sie wann in welchem Commit geändert hat. Ein Klick darauf
+- **Autor einer Zeile:** Ruht der Cursor, steht hinter der Zeile, wer sie wann in welchem Commit geändert hat. Ein Klick darauf
   zeigt den Commit. **Git: Blame ein-/ausblenden** schreibt das links neben alle Zeilen.
 
 Enthält der Arbeitsbereich mehrere Repositories, wählst du das aktive im Kopf der Ansicht. Es folgt der offenen Datei.
@@ -325,7 +325,7 @@ Netzwerkzugriff.
 ## Ausführen, Terminal und Probleme
 
 Der grüne Pfeil in der Titelleiste führt aus, was daneben steht. Der Pfeil nach unten zeigt die Auswahl: die offene Datei, Skripte aus
-`package.json`, Ziele aus dem `Makefile` und Programme unter `cmd/`. **F5** führt die offene Datei aus und speichert sie vorher. Das geht
+`package.json`, Ziele aus dem `Makefile` und Programme unter `cmd/`. **F5** speichert alle geänderten Dateien und führt die offene aus. Das geht
 mit Go, Python, JavaScript, TypeScript, C und WasBas, und mit Rust, wenn der Computer `rustc` hat.
 
 - **Terminal** (**Strg+Ö**, auf englischen Tastaturen **Strg+\`**): Mehrere Terminals stehen als Liste daneben, du kannst sie umbenennen und

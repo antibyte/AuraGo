@@ -10155,7 +10155,7 @@
         if (!isLiveInstance(target)) return false;
         // The desktop's session save passes skipSaveActions and writes the buffers as they are.
         const quiet = !!options && options.skipSaveActions === true;
-        const tabs = target.openTabs.filter(tab => tab.modified);
+        const tabs = target.openTabs.filter(tab => tab.modified || tab.pendingSave);
         const results = await Promise.all(tabs.map(tab => (quiet ? saveTab : saveForGood)(target, tab)));
         const left = tabs.filter((tab, index) => !results[index] && (tab.conflict || tab.saveError));
         if (left.length && !quiet && isLiveInstance(target)) runWithInstance(target, () => showUnsavedTabs(left));
@@ -69991,7 +69991,7 @@ chmod +x "$file"
         return before.every(({ tab, path, saved }) => !tab.modified || (instance.openTabs.includes(tab) && tab.path === path && tab.saved !== saved && !tab.conflict && !tab.saveError));
     }
 
-    // The file is saved with its save actions, which may change the text that gets run.
+    // Everything that was typed is saved before, with the save actions: the program reads the other files too.
     async function runCurrentFile({ fresh = false, reveal = true } = {}) {
         const instance = state;
         const tab = activeTab();
@@ -70003,7 +70003,7 @@ chmod +x "$file"
         const ask = requestsOf(instance);
         const { path } = tab;
         return onceOnTheWay('file:' + path, async () => {
-            if ((tab.modified || tab.pendingSave) && !await saveForRun(instance, () => saveTabWithActions(instance, tab), [tab])) return null;
+            if (!await saveForRun(instance, saveAllFiles)) return null;
             // Which folder the file is run in depends on its project.
             await runWithInstance(instance, () => projectIsFound(path));
             if (!stillMayRun(instance, ask) || !instance.openTabs.includes(tab) || tab.path !== path) return null;

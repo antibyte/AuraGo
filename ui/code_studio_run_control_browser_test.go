@@ -1,10 +1,12 @@
 package ui
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 	"sync"
@@ -77,8 +79,10 @@ func (f *csRunFile) over(next http.Handler) http.Handler {
 				Path, Content string
 				ExpectedSHA   string `json:"expected_sha"`
 			}
-			if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Path != path {
-				answer(http.StatusBadRequest, map[string]any{"error": "only run.json is written here"})
+			sent, _ := io.ReadAll(r.Body)
+			if err := json.Unmarshal(sent, &body); err != nil || body.Path != path {
+				r.Body = io.NopCloser(bytes.NewReader(sent))
+				next.ServeHTTP(w, r)
 				return
 			}
 			f.mu.Lock()
@@ -606,6 +610,7 @@ func TestCodeStudioProjectMadeElsewhereBrowser(t *testing.T) {
 	}
 	made(map[string]string{
 		"far/away/package.json": `{"name":"away","type":"module","dependencies":{"left-pad":"1.3.0"}}`,
+		"far/away/lib/more.js":  "export const more = 1;\n",
 		"far/away/lib/main.js":  "import pad from \"left-pad\";\nconsole.log(pad(\"7\", 3));\n",
 	})
 	d.step("a file of it is started, and its packages are missing", `async()=>{
@@ -615,6 +620,22 @@ func TestCodeStudioProjectMadeElsewhereBrowser(t *testing.T) {
 		const bar=await lab.wait('the bar',()=>csRoot().querySelector('.cs-missing'));
 		return {ok:!known&&csInner('studioProjects')().some(p=>p.dir==='far/away')&&bar.innerText.includes('npm install'),known,bar:bar.innerText};
 	}`)
+
+	d.step("what was typed into another file of it is saved before, too", `async()=>{
+		await CodeStudioApp.openFile('/workspace/far/away/lib/more.js',true);
+		const more=csState().openTabs.find(tab=>tab.path.endsWith('/more.js')),view=csInner('focusedEditorView')(more);
+		view.dispatch({changes:{from:0,insert:'// new\n'}});
+		await CodeStudioApp.openFile('/workspace/far/away/lib/main.js',true);
+		const typed=more.modified;
+		csInner('runCurrentFile')();
+		await lab.wait('the save',()=>!more.modified);
+		return {ok:typed,typed};
+	}`)
+	d.backend.mu.Lock()
+	if text := d.backend.files["/workspace/far/away/lib/more.js"]; !strings.HasPrefix(text, "// new\n") {
+		t.Errorf("the other file on disk: %q", text)
+	}
+	d.backend.mu.Unlock()
 
 	made(map[string]string{"near/package.json": `{"name":"near","scripts":{"dev":"node dev.js"}}`})
 	d.step("the menu shows a new folder while it is open", `async()=>{

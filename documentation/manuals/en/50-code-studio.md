@@ -303,7 +303,7 @@ Code Studio contacts another server only when you ask for it. From the container
 ## Running, Terminal and Problems
 
 The green arrow in the title bar runs what stands beside it. The arrow pointing down shows the choices: the open file, scripts from `package.json`, targets
-from the `Makefile` and programs below `cmd/`. **F5** saves and runs the open file. That works with Go, Python, JavaScript, TypeScript, C and WasBas, and
+from the `Makefile` and programs below `cmd/`. **F5** saves all changed files and runs the open one. That works with Go, Python, JavaScript, TypeScript, C and WasBas, and
 with Rust if the computer has `rustc`.
 
 - **Terminal** (**Ctrl+\`**): Several terminals stand in a list beside it, and you can rename and split them. **Ctrl+Click** on a file path in the output opens

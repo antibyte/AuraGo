@@ -76,7 +76,7 @@
         return before.every(({ tab, path, saved }) => !tab.modified || (instance.openTabs.includes(tab) && tab.path === path && tab.saved !== saved && !tab.conflict && !tab.saveError));
     }
 
-    // The file is saved with its save actions, which may change the text that gets run.
+    // Everything that was typed is saved before, with the save actions: the program reads the other files too.
     async function runCurrentFile({ fresh = false, reveal = true } = {}) {
         const instance = state;
         const tab = activeTab();
@@ -88,7 +88,7 @@
         const ask = requestsOf(instance);
         const { path } = tab;
         return onceOnTheWay('file:' + path, async () => {
-            if ((tab.modified || tab.pendingSave) && !await saveForRun(instance, () => saveTabWithActions(instance, tab), [tab])) return null;
+            if (!await saveForRun(instance, saveAllFiles)) return null;
             // Which folder the file is run in depends on its project.
             await runWithInstance(instance, () => projectIsFound(path));
             if (!stillMayRun(instance, ask) || !instance.openTabs.includes(tab) || tab.path !== path) return null;
