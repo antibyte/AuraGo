@@ -415,6 +415,14 @@ func TestCodeStudioDebugThirdProgramBrowser(t *testing.T) {
 			&&rows.length===3&&rows[2].endsWith(lab.tr('codeStudio.debugNeverRan','Not started')),names,rows};
 	}`)
 	d.count(t, "sockets of the refused start", fake.starts()-before, 1)
+	d.step("the refused one stays in view while somebody works in the editor", `async()=>{
+		const refused=csInner('shownDebugProgram')();
+		csState().openTabs.find(tab=>tab===csInner('activeTab')()).view.focus();
+		csInner('runCommand')('breakpoint-toggle');csInner('runCommand')('breakpoint-toggle');
+		await lab.pause(400); // The card waits a moment until it looks again.
+		const rows=[...document.querySelectorAll('.cs-debug-program.is-active')].map(row=>row.innerText.trim()),names=document.querySelectorAll('.cs-debug-card-actions button').length;
+		return {ok:csInner('shownDebugProgram')()===refused&&rows.length===1&&rows[0].startsWith('main.go')&&names===3,rows,names};
+	}`)
 	fake.set(map[string]any{"disorder": map[string]any{}})
 	d.step("one is ended, and only then the new one starts", `async()=>{
 		const [python,node]=csInner('activeDebugPrograms')();

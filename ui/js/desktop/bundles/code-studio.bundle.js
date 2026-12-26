@@ -95490,7 +95490,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         if (!debugViewIsShown() || !view.card.card || view.cardTimer) return;
         view.cardTimer = setTimeout(bind(() => {
             view.cardTimer = 0;
-            if (debugViewIsShown()) view.card.draw(debugProgram(), view.sheet);
+            if (debugViewIsShown() && view.sheet) view.card.draw(view.sheet.program, view.sheet); // Without one it is about to be drawn anew.
         }), 150);
     }));
 
