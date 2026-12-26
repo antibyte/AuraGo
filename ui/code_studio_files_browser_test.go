@@ -310,6 +310,21 @@ func TestCodeStudioFilesBrowser(t *testing.T) {
         return {ok:drawn<150&&middle<150&&kept&&next>place&&/record-2\d+/.test(place),drawn,middle,kept,place,next};
     }`)
 
+	step("before a folder with a repository goes, the question names the commits that go with it", `async()=>{
+        lab.get('.cs-tree').scrollTop=0;await lab.wait('the first rows',()=>lab.row('cmd/orbit'));
+        const said=async()=>{
+            lab.key('cmd/orbit','Delete');
+            const ask=await lab.wait('the question',()=>document.querySelector('.cs-ask')),text=ask.textContent;
+            ask.querySelector('[data-choice="cancel"]').click();await lab.wait('its end',()=>!document.querySelector('.cs-ask'));
+            return text;
+        };
+        const lost=csInner('tr')('codeStudio.undoCommits','The Git commits of {{names}} are gone for good.',{names:'orbit'});
+        const {list}=csState().gitReview.found,before=await said();
+        list.push({path:'cmd/orbit',branch:'main',head:'',detached:false},{path:'cmd-other',branch:'main',head:'',detached:false});
+        const after=await said();list.length-=2;
+        return {ok:!before.includes(lost)&&after.includes(lost)&&!after.includes('cmd-other'),before,after};
+    }`)
+
 	step("a desktop that becomes read-only takes the name field away and says why nothing can be changed", `async()=>{
         const policy=readonly=>document.dispatchEvent(new CustomEvent('aurago:desktop-policy',{detail:{readonly}}));
         lab.get('.cs-tree').scrollTop=0;await lab.wait('the first rows',()=>lab.row('cmd/orbit')).catch(error=>{throw Error(error.message+': '+lab.lines().slice(0,6));});

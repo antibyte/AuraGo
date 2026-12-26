@@ -5148,6 +5148,7 @@
   "codeStudio.undoRuns": "Angrer…",
   "codeStudio.cloneError_network_not_yet": "Nettverkstilgang er nå tillatt. Containeren får den når den blir erstattet.",
   "codeStudio.networkNotYet": "Nettverkstilgang er nå tillatt. Containeren får den når den blir erstattet.",
+  "codeStudio.undoCommits": "Git-commitene i {{names}} er da borte for godt.",
   "config.section.virtual_desktop.desc": "Tilbyr et nettleserskrivebord der agenten styrer apper, filer og widgeter.",
   "config.section.virtual_desktop.label": "Virtuelt skrivebord",
   "config.virtual_desktop.agent_control_label": "Tillat agentkontroll",

@@ -5148,6 +5148,7 @@
   "codeStudio.undoRuns": "Annullamento…",
   "codeStudio.cloneError_network_not_yet": "L’accesso alla rete ora è consentito. Il container lo otterrà quando verrà sostituito.",
   "codeStudio.networkNotYet": "L’accesso alla rete ora è consentito. Il container lo otterrà quando verrà sostituito.",
+  "codeStudio.undoCommits": "I commit Git di {{names}} andranno persi per sempre.",
   "config.section.virtual_desktop.desc": "Offre un desktop nel browser in cui l'agente controlla app, file e widget.",
   "config.section.virtual_desktop.label": "Desktop virtuale",
   "config.virtual_desktop.agent_control_label": "Consenti controllo agente",

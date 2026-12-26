@@ -5148,6 +5148,7 @@
   "codeStudio.undoRuns": "Vracení zpět…",
   "codeStudio.cloneError_network_not_yet": "Přístup k síti je teď povolený. Kontejner ho dostane, až bude nahrazen.",
   "codeStudio.networkNotYet": "Přístup k síti je teď povolený. Kontejner ho dostane, až bude nahrazen.",
+  "codeStudio.undoCommits": "Commity Gitu z {{names}} pak budou nenávratně pryč.",
   "config.section.virtual_desktop.desc": "Poskytuje plochu v prohlížeči, na které agent ovládá aplikace, soubory a widgety.",
   "config.section.virtual_desktop.label": "Virtuální plocha",
   "config.virtual_desktop.agent_control_label": "Povolit ovládání agentem",

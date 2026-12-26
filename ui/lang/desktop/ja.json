@@ -5148,6 +5148,7 @@
   "codeStudio.undoRuns": "元に戻しています…",
   "codeStudio.cloneError_network_not_yet": "ネットワークアクセスが許可されました。コンテナーを置き換えると使えるようになります。",
   "codeStudio.networkNotYet": "ネットワークアクセスが許可されました。コンテナーを置き換えると使えるようになります。",
+  "codeStudio.undoCommits": "{{names}} の Git コミットは完全に失われます。",
   "config.section.virtual_desktop.desc": "エージェントがアプリ、ファイル、ウィジェットを操作できる、ブラウザー上のデスクトップを提供します。",
   "config.section.virtual_desktop.label": "仮想デスクトップ",
   "config.virtual_desktop.agent_control_label": "エージェント制御を許可",

@@ -5148,6 +5148,7 @@
   "codeStudio.undoRuns": "Annulation…",
   "codeStudio.cloneError_network_not_yet": "L’accès réseau est maintenant autorisé. Le conteneur l’obtiendra lorsqu’il sera remplacé.",
   "codeStudio.networkNotYet": "L’accès réseau est maintenant autorisé. Le conteneur l’obtiendra lorsqu’il sera remplacé.",
+  "codeStudio.undoCommits": "Les commits Git de {{names}} seront perdus définitivement.",
   "config.section.virtual_desktop.desc": "Fournit un bureau dans le navigateur où l'agent contrôle les applications, les fichiers et les widgets.",
   "config.section.virtual_desktop.label": "Bureau virtuel",
   "config.virtual_desktop.agent_control_label": "Autoriser le contrôle agent",

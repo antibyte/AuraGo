@@ -5148,6 +5148,7 @@
   "codeStudio.debugStartsElsewhere": "{{name}} wird gerade in einem anderen Fenster für den Debugger gestartet.",
   "codeStudio.cloneError_network_not_yet": "Der Netzzugang ist jetzt erlaubt. Der Container bekommt ihn, wenn er ersetzt wird.",
   "codeStudio.networkNotYet": "Der Netzzugang ist jetzt erlaubt. Der Container bekommt ihn, wenn er ersetzt wird.",
+  "codeStudio.undoCommits": "Die Git-Commits von {{names}} sind dann endgültig weg.",
   "config.section.virtual_desktop.desc": "Stellt einen Browser-Desktop bereit, in dem der Agent Apps, Dateien und Widgets steuert.",
   "config.section.virtual_desktop.label": "Virtueller Desktop",
   "config.virtual_desktop.agent_control_label": "Agentensteuerung erlauben",

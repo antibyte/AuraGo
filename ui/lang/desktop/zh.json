@@ -5148,6 +5148,7 @@
   "codeStudio.undoRuns": "正在撤销…",
   "codeStudio.cloneError_network_not_yet": "现已允许网络访问。容器被替换后即可使用网络。",
   "codeStudio.networkNotYet": "现已允许网络访问。容器被替换后即可使用网络。",
+  "codeStudio.undoCommits": "{{names}} 的 Git 提交将永久丢失。",
   "config.section.virtual_desktop.desc": "提供一个浏览器桌面，代理可在其中控制应用、文件和小组件。",
   "config.section.virtual_desktop.label": "虚拟桌面",
   "config.virtual_desktop.agent_control_label": "允许智能体控制",

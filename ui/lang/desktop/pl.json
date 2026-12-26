@@ -5148,6 +5148,7 @@
   "codeStudio.undoRuns": "Cofanie…",
   "codeStudio.cloneError_network_not_yet": "Dostęp do sieci jest już dozwolony. Kontener uzyska go po zastąpieniu.",
   "codeStudio.networkNotYet": "Dostęp do sieci jest już dozwolony. Kontener uzyska go po zastąpieniu.",
+  "codeStudio.undoCommits": "Commity Gita z {{names}} przepadną na zawsze.",
   "config.section.virtual_desktop.desc": "Udostępnia pulpit w przeglądarce, na którym agent steruje aplikacjami, plikami i widżetami.",
   "config.section.virtual_desktop.label": "Wirtualny pulpit",
   "config.virtual_desktop.agent_control_label": "Zezwól na sterowanie agentem",

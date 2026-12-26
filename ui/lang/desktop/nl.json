@@ -5148,6 +5148,7 @@
   "codeStudio.undoRuns": "Ongedaan maken…",
   "codeStudio.cloneError_network_not_yet": "Netwerktoegang is nu toegestaan. De container krijgt die zodra hij wordt vervangen.",
   "codeStudio.networkNotYet": "Netwerktoegang is nu toegestaan. De container krijgt die zodra hij wordt vervangen.",
+  "codeStudio.undoCommits": "De Git-commits van {{names}} zijn dan voorgoed weg.",
   "config.section.virtual_desktop.desc": "Biedt een browserbureaublad waarop de agent apps, bestanden en widgets bedient.",
   "config.section.virtual_desktop.label": "Virtueel bureaublad",
   "config.virtual_desktop.agent_control_label": "Agentbesturing toestaan",

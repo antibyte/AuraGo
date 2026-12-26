@@ -5148,6 +5148,7 @@
   "codeStudio.undoRuns": "Αναίρεση…",
   "codeStudio.cloneError_network_not_yet": "Η πρόσβαση στο δίκτυο επιτρέπεται πλέον. Το κοντέινερ θα την αποκτήσει όταν αντικατασταθεί.",
   "codeStudio.networkNotYet": "Η πρόσβαση στο δίκτυο επιτρέπεται πλέον. Το κοντέινερ θα την αποκτήσει όταν αντικατασταθεί.",
+  "codeStudio.undoCommits": "Τα commit Git του {{names}} θα χαθούν οριστικά.",
   "config.section.virtual_desktop.desc": "Παρέχει μια επιφάνεια εργασίας στο πρόγραμμα περιήγησης όπου ο πράκτορας ελέγχει εφαρμογές, αρχεία και widgets.",
   "config.section.virtual_desktop.label": "Εικονική επιφάνεια εργασίας",
   "config.virtual_desktop.agent_control_label": "Να επιτρέπεται ο έλεγχος agent",

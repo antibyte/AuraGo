@@ -7885,10 +7885,13 @@
         const never = tr('codeStudio.undoNever', 'This cannot be undone.');
         const { comesBack, lost } = window.CodeStudioUndoModel.outlook(items);
         if (comesBack === 'none') return never;
+        const inside = path => items.some(item => item.folder && (path === item.path || path.startsWith(item.path + '/')));
+        const repositories = state.gitReview.found.list.map(({ path }) => GIT_MODEL.workspacePath(path, '')).filter(inside);
+        const commits = repositories.length ? ' ' + tr('codeStudio.undoCommits', 'The Git commits of {{names}} are gone for good.', { names: fileNames(repositories) }) : '';
         const probe = items.find(item => window.CodeStudioUndoModel.canComeBack(item)) || items[0];
         if (!await historyKeeps(probe.path)) return never;
-        if (lost.length) return tr('codeStudio.undoNotAll', 'You can undo it, but not for {{names}}.', { names: fileNames(lost) });
-        if (comesBack === 'texts') return tr('codeStudio.undoTexts', 'Text files in it can be brought back afterwards, pictures and other binary files cannot.');
+        if (lost.length) return tr('codeStudio.undoNotAll', 'You can undo it, but not for {{names}}.', { names: fileNames(lost) }) + commits;
+        if (comesBack === 'texts') return tr('codeStudio.undoTexts', 'Text files in it can be brought back afterwards, pictures and other binary files cannot.') + commits;
         if (comesBack === 'some') return tr('codeStudio.undoFirst', 'Only the first {{count}} files can be brought back afterwards.', { count: window.CodeStudioUndoModel.MAX_FILES });
         return undoPossible();
     }
