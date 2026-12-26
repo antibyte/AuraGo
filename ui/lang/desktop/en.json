@@ -2679,7 +2679,7 @@
   "codeStudio.errorContainerRemove": "The old container could not be removed.",
   "codeStudio.errorContainerStart": "Docker could not start the container. The log of AuraGo names the reason.",
   "codeStudio.errorContainerStop": "The old container could not be ended.",
-  "codeStudio.errorDockerHost": "AuraGo uses another Docker since a moment ago. Try again.",
+  "codeStudio.errorDockerHost": "AuraGo has just switched to another Docker. Try again.",
   "codeStudio.errorDockerSilent": "Docker does not answer. Check that it runs.",
   "codeStudio.errorImagePull": "The image of the workspace could not be loaded. Check the connection to the Internet and the image in the settings.",
   "codeStudio.errorStartCanceled": "The start was canceled because the settings were changed or AuraGo ends.",

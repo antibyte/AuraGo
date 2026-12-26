@@ -7217,7 +7217,7 @@
         workspace_missing: () => tr('codeStudio.errorWorkspaceFolder', 'The folder of the workspace is missing on the computer that runs AuraGo.'),
         start_canceled: () => tr('codeStudio.errorStartCanceled', 'The start was canceled because the settings were changed or AuraGo ends.'),
         update_canceled: () => tr('codeStudio.errorStartCanceled', 'The start was canceled because the settings were changed or AuraGo ends.'),
-        docker_host_changed: () => tr('codeStudio.errorDockerHost', 'AuraGo uses another Docker since a moment ago. Try again.'),
+        docker_host_changed: () => tr('codeStudio.errorDockerHost', 'AuraGo has just switched to another Docker. Try again.'),
         local_only: () => tr('codeStudio.errorNotHere', 'This is not possible in this workspace.'),
         desktop_scope_required: () => lspCauseText('refused'),
         container_changed: () => tr('codeStudio.errorContainerChanged', 'The container was replaced in the meantime. Try again.'),
