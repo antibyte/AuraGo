@@ -178,7 +178,8 @@ question before a deletion tells you in advance what **cannot** come back:
 - images and other binary files,
 - files above 1 MB,
 - files with credentials, for example `.env` or private keys,
-- more than 200 files at once.
+- more than 200 files at once,
+- the commits of a Git repository whose folder you delete.
 
 ## Editor
 

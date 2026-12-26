@@ -239,6 +239,8 @@ What all of them use:
   Whoever needs the network offers `networkWay(goOn)` and builds no way of its own. A container that runs without it is as good as
   before, whatever the settings say by now: nothing marks it as away, and only a yes of the user replaces it, because its programs
   end. Verify `TestCodeStudioNetworkBrowser`.
+- Every way to the settings of AuraGo goes through `openConfigPage(section, field)` and uses one tab: each page of AuraGo keeps an
+  event stream open, and over http a browser allows six connections to one server. A further tab makes all requests wait.
   It names no time at which the container goes to sleep: an open terminal or language server keeps it awake. Search shows `codeStudio.searchLimit` when the response sets `truncated`; the number of hits stands in the view
   only, never in the status bar.
 - Initial and reused launches use `openPath`, resolving directories before reading files. `openFile` remains the file-specific

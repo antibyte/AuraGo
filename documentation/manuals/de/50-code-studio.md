@@ -185,7 +185,8 @@ Verwerfen oder Ersetzen rückgängig machen**. Die Frage vor dem Löschen sagt d
 - Bilder und andere Binärdateien,
 - Dateien über 1 MB,
 - Dateien mit Zugangsdaten, etwa `.env` oder private Schlüssel,
-- mehr als 200 Dateien auf einmal.
+- mehr als 200 Dateien auf einmal,
+- die Commits eines Git-Repositorys, dessen Ordner du löschst.
 
 ## Editor
 
