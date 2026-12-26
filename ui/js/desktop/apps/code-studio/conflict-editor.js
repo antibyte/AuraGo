@@ -151,12 +151,15 @@
 
     /* ---- Names ---- */
 
-    // Git writes HEAD for the side that is here. During a rebase that is the new base, and the other side is the own commit.
+    // Git writes HEAD for the side that is here. During a rebase that is the new base, and the other side is the own commit. For a
+    // stash it writes the two names below.
     function conflictNames({ ours, base, theirs }, tab) {
         const rebase = state.gitReview.operation === 'rebase' && !!tab.gitBase && tab.gitBase.conflicted;
         const name = side => CONFLICTS.refName(side.name);
-        const here = rebase && name(ours) === 'HEAD' ? tr('codeStudio.conflictNewBase', 'New base') : name(ours) === 'HEAD' && state.gitBranch ? state.gitBranch : name(ours);
-        const there = name(theirs);
+        const stash = name(ours) === 'Updated upstream' && name(theirs) === 'Stashed changes';
+        const own = stash || name(ours) === 'HEAD';
+        const here = rebase && own ? tr('codeStudio.conflictNewBase', 'New base') : own && state.gitBranch ? state.gitBranch : stash ? '' : name(ours);
+        const there = stash ? tr('codeStudio.conflictStash', 'Stash') : name(theirs);
         const long = (label, text) => (text ? `${label}: ${text}` : label);
         const oursLabel = tr('codeStudio.conflictOurs', 'Current version');
         const theirsLabel = tr('codeStudio.conflictTheirs', 'Incoming version');

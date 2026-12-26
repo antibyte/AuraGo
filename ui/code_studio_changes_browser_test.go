@@ -249,6 +249,10 @@ func TestCodeStudioConflictsBrowser(t *testing.T) {
 		command('redo');
 		return taken||undone||await until('again',rows,1)||same('nothing was told to Git',repo.posts,[]);
 	`)
+	check("the sides of a stash have names one knows", `
+		const {ours,theirs}=csInner('conflictNames')({ours:{name:'Updated upstream'},theirs:{name:'Stashed changes'}},current());
+		return same('names',[ours,theirs],[csState().gitBranch,'Stash']);
+	`)
 	check("both versions can be looked at side by side", `
 		take(0,'compare');
 		// Side by side, or below each other in a narrow window.

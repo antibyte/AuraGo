@@ -58,7 +58,7 @@
     function gitLastingReason() {
         const review = state.gitReview;
         if (!canWrite()) return tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
-        return review.error && state.gitIsRepo ? tr('codeStudio.gitOutdated', 'This list is not up to date. Try again first.') : '';
+        return review.error && state.gitIsRepo ? tr('codeStudio.gitOutdated', 'This list is not up to date. Load it again first.') : '';
     }
 
     /* ---- Reading ---- */

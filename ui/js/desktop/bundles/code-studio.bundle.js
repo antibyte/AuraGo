@@ -7267,7 +7267,7 @@
         git_branch_not_merged: () => tr('codeStudio.errorGitBranchUnmerged', 'This branch has commits that are on no other branch.'),
         git_branch_in_use: () => tr('codeStudio.errorGitBranchInUse', 'This branch is checked out in another folder.'),
         git_no_commit: () => tr('codeStudio.errorGitNoCommit', 'The repository has no commit yet.'),
-        git_stash_conflict: () => tr('codeStudio.errorGitStashConflict', 'The stash does not fit the files as they are now. Look for conflicts in the changes.'),
+        git_stash_conflict: () => tr('codeStudio.errorGitStashConflict', 'The stash does not fit the files as they are now. Look for conflicts in the changes. The stash is still there.'),
         git_diff_changed: () => tr('codeStudio.gitDiffChanged', 'The diff changed. Review it again.'),
         git_dirty: () => tr('codeStudio.gitDirty', 'Commit or stash your changes first.'),
         git_operation_running: () => tr('codeStudio.errorGitBusy', 'Finish or cancel the merge or rebase first.'),
@@ -7353,7 +7353,7 @@
         ai_nothing_to_do: () => tr('codeStudio.aiError_ai_nothing_to_do', 'There are no changes to look at.'),
         ai_nothing_staged: () => tr('codeStudio.aiError_ai_nothing_staged', 'Nothing is staged.'),
         ai_no_base: () => tr('codeStudio.aiError_ai_no_base', 'There is no branch to compare with.'),
-        ai_no_branch: () => tr('codeStudio.aiError_ai_no_branch', 'You are on no branch of your own.'),
+        ai_no_branch: () => tr('codeStudio.aiError_ai_no_branch', 'You are on no branch.'),
         invalid_attachment: () => tr('codeStudio.aiError_invalid_attachment', 'Something of this cannot be sent along. Take it out and try again.'),
         attachments_too_large: () => tr('codeStudio.aiError_attachments_too_large', 'That is too much to send along. Take something out.'),
         invalid_mode: () => tr('codeStudio.aiError_resend', 'The task did not fit any more. Send it again.'),
@@ -29674,7 +29674,7 @@
     function gitLastingReason() {
         const review = state.gitReview;
         if (!canWrite()) return tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
-        return review.error && state.gitIsRepo ? tr('codeStudio.gitOutdated', 'This list is not up to date. Try again first.') : '';
+        return review.error && state.gitIsRepo ? tr('codeStudio.gitOutdated', 'This list is not up to date. Load it again first.') : '';
     }
 
     /* ---- Reading ---- */
@@ -39106,12 +39106,15 @@
 
     /* ---- Names ---- */
 
-    // Git writes HEAD for the side that is here. During a rebase that is the new base, and the other side is the own commit.
+    // Git writes HEAD for the side that is here. During a rebase that is the new base, and the other side is the own commit. For a
+    // stash it writes the two names below.
     function conflictNames({ ours, base, theirs }, tab) {
         const rebase = state.gitReview.operation === 'rebase' && !!tab.gitBase && tab.gitBase.conflicted;
         const name = side => CONFLICTS.refName(side.name);
-        const here = rebase && name(ours) === 'HEAD' ? tr('codeStudio.conflictNewBase', 'New base') : name(ours) === 'HEAD' && state.gitBranch ? state.gitBranch : name(ours);
-        const there = name(theirs);
+        const stash = name(ours) === 'Updated upstream' && name(theirs) === 'Stashed changes';
+        const own = stash || name(ours) === 'HEAD';
+        const here = rebase && own ? tr('codeStudio.conflictNewBase', 'New base') : own && state.gitBranch ? state.gitBranch : stash ? '' : name(ours);
+        const there = stash ? tr('codeStudio.conflictStash', 'Stash') : name(theirs);
         const long = (label, text) => (text ? `${label}: ${text}` : label);
         const oursLabel = tr('codeStudio.conflictOurs', 'Current version');
         const theirsLabel = tr('codeStudio.conflictTheirs', 'Incoming version');
