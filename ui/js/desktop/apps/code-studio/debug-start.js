@@ -43,8 +43,9 @@
         if (!isSourceTab(tab)) return false;
         const path = codeStudioDesktopPath(tab.path);
         if (!key.startsWith('tests:')) return key === 'file:' + path;
-        const [, files] = JSON.parse(key.slice('tests:'.length));
-        return !!files && files.length === 1 && files[0] === path;
+        const [ownerKey, files] = JSON.parse(key.slice('tests:'.length));
+        const owner = testOwnerOf(tab.path);
+        return !!files && files.length === 1 && !!owner && owner.key === ownerKey && joinNames(owner.dir, files[0]) === path;
     }
 
     async function debugFile(path, options) { return beginDebug({ ...debugFileWish(path), ...options }); }

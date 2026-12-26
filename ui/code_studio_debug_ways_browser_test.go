@@ -221,6 +221,19 @@ func TestCodeStudioDebugResultsBrowser(t *testing.T) {
 		t.Fatal("it was not to stop where the test has failed")
 	}
 	d.step("its result stays the one of the run, and no breakpoint was left behind", `async()=>({ok:lab.stands('TestFails')==='failed'&&!Object.values(csInner('debugStore')().files).flat().length,points:csInner('debugStore')().files})`)
+	d.step("the card of a whole test file does not offer the same file once more, but another one", `async()=>{
+		const before=lab.program(),row=name=>lab.tr('codeStudio.debugCardFile','Current file: {{name}}',{name});
+		csInner('debugCurrentFile')();
+		await lab.wait('the program',()=>lab.program()!==before&&lab.program().can.stop);
+		lab.program().stop();
+		await lab.wait('its end',()=>lab.program().end);
+		csInner('showView')('debug');
+		await lab.wait('the card',()=>lab.card().includes('store_test.go'));
+		const own=lab.card();
+		await lab.open('`+codeStudioDebugMain+`');
+		await lab.wait('the other file',()=>lab.card().includes(row('main.go')));
+		return {ok:!own.includes(row('store_test.go')),own};
+	}`)
 	fake.takeMisfits() // The test is another one than the recorded one, and see TestCodeStudioDebugChoiceBrowser for the folder.
 
 	d.runs.program("cmd/crash", csProgram{Steps: []csStep{{Out: "panic: no fuel\r\n"}, {End: true, Exit: 2}}})
