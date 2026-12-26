@@ -134,7 +134,7 @@
             { label: tr('codeStudio.breakpoint', 'Breakpoint'), icon: 'breakpoint', shortcut: shortcutText('F9'), run: () => { setBreakpoint(path, line); } },
             { label: tr('codeStudio.breakpointWith', 'With a condition…'), icon: 'breakpoint-condition', shortcut: shortcutText('Shift+F9'), run: () => editBreakpoint(path, line, 'condition') },
             { label: tr('codeStudio.logpointNew', 'Log point…'), icon: 'logpoint', run: () => editBreakpoint(path, line, 'log') },
-            { type: 'separator' }, cursor
+            { type: 'separator' }, cursor, ...debugJumpItems(path, line)
         ];
         const { look, reason } = breakpointStanding(path, item);
         return [
@@ -142,7 +142,7 @@
             { label: tr('codeStudio.breakpointChange', 'Edit…'), icon: 'edit', shortcut: shortcutText('Shift+F9'), run: () => editBreakpoint(path, item.line, '') },
             breakpointSwitchItem(path, item),
             { label: tr('codeStudio.breakpointRemove', 'Remove'), icon: 'trash', shortcut: shortcutText('F9'), run: () => { removeBreakpoints([{ path, id }]); } },
-            { type: 'separator' }, cursor
+            { type: 'separator' }, cursor, ...debugJumpItems(path, line)
         ];
     }
 

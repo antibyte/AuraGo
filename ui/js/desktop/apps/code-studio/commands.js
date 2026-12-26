@@ -8,7 +8,7 @@
     //   needsFile: true       it works on the open file, so that a person learns why it is grey
     //   tabAction: 'find'     or on a tab of another kind whose mount() returned a function of that name
     //   why: () => text       why "when" says no: a key that does nothing looks broken
-    //   repeats: true         it runs again and again while its keys are held down
+    //   repeats: true         it runs again and again while its keys are held down; a function says each time if it may
     //   takesKey: place => bool   its keys are only sometimes its own, see commandForKey() in shortcuts.js
 
     // The first shortcut that can work in this browser becomes the one that is shown. One that the browser keeps works all the
@@ -251,7 +251,7 @@
         ['go', () => tr('codeStudio.menuGo', 'Go to'), ['navigate-back', 'navigate-forward', 'switch-tab', '-', 'go-to-file', 'go-to-symbol', 'go-to-project-symbol', 'go-to-line', '-', 'lsp-definition', 'lsp-implementation', 'lsp-type-definition', 'lsp-references', 'lsp-call-hierarchy', '-', '?git-file-history', '-', 'filter-files', '?reveal-file', '-',
             'next-problem', 'previous-problem', 'next-change', 'previous-change', '?next-changed-file', '?previous-changed-file', '?next-conflict', '?previous-conflict', '?search-next', '?search-previous', '?task-next', '?task-previous']],
         ['run', () => tr('desktop.menu_run', 'Run'), ['run-entry', 'run-pick', 'run-current', 'run-restart', 'stop-run', '?run-stop-all', '-', 'debug-start', 'debug-pick', 'debug-current', 'debug-test', 'debug-last',
-            [() => tr('codeStudio.menuWhileDebugging', 'While debugging'), ['debug-continue', 'debug-over', 'debug-into', 'debug-out', 'debug-cursor', '-', 'debug-stop', '-', 'debug-watch-add', 'debug-explain', '-', 'debug-libraries']],
+            [() => tr('codeStudio.menuWhileDebugging', 'While debugging'), ['debug-continue', 'debug-over', 'debug-into', 'debug-out', 'debug-cursor', '-', 'debug-stop', '-', 'debug-value-here', 'debug-watch-add', 'debug-explain', '-', 'debug-libraries']],
             [() => tr('codeStudio.menuBreakpoints', 'Breakpoints'), ['breakpoint-toggle', 'breakpoint-edit', 'breakpoint-log', 'breakpoint-function', '-', 'debug-exceptions', '-', 'debug-mute', 'debug-clear']], '-',
             'tests-cursor', 'tests-file', 'tests-all', 'tests-failed', 'tests-on-save', '-',
             'run-checks', '?app-publish', 'port-open', '-', 'run-new-entry', 'run-edit-config', '-', 'new-terminal', 'terminal-split', 'terminal-find', 'terminal-clear']]

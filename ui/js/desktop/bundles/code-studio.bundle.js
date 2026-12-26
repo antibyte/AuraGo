@@ -10084,7 +10084,7 @@
     // The new tab takes the place of the old preview. One that is changed, pinned or shown in the other pane stays.
     function takePreviewPlace(tab) {
         const other = state.splitMode ? (state.splitFocus === 'secondary' ? state.splitPrimaryTab : state.splitSecondaryTab) : null;
-        const old = state.openTabs.find(item => item.preview && item !== other && !item.pinned && !tabHasLocalState(item));
+        const old = state.openTabs.find(item => item.preview && item !== other && !item.pinned && (item.kind === 'debug-source' || !tabHasLocalState(item)));
         if (!old) {
             const at = activeTab() ? state.activeTabIndex + 1 : state.openTabs.length;
             state.openTabs.splice(Math.max(at, state.openTabs.filter(item => item.pinned).length), 0, tab);
@@ -71065,6 +71065,7 @@ chmod +x "$file"
         const note = screen.pane.querySelector('[data-run-note]');
         const slot = document.createElement('div');
         slot.className = 'cs-run-offer';
+        slot.toggleAttribute('data-before-start', !screen.run);
         note.replaceChildren(slot);
         note.hidden = false;
         delete note.dataset.shown;
@@ -87228,8 +87229,515 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 });
 
 ;
+/* ui/js/desktop/apps/code-studio/debug-names-model.js */
+/* Names in a text and what they mean, read from the syntax tree of the editor (Go, JavaScript with TypeScript, Python). Package D4.
+   It asks nothing and draws nothing. A pattern on the text could not tell a call from a value, or two variables of one name.
+     language          'go', 'python', or 'js' for everything else
+     doc               the text of CodeMirror: line(n), lineAt(pos), sliceString(from, to)
+     part              { name } for a.b, { index } for a[1], a["x"] and a[i]. The first one is the variable
+     pathText(parts)   the expression in the words of the language
+
+     readOnlyAt({ tree, doc, pos, side, selection }) -> { text, parts, from, to } or null
+         The expression below the pointer (side: 1 on the letter behind pos, -1 on the one before it), or exactly the selected one, when it can do nothing but read: names, members, a literal or
+         one simple name as index. Never what is called, nor with an operator, an assignment, await, a template or a comment in it.
+         A getter, a proxy or a property of Python can still run code when it is read. Nobody can see that in a text.
+     isSameVariable({ tree, doc, language, name, a, b })    whether the name at a means the same as at b, where the program stands
+     placeOf({ tree, doc, language, line, column, name }) -> { pos, body }    where the program stands. name: that of the frame, for
+         a function in one line. body: the node of the function, or the whole text
+     usesUpTo({ tree, doc, language, place, line }) -> [{ parts, line, head, defines, paths }]    every name between the beginning of
+         the function and this line that means what it means there. head: a parameter where it is declared; defines: it gets its value
+         here; paths: all that is read with it, a, a.b, a.b[1] */
+(function (root, factory) {
+    'use strict';
+    const api = factory();
+    if (typeof module === 'object' && module && module.exports) module.exports = api;
+    if (root) root.CodeStudioDebugNamesModel = api;
+})(typeof window !== 'undefined' ? window : null, () => {
+    'use strict';
+
+    const LONGEST = 300;    // letters of an expression
+    const DEEPEST = 400;    // a chain of ten thousand operators is as deep as it is long
+    const WINDOW = 120;     // so many lines above the stop are looked at. Nobody sees more at once, and a function may have thousands
+
+    const words = text => new Set(text.split(' '));
+    const GO = { functions: words('FunctionDecl MethodDecl FunctionLiteral'), blocks: words('Block IfStatement ForStatement SwitchStatement TypeSwitchStatement SelectStatement') };
+    const JS = { functions: words('FunctionDeclaration FunctionExpression ArrowFunction MethodDeclaration StaticBlock'), blocks: words('Block ForStatement SwitchStatement CatchClause') };
+    const PYTHON = {
+        functions: words('FunctionDefinition LambdaExpression'),
+        blocks: words('ArrayComprehensionExpression SetComprehensionExpression DictionaryComprehensionExpression ComprehensionExpression ClassDefinition')
+    };
+    const tableOf = language => (language === 'go' ? GO : language === 'python' ? PYTHON : JS);
+
+    const MEMBERS = words('SelectorExpr IndexExpr MemberExpression');
+    const CALLS = words('CallExpr CallExpression NewExpression TaggedTemplateExpression');
+    const FIELDS = words('FieldName PropertyName PrivatePropertyName');
+    const LITERALS = words('String Number Rune');
+    const GO_VARIABLES = words('Parameter VarDecl VarSpec ConstSpec RangeClause TypeSwitchStatement ReceiveStatement');
+
+    const NAMES = words('VariableName VariableDefinition DefName PropertyDefinition this');
+    const TYPES = words('TypeDef TypeAnnotation TypeArgs TypeArgList Decorator');
+
+    const isSame = (a, b) => a.from === b.from && a.to === b.to && a.name === b.name;
+
+    /* ---- Expressions that only read ---- */
+
+    function childrenOf(node) {
+        const children = [];
+        for (let child = node.firstChild; child; child = child.nextSibling) {
+            children.push(child);
+            if (children.length > 6) break;
+        }
+        return children;
+    }
+
+    // [i], ["x"], [1]
+    function indexOf(nodes, doc) {
+        const [open, value, close, more] = nodes;
+        if (more || !close || open.name !== '[' || close.name !== ']') return null;
+        const text = doc.sliceString(value.from, value.to);
+        const allowed = LITERALS.has(value.name) || (value.name === 'VariableName' && !value.firstChild);
+        return allowed && !/[\r\n]/.test(text) ? { index: text } : null;
+    }
+
+    // What a member expression adds to the one it begins with.
+    function partOf(node, doc) {
+        const [, ...rest] = childrenOf(node);
+        if (rest.length === 1 && rest[0].name === 'Subscript') return indexOf(childrenOf(rest[0]), doc);
+        const maybe = rest[0] && rest[0].name === '?.';
+        if (rest.length === 2 && (maybe || rest[0].name === '.') && FIELDS.has(rest[1].name)) return { name: doc.sliceString(rest[1].from, rest[1].to), ...(maybe && { maybe }) };
+        const index = indexOf(maybe ? rest.slice(1) : rest, doc);
+        return index && maybe ? { ...index, maybe } : index;
+    }
+
+    const pathText = parts => parts.map((part, i) => {
+        if (!i) return part.name;
+        if (part.index !== undefined) return `${part.maybe ? '?.' : ''}[${part.index}]`;
+        return (part.maybe ? '?.' : '.') + part.name;
+    }).join('');
+
+    function isCalled(node) {
+        const { parent } = node;
+        if (!parent) return false;
+        if (parent.name === 'Decorator') return true;
+        if (!CALLS.has(parent.name)) return false;
+        const first = parent.firstChild.name === 'new' ? parent.firstChild.nextSibling : parent.firstChild;
+        return !!first && isSame(first, node);
+    }
+
+    // The name of a variable, not that of a function, a type, a key or a label.
+    function isVariable(node, doc) {
+        const { name, parent } = node;
+        if (!parent || node.firstChild) return false;
+        switch (name) {
+            case 'this': return true;
+            case 'DefName': return GO_VARIABLES.has(parent.name) && doc.sliceString(node.from, node.to) !== '_';
+            case 'VariableDefinition': return !/^(?:Function|Class|Import|Enum|Interface|Type|Namespace)/.test(parent.name);
+            case 'PropertyDefinition': return parent.name === 'Property' && isSame(parent.firstChild, parent.lastChild); // { a }
+            case 'VariableName': return isVariableName(node, parent, doc);
+            default: return false;
+        }
+    }
+
+    function isVariableName(node, parent, doc) {
+        const has = (side, kind) => !!node[side] && node[side].name === kind;
+        switch (parent.name) {
+            case 'Key': case 'TypeDef': case 'ImportStatement': case 'KeywordPattern': return false;
+            case 'ClassPattern': return !isSame(parent.firstChild, node);
+            case 'FunctionDefinition': case 'ClassDefinition': return false;
+            case 'ArgList': return !has('nextSibling', 'AssignOp'); // f(key=1)
+            case 'ParamList': return !has('prevSibling', 'AssignOp'); // f(a=b): b is read where the function is made
+            default: return doc.sliceString(node.from, node.to) !== '_';
+        }
+    }
+
+    // The parts of an expression that begins with a variable and only goes to its members. null for anything else.
+    function partsOf(node, doc) {
+        const parts = [];
+        let at = node;
+        while (MEMBERS.has(at.name)) {
+            const part = partOf(at, doc);
+            if (!part || parts.length > 40) return null;
+            parts.unshift(part);
+            at = at.firstChild;
+        }
+        return isVariable(at, doc) ? [{ name: doc.sliceString(at.from, at.to) }, ...parts] : null;
+    }
+
+    function readOnly(node, doc) {
+        if (isCalled(node)) return null;
+        const parts = partsOf(node, doc);
+        const text = parts && pathText(parts);
+        return text && text.length <= LONGEST ? { text, parts, from: node.from, to: node.to } : null;
+    }
+
+    function readOnlyAt({ tree, doc, pos, side = 0, selection = null }) {
+        if (selection && selection.from < selection.to) {
+            const chosen = readOnlySelection(tree, doc, selection);
+            if (chosen !== undefined) return chosen;
+        }
+        // A position lies between two letters, and the pointer on one of them.
+        for (const at of side ? [side] : [1, -1]) {
+            const node = tree.resolveInner(pos, at);
+            const found = node.from <= pos && node.to >= pos ? below(node, doc) : null;
+            if (found) return found;
+        }
+        return null;
+    }
+
+    function below(node, doc) {
+        if (node.firstChild) return null;
+        const { parent } = node;
+        if (!parent) return null;
+        // a.b on "b", and a[1] on "[1]": as far as the pointer has come. a[i] on "i" is i.
+        const member = parent.name === 'Subscript' ? parent.parent : parent;
+        const inIndex = node.name === '[' || node.name === ']' || LITERALS.has(node.name);
+        if (member && MEMBERS.has(member.name) && (FIELDS.has(node.name) || inIndex)) return readOnly(member, doc);
+        return isVariable(node, doc) ? readOnly(node, doc) : null;
+    }
+
+    // undefined: only a piece of a word is selected, so what counts is the word.
+    function readOnlySelection(tree, doc, { from, to }) {
+        const text = doc.sliceString(from, Math.min(to, from + 2 * LONGEST + 1));
+        const start = from + text.length - text.trimStart().length;
+        const end = to - from > text.length ? to : from + text.trimEnd().length;
+        if (start >= end || end - start > 2 * LONGEST) return null;
+        let node = tree.resolveInner(start, 1);
+        if (!node.firstChild && node.from <= start && node.to >= end && (node.from < start || node.to > end)) return undefined;
+        while (node && node.to < end) node = node.parent;
+        for (; node && node.from === start && node.to === end; node = node.parent) {
+            const found = readOnly(node, doc);
+            if (found) return found;
+        }
+        return null;
+    }
+
+    /* ---- Which variable a name means ---- */
+
+    const newScope = (parent, kind) => ({ parent, kind, names: new Map(), outer: null });
+
+    function define(scope, name, from = 0) {
+        const known = scope.names.get(name);
+        if (known === undefined || from < known) scope.names.set(name, from);
+    }
+
+    function functionScope(scope) {
+        let at = scope;
+        while (at.parent && at.kind !== 'function') at = at.parent;
+        return at;
+    }
+
+    // Names in a class body are not seen by the methods in it.
+    function meaning(scope, name, pos) {
+        let passed = false;
+        for (let at = scope; at; at = at.parent) {
+            if (at.outer && at.outer.has(name)) return null;
+            const from = at.kind === 'class' && passed ? undefined : at.names.get(name);
+            if (from !== undefined && from <= pos) return at;
+            if (at.kind === 'function') passed = true;
+        }
+        return null;
+    }
+
+    // Goes through a function or a whole text once. at: the positions whose scopes are wanted; a function inside that has none of
+    // them has variables of its own, so nobody looks into it. from and to: only there. found(node, scope, owner) for every variable,
+    // owner: the scope it is defined in by this very name.
+    function readScopes({ top, doc, language, at, from = 0, to = Infinity, running = false, found = null }) {
+        const table = tableOf(language);
+        const scopes = at.map(() => null);
+        const cursor = top.cursor();
+        const text = () => doc.sliceString(cursor.from, cursor.to);
+        const enter = scope => { at.forEach((pos, i) => { if (cursor.from <= pos && cursor.to >= pos) scopes[i] = scope; }); return scope; };
+
+        const variable = (scope, role) => {
+            const name = text();
+            let owner = null;
+            if (role === 'let') define(owner = scope, name, language === 'go' ? afterDefinition(cursor.node) : 0);
+            else if (role === 'param' || role === 'var') define(owner = functionScope(scope), name);
+            else if (role === 'target') define(owner = aroundLists(scope), name);
+            if (found && cursor.from >= from) found(cursor.node, scope, owner, role);
+        };
+
+        const visit = (scope, role, depth) => {
+            const { name } = cursor;
+            if (cursor.to < from || cursor.from > to || depth > DEEPEST || TYPES.has(name)) return;
+            if (NAMES.has(name)) {
+                // What defines a name says so itself, only not in Python.
+                const defines = language === 'python' || name === 'VariableDefinition' || name === 'DefName';
+                variable(scope, !defines ? '' : name === 'DefName' && role !== 'param' ? 'let' : role);
+                return;
+            }
+            if (name === 'ScopeStatement') { // global x, nonlocal x: it means the one outside.
+                const own = functionScope(scope);
+                own.outer = own.outer || new Set();
+                cursor.node.getChildren('VariableName').forEach(node => own.outer.add(doc.sliceString(node.from, node.to)));
+                return;
+            }
+            let inner = scope;
+            if (table.functions.has(name)) {
+                const inside = at.some(pos => cursor.from <= pos && cursor.to >= pos && !(running && language === 'python' && !isInPythonBody(cursor.node, pos)));
+                if (depth && !inside) {
+                    nameOfFunction(cursor.node, scope);
+                    return;
+                }
+                if (depth) nameOfFunction(cursor.node, scope);
+                inner = enter(newScope(scope, 'function'));
+            } else if (table.blocks.has(name)) {
+                if (name === 'ClassDefinition') nameOfFunction(cursor.node, scope);
+                inner = enter(newScope(scope, name === 'ClassDefinition' ? 'class' : name === 'Block' || language !== 'python' ? 'block' : 'list'));
+            }
+            const roles = rolesIn(cursor, language, role);
+            if (!cursor.firstChild()) return;
+            let own = inner;
+            let i = 0;
+            do {
+                // The clauses of Go stand side by side, and each has variables of its own.
+                if (language === 'go' && cursor.name === 'Case') own = caseScope(inner);
+                visit(own, roles(i++), depth + 1);
+            } while (cursor.nextSibling());
+            cursor.parent();
+        };
+
+        const caseScope = scope => {
+            const node = cursor.node;
+            const end = node.parent.to;
+            const own = newScope(scope, 'block');
+            let next = node.nextSibling;
+            while (next && next.name !== 'Case') next = next.nextSibling;
+            at.forEach((pos, i) => { if (node.from <= pos && pos < (next ? next.from : end)) scopes[i] = own; });
+            return own;
+        };
+
+        const nameOfFunction = (node, scope) => {
+            if (language === 'go') return;
+            for (let child = node.firstChild; child; child = child.nextSibling) {
+                if (child.name === 'ParamList' || child.name === 'ArgList' || child.name === 'Body' || child.name === 'Block') return;
+                if (child.name === 'VariableName' || child.name === 'VariableDefinition') define(scope, doc.sliceString(child.from, child.to));
+            }
+        };
+
+        const root = enter(newScope(null, 'function'));
+        visit(root, '', 0);
+        return scopes.map(scope => scope || root);
+    }
+
+    // x := 1 is not known in itself, but behind it.
+    const afterDefinition = node => (node.parent.name === 'TypeSwitchStatement' ? node.to : node.parent.to);
+
+    // A walrus in a list belongs to the function around it, the name behind "for" to the list. That one comes with role 'let'.
+    function aroundLists(scope) {
+        let at = scope;
+        while (at.parent && at.kind === 'list') at = at.parent;
+        return at;
+    }
+
+    const NONE = () => '';
+
+    // What the variables in the parts of a node are there: '' read, 'param', 'let' (of the nearest block), 'var' (of the function),
+    // 'target' of an assignment.
+    function rolesIn(cursor, language, role) {
+        const { name } = cursor;
+        if (language === 'go') return name === 'Parameters' || (name === 'Parameter' && role === 'param') ? () => 'param' : NONE;
+        if (language !== 'python') return scriptRoles(cursor, name, role);
+        return pythonRoles(cursor.node, name, role);
+    }
+
+    function scriptRoles(cursor, name, role) {
+        if (name === 'ParamList') return () => 'param';
+        if (name === 'VariableDeclaration' || name === 'ForOfSpec' || name === 'ForInSpec') {
+            const node = cursor.node;
+            const kind = node.getChild('var') ? 'var' : 'let';
+            return () => kind;
+        }
+        if (name === 'CatchClause') return () => 'let';
+        if (name === 'AssignmentExpression') return NONE;
+        // The names in a pattern are what the pattern is.
+        return /Pattern|Property$|^Spread/.test(name) ? () => role : NONE;
+    }
+
+    function pythonRoles(node, name, role) {
+        const names = childrenNames(node);
+        const between = (open, close, kind) => {
+            let on = false;
+            const roles = names.map(child => {
+                if (child === close) on = false;
+                const own = on ? kind : '';
+                if (child === open) on = true;
+                return own;
+            });
+            return i => roles[i] || '';
+        };
+        switch (name) {
+            case 'ParamList': return i => (names[i] === 'VariableName' && names[i - 1] !== 'AssignOp' ? 'param' : '');
+            case 'AssignStatement': { const last = names.lastIndexOf('AssignOp'); return i => (i < last ? 'target' : ''); }
+            case 'UpdateStatement': case 'NamedExpression': return i => (i === 0 ? 'target' : '');
+            case 'CapturePattern': return () => 'target';
+            case 'ForStatement': return between('for', 'in', 'target');
+            case 'ArrayComprehensionExpression': case 'SetComprehensionExpression': case 'DictionaryComprehensionExpression': case 'ComprehensionExpression': return between('for', 'in', 'let');
+            case 'WithStatement': case 'TryStatement': return i => (names[i - 1] === 'as' ? 'target' : '');
+            case 'ImportStatement': return () => 'target';
+            case 'TupleExpression': case 'ArrayExpression': case 'ParenthesizedExpression': return () => (role === 'target' || role === 'let' ? role : '');
+            default: return NONE;
+        }
+    }
+
+    function childrenNames(node) {
+        const names = [];
+        for (let child = node.firstChild; child; child = child.nextSibling) names.push(child.name);
+        return names;
+    }
+
+    // From the inside to the outside. running: only those that can be running there, else also the classes of Python.
+    function functionsAround(tree, pos, language, running = true) {
+        const { functions, blocks } = tableOf(language);
+        const found = [];
+        for (let node = tree.resolveInner(pos, 1); node; node = node.parent) {
+            const isClass = !running && node.name === 'ClassDefinition' && blocks.has(node.name);
+            if (isClass || (functions.has(node.name) && !(running && language === 'python' && !isInPythonBody(node, pos)))) found.push(node);
+        }
+        return found;
+    }
+
+    // In the line with "def" the function is made, and nothing of it runs.
+    function isInPythonBody(node, pos) {
+        const from = node.getChild(node.name === 'LambdaExpression' ? ':' : 'Body');
+        return !!from && pos >= from.from;
+    }
+
+    // A page can have several texts of code in it.
+    function wholeText(tree, pos) {
+        let node = tree.resolveInner(pos, 1);
+        while (node.parent && !node.type.isTop) node = node.parent;
+        return node;
+    }
+
+    function isSameVariable({ tree, doc, language, name, a, b }) {
+        const tops = [a, b].map(pos => functionsAround(tree, pos, language, false).at(-1) || null);
+        const both = tops[0] && tops[1] && isSame(tops[0], tops[1]);
+        const meant = (top, positions) => {
+            if (!top) return positions.map(() => null);
+            // Where a name is defined it means what it defines, although it is known only behind that.
+            let defined = null;
+            const found = (node, _scope, owner) => { if (owner && !(owner.outer && owner.outer.has(name)) && node.from <= a && node.to >= a && doc.sliceString(node.from, node.to) === name) defined = owner; };
+            return readScopes({ top, doc, language, at: positions, found }).map((scope, i) => (positions[i] === a && i === 0 && defined) || meaning(scope, name, positions[i]));
+        };
+        const [first, second] = both ? meant(tops[0], [a, b]) : [...meant(tops[0], [a]), ...meant(tops[1], [b])];
+        return first === second;
+    }
+
+    /* ---- The function where the program stands ---- */
+
+    // store.(*Store).List.func1 and main.main.func2.1: so many functions lie inside the one that has a name.
+    const depthIn = name => ((/((?:\.(?:func)?\d+)+)$/.exec(String(name || '')) || ['', ''])[1].match(/\.(?:func)?\d+/g) || []).length;
+
+    function placeOf({ tree, doc, language, line, column = 0, name = '' }) {
+        const { from, to, text } = doc.line(line);
+        const first = from + text.length - text.trimStart().length;
+        let pos = Math.min(to, column > 1 ? Math.max(first, from + column - 1) : first);
+        let around = functionsAround(tree, pos, language);
+        const inside = innerPlace(language, name, around.length);
+        if (inside) {
+            tree.iterate({
+                from: pos, to,
+                enter: node => {
+                    if (node.from < from || !inside.has(node.name) || around.length >= inside.depth) return;
+                    const start = node.node.getChild('Block') || node.node.getChild(':') || node;
+                    if (inside.depth !== Infinity && start.name !== 'Block') return;
+                    pos = Math.min(to, start.from + 1);
+                    around = functionsAround(tree, pos, language);
+                    if (inside.depth === Infinity) inside.depth = 0;
+                }
+            });
+        }
+        return { pos, body: around[0] || wholeText(tree, pos) };
+    }
+
+    // A function that stands in the line of its call is found by the name of the frame, when nobody says the column.
+    function innerPlace(language, name, depth) {
+        const functions = language === 'go' ? GO.functions : /^<lambda>$/.test(name) ? words('LambdaExpression') : /^<(?:list|dict|set)comp>$|^<genexpr>$/.test(name) ? PYTHON.blocks : null;
+        if (!functions || (language !== 'go' && language !== 'python')) return null;
+        if (language === 'go' && depthIn(name) + 1 <= depth) return null;
+        return { depth: language === 'go' ? depthIn(name) + 1 : Infinity, has: kind => kind !== 'ClassDefinition' && functions.has(kind) };
+    }
+
+    function usesUpTo({ tree, doc, language, place, line }) {
+        const { pos, body } = place;
+        const until = doc.line(line).to;
+        let from = Math.max(body.from, line > WINDOW ? doc.line(line - WINDOW).from : 0);
+        // A block that began above the window has variables nobody would know of.
+        for (let node = tree.resolveInner(from, 1); node && node.from >= body.from && node.from < from; node = node.parent) if (node.to < pos) from = node.to;
+        const seen = [];
+        const isFunction = tableOf(language).functions.has(body.name);
+        const [scope] = readScopes({
+            top: body, doc, language, at: [pos], from, to: until, running: true,
+            found: (node, scope, owner, role) => { if (isVariable(node, doc)) seen.push({ node, scope, owner, role }); }
+        });
+        const heads = isFunction ? parametersOf(body) : [];
+        heads.filter(node => node.from < from).forEach(node => seen.push({ node, scope: null, owner: null, role: 'param' }));
+        const here = new Map();
+        const now = name => {
+            if (!here.has(name)) here.set(name, meaning(scope, name, pos));
+            return here.get(name);
+        };
+        const uses = [];
+        seen.forEach(({ node, scope: own, owner, role }) => {
+            const name = doc.sliceString(node.from, node.to);
+            if (own && now(name) !== (language !== 'python' && owner ? owner : meaning(own, name, node.from))) return;
+            const paths = pathsFrom(node, doc);
+            if (!paths.length) return;
+            const at = doc.lineAt(node.from).number;
+            uses.push({ parts: paths[0], line: at, head: role === 'param' && heads.some(head => isSame(head, node)), defines: !!owner && role !== 'param' && !inLoop(node, body), paths });
+        });
+        return uses;
+    }
+
+    // The head of a loop is reached again and again, and then its variables have a value.
+    function inLoop(node, body) {
+        for (let at = node.parent, i = 0; at && i < 4 && at.from >= body.from; at = at.parent, i++) if (/^For|^RangeClause$/.test(at.name)) return true;
+        return false;
+    }
+
+    // Not the receiver of a method, and not the results that have names.
+    function parametersOf(body) {
+        const lists = body.getChildren('Parameters');
+        const list = body.name === 'MethodDecl' ? lists[1] : lists[0] || body.getChild('ParamList');
+        const found = [];
+        if (!list) return found;
+        list.cursor().iterate(node => {
+            if (['DefName', 'VariableDefinition', 'VariableName'].includes(node.name)) found.push(node.node);
+            return !/^(?:TypeDef|FunctionType|ArrowFunction|FunctionExpression|LambdaExpression)$/.test(node.name);
+        });
+        return found;
+    }
+
+    // a, a.b and a.b[1] of a.b[1].c(): c is called.
+    function pathsFrom(node, doc) {
+        if (isCalled(node)) return [];
+        const paths = [[{ name: doc.sliceString(node.from, node.to) }]];
+        for (let at = node; at.parent && MEMBERS.has(at.parent.name) && isSame(at.parent.firstChild, at) && paths.length < 12; at = at.parent) {
+            const part = isCalled(at.parent) ? null : partOf(at.parent, doc);
+            if (!part) break;
+            paths.push([...paths.at(-1), part]);
+        }
+        return paths;
+    }
+
+    return { readOnlyAt, isSameVariable, placeOf, usesUpTo, pathText };
+});
+
+;
 /* ui/js/desktop/apps/code-studio/debug-inline-model.js */
-/* Which value stands behind which line. Package D4. Pure functions without DOM access. */
+/* Values behind the code: which of them stand in which line, and how much of them. Package D4. It draws nothing and asks nothing.
+   Where names stand and what they mean is known by debug-names-model.js, values and covers by debug-variables-model.js.
+     knownValue(tree, parts) -> node or null     what the tree of values has loaded for a, a.b or a["x"]; only of this stop
+     shortValue(text, type, limit) -> text, or '' when nothing in it says something: a function, an address, only brackets
+     watchedPaths(text) -> [[part]]              the variables a watch expression needs
+     placeValues({ uses, stop, find(parts), watches }) -> [{ line, values }]
+         uses      from usesUpTo()
+         stop      the line of the stop
+         find      -> { text, type, changed, … } or null. text: covered already
+         watches   [{ name, text, type, changed, … }]
+         values    [{ label, text, changed, from }]. from: what find() or watches gave
+     LIMITS */
 (function (root, factory) {
     'use strict';
     const api = factory();
@@ -87238,7 +87746,276 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 })(typeof window !== 'undefined' ? window : null, () => {
     'use strict';
 
-    return {};
+    const LIMITS = { values: 3, value: 60, line: 200, lines: 60, structures: 4 };
+    const NEAR = 20;        // lines in which a value need not be said twice
+    const INSIDE = 24;      // letters of a text inside a value
+    const LABEL = 40;
+    const OPEN = '{[(<';
+    const CLOSE = '}])>';
+    const QUOTES = '"\'`';
+
+    /* ---- What is loaded ---- */
+
+    function knownValue(tree, parts) {
+        const { nodes } = tree;
+        const kidsOf = node => (node.kids && node.done ? node.kids.map(path => nodes.get(path)) : []);
+        const usable = node => node.kind === 'value' && node.fresh && !!node.item && !node.item.lazy;
+        let at = null;
+        for (const path of tree.roots) { // The nearest scope comes first.
+            const scope = nodes.get(path);
+            at = scope.kind === 'scope' && scope.fresh ? kidsOf(scope).find(node => node.name === parts[0].name && usable(node)) : null;
+            if (at) break;
+        }
+        for (const part of parts.slice(1)) {
+            if (!at) return null;
+            const names = part.index === undefined ? [part.name] : namesOfIndex(part.index);
+            // A pointer of Go can have what it points to as its only part, without a name.
+            const kids = kidsOf(at).filter(usable);
+            const own = kids.length === 1 && !kids[0].name ? kidsOf(kids[0]).filter(usable) : kids;
+            at = own.find(node => names.includes(node.name)) || null;
+        }
+        return at || null;
+    }
+
+    // Which name an element has in the list of the debugger. Of a variable as index nobody knows it here.
+    function namesOfIndex(index) {
+        if (/^\d+$/.test(index)) return [index, `[${index}]`];
+        const quoted = /^(["'])([^"'\\]*)\1$/.exec(index);
+        return quoted ? [`"${quoted[2]}"`, `'${quoted[2]}'`, quoted[2]] : [];
+    }
+
+    /* ---- How much of a value ---- */
+
+    function cut(text, limit) {
+        if (text.length <= limit) return text;
+        const end = /[\ud800-\udbff]/.test(text[limit - 2]) ? limit - 2 : limit - 1; // not through the middle of a letter
+        return text.slice(0, end).trimEnd() + '…';
+    }
+
+    // Behind a text in quotation marks or something in brackets that begins here.
+    function behind(text, at) {
+        if (QUOTES.includes(text[at])) {
+            for (let i = at + 1; i < text.length; i++) {
+                if (text[i] === '\\') i++;
+                else if (text[i] === text[at]) return i + 1;
+            }
+            return text.length;
+        }
+        let depth = 0;
+        for (let i = at; i < text.length; i++) {
+            if (QUOTES.includes(text[i])) i = behind(text, i) - 1;
+            else if (OPEN.includes(text[i])) depth++;
+            else if (CLOSE.includes(text[i]) && text[i - 1] !== '=' && !--depth) return i + 1;
+        }
+        return text.length;
+    }
+
+    // The parts of what stands in brackets, one after the other: they are read only until there is no room for more.
+    function* partsIn(text) {
+        let start = 0;
+        for (let at = 0; at <= text.length; at++) {
+            if (at === text.length || (text[at] === ',' && !/(?:^|\s)(?:len|cap): \d+$/.test(text.slice(Math.max(start, at - 24), at)))) {
+                const part = text.slice(start, at).trim();
+                if (part) yield part;
+                start = at + 1;
+            } else if (QUOTES.includes(text[at]) || OPEN.includes(text[at])) {
+                at = behind(text, at) - 1;
+            }
+        }
+    }
+
+    const quoteAt = text => { const at = text.search(/["'`]/); return at < 0 ? text.length : at; };
+    const DATE = /^[\w./*]+\((\d{4}-\d\d-\d\d[^()]*)\)/;                   // time.Time(2026-12-24T18:42:11Z){…}
+    const EMPTY = /^(?:[^"'`{[]*\s)?(nil|\{\}|\[\])$/;                       // *time.Location nil
+    const NO_WORDS = /^(?:…|[{[(<]…?[}\])>])$/;
+
+    // A value inside of another one: as a word, or its brackets with nothing in them.
+    function innerValue(text) {
+        const date = DATE.exec(text);
+        if (date) return date[1];
+        const empty = EMPTY.exec(text);
+        if (empty) return empty[1];
+        const bracket = text.search(/[{[<]/);
+        if (bracket >= 0 && bracket < quoteAt(text)) {
+            // interface {}(string) "x": the brackets belong to the type.
+            const type = /^[^"'`]*\binterface \{\}(?:\([^()]*\))? */.exec(text);
+            if (type && type[0].length < text.length) return innerValue(text.slice(type[0].length));
+            return `${text[bracket]}…${CLOSE[OPEN.indexOf(text[bracket])]}`;
+        }
+        if (/0x[0-9a-f]+\)?$/i.test(text) || /\.\.\.$|^ƒ|^\(unreadable/.test(text)) return '…';
+        // A type stands before a text in the values of Go: string "x".
+        return cut(/^[\w.*/()]+ $/.test(text.slice(0, quoteAt(text))) ? text.slice(quoteAt(text)) : text, INSIDE);
+    }
+
+    const KEYED = /^([\p{L}_$#][\p{L}\p{N}_$.-]*|"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|\d+) ?(?::|=>) ?/u;
+    const SILENT_TYPE = /^(?:func\(|function$|Function$|AsyncFunction$|GeneratorFunction$|module$|type$|method$|builtin_function_or_method$|\*?sync\.(?:Mutex|RWMutex|WaitGroup|Once|Cond|Pool)$)/;
+    const SILENT = [
+        /^(?:ƒ|function\b|class [A-Z]|\(unreadable)/,
+        /^<(?:function|module|class|bound method|built-in|method|cell|code|generator)\b/,
+        /^<?[^"'`]* at 0x[0-9a-f]+>?$/i,                    // <__main__.Satellite object at 0x7f…>
+        /^(?:[*\w./]*\(|\(\*[^()]*\)\()?0x[0-9a-f]+\)?$/i,   // (*sync.Mutex)(0xc000…)
+        /^(?:Object|global|process|Window|0\/0)$/            // 0/0: a channel without a buffer
+    ];
+
+    function shortValue(value, type = '', limit = LIMITS.value) {
+        const text = String(value || '').trim().replace(/^\*(?=[{["'])/, '');
+        if (!text || SILENT_TYPE.test(type) || SILENT.some(pattern => pattern.test(text))) return '';
+        if (/^len: 0(?:, cap: \d+)?(?:, (?:nil|\[\]))?$/.test(text)) return '[]';
+        if (/^[rbuf]{0,2}["'`]/i.test(text)) return cut(text, limit);
+        // len: 3, cap: 3, [1,2,3] and (3) [1, 2, 3] and Map(2) {…}
+        const counted = /^len: (\d+)(?:, cap: \d+)?, (?=\[)/.exec(text);
+        const rest = counted ? text.slice(counted[0].length) : text;
+        const at = rest.search(/[{[]/);
+        if (at < 0 || at > LABEL) return cut(text, limit);
+        const head = counted ? `(${counted[1]}) ` : rest.slice(0, at);
+        const end = behind(rest, at);
+        const close = CLOSE[OPEN.indexOf(rest[at])];
+        const whole = rest.length <= end; // 10:42 [UTC] is a text, not a list
+        if (!whole && !/^\s*…?$/.test(rest.slice(end))) return cut(text, limit);
+        let shown = '';
+        let says = !!head.trim();
+        let count = 0;
+        for (const part of partsIn(rest.slice(at + 1, rest[end - 1] === close ? end - 1 : end))) {
+            const key = KEYED.exec(part);
+            const own = innerValue(key ? part.slice(key[0].length) : part);
+            const next = (count ? ', ' : '') + (key ? `${key[1]}: ` : '') + own;
+            if (/^(?:\.\.\.|…)/.test(part) || head.length + shown.length + next.length + 5 > limit) {
+                if (!count) return cut(text, limit);
+                return says ? `${head}${rest[at]}${shown}, …${close}` : '';
+            }
+            says = says || !NO_WORDS.test(own) || (!!key && /^["'\d]/.test(key[1])); // the keys of a map are data as well
+            shown += next;
+            count++;
+        }
+        return count && !says ? '' : head + rest[at] + shown + close;
+    }
+
+    /* ---- Watch expressions ---- */
+
+    const TOKEN = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`|[\p{L}_$][\p{L}\p{N}_$]*(?:\??\.[\p{L}_$][\p{L}\p{N}_$]*)*|\.[\p{L}_$][\p{L}\p{N}_$]*|\d[\w.]*/gu;
+    const KEYWORDS = new Set('and or not in is if else for None True False true false null undefined nil new typeof instanceof void lambda'.split(' '));
+
+    // What is called is not needed: len(s.sats) needs s.sats. The member of something in brackets has no variable of its own.
+    function watchedPaths(text) {
+        const found = [];
+        for (const match of String(text).matchAll(TOKEN)) {
+            const [word] = match;
+            const names = word.split(/\??\./);
+            if (/^["'`.\d]/.test(word) || KEYWORDS.has(names[0])) continue;
+            if (/^\s*\(/.test(String(text).slice(match.index + word.length))) names.pop();
+            if (names.length) found.push(names.map(name => ({ name })));
+        }
+        return found;
+    }
+
+    /* ---- Which value in which line ---- */
+
+    const keyOf = parts => parts.map(({ name, index }) => (index === undefined ? name : `[${index}]`)).join('.');
+    const nameOf = parts => parts.map(({ name, index }, i) => (index !== undefined ? `[${index}]` : (i ? '.' : '') + name)).join('');
+    const lastName = parts => { // Seen, passes[1]
+        const from = parts.findLastIndex(({ index }) => index === undefined);
+        return nameOf(parts.slice(from));
+    };
+
+    // A watch expression, a field, a changed value, a plain one, a structure: in this order when there is no room for all.
+    const RANK = { watch: 0, field: 1, changed: 2, plain: 3, structure: 4 };
+    const isStructure = text => /[{[]/.test(text) && !QUOTES.includes(text[0]);
+    const rankOf = ({ changed, structure }) => (changed ? RANK.changed : structure ? RANK.structure : RANK.plain);
+
+    function placeValues({ uses, stop, find, watches = [] }) {
+        const lines = new Map();        // line -> Map(key -> value)
+        const known = new Map();
+        const value = parts => {
+            const key = keyOf(parts);
+            if (!known.has(key)) {
+                const found = find(parts);
+                const text = found ? shortValue(found.text, found.type) : '';
+                known.set(key, text ? { key, parts, text, changed: !!found.changed, from: found, structure: isStructure(text) } : null);
+            }
+            return known.get(key);
+        };
+        const put = (line, own) => {
+            if (!lines.has(line)) lines.set(line, new Map());
+            if (!lines.get(line).has(own.key)) lines.get(line).set(own.key, own);
+        };
+
+        // Where each of them is read last.
+        const last = new Map();
+        const heads = new Map();
+        const inLine = new Map();
+        uses.filter(({ line }) => line <= stop).forEach(use => {
+            if (!inLine.has(use.line)) inLine.set(use.line, new Set());
+            use.paths.forEach((parts, i) => {
+                if (use.defines && use.line === stop && !i) return;     // it gets its value only now
+                const key = keyOf(parts);
+                inLine.get(use.line).add(key);
+                if (use.head) heads.set(key, { line: use.line, parts });
+                else if (!last.has(key) || last.get(key).line <= use.line) last.set(key, { line: use.line, parts });
+            });
+        });
+
+        // A parameter stands at the head of the function, and once more where it is read far below.
+        heads.forEach(({ line, parts }) => {
+            const own = value(parts);
+            if (own) put(line, { ...own, rank: rankOf(own) });
+        });
+        const read = [...last.values()];
+        read.filter(({ parts }) => parts.length === 1).forEach(({ line, parts }) => {
+            const own = value(parts);
+            const head = own && heads.get(own.key);
+            if (own && !(head && line - head.line < NEAR)) put(line, { ...own, rank: rankOf(own) });
+        });
+        // The nearest to the stop first: of more than four structures those are the interesting ones.
+        const structures = new Set();
+        read.filter(({ parts }) => parts.length > 1).sort((a, b) => b.line - a.line).forEach(({ line, parts }) => {
+            const own = value(parts);
+            const structure = keyOf(parts.slice(0, -1));
+            if (!own || (!structures.has(structure) && structures.size >= LIMITS.structures)) return;
+            structures.add(structure);
+            if (own.changed || !isSaidNear(lines, line, structure, parts.at(-1), own)) put(line, { ...own, rank: RANK.field });
+        });
+        watches.forEach(watch => {
+            const text = shortValue(watch.text, watch.type);
+            const needs = watchedPaths(watch.name).map(keyOf);
+            if (!text || !needs.length) return;
+            const line = Math.max(0, ...[...inLine].filter(([, keys]) => needs.every(key => keys.has(key))).map(([at]) => at));
+            const plain = needs.length === 1 && needs[0] === watch.name;
+            if (line) put(line, { key: plain ? watch.name : `${watch.name} `, label: cut(watch.name, LABEL), text, changed: !!watch.changed, from: watch, rank: RANK.watch });
+        });
+        return arrange(lines);
+    }
+
+    // sat = {ID: "hubble"} stands a few lines above, so ID = "hubble" would only say it once more.
+    function isSaidNear(lines, line, structure, { name }, { text }) {
+        for (let at = line; at > line - NEAR; at--) {
+            const own = lines.has(at) && lines.get(at).get(structure);
+            if (own) return name !== undefined && own.text.includes(`${name}: ${text}`);
+        }
+        return false;
+    }
+
+    function arrange(lines) {
+        const placed = [];
+        [...lines.keys()].sort((a, b) => b - a).slice(0, LIMITS.lines).forEach(line => {
+            const own = [...lines.get(line).values()].map((value, i) => ({ ...value, i })).sort((a, b) => a.rank - b.rank || a.i - b.i);
+            // Two structures with a field of the same name in one line.
+            const short = own.map(value => value.label || lastName(value.parts));
+            let room = LIMITS.line;
+            const values = [];
+            own.forEach((value, i) => {
+                const twice = !value.label && short.filter(name => name === short[i]).length > 1;
+                const label = cut(twice ? nameOf(value.parts) : short[i], LABEL);
+                const length = label.length + 3 + value.text.length;
+                if (values.length >= LIMITS.values || length > room) return;
+                room -= length + 2;
+                values.push({ label, text: value.text, changed: value.changed, from: value.from });
+            });
+            if (values.length) placed.push({ line, values });
+        });
+        return placed.reverse();
+    }
+
+    return { LIMITS, knownValue, shortValue, watchedPaths, placeValues };
 });
 
 ;
@@ -88368,10 +89145,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             run: () => (debugCan('pause') ? debugProgram().pause() : debugProgram().resume())
         }],
         ['debug-over', () => tr('codeStudio.debugStepOver', 'Step over'), {
-            icon: 'step-over', shortcut: 'F10', repeats: true, takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugCan('step'), run: () => debugProgram().step('over')
+            icon: 'step-over', shortcut: 'F10', repeats: () => debugStepIsShown(), takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugCan('step'), run: () => debugProgram().step('over')
         }],
         ['debug-into', () => tr('codeStudio.debugStepInto', 'Step into'), {
-            icon: 'step-into', shortcut: 'F11', moreShortcuts: ['Ctrl+F11'], repeats: true, takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugCan('step'), run: () => debugProgram().step('into')
+            icon: 'step-into', shortcut: 'F11', moreShortcuts: ['Ctrl+F11'], repeats: () => debugStepIsShown(), takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugCan('step'), run: () => debugProgram().step('into')
         }],
         ['debug-out', () => tr('codeStudio.debugStepOut', 'Step out'), {
             icon: 'step-out', shortcut: 'Shift+F11', takesKey: () => debugHasKeys(), why: () => debugWaitText(), when: () => debugCan('step'), run: () => debugProgram().step('out')
@@ -89523,7 +90300,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             { label: tr('codeStudio.breakpoint', 'Breakpoint'), icon: 'breakpoint', shortcut: shortcutText('F9'), run: () => { setBreakpoint(path, line); } },
             { label: tr('codeStudio.breakpointWith', 'With a condition…'), icon: 'breakpoint-condition', shortcut: shortcutText('Shift+F9'), run: () => editBreakpoint(path, line, 'condition') },
             { label: tr('codeStudio.logpointNew', 'Log point…'), icon: 'logpoint', run: () => editBreakpoint(path, line, 'log') },
-            { type: 'separator' }, cursor
+            { type: 'separator' }, cursor, ...debugJumpItems(path, line)
         ];
         const { look, reason } = breakpointStanding(path, item);
         return [
@@ -89531,7 +90308,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             { label: tr('codeStudio.breakpointChange', 'Edit…'), icon: 'edit', shortcut: shortcutText('Shift+F9'), run: () => editBreakpoint(path, item.line, '') },
             breakpointSwitchItem(path, item),
             { label: tr('codeStudio.breakpointRemove', 'Remove'), icon: 'trash', shortcut: shortcutText('F9'), run: () => { removeBreakpoints([{ path, id }]); } },
-            { type: 'separator' }, cursor
+            { type: 'separator' }, cursor, ...debugJumpItems(path, line)
         ];
     }
 
@@ -90462,6 +91239,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         if (tree.options.flat) tree.host.classList.toggle('is-flat', !rows.some(({ parts }) => parts));
         tree.list.set(rows);
         if (tree.options.changed) tree.options.changed(rows);
+        if (tree.options.edit) debugValuesArrived(); // The lists of the view. What they have stands behind the code too.
     }
 
     /* ---- Rows ---- */
@@ -92070,6 +92848,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     function settleDebugSheet(view, sheet) {
         clearTimeout(sheet.lateTimer);
         sheet.lateTimer = 0;
+        sheet.settled = sheet.program.stops;
         if (!sheet.late && sheet.ready) return;
         Object.assign(sheet, { late: false, ready: true });
         if (view.sheet === sheet) drawDebugView(view);
@@ -92078,6 +92857,9 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     function lateDebugSheet(sheet) {
         clearTimeout(sheet.lateTimer);
         sheet.lateTimer = setTimeout(bind(() => {
+            const { stopped, stepping, stops } = sheet.program;
+            // The debugger has refused the step: the program stands where it stood, and these are still its values.
+            if (stopped && !stepping && sheet.settled === stops) return;
             Object.assign(sheet, { late: true, ready: true });
             // The status bar still names the last place, as it does during a step that nobody can see.
             if (sheet.program.stepping) {
@@ -92259,47 +93041,1649 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
 ;
 /* ui/js/desktop/apps/code-studio/debug-line.js */
-    // The line where the program stands, and that of the chosen caller. Package D4.
-    //   revealFrame(frame, { focus })     shows the place of a frame; focus puts the keyboard there. So far only files of the
-    //                                     workspace, without a colour
+    // The line where the program stands, and that of the chosen caller. Package D4. Everything in the editor that belongs to a stop
+    // asks here where it is:
+    //   debugPlaces() -> { program, stop, lead, frame, stops, late } or null     what is shown now. stop: the frame where the program
+    //                         stands. frame: the chosen one, the same without a choice. lead: the one the program has chosen by
+    //                         itself; when it stands in a library, that is the line of the user from which it got there.
+    //                         After 200 ms of a step late is true: the values are still those of the last stop
+    //   debugMarkOf(tab, places) -> mark     that of the chosen frame. It has moved along with the edits
+    //   tabOfDebugFrame(frame) -> tab or null     the open tab with its text, also that of a library (debug-source.js)
+    //   debugFrameLine(tab, frame) -> { line, unsure }     in the text on the screen, see breakpoint-texts.js. line 0: there is none
+    //   debugStopEditor() -> { tab, view, line } or null   the editor on the screen that has the chosen line
+    //   revealFrame(frame, { focus })     shows the place of a frame. focus: the caret and the keyboard go there, and "Back" knows the
+    //                                     way. Without it nothing moves but the page
+    //   debugStepIsShown() -> bool     a held key takes its next step then
+    //   onDebugPlace(fn)      fn(places) when any of this is different. In the same moment as the line, so it has to be quick
+    //
+    // What a stop does by itself: it shows the line. The caret stays, the page moves only when the line is not in its middle part,
+    // and a file is only opened when no half of the window has it. Such a tab is a passing one: the next takes its place, and
+    // never that of a tab somebody has opened.
 
-    function revealFrame(frame, { focus = false } = {}) {
-        if (!frame || !frame.path) return sayNotAvailable();
-        const line = debugLineOnScreen(frame.path, frame.line);
-        return openFilePreview(frame.path, () => {
-            jumpToLine(line || 1, frame.column || 1);
-            if (focus) focusEditor();
+    const DEBUG_RUNS_MS = 200;      // most steps are over before; until then nothing changes
+    const DEBUG_PATIENCE_MS = 400;  // so long a held key waits for the line of a stop
+    const DEBUG_SETTLES_MS = 300;   // so long after another size of the text its lines may still get other heights
+    const DEBUG_EDGE = 0.15;        // of the page, above and below, where the line is too near to the edge
+    const DEBUG_QUIET_MS = 1500;    // after the last letter before another file may take the place of the one somebody writes in
+
+    const debugPlaceDesks = new WeakMap();
+    const debugPlaceListeners = [];
+
+    function onDebugPlace(listener) { debugPlaceListeners.push(listener); }
+
+    // own: tabs the debugger has opened. drawn: tabs with a line. shown: the tab it has brought to the front last. seen: program ->
+    // its last stop that was shown.
+    function debugPlaceDesk() {
+        let desk = debugPlaceDesks.get(state);
+        if (!desk) {
+            desk = { places: null, timer: 0, wait: 0, own: new WeakSet(), drawn: new Set(), shown: null, seen: new WeakMap(), pending: null, typedAt: -Infinity, commandAt: 0, stoppedAt: 0 };
+            debugPlaceDesks.set(state, desk);
+            const instance = state;
+            const root = studioRoot();
+            const typed = event => {
+                const writes = event.key.length === 1 ? !event.ctrlKey && !event.metaKey : ['Enter', 'Backspace', 'Delete', 'Process', 'Dead'].includes(event.key);
+                if (writes && event.target.closest && event.target.closest('.cm-content, .code-studio-textarea')) desk.typedAt = performance.now();
+            };
+            root.addEventListener('keydown', typed, true);
+            registerDisposer(() => {
+                root.removeEventListener('keydown', typed, true);
+                clearTimeout(desk.timer);
+                clearTimeout(desk.wait);
+                debugPlaceDesks.delete(instance);
+            });
+        }
+        return desk;
+    }
+
+    const debugPlaces = () => { const desk = debugPlaceDesks.get(state); return desk ? desk.places : null; };
+
+    on('command', ({ id }) => { if (debugPlaceDesks.has(state) && id.startsWith('debug-')) debugPlaceDesk().commandAt = performance.now(); });
+
+    /* ---- What a program says ---- */
+
+    on('debug-state', ({ program, change }) => {
+        if (!program) return;
+        const desk = debugPlaceDesk();
+        const now = debugProgram();
+        if (change === 'end' || (now && desk.places && desk.places.program !== now)) {
+            // It is over, or another one has the controls. That one may stand still as well.
+            if (desk.places && (desk.places.program === program || desk.places.program !== now)) setDebugPlaces(null);
+        }
+        if (change === 'stop') desk.stoppedAt = performance.now();
+        if (program !== now) return;
+        if (change === 'resume') {
+            clearTimeout(desk.timer);
+            desk.timer = setTimeout(bind(() => debugRunsLonger(program)), DEBUG_RUNS_MS);
+        } else if (change === 'state' && !program.stopped && !['running', 'paused'].includes(program.state)) {
+            setDebugPlaces(null); // It starts again, or it ends.
+        } else if (change === 'focus') {
+            useDebugFocus(program);
+        }
+    });
+
+    function useDebugFocus(program) {
+        const desk = debugPlaceDesk();
+        const { stopped, focus: { frame }, stops } = program;
+        if (!stopped || !(frame || stopped.frame)) return; // It goes on, or where it has stopped is a moment away.
+        const other = !desk.places || desk.places.program !== program;
+        const known = desk.seen.get(program) || {};
+        const isNew = known.stops !== stops;
+        const lead = isNew ? frame || stopped.frame : known.lead;
+        desk.seen.set(program, { stops, lead });
+        const next = { program, stop: stopped.frame || frame, lead, frame: frame || stopped.frame, stops, late: false };
+        // The page is measured before anything is drawn. Afterwards it would have to be laid out once more.
+        const reveal = isNew || other ? prepareDebugReveal(next.frame) : null;
+        setDebugPlaces(next);
+        if (reveal) reveal();
+    }
+
+    function debugRunsLonger(program) {
+        const { places } = debugPlaceDesk();
+        if (!places || places.program !== program) return;
+        setDebugPlaces(program.stepping || program.stopped ? { ...places, late: true } : null);
+    }
+
+    function setDebugPlaces(places) {
+        const desk = debugPlaceDesk();
+        clearTimeout(desk.timer);
+        clearTimeout(desk.wait);
+        if (!places && !desk.places) return;
+        desk.places = places;
+        const root = studioRoot();
+        if (root) root.toggleAttribute('data-debug-late', !!places && places.late);
+        drawDebugLines();
+        debugPlaceListeners.forEach(listener => listener(places));
+    }
+
+    // A key that is held can be faster than the answers. The line would stand still until it is let go, and then be somewhere else.
+    function debugStepIsShown() {
+        const program = debugProgram();
+        const { places, stoppedAt } = debugPlaceDesk();
+        // A press while a step runs is kept for the next stop. That is right for somebody who presses, not for a key that is held.
+        if (!program || !program.stopped) return !program || !program.stepping;
+        if (performance.now() - stoppedAt > DEBUG_PATIENCE_MS) return true;
+        return !!places && places.program === program && places.stops === program.stops && debugValuesAreShown(performance.now() - stoppedAt);
+    }
+
+    /* ---- Where a frame is ---- */
+
+    function tabOfDebugFrame(frame) {
+        if (!frame) return null;
+        if (!frame.path) return debugSourceTab(frame);
+        return state.openTabs.find(tab => isSourceTab(tab) && tab.path === frame.path) || null;
+    }
+
+    function debugFrameLine(tab, frame) {
+        const { program } = debugPlaces() || { program: debugProgram() };
+        if (!frame.path) return { line: frame.line, unsure: false }; // The text of a library comes from the debugger itself.
+        return { line: debugLineOnScreen(frame.path, frame.line, program), unsure: debugTextState(frame.path, program) === 'unknown' };
+    }
+
+    function debugStopEditor() {
+        const places = debugPlaces();
+        const tab = places && !places.late ? tabOfDebugFrame(places.frame) : null;
+        if (!tab || !tabIsShown(tab)) return null;
+        const mark = debugMarkOf(tab, places);
+        const view = debugViewWith(tab, mark ? mark.line : 0);
+        return view ? { tab, view, line: mark ? mark.line : 0 } : null;
+    }
+
+    const isSameFrame = (a, b) => a.index === b.index && a.thread === b.thread && a.session === b.session;
+    const debugMarkOf = (tab, { stop, lead, frame }) => debugMarksOf(tab).find(({ id }) => id === (isSameFrame(frame, stop) || isSameFrame(frame, lead) ? 'stop' : 'frame'));
+    const debugMarksOf = tab => { const [view] = editorViewsOf(tab); return view ? editorMarks(view.state, 'debug-line') : []; };
+
+    // Of two editors with the same text the one that shows the line already, else the one somebody works in.
+    function debugViewWith(tab, line) {
+        const views = editorViewsOf(tab);
+        const focused = focusedEditorView(tab);
+        if (views.length < 2) return views[0] || (focused && focused.textarea ? focused : null);
+        const first = views.includes(focused) ? focused : views[0];
+        return line ? [first, ...views].find(view => debugLineIsSeen(view, line)) || first : first;
+    }
+
+    /* ---- Drawing ---- */
+
+    const debugLineTitle = (kind, frame, unsure) => [
+        kind === 'stop' ? isSameFrame(frame, debugPlaces().stop) ? tr('codeStudio.debugStandsHere', 'The program stands here') : tr('codeStudio.debugStandsBelow', 'The program stands in what this line calls') : tr('codeStudio.debugCallsHere', 'The chosen caller: {{name}}', { name: debugMark(debugFunctionName(debugPlaces().program, frame.name)) }),
+        unsure ? tr('codeStudio.debugLineUnsure', 'This file was changed since the start, so it may be another line.') : ''
+    ].filter(Boolean).join('\n');
+
+    function drawDebugLines() {
+        const { drawn } = debugPlaceDesk();
+        const places = debugPlaces();
+        const tabs = places ? [tabOfDebugFrame(places.stop), tabOfDebugFrame(places.frame)].filter(Boolean) : [];
+        new Set([...drawn, ...tabs]).forEach(drawDebugLineIn);
+    }
+
+    // The marks follow every edit, see editor-marks.js. That is right as well: the program does not know of it.
+    function drawDebugLineIn(tab) {
+        const { drawn, places } = debugPlaceDesk();
+        const marks = [];
+        if (places && !places.late && state.openTabs.includes(tab)) {
+            const { lead, frame } = places;
+            // Gold is the line of the user, unless somebody looks at the library itself.
+            const stop = isSameFrame(frame, lead) ? lead : places.stop;
+            const add = (kind, own) => {
+                const { line, unsure } = debugFrameLine(tab, own);
+                if (line && !marks.some(mark => mark.line === line)) marks.push({ line, id: kind, kind, tone: kind === 'stop' ? 'warning' : undefined, unsure, title: debugLineTitle(kind, own, unsure) });
+            };
+            if (tabOfDebugFrame(stop) === tab) add('stop', stop);
+            if (!isSameFrame(frame, stop) && tabOfDebugFrame(frame) === tab) add('frame', frame);
+        }
+        if (!marks.length && !drawn.has(tab)) return;
+        if (marks.length) drawn.add(tab);
+        else drawn.delete(tab);
+        setEditorMarks(tab, 'debug-line', marks.sort((a, b) => a.line - b.line));
+        drawDebugTextLine(tab, marks[0]);
+    }
+
+    // The text field that stands in for the editor has no lines of its own. A colour behind its text scrolls with it.
+    function drawDebugTextLine(tab, mark) {
+        const { textarea } = tab.view || {};
+        if (!textarea) return;
+        textarea.classList.toggle('has-stop', !!mark);
+        if (!mark) return;
+        const { paddingTop, lineHeight } = getComputedStyle(textarea);
+        textarea.style.setProperty('--cs-stop-top', parseFloat(paddingTop) + (mark.line - 1) * parseFloat(lineHeight) + 'px');
+        textarea.style.setProperty('--cs-stop-height', lineHeight);
+    }
+
+    registerEditorExtension('debug-line', {
+        order: 95,
+        create: (_tab, cm) => {
+            const number = kind => new class extends cm.GutterMarker { elementClass = `cs-${kind}-number`; }();
+            const numbers = { stop: number('stop'), frame: number('frame'), 'stop unsure': number('unsure cs-stop'), 'frame unsure': number('unsure cs-frame') };
+            const line = look => cm.Decoration.line({ class: look });
+            const lines = { stop: line('cs-stop-line'), frame: line('cs-frame-line'), 'stop unsure': line('cs-stop-line is-unsure'), 'frame unsure': line('cs-frame-line is-unsure') };
+            const look = ({ kind, unsure, edited }) => kind + (unsure || edited ? ' unsure' : '');
+            const { field } = editorMarkParts(cm);
+            const ranges = (editorState, of, empty) => {
+                const marks = editorMarks(editorState, 'debug-line').filter(mark => mark.line <= editorState.doc.lines);
+                return marks.length ? of(marks.map(mark => [mark, editorState.doc.line(mark.line).from])) : empty;
+            };
+            return [
+                cm.EditorView.decorations.compute([field], editorState => ranges(editorState, all => cm.Decoration.set(all.map(([mark, from]) => lines[look(mark)].range(from))), cm.Decoration.none)),
+                cm.gutterLineClass.compute([field], editorState => ranges(editorState, all => cm.RangeSet.of(all.map(([mark, from]) => numbers[look(mark)].range(from))), cm.RangeSet.empty))
+            ];
+        }
+    });
+
+    // Behind the breakpoints: the dot of the line stays where it is, and a press on the arrow sets one.
+    registerGutterSign('debug-line', { lane: 'signs', order: 12, sign: ({ kind, title }) => ({ kind, title, tone: kind === 'stop' ? 'warning' : undefined }) });
+
+    on('editor-mount', ({ tab }) => { if (debugPlaces()) drawDebugLineIn(tab); });
+    // A text that was read anew has no marks any more, and its lines may be others.
+    on('file-disk', ({ tab }) => { if (debugPlaces()) Promise.resolve().then(bind(() => { if (state.openTabs.includes(tab)) drawDebugLineIn(tab); })); });
+
+    /* ---- Showing it ---- */
+
+    // Where the line is on the page, from 0 at the top to 1 at the bottom of what can be seen.
+    function debugLineHeight(view, line) {
+        const { doc } = view.state;
+        const block = view.lineBlockAt(doc.line(Math.min(line, doc.lines)).from);
+        const { top, bottom } = visibleCode(view, true);
+        return bottom > top ? (view.documentTop + (block.top + Math.min(block.height, 24) / 2) * view.scaleY - top) / (bottom - top) : -1;
+    }
+
+    const debugLineIsSeen = (view, line) => { const at = view.textarea ? 0 : debugLineHeight(view, line); return at > 0 && at < 1; };
+
+    const debugLineIsFolded = (view, at) => { let hidden = false; state.cmModule.foldedRanges(view.state).between(at.from, at.to, (from, to) => { if (from < at.from && to >= at.from) hidden = true; }); return hidden; };
+
+    // Reads now, moves later: the function that is given back shows the line. null when nothing has to move.
+    function prepareDebugReveal(frame) {
+        const tab = tabOfDebugFrame(frame);
+        if (!tab || !tabIsShown(tab) || tab.problem) return () => openDebugFrame(frame, tab);
+        const { line } = debugFrameLine(tab, frame);
+        const view = line ? debugViewWith(tab, line) : null;
+        return view ? prepareDebugScroll(view, line) : null;
+    }
+
+    function prepareDebugScroll(view, line, always = false) {
+        if (view.textarea) return () => { view.textarea.scrollTop = Math.max(0, (line - 0.5) * parseFloat(getComputedStyle(view.textarea).lineHeight) - view.textarea.clientHeight / 2); };
+        const { doc } = view.state;
+        const at = doc.line(Math.min(line, doc.lines));
+        const folded = debugLineIsFolded(view, at);
+        const height = always || folded ? -1 : debugLineHeight(view, line);
+        if (height > DEBUG_EDGE && height < 1 - DEBUG_EDGE) return null;
+        return () => {
+            if (folded) openInlineFolds(view, at);
+            view.dispatch({ effects: state.cmModule.EditorView.scrollIntoView(at.from, { y: 'center' }) });
+        };
+    }
+
+    // Another size of the window, a sidebar or the row of the bar moves the text. Whoever has seen the line goes on seeing it, and its
+    // card where there is room for both; whoever has scrolled away from it stays there.
+    function keepDebugLineSeen() {
+        const desk = debugPlaceDesk();
+        const stop = debugStopEditor();
+        if (!stop || !stop.line || stop.view.textarea) { desk.sight = null; return; }
+        const { view, line } = stop;
+        view.requestMeasure({
+            key: 'debug-line-seen',
+            read: () => {
+                if (line > view.state.doc.lines) return null;
+                const { exception } = desk;
+                const { scrollDOM } = view;
+                const block = view.lineBlockAt(view.state.doc.line(line).from);
+                const top = block.top + view.documentPadding.top;
+                const card = exception && exception.view === view && exception.room ? exception.room.offsetHeight : 0;
+                return { top, bottom: top + block.height, card, now: scrollDOM.scrollTop, room: scrollDOM.clientHeight, above: stickyHeight(view), size: scrollDOM.clientWidth + 'x' + scrollDOM.clientHeight };
+            },
+            write: place => {
+                if (!place) return;
+                const { top, bottom, card, now, room, above, size } = place;
+                const isSeen = end => top >= now + above - 1 && end <= now + room + 1;
+                const known = desk.sight && desk.sight.view === view && desk.sight.line === line ? desk.sight : {};
+                const sight = desk.sight = { view, line, size, seen: isSeen(bottom), whole: isSeen(bottom + card), until: 0 };
+                // CodeMirror measures wrapped lines above it a moment later, and then it is somewhere else again.
+                const until = known.size && known.size !== size ? performance.now() + DEBUG_SETTLES_MS : known.until;
+                if (!until || performance.now() > until) return;
+                Object.assign(sight, { until, seen: known.seen, whole: known.whole });
+                const end = known.whole && !isSeen(bottom + card) ? bottom + card : known.seen && !isSeen(bottom) ? bottom : 0;
+                if (end) view.scrollDOM.scrollTop = Math.min(Math.max(now, end + 12 - room), top - above - 8);
+            }
         });
+    }
+
+    const debugEditorHasFocus = () => { const editor = shellPart('[data-editor]'); return !!editor && editor.contains(document.activeElement); };
+
+    // By itself: the file comes to the front. Somebody who writes goes on writing until there is a pause, and then the keyboard
+    // goes to no text at all: the next letter would otherwise be in a file that nobody meant.
+    function openDebugFrame(frame, tab) {
+        const desk = debugPlaceDesk();
+        const writes = debugEditorHasFocus();
+        const quiet = desk.typedAt > desk.commandAt ? performance.now() - desk.typedAt : Infinity;
+        if (writes && quiet < DEBUG_QUIET_MS) {
+            const { places } = desk;
+            clearTimeout(desk.wait);
+            desk.wait = setTimeout(bind(() => { if (desk.places === places) openDebugFrame(frame, tabOfDebugFrame(frame)); }), DEBUG_QUIET_MS - quiet);
+            return;
+        }
+        const wrote = writes && desk.typedAt > desk.commandAt;
+        bringDebugFrame(frame, tab, { caret: false, done: () => {
+            if (!writes) return;
+            const host = shellPart('[data-editor]');
+            if (!wrote) focusEditor();
+            else if (host) {
+                host.tabIndex = -1;
+                host.focus({ preventScroll: true });
+            }
+        } });
+    }
+
+    // Opens or activates the tab with the text of the frame. done(tab) in the same moment as the tab is there.
+    function bringDebugFrame(place, tab, how) {
+        const desk = debugPlaceDesk();
+        const key = place.path || debugSourceKey(place);
+        // Whoever holds a key is faster than a file: the one that is on its way comes, and shows the line of then.
+        if (desk.pending && desk.pending.key === key && state.openRequest === desk.pending.request) {
+            Object.assign(desk.pending, { frame: place, how });
+            return desk.pending.promise;
+        }
+        const pending = { key, frame: place, how, request: null, promise: null };
+        const ready = own => {
+            const { frame, how: { caret, done } } = pending;
+            desk.shown = own;
+            const { line } = debugFrameLine(own, frame);
+            const view = line ? debugViewWith(own, 0) : null;
+            if (own.kind) freshDebugSource(own, frame);
+            if (view && caret && view.state) placeDebugCaret(view, line, frame.column);
+            const scroll = view ? prepareDebugScroll(view, line, true) : null;
+            if (scroll) scroll();
+            if (done) done(own);
+        };
+        if (tab && !tab.problem) {
+            // On the way through the files "Back" leads to where somebody was before, and not through all of them.
+            activateTab(state.openTabs.indexOf(tab), true, how.caret || activeTab() !== desk.shown);
+            ready(tab);
+            return Promise.resolve(tab);
+        }
+        state.openTabs.filter(other => other.preview && !desk.own.has(other)).forEach(keepTab);
+        const opened = own => {
+            const isNew = !tab;
+            if (isNew) desk.own.add(own);
+            if (isNew) placeDebugCaret(own.view, debugFrameLine(own, pending.frame).line, pending.frame.column);
+            ready(own);
+        };
+        desk.pending = pending;
+        pending.promise = (place.path ? openFilePreview(place.path, opened) : openDebugSource(place, opened)).finally(() => { if (desk.pending === pending) desk.pending = null; });
+        pending.request = state.openRequest;
+        return pending.promise;
+    }
+
+    // In a text that the debugger has just opened the caret has no place of its own yet.
+    function placeDebugCaret(view, line, column) {
+        if (!view || !line) return;
+        if (view.textarea) {
+            const at = view.textarea.value.split('\n', line - 1).reduce((length, text) => length + text.length + 1, 0);
+            view.textarea.setSelectionRange(at, at);
+            return;
+        }
+        const { doc } = view.state;
+        const { from, to, text } = doc.line(Math.min(line, doc.lines));
+        view.dispatch({ selection: { anchor: column > 1 ? Math.min(to, from + column - 1) : from + text.length - text.trimStart().length } });
+    }
+
+    function revealFrame(place, { focus = false } = {}) {
+        const frame = frameOfLibrary(place);
+        if (!frame) return Promise.resolve(null);
+        const desk = debugPlaceDesk();
+        clearTimeout(desk.wait);
+        const tab = tabOfDebugFrame(frame);
+        if (!tab || !tabIsShown(tab) || tab.problem) return bringDebugFrame(frame, tab, { caret: focus, done: () => { if (focus) focusEditor(); } });
+        const { line } = debugFrameLine(tab, frame);
+        const view = debugViewWith(tab, line);
+        if (!view) {
+            if (focus && tab.kindHandle) tab.kindHandle.focus();
+            return Promise.resolve(tab);
+        }
+        const scroll = line ? prepareDebugScroll(view, line) : null;
+        if (focus) {
+            if (state.splitMode && view.dom) focusSplitPane((view.dom.closest('[data-split-pane]') || { dataset: {} }).dataset.splitPane || 'primary');
+            rememberTabLocation();
+            placeDebugCaret(view, line, frame.column);
+        }
+        if (scroll) scroll();
+        if (focus) (view.textarea || view).focus();
+        return Promise.resolve(tab);
+    }
+
+    /* ---- Another line next ---- */
+
+    // For the menu beside the line numbers. Only the debugger of Python can do that, and only within the function that runs. What
+    // lies between is left out or runs once more, so the words say it before.
+    function debugJumpItems(path, line) {
+        const program = debugProgram();
+        if (!program || program.state !== 'paused' || !program.can.jump) return [];
+        return [{ label: tr('codeStudio.debugJumpHere', 'Jump here'), hint: tr('codeStudio.debugJumpHint', 'The lines in between do not run'), icon: 'arrow-right', run: () => jumpToDebugLine(path, line) }];
+    }
+
+    async function jumpToDebugLine(path, line) {
+        const program = debugProgram();
+        const refuse = bind(reason => flashStatus(tr('codeStudio.debugJumpNot', 'It cannot jump to this line: {{reason}}', { reason: debugMark(reason) }), 6000));
+        const elsewhere = tr('codeStudio.debugJumpInside', 'only within the function that is running');
+        const sent = debugLineAtStart(path, line, program);
+        if (!sent) return refuse(runText(BREAKPOINTS.REASONS.changed));
+        const answer = await program.jump(path, sent);
+        if (!answer.ok && answer.why !== 'old') refuse(answer.text || elsewhere);
     }
 
 ;
 /* ui/js/desktop/apps/code-studio/debug-exception.js */
-    // The card below the line where an exception has stopped the program. Package D4.
+    // The card below the line where an exception has stopped the program. Package D4. An exception is often raised in a library.
+    // The program is then shown at the first line of the user's own code (see focus in debug-program.js), the card stands there and
+    // says where it came from. It goes with the next step, or with its own button.
+    //   debugExceptionWords(stopped, info) -> { type, message, unhandled, trace }     info: what the debugger says when asked, or null
+    // What an exception says is a text of the program: only as text, and what looks like a password is covered.
+
+    const DEBUG_EXCEPTION_MS = 250;     // without an answer the card says what the stop itself has said
+    const DEBUG_EXCEPTION_TRACE = 4000;
+    const DEBUG_EXCEPTION_SETTLES = 800;
+
+    /* ---- Its words ---- */
+
+    // Go: 'panic' and a quoted message. Python: the type and the message, and behind the type sometimes a note for itself. Node:
+    // both in one, "TypeError: x is not a function".
+    function debugExceptionWords(stopped, info) {
+        const { mode = '', message = '', trace = '' } = info || {};
+        const [description, text, id, type] = [stopped.description, stopped.text, info && info.id, info && info.type].map(words => String(words || '').replace(/ +\(note: full exception trace [^)]*\)?$/, ''));
+        let kind = type || id || (/^\S+$/.test(text) && description !== text ? text : description);
+        let words = message || (info && info.description !== kind ? info.description : '') || (text !== kind ? text : '') || (description !== kind ? description : '');
+        const both = /^((?:[\w$.]*(?:Error|Exception|Warning)|Error)): ([\s\S]*)$/.exec(kind);
+        if (both) [, kind, words] = both;
+        const quoted = /^"((?:[^"\\]|\\.)*)"$/.exec(words.trim());
+        if (quoted) words = quoted[1].replace(/\\(["\\])/g, '$1');
+        const cover = value => DEBUG_VALUES.coverText(String(value));
+        return { type: debugMark(cover(kind.split('\n')[0])).slice(0, 120), message: cover(words.trim()).slice(0, 2000), unhandled: /unhandled/i.test(mode), trace: DEBUG_VALUES.coverText(trace).slice(0, DEBUG_EXCEPTION_TRACE) };
+    }
+
+    // The last function of the runtime of Go says nothing: it is the one that ends the program.
+    function debugRaisedIn({ program, stop, frame }) {
+        if (stop.index === frame.index || (program.adapter === 'go' && /^runtime\./.test(stop.name))) return '';
+        const place = debugPlace(stop);
+        const name = debugFunctionName(program, stop.name);
+        return tr('codeStudio.debugRaisedIn', 'Raised in {{name}}', { name: debugMark(place ? `${name} (${place})` : name) });
+    }
+
+    /* ---- When there is one ---- */
+
+    onDebugPlace(places => {
+        const desk = debugPlaceDesk();
+        const { exception } = desk;
+        if (exception && places && !places.late && places.program === exception.program && places.stops === exception.stops) return;
+        if (exception) removeDebugException(desk);
+        if (places && !places.late && places.program.stopped.reason === 'exception') bringDebugException(desk, places);
+    });
+
+    function bringDebugException(desk, places) {
+        const { program, lead: frame } = places;
+        const { stopped } = program;
+        const own = desk.exception = { ...places, frame: places.lead, element: null, words: null, tab: null, view: null, timer: 0 };
+        const show = info => {
+            clearTimeout(own.timer);
+            if (desk.exception !== own) return;
+            own.words = debugExceptionWords(stopped, info);
+            const isNew = !own.element;
+            fillDebugException(own);
+            showDebugException(own);
+            if (isNew) sayInStudio(`${own.words.type}. ${signText(own.words.message)}`);
+        };
+        own.timer = setTimeout(bind(() => show(null)), DEBUG_EXCEPTION_MS);
+        if (program.can.exceptionInfo) program.exception(frame.thread, frame.session).then(bind(answer => show(answer.ok ? answer.value : null)));
+    }
+
+    function removeDebugException(desk) {
+        const { exception: own } = desk;
+        desk.exception = null;
+        clearTimeout(own.timer);
+        takeDebugExceptionOut(own, own.element && own.element.contains(document.activeElement));
+    }
+
+    function takeDebugExceptionOut(own, focus) {
+        const { view, element } = own;
+        own.view = null;
+        if (view && view.state && view.state.field && debugExceptionIn(view) && editorViewsOf(own.tab).includes(view)) view.dispatch({ effects: debugExceptionParts().set.of(null) });
+        else if (element && element.isConnected) {
+            const other = editorViewsOf(own.tab || {})[0];
+            if (other && other.scrollDOM) keepDebugTextInPlace(other, () => element.remove());
+            else element.remove();
+        }
+        if (focus) focusEditor();
+    }
+
+    /* ---- Drawing ---- */
+
+    function fillDebugException(own) {
+        const { program, frame, words } = own;
+        const element = own.element || document.createElement('div');
+        own.element = element;
+        element.className = 'cs-debug-exception';
+        element.setAttribute('role', 'group');
+        element.setAttribute('aria-label', tr('codeStudio.debugException', 'Exception'));
+        const focused = element.contains(document.activeElement) && document.activeElement.dataset.act;
+        element.innerHTML = `<div class="cs-debug-exception-head">${csIcon('exception', 16)}<strong></strong><span></span></div><p class="cs-debug-exception-text" tabindex="-1"></p><p class="cs-debug-exception-place"></p><div class="cs-debug-exception-actions"></div>`;
+        const [head, text, place, actions] = element.children;
+        setText(head.children[1], words.type);
+        setText(head.children[2], program.adapter === 'go' ? tr('codeStudio.debugCrashesHere', 'The program crashes here') : words.unhandled ? tr('codeStudio.debugUnhandled', 'Nothing catches it') : '');
+        setSignText(text, words.message); // It can have lines.
+        text.hidden = !words.message;
+        const raised = debugRaisedIn(own);
+        setText(place, raised);
+        place.hidden = !raised;
+        const close = studioButton('cs-iconbtn', () => {
+            const inside = element.contains(document.activeElement);
+            takeDebugExceptionOut(own, inside);
+            own.closed = true;
+        });
+        close.dataset.act = 'close';
+        close.innerHTML = csIcon('close', 14);
+        close.title = tr('desktop.close', 'Close');
+        close.setAttribute('aria-label', close.title);
+        head.append(close);
+        const action = (id, icon, label, run, off = '') => {
+            const button = studioButton('cs-btn is-small', () => { if (!off) run(); });
+            button.dataset.act = id;
+            button.innerHTML = `${csIcon(icon, 14)}<span></span>`;
+            button.lastChild.textContent = label;
+            if (off) {
+                button.setAttribute('aria-disabled', 'true');
+                button.title = off;
+            }
+            actions.append(button);
+        };
+        const { available, reason } = aiState('edit');
+        if (frame.path) action('fix', 'ai-fix', fixText(), () => fixDebugException(own), available ? canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.') : reason);
+        action('explain', 'spark', tr('codeStudio.debugExplain', 'Explain this stop'), () => runCommand('debug-explain'), commandReason('debug-explain'));
+        action('copy', 'copy', tr('desktop.copy', 'Copy'), () => copyDebugText([[words.type, words.message].filter(Boolean).join(': '), words.trace || debugPlace(frame)].filter(Boolean).join('\n')));
+        const again = focused && element.querySelector(`[data-act="${focused}"]`);
+        if (again) again.focus({ preventScroll: true });
+    }
+
+    // The same way as for an error of the language server: the change stands in the text, to take or to leave.
+    function fixDebugException({ frame, words, tab }) {
+        const { line } = tab ? debugFrameLine(tab, frame) : frame;
+        return fixProblem({ file: frame.path, line: line || frame.line, column: Math.max(1, frame.column), severity: 'error', message: [words.type, signText(words.message)].filter(Boolean).join(': '), source: tr('codeStudio.debugBar', 'Debugger') });
+    }
+
+    const debugExceptionParts = onceForEditor(cm => {
+        const { Decoration, EditorView, StateEffect, StateField, WidgetType } = cm;
+        const set = StateEffect.define(); // { own, at } or null
+        class ExceptionCard extends WidgetType {
+            constructor(own) {
+                super();
+                this.own = own;
+            }
+
+            eq(other) { return other.own === this.own; }
+
+            get estimatedHeight() { return this.own.height || 110; }
+
+            toDOM() { return this.own.room; }
+
+            ignoreEvent() { return true; }
+        }
+        const none = { own: null, at: 0, drawn: Decoration.none };
+        const draw = (own, at, doc) => {
+            const place = rowBelow(doc.lineAt(Math.min(at, doc.length)), doc, 1);
+            return { own, at, drawn: Decoration.set([Decoration.widget({ widget: new ExceptionCard(own), block: true, side: place.side }).range(place.at)]) };
+        };
+        const field = StateField.define({
+            create: () => none,
+            update(value, transaction) {
+                let next = transaction.docChanged && value.own ? draw(value.own, transaction.changes.mapPos(value.at, 1), transaction.newDoc) : value;
+                transaction.effects.forEach(effect => { if (effect.is(set)) next = effect.value ? draw(effect.value.own, effect.value.at, transaction.newDoc) : none; });
+                return next;
+            },
+            provide: own => EditorView.decorations.from(own, value => value.drawn)
+        });
+        return { set, field };
+    });
+
+    registerEditorExtension('debug-exception', { order: 9, create: (_tab, cm) => debugExceptionParts(cm).field });
+
+    function debugExceptionIn(view) {
+        const value = debugExceptionParts() && view.state.field(debugExceptionParts().field, false);
+        return value && value.own ? value.own : null;
+    }
+
+    // Below the line. Where there is none, for instance after the file was changed, above the text.
+    function showDebugException(own) {
+        const tab = tabOfDebugFrame(own.frame);
+        if (own.closed || !own.element || !tab || !tabIsShown(tab)) return;
+        const { line } = debugFrameLine(tab, own.frame);
+        const view = debugViewWith(tab, line);
+        own.tab = tab;
+        if (line && view && view.state) {
+            if (own.view === view && debugExceptionIn(view) === own) {
+                view.requestMeasure();
+                return;
+            }
+            if (!own.room) {
+                own.room = document.createElement('div');
+                own.room.className = 'cs-debug-exception-room';
+            }
+            own.room.append(own.element);
+            own.view = view;
+            keepCodeRoom(view);
+            view.dispatch({ effects: debugExceptionParts().set.of({ own, at: view.state.doc.line(line).from }) });
+            showWholeException(own, line);
+            return;
+        }
+        own.view = null;
+        if (own.element.isConnected) return;
+        const host = view ? (view.dom || view.textarea).parentNode : shellPart('[data-editor] .cs-library-page');
+        if (!host) return;
+        const add = () => host.insertBefore(own.element, view ? view.dom || view.textarea : host.firstChild);
+        if (view && view.scrollDOM) keepDebugTextInPlace(view, add);
+        else add();
+    }
+
+    // The line and its card are read together, so both have to be on the page. On a phone the bar takes its row away a moment later.
+    function showWholeException(own, line) {
+        const { view } = own;
+        moveToException(own, line);
+        const sizes = new ResizeObserver(() => {
+            if (own.view === view && Math.abs(view.scrollDOM.scrollTop - own.scrolled) < 2) moveToException(own, line);
+        });
+        [own.room, view.scrollDOM].forEach(element => sizes.observe(element));
+        setTimeout(() => sizes.disconnect(), DEBUG_EXCEPTION_SETTLES);
+    }
+
+    function moveToException(own, line) {
+        const { view } = own;
+        view.requestMeasure({
+            key: 'debug-exception',
+            read: () => {
+                if (own.view !== view || line > view.state.doc.lines) return null;
+                const { from, to } = view.state.doc.line(line);
+                own.height = own.room.offsetHeight || own.height;
+                return { top: view.lineBlockAt(from).top, bottom: view.lineBlockAt(to).bottom + own.height, now: view.scrollDOM.scrollTop, room: view.scrollDOM.clientHeight, pad: view.documentPadding.top };
+            },
+            write: place => {
+                if (!place) return;
+                const { top, bottom, now, room, pad } = place;
+                const next = Math.min(Math.max(now, bottom + pad + 12 - room), top + pad - 8 - stickyHeight(view));
+                if (next !== now) view.scrollDOM.scrollTop = next;
+                own.scrolled = view.scrollDOM.scrollTop;
+            }
+        });
+    }
+
+    on('editor-mount', ({ tab }) => {
+        const { exception: own } = debugPlaces() ? debugPlaceDesk() : {};
+        if (own && own.words && tab === tabOfDebugFrame(own.frame)) showDebugException(own);
+    });
 
 ;
 /* ui/js/desktop/apps/code-studio/debug-inline.js */
-    // Values behind the code while the program stands still. Package D4.
-    //   debugValueRows() -> [row]     for the settings, see settingsSections(). The setting is `debugValues`, at first on
+    // Values behind the code while the program stands still. Package D4. Nothing here ever asks the debugger: what the Debug view has
+    // loaded is all there is, so with that view closed there are none. debug-names-model.js finds the names in the text,
+    // debug-inline-model.js decides which value stands where, and the rules for secrets are those of the view.
+    //   debugValueRows() -> [row]          for the settings, see settingsSections(). The setting is `debugValues`, at first on
+    //   debugValuesArrived(sheet)          the rows of the view were drawn, see drawDebugTree()
+    //   debugSyntaxAt(view, pos) -> tree or null       the syntax tree up to there, or null while it is still being read
+    //   debugValuesAreShown(ms) -> bool    a held key can go on: the values of this stop, ms ago, stand there, or it is not worth the wait
+    //   shownDebugValue(node) -> { text, type, covered, changed }     as it may be shown in the code: a value somebody has
+    //                                      uncovered in the view stays covered here
+    //
+    // One step changes the values twice or three times, as they come in. Until those of the new stop are here the old ones stay,
+    // and after 200 ms they are pale (data-debug-late of debug-line.js while it runs, data-debug-old when it stands somewhere else).
 
-    function debugValueRows() { return []; }
+    const DEBUG_NAMES = window.CodeStudioDebugNamesModel;
+    const DEBUG_INLINE = window.CodeStudioDebugInlineModel;
+    const DEBUG_VALUES_LINE = 200;      // no values behind longer lines
+    const DEBUG_VALUES_ROOM = 72;       // pixels; with less there is nothing to read
+    const DEBUG_VALUES_GAP = 22;
+    const DEBUG_SYNTAX_MS = 12;         // at once, for a tree that is not read so far
+    const DEBUG_SYNTAX_EVERY = 30;
+    const DEBUG_SYNTAX_TRIES = 150;
+    const DEBUG_EDITED_MS = 200;
+    const DEBUG_HELD_MS = 60;           // a held key does not wait longer for them. Over a slow line it would crawl
+    const DEBUG_WHOLE_MS = 250;         // so long the values of the last stop stay while only some of the new ones are here
+
+    /* ---- In the editor ---- */
+
+    const debugValueParts = onceForEditor(cm => {
+        const show = cm.StateEffect.define(); // [{ line, values, room }]
+
+        class DebugValuesWidget extends cm.WidgetType {
+            constructor(values, room) {
+                super();
+                Object.assign(this, { values, room, look: JSON.stringify(values) });
+            }
+
+            eq(other) { return other.look === this.look; }
+
+            // Without a size of its own it never moves the text nor breaks its line.
+            toDOM() {
+                const place = document.createElement('span');
+                place.className = 'cs-debug-values';
+                place.setAttribute('aria-hidden', 'true'); // The same values are in the view, where they can be read one by one.
+                const box = document.createElement('span');
+                fitDebugValues(place, box, this.room);
+                this.values.forEach(({ label, text, changed, title }) => {
+                    const pill = document.createElement('span');
+                    pill.className = 'cs-debug-value';
+                    pill.classList.toggle('is-changed', changed);
+                    pill.title = title;
+                    pill.append(Object.assign(document.createElement('span'), { textContent: `${label} = ` }), text);
+                    box.append(pill);
+                });
+                place.append(box);
+                return place;
+            }
+
+            ignoreEvent() { return true; }
+        }
+
+        const lineLook = cm.Decoration.line({ class: 'has-debug-values' });
+        const drawn = (lines, doc) => cm.Decoration.set(lines.filter(({ line }) => line <= doc.lines).flatMap(({ line, values, room }) => {
+            const { from, to } = doc.line(line);
+            return [lineLook.range(from), cm.Decoration.widget({ widget: new DebugValuesWidget(values, room), side: 1 }).range(to)];
+        }));
+        const field = cm.StateField.define({
+            create: () => cm.Decoration.none,
+            update(value, transaction) {
+                let next = transaction.docChanged ? value.map(transaction.changes) : value;
+                transaction.effects.forEach(effect => { if (effect.is(show)) next = drawn(effect.value, transaction.newDoc); });
+                return next;
+            },
+            provide: own => cm.EditorView.decorations.from(own)
+        });
+        return { show, field };
+    });
+
+    function fitDebugValues(place, box, room) {
+        place.classList.toggle('is-away', room === 0);
+        box.style.maxWidth = room > 0 ? room + 'px' : '';
+    }
+
+    registerSwitchedExtension('debug-values', 'debugValues', {
+        order: 92,
+        create: (tab, cm) => [
+            debugValueParts(cm).field,
+            cm.EditorView.updateListener.of(bind(update => {
+                if (!debugPlaces()) return;
+                if (update.docChanged) drawDebugValuesSoon(DEBUG_EDITED_MS);
+                else if (editorMoved(update) || update.viewportChanged) measureDebugValues(update.view);
+            }))
+        ]
+    });
+
+    // The lines on the page have a real end; for the others it is known from the number of their letters.
+    function measureDebugValues(view) {
+        const field = view.state.field(debugValueParts().field, false);
+        if (!field || !field.size) return;
+        view.requestMeasure({
+            key: 'debug-values',
+            read: () => {
+                const { right } = visibleCode(view, true);
+                return Array.from(view.contentDOM.querySelectorAll('.cs-debug-values'), place => [place, debugValuesRoom(view, (right - place.getBoundingClientRect().left) / view.scaleX)]);
+            },
+            write: rooms => rooms.forEach(([place, room]) => fitDebugValues(place, place.firstElementChild, room))
+        });
+    }
+
+    // 0: hide them. -1: as wide as they are, the page can be moved to them.
+    function debugValuesRoom(view, left) {
+        const room = Math.floor(left - DEBUG_VALUES_GAP - 8);
+        return room >= DEBUG_VALUES_ROOM ? room : view.lineWrapping ? 0 : -1;
+    }
+
+    /* ---- Which values ---- */
+
+    const NO_EYE = { uncovered: new Set() };
+
+    function shownDebugValue(node) {
+        const { text, covered } = DEBUG_VALUES.shownOf(NO_EYE, { ...node, shown: null });
+        return { text, covered, type: node.item.shown.type, changed: node.changed, name: node.name };
+    }
+
+    // The values of the sheet are those of the chosen frame at this stop, and not those of the step before.
+    function debugValuesAreHere(sheet, places) {
+        const { program, frame, stops } = places;
+        const { values, watch, round, known, place } = sheet;
+        const own = [stops, frame.session, frame.thread, frame.index].join(' ') + ' ';
+        const here = known === round && round.startsWith(own) && program.stops === stops;
+        const isNow = tree => here && tree.stop === stops && tree.place === place;
+        return { values: isNow(values), watch: isNow(watch) };
+    }
+
+    // The parts of a structure come after it. Drawn one by one they would jump in at every step.
+    function debugValuesAreWhole({ values }) {
+        return values.roots.every(path => values.nodes.get(path).fresh) && !DEBUG_VALUES.toLoad(values).length && ![...values.nodes.values()].some(node => node.busy);
+    }
+
+    // (syntaxTree() can still give the shorter tree of a moment ago when this one is already there.)
+    const debugSyntaxAt = (view, pos) => state.cmModule.ensureSyntaxTree(view.state, pos, DEBUG_SYNTAX_MS);
+
+    const debugLanguageOf = program => (program.adapter === 'go' ? 'go' : program.adapter === 'python' ? 'python' : 'js');
+
+    // Where the chosen frame is in the text as it is now: { tree, doc, language, line, place }, place from placeOf() in
+    // debug-names-model.js. Its line is 0 without one, and the tree null while the text is still being read.
+    function debugStopPlace(tab, view, places) {
+        const { doc } = view.state;
+        const { program, frame } = places;
+        const mark = debugMarkOf(tab, places);
+        const line = mark ? mark.line : debugFrameLine(tab, frame).line;
+        if (!line || line > doc.lines || isHugeText(doc)) return { line: 0, tree: null };
+        const tree = debugSyntaxAt(view, doc.line(line).to);
+        const known = tab.debugStopPlace;
+        if (!tree || (known && known.doc === doc && known.tree === tree && known.line === line && known.frame === frame)) return tree ? known : { line, tree };
+        const about = { tree, doc, language: debugLanguageOf(program), line };
+        tab.debugStopPlace = { ...about, frame, uses: null, place: DEBUG_NAMES.placeOf({ ...about, column: mark && mark.edited ? 0 : frame.column, name: frame.name }) };
+        return tab.debugStopPlace;
+    }
+
+    // null: later, the text is still being read.
+    function debugValueLines(tab, view, places, sheet, fresh) {
+        const at = debugStopPlace(tab, view, places);
+        if (!at.line) return [];
+        if (!at.tree) return null;
+        const { doc, line: stop } = at;
+        const uses = at.uses || (at.uses = DEBUG_NAMES.usesUpTo(at));
+        const find = parts => { const node = DEBUG_INLINE.knownValue(sheet.values, parts); return node && shownDebugValue(node); };
+        const watches = !fresh.watch ? [] : sheet.watch.roots.map(path => sheet.watch.nodes.get(path)).filter(node => node.item && node.fresh && !node.note).map(node => ({ ...shownDebugValue(node), name: node.name }));
+        const { room } = inlineRoom(view, minimapWidth(view));
+        return DEBUG_INLINE.placeValues({ uses, stop, find, watches }).filter(own => doc.line(own.line).length <= DEBUG_VALUES_LINE).map(own => ({
+            line: own.line, room: debugValuesRoom(view, room - lettersWide(doc.line(own.line).text, view.state.tabSize) * view.defaultCharacterWidth),
+            values: own.values.map(({ label, text, changed, from }) => ({
+                label: debugMark(label), text: debugMark(text), changed, title: `${debugMark(label + (from.type ? `: ${from.type}` : ''))}\n${debugMark(from.text.slice(0, DEBUG_TITLE))}`
+            }))
+        }));
+    }
+
+    // In columns: a tab goes to the next stop, and the letters of Chinese or Japanese are twice as wide.
+    function lettersWide(text, tabSize) {
+        let columns = 0;
+        for (const letter of text) columns += letter === '\t' ? tabSize - columns % tabSize : /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60]|\p{Extended_Pictographic}/u.test(letter) ? 2 : 1;
+        return columns;
+    }
+
+    function drawDebugValues() {
+        const desk = debugPlaceDesk();
+        cancelAnimationFrame(desk.valuesFrame);
+        clearTimeout(desk.valuesTimer);
+        desk.valuesFrame = desk.valuesTimer = 0;
+        const parts = debugValueParts();
+        const { places } = desk;
+        if (!parts) return;
+        const tab = places && editorSettings().debugValues ? tabOfDebugFrame(places.frame) : null;
+        if (desk.valuesTab && desk.valuesTab !== tab) putDebugValues(desk.valuesTab, []);
+        desk.valuesTab = tab;
+        const [view] = tab ? editorViewsOf(tab) : [];
+        if (!view || places.late) return;
+        const sheet = debugSheet(places.program);
+        const fresh = debugValuesAreHere(sheet, places);
+        if (!fresh.values) {
+            // They are on their way as long as the view asks for them. Without it those of the last stop would stay for ever.
+            if (desk.valuesOf !== places && !debugValuesCome()) putDebugValues(tab, []);
+            return;
+        }
+        if (desk.valuesOf !== places && !debugValuesAreWhole(sheet)) {
+            if (desk.valuesWait !== places) Object.assign(desk, { valuesWait: places, valuesSince: performance.now() });
+            const wait = desk.valuesSince + DEBUG_WHOLE_MS - performance.now();
+            if (wait > 0) {
+                drawDebugValuesSoon(wait);
+                return;
+            }
+        }
+        const lines = debugValueLines(tab, view, places, sheet, fresh);
+        if (!lines) {
+            if (desk.valuesRead !== places) Object.assign(desk, { valuesRead: places, valuesTries: 0 });
+            if (desk.valuesTries++ < DEBUG_SYNTAX_TRIES) drawDebugValuesSoon(DEBUG_SYNTAX_EVERY); // A text without a language has no tree at all.
+            return;
+        }
+        desk.valuesOf = places;
+        markOldDebugValues(false);
+        putDebugValues(tab, lines);
+    }
+
+    const debugValuesCome = () => editorSettings().debugValues && debugViewIsShown() && sectionIsOpen('debug-variables');
+
+    function debugValuesAreShown(ms) {
+        const { valuesOf, places } = debugPlaceDesk();
+        return valuesOf === places || ms > DEBUG_HELD_MS || !debugValuesCome();
+    }
+
+    // Whoever sees a value beside the gold line takes it for one of that line.
+    function markOldDebugValues(old) {
+        const desk = debugPlaceDesk();
+        const root = studioRoot();
+        if (old && desk.valuesOld) return;
+        clearTimeout(desk.valuesOld);
+        desk.valuesOld = old ? setTimeout(bind(() => root.toggleAttribute('data-debug-old', true)), DEBUG_RUNS_MS) : 0;
+        if (!old && root) root.removeAttribute('data-debug-old');
+    }
+
+    function putDebugValues(tab, lines) {
+        const { show, field } = debugValueParts();
+        const look = JSON.stringify(lines);
+        editorViewsOf(tab).forEach(view => {
+            const now = view.state.field(field, false);
+            if (!now || (!lines.length && !now.size) || (view.csDebugValues && view.csDebugValues.look === look && view.csDebugValues.drawn === now)) return;
+            view.dispatch({ effects: show.of(lines) });
+            view.csDebugValues = { look, drawn: view.state.field(field) };
+            measureDebugValues(view);
+        });
+        // A tab behind the others keeps its state, and with it what stood in it.
+        const rest = !tab.view && tab.editorSnapshot && tab.editorSnapshot.state;
+        if (rest && rest.field(field, false) && rest.field(field).size) tab.editorSnapshot.state = rest.update({ effects: show.of([]) }).state;
+    }
+
+    function drawDebugValuesSoon(wait = 0) {
+        if (!debugPlaces()) return;
+        const desk = debugPlaceDesk();
+        if (wait) {
+            clearTimeout(desk.valuesTimer);
+            desk.valuesTimer = setTimeout(bind(drawDebugValues), wait);
+        } else if (!desk.valuesFrame) desk.valuesFrame = requestAnimationFrame(bind(drawDebugValues));
+    }
+
+    // In the same frame as the rows of the view: both show the step at once.
+    function debugValuesArrived() {
+        if (debugPlaces()) drawDebugValues();
+    }
+
+    onDebugPlace(places => {
+        const desk = debugPlaceDesk();
+        const parts = debugValueParts();
+        if (!parts) return;
+        if (!places) {
+            if (desk.valuesTab) putDebugValues(desk.valuesTab, []);
+            desk.valuesTab = desk.valuesOf = null;
+            markOldDebugValues(false);
+        } else if (!places.late) {
+            markOldDebugValues(true);
+            drawDebugValuesSoon();
+        }
+    });
+    on('editor-mount', ({ tab }) => { if (debugPlaces() && tab === tabOfDebugFrame(debugPlaces().frame)) drawDebugValuesSoon(); });
+    on('settings', ({ source }) => { if (source === 'editor') drawDebugValuesSoon(); });
+
+    /* ---- Settings ---- */
+
+    function debugValueRows() {
+        return [settingRow('debugValues', {
+            label: tr('codeStudio.settingsDebugValues', 'Show values in the code'),
+            hint: tr('codeStudio.settingsDebugValuesHint', 'While a program is paused, what its variables hold stands behind the lines. The values are those that the Debug view has loaded.'),
+            words: ['debugger', 'debuggen', 'variables', 'variablen', 'inline values', 'werte']
+        }, switchSetting())];
+    }
 
     registerStudioCommands('debug', [
         ['debug-values', () => tr('codeStudio.debugValues', 'Values in the code while debugging'), {
-            icon: 'inlay-hints', why: notAvailable, when: () => false, checked: () => editorSettings().debugValues, run: () => updateEditorSettings({ debugValues: !editorSettings().debugValues })
+            icon: 'inlay-hints', checked: () => editorSettings().debugValues, run: () => updateEditorSettings({ debugValues: !editorSettings().debugValues })
         }]
     ]);
 
 ;
 /* ui/js/desktop/apps/code-studio/debug-hover.js */
-    // The value under the pointer while the program stands still. Package D4.
+    // The value under the pointer while the program stands still. Package D4. debug-names-model.js says whether reading the text
+    // there changes nothing: f(), x = 1 and a + b ask nobody. Of the names that are left only those that mean the same at the stop:
+    // the i of another function has another value. What the Debug view has loaded is shown without a question.
+    //   debugValueAt(tab, view, pos, side) -> Promise({ from, to, name, item }) or null
+    //   debugHoverCard(found, changed) -> { element, dispose() }     the value as a tree, and a button that watches it
+    //
+    // Whether a question of the debugger may run code of the program is up to the debugger. js-debug refuses it, Delve reads the
+    // memory. debugpy runs properties and __repr__ of Python, as it does for the variables of the view.
+
+    const DEBUG_HOVER_MS = 300;
+
+    // The debugger answers with a sentence when there is nothing of that name. That is no reason to say anything.
+    async function debugValueAt(tab, view, pos, side = 0) {
+        const places = debugPlaces();
+        if (!places || places.late || tabOfDebugFrame(places.frame) !== tab || !view.state) return null;
+        const { doc, selection } = view.state;
+        if (isHugeText(doc)) return null;
+        const at = debugStopPlace(tab, view, places);
+        const tree = debugSyntaxAt(view, doc.lineAt(pos).to);
+        if (!tree || !at.tree || !at.line) return null;
+        const { main } = selection;
+        const found = DEBUG_NAMES.readOnlyAt({ tree, doc, pos, side, selection: main.empty ? null : { from: main.from, to: main.to } });
+        if (!found || !DEBUG_NAMES.isSameVariable({ tree, doc, language: at.language, name: found.parts[0].name, a: found.from, b: at.place.pos })) return null;
+        const instance = state;
+        const { program, stops, frame } = places;
+        const sheet = debugSheet(program);
+        const known = debugValuesAreHere(sheet, places).values ? DEBUG_INLINE.knownValue(sheet.values, found.parts) : null;
+        const answer = known ? { ok: true, value: known.item } : await program.evaluate(found.text, { context: 'hover', frame });
+        const now = isLiveInstance(instance) ? runWithInstance(instance, debugPlaces) : null;
+        if (!answer.ok || !now || now.late || now.program !== program || now.stops !== stops || now.frame !== frame || view.state.doc !== doc) return null;
+        return { ...found, name: found.text, item: answer.value, program };
+    }
+
+    function debugHoverCard({ name, item, program }, changed) {
+        const element = document.createElement('div');
+        element.className = 'cs-debug-hover';
+        const body = document.createElement('div');
+        body.className = 'cs-debug-hover-value';
+        const watch = studioButton('cs-iconbtn', () => addWatch(name));
+        watch.innerHTML = csIcon('watch', 15);
+        watch.title = tr('codeStudio.debugWatchThis', 'Watch');
+        watch.setAttribute('aria-label', watch.title);
+        element.append(body, watch);
+        const tree = renderVariableTree(body, item, { program, name, open: true, scroller: body, label: debugMark(name), changed });
+        return { element, focus: tree.focus, dispose: tree.dispose };
+    }
+
+    const debugHoverParts = onceForEditor(cm => ({ hide: cm.StateEffect.define() }));
+
+    registerEditorExtension('debug-hover', {
+        order: 8,
+        create(tab, cm) {
+            const { hide } = debugHoverParts(cm);
+            const card = bind((found, view) => {
+                const { element, dispose } = debugHoverCard(found, () => view.requestMeasure()); // Another height moves it.
+                debugPlaceDesk().hovers = true;
+                return { dom: element, destroy: dispose };
+            });
+            const show = bind((view, pos, side) => debugValueAt(tab, view, pos, side).then(found => found && { pos: found.from, end: found.to, above: true, create: own => card(found, own) }));
+            return [
+                // Above what the language server says of the same name.
+                cm.Prec.high(cm.hoverTooltip(show, { hoverTime: DEBUG_HOVER_MS, hideOnChange: true, hideOn: transaction => transaction.effects.some(effect => effect.is(hide)) })),
+                // A finger has no hover. The caret goes there as always, and the value stands beside it.
+                cm.EditorView.domEventHandlers({ click: bind((event, view) => {
+                    if (event.pointerType === 'touch' && debugPlaces()) showDebugValueAt(tab, view, view.posAtCoords({ x: event.clientX, y: event.clientY }), { focus: false });
+                    return false;
+                }) })
+            ];
+        }
+    });
+
+    async function showDebugValueAt(tab, view, pos, options = {}) {
+        if (pos === null) return false;
+        const instance = state;
+        const found = await debugValueAt(tab, view, pos);
+        return !!found && isLiveInstance(instance) && runWithInstance(instance, () => openDebugValue(tab, view, found, options));
+    }
+
+    function openDebugValue(tab, view, found, options) {
+        if (!editorViewsOf(tab).includes(view)) return false;
+        const { left, bottom } = view.coordsAtPos(found.from) || {};
+        if (left === undefined) return false;
+        let card = null;
+        let handle = null;
+        handle = openPopover({ x: left, y: bottom + 2 }, () => {
+            card = debugHoverCard(found, () => { if (handle) handle.reposition(); });
+            return card.element;
+        }, { label: debugMark(found.name), className: 'cs-debug-hover-box', focus: false, onClose: () => card && card.dispose() });
+        if (handle && options.focus !== false) card.focus();
+        debugPlaceDesk().hoverCard = handle;
+        return true;
+    }
+
+    registerStudioCommands('debug', [
+        ['debug-value-here', () => tr('codeStudio.debugValueHere', 'Show the value at the cursor'), {
+            icon: 'variables', words: ['inspect value', 'hover value', 'evaluate selection', 'wert anzeigen', 'variable anzeigen'],
+            why: () => debugWaitText() || tr('codeStudio.debugValueElsewhere', 'The program stands in another file'), when: () => !!debugPlaces() && !debugPlaces().late && activeTab() === tabOfDebugFrame(debugPlaces().frame),
+            async run() {
+                const tab = activeTab();
+                const view = focusedEditorView(tab);
+                const say = bind(flashStatus);
+                const shown = view && view.state && await showDebugValueAt(tab, view, view.state.selection.main.head);
+                if (!shown) say(tr('codeStudio.debugNoValueHere', 'No value can be read here'));
+            }
+        }]
+    ]);
+
+    // One step further it would be the value of before.
+    onDebugPlace(() => {
+        const desk = debugPlaceDesk();
+        if (desk.hoverCard) desk.hoverCard.close();
+        if (desk.hovers) state.openTabs.filter(tabIsShown).flatMap(editorViewsOf).forEach(view => view.dispatch({ effects: debugHoverParts().hide.of(null) }));
+        desk.hoverCard = desk.hovers = null;
+    });
 
 ;
 /* ui/js/desktop/apps/code-studio/debug-bar.js */
-    // The bar with the controls above the text. Package D4. Its buttons are the commands of debug-commands.js.
+    // The bar with the controls above the text. Package D4. Its buttons are the commands of debug-commands.js, so a key, the menu
+    // and a button always do the same and give the same reason when they cannot.
+    //
+    // It belongs to the half of the editor that shows where the program stands, and it gives way: to the search field, to the line of
+    // the stop, to the caret, to the card of an exception and to the rows that stay at the top. It never hangs over another control.
+    // Below 640 pixels it is a row under the text, which gets as much less room.
+
+    const DEBUG_BAR_NARROW = 640;
+    const DEBUG_BAR_ASIDE = 105;        // from the minimap, where the text has room for that
+    const DEBUG_BAR_GAP = 8;
+    const DEBUG_HOLD_MS = 400;
+    const DEBUG_HOLD_EVERY = 50;
+    const DEBUG_BAR_WAITS = ['preparing', 'connecting', 'building', 'starting', 'ending'];
+
+    /* ---- What it shows ---- */
+
+    function debugBarButtons(program, late) {
+        const { can, state: now } = program;
+        const live = commandAvailable;
+        const button = (id, icon, label, more = {}) => ({ id, icon, label, title: [commandTitle(id), more.off ? knownReason(id) : ''].filter(Boolean).join('\n'), ...more });
+        // A step is over before anybody could read that the program runs.
+        const runs = !can.resume && now === 'running' && late;
+        const off = id => (late ? !live(id) : now !== 'running' && !live(id));
+        return [
+            runs ? button('debug-continue', 'pause', tr('codeStudio.debugPause', 'Pause'), { off: !can.pause || program.pausing, does: 'pause' })
+                : { ...button('debug-continue', 'continue', tr('codeStudio.debugContinue', 'Continue'), { off: off('debug-continue'), does: 'resume' }), title: `${tr('codeStudio.debugContinue', 'Continue')} (${shortcutText('F5')})` },
+            button('debug-over', 'step-over', tr('codeStudio.debugStepOver', 'Step over'), { off: off('debug-over'), holds: true }),
+            button('debug-into', 'step-into', tr('codeStudio.debugStepInto', 'Step into'), { off: off('debug-into'), holds: true }),
+            button('debug-out', 'step-out', tr('codeStudio.debugStepOut', 'Step out'), { off: off('debug-out') }),
+            button('debug-start', 'restart', tr('codeStudio.debugRestart', 'Restart'), { off: !live('debug-start') }),
+            button('debug-stop', 'stop', tr('codeStudio.debugStop', 'Stop debugging'), { off: !live('debug-stop'), tone: 'danger' })
+        ];
+    }
+
+    // What it says beside the buttons, while there is nothing to step through.
+    function debugBarWords(program) {
+        const { state: now, startedAt } = program;
+        if (now === 'building') return { text: tr('codeStudio.debugBarBuilding', 'Go is compiling…'), since: startedAt };
+        if (now === 'ending') return { text: tr('codeStudio.debugBarEnding', 'Ending…') };
+        return DEBUG_BAR_WAITS.includes(now) ? { text: tr('codeStudio.debugBarStarting', 'Starting…'), since: startedAt } : null;
+    }
+
+    function debugBarModel(bar) {
+        const program = debugProgram();
+        if (!program || DEBUG_OVER.includes(program.state)) return null;
+        const words = debugBarWords(program);
+        const programs = activeDebugPrograms();
+        const name = debugMark(debugProgramName(program, programs));
+        return {
+            words, choice: programs.length > 1 ? { text: name, title: tr('codeStudio.debugOtherProgram', 'Choose the program: {{name}}', { name }) } : null,
+            // Before the first stop there is only a way out.
+            buttons: debugBarButtons(program, bar.late).filter(({ id }) => !words || id === 'debug-stop')
+        };
+    }
+
+    /* ---- Drawing ---- */
+
+    function debugBarOf() {
+        const desk = debugPlaceDesk();
+        if (desk.bar) return desk.bar;
+        const element = document.createElement('div');
+        element.className = 'cs-float cs-debug-bar';
+        element.setAttribute('role', 'toolbar');
+        element.setAttribute('aria-label', tr('codeStudio.debugBar', 'Debugger'));
+        element.dataset.away = '';
+        // The keyboard stays where it is, or F10 would go to a button after a click.
+        element.addEventListener('mousedown', event => event.preventDefault());
+        element.addEventListener('contextmenu', event => event.preventDefault());
+        element.addEventListener('keydown', bind(event => moveInToolbar(event, element, 'button', false)));
+        const bar = desk.bar = { element, late: false, look: '', spot: null, frame: 0, timer: 0, clock: 0, hold: 0, watched: null, observer: null };
+        bar.observer = new ResizeObserver(bind(() => placeDebugBarSoon(true)));
+        registerDisposer(() => removeDebugBar(desk));
+        return bar;
+    }
+
+    function removeDebugBar(desk) {
+        const { bar } = desk;
+        if (!bar) return;
+        desk.bar = null;
+        [bar.timer, bar.hold].forEach(clearTimeout);
+        clearInterval(bar.clock);
+        cancelAnimationFrame(bar.frame);
+        bar.observer.disconnect();
+        const had = bar.element.contains(document.activeElement);
+        bar.element.remove();
+        if (had) focusEditor();
+    }
+
+    function drawDebugBar() {
+        const desk = debugPlaceDesk();
+        const isle = shellPart('[data-editor]');
+        if (!isle || !debugIsOn()) return removeDebugBar(desk);
+        const bar = debugBarOf();
+        const model = debugBarModel(bar);
+        const { element } = bar;
+        if (!element.isConnected) {
+            isle.parentNode.append(element);
+            [isle, shellPart('[data-find-widget]')].forEach(part => bar.observer.observe(part));
+        }
+        const look = JSON.stringify(model);
+        if (look !== bar.look) {
+            bar.look = look;
+            fillDebugBar(bar, model);
+        }
+        tickDebugBar(bar, model);
+        placeDebugBarSoon(!bar.spot);
+        return bar;
+    }
+
+    function fillDebugBar(bar, { words, choice, buttons }) {
+        const { element } = bar;
+        const items = [
+            choice && { key: 'choice', choice }, words && { key: 'words', words }, ...buttons.map(button => ({ key: button.id, button })), { key: 'values' }
+        ].filter(Boolean);
+        syncChildren(element, items, createDebugBarPart, updateDebugBarPart);
+        keepOneTabStop(element, 'button', '[data-act="debug-over"]');
+    }
+
+    function createDebugBarPart({ key, button, words }) {
+        if (words) {
+            const element = document.createElement('span');
+            element.className = 'cs-debug-bar-words';
+            element.innerHTML = '<span class="cs-loader"></span><span></span><time></time>';
+            return element;
+        }
+        const element = studioButton('cs-float-btn', () => pressDebugBar(element));
+        element.dataset.act = key;
+        if (key === 'choice') {
+            element.className += ' cs-debug-bar-choice';
+            element.innerHTML = `<span></span>${csIcon('debug', 16)}${csIcon('chevron-down', 12)}`; // on a phone the bug stands for the name
+            element.setAttribute('aria-haspopup', 'menu');
+        } else if (key === 'values') { // Only where the view is not beside the text, see the styles.
+            element.className += ' cs-debug-bar-values';
+            element.innerHTML = '<span></span>';
+            element.firstChild.textContent = tr('codeStudio.debugBarValues', 'Values');
+        } else if (button.holds) holdDebugBar(element);
+        return element;
+    }
+
+    function updateDebugBarPart(element, { words, choice, button }) {
+        if (words) setText(element.children[1], words.text);
+        if (choice) {
+            setText(element.firstChild, choice.text);
+            setAttribute(element, 'title', choice.title);
+            setAttribute(element, 'aria-label', choice.title);
+        }
+        if (!button) return;
+        const { icon, label, title, off, tone, does } = button;
+        if (element.dataset.icon !== icon) {
+            element.dataset.icon = icon;
+            element.innerHTML = csIcon(icon, 16);
+        }
+        element.dataset.does = does || '';
+        if (tone) element.dataset.csTone = tone;
+        setAttribute(element, 'title', title);
+        setAttribute(element, 'aria-label', label);
+        setAttribute(element, 'aria-disabled', off ? 'true' : null);
+    }
+
+    function tickDebugBar(bar, { words }) {
+        const time = bar.element.querySelector('time');
+        const show = () => { if (time) setText(time, words && words.since ? clockText(Date.now() - words.since) : ''); };
+        clearInterval(bar.clock);
+        bar.clock = words && words.since ? setInterval(show, 1000) : 0;
+        show();
+    }
+
+    /* ---- Pressing ---- */
+
+    // It does what it shows: in the moment after "Continue" the same button would already mean "Pause".
+    function pressDebugBar(element) {
+        const { act, does, held } = element.dataset;
+        delete element.dataset.held;
+        if (held || element.getAttribute('aria-disabled') === 'true') return;
+        if (act === 'choice') chooseInDebugBar(element);
+        else if (act === 'values') runCommand('debug-show');
+        else if ((!does || debugCan(does)) && commandAvailable(act)) runCommand(act);
+    }
+
+    function chooseInDebugBar(anchor) {
+        openMenu(anchor, () => activeDebugPrograms().map((program, index, programs) => ({
+            label: debugMark(debugProgramName(program, programs)), detail: debugStateText(program), type: 'radio', checked: program === debugProgram(), run: () => chooseDebugProgram(program.id)
+        })), { placement: 'bottom-start', label: tr('codeStudio.debugPrograms', 'Programs') });
+    }
+
+    // Held down it goes on like a held key: one step after the other, never two at once.
+    function holdDebugBar(element) {
+        const stop = () => {
+            const { bar } = debugPlaceDesk();
+            if (bar) clearTimeout(bar.hold);
+        };
+        const again = bind(() => {
+            const { bar } = debugPlaceDesk();
+            if (!bar || !element.isConnected) return;
+            element.dataset.held = '';
+            if (commandAvailable(element.dataset.act) && debugStepIsShown()) runCommand(element.dataset.act);
+            if (debugIsOn()) bar.hold = setTimeout(again, DEBUG_HOLD_EVERY);
+        });
+        element.addEventListener('pointerdown', bind(event => {
+            if (event.button || element.getAttribute('aria-disabled') === 'true') return;
+            delete element.dataset.held;
+            stop();
+            debugPlaceDesk().bar.hold = setTimeout(again, DEBUG_HOLD_MS);
+        }));
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(name => element.addEventListener(name, bind(stop)));
+    }
+
+    /* ---- Its place ---- */
+
+    // anew: what is around it is different, so the first free place counts. Otherwise it stays as long as nothing is below it.
+    function placeDebugBarSoon(anew = false) {
+        const { bar } = debugPlaceDesk();
+        if (!bar) return;
+        if (anew) bar.anew = true;
+        if (!bar.frame) bar.frame = requestAnimationFrame(bind(() => {
+            bar.frame = 0;
+            placeDebugBar(bar);
+        }));
+    }
+
+    function placeDebugBar(bar) {
+        const { element } = bar;
+        const host = shellPart('[data-editor]');
+        if (!host || !element.isConnected) return;
+        const isRow = host.clientWidth < DEBUG_BAR_NARROW;
+        element.classList.toggle('is-row', isRow);
+        keepDebugLineSeen();
+        if (isRow) {
+            Object.assign(element.style, { left: '', top: '' });
+            delete element.dataset.away;
+            return;
+        }
+        const box = element.offsetParent.getBoundingClientRect();
+        const scale = box.width / element.offsetParent.offsetWidth || 1;
+        const { area, blocked } = debugBarRoom(host, scale);
+        const size = { width: element.offsetWidth * scale, height: element.offsetHeight * scale };
+        bar.spot = debugBarSpot({ area, blocked, size, scale, last: bar.anew ? null : bar.spot });
+        bar.anew = false;
+        element.style.left = Math.round((area.left + bar.spot.x - box.left) / scale) + 'px';
+        element.style.top = Math.round((area.top + bar.spot.y - box.top) / scale) + 'px';
+        delete element.dataset.away;
+    }
+
+    // area: the text of the half that has the line, without the minimap. blocked: [{ rect, weight }], what should not be covered.
+    function debugBarRoom(host, scale) {
+        const stop = debugStopEditor();
+        const tab = activeTab();
+        const view = stop ? stop.view : tab && (isSourceTab(tab) || tab.takesBreakpoints) ? focusedEditorView(tab) : null;
+        const blocked = [];
+        const add = (rect, weight) => { if (rect && rect.width && rect.height) blocked.push({ rect, weight }); };
+        const find = shellPart('[data-find-widget]');
+        if (!find.hidden) add(find.getBoundingClientRect(), 1000);
+        if (!view || !view.dom || !view.state) {
+            // A page of its own has its controls at the top.
+            const pane = (view && view.textarea ? view.textarea : host).getBoundingClientRect();
+            return { area: { left: pane.left, right: pane.right, top: pane.top, bottom: pane.bottom, low: !view }, blocked };
+        }
+        const { left, right } = visibleCode(view, true);
+        const { top, bottom } = view.dom.getBoundingClientRect();
+        host.querySelectorAll('.cs-conflict-bar, .cs-debug-strip, .cs-inline-card, .cs-debug-exception').forEach(other => add(other.getBoundingClientRect(), 200));
+        const words = (element, weight) => {
+            const range = document.createRange();
+            range.selectNodeContents(element);
+            add(range.getBoundingClientRect(), weight);
+        };
+        view.dom.querySelectorAll('.cs-stop-line').forEach(line => words(line, 60));
+        view.dom.querySelectorAll('.cs-sticky-code').forEach(line => words(line, 10));
+        const caret = view.hasFocus && view.coordsAtPos(view.state.selection.main.head);
+        if (caret) add(new DOMRect(caret.left - 40 * scale, caret.top, 160 * scale, caret.bottom - caret.top), 40);
+        return { area: { left, right, top, bottom }, blocked };
+    }
+
+    // The first of its places where nothing is below it, else the one that hides the least.
+    function debugBarSpot({ area, blocked, size, scale, last }) {
+        const { left, right, top, bottom, low } = area;
+        const gap = DEBUG_BAR_GAP * scale;
+        const lowest = bottom - top - size.height - 2 * gap;
+        const most = right - left - size.width - gap;
+        const aside = Math.max(gap, most - (right - left > 700 * scale ? DEBUG_BAR_ASIDE * scale - gap : gap));
+        const find = blocked.find(({ weight }) => weight === 1000);
+        const below = find ? find.rect.bottom - top + gap : 0;
+        const beside = find ? find.rect.left - left - size.width - 1.5 * gap : 0;
+        const sticky = Math.max(0, ...blocked.filter(({ weight }) => weight === 10).map(({ rect }) => rect.bottom - top)) + gap;
+        const places = low ? [[aside, lowest]] : [[aside, gap], ...(beside > gap ? [[beside, gap]] : []), ...(below > 0 ? [[aside, below]] : []), [aside, sticky], [aside, sticky + size.height + 3 * gap], [aside, lowest]];
+        const cost = ([x, y]) => blocked.reduce((sum, { rect, weight }) => {
+            const over = Math.min(rect.right, left + x + size.width + gap / 2) > Math.max(rect.left, left + x - gap / 2) && Math.min(rect.bottom, top + y + size.height + 2) > Math.max(rect.top, top + y - 2);
+            return over ? sum + weight : sum;
+        }, y > lowest + 1 ? 500 : 0);
+        if (last && last.x <= most && !cost([last.x, last.y])) return last;
+        const costs = places.map(cost);
+        const [x, y] = places[costs.indexOf(Math.min(...costs))];
+        return { x, y };
+    }
+
+    /* ---- When ---- */
+
+    on('debug-state', ({ program, change }) => {
+        if (!program || ['threads', 'breakpoints', 'values', 'store'].includes(change)) return;
+        const { bar } = debugPlaceDesk();
+        if (change === 'resume' && bar && !bar.late) {
+            clearTimeout(bar.timer);
+            bar.timer = setTimeout(bind(() => { bar.late = true; drawDebugBar(); }), DEBUG_RUNS_MS);
+            return;
+        }
+        if (change === 'stop' && bar) {
+            clearTimeout(bar.timer);
+            bar.late = false;
+        }
+        // Between a step and its end nothing is different, and thirty of them can come in a second.
+        if (bar && !bar.late && program.stepping) return;
+        drawDebugBar();
+    });
+    onDebugPlace(() => placeDebugBarSoon());
+    ['layout', 'editor-mount', 'editor-focus'].forEach(name => on(name, () => placeDebugBarSoon(true)));
+    registerEditorExtension('debug-bar', {
+        create: (_tab, cm) => [
+            cm.EditorView.updateListener.of(bind(update => { if (debugPlaces() && (update.selectionSet || update.docChanged || update.geometryChanged)) placeDebugBarSoon(); })),
+            cm.EditorView.domEventHandlers({ scroll: bind(() => { if (debugPlaces()) placeDebugBarSoon(); }) })
+        ]
+    });
 
 ;
 /* ui/js/desktop/apps/code-studio/debug-source.js */
-    // The text of a library, in a tab that can only be read. Package D4.
+    // The text of a library, in a tab that can only be read. Package D4. It has everything that a file of the workspace has while
+    // debugging: the line, values, breakpoints. Its text comes from the debugger or from the server, see source() of a program, and
+    // it stays in the tab when the program has ended. After a reload of the page such a tab is gone, as its program is.
+    //   debugSourceTab(frame) -> tab or null           the open one
+    //   openDebugSource(frame, opened) -> Promise(tab) opened(tab) in the moment the tab is there. Where the text cannot be read, the
+    //                                                  tab says where the program is, and why nothing can be seen
+    //   freshDebugSource(tab, frame)                   another program can have another version of the library
+    //   frameOfLibrary(frame)                          the same for a place that has only a path, such as that of a breakpoint
+    // The tab is { kind: 'debug-source', key, path, title, text, why, frame, ofRun, preview }. why: { code, text } instead of a text.
+
+    const DEBUG_SOURCE_PARTS = ['breakpoint-row', 'debug-exception', 'debug-line', 'debug-values', 'debug-hover', 'breakpoint-problems', 'sticky-scroll', 'indent-guides', 'bracket-colors', 'tag-pairs', 'minimap',
+        'scroll-marks', 'find-marks', 'long-lines', 'edge-marks', 'expand-selection'];
+
+    const debugRunOf = program => (program ? `${program.id} ${program.startedAt || 0}` : '');
+
+    // Text that only the debugger has can have a name that looks like a path, and it is the same in every run.
+    function debugSourceKey({ source, session, name }) {
+        const path = source && (source.path || source.name) || '';
+        return path || (source && source.sourceReference ? `${debugRunOf(debugProgram())} ${session} ${source.sourceReference}` : `function ${name}`);
+    }
+
+    function debugSourceTab(frame) {
+        const key = debugSourceKey(frame);
+        return state.openTabs.find(tab => tab.kind === 'debug-source' && tab.key === key) || null;
+    }
+
+    const frameOfLibrary = frame => (!frame || !frame.path || breakpointFileIsHere(frame.path) ? frame : { name: '', ...frame, path: '', source: { path: frame.path, name: baseName(frame.path), sourceReference: 0 } });
+
+    async function askDebugSource(frame) {
+        const program = debugProgram();
+        const hasText = frame.source && (frame.source.path || frame.source.sourceReference);
+        if (!hasText || !program || !debugIsOn()) return { why: { code: hasText ? 'over' : 'none', text: '' } };
+        const answer = await program.source(frame);
+        return answer.ok ? { text: String(answer.value.content).replace(/\r\n?/g, '\n') } : { why: { code: answer.code || answer.why, text: answer.text || '' } };
+    }
+
+    async function openDebugSource(frame, opened) {
+        const instance = state;
+        const request = instance.openRequest = Symbol();
+        const ofRun = debugRunOf(debugProgram());
+        const { text = null, why = null } = await askDebugSource(frame);
+        if (!isLiveInstance(instance) || instance.openRequest !== request || (why && why.code === 'old')) return null;
+        return runWithInstance(instance, () => {
+            const path = frame.source && frame.source.path || '';
+            const title = baseName(path || frame.source && frame.source.name || '') || debugFunctionName(debugProgram() || {}, frame.name) || '?';
+            const tab = {
+                kind: 'debug-source', key: debugSourceKey(frame), path, title, content: '', text: text || '', saved: text || '', why, frame, ofRun, language: languageForPath(path || title), preview: true,
+                takesBreakpoints: !why && path.startsWith('/'), modified: false, mixed: false, view: null, views: []
+            };
+            takePreviewPlace(tab);
+            activateTab(state.openTabs.indexOf(tab));
+            opened(tab);
+            return tab;
+        });
+    }
+
+    // What is on the screen stays there until the other text has come. Most of the time it is the same.
+    async function freshDebugSource(tab, frame) {
+        tab.frame = frame;
+        const instance = state;
+        const ofRun = debugRunOf(debugProgram());
+        if (!debugIsOn() || tab.ofRun === ofRun) return;
+        tab.ofRun = ofRun;
+        const { text = null, why = null } = await askDebugSource(frame);
+        if (!isLiveInstance(instance) || !instance.openTabs.includes(tab) || tab.ofRun !== ofRun) return;
+        runWithInstance(instance, () => showDebugSourceText(tab, text, why));
+    }
+
+    function showDebugSourceText(tab, text, why) {
+        if (why ? !tab.why : text === String(tab.text)) return; // What was read before is worth more than a page without a text.
+        Object.assign(tab, { text: text || '', saved: text || '', why, takesBreakpoints: !why && tab.path.startsWith('/'), editorSnapshot: null });
+        if (!tabIsShown(tab)) return;
+        const inside = debugEditorHasFocus();
+        renderEditor();
+        if (inside) focusEditor();
+        const places = debugPlaces();
+        if (places && tabOfDebugFrame(places.frame) === tab) revealFrame(places.frame);
+    }
+
+    registerEditorKind('debug-source', { title: tab => debugMark(tab.title), icon: () => 'lock', mount: mountDebugSource });
+
+    function mountDebugSource(host, tab) {
+        host.classList.add('cs-library');
+        if (tab.why) return mountDebugSourcePage(host, tab);
+        host.innerHTML = `<div class="cs-library-head">${csIcon('lock', 14)}<span></span><span class="cs-library-path" dir="ltr"></span></div><div class="cs-library-text"></div>`;
+        const [head, body] = host.children;
+        head.children[1].textContent = tr('codeStudio.debugLibraryText', 'Library, read only');
+        head.children[2].textContent = debugMark(tab.path || tab.title);
+        head.children[2].title = debugMark(tab.path || tab.title);
+        const view = state.editorType === 'codemirror' && state.cmModule ? debugSourceEditor(body, tab) : debugSourceField(body, tab);
+        Object.assign(tab, { view, views: [view], textView: view });
+        // The part that shows a tab gets its handle only now, so whoever draws in the text comes a moment later.
+        Promise.resolve().then(bind(() => {
+            if (tab.view !== view) return;
+            shareEditorMarks(tab);
+            emit('editor-mount', { tab });
+        }));
+        return {
+            focus: () => (view.textarea || view).focus(),
+            dispose() {
+                if (tab.view !== view) return;
+                const scroll = view.scrollDOM || view.textarea;
+                tab.editorSnapshot = { state: view.state || null, selection: null, top: scroll.scrollTop, left: scroll.scrollLeft };
+                view.destroy();
+                Object.assign(tab, { view: null, views: [], textView: null, focusedView: null });
+            }
+        };
+    }
+
+    function debugSourceEditor(parent, tab) {
+        const cm = state.cmModule;
+        const [settings, indent, scheme] = [new cm.Compartment(), new cm.Compartment(), new cm.Compartment()];
+        const mounted = mountEditorExtensions(cm, tab, DEBUG_SOURCE_PARTS);
+        const extensions = [
+            cm.EditorState.phrases.of(editorPhrases()),
+            cm.EditorView.contentAttributes.of(() => ({ 'aria-label': `${baseName(tab.path || tab.title)}, ${tr('codeStudio.debugLibraryText', 'Library, read only')}`, tabindex: '0' })),
+            gutterLane(cm, tab, 'signs'), cm.lineNumbers(), cm.codeFolding(), cm.foldGutter({ markerDOM: foldMarker }),
+            cm.foldService.of((editorState, from, to) => foldGoBody(cm, editorState, from, to)),
+            mounted.extensions,
+            cm.highlightActiveLineGutter(), specialCharMarks(cm), cm.highlightActiveLine(),
+            cm.tooltips({ parent: editorTooltipLayer(), position: 'fixed', tooltipSpace: editorTooltipSpace }),
+            wrapIndentExtension(cm), cm.drawSelection(), cm.highlightSelectionMatches(), cm.bracketMatching(),
+            indent.of(tabIndentExtensions(cm, tab)), settings.of(editorSettingsExtensions(cm)), scheme.of(codeMirrorSchemeExtensions(cm)),
+            cm.EditorState.readOnly.of(true), cm.EditorView.editable.of(false),
+            languageExtension(cm, tab.language),
+            cm.keymap.of([...cm.foldKeymap, ...cm.defaultKeymap.filter(binding => binding.key !== 'Mod-i')]),
+            cm.EditorView.domEventHandlers({ focus: bind((_event, view) => {
+                tab.focusedView = view;
+                emit('editor-focus', { tab, view });
+            }) }),
+            cm.EditorView.theme({
+                '.cm-selectionBackground': { background: 'var(--cs-selection) !important' }, '&.cm-focused .cm-selectionBackground': { background: 'var(--cs-selection-strong) !important' }
+            }),
+            cm.EditorView.updateListener.of(bind(update => {
+                if (!update.selectionSet) return;
+                emit('selection', { tab, view: update.view });
+                drawEditorState();
+            }))
+        ];
+        const { state: kept, top = 0, left = 0 } = tab.editorSnapshot || {};
+        const base = kept || newEditorState(cm, tab, 0);
+        const view = new cm.EditorView({ state: base.update({ effects: editorConfigOf(cm, tab, 0).reconfigure(extensions) }).state, parent });
+        Object.assign(view, { csSettings: settings, csIndent: indent, csScheme: scheme, csLight: usesLightEditorTheme() });
+        mounted.attach(view);
+        watchEditorScheme();
+        if (kept) view.requestMeasure({ read: () => null, write: () => { view.scrollDOM.scrollTop = top; view.scrollDOM.scrollLeft = left; } });
+        return view;
+    }
+
+    function debugSourceField(parent, tab) {
+        const textarea = document.createElement('textarea');
+        Object.assign(textarea, { className: 'code-studio-textarea', value: String(tab.text), readOnly: true, spellcheck: false });
+        textarea.setAttribute('aria-label', tab.title);
+        parent.append(textarea);
+        return { textarea, destroy: () => {}, getValue: () => textarea.value };
+    }
+
+    /* ---- Without a text ---- */
+
+    // What the server says of a file it does not give away is enough. That of the debugger is a text of somebody else.
+    function debugSourceReason({ code, text }) {
+        if (code === 'over') return tr('codeStudio.debugSourceOver', 'Nothing is being debugged any more, so nobody can read it.');
+        if (code === 'none') return tr('codeStudio.debugSourceNone', 'The debugger does not know where its text is.');
+        if (code === 'silent') return tr('codeStudio.debugNoAnswer', 'No answer');
+        return debugMark(text.split('\n')[0]).slice(0, 300);
+    }
+
+    function mountDebugSourcePage(host, tab) {
+        const page = document.createElement('div');
+        page.className = 'cs-empty cs-library-page';
+        page.tabIndex = -1;
+        page.setAttribute('role', 'group');
+        host.append(page);
+        let busy = false;
+        const draw = () => {
+            const { frame, why } = tab;
+            const title = tr('codeStudio.debugSourceUnread', 'The source text cannot be read here');
+            page.setAttribute('aria-label', title);
+            page.innerHTML = `${csIcon('lock', 28)}<div class="cs-empty-title"></div><dl class="cs-library-place"></dl><div class="cs-empty-hint"></div><div class="cs-empty-hint"></div><div class="cs-empty-actions"></div>`;
+            const [, heading, place, reason, values, actions] = page.children;
+            heading.textContent = title;
+            const fact = (name, text, className = '') => {
+                if (!text) return;
+                place.append(Object.assign(document.createElement('dt'), { textContent: name }), Object.assign(document.createElement('dd'), { textContent: debugMark(String(text)), className }));
+            };
+            fact(tr('codeStudio.debugFunction', 'Function'), frame.name && debugFunctionName(debugProgram() || {}, frame.name));
+            fact(tr('codeStudio.debugFile', 'File'), tab.path || (frame.source && frame.source.name));
+            fact(tr('codeStudio.debugLine', 'Line'), frame.line);
+            reason.textContent = debugSourceReason(why);
+            const places = debugPlaces();
+            values.textContent = places && !places.frame.path && debugSourceTab(places.frame) === tab ? tr('codeStudio.debugSourceValues', 'You can see the values on the left.') : '';
+            const action = (icon, label, run) => {
+                const button = studioButton('cs-btn', run);
+                button.innerHTML = `${csIcon(icon, 14)}<span></span>`;
+                button.lastChild.textContent = label;
+                actions.append(button);
+            };
+            if (debugIsOn() && !['none', 'debug_source_secret', 'debug_source_binary', 'file_too_large'].includes(why.code)) action('refresh', tr('codeStudio.tryAgain', 'Try again'), again);
+        };
+        const again = async () => {
+            if (busy) return;
+            busy = true;
+            const instance = state;
+            const { text = null, why = null } = await askDebugSource(tab.frame);
+            busy = false;
+            if (!isLiveInstance(instance) || !instance.openTabs.includes(tab) || !page.isConnected) return;
+            runWithInstance(instance, () => {
+                if (why) tab.why = why;
+                if (why) draw();
+                else showDebugSourceText(tab, text, null);
+            });
+        };
+        draw();
+        tab.drawPage = draw;
+        return { focus: () => (page.querySelector('button') || page).focus({ preventScroll: true }), dispose: () => { tab.drawPage = null; page.remove(); } };
+    }
+
+    // The function and the line of a page are those where the program stands now.
+    onDebugPlace(places => {
+        state.openTabs.forEach(tab => {
+            if (!tab.drawPage) return;
+            if (places && !places.late && !places.frame.path && debugSourceTab(places.frame) === tab) tab.frame = places.frame;
+            tab.drawPage();
+        });
+    });
 
 ;
 /* ui/js/desktop/apps/code-studio/debug-console.js */
@@ -94845,7 +97229,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     //   needsFile: true       it works on the open file, so that a person learns why it is grey
     //   tabAction: 'find'     or on a tab of another kind whose mount() returned a function of that name
     //   why: () => text       why "when" says no: a key that does nothing looks broken
-    //   repeats: true         it runs again and again while its keys are held down
+    //   repeats: true         it runs again and again while its keys are held down; a function says each time if it may
     //   takesKey: place => bool   its keys are only sometimes its own, see commandForKey() in shortcuts.js
 
     // The first shortcut that can work in this browser becomes the one that is shown. One that the browser keeps works all the
@@ -95088,7 +97472,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         ['go', () => tr('codeStudio.menuGo', 'Go to'), ['navigate-back', 'navigate-forward', 'switch-tab', '-', 'go-to-file', 'go-to-symbol', 'go-to-project-symbol', 'go-to-line', '-', 'lsp-definition', 'lsp-implementation', 'lsp-type-definition', 'lsp-references', 'lsp-call-hierarchy', '-', '?git-file-history', '-', 'filter-files', '?reveal-file', '-',
             'next-problem', 'previous-problem', 'next-change', 'previous-change', '?next-changed-file', '?previous-changed-file', '?next-conflict', '?previous-conflict', '?search-next', '?search-previous', '?task-next', '?task-previous']],
         ['run', () => tr('desktop.menu_run', 'Run'), ['run-entry', 'run-pick', 'run-current', 'run-restart', 'stop-run', '?run-stop-all', '-', 'debug-start', 'debug-pick', 'debug-current', 'debug-test', 'debug-last',
-            [() => tr('codeStudio.menuWhileDebugging', 'While debugging'), ['debug-continue', 'debug-over', 'debug-into', 'debug-out', 'debug-cursor', '-', 'debug-stop', '-', 'debug-watch-add', 'debug-explain', '-', 'debug-libraries']],
+            [() => tr('codeStudio.menuWhileDebugging', 'While debugging'), ['debug-continue', 'debug-over', 'debug-into', 'debug-out', 'debug-cursor', '-', 'debug-stop', '-', 'debug-value-here', 'debug-watch-add', 'debug-explain', '-', 'debug-libraries']],
             [() => tr('codeStudio.menuBreakpoints', 'Breakpoints'), ['breakpoint-toggle', 'breakpoint-edit', 'breakpoint-log', 'breakpoint-function', '-', 'debug-exceptions', '-', 'debug-mute', 'debug-clear']], '-',
             'tests-cursor', 'tests-file', 'tests-all', 'tests-failed', 'tests-on-save', '-',
             'run-checks', '?app-publish', 'port-open', '-', 'run-new-entry', 'run-edit-config', '-', 'new-terminal', 'terminal-split', 'terminal-find', 'terminal-clear']]
@@ -97133,7 +99517,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     // Runs the command, or says why it cannot run: a key that does nothing looks broken.
     function runShortcut(command, event) {
-        if (event.repeat && !command.repeats) return;
+        if (event.repeat && !(typeof command.repeats === 'function' ? command.repeats() : command.repeats)) return;
         const reason = commandReason(command.id);
         if (reason) flashStatus(`${commandLabel(command.id)}: ${reason}`);
         else runCommand(command.id);

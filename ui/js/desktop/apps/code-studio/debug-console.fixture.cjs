@@ -40,6 +40,7 @@ function makeConsole({ output = [], flood = 0, wide = 0, question = '', secret =
         }
         lines.push(line);
         if (message && message.event === 'stopped') {
+            if (secret) asks('exceptionInfo', { threadId: 1 }, { exceptionId: 'panic', description: '"login failed: password=hunter2"', breakMode: '' });
             for (const [expression, body, words] of ANSWERS) asks('evaluate', { expression, frameId: 1000, context: 'repl' }, body && { variablesReference: 0, ...body }, words);
         }
     }

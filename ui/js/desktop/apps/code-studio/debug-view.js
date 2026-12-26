@@ -292,6 +292,7 @@
     function settleDebugSheet(view, sheet) {
         clearTimeout(sheet.lateTimer);
         sheet.lateTimer = 0;
+        sheet.settled = sheet.program.stops;
         if (!sheet.late && sheet.ready) return;
         Object.assign(sheet, { late: false, ready: true });
         if (view.sheet === sheet) drawDebugView(view);
@@ -300,6 +301,9 @@
     function lateDebugSheet(sheet) {
         clearTimeout(sheet.lateTimer);
         sheet.lateTimer = setTimeout(bind(() => {
+            const { stopped, stepping, stops } = sheet.program;
+            // The debugger has refused the step: the program stands where it stood, and these are still its values.
+            if (stopped && !stepping && sheet.settled === stops) return;
             Object.assign(sheet, { late: true, ready: true });
             // The status bar still names the last place, as it does during a step that nobody can see.
             if (sheet.program.stepping) {

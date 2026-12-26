@@ -336,6 +336,19 @@ mit Go, Python, JavaScript, TypeScript, C und WasBas, und mit Rust, wenn der Com
   Menü an der Zeile (**Strg+.**) und für die Ausgabe einer fehlgeschlagenen Prüfung.
 - **Ausgabe** (**Strg+Umschalt+U**) zeigt, was Prüfungen und Formatierer geschrieben haben.
 
+### Werte im Code beim Debuggen
+
+Hält ein Programm an, steht die Zeile auf goldenem Grund. Hinter den Zeilen davor siehst du, was in den Variablen ist. Es sind die Werte, die
+die Debug-Ansicht geladen hat: Ist sie zu, stehen auch im Code keine. Abschalten kannst du das in den Einstellungen unter **Werte im Code
+zeigen**.
+
+- Bleibt der Mauszeiger auf einem Namen stehen, zeigt Code Studio seinen Wert zum Aufklappen. Auf dem Handy tippst du den Namen an. Gefragt
+  wird nur nach Namen und ihren Feldern, nie nach einem Aufruf oder einer Zuweisung. Trotzdem kann das Lesen selbst Code ausführen, wenn ein
+  Feld in Wahrheit eine Funktion ist, etwa ein Getter in JavaScript oder eine `@property` in Python.
+- Die Leiste im Editor hat die Knöpfe zum Weiterlaufen und für einzelne Schritte. Hältst du einen Schritt gedrückt, geht es Zeile für Zeile weiter.
+- Stürzt das Programm ab, steht unter der Zeile eine Karte mit der Meldung. **Mit Aura beheben** schlägt eine Änderung vor.
+- Quelltext aus Bibliotheken öffnet sich zum Lesen. Haltepunkte kannst du auch dort setzen.
+
 ## Aura
 
 **Strg+Umschalt+A** öffnet Aura in der rechten Seitenleiste. Schreibe eine Aufgabe oder nimm eine der fertigen: **Erklären**, **Tests erzeugen**,

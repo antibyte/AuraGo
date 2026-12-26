@@ -87,7 +87,7 @@
 
     // Runs the command, or says why it cannot run: a key that does nothing looks broken.
     function runShortcut(command, event) {
-        if (event.repeat && !command.repeats) return;
+        if (event.repeat && !(typeof command.repeats === 'function' ? command.repeats() : command.repeats)) return;
         const reason = commandReason(command.id);
         if (reason) flashStatus(`${commandLabel(command.id)}: ${reason}`);
         else runCommand(command.id);

@@ -90,7 +90,7 @@ func codeStudioDebugOdd() string {
 func TestCodeStudioDebugConsoleBrowser(t *testing.T) {
 	d, fake := newCodeStudioDebugConsole(t, `{"stops":1,"flood":100000}`, codeStudioDebugOdd())
 
-	d.step("a program that is about to write 100,000 lines", `async()=>{lab.bug().click();await lab.stops('store.go:44');await lab.says('store.go:44');csInner('focusEditor')();return {ok:lab.layout()==='debug'};}`)
+	d.step("a program that is about to write 100,000 lines", `async()=>{lab.bug().click();await lab.stops('store.go:44');await lab.says('store.go:44');await lab.open('`+codeStudioDebugMain+`');csInner('focusEditor')();return {ok:lab.layout()==='debug'};}`)
 	d.step("the browser measures every key until its letter is on the screen", `()=>{
 		lab.keys=[];
 		new PerformanceObserver(list=>list.getEntries().forEach(entry=>{if(entry.name==='keydown')lab.keys.push(entry.duration);})).observe({type:'event',durationThreshold:16});
@@ -124,7 +124,7 @@ func TestCodeStudioDebugConsoleBrowser(t *testing.T) {
 			&&numbers.at(-1)===100000&&numbers.every((n,i)=>!i||n===numbers[i-1]+1),end:lab.program().end.kind,lines:lab.lines().length,dropped:book.dropped,gone,first:numbers[0]};
 	}`)
 
-	d.step("the next program", `async()=>{const before=lab.program();lab.bug().click();await lab.wait('another program, there is '+lab.question(),()=>lab.program()!==before);await lab.stops('store.go:44');await lab.says('3 satellites');return {ok:!!lab.get('.cs-debug-line.is-start')};}`)
+	d.step("the next program", `async()=>{const before=lab.program();await lab.open('`+codeStudioDebugMain+`');lab.bug().click();await lab.wait('another program, there is '+lab.question(),()=>lab.program()!==before);await lab.stops('store.go:44');await lab.says('3 satellites');return {ok:!!lab.get('.cs-debug-line.is-start')};}`)
 	d.step("what it writes is text, and only colours come from it", `()=>{
 		const texts=lab.texts(),has=words=>texts.includes(words),view=lab.get('.cs-debug-console');
 		const line=words=>lab.lines().find(l=>l.textContent.includes(words)),odd=line('bad clip');
