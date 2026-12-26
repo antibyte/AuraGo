@@ -19,6 +19,7 @@
 
     const DEBUG_RUNS_MS = 200;      // most steps are over before; until then nothing changes
     const DEBUG_PATIENCE_MS = 400;  // so long a held key waits for the line of a stop
+    const DEBUG_SETTLES_MS = 300;   // so long after another size of the text its lines may still get other heights
     const DEBUG_EDGE = 0.15;        // of the page, above and below, where the line is too near to the edge
     const DEBUG_QUIET_MS = 1500;    // after the last letter before another file may take the place of the one somebody writes in
 
@@ -265,6 +266,40 @@
             if (folded) openInlineFolds(view, at);
             view.dispatch({ effects: state.cmModule.EditorView.scrollIntoView(at.from, { y: 'center' }) });
         };
+    }
+
+    // Another size of the window, a sidebar or the row of the bar moves the text. Whoever has seen the line goes on seeing it, and its
+    // card where there is room for both; whoever has scrolled away from it stays there.
+    function keepDebugLineSeen() {
+        const desk = debugPlaceDesk();
+        const stop = debugStopEditor();
+        if (!stop || !stop.line || stop.view.textarea) { desk.sight = null; return; }
+        const { view, line } = stop;
+        view.requestMeasure({
+            key: 'debug-line-seen',
+            read: () => {
+                if (line > view.state.doc.lines) return null;
+                const { exception } = desk;
+                const { scrollDOM } = view;
+                const block = view.lineBlockAt(view.state.doc.line(line).from);
+                const top = block.top + view.documentPadding.top;
+                const card = exception && exception.view === view && exception.room ? exception.room.offsetHeight : 0;
+                return { top, bottom: top + block.height, card, now: scrollDOM.scrollTop, room: scrollDOM.clientHeight, above: stickyHeight(view), size: scrollDOM.clientWidth + 'x' + scrollDOM.clientHeight };
+            },
+            write: place => {
+                if (!place) return;
+                const { top, bottom, card, now, room, above, size } = place;
+                const isSeen = end => top >= now + above - 1 && end <= now + room + 1;
+                const known = desk.sight && desk.sight.view === view && desk.sight.line === line ? desk.sight : {};
+                const sight = desk.sight = { view, line, size, seen: isSeen(bottom), whole: isSeen(bottom + card), until: 0 };
+                // CodeMirror measures wrapped lines above it a moment later, and then it is somewhere else again.
+                const until = known.size && known.size !== size ? performance.now() + DEBUG_SETTLES_MS : known.until;
+                if (!until || performance.now() > until) return;
+                Object.assign(sight, { until, seen: known.seen, whole: known.whole });
+                const end = known.whole && !isSeen(bottom + card) ? bottom + card : known.seen && !isSeen(bottom) ? bottom : 0;
+                if (end) view.scrollDOM.scrollTop = Math.min(Math.max(now, end + 12 - room), top - above - 8);
+            }
+        });
     }
 
     const debugEditorHasFocus = () => { const editor = shellPart('[data-editor]'); return !!editor && editor.contains(document.activeElement); };

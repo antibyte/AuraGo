@@ -9,7 +9,7 @@
          The expression below the pointer (side: 1 on the letter behind pos, -1 on the one before it), or exactly the selected one, when it can do nothing but read: names, members, a literal or
          one simple name as index. Never what is called, nor with an operator, an assignment, await, a template or a comment in it.
          A getter, a proxy or a property of Python can still run code when it is read. Nobody can see that in a text.
-     isSameVariable({ tree, doc, language, name, a, b })    whether the name means the same at both positions
+     isSameVariable({ tree, doc, language, name, a, b })    whether the name at a means the same as at b, where the program stands
      placeOf({ tree, doc, language, line, column, name }) -> { pos, body }    where the program stands. name: that of the frame, for
          a function in one line. body: the node of the function, or the whole text
      usesUpTo({ tree, doc, language, place, line }) -> [{ parts, line, head, defines, paths }]    every name between the beginning of
@@ -383,7 +383,10 @@
         const both = tops[0] && tops[1] && isSame(tops[0], tops[1]);
         const meant = (top, positions) => {
             if (!top) return positions.map(() => null);
-            return readScopes({ top, doc, language, at: positions }).map((scope, i) => meaning(scope, name, positions[i]));
+            // Where a name is defined it means what it defines, although it is known only behind that.
+            let defined = null;
+            const found = (node, _scope, owner) => { if (owner && !(owner.outer && owner.outer.has(name)) && node.from <= a && node.to >= a && doc.sliceString(node.from, node.to) === name) defined = owner; };
+            return readScopes({ top, doc, language, at: positions, found }).map((scope, i) => (positions[i] === a && i === 0 && defined) || meaning(scope, name, positions[i]));
         };
         const [first, second] = both ? meant(tops[0], [a, b]) : [...meant(tops[0], [a]), ...meant(tops[1], [b])];
         return first === second;

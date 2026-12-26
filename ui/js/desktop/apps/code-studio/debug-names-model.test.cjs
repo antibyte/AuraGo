@@ -178,6 +178,10 @@ test('one variable at two places', () => {
     assert.equal(same('go', 'package a\nfunc f(x int) {\n\tgo func() { _ = |x }()\n\t|_ = x\n}\n', 'x'), true, 'a function inside sees the ones outside');
     assert.equal(same('go', 'package a\nfunc f(x int) {\n\tgo func(x int) { _ = |x }(x)\n\t|_ = x\n}\n', 'x'), false);
     assert.equal(same('go', 'package a\nfunc f(|x int) {\n\t|_ = x\n}\n', 'x'), true, 'at the head');
+    const both = (first, second) => same('go', `package a\nfunc f() {\n\t${first}\n\tprintln(ok)\n}\nfunc g() {\n\t${second}\n}\n`, 'ok');
+    assert.equal(both('_, |ok := m[1]', '|println()'), false, 'where another function defines it');
+    assert.equal(both('_, |ok := m[1]\n\t|println()', 'println()'), true, 'where it is defined, seen from below');
+    assert.equal(both('ok := 1\n\t_, |ok := m[1]\n\t|println()', 'println()'), true, 'the second := of a block takes the same one');
     assert.equal(same('js', 'let x = 1;\nfunction f() { { let x = 2; |x; } |x; }', 'x'), false);
     assert.equal(same('python', 'def f(|a):\n    b = 1\n    |return a\n', 'a'), true);
     assert.equal(same('python', 'q = 1\ndef f():\n    global q\n    |q = 2\ndef g():\n    |print(q)\n', 'q'), true);

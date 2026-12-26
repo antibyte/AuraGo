@@ -224,6 +224,7 @@
         if (!host || !element.isConnected) return;
         const isRow = host.clientWidth < DEBUG_BAR_NARROW;
         element.classList.toggle('is-row', isRow);
+        keepDebugLineSeen();
         if (isRow) {
             Object.assign(element.style, { left: '', top: '' });
             delete element.dataset.away;
