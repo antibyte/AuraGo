@@ -107,8 +107,9 @@
     //   message   what happens otherwise, one or two sentences
     //   details   names the question is about: a list of texts, long ones scroll. prose: they are sentences and wrap
     //   also      { text, details }   a second list with a line above it, for something that is not saved or lost but happens too
-    //   choices   [{ id, label, kind: 'primary' | 'danger' | '', icon, disabled, reason }], the main answer first
-    //   focus     id of the choice with the first focus, or 'cancel'. Default: the first one that is no danger and not disabled,
+    //   choices   [{ id, label, kind: 'primary' | 'danger' | '', undoable, icon, disabled, reason }], the main answer first.
+    //             undoable: a danger that can be taken back whole, so it may have the focus
+    //   focus     id of the choice with the first focus, or 'cancel'. Default: the first one that is no such danger and not disabled,
     //             else Cancel.
     // Cancel is always there, with cancelLabel in other words. The answer is the id, or 'cancel' for Cancel, Escape, a click
     // beside the box and a window that closes meanwhile. In every dialog Cancel is the first button and the main answer the last.
@@ -129,7 +130,8 @@
             wire(box, close) {
                 box.querySelectorAll('[data-choice]').forEach(button => button.addEventListener('click', () => close(button.dataset.choice)));
                 const usable = choices.filter(choice => !choice.disabled);
-                const first = focus !== 'cancel' && (usable.find(choice => choice.id === focus && choice.kind !== 'danger') || usable.find(choice => choice.kind !== 'danger'));
+                const harmless = usable.filter(choice => choice.kind !== 'danger' || choice.undoable);
+                const first = focus !== 'cancel' && (harmless.find(choice => choice.id === focus) || harmless[0]);
                 const buttons = Array.from(box.querySelectorAll('[data-choice]'));
                 return buttons.find(button => button.dataset.choice === (first ? first.id : 'cancel')) || buttons[0];
             }

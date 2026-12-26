@@ -31,7 +31,7 @@
     let runClock = 0;                            // How far the clock of the server is ahead
 
     function runBook(id = state.workspaceId) {
-        if (!runBooks.has(id)) runBooks.set(id, { runs: [], read: false, trouble: null, loading: null, again: false, retry: 0, tries: 0, ends: [], lostStarts: [], readAt: 0 });
+        if (!runBooks.has(id)) runBooks.set(id, { runs: [], read: false, trouble: null, loading: null, again: false, retry: 0, tries: 0, ends: [], lostStarts: [], forgotten: new Set(), readAt: 0 });
         return runBooks.get(id);
     }
 
@@ -103,8 +103,10 @@
         book.retry = setTimeout(() => { if (!document.hidden) lookForRuns(id); }, wait);
     }
 
-    // asked: the runs that were known when the question was sent. One that has started since is not in the answer, and not lost.
-    function takeRuns(id, book, list, asked) {
+    // asked: the runs that were known when the question was sent. One that has started since is not in the answer, and not lost. One
+    // that was taken off the list since may still be in it, and does not come back.
+    function takeRuns(id, book, answered, asked) {
+        const list = answered.filter(run => !book.forgotten.has(run.id));
         const before = new Map(book.runs.map(run => [run.id, run]));
         const listed = new Set(list.map(run => run.id));
         // The list lives in the memory of AuraGo. When it knows none of the runs of before, AuraGo has started anew, and what
@@ -271,6 +273,7 @@
         }
         const book = runBook(id);
         if (book.loading) book.again = true;
+        book.forgotten.add(runId);
         changeRuns(id, book, book.runs.filter(other => other.id !== runId));
     }
 

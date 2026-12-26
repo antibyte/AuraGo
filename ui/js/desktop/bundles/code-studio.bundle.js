@@ -7075,8 +7075,9 @@
     //   message   what happens otherwise, one or two sentences
     //   details   names the question is about: a list of texts, long ones scroll. prose: they are sentences and wrap
     //   also      { text, details }   a second list with a line above it, for something that is not saved or lost but happens too
-    //   choices   [{ id, label, kind: 'primary' | 'danger' | '', icon, disabled, reason }], the main answer first
-    //   focus     id of the choice with the first focus, or 'cancel'. Default: the first one that is no danger and not disabled,
+    //   choices   [{ id, label, kind: 'primary' | 'danger' | '', undoable, icon, disabled, reason }], the main answer first.
+    //             undoable: a danger that can be taken back whole, so it may have the focus
+    //   focus     id of the choice with the first focus, or 'cancel'. Default: the first one that is no such danger and not disabled,
     //             else Cancel.
     // Cancel is always there, with cancelLabel in other words. The answer is the id, or 'cancel' for Cancel, Escape, a click
     // beside the box and a window that closes meanwhile. In every dialog Cancel is the first button and the main answer the last.
@@ -7097,7 +7098,8 @@
             wire(box, close) {
                 box.querySelectorAll('[data-choice]').forEach(button => button.addEventListener('click', () => close(button.dataset.choice)));
                 const usable = choices.filter(choice => !choice.disabled);
-                const first = focus !== 'cancel' && (usable.find(choice => choice.id === focus && choice.kind !== 'danger') || usable.find(choice => choice.kind !== 'danger'));
+                const harmless = usable.filter(choice => choice.kind !== 'danger' || choice.undoable);
+                const first = focus !== 'cancel' && (harmless.find(choice => choice.id === focus) || harmless[0]);
                 const buttons = Array.from(box.querySelectorAll('[data-choice]'));
                 return buttons.find(button => button.dataset.choice === (first ? first.id : 'cancel')) || buttons[0];
             }
@@ -7827,6 +7829,11 @@
         return Promise.race([apiClient.historyEnabled(path).catch(() => false), new Promise(resolve => setTimeout(resolve, 1500, false))]);
     }
 
+    const undoPossible = () => tr('codeStudio.undoPossible', 'You can undo this afterwards.');
+
+    // Is that the sentence that promises all of it?
+    function allComesBack(outlook) { return outlook === undoPossible(); }
+
     async function removalOutlook(items) {
         const never = tr('codeStudio.undoNever', 'This cannot be undone.');
         const { comesBack, lost } = window.CodeStudioUndoModel.outlook(items);
@@ -7836,7 +7843,7 @@
         if (lost.length) return tr('codeStudio.undoNotAll', 'You can undo it, but not for {{names}}.', { names: fileNames(lost) });
         if (comesBack === 'texts') return tr('codeStudio.undoTexts', 'Text files in it can be brought back afterwards, pictures and other binary files cannot.');
         if (comesBack === 'some') return tr('codeStudio.undoFirst', 'Only the first {{count}} files can be brought back afterwards.', { count: window.CodeStudioUndoModel.MAX_FILES });
-        return tr('codeStudio.undoPossible', 'You can undo this afterwards.');
+        return undoPossible();
     }
 
     // What an action took out, with the way back.
@@ -25113,7 +25120,7 @@
                     : tr('codeStudio.deleteUnsavedWindows', '{{count}} other windows have unsaved text of {{names}}. It stays there in its tab.', { count: formatNumber(unsaved.windows), names: fileNames(unsaved.names) })
             ].filter(Boolean).join(' '),
             details: one ? [] : entries.map(entry => codeStudioDesktopPath(entry.path)),
-            choices: [{ id: 'delete', kind: 'danger', icon: 'trash', label: tr('desktop.delete', 'Delete') }]
+            choices: [{ id: 'delete', kind: 'danger', undoable: allComesBack(outlook) && !unsaved.tabs.length, icon: 'trash', label: tr('desktop.delete', 'Delete') }]
         }));
         if (answer !== 'delete' || !isLiveInstance(target)) return;
         if (!ask.here() || !canWrite(target)) {
@@ -69330,7 +69337,7 @@ chmod +x "$file"
     let runClock = 0;                            // How far the clock of the server is ahead
 
     function runBook(id = state.workspaceId) {
-        if (!runBooks.has(id)) runBooks.set(id, { runs: [], read: false, trouble: null, loading: null, again: false, retry: 0, tries: 0, ends: [], lostStarts: [], readAt: 0 });
+        if (!runBooks.has(id)) runBooks.set(id, { runs: [], read: false, trouble: null, loading: null, again: false, retry: 0, tries: 0, ends: [], lostStarts: [], forgotten: new Set(), readAt: 0 });
         return runBooks.get(id);
     }
 
@@ -69402,8 +69409,10 @@ chmod +x "$file"
         book.retry = setTimeout(() => { if (!document.hidden) lookForRuns(id); }, wait);
     }
 
-    // asked: the runs that were known when the question was sent. One that has started since is not in the answer, and not lost.
-    function takeRuns(id, book, list, asked) {
+    // asked: the runs that were known when the question was sent. One that has started since is not in the answer, and not lost. One
+    // that was taken off the list since may still be in it, and does not come back.
+    function takeRuns(id, book, answered, asked) {
+        const list = answered.filter(run => !book.forgotten.has(run.id));
         const before = new Map(book.runs.map(run => [run.id, run]));
         const listed = new Set(list.map(run => run.id));
         // The list lives in the memory of AuraGo. When it knows none of the runs of before, AuraGo has started anew, and what
@@ -69570,6 +69579,7 @@ chmod +x "$file"
         }
         const book = runBook(id);
         if (book.loading) book.again = true;
+        book.forgotten.add(runId);
         changeRuns(id, book, book.runs.filter(other => other.id !== runId));
     }
 

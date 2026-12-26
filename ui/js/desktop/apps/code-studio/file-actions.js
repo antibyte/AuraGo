@@ -173,7 +173,7 @@
                     : tr('codeStudio.deleteUnsavedWindows', '{{count}} other windows have unsaved text of {{names}}. It stays there in its tab.', { count: formatNumber(unsaved.windows), names: fileNames(unsaved.names) })
             ].filter(Boolean).join(' '),
             details: one ? [] : entries.map(entry => codeStudioDesktopPath(entry.path)),
-            choices: [{ id: 'delete', kind: 'danger', icon: 'trash', label: tr('desktop.delete', 'Delete') }]
+            choices: [{ id: 'delete', kind: 'danger', undoable: allComesBack(outlook) && !unsaved.tabs.length, icon: 'trash', label: tr('desktop.delete', 'Delete') }]
         }));
         if (answer !== 'delete' || !isLiveInstance(target)) return;
         if (!ask.here() || !canWrite(target)) {
