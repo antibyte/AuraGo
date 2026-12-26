@@ -83279,7 +83279,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     //       dir: from the workspace on. run, test and missing (missing_tools) as in the answer of POST /projects. entry: of
     //       projectRunEntries(). clone: null or { host, empty, submodules }. files: what "Open files" opens; waiting: it is
     //       offered, because nobody has seen them yet
-    // The card goes with the first start of the project, with its folder, with the workspace and with its own button.
+    // The card goes with the first start of the project, with its folder, with the workspace and with its own button. One that
+    // could offer nothing would never go: that is a notice.
 
     const PROJECT_PAGE_MS = 2 * 60 * 1000;     // so long a program that was started here may take until it has a page
     const README = /^readme(\.(md|markdown|rst|adoc|txt))?$/i;
@@ -83384,6 +83385,11 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         hideProjectNext();
         const isle = shellPart('.cs-editor-isle');
         if (!isle) return;
+        const title = next.clone ? tr('codeStudio.nextCloned', '{{name}} is cloned.', { name: next.name }) : tr('codeStudio.nextReady', '{{name}} is ready.', { name: next.name });
+        if (!projectNextButtons(next).length && !(next.missing || []).length) {
+            showNotice({ text: title, detail: projectNextText(next).map(([text]) => text).join(' '), tone: 'success' });
+            return;
+        }
         const id = 'cs-next-' + studioDomId();
         const card = document.createElement('section');
         card.className = 'cs-next cs-card';
@@ -83409,7 +83415,6 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         state.projectNext = { ...next, card, busy: '', workspaceId: state.workspaceId, endMissing: null };
         drawProjectNext(state.projectNext);
         // The words come after the element, or a screen reader does not read them.
-        const title = next.clone ? tr('codeStudio.nextCloned', '{{name}} is cloned.', { name: next.name }) : tr('codeStudio.nextReady', '{{name}} is ready.', { name: next.name });
         requestAnimationFrame(() => setText(card.querySelector('h3'), title));
     }
 
@@ -83441,8 +83446,24 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return lines;
     }
 
+    function projectNextButtons(next) {
+        const { clone, entry, run, test, files = [], waiting } = next;
+        const missing = missingForNext(next);
+        const buttons = [];
+        if (!missing.start.length && (entry || run)) {
+            const app = entry ? entry.kind === 'app' : run.kind === 'app';
+            buttons.push({ id: 'start', kind: 'primary', icon: app ? 'external' : 'run', label: app ? tr('codeStudio.nextOpenApp', 'Open the app') : tr('codeStudio.runStart', 'Start'), run: () => startFromCard(next) });
+        }
+        if (test && !missing.start.length && !missing.tests.length) {
+            buttons.push({ id: 'test', icon: 'test', label: isOnlyChecked(next) ? tr('codeStudio.nextCheck', 'Check the program') : tr('codeStudio.nextTest', 'Run tests'), run: () => testFromCard(next) });
+        }
+        if (clone && clone.submodules) buttons.push({ id: 'submodules', icon: 'download', label: tr('codeStudio.nextGetSubmodules', 'Get submodules'), run: () => submodulesFromCard(next) });
+        if (waiting && files.length) buttons.push({ id: 'files', icon: 'file', label: tr('codeStudio.nextOpenFiles', 'Open files'), run: () => filesFromCard(next) });
+        return buttons;
+    }
+
     function drawProjectNext(next) {
-        const { card, clone, entry, run, test, files = [], waiting } = next;
+        const { card } = next;
         const part = name => card.querySelector('.cs-next-' + name);
         const lines = projectNextText(next).map(([text, code]) => {
             const line = document.createElement('p');
@@ -83474,16 +83495,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             }) : null;
         }
 
-        const buttons = [];
-        if (!missing.start.length && (entry || run)) {
-            const app = entry ? entry.kind === 'app' : run.kind === 'app';
-            buttons.push({ id: 'start', kind: 'primary', icon: app ? 'external' : 'run', label: app ? tr('codeStudio.nextOpenApp', 'Open the app') : tr('codeStudio.runStart', 'Start'), run: () => startFromCard(next) });
-        }
-        if (test && !missing.start.length && !missing.tests.length) {
-            buttons.push({ id: 'test', icon: 'test', label: isOnlyChecked(next) ? tr('codeStudio.nextCheck', 'Check the program') : tr('codeStudio.nextTest', 'Run tests'), run: () => testFromCard(next) });
-        }
-        if (clone && clone.submodules) buttons.push({ id: 'submodules', icon: 'download', label: tr('codeStudio.nextGetSubmodules', 'Get submodules'), run: () => submodulesFromCard(next) });
-        if (waiting && files.length) buttons.push({ id: 'files', icon: 'file', label: tr('codeStudio.nextOpenFiles', 'Open files'), run: () => filesFromCard(next) });
+        const buttons = projectNextButtons(next);
         syncChildren(part('actions'), buttons.map(button => ({ key: button.id, ...button })), ({ kind, icon }) => {
             const element = studioButton(`cs-btn is-small${kind ? ' is-' + kind : ''}`, () => workOnCard(next, element.cardButton));
             element.innerHTML = `${csIcon(icon, 14)}<span></span>`;

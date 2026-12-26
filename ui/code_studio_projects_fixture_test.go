@@ -28,6 +28,7 @@ type csProjects struct {
 	noContainer      bool           // the tools cannot be asked for
 	noNetwork        bool
 	networkWaits     bool                // the settings allow it by now, and the container that runs does not have it yet
+	onlyTexts        bool                // what is cloned holds nothing that could be started
 	agreed           map[string][]string // app and the permissions it has
 	busy             map[string]bool     // folders that a clone is filling
 	pages            map[string]int      // token and port
@@ -200,7 +201,7 @@ func (b *codeStudioFixtureBackend) clone(workspace, address, dir, branch string)
 		run.Dir = folder
 		run.settled = func(run *csRun) { // with the mu of the runs
 			delete(b.projects.busy, folder)
-			if run.ExitCode != nil && *run.ExitCode == 0 {
+			if run.ExitCode != nil && *run.ExitCode == 0 && !b.projects.onlyTexts {
 				go func() {
 					b.mu.Lock()
 					defer b.mu.Unlock()

@@ -127,12 +127,13 @@ func TestCodeStudioRunFloodBrowser(t *testing.T) {
 	d.step("typing goes on while 5 MB arrive", `async()=>{
 		await CodeStudioApp.openFile('/workspace/main.go',true);
 		const view=await lab.wait('the file',()=>csState().openTabs[0]?.view);
-		view.dispatch({changes:{from:0,insert:'x'},userEvent:'input.type'});
+		const type=text=>view.dispatch({changes:{from:view.state.doc.length,insert:text},userEvent:'input.type'});
+		type('\n// x'); // a remark, so that it stays a program
 		lab.start().click(); // which saves first
 		let slowest=0;
 		for(let i=0;i<60;i++){
 			const at=performance.now();
-			view.dispatch({changes:{from:0,insert:'x'},userEvent:'input.type'});view.measure();
+			type('x');view.measure();
 			slowest=Math.max(slowest,performance.now()-at);
 			await new Promise(requestAnimationFrame);
 		}

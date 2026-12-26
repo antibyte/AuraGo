@@ -340,5 +340,24 @@ func TestCodeStudioCloneEndBrowser(t *testing.T) {
 		return {ok:!got.tabs&&!got.bar&&got.buttons==='start,submodules,files',...got};
 	}`)
 	d.started(t, "nothing of the repository starts by itself", clones...)
+
+	d.runs.change(func(*csRun) { d.backend.projects.onlyTexts = true })
+	d.runs.program("git clone", csProgram{Steps: []csStep{{Out: "Receiving objects:  80% (736/921)\r"}}})
+	d.step("a repository of texts", `async()=>{
+		csInner('hideProjectNext')();
+		await lab.open({clone:true});
+		lab.paste('address','https://git.example.org/acme/texts.git');
+		lab.press('clone');
+		await lab.wait('the progress',()=>lab.share()==='80');
+		return {ok:true};
+	}`)
+	d.has(map[string]string{"/workspace/texts/README.md": "# Texts\n"})
+	d.runs.change(func(run *csRun) { d.runs.finish(run, "exited", 0, "") })
+	d.step("where nothing can be started or opened any more, no card stays", `async()=>{
+		const words=lab.tr('codeStudio.nextNoEntry','Nothing was found that could be started.');
+		const notice=await lab.wait('the notice',()=>[...document.querySelectorAll('.cs-notice')].find(e=>e.textContent.includes(words)));
+		const open=lab.tabs().includes('/workspace/texts/README.md');
+		return {ok:open&&!lab.card()&&notice.textContent.includes('texts'),open,card:!!lab.card(),notice:notice.textContent};
+	}`)
 	d.step("no errors in the browser", `()=>({ok:!fixtureErrors.length})`)
 }
