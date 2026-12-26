@@ -193,7 +193,7 @@ the generated images). See [StarTrader](startrader.md) and `assets/startrader/AG
 | gobwas/glob | 0.2.3 | Colly 2.3.0 uses the `Glob` API removed in 1.0. |
 | gVisor | Tailscale 1.106.8's November 2026 generated Go revision | Upstream main contains Bazel/template packages that do not build as a Go module. |
 | Pion media family | ICE 4.4.1, WebRTC 4.2.19, TURN 5.0.13, SRTP 3.0.15, DTLS 3.1.16 | Diago 0.42.2 passes STUN v3 URLs to ICE. Keep that API until the caller supports v4. Retain the DTLS fixes through GO-2026-7069. |
-| KaTeX | 0.19.1 override | Mermaid and micromark-extension-math still request the vulnerable 0.16 line. Share the fixed version already used by Milkdown and rebuild both browser and Notes vendors. |
+| KaTeX | 0.19.1 override | micromark-extension-math (Notes) still requests the vulnerable 0.16 line. Share the fixed version already used by Milkdown and rebuild the Notes vendor. |
 | lodash-es | 4.18.1 override | Mermaid's Chevrotain dependency otherwise selects a vulnerable older pin. |
 | argon2id | 1.0.1 exact pin | Desktop Tresor ships its local JS/WASM with the upstream license; cryptographic vector and vendor drift checks gate changes. |
 | ulikunitz/xz | ≥ 0.5.15 | Local Wikipedia decompresses xz clusters from downloaded ZIM files; earlier releases leak memory on corrupted multi-stream LZMA input (GO-2025-3922, CVE-2025-58058). |
@@ -278,7 +278,10 @@ Run `npm ci` before generators. `npm run build:browser-vendor` rebuilds shared
 libraries, licenses and hashes, including Three.js and its matching loaders,
 PDF.js workers/fonts, noVNC, Rive, ESP Web Tools and esptool-js (the CYD Creator
 flasher bundle). `-- --check` verifies without
-writing. Other `build:*-vendor`, `build:game-maker-3d`, `build:system-world`,
+writing. Mermaid math is `@mermaid-js/plugin-math`; its version must equal
+Mermaid's (peer `@mermaid-js/core`), and its MathJax engine ships as
+`ui/js/vendor/mermaid-math.min.js`. Other `build:*-vendor`,
+`build:game-maker-3d`, `build:system-world`,
 `build:screensaver-abyss` scripts retain their own verified manifests. Also run
 `node scripts/build-game-maker-presentation.js` and `npm run build:ui`.
 

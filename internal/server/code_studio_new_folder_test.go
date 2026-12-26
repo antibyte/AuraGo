@@ -8,17 +8,18 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	templates "aurago/internal/server/code_studio_templates"
 )
 
 // newFolderKillTool stands in for the programs of the script. It writes down each call and
 // sends KILL_WITH to all processes of the script at the call number KILL_AT: before the program
-// ran, after it, or when rm -rf has removed only one entry of a folder or of moved/ in it. A
-// program that ignores the signal does the rest of its work.
+// ran, after it, or in the middle of rm -rf. With the number N in KILL_WHEN, rm has removed the
+// operands before number N and one entry of operand N. A program that ignores the signal does
+// the rest of its work.
 const newFolderKillTool = `#!/bin/sh
 tool=${0##*/}
 PATH=$REAL_PATH
@@ -29,8 +30,11 @@ if [ "$tool $1" = "mkdir $USER_AT" ]; then echo mine >app; fi
 case $KILL_WHEN in
   before) ;;
   after) "$tool" "$@" ;;
-  moved) rm -rf "$2/moved/$(ls -A "$2/moved" 2>/dev/null | sed -n 1p)" ;;
-  *) entry=$(ls -A "$2" 2>/dev/null | sed -n "${KILL_WHEN}p"); [ -z "$entry" ] || rm -rf "$2/$entry" ;;
+  *) (
+    shift
+    while [ "$KILL_WHEN" -gt 1 ]; do rm -rf "$1"; shift; KILL_WHEN=$((KILL_WHEN - 1)); done
+    [ ! -d "$1" ] || { entry=$(ls -A "$1" | sed -n 1p); [ -z "$entry" ] || rm -rf "$1/$entry"; }
+  ) ;;
 esac
 kill -s "$KILL_WITH" 0
 [ "$KILL_WHEN" = after ] || exec "$tool" "$@"
@@ -112,10 +116,15 @@ func TestCodeStudioFolderKilledAtEveryStep(t *testing.T) {
 				t.Fatalf("without a kill: %d files, the user's file is there: %v", ours(), user())
 			}
 			t.Logf("%d calls", len(calls))
+			// From this call on the new folder is complete and nothing is undone.
+			commit := slices.Index(calls, "mv "+codeStudioNewFolderStage+"/moved "+codeStudioNewFolderStage+"/done")
+			if userAt == "" && commit < 0 {
+				t.Fatalf("no call commits the new folder: %q", calls)
+			}
 			for i, call := range calls {
 				whens := []string{"before", "after"}
 				if strings.HasPrefix(call, "rm -rf ") {
-					whens = append(whens, "1", "2", "3", "4", "moved")
+					whens = append(whens, "1", "2", "3", "4")
 				}
 				// A stop comes as TERM and gives the script the time to clean up by itself.
 				for _, when := range whens {
@@ -145,7 +154,7 @@ func TestCodeStudioFolderKilledAtEveryStep(t *testing.T) {
 						t.Fatalf("%s: the calls were %q", at, got)
 					}
 					stage, hadUser := filepath.Join(folder, codeStudioNewFolderStage), user()
-					finished := call == "rm -rf "+codeStudioNewFolderStage && ours() == len(names)
+					finished := commit >= 0 && (commit < i || commit == i && when != "before")
 					_, unfinished := os.Stat(filepath.Join(stage, "owner"))
 					if exit := script("clean", mark); exit != 0 {
 						t.Fatalf("%s: clean ended with %d", at, exit)
@@ -160,16 +169,7 @@ func TestCodeStudioFolderKilledAtEveryStep(t *testing.T) {
 					if hadUser && (!user() || count != 0) {
 						t.Fatalf("%s: the user's file is there: %v, others: %d", at, user(), count)
 					}
-					// What can stay is no obstacle, as soon as nobody can be at work any longer.
-					if _, err := os.Stat(stage); err == nil && count == 0 && !hadUser {
-						if exit := script("create", "NEXT"); exit != codeStudioNewFolderBusy {
-							t.Fatalf("%s: a call right after it ended with %d", at, exit)
-						}
-					}
-					old := time.Now().Add(-5 * time.Minute)
-					if err := os.Chtimes(stage, old, old); err != nil && !errors.Is(err, os.ErrNotExist) {
-						t.Fatal(err)
-					}
+					// What can stay is no obstacle.
 					want := 0
 					if count != 0 || hadUser {
 						want = codeStudioNewFolderTaken

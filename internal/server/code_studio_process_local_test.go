@@ -20,7 +20,8 @@ import (
 
 // processTestEngine is a Docker Engine that hands the stream of every exec to the test.
 type processTestEngine struct {
-	streams chan *processTestExec
+	streams chan *processTestExec // never closed: serve may still send
+	done    chan struct{}         // closed when the test is over
 
 	mu        sync.Mutex
 	execs     []*processTestExec
@@ -44,9 +45,22 @@ type processTestExec struct {
 }
 
 func newProcessTestEngine(t *testing.T) (*processTestEngine, codeStudioDockerAdapter) {
-	e := &processTestEngine{streams: make(chan *processTestExec, 4), end: "0\n",
+	e := &processTestEngine{streams: make(chan *processTestExec, 4), done: make(chan struct{}), end: "0\n",
 		container: codeStudioContainerState{Running: true, StartedAt: "2026-01-01T00:00:00Z"}}
-	return e, codeStudioDockerAdapter{cfg: tools.DockerConfig{Host: newContainerDockerAPI(t, e.serve)}}
+	host := newContainerDockerAPI(t, e.serve)
+	// After the cleanups of the test and before the server closes.
+	t.Cleanup(func() { close(e.done) })
+	return e, codeStudioDockerAdapter{cfg: tools.DockerConfig{Host: host}}
+}
+
+// next returns the next exec, or nil when the test is over.
+func (e *processTestEngine) next() *processTestExec {
+	select {
+	case x := <-e.streams:
+		return x
+	case <-e.done:
+		return nil
+	}
 }
 
 func (e *processTestEngine) serve(w http.ResponseWriter, r *http.Request) {
@@ -86,7 +100,11 @@ func (e *processTestEngine) serve(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			x.conn, x.reader = conn, bufio.NewReader(conn)
-			e.streams <- x
+			select {
+			case e.streams <- x:
+			case <-e.done:
+				_ = conn.Close()
+			}
 			return
 		}
 	}

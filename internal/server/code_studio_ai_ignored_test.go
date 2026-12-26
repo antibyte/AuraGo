@@ -244,9 +244,11 @@ func TestCodeStudioIgnoredFilesAreRemembered(t *testing.T) {
 	expect(yes, 9, "after the failure")
 
 	// Another workspace is another file.
-	if ask, _ := cache.lookUp("ws_other", []string{"a.txt"}); len(ask) != 1 {
+	ask, _ := cache.lookUp("ws_other", []string{"a.txt"})
+	if len(ask) != 1 {
 		t.Error("the answer of another workspace counts")
 	}
+	cache.refresh(h, "ws_other", ask) // who looks up has to ask
 }
 
 // A slow host delays only the first requests, and a request that ends does not end the
@@ -392,10 +394,11 @@ func TestCodeStudioIgnoredFilesKeepsAList(t *testing.T) {
 		}
 		cache.files[codeStudioIgnoredKey{"local", strings.Repeat("x", i)}] = &codeStudioIgnoredFile{at: at}
 	}
-	cache.lookUp("local", []string{"new"})
+	ask, _ := cache.lookUp("local", []string{"new"})
 	if n := len(cache.files); n != codeStudioIgnoredKept/2+1 {
 		t.Errorf("%d files are left", n)
 	}
+	cache.refresh(h, "local", ask) // who looks up has to ask
 }
 
 // No repository, no Git and an unknown workspace: suggestions work as they did.

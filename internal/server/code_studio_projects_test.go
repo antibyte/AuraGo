@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	templates "aurago/internal/server/code_studio_templates"
 )
@@ -190,38 +191,81 @@ func TestCodeStudioProjectFailureLeavesNothing(t *testing.T) {
 }
 
 func TestCodeStudioProjectsInOneFolderAtOnce(t *testing.T) {
-	p := newProjectTest(t, false)
 	_, files, err := templates.Create("python", "app")
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := p.h.backendFor(httptest.NewRequest(http.MethodGet, "/", nil))
-	if err != nil {
-		t.Fatal(err)
+	for _, tc := range []struct {
+		name    string
+		folders []string // of the stage that is there before the calls
+		owner   string   // its owner file, if there is a stage
+		age     time.Duration
+		busy    bool // the call that made the stage can still be at work
+	}{
+		{name: "nothing"},
+		{name: "a killed call", folders: []string{"new/app/old", "moved"}, owner: "999999999 - OLD\n"},
+		{name: "killed before it wrote its name", folders: []string{"."}, age: 5 * time.Minute},
+		{name: "just before it writes its name", folders: []string{"."}, busy: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p := newProjectTest(t, false)
+			stage := filepath.Join(p.dir, "deep", "app", codeStudioNewFolderStage)
+			owner := filepath.Join(stage, "owner")
+			for _, folder := range tc.folders {
+				if err := os.MkdirAll(filepath.Join(stage, filepath.FromSlash(folder)), 0o755); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if len(tc.folders) > 0 {
+				if err := os.WriteFile(owner, []byte(tc.owner), 0o600); err != nil {
+					t.Fatal(err)
+				}
+				changed := time.Now().Add(-tc.age)
+				if err := os.Chtimes(owner, changed, changed); err != nil {
+					t.Fatal(err)
+				}
+			}
+			b, err := p.h.backendFor(httptest.NewRequest(http.MethodGet, "/", nil))
+			if err != nil {
+				t.Fatal(err)
+			}
+			// Without the reservation of the server, as if several of them used the workspace.
+			var wg sync.WaitGroup
+			results := make([]error, 6)
+			for i := range results {
+				wg.Go(func() { _, results[i] = createCodeStudioFolder(t.Context(), b, "deep/app", files, false, nil) })
+			}
+			wg.Wait()
+			if tc.busy {
+				for _, err := range results {
+					if err != errCodeStudioFolderBusy {
+						t.Errorf("a call got %v", err)
+					}
+				}
+				if _, err := os.Stat(owner); err != nil {
+					t.Errorf("the stage is gone: %v", err)
+				}
+				return
+			}
+			made := 0
+			for _, err := range results {
+				if err == nil {
+					made++
+				} else if err != errCodeStudioFolderBusy && err != errCodeStudioFolderTaken {
+					t.Errorf("a loser got %v", err)
+				}
+			}
+			for _, file := range files {
+				if _, err := os.Stat(filepath.Join(p.dir, "deep", "app", filepath.FromSlash(file.Path))); err != nil {
+					t.Error(err)
+				}
+			}
+			if made != 1 || strings.Contains(p.tree(t), codeStudioNewFolderStage) {
+				t.Fatalf("%d winners: %s", made, p.tree(t))
+			}
+		})
 	}
-	// Without the reservation of the server, as if several of them used the workspace.
-	var wg sync.WaitGroup
-	results := make([]error, 6)
-	for i := range results {
-		wg.Go(func() { _, results[i] = createCodeStudioFolder(t.Context(), b, "deep/app", files, false, nil) })
-	}
-	wg.Wait()
-	made := 0
-	for _, err := range results {
-		if err == nil {
-			made++
-		} else if err != errCodeStudioFolderBusy && err != errCodeStudioFolderTaken {
-			t.Errorf("a loser got %v", err)
-		}
-	}
-	for _, file := range files {
-		if _, err := os.Stat(filepath.Join(p.dir, "deep", "app", filepath.FromSlash(file.Path))); err != nil {
-			t.Error(err)
-		}
-	}
-	if made != 1 || strings.Contains(p.tree(t), codeStudioNewFolderStage) {
-		t.Fatalf("%d winners: %s", made, p.tree(t))
-	}
+	p := newProjectTest(t, false)
 	release, err := p.h.reserveNewFolder(codeStudioLocalWorkspaceID, "other")
 	if err != nil {
 		t.Fatal(err)

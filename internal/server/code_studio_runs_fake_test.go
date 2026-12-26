@@ -9,7 +9,6 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"reflect"
 	"runtime"
 	"strings"
 	"sync"
@@ -274,7 +273,6 @@ func (env *runTestServer) stream(t *testing.T, id, from string) *runTestStream {
 // requireNothingLeft checks admissions, the container lease and goroutines.
 func (env *runTestServer) requireNothingLeft(t *testing.T) {
 	t.Helper()
-	container := reflect.ValueOf(env.DesktopService.CodeContainer()).Elem()
 	waitCodeStudioLSP(t, "admissions, lease and goroutines of the runs", func() bool {
 		env.codeStudioWork.mu.Lock()
 		desktop := len(env.codeStudioWork.runs)
@@ -282,7 +280,7 @@ func (env *runTestServer) requireNothingLeft(t *testing.T) {
 		env.dockerTerminalRuns.mu.Lock()
 		docker := len(env.dockerTerminalRuns.runs)
 		env.dockerTerminalRuns.mu.Unlock()
-		return desktop == 0 && docker == 0 && container.FieldByName("activeSessions").Int() == 0 && runTestGoroutines() == 0
+		return desktop == 0 && docker == 0 && env.DesktopService.CodeContainer().Status(context.Background()).ActiveTerminalSessions == 0 && runTestGoroutines() == 0
 	})
 }
 

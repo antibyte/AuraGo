@@ -152,7 +152,7 @@ func TestCodeStudioLocalTunnel(t *testing.T) {
 	helpers := make(chan *processTestExec, 4)
 	play := tunnelTestHelper
 	go func() {
-		for x := range e.streams {
+		for x := e.next(); x != nil; x = e.next() {
 			tag, _ := strings.CutPrefix(x.Env[len(x.Env)-1], codeStudioSessionEnv+"=")
 			parsed, _ := parseCodeStudioProcessTag(tag)
 			if parsed.Kind != codeStudioProcessTunnel {
@@ -163,7 +163,6 @@ func TestCodeStudioLocalTunnel(t *testing.T) {
 			go play(x)
 		}
 	}()
-	t.Cleanup(func() { close(e.streams) })
 
 	t.Run("bytes and half-close", func(t *testing.T) {
 		conn, err := b.DialPort(t.Context(), tunnelTestServer(t, tunnelTestEcho), "127.0.0.1")

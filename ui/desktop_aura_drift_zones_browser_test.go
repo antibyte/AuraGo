@@ -28,7 +28,7 @@ func TestDesktopAuraDriftZonePaintBrowser(t *testing.T) {
 				aurora.state.bootstrap.settings['windows.animations'] = true;
 				aurora.applyDesktopSettings();
 				await d.start({mode:'drift_attack', trackId:'alpenpass', seed:42});
-				d.freeze(true); d.fastForward(6, {renderEvery:120}); d.setCamera('chase');
+				d.freeze(true); d.fastForward(6, {renderEvery:720}); d.setCamera('chase');
 				if (AuraDriftApp.stats()[0].renderer.kind !== renderer) throw Error('Wrong renderer');
 				const track = d.race().track, zone = track.driftZones.find(z => z.to - z.from > 40 && z.from > 120);
 				const hud = document.querySelector('.agdrift-hud').getContext('2d'), draw = hud.drawImage;
