@@ -11,6 +11,7 @@ on:
         type: choice
         options:
           - all
+          - code-studio
           - gods-eye-view
           - ziro-designer
           - kaggle-notebook
@@ -44,20 +45,20 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node.js
-        if: inputs.image != 'gods-eye-view' && inputs.image != 'ziro-designer'
+        if: inputs.image != 'gods-eye-view' && inputs.image != 'ziro-designer' && inputs.image != 'code-studio'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
           package-manager-cache: false
 
       - name: Build CodeMirror bundle
-        if: inputs.image != 'gods-eye-view' && inputs.image != 'ziro-designer'
+        if: inputs.image != 'gods-eye-view' && inputs.image != 'ziro-designer' && inputs.image != 'code-studio'
         run: |
           npm ci --no-audit --no-fund
           node scripts/build-codemirror.js
 
       - name: Prepare verified offline Phonon speech packages
-        if: inputs.image != 'gods-eye-view' && inputs.image != 'ziro-designer'
+        if: inputs.image != 'gods-eye-view' && inputs.image != 'ziro-designer' && inputs.image != 'code-studio'
         env:
           GH_TOKEN: ${{ github.token }}
           PHONON_RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'latest' }}
@@ -112,7 +113,7 @@ jobs:
       # as raw refs rather than semver because docker/metadata-action warns on
       # non-semver tag strings.
       - name: Extract metadata (tags, labels)
-        if: inputs.image != 'gods-eye-view' && inputs.image != 'ziro-designer'
+        if: inputs.image != 'gods-eye-view' && inputs.image != 'ziro-designer' && inputs.image != 'code-studio'
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
@@ -123,7 +124,7 @@ jobs:
             type=sha,prefix=sha-,format=short
 
       - name: Build and push
-        if: inputs.image != 'gods-eye-view' && inputs.image != 'ziro-designer'
+        if: inputs.image != 'gods-eye-view' && inputs.image != 'ziro-designer' && inputs.image != 'code-studio'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -138,7 +139,7 @@ jobs:
           cache-to:   type=registry,ref=${{ env.REGISTRY }}/${{ env.IMAGE_LC }}:buildcache,mode=max
 
       - name: Sign AuraGo image tags
-        if: inputs.image != 'gods-eye-view' && inputs.image != 'ziro-designer'
+        if: inputs.image != 'gods-eye-view' && inputs.image != 'ziro-designer' && inputs.image != 'code-studio'
         run: |
           while IFS= read -r image; do
             [ -n "$image" ] || continue
@@ -180,7 +181,7 @@ jobs:
           done <<< "${{ steps.code-studio-meta.outputs.tags }}"
 
       - name: Extract CommandCode metadata (tags, labels)
-        if: inputs.image != 'gods-eye-view' && inputs.image != 'ziro-designer'
+        if: inputs.image != 'gods-eye-view' && inputs.image != 'ziro-designer' && inputs.image != 'code-studio'
         id: commandcode-meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
@@ -191,7 +192,7 @@ jobs:
             type=sha,prefix=sha-,format=short
 
       - name: Build and push CommandCode image
-        if: inputs.image != 'gods-eye-view' && inputs.image != 'ziro-designer'
+        if: inputs.image != 'gods-eye-view' && inputs.image != 'ziro-designer' && inputs.image != 'code-studio'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: internal/desktopstore/commandcode_assets
@@ -206,7 +207,7 @@ jobs:
           cache-to:   type=registry,ref=${{ env.REGISTRY }}/${{ env.COMMANDCODE_IMAGE_LC }}:buildcache,mode=max
 
       - name: Sign CommandCode image tags
-        if: inputs.image != 'gods-eye-view' && inputs.image != 'ziro-designer'
+        if: inputs.image != 'gods-eye-view' && inputs.image != 'ziro-designer' && inputs.image != 'code-studio'
         run: |
           while IFS= read -r image; do
             [ -n "$image" ] || continue
@@ -214,7 +215,7 @@ jobs:
           done <<< "${{ steps.commandcode-meta.outputs.tags }}"
 
       - name: Build and push Ziro Designer image
-        if: inputs.image != 'gods-eye-view'
+        if: inputs.image != 'gods-eye-view' && inputs.image != 'code-studio'
         id: ziro-build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -228,13 +229,13 @@ jobs:
           cache-to: type=registry,ref=${{ env.REGISTRY }}/${{ env.ZIRO_IMAGE_LC }}:buildcache,mode=max
 
       - name: Sign Ziro Designer image
-        if: inputs.image != 'gods-eye-view'
+        if: inputs.image != 'gods-eye-view' && inputs.image != 'code-studio'
         env:
           IMAGE_DIGEST: ${{ steps.ziro-build.outputs.digest }}
         run: cosign sign --yes "${REGISTRY}/${ZIRO_IMAGE_LC}@${IMAGE_DIGEST}"
 
       - name: Verify Ziro Designer signature
-        if: inputs.image != 'gods-eye-view'
+        if: inputs.image != 'gods-eye-view' && inputs.image != 'code-studio'
         env:
           IMAGE_DIGEST: ${{ steps.ziro-build.outputs.digest }}
         run: >-
@@ -244,7 +245,7 @@ jobs:
           "${REGISTRY}/${ZIRO_IMAGE_LC}@${IMAGE_DIGEST}"
 
       - name: Build and push God's Eye View image
-        if: inputs.image != 'ziro-designer'
+        if: inputs.image != 'ziro-designer' && inputs.image != 'code-studio'
         id: gods-eye-build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
@@ -258,13 +259,13 @@ jobs:
           cache-to: type=registry,ref=${{ env.REGISTRY }}/${{ env.GODS_EYE_IMAGE_LC }}:buildcache,mode=max
 
       - name: Sign God's Eye View image
-        if: inputs.image != 'ziro-designer'
+        if: inputs.image != 'ziro-designer' && inputs.image != 'code-studio'
         env:
           IMAGE_DIGEST: ${{ steps.gods-eye-build.outputs.digest }}
         run: cosign sign --yes "${REGISTRY}/${GODS_EYE_IMAGE_LC}@${IMAGE_DIGEST}"
 
       - name: Verify God's Eye View signature
-        if: inputs.image != 'ziro-designer'
+        if: inputs.image != 'ziro-designer' && inputs.image != 'code-studio'
         env:
           IMAGE_DIGEST: ${{ steps.gods-eye-build.outputs.digest }}
         run: >-
@@ -274,7 +275,7 @@ jobs:
           "${REGISTRY}/${GODS_EYE_IMAGE_LC}@${IMAGE_DIGEST}"
 
       - name: Extract Supertonic metadata (tags, labels)
-        if: inputs.image != 'gods-eye-view' && inputs.image != 'ziro-designer'
+        if: inputs.image != 'gods-eye-view' && inputs.image != 'ziro-designer' && inputs.image != 'code-studio'
         id: supertonic-meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
@@ -285,7 +286,7 @@ jobs:
             type=sha,prefix=sha-,format=short
 
       - name: Build and push Supertonic image
-        if: inputs.image != 'gods-eye-view' && inputs.image != 'ziro-designer'
+        if: inputs.image != 'gods-eye-view' && inputs.image != 'ziro-designer' && inputs.image != 'code-studio'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -300,7 +301,7 @@ jobs:
           cache-to:   type=registry,ref=${{ env.REGISTRY }}/${{ env.SUPERTONIC_IMAGE_LC }}:buildcache,mode=max
 
       - name: Sign Supertonic image tags
-        if: inputs.image != 'gods-eye-view' && inputs.image != 'ziro-designer'
+        if: inputs.image != 'gods-eye-view' && inputs.image != 'ziro-designer' && inputs.image != 'code-studio'
         run: |
           while IFS= read -r image; do
             [ -n "$image" ] || continue
