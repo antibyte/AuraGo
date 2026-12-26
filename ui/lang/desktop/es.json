@@ -1437,7 +1437,7 @@
   "codeStudio.aiError_ai_unreadable": "La respuesta no se pudo usar.",
   "codeStudio.aiError_attachments_too_large": "Es demasiado para enviarlo. Quita algo.",
   "codeStudio.aiError_invalid_attachment": "Algo de esto no se puede enviar. Quítalo e inténtalo de nuevo.",
-  "codeStudio.aiError_resend": "La tarea ya no cabía. Envíala de nuevo.",
+  "codeStudio.aiError_resend": "La tarea ya no era válida. Envíala de nuevo.",
   "codeStudio.aiError_restore_running": "Se están revirtiendo archivos de este espacio de trabajo. Vuelve a enviar la tarea después.",
   "codeStudio.aiError_turn_failed": "La tarea se interrumpió. Lo que ocurrió hasta entonces está arriba.",
   "codeStudio.aiError_turn_timeout": "La tarea tardó demasiado y se detuvo. Lo que ocurrió hasta entonces está arriba.",

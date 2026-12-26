@@ -7358,8 +7358,8 @@
         ai_no_branch: () => tr('codeStudio.aiError_ai_no_branch', 'You are on no branch.'),
         invalid_attachment: () => tr('codeStudio.aiError_invalid_attachment', 'Something of this cannot be sent along. Take it out and try again.'),
         attachments_too_large: () => tr('codeStudio.aiError_attachments_too_large', 'That is too much to send along. Take something out.'),
-        invalid_mode: () => tr('codeStudio.aiError_resend', 'The task did not fit any more. Send it again.'),
-        invalid_conversation: () => tr('codeStudio.aiError_resend', 'The task did not fit any more. Send it again.'),
+        invalid_mode: () => tr('codeStudio.aiError_resend', 'The task was no longer valid. Send it again.'),
+        invalid_conversation: () => tr('codeStudio.aiError_resend', 'The task was no longer valid. Send it again.'),
         turn_failed: () => tr('codeStudio.aiError_turn_failed', 'The task broke off. What happened until then is above.'),
         turn_timeout: () => tr('codeStudio.aiError_turn_timeout', 'The task took too long and was ended. What happened until then is above.'),
         restore_running: () => tr('codeStudio.aiError_restore_running', 'Files of this workspace are being reset. Send the task again after that.'),
@@ -7375,7 +7375,7 @@
         checkpoint_unavailable: () => tr('codeStudio.checkpointError_checkpoint_unavailable', 'The state before the task could not be kept.'),
         checkpoint_failed: () => tr('codeStudio.checkpointError_checkpoint_failed', 'AuraGo could not read or write the kept states. Its log names the reason.'),
         checkpoint_not_found: () => tr('codeStudio.checkpointError_checkpoint_not_found', 'This state has expired.'),
-        checkpoint_used: () => tr('codeStudio.aiError_resend', 'The task did not fit any more. Send it again.'),
+        checkpoint_used: () => tr('codeStudio.aiError_resend', 'The task was no longer valid. Send it again.'),
         checkpoint_running: () => tr('codeStudio.checkpointError_checkpoint_running', 'Aura is still working on this.'),
         agent_working: () => tr('codeStudio.checkpointError_agent_working', 'Aura is working in this workspace. You can reset when the task is done.'),
         checkpoint_stale: () => tr('codeStudio.checkpointError_checkpoint_stale', 'Files were changed since then, so nothing was reset.'),
@@ -11542,7 +11542,7 @@
         if (item.kind === 'more') {
             button.textContent = '…';
             button.dataset.bcMore = '';
-            button.title = tr('codeStudio.crumbsHidden', 'Folders in front');
+            button.title = tr('codeStudio.crumbsHidden', 'Parent folders');
             button.setAttribute('aria-label', button.title);
         }
         return part;
@@ -25328,7 +25328,7 @@
         return openStudioDialog({
             role: 'alertdialog', className: 'cs-ask cs-taken', cancelValue: { id: 'cancel' },
             markup: `<h2 class="cs-ask-title" data-dialog-title>${esc(tr('codeStudio.takenTitle', '{{name}} is already in {{folder}}', vars))}</h2>
-                <dl class="cs-taken-facts"><div><dt>${esc(tr('codeStudio.takenOld', 'There now'))}</dt><dd>${esc(facts(old))}</dd></div><div><dt>${esc(tr('codeStudio.takenNew', 'New'))}</dt><dd>${esc(facts(item))}</dd></div></dl>
+                <dl class="cs-taken-facts"><div><dt>${esc(tr('codeStudio.takenOld', 'Already there'))}</dt><dd>${esc(facts(old))}</dd></div><div><dt>${esc(tr('codeStudio.takenNew', 'New'))}</dt><dd>${esc(facts(item))}</dd></div></dl>
                 ${text ? `<p data-dialog-text>${esc(text)}</p>` : ''}
                 ${left ? `<label class="cs-taken-all"><input type="checkbox"><span>${esc(left === 1 ? tr('codeStudio.takenAllOne', 'Do the same with the other name that is taken') : tr('codeStudio.takenAll', 'Do the same with the other {{count}} names that are taken', { count: formatNumber(left) }))}</span></label>` : ''}
                 <div class="cs-modal-actions">${button('cancel', ' is-ghost', tr('desktop.cancel', 'Cancel'))}${replaceable ? button('replace', ' is-danger', tr('codeStudio.takenReplace', 'Replace')) : ''}${button('skip', '', tr('codeStudio.takenSkip', 'Skip'))}${button('keep', ' is-primary', tr('codeStudio.takenKeep', 'Keep both'))}</div>`,

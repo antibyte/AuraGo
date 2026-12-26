@@ -1437,7 +1437,7 @@
   "codeStudio.aiError_ai_unreadable": "La réponse n’était pas exploitable.",
   "codeStudio.aiError_attachments_too_large": "C’est trop à envoyer. Retirez quelque chose.",
   "codeStudio.aiError_invalid_attachment": "Une partie de ces éléments ne peut pas être envoyée. Retirez-la et réessayez.",
-  "codeStudio.aiError_resend": "La tâche ne correspondait plus à la situation. Renvoyez-la.",
+  "codeStudio.aiError_resend": "La tâche n’était plus valable. Renvoyez-la.",
   "codeStudio.aiError_restore_running": "Des fichiers de cet espace de travail sont en cours de restauration. Renvoyez la tâche ensuite.",
   "codeStudio.aiError_turn_failed": "La tâche a été interrompue. Ce qui s’est passé jusque-là figure ci-dessus.",
   "codeStudio.aiError_turn_timeout": "La tâche a pris trop de temps et a été arrêtée. Ce qui s’est passé jusque-là figure ci-dessus.",
