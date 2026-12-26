@@ -53,6 +53,8 @@
         return [...others.map(item), others.length > 0 && remote.length > 0 && { type: 'separator' }, ...remote.map(item)].filter(Boolean);
     }
 
+    const gitJoinWord = kind => (kind === 'merge' ? tr('codeStudio.gitMergeDo', 'Merge') : tr('codeStudio.gitRebase', 'Rebase'));
+
     function gitJoinLabel(kind) {
         return kind === 'merge' ? tr('codeStudio.gitMergeInto', 'Merge into {{branch}}', { branch: gitHereName() }) : tr('codeStudio.gitRebaseOnto', 'Rebase {{branch}} onto', { branch: gitHereName() });
     }
@@ -71,7 +73,8 @@
         if (!gitOwnerLive(target, review)) return;
         runWithInstance(target, () => {
             const items = gitJoinItems(kind, names);
-            if (items.length) openMenu(anchor, items, { label: gitJoinLabel(kind) });
+            const label = gitJoinLabel(kind);
+            if (items.length) openMenu(anchor, [{ header: label }, ...items], { label, title: gitJoinWord(kind) });
             else flashStatus(tr('codeStudio.gitNoOtherBranch', 'There is no other branch.'), 5000);
         });
     }
@@ -127,7 +130,7 @@
         ] : [countedText('codeStudio.gitRebaseForward', ['{{branch}} has no commits of its own and moves forward by 1 commit.', '', '{{branch}} has no commits of its own and moves forward by {{count}} commits.'], behind, 0, values)];
         const agreed = await askForGit(place, () => askGitCommits({
             title: kind === 'merge' ? tr('codeStudio.gitMergeTitle', 'Merge {{name}} into {{branch}}?', values) : tr('codeStudio.gitRebaseTitle', 'Rebase {{branch}} onto {{name}}?', values),
-            text, commits, choice: { kind: forced ? 'danger' : 'primary', icon: kind, label: kind === 'merge' ? tr('codeStudio.gitMergeDo', 'Merge') : tr('codeStudio.gitRebase', 'Rebase') }
+            text, commits, choice: { kind: forced ? 'danger' : 'primary', icon: kind, label: gitJoinWord(kind) }
         }), { again });
         if (!agreed || !live()) return false;
         return runWithInstance(target, () => runGitCourse(OPERATION.newCourse({ kind, name, branch: place.branch, head }), { action: 'start', ref, hash }, { place, again }));

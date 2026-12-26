@@ -220,6 +220,19 @@
         return true;
     }
 
+    // Commands that write no file, as far as the typed line can tell. After every other one files may be others than the page knows.
+    const LOOKING = new Set(['bat', 'cat', 'cd', 'clear', 'date', 'df', 'diff', 'du', 'echo', 'env', 'exit', 'file', 'free', 'grep', 'head', 'help', 'history', 'htop', 'id', 'jobs', 'la', 'less', 'll',
+        'logout', 'ls', 'man', 'more', 'printenv', 'ps', 'pwd', 'rg', 'sleep', 'stat', 'tail', 'top', 'tree', 'type', 'uname', 'uptime', 'wc', 'which', 'whoami']);
+    const GIT_LOOKING = new Set(['blame', 'diff', 'grep', 'log', 'ls-files', 'reflog', 'shortlog', 'show', 'status']);
+
+    function onlyLooks(command) {
+        if (!command.trim() || /[<>;&`$()\r\n]/.test(command)) return false;
+        return command.split('|').every(part => {
+            const [name, first] = part.trim().split(/\s+/);
+            return name === 'git' ? GIT_LOOKING.has(first) : LOOKING.has(name);
+        });
+    }
+
     // Does the shell wait for a command? For text that must not be typed before the prompt is there.
     function endsWithPrompt(line) {
         return PROMPT_END.test(line);
@@ -234,6 +247,6 @@
 
     return {
         findLinks, describeAddress, resolveFile, cleanPaste, plainCommand, splitFrames,
-        samePrompt, endsWithPrompt, newActivity, activityInput, activityLine, activityOutput, activityRest, nextNumber
+        samePrompt, endsWithPrompt, newActivity, activityInput, activityLine, activityOutput, activityRest, onlyLooks, nextNumber
     };
 });

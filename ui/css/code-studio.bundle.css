@@ -2371,7 +2371,7 @@ button.cs-crumb:not(:disabled) { cursor: pointer; }
 
 /* ---- Repository, messages, commit ----------------------------------------------------------------------------------- */
 
-.cs-git-repository.cs-field { width: calc(100% - 20px); margin: 0 10px 8px; padding: 0 8px; font: 500 var(--cs-ui-size)/1 var(--cs-ui-font); text-align: left; cursor: pointer; }
+.cs-git-repository.cs-field { width: calc(100% - 20px); margin: 3px 10px 8px; padding: 0 8px; font: 500 var(--cs-ui-size)/1 var(--cs-ui-font); text-align: left; cursor: pointer; }
 .cs-git-repository > svg { flex: none; color: var(--cs-muted); }
 
 .cs-git-note { margin: 0 10px 8px; padding: 8px 10px; }

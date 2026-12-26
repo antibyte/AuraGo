@@ -32841,6 +32841,8 @@
         return [...others.map(item), others.length > 0 && remote.length > 0 && { type: 'separator' }, ...remote.map(item)].filter(Boolean);
     }
 
+    const gitJoinWord = kind => (kind === 'merge' ? tr('codeStudio.gitMergeDo', 'Merge') : tr('codeStudio.gitRebase', 'Rebase'));
+
     function gitJoinLabel(kind) {
         return kind === 'merge' ? tr('codeStudio.gitMergeInto', 'Merge into {{branch}}', { branch: gitHereName() }) : tr('codeStudio.gitRebaseOnto', 'Rebase {{branch}} onto', { branch: gitHereName() });
     }
@@ -32859,7 +32861,8 @@
         if (!gitOwnerLive(target, review)) return;
         runWithInstance(target, () => {
             const items = gitJoinItems(kind, names);
-            if (items.length) openMenu(anchor, items, { label: gitJoinLabel(kind) });
+            const label = gitJoinLabel(kind);
+            if (items.length) openMenu(anchor, [{ header: label }, ...items], { label, title: gitJoinWord(kind) });
             else flashStatus(tr('codeStudio.gitNoOtherBranch', 'There is no other branch.'), 5000);
         });
     }
@@ -32915,7 +32918,7 @@
         ] : [countedText('codeStudio.gitRebaseForward', ['{{branch}} has no commits of its own and moves forward by 1 commit.', '', '{{branch}} has no commits of its own and moves forward by {{count}} commits.'], behind, 0, values)];
         const agreed = await askForGit(place, () => askGitCommits({
             title: kind === 'merge' ? tr('codeStudio.gitMergeTitle', 'Merge {{name}} into {{branch}}?', values) : tr('codeStudio.gitRebaseTitle', 'Rebase {{branch}} onto {{name}}?', values),
-            text, commits, choice: { kind: forced ? 'danger' : 'primary', icon: kind, label: kind === 'merge' ? tr('codeStudio.gitMergeDo', 'Merge') : tr('codeStudio.gitRebase', 'Rebase') }
+            text, commits, choice: { kind: forced ? 'danger' : 'primary', icon: kind, label: gitJoinWord(kind) }
         }), { again });
         if (!agreed || !live()) return false;
         return runWithInstance(target, () => runGitCourse(OPERATION.newCourse({ kind, name, branch: place.branch, head }), { action: 'start', ref, hash }, { place, again }));
@@ -49400,6 +49403,19 @@
         return true;
     }
 
+    // Commands that write no file, as far as the typed line can tell. After every other one files may be others than the page knows.
+    const LOOKING = new Set(['bat', 'cat', 'cd', 'clear', 'date', 'df', 'diff', 'du', 'echo', 'env', 'exit', 'file', 'free', 'grep', 'head', 'help', 'history', 'htop', 'id', 'jobs', 'la', 'less', 'll',
+        'logout', 'ls', 'man', 'more', 'printenv', 'ps', 'pwd', 'rg', 'sleep', 'stat', 'tail', 'top', 'tree', 'type', 'uname', 'uptime', 'wc', 'which', 'whoami']);
+    const GIT_LOOKING = new Set(['blame', 'diff', 'grep', 'log', 'ls-files', 'reflog', 'shortlog', 'show', 'status']);
+
+    function onlyLooks(command) {
+        if (!command.trim() || /[<>;&`$()\r\n]/.test(command)) return false;
+        return command.split('|').every(part => {
+            const [name, first] = part.trim().split(/\s+/);
+            return name === 'git' ? GIT_LOOKING.has(first) : LOOKING.has(name);
+        });
+    }
+
     // Does the shell wait for a command? For text that must not be typed before the prompt is there.
     function endsWithPrompt(line) {
         return PROMPT_END.test(line);
@@ -49414,7 +49430,7 @@
 
     return {
         findLinks, describeAddress, resolveFile, cleanPaste, plainCommand, splitFrames,
-        samePrompt, endsWithPrompt, newActivity, activityInput, activityLine, activityOutput, activityRest, nextNumber
+        samePrompt, endsWithPrompt, newActivity, activityInput, activityLine, activityOutput, activityRest, onlyLooks, nextNumber
     };
 });
 
@@ -68877,9 +68893,10 @@ chmod +x "$file"
         state.projectChanges = names;
         if (known) refreshProjects();
     });
-    // A program that has ended may have written files. What it was says how much there is to look at.
-    on('run-exit', ({ run }) => {
-        if (!run) lookAtProjectsSoon();
+    // A program that has ended may have written files. What it was says how much there is to look at. Without a run it is a
+    // command in a terminal, which only its own window hears of.
+    on('run-exit', ({ run, command }) => {
+        if (!run && !TERMINAL_MODEL.onlyLooks(command || '')) collectDiskNews(state.workspaceId, null);
         if (!run || run.kind === 'test') return;
         // Every window hears of the end, and one of them tells all.
         if (windowsOnWorkspace(state.workspaceId)[0] === state) filesChangedOnDisk(run.kind === 'clone' && run.dir ? [run.dir] : null);

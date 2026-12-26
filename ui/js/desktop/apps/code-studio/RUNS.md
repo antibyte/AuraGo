@@ -83,6 +83,8 @@ A part that is not finished answers with `sayNotAvailable()`, and its commands a
   server no longer has is said in the output.
 - What a program has written is told once for all windows with `filesChangedOnDisk()` when it ends (`projects.js`): the folder of a
   clone, otherwise "many files". Only a test run tells nothing: it may start with every save.
+- A command in a terminal is such a program too: at its prompt the open texts and the tree look again, unless `onlyLooks()`
+  (`terminal-model.js`) says that it writes nothing. A command it does not know counts as one that writes.
 - An entry somebody has written into a project (`own` in `launchRun`) shows its command, folder and the names of its variables before
   the first start and after every change of them; the browser remembers a SHA-256 of the three (`agreeToStart`). Every way to a start
   goes through `launchRun`, so nothing passes the question. The values of variables appear only in the dialog. They stand in `run.json`
