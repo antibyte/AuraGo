@@ -339,7 +339,7 @@
                 id: 'add-problems', label: tr('codeStudio.auraAddProblems', 'All problems'), icon: 'warning', detail: all.length ? formatNumber(all.length) : '', disabled: !all.length, reason: tr('codeStudio.problemsNone', 'No problems found'),
                 run: () => addAuraAttachment({ kind: 'problem', path: '', label: `${tr('codeStudio.auraAddProblems', 'All problems')} (${formatNumber(all.length)})`, text: AURA_CONTEXT.problemText(all) })
             },
-            { id: 'add-diff', label: tr('codeStudio.auraAddDiff', 'Changes in Git'), icon: 'diff', disabled: !state.gitIsRepo || !(state.gitChanges || []).length, reason: gitWhy(() => (state.gitIsRepo ? tr('codeStudio.auraNoChanges', 'Nothing is changed') : tr('codeStudio.gitStillReading', 'Git is still being read')))(), run: addAuraDiff },
+            { id: 'add-diff', label: tr('codeStudio.auraAddDiff', 'Changes in Git'), icon: 'diff', disabled: !state.gitIsRepo || !(state.gitChanges || []).length, reason: gitWhy(() => (state.gitIsRepo ? tr('codeStudio.auraNoChanges', 'Nothing is changed') : tr('codeStudio.gitStillReading', 'The repository is still being read')))(), run: addAuraDiff },
             { id: 'add-selected-output', label: tr('codeStudio.auraAddMarked', 'Selection in the terminal'), icon: 'snippet', hidden: !marked.trim(), run: () => addAuraOutput(session, marked, true) },
             {
                 id: 'add-output', label: tr('codeStudio.auraAddOutput', 'Last {{count}} lines of the terminal', { count: AURA_CONTEXT.OUTPUT_LINES }), icon: 'terminal', disabled: !session || !session.term, reason: tr('codeStudio.auraNoTerminal', 'No terminal is open'),

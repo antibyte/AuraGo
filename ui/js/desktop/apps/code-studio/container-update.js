@@ -131,7 +131,7 @@
         ['workspace-renew', () => tr('codeStudio.renewAsk', 'Renew workspace…'), {
             icon: 'container', writes: true, run: () => askToRenewWorkspace(), when: () => canRenewWorkspace() && !workspaceRenewal(),
             why: () => (workspaceIsRemote() ? tr('codeStudio.updateError_local_only', 'Only the local workspace can be renewed. AuraGo does not manage the other ones.')
-                : workspaceRenewal() ? tr('codeStudio.updateError_container_busy', 'The workspace is already being renewed.') : tr('codeStudio.renewNothing', 'There is no newer image on this computer'))
+                : workspaceRenewal() ? tr('codeStudio.updateError_container_busy', 'The workspace is already being renewed.') : tr('codeStudio.renewNothing', 'Docker has no newer image'))
         }]
     ]);
 

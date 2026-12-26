@@ -102,6 +102,7 @@
                 page.begun = false;
                 forgetDebugObjects(page, true);
                 if (DEBUG_BOOK.linesOf(book).slice(-30).some(line => line.kind === 'out' && DEBUG_BOOK.endsInput(DEBUG_BOOK.textOf(line)))) sayNoDebugInput(page, false);
+                sayDebugRefusal(book, program.end);
                 DEBUG_BOOK.addLine(book, 'own', { text: debugEndWords(program), tone: program.end.exitCode ? 'danger' : ['warning', 'danger'].includes(program.end.tone) ? program.end.tone : '' });
                 break;
             default:
@@ -146,6 +147,12 @@
             DEBUG_BOOK.changeLine(page.book, halt.line, debugHaltLine(program, halt.why));
             drawDebugConsoleSoon();
         });
+    }
+
+    // What the debugger has said about a start it refuses stands in its answer. The output has only what it has printed besides.
+    function sayDebugRefusal(book, { kind, code, detail }) {
+        if (kind !== 'failed' || !['debugger_launch_failed', 'debugger_launch_invalid', 'program_missing'].includes(code) || !detail.trim()) return;
+        if (!DEBUG_BOOK.linesOf(book).slice(-30).some(line => DEBUG_BOOK.textOf(line).includes(detail.trim()))) DEBUG_BOOK.addLine(book, 'own', { text: DEBUG_VALUES.coverText(detail.trim()) });
     }
 
     function debugEndWords(program) {
@@ -218,7 +225,7 @@
             host.classList.add('cs-debug-console');
             host.innerHTML = `<div class="cs-debug-console-find" hidden></div>
                 <div class="cs-debug-console-scroll cs-scroll" role="log" aria-live="off" tabindex="0" aria-label="${esc(label)}"><p class="cs-debug-console-gone" hidden></p></div>
-                <div class="cs-debug-console-none" hidden>${emptyPageParts('debug-console', '', tr('codeStudio.debugConsoleEmpty', 'What the program prints appears here. While it is paused you can evaluate expressions.'))}</div>`;
+                <div class="cs-empty cs-debug-console-none" hidden>${emptyPageParts('debug-console', '', tr('codeStudio.debugConsoleEmpty', 'What the program prints appears here. While it is paused you can evaluate expressions.'))}</div>`;
             const [find, scroller, none] = host.children;
             const view = state.debugConsole = { host, find, scroller, gone: scroller.firstElementChild, none, page: null, follow: true, opened: null, turn: 0, drawnAt: 0, filter: '', frame: 0, program: '', input: null, near: null, top: 0 };
             view.input = mountDebugInput(host);

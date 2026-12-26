@@ -10,7 +10,7 @@
     font: 400 12.5px/var(--cs-console-line) var(--cs-mono-font);
 }
 
-.cs-debug-console .cs-debug-console-none { display: grid; flex: 1; min-height: 0; overflow: auto; }
+.cs-debug-console > .cs-debug-console-none { flex: 1; justify-content: safe center; overflow: auto; }
 
 /* As in a terminal the field stands below the last line, and at the bottom once there are more than fit. */
 .cs-debug-console-scroll { flex: 0 1 auto; min-height: 0; padding-top: 4px; overflow: auto; }

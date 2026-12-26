@@ -35,6 +35,7 @@ const ENDS = {
     'python-errors': [EXIT(1, 1), EXIT(1, 4), EXIT(1, 0)],
     'python-input': [EXIT(0, 0)],
     'python-restart': [STOPPED(0), STOPPED(1), STOPPED(0)],
+    'python-start-fails': [['failed', 'program_missing', null, 0]],
     'python-steps': [EXIT(3, 8)],
     'python-tests': [EXIT(0, 1), EXIT(1, 0), EXIT(4, 0), EXIT(0, 1)]
 };

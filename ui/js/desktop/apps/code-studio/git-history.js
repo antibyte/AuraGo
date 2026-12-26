@@ -505,7 +505,7 @@
             if (state.gitReview.shut) {
                 return { kind: 'page', title: gitShutTitle(), text: state.gitReview.error, action: state.gitReview.shut === 'programs' ? { icon: 'trust', label: tr('codeStudio.gitProgramsShow', 'Show the programs'), run: showGitPrograms } : null };
             }
-            if (state.gitReview.error) return { kind: 'page', failed: true, title: tr('codeStudio.gitFailed', 'Git could not be read'), text: state.gitReview.error, action: { ...again, run: refreshGitView } };
+            if (state.gitReview.error) return { kind: 'page', failed: true, title: tr('codeStudio.gitFailed', 'The repository could not be read'), text: state.gitReview.error, action: { ...again, run: refreshGitView } };
             if (state.gitIsRepo === null) return { kind: 'page', waiting: tr('codeStudio.gitReading', 'Reading the repository…') };
             const { error } = state.gitReview.found;
             if (error) return { kind: 'page', failed: true, title: gitNoneText(), text: errorText(error), action: { ...again, run: refreshGitView } };

@@ -319,7 +319,7 @@
         const detail = [
             failed.length ? tr('codeStudio.resetSeeCard', 'The card says why.') : '',
             kept.length ? tr('codeStudio.resetUndoes', 'Undo brings back what was changed after Aura: {{names}}.', { names: checkpointNames(kept, known) }) : '',
-            folders.length ? tr('codeStudio.resetFolderStays', 'This folder stays, because something else is in it: {{names}}.', { names: checkpointNames(folders) }) : ''
+            folders.length ? tr('codeStudio.resetFolderStays', 'Not deleted, because something else is still in it: {{names}}.', { names: checkpointNames(folders) }) : ''
         ].filter(Boolean).join(' ');
         return { text, detail, tone: failed.length ? 'warning' : 'success', answers: [answer] };
     }
@@ -407,7 +407,7 @@
         const lines = [
             count === 1 ? tr('codeStudio.resetConflictHintOne', 'A reset also takes back what came after Aura.') : tr('codeStudio.resetConflictHint', 'A reset also takes back what came after Aura in them.'),
             goesToHistory ? tr('codeStudio.resetConflictKept', 'How they are now goes into their local history first.') : '',
-            others.length ? tr('codeStudio.resetConflictOthers', 'This is not from Aura and stays where it is, and with it the folder: {{names}}.', { names: checkpointNames(others) }) : ''
+            others.length ? tr('codeStudio.resetConflictOthers', 'Not from Aura: {{names}}. This stays, and with it the folder.', { names: checkpointNames(others) }) : ''
         ].filter(Boolean);
         const tick = item => `<li><label class="cs-reset-tick"><input type="checkbox" data-tick="${esc(item.row)}">${fileBadge(item.path)}<span class="cs-reset-lost"><span>${esc(checkpointPath(item.path))}</span><small>${esc([
             item.changed ? tr('codeStudio.resetLostChanged', 'changed since then') : tr('codeStudio.resetLostMade', 'made by Aura'), keptReasonText(item.reason)].filter(Boolean).join('. '))}</small></span></label></li>`;

@@ -28,7 +28,7 @@
             words: ['repair', 'bug', 'error', 'problem', 'beheben', 'reparieren', 'fehler'], run: selection => fixSelection(selection)
         },
         {
-            id: 'ai-test', icon: 'ai-test', feature: 'agent', name: () => tr('codeStudio.barTest', 'Test'), label: () => tr('codeStudio.barTestLong', 'Write tests for the selection'),
+            id: 'ai-test', icon: 'ai-test', feature: 'agent', name: () => tr('codeStudio.barTest', 'Write tests'), label: () => tr('codeStudio.barTestLong', 'Write tests for the selection'),
             words: ['unit test', 'generate tests', 'testen', 'tests schreiben'], run: selection => askAboutSelection(selection, 'tests', tr('codeStudio.barAskTest', 'Write tests for this code and run them'))
         },
         {

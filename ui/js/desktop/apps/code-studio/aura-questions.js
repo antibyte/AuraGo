@@ -64,7 +64,7 @@
         options.className = 'cs-aura-options';
         card.append(head, question, options);
         syncAuraParts(options, part.options.map((option, index) => ({ key: 'o' + index, option })), item => auraOption(card, part, item, id), () => {}, ({ option }) => [option.label, option.value].join('\n'));
-        if (part.more) options.append(Object.assign(document.createElement('p'), { className: 'cs-aura-question-note', textContent: tr('codeStudio.auraMoreAnswers', '{{count}} more answers do not fit here.', { count: formatNumber(part.more) }) }));
+        if (part.more) options.append(Object.assign(document.createElement('p'), { className: 'cs-aura-question-note', textContent: tr('codeStudio.auraMoreAnswers', 'More answers that do not fit here: {{count}}', { count: formatNumber(part.more) }) }));
         if (part.freeText) card.append(auraAnswerForm(card, part));
         const note = document.createElement('p');
         note.className = 'cs-aura-question-note';

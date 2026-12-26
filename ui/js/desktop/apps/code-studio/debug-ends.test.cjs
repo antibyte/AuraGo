@@ -63,8 +63,21 @@ test('a refused launch says what was wrong with it', () => {
     const build = endOf({ adapter: 'go', refusal: { text: 'Failed to launch: Build error: Check the debug console for details.', code: '' }, output: 'main.go:3: undefined: x' });
     assert.deepEqual([build.kind, build.code, build.next, build.output], ['failed', 'build_failed', ['problems', 'fix'], 'main.go:3: undefined: x']);
     assert.deepEqual(short({ adapter: 'python', refusal: { text: 'Build error', code: '' } }), ['failed', 'debugger_launch_failed']);
+    // The sentence "the output says why" needs a reason to point to.
+    assert.deepEqual(short({ adapter: 'python', refusal: { text: '', code: '' } }), ['failed', 'debugger_start_failed']);
+    assert.deepEqual(short({}), ['failed', 'debugger_start_failed']);
+    assert.deepEqual(short({ output: 'no such module' }), ['failed', 'debugger_launch_failed']);
     assert.deepEqual(short({ adapter: 'go', refusal: { text: 'could not launch process', code: '' }, notices: [said('debugger_ptrace_blocked')] }), ['failed', 'debugger_ptrace_blocked']);
     assert.deepEqual(short({ refusal: { text: 'args is no list', code: 'debugger_launch_invalid' } }), ['failed', 'debugger_launch_invalid']);
+});
+
+test('a program that is not there is named', () => {
+    const start = program => endOf({ adapter: 'python', refusal: { text: `Failed to spawn launcher: [Errno 2] No such file or directory: '${program}'`, code: '' } });
+    const python = start('python');
+    assert.deepEqual([python.kind, python.code, python.next], ['failed', 'program_missing', ['entry']]);
+    assert.equal(ENDS.endLabel(python).key, 'codeStudio.toolPythonName', 'debugpy runs with python3, so there is one');
+    const older = ENDS.endLabel(start('python3.9'));
+    assert.deepEqual([older.key, older.vars.tool], ['codeStudio.debugError_program_missing', 'python3.9']);
 });
 
 test('a missing debugger says which one, and why it is not taken', () => {

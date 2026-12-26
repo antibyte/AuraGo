@@ -97,7 +97,7 @@
         const info = aiErrorInfo(turn.error, 'chat', ways);
         if (turn.lacksCheckpoint) {
             return {
-                text: tr('codeStudio.auraNotKept', 'The state before the task could not be kept, so these changes could not be reset.'), detail: info.code === 'checkpoint_unavailable' ? '' : info.text,
+                text: tr('codeStudio.auraNotKept', 'Not sent: the state before the task could not be kept. Without it you could not reset the changes by Aura.'), detail: info.code === 'checkpoint_unavailable' ? '' : info.text,
                 tone: 'danger', icon: 'error', actions: [resend, aiAction('send-anyway', ways), aiAction('ask', ways), drop].filter(Boolean)
             };
         }

@@ -68,6 +68,10 @@ Each head comment names what the part offers to others. Models have no DOM and a
 - A line goes to the debugger word for word, or not at all: `debug-shell-line.js` refuses whatever a shell would have to work out, and
   the reason names that part. A new tool belongs into `debug-launch-{go,python,node}.js` with a row in `debug-launch.test.cjs`,
   and is tried with the real adapter: js-debug drops empty arguments, for example, and Go builds no package in a folder named `größe`.
+- An entry of the user belongs to the project of the folder it starts in (`projectOfEntry()`), not to the folder of its `run.json`: packages,
+  environment and scripts are those of that project. An offer nobody has taken up goes when the next program starts (`dropDebugMissing()`).
+- What an adapter says when it refuses a start stands in the console before our own sentence (`sayDebugRefusal()`). A program that is
+  not there is `program_missing`, a code of the page alone. Verify `TestCodeStudioDebugEntryElsewhereBrowser`.
 - Only a line of Node may go through `/bin/sh -c`, because js-debug follows the processes below it: for what js-debug would lose, and for
   scripts and tests whose line needs a shell.
 - Tests are those of `testParts()`, so a debugged test is the one a run would take. Its result stays that of the last run. A single test

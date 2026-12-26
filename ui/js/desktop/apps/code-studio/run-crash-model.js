@@ -16,23 +16,29 @@
     const GO_FRAME = /^\t(\S.*?):(\d+)(?: \+0x[0-9a-f]+)?$/;
     const PYTHON_FRAME = /^\s*File "([^"]+)", line (\d+)/;
     const PYTHON_ERROR = /^(?:\w+\.)*\w*(?:Error|Exception|Exit|Interrupt|Warning|Iteration)\b(?::.*)?$/;
+    const AFTER_CRASH = /^(?:\s|[}\]]|Node\.js v\d|exit status \d|note: )/; // The fields of an error, and what the runtime adds.
     const RUST_HEAD = "thread '";
     const RUST_PANICKED = ' panicked at ';
 
-    // => { crashes: [{ message, places: [{ path, line, column }] }], rest }
+    // => { crashes: [{ message, places: [{ path, line, column }] }], rest, last }
     //   places   the best one first: where it happened, then who called it
     //   rest     the output without the crashes, for the parser of the compilers
+    //   last     the message of the crash the output ends with, else ''. After one that was caught and printed there is more
     function crashesIn(output) {
         const lines = String(output || '').split('\n').map(line => shorten(line.trimEnd()));
         const crashes = [];
         const rest = [];
+        let after = -1;
         for (let at = 0; at < lines.length;) {
             const found = pythonCrash(lines, at) || goCrash(lines, at) || jsCrash(lines, at) || rustCrash(lines, at);
-            if (found && found.crash) crashes.push(found.crash);
-            else rest.push(...lines.slice(at, found ? found.end : at + 1));
+            if (found && found.crash) {
+                crashes.push(found.crash);
+                after = found.end;
+            } else rest.push(...lines.slice(at, found ? found.end : at + 1));
             at = found ? found.end : at + 1;
         }
-        return { crashes, rest: rest.join('\n') };
+        const isLast = after >= 0 && lines.slice(after).every(line => !line || AFTER_CRASH.test(line));
+        return { crashes, rest: rest.join('\n'), last: isLast ? crashes[crashes.length - 1].message : '' };
     }
 
     // The sign at the end keeps the cut from looking like a place.

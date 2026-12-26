@@ -162,7 +162,7 @@
         sign.classList.toggle('cs-loader', !!job);
         setText(words.firstChild, job ? tr('codeStudio.renewRuns', 'The workspace is being renewed.') : old ? tr('codeStudio.renewOld', 'This workspace uses an older image. The debuggers are missing.') : tr('codeStudio.renewWaits', 'There is a newer image for this workspace.'));
         setText(words.lastChild, job ? runText(RENEWAL.renewalWords(job).text)
-            : [old ? tr('codeStudio.renewOldRest', 'Everything else works as before.') : '', !waits ? tr('codeStudio.renewNotHere', 'A newer image is not on this computer yet.') : ''].filter(Boolean).join(' '));
+            : [old ? tr('codeStudio.renewOldRest', 'Everything else works as before.') : '', !waits ? tr('codeStudio.renewNotHere', 'Docker has no newer image yet.') : ''].filter(Boolean).join(' '));
         words.lastChild.hidden = !words.lastChild.textContent;
         renew.hidden = !!job || !waits;
         renew.disabled = !!locked;

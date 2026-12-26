@@ -93,9 +93,9 @@
     }
 
     function workspaceFormErrorText(code) {
-        if (code === 'host') return tr('codeStudio.workspaceFormBadHost', 'Enter a host name or IP address, without user or scheme');
+        if (code === 'host') return tr('codeStudio.workspaceFormBadHost', 'Enter only the host name or IP address, without a user and without ssh:// in front.');
         if (code === 'port') return tr('codeStudio.workspaceFormBadPort', 'Port 1–65535');
-        if (code === 'key') return tr('codeStudio.workspaceFormBadKey', 'Paste a private key that starts with -----BEGIN');
+        if (code === 'key') return tr('codeStudio.workspaceFormBadKey', 'Paste a private key that starts with -----BEGIN.');
         if (code === 'large') return tr('codeStudio.workspaceFormBigKey', 'This file is too large for a key.');
         if (code === 'name') return tr('codeStudio.workspaceFormNameTaken', 'This name is taken. Choose another one.');
         return tr('codeStudio.workspaceFormRequired', 'Required');

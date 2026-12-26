@@ -222,7 +222,7 @@
         storage: 'What the page stores is gone after a reload.',
         databases: 'Databases in the browser (IndexedDB, Cache Storage) do not work.',
         workers: 'Web workers and service workers do not run.',
-        client_routing: 'Routers that read the address of the page can show the wrong view.',
+        client_routing: 'Client-side routers that read the address of the page can show the wrong view.',
         script_location: 'A script that sends the browser to an address from the root leaves the page.'
     };
     const textOf = (area, texts, id) => (Object.hasOwn(texts, id) ? label(`${area}_${id}`, texts[id]) : null);

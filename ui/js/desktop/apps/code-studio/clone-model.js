@@ -272,7 +272,7 @@
                 break;
             case 'clone_host_key_unknown':
                 step.steps = address.code ? [] : [{ id: 'host-key' }];
-                step.note = label('cloneHostKeyNote', 'Compare the fingerprint with the one the host has published. Only then answer yes.');
+                step.note = label('cloneHostKeyNote', 'Compare the fingerprint with the one the host has published. Answer yes only if both are the same.');
                 break;
             case 'clone_host_key_changed':
                 step.steps = address.code ? [] : [{ id: 'host-key' }, { id: 'forget-key' }];

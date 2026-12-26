@@ -459,7 +459,7 @@
     async function showWhatIsMissing(run) {
         const instance = state;
         const here = sameWorkspace(instance);
-        const output = await wholeRunOutput(run);
+        const [output] = await Promise.all([wholeRunOutput(run), workspaceTools().catch(() => null)]);
         if (here()) runWithInstance(instance, () => offerWhatIsMissing(run, output || ''));
     }
 
@@ -469,8 +469,18 @@
         const project = projectOfPath(projectPath(codeStudioDesktopPath(run.cwd), 'x'));
         const packages = TOOLS_MODEL.packagesOfMissing(project, runCommandText(run), program);
         if (tool && hasTool(tool) !== true) showMissingInRun(run, { tool, project });
+        else if (program === 'python') sayPythonName(run);
         else if (packages) showMissingInRun(run, { packages, project });
         else showTools();
+    }
+
+    // Many systems have no "python", only a python3.
+    function pythonNameText() { return tr('codeStudio.toolPythonName', 'Python is called “python3” here. There is no program “python”.'); }
+
+    function sayPythonName(run) {
+        const entry = entryOfRun(run);
+        if (canWrite() && canEditEntry(entry)) openRunEntryDialog(entry, { field: 'command', reason: pythonNameText() });
+        else showNotice({ text: pythonNameText(), tone: 'warning' });
     }
 
     function doRunAction(id, run) { return Object.hasOwn(RUN_ACTIONS, id) ? RUN_ACTIONS[id](run) : null; }

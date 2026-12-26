@@ -34,10 +34,10 @@
         const { libraries } = debugStore();
         const known = debugPlansKnown.get(entry);
         if (!settings && known && known.libraries === libraries) return known.plan;
-        const { dir } = entry;
+        const project = projectOfEntry(entry);
         const plan = entry.kind === 'app' ? { reason: { key: 'codeStudio.debugNoApp', text: 'This entry publishes the app. It starts no program.' }, ways: ['run'] }
             : DEBUG_LAUNCH.launchOfLine(entry.command, {
-                label: runEntryLabel(entry), dir: projectPath(entry.cwd === undefined ? dir : entry.cwd), folder: projectPath(dir), project: studioProjects().find(project => project.dir === dir) || null, env: entry.env || {}, settings, libraries
+                label: runEntryLabel(entry), dir: projectPath(entry.cwd === undefined ? entry.dir : entry.cwd), folder: projectPath((project || entry).dir), project, env: entry.env || {}, settings, libraries
             });
         if (!settings) debugPlansKnown.set(entry, { libraries, plan });
         return plan;
@@ -117,7 +117,7 @@
         const { libraries } = debugStore();
         const known = state.debugOnly;
         if (known && known.list === list && known.dir === dir && known.adapter === adapter && known.libraries === libraries) return known.target;
-        const found = list.filter(entry => dir === null || entry.dir === dir).map(debugEntryTarget).filter(target => target.adapter && (!adapter || target.adapter === adapter));
+        const found = list.filter(entry => dir === null || (projectOfEntry(entry) || entry).dir === dir).map(debugEntryTarget).filter(target => target.adapter && (!adapter || target.adapter === adapter));
         const target = found.length === 1 ? found[0] : null;
         state.debugOnly = { list, dir, adapter, libraries, target };
         return target;

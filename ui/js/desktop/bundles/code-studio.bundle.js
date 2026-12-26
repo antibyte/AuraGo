@@ -1340,7 +1340,7 @@
     }
 
     function lineNumbersText(added, removed) {
-        return added || removed ? tr('codeStudio.diffCounts', '{{added}} lines added, {{removed}} removed', { added: formatNumber(added), removed: formatNumber(removed) }) : '';
+        return added || removed ? tr('codeStudio.diffCounts', 'Lines: {{added}} added, {{removed}} removed', { added: formatNumber(added), removed: formatNumber(removed) }) : '';
     }
 
     // Numbers of things in files, as words: key + "One" for one thing, key + "OneFile" for several in one file, else key.
@@ -21878,7 +21878,7 @@
         element.innerHTML = `<p class="cs-settings-outage" data-cs-tone="warning"></p>
             <a class="cs-btn is-ghost" href="${AURA_PROVIDER_PAGE}" target="_blank" rel="noopener">${csIcon('external', 14)}<span>${esc(tr('codeStudio.settingsProviders', 'Manage the providers in AuraGo'))}</span></a>
             <div class="cs-card"><div class="cs-card-head">${csIcon('eye-off', 15)}<span>${esc(tr('codeStudio.auraSees', 'What Aura gets to see'))}</span></div>
-                <ul><li>${esc(tr('codeStudio.auraSeesFile', 'The open file and your selection go along with a message. The chip above the field leaves the file out.'))}</li>
+                <ul><li>${esc(tr('codeStudio.auraSeesFile', 'The open file and your selection go along with a message. On the chip above the field you can leave the file out.'))}</li>
                 <li>${esc(tr('codeStudio.auraSeesSecrets', 'Files with credentials, such as .env or private keys, are not given to her by the file tools.'))}</li>
                 <li>${esc(tr('codeStudio.auraSeesShell', 'A shell command that she runs can still print them. Keep what she must never see outside of the workspace.'))}</li></ul></div>`;
         return {
@@ -25670,7 +25670,7 @@
         for (let looked = 0; waiting.length;) {
             const some = waiting.splice(0, 4);
             looked += some.length;
-            if (looked > COPY_CHECK_FOLDERS) throw Object.assign(new Error(tr('codeStudio.copyTooLarge', 'It has too many folders to compare them all with the original. You can delete it in the file tree.')), { lasts: true });
+            if (looked > COPY_CHECK_FOLDERS) throw Object.assign(new Error(tr('codeStudio.copyTooLarge', 'The copy has too many folders to compare them all with the original. You can delete it in the file tree.')), { lasts: true });
             const pairs = await Promise.all(some.map(async ([own, from]) => FILE_MOVES.sameListing(...await Promise.all([list(own), list(from)]), DOC.fileStamp)));
             if (pairs.includes(null)) return false;
             waiting.push(...pairs.flat());
@@ -30285,7 +30285,7 @@
 
     registerStudioCommands('git', [
         ['git-refresh', () => tr('codeStudio.gitRefresh', 'Git: Refresh'), {
-            icon: 'refresh', why: gitWhy(() => tr('codeStudio.gitStillReading', 'Git is still being read')), when: () => state.gitIsRepo !== null || !!state.gitReview.error, run: () => refreshGitView()
+            icon: 'refresh', why: gitWhy(() => tr('codeStudio.gitStillReading', 'The repository is still being read')), when: () => state.gitIsRepo !== null || !!state.gitReview.error, run: () => refreshGitView()
         }]
     ]);
 
@@ -30426,7 +30426,7 @@
             };
         }
         if (state.gitIsRepo) return null;
-        if (review.error) return { icon: 'error', title: tr('codeStudio.gitFailed', 'Git could not be read'), hint: review.error, alert: true, actions: [terminal, { ...retry, primary: true }] };
+        if (review.error) return { icon: 'error', title: tr('codeStudio.gitFailed', 'The repository could not be read'), hint: review.error, alert: true, actions: [terminal, { ...retry, primary: true }] };
         if (state.gitIsRepo === null) return { waiting: tr('codeStudio.gitReading', 'Reading the repository…') };
         const { found } = review;
         if (found.error) return {
@@ -35627,7 +35627,7 @@
             if (state.gitReview.shut) {
                 return { kind: 'page', title: gitShutTitle(), text: state.gitReview.error, action: state.gitReview.shut === 'programs' ? { icon: 'trust', label: tr('codeStudio.gitProgramsShow', 'Show the programs'), run: showGitPrograms } : null };
             }
-            if (state.gitReview.error) return { kind: 'page', failed: true, title: tr('codeStudio.gitFailed', 'Git could not be read'), text: state.gitReview.error, action: { ...again, run: refreshGitView } };
+            if (state.gitReview.error) return { kind: 'page', failed: true, title: tr('codeStudio.gitFailed', 'The repository could not be read'), text: state.gitReview.error, action: { ...again, run: refreshGitView } };
             if (state.gitIsRepo === null) return { kind: 'page', waiting: tr('codeStudio.gitReading', 'Reading the repository…') };
             const { error } = state.gitReview.found;
             if (error) return { kind: 'page', failed: true, title: gitNoneText(), text: errorText(error), action: { ...again, run: refreshGitView } };
@@ -46283,7 +46283,7 @@
         options.className = 'cs-aura-options';
         card.append(head, question, options);
         syncAuraParts(options, part.options.map((option, index) => ({ key: 'o' + index, option })), item => auraOption(card, part, item, id), () => {}, ({ option }) => [option.label, option.value].join('\n'));
-        if (part.more) options.append(Object.assign(document.createElement('p'), { className: 'cs-aura-question-note', textContent: tr('codeStudio.auraMoreAnswers', '{{count}} more answers do not fit here.', { count: formatNumber(part.more) }) }));
+        if (part.more) options.append(Object.assign(document.createElement('p'), { className: 'cs-aura-question-note', textContent: tr('codeStudio.auraMoreAnswers', 'More answers that do not fit here: {{count}}', { count: formatNumber(part.more) }) }));
         if (part.freeText) card.append(auraAnswerForm(card, part));
         const note = document.createElement('p');
         note.className = 'cs-aura-question-note';
@@ -46869,7 +46869,7 @@
         const info = aiErrorInfo(turn.error, 'chat', ways);
         if (turn.lacksCheckpoint) {
             return {
-                text: tr('codeStudio.auraNotKept', 'The state before the task could not be kept, so these changes could not be reset.'), detail: info.code === 'checkpoint_unavailable' ? '' : info.text,
+                text: tr('codeStudio.auraNotKept', 'Not sent: the state before the task could not be kept. Without it you could not reset the changes by Aura.'), detail: info.code === 'checkpoint_unavailable' ? '' : info.text,
                 tone: 'danger', icon: 'error', actions: [resend, aiAction('send-anyway', ways), aiAction('ask', ways), drop].filter(Boolean)
             };
         }
@@ -47469,7 +47469,7 @@
                 id: 'add-problems', label: tr('codeStudio.auraAddProblems', 'All problems'), icon: 'warning', detail: all.length ? formatNumber(all.length) : '', disabled: !all.length, reason: tr('codeStudio.problemsNone', 'No problems found'),
                 run: () => addAuraAttachment({ kind: 'problem', path: '', label: `${tr('codeStudio.auraAddProblems', 'All problems')} (${formatNumber(all.length)})`, text: AURA_CONTEXT.problemText(all) })
             },
-            { id: 'add-diff', label: tr('codeStudio.auraAddDiff', 'Changes in Git'), icon: 'diff', disabled: !state.gitIsRepo || !(state.gitChanges || []).length, reason: gitWhy(() => (state.gitIsRepo ? tr('codeStudio.auraNoChanges', 'Nothing is changed') : tr('codeStudio.gitStillReading', 'Git is still being read')))(), run: addAuraDiff },
+            { id: 'add-diff', label: tr('codeStudio.auraAddDiff', 'Changes in Git'), icon: 'diff', disabled: !state.gitIsRepo || !(state.gitChanges || []).length, reason: gitWhy(() => (state.gitIsRepo ? tr('codeStudio.auraNoChanges', 'Nothing is changed') : tr('codeStudio.gitStillReading', 'The repository is still being read')))(), run: addAuraDiff },
             { id: 'add-selected-output', label: tr('codeStudio.auraAddMarked', 'Selection in the terminal'), icon: 'snippet', hidden: !marked.trim(), run: () => addAuraOutput(session, marked, true) },
             {
                 id: 'add-output', label: tr('codeStudio.auraAddOutput', 'Last {{count}} lines of the terminal', { count: AURA_CONTEXT.OUTPUT_LINES }), icon: 'terminal', disabled: !session || !session.term, reason: tr('codeStudio.auraNoTerminal', 'No terminal is open'),
@@ -54270,9 +54270,9 @@
     }
 
     function workspaceFormErrorText(code) {
-        if (code === 'host') return tr('codeStudio.workspaceFormBadHost', 'Enter a host name or IP address, without user or scheme');
+        if (code === 'host') return tr('codeStudio.workspaceFormBadHost', 'Enter only the host name or IP address, without a user and without ssh:// in front.');
         if (code === 'port') return tr('codeStudio.workspaceFormBadPort', 'Port 1–65535');
-        if (code === 'key') return tr('codeStudio.workspaceFormBadKey', 'Paste a private key that starts with -----BEGIN');
+        if (code === 'key') return tr('codeStudio.workspaceFormBadKey', 'Paste a private key that starts with -----BEGIN.');
         if (code === 'large') return tr('codeStudio.workspaceFormBigKey', 'This file is too large for a key.');
         if (code === 'name') return tr('codeStudio.workspaceFormNameTaken', 'This name is taken. Choose another one.');
         return tr('codeStudio.workspaceFormRequired', 'Required');
@@ -62762,7 +62762,7 @@
             words: ['repair', 'bug', 'error', 'problem', 'beheben', 'reparieren', 'fehler'], run: selection => fixSelection(selection)
         },
         {
-            id: 'ai-test', icon: 'ai-test', feature: 'agent', name: () => tr('codeStudio.barTest', 'Test'), label: () => tr('codeStudio.barTestLong', 'Write tests for the selection'),
+            id: 'ai-test', icon: 'ai-test', feature: 'agent', name: () => tr('codeStudio.barTest', 'Write tests'), label: () => tr('codeStudio.barTestLong', 'Write tests for the selection'),
             words: ['unit test', 'generate tests', 'testen', 'tests schreiben'], run: selection => askAboutSelection(selection, 'tests', tr('codeStudio.barAskTest', 'Write tests for this code and run them'))
         },
         {
@@ -63425,7 +63425,7 @@
         const detail = [
             failed.length ? tr('codeStudio.resetSeeCard', 'The card says why.') : '',
             kept.length ? tr('codeStudio.resetUndoes', 'Undo brings back what was changed after Aura: {{names}}.', { names: checkpointNames(kept, known) }) : '',
-            folders.length ? tr('codeStudio.resetFolderStays', 'This folder stays, because something else is in it: {{names}}.', { names: checkpointNames(folders) }) : ''
+            folders.length ? tr('codeStudio.resetFolderStays', 'Not deleted, because something else is still in it: {{names}}.', { names: checkpointNames(folders) }) : ''
         ].filter(Boolean).join(' ');
         return { text, detail, tone: failed.length ? 'warning' : 'success', answers: [answer] };
     }
@@ -63513,7 +63513,7 @@
         const lines = [
             count === 1 ? tr('codeStudio.resetConflictHintOne', 'A reset also takes back what came after Aura.') : tr('codeStudio.resetConflictHint', 'A reset also takes back what came after Aura in them.'),
             goesToHistory ? tr('codeStudio.resetConflictKept', 'How they are now goes into their local history first.') : '',
-            others.length ? tr('codeStudio.resetConflictOthers', 'This is not from Aura and stays where it is, and with it the folder: {{names}}.', { names: checkpointNames(others) }) : ''
+            others.length ? tr('codeStudio.resetConflictOthers', 'Not from Aura: {{names}}. This stays, and with it the folder.', { names: checkpointNames(others) }) : ''
         ].filter(Boolean);
         const tick = item => `<li><label class="cs-reset-tick"><input type="checkbox" data-tick="${esc(item.row)}">${fileBadge(item.path)}<span class="cs-reset-lost"><span>${esc(checkpointPath(item.path))}</span><small>${esc([
             item.changed ? tr('codeStudio.resetLostChanged', 'changed since then') : tr('codeStudio.resetLostMade', 'made by Aura'), keptReasonText(item.reason)].filter(Boolean).join('. '))}</small></span></label></li>`;
@@ -68139,23 +68139,29 @@
     const GO_FRAME = /^\t(\S.*?):(\d+)(?: \+0x[0-9a-f]+)?$/;
     const PYTHON_FRAME = /^\s*File "([^"]+)", line (\d+)/;
     const PYTHON_ERROR = /^(?:\w+\.)*\w*(?:Error|Exception|Exit|Interrupt|Warning|Iteration)\b(?::.*)?$/;
+    const AFTER_CRASH = /^(?:\s|[}\]]|Node\.js v\d|exit status \d|note: )/; // The fields of an error, and what the runtime adds.
     const RUST_HEAD = "thread '";
     const RUST_PANICKED = ' panicked at ';
 
-    // => { crashes: [{ message, places: [{ path, line, column }] }], rest }
+    // => { crashes: [{ message, places: [{ path, line, column }] }], rest, last }
     //   places   the best one first: where it happened, then who called it
     //   rest     the output without the crashes, for the parser of the compilers
+    //   last     the message of the crash the output ends with, else ''. After one that was caught and printed there is more
     function crashesIn(output) {
         const lines = String(output || '').split('\n').map(line => shorten(line.trimEnd()));
         const crashes = [];
         const rest = [];
+        let after = -1;
         for (let at = 0; at < lines.length;) {
             const found = pythonCrash(lines, at) || goCrash(lines, at) || jsCrash(lines, at) || rustCrash(lines, at);
-            if (found && found.crash) crashes.push(found.crash);
-            else rest.push(...lines.slice(at, found ? found.end : at + 1));
+            if (found && found.crash) {
+                crashes.push(found.crash);
+                after = found.end;
+            } else rest.push(...lines.slice(at, found ? found.end : at + 1));
             at = found ? found.end : at + 1;
         }
-        return { crashes, rest: rest.join('\n') };
+        const isLast = after >= 0 && lines.slice(after).every(line => !line || AFTER_CRASH.test(line));
+        return { crashes, rest: rest.join('\n'), last: isLast ? crashes[crashes.length - 1].message : '' };
     }
 
     // The sign at the end keeps the cut from looking like a place.
@@ -68809,6 +68815,9 @@ chmod +x "$file"
 
     function projectOfPath(path) { return PROJECTS.projectOf(codeStudioDesktopPath(path), studioProjects()); }
 
+    // An entry that somebody has written can run in another project than the one whose run.json it stands in.
+    function projectOfEntry({ kind, dir, cwd = dir }) { return kind === 'own' ? projectOfPath(projectPath(cwd, 'x')) : studioProjects().find(project => project.dir === dir) || null; }
+
     // The folders above a file without a project of its own are looked at, because no list knows what was made elsewhere.
     async function projectIsFound(path) {
         const instance = state;
@@ -68831,7 +68840,7 @@ chmod +x "$file"
         const tab = activeTab();
         const projects = studioProjects();
         const entry = selectedRunEntry();
-        return (isSourceTab(tab) && projectOfPath(tab.path)) || (entry.kind !== 'file' && projects.find(project => project.dir === entry.dir)) || (projects.length === 1 ? projects[0] : null);
+        return (isSourceTab(tab) && projectOfPath(tab.path)) || (entry.kind !== 'file' && projectOfEntry(entry)) || (projects.length === 1 ? projects[0] : null);
     }
 
     function runConfigOf(dir) {
@@ -70525,7 +70534,7 @@ chmod +x "$file"
     async function showWhatIsMissing(run) {
         const instance = state;
         const here = sameWorkspace(instance);
-        const output = await wholeRunOutput(run);
+        const [output] = await Promise.all([wholeRunOutput(run), workspaceTools().catch(() => null)]);
         if (here()) runWithInstance(instance, () => offerWhatIsMissing(run, output || ''));
     }
 
@@ -70535,8 +70544,18 @@ chmod +x "$file"
         const project = projectOfPath(projectPath(codeStudioDesktopPath(run.cwd), 'x'));
         const packages = TOOLS_MODEL.packagesOfMissing(project, runCommandText(run), program);
         if (tool && hasTool(tool) !== true) showMissingInRun(run, { tool, project });
+        else if (program === 'python') sayPythonName(run);
         else if (packages) showMissingInRun(run, { packages, project });
         else showTools();
+    }
+
+    // Many systems have no "python", only a python3.
+    function pythonNameText() { return tr('codeStudio.toolPythonName', 'Python is called “python3” here. There is no program “python”.'); }
+
+    function sayPythonName(run) {
+        const entry = entryOfRun(run);
+        if (canWrite() && canEditEntry(entry)) openRunEntryDialog(entry, { field: 'command', reason: pythonNameText() });
+        else showNotice({ text: pythonNameText(), tone: 'warning' });
     }
 
     function doRunAction(id, run) { return Object.hasOwn(RUN_ACTIONS, id) ? RUN_ACTIONS[id](run) : null; }
@@ -79649,7 +79668,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         storage: 'What the page stores is gone after a reload.',
         databases: 'Databases in the browser (IndexedDB, Cache Storage) do not work.',
         workers: 'Web workers and service workers do not run.',
-        client_routing: 'Routers that read the address of the page can show the wrong view.',
+        client_routing: 'Client-side routers that read the address of the page can show the wrong view.',
         script_location: 'A script that sends the browser to an address from the root leaves the page.'
     };
     const textOf = (area, texts, id) => (Object.hasOwn(texts, id) ? label(`${area}_${id}`, texts[id]) : null);
@@ -81806,7 +81825,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                 break;
             case 'clone_host_key_unknown':
                 step.steps = address.code ? [] : [{ id: 'host-key' }];
-                step.note = label('cloneHostKeyNote', 'Compare the fingerprint with the one the host has published. Only then answer yes.');
+                step.note = label('cloneHostKeyNote', 'Compare the fingerprint with the one the host has published. Answer yes only if both are the same.');
                 break;
             case 'clone_host_key_changed':
                 step.steps = address.code ? [] : [{ id: 'host-key' }, { id: 'forget-key' }];
@@ -84285,7 +84304,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         ['workspace-renew', () => tr('codeStudio.renewAsk', 'Renew workspace…'), {
             icon: 'container', writes: true, run: () => askToRenewWorkspace(), when: () => canRenewWorkspace() && !workspaceRenewal(),
             why: () => (workspaceIsRemote() ? tr('codeStudio.updateError_local_only', 'Only the local workspace can be renewed. AuraGo does not manage the other ones.')
-                : workspaceRenewal() ? tr('codeStudio.updateError_container_busy', 'The workspace is already being renewed.') : tr('codeStudio.renewNothing', 'There is no newer image on this computer'))
+                : workspaceRenewal() ? tr('codeStudio.updateError_container_busy', 'The workspace is already being renewed.') : tr('codeStudio.renewNothing', 'Docker has no newer image'))
         }]
     ]);
 
@@ -84555,7 +84574,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         sign.classList.toggle('cs-loader', !!job);
         setText(words.firstChild, job ? tr('codeStudio.renewRuns', 'The workspace is being renewed.') : old ? tr('codeStudio.renewOld', 'This workspace uses an older image. The debuggers are missing.') : tr('codeStudio.renewWaits', 'There is a newer image for this workspace.'));
         setText(words.lastChild, job ? runText(RENEWAL.renewalWords(job).text)
-            : [old ? tr('codeStudio.renewOldRest', 'Everything else works as before.') : '', !waits ? tr('codeStudio.renewNotHere', 'A newer image is not on this computer yet.') : ''].filter(Boolean).join(' '));
+            : [old ? tr('codeStudio.renewOldRest', 'Everything else works as before.') : '', !waits ? tr('codeStudio.renewNotHere', 'Docker has no newer image yet.') : ''].filter(Boolean).join(' '));
         words.lastChild.hidden = !words.lastChild.textContent;
         renew.hidden = !!job || !waits;
         renew.disabled = !!locked;
@@ -85634,6 +85653,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         forbidden_origin: 'AuraGo did not accept the address of this page. Open Code Studio through the usual address.',
         // Codes of the page
         build_failed: 'The code could not be compiled.',
+        program_missing: 'This workspace has no program “{{tool}}”, so nothing was started.',
         offline: 'The connection to AuraGo was lost. The program was ended.',
         settings_changed: 'The settings have changed. The program was ended.',
         unauthorized: 'You are signed out. The program was ended.',
@@ -85642,6 +85662,8 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         socket_blocked: 'AuraGo answers, but the connection to the debugger does not open. A proxy in between may not let WebSockets through.',
         unexplained: 'The debugger has ended, and Code Studio does not know why ({{code}}).'
     };
+    // debugpy itself runs with it, so a python3 is there.
+    const PYTHON_NAME = 'Python is called “python3” here. There is no program “python”.';
     // About the other computer. workspace-errors.js has the words, with its name.
     const WORKSPACE = new Set(['ssh_auth_failed', 'ssh_access_invalid', 'unknown_host_key', 'host_key_mismatch', 'sftp_unavailable', 'device_not_found',
         'inventory_unavailable', 'remote_scope_required', 'workspace_not_found']);
@@ -85675,6 +85697,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         time_limit: end('info', 'again'),
         server_shutdown: end('warning', 'again'),
         build_failed: end('danger', 'problems', 'fix'),
+        program_missing: end('danger', 'entry'),
         offline: end('danger', 'again'),
         settings_changed: end('warning', 'again'),
         launch_too_large: end('danger', 'entry'),
@@ -85761,6 +85784,9 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     // The number of a close frame about the access is worth more than what was said before it.
     const ABOUT_ACCESS = [1012, 4401, 4403];
 
+    // debugpy names a program that is not there only in an error of the system.
+    const NO_PROGRAM = /Failed to spawn launcher: \[Errno 2\] .*'([^']+)'/;
+
     function endOf(facts) {
         const { close, ran = false, started = false, wish = '', refusal = null, notices = [], adapter = '', output = '', exitCode = null, crashed = false } = facts;
         const result = (kind, code, more = {}) => {
@@ -85768,16 +85794,20 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             return { kind, code, tone: rule.tone, next: rule.next, tool: '', refused: null, detail: '', output: kind === 'failed' ? output : '', exitCode: null, crashed: false, ran, ...more };
         };
         if (wish === 'stop') return result('stopped', '', { tone: 'info', next: ['again'] });
+        // Its sentence points to the output, so there has to be a word of the reason.
+        const launchFailed = reason => (reason.trim() || output.trim() ? 'debugger_launch_failed' : 'debugger_start_failed');
         const blocked = notices.some(notice => notice.code === 'debugger_ptrace_blocked');
         if (refusal) {
+            const [, program = ''] = adapter === 'python' && NO_PROGRAM.exec(refusal.text) || [];
+            if (program && !refusal.code) return result('failed', 'program_missing', { tool: program, detail: refusal.text });
             // Delve calls it "Build error", which stands beside the words of the compiler in the output.
-            const own = refusal.code || (adapter === 'go' && /\bbuild error\b/i.test(refusal.text) ? 'build_failed' : blocked ? 'debugger_ptrace_blocked' : 'debugger_launch_failed');
+            const own = refusal.code || (adapter === 'go' && /\bbuild error\b/i.test(refusal.text) ? 'build_failed' : blocked ? 'debugger_ptrace_blocked' : launchFailed(refusal.text));
             return result('failed', own, { detail: refusal.text });
         }
         const said = notices.filter(notice => !isNotice(notice.code)).at(-1);
         const kind = ran || started ? 'lost' : 'failed';
         if (close.code === 1000) {
-            if (!ran && !started) return result('failed', said ? said.code : 'debugger_launch_failed');
+            if (!ran && !started) return result('failed', said ? said.code : launchFailed(''));
             const good = exitCode === null ? !crashed : exitCode === 0;
             return result('exit', '', { tone: good ? 'info' : 'warning', next: good ? ['again'] : ['again', 'fix'], exitCode, crashed: crashed && !good });
         }
@@ -85794,6 +85824,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     function endLabel(end) {
         if (!end || !end.code) return null;
+        if (end.code === 'program_missing' && end.tool === 'python') return { key: 'codeStudio.toolPythonName', text: PYTHON_NAME, vars: {} };
         const vars = { tool: end.tool || 'debugger', code: end.code === 'unexplained' ? end.detail : end.code };
         if (end.kind === 'failed' && Object.hasOwn(BEFORE, end.code)) return { key: `codeStudio.debugNotStarted_${end.code}`, text: BEFORE[end.code], vars };
         if (Object.hasOwn(TEXTS, end.code)) return labelOf(end.code, vars);
@@ -90574,10 +90605,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const { libraries } = debugStore();
         const known = debugPlansKnown.get(entry);
         if (!settings && known && known.libraries === libraries) return known.plan;
-        const { dir } = entry;
+        const project = projectOfEntry(entry);
         const plan = entry.kind === 'app' ? { reason: { key: 'codeStudio.debugNoApp', text: 'This entry publishes the app. It starts no program.' }, ways: ['run'] }
             : DEBUG_LAUNCH.launchOfLine(entry.command, {
-                label: runEntryLabel(entry), dir: projectPath(entry.cwd === undefined ? dir : entry.cwd), folder: projectPath(dir), project: studioProjects().find(project => project.dir === dir) || null, env: entry.env || {}, settings, libraries
+                label: runEntryLabel(entry), dir: projectPath(entry.cwd === undefined ? entry.dir : entry.cwd), folder: projectPath((project || entry).dir), project, env: entry.env || {}, settings, libraries
             });
         if (!settings) debugPlansKnown.set(entry, { libraries, plan });
         return plan;
@@ -90657,7 +90688,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const { libraries } = debugStore();
         const known = state.debugOnly;
         if (known && known.list === list && known.dir === dir && known.adapter === adapter && known.libraries === libraries) return known.target;
-        const found = list.filter(entry => dir === null || entry.dir === dir).map(debugEntryTarget).filter(target => target.adapter && (!adapter || target.adapter === adapter));
+        const found = list.filter(entry => dir === null || (projectOfEntry(entry) || entry).dir === dir).map(debugEntryTarget).filter(target => target.adapter && (!adapter || target.adapter === adapter));
         const target = found.length === 1 ? found[0] : null;
         state.debugOnly = { list, dir, adapter, libraries, target };
         return target;
@@ -90822,7 +90853,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             within(() => (saved.kind === 'own' ? sayEntryGone(saved) : flashStatus(tr('codeStudio.debugEntryGone', '“{{name}}” is not there any more, so nothing was started.', { name: runEntryLabel(saved) }), 6000)));
             return null;
         }
-        const project = within(() => studioProjects().find(({ dir }) => dir === entry.dir)) || null;
+        const project = within(() => projectOfEntry(entry));
         let plan = within(() => debugEntryPlan(entry));
         if (plan.launch && plan.launch.module === 'pytest') {
             const settings = await debugPytestSettings(ask, project);
@@ -90929,6 +90960,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     function startReadyDebug(plan, wish) {
         const instance = state;
+        dropDebugMissing();
         const own = { program: null, wish: laterDebugWish(wish), next: null, tests: wish.isTest || launchRunsTests(plan.launch), notes: plan.notes };
         own.program = startDebugProgram({ ...plan, label: wish.label, entryKey: wish.key, respawn: () => respawnDebug(own, instance) });
         debugWishes.set(own.program, own);
@@ -91006,7 +91038,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         if (run.old && !await endRunBeforeDebug(run.old, instance, ask, again({ asked: true })) || !goesOn()) return null;
         if (found.test && !await within(() => endTestsOf(found.test.owner, ask, { isSave: false, again: again() })) || !goesOn()) return null;
         const notes = [...plan.notes.map(note => ({ text: runText(note) })), ...await within(() => debugReloadNote(plan, instance, ask))];
-        if (run.old) notes.unshift({ text: tr('codeStudio.debugRunEnded', 'The running start of {{name}} was ended.', { name: shownName(run.old.name) }) });
+        if (run.old) notes.unshift({ text: tr('codeStudio.debugRunEnded', '{{name}} was already running and was ended first.', { name: shownName(run.old.name) }) });
         return goesOn() ? { adapter: plan.adapter, cwd: plan.cwd, ...begins, notes } : null;
     }
 
@@ -91288,6 +91320,14 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         if (mine.away) mine.away();
         if (mine.slot) mine.slot.remove();
         redrawDebugView();
+    }
+
+    // Another program starts, and an offer nobody has taken up would stand in the place of its card. An installation goes on and
+    // starts its own program afterwards.
+    function dropDebugMissing() {
+        const { slot = null } = state.debugMissing || {};
+        const { phase = '' } = slot && slot.firstChild ? slot.firstChild.dataset : {};
+        if (slot && !['starting', 'running', 'checking'].includes(phase)) takeDebugMissing();
     }
 
     function debugMissingCard() {
@@ -94388,7 +94428,9 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         const error = lastError(program, sheet);
         if (tests && !error) return tests.text;
         const time = startedAt && endedAt ? runText(RUNS.duration(endedAt - startedAt, { coarse: true })) : '';
-        if (error && error.text && end.kind === 'exit') return tr('codeStudio.debugCrashed', 'Crashed: {{reason}}', { reason: error.text });
+        const printed = sheet && (end.crashed || end.exitCode === DEBUG_DIED[program.adapter]) ? sheet.printed : '';
+        const reason = error && error.text || printed;
+        if (reason && end.kind === 'exit') return tr('codeStudio.debugCrashed', 'Crashed: {{reason}}', { reason });
         if (end.kind === 'exit' && end.exitCode) {
             return time ? tr('codeStudio.debugExitAfter', 'Ended with code {{code}}, after {{time}}', { code: end.exitCode, time }) : tr('codeStudio.debugExit', 'Ended with code {{code}}', { code: end.exitCode });
         }
@@ -94474,7 +94516,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     function roomSteps(program) {
         const reason = canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
         return activeDebugPrograms().map(other => ({
-            id: 'end:' + other.id, ends: true, icon: 'stop', label: tr('codeStudio.debugEndAndStart', 'End {{name}} and start', { name: debugProgramName(other, debugPrograms()) }),
+            id: 'end:' + other.id, ends: true, icon: 'stop', label: tr('codeStudio.debugEndAndStart', 'End {{name}} and start this one', { name: debugProgramName(other, debugPrograms()) }),
             disabled: !!reason, reason, run: () => startInsteadOf(other, program)
         }));
     }
@@ -94695,7 +94737,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             stacks: new Map(), processes: [], stopped: null, focus: null, open: new Set(), shut: new Set(), filter: '',
             // round: the place its values are of. done: the sections that have asked for it. ready: there is something to show
             round: '', done: new Set(), changes: 0, place: '', kept: 0, ready: false, late: false, lateTimer: 0, threadsTimer: 0, stoppedAt: 0, quick: false, resumedAt: 0, saidAt: 0, keptPlace: '', keptOpen: 0,
-            crash: null, output: ''
+            crash: null, printed: '', output: ''
         };
     }
 
@@ -94937,6 +94979,9 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         return crash;
     }
 
+    // The same for an error it has not stopped at, from what it has printed about it.
+    function printedCrash(output) { return DEBUG_VALUES.coverText(RUN_CRASH.crashesIn(output).last).slice(0, 200); }
+
     // Registers are for people who read machine code. What costs much, and the globals of Python, wait until somebody opens them.
     // The values of a JavaScript module are what its own code works with. Inside a function they would be in the way.
     function debugScopes(scopes) {
@@ -95021,9 +95066,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                 if (!sheet.hears) sheet.hears = program.onOutput(bind(item => { if (item.category !== 'telemetry') sheet.output = (sheet.output + item.text).slice(-DEBUG_KEPT_OUTPUT); }));
                 break;
             case 'end':
+                sheet.printed = printedCrash(sheet.output);
                 sayDebug(`${program.label}: ${debugOverText(program, sheet)}`);
                 // What a lost program has shown last can still be read.
-                if (program.state !== 'lost') clearDebugSheet(sheet, { crash: sheet.crash, output: sheet.output });
+                if (program.state !== 'lost') clearDebugSheet(sheet, { crash: sheet.crash, printed: sheet.printed, output: sheet.output });
                 returnFromDebug(program, sheet);
                 break;
             default:
@@ -96906,6 +96952,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
                 page.begun = false;
                 forgetDebugObjects(page, true);
                 if (DEBUG_BOOK.linesOf(book).slice(-30).some(line => line.kind === 'out' && DEBUG_BOOK.endsInput(DEBUG_BOOK.textOf(line)))) sayNoDebugInput(page, false);
+                sayDebugRefusal(book, program.end);
                 DEBUG_BOOK.addLine(book, 'own', { text: debugEndWords(program), tone: program.end.exitCode ? 'danger' : ['warning', 'danger'].includes(program.end.tone) ? program.end.tone : '' });
                 break;
             default:
@@ -96950,6 +96997,12 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             DEBUG_BOOK.changeLine(page.book, halt.line, debugHaltLine(program, halt.why));
             drawDebugConsoleSoon();
         });
+    }
+
+    // What the debugger has said about a start it refuses stands in its answer. The output has only what it has printed besides.
+    function sayDebugRefusal(book, { kind, code, detail }) {
+        if (kind !== 'failed' || !['debugger_launch_failed', 'debugger_launch_invalid', 'program_missing'].includes(code) || !detail.trim()) return;
+        if (!DEBUG_BOOK.linesOf(book).slice(-30).some(line => DEBUG_BOOK.textOf(line).includes(detail.trim()))) DEBUG_BOOK.addLine(book, 'own', { text: DEBUG_VALUES.coverText(detail.trim()) });
     }
 
     function debugEndWords(program) {
@@ -97022,7 +97075,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
             host.classList.add('cs-debug-console');
             host.innerHTML = `<div class="cs-debug-console-find" hidden></div>
                 <div class="cs-debug-console-scroll cs-scroll" role="log" aria-live="off" tabindex="0" aria-label="${esc(label)}"><p class="cs-debug-console-gone" hidden></p></div>
-                <div class="cs-debug-console-none" hidden>${emptyPageParts('debug-console', '', tr('codeStudio.debugConsoleEmpty', 'What the program prints appears here. While it is paused you can evaluate expressions.'))}</div>`;
+                <div class="cs-empty cs-debug-console-none" hidden>${emptyPageParts('debug-console', '', tr('codeStudio.debugConsoleEmpty', 'What the program prints appears here. While it is paused you can evaluate expressions.'))}</div>`;
             const [find, scroller, none] = host.children;
             const view = state.debugConsole = { host, find, scroller, gone: scroller.firstElementChild, none, page: null, follow: true, opened: null, turn: 0, drawnAt: 0, filter: '', frame: 0, program: '', input: null, near: null, top: 0 };
             view.input = mountDebugInput(host);

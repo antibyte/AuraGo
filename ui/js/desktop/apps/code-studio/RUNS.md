@@ -26,7 +26,7 @@ Each head comment names what the part offers to others. Models have no DOM and a
   tab.
 - `run-start-model.js` - What is asked before a start, and what the dialog checks and writes. `run-config-file.js` reads and writes
   `run.json`, `run-dialog.js` is the dialog.
-- `run-crash-model.js`, `run-problems.js` - Problems from the output of a failed run. `run-notice.js` - The end of a run nobody saw.
+- `run-crash-model.js`, `run-problems.js` - Problems from the output of a failed run; `last` is the error the output ends with. `run-notice.js` - The end of a run nobody saw.
 - `tools-model.js`, `tools.js`, `missing-bar.js` - Which programs are there, what helps when one is not, and the bar that sets it up.
   `tools-list-model.js`, `tools-view.js` - The tab with every tool: what it is for, an example, what the project needs.
 - `container-update-model.js`, `container-update.js` - The container of the workspace gets a newer image.

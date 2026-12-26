@@ -38,6 +38,9 @@
 
     function projectOfPath(path) { return PROJECTS.projectOf(codeStudioDesktopPath(path), studioProjects()); }
 
+    // An entry that somebody has written can run in another project than the one whose run.json it stands in.
+    function projectOfEntry({ kind, dir, cwd = dir }) { return kind === 'own' ? projectOfPath(projectPath(cwd, 'x')) : studioProjects().find(project => project.dir === dir) || null; }
+
     // The folders above a file without a project of its own are looked at, because no list knows what was made elsewhere.
     async function projectIsFound(path) {
         const instance = state;
@@ -60,7 +63,7 @@
         const tab = activeTab();
         const projects = studioProjects();
         const entry = selectedRunEntry();
-        return (isSourceTab(tab) && projectOfPath(tab.path)) || (entry.kind !== 'file' && projects.find(project => project.dir === entry.dir)) || (projects.length === 1 ? projects[0] : null);
+        return (isSourceTab(tab) && projectOfPath(tab.path)) || (entry.kind !== 'file' && projectOfEntry(entry)) || (projects.length === 1 ? projects[0] : null);
     }
 
     function runConfigOf(dir) {

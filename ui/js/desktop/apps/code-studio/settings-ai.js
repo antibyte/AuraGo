@@ -168,7 +168,7 @@
         element.innerHTML = `<p class="cs-settings-outage" data-cs-tone="warning"></p>
             <a class="cs-btn is-ghost" href="${AURA_PROVIDER_PAGE}" target="_blank" rel="noopener">${csIcon('external', 14)}<span>${esc(tr('codeStudio.settingsProviders', 'Manage the providers in AuraGo'))}</span></a>
             <div class="cs-card"><div class="cs-card-head">${csIcon('eye-off', 15)}<span>${esc(tr('codeStudio.auraSees', 'What Aura gets to see'))}</span></div>
-                <ul><li>${esc(tr('codeStudio.auraSeesFile', 'The open file and your selection go along with a message. The chip above the field leaves the file out.'))}</li>
+                <ul><li>${esc(tr('codeStudio.auraSeesFile', 'The open file and your selection go along with a message. On the chip above the field you can leave the file out.'))}</li>
                 <li>${esc(tr('codeStudio.auraSeesSecrets', 'Files with credentials, such as .env or private keys, are not given to her by the file tools.'))}</li>
                 <li>${esc(tr('codeStudio.auraSeesShell', 'A shell command that she runs can still print them. Keep what she must never see outside of the workspace.'))}</li></ul></div>`;
         return {

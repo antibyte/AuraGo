@@ -37,6 +37,7 @@ sockets can overtake each other.
 | `python-errors.jsonl` | An unhandled error with the filter uncaught, then every error with the filter raised, then without a filter |
 | `python-tests.jsonl` | One test with pytest by its node ID, one that fails, --no-cov without the plugin for it, one test with unittest |
 | `python-input.jsonl` | A program that reads its input and gets none; the page ends it after a few seconds if it has not ended |
+| `python-start-fails.jsonl` | A Python that is not there: the refused launch names it |
 | `python-restart.jsonl` | As go-restart |
 | `node-steps.jsonl` | Stop, values, a list with 10,000 elements in parts, evaluation in every context, a hover that changes something, completion, changing a value, steps, the end with code 3; then the same program with outputCapture console, whose object can be opened |
 | `node-breakpoints.jsonl` | A stop at the beginning, conditions, counts (5, >8, %4, >=3, ==2 and a wrong one), log text, a breakpoint set and a pause asked for while the program runs |

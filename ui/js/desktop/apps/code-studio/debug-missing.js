@@ -34,6 +34,14 @@
         redrawDebugView();
     }
 
+    // Another program starts, and an offer nobody has taken up would stand in the place of its card. An installation goes on and
+    // starts its own program afterwards.
+    function dropDebugMissing() {
+        const { slot = null } = state.debugMissing || {};
+        const { phase = '' } = slot && slot.firstChild ? slot.firstChild.dataset : {};
+        if (slot && !['starting', 'running', 'checking'].includes(phase)) takeDebugMissing();
+    }
+
     function debugMissingCard() {
         const { debugMissing: missing } = state;
         if (!missing) return undefined;

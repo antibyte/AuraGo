@@ -48,7 +48,7 @@
             stacks: new Map(), processes: [], stopped: null, focus: null, open: new Set(), shut: new Set(), filter: '',
             // round: the place its values are of. done: the sections that have asked for it. ready: there is something to show
             round: '', done: new Set(), changes: 0, place: '', kept: 0, ready: false, late: false, lateTimer: 0, threadsTimer: 0, stoppedAt: 0, quick: false, resumedAt: 0, saidAt: 0, keptPlace: '', keptOpen: 0,
-            crash: null, output: ''
+            crash: null, printed: '', output: ''
         };
     }
 
@@ -290,6 +290,9 @@
         return crash;
     }
 
+    // The same for an error it has not stopped at, from what it has printed about it.
+    function printedCrash(output) { return DEBUG_VALUES.coverText(RUN_CRASH.crashesIn(output).last).slice(0, 200); }
+
     // Registers are for people who read machine code. What costs much, and the globals of Python, wait until somebody opens them.
     // The values of a JavaScript module are what its own code works with. Inside a function they would be in the way.
     function debugScopes(scopes) {
@@ -374,9 +377,10 @@
                 if (!sheet.hears) sheet.hears = program.onOutput(bind(item => { if (item.category !== 'telemetry') sheet.output = (sheet.output + item.text).slice(-DEBUG_KEPT_OUTPUT); }));
                 break;
             case 'end':
+                sheet.printed = printedCrash(sheet.output);
                 sayDebug(`${program.label}: ${debugOverText(program, sheet)}`);
                 // What a lost program has shown last can still be read.
-                if (program.state !== 'lost') clearDebugSheet(sheet, { crash: sheet.crash, output: sheet.output });
+                if (program.state !== 'lost') clearDebugSheet(sheet, { crash: sheet.crash, printed: sheet.printed, output: sheet.output });
                 returnFromDebug(program, sheet);
                 break;
             default:

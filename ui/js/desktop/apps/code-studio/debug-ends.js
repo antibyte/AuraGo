@@ -70,6 +70,7 @@
         forbidden_origin: 'AuraGo did not accept the address of this page. Open Code Studio through the usual address.',
         // Codes of the page
         build_failed: 'The code could not be compiled.',
+        program_missing: 'This workspace has no program “{{tool}}”, so nothing was started.',
         offline: 'The connection to AuraGo was lost. The program was ended.',
         settings_changed: 'The settings have changed. The program was ended.',
         unauthorized: 'You are signed out. The program was ended.',
@@ -78,6 +79,8 @@
         socket_blocked: 'AuraGo answers, but the connection to the debugger does not open. A proxy in between may not let WebSockets through.',
         unexplained: 'The debugger has ended, and Code Studio does not know why ({{code}}).'
     };
+    // debugpy itself runs with it, so a python3 is there.
+    const PYTHON_NAME = 'Python is called “python3” here. There is no program “python”.';
     // About the other computer. workspace-errors.js has the words, with its name.
     const WORKSPACE = new Set(['ssh_auth_failed', 'ssh_access_invalid', 'unknown_host_key', 'host_key_mismatch', 'sftp_unavailable', 'device_not_found',
         'inventory_unavailable', 'remote_scope_required', 'workspace_not_found']);
@@ -111,6 +114,7 @@
         time_limit: end('info', 'again'),
         server_shutdown: end('warning', 'again'),
         build_failed: end('danger', 'problems', 'fix'),
+        program_missing: end('danger', 'entry'),
         offline: end('danger', 'again'),
         settings_changed: end('warning', 'again'),
         launch_too_large: end('danger', 'entry'),
@@ -197,6 +201,9 @@
     // The number of a close frame about the access is worth more than what was said before it.
     const ABOUT_ACCESS = [1012, 4401, 4403];
 
+    // debugpy names a program that is not there only in an error of the system.
+    const NO_PROGRAM = /Failed to spawn launcher: \[Errno 2\] .*'([^']+)'/;
+
     function endOf(facts) {
         const { close, ran = false, started = false, wish = '', refusal = null, notices = [], adapter = '', output = '', exitCode = null, crashed = false } = facts;
         const result = (kind, code, more = {}) => {
@@ -204,16 +211,20 @@
             return { kind, code, tone: rule.tone, next: rule.next, tool: '', refused: null, detail: '', output: kind === 'failed' ? output : '', exitCode: null, crashed: false, ran, ...more };
         };
         if (wish === 'stop') return result('stopped', '', { tone: 'info', next: ['again'] });
+        // Its sentence points to the output, so there has to be a word of the reason.
+        const launchFailed = reason => (reason.trim() || output.trim() ? 'debugger_launch_failed' : 'debugger_start_failed');
         const blocked = notices.some(notice => notice.code === 'debugger_ptrace_blocked');
         if (refusal) {
+            const [, program = ''] = adapter === 'python' && NO_PROGRAM.exec(refusal.text) || [];
+            if (program && !refusal.code) return result('failed', 'program_missing', { tool: program, detail: refusal.text });
             // Delve calls it "Build error", which stands beside the words of the compiler in the output.
-            const own = refusal.code || (adapter === 'go' && /\bbuild error\b/i.test(refusal.text) ? 'build_failed' : blocked ? 'debugger_ptrace_blocked' : 'debugger_launch_failed');
+            const own = refusal.code || (adapter === 'go' && /\bbuild error\b/i.test(refusal.text) ? 'build_failed' : blocked ? 'debugger_ptrace_blocked' : launchFailed(refusal.text));
             return result('failed', own, { detail: refusal.text });
         }
         const said = notices.filter(notice => !isNotice(notice.code)).at(-1);
         const kind = ran || started ? 'lost' : 'failed';
         if (close.code === 1000) {
-            if (!ran && !started) return result('failed', said ? said.code : 'debugger_launch_failed');
+            if (!ran && !started) return result('failed', said ? said.code : launchFailed(''));
             const good = exitCode === null ? !crashed : exitCode === 0;
             return result('exit', '', { tone: good ? 'info' : 'warning', next: good ? ['again'] : ['again', 'fix'], exitCode, crashed: crashed && !good });
         }
@@ -230,6 +241,7 @@
 
     function endLabel(end) {
         if (!end || !end.code) return null;
+        if (end.code === 'program_missing' && end.tool === 'python') return { key: 'codeStudio.toolPythonName', text: PYTHON_NAME, vars: {} };
         const vars = { tool: end.tool || 'debugger', code: end.code === 'unexplained' ? end.detail : end.code };
         if (end.kind === 'failed' && Object.hasOwn(BEFORE, end.code)) return { key: `codeStudio.debugNotStarted_${end.code}`, text: BEFORE[end.code], vars };
         if (Object.hasOwn(TEXTS, end.code)) return labelOf(end.code, vars);

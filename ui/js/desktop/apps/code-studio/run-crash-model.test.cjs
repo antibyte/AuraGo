@@ -51,13 +51,13 @@ test('the message of a Rust panic may have quotes, and its thread a number', () 
     assert.deepEqual(one("thread '<unnamed>' panicked at 'expected 'a', got 'b', here', src/main.rs:12:34"), [{ message: "expected 'a', got 'b', here", places: [{ path: 'src/main.rs', line: 12, column: 34 }] }]);
     assert.deepEqual(one("thread 'main' panicked at 'it panicked at 'x', y:1:2', src/main.rs:4:5"), [{ message: "it panicked at 'x', y:1:2", places: [{ path: 'src/main.rs', line: 4, column: 5 }] }]);
     assert.deepEqual(one("thread 'main' panicked at '', src/main.rs:4:5"), [{ message: 'panic', places: [{ path: 'src/main.rs', line: 4, column: 5 }] }]);
-    for (const line of ["thread 'main' panicked at src/main.rs", "thread 'main' panicked at :4:5", "thread 'main panicked at src/main.rs:4:5", "thread 'main' (x) panicked at src/main.rs:4:5"]) assert.deepEqual(crashesIn(line), { crashes: [], rest: line });
+    for (const line of ["thread 'main' panicked at src/main.rs", "thread 'main' panicked at :4:5", "thread 'main panicked at src/main.rs:4:5", "thread 'main' (x) panicked at src/main.rs:4:5"]) assert.deepEqual(crashesIn(line), { crashes: [], rest: line, last: '' });
 });
 
 test('what only looks like a crash stays in the text for the compilers', () => {
     const text = 'Error: something\nno calls here\npanic: said a user\nmain.go:3:4: undefined: x\n  File "a.py", line 1\nTraceback (most recent call last):\n';
-    assert.deepEqual(crashesIn(text), { crashes: [], rest: text });
-    assert.deepEqual(crashesIn(''), { crashes: [], rest: '' });
+    assert.deepEqual(crashesIn(text), { crashes: [], rest: text, last: '' });
+    assert.deepEqual(crashesIn(''), { crashes: [], rest: '', last: '' });
 });
 
 test('a line of megabytes is cut, and takes no longer than its length', () => {
@@ -93,4 +93,14 @@ test('ten thousand lines are read at once', () => {
     crashesIn('panic: x\n'.repeat(10000));
     crashesIn('  File "a.py", line 1\n'.repeat(10000));
     assert.ok(performance.now() - started < 1500, String(performance.now() - started));
+});
+
+test('the message a program ended with is that of its last crash, not of one it has caught', () => {
+    const missing = ['Error [ERR_MODULE_NOT_FOUND]: Cannot find package \'left-pad\' imported from /workspace/web/index.js', '    at packageResolve (node:internal/modules/esm/resolve:772:81)',
+        '    at ModuleJob._link (node:internal/modules/esm/module_job:182:49) {', "  code: 'ERR_MODULE_NOT_FOUND'", '}', '', 'Node.js v22.23.5', ''].join('\n');
+    assert.equal(crashesIn(missing).last, "Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'left-pad' imported from /workspace/web/index.js");
+    const python = 'Traceback (most recent call last):\n  File "/workspace/a.py", line 3, in <module>\nValueError: too late\n';
+    assert.equal(crashesIn('begins\n' + python).last, 'ValueError: too late');
+    assert.equal(crashesIn(python + 'goes on\n').last, '');
+    assert.equal(crashesIn('all is well\n').last, '');
 });

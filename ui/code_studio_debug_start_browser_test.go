@@ -250,6 +250,43 @@ func TestCodeStudioDebugChoiceBrowser(t *testing.T) {
 	}
 }
 
+// An entry in the run.json of the workspace can start a program of any project below it.
+func TestCodeStudioDebugEntryElsewhereBrowser(t *testing.T) {
+	d, fake := newCodeStudioDebugWith(t, map[string]string{
+		"/workspace/.code-studio/run.json": `{"version":1,"entries":[
+			{"id":"shop","name":"Shop","command":"npm run start","cwd":"shop"},
+			{"id":"report","name":"Report","command":"python main.py \"Jo Ann's list\" 'two  words'","cwd":"py"}]}`,
+		"/workspace/shop/package.json": `{"name":"shop","type":"module","scripts":{"start":"node index.js"},"dependencies":{"left-pad":"1.3.0"}}`,
+		"/workspace/shop/index.js":     "import 'left-pad';\n",
+	}, "python-start-fails")
+	d.page.MustEval(codeStudioDebugStartLab)
+	d.step("the packages of its own project are missing", `async()=>{
+		await lab.open('/workspace/shop/index.js');
+		await lab.choose('Shop');
+		lab.bug().click();
+		await lab.wait('the question',lab.question);
+		lab.answer('[data-run-agree]');
+		const text=lab.flat(await lab.wait('the bar',lab.bar));
+		return {ok:/npm (ci|install)/.test(text)&&text.includes('shop'),text};
+	}`)
+	d.count(t, "sockets while they are missing", fake.starts(), 0)
+	d.step("a Python that is not there is named by the card and in the console", `async()=>{
+		await lab.choose('Report');
+		lab.bug().click();
+		await lab.wait('the question',()=>lab.question()?.includes('main.py'));
+		lab.answer('[data-run-agree]');
+		await lab.wait('the end',()=>csInner('debugProgram')()?.end);
+		await lab.wait('the console',()=>lab.logged().includes('not-here'));
+		const card=lab.card(),said=lab.logged();
+		const words=lab.tr('codeStudio.debugError_program_missing','This workspace has no program “{{tool}}”, so nothing was started.',{tool:'not-here'});
+		return {ok:card.includes(words)&&!!document.querySelector('[data-debug-action="entry"]')&&said.split('Failed to spawn launcher').length===2&&said.trimEnd().endsWith(words),card,said,words};
+	}`)
+	wantCodeStudioLaunch(t, "every word arrives", fake.launched(t), map[string]any{
+		"cwd": "/workspace/py", "program": "/workspace/py/main.py", "python": []string{"python"}, "args": []string{"Jo Ann's list", "two  words"},
+	})
+	d.step("no browser errors", `async()=>{await lab.pause(200);return {ok:window.fixtureErrors.length===0,errors:window.fixtureErrors};}`)
+}
+
 func TestCodeStudioDebugMissingBrowser(t *testing.T) {
 	d, fake := newCodeStudioDebugStart(t, "go-steps", "go-build-error")
 	tools := func(there bool) {

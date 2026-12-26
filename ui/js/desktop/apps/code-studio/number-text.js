@@ -23,7 +23,7 @@
     }
 
     function lineNumbersText(added, removed) {
-        return added || removed ? tr('codeStudio.diffCounts', '{{added}} lines added, {{removed}} removed', { added: formatNumber(added), removed: formatNumber(removed) }) : '';
+        return added || removed ? tr('codeStudio.diffCounts', 'Lines: {{added}} added, {{removed}} removed', { added: formatNumber(added), removed: formatNumber(removed) }) : '';
     }
 
     // Numbers of things in files, as words: key + "One" for one thing, key + "OneFile" for several in one file, else key.

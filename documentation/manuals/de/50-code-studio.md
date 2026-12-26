@@ -33,7 +33,7 @@ weil Docker das Abbild erst herunterlädt. Danach siehst du kleine Beispieldatei
 
 Ist keine Datei offen, steht dort die **Startseite**. Sie zeigt:
 
-- ein Feld, in das du Aura eine Aufgabe schreibst,
+- ein Feld, in das du Aura einen Auftrag schreibst,
 - die zuletzt geöffneten Dateien,
 - **Starten:** was sich im Projekt ausführen lässt,
 - **Arbeitsbereiche:** der Container und deine SSH-Ordner,
@@ -342,7 +342,7 @@ Hält ein Programm an, steht die Zeile auf goldenem Grund. Hinter den Zeilen dav
 die Debug-Ansicht geladen hat: Ist sie zu, stehen auch im Code keine. Abschalten kannst du das in den Einstellungen unter **Werte im Code
 zeigen**.
 
-- Bleibt der Mauszeiger auf einem Namen stehen, zeigt Code Studio seinen Wert zum Aufklappen. Auf dem Handy tippst du den Namen an. Gefragt
+- Bleibt der Mauszeiger auf einem Namen stehen, zeigt Code Studio seinen Wert zum Ausklappen. Auf dem Handy tippst du den Namen an. Gefragt
   wird nur nach Namen und ihren Feldern, nie nach einem Aufruf oder einer Zuweisung. Trotzdem kann das Lesen selbst Code ausführen, wenn ein
   Feld in Wahrheit eine Funktion ist, etwa ein Getter in JavaScript oder eine `@property` in Python.
 - Die Leiste im Editor hat die Knöpfe zum Weiterlaufen und für einzelne Schritte. Hältst du einen Schritt gedrückt, geht es Zeile für Zeile weiter.
@@ -351,7 +351,7 @@ zeigen**.
 
 ## Aura
 
-**Strg+Umschalt+A** öffnet Aura in der rechten Seitenleiste. Schreibe eine Aufgabe oder nimm eine der fertigen: **Erklären**, **Tests erzeugen**,
+**Strg+Umschalt+A** öffnet Aura in der rechten Seitenleiste. Schreibe einen Auftrag oder nimm einen der fertigen: **Erklären**, **Tests erzeugen**,
 **Kommentare erzeugen** und **Refaktorieren**. Aura kann Dateien im Arbeitsbereich lesen und ändern und Befehle ausführen. Du siehst jeden
 Schritt, und bei Rückfragen antwortest du direkt im Gespräch.
 
@@ -382,7 +382,7 @@ Welches Sprachmodell Aura benutzt, stellst du in den Einstellungen ein. Die Ausw
 
 **Strg+Umschalt+V** zeigt die offene HTML-Datei in der rechten Seitenleiste und lädt sie nach dem Speichern neu. Du kannst die Größe eines
 Smartphones, eines Tablets oder eines Bildschirms wählen und die Seite in einem eigenen Browser-Tab öffnen. Meldet die Seite Fehler,
-stehen sie darunter, und **Aura fragen** legt sie als Aufgabe bereit.
+stehen sie darunter, und **Aura fragen** legt sie als Auftrag bereit.
 
 Die Seite läuft abgeschottet: Sie kommt weder an deine Anmeldung noch an andere Fenster. Einzelne Dateien dürfen bis zu 25 MB groß sein.
 

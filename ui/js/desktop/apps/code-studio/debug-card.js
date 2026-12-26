@@ -108,7 +108,9 @@
         const error = lastError(program, sheet);
         if (tests && !error) return tests.text;
         const time = startedAt && endedAt ? runText(RUNS.duration(endedAt - startedAt, { coarse: true })) : '';
-        if (error && error.text && end.kind === 'exit') return tr('codeStudio.debugCrashed', 'Crashed: {{reason}}', { reason: error.text });
+        const printed = sheet && (end.crashed || end.exitCode === DEBUG_DIED[program.adapter]) ? sheet.printed : '';
+        const reason = error && error.text || printed;
+        if (reason && end.kind === 'exit') return tr('codeStudio.debugCrashed', 'Crashed: {{reason}}', { reason });
         if (end.kind === 'exit' && end.exitCode) {
             return time ? tr('codeStudio.debugExitAfter', 'Ended with code {{code}}, after {{time}}', { code: end.exitCode, time }) : tr('codeStudio.debugExit', 'Ended with code {{code}}', { code: end.exitCode });
         }
@@ -194,7 +196,7 @@
     function roomSteps(program) {
         const reason = canWrite() ? '' : tr('codeStudio.readOnlyReason', 'The desktop is read-only.');
         return activeDebugPrograms().map(other => ({
-            id: 'end:' + other.id, ends: true, icon: 'stop', label: tr('codeStudio.debugEndAndStart', 'End {{name}} and start', { name: debugProgramName(other, debugPrograms()) }),
+            id: 'end:' + other.id, ends: true, icon: 'stop', label: tr('codeStudio.debugEndAndStart', 'End {{name}} and start this one', { name: debugProgramName(other, debugPrograms()) }),
             disabled: !!reason, reason, run: () => startInsteadOf(other, program)
         }));
     }

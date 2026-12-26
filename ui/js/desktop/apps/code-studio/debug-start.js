@@ -83,7 +83,7 @@
             within(() => (saved.kind === 'own' ? sayEntryGone(saved) : flashStatus(tr('codeStudio.debugEntryGone', '“{{name}}” is not there any more, so nothing was started.', { name: runEntryLabel(saved) }), 6000)));
             return null;
         }
-        const project = within(() => studioProjects().find(({ dir }) => dir === entry.dir)) || null;
+        const project = within(() => projectOfEntry(entry));
         let plan = within(() => debugEntryPlan(entry));
         if (plan.launch && plan.launch.module === 'pytest') {
             const settings = await debugPytestSettings(ask, project);
@@ -190,6 +190,7 @@
 
     function startReadyDebug(plan, wish) {
         const instance = state;
+        dropDebugMissing();
         const own = { program: null, wish: laterDebugWish(wish), next: null, tests: wish.isTest || launchRunsTests(plan.launch), notes: plan.notes };
         own.program = startDebugProgram({ ...plan, label: wish.label, entryKey: wish.key, respawn: () => respawnDebug(own, instance) });
         debugWishes.set(own.program, own);
@@ -267,7 +268,7 @@
         if (run.old && !await endRunBeforeDebug(run.old, instance, ask, again({ asked: true })) || !goesOn()) return null;
         if (found.test && !await within(() => endTestsOf(found.test.owner, ask, { isSave: false, again: again() })) || !goesOn()) return null;
         const notes = [...plan.notes.map(note => ({ text: runText(note) })), ...await within(() => debugReloadNote(plan, instance, ask))];
-        if (run.old) notes.unshift({ text: tr('codeStudio.debugRunEnded', 'The running start of {{name}} was ended.', { name: shownName(run.old.name) }) });
+        if (run.old) notes.unshift({ text: tr('codeStudio.debugRunEnded', '{{name}} was already running and was ended first.', { name: shownName(run.old.name) }) });
         return goesOn() ? { adapter: plan.adapter, cwd: plan.cwd, ...begins, notes } : null;
     }
 
