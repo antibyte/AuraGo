@@ -405,12 +405,13 @@ func TestCodeStudioDebugThirdProgramBrowser(t *testing.T) {
 		await lab.open('`+codeStudioDebugMain+`');
 		await lab.points({'`+codeStudioDebugStore+`':[44]});
 		csInner('debugCurrentFile')();
-		await lab.wait('the refusal',()=>csInner('debugProgram')()?.end?.code==='debugger_limit');
+		await lab.wait('the refusal',()=>csInner('shownDebugProgram')()?.end?.code==='debugger_limit');
+		const atHand=csInner('debugProgram')();
 		await lab.pause(100);
 		const buttons=[...document.querySelectorAll('.cs-debug-card-actions button')],names=buttons.map(button=>button.innerText.trim());
 		const rows=[...document.querySelectorAll('.cs-debug-program')].map(row=>row.innerText.replace(/\s+/g,' ').trim());
 		const make=name=>lab.tr('codeStudio.debugEndAndStart','End {{name}} and start',{name});
-		return {ok:names[0]===make('main.py')&&names[1]===make('typed.ts')&&names.length===3&&!buttons.some(button=>button.classList.contains('is-primary'))
+		return {ok:atHand.state==='paused'&&names[0]===make('main.py')&&names[1]===make('typed.ts')&&names.length===3&&!buttons.some(button=>button.classList.contains('is-primary'))
 			&&rows.length===3&&rows[2].endsWith(lab.tr('codeStudio.debugNeverRan','Not started')),names,rows};
 	}`)
 	d.count(t, "sockets of the refused start", fake.starts()-before, 1)

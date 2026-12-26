@@ -161,7 +161,7 @@
     /* ---- Drawing ---- */
 
     const debugLineTitle = (kind, frame, unsure) => [
-        kind === 'stop' ? isSameFrame(frame, debugPlaces().stop) ? tr('codeStudio.debugStandsHere', 'The program stands here') : tr('codeStudio.debugStandsBelow', 'The program stands in what this line calls') : tr('codeStudio.debugCallsHere', 'The chosen caller: {{name}}', { name: debugMark(debugFunctionName(debugPlaces().program, frame.name)) }),
+        kind === 'stop' ? isSameFrame(frame, debugPlaces().stop) ? tr('codeStudio.debugStandsHere', 'The program is paused here') : tr('codeStudio.debugStandsBelow', 'The program is paused inside what this line calls') : tr('codeStudio.debugCallsHere', 'The chosen caller: {{name}}', { name: debugMark(debugFunctionName(debugPlaces().program, frame.name)) }),
         unsure ? tr('codeStudio.debugLineUnsure', 'This file was changed since the start, so it may be another line.') : ''
     ].filter(Boolean).join('\n');
 

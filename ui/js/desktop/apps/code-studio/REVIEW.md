@@ -1,4 +1,4 @@
-# Code Studio: Aura's changes, proposals, suggestions, fixes, reviews, commit messages and pull requests
+# Code Studio: Aura, her changes, proposals, suggestions, fixes, reviews, commit messages and pull requests
 
 Part of `AGENTS.md` in this folder; its rules hold here too. The server's side: `internal/server/AGENTS.md` (Code Studio).
 
@@ -6,6 +6,12 @@ Part of `AGENTS.md` in this folder; its rules hold here too. The server's side: 
 
 Each head comment names what the part offers to others. Models have no DOM and are tested with Node.
 
+- `aura-*.js` - The chat with Aura; each head comment says for what. Without DOM: `aura-model.js` (events to a turn), `aura-text-model.js`
+  (what is shown of a text, and its limits), `aura-history-model.js` (what the server and what this page knows), `aura-context-model.js`
+  (what goes along). `aura-log.js` draws the conversation, `aura-session.js` sends and stops, `aura-elsewhere.js` hears other pages.
+- `sensitive-model.js`, `ai-model.js`, `ai-api.js`, `ai-activity.js` - The AI in the editor: which files and keys never leave the page;
+  limits, codes and ways out, without DOM; requests and state; what is running. `file-watch.js` has the event
+  `files-changed` and hears what others write to the disk.
 - `checkpoint-model.js`, `checkpoint-actions.js` - What a task has changed, one entry for each checkpoint in a window: reading it,
   keeping, resetting, the questions before and the notices after. `checkpoint-source.js` - Its texts as sides of a comparison, and its
   rows in the timeline. `change-card.js` - The card that Aura's panel mounts with `mountChangeCard(host, { checkpointId })`.
@@ -19,6 +25,38 @@ Each head comment names what the part offers to others. Models have no DOM and a
   the status item and its popover. `floating-bar.js` is a bar in the code, `selection-bar.js` with its model what Aura does with a selection.
 
 ## Contracts
+
+### Aura and every request to a model
+
+- A conversation belongs to its workspace and is shared by the windows of the page; the server keeps its words, the session its id. What
+  becomes of a turn that both know is the table in `aura-history-model.js`. Steps are not kept, so none are shown after a reload.
+- One turn runs in a conversation: another page shows it, can stop it and starts none. Silence is no end: without a sign the turn says that
+  nobody knows and offers to look (`fateOf()`). Nothing is reset while a turn runs, and none starts while files are reset.
+- Every part asks with `askAura({ text, mode, attachments, send })`: a draft goes below the one that is there. A turn in the mode `agent`
+  needs a checkpoint first; it goes without one only when the user has said so (`unkept`). Unsaved files are asked about before. Stop reads
+  on, because the changes come last. What the server refused can be sent again, also after a reload. Verify `TestCodeStudioAura*Browser`.
+- What goes along is what the chips show: `collectAura()` makes both from one list, cuts texts to the limits of the server and leaves out
+  what `holdsCredentials()`. Text of files goes into its own fields, never into the message. Verify `aura-context-model.test.cjs`.
+- A ready-made task is offered only for a file it makes sense for: `fileUse()` in `ai-model.js` knows code, pages, texts and data by name,
+  `auraTaskFits()` asks it for the start of a conversation, the menus and the commands. Nothing of a picture, a PDF or a file with login
+  data reaches Aura, so nothing about them is offered.
+- The text of the model is untrusted: `aura-markdown.js` builds every element from a fixed list, never through `innerHTML`; pictures stay
+  text, links go through `linkTarget`. What a button sends or takes is what it shows; who takes hidden signs is asked first.
+- A part is drawn in `tryAura()`: what cannot be drawn becomes its text and stops nothing beside it. No task draws longer than
+  `AURA_TASK_MS`, above `LIMITS` a text waits behind "Show all of it", and reading one takes time linear to its length.
+- Turns out of sight are not laid out: draw through `keepAuraPlace()`, or the text jumps. A screen reader hears `sayAura()` and nothing of
+  the stream. Verify `aura-*.test.cjs` and `TestCodeStudioAura{BrokenParts,LargeAnswers,ReaderStays}Browser`.
+- Everything else goes through `aiRequest(kind, body, { signal, repo })`: the provider comes from the settings, and the request ends with
+  its window or workspace. Text that `holdsCredentials()` never leaves the page, also not with a message to Aura. `aiState(feature)` says
+  whether it can work and why not, `aiErrorInfo(error, feature, ways)` what to say (`silent`: nothing) and which button helps. An answer
+  without its content (`isAnswer()`) is an error like one that cannot be read.
+  `ai-model.test.cjs`, `sensitive-model.test.cjs` compare codes, limits and rules with the server's sources, `ai-api.test.cjs` what is sent.
+- What takes a while calls `beginAIWork({ kind, label, stop })` and `done()` in `finally`: it stands in the status bar and can be stopped
+  there. Verify `TestCodeStudioRunningAIWorkBrowser`.
+- Text of a model changes a tab through `applyTabChanges()` as one undo step, and only where the text is still the one it was asked about
+  (window, tab, path, revision, range). Else it stays copyable. A late reply cannot change messages, busy state or pending suggestions.
+- What a compiler, a program, a test, a file or a model wrote is data. It goes along as `diagnostics` or as an attachment, and the
+  instruction is a sentence of ours, at most with a number or a quoted path. Verify `TestCodeStudioForeignTextIsNoTaskBrowser`.
 
 ### Resetting
 

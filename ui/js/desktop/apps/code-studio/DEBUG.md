@@ -136,6 +136,8 @@ Each head comment names what the part offers to others. Models have no DOM and a
 - Which names mean a secret stands in `isSecretName()` alone, with words of all sixteen languages. `pass` alone counts unless the value is
   a number, the second part of a pair counts when the first one names it, and a refusal that repeats the value goes through
   `coverRefusal()`. A new name needs a row in `debug-variables-model.test.cjs`, also one that must not be covered.
+- Node's adapter shows the values of a scope as they were at the stop (`snapshots`), so after a change `debugValuesNow()` asks for each
+  name anew.
 - A field for a new value belongs to the function it was opened in and closes when another one is shown. What the debugger has confirmed
   counts as long as it still reads the old value (`confirmValue()`), because js-debug reads a scope once for each stop.
 - A start turns to the layout "Debug" and remembers the one before (`state.debugReturn`). The end of the last program goes back when

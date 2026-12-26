@@ -359,7 +359,7 @@
 
     function breakpointWords(item, reason, line = 0) {
         const place = item.name ? tr('codeStudio.breakpointOfFunction', 'function {{name}}', { name: item.name }) : tr('codeStudio.breakpointLine', 'line {{line}}', { line: item.line });
-        return [breakpointKind(item), place, ...breakpointFacts(item), line && breakpointMovedText(line).replace(/\.$/, ''), reason ? runText(reason).replace(/\.$/, '') : tr('codeStudio.breakpointActive', 'active')].join(', ');
+        return [breakpointKind(item), place, ...breakpointFacts(item), line && breakpointMovedText(line).replace(/[.。।]$/, ''), reason ? runText(reason).replace(/[.。।]$/, '') : tr('codeStudio.breakpointActive', 'active')].join(', ');
     }
 
     /* ---- What the debugger gets ---- */

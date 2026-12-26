@@ -51172,7 +51172,7 @@
         ['terminal-rename', () => tr('codeStudio.terminalRename', 'Rename Terminal'), {
             icon: 'rename', words: ['rename terminal', 'name shell', 'terminal umbenennen', 'konsole benennen'],
             when: () => viewIsVisible('terminal') && !activeTerminalItem() && state.terminalSessions.length > 1,
-            why: () => tr('codeStudio.terminalOnlyOne', 'Names are for two or more terminals'), run: () => renameTerminal()
+            why: () => tr('codeStudio.terminalOnlyOne', 'Names need two or more terminals'), run: () => renameTerminal()
         }],
         ['terminal-close', () => tr('codeStudio.terminalClose', 'Close Terminal'), {
             icon: 'close', words: ['kill terminal', 'close terminal', 'end shell', 'terminal schließen', 'konsole beenden'],
@@ -53564,7 +53564,21 @@
         const answer = await sendRequest('/api/code-studio/status', undefined, WS_MODEL.LOCAL_ID);
         instances.forEach(instance => runWithInstance(instance, () => rememberContainerStatus(answer, revisions.get(instance))));
         noteRenewal(answer && answer.update);
-        return CONTAINER_MODEL.readStatus(answer);
+        const status = CONTAINER_MODEL.readStatus(answer);
+        // A renewal says itself when it is over: until then the old container still answers.
+        if (status.enabled && !status.need && !workspaceRenewal()) containerIsBack();
+        return status;
+    }
+
+    // Somebody was told that the container is away, and it runs without an attempt of this page. Nobody else would take that back,
+    // and no terminal, no debugger and no language server could connect any more. False: that was not the case.
+    function containerIsBack() {
+        const box = containerStart;
+        if (!box.away || box.promise || box.trouble) return false;
+        Object.assign(box, { away: false, need: '', phase: '' });
+        containerChanged();
+        containerReturned();
+        return true;
     }
 
     // policyRevision: an event of the desktop that came while the request was on its way knows better.
@@ -53652,18 +53666,18 @@
         clearTimeout(box.timer);
         box.timer = 0;
         if (box.away && box.promise) box.timer = setTimeout(containerChanged, Math.max(CONTAINER_NOTE_MS - (Date.now() - box.began), 0) || 30000);
-        else if (box.trouble) box.timer = setTimeout(lookForContainer, CONTAINER_LOOK_MS);
+        else if (box.away) box.timer = setTimeout(lookForContainer, CONTAINER_LOOK_MS);
         instances.forEach(instance => { if (!workspaceIsRemote(instance)) runWithInstance(instance, showContainerState); });
         wakeContainerWaiters();
     }
 
-    // The trouble may be over without anybody pressing a button here.
+    // It may be back without anybody pressing a button here.
     async function lookForContainer() {
         const box = containerStart;
         const watched = !document.hidden && Array.from(instances.values()).some(instance => !workspaceIsRemote(instance));
         const status = watched ? await readContainerStatus().catch(() => null) : null;
-        if (box.promise || !box.trouble) return;
-        const moved = status && (!status.need || status.need === 'busy' || (!!box.trouble.need && status.need !== box.trouble.need));
+        if (box.promise || !box.away) return;
+        const moved = status && box.trouble && (!status.need || status.need === 'busy' || (!!box.trouble.need && status.need !== box.trouble.need));
         if (moved) startContainer({ again: true });
         else box.timer = setTimeout(lookForContainer, CONTAINER_LOOK_MS);
     }
@@ -58910,7 +58924,7 @@
     function hierarchyNote(node, note) {
         if (note === 'none') return HIERARCHY_DIRECTIONS[state.callHierarchy.direction].none();
         if (note === 'more') return lspActMoreText(node.more);
-        return node.final ? node.message : tr('codeStudio.callsRetry', '{{message}} · Click to try again', { message: node.message.replace(/\.$/, '') });
+        return node.final ? node.message : tr('codeStudio.callsRetry', '{{message}} · Click to try again', { message: node.message.replace(/[.。।]$/, '') });
     }
 
     // Right opens and goes in, Left closes and goes out, as in the tree of the files. Escape goes back to the code.
@@ -62144,8 +62158,8 @@
         card.tries.hidden = !face.tries;
         if (face.tries) {
             setText(place, face.tries.text);
-            [[back, 'previousAttempt', 'Previous attempt', face.tries.first], [on, 'nextAttempt', 'Next attempt', face.tries.last]].forEach(([element, key, english, end]) => {
-                const label = tr('codeStudio.inline' + key[0].toUpperCase() + key.slice(1), english);
+            const ways = [[back, tr('codeStudio.inlinePreviousAttempt', 'Previous attempt'), face.tries.first], [on, tr('codeStudio.inlineNextAttempt', 'Next attempt'), face.tries.last]];
+            ways.forEach(([element, label, end]) => {
                 setAttribute(element, 'title', label);
                 setAttribute(element, 'aria-label', label);
                 setAttribute(element, 'aria-disabled', end ? 'true' : null);
@@ -84281,7 +84295,10 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         }));
         renewalChanged();
         // Whoever has missed the container catches up by itself. When nobody has noticed, the screens still have to.
-        if (job && RENEWAL.endedSomething(job) && job.message_code !== 'workspace_stopped' && !containerStart.away && !containerStart.promise) containerReturned();
+        if (containerStart.promise) return;
+        const runs = job && RENEWAL.endedSomething(job) && job.message_code !== 'workspace_stopped';
+        if (runs && !containerIsBack() && !containerStart.away) containerReturned();
+        else if (!runs && containerStart.away) readContainerStatus().catch(() => {});
     }
 
     function renewalChanged() {
@@ -85756,7 +85773,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         debugger_limit: 'At most two programs of a workspace can be debugged at the same time, and four in all. End one of them first.',
         debugger_processes: 'The debugger is connected to eight processes of this program. The others run without it.',
         debugger_start_failed: 'The debugger could not be started.',
-        debugger_launch_failed: 'The debugger could not start the program. The output says why.',
+        debugger_launch_failed: 'The debugger could not start the program. The debug console says why.',
         start_timeout: 'The debugger did not start in time. The workspace may be busy; try again.',
         debugger_session_open: 'This debug session is already open in another window.',
         debugger_parent_unknown: 'The program of this process is no longer being debugged.',
@@ -85764,7 +85781,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
         debugger_message_invalid: 'Code Studio and the debugger did not understand each other. Reload Code Studio.',
         debugger_message_too_large: 'The debugger sent more than 8 MB at once. Look at a smaller part of the value.',
         debugger_attach_refused: 'Code Studio debugs only programs it starts itself.',
-        debugger_launch_invalid: 'The launch configuration does not fit. The output says what is wrong.',
+        debugger_launch_invalid: 'The debugger does not accept this launch entry. The debug console says what is wrong.',
         debugger_ptrace_blocked: 'This workspace does not let Delve control the program (ptrace is blocked). You can still run it without the debugger.',
         debugger_leftovers: 'Parts of an earlier program are still running and could not be ended.',
         time_limit: 'The debugger was ended because it ran for 4 hours.',
@@ -92074,7 +92091,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
 
     function breakpointWords(item, reason, line = 0) {
         const place = item.name ? tr('codeStudio.breakpointOfFunction', 'function {{name}}', { name: item.name }) : tr('codeStudio.breakpointLine', 'line {{line}}', { line: item.line });
-        return [breakpointKind(item), place, ...breakpointFacts(item), line && breakpointMovedText(line).replace(/\.$/, ''), reason ? runText(reason).replace(/\.$/, '') : tr('codeStudio.breakpointActive', 'active')].join(', ');
+        return [breakpointKind(item), place, ...breakpointFacts(item), line && breakpointMovedText(line).replace(/[.。।]$/, ''), reason ? runText(reason).replace(/[.。।]$/, '') : tr('codeStudio.breakpointActive', 'active')].join(', ');
     }
 
     /* ---- What the debugger gets ---- */
@@ -95662,7 +95679,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     /* ---- Drawing ---- */
 
     const debugLineTitle = (kind, frame, unsure) => [
-        kind === 'stop' ? isSameFrame(frame, debugPlaces().stop) ? tr('codeStudio.debugStandsHere', 'The program stands here') : tr('codeStudio.debugStandsBelow', 'The program stands in what this line calls') : tr('codeStudio.debugCallsHere', 'The chosen caller: {{name}}', { name: debugMark(debugFunctionName(debugPlaces().program, frame.name)) }),
+        kind === 'stop' ? isSameFrame(frame, debugPlaces().stop) ? tr('codeStudio.debugStandsHere', 'The program is paused here') : tr('codeStudio.debugStandsBelow', 'The program is paused inside what this line calls') : tr('codeStudio.debugCallsHere', 'The chosen caller: {{name}}', { name: debugMark(debugFunctionName(debugPlaces().program, frame.name)) }),
         unsure ? tr('codeStudio.debugLineUnsure', 'This file was changed since the start, so it may be another line.') : ''
     ].filter(Boolean).join('\n');
 
@@ -96614,7 +96631,7 @@ unittest.main(module=None, argv=['python3 -m unittest'], testRunner=Runner, test
     registerStudioCommands('debug', [
         ['debug-value-here', () => tr('codeStudio.debugValueHere', 'Show the value at the cursor'), {
             icon: 'variables', words: ['inspect value', 'hover value', 'evaluate selection', 'wert anzeigen', 'variable anzeigen'],
-            why: () => debugWaitText() || tr('codeStudio.debugValueElsewhere', 'The program stands in another file'), when: () => !!debugPlaces() && !debugPlaces().late && activeTab() === tabOfDebugFrame(debugPlaces().frame),
+            why: () => debugWaitText() || tr('codeStudio.debugValueElsewhere', 'The program is paused in another file'), when: () => !!debugPlaces() && !debugPlaces().late && activeTab() === tabOfDebugFrame(debugPlaces().frame),
             async run() {
                 const tab = activeTab();
                 const view = focusedEditorView(tab);

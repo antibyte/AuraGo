@@ -58,7 +58,10 @@
         }));
         renewalChanged();
         // Whoever has missed the container catches up by itself. When nobody has noticed, the screens still have to.
-        if (job && RENEWAL.endedSomething(job) && job.message_code !== 'workspace_stopped' && !containerStart.away && !containerStart.promise) containerReturned();
+        if (containerStart.promise) return;
+        const runs = job && RENEWAL.endedSomething(job) && job.message_code !== 'workspace_stopped';
+        if (runs && !containerIsBack() && !containerStart.away) containerReturned();
+        else if (!runs && containerStart.away) readContainerStatus().catch(() => {});
     }
 
     function renewalChanged() {

@@ -47,6 +47,7 @@ Each head comment names what the part offers to others. Models have no DOM and a
   form, in the status bar and to their end; addresses, Git's output and the next step for every code.
 - `project-next.js` - What follows both: files, start entry and the card. `project-start.js` - "New project" on the start page.
 - `publish-model.js`, `publish.js` - Publishing as an app.
+- `preview-model.js`, `preview.js`, `preview-view.js`, `preview-sources.js` - The HTML preview and what else its dock can show.
 
 ## Contracts
 
@@ -176,6 +177,10 @@ Each head comment names what the part offers to others. Models have no DOM and a
 - Verify `port-model.test.cjs` and `TestCodeStudio{Ports,PortKeyboard,PortLinks,PortErrors}Browser`, whose pages lie on a second origin
   (`ui/code_studio_ports_fixture_test.go`). A mouse that is controlled from outside goes straight into a frame; `lab.mouse()` tells
   the desktop what a real one would have told it.
+- The preview shows a page in a frame with `sandbox` without `allow-same-origin` and takes messages only from that frame, with origin
+  `null` and in the shape of `preview-model.js`. The frame is built once: device sizes, docks and layouts change its size, never its
+  address. Console messages of the page are untrusted text and reach Aura only as a draft. Verify `TestCodeStudioPreviewDevicesBrowser`,
+  `TestDesktopCodeStudioPreviewBrowser`, `TestCodeStudioSurfaceKeepsViewsBrowser` and `preview-model.test.cjs`.
 
 ### Tests
 

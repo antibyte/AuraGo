@@ -24,6 +24,7 @@ type csWorkspaceBox struct {
 	refuse    int // the status of the next refusal of an update
 	starts    int
 	asked     int // how often the tools were looked at anew
+	need      string
 }
 
 func (c *csWorkspaceBox) set(change func()) {
@@ -60,6 +61,13 @@ func (c *csWorkspaceBox) over(next http.Handler) http.Handler {
 	})
 }
 
+func (c *csWorkspaceBox) needed(sleeps bool) string {
+	if sleeps {
+		return "stopped"
+	}
+	return c.need
+}
+
 // answer is called with mu held. It says false for everything that is the business of the fixture.
 func (c *csWorkspaceBox) answer(r *http.Request, answer func(status int, value map[string]any)) bool {
 	switch r.Method + " " + r.URL.Path {
@@ -71,7 +79,7 @@ func (c *csWorkspaceBox) answer(r *http.Request, answer func(status int, value m
 				network = "none"
 			}
 		})
-		answer(200, map[string]any{"status": "ok", "code_studio": map[string]any{"enabled": true, "running": !sleeps, "network": network, "image": "ghcr.io/antibyte/aurago-code-studio:latest"},
+		answer(200, map[string]any{"status": "ok", "code_studio": map[string]any{"enabled": true, "running": !sleeps, "start_needed": c.needed(sleeps), "network": network, "image": "ghcr.io/antibyte/aurago-code-studio:latest"},
 			"start": nil, "update": c.job, "update_available": c.available})
 	case "POST /api/code-studio/start":
 		c.starts++
@@ -432,8 +440,13 @@ func TestCodeStudioToolsBrowser(t *testing.T) {
 		await lab.wait('the status bar',()=>status().includes(kit.tr('renewShort','Workspace is being renewed')));
 		return {ok:!csShown(lab.get('.cs-tools-old .cs-btn')),card:card()};
 	}`)
+	box.set(func() { box.need = "busy" })
+	d.step("a connection that breaks meanwhile hears that the container is away", `async()=>{
+		const {need}=await csInner('askContainer')();
+		return {ok:need==='busy'&&csInner('containerIsAway')(),need};
+	}`)
 	box.set(func() {
-		box.available = false
+		box.available, box.need = false, ""
 		box.job = map[string]any{"kind": "update", "state": "done", "started_at": "2026-12-25T10:00:00Z", "ended_at": "2026-12-25T10:02:00Z", "message_code": "workspace_renewed"}
 	})
 	box.tools(func(projects *csProjects) {
@@ -443,7 +456,7 @@ func TestCodeStudioToolsBrowser(t *testing.T) {
 	d.step("and its end, with the tools of the new container", `async()=>{
 		const notice=await lab.wait('the notice',()=>{const n=kit.notice();return n.includes(kit.tr('renewDone','The workspace has been renewed.'))&&n;});
 		await csWait(()=>!lab.get('.cs-tools-old')&&kit.row('dlv').dataset.there==='true'&&kit.row('cargo').dataset.there==='false',12000);
-		return {ok:!csRoot().querySelector('.cs-status-item .cs-loader'),notice};
+		return {ok:!csRoot().querySelector('.cs-status-item .cs-loader')&&!csInner('containerIsAway')(),notice,away:csInner('containerIsAway')()};
 	}`)
 	if _, jobs, _ := box.count(); jobs != 1 {
 		t.Fatalf("the container was renewed %d times", jobs)

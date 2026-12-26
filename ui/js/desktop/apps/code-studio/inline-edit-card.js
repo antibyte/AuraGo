@@ -288,8 +288,8 @@
         card.tries.hidden = !face.tries;
         if (face.tries) {
             setText(place, face.tries.text);
-            [[back, 'previousAttempt', 'Previous attempt', face.tries.first], [on, 'nextAttempt', 'Next attempt', face.tries.last]].forEach(([element, key, english, end]) => {
-                const label = tr('codeStudio.inline' + key[0].toUpperCase() + key.slice(1), english);
+            const ways = [[back, tr('codeStudio.inlinePreviousAttempt', 'Previous attempt'), face.tries.first], [on, tr('codeStudio.inlineNextAttempt', 'Next attempt'), face.tries.last]];
+            ways.forEach(([element, label, end]) => {
                 setAttribute(element, 'title', label);
                 setAttribute(element, 'aria-label', label);
                 setAttribute(element, 'aria-disabled', end ? 'true' : null);

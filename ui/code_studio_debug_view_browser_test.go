@@ -190,9 +190,9 @@ func TestCodeStudioDebugViewBrowser(t *testing.T) {
 		await lab.seen('watch','i * 2 14');
 		return {ok:lab.program().focus.thread===7&&lab.words('variables').join()==='id 7,jobs 0/4',values:lab.words('variables')};
 	}`)
-	d.step("and back, where nothing is new", `async()=>{
+	d.step("and back, where the value that was set still counts", `async()=>{
 		lab.row('stack','store.(*Store).Put').click();
-		await lab.wait('the values',()=>lab.program().focus.thread===1&&lab.words('variables').includes('i '+lab.program().stops)&&lab.words('variables').includes('Period '+(90+lab.program().stops)));
+		await lab.wait('the values',()=>lab.program().focus.thread===1&&lab.words('variables').includes('i 99')&&lab.words('variables').includes('Period '+(90+lab.program().stops)));
 		await lab.seen('watch','i * 2 '+lab.program().stops*2);
 		return {ok:true};
 	}`)

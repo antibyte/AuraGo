@@ -34,7 +34,7 @@
         ['terminal-rename', () => tr('codeStudio.terminalRename', 'Rename Terminal'), {
             icon: 'rename', words: ['rename terminal', 'name shell', 'terminal umbenennen', 'konsole benennen'],
             when: () => viewIsVisible('terminal') && !activeTerminalItem() && state.terminalSessions.length > 1,
-            why: () => tr('codeStudio.terminalOnlyOne', 'Names are for two or more terminals'), run: () => renameTerminal()
+            why: () => tr('codeStudio.terminalOnlyOne', 'Names need two or more terminals'), run: () => renameTerminal()
         }],
         ['terminal-close', () => tr('codeStudio.terminalClose', 'Close Terminal'), {
             icon: 'close', words: ['kill terminal', 'close terminal', 'end shell', 'terminal schließen', 'konsole beenden'],

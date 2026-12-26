@@ -100,13 +100,13 @@ function studio(server, { windows = [windowOf('a')], answers = [] } = {}) {
         const errorText = err => 'text of ' + (err.code || err.message);
         const askChoice = async question => { asked.push(question.message); return answers.shift() || 'cancel'; };
         const addDisposer = (instance, fn) => instance.disposers.push(fn);
-        const studioRoot = () => null, shellPart = () => null, applyStudioPolicy = () => {}, workspaceNoteRequestError = () => {}, noteServerTime = () => {}, noteRenewal = () => {}, canRenewWorkspace = () => false;
+        const studioRoot = () => null, shellPart = () => null, applyStudioPolicy = () => {}, workspaceNoteRequestError = () => {}, noteServerTime = () => {}, noteRenewal = () => {}, canRenewWorkspace = () => false, workspaceRenewal = () => null;
         const flashStatus = () => {}, startTerminal = () => {}, canWrite = () => true, workspaceCatchUp = () => { state.caughtUp = (state.caughtUp || 0) + 1; };
         const emit = name => { (state.told = state.told || []).push(name); };
         ${read('place.js')}
         ${api}
         ${read('container-start.js')}
-        return { requestsOf, api: (instance, path, options) => runWithInstance(instance, () => api(path, options)), note: containerNote, box: containerStart, startContainer, openContainer, instances, sent, asked };
+        return { requestsOf, api: (instance, path, options) => runWithInstance(instance, () => api(path, options)), note: containerNote, box: containerStart, startContainer, openContainer, askContainer, readContainerStatus, instances, sent, asked };
     })()`, context);
 }
 
@@ -302,4 +302,23 @@ test('an answer for a window that has left says whether the server did it', asyn
     assert.deepEqual([refused.code, refused.sent], ['workspace_changed', false]);
     const done = await leave({ replace: true });
     assert.deepEqual([done.code, done.sent, done.answer.kept[0].id], ['workspace_changed', true, 'v1'], 'what was replaced can still be brought back');
+});
+
+// A language server asks why its connection broke, while somebody renews the container. Nobody here starts it then.
+test('a container that comes back by itself can be used again', async () => {
+    let need = 'busy';
+    const s = studio(request => ({ body: request.path.endsWith('/status') ? { code_studio: { enabled: true, running: !need, start_needed: need } } : {} }));
+    const [a] = s.instances.values();
+    assert.equal((await s.askContainer()).need, 'busy');
+    assert.equal(s.box.away, true);
+    assert.equal(s.note(), null, 'nothing is wrong yet');
+    await s.readContainerStatus();
+    assert.equal(s.box.away, true);
+    need = '';
+    await s.readContainerStatus();
+    assert.equal(s.box.away, false, 'connections are opened again');
+    assert.equal(a.caughtUp, 1);
+    await s.readContainerStatus();
+    assert.equal(a.caughtUp, 1, 'only once');
+    assert.equal(starts(s.sent).length, 0);
 });

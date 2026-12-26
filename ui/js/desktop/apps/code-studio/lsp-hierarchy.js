@@ -215,7 +215,7 @@
     function hierarchyNote(node, note) {
         if (note === 'none') return HIERARCHY_DIRECTIONS[state.callHierarchy.direction].none();
         if (note === 'more') return lspActMoreText(node.more);
-        return node.final ? node.message : tr('codeStudio.callsRetry', '{{message}} · Click to try again', { message: node.message.replace(/\.$/, '') });
+        return node.final ? node.message : tr('codeStudio.callsRetry', '{{message}} · Click to try again', { message: node.message.replace(/[.。।]$/, '') });
     }
 
     // Right opens and goes in, Left closes and goes out, as in the tree of the files. Escape goes back to the code.

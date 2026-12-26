@@ -267,7 +267,21 @@
         const answer = await sendRequest('/api/code-studio/status', undefined, WS_MODEL.LOCAL_ID);
         instances.forEach(instance => runWithInstance(instance, () => rememberContainerStatus(answer, revisions.get(instance))));
         noteRenewal(answer && answer.update);
-        return CONTAINER_MODEL.readStatus(answer);
+        const status = CONTAINER_MODEL.readStatus(answer);
+        // A renewal says itself when it is over: until then the old container still answers.
+        if (status.enabled && !status.need && !workspaceRenewal()) containerIsBack();
+        return status;
+    }
+
+    // Somebody was told that the container is away, and it runs without an attempt of this page. Nobody else would take that back,
+    // and no terminal, no debugger and no language server could connect any more. False: that was not the case.
+    function containerIsBack() {
+        const box = containerStart;
+        if (!box.away || box.promise || box.trouble) return false;
+        Object.assign(box, { away: false, need: '', phase: '' });
+        containerChanged();
+        containerReturned();
+        return true;
     }
 
     // policyRevision: an event of the desktop that came while the request was on its way knows better.
@@ -355,18 +369,18 @@
         clearTimeout(box.timer);
         box.timer = 0;
         if (box.away && box.promise) box.timer = setTimeout(containerChanged, Math.max(CONTAINER_NOTE_MS - (Date.now() - box.began), 0) || 30000);
-        else if (box.trouble) box.timer = setTimeout(lookForContainer, CONTAINER_LOOK_MS);
+        else if (box.away) box.timer = setTimeout(lookForContainer, CONTAINER_LOOK_MS);
         instances.forEach(instance => { if (!workspaceIsRemote(instance)) runWithInstance(instance, showContainerState); });
         wakeContainerWaiters();
     }
 
-    // The trouble may be over without anybody pressing a button here.
+    // It may be back without anybody pressing a button here.
     async function lookForContainer() {
         const box = containerStart;
         const watched = !document.hidden && Array.from(instances.values()).some(instance => !workspaceIsRemote(instance));
         const status = watched ? await readContainerStatus().catch(() => null) : null;
-        if (box.promise || !box.trouble) return;
-        const moved = status && (!status.need || status.need === 'busy' || (!!box.trouble.need && status.need !== box.trouble.need));
+        if (box.promise || !box.away) return;
+        const moved = status && box.trouble && (!status.need || status.need === 'busy' || (!!box.trouble.need && status.need !== box.trouble.need));
         if (moved) startContainer({ again: true });
         else box.timer = setTimeout(lookForContainer, CONTAINER_LOOK_MS);
     }
