@@ -45,7 +45,16 @@
             ]
         },
         'dark-sun': {
-            scripts: ['/js/chat/dark-sun-shader.js']
+            scripts: [
+                '/js/chat/rail-interface.js',
+                '/js/chat/dark-sun-interface.js',
+                '/js/vendor/three.min.js',
+                '/js/chat/galaxy-post.js',
+                '/js/chat/dark-sun-sky.js',
+                '/js/chat/dark-sun-sphere.js',
+                '/js/chat/dark-sun-world.js',
+                '/js/chat/dark-sun-scene.js'
+            ]
         },
         'ocean': {
             scripts: ['/js/chat/ocean-aquarium.js']

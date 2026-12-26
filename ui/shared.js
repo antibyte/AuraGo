@@ -452,7 +452,7 @@ var THEME_COLORS = {
     'retro-crt': '#211e1c',
     'cyberwar': '#051517',
     'lollipop': '#fff8fd',
-    'dark-sun': '#140b09',
+    'dark-sun': '#17111d',
     'ocean': '#051a24',
     'sandstorm': '#3a1517',
     'papyrus': '#2b4a8b',

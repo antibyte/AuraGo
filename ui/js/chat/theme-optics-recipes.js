@@ -35,13 +35,6 @@
             speed: 0.4,
             blend: 'multiply'
         },
-        'dark-sun': {
-            optics: 'aurora',
-            palette: { primary: '#2a0d12', secondary: '#ff6a1f', accent: '#ffc46b' },
-            intensity: 0.34,
-            speed: 0.28,
-            blend: 'screen'
-        },
         'ocean': {
             optics: 'motes',
             palette: { primary: '#04283c', secondary: '#1fb6c9', accent: '#9ff2e4' },

@@ -2,209 +2,244 @@ package ui
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/go-rod/rod"
 	"github.com/go-rod/rod/lib/launcher"
+	"github.com/go-rod/rod/lib/proto"
 )
 
-func TestDarkSunEclipseBrowserSmoke(t *testing.T) {
+// Use the actual Chat DOM, picker and theme loader. Only backend data and submission are
+// fixtures; the pictures, WebGL and requestAnimationFrame are real. Menus, drawers and
+// the speech dialog run through the rail shared with Galaxy and are covered by its smoke test.
+func TestDarkSunBrowserSmoke(t *testing.T) {
 	requirePrecisionBrowserSmoke(t)
-	source := readDesktopAssetText(t, "js/chat/dark-sun-shader.js")
-	source = strings.Replace(source, "    window.AuraGoDarkSun =", `
-    window.__ds = {
-        resize, flare: updateFlare,
-        forceFlare(time) { nextFlareTime=time; flareActive=false; },
-        flush() { if(gl && skyActive)gl.finish(); },
-        stats() { return { active, skyActive, flareIntensity, waveProgress, flares:flareCount,
-            embers:emberCount, sparks:sparkCount, heat:heatStrength,
-            weather:document.documentElement.getAttribute('data-darksun') || '',
-            plain:!!plainCache, cracks:crackPoints.length,
-            scene:!!(sceneCanvas && sceneCanvas.style.display !== 'none'),
-            width:skyCanvas?.width || 0, height:skyCanvas?.height || 0,
-            finite: !ex || Array.from(ex.slice(0,emberCount)).every(Number.isFinite) && Array.from(ey.slice(0,emberCount)).every(Number.isFinite),
-            gpuError:gl ? gl.getError() : 0 }; },
-        skyPixel() {
-            if(!gl || !skyActive)return [];
-            const pixels=new Uint8Array(4); renderSky();
-            gl.readPixels(Math.floor(skyCanvas.width/2),Math.floor(skyCanvas.height/2),1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
-            return Array.from(pixels);
-        }
-    };
-    window.AuraGoDarkSun =`, 1)
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/" {
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			_, _ = w.Write([]byte(`<!doctype html><html data-theme="dark-sun"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="/css/chat.bundle.css"><style>
-body{height:100vh;overflow:hidden;display:flex;flex-direction:column;margin:0}
-.app-header{position:relative;flex:0 0 64px;padding:0 32px}
-#chat-box{flex:1;min-height:0;width:100%;padding:56px max(24px,calc((100vw - 820px)/2));box-sizing:border-box;overflow-y:auto}
-.app-footer{position:relative;flex:0 0 110px;padding:22px max(24px,calc((100vw - 820px)/2))}
-.msg-row{margin-bottom:36px}.bubble{padding:18px 24px;max-width:600px}.msg-row.user{justify-content:flex-end}
-input{width:100%;padding:16px;color:var(--text-primary);background:var(--input-bg);border:1px solid var(--input-border);border-radius:16px}
-</style></head><body><header class="app-header"><strong>AuraGo</strong></header><main id="chat-box">
-<div class="msg-row"><div class="bubble bot">Die Korona flackert über der Ebene. Glut steigt aus den Rissen auf.</div></div>
-<div class="msg-row user"><div class="bubble user">Wann bricht die nächste Protuberanz aus?</div></div>
-<div class="msg-row"><div class="bubble bot">Bald. Die Lichtwelle wird über das Lager laufen, dann wird es wieder still.</div></div>
-<div class="msg-row"><div class="bubble bot">Funken tanzen an den Rändern der Nachrichten, wenn die Glut sie berührt.</div></div>
-</main><footer class="app-footer"><input id="composer" aria-label="Nachricht" placeholder="Nachricht schreiben …"></footer>
-<script>
-window.__errors=[];window.addEventListener('error',e=>__errors.push(e.message));console.error=(...args)=>__errors.push(args.join(' '));
-window.__reduce=false;window.matchMedia=()=>({get matches(){return window.__reduce},addEventListener(){}});
-window.__nativeRAF=window.requestAnimationFrame.bind(window);window.__pending=new Map();let raf=0;window.requestAnimationFrame=fn=>{__pending.set(++raf,fn);return raf};window.cancelAnimationFrame=id=>__pending.delete(id);
-window.__frame=time=>{const jobs=[...__pending.values()];__pending.clear();jobs.forEach(fn=>fn(time))};
-if(location.search.includes('fallback')){const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return type==='webgl'?null:get.call(this,type,...args)}}
-let seed=23;Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
-</script><script src="/darksun.js"></script></body></html>`))
-			return
-		}
-		if r.URL.Path == "/darksun.js" {
-			w.Header().Set("Content-Type", "application/javascript")
-			_, _ = w.Write([]byte(source))
-			return
-		}
-		http.FileServer(http.FS(Content)).ServeHTTP(w, r)
-	}))
-	defer server.Close()
 	bin, ok := browserExecutable()
 	if !ok {
 		browserSmokeUnavailable(t, "Chrome or Edge required")
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 150*time.Second)
+	extract := func(path, pattern string) string {
+		s := regexp.MustCompile(pattern).FindString(readDesktopAssetText(t, path))
+		if s == "" {
+			t.Fatalf("missing fixture source %s in %s", pattern, path)
+		}
+		return s
+	}
+	controls := extract("js/chat/main/state-dom.js", `(?ms)^function bindHeaderActivation\(.*?^}`) + "\n" +
+		extract("js/chat/main/state-dom.js", `(?ms)^function applyChatIcon\(.*?^}`) + "\n" +
+		extract("js/chat/main/bootstrap.js", `(?ms)^const THEME_ICON_KEYS = \{.*?^};`) + "\n" +
+		extract("js/chat/main/bootstrap.js", `(?ms)^function initChatThemePicker\(.*?^}`)
+	controls += "\nconst _desktopMQ=window.matchMedia('(min-width:768px)'); const composerPanel=document.getElementById('composer-panel'),composerMoreBtn=document.getElementById('composer-more-btn'); function closeMoodFeedbackRow(){} function closeCheatsheetPicker(){}\n" +
+		extract("js/chat/main/i18n-ui-chrome.js", `(?ms)^function isDesktopView\(.*?^}`) + "\n" +
+		extract("js/chat/main/i18n-ui-chrome.js", `(?ms)^function closeComposerPanel\(.*?^}`) + "\n" +
+		extract("js/chat/main/i18n-ui-chrome.js", `(?ms)^function toggleComposerPanel\(.*?^}`) + "\n" +
+		extract("js/chat/main/composer-uploads.js", `(?ms)^if \(composerMoreBtn && composerPanel\) \{.*?^}`) + "\n" +
+		extract("js/chat/main/composer-uploads.js", `(?ms)^if \(composerPanel\) \{.*?^}`)
+	scene := strings.Replace(readDesktopAssetText(t, "js/chat/dark-sun-scene.js"), "    window.AuraGoDarkSun =", `
+    window.__umbra = {get runtime(){return runtime}};
+    window.AuraGoDarkSun =`, 1)
+	scene = strings.Replace(scene, "const world = rt.world = AuraDarkSunWorld.create(", "await window.__gate(); alive(); const world = rt.world = AuraDarkSunWorld.create(", 1)
+	scene = strings.ReplaceAll(scene, "requestAnimationFrame(", "window.__umbraRequestFrame(")
+	scene = strings.ReplaceAll(scene, "cancelAnimationFrame(", "window.__umbraCancelFrame(")
+	html := regexp.MustCompile(`(?s)<script\b[^>]*>.*?</script>`).ReplaceAllString(readDesktopAssetText(t, "index.html"), "")
+	html = regexp.MustCompile(`\{\{[^}]*\}\}`).ReplaceAllString(html, "")
+	fixture := `<script>
+document.documentElement.lang='de';window.BUILD_VERSION='dark-sun-browser-test';window.I18N=Object.assign(` + readDesktopAssetText(t, "lang/common/de.json") + `,` + readDesktopAssetText(t, "lang/chat/de.json") + `);
+window.__errors=[];addEventListener('error',e=>__errors.push(e.message));
+const error=console.error;console.error=(...a)=>{__errors.push(a.join(' '));error(...a)};
+window.__gate=()=>location.search.includes('broken')?Promise.reject(new Error('fixture')):location.search.includes('late')?new Promise(open=>window.__open=open):Promise.resolve();
+window.__sounds=[];window.AuraChatActivity={emit:(type,detail)=>__sounds.push([type,detail?.pan]),snapshot:()=>({busy:false,audio:[]})};
+window.__pending=new Set();const nativeRAF=requestAnimationFrame.bind(window),nativeCancel=cancelAnimationFrame.bind(window);
+window.__umbraRequestFrame=fn=>{const id=nativeRAF(t=>{__pending.delete(id);fn(t)});__pending.add(id);return id};
+window.__umbraCancelFrame=id=>{__pending.delete(id);nativeCancel(id)};
+if(location.search.includes('old')){const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(kind,...more){return /webgl/.test(kind)?null:get.call(this,kind,...more)}}
+</script>
+<script src="/js/shared/prepaint-theme.js?v=dark-sun-browser-test"></script>
+<script src="/js/shared/shared-core.js"></script><script>window.AuraSSE=(()=>{const map={};return {connect:()=>{},isConnected:()=>true,on:(type,fn)=>(map[type]??=new Set()).add(fn),off:(type,fn)=>map[type]?.delete(fn),send:(type,data)=>[...(map[type]||[])].forEach(fn=>fn(data)),count:()=>Object.values(map).reduce((n,set)=>n+set.size,0)}})();</script><script src="/js/shared/lazy-assets.js"></script>
+<script src="/js/shared/shared-chat.js"></script><script src="/js/chat/ui-icons.js"></script>
+<script src="/js/realtime-speech/provider-common.js"></script><script src="/js/realtime-speech/core.js"></script>
+<script src="/js/realtime-speech/panel.js"></script><script src="/js/realtime-speech/webchat.js"></script>
+<script src="/js/chat/modules/session-drawer.js"></script><script src="/js/chat/modules/integrations-drawer.js"></script>
+<script>` + controls + `
+document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));
+document.querySelectorAll('[data-i18n-aria-label]').forEach(el=>el.setAttribute('aria-label',t(el.dataset.i18nAriaLabel)));
+document.querySelector('.greeting-text').textContent=t('chat.greeting');
+document.getElementById('user-input').placeholder=t('chat.input_placeholder');
+document.getElementById('tokenCounter').textContent='0 Token';
+document.getElementById('moodText').textContent='Fokussiert';
+AuraChatIcons.applyIcon(document.getElementById('moodEmoji'),'target');
+document.getElementById('personality-label').textContent='Thinker';
+document.getElementById('personality-current-icon').src='/img/personas/thinker.png';
+document.getElementById('moodToggle').style.display='flex';
+document.getElementById('debug-pill').classList.add('is-hidden');
+document.getElementById('connectionPill').textContent='Verbunden';
+document.getElementById('logout-btn').classList.remove('is-hidden');
+document.getElementById('logout-btn').textContent=t('chat.logout_label');
+document.getElementById('warnings-badge').classList.remove('is-hidden');
+document.getElementById('warnings-badge').textContent='3';
+document.getElementById('chat-form').addEventListener('submit',e=>{e.preventDefault();window.__submitted=document.getElementById('user-input').value});
+SessionDrawer.init();initTheme();initChatThemePicker();
+</script><script src="/js/chat/robot-mascot.js"></script><script src="/js/chat/theme-effects.js"></script>`
+	html = strings.Replace(html, "</body>", fixture+"</body>", 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		switch r.URL.Path {
+		case "/":
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			_, _ = w.Write([]byte(html))
+		case "/js/chat/dark-sun-scene.js":
+			w.Header().Set("Content-Type", "application/javascript")
+			_, _ = w.Write([]byte(scene))
+		case "/api/realtime-speech/config", "/api/realtime-speech/catalog":
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"enabled":true,"profiles":[{"id":"local","name":"Live fixture","provider":"speech_lab","enabled":true}]}`))
+		case "/api/chat/sessions", "/api/chat/sessions/default", "/api/integrations/webhosts":
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"sessions":[],"webhosts":[],"session":{"id":"default"}}`))
+		default:
+			http.FileServer(http.FS(Content)).ServeHTTP(w, r)
+		}
+	}))
+	defer server.Close()
+	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Minute)
 	defer cancel()
-	launch := launcher.New().Context(ctx).Bin(bin).Headless(true).NoSandbox(true).Set("enable-unsafe-swiftshader")
-	url := launch.MustLaunch()
-	defer func() { launch.Kill(); launch.Cleanup() }()
-	browser := rod.New().Context(ctx).ControlURL(url).MustConnect()
-	defer browser.Close()
-	for _, mode := range []string{"webgl", "fallback"} {
-		t.Run(mode, func(t *testing.T) {
-			page := browser.MustPage("about:blank")
-			defer page.Close()
-			// Keep scripted frames affordable in software WebGL. The HiDPI case below covers the full pixel cap.
-			page.MustSetViewport(1024, 640, 1, false)
-			page.MustNavigate(server.URL + "/?" + mode).MustWaitLoad()
-			result := page.MustEval(`() => {
-                const s=__ds, now=performance.now();
-                s.resize(); const initial=s.stats();
-                s.forceFlare(now+1000);
-                const samples=[];let maxFlare=0,maxWave=0,flareSeen=0,sparksSeen=0,maxEmbers=0,maxSparks=0;
-                for(let i=0;i<300;i++) {
-                    const start=performance.now();__frame(now+i*1000/60);samples.push(performance.now()-start);
-                    const st=s.stats();
-                    maxFlare=Math.max(maxFlare,st.flareIntensity);maxWave=Math.max(maxWave,st.waveProgress);
-                    if(st.weather==='flare')flareSeen++;sparksSeen=Math.max(sparksSeen,st.sparks);
-                    maxEmbers=Math.max(maxEmbers,st.embers);maxSparks=Math.max(maxSparks,st.sparks);
-                }
-                const peak=s.stats(), pixel=s.skyPixel();
-                s.flare(1,now+1000+5001);const after=s.stats();
-                window.__dsTestTime=now+1000+5001;
-                samples.sort((a,b)=>a-b);
-                return {initial,peak,after,pixel,maxFlare,maxWave,flareSeen,sparksSeen,maxEmbers,maxSparks,pending:__pending.size,errors:__errors,p50:samples[150],p95:samples[285]};
-            }`).Map()
-			t.Logf("%s: %v", mode, result)
-			initial, peak, after := result["initial"].Map(), result["peak"].Map(), result["after"].Map()
-			if !initial["active"].Bool() || !initial["plain"].Bool() || initial["cracks"].Int() < 40 || !initial["scene"].Bool() || initial["embers"].Int() < 20 {
-				t.Errorf("scene must start with the plain, cracks and seeded embers: %v", initial)
+	l := launcher.New().Context(ctx).Bin(bin).Headless(true).NoSandbox(true)
+	url := l.MustLaunch()
+	defer func() { l.Kill(); l.Cleanup() }()
+	b := rod.New().Context(ctx).ControlURL(url).MustConnect()
+	defer b.Close()
+	p := b.MustPage("about:blank")
+	defer p.Close()
+	reduce := func(value string) {
+		t.Helper()
+		if err := (proto.EmulationSetEmulatedMedia{Features: []*proto.EmulationMediaFeature{{Name: "prefers-reduced-motion", Value: value}}}).Call(p); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check := func(js, message string) {
+		t.Helper()
+		if !p.MustEval(js).Bool() {
+			t.Error(message)
+		}
+	}
+	ready := func() {
+		t.Helper()
+		if err := p.Timeout(90 * time.Second).Wait(rod.Eval(`() => window.__umbra?.runtime?.ready && __umbra.runtime.canvas.classList.contains('is-ready')`)); err != nil {
+			t.Fatalf("scene not ready: %v; page errors: %s", err, p.MustEval(`() => __errors.join(' | ')`).Str())
+		}
+	}
+	artifact := func(name string) {
+		if dir := os.Getenv("AURAGO_BROWSER_ARTIFACT_DIR"); dir != "" {
+			if err := os.MkdirAll(dir, 0755); err != nil {
+				t.Fatal(err)
 			}
-			if result["maxFlare"].Num() < 0.95 || result["maxWave"].Num() < 0.5 || result["flareSeen"].Int() < 60 || result["sparksSeen"].Int() < 1 {
-				t.Errorf("eruption did not build, launch its wave, publish its state or throw sparks: %v", result)
-			}
-			if after["weather"].Str() != "calm" || after["flareIntensity"].Num() != 0 || after["waveProgress"].Num() != 0 || peak["flares"].Int() != 1 {
-				t.Errorf("eruption did not release back to calm: %v", after)
-			}
-			if !peak["finite"].Bool() || result["maxEmbers"].Int() > 160 || result["maxSparks"].Int() > 240 || result["pending"].Int() != 1 || len(result["errors"].Arr()) > 0 {
-				t.Errorf("particle, scheduler or browser error contract failed: %v", result)
-			}
-			if mode == "webgl" && (!peak["skyActive"].Bool() || peak["gpuError"].Int() != 0 || result["pixel"].Arr()[3].Int() == 0) {
-				t.Error("WebGL sky shader did not render")
-			}
-			if mode == "fallback" && peak["skyActive"].Bool() {
-				t.Error("failed WebGL must use the 2D fallback")
-			}
-			heat := page.MustEval(`() => {
-                const box=document.getElementById('chat-box'), r=box.getBoundingClientRect(), t=window.__dsTestTime;
-                box.dispatchEvent(new PointerEvent('pointermove',{clientX:r.x+200,clientY:r.y+300,bubbles:true}));
-                box.dispatchEvent(new PointerEvent('pointermove',{clientX:r.x+262,clientY:r.y+288,bubbles:true}));
-                __frame(t+100); const rising=__ds.stats().heat;
-                for(let i=1;i<=150;i++)__frame(t+100+i*1000/60);
-                return {rising, settled:__ds.stats().heat, pending:__pending.size};
-            }`).Map()
-			if heat["rising"].Num() <= 0.05 || heat["settled"].Num() >= heat["rising"].Num()*0.2 || heat["pending"].Int() != 1 {
-				t.Errorf("pointer heat did not rise and decay within a single loop: %v", heat)
-			}
-			if !page.MustEval(`() => {
-                const input=document.getElementById('composer'), r=input.getBoundingClientRect();
-                input.focus(); input.value='Glut bleibt bedienbar';
-                return document.activeElement===input && document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===input;
-            }`).Bool() {
-				t.Error("effect layers blocked the composer")
-			}
-			if dir := os.Getenv("AURAGO_BROWSER_ARTIFACT_DIR"); dir != "" {
-				page.MustEval(`async () => {
-                    const t=__dsTestTime, start=performance.now(); __ds.forceFlare(t); __ds.flare(1,t);
-                    for(let i=0;i<60;i++) { await new Promise(__nativeRAF); __frame(t+1500+performance.now()-start); }
-                }`)
-				if err := os.MkdirAll(dir, 0755); err != nil {
-					t.Fatal(err)
-				}
-				if err := os.WriteFile(filepath.Join(dir, "dark-sun-"+mode+".png"), page.MustScreenshot(), 0644); err != nil {
-					t.Fatal(err)
-				}
-			}
-			if os.Getenv("AURAGO_DARKSUN_BENCHMARK") == "1" {
-				page.MustSetViewport(1920, 1080, 1, false)
-				page.MustEval(`() => __ds.resize()`)
-				metrics := page.MustEval(`async () => {
-                    const samples=[],frames=[],base=__dsTestTime+20000;let first=0,last=0;
-                    __ds.forceFlare(base-1500);
-                    for(let i=0;i<120;i++) {
-                        const stamp=await new Promise(__nativeRAF);if(!first)first=stamp;if(last)frames.push(stamp-last);last=stamp;
-                        const start=performance.now();__frame(base+stamp-first);__ds.flush();samples.push(performance.now()-start);
-                    }
-                    samples.sort((a,b)=>a-b);frames.sort((a,b)=>a-b);
-                    return {fps:119000/(last-first),renderP95:samples[114],frameP95:frames[113],stats:__ds.stats()};
-                }`).Map()
-				t.Logf("1920x1080 native RAF, GPU-synchronized %s: %v", mode, metrics)
-			}
-			page.MustSetViewport(2560, 1440, 2, false)
-			page.MustEval(`() => __ds.resize()`)
-			size := page.MustEval(`() => __ds.stats()`).Map()
-			if mode == "webgl" && (size["width"].Int() > 1280 || size["height"].Int() > 720) {
-				t.Error("sky exceeded its pixel budget")
-			}
-			page.MustEval(`() => {document.documentElement.dataset.theme='dark';AuraGoDarkSun.sync()}`)
-			if page.MustEval(`() => __ds.stats().active || __pending.size!==0 || document.documentElement.hasAttribute('data-darksun') || document.querySelector('.app-header').style.getPropertyValue('--darksun-flash') === '1'`).Bool() {
-				t.Error("theme exit did not stop animation or clear the scene state")
-			}
-			page.MustEval(`() => {document.documentElement.dataset.theme='dark-sun';AuraGoDarkSun.sync();AuraGoDarkSun.sync()}`)
-			if !page.MustEval(`() => __ds.stats().active && __pending.size===1 && document.querySelectorAll('#dark-sun-overlay').length===1 && document.querySelectorAll('#dark-sun-scene').length===1`).Bool() {
-				t.Error("theme restart duplicated resources")
-			}
-			page.MustEval(`() => {Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));AuraGoDarkSun.sync()}`)
-			if page.MustEval(`() => __ds.stats().active || __pending.size!==0`).Bool() {
-				t.Error("hidden tab did not stop animation")
-			}
-			page.MustEval(`() => {delete document.hidden;document.dispatchEvent(new Event('visibilitychange'))}`)
-			if !page.MustEval(`() => __ds.stats().active && __pending.size===1`).Bool() {
-				t.Error("visible tab did not resume animation")
-			}
-			page.MustEval(`() => {window.__reduce=true;AuraGoDarkSun.sync()}`)
-			if page.MustEval(`() => __ds.stats().active || __pending.size!==0`).Bool() {
-				t.Error("reduced motion did not stop animation")
-			}
-			page.MustSetViewport(700, 844, 1, true)
-			page.MustEval(`() => {window.__reduce=false;AuraGoDarkSun.sync()}`)
-			if page.MustEval(`() => __ds.stats().active`).Bool() {
-				t.Error("narrow-screen gate was lost")
-			}
-		})
+			p.MustScreenshot(filepath.Join(dir, name+".png"))
+		}
+	}
+	p.MustSetViewport(1280, 720, 1, false)
+	reduce("no-preference")
+	p.MustNavigate(server.URL).MustWaitLoad()
+	// The page itself listens to the event stream as well. Only what the theme adds has to go with it.
+	listeners := p.MustEval(`() => AuraSSE.count()`).Int()
+	p.MustElement("#chat-theme-btn").MustClick()
+	p.MustElement(`.chat-theme-option[data-theme="dark-sun"]`).MustClick()
+	ready()
+	check(`() => localStorage.getItem('aurago-theme')==='dark-sun' && document.querySelector('#chat-theme-icon').dataset.chatIcon==='theme-dark-sun' && !!document.querySelector('.umbra-nav') && !!document.querySelector('.umbra-status')`, "picker, persistence, icon, rail or status plate failed")
+	p.MustReload().MustWaitLoad()
+	ready()
+	check(`() => document.documentElement.dataset.theme==='dark-sun' && __pending.size===1`, "reload failed or duplicated scheduler")
+	// The chat moves the scene. The steps are advanced by hand, without waiting for real time.
+	check(`() => {__umbra.runtime.nextGuest=1e9;const s=AuraGoDarkSun.debug({clock:12,seconds:3});return !s.busy && s.flash<0.01 && s.alarm<0.01 && s.ravens===0 && s.sparks===0 && s.lit.filter(x=>x>0).length===3}`, "the observatory was not calm at rest")
+	check(`() => {
+        __sounds.length=0;const s=AuraGoDarkSun,heard=name=>__sounds.some(x=>x[0]==='scene:'+name),bowls=x=>x.lit.filter(v=>v>0).length;
+        const calm=s.debug().speed,sent=s.debug({chat:'sent',seconds:1});if(!(sent.ravens>0 && heard('lens') && heard('ravens')))return false;
+        const run=s.debug({chat:'start',seconds:4});if(!(run.busy && run.speed>calm*1.5 && heard('rings')))return false;
+        if(s.debug({tool:'started',seconds:0.2}).sparks!==1 || !heard('ember'))return false;
+        if(bowls(s.debug({seconds:4}))!==4 || !heard('ignite'))return false;
+        const answer=s.debug({chat:'received',seconds:0.25});if(!(answer.flash>0.8 && heard('diamond')))return false;
+        const rest=s.debug({chat:'idle',seconds:20});return !rest.busy && rest.flash<0.01 && rest.speed<run.speed && !heard('eruption') && !heard('hiss');
+    }`, "sent, busy, tools, answer or idle did not reach the scene")
+	check(`() => {
+        __sounds.length=0;const s=AuraGoDarkSun,heard=name=>__sounds.some(x=>x[0]==='scene:'+name),bowls=x=>x.lit.filter(v=>v>0).length;
+        s.debug({chat:'sent',seconds:0.1});s.debug({tool:'started',seconds:4});const lit=bowls(s.debug());if(bowls(s.debug({tool:'failed',seconds:0.5}))!==lit-1 || !heard('hiss'))return false;
+        const hit=s.debug({chat:'error',seconds:3});if(!(hit.alarm>0.7 && !hit.busy && heard('eruption')))return false;
+        return s.debug({seconds:30}).alarm<0.02 && __sounds.every(x=>Math.abs(x[1])<=0.8);
+    }`, "a failure must blow out a bowl, an error must make the sun erupt and calm down again")
+	check(`() => {
+        const s=AuraGoDarkSun,c=document.getElementById('dark-sun-scene'),gl=c.getContext('webgl2'),mean=clock=>{s.debug({clock,seconds:0.1});const d=new Uint8Array(c.width*c.height*4);gl.readPixels(0,0,c.width,c.height,gl.RGBA,gl.UNSIGNED_BYTE,d);let r=0,b=0;for(let i=0;i<d.length;i+=64){r+=d[i];b+=d[i+2]}return [r,b].map(x=>x/(d.length/64))};
+        const [nr,nb]=mean(12.5),[er,eb]=mean(19),[mr,mb]=mean(0);window.__light=[nr,nb,er,eb,mr,mb].map(Math.round);
+        return nr>55 && er/eb>nr/nb*1.15 && mr<nr*0.85 && mr/mb<nr/nb && mr>18;
+    }`, "the light does not follow the hour: "+p.MustEval(`() => String(window.__light||'')`).Str())
+	artifact("dark-sun-night")
+	p.MustEval(`() => AuraGoDarkSun.debug({clock:10,chat:'busy',tool:'started',seconds:3})`)
+	artifact("dark-sun-busy")
+	check(`() => __pending.size===0 && (AuraGoDarkSun.sync(),__pending.size===1)`, "scene did not resume after stepping by hand")
+
+	// The tools menu belongs to the composer at every width, not to the inline desktop toolbar.
+	check(`() => {const more=document.getElementById('composer-more-btn'),panel=document.getElementById('composer-panel');more.click();const open=!panel.classList.contains('is-hidden') && panel.getBoundingClientRect().height>100;more.click();return open && panel.classList.contains('is-hidden')}`, "the tools menu does not open")
+	p.MustElement("#user-input").MustInput("Die Sternwarte hört zu")
+	p.MustElement("#send-btn").MustClick()
+	check(`() => __submitted==='Die Sternwarte hört zu'`, "composer blocked by graphics")
+	check(`() => getComputedStyle(document.getElementById('dark-sun-scene')).pointerEvents==='none'`, "the scene takes clicks away from the chat")
+
+	for i := 0; i < 2; i++ {
+		check(`() => {const more=AuraSSE.count();setChatTheme('dark');return more>`+strconv.Itoa(listeners)+` && AuraSSE.count()===`+strconv.Itoa(listeners)+` && __umbra.runtime===null && __pending.size===0 && !document.querySelector('#dark-sun-scene,.umbra-nav,.umbra-status')}`, "theme change left canvas, rail, status plate, frames or listeners")
+		p.MustEval(`() => setChatTheme('dark-sun')`)
+		ready()
+		check(`() => __pending.size===1 && document.querySelectorAll('#dark-sun-scene').length===1 && document.querySelectorAll('.umbra-nav').length===1`, "theme restart duplicated something")
+	}
+	p.MustEval(`() => {Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'));window.__paused=__umbra.runtime.now}`)
+	check(`() => __pending.size===0 && __umbra.runtime.now===__paused`, "hidden tab did not pause")
+	p.MustEval(`() => {delete document.hidden;document.dispatchEvent(new Event('visibilitychange'))}`)
+	check(`() => __pending.size===1`, "visible tab did not resume")
+	// A lost graphics context shows the still picture until the scene is back.
+	p.MustEval(`() => {window.__lose=__umbra.runtime.renderer.getContext().getExtension('WEBGL_lose_context');__lose.loseContext()}`)
+	p.Timeout(20 * time.Second).MustWait(`() => __umbra.runtime?.lost && __pending.size===0 && document.documentElement.style.getPropertyValue('--umbra-poster').includes('poster-')`)
+	p.MustEval(`() => {__lose.restoreContext()}`)
+	ready()
+	reduce("reduce")
+	p.Timeout(30 * time.Second).MustWait(`() => __umbra.runtime?.still && __umbra.runtime.ready`)
+	check(`() => {const before=__sounds.length;dispatchEvent(new CustomEvent('aurago:chat-activity',{detail:{type:'received'}}));return __pending.size===0 && AuraGoDarkSun.debug().flash===0 && __sounds.length===before}`, "reduced motion must show one still picture without a running loop")
+	check(`() => __errors.length===0`, "unexpected browser errors: "+p.MustEval(`() => __errors.join(' | ')`).Str())
+
+	// Layout over the still picture.
+	for _, size := range [][2]int{{1920, 1080}, {1180, 800}, {768, 1024}, {390, 844}} {
+		p.MustSetViewport(size[0], size[1], 1, size[0] < 768)
+		p.MustReload().MustWaitLoad()
+		p.Timeout(30 * time.Second).MustWait(`() => window.__umbra?.runtime?.ready && !!document.querySelector('.umbra-nav')`)
+		p.MustEval(`async () => {await document.fonts.ready; await new Promise(r=>setTimeout(r,300))}`)
+		if small := p.MustEval(`() => {
+            const buttons=[...document.querySelectorAll('.app-header button:not(.chat-theme-option),#chat-form > button,.umbra-nav > a,.umbra-nav > button')].filter(e=>e.getClientRects().length && getComputedStyle(e).visibility!=='hidden');
+            return buttons.map(e=>[e.id||e.getAttribute('aria-label'),e.getBoundingClientRect()]).filter(([,r])=>r.width<44||r.height<44).map(([n,r])=>n+' '+r.width.toFixed(1)+'x'+r.height.toFixed(1)).concat(document.body.scrollWidth>innerWidth?['page wider than '+innerWidth]:[]).join(', ');
+        }`).Str(); small != "" {
+			t.Errorf("touch targets below 44px or overflow at %v: %s", size, small)
+		}
+		check(`() => {const m=document.getElementById('dark-sun-scene').getBoundingClientRect();return m.left===0 && m.top===0 && m.width>=innerWidth && m.height>=innerHeight}`, fmt.Sprintf("the scene does not fill the page at %v", size))
+		artifact(fmt.Sprintf("dark-sun-greeting-%dx%d", size[0], size[1]))
+	}
+	p.MustSetViewport(1280, 720, 1, false)
+	reduce("no-preference")
+	for _, mode := range []string{"broken", "old", "late"} {
+		p.MustNavigate(server.URL + "/?" + mode)
+		if mode == "late" {
+			p.Timeout(30 * time.Second).MustWait(`() => window.__umbra?.runtime && !__umbra.runtime.ready && !!window.__open`)
+			p.MustEval(`() => setChatTheme('dark')`)
+			// Let the delayed pictures arrive after the theme has gone.
+			p.MustEval(`() => {__open();return new Promise(resolve=>setTimeout(resolve,800))}`)
+		} else {
+			p.MustWaitLoad()
+			p.Timeout(30 * time.Second).MustWait(`() => window.__umbra && !__umbra.runtime && !!document.documentElement.style.getPropertyValue('--umbra-poster')`)
+			check(`() => getComputedStyle(document.body,'::before').backgroundImage.includes('/img/dark-sun/poster-')`, "still picture missing without the scene: "+mode)
+		}
+		check(`() => !document.querySelector('#dark-sun-scene') && __pending.size===0`, "fallback or late load activated a discarded scene: "+mode)
 	}
 }

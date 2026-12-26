@@ -26,7 +26,7 @@ func TestChatFrontend_LivingPapyrusChrome(t *testing.T) {
 			`prefers-reduced-motion: reduce`, `webglcontextlost`, `visibilitychange`, `poster.webp`,
 		},
 		// The tools menu stays with the composer; the inline desktop toolbar would leave its button dead.
-		"js/chat/main/i18n-ui-chrome.js": {`'sandstorm', 'papyrus']`},
+		"js/chat/main/i18n-ui-chrome.js": {`'sandstorm', 'papyrus'`},
 	} {
 		source := readDesktopAssetText(t, path)
 		for _, marker := range markers {

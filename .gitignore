@@ -118,6 +118,7 @@ log/
 *.bin
 !ui/js/vendor/layerling/source-[12].bin
 !ui/js/vendor/espsdr/firmware/**/*.bin
+!ui/img/dark-sun/*.bin
 !internal/cyd/firmware/
 !internal/cyd/firmware/**/
 !internal/cyd/firmware/**/*.bin

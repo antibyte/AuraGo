@@ -106,10 +106,6 @@
     align-items: center;
 }
 
-[data-theme="dark-sun"] .session-edge-tab:hover,
-[data-theme="dark-sun"] .session-edge-tab:focus-visible,
-[data-theme="dark-sun"] .integrations-edge-tab:hover,
-[data-theme="dark-sun"] .integrations-edge-tab:focus-visible,
 [data-theme="ocean"] .session-edge-tab:hover,
 [data-theme="ocean"] .session-edge-tab:focus-visible,
 [data-theme="ocean"] .integrations-edge-tab:hover,

@@ -53,9 +53,9 @@ class MermaidRenderer {
         const baseConfig = {
             startOnLoad: false,
             securityLevel: 'strict',
-            fontFamily: theme === 'cyberwar' || theme === 'dark-sun' || theme === 'black-matrix'
+            fontFamily: theme === 'cyberwar' || theme === 'black-matrix'
                 ? '"Oxanium", "Inter", system-ui, sans-serif'
-                : theme === 'papyrus'
+                : theme === 'papyrus' || theme === 'dark-sun'
                     ? '"Geist", "Inter", system-ui, sans-serif'
                     : 'Inter, system-ui, sans-serif',
             flowchart: {
@@ -153,33 +153,33 @@ class MermaidRenderer {
                 ...baseConfig,
                 theme: 'base',
                 themeVariables: {
-                    background: '#140b09',
-                    primaryColor: '#2c1611',
-                    primaryTextColor: '#f8e7d8',
-                    primaryBorderColor: '#f56d32',
-                    lineColor: '#ff8f3d',
-                    secondaryColor: '#1d120f',
-                    tertiaryColor: '#22120d',
-                    mainBkg: '#170d0a',
-                    secondBkg: '#21110d',
-                    tertiaryBkg: '#120907',
-                    clusterBkg: '#130908',
-                    clusterBorder: '#ff9b4c',
-                    edgeLabelBackground: '#1a0f0c',
-                    nodeTextColor: '#f6e7db',
-                    textColor: '#e6c8b4',
-                    actorBkg: '#24120e',
-                    actorBorder: '#ef6a2f',
-                    actorTextColor: '#f8e7d8',
-                    signalColor: '#ff9b4c',
-                    signalTextColor: '#f8e7d8',
-                    labelBoxBkgColor: '#24120e',
-                    labelBoxBorderColor: '#ef6a2f',
-                    noteBkgColor: '#2d1b12',
-                    noteBorderColor: '#ffb15f',
-                    noteTextColor: '#f7dfc8',
-                    activationBorderColor: '#ff7b35',
-                    activationBkgColor: '#2b120e'
+                    background: '#17111d',
+                    primaryColor: '#2a1d31',
+                    primaryTextColor: '#f8ece3',
+                    primaryBorderColor: '#d98f5c',
+                    lineColor: '#f2b27a',
+                    secondaryColor: '#1f1626',
+                    tertiaryColor: '#251a2b',
+                    mainBkg: '#1c1423',
+                    secondBkg: '#231929',
+                    tertiaryBkg: '#120c18',
+                    clusterBkg: '#130d19',
+                    clusterBorder: '#e8a06a',
+                    edgeLabelBackground: '#19121f',
+                    nodeTextColor: '#f8ece3',
+                    textColor: '#d0b6a9',
+                    actorBkg: '#271b2e',
+                    actorBorder: '#d98f5c',
+                    actorTextColor: '#f8ece3',
+                    signalColor: '#e8a06a',
+                    signalTextColor: '#f8ece3',
+                    labelBoxBkgColor: '#271b2e',
+                    labelBoxBorderColor: '#d98f5c',
+                    noteBkgColor: '#38231d',
+                    noteBorderColor: '#f2b27a',
+                    noteTextColor: '#fbe3d0',
+                    activationBorderColor: '#ee7d3e',
+                    activationBkgColor: '#33201f'
                 }
             };
         }

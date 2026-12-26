@@ -1439,28 +1439,26 @@ New app-scoped prefixes must contain no `ad` substring; verify
   picture with the same code; without `DecompressionStream` or after a failed load the page keeps its painted sky. Look at
   single steps through `AuraGoBit.debug({clock, cam, chat, tool, visit, seconds})`. Texts are `chat.bit_*`. It has no
   theme-optics recipe. Keep styles scoped to `[data-theme="8bit"]`.
-- Dark Sun is an eclipse scene. `body` paints the violet-black sky, star specks
-  and the horizon glow; `body::before` carries the static eclipse and lava
-  horizon SVG (the no-JS, reduced-motion and narrow-screen baseline) and fades
-  out while the engine is live. `js/chat/dark-sun-shader.js` is the whole
-  engine: `#dark-sun-sky` (WebGL, at most 1280x720: stars, breathing corona,
-  prominence loops, the black disc, a travelling diamond-ring glint, the
-  eruption plume and light wave) and `#dark-sun-scene` (2D layered volcanic
-  ridges with a cinder-cone landmark, a basalt plain with cached glowing
-  fissures and the 2D eclipse fallback) sit
-  behind the chat; `#dark-sun-overlay` (2D, screen blend) carries embers that
-  rise from the cracks, sparks when an ember meets a bubble, pointer heat and
-  the light wave over the chat. Pools: 160 embers, 240 sparks; a single RAF
-  loop; canvas bounds never transition. Every 20–35 s a 5 s eruption triples
-  the ember spawn, launches the wave after one second and publishes
-  `html[data-darksun="calm"|"flare"]` plus `--darksun-flash` on
-  `.app-header`/`.app-footer`; `css/chat-themes.css` reacts and `stop()`
-  clears both. Bubble tails keep the anchored `::before` contract. Gates:
-  theme, hidden tab, reduced motion and `innerWidth >= 768`. The DOM ember
-  layer (`dark-sun-embers.js`) is retired; `theme-effects.js` loads only the
-  engine. Contracts: `TestDarkSunEclipseBrowserSmoke`
-  (`AURAGO_RUN_BROWSER_SMOKE=1`, `AURAGO_DARKSUN_BENCHMARK=1` for 120
-  native-RAF frames at 1920x1080) and `TestChatFrontend_DarkSunSceneStaysPolished`.
+- Dark Sun is an observatory on the shore of a lava sea under a sun that never comes out. `js/chat/dark-sun-scene.js`
+  (`AuraGoDarkSun`) owns start and stop, the framing, chat reactions, quiet guests, sound events and the quality ladder;
+  `dark-sun-sky.js` (`AuraDarkSunSky`) the hours, corona, clouds, aurora and comet; `dark-sun-sphere.js` (`AuraDarkSunSphere`) the
+  bronze armillary sphere, built in the browser; `dark-sun-world.js` (`AuraDarkSunWorld`) coast, lava sea, falls, fires, smoke, ravens,
+  embers and the mirror; `dark-sun-interface.js` configures `rail-interface.js`. `galaxy-post.js` is shared. Load order:
+  `theme-effects.js`. Art: `img/dark-sun/`, built by `../assets/chat-dark-sun/`.
+- The coast is a rendered picture on three plates, but its light is live: every source (sky, sun, lava, sphere, each bowl) is a grey
+  channel of its own and the shader adds them up in the colours of the hour. Never tint a plate; change the colour of a light in `hour()`.
+- Dark Sun reactions: a sent message draws a ray of the corona into the lens and rouses the ravens, busy turns the rings and wakes the
+  glass core, every started tool sends an ember that lights a bowl, a failed tool blows one out, the answer flashes the diamond ring
+  and lines the rings up, an error makes the sun erupt with a red sky, wind and ash. Red sky and ash always mean a failure. A comet,
+  ravens and lava bubbles come only in quiet times.
+- The sun stays eclipsed at every hour; height and colour follow the local clock, stars and aurora belong to the night. On upright
+  screens the sphere fills the picture, the sun stands behind its rings and the greeting card moves down.
+- Thin bronze edges flicker when bright reflections get only one pixel wide: the material darkens grazing angles and limits the
+  outgoing light. Keep both when changing the metal; more antialiasing does not help.
+- Reduced motion paints one composed picture without a frame loop and renews it with the hour. Without WebGL2, after a failed load or
+  while the graphics context is lost, `--umbra-poster` shows `img/dark-sun/poster-{day,night}-{wide,tall}.webp`. Texts are
+  `chat.umbra_*`. No shared optics recipe. Keep styles scoped to `[data-theme="dark-sun"]`. Contracts:
+  `TestChatFrontend_DarkSunObservatoryChrome`, `TestDarkSunPictures`.
 - Sandstorm is a painted, strictly flat voyage: dune layers glide past and the gopher steers a sand ship. Keep it 2D.
   `js/chat/sandstorm-world.js` (`AuraSandWorld`) is the WebGL2 painter (sky, dunes, storm wall, ship, figures, dust, light
   of the hour); `sandstorm-scene.js` (`AuraGoSandstorm`) owns start and stop, the ship, chat reactions, visitors, sound
@@ -1521,9 +1519,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
   rail. Static contract: `TestChatFrontend_GalaxyFrameStaysSymmetric`.
   Keep its styles scoped to `[data-theme="galaxy"]` in `css/chat-themes.css`.
   The logic lives in `js/chat/rail-interface.js` (`AuraGoRailInterface`), a factory
-  shared with Lollipop, Cyberwar, Retro CRT, 8bit, Sandstorm and Papyrus; `galaxy-interface.js`, `lollipop-interface.js`,
-  `cyberwar-interface.js`, `crt-interface.js`, `8bit-interface.js`, `sandstorm-interface.js` and `papyrus-interface.js` only
-  configure it and load after it. A theme that uses it must be named in `isDesktopView()` (`js/chat/main/i18n-ui-chrome.js`), otherwise the
+  shared with Lollipop, Cyberwar, Retro CRT, 8bit, Sandstorm, Papyrus and Dark Sun; `galaxy-interface.js`, `lollipop-interface.js`,
+  `cyberwar-interface.js`, `crt-interface.js`, `8bit-interface.js`, `sandstorm-interface.js`, `papyrus-interface.js` and
+  `dark-sun-interface.js` only configure it and load after it. A theme that uses it must be named in `isDesktopView()` (`js/chat/main/i18n-ui-chrome.js`), otherwise the
   composer's Tools button does nothing on wide windows. It builds class names from the theme prefix, shares the
   `chat.galaxy_*` generic labels and lazily relocates the real composer/drawer controls;
   comment anchors restore the exact original order on theme exit. Do not clone
@@ -1750,6 +1748,9 @@ New app-scoped prefixes must contain no `ad` substring; verify
 - Papyrus picker, painting, writing, chat reactions, hours, tools menu, layout, context loss, disposal and failure modes:
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run PapyrusBrowserSmoke`.
   Steps are advanced through `AuraGoPapyrus.debug()`. `AURAGO_BROWSER_ARTIFACT_DIR` saves screenshots.
+- Dark Sun picker, scene, chat reactions, hours, tools menu, layout, context loss, disposal and failure modes:
+  `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run DarkSunBrowserSmoke`.
+  Steps are advanced through `AuraGoDarkSun.debug()`. `AURAGO_BROWSER_ARTIFACT_DIR` saves screenshots.
 - Galaxy picker, real rendering, responsive controls, drawers, dialogs,
   disposal and failure modes:
   `$env:AURAGO_RUN_BROWSER_SMOKE='1'; go test -count=1 ./ui -run GalaxyBrowserSmoke`.

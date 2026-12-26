@@ -13,7 +13,8 @@
         'retro-crt': '/img/soundscapes/retro-crt/manifest.json',
         '8bit': '/img/soundscapes/8bit/manifest.json',
         sandstorm: '/img/soundscapes/sandstorm/manifest.json',
-        papyrus: '/img/soundscapes/papyrus/manifest.json'
+        papyrus: '/img/soundscapes/papyrus/manifest.json',
+        'dark-sun': '/img/soundscapes/dark-sun/manifest.json'
     };
     const STORAGE_KEY = 'aurago-soundscape';
     const DEFAULTS = { on: false, master: 0.6, atmosphere: 1, music: 0.7, effects: 0.8 };
@@ -22,7 +23,8 @@
         'whistle', 'train', 'arrive', 'sprinkles', 'plop', 'giggle', 'boing', 'yawn', 'uplink', 'link', 'impact', 'scan', 'radar', 'radio', 'relay',
         'beam', 'model', 'sparks', 'static', 'degauss', 'saucer', 'disk', 'knob', 'tube', 'modem',
         'thunder', 'bells', 'falcon', 'creak', 'lantern', 'flap',
-        'seal', 'pen', 'gift', 'procession', 'hippo', 'splash', 'ibis', 'frog', 'cat', 'oars', 'scarab', 'harp'];
+        'seal', 'pen', 'gift', 'procession', 'hippo', 'splash', 'ibis', 'frog', 'cat', 'oars', 'scarab', 'harp',
+        'lens', 'ravens', 'rings', 'ember', 'ignite', 'hiss', 'diamond', 'eruption', 'comet', 'lava'];
 
     const byId = id => document.getElementById(id);
     const root = byId('chat-soundscape');

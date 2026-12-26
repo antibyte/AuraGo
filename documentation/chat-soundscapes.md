@@ -282,6 +282,20 @@ The shipped values, read from `manifest.json`:
 - Scene events: `scene:seal`, `scene:pen`, `scene:gift`, `scene:procession`, `scene:spill`, `scene:startle`, `scene:hippo`, `scene:splash`, `scene:ibis`, `scene:frog`, `scene:cat`, `scene:oars`, `scene:scarab` and `scene:harp`, levels -12 to -20 dB. Seal, gift, spill and startle have priority.
 - Size: the `files` entries add up to about 9.4 MB of the 9,500,000 byte budget.
 
+### Dark Sun pack
+
+The Dark Sun pack (`ui/img/soundscapes/dark-sun/`, registry key `dark-sun`) is the tenth shipped pack, for the observatory on the lava sea. It uses the same schema and file set. Its `LICENSE.txt` names two origins: effects and beds generated with the Codex sound tool, and music generated locally with YuE2. All files are cut, tuned, looped and levelled by `assets/chat-dark-sun/build_sounds.py`. It has no third-party recordings. The masters are not part of the repository.
+
+The shipped values, read from `manifest.json`:
+
+- Pack `gainDb` 8, `sceneGapS` 0.18, `space` decay 3.2 s, low pass 3400 Hz, wet 0.2.
+- Beds: `lava` at -12 dB, `fire` (the bowls) at -15 dB, `night` (wind on the cliff) at -12 dB with `hours` 20.1 to 5.5, so it sounds only after sunset, and `gears` (the bronze clockwork) at -14 dB only while the chat is busy.
+- Music: three instrumental pieces of 180, 156 and 206 s at -13 dB, shuffled, with a 6 s fade and 15 to 45 s of silence between tracks. Each piece keeps its own beginning and its own ending; all are shortened inside.
+- Random: none. All sounds of the coast come from the scene, so they are heard only when they fit the picture.
+- Chat events: `enter`, `sent`, `start`, `received`, `done`, `error`, levels -11 to -14 dB.
+- Scene events: `scene:lens`, `scene:ravens`, `scene:rings`, `scene:ember`, `scene:ignite`, `scene:hiss`, `scene:diamond`, `scene:eruption`, `scene:comet` and `scene:lava`, levels -12 to -20 dB. Ignite, hiss, diamond and eruption have priority.
+- Size: the `files` entries add up to about 8.9 MB of the 9,500,000 byte budget.
+
 ### Size and hash rule
 
 Enforced by `TestChatSoundscapeManifestsAndRegistry`:
